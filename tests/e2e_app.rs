@@ -4744,6 +4744,27 @@ fn a_preview_of_another_shape_has_no_stripes_beside_it() {
 }
 
 #[test]
+fn another_command_drops_the_frames_preview() {
+    // UX-249: Frames previewed but not applied, then Equalization: the
+    // picture is equalized without a frame.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.palette("Frames");
+    r.settle();
+    assert!(
+        r.h.state()
+            .preview_size_for_test()
+            .is_some_and(|s| s != (120, 80))
+    );
+    r.palette("Equalization");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, ["Equalization"], "{o:?}");
+    assert_eq!(o.operation, None, "Frames closed unapplied: {o:?}");
+    assert_eq!(r.h.state().preview_size_for_test(), None);
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (120, 80), "no frame: {o:?}");
+}
+
+#[test]
 fn holding_backslash_compares_with_the_original() {
     // docs/requirements/usability.md UX-55.
     let mut r = start(&[("a.png", 64, 48)], "");

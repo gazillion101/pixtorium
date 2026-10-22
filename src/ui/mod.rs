@@ -2005,6 +2005,14 @@ impl App {
             self.preview = Preview::default();
             self.dialog = Some(Dialog::Op(cmd, params));
         } else {
+            // UX-249: a command with nothing to set runs at once; the
+            // operation open in the panel closes unapplied first, as when
+            // another operation is chosen (spec/Panel.agda, open-op), so
+            // its preview does not come back over the result.
+            if matches!(self.dialog, Some(Dialog::Op(..) | Dialog::Catalog(..))) {
+                self.dialog = None;
+                self.close_preview();
+            }
             self.execute(cmd, params);
         }
     }

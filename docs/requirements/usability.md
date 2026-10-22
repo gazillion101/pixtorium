@@ -1800,6 +1800,12 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-249 A command with nothing to set closes the open operation.**
+  Equalization, Auto levels, Flip and the other commands that run at once
+  close the operation open in the panel unapplied first, as choosing any
+  other operation does (spec/Panel.agda, open-op): Frames previewed, then
+  Equalization, gives the picture equalized and no frame.
+
 - **UX-248 Wood frames (owner, 2026-10-22).** Frames lists wood first:
   Oak (the default), Walnut, Cherry, Maple, Mahogany, Ebony and
   Driftwood, each in its wood's colors with grain running along each side
