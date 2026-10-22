@@ -10,7 +10,7 @@ InstallDir "$LOCALAPPDATA\Programs\Pixtorium"
 InstallDirRegKey HKCU "Software\Pixtorium" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-BrandingText "Pixtorium ${VERSION} (${ARCH}), pre-alpha"
+BrandingText "Pixtorium ${VERSION} (${ARCH}), open beta"
 
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Pixtorium"

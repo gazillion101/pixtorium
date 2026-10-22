@@ -5834,7 +5834,7 @@ impl App {
                             // D-6.
                             ui.label(
                                 RichText::new(
-                                    "Pre-alpha: expect rough edges, and keep copies of pictures that matter",
+                                    "Open beta: expect rough edges, and keep copies of pictures that matter",
                                 )
                                 .color(Color32::from_rgb(220, 140, 40)),
                             );

@@ -40,7 +40,7 @@ ASSETS = {
 SUMMARY = 'An approachable, AI-native image editor'
 DESCRIPTION = ('Pixtorium edits photos and pictures: layers and PSD, adjustments '
                'and looks, retouching, artistic effects, on-device AI and asking '
-               'in words, and a connection for AI agents (MCP). Pre-alpha.')
+               'in words, and a connection for AI agents (MCP). Open beta.')
 MIME = ['image/png', 'image/jpeg', 'image/webp', 'image/tiff', 'image/bmp', 'image/gif',
         'image/heic', 'image/heif', 'image/vnd.adobe.photoshop', 'image/x-portable-anymap']
 

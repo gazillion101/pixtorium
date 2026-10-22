@@ -1,6 +1,6 @@
 # What's new in Pixtorium
 
-Pixtorium is pre-alpha: expect rough edges, and keep copies of pictures
+Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
 ## 0.1.0 — 2026-10-21

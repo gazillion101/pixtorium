@@ -92,7 +92,7 @@ HEAD = '''<!DOCTYPE html>
 
 FOOT = '''  <footer class="wrap foot">
     <p class="maker"><b>Pixtorium</b></p>
-    <p>© 2026 Igor Plotnikov Pixtorium is pre-alpha software: expect rough edges,
+    <p>© 2026 Igor Plotnikov Pixtorium is in open beta: expect rough edges,
       and keep copies of anything precious.</p>
   </footer>
 </body>
@@ -122,8 +122,8 @@ def release_notes():
                    f'      <h2>{html.escape(version)}</h2>\n      <p class="muted">{html.escape(date)}</p>\n'
                    + (f'      <p>{" ".join(lead)}</p>\n' if lead else '')
                    + '      <ul>\n' + '\n'.join(items) + '\n      </ul>\n    </section>\n')
-    page = (head('Pixtorium release notes', 'What is new in each version of Pixtorium (pre-alpha).', 'notes')
-            + '  <main>\n    <section class="hero wrap">\n      <p class="badge">Pre-alpha</p>\n'
+    page = (head('Pixtorium release notes', 'What is new in each version of Pixtorium (open beta).', 'notes')
+            + '  <main>\n    <section class="hero wrap">\n      <p class="badge">Open beta</p>\n'
             '      <h1>Release notes</h1>\n      <p class="lead">What is new in each version. '
             '<a href="/download/">Download the latest</a>.</p>\n    </section>\n'
             + ''.join(out) + '  </main>\n' + FOOT)
@@ -153,12 +153,12 @@ def main():
                         f'<td class="muted">{size(x["size"])}</td>'
                         f'<td class="sha"><code>{x["sha256"]}</code></td></tr>\n')
         rows.append('      </table>\n')
-    page = head(f'Download Pixtorium', f'Pixtorium {d["version"]} for Windows, macOS and Linux (pre-alpha).', 'download') + f'''  <main>
+    page = head(f'Download Pixtorium', f'Pixtorium {d["version"]} for Windows, macOS and Linux (open beta).', 'download') + f'''  <main>
     <section class="hero wrap">
-      <p class="badge">Pre-alpha · version {v}</p>
+      <p class="badge">Open beta · version {v}</p>
       <h1>Download Pixtorium</h1>
       <p class="lead">The desktop app adds the on-device AI and the connection for
-        your AI agents. It is pre-alpha: expect rough edges, and keep copies of
+        your AI agents. It is in open beta: expect rough edges, and keep copies of
         pictures that matter.</p>
     </section>
     <section class="wrap">

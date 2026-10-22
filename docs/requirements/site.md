@@ -13,7 +13,7 @@ formal spec.
 - **W-3** The landing page says, truthfully and only about what exists:
   what Pixtorium is (an approachable, AI-native image editor); its main
   abilities (layers and PSD, photo adjustments and looks, retouching,
-  on-device AI, asking in words, agents over MCP); that it is pre-alpha;
+  on-device AI, asking in words, agents over MCP); that it is in open beta;
   what runs in the browser and what needs the desktop app (the on-device
   AI and the agents' connection are desktop-only today); privacy (images
   stay on your computer; no account); the web editor is free (said firmly, owner 2026-10-14: no account, no

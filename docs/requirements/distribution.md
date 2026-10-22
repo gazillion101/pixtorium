@@ -37,12 +37,13 @@ formal spec.
   to do. Windows: SmartScreen's "Windows protected your PC", then *More
   info › Run anyway*. macOS: open it once, then System Settings › Privacy &
   Security › *Open Anyway*. Linux: nothing.
-- **D-6** The About box says it is pre-alpha: "Pre-alpha: expect rough
+- **D-6** The About box says it is in open beta (renamed from pre-alpha,
+  owner, 2026-10-22): "Open beta: expect rough
   edges, and keep copies of pictures that matter".
 
 ## Versions
 
-- **D-10** Versions are `0.MINOR.PATCH` while pre-alpha: a release with
+- **D-10** Versions are `0.MINOR.PATCH` while in beta: a release with
   new features raises MINOR, one with fixes only PATCH. The version is
   Cargo.toml's, shown in the About box and in the installers' names. A
   release is cut by `scripts/release.sh X.Y.Z`: the version, a commit

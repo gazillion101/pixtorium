@@ -3500,7 +3500,7 @@ fn the_about_box_names_the_author() {
             .is_some()
     );
     // D-6.
-    assert!(r.h.query_by_label_contains("Pre-alpha").is_some());
+    assert!(r.h.query_by_label_contains("Open beta").is_some());
     // UX-245.
     assert!(
         r.h.query_by_label_contains("Paint with just about any effect")
