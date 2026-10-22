@@ -5852,7 +5852,7 @@ impl App {
                             ui.add_space(6.0);
                             ui.label("Paint with just about any effect, filter or transformation: choose the Brush, then any command.");
                             ui.add_space(6.0);
-                            ui.label("Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that its author helped develop early in his career.");
+                            ui.label("Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career.");
                             ui.hyperlink_to("Picture Man on GitHub", "https://github.com/gazillion101/pictureman");
                             ui.add_space(8.0);
                             ui.label(RichText::new("© 2026 Igor Plotnikov").weak());

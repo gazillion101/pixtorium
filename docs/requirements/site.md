@@ -25,7 +25,8 @@ formal spec.
   allows it (CC0 or public domain; credited on the page).
 - **W-5** It names its lineage once, in About (owner, 2026-10-22): it is
   ideologically rooted in its predecessor, a popular image editor of the
-  90s that its author helped develop early in his career, linked to that
+  90s that Igor Plotnikov, Pixtorium's author, helped develop early in
+  his career, linked to that
   editor's GitHub repository; the predecessor's company and other authors
   are not named. Copyright:
   "© 2026 Igor Plotnikov" (owner, 2026-10-21: Igor
