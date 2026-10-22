@@ -129,6 +129,13 @@ that reason.
   private dashboard for the owner on claude.ai ("Pixtorium visitors");
   refreshing it is running the script and attaching the new tables.
 
+- **W-21 Search engines (owner's request, 2026-10-22).** The site is
+  verified in Google Search Console by its file at the root
+  (`google82f294a88e936e74.html`, as Google issued it). `robots.txt` lets
+  every crawler in and names `sitemap.xml`, which lists the landing page,
+  the download page and the release notes (not the editor, which has
+  nothing to read).
+
 ## Questions (owner's request, 2026-10-13)
 
 - **W-17 The two kinds of model are explained.** A **Questions** section
