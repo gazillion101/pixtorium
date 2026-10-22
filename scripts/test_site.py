@@ -100,6 +100,21 @@ def tags(text):
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 
+def built_sitemap(slugs):
+    """The sitemap scripts/sitemap.py makes for a site with these topic
+    pages, the download page, the release notes and the editor."""
+    import sys
+    import tempfile
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    import sitemap
+    with tempfile.TemporaryDirectory() as d:
+        for name in slugs + ['download', 'release-notes', 'app']:
+            os.makedirs(os.path.join(d, name))
+            open(os.path.join(d, name, 'index.html'), 'w').close()
+        os.makedirs(os.path.join(d, 'img'))
+        return sitemap.sitemap(d)
+
+
 class SearchTests(unittest.TestCase):
     """W-25 and W-26."""
 
@@ -148,8 +163,8 @@ class SearchTests(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, 'scripts'))
         import topic_pages
         landing = open(PAGE, encoding='utf-8').read()
-        sitemap = open(os.path.join(ROOT, 'site', 'sitemap.xml'), encoding='utf-8').read()
         slugs = [p[0] for p in topic_pages.PAGES]
+        sitemap = built_sitemap(slugs)
         self.assertGreaterEqual(len(slugs), 5)
         for p in topic_pages.PAGES:
             slug = p[0]
@@ -163,6 +178,14 @@ class SearchTests(unittest.TestCase):
             self.assertIn(f'href="/{slug}/"', landing, f'the landing page links {slug}')
             self.assertIn(f'https://pixtorium.com/{slug}/', sitemap, f'the sitemap lists {slug}')
             self.assertNotIn('one-time purchase', text, 'the desktop app is not sold yet')
+
+    def test_the_sitemap_lists_every_page_but_the_editor(self):
+        import re
+        text = built_sitemap(['some-topic'])
+        locs = re.findall(r'<loc>([^<]*)</loc>', text)
+        self.assertEqual(locs, ['https://pixtorium.com/', 'https://pixtorium.com/download/',
+                                'https://pixtorium.com/release-notes/', 'https://pixtorium.com/some-topic/'])
+        self.assertEqual(text.count('<lastmod>'), 4, 'each with the date its source changed')
 
 
 if __name__ == '__main__':

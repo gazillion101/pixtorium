@@ -133,9 +133,9 @@ that reason.
 - **W-21 Search engines (owner's request, 2026-10-22).** The site is
   verified in Google Search Console by its file at the root
   (`google82f294a88e936e74.html`, as Google issued it). `robots.txt` lets
-  every crawler in and names `sitemap.xml`, which lists the landing page,
-  the download page and the release notes (not the editor, which has
-  nothing to read).
+  every crawler in and names `sitemap.xml`, which the build makes
+  (`scripts/sitemap.py`) from the pages it built: every page but the
+  editor (W-25), each with the date its source last changed.
 
 - **W-25 What search engines and link previews read (owner, 2026-10-22).**
   Every page has a title and a description written for searching (what

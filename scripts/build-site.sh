@@ -62,4 +62,6 @@ PY
 python3 scripts/download_page.py
 # W-26: pages for what people search for.
 python3 scripts/topic_pages.py
+# W-21: the sitemap, from the pages just built.
+python3 scripts/sitemap.py
 echo "built $out"
