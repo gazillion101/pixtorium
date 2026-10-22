@@ -1800,6 +1800,11 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-248 Wood frames (owner, 2026-10-22).** Frames lists wood first:
+  Oak (the default), Walnut, Cherry, Maple, Mahogany, Ebony and
+  Driftwood, each in its wood's colors with grain running along each side
+  and mitered corners (UX-247).
+
 - **UX-247 Frames are drawn, not tiled (owner, 2026-10-22).** Each frame
   keeps its colors (Bark, Pine, Frost, Agate, Malachite, Marble…: the
   colors of its texture, in the same proportions) and gets a pattern

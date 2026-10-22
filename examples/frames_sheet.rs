@@ -14,11 +14,15 @@ fn main() {
     let src = pixtorium::engine::thumbnail(&src, side);
     let op = catalog::find("frame").unwrap();
     let only = std::env::var("ONLY").unwrap_or_default();
-    let names: Vec<&str> = pixtorium::ops::frames::FRAMES
-        .iter()
-        .map(|f| f.0)
-        .filter(|n| only.is_empty() || only.split(',').any(|o| o == *n))
-        .collect();
+    // Every choice of the operation's Frame list but "none", or ONLY's.
+    let names: Vec<&str> = match &catalog::find("frame").unwrap().params[0].kind {
+        catalog::Kind::Choice { options, .. } => options
+            .iter()
+            .copied()
+            .filter(|n| *n != "none" && (only.is_empty() || only.split(',').any(|o| o == *n)))
+            .collect(),
+        _ => unreachable!(),
+    };
     let mut tiles = Vec::new();
     for n in &names {
         let mut p = Map::new();

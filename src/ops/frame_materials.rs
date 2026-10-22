@@ -34,9 +34,58 @@ enum Pattern {
     Worn,
 }
 
+/// UX-248: the wood frames, in their woods' colors from dark to light
+/// (the darker grain to the lighter wood).
+const WOODS: &[(&str, [Rgb; 4])] = &[
+    (
+        "oak",
+        [
+            [96, 64, 34],
+            [150, 106, 62],
+            [192, 148, 96],
+            [222, 184, 132],
+        ],
+    ),
+    (
+        "walnut",
+        [[42, 26, 17], [78, 50, 32], [112, 76, 49], [146, 106, 72]],
+    ),
+    (
+        "cherry",
+        [[92, 36, 20], [138, 64, 38], [174, 94, 60], [204, 130, 90]],
+    ),
+    (
+        "maple",
+        [
+            [168, 128, 84],
+            [206, 170, 122],
+            [230, 202, 158],
+            [245, 226, 192],
+        ],
+    ),
+    (
+        "mahogany",
+        [[58, 20, 14], [102, 38, 26], [138, 58, 38], [168, 84, 58]],
+    ),
+    (
+        "ebony",
+        [[10, 9, 9], [24, 21, 20], [40, 36, 33], [66, 59, 53]],
+    ),
+    (
+        "driftwood",
+        [
+            [112, 108, 100],
+            [158, 153, 144],
+            [196, 192, 182],
+            [226, 223, 214],
+        ],
+    ),
+];
+
 fn pattern_of(name: &str) -> Pattern {
     match name {
         "pine" => Pattern::Wood,
+        n if WOODS.iter().any(|w| w.0 == n) => Pattern::Wood,
         "bark_1" | "bark_2" => Pattern::Bark,
         "frost" | "ice" | "winter" => Pattern::Frost,
         "grass" | "grains" => Pattern::Fibers,
@@ -53,6 +102,19 @@ fn pattern_of(name: &str) -> Pattern {
 /// The texture's colors from dark to light, 256 steps (each the mean of
 /// its share of the pixels sorted by brightness).
 fn palette(name: &str) -> Option<Vec<Rgb>> {
+    if let Some((_, stops)) = WOODS.iter().find(|w| w.0 == name) {
+        return Some(
+            (0..256)
+                .map(|i| {
+                    let t = i as f32 / 255.0 * 3.0;
+                    let k = (t as usize).min(2);
+                    let f = t - k as f32;
+                    let (a, b) = (stops[k], stops[k + 1]);
+                    [0, 1, 2].map(|c| (a[c] as f32 + (b[c] as f32 - a[c] as f32) * f).round() as u8)
+                })
+                .collect(),
+        );
+    }
     let bytes = FRAMES.iter().find(|f| f.0 == name)?.2;
     let img = crate::formats::load_bytes(bytes, None).ok()?;
     let mut px: Vec<(u32, Rgb)> = img
@@ -293,7 +355,7 @@ mod tests {
 
     #[test]
     fn every_frame_has_a_palette_and_a_pattern() {
-        for (name, _, _) in FRAMES {
+        for name in FRAMES.iter().map(|f| f.0).chain(WOODS.iter().map(|w| w.0)) {
             let p = palette(name).unwrap();
             assert_eq!(p.len(), 256, "{name}");
             let lum = |c: Rgb| c[0] as u32 + c[1] as u32 + c[2] as u32;
@@ -347,6 +409,27 @@ mod tests {
         assert_eq!(alpha.get(10, 10), 0);
         assert_eq!(alpha.get(50, 40), 0);
         assert!(!paint(&mut img, &mut alpha, 10, "no such frame", &look()));
+    }
+
+    /// UX-248: a wood frame is in its wood's colors: walnut darker than
+    /// maple, cherry redder than oak.
+    #[test]
+    fn wood_frames_are_in_their_woods_colors() {
+        let mean = |name: &str| {
+            let mut img = Image::new(200, 150, [0, 0, 0]);
+            let mut alpha = Mask::empty(200, 150);
+            assert!(paint(&mut img, &mut alpha, 20, name, &look()), "{name}");
+            let px: Vec<Rgb> = (0..img.px.len())
+                .filter(|i| alpha.data[*i] != 0)
+                .map(|i| img.px[i])
+                .collect();
+            [0, 1, 2].map(|c| px.iter().map(|p| p[c] as f32).sum::<f32>() / px.len() as f32)
+        };
+        let lum = |c: [f32; 3]| c[0] + c[1] + c[2];
+        assert!(lum(mean("walnut")) < lum(mean("maple")));
+        assert!(lum(mean("ebony")) < lum(mean("walnut")));
+        let (cherry, oak) = (mean("cherry"), mean("oak"));
+        assert!(cherry[0] / cherry[1] > oak[0] / oak[1]);
     }
 
     /// Each side is its own piece: the top and the left side differ.
