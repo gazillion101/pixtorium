@@ -1800,6 +1800,22 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-243 Running paint.** The three wet-paint effects are one submenu,
+  Effects › Artistic › Running paint: Drips (it was Water paint: gravity),
+  Wind and Wash out; their titles are "Running paint: drips", "…: wind",
+  "…: wash out", and "water paint" still finds them.
+- **UX-244 Effects › Artistic › Watercolor.** The picture painted in
+  watercolor, in its own colors (Painting › Turner is a watercolor in
+  Turner's light): washes that keep to the picture's edges (Oil paint's
+  edge-aware paint, UX-232), sampled through a slowly wandering field so
+  they bleed into each other wet-in-wet; blooms in wide, even washes (a
+  ragged patch, paler inside, darker at its edge); darker where a wash dried
+  at its edge; pigment settling into the paper's grain, more in deep washes;
+  transparent pigment over white paper (paper color × transmission ^
+  amount), the lightest areas the paper itself, its tooth showing. Settings:
+  Size (0 from the picture's size), Wetness, Edges, Granulation and Paper
+  (0 to 100, 50 each), a seed. The search finds it first by "watercolor".
+
 - **UX-240 Effects › Distort › Pond ripples.** Rings spreading on still
   water from the middle of the picture (or of the selection), the picture
   seen as its reflection on them. The water's height is a sine of the

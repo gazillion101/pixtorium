@@ -18,3 +18,4 @@ pub mod ripples;
 pub mod transform;
 pub mod triangulate;
 pub mod tune;
+pub mod watercolor;

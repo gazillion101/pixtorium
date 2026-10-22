@@ -293,6 +293,10 @@ impl Entry {
                 "pond_ripples" => {
                     "pond ripples rings circles water reflection stone drop lake wave"
                 }
+                "watercolor" => "watercolor watercolour aquarelle wash washes painting paint paper",
+                "gravity" => "running paint drips drip water paint wet runs dripping",
+                "wind" => "running paint wind blown water paint wet",
+                "wash_out" => "running paint wash out washed rinse water paint wet",
                 "rain" => "rain raindrops drops water wet window glass storm weather drizzle",
                 "mosaic_tiles" => "mosaic tiles tesserae tile smalti byzantine roman glass",
                 "craquelure" => "craquelure cracks crackle cracked old paint painting varnish aged",

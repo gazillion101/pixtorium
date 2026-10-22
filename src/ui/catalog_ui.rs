@@ -296,12 +296,60 @@ pub fn parent_of(name: &str) -> Option<&'static Operation> {
         .and_then(|(p, _)| catalog::find(p))
 }
 
+/// UX-243: operations shown together in a submenu of this name; inside it
+/// each is named by its title after "NAME: " ("Running paint: drips" is
+/// "Drips").
+pub const SUBMENUS: &[(&str, &[&str])] = &[("Running paint", &["gravity", "wind", "wash_out"])];
+
+/// The submenu `name` is shown in, if any (UX-243).
+fn submenu_of(name: &str) -> Option<(&'static str, &'static [&'static str])> {
+    SUBMENUS.iter().find(|(_, m)| m.contains(&name)).copied()
+}
+
 /// Menu entries for `ops`; returns the one clicked.
 pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'static Operation> {
     let mut chosen = None;
     for op in ops {
         // UX-230: drawn in its parent's submenu instead.
         if parent_of(op.name).is_some_and(|p| ops.iter().any(|o| o.name == p.name)) {
+            continue;
+        }
+        // UX-243: together in their submenu, where the first of them is.
+        if let Some((group, members)) = submenu_of(op.name) {
+            if ops
+                .iter()
+                .find(|o| members.contains(&o.name))
+                .map(|o| o.name)
+                != Some(op.name)
+            {
+                continue;
+            }
+            ui.menu_button(group, |ui| {
+                for o in ops.iter().filter(|o| members.contains(&o.name)) {
+                    let short = o
+                        .title
+                        .strip_prefix(&format!("{group}: "))
+                        .unwrap_or(o.title);
+                    let mut c = short.chars();
+                    let short: String = c
+                        .next()
+                        .map(|f| f.to_uppercase().chain(c).collect())
+                        .unwrap_or_default();
+                    let text = if o.params.is_empty() {
+                        short
+                    } else {
+                        format!("{short}…")
+                    };
+                    if ui
+                        .button(text)
+                        .on_hover_text(for_people(o.name, o.description))
+                        .clicked()
+                    {
+                        chosen = Some(*o);
+                        ui.close();
+                    }
+                }
+            });
             continue;
         }
         // UX-211: one item per effect; straight in the menu when the

@@ -51,7 +51,7 @@ fn rows<T: Send>(h: usize, f: impl Fn(usize) -> Vec<T> + Sync + Send) -> Vec<T> 
 }
 
 /// `v` (w × h) blurred by a Gaussian of `sigma`, separably.
-fn blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+pub(crate) fn blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     let rad = (sigma * 2.5).ceil() as i64;
     let k: Vec<f32> = (-rad..=rad)
         .map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp())
@@ -450,7 +450,13 @@ fn streaks(
 
 /// The paint (edge-respecting patches along the shapes) and the stroke
 /// streaks along the broad direction, shared by Oil paint and Gouache.
-fn brushed(c: &[[f32; 3]], w: usize, h: usize, r: f32, seed: u32) -> (Vec<[f32; 3]>, Vec<f32>) {
+pub(crate) fn brushed(
+    c: &[[f32; 3]],
+    w: usize,
+    h: usize,
+    r: f32,
+    seed: u32,
+) -> (Vec<[f32; 3]>, Vec<f32>) {
     let parts = tensor(c, w, h);
     let (t, an) = directions(&parts, w, h, (r * 0.5).max(1.5));
     let paint = painted(c, w, h, &t, &an, r);
@@ -493,11 +499,11 @@ fn brushed(c: &[[f32; 3]], w: usize, h: usize, r: f32, seed: u32) -> (Vec<[f32; 
 }
 
 /// The area, its size, its pixels as 0..1 colors and the brush radius.
-type Prepared = (Rect, usize, usize, Vec<[f32; 3]>, f32);
+pub(crate) type Prepared = (Rect, usize, usize, Vec<[f32; 3]>, f32);
 
 /// The area to paint, its pixels as 0..1 colors, and the brush radius
 /// (`size`, or from the picture's size when 0).
-fn prepared(src: &Image, roi: Rect, size: u32, per: f32) -> Option<Prepared> {
+pub(crate) fn prepared(src: &Image, roi: Rect, size: u32, per: f32) -> Option<Prepared> {
     let roi = crate::ops::fx::painterly::brush::intersect(roi, src.rect());
     if roi.is_empty() {
         return None;

@@ -4093,6 +4093,34 @@ fn pond_ripples_and_reflections() {
 }
 
 #[test]
+fn running_paint_is_one_submenu_and_watercolor_paints() {
+    // docs/requirements/usability.md UX-243, UX-244.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Artistic", "Running paint"]);
+    r.h.run_steps(3);
+    for item in ["Drips…", "Wind…", "Wash out…"] {
+        assert!(r.h.query_by_label(item).is_some(), "{item}");
+    }
+    r.h.get_by_label("Drips…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Running paint: drips")
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("watercolor");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Watercolor")
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+}
+
+#[test]
 fn a_sample_picture_is_one_click_away() {
     // docs/requirements/usability.md UX-25.
     let mut r = start(&[], "");
@@ -6058,8 +6086,8 @@ fn painting_like_van_gogh() {
             .unwrap_or_default()
             .contains("\"style\":\"munch\"")
     );
-    // UX-228: Turner, found as watercolor.
-    r.palette("watercolor");
+    // UX-228: Turner (a watercolor in Turner's light), found by name.
+    r.palette("turner");
     r.settle();
     let o = r.h.state().observe();
     assert!(
