@@ -3,7 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pixtorium</title>
+  <title>Pixtorium editor</title>
+  <!-- W-25: the editor itself has nothing to read; search engines are
+       sent to the landing page. -->
+  <meta name="description" content="The Pixtorium image editor, free in your browser. About it: https://pixtorium.com/">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://pixtorium.com/app/">
   <link data-trunk rel="rust" data-bin="pixtorium" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
   <!-- W-24 (#438): the Web Worker that runs operations off the page. -->
   <link data-trunk rel="rust" data-bin="pixtorium-worker" data-type="worker" data-loader-shim data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">

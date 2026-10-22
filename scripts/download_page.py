@@ -72,7 +72,21 @@ HEAD = '''<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TITLE</title>
   <meta name="description" content="DESCRIPTION">
+  <meta name="keywords" content="KEYWORDS">
   <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="URL">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pixtorium">
+  <meta property="og:title" content="TITLE">
+  <meta property="og:description" content="DESCRIPTION">
+  <meta property="og:url" content="URL">
+  <meta property="og:image" content="https://pixtorium.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TITLE">
+  <meta name="twitter:description" content="DESCRIPTION">
+  <meta name="twitter:image" content="https://pixtorium.com/img/og.jpg">
   <link rel="icon" href="/icon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="/icon-180.png">
   <link rel="stylesheet" href="/style.css">
@@ -100,9 +114,19 @@ FOOT = '''  <footer class="wrap foot">
 '''
 
 
-def head(title, description, source):
+# W-25: words every page can be found by, besides its own.
+KEYWORDS = ('Pixtorium, image editor, photo editor, free image editor, AI image editor, '
+            'Photoshop alternative, Windows, macOS, Linux')
+
+
+def head(title, description, source, path, keywords=''):
+    """A page's head: W-25's title, description, keywords, canonical address
+    and link previews."""
+    words = f'{keywords}, {KEYWORDS}' if keywords else KEYWORDS
     return (HEAD.replace('TITLE', html.escape(title))
-            .replace('DESCRIPTION', html.escape(description)).replace('FROM', source))
+            .replace('DESCRIPTION', html.escape(description))
+            .replace('KEYWORDS', html.escape(words))
+            .replace('URL', f'https://pixtorium.com{path}').replace('FROM', source))
 
 
 def release_notes():
@@ -122,7 +146,8 @@ def release_notes():
                    f'      <h2>{html.escape(version)}</h2>\n      <p class="muted">{html.escape(date)}</p>\n'
                    + (f'      <p>{" ".join(lead)}</p>\n' if lead else '')
                    + '      <ul>\n' + '\n'.join(items) + '\n      </ul>\n    </section>\n')
-    page = (head('Pixtorium release notes', 'What is new in each version of Pixtorium (open beta).', 'notes')
+    page = (head('Pixtorium release notes', 'What is new in each version of Pixtorium, the free image editor you can talk to (open beta): new effects, frames, AI tools and fixes.', 'notes',
+                 '/release-notes/', 'release notes, changelog, what is new')
             + '  <main>\n    <section class="hero wrap">\n      <p class="badge">Open beta</p>\n'
             '      <h1>Release notes</h1>\n      <p class="lead">What is new in each version. '
             '<a href="/download/">Download the latest</a>.</p>\n    </section>\n'
@@ -153,7 +178,11 @@ def main():
                         f'<td class="muted">{size(x["size"])}</td>'
                         f'<td class="sha"><code>{x["sha256"]}</code></td></tr>\n')
         rows.append('      </table>\n')
-    page = head(f'Download Pixtorium', f'Pixtorium {d["version"]} for Windows, macOS and Linux (open beta).', 'download') + f'''  <main>
+    page = head('Download Pixtorium for Windows, macOS and Linux',
+                f'Download Pixtorium {d["version"]}, the image editor you can talk to, for Windows (x64 and ARM64), macOS (Apple Silicon) and Linux (.deb and .rpm). On-device AI and an MCP server for AI agents. Open beta.',
+                'download', '/download/',
+                'download, image editor download, photo editor for Windows, photo editor for Mac, '
+                'image editor for Linux, deb, rpm, Windows ARM64, Apple Silicon') + f'''  <main>
     <section class="hero wrap">
       <p class="badge">Open beta · version {v}</p>
       <h1>Download Pixtorium</h1>

@@ -137,6 +137,26 @@ that reason.
   the download page and the release notes (not the editor, which has
   nothing to read).
 
+- **W-25 What search engines and link previews read (owner, 2026-10-22).**
+  Every page has a title and a description written for searching (what
+  the page answers, with the words people search with), keywords, a
+  canonical address (so `?ref=` links count as the same page), and link
+  previews (`og:` and `twitter:` tags with a 1200 × 630 JPEG,
+  `img/og.jpg`, which every site shows). The landing page describes the app
+  as structured data (schema.org `SoftwareApplication`, a JSON-LD data
+  block: no script runs, W-8 holds). The editor (`/app/`) is kept out of
+  search results (`noindex, follow`): it has nothing to read, and searches
+  should land on the landing page.
+- **W-26 Pages for what people search for (owner, 2026-10-22).** One page
+  per search Pixtorium answers, built by `scripts/topic_pages.py`: a free
+  Photoshop alternative, painting with any effect, an image editor an AI
+  agent can drive (MCP), removing a background offline, an image editor
+  for Linux. Each has a heading and text answering that search, a
+  screenshot, the editor and the download, and links to the others; the
+  landing page's footer links them all, and the sitemap lists them. They
+  say only what the app does now (open beta, the desktop app free until it
+  is sold).
+
 ## Questions (owner's request, 2026-10-13)
 
 - **W-17 The two kinds of model are explained.** A **Questions** section

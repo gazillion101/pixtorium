@@ -27,6 +27,9 @@ class Page(HTMLParser):
             self.hrefs.append(a['href'][1:])
         for k in ('src', 'href'):
             v = a.get(k, '')
+            # A canonical address is not fetched (W-25).
+            if tag == 'link' and a.get('rel') == 'canonical':
+                continue
             if tag in ('script', 'link', 'img') and v.startswith(('http://', 'https://', '//')):
                 self.external.append(v)
         if tag == 'table':
@@ -80,6 +83,86 @@ class SiteTests(unittest.TestCase):
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
         r = subprocess.run(['python3', 'scripts/check_clean.py'], capture_output=True, text=True, cwd=root)
         self.assertNotIn('site/index.html:', r.stdout)
+
+
+
+def tags(text):
+    """A page's <title>, meta tags (by name or property) and links (by rel)."""
+    import re
+    out = {'title': re.search(r'<title>([^<]*)</title>', text).group(1)}
+    for m in re.finditer(r'<meta (?:name|property)="([^"]+)" content="([^"]*)"', text):
+        out[m.group(1)] = m.group(2)
+    for m in re.finditer(r'<link rel="([^"]+)" href="([^"]*)"', text):
+        out[m.group(1)] = m.group(2)
+    return out
+
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+
+
+class SearchTests(unittest.TestCase):
+    """W-25 and W-26."""
+
+    def check_page(self, text, url):
+        t = tags(text)
+        self.assertGreaterEqual(len(t['title']), 25, t['title'])
+        self.assertLessEqual(len(t['title']), 95, t['title'])
+        self.assertGreaterEqual(len(t['description']), 120, 'a description long enough to search on')
+        self.assertGreaterEqual(t['keywords'].count(','), 5, 'keywords')
+        self.assertEqual(t['canonical'], url)
+        self.assertEqual(t['og:url'], url)
+        self.assertEqual(t['og:image'], 'https://pixtorium.com/img/og.jpg')
+        self.assertEqual(t['twitter:card'], 'summary_large_image')
+        self.assertIn('Pixtorium', t['title'] + t['description'])
+
+    def test_the_landing_page_can_be_found_and_previewed(self):
+        import json
+        import re
+        text = open(PAGE, encoding='utf-8').read()
+        self.check_page(text, 'https://pixtorium.com/')
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S).group(1))
+        self.assertEqual(data['@type'], 'SoftwareApplication')
+        self.assertEqual(data['offers']['price'], '0')
+        for word in ('Windows', 'macOS', 'Linux'):
+            self.assertIn(word, data['operatingSystem'])
+
+    def test_the_preview_image_is_1200_by_630(self):
+        from PIL import Image
+        self.assertEqual(Image.open(os.path.join(ROOT, 'site', 'img', 'og.jpg')).size, (1200, 630))
+
+    def test_the_editor_is_kept_out_of_search(self):
+        t = tags(open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
+        self.assertEqual(t['robots'], 'noindex, follow')
+        self.assertTrue(t['description'])
+
+    def test_generated_pages_can_be_found_and_previewed(self):
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+        import download_page
+        self.check_page(download_page.head('Download Pixtorium for Windows, macOS and Linux',
+                                           'x' * 130, 'download', '/download/', 'a, b'),
+                        'https://pixtorium.com/download/')
+
+    def test_every_topic_page_answers_its_search_and_is_linked(self):
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+        import topic_pages
+        landing = open(PAGE, encoding='utf-8').read()
+        sitemap = open(os.path.join(ROOT, 'site', 'sitemap.xml'), encoding='utf-8').read()
+        slugs = [p[0] for p in topic_pages.PAGES]
+        self.assertGreaterEqual(len(slugs), 5)
+        for p in topic_pages.PAGES:
+            slug = p[0]
+            text = topic_pages.page(*p)
+            self.check_page(text, f'https://pixtorium.com/{slug}/')
+            self.assertEqual(text.count('<h1>'), 1, slug)
+            self.assertIn(f'/app/?from=topic-{slug}', text)
+            for other in slugs:
+                if other != slug:
+                    self.assertIn(f'href="/{other}/"', text, f'{slug} links {other}')
+            self.assertIn(f'href="/{slug}/"', landing, f'the landing page links {slug}')
+            self.assertIn(f'https://pixtorium.com/{slug}/', sitemap, f'the sitemap lists {slug}')
+            self.assertNotIn('one-time purchase', text, 'the desktop app is not sold yet')
 
 
 if __name__ == '__main__':
