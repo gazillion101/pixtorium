@@ -306,6 +306,16 @@ pub fn canvas(
     }
     let zoom = doc.zoom;
     let size = vec2(doc.img.w as f32, doc.img.h as f32) * zoom;
+    // A preview of another size (Straighten, Resize, Frames…) keeps its
+    // proportions, fitted in the picture's place (UX-54); the canvas takes
+    // its shape, so no backdrop shows beside it (UX-246).
+    let reshaped = match (view.display, view.display_size) {
+        (Some(_), Some((w, h))) if (w, h) != (doc.img.w, doc.img.h) && w > 0 && h > 0 => {
+            Some(preview_area(size, vec2(w as f32, h as f32) * zoom))
+        }
+        _ => None,
+    };
+    let size = reshaped.unwrap_or(size);
     let tex = view.display.unwrap_or_else(|| doc.texture(ui.ctx()).id());
     let original = view
         .split
@@ -333,24 +343,15 @@ pub fn canvas(
             seen_center = Some(to_img(clip.intersect(resp.rect).center()));
 
             painter.rect_filled(resp.rect.expand(1.0), 0.0, Color32::from_gray(20));
-            // A preview of another size (Straighten, Resize…) keeps its
-            // proportions, centered and fitted in the picture's place (UX-54).
-            let shown = match (view.display, view.display_size) {
-                (Some(_), Some((w, h))) if (w, h) != (iw, ih) && w > 0 && h > 0 => {
-                    let s = vec2(w as f32, h as f32) * zoom;
-                    let fit = (size.x / s.x).min(size.y / s.y).min(1.0);
-                    Rect::from_center_size(resp.rect.center(), s * fit)
-                }
-                _ => resp.rect,
-            };
+            let shown = resp.rect;
             painter.image(tex, shown, full_uv, Color32::WHITE);
             // UX-155: the grid, only where its cells are big enough to
             // tell apart, and only the lines in view.
-            if tools.grid && shown == resp.rect {
+            if tools.grid && reshaped.is_none() {
                 draw_grid(&painter, resp.rect, clip, tools.grid_size as f32, zoom);
             }
             // UX-159: guides over the picture, rulers over the view's edges.
-            if shown == resp.rect {
+            if reshaped.is_none() {
                 draw_guides(&painter, resp.rect, clip, &doc.guides, zoom);
                 if tools.rulers {
                     draw_rulers(&painter, resp.rect, clip, zoom, ui.visuals().dark_mode);
@@ -360,7 +361,7 @@ pub fn canvas(
             }
             // Before | after, with a divider to drag (UX-61).
             if let (Some(at), Some(orig)) = (view.split, original)
-                && shown == resp.rect
+                && reshaped.is_none()
             {
                 let r = resp.rect;
                 let x = r.left() + r.width() * at;
@@ -1805,5 +1806,29 @@ mod sample_tests {
         // At a corner the window is cut by the edge, not wrapped.
         assert_eq!(sample(&img, 0, 0, 3), [0, 0, 0]);
         assert_eq!(sample(&img, 4, 4, 5), [11, 11, 11]);
+    }
+}
+
+/// UX-246: where a preview of another shape is drawn: its own proportions,
+/// fitted inside the picture's place (never larger than at this zoom).
+pub fn preview_area(picture: Vec2, preview: Vec2) -> Vec2 {
+    preview * (picture.x / preview.x).min(picture.y / preview.y).min(1.0)
+}
+
+#[cfg(test)]
+mod preview_area_tests {
+    use super::*;
+
+    #[test]
+    fn a_framed_preview_keeps_its_shape() {
+        // A 1600 x 1067 picture with 100 px of frame on each side.
+        let a = preview_area(vec2(1600.0, 1067.0), vec2(1800.0, 1267.0));
+        assert!((a.x / a.y - 1800.0 / 1267.0).abs() < 1e-3, "{a:?}");
+        assert!(a.x <= 1600.0 && a.y <= 1067.0 + 1e-3, "{a:?}");
+        // A smaller preview (a crop) stays at its size.
+        assert_eq!(
+            preview_area(vec2(800.0, 600.0), vec2(400.0, 300.0)),
+            vec2(400.0, 300.0)
+        );
     }
 }

@@ -4727,6 +4727,23 @@ fn geometry_operations_preview_live() {
 }
 
 #[test]
+fn a_preview_of_another_shape_has_no_stripes_beside_it() {
+    // UX-246: Add border (20 px) grows a 120 x 80 picture to 160 x 120;
+    // the canvas takes the preview's shape, so no dark backdrop shows
+    // beside it.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.palette("Add border");
+    r.settle();
+    assert_eq!(r.h.state().preview_size_for_test(), Some((160, 120)));
+    let c = r.h.get_by_label("Canvas").rect();
+    let (got, want) = (c.width() / c.height(), 160.0 / 120.0);
+    assert!(
+        (got - want).abs() < 0.02,
+        "canvas {c:?} is {got}, the preview {want}"
+    );
+}
+
+#[test]
 fn holding_backslash_compares_with_the_original() {
     // docs/requirements/usability.md UX-55.
     let mut r = start(&[("a.png", 64, 48)], "");

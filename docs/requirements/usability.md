@@ -1800,6 +1800,12 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-246 A preview of another shape fills its place.** When an
+  operation changes the picture's proportions (Add border, Frames,
+  Rotate, Canvas size…), the preview is drawn in its own proportions,
+  fitted where the picture was, and nothing is drawn beside it (no dark
+  backdrop as stripes on two sides).
+
 - **UX-245 About says what sets Pixtorium apart, and where it comes
   from.** The About box (and the start-up splash, the same box) says that it
   paints with just about any effect, filter or transformation ("choose the
