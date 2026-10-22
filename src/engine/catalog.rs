@@ -610,7 +610,7 @@ pub const OPERATIONS: &[Operation] = &[
         name: "frame",
         title: "Frames",
         group: "image",
-        description: "Puts a textured frame and a mat around the picture, growing the canvas for them, on a new layer \"Frame\" with a hole over the picture: wood, paper or stone textures, shaded so they look lit from the light's side; a mat in a color, with a beveled cut edge. Sizes are relative to the picture's long side (Small 1/32, Medium 1/16, Large 1/8).",
+        description: "Puts a textured frame and a mat around the picture, growing the canvas for them, on a new layer \"Frame\" with a hole over the picture: wood, bark, frost, paper, agate, malachite, marble, granite and other materials, drawn for the frame's size in each texture's colors, each side its own piece meeting the next at a mitered corner, shaded so they look lit from the light's side; a mat in a color, with a beveled cut edge. Sizes are relative to the picture's long side (Small 1/32, Medium 1/16, Large 1/8).",
         reach: Reach::Geometry,
         params: &[
             choice(
@@ -2329,11 +2329,12 @@ pub fn frame_layer(a: &Args, w: usize, h: usize) -> Result<(usize, Image, Mask),
         ),
         mat_color: a.color("mat_color")?,
     };
-    let tex = (f > 0).then(|| frames::frame_texture(frame)).flatten();
     let mat = (m > 0)
         .then(|| frames::mat_texture(a.choice("mat").unwrap_or("plain")))
         .flatten();
-    let (img, alpha) = frames::render(w, h, f, m, tex.as_ref(), mat.as_ref(), &look);
+    // UX-247: the mat as before; the frame drawn in its texture's colors.
+    let (mut img, mut alpha) = frames::render(w, h, f, m, None, mat.as_ref(), &look);
+    crate::ops::frame_materials::paint(&mut img, &mut alpha, f, frame, &look);
     Ok((f + m, img, alpha))
 }
 

@@ -2,6 +2,9 @@
 //! textured frame and a mat around the picture, the canvas grown for them,
 //! on a layer of their own with a hole over the picture.
 //!
+//! Frames draws its frame with [`crate::ops::frame_materials`] (UX-247);
+//! the tiled frame below is kept for the worked example.
+//!
 //! The frame is Small, Medium or Large (1/32, 1/16, 1/8 of
 //! the picture's long side), the mat None to Large (0, 1/32, 1/16, 1/8).
 //! Each side of the frame has its own turned copy of the texture, shaded
@@ -92,7 +95,7 @@ pub fn widths(w: usize, h: usize, frame_size: Option<u8>, mat_size: u8) -> (usiz
 }
 
 /// The brightness added at position `p` across a member, of `n`.
-fn profile(n: i64, p: i64, shape: u8) -> i32 {
+pub(crate) fn profile(n: i64, p: i64, shape: u8) -> i32 {
     (match shape {
         1 => {
             if p < (n + 3) / 6 {

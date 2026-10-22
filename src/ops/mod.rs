@@ -8,6 +8,7 @@ pub mod effects;
 pub mod fill;
 pub mod filters;
 pub mod flat_color;
+pub mod frame_materials;
 pub mod frames;
 pub mod fx;
 pub mod hose;

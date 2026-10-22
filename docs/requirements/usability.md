@@ -1800,6 +1800,16 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-247 Frames are drawn, not tiled (owner, 2026-10-22).** Each frame
+  keeps its colors (Bark, Pine, Frost, Agate, Malachite, Marble…: the
+  colors of its texture, in the same proportions) and gets a pattern
+  drawn for the frame's size, so nothing repeats: wood grain and bark
+  along each side, frost crystals, fibers, mottled or crumpled paper,
+  agate bands, malachite rings, marble veins, speckled granite, worn
+  stone. Each side is its own piece, meeting the next at a mitered
+  corner. The frame's shape and the pattern's relief are shaded from
+  Light from. Mats are unchanged.
+
 - **UX-246 A preview of another shape fills its place.** When an
   operation changes the picture's proportions (Add border, Frames,
   Rotate, Canvas size…), the preview is drawn in its own proportions,
