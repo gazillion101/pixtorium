@@ -118,6 +118,13 @@ that reason.
   report, CC BY 4.0). No address leaves that computer or reaches the
   report.
 
+- **W-20 The dashboard.** `scripts/stats.py --json DIR` also writes the
+  report as small tables (totals, per day, countries, where visitors came
+  from, which link opened the editor, downloads by system and by where they
+  started, visitors' systems): counts only, no addresses. They feed a
+  private dashboard for the owner on claude.ai ("Pixtorium visitors");
+  refreshing it is running the script and attaching the new tables.
+
 ## Questions (owner's request, 2026-10-13)
 
 - **W-17 The two kinds of model are explained.** A **Questions** section

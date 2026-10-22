@@ -375,6 +375,52 @@ def sync(path):
                    check=True)
 
 
+# W-20: country names for the dashboard (ISO 3166 codes not listed show
+# as the code).
+COUNTRY_NAMES = {
+    "US": "United States", "CA": "Canada", "MX": "Mexico", "BR": "Brazil", "AR": "Argentina",
+    "GB": "United Kingdom", "IE": "Ireland", "DE": "Germany", "FR": "France", "NL": "Netherlands",
+    "BE": "Belgium", "LU": "Luxembourg", "CH": "Switzerland", "AT": "Austria", "IT": "Italy",
+    "ES": "Spain", "PT": "Portugal", "SE": "Sweden", "NO": "Norway", "DK": "Denmark",
+    "FI": "Finland", "IS": "Iceland", "PL": "Poland", "CZ": "Czechia", "SK": "Slovakia",
+    "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "GR": "Greece", "TR": "Türkiye",
+    "UA": "Ukraine", "RU": "Russia", "BY": "Belarus", "LT": "Lithuania", "LV": "Latvia",
+    "EE": "Estonia", "IL": "Israel", "AE": "United Arab Emirates", "SA": "Saudi Arabia",
+    "IN": "India", "PK": "Pakistan", "BD": "Bangladesh", "CN": "China", "HK": "Hong Kong",
+    "TW": "Taiwan", "JP": "Japan", "KR": "South Korea", "SG": "Singapore", "MY": "Malaysia",
+    "TH": "Thailand", "VN": "Vietnam", "ID": "Indonesia", "PH": "Philippines",
+    "AU": "Australia", "NZ": "New Zealand", "ZA": "South Africa", "EG": "Egypt",
+    "NG": "Nigeria", "KE": "Kenya", "KZ": "Kazakhstan", "GE": "Georgia", "AM": "Armenia",
+    "RS": "Serbia", "HR": "Croatia", "SI": "Slovenia", "CY": "Cyprus", "MD": "Moldova",
+    "CL": "Chile", "CO": "Colombia", "PE": "Peru", "?": "Unknown",
+}
+
+
+def tables(s):
+    """W-20: the report as small tables of rows, for the dashboard."""
+    name = lambda c: COUNTRY_NAMES.get(c, c)
+    countries = sorted(set(s["countries"]) | set(s["download_countries"]))
+    rows = lambda d, k, v: [{k: a, v: b} for a, b in top(d, 50)]
+    return {
+        "summary": [{
+            "visitors": s["visitors"], "page_views": s["page_views"], "editor_opens": s["app_opens"],
+            "same_day_opens": s["same_day"], "editor_loads": s["editor_loads"], "downloads": s["downloads"],
+        }],
+        "daily": [{"day": d, "visitors": s["days"].get(d, {}).get("landing", 0),
+                   "editor_opens": s["days"].get(d, {}).get("app", 0),
+                   "downloads": s["download_days"].get(d, 0)}
+                  for d in sorted(set(s["days"]) | set(s["download_days"]))],
+        "countries": sorted(({"country": name(c), "visitors": s["countries"].get(c, 0),
+                              "downloads": s["download_countries"].get(c, 0)} for c in countries),
+                            key=lambda r: (-r["downloads"], -r["visitors"], r["country"])),
+        "sources": rows(s["sources"], "source", "visitors"),
+        "editor_from": rows(s["clicks"], "link", "visitors"),
+        "download_systems": rows(s["download_platforms"], "system", "downloads"),
+        "download_sources": rows(s["download_sources"], "source", "downloads"),
+        "systems": rows(s["systems"], "system", "visitors"),
+    }
+
+
 GEO_DIR = os.path.expanduser("~/.cache/pixtorium")
 
 
@@ -412,6 +458,7 @@ def main(argv=None):
     ap.add_argument("--html", default="build/stats.html")
     ap.add_argument("--no-sync", action="store_true")
     ap.add_argument("--exclude-ip", action="append", default=[])
+    ap.add_argument("--json", metavar="DIR", help="also write the dashboard's tables (W-20) to DIR")
     a = ap.parse_args(argv)
     os.makedirs(a.dir, exist_ok=True)
     if not a.no_sync:
@@ -424,6 +471,12 @@ def main(argv=None):
     with open(a.html, "w") as f:
         f.write(html_report(s, a.days))
     print(f"\nwrote {a.html}")
+    if a.json:
+        os.makedirs(a.json, exist_ok=True)
+        for k, rows in tables(s).items():
+            with open(os.path.join(a.json, f"{k}.json"), "w") as f:
+                json.dump(rows, f, indent=1)
+        print(f"wrote {a.json}/*.json")
 
 
 if __name__ == "__main__":
