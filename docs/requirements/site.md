@@ -105,6 +105,19 @@ that reason.
   console.
   The fallback reloads to `?webgl` itself, not `?webgl=`.
 
+- **W-18 Downloads (owner's request, 2026-10-22).** The report counts the
+  installers downloaded, from the same logs: a download counts once one
+  visitor has received 95 % of the file that day (ranges add up), so
+  stopped downloads and range retries do not inflate it. Per system
+  (Windows x64, Windows ARM64, macOS, Linux .deb and .rpm), per file, per
+  day, and where it was started: the download page, another page of the
+  site, or the site (or ref tag) that linked to the file.
+- **W-19 Countries.** Visitors and downloads per country, looked up on the
+  computer that runs the report in DB-IP's free IP-to-country table
+  (downloaded once a month to `~/.cache/pixtorium`; credited in the
+  report, CC BY 4.0). No address leaves that computer or reaches the
+  report.
+
 ## Questions (owner's request, 2026-10-13)
 
 - **W-17 The two kinds of model are explained.** A **Questions** section

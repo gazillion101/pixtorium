@@ -11,16 +11,19 @@ counted by a per-day hash of IP address and browser, kept only in memory.
 """
 import argparse
 import collections
+import csv
 import datetime as dt
 import glob
 import gzip
 import hashlib
 import html
+import json
 import os
 import re
 import subprocess
 import sys
 import urllib.parse
+import urllib.request
 
 OWN_HOSTS = {"pixtorium.com", "www.pixtorium.com"}
 BOT = re.compile(
@@ -59,6 +62,7 @@ def parse_log(lines):
             "method": rec.get("cs-method", ""),
             "path": rec.get("cs-uri-stem", ""),
             "status": rec.get("sc-status", ""),
+            "bytes": int(rec.get("sc-bytes", "0") or 0) if rec.get("sc-bytes", "0").isdigit() else 0,
             "referer": unq(rec.get("cs(Referer)", "")),
             "ua": unq(rec.get("cs(User-Agent)", "")),
             "query": urllib.parse.parse_qs(unq(rec.get("cs-uri-query", ""))),
@@ -126,10 +130,78 @@ def kind_of(r):
         return "app"
     if r["path"].startswith("/app/") and r["path"].endswith("_bg.wasm"):
         return "editor"
+    if r["path"].startswith("/downloads/") and len(r["path"]) > len("/downloads/"):
+        return "download"
     return None
 
 
-def analyze(records, exclude_ips=(), start=None):
+def platform_of(name):
+    """W-18: the system an installer is for, from its file name."""
+    n = name.lower()
+    if "windows" in n:
+        return "Windows ARM64" if "arm64" in n else "Windows x64"
+    if "macos" in n or n.endswith(".dmg"):
+        return "macOS"
+    if n.endswith(".deb"):
+        return "Linux (.deb)"
+    if n.endswith(".rpm"):
+        return "Linux (.rpm)"
+    return "Other"
+
+
+def download_source(r):
+    """W-18: where a download was started: the download page, another page
+    of the site, or the site (or ref tag) that linked to the file."""
+    host = (urllib.parse.urlparse(r["referer"]).hostname or "").removeprefix("www.")
+    if host in {h.removeprefix("www.") for h in OWN_HOSTS}:
+        path = urllib.parse.urlparse(r["referer"]).path
+        return "download page" if path.startswith("/download") else f"this site ({path or '/'})"
+    return source_of(r)
+
+
+class Countries:
+    """W-19: an IP address's country, from DB-IP's free IP-to-country table
+    (CSV of first address, last address, country code), held in memory."""
+
+    def __init__(self, rows=()):
+        import ipaddress
+        self._ip = ipaddress.ip_address
+        self.starts, self.ends, self.codes = [], [], []
+        for first, last, code in sorted(((int(self._ip(a)), int(self._ip(b)), c) for a, b, c in rows)):
+            self.starts.append(first)
+            self.ends.append(last)
+            self.codes.append(code)
+
+    @classmethod
+    def load(cls, path):
+        if not path or not os.path.exists(path):
+            return cls()
+        opener = gzip.open if path.endswith(".gz") else open
+        with opener(path, "rt") as f:
+            return cls(tuple(row[:3]) for row in csv.reader(f) if len(row) >= 3)
+
+    def __call__(self, ip):
+        import bisect
+        if not self.starts:
+            return "?"
+        try:
+            n = int(self._ip(ip))
+        except ValueError:
+            return "?"
+        i = bisect.bisect_right(self.starts, n) - 1
+        return self.codes[i] if i >= 0 and n <= self.ends[i] else "?"
+
+
+def installer_sizes(path="deploy/downloads.json"):
+    """The installers' sizes by file name (W-18), if the list is there."""
+    try:
+        with open(path) as f:
+            return {x["name"]: x["size"] for x in json.load(f)["files"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def analyze(records, exclude_ips=(), start=None, country=None, sizes=None):
     """Counts for a report from parsed records (bots and excluded IPs out)."""
     days = collections.defaultdict(lambda: collections.defaultdict(set))
     views = collections.Counter()
@@ -137,6 +209,12 @@ def analyze(records, exclude_ips=(), start=None):
     devices, browsers, systems, edges = (collections.defaultdict(set) for _ in range(4))
     clicks = collections.defaultdict(set)  # which link opened the app
     funnel = collections.defaultdict(lambda: collections.defaultdict(set))
+    countries = collections.defaultdict(set)
+    # W-18: bytes each visitor got of each installer (ranges add up).
+    got = collections.defaultdict(int)
+    got_from = {}
+    country = country or (lambda ip: "?")
+    sizes = sizes or {}
     skipped_bots = 0
     for r in records:
         if start and r["date"] < start:
@@ -152,6 +230,12 @@ def analyze(records, exclude_ips=(), start=None):
         # A visitor for a day: never stored beyond this run, never printed.
         vid = hashlib.sha256(f'{r["date"]}|{r["ip"]}|{r["ua"]}'.encode()).hexdigest()[:16]
         day = r["date"]
+        if kind == "download":
+            name = r["path"].rsplit("/", 1)[1]
+            key = (day, vid, name)
+            got[key] += r["bytes"]
+            got_from.setdefault(key, (download_source(r), country(r["ip"])))
+            continue
         days[day][kind].add(vid)
         funnel[day][kind].add(vid)
         if kind == "landing":
@@ -162,6 +246,7 @@ def analyze(records, exclude_ips=(), start=None):
             browsers[b].add(vid)
             systems[s].add(vid)
             edges[r["edge"][:3]].add(vid)
+            countries[country(r["ip"])].add(vid)
         if kind == "app":
             frm = r["query"].get("from", [""])[0]
             if frm:
@@ -170,6 +255,20 @@ def analyze(records, exclude_ips=(), start=None):
                 clicks["link: (untagged)"].add(vid)
             else:
                 clicks[f"arrived: {source_of(r)}"].add(vid)
+    # A download counts once it reached 95 % of the file (unknown files:
+    # once a megabyte arrived).
+    dl_files, dl_platforms, dl_sources, dl_countries = (collections.Counter() for _ in range(4))
+    dl_days = collections.Counter()
+    for (day, _vid, name), n in got.items():
+        need = sizes.get(name, 0) * 0.95 if name in sizes else 1_000_000
+        if n < need:
+            continue
+        src, cc = got_from[(day, _vid, name)]
+        dl_files[name] += 1
+        dl_platforms[platform_of(name)] += 1
+        dl_sources[src] += 1
+        dl_countries[cc] += 1
+        dl_days[day] += 1
     total = lambda key: len({v for d in days.values() for v in d[key]})
     return {
         "days": {d: {k: len(v) for k, v in c.items()} | {"views": views[d]}
@@ -185,6 +284,13 @@ def analyze(records, exclude_ips=(), start=None):
         "systems": {k: len(v) for k, v in systems.items()},
         "places": {k: len(v) for k, v in edges.items()},
         "clicks": {k: len(v) for k, v in clicks.items()},
+        "countries": {k: len(v) for k, v in countries.items()},
+        "downloads": sum(dl_files.values()),
+        "download_files": dict(dl_files),
+        "download_platforms": dict(dl_platforms),
+        "download_sources": dict(dl_sources),
+        "download_countries": dict(dl_countries),
+        "download_days": dict(sorted(dl_days.items())),
         "bots": skipped_bots,
     }
 
@@ -199,11 +305,14 @@ def text_report(s, days):
     out.append(f"Opened the editor (/app/)      {s['app_opens']}")
     out.append(f"  of them on the same day      {s['same_day']}")
     out.append(f"First-time editor downloads    {s['editor_loads']}  (returning visitors use their cached copy)")
+    out.append(f"Installers downloaded          {s['downloads']}  (complete downloads)")
     if s["visitors"]:
         out.append(f"Click-through                  {100 * s['same_day'] / s['visitors']:.0f}% of visitors opened the editor the same day")
     for title, key in (("Opened the editor from", "clicks"), ("Came from", "sources"),
                        ("Devices", "devices"), ("Browsers", "browsers"),
-                       ("Systems", "systems"), ("Nearest CloudFront location", "places")):
+                       ("Systems", "systems"), ("Countries", "countries"),
+                       ("Downloads by system", "download_platforms"), ("Downloads by file", "download_files"),
+                       ("Downloads started from", "download_sources"), ("Downloads by country", "download_countries")):
         out += ["", title + ":"] + [f"  {v:5d}  {k}" for k, v in top(s[key])] or [""]
     out += ["", "Per day (visitors / editor opens):"]
     for d, c in s["days"].items():
@@ -241,13 +350,16 @@ td{{padding:2px 6px}}.n{{width:3rem;text-align:right}}td:last-child{{width:55%}}
 <h1>pixtorium.com, last {days} days</h1>
 {big(s['visitors'], 'visitors to the landing page')}{big(s['page_views'], 'page views')}
 {big(s['app_opens'], 'opened the editor')}{big(s['same_day'], 'on the same day as the visit')}
-{big(s['editor_loads'], 'first-time editor downloads')}
+{big(s['editor_loads'], 'first-time editor downloads')}{big(s['downloads'], 'installers downloaded')}
 <h2>Per day: visitors (light) and editor opens (dark)</h2><div class="chart">{cols}</div>
 {bars('Opened the editor from', s['clicks'])}{bars('Came from', s['sources'])}
 {bars('Devices', s['devices'])}{bars('Browsers', s['browsers'])}
-{bars('Systems', s['systems'])}{bars('Nearest CloudFront location', s['places'])}
+{bars('Systems', s['systems'])}{bars('Countries', s['countries'])}
+{bars('Downloads by system', s['download_platforms'])}{bars('Downloads started from', s['download_sources'])}
+{bars('Downloads by country', s['download_countries'])}{bars('Downloads by file', s['download_files'])}
 <p style="color:#888;font-size:.8rem">From CloudFront access logs. Bots left out ({s['bots']} requests).
-Visitors are counted per day by a hash of IP address and browser.</p>"""
+Visitors are counted per day by a hash of IP address and browser. A download counts once 95 % of the
+file arrived. Countries: IP to country data by <a href="https://db-ip.com">DB-IP</a> (CC BY 4.0).</p>"""
 
 
 def read_dir(path):
@@ -263,6 +375,36 @@ def sync(path):
                    check=True)
 
 
+GEO_DIR = os.path.expanduser("~/.cache/pixtorium")
+
+
+def geo_table():
+    """W-19: this month's DB-IP country table, downloaded once a month to
+    ~/.cache/pixtorium (the addresses never leave this computer)."""
+    os.makedirs(GEO_DIR, exist_ok=True)
+    today = dt.date.today()
+    months = [today.strftime("%Y-%m"), (today.replace(day=1) - dt.timedelta(days=1)).strftime("%Y-%m")]
+    for m in months:
+        path = os.path.join(GEO_DIR, f"dbip-country-lite-{m}.csv.gz")
+        if os.path.exists(path):
+            return path
+    for m in months:
+        path = os.path.join(GEO_DIR, f"dbip-country-lite-{m}.csv.gz")
+        try:
+            # Its server turns away Python's own user agent.
+            req = urllib.request.Request(
+                f"https://download.db-ip.com/free/dbip-country-lite-{m}.csv.gz",
+                headers={"User-Agent": "pixtorium-stats/1.0 (+https://pixtorium.com)"},
+            )
+            with urllib.request.urlopen(req, timeout=120) as resp, open(path + ".part", "wb") as f:
+                f.write(resp.read())
+            os.replace(path + ".part", path)
+            return path
+        except OSError:
+            continue
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--days", type=int, default=30)
@@ -275,7 +417,8 @@ def main(argv=None):
     if not a.no_sync:
         sync(a.dir)
     start = (dt.date.today() - dt.timedelta(days=a.days)).isoformat()
-    s = analyze(read_dir(a.dir), set(a.exclude_ip), start)
+    country = Countries.load(geo_table())
+    s = analyze(read_dir(a.dir), set(a.exclude_ip), start, country=country, sizes=installer_sizes())
     print(text_report(s, a.days))
     os.makedirs(os.path.dirname(a.html) or ".", exist_ok=True)
     with open(a.html, "w") as f:

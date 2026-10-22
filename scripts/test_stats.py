@@ -14,8 +14,8 @@ IPHONE = "Mozilla/5.0%20(iPhone;%20CPU%20iPhone%20OS%2017_0%20like%20Mac%20OS%20
 BOTUA = "Mozilla/5.0%20(compatible;%20Googlebot/2.1)"
 
 
-def line(date, edge, ip, path, ua, referer="-", query="-", status="200", method="GET"):
-    return "\t".join([date, "10:00:00", edge, "100", ip, method, "d.cloudfront.net", path, status,
+def line(date, edge, ip, path, ua, referer="-", query="-", status="200", method="GET", size="100"):
+    return "\t".join([date, "10:00:00", edge, size, ip, method, "d.cloudfront.net", path, status,
                       referer, ua, query])
 
 
@@ -83,6 +83,47 @@ class Stats(unittest.TestCase):
         self.assertEqual(recs, [])
         self.assertTrue(stats.is_bot("") and stats.is_bot("curl/8.0"))
         self.assertFalse(stats.is_bot("Mozilla/5.0 (X11; Linux) Firefox/120"))
+
+
+    def test_installer_downloads_count_once_complete(self):
+        # W-18: two ranges that add up to the file are one download; a
+        # download stopped half way is none.
+        sizes = {"pixtorium-0.1.0-windows-x64-setup.exe": 1000, "pixtorium_0.1.0_amd64.deb": 2000}
+        page = "https://pixtorium.com/download/"
+        lines = [
+            line("2026-10-22", "FRA56-P1", "1.1.1.1", "/downloads/pixtorium-0.1.0-windows-x64-setup.exe",
+                 CHROME, page, status="206", size="600"),
+            line("2026-10-22", "FRA56-P1", "1.1.1.1", "/downloads/pixtorium-0.1.0-windows-x64-setup.exe",
+                 CHROME, page, status="206", size="400"),
+            line("2026-10-22", "FRA56-P1", "2.2.2.2", "/downloads/pixtorium_0.1.0_amd64.deb",
+                 CHROME, "https://www.reddit.com/r/linux/", size="2000"),
+            line("2026-10-22", "FRA56-P1", "3.3.3.3", "/downloads/pixtorium_0.1.0_amd64.deb",
+                 CHROME, page, status="206", size="900"),
+            line("2026-10-22", "FRA56-P1", "4.4.4.4", "/downloads/pixtorium_0.1.0_amd64.deb", BOTUA, size="2000"),
+        ]
+        s = stats.analyze(stats.parse_log(HEADER + lines), sizes=sizes)
+        self.assertEqual(s["downloads"], 2)
+        self.assertEqual(s["download_platforms"], {"Windows x64": 1, "Linux (.deb)": 1})
+        self.assertEqual(s["download_sources"], {"download page": 1, "reddit.com": 1})
+        self.assertEqual(s["visitors"], 0, "a download is not a landing-page visit")
+
+    def test_countries_come_from_the_table(self):
+        # W-19: DB-IP's rows (first, last, code), IPv4 and IPv6.
+        c = stats.Countries([("1.0.0.0", "1.255.255.255", "AU"), ("5.0.0.0", "5.0.0.255", "DE"),
+                             ("2001:db8::", "2001:db8::ffff", "NL")])
+        self.assertEqual((c("1.2.3.4"), c("5.0.0.9"), c("5.0.1.0"), c("2001:db8::12")), ("AU", "DE", "?", "NL"))
+        self.assertEqual(c("not an address"), "?")
+        self.assertEqual(stats.Countries()("1.2.3.4"), "?")
+        s = stats.analyze(stats.parse_log(HEADER + [line("2026-10-22", "FRA56-P1", "5.0.0.9", "/", CHROME)]),
+                          country=c)
+        self.assertEqual(s["countries"], {"DE": 1})
+
+    def test_platforms_are_named_from_the_file(self):
+        names = {"pixtorium-0.1.0-windows-arm64-setup.exe": "Windows ARM64",
+                 "pixtorium-0.1.0-macos-arm64.dmg": "macOS",
+                 "pixtorium-0.1.0-1.x86_64.rpm": "Linux (.rpm)"}
+        for n, want in names.items():
+            self.assertEqual(stats.platform_of(n), want)
 
 
 if __name__ == "__main__":
