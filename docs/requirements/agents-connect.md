@@ -1,0 +1,61 @@
+# Connecting an agent
+
+Status: **done** (product owner, 2026-10-09: "not just claude code, right?
+Also the Claude app. And don't forget the ChatGPT/Codex"). ChatGPT is
+reachable only through a public address (AC-6), left for a separate
+decision. Outside the formal spec
+(no layer rules change); unit and e2e tests.
+
+The desktop editor serves its tools over MCP at a local address
+(`http://127.0.0.1:PORT/mcp`, Agents › Let AI agents edit). Until now the
+Agents menu offered only "Copy Claude Code command". Each agent connects
+differently (checked 2026-10-09):
+
+| Agent | How it reaches a local MCP server |
+|---|---|
+| Claude Code | HTTP: `claude mcp add --transport http NAME URL` |
+| Codex (CLI, IDE extension, desktop app; one shared `~/.codex/config.toml`) | HTTP: `codex mcp add NAME --url URL` |
+| Claude Desktop (the Claude app) | stdio only: `claude_desktop_config.json`, `mcpServers` with `command` and `args`; no URL |
+| ChatGPT (web and app) | public HTTPS only (developer mode, paid plans); not `127.0.0.1` |
+
+## Requirements
+
+- **AC-1** The Agents menu has a **Connect** section with one entry per
+  agent: Claude Code, Codex, Claude Desktop, ChatGPT.
+- **AC-2 Claude Code**: **Copy command** copies
+  `claude mcp add --transport http pixtorium URL` (as now).
+- **AC-3 Codex**: **Copy command** copies
+  `codex mcp add pixtorium --url URL`; the hover text says it serves the
+  CLI, the IDE extension and the app alike.
+- **AC-4 Bridge**: `pixtorium-mcp --connect URL` relays MCP between stdio
+  and the editor's address: each message read from stdin is posted to URL
+  and the answer written to stdout; notifications (no answer) write
+  nothing. If the editor is not running or agents are off, each request
+  gets an MCP error saying "Pixtorium is not running, or Agents › Let AI
+  agents edit is off". Without `--connect`, `pixtorium-mcp` is the
+  headless engine, as now.
+- **AC-5 Claude Desktop**: **Add to Claude Desktop** writes a `pixtorium`
+  entry (`command`: the absolute path of `pixtorium-mcp` beside the
+  editor, `args`: `["--connect", URL]`) into Claude Desktop's
+  `claude_desktop_config.json` (macOS `~/Library/Application
+  Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux
+  `~/.config/Claude/`), keeping every other setting and server, and says
+  "Restart Claude Desktop to connect". A file that is not valid JSON is
+  left untouched (the editor says so). **Copy settings** copies the same
+  entry as JSON for doing it by hand. If `pixtorium-mcp` is not beside the
+  editor, both say so instead.
+- **AC-6 ChatGPT**: shown, not offered: "ChatGPT connects only to servers
+  on the internet, not to this computer." Exposing the editor (which can
+  open and save files) on a public address is out of scope until decided
+  separately.
+- **AC-7** Every command and entry uses the current address (the port in
+  use).
+- **AC-8** Acceptance: unit tests for the config merge (adds, replaces an
+  older `pixtorium` entry, keeps the rest, refuses invalid JSON, creates a
+  missing file) and for the bridge against a live editor (an initialize
+  and a tools/list round-trip; a clear error when nothing listens).
+- **AC-9** The endpoint answers what it cannot take with an error, not
+  silence: a message that is not a JSON object (`null`, a batch, a bare
+  value) gets `-32600 invalid request`; `new_image` with a width or height
+  below 1 says "width and height must be at least 1" (it had quietly made a
+  1 pixel image). Found probing the endpoint with malformed requests.

@@ -1,0 +1,973 @@
+//! Catalog entries for the modern photo adjustments (`ops::develop`).
+
+use super::catalog::{Args, Kind, Operation, Param, Reach};
+use crate::core::{Image, Rect};
+use crate::ops::develop::{auto, channels, chroma, film, grade, retouch, tone};
+
+const fn op(
+    name: &'static str,
+    title: &'static str,
+    description: &'static str,
+    params: &'static [Param],
+) -> Operation {
+    Operation {
+        name,
+        title,
+        group: "adjust",
+        description,
+        reach: Reach::Pixels,
+        params,
+    }
+}
+
+const fn int(name: &'static str, min: i64, max: i64, default: i64, help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Int { min, max, default },
+        help,
+    }
+}
+
+const fn float(name: &'static str, min: f64, max: f64, default: f64, help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Float { min, max, default },
+        help,
+    }
+}
+
+const fn choice(
+    name: &'static str,
+    options: &'static [&'static str],
+    default: &'static str,
+    help: &'static str,
+) -> Param {
+    Param {
+        name,
+        kind: Kind::Choice { options, default },
+        help,
+    }
+}
+
+const fn color(name: &'static str, default: [u8; 3], help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Color { default },
+        help,
+    }
+}
+
+const fn boolean(name: &'static str, default: bool, help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Bool { default },
+        help,
+    }
+}
+
+const CHANNELS: &[&str] = &["rgb", "red", "green", "blue", "luminosity"];
+const BW_PRESETS: &[&str] = &[
+    "default",
+    "red filter",
+    "yellow filter",
+    "green filter",
+    "blue filter",
+    "high contrast",
+    "infrared",
+    "custom",
+];
+
+pub const OPERATIONS: &[Operation] = &[
+    op(
+        "levels",
+        "Levels",
+        "Sets the black point, white point and midtone brightness (gamma), then the output range: values at or below in_black become out_black, at or above in_white become out_white. luminosity changes lightness only.",
+        &[
+            choice("channel", CHANNELS, "rgb", "Which channel"),
+            int("in_black", 0, 253, 0, "Input black point, 0..255"),
+            int("in_white", 2, 255, 255, "Input white point, 0..255"),
+            float(
+                "gamma",
+                0.1,
+                9.99,
+                1.0,
+                "Midtones: above 1 brightens, below darkens",
+            ),
+            int("out_black", 0, 255, 0, "Output black, 0..255"),
+            int("out_white", 0, 255, 255, "Output white, 0..255"),
+        ],
+    ),
+    op(
+        "light",
+        "Light",
+        "Exposure, contrast and tone, as in a photo editor's Basic panel: exposure in stops (linear light); highlights and shadows recover or lift bright and dark areas locally without halos; whites and blacks move the end points. All 0 changes nothing.",
+        &[
+            float("exposure", -4.0, 4.0, 0.0, "Stops: +1 doubles the light"),
+            int("contrast", -100, 100, 0, "Contrast"),
+            int(
+                "highlights",
+                -100,
+                100,
+                0,
+                "Bright areas: − recovers detail, + brightens",
+            ),
+            int("shadows", -100, 100, 0, "Dark areas: + lifts, − deepens"),
+            int("whites", -100, 100, 0, "White point: + brighter whites"),
+            int("blacks", -100, 100, 0, "Black point: − deeper blacks"),
+        ],
+    ),
+    op(
+        "clarity",
+        "Clarity",
+        "Adds (or with negative values softens) mid-scale contrast, which brings out texture and structure without halos.",
+        &[int("amount", -100, 100, 30, "Clarity")],
+    ),
+    op(
+        "white_balance",
+        "White balance",
+        "Removes a color cast. auto estimates the light from the picture; neutral makes the given color (pick a gray in the picture) neutral; manual sets temperature (+ warmer, − cooler) and tint (+ magenta, − green).",
+        &[
+            choice(
+                "method",
+                &["auto", "neutral", "manual"],
+                "auto",
+                "How the white is found",
+            ),
+            color(
+                "neutral",
+                [128, 128, 128],
+                "neutral: a color that should be gray",
+            ),
+            int(
+                "temperature",
+                -100,
+                100,
+                0,
+                "manual: warmer (+) or cooler (−)",
+            ),
+            int("tint", -100, 100, 0, "manual: magenta (+) or green (−)"),
+            int(
+                "strength",
+                0,
+                100,
+                100,
+                "How much of the correction to apply, %",
+            ),
+        ],
+    ),
+    op(
+        "vibrance",
+        "Vibrance / saturation",
+        "Vibrance saturates dull colors most and spares skin tones; saturation changes all colors alike (−100 is black and white). Works on perceptual chroma, so hues and lightness stay.",
+        &[
+            int("vibrance", -100, 100, 25, "Vibrance"),
+            int("saturation", -100, 100, 0, "Saturation"),
+        ],
+    ),
+    op(
+        "black_and_white",
+        "Black & white",
+        "Converts to black and white with a filter per color, as in Photoshop: each slider sets how bright that color turns out (%). Presets imitate colored lens filters; choose custom to use the sliders. Optional toning tints the midtones.",
+        &[
+            choice(
+                "preset",
+                BW_PRESETS,
+                "default",
+                "Filter preset (custom: the sliders)",
+            ),
+            int("reds", -200, 300, 40, "custom: reds, %"),
+            int("yellows", -200, 300, 60, "custom: yellows, %"),
+            int("greens", -200, 300, 40, "custom: greens, %"),
+            int("cyans", -200, 300, 60, "custom: cyans, %"),
+            int("blues", -200, 300, 20, "custom: blues, %"),
+            int("magentas", -200, 300, 80, "custom: magentas, %"),
+            boolean("tint", false, "Tone the result"),
+            color("tint_color", [226, 190, 140], "Toning color"),
+            int("tint_amount", 0, 100, 50, "Toning strength, %"),
+        ],
+    ),
+    op(
+        "invert",
+        "Invert",
+        "Turns the picture into its negative: each color becomes its opposite (black ↔ white).",
+        &[],
+    ),
+    Operation {
+        name: "heal",
+        title: "Heal spots",
+        group: "enhance",
+        description: "Removes blemishes, dust and small distractions: each spot [x, y, radius] is filled from the best-matching texture nearby, blended seamlessly into its surroundings.",
+        reach: Reach::Pixels,
+        params: &[Param {
+            name: "spots",
+            kind: Kind::Points {
+                arity: 3,
+                min: 1,
+                max: 200,
+            },
+            help: "Spots to heal: [[x, y, radius], …] in pixels",
+        }],
+    },
+    Operation {
+        name: "match_colors",
+        title: "Match colors",
+        group: "adjust",
+        description: "Gives the picture (or the selection) the color and brightness of another open image: its average and spread of lightness and color (in OKLab). For a pasted element in a layered picture, use layer match_below instead.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "reference",
+                kind: Kind::Image,
+                help: "The image whose colors to take",
+            },
+            int("strength", 0, 100, 80, "How far to go, %"),
+            boolean(
+                "brightness",
+                true,
+                "Match brightness and contrast too (else color only)",
+            ),
+        ],
+    },
+    Operation {
+        name: "remove_object",
+        title: "Remove object",
+        group: "enhance",
+        description: "Removes what is selected (a person, a sign, a wire) and fills in what plausibly was behind it, with an on-device model. Select the object first (select shape object or subject works well); expand grows the selection to catch edges and shadows.",
+        reach: Reach::Pixels,
+        params: &[
+            // UX-91: thin branches have soft edges a selection
+            // misses; 6 left ghost twigs, 18 clears them.
+            int(
+                "expand",
+                0,
+                50,
+                18,
+                "Grow the selection by this many pixels",
+            ),
+            choice(
+                "model",
+                &["best", "fast"],
+                "best",
+                "best: LaMa, for large objects and texture; fast: MI-GAN, a smaller download",
+            ),
+        ],
+    },
+    Operation {
+        name: "red_eye",
+        // UX-237.
+        title: "Red eye removal",
+        group: "enhance",
+        description: "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture.",
+        reach: Reach::Pixels,
+        params: &[],
+    },
+    Operation {
+        name: "keystone",
+        title: "Perspective (keystone)",
+        group: "image",
+        description: "Corrects converging lines: vertical > 0 makes lines that lean together toward the top (a building shot from below) parallel, < 0 toward the bottom; horizontal does the same left/right. The frame keeps its size; uncovered edges get the background.",
+        reach: Reach::Pixels,
+        params: &[
+            int("vertical", -100, 100, 0, "Vertical correction"),
+            int("horizontal", -100, 100, 0, "Horizontal correction"),
+            color("background", [255, 255, 255], "Color of uncovered edges"),
+        ],
+    },
+    Operation {
+        name: "lens_distortion",
+        title: "Lens distortion",
+        group: "image",
+        description: "Straightens lines a lens bent: amount > 0 removes barrel distortion (lines bulging outward, from a wide-angle or phone lens), < 0 removes pincushion (lines pinched inward). The middle stays; the change grows toward the edges. scale enlarges (fills the frame) or shrinks (keeps all of the picture); uncovered edges get the background.",
+        reach: Reach::Pixels,
+        params: &[
+            int(
+                "amount",
+                -100,
+                100,
+                0,
+                "+ removes barrel, − removes pincushion",
+            ),
+            int("scale", 50, 150, 100, "Size of the result, %"),
+            color("background", [255, 255, 255], "Color of uncovered edges"),
+        ],
+    },
+    op(
+        "color_grade",
+        "Color grading",
+        "Split toning, as in a photo editor's Color Grading: tints the shadows with one color and the highlights with another (lightness stays); balance moves the split toward the shadows (−) or highlights (+); fade lifts the blacks for a matte, filmic print.",
+        &[
+            color("shadows", [31, 122, 128], "Shadows color"),
+            int("shadows_amount", 0, 100, 0, "Shadows tint, %"),
+            color("highlights", [255, 154, 77], "Highlights color"),
+            int("highlights_amount", 0, 100, 0, "Highlights tint, %"),
+            int(
+                "balance",
+                -100,
+                100,
+                0,
+                "Split: − more shadows, + more highlights",
+            ),
+            int("fade", 0, 100, 0, "Lift the blacks (matte), %"),
+        ],
+    ),
+    op(
+        "dodge_burn",
+        "Dodge and burn",
+        "Lightens (dodge, amount > 0) or darkens (burn, amount < 0) the tones of one range, like Photoshop's Dodge and Burn: pick the brush and this effect to paint it on. Shadows, midtones or highlights are changed most where they are lightest or darkest for that range, and the rest is left alone.",
+        &[
+            int(
+                "amount",
+                -100,
+                100,
+                30,
+                "+ dodge (lighter), − burn (darker), %",
+            ),
+            choice(
+                "range",
+                &["midtones", "shadows", "highlights"],
+                "midtones",
+                "Which tones it changes most",
+            ),
+        ],
+    ),
+    op(
+        "vignette",
+        "Vignette",
+        "Darkens (amount < 0) or lightens (> 0) the picture toward its corners, drawing the eye to the middle; size sets how much of the middle stays untouched.",
+        &[
+            int("amount", -100, 100, -30, "− darker corners, + lighter"),
+            int("size", 0, 100, 50, "Untouched middle, %"),
+        ],
+    ),
+    op(
+        "grain",
+        "Film grain",
+        "Adds film grain: strongest in the midtones, gentle in deep shadows and highlights, with a size that follows the picture. roughness runs from soft clumps to fine speckle; color from monochrome to independent color grain. The same picture, settings and seed always give the same grain.",
+        &[
+            int("amount", 0, 100, 30, "How strong, %"),
+            int("size", 1, 10, 3, "Grain size (relative to the picture)"),
+            int("roughness", 0, 100, 50, "Soft clumps … fine speckle, %"),
+            int("color", 0, 100, 0, "Monochrome … color grain, %"),
+            int("seed", 0, 999, 1, "Which grain"),
+        ],
+    ),
+    op(
+        "glow",
+        "Glow",
+        "The bright parts bleed soft light into their surroundings, like a diffusion filter or a bloom. spread is relative to the picture; threshold sets how bright counts as bright.",
+        &[
+            int("amount", 0, 100, 40, "How strong, %"),
+            int("spread", 1, 100, 25, "How far the light spreads, %"),
+            int("threshold", 0, 100, 60, "How bright counts as bright, %"),
+        ],
+    ),
+    op(
+        "halation",
+        "Halation",
+        "Light scattering back through film: the bright parts bleed a tinted halo (red-orange by default), wider than a glow.",
+        &[
+            int("amount", 0, 100, 40, "How strong, %"),
+            int("spread", 1, 100, 40, "How far the halo spreads, %"),
+            int("threshold", 0, 100, 70, "How bright counts as bright, %"),
+            color("tint", [255, 74, 28], "Halo color"),
+        ],
+    ),
+    op(
+        "look",
+        "Look",
+        "A one-click style made of several adjustments (light, color, grading, black and white), at the given strength: vivid, golden_hour, cool_morning, cinematic (teal and orange), faded_film, matte, punchy, dreamy, autumn, noir, silver (soft black and white), sepia; modern styles: portra, airy, moody, pastel, neon, bleach_bypass, polaroid, summer, fresh, rose_gold, dramatic, dramatic_cool, mono, chrome, blue_hour, sunset; film looks: cinestill, disposable, y2k_flash, dream_glow.",
+        &[
+            choice("look", super::looks::NAMES, "vivid", "Which look"),
+            int("strength", 0, 100, 100, "How strongly, %"),
+        ],
+    ),
+    Operation {
+        name: "lens_blur",
+        title: "Lens blur",
+        group: "enhance",
+        description: "Blurs the background (or foreground) by how far it is from the focus, like a wide-aperture lens, using the depth of the scene seen by an on-device model. focus: [[x, y]] in pixels, the point to keep sharp (click on the picture); none focuses on the middle. range: how much depth around the focus stays sharp. bokeh: bright points become bright discs.",
+        reach: Reach::Pixels,
+        params: &[
+            int(
+                "amount",
+                1,
+                80,
+                20,
+                "Blur of what is farthest from the focus, pixels",
+            ),
+            Param {
+                name: "focus",
+                kind: Kind::Points {
+                    arity: 2,
+                    min: 0,
+                    max: 1,
+                },
+                help: "The point in focus, [[x, y]]; none: the middle",
+            },
+            int("range", 0, 100, 10, "Depth kept sharp around the focus, %"),
+            int("bokeh", 0, 100, 30, "Bright points as bright discs, %"),
+        ],
+    },
+    op(
+        "color_balance",
+        "Color balance",
+        "Shifts the colors of the shadows, midtones and highlights separately, as in Photoshop: each between cyan and red, magenta and green, yellow and blue (−100..100). preserve_luminosity keeps each pixel's lightness.",
+        &[
+            int(
+                "shadows_cyan_red",
+                -100,
+                100,
+                0,
+                "Shadows: cyan (−) to red (+)",
+            ),
+            int(
+                "shadows_magenta_green",
+                -100,
+                100,
+                0,
+                "Shadows: magenta (−) to green (+)",
+            ),
+            int(
+                "shadows_yellow_blue",
+                -100,
+                100,
+                0,
+                "Shadows: yellow (−) to blue (+)",
+            ),
+            int(
+                "midtones_cyan_red",
+                -100,
+                100,
+                0,
+                "Midtones: cyan (−) to red (+)",
+            ),
+            int(
+                "midtones_magenta_green",
+                -100,
+                100,
+                0,
+                "Midtones: magenta (−) to green (+)",
+            ),
+            int(
+                "midtones_yellow_blue",
+                -100,
+                100,
+                0,
+                "Midtones: yellow (−) to blue (+)",
+            ),
+            int(
+                "highlights_cyan_red",
+                -100,
+                100,
+                0,
+                "Highlights: cyan (−) to red (+)",
+            ),
+            int(
+                "highlights_magenta_green",
+                -100,
+                100,
+                0,
+                "Highlights: magenta (−) to green (+)",
+            ),
+            int(
+                "highlights_yellow_blue",
+                -100,
+                100,
+                0,
+                "Highlights: yellow (−) to blue (+)",
+            ),
+            boolean("preserve_luminosity", true, "Keep each pixel's lightness"),
+        ],
+    ),
+    op(
+        "channel_mixer",
+        "Channel mixer",
+        "Makes each output channel from percentages of the red, green and blue channels plus a constant, as in Photoshop; monochrome makes a gray picture from the red row.",
+        &[
+            int("red_red", -200, 200, 100, "Red output: % of red"),
+            int("red_green", -200, 200, 0, "Red output: % of green"),
+            int("red_blue", -200, 200, 0, "Red output: % of blue"),
+            int("red_constant", -200, 200, 0, "Red output: constant, %"),
+            int("green_red", -200, 200, 0, "Green output: % of red"),
+            int("green_green", -200, 200, 100, "Green output: % of green"),
+            int("green_blue", -200, 200, 0, "Green output: % of blue"),
+            int("green_constant", -200, 200, 0, "Green output: constant, %"),
+            int("blue_red", -200, 200, 0, "Blue output: % of red"),
+            int("blue_green", -200, 200, 0, "Blue output: % of green"),
+            int("blue_blue", -200, 200, 100, "Blue output: % of blue"),
+            int("blue_constant", -200, 200, 0, "Blue output: constant, %"),
+            boolean("monochrome", false, "Gray, from the red row"),
+        ],
+    ),
+    Operation {
+        name: "selective_color",
+        title: "Selective color",
+        group: "adjust",
+        description: "Changes the cyan, magenta, yellow and black in one color range at a time, as in Photoshop: ranges [[range, cyan, magenta, yellow, black], …] with range 0 reds, 1 yellows, 2 greens, 3 cyans, 4 blues, 5 magentas, 6 whites, 7 neutrals, 8 blacks and amounts −100..100. relative scales by the ink already there; absolute adds.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "ranges",
+                kind: Kind::Points {
+                    arity: 5,
+                    min: 0,
+                    max: 9,
+                },
+                help: "[[range 0..8, cyan, magenta, yellow, black], …]",
+            },
+            choice(
+                "method",
+                &["relative", "absolute"],
+                "relative",
+                "How amounts apply",
+            ),
+        ],
+    },
+    Operation {
+        name: "gradient_map",
+        title: "Gradient map",
+        group: "adjust",
+        description: "Replaces each pixel's lightness by a color from a gradient, darkest to lightest: stops [[position 0..100, red, green, blue], …]; reverse runs it backwards. No stops: black to white.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "stops",
+                kind: Kind::Points {
+                    arity: 4,
+                    min: 0,
+                    max: 64,
+                },
+                help: "[[position 0..100, red, green, blue], …]",
+            },
+            boolean("reverse", false, "Lightest first"),
+        ],
+    },
+    op(
+        "threshold",
+        "Threshold",
+        "Makes the picture black and white: pixels at least as light as level become white, the others black.",
+        &[int("level", 1, 255, 128, "Lightness that becomes white")],
+    ),
+    Operation {
+        name: "color_lookup",
+        title: "Color lookup",
+        group: "adjust",
+        description: "Applies a 3D color lookup table (a film emulation or grade from a .cube file): size N and table, N³ colors [[red, green, blue], …] 0..1 with red changing fastest. No table: unchanged.",
+        reach: Reach::Pixels,
+        params: &[
+            int("size", 2, 64, 2, "Table size N"),
+            Param {
+                name: "table",
+                kind: Kind::Points {
+                    arity: 3,
+                    min: 0,
+                    max: 262_144,
+                },
+                help: "N³ colors [[red, green, blue], …], 0..1",
+            },
+        ],
+    },
+    op(
+        "auto_enhance",
+        "Auto enhance",
+        "One-step improvement: removes a color cast, stretches the tonal range, sets exposure, adds a little clarity and vibrance. strength scales it all.",
+        &[int("strength", 0, 100, 70, "Strength, %")],
+    ),
+];
+
+/// Geometry: straightening.
+pub const GEOMETRY: &[Operation] = &[
+    Operation {
+        name: "upscale",
+        title: "Enlarge (AI)",
+        group: "image",
+        description: "Enlarges the picture 2, 3 or 4 times with an on-device model that draws sharp, natural detail instead of blur.",
+        reach: Reach::Geometry,
+        params: &[int("factor", 2, 4, 2, "How many times larger")],
+    },
+    Operation {
+        name: "perspective",
+        title: "Perspective (corners)",
+        group: "image",
+        description: "Straightens a quadrilateral into a rectangle, e.g. a document, painting or screen photographed at an angle: give its four corners [[x, y], …] in the order top-left, top-right, bottom-right, bottom-left; the result is that region, flat, at its average size.",
+        reach: Reach::Geometry,
+        params: &[Param {
+            name: "corners",
+            kind: Kind::Points {
+                arity: 2,
+                min: 4,
+                max: 4,
+            },
+            help: "Top-left, top-right, bottom-right, bottom-left",
+        }],
+    },
+    Operation {
+        name: "straighten",
+        title: "Straighten",
+        group: "image",
+        description: "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by.",
+        reach: Reach::Geometry,
+        params: &[
+            float("angle", -45.0, 45.0, 0.0, "Turn, degrees counter-clockwise"),
+            boolean(
+                "auto",
+                false,
+                "Find the tilt from the horizon and straight edges",
+            ),
+            boolean("crop", true, "Cut away the empty corners"),
+            color(
+                "background",
+                [255, 255, 255],
+                "Color of the corners when not cropping",
+            ),
+        ],
+    },
+];
+
+/// Runs a develop geometry operation; `None` if `op` isn't one.
+#[cfg(not(target_arch = "wasm32"))]
+fn upscale(p: &Args, src: &Image) -> Result<Image, String> {
+    crate::ai::upscale(src, p.int("factor")? as usize)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn upscale(_: &Args, _: &Image) -> Result<Image, String> {
+    Err("Enlarging with AI needs the desktop app (it runs a model on this computer).".into())
+}
+
+pub fn run_geometry(op: &Operation, p: &Args, src: &Image) -> Option<Result<Image, String>> {
+    match op.name {
+        "perspective" => Some((|| {
+            let c = p.points("corners")?;
+            if c.len() != 4 {
+                return Err("perspective: give exactly four corners".into());
+            }
+            let q: [[f64; 2]; 4] = std::array::from_fn(|k| [c[k][0], c[k][1]]);
+            let (w, h) = crate::ops::develop::geometry::quad_size(q);
+            if crate::core::checked_area(w, h).is_none() {
+                return Err("perspective: the result would be too large".into());
+            }
+            crate::ops::develop::geometry::warp_quad(src, q, w, h, [255, 255, 255])
+                .ok_or_else(|| "perspective: the corners must form a quadrilateral".to_string())
+        })()),
+        "upscale" => Some(upscale(p, src)),
+        "straighten" => Some((|| {
+            // `auto` was resolved to an angle before (catalog::resolve_auto);
+            // run directly on one picture, it is found here.
+            let angle = if p.boolean("auto")? {
+                crate::ops::develop::geometry::detect_tilt(src).ok_or(
+                    "straighten: no horizon or long straight edges to level by; set the angle by hand",
+                )?
+            } else {
+                p.float("angle")? as f32
+            };
+            Ok(crate::ops::develop::geometry::straighten(
+                src,
+                angle,
+                p.boolean("crop")?,
+                p.color("background")?,
+            ))
+        })()),
+        _ => None,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn depth_of(src: &Image) -> Result<Vec<f32>, String> {
+    crate::ai::depth(src)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn depth_of(_: &Image) -> Result<Vec<f32>, String> {
+    Err("Lens blur needs the desktop app (it runs a model on this computer).".into())
+}
+
+/// Runs a develop operation; `None` if `op` isn't one.
+pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Image, String>> {
+    if !OPERATIONS.iter().any(|o| o.name == op.name) {
+        return None;
+    }
+    Some((|| -> Result<Image, String> {
+        let f = |n: &str| -> Result<f32, String> { Ok(p.int(n)? as f32) };
+        Ok(match op.name {
+            "levels" => tone::levels(
+                src,
+                roi,
+                tone::Channel::parse(p.choice("channel")?),
+                &tone::Levels {
+                    in_black: f("in_black")?,
+                    in_white: f("in_white")?,
+                    gamma: p.float("gamma")? as f32,
+                    out_black: f("out_black")?,
+                    out_white: f("out_white")?,
+                },
+            ),
+            "light" => tone::light(
+                src,
+                roi,
+                &tone::Light {
+                    exposure: p.float("exposure")? as f32,
+                    contrast: f("contrast")?,
+                    highlights: f("highlights")?,
+                    shadows: f("shadows")?,
+                    whites: f("whites")?,
+                    blacks: f("blacks")?,
+                },
+            ),
+            "clarity" => tone::clarity(src, roi, f("amount")?),
+            "white_balance" => {
+                let b = match p.choice("method")? {
+                    "neutral" => chroma::Balance::Neutral(p.color("neutral")?),
+                    "manual" => chroma::Balance::Manual {
+                        temperature: f("temperature")?,
+                        tint: f("tint")?,
+                    },
+                    _ => chroma::Balance::Auto,
+                };
+                chroma::white_balance(src, roi, b, f("strength")? / 100.0)
+            }
+            "vibrance" => chroma::vibrance(src, roi, f("vibrance")?, f("saturation")?),
+            "black_and_white" => {
+                let mixer = match chroma::Mixer::preset(p.choice("preset")?) {
+                    Some(m) => m,
+                    None => chroma::Mixer {
+                        reds: f("reds")?,
+                        yellows: f("yellows")?,
+                        greens: f("greens")?,
+                        cyans: f("cyans")?,
+                        blues: f("blues")?,
+                        magentas: f("magentas")?,
+                    },
+                };
+                let tint = if p.boolean("tint")? {
+                    Some((p.color("tint_color")?, f("tint_amount")? / 100.0))
+                } else {
+                    None
+                };
+                chroma::black_and_white(src, roi, &mixer, tint)
+            }
+            "color_grade" => grade::color_grade(
+                src,
+                roi,
+                &grade::Grade {
+                    shadows: p.color("shadows")?,
+                    shadows_amount: f("shadows_amount")? / 100.0,
+                    highlights: p.color("highlights")?,
+                    highlights_amount: f("highlights_amount")? / 100.0,
+                    balance: f("balance")? / 100.0,
+                    fade: f("fade")? / 100.0,
+                },
+            ),
+            "dodge_burn" => grade::dodge_burn(
+                src,
+                roi,
+                f("amount")? / 100.0,
+                match p.choice("range")? {
+                    "shadows" => 0,
+                    "highlights" => 2,
+                    _ => 1,
+                },
+            ),
+            "vignette" => grade::vignette(src, roi, f("amount")? / 100.0, f("size")? / 100.0),
+            "grain" => film::grain(
+                src,
+                roi,
+                &film::Grain {
+                    amount: f("amount")?,
+                    size: f("size")?,
+                    roughness: f("roughness")?,
+                    color: f("color")?,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "glow" => film::bloom(
+                src,
+                roi,
+                &film::Bloom {
+                    amount: f("amount")?,
+                    spread: f("spread")?,
+                    threshold: f("threshold")?,
+                    tint: None,
+                },
+            ),
+            "halation" => film::bloom(
+                src,
+                roi,
+                &film::Bloom {
+                    amount: f("amount")?,
+                    spread: f("spread")?,
+                    threshold: f("threshold")?,
+                    tint: Some(p.color("tint")?),
+                },
+            ),
+            "look" => {
+                let look = super::looks::find(p.choice("look")?).ok_or("unknown look")?;
+                let images = super::catalog::Images::new();
+                let mut out = src.clone();
+                for s in look.steps() {
+                    let a = Args::new(s.op, &s.params, &images)?;
+                    out = run(s.op, &a, &out, roi).expect("a look step is a develop operation")?;
+                }
+                mix(src, out, roi, f("strength")? / 100.0)
+            }
+            "auto_enhance" => auto::auto_enhance(src, roi, f("strength")? / 100.0),
+            "color_balance" => {
+                let g = |r: &str| -> Result<[f32; 3], String> {
+                    Ok([
+                        f(&format!("{r}_cyan_red"))?,
+                        f(&format!("{r}_magenta_green"))?,
+                        f(&format!("{r}_yellow_blue"))?,
+                    ])
+                };
+                channels::color_balance(
+                    src,
+                    roi,
+                    [g("shadows")?, g("midtones")?, g("highlights")?],
+                    p.boolean("preserve_luminosity")?,
+                )
+            }
+            "channel_mixer" => {
+                let row = |o: &str| -> Result<[f32; 4], String> {
+                    Ok([
+                        f(&format!("{o}_red"))?,
+                        f(&format!("{o}_green"))?,
+                        f(&format!("{o}_blue"))?,
+                        f(&format!("{o}_constant"))?,
+                    ])
+                };
+                channels::channel_mixer(
+                    src,
+                    roi,
+                    [row("red")?, row("green")?, row("blue")?],
+                    p.boolean("monochrome")?,
+                )
+            }
+            "selective_color" => {
+                let mut adj = [[0f32; 4]; 9];
+                for r in p.points("ranges")? {
+                    let k = (r[0].round() as usize).min(8);
+                    adj[k] = std::array::from_fn(|i| (r[i + 1] as f32).clamp(-100.0, 100.0));
+                }
+                channels::selective_color(src, roi, &adj, p.choice("method")? == "relative")
+            }
+            "gradient_map" => {
+                let stops: Vec<(f32, crate::core::Rgb)> = p
+                    .points("stops")?
+                    .iter()
+                    .map(|s| {
+                        (
+                            s[0] as f32 / 100.0,
+                            [1, 2, 3].map(|i| s[i].round().clamp(0.0, 255.0) as u8),
+                        )
+                    })
+                    .collect();
+                channels::gradient_map(src, roi, &stops, p.boolean("reverse")?)
+            }
+            "threshold" => channels::threshold(src, roi, p.int("level")?.clamp(1, 255) as u8),
+            "color_lookup" => {
+                let table: Vec<[f32; 3]> = p
+                    .points("table")?
+                    .iter()
+                    .map(|v| [v[0] as f32, v[1] as f32, v[2] as f32])
+                    .collect();
+                channels::color_lookup(src, roi, p.int("size")? as usize, &table)
+            }
+            "lens_blur" => {
+                use crate::ops::develop::lens;
+                let depth = depth_of(src)?;
+                let at = p
+                    .points("focus")?
+                    .first()
+                    .map(|v| (v[0] as f32, v[1] as f32));
+                let l = lens::Lens {
+                    amount: f("amount")?,
+                    focus: lens::focus_depth(&depth, src.w, src.h, at),
+                    range: f("range")? / 100.0 * 0.5,
+                    bokeh: f("bokeh")? / 100.0,
+                };
+                lens::lens_blur(src, roi, &depth, &l)
+            }
+            "heal" => {
+                let spots: Vec<retouch::Spot> = p
+                    .points("spots")?
+                    .iter()
+                    .map(|v| retouch::Spot {
+                        x: v[0] as f32,
+                        y: v[1] as f32,
+                        r: (v[2] as f32).clamp(1.0, 500.0),
+                    })
+                    .collect();
+                retouch::heal(src, &spots).0
+            }
+            "red_eye" => retouch::red_eye(src, roi),
+            "match_colors" => {
+                use crate::ops::develop::matching;
+                let reference = p.image("reference")?;
+                let to = matching::stats(reference, None).ok_or("the reference image is empty")?;
+                let from = matching::stats(src, None).ok_or("the image is empty")?;
+                matching::transfer(
+                    src,
+                    &from,
+                    &to,
+                    f("strength")? / 100.0,
+                    p.boolean("brightness")?,
+                )
+            }
+            "invert" => {
+                let mut out = src.clone();
+                for y in roi.y..roi.y + roi.h {
+                    for p in &mut out.row_mut(y)[roi.x..roi.x + roi.w] {
+                        *p = p.map(|v| 255 - v);
+                    }
+                }
+                out
+            }
+            "keystone" => {
+                let k = crate::ops::develop::geometry::keystone(
+                    src,
+                    f("vertical")?,
+                    f("horizontal")?,
+                    p.color("background")?,
+                );
+                // Only inside the region worked on.
+                let mut out = src.clone();
+                for y in roi.y..roi.y + roi.h {
+                    out.row_mut(y)[roi.x..roi.x + roi.w]
+                        .copy_from_slice(&k.row(y)[roi.x..roi.x + roi.w]);
+                }
+                out
+            }
+            "lens_distortion" => {
+                let k = crate::ops::develop::geometry::lens_distortion(
+                    src,
+                    f("amount")?,
+                    f("scale")? / 100.0,
+                    p.color("background")?,
+                );
+                let mut out = src.clone();
+                for y in roi.y..roi.y + roi.h {
+                    out.row_mut(y)[roi.x..roi.x + roi.w]
+                        .copy_from_slice(&k.row(y)[roi.x..roi.x + roi.w]);
+                }
+                out
+            }
+            _ => unreachable!(),
+        })
+    })())
+}
+
+/// `src` blended toward `out` by `k` (0..1) inside `roi`.
+fn mix(src: &Image, mut out: Image, roi: Rect, k: f32) -> Image {
+    if k >= 1.0 {
+        return out;
+    }
+    for y in roi.y..roi.y + roi.h {
+        let (a, b) = (src.row(y), out.row_mut(y));
+        for x in roi.x..roi.x + roi.w {
+            b[x] = std::array::from_fn(|c| {
+                (a[x][c] as f32 + (b[x][c] as f32 - a[x][c] as f32) * k).round() as u8
+            });
+        }
+    }
+    out
+}

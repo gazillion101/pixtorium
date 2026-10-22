@@ -1,0 +1,20 @@
+//! Image operations. Each function takes the source
+//! image and the region of interest and returns a full-size image whose
+//! pixels inside the ROI are processed; the caller commits it through the
+//! selection mask (`core::blend_through_mask`).
+
+pub mod develop;
+pub mod effects;
+pub mod fill;
+pub mod filters;
+pub mod flat_color;
+pub mod frames;
+pub mod fx;
+pub mod hose;
+pub mod oil_paint;
+pub mod painting;
+pub mod rain;
+pub mod ripples;
+pub mod transform;
+pub mod triangulate;
+pub mod tune;

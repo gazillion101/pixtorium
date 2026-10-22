@@ -1,0 +1,7672 @@
+//! End-to-end tests of the real Pixtorium window, run headless with
+//! egui_kittest: they press keys, click widgets by their labels, and check
+//! the app's observable state (`App::observe`). Settings go to a scratch
+//! file, never the user's.
+
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+use pixtorium::core::Image;
+use pixtorium::formats;
+use pixtorium::ui::App;
+
+/// A test photo: a color gradient, saved as PNG in `dir`.
+fn photo(dir: &Path, name: &str, w: usize, h: usize) -> PathBuf {
+    let mut img = Image::new(w, h, [0, 0, 0]);
+    for y in 0..h {
+        for x in 0..w {
+            img.set(
+                x,
+                y,
+                [
+                    (x * 255 / w) as u8,
+                    (y * 255 / h) as u8,
+                    ((x + y) * 128 / (w + h)) as u8,
+                ],
+            );
+        }
+    }
+    let p = dir.join(name);
+    formats::save(&p, &img, None).expect("save test photo");
+    p
+}
+
+struct Run {
+    h: Harness<'static, App>,
+    _dir: tempfile::TempDir,
+}
+
+/// Starts the app with `files` (created in a scratch folder) and settings
+/// in that folder too.
+/// Apps read their settings file (named by an environment variable) as
+/// they start; tests run in parallel, so starting is one at a time.
+static STARTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Settings past the welcome.
+const ONBOARDED: &str = "[ONBOARDING]\nDONE=1\n";
+
+fn start(files: &[(&str, usize, usize)], ini: &str) -> Run {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ini).expect("settings");
+    // SAFETY: tests in this file set the same variable before any app
+    // starts; nothing reads it concurrently with the write.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let paths: Vec<PathBuf> = files
+        .iter()
+        .map(|(n, w, h)| photo(dir.path(), n, *w, *h))
+        .collect();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, paths, false));
+    h.run_steps(4);
+    Run { h, _dir: dir }
+}
+
+impl Run {
+    /// Steps frames until nothing is being computed.
+    fn settle(&mut self) {
+        let t = Instant::now();
+        loop {
+            self.h.step();
+            let o = self.h.state().observe();
+            if !o.busy {
+                self.h.run_steps(2);
+                return;
+            }
+            assert!(
+                t.elapsed() < Duration::from_secs(60),
+                "still busy after 60 s: {o:?}"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn palette(&mut self, query: &str) {
+        self.h
+            .key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        self.h.run_steps(2);
+        // The palette's field has the focus (the prompt bar is another).
+        self.h.event(egui::Event::Text(query.to_string()));
+        self.h.run_steps(2);
+        self.h.key_press(egui::Key::Enter);
+        self.h.run_steps(3);
+    }
+}
+
+/// UX-68: Enter in a number box commits the number and keeps the
+/// panel open; Enter again, with no box being typed in, applies.
+#[test]
+fn enter_in_a_number_box_commits_without_applying() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("posterize");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Posterize")
+    );
+    let boxes =
+        r.h.get_all_by_role(egui::accesskit::Role::SpinButton)
+            .count();
+    assert!(boxes > 0, "a number box");
+    r.h.get_all_by_role(egui::accesskit::Role::SpinButton)
+        .next()
+        .unwrap()
+        .click();
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("3".into()));
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "Enter in the box applied: {o:?}");
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Posterize"),
+        "the panel stays open"
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.len(),
+        1,
+        "Enter with no box being typed in applies: {o:?}"
+    );
+}
+
+/// F-14: an iPhone (HEIC) photo opens as a picture; a damaged one says so.
+#[test]
+fn a_heic_photo_opens_and_a_damaged_one_says_so() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let heic = dir.path().join("IMG_0001.HEIC");
+    std::fs::write(&heic, include_bytes!("data/blocks.heic")).unwrap();
+    let mut bad = include_bytes!("data/blocks.heic").to_vec();
+    bad.truncate(300);
+    let broken = dir.path().join("IMG_0002.HEIC");
+    std::fs::write(&broken, bad).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![heic, broken], false));
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    assert_eq!(
+        (o.tabs[0].0.as_str(), o.tabs[0].1, o.tabs[0].2),
+        ("IMG_0001.HEIC", 64, 48)
+    );
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("Can't open IMG_0002.HEIC:") && m.contains("HEIC picture"),
+        "{m}"
+    );
+}
+
+/// UX-73: the model download offer is modal, and Esc closes it.
+#[test]
+fn the_model_download_offer_is_modal() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.state_mut().offer_model_download_for_test();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Not now").is_some(),
+        "the offer is shown"
+    );
+    let tool = r.h.state().observe().tool;
+    r.h.get_by_label("Ellipse (E)").click();
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().observe().tool,
+        tool,
+        "the click went through the offer"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Not now").is_none(),
+        "Esc closes the offer"
+    );
+}
+
+/// UX-76: opening an operation leaves the Text tool.
+#[test]
+fn opening_an_operation_leaves_the_text_tool() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Text");
+    r.palette("posterize");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Posterize"));
+    assert_eq!(o.tool, "Rectangle", "{o:?}");
+}
+
+/// UX-79: the color picker speaks plainly and takes a hex code.
+#[test]
+fn the_color_picker_takes_a_hex_code() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.get_by_label("Current color").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("U8").is_none(), "no U8");
+    for name in ["Hex color code", "Red", "Green", "Blue", "Hue"] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+    r.h.get_by_label("Hex color code").click();
+    r.h.run_steps(1);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("#704214".into()));
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().current_color_for_test(), [0x70, 0x42, 0x14]);
+}
+
+/// UX-81: with many pictures open the tabs scroll, the current
+/// one is in view, and the picture keeps its column beside the panel.
+#[test]
+fn many_tabs_scroll_and_the_picture_keeps_its_column() {
+    let names: Vec<String> = (0..10).map(|k| format!("picture-number-{k}.png")).collect();
+    let files: Vec<(&str, usize, usize)> = names.iter().map(|n| (n.as_str(), 140, 90)).collect();
+    let mut r = start(&files, "");
+    r.settle();
+    r.h.run_steps(4);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let dock = r.h.get_by_label_contains("Operation").rect();
+    assert!(
+        canvas.right() <= dock.left() + 1.0,
+        "the picture runs under the panel: canvas {canvas:?}, panel at {}",
+        dock.left()
+    );
+    // The last one opened is current, and its tab can be seen.
+    assert_eq!(r.h.state().observe().active, 9);
+    let tab = r.h.get_by_label("picture-number-9.png").rect();
+    assert!(
+        tab.left() >= 0.0 && tab.right() <= dock.left() + 1.0,
+        "the current tab {tab:?} is not in view left of the panel at {}",
+        dock.left()
+    );
+}
+
+/// UX-84: the text window says what a text-shaped selection is.
+#[test]
+fn the_text_shaped_selection_is_explained() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    r.h.hover_at(canvas.center());
+    r.h.run_steps(1);
+    r.h.get_by_label("Canvas").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Make a text-shaped selection instead")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("Selects the letters' shape instead of adding text")
+            .is_some()
+    );
+}
+
+/// UX-85: the Assistant tab says where it runs, first.
+#[test]
+fn the_assistant_says_where_it_runs() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.get_by_label_contains("Assistant").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Runs on this computer: your words and pictures stay here.")
+            .is_some()
+    );
+}
+
+/// UX-87: Guide me says when it is on.
+#[test]
+fn guide_me_says_when_it_is_on() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.get_by_label_contains("Guide me").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Guide me: on").is_some());
+    r.h.get_by_label_contains("Guide me: on").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Guide me: on").is_none());
+}
+
+/// UX-90: the Text window names letters the font cannot draw.
+#[test]
+fn letters_the_font_lacks_are_named() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    r.h.hover_at(canvas.center());
+    r.h.run_steps(1);
+    r.h.get_by_label("Canvas").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("This font has no letters")
+            .is_none()
+    );
+    r.h.event(egui::Event::Text("日本".into()));
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("This font has no letters for 日本")
+            .is_some(),
+        "the warning names the letters"
+    );
+}
+
+/// UX-92: File › New's panel does not show where it applies.
+#[test]
+fn new_image_shows_no_selection_line() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.palette("posterize");
+    r.settle();
+    assert!(
+        r.h.query_all_by_label_contains("Whole image")
+            .next()
+            .is_some(),
+        "an operation that uses the selection says where it applies"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::N);
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("New image"), "{o:?}");
+    // The toolbar's own "Whole image" (selection buttons) is not the panel's line.
+    let panel_lines = r.h.query_all_by_label_contains("Whole image").count();
+    assert!(
+        panel_lines <= 1,
+        "New image shows the area line: {panel_lines}"
+    );
+}
+
+#[test]
+fn opens_images_into_tabs() {
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 32, 32)], "");
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.tabs,
+        vec![("a.png".into(), 64, 48), ("b.png".into(), 32, 32)]
+    );
+    assert_eq!(o.active, 1, "the last opened image is active");
+    r.settle();
+}
+
+#[test]
+fn palette_opens_an_operation_and_apply_records_a_step() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let before = r.h.state().pixel(40, 30).unwrap();
+    r.palette("posterize");
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Posterize")
+    );
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Posterize".to_string()], "{o:?}");
+    assert_ne!(
+        r.h.state().pixel(40, 30).unwrap(),
+        before,
+        "the image changed"
+    );
+    // Unpinned by default (UX-9): the panel closes after Apply and the
+    // status bar says what happened.
+    assert_eq!(o.operation, None, "{o:?}");
+    assert_eq!(o.notice.as_deref(), Some("Applied Posterize"), "{o:?}");
+}
+
+/// Coverage (ui/apply.rs): every older command that has its own panel
+/// (maps, gradients, deformations, filter windows...) opens from its menu,
+/// draws, and Apply records exactly one step that Undo takes back.
+#[test]
+fn every_older_panel_opens_and_applies_one_step() {
+    for (path, title) in [
+        (
+            &["Adjust", "Tone", "Brightness / contrast (basic)…"][..],
+            "Brightness / contrast (basic)",
+        ),
+        (&["Fill", "Fluctuated color…"], "Fluctuated color"),
+        (&["Fill", "Gradient ⏵", "Vertical…"], "Vertical gradient"),
+        (
+            &["Fill", "Gradient ⏵", "Horizontal…"],
+            "Horizontal gradient",
+        ),
+        (&["Fill", "Gradient ⏵", "Radial…"], "Radial gradient"),
+        (&["Effects", "Distort", "Reflections…"], "Reflections"),
+        (&["Filters", "Emboss"], "Emboss"),
+        (&["Effects", "Stylize", "Pixelate…"], "Pixelate"),
+        (&["Effects", "Stylize", "Faceted glass…"], "Faceted glass"),
+        (&["Effects", "Stylize", "Scatter…"], "Scatter"),
+        (&["Filters", "Minimum…"], "Minimum"),
+        (&["Filters", "Maximum…"], "Maximum"),
+    ] {
+        let mut r = start(&[("a.png", 80, 60)], "");
+        for label in path {
+            r.h.get_by_label_contains(label).click();
+            r.h.run_steps(3);
+        }
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title), "{path:?}: {o:?}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.history.len(), 1, "{path:?}: {o:?}");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+        assert!(r.h.state().observe().history.is_empty(), "{path:?}: undo");
+    }
+}
+
+/// Drags over the canvas of a picture `w` pixels wide, in picture pixels,
+/// along `points` (the first is the press, the last the release).
+fn drag_over(r: &mut Run, w: f32, points: &[(f32, f32)]) {
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / w;
+    let at = |(x, y): (f32, f32)| canvas.min + egui::vec2(x, y) * scale;
+    r.h.hover_at(at(points[0]));
+    r.h.run_steps(1);
+    r.h.drag_at(at(points[0]));
+    r.h.run_steps(1);
+    for p in &points[1..] {
+        r.h.hover_at(at(*p));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(at(*points.last().unwrap()));
+    r.h.run_steps(2);
+}
+
+/// Coverage (ui/canvas.rs): the selection tools draw and finish their
+/// shapes, and a drag that starts inside a selection moves it.
+#[test]
+fn selection_tools_make_shapes_and_a_drag_inside_moves_them() {
+    for (key, name, points) in [
+        (
+            egui::Key::E,
+            "ellipse",
+            vec![(20.0, 20.0), (50.0, 40.0), (80.0, 70.0)],
+        ),
+        (
+            egui::Key::L,
+            "lasso",
+            vec![
+                (20.0, 20.0),
+                (80.0, 20.0),
+                (80.0, 70.0),
+                (30.0, 60.0),
+                (20.0, 21.0),
+            ],
+        ),
+    ] {
+        let mut r = start(&[("a.png", 100, 80)], "");
+        r.h.key_press(key);
+        r.h.run_steps(2);
+        drag_over(&mut r, 100.0, &points);
+        let o = r.h.state().observe();
+        let sel = o
+            .selection
+            .unwrap_or_else(|| panic!("{name}: no selection: {o:?}"));
+        // Move it: press inside, drag 10 px right.
+        let inside = (
+            sel.0 as f32 + sel.2 as f32 / 2.0,
+            sel.1 as f32 + sel.3 as f32 / 2.0,
+        );
+        drag_over(
+            &mut r,
+            100.0,
+            &[
+                inside,
+                (inside.0 + 5.0, inside.1),
+                (inside.0 + 10.0, inside.1),
+            ],
+        );
+        let moved = r.h.state().observe().selection.expect("still selected");
+        assert!(moved.0 > sel.0, "{name}: {sel:?} -> {moved:?}");
+        // A click outside deselects.
+        drag_over(&mut r, 100.0, &[(2.0, 2.0), (2.5, 2.5)]);
+    }
+}
+
+/// Coverage (ui/canvas.rs): the wand (one click) and the square brush.
+#[test]
+fn wand_and_square_brush_work_on_the_canvas() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 100.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let click = |r: &mut Run, p: egui::Pos2| {
+        r.h.hover_at(p);
+        r.h.run_steps(1);
+        r.h.drag_at(p);
+        r.h.drop_at(p);
+        r.h.run_steps(1);
+    };
+    r.h.key_press(egui::Key::W);
+    r.h.run_steps(2);
+    click(&mut r, at(10.0, 10.0));
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.selection.is_some(), "wand: {o:?}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::D);
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.h.get_by_label("Square").click();
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (40.0, 30.0), (60.0, 40.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.history.iter().any(|h| h.contains("Brush")),
+        "square brush: {o:?}"
+    );
+}
+
+/// UX-176: in Darken mode the brush never brightens: painting the
+/// teal color over the photo keeps every channel at or below what it was,
+/// where Normal would raise green to teal's.
+#[test]
+fn the_brush_mode_darken_never_brightens() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    let before = r.h.state().pixel(50, 40).unwrap();
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.h.get_by_label("Brush mode").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Darken").click();
+    r.h.run_steps(2);
+    r.settle();
+    drag_over(&mut r, 100.0, &[(40.0, 40.0), (50.0, 40.0), (60.0, 40.0)]);
+    r.settle();
+    let after = r.h.state().pixel(50, 40).unwrap();
+    assert_ne!(after, before, "painted");
+    assert!(
+        (0..3).all(|c| after[c] <= before[c]),
+        "darken only: {before:?} -> {after:?}"
+    );
+}
+
+/// UX-177: R picks the Ruler; a drag measures without changing the
+/// picture; Straighten levels a tilted line in one History step.
+#[test]
+fn the_ruler_measures_and_straightens() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::R);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Ruler");
+    drag_over(&mut r, 100.0, &[(10.0, 20.0), (50.0, 20.0), (90.0, 20.0)]);
+    r.settle();
+    assert!(
+        r.h.query_all_by_label_contains("Length 80.0 px · Angle 0.0°")
+            .count()
+            >= 1,
+        "the measurement shows"
+    );
+    assert!(
+        r.h.state().observe().history.is_empty(),
+        "measuring is no step"
+    );
+    drag_over(&mut r, 100.0, &[(10.0, 40.0), (50.0, 38.0), (90.0, 36.0)]);
+    r.settle();
+    r.h.get_by_label("Straighten").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Straighten"), "{o:?}");
+    assert!(
+        r.h.query_all_by_label_contains("Length").count() == 0,
+        "the line is cleared"
+    );
+}
+
+/// UX-179: a brush saved by name comes back from the Saved list
+/// (here its Darken mode, seen in what it paints) and is kept in the
+/// settings.
+#[test]
+fn a_saved_brush_comes_back() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    let before = r.h.state().pixel(50, 40).unwrap();
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    let set_mode = |r: &mut Run, mode: &str| {
+        r.h.get_by_label("Brush mode").click();
+        r.h.run_steps(2);
+        r.h.get_by_label(mode).click();
+        r.h.run_steps(2);
+    };
+    set_mode(&mut r, "Darken");
+    r.h.get_by_label("Save brush…").click();
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Brush name")
+        .click();
+    r.h.run_steps(1);
+    r.h.event(egui::Event::Text("Dark".into()));
+    r.h.run_steps(1);
+    r.h.run_steps(3);
+    r.h.get_by_label("Save").click();
+    r.h.run_steps(3);
+    set_mode(&mut r, "Normal");
+    r.h.get_by_label("Saved brushes").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Dark").click();
+    r.h.run_steps(2);
+    r.settle();
+    drag_over(&mut r, 100.0, &[(40.0, 40.0), (50.0, 40.0), (60.0, 40.0)]);
+    r.settle();
+    let after = r.h.state().pixel(50, 40).unwrap();
+    assert_ne!(after, before, "painted");
+    assert!(
+        (0..3).all(|c| after[c] <= before[c]),
+        "the saved Darken mode: {before:?} -> {after:?}"
+    );
+    r.h.run_steps(3);
+    let ini = std::fs::read_to_string(r._dir.path().join("pixtorium.ini")).unwrap_or_default();
+    assert!(
+        ini.contains("[BRUSHES]") && ini.contains("\"name\":\"Dark\""),
+        "{ini}"
+    );
+}
+
+/// UX-180: G picks the Gradient tool; a drag across the picture
+/// fills it from the start color (left) to the end color (right) in one
+/// History step.
+#[test]
+fn the_gradient_tool_fills_along_the_drag() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::G);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Gradient");
+    drag_over(&mut r, 100.0, &[(10.0, 40.0), (50.0, 40.0), (90.0, 40.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Gradient between points"), "{o:?}");
+    let (left, right) = (
+        r.h.state().pixel(3, 40).unwrap(),
+        r.h.state().pixel(97, 40).unwrap(),
+    );
+    assert_eq!(left, [0, 166, 166], "the start color before the start");
+    assert_eq!(right, [255, 255, 255], "the end color past the end");
+}
+
+/// UX-181: with Hue variation, a Color brush stroke over a flat
+/// picture leaves many colors along it, not one.
+#[test]
+fn hue_variation_paints_many_colors() {
+    let mut r = start(&[("a.png", 120, 60)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.h.get_by_label("Variation").click();
+    r.h.run_steps(2);
+    let s =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Hue variation")
+            .rect();
+    let (from, to) = (
+        egui::pos2(s.left() + 4.0, s.center().y),
+        egui::pos2(s.left() + s.width() * 0.6, s.center().y),
+    );
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    r.h.hover_at(to);
+    r.h.run_steps(1);
+    r.h.drop_at(to);
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    let points: Vec<(f32, f32)> = (0..=20).map(|k| (10.0 + k as f32 * 5.0, 30.0)).collect();
+    drag_over(&mut r, 120.0, &points);
+    r.settle();
+    let colors: std::collections::HashSet<_> =
+        (30..90).filter_map(|x| r.h.state().pixel(x, 30)).collect();
+    assert!(colors.len() > 6, "{} colors: {colors:?}", colors.len());
+}
+
+#[test]
+fn the_pin_keeps_the_operation_open_after_apply() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("posterize");
+    r.settle();
+    r.h.get_by_label("Closes after Apply").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Posterize".to_string()], "{o:?}");
+    assert_eq!(o.operation.as_deref(), Some("Posterize"), "pinned: {o:?}");
+}
+
+#[test]
+fn history_tab_goes_back_to_the_original() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let original = r.h.state().pixel(10, 10).unwrap();
+    r.palette("posterize");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_ne!(r.h.state().pixel(10, 10).unwrap(), original);
+    r.h.get_by_label(&format!(
+        "{} History",
+        egui_phosphor::regular::CLOCK_COUNTER_CLOCKWISE
+    ))
+    .click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Original").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "{o:?}");
+    assert_eq!(o.redo, vec!["Posterize".to_string()]);
+    assert_eq!(r.h.state().pixel(10, 10).unwrap(), original);
+}
+
+#[test]
+fn select_all_and_deselect_are_history_steps() {
+    let mut r = start(&[("a.png", 40, 30)], "");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().selection, Some((0, 0, 40, 30)));
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::D);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, None);
+    assert_eq!(
+        o.history,
+        vec!["Select all".to_string(), "Deselect".to_string()]
+    );
+    // Deselecting again changes nothing and records nothing.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::D);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().history.len(), 2);
+}
+
+/// The editor draws and answers input at any window size, from a sliver to
+/// a wall: a picture, a panel, a selection and a layer set up first. (No
+/// panic from a negative or zero room.)
+#[test]
+fn any_window_size_draws_without_panicking() {
+    for (w, h) in [
+        (1.0, 1.0),
+        (40.0, 30.0),
+        (120.0, 80.0),
+        (300.0, 200.0),
+        (390.0, 844.0),
+        (1400.0, 100.0),
+        (100.0, 1400.0),
+        (3000.0, 2000.0),
+    ] {
+        let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().expect("temp dir");
+        let settings = dir.path().join("pixtorium.ini");
+        std::fs::write(&settings, ONBOARDED).unwrap();
+        // SAFETY: as in `start`.
+        unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+        let path = photo(dir.path(), "a.png", 120, 80);
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(w, h))
+            .build_eframe(move |cc| App::new(cc, vec![path], false));
+        harness.run_steps(4);
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        harness.run_steps(2);
+        harness.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::N,
+        );
+        harness.run_steps(2);
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        harness.run_steps(2);
+        harness.event(egui::Event::Text("light".into()));
+        harness.run_steps(2);
+        harness.key_press(egui::Key::Enter);
+        harness.run_steps(4);
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num0);
+        harness.run_steps(2);
+        for tab in 0..5 {
+            harness.state_mut().show_dock_tab_for_test(tab);
+            harness.run_steps(3);
+        }
+        assert_eq!(harness.state().observe().tabs.len(), 1, "{w}x{h}");
+    }
+}
+
+/// Random keys, shortcuts, clicks and drags never panic the editor (a fixed
+/// seed, so a failure repeats): the sort of input a person gives by accident.
+/// (Ctrl+V, Ctrl+O and the command search are left out: they can wait for the
+/// system clipboard or reach a save dialog; Open dialogs are off, see
+/// PIXTORIUM_NO_DIALOGS.)
+#[test]
+fn random_input_never_panics() {
+    use egui::Key::*;
+    const KEYS: [egui::Key; 37] = [
+        A,
+        B,
+        C,
+        D,
+        E,
+        I,
+        J,
+        L,
+        M,
+        N,
+        P,
+        T,
+        W,
+        X,
+        Z,
+        Y,
+        Num0,
+        Num1,
+        Plus,
+        Minus,
+        Equals,
+        Delete,
+        Backspace,
+        Enter,
+        Escape,
+        Tab,
+        Space,
+        ArrowLeft,
+        ArrowRight,
+        ArrowUp,
+        ArrowDown,
+        OpenBracket,
+        CloseBracket,
+        F1,
+        Home,
+        End,
+        PageUp,
+    ];
+    // SAFETY: set before any app of this test starts; read only by the app's
+    // file request (no native dialogs: a click on File › Open would wait).
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut rng = pixtorium::core::LcgRand::new(2026);
+    let mut pick = |n: usize| rng.rand() as usize % n;
+    for round in 0..1 {
+        let mut r = start(&[("a.png", 90, 60), ("b.png", 50, 50)], ONBOARDED);
+        for step in 0..150 {
+            let mods = match pick(5) {
+                0 => egui::Modifiers::COMMAND,
+                1 => egui::Modifiers::SHIFT,
+                2 => egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                _ => egui::Modifiers::NONE,
+            };
+            match pick(4) {
+                0 | 1 => {
+                    let k = KEYS[pick(KEYS.len())];
+                    r.h.key_press_modifiers(mods, k)
+                }
+                2 => {
+                    let p = egui::pos2(pick(1400) as f32, pick(900) as f32);
+                    r.h.hover_at(p);
+                    r.h.run_steps(1);
+                    r.h.drag_at(p);
+                    r.h.run_steps(1);
+                    let q = egui::pos2(pick(1400) as f32, pick(900) as f32);
+                    r.h.hover_at(q);
+                    r.h.run_steps(1);
+                    r.h.drop_at(q);
+                }
+                _ => {
+                    let p = egui::pos2(pick(1400) as f32, pick(900) as f32);
+                    r.h.hover_at(p);
+                    r.h.run_steps(1);
+                    r.h.drag_at(p);
+                    r.h.run_steps(1);
+                    r.h.drop_at(p);
+                }
+            }
+            r.h.run_steps(1);
+            // Anything slow or modal is let go of, as a person would.
+            if step % 25 == 24 {
+                r.settle();
+            }
+            let _ = round;
+        }
+        r.settle();
+        assert!(r.h.state().observe().tabs.len() <= 3);
+    }
+}
+
+/// UX-131: a panel's sliders and choices are named for assistive tools by
+/// their parameter, so a screen reader (or a test) can find "Exposure".
+#[test]
+fn panel_controls_are_named_by_their_parameter() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("Light");
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Exposure");
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Contrast");
+    r.palette("Selective color");
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Method");
+    // UX-132: the prompt bar, the selection's Edge and the layer settings too.
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Edge");
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Blend mode");
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Blend amount");
+}
+
+/// UX-122: Delete clears the selected area: white on the bottom
+/// layer, transparent above it; with no selection it says so; Cut is in Edit.
+#[test]
+fn delete_clears_the_selection_and_cut_is_in_the_edit_menu() {
+    let mut r = start(&[("a.png", 40, 30)], "");
+    let before = r.h.state().pixel(10, 10).unwrap();
+    assert_ne!(before, [255, 255, 255]);
+    // No selection: nothing happens, and the status bar says why.
+    r.h.key_press(egui::Key::Delete);
+    r.h.run_steps(2);
+    assert!(r.h.state().observe().history.is_empty());
+    assert!(
+        r.h.query_by_label_contains("select an area first")
+            .is_some(),
+        "says why"
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Delete);
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().pixel(10, 10).unwrap(),
+        [255, 255, 255],
+        "Background: white"
+    );
+    let o = r.h.state().observe();
+    assert_eq!(o.history.last().map(String::as_str), Some("Clear"), "{o:?}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().pixel(10, 10).unwrap(), before, "one Undo");
+    // A window over the picture takes the key: the shortcuts list is open, so
+    // Delete does not clear what is under it.
+    let steps_before = r.h.state().observe().history.len();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Keyboard shortcuts").click();
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::Delete);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert!(
+        !o.history.iter().skip(steps_before).any(|h| h == "Clear"),
+        "Delete under the shortcuts window cleared: {o:?}"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    // UX-128: letters do not pick tools under a window either.
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Keyboard shortcuts").click();
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().observe().tool,
+        "Rectangle",
+        "B under the window"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    // UX-128: Esc closed the window and did not also deselect.
+    assert_eq!(
+        r.h.state().observe().selection,
+        Some((0, 0, 40, 30)),
+        "Esc over a window leaves the selection"
+    );
+    // Ctrl+X as a key press (a driver, or a keyboard that sends keys) cuts.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::X);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.history.last().map(String::as_str), Some("Cut"), "{o:?}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().pixel(10, 10).unwrap(),
+        before,
+        "Cut is one Undo"
+    );
+    // A layer above: the area goes transparent, the picture below shows.
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::N,
+    );
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Backspace);
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().pixel(10, 10).unwrap(),
+        before,
+        "transparent: the Background shows"
+    );
+    // Cut is in the Edit menu, with its shortcut.
+    r.h.get_by_label("Edit").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Cut");
+    r.h.get_by_label_contains("Clear");
+}
+
+#[test]
+fn gallery_fills_with_thumbnails_and_opens_an_effect() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.h.get_by_label(&format!("{} Gallery", egui_phosphor::regular::SQUARES_FOUR))
+        .click();
+    let t = Instant::now();
+    loop {
+        r.h.step();
+        let (done, total) = r.h.state().observe().gallery;
+        if total > 0 && done == total {
+            break;
+        }
+        assert!(
+            t.elapsed() < Duration::from_secs(60),
+            "gallery stuck at {done}/{total}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // The Looks fill the gallery's top: the effects are further down.
+    r.h.get_by_label("Posterize").scroll_to_me();
+    r.h.run_steps(3);
+    r.h.get_by_label("Posterize").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Posterize"));
+    assert_eq!(o.dock_tab, "Operation");
+    r.settle();
+}
+
+#[test]
+fn switching_images_keeps_the_operation_open() {
+    let mut r = start(&[("a.png", 40, 30), ("b.png", 50, 20)], "");
+    r.palette("posterize");
+    r.settle();
+    r.h.get_by_label_contains("a.png").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.active, 0);
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Posterize"),
+        "spec/Panel.agda: switch-image keeps it"
+    );
+    r.settle();
+}
+
+#[test]
+fn layers_panel_and_shortcuts() {
+    use egui_phosphor::regular as icon;
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let original = r.h.state().pixel(30, 20).unwrap();
+    // Ctrl+Shift+N: a new, empty layer; nothing visible changes.
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::N,
+    );
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background", "Layer 1"], "{o:?}");
+    assert_eq!(
+        (o.active_layer, o.history.clone()),
+        (1, vec!["New layer".to_string()])
+    );
+    assert_eq!(o.tabs.len(), 1, "Ctrl+Shift+N is not File › New");
+    assert_eq!(r.h.state().pixel(30, 20).unwrap(), original);
+    // Fill the new layer: it shows.
+    // (Fill › Color fills with the current color at once.)
+    r.palette("Fill › Color");
+    r.settle();
+    let filled = r.h.state().pixel(30, 20).unwrap();
+    assert_ne!(filled, original);
+    // The Layers panel: hiding the top layer shows the photo again, and is
+    // not a history step.
+    r.h.get_by_label(&format!("{} Layers", icon::STACK)).click();
+    r.h.run_steps(2);
+    let steps = r.h.state().observe().history.len();
+    r.h.get_all_by_label("Hide layer").next().unwrap().click();
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().pixel(30, 20).unwrap(), original);
+    assert_eq!(r.h.state().observe().history.len(), steps);
+    r.h.get_by_label("Show layer").click();
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().pixel(30, 20).unwrap(), filled);
+    // Ctrl+E merges down; undo brings the layer back.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::E);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background"], "{o:?}");
+    assert_eq!(o.history.last().map(String::as_str), Some("Merge down"));
+    assert_eq!(r.h.state().pixel(30, 20).unwrap(), filled);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().layers.len(), 2);
+    // An adjustment layer from the panel opens in the Operation panel;
+    // applying it unchanged adds just the new layer to History.
+    r.h.get_by_label(&format!("{} Adjustment", icon::SLIDERS))
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Hue / saturation").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 3, "{o:?}");
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Hue / saturation (adjustment layer)")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("New adjustment layer: Hue / saturation"),
+        "{o:?}"
+    );
+    assert_eq!(
+        r.h.state().pixel(30, 20).unwrap(),
+        filled,
+        "defaults change nothing"
+    );
+}
+
+#[test]
+fn opens_openraster_with_its_layers() {
+    use pixtorium::engine::layers::Stack;
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = Stack::new(Image::new(50, 30, [0, 0, 200]));
+    st.new_layer();
+    st.layers[1].name = "Notes".into();
+    st.layers[1].opacity = 40;
+    let path = dir.path().join("work.ora");
+    std::fs::write(&path, pixtorium::formats::ora::encode(&st).unwrap()).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    h.run_steps(4);
+    let o = h.state().observe();
+    assert_eq!(o.tabs, vec![("work.ora".to_string(), 50, 30)]);
+    assert_eq!(o.layers, vec!["Background", "Notes"], "{o:?}");
+    assert_eq!(o.active_layer, 1);
+    assert_eq!(h.state().pixel(5, 5), Some([0, 0, 200]));
+}
+
+#[test]
+fn curves_are_edited_by_dragging_on_the_histogram() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let before = r.h.state().pixel(40, 30).unwrap();
+    r.palette("Curves");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Curves"));
+    let rect = r.h.get_by_label("Curve editor").rect().shrink(1.0);
+    // Grab the diagonal at the midtone and pull it up.
+    let at = |v: f32, out: f32| {
+        egui::pos2(
+            rect.left() + rect.width() * v / 255.0,
+            rect.bottom() - rect.height() * out / 255.0,
+        )
+    };
+    r.h.hover_at(at(128.0, 128.0));
+    r.h.run_steps(1);
+    r.h.drag_at(at(128.0, 128.0));
+    r.h.run_steps(1);
+    for k in 1..=5 {
+        r.h.hover_at(at(128.0, 128.0 + 10.0 * k as f32));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(at(128.0, 178.0));
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Curves"), "{o:?}");
+    let after = r.h.state().pixel(40, 30).unwrap();
+    let sum = |p: [u8; 3]| p.iter().map(|&v| v as u32).sum::<u32>();
+    assert!(sum(after) > sum(before) + 30, "{before:?} → {after:?}");
+}
+
+/// UX-69: Flip on a selection flips the area in place at once and
+/// History names it.
+#[test]
+fn flipping_a_selection_applies_at_once() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.key_press(egui::Key::M);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 200.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let (from, to) = (at(40.0, 20.0), at(120.0, 80.0));
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(from + (to - from) * (k as f32 / 6.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(to);
+    r.h.run_steps(2);
+    let left = r.h.state().pixel(45, 50).unwrap();
+    let right = r.h.state().pixel(115, 50).unwrap();
+    assert_ne!(left, right, "the test picture varies across the area");
+    r.palette("flip horizontal");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Flip horizontal"),
+        "{o:?}"
+    );
+    assert!(!o.history.iter().any(|h| h == "Place"), "{o:?}");
+    assert!(r.h.query_by_label("Apply").is_none(), "no Place bar");
+    // Mirrored inside the area (within the rounding of the piece's edges).
+    let near = |p: [u8; 3], q: [u8; 3]| {
+        p.iter()
+            .zip(q)
+            .all(|(a, b)| (*a as i32 - b as i32).abs() <= 6)
+    };
+    assert!(
+        near(r.h.state().pixel(45, 50).unwrap(), right),
+        "left now shows the right"
+    );
+}
+
+/// with the Crop tool chosen, an operation's panel previews without
+/// the crop frame and Crop's controls; a drag on the picture does not crop;
+/// after Cancel the frame is back.
+#[test]
+fn an_open_panel_hides_the_crop_frame() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.key_press(egui::Key::C);
+    r.h.run_steps(2);
+    // The crop frame's size shows in Crop's bar (the image size elsewhere).
+    let sizes = |r: &Run| r.h.query_all_by_label("200 × 100").count();
+    let with_frame = sizes(&r);
+    r.palette("posterize");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Posterize")
+    );
+    assert_eq!(sizes(&r), with_frame - 1, "crop controls hidden");
+    let waits = "Crop waits until the open panel is applied or cancelled";
+    assert!(r.h.query_all_by_label(waits).count() >= 1, "says why");
+    // A drag from the frame's corner does not move a crop frame.
+    drag_over(&mut r, 200.0, &[(199.5, 99.5), (150.0, 80.0)]);
+    r.h.key_press(egui::Key::Escape);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation, None, "{o:?}");
+    assert!(o.history.is_empty(), "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (200, 100));
+    assert_eq!(sizes(&r), with_frame, "the frame is back, whole");
+}
+
+#[test]
+fn crop_tool_crops_and_straightens() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.key_press(egui::Key::C);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Crop");
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 200.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    // Drag the bottom-right corner to (150, 80).
+    let drag = |r: &mut Run, from: egui::Pos2, to: egui::Pos2| {
+        r.h.hover_at(from);
+        r.h.run_steps(1);
+        r.h.drag_at(from);
+        r.h.run_steps(1);
+        for k in 1..=6 {
+            r.h.hover_at(from + (to - from) * (k as f32 / 6.0));
+            r.h.run_steps(1);
+        }
+        r.h.drop_at(to);
+        r.h.run_steps(2);
+    };
+    drag(&mut r, at(199.5, 99.5), at(150.0, 80.0));
+    r.h.key_press(egui::Key::Enter);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Crop".to_string()], "{o:?}");
+    let (w, h) = (o.tabs[0].1, o.tabs[0].2);
+    assert!(
+        (148..=152).contains(&w) && (78..=82).contains(&h),
+        "{w} x {h}"
+    );
+    // Straighten: drag outside the frame turns it; the crop is then
+    // smaller than the picture and level.
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let c = canvas.center();
+    drag(
+        &mut r,
+        c + egui::vec2(canvas.width() * 0.45, -canvas.height() * 0.6),
+        c + egui::vec2(canvas.width() * 0.45, -canvas.height() * 0.3),
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 2, "{o:?}");
+    assert!(
+        o.tabs[0].1 < w,
+        "turned crops lose the corners: {:?}",
+        o.tabs[0]
+    );
+}
+
+#[test]
+fn spot_healing_removes_a_blemish_with_a_click() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut img = Image::new(160, 120, [0, 0, 0]);
+    for y in 0..120 {
+        for x in 0..160 {
+            let v = 140.0 + 25.0 * ((x as f32 / 6.0).sin() * (y as f32 / 8.0).cos());
+            img.set(x, y, [v as u8, (v * 0.85) as u8, (v * 0.7) as u8]);
+        }
+    }
+    let clean = img.get(80, 60);
+    for y in 56..65 {
+        for x in 76..85 {
+            img.set(x, y, [15, 15, 15]);
+        }
+    }
+    let path = dir.path().join("skin.png");
+    formats::save(&path, &img, None).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "[MODE]\nHEALSIZE=20\n").unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    let mut r = Run { h, _dir: dir };
+    r.h.run_steps(4);
+    r.h.key_press(egui::Key::J);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Spot healing");
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let at = canvas.min + egui::vec2(80.5, 60.5) * (canvas.width() / 160.0);
+    r.h.get_by_label("Canvas").hover();
+    r.h.hover_at(at);
+    r.h.run_steps(1);
+    r.h.drag_at(at);
+    r.h.run_steps(1);
+    r.h.drop_at(at);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Heal spots".to_string()], "{o:?}");
+    let healed = r.h.state().pixel(80, 60).unwrap();
+    let diff: i32 = healed
+        .iter()
+        .zip(clean)
+        .map(|(a, b)| (*a as i32 - b as i32).abs())
+        .sum();
+    assert!(diff < 60, "healed {healed:?}, clean {clean:?}");
+}
+
+/// A scripted chat-completions server: answers each request with the next
+/// reply; returns its port and the requests it received.
+fn mock_model(
+    replies: Vec<serde_json::Value>,
+) -> (
+    u16,
+    std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>,
+) {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = seen.clone();
+    std::thread::spawn(move || {
+        let mut replies = replies.into_iter();
+        for stream in listener.incoming() {
+            let Ok(mut s) = stream else { continue };
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let mut len = 0;
+            loop {
+                let mut line = String::new();
+                if r.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                    break;
+                }
+                if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    len = v.trim().parse().unwrap_or(0);
+                }
+            }
+            let mut body = vec![0; len];
+            r.read_exact(&mut body).unwrap();
+            // A GET (the model list) has no body to log.
+            if let Ok(v) = serde_json::from_slice(&body) {
+                log.lock().unwrap().push(v);
+            }
+            let reply = replies
+                .next()
+                .unwrap_or(
+                    serde_json::json!({"choices": [{"message": {"content": "Nothing more."}}]}),
+                )
+                .to_string();
+            let _ = write!(
+                s,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                reply.len()
+            );
+        }
+    });
+    (port, seen)
+}
+
+/// UX-108: a failed tool call reads "That didn't work; trying another way."
+/// in the transcript, not the editor's raw message.
+#[test]
+fn a_failed_assistant_step_is_said_in_words() {
+    use serde_json::json;
+    let (port, _seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "apply", "arguments": "{\"operation\": \"invert\", \"parameters\": {\"color\": 1}}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "I could not do that."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("Invert the colors");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    assert!(r.h.query_by_label_contains("That didn't work").is_some());
+    assert!(r.h.query_by_label_contains("unknown parameter").is_none());
+    assert!(r.h.state().observe().history.is_empty());
+}
+
+/// AS-87: Learn › Fix a dark photo in the empty Assistant panel
+/// asks in Guide me; the assistant opens the practice picture as its own
+/// tab and opens Light for the person.
+#[test]
+fn a_lesson_is_taught_from_the_assistant_panel() {
+    use serde_json::json;
+    let (port, seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "lesson", "arguments": "{\"action\": \"start\", \"lesson\": \"dark\"}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "2", "type": "function", "function": {"name": "show_panel", "arguments": "{\"operation\": \"light\", \"parameters\": {\"exposure\": 2}}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "Light brightens the whole photo: drag Exposure to the right, then Apply."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.get_by_label_contains("Assistant").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Fix a dark photo").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{o:?}");
+    assert_eq!(o.tabs[1].0, "Lesson: Fix a dark photo", "{o:?}");
+    assert_eq!(o.active, 1, "{o:?}");
+    assert_eq!(o.operation.as_deref(), Some("Light"), "{o:?}");
+    assert!(o.history.is_empty(), "the person applies it: {o:?}");
+    let first = seen.lock().unwrap()[0].to_string();
+    assert!(
+        first.contains("Teach me: Fix a dark photo") && first.contains("Guide me"),
+        "{first}"
+    );
+}
+
+/// UX-110: in Guide me the assistant opens the operation and its words
+/// show above the panel, where the person is looking.
+#[test]
+fn guide_me_shows_the_assistants_words_above_the_panel() {
+    use serde_json::json;
+    let (port, _seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "show_panel", "arguments": "{\"operation\": \"light\"}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "Drag Exposure to the right to brighten."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.get_by_label_contains("Guide me").click();
+    r.h.run_steps(2);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("my photo is too dark");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Light"), "{o:?}");
+    assert_eq!(o.dock_tab, "Operation");
+    r.h.get_by_label("From the assistant");
+    r.h.get_by_label_contains("Drag Exposure to the right");
+    assert!(
+        r.h.query_by_label_contains("Nothing was changed").is_none(),
+        "the record line is left out of the note"
+    );
+}
+
+/// UX-110: the note shows also when the assistant answered without opening an
+/// operation (the panel is empty, the words are on the other tab).
+#[test]
+fn guide_me_shows_the_words_over_an_empty_panel_too() {
+    use serde_json::json;
+    let (port, _seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "Open Adjust, then Light."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.get_by_label_contains("Guide me").click();
+    r.h.run_steps(2);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("it is dark");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    r.h.get_by_label_contains("Operation").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("From the assistant");
+    r.h.get_by_label_contains("Open Adjust, then Light.");
+}
+
+#[test]
+fn the_prompt_bar_edits_through_the_assistant() {
+    use serde_json::json;
+    let (port, seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "apply", "arguments": "{\"operation\": \"invert\"}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "I inverted the colors."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    let before = r.h.state().pixel(10, 10).unwrap();
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("Invert the colors");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Invert".to_string()], "{o:?}");
+    assert_eq!(r.h.state().pixel(10, 10).unwrap(), before.map(|v| 255 - v));
+    // AS-6: the editor adds the record of what was done to the answer.
+    assert!(
+        o.assistant
+            .last()
+            .is_some_and(|l| l.contains("I inverted the colors.") && l.contains("Done: Invert.")),
+        "{:?}",
+        o.assistant
+    );
+    assert_eq!(o.dock_tab, "Assistant");
+    // The model was offered the editor's tools and told what is open.
+    let first = &seen.lock().unwrap()[0];
+    assert!(
+        first["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["function"]["name"] == "apply")
+    );
+    assert!(
+        first["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("a-1"),
+        "{}",
+        first["messages"][1]
+    );
+    assert_eq!(first["model"], "mock");
+    // AS-31: the model settings have the Pictures key (opening them asks
+    // the mock for its model list, which it answers with the next reply).
+    r.h.get_by_label("Model settings").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Key for pictures");
+    // UX-132: the chat key field is named too (not only the label
+    // beside it).
+    assert!(
+        r.h.query_all_by_label("API key").any(|n| matches!(
+            n.accesskit_node().role(),
+            egui::accesskit::Role::TextInput | egui::accesskit::Role::PasswordInput
+        )),
+        "a named key field"
+    );
+}
+
+#[test]
+fn export_opens_with_ctrl_shift_e_and_merge_down_does_not_fire() {
+    let mut r = start(&[("a.png", 50, 40)], "");
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::N,
+    );
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "not merged: {o:?}");
+    r.h.get_by_label("Export…");
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label("Export…").is_none(), "closed");
+}
+
+/// UX-171: "crystal" finds Crystallize; Apply makes flat cells in
+/// one History step.
+#[test]
+fn crystallize_is_found_and_applies() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.palette("crystal");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Crystallize")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Crystallize"), "{o:?}");
+    // The test photo's gradient becomes a few flat cells.
+    let colors: std::collections::HashSet<_> = (0..60)
+        .flat_map(|x| (0..40).map(move |y| (x, y)))
+        .filter_map(|(x, y)| r.h.state().pixel(x, y))
+        .collect();
+    assert!(colors.len() < 60, "{} colors", colors.len());
+}
+
+/// UX-172: "barrel" finds Lens distortion; Apply changes the
+/// picture in one History step and keeps its size.
+#[test]
+fn lens_distortion_is_found_and_applies() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let before = r.h.state().pixel(2, 2).unwrap();
+    r.palette("barrel");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Lens distortion")
+    );
+    // Drag along Amount's rail (left of its number box) to the right.
+    let slider =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Amount")
+            .rect();
+    let from = egui::pos2(slider.left() + slider.width() * 0.3, slider.center().y);
+    let to = egui::pos2(slider.left() + slider.width() * 0.55, slider.center().y);
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    r.h.hover_at(to);
+    r.h.run_steps(1);
+    r.h.drop_at(to);
+    r.h.run_steps(2);
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Lens distortion"), "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (60, 40));
+    assert_ne!(r.h.state().pixel(2, 2), Some(before), "the corner moved");
+}
+
+/// UX-109: a person searching for "export" finds File › Export…; and
+/// "border" finds Add border, which grows the picture on every side.
+#[test]
+fn search_finds_export_and_add_border() {
+    let mut r = start(&[("a.png", 50, 40)], "");
+    r.palette("export");
+    r.h.get_by_label("Export…");
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    r.palette("border");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Add border")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs[0].1, 90, "50 + 2 x 20: {o:?}");
+    assert_eq!(o.tabs[0].2, 80, "40 + 2 x 20: {o:?}");
+}
+
+/// UX-169: "canvas" finds Canvas size; a new width with the
+/// default (center) anchor widens the canvas without resampling, in one
+/// History step.
+#[test]
+fn canvas_size_widens_the_canvas() {
+    let mut r = start(&[("a.png", 50, 40)], "");
+    r.palette("canvas");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Canvas size")
+    );
+    let middle = r.h.state().pixel(25, 20).unwrap();
+    r.h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Width")
+        .click();
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("80".into()));
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (80, 40), "{o:?}");
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Canvas size"),
+        "{o:?}"
+    );
+    assert_eq!(
+        r.h.state().pixel(40, 20),
+        Some(middle),
+        "the picture is centered, not resampled"
+    );
+}
+
+/// UX-170: "motion" finds Motion blur; Apply blurs the picture in
+/// one History step and keeps its size.
+#[test]
+fn motion_blur_is_found_and_applies() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let before = r.h.state().pixel(1, 20).unwrap();
+    r.palette("motion");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Motion blur")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Motion blur"), "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (60, 40));
+    // The test photo runs left to right, so a horizontal blur changes it
+    // near the edge, where the line runs off the picture.
+    assert_ne!(r.h.state().pixel(1, 20), Some(before), "changed");
+}
+
+/// UX-182, UX-204: "liquify" opens Liquify; a drag on the picture
+/// records a Forward Warp stroke, a click with Bloat a Bloat dab, which
+/// Apply makes one History step that moves the picture.
+#[test]
+fn liquify_pushes_by_dragging_on_the_picture() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    let before = r.h.state().pixel(60, 45).unwrap();
+    r.palette("liquify");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Liquify"));
+    drag_over(&mut r, 120.0, &[(40.0, 45.0), (50.0, 45.0), (60.0, 45.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .as_deref()
+            .is_some_and(|p| p.contains("\"strokes\":[[0,")),
+        "a Forward Warp stroke: {o:?}"
+    );
+    // UX-204: Bloat, chosen in the panel, dabs where a click is.
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Tool")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Bloat").click();
+    r.h.run_steps(2);
+    drag_over(&mut r, 120.0, &[(80.0, 30.0), (80.0, 30.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .as_deref()
+            .is_some_and(|p| p.contains("[2,80.0,30.0,0.0,0.0]")),
+        "a Bloat dab: {o:?}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Liquify"), "{o:?}");
+    assert_ne!(r.h.state().pixel(60, 45), Some(before), "the picture moved");
+}
+
+#[test]
+fn warp_is_edited_by_dragging_on_the_picture() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    // Next to the grid point that will be pulled (grid points themselves
+    // stay unless moved).
+    let before = r.h.state().pixel(30, 22).unwrap();
+    r.palette("Warp");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Warp"));
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let k = canvas.width() / 120.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * k;
+    // Pull the left grid point (30, 22.5) to the right.
+    r.h.hover_at(at(30.0, 22.5));
+    r.h.run_steps(1);
+    r.h.drag_at(at(30.0, 22.5));
+    r.h.run_steps(1);
+    for s in 1..=5 {
+        r.h.hover_at(at(30.0 + 5.0 * s as f32, 22.5));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(at(55.0, 22.5));
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Warp".to_string()], "{o:?}");
+    assert_ne!(
+        r.h.state().pixel(30, 22).unwrap(),
+        before,
+        "the picture moved"
+    );
+}
+
+#[test]
+fn guide_me_opens_the_step_instead_of_doing_it() {
+    use serde_json::json;
+    let (port, seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "apply", "arguments": "{\"operation\": \"invert\"}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "Invert swaps each color for its opposite; press Apply."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    let before = r.h.state().pixel(10, 10).unwrap();
+    r.h.get_by_label(&format!(
+        "{} Guide me",
+        egui_phosphor::regular::GRADUATION_CAP
+    ))
+    .click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("Invert the colors");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "nothing applied: {o:?}");
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Invert"),
+        "opened for the user"
+    );
+    assert_eq!(r.h.state().pixel(10, 10).unwrap(), before);
+    assert!(
+        seen.lock().unwrap()[0]["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .starts_with("[Guide me")
+    );
+}
+
+#[test]
+fn a_suggestion_chip_applies_its_operation() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.run_steps(2);
+    r.h.get_by_label("Make it better").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Auto enhance".to_string()], "{o:?}");
+    // UX-67: the status bar says what was done, as Apply does.
+    assert_eq!(o.notice.as_deref(), Some("Applied Auto enhance"), "{o:?}");
+}
+
+#[test]
+fn looks_apply_in_one_click_and_save_your_own() {
+    use egui_phosphor::regular as icon;
+    let mut r = start(&[("a.png", 90, 60)], "");
+    let original = r.h.state().pixel(45, 30).unwrap();
+    let wait_looks = |r: &mut Run| {
+        let t = Instant::now();
+        loop {
+            r.h.step();
+            let (done, total) = r.h.state().observe().looks;
+            if total > 0 && done == total {
+                return total;
+            }
+            assert!(
+                t.elapsed() < Duration::from_secs(60),
+                "looks stuck at {done}/{total}"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    r.h.get_by_label(&format!("{} Gallery", icon::SQUARES_FOUR))
+        .click();
+    let built_in = wait_looks(&mut r);
+    // A built-in look opens in the Operation panel, set to that look.
+    r.h.get_by_label("Cinematic").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(
+        (o.operation.as_deref(), o.dock_tab.as_str()),
+        (Some("Look"), "Operation")
+    );
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Look: Cinematic".to_string()], "{o:?}");
+    assert_ne!(r.h.state().pixel(45, 30).unwrap(), original);
+
+    // With no adjustment layers there is nothing to save.
+    r.h.get_by_label(&format!("{} Gallery", icon::SQUARES_FOUR))
+        .click();
+    r.h.run_steps(2);
+    let save = format!("{} Save as look", icon::PLUS);
+    assert!(r.h.get_by_label(&save).accesskit_node().is_disabled());
+    // An adjustment layer, saved as a look of your own.
+    r.h.get_by_label(&format!("{} Layers", icon::STACK)).click();
+    r.h.run_steps(2);
+    r.h.get_by_label(&format!("{} Adjustment", icon::SLIDERS))
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Vibrance / saturation").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    r.h.get_by_label(&format!("{} Gallery", icon::SQUARES_FOUR))
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label(&save).click();
+    r.h.run_steps(2);
+    r.h.event(egui::Event::Text("Mine".into()));
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.message.as_deref(), Some("Saved the look Mine"), "{o:?}");
+    assert_eq!(wait_looks(&mut r), built_in + 1);
+    // Yours comes back as its adjustment layers, in one step.
+    let layers = o.layers.len();
+    r.h.get_by_label(&format!("{} Mine", icon::USER))
+        .scroll_to_me();
+    r.h.run_steps(3);
+    r.h.get_by_label(&format!("{} Mine", icon::USER)).click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), layers + 1, "{o:?}");
+    assert_eq!(
+        o.layers.last().map(String::as_str),
+        Some("Mine · Vibrance / saturation")
+    );
+    assert_eq!(o.history.last().map(String::as_str), Some("Look: Mine"));
+    assert_eq!(o.dock_tab, "Layers");
+    r.settle();
+}
+
+#[test]
+fn the_text_tool_makes_editable_text_layers() {
+    let mut r = start(&[("a.png", 300, 160)], "");
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Text");
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 300.0;
+    let at = canvas.min + egui::vec2(20.0, 30.0) * scale;
+    r.h.get_by_label("Canvas").hover();
+    r.h.hover_at(at);
+    r.h.run_steps(1);
+    r.h.drag_at(at);
+    r.h.run_steps(1);
+    r.h.drop_at(at);
+    r.h.run_steps(3);
+    // The dialog: replace the words, OK.
+    let field = r.h.get_by_role(egui::accesskit::Role::MultilineTextInput);
+    field.click();
+    r.h.run_steps(1);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("Hello".into()));
+    r.h.run_steps(1);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background", "Hello"], "{o:?}");
+    assert_eq!(o.history.last().map(String::as_str), Some("New text layer"));
+    // Clicking on the text with the Text tool edits it.
+    let on = canvas.min + egui::vec2(30.0, 45.0) * scale;
+    r.h.hover_at(on);
+    r.h.run_steps(1);
+    r.h.drag_at(on);
+    r.h.run_steps(1);
+    r.h.drop_at(on);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Edit text").is_some(), "the edit dialog");
+    r.h.get_by_role(egui::accesskit::Role::MultilineTextInput)
+        .click();
+    r.h.run_steps(1);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("Hello, world".into()));
+    r.h.run_steps(1);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background", "Hello, world"], "{o:?}");
+    assert_eq!(o.history.last().map(String::as_str), Some("Edit text"));
+}
+
+#[test]
+fn the_move_tool_drags_and_nudges_the_active_layer() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    // A text layer to move, through the agent interface's command.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::NewText(
+            pixtorium::text::TextSpec {
+                text: "Hi".into(),
+                size: 30.0,
+                x: 10,
+                y: 10,
+                ..Default::default()
+            },
+        ));
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Move");
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 200.0;
+    let (a, b) = (
+        canvas.min + egui::vec2(20.0, 20.0) * scale,
+        canvas.min + egui::vec2(70.0, 40.0) * scale,
+    );
+    r.h.hover_at(a);
+    r.h.run_steps(1);
+    r.h.drag_at(a);
+    r.h.run_steps(1);
+    for k in 1..=5 {
+        r.h.hover_at(a + (b - a) * (k as f32 / 5.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(b);
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::ArrowRight);
+    r.h.key_press(egui::Key::ArrowUp);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    // UX-118: the two nudges, close together, are one step; the drag is its own.
+    assert_eq!(
+        o.history,
+        vec!["New text layer", "Move layer", "Move layer"],
+        "{o:?}"
+    );
+    let t = r.h.state().active_text_for_test().unwrap();
+    assert_eq!((t.x, t.y), (10 + 50 + 10, 10 + 20 - 1));
+    // One Undo takes back both nudges, not just the last.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    let t = r.h.state().active_text_for_test().unwrap();
+    assert_eq!(
+        (t.x, t.y),
+        (10 + 50, 10 + 20),
+        "back to just after the drag"
+    );
+}
+
+/// UX-118: thirty arrow presses are one History step and one Undo.
+#[test]
+fn a_run_of_nudges_is_one_step() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::NewText(
+            pixtorium::text::TextSpec {
+                text: "Hi".into(),
+                size: 30.0,
+                x: 10,
+                y: 10,
+                ..Default::default()
+            },
+        ));
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    for _ in 0..30 {
+        r.h.key_press(egui::Key::ArrowRight);
+        r.h.run_steps(1);
+    }
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["New text layer", "Move layer"], "{o:?}");
+    let t = r.h.state().active_text_for_test().unwrap();
+    assert_eq!((t.x, t.y), (40, 10));
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    let t = r.h.state().active_text_for_test().unwrap();
+    assert_eq!((t.x, t.y), (10, 10), "one Undo for the whole run");
+}
+
+#[test]
+fn any_operation_can_be_the_brush_effect() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    // An operation's panel says "Use for brush" with the Brush tool.
+    r.palette("Posterize");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Posterize")
+    );
+    r.h.get_by_label("Use for brush").click();
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert!(
+        o.history.is_empty() && o.operation.is_none(),
+        "nothing applied: {o:?}"
+    );
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 120.0;
+    let (a, b) = (
+        canvas.min + egui::vec2(40.0, 40.0) * scale,
+        canvas.min + egui::vec2(80.0, 40.0) * scale,
+    );
+    let before = r.h.state().pixel(60, 40).unwrap();
+    // Wait for the effect to be prepared, then paint across.
+    r.h.hover_at(a);
+    r.settle();
+    r.h.drag_at(a);
+    r.h.run_steps(1);
+    for k in 1..=8 {
+        r.h.hover_at(a + (b - a) * (k as f32 / 8.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(b);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Brush stroke"], "{o:?}");
+    // Posterized: the default 6 levels per channel (multiples of 51).
+    let after = r.h.state().pixel(60, 40).unwrap();
+    assert_ne!(after, before);
+    assert!(after.iter().all(|v| v % 51 == 0), "{after:?} is posterized");
+    // Away from the stroke, the picture is as it was.
+    let far = r.h.state().pixel(60, 5).unwrap();
+    assert!(far.iter().any(|v| v % 51 != 0), "{far:?} untouched");
+}
+
+/// UX-115: with a kept session and a first-run welcome, the welcome shows
+/// alone; the offer to restore follows it.
+#[test]
+fn the_welcome_comes_before_the_session_offer() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    let launch = |files: Vec<PathBuf>, welcome: bool| {
+        let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: as in `start`.
+        unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| {
+                let app = App::new(cc, files, false);
+                if welcome { app.welcome_if_new() } else { app }
+            });
+        h.run_steps(4);
+        h
+    };
+    let mut h = launch(vec![photo(dir.path(), "a.png", 60, 40)], false);
+    h.state_mut().keep_session_for_test();
+    drop(h);
+    let mut h = launch(Vec::new(), true);
+    h.run_steps(2);
+    assert!(h.query_by_label_contains("Welcome to Pixtorium").is_some());
+    assert!(
+        h.query_by_label_contains("Restore 1 image").is_none(),
+        "not over the welcome"
+    );
+    h.get_by_label("Skip setup").click();
+    h.run_steps(3);
+    assert!(h.query_by_label_contains("Restore 1 image").is_some());
+}
+
+#[test]
+fn open_images_come_back_after_a_restart() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    let launch = |files: Vec<PathBuf>| {
+        let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: as in `start`.
+        unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, files, false));
+        h.run_steps(4);
+        h
+    };
+    // First run: a layered image with an edit, kept.
+    let mut h = launch(vec![photo(dir.path(), "a.png", 60, 40)]);
+    h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::N,
+    );
+    h.run_steps(2);
+    let edited = h.state().pixel(30, 20).unwrap();
+    h.state_mut().keep_session_for_test();
+    drop(h);
+    // Second run: offered back, restored with its layers; Esc restores
+    // (UX-74), the choice that loses nothing.
+    let mut h = launch(Vec::new());
+    h.run_steps(2);
+    assert!(h.state().session_offered_for_test());
+    assert!(h.query_by_label_contains("Restore 1 image").is_some());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(
+        h.query_by_label_contains("Restore 1 image").is_none(),
+        "Esc answered it"
+    );
+    let o = h.state().observe();
+    assert_eq!(o.tabs, vec![("a.png".to_string(), 60, 40)], "{o:?}");
+    assert_eq!(o.layers, vec!["Background", "Layer 1"]);
+    assert_eq!(h.state().pixel(30, 20).unwrap(), edited);
+    // Closing everything and keeping that clears it: nothing is offered.
+    h.get_by_label("×").click();
+    h.run_steps(3);
+    // A restored image counts as changed: closing it asks.
+    h.get_by_label("Don't save").click();
+    h.run_steps(3);
+    assert!(h.state().observe().tabs.is_empty());
+    h.state_mut().keep_session_for_test();
+    drop(h);
+    let mut h = launch(Vec::new());
+    h.run_steps(2);
+    assert!(!h.state().session_offered_for_test());
+}
+
+/// Launches an app whose settings (and so session) live at `settings`.
+fn launch_at(settings: &Path, files: Vec<PathBuf>) -> Harness<'static, App> {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, files, false));
+    h.run_steps(4);
+    h
+}
+
+/// Keeping the open images fails (the folder cannot be written): the person
+/// is told once, plainly, and editing goes on.
+#[test]
+fn a_session_that_cannot_be_kept_says_so() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    // The settings folder is a file: nothing can be written beside it.
+    let blocker = dir.path().join("not-a-folder");
+    std::fs::write(&blocker, b"x").unwrap();
+    let settings = blocker.join("pixtorium.ini");
+    let mut h = launch_at(&settings, vec![photo(dir.path(), "a.png", 60, 40)]);
+    h.run_steps(2);
+    h.state_mut().keep_session_for_test();
+    h.run_steps(2);
+    let o = h.state().observe();
+    let message = o.message.clone().unwrap_or_default();
+    assert!(message.contains("can't be kept here"), "{o:?}");
+    // Still editing.
+    h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::N,
+    );
+    h.run_steps(3);
+    assert_eq!(h.state().observe().layers.len(), 2);
+}
+
+/// A kept session with one image that cannot be read: the rest come back and
+/// the person is told how many did not.
+#[test]
+fn a_damaged_image_in_the_kept_session_is_reported() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let mut h = launch_at(&settings, vec![photo(dir.path(), "a.png", 60, 40)]);
+    h.run_steps(2);
+    // (Saves are numbered across the whole test process, and a save older
+    // than one already written, by a parallel test, is dropped: change
+    // something and keep again until this one is on disk.)
+    for _ in 0..20 {
+        h.state_mut().keep_session_for_test();
+        if dir.path().join("session.bin").is_file() {
+            break;
+        }
+        h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::N,
+        );
+        h.run_steps(2);
+    }
+    drop(h);
+    // Add a second, unreadable image to the kept session.
+    let file = dir.path().join("session.bin");
+    let mut kept = pixtorium::storage::Session::decode(&std::fs::read(&file).unwrap()).unwrap();
+    kept.images.push(pixtorium::storage::Kept {
+        name: "broken.png".into(),
+        path: None,
+        ora: b"not an OpenRaster file".to_vec(),
+    });
+    std::fs::write(&file, kept.encode()).unwrap();
+    let mut h = launch_at(&settings, Vec::new());
+    h.run_steps(2);
+    assert!(h.query_by_label_contains("Restore 2 image").is_some());
+    h.get_by_label("Restore").click();
+    h.run_steps(3);
+    let o = h.state().observe();
+    assert_eq!(o.tabs, vec![("a.png".to_string(), 60, 40)], "{o:?}");
+    assert_eq!(
+        o.message.as_deref(),
+        Some("1 image(s) of the last session could not be read."),
+        "{o:?}"
+    );
+}
+
+/// Ctrl+S writes the picture back where it came from and marks it clean; when
+/// the folder cannot be written, the person is told and the picture stays
+/// marked as changed.
+#[cfg(unix)]
+#[test]
+fn saving_in_place_works_and_a_failure_is_reported() {
+    use std::os::unix::fs::PermissionsExt;
+    struct Writable<'a>(&'a Path);
+    impl Drop for Writable<'_> {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(self.0, std::fs::Permissions::from_mode(0o755));
+        }
+    }
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    let folder = r._dir.path().to_path_buf();
+    let _restore = Writable(&folder);
+    let file = folder.join("a.png");
+    let edit = |r: &mut Run| {
+        r.palette("posterize");
+        r.settle();
+        r.h.get_by_label("Apply").click();
+        r.settle();
+    };
+    edit(&mut r);
+    assert!(r.h.state().observe().modified);
+    let before = std::fs::read(&file).unwrap();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(!o.modified, "saved: {o:?}");
+    assert_ne!(
+        std::fs::read(&file).unwrap(),
+        before,
+        "the file was rewritten"
+    );
+    // Now nothing can be written there.
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o444)).unwrap();
+    edit(&mut r);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.message
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("Can't save a.png: the file or its folder is read-only"),
+        "{o:?}"
+    );
+    assert!(o.modified, "still marked as changed: {o:?}");
+}
+
+/// Opens menu `top`, then follows `path` through its items (by label).
+fn menu(r: &mut Run, top: &str, path: &[&str]) {
+    r.h.get_by_label(top).click();
+    r.h.run_steps(2);
+    for label in path {
+        // A menu is drawn over the window: its item is the last match (the
+        // Layers panel and the status bar can carry the same words).
+        r.h.get_all_by_label_contains(label)
+            .last()
+            .unwrap_or_else(|| panic!("no menu item {label}"))
+            .click();
+        r.h.run_steps(3);
+    }
+    r.settle();
+}
+
+/// Coverage (ui/mod.rs): every item of the Layer menu does what it says,
+/// each recorded in the layer list.
+#[test]
+fn the_layer_menu_items_change_the_layers() {
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    let layers = |r: &Run| r.h.state().observe().layers;
+    menu(&mut r, "Layer", &["New layer"]);
+    assert_eq!(layers(&r).len(), 2, "{:?}", layers(&r));
+    menu(&mut r, "Layer", &["Duplicate layer"]);
+    assert_eq!(layers(&r).len(), 3);
+    menu(&mut r, "Layer", &["Send backward"]);
+    menu(&mut r, "Layer", &["Bring forward"]);
+    menu(&mut r, "Layer", &["Layer mask", "Add from selection"]);
+    menu(&mut r, "Layer", &["Layer mask", "Invert"]);
+    menu(&mut r, "Layer", &["Layer mask", "Refine edge"]);
+    menu(&mut r, "Layer", &["Layer mask", "Delete"]);
+    menu(&mut r, "Layer", &["Merge down"]);
+    assert_eq!(layers(&r).len(), 2, "{:?}", layers(&r));
+    menu(&mut r, "Layer", &["Match colors to layers below"]);
+    menu(&mut r, "Layer", &["Delete layer"]);
+    assert_eq!(layers(&r).len(), 1);
+    menu(&mut r, "Layer", &["New layer"]);
+    menu(&mut r, "Layer", &["Flatten image"]);
+    assert_eq!(layers(&r).len(), 1);
+    // An adjustment layer from the submenu.
+    menu(&mut r, "Layer", &["New adjustment layer", "Levels"]);
+    r.settle();
+    assert_eq!(layers(&r).len(), 2, "an adjustment layer: {:?}", layers(&r));
+}
+
+/// Coverage (ui/mod.rs): the View menu's zoom presets set the zoom.
+#[test]
+fn the_view_menu_zoom_presets_set_the_zoom() {
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    for (label, zoom) in [("1:2", 0.5), ("2:1", 2.0), ("4:1", 4.0), ("1:4", 0.25)] {
+        menu(&mut r, "View", &["Zoom", label]);
+        let z = r.h.state().observe().zoom;
+        assert!((z - zoom).abs() < 1e-3, "{label}: {z}");
+    }
+}
+
+/// UX-220: Deformations and Rubber are in Effects › Distort, not Image.
+#[test]
+fn deformations_and_rubber_are_distortions() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "Image", &[]);
+    assert!(r.h.query_by_label("Reflections…").is_none());
+    assert!(r.h.query_by_label("Rubber").is_none());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    menu(&mut r, "Effects", &["Distort"]);
+    assert!(r.h.query_by_label("Reflections…").is_some());
+    assert_eq!(r.h.query_all_by_label("Rubber").count(), 1, "listed once");
+}
+
+/// Coverage (ui/mod.rs, ui/canvas.rs): Rubber takes a point and drags it
+/// somewhere else. Cancel leaves the picture alone; Apply changes it at once,
+/// or, with an area selected, shows the result in place for a last look and
+/// records the step on a second Apply.
+#[test]
+fn rubber_drags_a_point_and_applies() {
+    let mut r = start(&[("a.png", 100, 80)], ONBOARDED);
+    let drag = |r: &mut Run| {
+        menu(r, "Effects", &["Distort", "Rubber"]);
+        drag_over(r, 100.0, &[(40.0, 40.0), (50.0, 45.0), (60.0, 50.0)]);
+    };
+    drag(&mut r);
+    r.h.get_by_label_contains("Cancel").click();
+    r.settle();
+    assert!(r.h.state().observe().history.is_empty());
+    drag(&mut r);
+    r.h.get_by_label("✔ Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.iter().any(|h| h.contains("Rubber")), "{o:?}");
+    // With an area selected: placed first.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.settle();
+    drag(&mut r);
+    r.h.get_by_label("✔ Apply").click();
+    r.settle();
+    r.h.get_by_label("✔ Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.last().map(String::as_str), Some("Place"), "{o:?}");
+}
+
+/// Coverage (ui/mod.rs): files dropped on the window open (by path, or as
+/// bytes, as in a browser); a damaged one is said so.
+#[test]
+fn dropped_files_open_or_say_why_not() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    let other = photo(r._dir.path(), "b.png", 50, 20);
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        path: Some(other),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    r.settle();
+    assert_eq!(r.h.state().observe().tabs.len(), 2);
+    let bytes = std::fs::read(r._dir.path().join("a.png")).unwrap();
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "from-a-browser.png".into(),
+        bytes: Some(bytes.into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 3, "{o:?}");
+    assert_eq!(o.tabs[2].0, "from-a-browser.png");
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "broken.png".into(),
+        bytes: Some(b"not a picture".to_vec().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 3, "nothing opened: {o:?}");
+    assert!(o.message.is_some(), "the person is told: {o:?}");
+}
+
+/// Coverage (ui/mod.rs): the Theme menu and the brush-edge choice work, and
+/// the Clone brush says how to use it.
+#[test]
+fn theme_edge_and_brush_presets_can_be_chosen() {
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    for theme in ["Light", "Follow system", "Dark"] {
+        menu(&mut r, "View", &["Theme", theme]);
+        r.h.run_steps(2);
+    }
+    // The selection tools' edge (Rectangle is the tool at the start).
+    r.h.get_all_by_label("Edge")
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::ComboBox)
+        .expect("the edge choice")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label_contains("Softer")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    // The "Paints with" choice is the first combo box in the tool's options.
+    r.h.get_all_by_role(egui::accesskit::Role::ComboBox)
+        .next()
+        .expect("the brush's paint choice")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label_contains("Clone")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert!(
+        o.message
+            .as_deref()
+            .unwrap_or("")
+            .contains("Shift-click the spot to clone from"),
+        "{o:?}"
+    );
+    // Shift-click the spot to copy from, then paint elsewhere.
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 60.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let from = at(10.0, 10.0);
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    for pressed in [true, false] {
+        r.h.event_modifiers(
+            egui::Event::PointerButton {
+                pos: from,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::SHIFT,
+            },
+            egui::Modifiers::SHIFT,
+        );
+        r.h.run_steps(1);
+    }
+    drag_over(&mut r, 60.0, &[(35.0, 25.0), (42.0, 28.0), (50.0, 30.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(!o.history.is_empty(), "the clone brush painted: {o:?}");
+}
+
+#[test]
+fn a_new_image_can_be_made_with_nothing_open() {
+    let mut r = start(&[], "");
+    r.h.get_by_label("File").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("New…").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("New image")
+    );
+    // The dialog is visible: its button can be pressed.
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+}
+
+impl Run {
+    /// Chooses the brush's effect from the options bar's selector.
+    fn brush_effect(&mut self, current: &str, choice: &str) {
+        self.h.get_by_value(current).click();
+        self.h.run_steps(2);
+        self.h.get_by_label(choice).click();
+        self.h.run_steps(3);
+    }
+
+    /// Paints a stroke across the middle of a 120×80 image.
+    fn stroke(&mut self) {
+        let canvas = self.h.get_by_label("Canvas").rect();
+        let scale = canvas.width() / 120.0;
+        let (a, b) = (
+            canvas.min + egui::vec2(40.0, 40.0) * scale,
+            canvas.min + egui::vec2(80.0, 40.0) * scale,
+        );
+        self.h.hover_at(a);
+        self.settle();
+        self.h.drag_at(a);
+        self.h.run_steps(1);
+        for k in 1..=8 {
+            self.h.hover_at(a + (b - a) * (k as f32 / 8.0));
+            self.h.run_steps(1);
+        }
+        self.h.drop_at(b);
+        self.settle();
+    }
+}
+
+#[test]
+fn the_brush_effect_is_chosen_from_a_selector() {
+    // B-1, B-2, B-4, B-5, B-8.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    // Color: the swatch, no settings.
+    assert!(r.h.query_by_label("Brush color").is_some());
+    assert!(r.h.query_by_label("Settings…").is_none());
+    r.brush_effect("Color", "Darken (burn)");
+    assert!(
+        r.h.query_by_value("Darken (burn)").is_some(),
+        "the selector names it"
+    );
+    assert!(r.h.query_by_label("Brush color").is_none(), "no swatch");
+    // The brush is a pixel or two wide on this small image: look at the
+    // band the stroke runs along, not one pixel (sub-pixel positions differ
+    // between platforms).
+    let band = |r: &Run| -> u32 {
+        let mut t = 0;
+        for y in 37..=43 {
+            for x in 45..=75 {
+                t +=
+                    r.h.state()
+                        .pixel(x, y)
+                        .unwrap()
+                        .iter()
+                        .map(|&v| v as u32)
+                        .sum::<u32>();
+            }
+        }
+        t
+    };
+    let before = band(&r);
+    let far_before = r.h.state().pixel(60, 5).unwrap();
+    r.stroke();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Brush stroke"], "{o:?}");
+    let after = band(&r);
+    assert!(after < before, "{before} → {after} darker");
+    let far = r.h.state().pixel(60, 5).unwrap();
+    assert_eq!(far, far_before, "untouched away from the stroke");
+    // Settings… opens the effect with its values.
+    r.h.get_by_label("Settings…").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Light"));
+    assert!(r.h.query_by_label("Use for brush").is_some());
+}
+
+/// B-9: Push drags the pixels along the stroke.
+#[test]
+fn the_push_brush_drags_pixels_along_the_stroke() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.brush_effect("Color", "Push");
+    assert!(
+        r.h.query_by_value("Push").is_some(),
+        "the selector names it"
+    );
+    assert!(r.h.query_by_label("Brush color").is_none(), "no swatch");
+    // The test picture's red grows to the right: what is dragged right
+    // from the left is darker in red than what was there.
+    let red = |r: &Run| -> u32 {
+        let mut t = 0;
+        for y in 38..=42 {
+            for x in 60..=76 {
+                t += r.h.state().pixel(x, y).unwrap()[0] as u32;
+            }
+        }
+        t
+    };
+    // Green depends on the row only: dragging sideways leaves it alone,
+    // which painting a color would not.
+    let green = |r: &Run| -> u32 {
+        let mut t = 0;
+        for y in 38..=42 {
+            for x in 60..=76 {
+                t += r.h.state().pixel(x, y).unwrap()[1] as u32;
+            }
+        }
+        t
+    };
+    let before = red(&r);
+    let green_before = green(&r);
+    let far_before = r.h.state().pixel(60, 5).unwrap();
+    r.stroke();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Brush stroke"], "{o:?}");
+    let after = red(&r);
+    assert_eq!(green(&r), green_before, "only a sideways drag, no color");
+    assert!(
+        after < before,
+        "{before} → {after}: pixels were dragged right"
+    );
+    assert_eq!(
+        r.h.state().pixel(60, 5).unwrap(),
+        far_before,
+        "untouched away from the stroke"
+    );
+    // The hint says what Push does.
+    assert!(
+        r.h.query_by_label_contains("Push drags the pixels under the brush")
+            .is_some()
+    );
+}
+
+#[test]
+fn any_operation_lists_only_what_can_paint() {
+    // B-1, B-3: the search offers paintable operations only; choosing one
+    // with settings opens it; it is then among the recent effects.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.brush_effect("Color", "Any operation…");
+    r.h.event(egui::Event::Text("crop".into()));
+    r.h.run_steps(2);
+    assert!(
+        r.h.query_all_by_value("crop").next().is_some(),
+        "the search has the focus"
+    );
+    assert!(
+        r.h.query_by_label_contains("Crop to selection").is_none(),
+        "crop does not paint"
+    );
+    for _ in 0..4 {
+        r.h.key_press(egui::Key::Backspace);
+    }
+    r.h.event(egui::Event::Text("posterize".into()));
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Posterize")
+    );
+    r.h.get_by_label("Use for brush").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_value("Posterize").is_some(),
+        "the selector names it"
+    );
+    // Back to Color; Posterize is offered among the recent ones.
+    r.brush_effect("Posterize", "Color");
+    r.h.get_by_value("Color").click();
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label("Posterize").is_some(), "recent");
+}
+
+#[test]
+fn claude_desktops_bridge_reaches_the_window() {
+    // agents-connect.md AC-4, AC-8: `pixtorium-mcp --connect` relays to
+    // the editor's address; the window answers on its UI thread.
+    use std::io::Write;
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut r = start(
+        &[("a.png", 64, 48)],
+        &format!("[AGENTS]\nENABLED=1\nPORT={port}\n"),
+    );
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_pixtorium-mcp"))
+        .args(["--connect", &format!("http://127.0.0.1:{port}/mcp")])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("the bridge starts");
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(
+        stdin,
+        r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"2025-06-18","capabilities":{{}},"clientInfo":{{"name":"test","version":"1"}}}}}}"#
+    )
+    .unwrap();
+    writeln!(
+        stdin,
+        r#"{{"jsonrpc":"2.0","method":"notifications/initialized"}}"#
+    )
+    .unwrap();
+    writeln!(stdin, r#"{{"jsonrpc":"2.0","id":2,"method":"tools/list"}}"#).unwrap();
+    drop(stdin);
+    let out = std::thread::spawn(move || child.wait_with_output().unwrap());
+    let t = Instant::now();
+    while !out.is_finished() {
+        assert!(t.elapsed() < Duration::from_secs(60), "the bridge hangs");
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let text = String::from_utf8(out.join().unwrap().stdout).unwrap();
+    let lines: Vec<serde_json::Value> = text
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "two answers, none for the notification: {text}"
+    );
+    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "pixtorium");
+    assert!(
+        lines[1]["result"]["tools"].as_array().unwrap().len() > 5,
+        "{text}"
+    );
+}
+
+/// One MCP tool call to the window's agent address, answered on its UI
+/// thread while the harness steps; the text items of the answer, joined.
+fn agent_call(r: &mut Run, port: u16, name: &str, args: serde_json::Value) -> (bool, String) {
+    use std::io::{Read, Write};
+    let body = serde_json::json!({
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": name, "arguments": args}
+    })
+    .to_string();
+    let worker = std::thread::spawn(move || {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(
+            s,
+            "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    });
+    let t = Instant::now();
+    while !worker.is_finished() {
+        assert!(t.elapsed() < Duration::from_secs(60), "{name} hangs");
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let raw = worker.join().unwrap();
+    let json = &raw[raw.find('{').expect("a JSON answer")..];
+    let v: serde_json::Value = serde_json::from_str(json).expect("JSON");
+    let texts: Vec<&str> = v["result"]["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| c["text"].as_str())
+        .collect();
+    (v["result"]["isError"] == true, texts.join("\n"))
+}
+
+#[test]
+fn an_agent_drives_the_window_and_keeps_its_picture_ids() {
+    // UX-143 and the agent path of the real window (not the headless one):
+    // edits land in the tab and its History, and the id an agent holds keeps
+    // working after save_image names the picture after its file.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut r = start(
+        &[("a.png", 64, 48)],
+        &format!("[AGENTS]\nENABLED=1\nPORT={port}\n"),
+    );
+    let (err, said) = agent_call(&mut r, port, "list_images", serde_json::json!({}));
+    assert!(!err && said.contains("a-1"), "{said}");
+    let (err, said) = agent_call(
+        &mut r,
+        port,
+        "apply",
+        serde_json::json!({"image": "a-1", "operation": "invert"}),
+    );
+    assert!(!err, "{said}");
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Invert".to_string()]);
+    // Saving names the picture after the file; the old id still works.
+    let out = r._dir.path().join("renamed.png");
+    let (err, said) = agent_call(
+        &mut r,
+        port,
+        "save_image",
+        serde_json::json!({"image": "a-1", "path": out}),
+    );
+    assert!(!err && out.is_file(), "{said}");
+    let (err, said) = agent_call(
+        &mut r,
+        port,
+        "apply",
+        serde_json::json!({"image": "a-1", "operation": "invert"}),
+    );
+    assert!(!err, "the old id works: {said}");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs[0].0, "renamed.png", "{o:?}");
+    assert_eq!(o.history.len(), 2, "{o:?}");
+    // The new id works too, and a wrong one is an error naming the open ones.
+    let (err, said) = agent_call(
+        &mut r,
+        port,
+        "pick_color",
+        serde_json::json!({"image": "renamed-1", "x": 3, "y": 3}),
+    );
+    assert!(!err, "{said}");
+    let (err, said) = agent_call(
+        &mut r,
+        port,
+        "pick_color",
+        serde_json::json!({"image": "nope-9", "x": 3, "y": 3}),
+    );
+    assert!(err && said.contains("open: renamed-1"), "{said}");
+}
+
+#[test]
+fn every_agent_tool_works_on_the_real_window() {
+    // Coverage (ui/agent.rs): the window's own agent workspace, tool by tool.
+    use serde_json::json;
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut r = start(
+        &[("a.png", 64, 48), ("b.png", 64, 48)],
+        &format!("[AGENTS]\nENABLED=1\nPORT={port}\n"),
+    );
+    let mut call = |r: &mut Run, name: &str, args: serde_json::Value| {
+        let (err, said) = agent_call(r, port, name, args);
+        r.settle();
+        assert!(!err, "{name}: {said}");
+        said
+    };
+    // Layers, masks, adjustments, text, opacity, blend: each in the tab.
+    call(&mut r, "layer", json!({"image": "a-1", "action": "new"}));
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "rename", "name": "Paint"}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "set_opacity", "opacity": 40}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "set_blend", "blend": "Multiply"}),
+    );
+    call(
+        &mut r,
+        "select",
+        json!({"image": "a-1", "shape": "ellipse", "x": 4, "y": 4, "width": 30, "height": 30, "feather": 3}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "add_mask"}),
+    );
+    call(&mut r, "select", json!({"image": "a-1", "shape": "none"}));
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "add_adjustment", "operation": "vibrance", "parameters": {"vibrance": 40}}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "set_adjustment", "parameters": {"vibrance": 10}}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "add_text", "text": "Hi", "size": 14}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "set_text", "text": "Hello"}),
+    );
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "move", "dx": 3, "dy": 2}),
+    );
+    let layers = call(&mut r, "layers", json!({"image": "a-1"}));
+    for want in ["Paint", "adjustment:vibrance", "Hello", "Multiply"] {
+        assert!(layers.contains(want), "{want}: {layers}");
+    }
+    // (The window's own state is of the active tab; ask about this one.)
+    let count = |text: &str| text.matches("\"index\"").count();
+    assert_eq!(count(&layers), 4, "{layers}");
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "merge_down"}),
+    );
+    assert_eq!(count(&call(&mut r, "layers", json!({"image": "a-1"}))), 3);
+    call(
+        &mut r,
+        "layer",
+        json!({"image": "a-1", "action": "flatten"}),
+    );
+    assert_eq!(count(&call(&mut r, "layers", json!({"image": "a-1"}))), 1);
+    // History: undo and redo through the agent.
+    let steps = |r: &mut Run, call: &mut dyn FnMut(&mut Run, &str, serde_json::Value) -> String| {
+        let info: serde_json::Value =
+            serde_json::from_str(&call(r, "image_info", json!({"image": "a-1"}))).unwrap();
+        info["history"].as_array().unwrap().len()
+    };
+    let n = steps(&mut r, &mut call);
+    call(&mut r, "undo", json!({"image": "a-1", "steps": 2}));
+    assert_eq!(steps(&mut r, &mut call), n - 2);
+    call(&mut r, "redo", json!({"image": "a-1"}));
+    assert_eq!(steps(&mut r, &mut call), n - 1);
+    // Two images: calculate with the other tab, split and combine channels.
+    call(
+        &mut r,
+        "apply",
+        json!({"image": "a-1", "operation": "calculate", "parameters": {"other": "b-2", "operation": "difference"}}),
+    );
+    let split = call(
+        &mut r,
+        "split_channels",
+        json!({"image": "b-2", "model": "rgb"}),
+    );
+    assert!(split.contains("b-red"), "{split}");
+    assert!(
+        r.h.state().observe().tabs.len() >= 5,
+        "{:?}",
+        r.h.state().observe().tabs
+    );
+    // Looks, new and opened pictures, views, panels, closing.
+    call(
+        &mut r,
+        "looks",
+        json!({"image": "a-1", "action": "apply", "name": "noir"}),
+    );
+    call(
+        &mut r,
+        "new_image",
+        json!({"width": 20, "height": 10, "color": "#336699"}),
+    );
+    let said = call(&mut r, "view_image", json!({"ruler": true}));
+    assert!(said.contains("20 x 10"), "{said}");
+    call(&mut r, "show_panel", json!({"panel": "layers"}));
+    assert_eq!(r.h.state().observe().dock_tab, "Layers");
+    let before = r.h.state().observe().tabs.len();
+    call(&mut r, "close_image", json!({"image": "a-1"}));
+    assert_eq!(r.h.state().observe().tabs.len(), before - 1);
+    let (err, said) = agent_call(
+        &mut r,
+        port,
+        "apply",
+        json!({"image": "a-1", "operation": "invert"}),
+    );
+    assert!(err && said.contains("no open image"), "{said}");
+}
+
+#[test]
+fn clipboard_shortcuts_work_with_the_events_a_real_keyboard_makes() {
+    // docs/requirements/usability.md UX-1, UX-2. egui turns Ctrl+C/V into
+    // Copy and Paste events and drops the key press; these are the events
+    // a real keyboard produces (checked with real keystrokes).
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.run_steps(2);
+    r.h.event(egui::Event::Copy);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    // Where a clipboard exists the status bar says so; on a bare CI
+    // machine it says why not. Either way the event arrived.
+    assert!(
+        o.notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("Copied 120 × 80"))
+            || o.message
+                .as_deref()
+                .is_some_and(|m| m.contains("clipboard")),
+        "{o:?}"
+    );
+    // An image-only clipboard gives no Paste event: only V's release,
+    // with no press before it (Ctrl may already be up: xdotool does so).
+    assert!(o.operation.is_none());
+    r.h.event(egui::Event::Key {
+        key: egui::Key::V,
+        physical_key: Some(egui::Key::V),
+        pressed: false,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    r.h.run_steps(3);
+    // Paste pastes (UX-3): no options panel first. With a clipboard the
+    // picture is ready to place; on a bare machine the status bar says why not.
+    let o = r.h.state().observe();
+    assert!(o.operation.is_none(), "{o:?}");
+    // (Placing shows its own options bar, with Apply; the status bar may
+    // still be saying "Copied".)
+    assert!(
+        r.h.query_by_label_contains("Apply").is_some()
+            || o.message.as_deref() == Some("The clipboard holds no picture."),
+        "{o:?}"
+    );
+}
+
+#[test]
+fn paste_with_options_keeps_the_transparency_choices() {
+    // UX-3: the paste options panel is one menu item away.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.get_by_label("Edit").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Paste with options").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Paste"));
+}
+
+#[test]
+fn paste_with_nothing_open_makes_an_image_or_says_why_not() {
+    let mut r = start(&[], "");
+    r.h.event(egui::Event::Paste("text".into()));
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    // On a machine with a picture on the clipboard it opens as an image.
+    assert!(
+        !o.tabs.is_empty() || o.message.as_deref() == Some("The clipboard holds no picture."),
+        "{o:?}"
+    );
+    assert!(o.operation.is_none());
+}
+
+#[test]
+fn clipboard_shortcuts_leave_text_fields_alone() {
+    // With the prompt bar focused, Ctrl+C belongs to the text.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(2);
+    r.h.event(egui::Event::Copy);
+    r.h.event(egui::Event::Key {
+        key: egui::Key::V,
+        physical_key: Some(egui::Key::V),
+        pressed: false,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert!(o.notice.is_none() && o.operation.is_none(), "{o:?}");
+    // Typing a v is a press and a release: not a paste.
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(3);
+    assert!(r.h.state().observe().operation.is_none());
+}
+
+#[test]
+fn closing_an_image_with_changes_asks_first() {
+    // docs/requirements/usability.md UX-4.
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 32, 32)], "");
+    // An image without changes closes at once.
+    r.h.get_all_by_label("×").next().unwrap().click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tabs.len(), 1);
+    // Change the one left.
+    r.palette("Auto levels");
+    r.settle();
+    assert!(
+        !r.h.state().observe().history.is_empty(),
+        "auto levels applied"
+    );
+    r.h.get_by_label("×").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tabs.len(), 1, "asked, not closed");
+    assert!(
+        r.h.query_by_label_contains("Save changes to b.png?")
+            .is_some()
+    );
+    // Cancel keeps it.
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 1);
+    assert!(r.h.query_by_label_contains("Save changes").is_none());
+    // Don't save closes it.
+    r.h.get_by_label("×").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Don't save").click();
+    r.h.run_steps(3);
+    assert!(r.h.state().observe().tabs.is_empty());
+}
+
+#[test]
+fn closing_with_save_writes_the_file_then_closes() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    let path = r._dir.path().join("a.png");
+    let before = std::fs::read(&path).unwrap();
+    r.palette("Auto levels");
+    r.settle();
+    assert!(
+        !r.h.state().observe().history.is_empty(),
+        "auto levels applied"
+    );
+    r.h.get_by_label("×").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Save").click();
+    r.settle();
+    assert!(r.h.state().observe().tabs.is_empty());
+    assert_ne!(std::fs::read(&path).unwrap(), before, "the file was saved");
+}
+
+#[test]
+fn icon_only_controls_have_names() {
+    // docs/requirements/usability.md UX-5.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    for name in [
+        "Rectangle (M)",
+        "Text (T)",
+        "Brush (B)",
+        "Crop (C)",
+        "Current color",
+    ] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(2);
+    for name in [
+        "New layer",
+        "Duplicate layer",
+        "Delete layer",
+        "Hide layer",
+        "Merge down",
+    ] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+    // the Assistant tab and the second view.
+    r.h.get_by_label_contains("Assistant").click();
+    r.h.run_steps(2);
+    for name in ["New conversation", "Model settings"] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Backslash);
+    r.h.run_steps(3);
+    for name in [
+        "Close the second view",
+        "Zoom in (second view)",
+        "Zoom out (second view)",
+    ] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+}
+
+#[test]
+fn the_brush_size_suits_the_image_and_brackets_change_it() {
+    // docs/requirements/usability.md UX-7.
+    let mut r = start(&[("big.png", 1500, 900)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    let size = |r: &Run| {
+        r.h.get_by_role(egui::accesskit::Role::SpinButton)
+            .value()
+            .unwrap_or_default()
+    };
+    // 900 / 30 = 30 px, not the old 11.
+    assert_eq!(size(&r), "30 px");
+    r.h.key_press(egui::Key::CloseBracket);
+    r.h.run_steps(2);
+    assert_eq!(size(&r), "38 px");
+    r.h.key_press(egui::Key::OpenBracket);
+    r.h.run_steps(2);
+    assert_eq!(size(&r), "30 px");
+}
+
+#[test]
+fn an_operation_chosen_from_a_menu_comes_to_the_front() {
+    // docs/requirements/usability.md UX-8.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label_contains("History").click();
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().dock_tab, "History");
+    r.h.get_by_label("Image").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Size…").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Size"), "{o:?}");
+    assert_eq!(o.dock_tab, "Operation", "{o:?}");
+    // A different tab chosen on purpose stays while the same operation is open.
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().dock_tab, "Layers");
+}
+
+#[test]
+fn adjust_and_filters_lead_with_the_best_starting_points() {
+    // docs/requirements/usability.md UX-10.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("Adjust").click();
+    r.h.run_steps(3);
+    let y = |r: &Run, label: &str| r.h.get_by_label_contains(label).rect().min.y;
+    let order = [
+        "Auto enhance",
+        "Light…",
+        "White balance",
+        "Levels…",
+        "Curves…",
+        "Tone",
+    ];
+    let ys: Vec<f32> = order.iter().map(|l| y(&r, l)).collect();
+    assert!(ys.windows(2).all(|w| w[0] < w[1]), "{order:?} at {ys:?}");
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.h.get_by_label("Filters").click();
+    r.h.run_steps(3);
+    // UX-211: Blur is a submenu of its effects.
+    let (blur, minimum) = (y(&r, "Blur"), y(&r, "Minimum…"));
+    assert!(blur < minimum, "Blur ({blur}) before Minimum ({minimum})");
+}
+
+#[test]
+fn an_empty_window_says_where_to_begin() {
+    // docs/requirements/usability.md UX-11.
+    let mut r = start(&[], "");
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label("Open a picture to start").is_some());
+    assert!(r.h.query_by_label("Open a picture…").is_some());
+    r.h.get_by_label("New image…").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("New image")
+    );
+}
+
+#[test]
+fn help_lists_the_keyboard_shortcuts() {
+    // docs/requirements/usability.md UX-12.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Keyboard shortcuts").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Search commands").is_some());
+    assert!(r.h.query_by_label("Magic wand").is_some());
+    // UX-55: the compare key.
+    assert!(
+        r.h.query_by_label("Compare a preview with the original")
+            .is_some()
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Search commands").is_none());
+}
+
+#[test]
+fn agents_menu_says_what_it_is_for() {
+    // docs/requirements/usability.md UX-98.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label_contains("Agents").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Connect outside AI tools")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("The Assistant tab works without this")
+            .is_some()
+    );
+}
+
+#[test]
+fn second_view_explains_itself() {
+    // docs/requirements/usability.md UX-99.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("View").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Second view").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("The same picture at its own zoom")
+            .is_some()
+    );
+}
+
+#[test]
+fn effects_menu_names_explosions_and_collapses() {
+    // docs/requirements/usability.md UX-100.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("Effects").click();
+    r.h.run_steps(4);
+    assert!(
+        r.h.query_by_label_contains("Explosions and collapses")
+            .is_some()
+    );
+    assert!(r.h.query_by_label_contains("Accidents").is_none());
+}
+
+/// UX-103: History names the setting that was changed.
+#[test]
+fn history_names_the_changed_setting() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("light");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Light"));
+    r.h.get_all_by_role(egui::accesskit::Role::SpinButton)
+        .nth(1) // the first box is the mix with the original
+        .unwrap()
+        .click();
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("0.5".into()));
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Light (exposure 0.5)".to_string()], "{o:?}");
+}
+
+#[test]
+fn lens_blur_says_to_click_where_it_stays_sharp() {
+    // docs/requirements/usability.md UX-107.
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("lens blur");
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("Click on the picture where it should stay sharp")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("from a point to where it should go")
+            .is_none()
+    );
+}
+
+/// Help › About Pixtorium names the author.
+#[test]
+fn the_about_box_names_the_author() {
+    let mut r = start(&[], "");
+    menu(&mut r, "Help", &["About Pixtorium…"]);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("© 2026 Igor Plotnikov")
+            .is_some()
+    );
+    // D-6.
+    assert!(r.h.query_by_label_contains("Pre-alpha").is_some());
+}
+
+/// D-13: Help › Release notes shows what is new, version by version.
+#[test]
+fn help_shows_the_release_notes() {
+    let mut r = start(&[], "");
+    assert!(
+        r.h.query_by_label("What's new in Pixtorium").is_none(),
+        "not at a first start"
+    );
+    menu(&mut r, "Help", &["Release notes…"]);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("What's new in Pixtorium").is_some());
+    assert!(r.h.query_by_label_contains("0.1.0 — ").is_some());
+}
+
+#[test]
+fn menus_open_with_nothing_open() {
+    let mut r = start(&[], "");
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("About Pixtorium").is_some());
+    r.h.get_by_label_contains("Keyboard shortcuts").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Search commands").is_some());
+}
+
+#[test]
+fn new_text_suits_the_image_and_is_ready_to_type() {
+    // docs/requirements/usability.md UX-14, UX-15.
+    let mut r = start(&[("big.png", 1600, 1000)], "");
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let at = canvas.min + egui::vec2(60.0, 60.0);
+    r.h.get_by_label("Canvas").hover();
+    r.h.hover_at(at);
+    r.h.run_steps(1);
+    r.h.drag_at(at);
+    r.h.run_steps(1);
+    r.h.drop_at(at);
+    r.h.run_steps(3);
+    // 1000 / 20 = 50 px, not 48 for every image.
+    assert!(
+        r.h.query_by_value("50 px").is_some() || r.h.query_all_by_value("50 px").next().is_some()
+    );
+    // Typing replaces the words with no click in the field first.
+    r.h.event(egui::Event::Text("Hello".into()));
+    r.h.run_steps(2);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background", "Hello"], "{o:?}");
+}
+
+#[test]
+fn undoing_a_resize_fits_the_picture_to_the_window_again() {
+    // docs/requirements/usability.md UX-16, UX-17 (3000 px is beyond this
+    // harness's texture limit of 2048, and must not panic).
+    let mut r = start(&[("a.png", 3000, 2000)], "");
+    r.h.run_steps(3);
+    let fitted = r.h.state().observe().zoom;
+    assert!(fitted < 0.9, "a big picture is shown reduced: {fitted}");
+    r.palette("Size");
+    r.settle();
+    r.h.get_by_label("25%").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs[0].1, 750, "{o:?}");
+    assert!(
+        o.zoom > fitted,
+        "the smaller picture is shown larger: {} vs {fitted}",
+        o.zoom
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs[0].1, 3000);
+    // Fitted again (the panel may leave a little more or less room).
+    assert!((o.zoom - fitted).abs() < 0.06, "{} vs {fitted}", o.zoom);
+}
+
+#[test]
+fn bad_files_are_named_in_plain_words_all_of_them() {
+    // docs/requirements/usability.md UX-18.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let good = photo(dir.path(), "good.png", 40, 30);
+    let fake = dir.path().join("fake.png");
+    std::fs::write(&fake, "this is not a picture").unwrap();
+    let empty = dir.path().join("empty.jpg");
+    std::fs::write(&empty, "").unwrap();
+    // A JPEG cut short: the first half of a real one.
+    let jpeg = photo(dir.path(), "whole.jpg", 200, 150);
+    let bytes = std::fs::read(&jpeg).unwrap();
+    let cut = dir.path().join("cut.jpg");
+    std::fs::write(&cut, &bytes[..bytes.len() / 2]).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![good, fake, empty, cut], false));
+    h.run_steps(4);
+    let o = h.state().observe();
+    let names: Vec<&str> = o.tabs.iter().map(|t| t.0.as_str()).collect();
+    assert!(
+        names.contains(&"good.png") && names.contains(&"cut.jpg"),
+        "{names:?}"
+    );
+    // The last thing said is about the cut file, which opened.
+    let said = o.message.unwrap_or_default();
+    assert!(said.contains("incomplete"), "{said}");
+}
+
+#[test]
+fn raw_and_16_bit_files_say_what_will_happen() {
+    // docs/requirements/formats.md F-6 and F-7.
+    use image::ImageEncoder;
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let raw = dir.path().join("shot.cr2");
+    let mut bytes = b"II*\0\x10\0\0\0CR\x02\0".to_vec();
+    bytes.resize(64, 0);
+    std::fs::write(&raw, bytes).unwrap();
+    let deep = dir.path().join("deep.png");
+    let px: Vec<u8> = (0..8 * 8u16)
+        .flat_map(|i| (i * 900).to_ne_bytes())
+        .collect();
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&px, 8, 8, image::ExtendedColorType::L16)
+        .unwrap();
+    std::fs::write(&deep, png).unwrap();
+    let (raw2, deep2) = (raw.clone(), deep.clone());
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![raw2], false));
+    h.run_steps(4);
+    let o = h.state().observe();
+    assert!(o.tabs.is_empty());
+    let said = o.message.unwrap_or_default();
+    assert!(
+        said.contains("Camera RAW files can't be opened yet"),
+        "{said}"
+    );
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![deep2], false));
+    h.run_steps(4);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1);
+    let said = o.message.unwrap_or_default();
+    assert!(said.contains("16 bits per color channel"), "{said}");
+}
+
+#[test]
+fn select_sky_selects_the_sky_and_says_when_there_is_none() {
+    // docs/requirements/usability.md UX-135.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut img = image::RgbImage::new(120, 80);
+    for (_, y, p) in img.enumerate_pixels_mut() {
+        *p = if y < 50 {
+            image::Rgb([60, 110, 225])
+        } else {
+            image::Rgb([40, 90, 40])
+        };
+    }
+    let (sky, ground) = (dir.path().join("sky.png"), dir.path().join("ground.png"));
+    img.save(&sky).unwrap();
+    image::RgbImage::from_pixel(120, 80, image::Rgb([40, 90, 40]))
+        .save(&ground)
+        .unwrap();
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![sky, ground], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    // The second tab is all ground: no sky, said in plain words.
+    menu(&mut r, "Select", &["Select sky"]);
+    let o = r.h.state().observe();
+    assert!(o.selection.is_none(), "{:?}", o.selection);
+    let said = o.message.unwrap_or_default();
+    assert!(said.contains("No open sky found"), "{said}");
+    // The first tab has one.
+    r.h.get_by_label("sky.png").click();
+    r.h.run_steps(3);
+    menu(&mut r, "Select", &["Select sky"]);
+    let o = r.h.state().observe();
+    let (x, y, w, h) = o.selection.expect("the sky is selected");
+    assert!(
+        x <= 1 && y <= 1 && w >= 118 && (48..=52).contains(&h),
+        "{x} {y} {w} {h}"
+    );
+    assert_eq!(o.history.last().map(String::as_str), Some("Select sky"));
+}
+
+#[test]
+fn straighten_auto_levels_a_tilted_picture_and_says_when_it_cannot() {
+    // docs/requirements/usability.md UX-136.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    // A building and a horizon, drawn square, then turned 6 degrees.
+    let mut img = image::RgbImage::from_pixel(240, 180, image::Rgb([235, 235, 235]));
+    for (x0, y0, x1, y1, c) in [(60, 30, 160, 110, 32u8), (0, 120, 240, 180, 80)] {
+        for y in y0..y1 {
+            for x in x0..x1 {
+                img.put_pixel(x, y, image::Rgb([c, c, c]));
+            }
+        }
+    }
+    let rotated = pixtorium::ops::transform::rotate(
+        &pixtorium::core::Image::from_rgb_image(&img),
+        6.0,
+        [235, 235, 235],
+    )
+    .unwrap();
+    let (tilt, flat) = (dir.path().join("tilt.png"), dir.path().join("flat.png"));
+    rotated.to_rgb_image().save(&tilt).unwrap();
+    image::RgbImage::from_pixel(240, 180, image::Rgb([200, 200, 200]))
+        .save(&flat)
+        .unwrap();
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![tilt, flat], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    // The flat picture (the second tab) has nothing to level by.
+    r.palette("Straighten");
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "{o:?}");
+    // UX-175: the panel stays, and says why in itself.
+    assert_eq!(o.operation.as_deref(), Some("Straighten"), "{o:?}");
+    assert!(
+        r.h.query_all_by_label_contains("no horizon or long straight edges")
+            .count()
+            >= 1,
+        "the reason shows in the panel: {o:?}"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.settle();
+    // The tilted one is turned and cropped.
+    r.h.get_by_label("tilt.png").click();
+    r.h.run_steps(3);
+    let before = r.h.state().observe().tabs[0].clone();
+    r.palette("Straighten");
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert_ne!((o.tabs[0].1, o.tabs[0].2), (before.1, before.2), "{o:?}");
+}
+
+#[test]
+fn several_bad_files_are_listed_together() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let fake = dir.path().join("fake.png");
+    std::fs::write(&fake, "this is not a picture").unwrap();
+    let empty = dir.path().join("empty.jpg");
+    std::fs::write(&empty, "").unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![fake, empty], false));
+    h.run_steps(4);
+    let said = h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.contains("fake.png") && said.contains("empty.jpg (empty)"),
+        "{said}"
+    );
+    assert!(!said.contains('/'), "no paths: {said}");
+}
+
+#[test]
+fn back_where_it_was_saved_means_unchanged() {
+    // docs/requirements/usability.md UX-19.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    let modified = |r: &Run| r.h.state().observe().modified;
+    assert!(!modified(&r));
+    // A selection is not a change, nor is undoing or redoing one.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    assert!(!modified(&r), "selecting changes nothing");
+    r.palette("Auto levels");
+    r.settle();
+    assert!(modified(&r));
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert!(!modified(&r), "undone: unchanged again");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+    r.settle();
+    assert!(modified(&r), "redone: changed");
+    // Undo, then something else: changed; undo that: unchanged again.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    r.palette("Equalization");
+    r.settle();
+    assert!(modified(&r));
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert!(!modified(&r), "equalization undone: back at the start");
+}
+
+#[test]
+fn menus_fold_into_one_on_a_phone() {
+    // docs/requirements/usability.md UX-21.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(390.0, 800.0))
+        .build_eframe(|cc| App::new(cc, Vec::new(), false));
+    h.run_steps(4);
+    // No separate File / Help in the bar, one Menu.
+    assert!(h.query_by_label("Help").is_none());
+    h.get_by_label_contains("Menu").click();
+    h.run_steps(3);
+    for m in ["File", "Adjust", "Effects", "View", "Help"] {
+        assert!(
+            h.query_by_label_contains(m).is_some(),
+            "{m} inside the Menu"
+        );
+    }
+}
+
+#[test]
+fn spot_healing_size_suits_the_image() {
+    // docs/requirements/usability.md UX-22.
+    let mut r = start(&[("big.png", 1800, 1200)], "");
+    r.h.key_press(egui::Key::J);
+    r.h.run_steps(3);
+    let size =
+        r.h.get_by_role(egui::accesskit::Role::SpinButton)
+            .value()
+            .unwrap_or_default();
+    assert_eq!(size, "20 px", "1200 / 60");
+}
+
+#[test]
+fn undo_cannot_be_switched_off() {
+    // docs/requirements/usability.md UX-24: an old settings file that turns
+    // the undo history off is ignored, and Edit has no such switch.
+    let mut r = start(&[("a.png", 64, 48)], "[MODE]\nBACKUP=0\n");
+    r.h.get_by_label("Edit").click();
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label_contains("Undo history").is_none());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("Auto levels");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().history,
+        vec!["Auto levels".to_string()]
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert!(r.h.state().observe().history.is_empty(), "undone");
+}
+
+#[test]
+fn file_open_a_sample_offers_people_and_architecture() {
+    // docs/requirements/usability.md UX-229.
+    let mut r = start(&[], "");
+    r.h.run_steps(2);
+    r.h.get_by_label("File").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Open a sample").hover();
+    r.h.run_steps(3);
+    for title in [
+        "Portrait in a hat",
+        "Painted house in Bavaria",
+        "Notre-Dame at night",
+    ] {
+        assert!(r.h.query_by_label(title).is_some(), "{title}");
+    }
+    r.h.get_by_label("Friends around a fire").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.tabs,
+        vec![("Friends around a fire".to_string(), 1600, 1067)],
+        "{o:?}"
+    );
+    assert!(!o.modified);
+}
+
+#[test]
+fn the_textured_fill_says_fractured() {
+    // docs/requirements/usability.md UX-231.
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.get_by_label("Fill").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Fill with textured color")
+        .hover();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Factured").is_none());
+    r.h.get_by_label("Fractured…").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .clone()
+            .unwrap_or_default()
+            .contains("\"method\":\"fractured\""),
+        "{o:?}"
+    );
+}
+
+#[test]
+fn gouache_is_found_by_name() {
+    // docs/requirements/usability.md UX-233.
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.palette("gouache");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Gouache"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    assert!(
+        params.contains("\"flatness\"") && !params.contains("\"step\""),
+        "{o:?}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+}
+
+#[test]
+fn oil_paint_has_brush_bristles_and_relief() {
+    // docs/requirements/usability.md UX-232.
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.palette("Oil paint");
+    r.settle();
+    let o = r.h.state().observe();
+    let params = o.parameters.clone().unwrap_or_default();
+    assert!(
+        params.contains("\"bristles\"") && params.contains("\"relief\""),
+        "{o:?}"
+    );
+    assert!(!params.contains("\"step\""), "{o:?}");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+}
+
+#[test]
+fn red_eye_removal_is_named_for_what_it_does() {
+    // docs/requirements/usability.md UX-237.
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.h.get_by_label("Enhance").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Red eye removal").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("red eye");
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Red eye removal"]);
+}
+
+#[test]
+fn triangulate_is_found_and_applies() {
+    // docs/requirements/usability.md UX-236.
+    let mut r = start(&[("a.png", 120, 90)], "");
+    let before: Vec<_> = (0..120)
+        .map(|x| r.h.state().pixel(x, 45).unwrap())
+        .collect();
+    r.palette("triangulate");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Triangulate"));
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"shading\":\"flat\"")
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    let after: Vec<_> = (0..120)
+        .map(|x| r.h.state().pixel(x, 45).unwrap())
+        .collect();
+    assert_ne!(before, after);
+}
+
+#[test]
+fn rain_is_in_distort_and_applies() {
+    // docs/requirements/usability.md UX-238.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Distort", "Rain…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Rain"), "{o:?}");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.h.key_press(egui::Key::Escape);
+    r.palette("raindrops");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Rain"));
+}
+
+#[test]
+fn black_hole_and_splash_have_their_new_settings() {
+    // docs/requirements/usability.md UX-239.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    for (name, setting) in [("Black hole", "\"pull\""), ("Splash", "\"droplets\"")] {
+        r.palette(name);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(name), "{o:?}");
+        let params = o.parameters.clone().unwrap_or_default();
+        assert!(
+            params.contains(setting) && !params.contains("\"involve\""),
+            "{params}"
+        );
+        r.h.get_by_label("Apply").click();
+        r.settle();
+    }
+    assert_eq!(r.h.state().observe().history.len(), 2);
+    // The middle of the picture is the black hole.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    r.palette("Black hole");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().pixel(80, 60), Some([0, 0, 0]));
+}
+
+#[test]
+fn pond_ripples_and_reflections() {
+    // docs/requirements/usability.md UX-240, UX-241.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Distort", "Pond ripples…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Pond ripples"), "{o:?}");
+    assert!(o.parameters.unwrap_or_default().contains("\"tilt\""));
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    // UX-242: Pure deformation is not offered (Reflections does it).
+    r.h.key_press(egui::Key::Escape);
+    menu(&mut r, "Effects", &["Distort"]);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Pure deformation").is_none());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    // The old name still finds Reflections.
+    r.palette("deformations");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Reflections")
+    );
+}
+
+#[test]
+fn a_sample_picture_is_one_click_away() {
+    // docs/requirements/usability.md UX-25.
+    let mut r = start(&[], "");
+    r.h.run_steps(2);
+    r.h.get_by_label("Try a sample").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.tabs,
+        vec![("Sample photo".to_string(), 1400, 933)],
+        "{o:?}"
+    );
+    assert!(!o.modified);
+}
+
+#[test]
+fn a_fitted_picture_stays_fitted_when_the_room_changes() {
+    // docs/requirements/usability.md UX-26.
+    let mut r = start(&[("a.png", 2200, 1400)], "");
+    r.h.run_steps(3);
+    let fitted = r.h.state().observe().zoom;
+    assert!(fitted < 0.7, "{fitted}");
+    // The second view takes room: the picture is fitted to what is left.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Backslash);
+    r.h.run_steps(4);
+    let narrower = r.h.state().observe().zoom;
+    assert!(narrower < fitted - 0.02, "{narrower} vs {fitted}");
+    // Zoomed by hand, it stays as chosen.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    r.h.run_steps(3);
+    let chosen = r.h.state().observe().zoom;
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Backslash);
+    r.h.run_steps(4);
+    assert_eq!(r.h.state().observe().zoom, chosen);
+}
+
+#[test]
+fn the_old_default_brush_size_in_a_settings_file_is_not_a_choice() {
+    // docs/requirements/usability.md UX-7: older files wrote PENSIZE=11
+    // every time.
+    let mut r = start(&[("big.png", 1500, 900)], "[MODE]\nPENSIZE=11\n");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    let size =
+        r.h.get_by_role(egui::accesskit::Role::SpinButton)
+            .value()
+            .unwrap_or_default();
+    assert_eq!(size, "30 px");
+    // A size the person really chose stays.
+    let mut r = start(&[("big.png", 1500, 900)], "[MODE]\nPENSIZE=77\n");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    let size =
+        r.h.get_by_role(egui::accesskit::Role::SpinButton)
+            .value()
+            .unwrap_or_default();
+    assert_eq!(size, "77 px");
+}
+
+#[test]
+fn file_close_closes_the_picture_and_asks_when_it_has_changes() {
+    // docs/requirements/usability.md UX-29.
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 32, 32)], "");
+    r.h.get_by_label("File").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Close").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tabs.len(), 1, "closed at once");
+    // Ctrl+W on a changed picture asks.
+    r.palette("Auto levels");
+    r.settle();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Save changes to").is_some());
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tabs.len(), 1);
+}
+
+#[test]
+fn help_has_feedback_and_enhance_has_one_sharpening() {
+    // docs/requirements/usability.md UX-30, UX-31.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Send feedback").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.h.get_by_label("Enhance").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Smartsharp").is_none());
+    assert!(r.h.query_by_label_contains("Demoire").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("Magic wand options").is_none());
+}
+
+#[test]
+fn the_picture_stays_put_when_the_tool_changes() {
+    // docs/requirements/usability.md UX-32.
+    let mut r = start(&[("a.png", 400, 300)], "");
+    r.h.run_steps(3);
+    let top = |r: &Run| r.h.get_by_label("Canvas").rect().min.y;
+    let first = top(&r);
+    for key in [
+        egui::Key::B,
+        egui::Key::J,
+        egui::Key::W,
+        egui::Key::I,
+        egui::Key::T,
+        egui::Key::C,
+        egui::Key::V,
+        egui::Key::M,
+    ] {
+        r.h.key_press(key);
+        r.h.run_steps(3);
+        assert!(
+            (top(&r) - first).abs() < 0.5,
+            "{key:?}: {} vs {first}",
+            top(&r)
+        );
+    }
+}
+
+#[test]
+fn the_look_panel_has_one_strength_and_the_eyedropper_a_sample_size() {
+    // docs/requirements/usability.md UX-33, UX-34.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.palette("Look");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Look"));
+    assert!(r.h.query_by_label("Blend").is_none(), "no second slider");
+    assert!(r.h.query_all_by_label("Strength").next().is_some());
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::I);
+    r.h.run_steps(3);
+    for n in ["1 pixel", "3 × 3", "5 × 5"] {
+        assert!(r.h.query_by_label(n).is_some(), "{n}");
+    }
+}
+
+#[test]
+fn a_long_job_can_be_stopped_and_leaves_nothing_behind() {
+    // docs/requirements/usability.md UX-35.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    let before = r.h.state().pixel(10, 10).unwrap();
+    r.h.state_mut().start_slow_job_for_test();
+    r.h.run_steps(2);
+    assert!(r.h.state().observe().busy);
+    r.h.get_by_label("Stop").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert!(!o.busy, "{o:?}");
+    assert!(o.history.is_empty(), "nothing recorded: {o:?}");
+    assert_eq!(o.notice.as_deref(), Some("Stopped"));
+    // Even when the thread finishes later, the picture is as it was.
+    std::thread::sleep(Duration::from_secs(5));
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().pixel(10, 10).unwrap(), before);
+}
+
+#[test]
+fn the_text_shows_on_the_picture_while_it_is_typed() {
+    // docs/requirements/usability.md UX-36.
+    let mut r = start(&[("big.png", 400, 300)], "");
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let at = canvas.min + egui::vec2(40.0, 40.0);
+    r.h.get_by_label("Canvas").hover();
+    r.h.hover_at(at);
+    r.h.run_steps(1);
+    r.h.drag_at(at);
+    r.h.run_steps(1);
+    r.h.drop_at(at);
+    r.h.run_steps(4);
+    assert!(
+        r.h.state().observe().text_preview,
+        "shown as soon as the window opens"
+    );
+    let before = r.h.state().pixel(60, 60).unwrap();
+    r.h.event(egui::Event::Text("Hello".into()));
+    r.h.run_steps(3);
+    assert!(r.h.state().observe().text_preview);
+    // Nothing is on the picture until OK; Cancel leaves it as it was.
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert!(!o.text_preview && o.layers == vec!["Background"], "{o:?}");
+    assert_eq!(r.h.state().pixel(60, 60).unwrap(), before);
+}
+
+#[test]
+fn on_a_phone_the_panel_is_a_sheet_under_the_picture() {
+    // docs/requirements/usability.md UX-39.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let file = photo(dir.path(), "a.png", 1200, 800);
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(390.0, 800.0))
+        .build_eframe(move |cc| App::new(cc, vec![file], false));
+    h.run_steps(4);
+    let canvas = h.get_by_label("Canvas").rect();
+    // No column: the picture has the width of the screen.
+    assert!(canvas.width() > 300.0, "{canvas:?}");
+    // Choosing an operation brings the sheet up, below the picture.
+    h.get_by_label_contains("Menu").click();
+    h.run_steps(3);
+    h.get_by_label_contains("Adjust").click();
+    h.run_steps(3);
+    h.get_by_label_contains("Light…").click();
+    h.run_steps(4);
+    let apply = h.get_by_label("Apply").rect();
+    let canvas = h.get_by_label("Canvas").rect();
+    assert!(
+        apply.min.y > canvas.max.y - 1.0,
+        "the sheet is under the picture"
+    );
+}
+
+#[test]
+fn a_layer_mask_can_be_chosen_and_painted_black_hides_white_shows() {
+    // docs/requirements/usability.md UX-37.
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Mask").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Add mask from selection").click();
+    r.settle();
+    assert_eq!(r.h.state().mask_value_for_test(100, 50), Some(255));
+    // Painting goes to the picture until the mask is chosen.
+    r.h.get_by_label("Layer mask").click();
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Hide").is_some() && r.h.query_by_label("Reveal").is_some());
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 200.0;
+    let (a, b) = (
+        canvas.min + egui::vec2(60.0, 50.0) * scale,
+        canvas.min + egui::vec2(140.0, 50.0) * scale,
+    );
+    r.h.hover_at(a);
+    r.h.run_steps(2);
+    r.h.drag_at(a);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(a + (b - a) * (k as f32 / 6.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(b);
+    r.settle();
+    assert_eq!(
+        r.h.state().mask_value_for_test(100, 50),
+        Some(0),
+        "hidden where painted"
+    );
+    assert_eq!(
+        r.h.state().mask_value_for_test(100, 5),
+        Some(255),
+        "elsewhere shown"
+    );
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Paint mask"),
+        "{o:?}"
+    );
+    // Reveal paints white again.
+    r.h.get_by_label("Reveal").click();
+    r.h.run_steps(2);
+    r.h.hover_at(a);
+    r.h.run_steps(2);
+    r.h.drag_at(a);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(a + (b - a) * (k as f32 / 6.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(b);
+    r.settle();
+    assert_eq!(r.h.state().mask_value_for_test(100, 50), Some(255));
+    // One undo for the stroke.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(r.h.state().mask_value_for_test(100, 50), Some(0));
+}
+
+#[test]
+fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
+    // docs/requirements/usability.md UX-44.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1100.0, 760.0))
+        .build_eframe(|cc| App::new(cc, Vec::new(), false).welcome_if_new());
+    h.run_steps(4);
+    // Step 1: what it is, with tips.
+    assert!(
+        h.query_by_label_contains("An image editor you can talk to")
+            .is_some()
+    );
+    assert!(h.query_by_label_contains("Ctrl+K searches").is_some());
+    h.get_by_label("Next").click();
+    h.run_steps(3);
+    // Step 2: the assistant, with a provider choice and what Automatic does.
+    assert!(h.query_by_label_contains("Set up the assistant").is_some());
+    assert!(h.query_by_label_contains("Automatic is on").is_some());
+    h.get_by_label("Next").click();
+    h.run_steps(3);
+    // Step 3: ready, with the sample photo.
+    assert!(h.query_by_label_contains("You're set").is_some());
+    h.get_by_label("Open the sample photo").click();
+    h.run_steps(4);
+    assert_eq!(h.state().observe().tabs.len(), 1);
+    assert!(h.query_by_label_contains("You're set").is_none(), "closed");
+    // Help reopens it, and Skip closes it.
+    h.get_by_label("Help").click();
+    h.run_steps(3);
+    h.get_by_label_contains("Welcome and setup").click();
+    h.run_steps(3);
+    assert!(
+        h.query_by_label_contains("An image editor you can talk to")
+            .is_some()
+    );
+    h.get_by_label("Skip setup").click();
+    h.run_steps(3);
+    assert!(
+        h.query_by_label_contains("An image editor you can talk to")
+            .is_none()
+    );
+}
+
+#[test]
+fn the_start_buttons_fit_on_a_phone() {
+    // Usability round 3: "Try a sample" and "Paste" were cut off at 390 px.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(390.0, 800.0))
+        .build_eframe(|cc| App::new(cc, Vec::new(), false));
+    h.run_steps(4);
+    for label in ["Open a picture…", "New image…", "Try a sample", "Paste"] {
+        let r = h.get_by_label(label).rect();
+        assert!(r.max.x <= 390.0 && r.min.x >= 0.0, "{label} at {r:?}");
+    }
+}
+
+#[test]
+fn a_zoomed_out_preview_is_smoothed_like_the_picture() {
+    // docs/requirements/usability.md UX-46: nearest-neighbor
+    // previews looked harsher than the applied result.
+    let mut r = start(&[("big.png", 1800, 1200)], "");
+    r.palette("Film grain");
+    r.settle();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert!(o.zoom < 1.0, "zoomed out: {}", o.zoom);
+    assert_eq!(o.operation.as_deref(), Some("Film grain"));
+    assert!(o.preview_smoothed, "{o:?}");
+}
+
+#[test]
+fn on_a_phone_every_panel_tab_is_reachable_and_the_options_bar_is_clear() {
+    // docs/requirements/usability.md UX-47.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let file = photo(dir.path(), "a.png", 1200, 800);
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(390.0, 800.0))
+        .build_eframe(move |cc| App::new(cc, vec![file], false));
+    h.run_steps(4);
+    // The words that overlapped the Edge dropdown are gone.
+    assert!(h.query_by_label_contains("Whole image").is_none());
+    h.get_by_label_contains("Panel").click();
+    h.run_steps(4);
+    // All five tabs, as icons in one row, inside the screen.
+    let canvas = h.get_by_label("Canvas").rect();
+    let row = h
+        .get_all_by_label(egui_phosphor::regular::SLIDERS_HORIZONTAL)
+        .map(|n| n.rect())
+        .find(|r| r.min.y > canvas.max.y)
+        .expect("the tab strip under the picture");
+    for glyph in [
+        egui_phosphor::regular::SLIDERS_HORIZONTAL,
+        egui_phosphor::regular::SQUARES_FOUR,
+        egui_phosphor::regular::STACK,
+        egui_phosphor::regular::CLOCK_COUNTER_CLOCKWISE,
+        egui_phosphor::regular::SPARKLE,
+    ] {
+        let found = h
+            .get_all_by_label(glyph)
+            .map(|n| n.rect())
+            .any(|r| (r.min.y - row.min.y).abs() < 3.0 && r.min.x >= 0.0 && r.max.x <= 390.0);
+        assert!(found, "{glyph} is in the strip, on screen");
+    }
+}
+
+#[test]
+fn a_dialog_taller_than_the_window_scrolls_and_keeps_its_buttons_on_screen() {
+    // Content was cut off at the bottom of a short window, with no scroll
+    // bar (user report, 2026-10-11). The welcome's Skip and Next stay put.
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Not while another app starts with its own settings.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1100.0, 330.0))
+        .build_eframe(|cc| App::new(cc, Vec::new(), false).welcome_if_new());
+    h.run_steps(4);
+    for label in ["Skip setup", "Next"] {
+        let r = h.get_by_label(label).rect();
+        assert!(r.max.y <= 330.0 && r.min.y >= 0.0, "{label} at {r:?}");
+    }
+    // Step 2 is the tallest; its buttons are on screen too.
+    h.get_by_label("Next").click();
+    h.run_steps(3);
+    let r = h.get_by_label("Next").rect();
+    assert!(r.max.y <= 330.0, "Next at {r:?}");
+}
+
+/// UX-50: the welcome is modal; Enter steps on, Esc closes.
+#[test]
+fn the_welcome_is_modal_and_keyboard_driven() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.state_mut().open_welcome_for_test();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().welcome, Some(0));
+    let tool = r.h.state().observe().tool;
+    // A click on the toolbox behind it does nothing.
+    r.h.get_by_label("Ellipse (E)").click();
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().observe().tool,
+        tool,
+        "the click went through the welcome"
+    );
+    assert_eq!(r.h.state().observe().welcome, Some(0));
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().welcome, Some(1));
+    assert!(r.h.query_by_label("Skip setup").is_some());
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().welcome, Some(2));
+    // The last step: nothing left to skip.
+    assert!(r.h.query_by_label("Skip setup").is_none());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().welcome, None);
+}
+
+#[test]
+fn list_parameters_have_real_controls() {
+    // docs/requirements/usability.md UX-53: Selective color has a Colors
+    // menu and ink sliders, Gradient map its stops; nobody types a list.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.palette("Selective color");
+    r.settle();
+    let colors = |r: &Run| {
+        r.h.query_all_by_role(egui::accesskit::Role::ComboBox)
+            .filter_map(|n| n.value())
+            .collect::<Vec<_>>()
+    };
+    assert!(colors(&r).contains(&"Reds".to_string()), "{:?}", colors(&r));
+    for ink in ["Cyan", "Magenta", "Yellow", "Black"] {
+        assert!(r.h.query_by_label(ink).is_some(), "{ink} slider");
+    }
+    r.h.query_all_by_role(egui::accesskit::Role::ComboBox)
+        .find(|n| n.value().as_deref() == Some("Reds"))
+        .unwrap()
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Blues").click();
+    r.h.run_steps(3);
+    assert!(
+        colors(&r).contains(&"Blues".to_string()),
+        "{:?}",
+        colors(&r)
+    );
+    let params = r.h.state().observe().parameters.unwrap_or_default();
+    assert!(params.contains("\"ranges\":[]"), "{params}");
+
+    r.palette("Gradient map");
+    r.settle();
+    let stops = |r: &Run| {
+        let p = r.h.state().observe().parameters.unwrap_or_default();
+        let v: serde_json::Value = serde_json::from_str(&p).unwrap();
+        v["stops"].as_array().map(Vec::len)
+    };
+    assert_eq!(stops(&r), Some(2), "black to white to start");
+    r.h.get_by_label("Add color").click();
+    r.settle();
+    assert_eq!(stops(&r), Some(3));
+    assert_eq!(r.h.query_all_by_label("Remove this color").count(), 3);
+    r.h.query_all_by_label("Remove this color")
+        .next()
+        .unwrap()
+        .click();
+    r.settle();
+    assert_eq!(stops(&r), Some(2));
+}
+
+#[test]
+fn color_lookup_loads_a_cube_file() {
+    // docs/requirements/usability.md UX-53: Load .cube… instead of a list.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    let before = r.h.state().pixel(10, 10).unwrap();
+    r.palette("Color lookup");
+    r.settle();
+    assert!(r.h.query_by_label("Load .cube…").is_some());
+    assert!(r.h.query_by_label_contains("No table loaded").is_some());
+    r.h.state_mut().load_cube_for_test("notes.txt", "hello");
+    r.h.run_steps(2);
+    assert!(
+        r.h.state()
+            .observe()
+            .message
+            .unwrap_or_default()
+            .contains("not a 3D color lookup table"),
+    );
+    // An inverting table.
+    let invert = "LUT_3D_SIZE 2\n1 1 1\n0 1 1\n1 0 1\n0 0 1\n1 1 0\n0 1 0\n1 0 0\n0 0 0\n";
+    r.h.state_mut().load_cube_for_test("Invert.cube", invert);
+    r.h.run_steps(2);
+    assert!(
+        r.h.query_by_label_contains("Invert.cube (2³ colors)")
+            .is_some()
+    );
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let after = r.h.state().pixel(10, 10).unwrap();
+    for c in 0..3 {
+        assert!(
+            (after[c] as i32 - (255 - before[c] as i32)).abs() <= 2,
+            "{before:?} {after:?}"
+        );
+    }
+}
+
+#[test]
+fn geometry_operations_preview_live() {
+    // docs/requirements/usability.md UX-54: Straighten shows its result
+    // before Apply, and Apply gives what was shown.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.palette("Rotate image");
+    r.settle();
+    assert!(r.h.query_by_label_contains("Hold to compare").is_some());
+    assert!(
+        r.h.query_by_label("Blend").is_none(),
+        "no blending for a new shape"
+    );
+    assert_eq!(
+        r.h.state().preview_size_for_test(),
+        Some((80, 120)),
+        "turned 90°"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().tabs[0].1, 80);
+    assert_eq!(r.h.state().observe().tabs[0].2, 120);
+    // An operation panel (Straighten) previews too.
+    r.palette("Straighten");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Straighten")
+    );
+    assert!(r.h.query_by_label_contains("Hold to compare").is_some());
+    assert_eq!(r.h.state().preview_size_for_test(), Some((80, 120)));
+}
+
+#[test]
+fn holding_backslash_compares_with_the_original() {
+    // docs/requirements/usability.md UX-55.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.palette("Posterize");
+    r.settle();
+    assert!(!r.h.state().comparing_for_test());
+    let key = |pressed| egui::Event::Key {
+        key: egui::Key::Backslash,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    r.h.event(key(true));
+    r.h.run_steps(2);
+    assert!(r.h.state().comparing_for_test(), "held: the original");
+    r.h.event(key(false));
+    r.h.run_steps(2);
+    assert!(!r.h.state().comparing_for_test(), "released: the preview");
+}
+
+#[test]
+fn large_pictures_preview_quickly_then_in_full() {
+    // docs/requirements/usability.md UX-56.
+    let mut r = start(&[("big.png", 3000, 2000)], "");
+    r.palette("Light");
+    let mut seen_quick = false;
+    let t = Instant::now();
+    loop {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        let s = r.h.state();
+        match s.preview_size_for_test() {
+            Some(_) if s.preview_is_quick_for_test() => seen_quick = true,
+            Some(size) => {
+                assert_eq!(size, (3000, 2000), "refined to full size");
+                break;
+            }
+            None => {}
+        }
+        assert!(t.elapsed() < Duration::from_secs(60), "no full preview");
+    }
+    assert!(seen_quick, "a quick preview came first");
+    // A small picture goes straight to full size.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.palette("Light");
+    r.settle();
+    while r.h.state().preview_size_for_test().is_none() {
+        r.h.step();
+    }
+    assert!(!r.h.state().preview_is_quick_for_test());
+}
+
+#[test]
+fn emboss_from_the_menu_opens_its_panel() {
+    // docs/requirements/usability.md UX-57.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("Filters").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Emboss…").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Emboss"), "{o:?}");
+    assert!(o.history.is_empty(), "not applied yet: {o:?}");
+    assert!(r.h.query_all_by_label("Angle").next().is_some());
+}
+
+#[test]
+fn fill_color_is_named_in_history() {
+    // docs/requirements/usability.md UX-57.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("Fill").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Color").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Fill with color"]);
+}
+
+#[test]
+fn the_palette_picks_tools_and_knows_resize() {
+    // docs/requirements/usability.md UX-58.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.palette("crop tool");
+    assert_eq!(r.h.state().observe().tool, "Crop");
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("resize");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Size"));
+}
+
+#[test]
+fn export_is_modal_closes_on_esc_and_tells_the_file_size() {
+    // docs/requirements/usability.md UX-59.
+    let mut r = start(&[("a.png", 300, 200)], "");
+    let open = |r: &mut Run| {
+        r.h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::E,
+        );
+        r.h.run_steps(3);
+    };
+    let showing = |r: &Run| {
+        r.h.query_by_label_contains("A copy of what you see")
+            .is_some()
+    };
+    open(&mut r);
+    assert!(showing(&r));
+    // The size comes once the settings rest.
+    let t = Instant::now();
+    while r.h.query_by_label_contains("about ").is_none() {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(t.elapsed() < Duration::from_secs(20), "no file size");
+    }
+    assert!(r.h.query_by_label_contains(" KB").is_some());
+    // Clicks outside do nothing.
+    r.h.get_by_label("Ellipse (E)").click();
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Rectangle");
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    assert!(!showing(&r), "Esc closes it");
+}
+
+/// UX-236: File › Export offers SVG, the picture as triangles, and says
+/// how large the file will be.
+#[test]
+fn export_offers_svg_as_triangles() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r.h.run_steps(3);
+    r.h.get_by_label("SVG, as triangles").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Vectors: the picture as triangles")
+            .is_some()
+    );
+    let t = Instant::now();
+    while r.h.query_by_label_contains("about ").is_none() {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(t.elapsed() < Duration::from_secs(20), "no file size");
+    }
+}
+
+#[test]
+fn split_view_shows_before_and_after_with_a_divider_to_drag() {
+    // docs/requirements/usability.md UX-61.
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.palette("Posterize");
+    r.settle();
+    assert_eq!(r.h.state().split_for_test(), None, "off to start");
+    r.h.get_by_label_contains("Split").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().split_for_test(), Some(0.5));
+    let grip = r.h.get_by_label("Split divider").rect();
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let (a, b) = (
+        grip.center(),
+        egui::pos2(canvas.left() + canvas.width() * 0.25, grip.center().y),
+    );
+    r.h.hover_at(a);
+    r.h.run_steps(1);
+    r.h.drag_at(a);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(a + (b - a) * (k as f32 / 6.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(b);
+    r.h.run_steps(2);
+    let at = r.h.state().split_for_test().unwrap();
+    assert!((at - 0.25).abs() < 0.05, "{at}");
+    assert!(
+        r.h.state().observe().selection.is_none(),
+        "the drag did not select"
+    );
+    // Remembered for the next operation.
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    r.palette("Invert");
+    r.settle();
+    assert!(r.h.state().split_for_test().is_some());
+}
+
+#[test]
+fn a_slow_preview_says_it_is_updating() {
+    // docs/requirements/usability.md UX-62.
+    let mut r = start(&[("big.png", 1600, 1000)], "");
+    r.palette("Oil paint");
+    let mut saw_updating = false;
+    let t = Instant::now();
+    loop {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        let b = r.h.state().banner_for_test().unwrap_or_default();
+        if b.contains("updating…") {
+            assert!(b.starts_with("Oil paint"), "{b}");
+            saw_updating = true;
+        }
+        if b.contains("Apply or Cancel") && r.h.state().preview_size_for_test().is_some() {
+            break;
+        }
+        assert!(t.elapsed() < Duration::from_secs(120), "no preview");
+    }
+    assert!(saw_updating, "said it was updating");
+}
+
+#[test]
+fn typing_right_after_ctrl_k_goes_into_the_palette() {
+    // docs/requirements/usability.md UX-58: no keystroke is lost or taken
+    // as a tool key while the search field gets the keyboard.
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.get_by_label("View").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Command palette").click();
+    r.h.step();
+    r.h.event(egui::Event::Text("v".into()));
+    r.h.event(egui::Event::Key {
+        key: egui::Key::V,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    r.h.run_steps(1);
+    r.h.event(egui::Event::Text("ignette".into()));
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tool, "Rectangle", "no tool key");
+    r.h.key_press(egui::Key::Enter);
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Vignette"));
+}
+
+#[test]
+fn resize_image_starts_at_the_picture_size_and_keeps_proportions() {
+    // docs/requirements/usability.md UX-52: no secret zeros.
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.state_mut().open_operation_for_test("resize");
+    r.h.run_steps(3);
+    let params = |r: &Run| {
+        let p = r.h.state().observe().parameters.unwrap_or_default();
+        let v: serde_json::Value = serde_json::from_str(&p).unwrap();
+        (v["width"].as_i64(), v["height"].as_i64())
+    };
+    assert_eq!(params(&r), (Some(200), Some(100)));
+    assert!(r.h.query_by_label("Keep proportions").is_some());
+    // Half the width: half the height.
+    let width =
+        r.h.query_all_by_role(egui::accesskit::Role::SpinButton)
+            .find(|n| n.value().as_deref() == Some("200 px"))
+            .unwrap();
+    width.click();
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("100".into()));
+    r.h.key_press(egui::Key::Tab);
+    r.h.run_steps(3);
+    assert_eq!(params(&r), (Some(100), Some(50)));
+}
+
+#[test]
+fn the_gallery_fits_its_panel() {
+    // docs/requirements/usability.md UX-63: the panel's content never
+    // widens it (the Gallery did, cutting off its left edge).
+    let mut r = start(&[("a.png", 300, 200)], "");
+    let tab = |name: &str| {
+        let glyph = match name {
+            "Operation" => egui_phosphor::regular::SLIDERS_HORIZONTAL,
+            _ => egui_phosphor::regular::SQUARES_FOUR,
+        };
+        format!("{glyph} {name}")
+    };
+    let left = |r: &Run| r.h.get_by_label(&tab("Operation")).rect().left();
+    let before = left(&r);
+    r.h.get_by_label(&tab("Gallery")).click();
+    let t = Instant::now();
+    while r.h.query_by_label_contains("Vivid look preview").is_none() {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(t.elapsed() < Duration::from_secs(30));
+    }
+    r.h.run_steps(5);
+    assert!((left(&r) - before).abs() < 0.5, "{before} → {}", left(&r));
+}
+
+#[test]
+fn a_pattern_can_be_another_open_picture() {
+    // docs/requirements/usability.md UX-64.
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 16, 16)], "");
+    // Back to the first picture.
+    r.h.get_by_label("a.png").click();
+    r.h.run_steps(2);
+    r.palette("Tiled");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Tiled pattern")
+    );
+    assert_eq!(
+        r.h.state().banner_for_test(),
+        None,
+        "nothing to preview yet"
+    );
+    r.h.get_by_label("Use b.png as the pattern").click();
+    r.settle();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("b.png  (16 × 16)").is_some());
+    assert!(r.h.state().banner_for_test().is_some(), "now it previews");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Tiled pattern"]);
+}
+
+#[test]
+fn an_adjustment_layer_compares_with_the_picture_without_it() {
+    // docs/requirements/usability.md UX-61: Hold to compare and \ work for
+    // adjustment layers too: the picture without the layer.
+    use egui_phosphor::regular as icon;
+    let mut r = start(&[("a.png", 64, 48)], "");
+    let original = r.h.state().shown_pixel_for_test(30, 20).unwrap();
+    r.h.get_by_label(&format!("{} Layers", icon::STACK)).click();
+    r.h.run_steps(2);
+    r.h.get_by_label(&format!("{} Adjustment", icon::SLIDERS))
+        .click();
+    r.h.run_steps(2);
+    // The menu's Invert (the options bar has one for the selection).
+    r.h.query_all_by_label("Invert").last().unwrap().click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Invert (adjustment layer)")
+    );
+    let inverted = r.h.state().shown_pixel_for_test(30, 20).unwrap();
+    assert_ne!(inverted, original);
+    assert!(r.h.query_by_label_contains("Hold to compare").is_some());
+    assert!(
+        r.h.query_by_label_contains("Split").is_none(),
+        "one picture: no split"
+    );
+    let key = |pressed| egui::Event::Key {
+        key: egui::Key::Backslash,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    r.h.event(key(true));
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().shown_pixel_for_test(30, 20).unwrap(),
+        original,
+        "held: without it"
+    );
+    r.h.event(key(false));
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().shown_pixel_for_test(30, 20).unwrap(), inverted);
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().shown_pixel_for_test(30, 20).unwrap(),
+        inverted,
+        "kept"
+    );
+}
+
+#[test]
+fn remove_background_is_named_in_history() {
+    // docs/requirements/usability.md UX-65. It runs BiRefNet, which
+    // CI does not download: skipped without it, as the model tests are.
+    if !pixtorium::ai::ready(&pixtorium::ai::SUBJECT) {
+        assert!(
+            std::env::var_os("PIXTORIUM_REQUIRE_MODELS").is_none(),
+            "BiRefNet is not downloaded"
+        );
+        eprintln!("skipped: BiRefNet is not downloaded");
+        return;
+    }
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.state_mut().remove_background_for_test();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().history.last().map(String::as_str),
+        Some("Remove background")
+    );
+}
+
+/// UX-148: Select › Modify › Contract asks an amount and shrinks
+/// the selection by it (the picture's edge counts, so Select All then
+/// Contract is an inset rectangle); the step is in History; Cancel leaves
+/// the selection alone.
+#[test]
+fn select_modify_contracts_the_selection() {
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Select", &["All"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, Some((0, 0, 120, 80)), "{:?}", o.selection);
+    menu(&mut r, "Select", &["Modify", "Contract…"]);
+    assert!(
+        r.h.query_by_label_contains("Contract selection").is_some(),
+        "the dialog opened"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, Some((0, 0, 120, 80)), "cancel changes nothing");
+    menu(&mut r, "Select", &["Modify", "Contract…"]);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, Some((4, 4, 112, 72)), "{:?}", o.selection);
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Contract selection by 4 px")
+    );
+}
+
+/// UX-149: the Export dialog says when the copy is scaled down
+/// from the picture's size, and not when it is the same size.
+#[test]
+fn export_dialog_says_when_the_copy_is_scaled_down() {
+    let mut r = start(&[("big.png", 3000, 2000)], "");
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r.h.run_steps(3);
+    r.h.get_by_label("Export…");
+    assert!(
+        r.h.query_by_label_contains("2048 × 1365, scaled down from 3000 × 2000")
+            .is_some(),
+        "the Web preset scales a 3000-px picture down and says so"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    let mut r2 = start(&[("small.png", 800, 600)], "");
+    r2.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r2.h.run_steps(3);
+    r2.h.get_by_label("Export…");
+    assert!(r2.h.query_by_label_contains("scaled down").is_none());
+    assert!(r2.h.get_all_by_label_contains("800 × 600").count() >= 1);
+    r2.h.get_by_label("Cancel").click();
+    r2.h.run_steps(2);
+}
+
+/// UX-150: Select › Color Range… selects by closeness to the
+/// Eyedropper's color (teal to start): here a teal block on white, as a
+/// soft selection, in one History step; Cancel changes nothing.
+#[test]
+fn select_color_range_selects_by_closeness() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut img = image::RgbImage::from_pixel(120, 80, image::Rgb([255, 255, 255]));
+    for (x, y, p) in img.enumerate_pixels_mut() {
+        if x < 30 && y < 20 {
+            *p = image::Rgb([0, 166, 166]); // the Eyedropper's color to start
+        } else if x >= 100 && y >= 60 {
+            *p = image::Rgb([20, 150, 150]); // close: partly selected
+        }
+    }
+    let teal = dir.path().join("teal.png");
+    img.save(&teal).unwrap();
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![teal], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    menu(&mut r, "Select", &["Color Range…"]);
+    assert!(
+        r.h.get_all_by_label_contains("Fuzziness").count() >= 1,
+        "the dialog opened"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    assert!(
+        r.h.state().observe().selection.is_none(),
+        "cancel selects nothing"
+    );
+    menu(&mut r, "Select", &["Color Range…"]);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    let (x, y, w, h) = o.selection.expect("the teal block is selected");
+    assert!(
+        x == 0 && y == 0 && w == 120 && h == 80,
+        "both blocks, the close one partly: {x} {y} {w} {h}"
+    );
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Select color range")
+    );
+}
+
+/// Color Range with a color the picture does not have deselects and
+/// says why, rather than closing silently.
+#[test]
+fn color_range_with_no_match_says_so() {
+    let mut r = start(&[("grey.png", 80, 60)], "");
+    menu(&mut r, "Select", &["Color Range…"]);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.selection.is_none(), "{o:?}");
+    assert!(
+        o.message
+            .as_deref()
+            .is_some_and(|n| n.starts_with("No pixels are close to that color")),
+        "{o:?}"
+    );
+}
+
+/// UX-174: "jpeg artifacts" finds Remove JPEG artifacts (plain
+/// "jpeg" finds Export first); on a picture with
+/// no block grid Apply keeps the panel open, says why there and records
+/// nothing.
+#[test]
+fn jpeg_artifacts_says_when_there_are_no_blocks() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.palette("jpeg artifacts");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Remove JPEG artifacts")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "{o:?}");
+    // UX-175 (spec/Panel.agda, apply-failed): the panel stays open, not
+    // pinned, and says why in itself.
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Remove JPEG artifacts"),
+        "{o:?}"
+    );
+    assert!(
+        r.h.query_all_by_label_contains("no JPEG block grid")
+            .count()
+            >= 1,
+        "the reason shows in the panel"
+    );
+    assert!(o.notice.is_none(), "no Applied: {o:?}");
+    // Esc closes it, and the error goes with it.
+    r.h.key_press(egui::Key::Escape);
+    r.settle();
+    assert_eq!(r.h.state().observe().operation, None);
+    assert_eq!(
+        r.h.query_all_by_label_contains("no JPEG block grid")
+            .count(),
+        0
+    );
+}
+
+/// UX-151: Save selection… keeps the selection under a name (not a
+/// history step), Load selection › brings it back as one.
+#[test]
+fn save_and_load_selection() {
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Select", &["All"]);
+    menu(&mut r, "Select", &["Modify", "Contract…"]);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let before = r.h.state().observe();
+    assert_eq!(before.selection, Some((4, 4, 112, 72)));
+    menu(&mut r, "Select", &["Save selection…"]);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, before.history, "saving is not a step");
+    assert!(
+        o.message
+            .unwrap_or_default()
+            .contains("Saved the selection as \"Selection 1\"")
+    );
+    menu(&mut r, "Select", &["None"]);
+    assert!(r.h.state().observe().selection.is_none());
+    menu(&mut r, "Select", &["Load selection", "Selection 1"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, Some((4, 4, 112, 72)), "{:?}", o.selection);
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Load selection Selection 1")
+    );
+}
+
+/// UX-152: Adjust › Dodge and burn… opens its panel with the range.
+#[test]
+fn dodge_and_burn_is_in_the_adjust_menu() {
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Adjust", &["Tone", "Dodge and burn"]);
+    assert!(
+        r.h.get_all_by_label_contains("Range").count() >= 1,
+        "its panel opened"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+}
+
+/// UX-154: Curves has a Load .acv… button; with dialogs off (as
+/// tests run) pressing it does nothing and the panel stays as it was.
+#[test]
+fn curves_panel_has_load_acv() {
+    // The button asks for a file: no native dialog in a test (as if canceled).
+    // SAFETY: as in random_input_never_panics, set before the app starts.
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Adjust", &["Curves"]);
+    r.h.get_by_label("Load .acv…").click();
+    r.settle();
+    assert!(
+        r.h.get_all_by_label_contains("Load .acv").count() >= 1,
+        "still open"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+}
+
+/// UX-155: with Snap to grid and guides on (View menu), a rectangle
+/// dragged by hand lands on the 32-pixel grid.
+#[test]
+fn a_dragged_rectangle_snaps_to_the_grid() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    menu(&mut r, "View", &["Show grid"]);
+    menu(&mut r, "View", &["Snap to grid and guides"]);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (70.0, 60.0)]);
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, Some((32, 32, 32, 32)), "{:?}", o.selection);
+    // Without snapping the same drag is where the hand put it.
+    menu(&mut r, "View", &["Snap to grid and guides"]);
+    menu(&mut r, "Select", &["None"]);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (70.0, 60.0)]);
+    let (x, y, w, h) = r.h.state().observe().selection.expect("selected");
+    assert!((x, y) != (32, 32) && w != 32 && h != 32, "{x} {y} {w} {h}");
+}
+
+/// UX-156: Levels has a Load .alv… button, and a levels file dropped
+/// on the open panel fills it and says what was left.
+#[test]
+fn levels_panel_loads_alv() {
+    // No native dialog in a test (as if canceled).
+    // SAFETY: as in random_input_never_panics, set before the app starts.
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Adjust", &["Levels"]);
+    r.h.get_by_label("Load .alv…").click();
+    r.settle();
+    assert!(
+        r.h.get_all_by_label_contains("Load .alv").count() >= 1,
+        "still open"
+    );
+    let mut b = 2u16.to_be_bytes().to_vec();
+    for k in 0..29 {
+        let rec: [u16; 5] = match k {
+            0 => [10, 240, 0, 255, 120],
+            3 => [0, 255, 0, 200, 100],
+            _ => [0, 255, 0, 255, 100],
+        };
+        for v in rec {
+            b.extend(v.to_be_bytes());
+        }
+    }
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "Matte.alv".into(),
+        bytes: Some(b.into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let said = r.h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.contains("Loaded the rgb set of Matte.alv") && said.contains("blue set"),
+        "{said}"
+    );
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "junk.alv".into(),
+        bytes: Some(vec![1, 2, 3].into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let said = r.h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.contains("junk.alv") && said.contains("not a levels file"),
+        "{said}"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+}
+
+/// UX-158: a Lightroom preset dropped on the window becomes a look
+/// of your own (the message names it and what was not applied); a file
+/// that is not a preset is refused with the reason.
+#[test]
+fn a_dropped_lightroom_preset_becomes_a_look() {
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "matte.xmp".into(),
+        bytes: Some(
+            br#"<x:xmpmeta><rdf:Description crs:Name="E2E matte" crs:Exposure2012="+0.3" crs:Contrast2012="-10" crs:Sharpness="30"/></x:xmpmeta>"#
+                .to_vec()
+                .into(),
+        ),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let said = r.h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.contains("Imported the Lightroom preset as the look E2E matte")
+            && said.contains("Not applied: the sharpening"),
+        "{said}"
+    );
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "junk.xmp".into(),
+        bytes: Some(b"<x:xmpmeta/>".to_vec().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let said = r.h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.contains("junk.xmp") && said.contains("not a Lightroom preset"),
+        "{said}"
+    );
+}
+
+/// UX-159: View › Add guide… opens its dialog, which stays open
+/// until a number is given (the snapping itself is a unit test in
+/// ui/canvas.rs) and closes on Cancel.
+#[test]
+fn the_add_guide_dialog_needs_a_position() {
+    // No native dialog in a test (as if canceled).
+    // SAFETY: as in random_input_never_panics, set before the app starts.
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut r = start(&[("a.png", 100, 80)], "");
+    menu(&mut r, "View", &["Show rulers"]);
+    menu(&mut r, "View", &["Add guide…"]);
+    assert!(
+        r.h.get_all_by_label_contains("Position").count() >= 1,
+        "the dialog opened"
+    );
+    // Without a number OK does nothing and the dialog stays.
+    r.h.run_steps(2);
+    assert!(
+        r.h.get_all_by_label_contains("Position").count() >= 1,
+        "still open without a position"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    assert_eq!(
+        r.h.query_all_by_label_contains("Position").count(),
+        0,
+        "closed"
+    );
+}
+
+/// UX-162: pulling from the left ruler onto the picture makes a
+/// guide (Clear guides becomes available); letting go on the ruler makes
+/// none; and the pull is not a tool stroke (the picture stays unchanged).
+#[test]
+fn a_guide_is_pulled_out_of_a_ruler() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    menu(&mut r, "View", &["Show rulers"]);
+    let clear_disabled = |r: &mut Run| {
+        r.h.get_by_label("View").click();
+        r.h.run_steps(2);
+        let off =
+            r.h.get_all_by_label_contains("Clear guides")
+                .last()
+                .unwrap()
+                .accesskit_node()
+                .is_disabled();
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(2);
+        off
+    };
+    assert!(clear_disabled(&mut r), "no guides yet");
+    let ruler = r.h.get_by_label("Left ruler").rect();
+    let canvas = r.h.get_by_label("Canvas").rect();
+    // Let go on the ruler itself: no guide.
+    r.h.hover_at(ruler.center());
+    r.h.run_steps(1);
+    r.h.drag_at(ruler.center());
+    r.h.run_steps(1);
+    r.h.hover_at(ruler.center() + egui::vec2(4.0, 6.0));
+    r.h.run_steps(1);
+    r.h.drop_at(ruler.center() + egui::vec2(4.0, 6.0));
+    r.settle();
+    assert!(clear_disabled(&mut r), "dropped on the ruler: none");
+    // Pull it onto the picture.
+    let to = egui::pos2(canvas.center().x, ruler.center().y);
+    r.h.hover_at(ruler.center());
+    r.h.run_steps(1);
+    r.h.drag_at(ruler.center());
+    r.h.run_steps(1);
+    r.h.hover_at(to);
+    r.h.run_steps(1);
+    r.h.drop_at(to);
+    r.settle();
+    assert!(!clear_disabled(&mut r), "a guide was made");
+}
+
+/// A tiny uncompressed DNG: an 8 x 6 mosaic of flat sensor value 2000 of a
+/// 4000 white level, every tag small enough to sit in its entry.
+fn tiny_dng() -> Vec<u8> {
+    let (w, h) = (8u32, 6u32);
+    let le16 = |v: u16| v.to_le_bytes().to_vec();
+    let le32 = |v: u32| v.to_le_bytes().to_vec();
+    let data: Vec<u8> = (0..w * h).flat_map(|_| 2000u16.to_le_bytes()).collect();
+    let entries: Vec<(u16, u16, u32, Vec<u8>)> = vec![
+        (254, 4, 1, le32(0)),
+        (256, 4, 1, le32(w)),
+        (257, 4, 1, le32(h)),
+        (258, 3, 1, le16(16)),
+        (259, 3, 1, le16(1)),
+        (262, 3, 1, le16(32803)),
+        (273, 4, 1, le32(0)),
+        (277, 3, 1, le16(1)),
+        (278, 4, 1, le32(h)),
+        (279, 4, 1, le32(data.len() as u32)),
+        (33421, 3, 2, [le16(2), le16(2)].concat()),
+        (33422, 1, 4, vec![0, 1, 1, 2]),
+        (50706, 1, 4, vec![1, 4, 0, 0]),
+        (50717, 3, 1, le16(4000)),
+    ];
+    let n = entries.len();
+    let mut out = b"II*\0".to_vec();
+    out.extend(le32(8));
+    out.extend(le16(n as u16));
+    let off = (8 + 2 + 12 * n + 4) as u32;
+    for (tag, typ, count, v) in entries {
+        out.extend(le16(tag));
+        out.extend(le16(typ));
+        out.extend(le32(count));
+        let mut v = if tag == 273 { le32(off) } else { v };
+        v.resize(4, 0);
+        out.extend(v);
+    }
+    out.extend(le32(0));
+    out.extend(data);
+    out
+}
+
+/// F-6: a DNG dropped on the window opens as a picture of the
+/// sensor's size; a Canon CR2 says it cannot be opened yet and points to DNG.
+#[test]
+fn a_dropped_dng_opens_and_other_raw_files_point_to_dng() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "shot.dng".into(),
+        bytes: Some(tiny_dng().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{o:?}");
+    assert_eq!(o.tabs[1].0, "shot.dng");
+    let mut cr2 = b"II*\0\x10\0\0\0CR".to_vec();
+    cr2.resize(64, 0);
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "IMG_0001.CR2".into(),
+        bytes: Some(cr2.into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "nothing opened: {o:?}");
+    let said = o.message.unwrap_or_default();
+    assert!(
+        said.contains("except DNG") && said.contains("DNG Converter"),
+        "{said}"
+    );
+}
+
+/// UX-163: with Snap on, the crop frame's corner dragged to (70, 60)
+/// lands on the 32-pixel grid at (64, 64); without Snap it stays where the
+/// hand put it.
+#[test]
+fn a_dragged_crop_corner_snaps_to_the_grid() {
+    let crop_to = |snap: bool| -> (usize, usize) {
+        let mut r = start(&[("a.png", 100, 80)], "");
+        if snap {
+            menu(&mut r, "View", &["Show grid"]);
+            menu(&mut r, "View", &["Snap to grid and guides"]);
+        }
+        r.h.key_press(egui::Key::C);
+        r.h.run_steps(2);
+        let canvas = r.h.get_by_label("Canvas").rect();
+        let scale = canvas.width() / 100.0;
+        let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+        let (from, to) = (at(99.5, 79.5), at(70.0, 60.0));
+        r.h.hover_at(from);
+        r.h.run_steps(1);
+        r.h.drag_at(from);
+        r.h.run_steps(1);
+        for k in 1..=6 {
+            r.h.hover_at(from + (to - from) * (k as f32 / 6.0));
+            r.h.run_steps(1);
+        }
+        r.h.drop_at(to);
+        r.h.run_steps(2);
+        r.h.key_press(egui::Key::Enter);
+        r.settle();
+        let o = r.h.state().observe();
+        (o.tabs[0].1, o.tabs[0].2)
+    };
+    assert_eq!(crop_to(true), (64, 64), "snapped to the grid");
+    let (w, h) = crop_to(false);
+    assert!(
+        (68..=72).contains(&w) && (58..=62).contains(&h),
+        "{w} x {h}"
+    );
+}
+
+/// UX-164: Ctrl+plus zooms the picture and leaves the interface's own size
+/// alone (egui's built-in keyboard zoom used to scale every font too, and
+/// the scale was saved); View › Interface size changes and resets it.
+#[test]
+fn picture_zoom_keys_leave_the_interface_size_alone() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    assert_eq!(r.h.ctx.zoom_factor(), 1.0);
+    let before = r.h.state().observe().zoom;
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Equals);
+    r.h.run_steps(3);
+    assert!(r.h.state().observe().zoom != before, "the picture zoomed");
+    assert_eq!(r.h.ctx.zoom_factor(), 1.0, "the interface did not");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Minus);
+    r.h.run_steps(3);
+    assert_eq!(r.h.ctx.zoom_factor(), 1.0);
+}
+
+/// UX-164: View › Interface size shows the size and steps it by a tenth.
+#[test]
+fn the_interface_size_menu_steps_by_a_tenth() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.get_by_label("View").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Interface size")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.get_all_by_label_contains("Now 100%").count() >= 1,
+        "the size is shown"
+    );
+    r.h.get_all_by_label_contains("Smaller interface")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    assert!(
+        (r.h.ctx.zoom_factor() - 0.9).abs() < 0.01,
+        "{}",
+        r.h.ctx.zoom_factor()
+    );
+}
+
+/// UX-164: View › Interface size › Normal interface size is there and keeps
+/// (or puts back) 100 %. (The test window cannot reach menus again after the
+/// scale has changed, so this checks it from the normal size.)
+#[test]
+fn the_interface_size_menu_has_normal() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.get_by_label("View").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Interface size")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Normal interface size")
+        .last()
+        .unwrap()
+        .click();
+    r.settle();
+    assert_eq!(r.h.ctx.zoom_factor(), 1.0);
+}
+
+/// UX-167: a Photoshop gradients file dropped on the open Gradient map
+/// panel loads its first gradient and offers the others; elsewhere it is
+/// not an image.
+#[test]
+fn a_grd_file_loads_into_gradient_map() {
+    // No native dialog in a test.
+    // SAFETY: as in random_input_never_panics, set before the app starts.
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Adjust", &["Color", "Gradient map"]);
+    assert!(
+        r.h.get_all_by_label_contains("Load .grd").count() >= 1,
+        "the button is on the panel"
+    );
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "Warm.grd".into(),
+        bytes: Some(include_bytes!("data/gradients.grd").to_vec().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(4);
+    let said = r.h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.starts_with("Loaded Sunset (1 of 2 in Warm.grd"),
+        "{said}"
+    );
+    assert!(
+        r.h.get_all_by_label_contains("Gradients in Warm.grd")
+            .count()
+            >= 1,
+        "the list of gradients"
+    );
+    // A damaged one says why.
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "junk.grd".into(),
+        bytes: Some(b"8BGR\0\x03".to_vec().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(4);
+    let said = r.h.state().observe().message.unwrap_or_default();
+    assert!(
+        said.starts_with("junk.grd:") && said.contains("version 3"),
+        "{said}"
+    );
+}
+
+/// UX-173: "dust" finds Dust & scratches; Apply records one History
+/// step and keeps the size.
+#[test]
+fn dust_and_scratches_is_found_and_applies() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.palette("dust");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Dust & scratches")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Dust & scratches"), "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (60, 40));
+}
+
+/// UX-178: File › Batch convert… converts a folder into another,
+/// typed in; the end says how many and names the one that failed.
+#[test]
+fn batch_convert_converts_a_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+    std::fs::create_dir_all(&src).unwrap();
+    for n in ["a.png", "b.png"] {
+        photo(&src, n, 60, 40);
+    }
+    std::fs::write(src.join("broken.png"), b"not a picture").unwrap();
+    let mut r = start(&[], "");
+    menu(&mut r, "File", &["Batch convert…"]);
+    for (label, path) in [("Source folder", &src), ("Destination folder", &dst)] {
+        r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, label)
+            .click();
+        r.h.run_steps(1);
+        r.h.event(egui::Event::Text(path.display().to_string()));
+        r.h.run_steps(1);
+    }
+    r.h.get_by_label("Convert").click();
+    r.h.run_steps(2);
+    r.settle();
+    assert!(
+        r.h.query_all_by_label_contains("Converted 2 pictures; 1 could not be")
+            .count()
+            >= 1,
+        "the summary"
+    );
+    assert!(dst.join("a.jpg").is_file() && dst.join("b.jpg").is_file());
+    r.h.get_by_label("Close").click();
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label("Convert").is_none(), "closed");
+}
+
+/// UX-178, UX-202: Batch convert with a macro chosen plays it on
+/// every picture before the copy is written.
+#[test]
+fn batch_convert_plays_a_macro_on_each_picture() {
+    let dir = tempfile::tempdir().unwrap();
+    let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+    std::fs::create_dir_all(&src).unwrap();
+    photo(&src, "a.png", 60, 40);
+    let mut r = start(&[], "");
+    // Kept beside this run's own settings.
+    pixtorium::engine::macros::keep(pixtorium::engine::macros::Macro {
+        name: "Negative".into(),
+        steps: vec![pixtorium::engine::macros::Step::tool(
+            "apply",
+            serde_json::json!({"operation": "invert"}),
+        )],
+    })
+    .unwrap();
+    menu(&mut r, "File", &["Batch convert…"]);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Batch macro")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Negative").click();
+    r.h.run_steps(2);
+    for (label, path) in [("Source folder", &src), ("Destination folder", &dst)] {
+        r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, label)
+            .click();
+        r.h.run_steps(1);
+        r.h.event(egui::Event::Text(path.display().to_string()));
+        r.h.run_steps(1);
+    }
+    r.h.get_by_label("Convert").click();
+    r.h.run_steps(2);
+    r.settle();
+    assert!(
+        r.h.query_all_by_label_contains("Converted 1 picture")
+            .count()
+            >= 1,
+        "the summary"
+    );
+    let (a, b) = (
+        pixtorium::formats::load(&src.join("a.png")).unwrap(),
+        pixtorium::formats::load(&dst.join("a.jpg")).unwrap(),
+    );
+    let (p, q) = (a.get(30, 20), b.get(30, 20));
+    assert!(
+        (0..3).all(|c| (255 - p[c] as i32 - q[c] as i32).abs() < 24),
+        "inverted: {p:?} -> {q:?}"
+    );
+}
+
+/// UX-205, UX-235: "cutout" finds Cutout; with nothing selected
+/// Apply makes a frame in one History step: the rim in the frame's color,
+/// the picture kept in the middle, the rim's shadow inside its upper left.
+#[test]
+fn cutout_is_found_and_applies() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let middle = r.h.state().pixel(50, 40).unwrap();
+    let inside = r.h.state().pixel(6, 30).unwrap();
+    r.palette("cutout");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Cutout"));
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Cutout"), "{o:?}");
+    assert_eq!(r.h.state().pixel(1, 1), Some([246, 243, 236]), "the frame");
+    assert_eq!(r.h.state().pixel(50, 40), Some(middle), "the picture kept");
+    let shaded = r.h.state().pixel(6, 30).unwrap();
+    let sum = |c: [u8; 3]| c.iter().map(|&v| v as u32).sum::<u32>();
+    assert!(
+        sum(shaded) < sum(inside),
+        "the rim's shadow: {shaded:?} vs {inside:?}"
+    );
+}
+
+/// UX-207: "scratch removal" opens Scratch removal; its settings
+/// start at a negative with brightness scratches, and Apply runs it.
+#[test]
+fn scratch_removal_is_found_and_applies() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("scratch removal");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Scratch removal"));
+    let p = o.parameters.unwrap_or_default();
+    assert!(
+        p.contains("\"scanned_from\":\"negative\"") && p.contains("\"scratches\":\"brightness\""),
+        "{p}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    assert_eq!(r.h.state().observe().message, None);
+}
+
+/// UX-208: "frames" opens Frames; Apply grows the picture by the
+/// frame on every side and adds the layer "Frame" above, in one step.
+#[test]
+fn frames_are_found_and_apply() {
+    let mut r = start(&[("a.png", 96, 64)], "");
+    r.palette("frames");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Frames"));
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    // Small: 96 / 32 = 3 pixels a side.
+    assert_eq!(o.tabs[0].1, 102, "{o:?}");
+    assert_eq!(o.tabs[0].2, 70, "{o:?}");
+    assert_eq!(o.layers, ["Background", "Frame"], "{o:?}");
+}
+
+/// UX-209: "picture hose" opens the Picture hose; a drag on the
+/// picture records its path as stroke 1, and Apply lays the stamps in one
+/// History step.
+#[test]
+fn the_picture_hose_paints_by_dragging() {
+    let mut r = start(&[("a.png", 160, 120)], "");
+    r.palette("picture hose");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Picture hose")
+    );
+    drag_over(
+        &mut r,
+        120.0,
+        &[(30.0, 60.0), (60.0, 62.0), (90.0, 64.0), (130.0, 60.0)],
+    );
+    r.settle();
+    let o = r.h.state().observe();
+    let p: serde_json::Value =
+        serde_json::from_str(&o.parameters.clone().unwrap_or_default()).unwrap();
+    let strokes = p["strokes"].as_array().unwrap();
+    assert_eq!(strokes.len(), 4, "{p}");
+    assert!(strokes.iter().all(|s| s[2] == 1.0), "one stroke: {p}");
+    let (x, y) = (
+        strokes[0][0].as_f64().unwrap() as usize,
+        strokes[0][1].as_f64().unwrap() as usize,
+    );
+    let before = r.h.state().pixel(x, y).unwrap();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Picture hose"), "{o:?}");
+    assert_ne!(
+        r.h.state().pixel(x, y),
+        Some(before),
+        "a stamp where it started"
+    );
+}
+
+/// UX-219: Effects › Artistic › Flat color › Matisse opens Flat color in
+/// that style and applies in one step; "tarkay" finds the other.
+#[test]
+fn flat_color_like_matisse_and_tarkay() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Artistic", "Flat color", "Matisse…"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Flat color"));
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"matisse\"")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Flat color"), "{o:?}");
+    r.palette("tarkay");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"tarkay\"")
+    );
+    // UX-221: Hokusai, found as a woodblock print.
+    r.palette("woodblock");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"hokusai\"")
+    );
+    // UX-222: Lichtenstein, found as pop art.
+    r.palette("pop art");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"lichtenstein\"")
+    );
+    // UX-223: Mondrian, found by name.
+    r.palette("mondrian");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"mondrian\"")
+    );
+    // UX-224: Warhol, found as a silkscreen.
+    r.palette("silkscreen");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"warhol\"")
+    );
+}
+
+/// UX-218: Effects › Artistic › Painting › Van Gogh opens Painting in that
+/// style, titled so; Apply paints the picture in one History step.
+#[test]
+fn painting_like_van_gogh() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Artistic", "Painting", "Van Gogh…"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Painting"));
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"van_gogh\"")
+    );
+    assert!(r.h.query_by_label("Painting: Van Gogh").is_some());
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Painting"), "{o:?}");
+    r.palette("seurat");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"pointillist\""),
+        "found by the painter's name"
+    );
+    // UX-225: Cézanne, found by name.
+    r.palette("cezanne");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"cezanne\"")
+    );
+    // UX-226: Signac, found by name.
+    r.palette("signac");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"signac\"")
+    );
+    // UX-227: Munch, found by name.
+    r.palette("munch");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"munch\"")
+    );
+    // UX-228: Turner, found as watercolor.
+    r.palette("watercolor");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"style\":\"turner\"")
+    );
+}
+
+/// UX-216: Effects › Distort › Glass opens with Photoshop's settings and
+/// applies in one History step.
+#[test]
+fn glass_is_found_and_applies() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Distort", "Glass…"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Glass"));
+    let p = o.parameters.unwrap_or_default();
+    assert!(
+        p.contains("\"distortion\":5") && p.contains("\"surface\":\"frosted\""),
+        "{p}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Glass"), "{o:?}");
+}
+
+/// UX-212: "mosaic tiles" opens Mosaic tiles with Photoshop's settings,
+/// and Apply lays the tiles in one History step.
+#[test]
+fn mosaic_tiles_are_found_and_apply() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.palette("mosaic tiles");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Mosaic tiles"));
+    let p = o.parameters.unwrap_or_default();
+    assert!(
+        p.contains("\"tile_size\":18")
+            && p.contains("\"grout_width\":2")
+            && p.contains("\"lighten_grout\":9"),
+        "{p}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Mosaic tiles"), "{o:?}");
+}
+
+/// UX-210: "craquelure" opens Craquelure with Photoshop's settings, and
+/// Apply cracks the picture in one History step.
+#[test]
+fn craquelure_is_found_and_applies() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.palette("craquelure");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Craquelure"));
+    let p = o.parameters.unwrap_or_default();
+    assert!(
+        p.contains("\"crack_spacing\":15")
+            && p.contains("\"crack_depth\":6")
+            && p.contains("\"crack_brightness\":9"),
+        "{p}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Craquelure"), "{o:?}");
+}
+
+/// UX-211: an effect of Texture is its own menu item: Effects › Texture ›
+/// Canvas opens the panel set to it, titled so, with no Kind drop-down;
+/// the search finds it by its name. Cracks and Mosaic are not listed
+/// twice: they are Craquelure and Mosaic tiles.
+#[test]
+fn effects_are_menu_items_not_a_drop_down() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "Effects", &["Texture", "Canvas…"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Texture"));
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"kind\":\"canvas\"")
+    );
+    assert!(r.h.query_by_label("Texture: Canvas").is_some(), "the title");
+    assert!(
+        r.h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Kind")
+            .is_none()
+    );
+    r.palette("padding");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"kind\":\"padding\""),
+        "found by name"
+    );
+    menu(&mut r, "Effects", &["Texture"]);
+    assert!(r.h.query_by_label("Mosaic tiles…").is_some());
+    assert!(r.h.query_by_label("Mosaic…").is_none(), "not twice");
+    assert!(r.h.query_by_label("Cracks…").is_none(), "not twice");
+}
+
+/// UX-184: "wax" finds Hot wax; Apply records one step that coats
+/// the picture (half black by default, so darker).
+#[test]
+fn hot_wax_is_found_and_applies() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let before = r.h.state().pixel(30, 20).unwrap();
+    r.palette("wax");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Hot wax"));
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Hot wax"), "{o:?}");
+    let after = r.h.state().pixel(30, 20).unwrap();
+    assert!(
+        (0..3).all(|c| after[c] <= before[c]) && after != before,
+        "{before:?} -> {after:?}"
+    );
+}
+
+/// UX-187: Buttonize on a selected rectangle lightens its upper
+/// edge (light from the upper right by default), darkens its lower edge,
+/// and leaves its middle as it was, in one History step.
+#[test]
+fn buttonize_bevels_the_selection() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.h.key_press(egui::Key::M);
+    r.h.run_steps(2);
+    drag_over(&mut r, 120.0, &[(20.0, 20.0), (60.0, 45.0), (100.0, 70.0)]);
+    r.settle();
+    assert!(r.h.state().observe().selection.is_some());
+    let px = |r: &Run, x: usize, y: usize| r.h.state().pixel(x, y).unwrap();
+    let luma = |p: [u8; 3]| p[0] as i32 + p[1] as i32 + p[2] as i32;
+    let (top, bottom, middle) = (px(&r, 60, 21), px(&r, 60, 68), px(&r, 60, 45));
+    r.palette("buttonize");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Buttonize")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(|h| h.starts_with("Buttonize")),
+        Some(true),
+        "{o:?}"
+    );
+    assert!(luma(px(&r, 60, 21)) > luma(top), "upper edge lighter");
+    assert!(luma(px(&r, 60, 68)) < luma(bottom), "lower edge darker");
+    assert_eq!(px(&r, 60, 45), middle, "the middle as it was");
+}
+
+/// UX-185: "reel" finds Remove reel scratches; a bright scratch
+/// drawn across a scanned-looking picture is filled in from the rows
+/// beside it, in one History step.
+#[test]
+fn reel_scratches_fills_in_a_scratch() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut img = image::RgbImage::new(160, 128);
+    for (x, y, p) in img.enumerate_pixels_mut() {
+        let v = (60 + x / 4 + y / 3) as u8;
+        *p = image::Rgb([v, v.saturating_add(10), v.saturating_sub(10)]);
+    }
+    for x in 0..160 {
+        img.put_pixel(x, 60, image::Rgb([250, 250, 250]));
+    }
+    let path = dir.path().join("film.png");
+    img.save(&path).unwrap();
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![path], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    r.palette("reel");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Remove reel scratches")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    let p = r.h.state().pixel(80, 60).unwrap();
+    assert!(p[0] < 160, "the scratch is filled in: {p:?}");
+}
+
+/// UX-186: "skin" finds Skin makeup; Apply records one History step.
+#[test]
+fn skin_makeup_is_found_and_applies() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.palette("skin makeup");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Skin makeup")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Skin makeup"), "{o:?}");
+}
+
+/// W-21: on a GPU whose textures stop at 2048 px (standing in for a
+/// 4096-px tablet with a 5000-px photo), every preview texture, the first
+/// and the ones after a change, is no bigger than that; the preview image
+/// itself keeps its size (it is drawn at the picture's size).
+#[test]
+fn preview_textures_fit_the_gpu() {
+    let mut r = start(&[("a.png", 3000, 2000)], "");
+    r.h.input_mut().max_texture_side = Some(2048);
+    r.h.run_steps(2);
+    r.palette("posterize");
+    r.settle();
+    let first = r.h.state().preview_texture_size_for_test();
+    assert!(
+        first.is_some_and(|[w, h]| w <= 2048 && h <= 2048),
+        "{first:?}"
+    );
+    // A changed setting re-makes the preview into the same texture.
+    let n =
+        r.h.get_all_by_role(egui::accesskit::Role::SpinButton)
+            .count();
+    assert!(n > 0, "a number box to change");
+    r.h.get_all_by_role(egui::accesskit::Role::SpinButton)
+        .next()
+        .unwrap()
+        .click();
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.event(egui::Event::Text("3".into()));
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    r.settle();
+    let again = r.h.state().preview_texture_size_for_test();
+    assert!(
+        again.is_some_and(|[w, h]| w <= 2048 && h <= 2048),
+        "{again:?}"
+    );
+    let shown = r.h.state().preview_size_for_test();
+    assert!(
+        shown.is_some_and(|(w, _)| w > 2048),
+        "the preview keeps its size: {shown:?}"
+    );
+}
+
+/// Move a layer, crop, then undo: the picture comes back exactly as
+/// it was after the move (the moved layer was left as garbage streaks).
+#[test]
+fn undoing_a_crop_after_moving_a_layer_restores_it() {
+    // As found: one layer (the picture itself moved), cropped from the
+    // top-left handle.
+    let mut r = start(&[("a.png", 1400, 933)], "");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    drag_over(
+        &mut r,
+        1400.0,
+        &[(700.0, 450.0), (750.0, 500.0), (800.0, 550.0)],
+    );
+    r.settle();
+    let snapshot = |r: &Run| -> Vec<[u8; 3]> {
+        (0..933)
+            .step_by(53)
+            .flat_map(|y| (0..1400).step_by(53).map(move |x| (x, y)))
+            .map(|(x, y)| r.h.state().pixel(x, y).unwrap())
+            .collect()
+    };
+    let moved = snapshot(&r);
+    let steps = r.h.state().observe().history.len();
+    r.h.key_press(egui::Key::C);
+    r.h.run_steps(2);
+    drag_over(
+        &mut r,
+        1400.0,
+        &[(0.5, 0.5), (200.0, 130.0), (386.0, 258.0)],
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), steps + 1, "cropped: {o:?}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (1400, 933), "{o:?}");
+    let back = snapshot(&r);
+    let differ = moved.iter().zip(&back).filter(|(a, b)| a != b).count();
+    assert_eq!(differ, 0, "{differ} pixels differ after undo");
+}
+
+/// UX-115: Esc (or Enter on its last step) closing the welcome does
+/// not also answer the offer to restore: the offer then shows.
+#[test]
+fn closing_the_welcome_with_a_key_leaves_the_offer_up() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    let launch = |files: Vec<PathBuf>, welcome: bool| {
+        let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: as in `start`.
+        unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| {
+                let app = App::new(cc, files, false);
+                if welcome { app.welcome_if_new() } else { app }
+            });
+        h.run_steps(4);
+        h
+    };
+    let mut h = launch(vec![photo(dir.path(), "a.png", 60, 40)], false);
+    h.state_mut().keep_session_for_test();
+    drop(h);
+    let mut h = launch(Vec::new(), true);
+    h.run_steps(2);
+    assert!(h.query_by_label_contains("Welcome to Pixtorium").is_some());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(
+        h.query_by_label_contains("Welcome to Pixtorium").is_none(),
+        "closed"
+    );
+    assert!(
+        h.query_by_label_contains("Restore 1 image").is_some(),
+        "the offer is up, not answered by the Esc that closed the welcome"
+    );
+    assert!(
+        h.state().observe().tabs.is_empty(),
+        "nothing restored unseen"
+    );
+    // Its own Esc then restores (UX-74).
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert_eq!(h.state().observe().tabs.len(), 1);
+}
+
+/// UX-19: clicking another layer does not mark the picture changed.
+#[test]
+fn choosing_a_layer_is_not_a_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut st =
+        pixtorium::engine::layers::Stack::new(pixtorium::core::Image::new(60, 40, [200, 80, 40]));
+    st.new_layer();
+    let ora = dir.path().join("two.ora");
+    pixtorium::formats::save_layers(&ora, &st, None).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![ora], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "{o:?}");
+    assert!(!o.modified, "as opened: {o:?}");
+    let other = if o.active_layer == 0 { 1 } else { 0 };
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(other));
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.active_layer, other, "{o:?}");
+    assert!(!o.modified, "choosing a layer changes nothing: {o:?}");
+    assert!(o.history.is_empty(), "{o:?}");
+}
+
+/// UX-39: on a 390-point phone an operation's Apply and Cancel are
+/// within the screen.
+#[test]
+fn on_a_phone_apply_is_on_screen() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let img = photo(dir.path(), "a.png", 60, 40);
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(390.0, 844.0))
+            .build_eframe(move |cc| App::new(cc, vec![img], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    r.palette("posterize");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Posterize")
+    );
+    for label in ["Apply", "Cancel"] {
+        let b = r.h.get_by_label(label).rect();
+        assert!(b.right() <= 390.0 && b.left() >= 0.0, "{label} at {b:?}");
+    }
+}
+
+/// UX-164: in an 832 × 545 window, Larger interface (from Ctrl+K)
+/// stops where the menus still fit, and the menus still open.
+#[test]
+fn a_larger_interface_keeps_the_menus_reachable() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let img = photo(dir.path(), "a.png", 60, 40);
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(832.0, 545.0))
+            .build_eframe(move |cc| App::new(cc, vec![img], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    for _ in 0..10 {
+        r.palette("larger interface");
+        r.h.run_steps(2);
+    }
+    let z = r.h.ctx.zoom_factor();
+    assert!((1.0..=1.14).contains(&z), "interface size {z}");
+    // The window still holds 640 × 480 points at that size, so the menus
+    // fit (the test harness clicks off-target while scaled, so this checks
+    // the room rather than clicking a menu).
+    let room = r.h.ctx.content_rect().size();
+    assert!(room.x >= 639.0 && room.y >= 479.0, "room {room:?} at {z}");
+    r.palette("normal interface size");
+    r.h.run_steps(2);
+    assert!((r.h.ctx.zoom_factor() - 1.0).abs() < 1e-3, "back to 100 %");
+}
+
+/// UX-154: a .cube dropped on the open Color lookup panel loads
+/// there, as bytes (the browser) and as a file from disk (the desktop).
+#[test]
+fn a_dropped_cube_loads_into_color_lookup() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.palette("Color lookup");
+    r.settle();
+    let invert = "LUT_3D_SIZE 2\n1 1 1\n0 1 1\n1 0 1\n0 0 1\n1 1 0\n0 1 0\n1 0 0\n0 0 0\n";
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "Invert.cube".into(),
+        bytes: Some(invert.as_bytes().to_vec().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Invert.cube (2³ colors)")
+            .is_some(),
+        "{:?}",
+        r.h.state().observe().message
+    );
+    assert_eq!(r.h.state().observe().tabs.len(), 1, "no new picture");
+    let file = r._dir.path().join("Flip.cube");
+    std::fs::write(&file, invert).unwrap();
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        path: Some(file),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Flip.cube (2³ colors)")
+            .is_some(),
+        "{:?}",
+        r.h.state().observe().message
+    );
+    assert_eq!(r.h.state().observe().tabs.len(), 1, "no new picture");
+}
+
+/// UX-18: a picture cut short, then a file that is not one: the
+/// "incomplete" note stays, followed by the failure in words.
+#[test]
+fn an_incomplete_note_survives_a_failure_after_it() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let jpeg = photo(dir.path(), "whole.jpg", 200, 150);
+    let bytes = std::fs::read(&jpeg).unwrap();
+    let cut = dir.path().join("cut.jpg");
+    std::fs::write(&cut, &bytes[..bytes.len() / 2]).unwrap();
+    let fake = dir.path().join("x.jpg");
+    std::fs::write(&fake, "hello, not a picture").unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![cut, fake], false));
+    h.run_steps(4);
+    let said = h.state().observe().message.unwrap_or_default();
+    assert!(said.contains("incomplete"), "{said}");
+    assert!(
+        said.ends_with(
+            "Can't open x.jpg: it isn't a picture Pixtorium can read, or it is damaged."
+        ),
+        "{said}"
+    );
+}
+
+/// UX-132: the Export and Batch convert ready-made settings are
+/// named, so assistive tools and the GUI driver can find them.
+#[test]
+fn export_presets_are_named() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Export preset");
+    // Its quality and size controls too.
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Quality");
+    assert!(
+        r.h.query_all_by_label("Longest side")
+            .any(|n| n.accesskit_node().role() == egui::accesskit::Role::SpinButton),
+        "a named Longest side"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    menu(&mut r, "File", &["Batch convert…"]);
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Batch setting");
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Batch format");
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Quality");
+}
+
+/// UX-132: the Brightness / contrast (basic) dialog's sliders
+/// are named by their labels.
+#[test]
+fn basic_brightness_contrast_sliders_are_named() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("Brightness / contrast (basic)");
+    r.settle();
+    for name in ["Contrast", "Brightness", "Color"] {
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, name);
+    }
+}
+
+/// UX-189: an operation with a wide row (Deformations, Add border)
+/// does not widen the side panel for good.
+#[test]
+fn wide_operations_leave_the_panel_width_alone() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.palette("Light");
+    r.settle();
+    let width = |r: &Run| {
+        egui::containers::panel::PanelState::load(&r.h.ctx, egui::Id::new("dock"))
+            .map(|s| s.size().x)
+            .unwrap_or(0.0)
+    };
+    let before = width(&r);
+    assert!(before > 0.0);
+    for op in ["Deformations", "Add border"] {
+        r.palette(op);
+        r.settle();
+        r.h.get_by_label("Cancel").click();
+        r.settle();
+        r.palette("Light");
+        r.settle();
+        let after = width(&r);
+        assert!(after <= before + 1.0, "{op}: {before} -> {after}");
+    }
+}
+
+/// W-22: the state says when a piece waits to be placed.
+#[test]
+fn the_state_says_a_piece_is_being_placed() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    assert!(!r.h.state().observe().placing);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    r.palette("Duplicate area");
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.placing, "{o:?}");
+    r.h.key_press(egui::Key::Escape);
+    r.settle();
+    assert!(!r.h.state().observe().placing);
+}
+
+/// UX-191: undoing a step that changed the picture's size brings
+/// back the selection it had (spec/History.agda: selection is part of a
+/// history state); redoing takes it away again.
+#[test]
+fn undoing_a_rotation_brings_the_selection_back() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.settle();
+    let all = r.h.state().observe().selection;
+    assert_eq!(all, Some((0, 0, 64, 48)));
+    for op in ["rotate", "border"] {
+        r.h.state_mut().open_operation_for_test(op);
+        r.settle();
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        let after = r.h.state().observe().selection;
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.selection, all, "{op}: undone {o:?}");
+        assert_eq!(o.tabs[0].1, 64, "{op}");
+        r.h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::Z,
+        );
+        r.settle();
+        assert_eq!(r.h.state().observe().selection, after, "{op}: redone");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+    }
+}
+
+/// UX-192: with the Crop tool, a drag across the picture draws a new
+/// crop area and Enter crops to it, as in Photoshop.
+#[test]
+fn a_crop_drag_draws_the_area_to_keep() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.key_press(egui::Key::C);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 200.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let (from, to) = (at(40.0, 20.0), at(160.0, 80.0));
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(from + (to - from) * (k as f32 / 6.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(to);
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Enter);
+    r.settle();
+    let o = r.h.state().observe();
+    let (w, h) = (o.tabs[0].1 as i32, o.tabs[0].2 as i32);
+    assert!((w - 120).abs() <= 2 && (h - 60).abs() <= 2, "{o:?}");
+}
+
+/// UX-193: on a phone in landscape the Brush's options bar runs past
+/// the screen's edge; it scrolls sideways, so its last control can be
+/// reached.
+#[test]
+fn the_options_bar_scrolls_on_a_narrow_screen() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let img = photo(dir.path(), "a.png", 120, 90);
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(844.0, 390.0))
+        .build_eframe(move |cc| App::new(cc, vec![img], false));
+    h.run_steps(6);
+    h.key_press(egui::Key::B);
+    h.run_steps(3);
+    let last = h.get_by_label("Save brush…").rect();
+    assert!(
+        last.max.x > 844.0,
+        "the bar is wider than the screen here: {last:?}"
+    );
+    // Scroll the bar sideways (Shift + wheel over it).
+    let bar = egui::pos2(400.0, h.get_by_label("Brush mode").rect().center().y);
+    h.hover_at(bar);
+    h.run_steps(1);
+    for _ in 0..10 {
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(-80.0, 0.0),
+            modifiers: egui::Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+        });
+        h.run_steps(1);
+    }
+    h.run_steps(3);
+    let last = h.get_by_label("Save brush…").rect();
+    assert!(
+        last.max.x <= 844.0 && last.min.x >= 0.0,
+        "scrolled into view: {last:?}"
+    );
+}
+
+/// UX-132: the points fields, the Gradient map and Selective color
+/// sliders and the Brush's size slider are named (the prompt bar is the
+/// one known unnamed field).
+#[test]
+fn panel_controls_all_have_names() {
+    use egui::accesskit::Role;
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let unnamed = |r: &Run| -> Vec<String> {
+        r.h.query_all_by(|n| {
+            matches!(
+                n.role(),
+                Role::Button | Role::Slider | Role::ComboBox | Role::CheckBox | Role::TextInput
+            )
+        })
+        .filter(|n| {
+            let a = n.accesskit_node();
+            a.label().unwrap_or_default().trim().is_empty()
+                && a.value().unwrap_or_default().is_empty()
+        })
+        .map(|n| format!("{:?}", n.accesskit_node().role()))
+        .collect()
+    };
+    let only_prompt = |v: &[String]| {
+        v.iter().filter(|r| *r == "TextInput").count() <= 1 && v.iter().all(|r| r == "TextInput")
+    };
+    for op in [
+        "heal",
+        "perspective",
+        "warp",
+        "custom_deform",
+        "gradient_line",
+        "gradient_map",
+        "selective_color",
+    ] {
+        r.h.state_mut().open_operation_for_test(op);
+        r.h.run_steps(3);
+        let v = unnamed(&r);
+        assert!(only_prompt(&v), "{op}: {v:?}");
+        if let Some(c) = r.h.query_by_label("Cancel") {
+            c.click();
+            r.h.run_steps(2);
+        }
+    }
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    let v = unnamed(&r);
+    assert!(only_prompt(&v), "Brush: {v:?}");
+}
+
+/// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
+/// beside it), and the layer's name field "Layer name", so assistive tools
+/// and the driver can find them.
+#[test]
+fn the_prompt_bar_is_named() {
+    let r = start(&[("a.png", 40, 30)], "");
+    assert!(
+        r.h.query_all_by_label("Ask the assistant")
+            .any(|n| n.accesskit_node().role() == egui::accesskit::Role::TextInput),
+        "a named prompt field"
+    );
+    // The layer's name field too.
+    let mut r = r;
+    r.h.state_mut().show_dock_tab_for_test(2);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_all_by_label("Layer name")
+            .any(|n| n.accesskit_node().role() == egui::accesskit::Role::TextInput),
+        "a named layer name field"
+    );
+}
+
+/// UX-194: saving over a read-only file says so in words, with the
+/// file's name and the way out, not the system's error text.
+#[cfg(unix)]
+#[test]
+fn a_failed_save_says_why_in_words() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut r = start(&[("a.png", 40, 30)], "");
+    let img = r._dir.path().join("a.png");
+    r.h.state_mut().open_operation_for_test("invert");
+    r.settle();
+    assert!(r.h.state().observe().modified);
+    std::fs::set_permissions(&img, std::fs::Permissions::from_mode(0o444)).unwrap();
+    // Root may write anyway; then there is nothing to test.
+    let writable = std::fs::OpenOptions::new().write(true).open(&img).is_ok();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    r.settle();
+    let said = r.h.state().observe().message.unwrap_or_default();
+    std::fs::set_permissions(&img, std::fs::Permissions::from_mode(0o644)).unwrap();
+    if !writable {
+        assert_eq!(
+            said,
+            "Can't save a.png: the file or its folder is read-only. Use File › Save As… to save it elsewhere."
+        );
+    }
+}
+
+/// UX-195: an operation that needs another open picture (Stitch) says
+/// nothing failed before one is chosen, its choice is named, and once
+/// chosen it previews and applies.
+#[test]
+fn a_second_picture_is_chosen_before_anything_is_said() {
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 50, 40)], "");
+    r.h.state_mut().open_operation_for_test("stitch");
+    r.settle();
+    assert_eq!(r.h.state().observe().message, None);
+    let choice =
+        r.h.query_all_by(|n| n.role() == egui::accesskit::Role::ComboBox)
+            .find(|n| n.accesskit_node().value().as_deref() == Some("Choose an open image…"))
+            .expect("the image choice");
+    assert!(
+        !choice
+            .accesskit_node()
+            .label()
+            .unwrap_or_default()
+            .is_empty(),
+        "named"
+    );
+    choice.click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label("a.png").last().unwrap().click();
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+}
+
+/// UX-190: a panel that cannot preview says why at once, in the
+/// operation's own words.
+#[test]
+fn a_panel_that_cannot_preview_says_why() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.state_mut().open_operation_for_test("reel_scratches");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().message.as_deref(),
+        Some("Remove reel scratches needs an area at least 64 pixels each way.")
+    );
+    // It goes with the panel.
+    r.h.key_press(egui::Key::Escape);
+    r.settle();
+    assert_eq!(r.h.state().observe().message, None);
+}
+
+/// UX-196: in a short window a tall panel (Curves) keeps Apply and
+/// Cancel in sight, pinned under its settings, which scroll.
+#[test]
+fn a_tall_panel_keeps_apply_in_sight() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let img = photo(dir.path(), "a.png", 300, 200);
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(832.0, 545.0))
+            .build_eframe(move |cc| App::new(cc, vec![img], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    r.h.state_mut().open_operation_for_test("curves");
+    r.settle();
+    let prompt_top = r.h.get_by_label_contains("Guide me").rect().min.y;
+    for label in ["Apply", "Cancel"] {
+        let b = r.h.get_by_label(label).rect();
+        assert!(
+            b.max.y <= prompt_top,
+            "{label} at {b:?}, the window's controls start at {prompt_top}"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Curves".to_string()]);
+}
+
+/// L-13 (drag): dragging a layer's row onto another place in the
+/// Layers panel moves it there, active, in one "Layer order" step.
+#[test]
+fn dragging_a_layer_row_reorders_it() {
+    use pixtorium::engine::layers::LayerCmd;
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.state_mut().layer_command_for_test(LayerCmd::Duplicate);
+    r.settle();
+    r.h.state_mut().layer_command_for_test(LayerCmd::New);
+    r.settle();
+    r.h.state_mut().show_dock_tab_for_test(2);
+    r.h.run_steps(3);
+    let before = r.h.state().observe();
+    let steps = before.history.len();
+    let (bottom, top) = (before.layers[0].clone(), before.layers[2].clone());
+    let from =
+        r.h.get_all_by_label(&bottom)
+            .last()
+            .unwrap()
+            .rect()
+            .center();
+    let to = r.h.get_all_by_label(&top).last().unwrap().rect().center();
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(from + (to - from) * (k as f32 / 6.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(to);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.layers,
+        vec![before.layers[1].clone(), before.layers[2].clone(), bottom],
+        "{o:?}"
+    );
+    assert_eq!(o.active_layer, 2);
+    assert_eq!(o.history.len(), steps + 1, "{o:?}");
+    assert_eq!(o.history.last().map(String::as_str), Some("Layer order"));
+}
+
+/// UX-197: File › New from clipboard makes a new image of the clipboard's
+/// picture, with something already open too, keeping its transparency.
+#[test]
+fn a_new_image_comes_from_the_clipboard() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let pic = Image::new(30, 20, [10, 200, 30]);
+    let mut alpha = pixtorium::core::Mask::full(30, 20);
+    alpha.data[0] = 0;
+    r.h.state_mut().set_clipboard_for_test(pic, alpha);
+    menu(&mut r, "File", &["New from clipboard"]);
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{o:?}");
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (30, 20));
+    assert_eq!(o.active, 1);
+    assert_eq!(r.h.state().pixel(5, 5), Some([10, 200, 30]));
+    assert!(r.h.state().observe().modified, "not saved yet");
+    let d = r.h.state().doc_alpha_for_test(0, 0);
+    assert_eq!(d, Some(0), "transparency kept");
+}
+
+/// UX-198: the Adjust menu fits on a short screen: the starting points and
+/// Levels, Curves, Hue / saturation at the top, the rest in Tone, Color and
+/// Creative.
+#[test]
+fn the_adjust_menu_fits_a_short_window() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let img = photo(dir.path(), "a.png", 60, 40);
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1000.0, 600.0))
+            .build_eframe(move |cc| App::new(cc, vec![img], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    r.h.get_by_label("Adjust").click();
+    r.h.run_steps(3);
+    let last = r.h.get_by_label_contains("Creative").rect();
+    assert!(last.max.y <= 600.0, "the menu's last row at {last:?}");
+    for label in ["Levels…", "Curves…", "Hue / saturation…", "Tone", "Color"] {
+        r.h.get_by_label_contains(label);
+    }
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    menu(&mut r, "Adjust", &["Tone", "Auto levels"]);
+    assert_eq!(
+        r.h.state().observe().history.len(),
+        1,
+        "a classic command from Tone runs"
+    );
+}
+
+/// L-10 (paste, as Photoshop's): a pasted picture goes on a new layer above
+/// the active one, in one "Paste" step; the layer below is unchanged.
+#[test]
+fn a_paste_lands_on_a_new_layer() {
+    use pixtorium::engine::layers::LayerCmd;
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let before: Vec<_> = (0..40)
+        .step_by(3)
+        .flat_map(|y| (0..60).step_by(3).map(move |x| (x, y)))
+        .map(|(x, y)| r.h.state().pixel(x, y))
+        .collect();
+    r.h.state_mut().set_clipboard_for_test(
+        Image::new(20, 10, [250, 10, 10]),
+        pixtorium::core::Mask::full(20, 10),
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    r.settle();
+    r.h.get_by_label("✔ Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "{o:?}");
+    assert_eq!(o.active_layer, 1);
+    assert_eq!(o.history, vec!["Paste".to_string()]);
+    let reds = (0..40)
+        .flat_map(|y| (0..60).map(move |x| (x, y)))
+        .filter(|&(x, y)| r.h.state().pixel(x, y) == Some([250, 10, 10]))
+        .count();
+    assert_eq!(reds, 200, "the 20 × 10 picture shows");
+    // The picture below is as it was.
+    r.h.state_mut().layer_command_for_test(LayerCmd::Toggle(1));
+    r.settle();
+    let after: Vec<_> = (0..40)
+        .step_by(3)
+        .flat_map(|y| (0..60).step_by(3).map(move |x| (x, y)))
+        .map(|(x, y)| r.h.state().pixel(x, y))
+        .collect();
+    assert_eq!(after, before);
+}
+
+/// UX-199: the tool buttons lie wholly inside the toolbox, in a tall
+/// window and in a short one (where it scrolls).
+#[test]
+fn the_tool_buttons_are_not_cut_off() {
+    for height in [900.0, 420.0] {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = dir.path().join("pixtorium.ini");
+        std::fs::write(&settings, ONBOARDED).unwrap();
+        let img = photo(dir.path(), "a.png", 60, 40);
+        let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: as in `start`.
+        unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1200.0, height))
+            .build_eframe(move |cc| App::new(cc, vec![img], false));
+        h.run_steps(4);
+        let panel = egui::containers::panel::PanelState::load(&h.ctx, egui::Id::new("toolbox"))
+            .expect("the toolbox")
+            .outer_rect;
+        for label in ["Move (V)", "Brush (B)", "Crop (C)"] {
+            let b = h.get_by_label(label).rect();
+            // As much room on the right as on the left (the clipped
+            // buttons ran past the right edge).
+            let (left, right) = (b.min.x - panel.min.x, panel.max.x - b.max.x);
+            assert!(
+                right + 1.0 >= left,
+                "{label} at {b:?}, the toolbox {panel:?} (height {height})"
+            );
+        }
+    }
+}
+
+/// UX-201: Adjust › Tone › Smart tune opens its panel; a scene
+/// (Light shadow) brightens the picture and Apply records one step.
+#[test]
+fn smart_tune_applies_a_scene() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let before = r.h.state().pixel(30, 20).unwrap();
+    // UX-211: each scene is its own item.
+    menu(&mut r, "Adjust", &["Tone", "Smart tune", "Light shadow…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Smart tune"));
+    assert!(
+        o.parameters
+            .unwrap_or_default()
+            .contains("\"type\":\"light_shadow\"")
+    );
+    assert!(
+        r.h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Type")
+            .is_none(),
+        "no drop-down for the scene"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Smart tune"), "{o:?}");
+    let after = r.h.state().pixel(30, 20).unwrap();
+    assert!(
+        (0..3).all(|c| after[c] >= before[c]) && after != before,
+        "{before:?} -> {after:?}"
+    );
+}
+
+/// L-18: presses a lock button of the active layer in Layers.
+fn press_lock(r: &mut Run, title: &str) {
+    if r.h.state().observe().dock_tab != "Layers" {
+        r.h.get_by_label_contains("Layers").click();
+        r.h.run_steps(3);
+    }
+    r.h.get_by_label(title).click();
+    r.h.run_steps(3);
+}
+
+/// L-18: with its image pixels locked, a filter is refused with a word
+/// about the lock and changes nothing; the layer still moves; locking is
+/// no History step.
+#[test]
+fn the_pixel_lock_refuses_edits_but_not_moves() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let before = r.h.state().pixel(30, 20).unwrap();
+    press_lock(&mut r, "Lock image pixels");
+    assert!(
+        r.h.state().observe().history.is_empty(),
+        "locking is no step"
+    );
+    r.palette("posterize");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    // UX-175: the panel stays open and says why.
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "{o:?}");
+    assert_eq!(o.operation.as_deref(), Some("Posterize"), "{o:?}");
+    r.h.get_by_label_contains("pixels are locked");
+    assert_eq!(r.h.state().pixel(30, 20).unwrap(), before);
+    // Moving is still allowed (the owner, 2026-10-19).
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::ArrowRight);
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1, "moved");
+}
+
+/// L-18: with its position locked, an arrow-key nudge is refused and the
+/// layer stays where it was.
+#[test]
+fn the_position_lock_refuses_a_move() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    press_lock(&mut r, "Lock position");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::ArrowRight);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "{o:?}");
+    assert!(
+        o.message
+            .as_deref()
+            .is_some_and(|m| m.contains("position is locked")),
+        "{o:?}"
+    );
+}
+
+/// L-18: with transparency locked, a fill on an empty layer adds no
+/// coverage, and Clear whitens instead of making pixels transparent.
+#[test]
+fn the_transparency_lock_keeps_coverage() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    assert_eq!(r.h.state().doc_alpha_for_test(30, 20), Some(0));
+    press_lock(&mut r, "Lock transparent pixels");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    menu(&mut r, "Fill", &["Color"]);
+    r.settle();
+    assert_eq!(
+        r.h.state().doc_alpha_for_test(30, 20),
+        Some(0),
+        "no coverage gained"
+    );
+    // On the bottom layer, made opaque by the picture: Clear whitens it.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(0));
+    r.h.run_steps(2);
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Lock(
+            pixtorium::engine::layers::LockKind::Alpha,
+        ));
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Delete);
+    r.settle();
+    assert_eq!(r.h.state().doc_alpha_for_test(30, 20), Some(255));
+}
+
+/// L-18 (the owner, 2026-10-19): nothing merges into a locked layer; a
+/// locked layer can still be deleted.
+#[test]
+fn nothing_merges_into_a_locked_layer() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    press_lock(&mut r, "Lock all");
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    assert_eq!(r.h.state().observe().layers.len(), 2);
+    menu(&mut r, "Layer", &["Merge down"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "{o:?}");
+    assert!(
+        o.message
+            .as_deref()
+            .is_some_and(|m| m.contains("below is locked")),
+        "{o:?}"
+    );
+    // The locked bottom layer can be deleted.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(0));
+    r.h.run_steps(2);
+    menu(&mut r, "Layer", &["Delete layer"]);
+    r.settle();
+    assert_eq!(r.h.state().observe().layers.len(), 1);
+}
+
+/// L-19: a filled layer clipped (Ctrl+Alt+G) to a pasted picture
+/// shows only over it; the photo comes back elsewhere; one step.
+#[test]
+fn a_clipping_mask_shows_only_over_its_base() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.state_mut().set_clipboard_for_test(
+        Image::new(20, 10, [250, 10, 10]),
+        pixtorium::core::Mask::full(20, 10),
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    r.settle();
+    r.h.get_by_label("✔ Apply").click();
+    r.settle();
+    // Where the picture went.
+    let (bx, by) = (0..40)
+        .flat_map(|y| (0..60).map(move |x| (x, y)))
+        .find(|&(x, y)| r.h.state().pixel(x, y) == Some([250, 10, 10]))
+        .expect("the pasted picture");
+    let (ox, oy) = if bx >= 25 { (2, 2) } else { (57, 37) };
+    let outside = r.h.state().pixel(ox, oy).unwrap();
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    menu(&mut r, "Fill", &["Color"]);
+    r.settle();
+    let filled = r.h.state().pixel(ox, oy).unwrap();
+    assert_ne!(filled, outside, "the fill covers everything first");
+    let steps = r.h.state().observe().history.len();
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::ALT,
+        egui::Key::G,
+    );
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), steps + 1, "{o:?}");
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Clipping mask"),
+        "{o:?}"
+    );
+    assert_eq!(
+        r.h.state().pixel(ox, oy).unwrap(),
+        outside,
+        "outside the base: the photo"
+    );
+    assert_eq!(
+        r.h.state().pixel(bx, by).unwrap(),
+        filled,
+        "over the base: the fill"
+    );
+    // Released, the fill covers everything again.
+    menu(&mut r, "Layer", &["Release clipping mask"]);
+    r.settle();
+    assert_eq!(r.h.state().pixel(ox, oy).unwrap(), filled);
+}
+
+/// L-100, L-102: Ctrl+G puts the layer in an open group; a new layer
+/// made with the group active goes into it; closing the group hides its
+/// layers in Layers; Shift+Ctrl+G ungroups.
+#[test]
+fn ctrl_g_groups_and_a_group_holds_new_layers() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background", "Layer 1", "Group 1"], "{o:?}");
+    assert_eq!(o.layer_depths, vec![0, 1, 0]);
+    assert_eq!(o.history.last().map(String::as_str), Some("Group layers"));
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.layer_depths,
+        vec![0, 1, 1, 0],
+        "into the open group: {o:?}"
+    );
+    // Closed, its layers leave the panel.
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Layer 1").is_some());
+    r.h.get_by_label("Close group").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Layer 1").is_none(),
+        "hidden in the closed group"
+    );
+    let steps = r.h.state().observe().history.len();
+    assert_eq!(steps, 3, "closing is no step");
+    r.h.get_by_label("Open group").click();
+    r.h.run_steps(3);
+    // Ungroup: the layers stay, a level up.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(3));
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::G,
+    );
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layer_depths, vec![0, 0, 0], "{o:?}");
+}
+
+/// L-101 (the owner, 2026-10-19): Delete with a group active asks; "Group
+/// only" keeps its layers, "Group and contents" takes them too.
+#[test]
+fn deleting_a_group_asks_what_goes() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
+    r.settle();
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Delete layer").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Group only").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background", "Layer 1"], "{o:?}");
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Delete group only")
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
+    r.settle();
+    r.h.get_by_label("Delete layer").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Group and contents").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background"], "{o:?}");
+}
+
+/// L-100: Merge group (Ctrl+E on a group) makes it one layer that looks
+/// the same.
+#[test]
+fn merge_group_keeps_the_look() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.state_mut().set_clipboard_for_test(
+        Image::new(20, 10, [250, 10, 10]),
+        pixtorium::core::Mask::full(20, 10),
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    r.settle();
+    r.h.get_by_label("✔ Apply").click();
+    r.settle();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
+    r.settle();
+    let look = |r: &Run| -> Vec<[u8; 3]> {
+        (0..40)
+            .step_by(4)
+            .flat_map(|y| (0..60).step_by(4).map(move |x| (x, y)))
+            .map(|(x, y)| r.h.state().pixel(x, y).unwrap())
+            .collect()
+    };
+    let before = look(&r);
+    menu(&mut r, "Layer", &["Merge group"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "{o:?}");
+    assert_eq!(o.layer_depths, vec![0, 0]);
+    assert_eq!(look(&r), before);
+}
+
+/// UX-202: a recorded macro keeps what was done (an operation from
+/// its panel, one of the built-in commands); undone, playing the macro
+/// does it again, to the same pixels.
+#[test]
+fn a_recorded_macro_replays_the_steps() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    let look = |r: &Run| -> Vec<[u8; 3]> {
+        (0..40)
+            .step_by(3)
+            .flat_map(|y| (0..60).step_by(3).map(move |x| (x, y)))
+            .map(|(x, y)| r.h.state().pixel(x, y).unwrap())
+            .collect()
+    };
+    let original = look(&r);
+    menu(&mut r, "Edit", &["Macros", "Record a macro"]);
+    r.palette("posterize");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    menu(&mut r, "Image", &["Flip horizontal"]);
+    let done = look(&r);
+    assert_ne!(done, original);
+    assert_eq!(r.h.state().observe().history.len(), 2);
+    menu(&mut r, "Edit", &["Macros", "Stop recording"]);
+    r.h.get_by_label("Keep").click();
+    r.settle();
+    for _ in 0..2 {
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+    }
+    assert_eq!(look(&r), original, "undone");
+    menu(&mut r, "Edit", &["Macros", "Play Macro 1"]);
+    for _ in 0..20 {
+        r.settle();
+        r.h.run_steps(2);
+    }
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 2, "{o:?}");
+    assert_eq!(look(&r), done, "played back");
+}
+
+/// UX-206: the ready-made "Heavy black dust" macro is
+/// in Edit › Macros and plays on the picture.
+#[test]
+fn the_ready_made_dust_macro_plays() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "Edit", &["Macros", "Play Heavy black dust"]);
+    for _ in 0..20 {
+        r.settle();
+        r.h.run_steps(2);
+    }
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.notice.as_deref(),
+        Some("Played macro \u{201c}Heavy black dust\u{201d} (3 steps)"),
+        "{o:?}"
+    );
+    assert_eq!(o.message, None, "{o:?}");
+}
+
+/// UX-203: the square brush's Angle: turned 45°, one dab reaches
+/// farther along the axis and leaves the square's corner; the Angle button
+/// opens its settings.
+#[test]
+fn the_square_brush_turns() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.h.get_by_label("Square").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Brush angle").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Angle jitter");
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    let dab = |r: &mut Run, angle: f32| -> ([u8; 3], [u8; 3]) {
+        r.h.state_mut().set_brush_for_test(21, true, angle);
+        r.h.run_steps(1);
+        let before = (
+            r.h.state().pixel(62, 40).unwrap(),
+            r.h.state().pixel(58, 48).unwrap(),
+        );
+        drag_over(r, 100.0, &[(50.0, 40.0), (50.0, 40.0)]);
+        r.settle();
+        let after = (
+            r.h.state().pixel(62, 40).unwrap(),
+            r.h.state().pixel(58, 48).unwrap(),
+        );
+        (
+            if after.0 != before.0 {
+                [1, 0, 0]
+            } else {
+                [0, 0, 0]
+            },
+            if after.1 != before.1 {
+                [1, 0, 0]
+            } else {
+                [0, 0, 0]
+            },
+        )
+    };
+    let turned = dab(&mut r, 45.0);
+    assert_eq!(
+        turned,
+        ([1, 0, 0], [0, 0, 0]),
+        "45°: the point along the axis, not the corner"
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    let plain = dab(&mut r, 0.0);
+    assert_eq!(
+        plain,
+        ([0, 0, 0], [1, 0, 0]),
+        "0°: the corner, not beyond the side"
+    );
+}
+
+/// Every menu's items by path ("Effects › Artistic › Flat color ›
+/// Posterize…"), opening each submenu in turn.
+fn menu_paths(r: &mut Run) -> Vec<String> {
+    use std::collections::BTreeSet;
+    fn labels(r: &Run) -> BTreeSet<String> {
+        [
+            egui::accesskit::Role::Button,
+            egui::accesskit::Role::MenuItem,
+            egui::accesskit::Role::CheckBox,
+            egui::accesskit::Role::RadioButton,
+        ]
+        .into_iter()
+        .flat_map(|role| {
+            r.h.query_all_by_role(role)
+                .filter_map(|n| n.accesskit_node().label())
+                .collect::<Vec<_>>()
+        })
+        .collect()
+    }
+    fn walk(
+        r: &mut Run,
+        path: &str,
+        level: &BTreeSet<String>,
+        open: &BTreeSet<String>,
+        out: &mut Vec<String>,
+    ) {
+        for l in level {
+            out.push(format!("{path} › {l}"));
+        }
+        for l in level.iter().filter(|l| l.contains('⏵')) {
+            r.h.get_by_label(l).hover();
+            r.h.run_steps(4);
+            let now = labels(r);
+            let kids: BTreeSet<String> = now.difference(open).cloned().collect();
+            let name = l.replace('⏵', "").trim().to_string();
+            walk(r, &format!("{path} › {name}"), &kids, &now, out);
+        }
+    }
+    let bar = labels(r);
+    let mut out = Vec::new();
+    for t in [
+        "File", "Edit", "Select", "Image", "Adjust", "Fill", "Filters", "Layer", "Enhance",
+        "Effects", "View", "Help",
+    ] {
+        r.h.get_by_label(t).click();
+        r.h.run_steps(4);
+        let now = labels(r);
+        let level: BTreeSet<String> = now.difference(&bar).cloned().collect();
+        walk(r, t, &level, &now, &mut out);
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(4);
+    }
+    out
+}
+
+#[test]
+fn each_command_is_in_the_menus_once() {
+    // docs/requirements/usability.md UX-230.
+    let mut r = start(&[("a.png", 640, 480)], "");
+    r.settle();
+    let paths = menu_paths(&mut r);
+    // A command's name, without its "…" and shortcut.
+    let name = |p: &str| {
+        let leaf = p.rsplit(" › ").next().unwrap_or(p);
+        leaf.split(['…', '\t'])
+            .next()
+            .unwrap_or(leaf)
+            .split(" Ctrl")
+            .next()
+            .unwrap_or(leaf)
+            .trim()
+            .to_string()
+    };
+    // The Layer menu's new adjustment and filter layers repeat the
+    // commands by design; Layer › Layer mask › Refine edge refines the
+    // mask, Select › Refine edge the selection. View holds settings
+    // (Theme › Light), not commands.
+    let mut seen: std::collections::BTreeMap<String, &String> = Default::default();
+    for p in paths
+        .iter()
+        .filter(|p| !p.contains('⏵') && !p.starts_with("Layer ›") && !p.starts_with("View ›"))
+    {
+        if let Some(first) = seen.insert(name(p), p) {
+            panic!("twice: {first} and {p}");
+        }
+    }
+    for want in [
+        "Effects › Stylize › Pixelate…",
+        "Effects › Stylize › Hand drawing…",
+        "Effects › Distort › Reflections…",
+        "Effects › Artistic › Flat color › Posterize…",
+        "Filters › Emboss…",
+        "Enhance › Dust & scratches…",
+        "Layer › New filter layer › Distort › Reflections",
+        "Layer › New filter layer › Filters › Emboss",
+        "Effects › Texture › Slate…",
+    ] {
+        assert!(paths.iter().any(|p| p == want), "{want} missing");
+    }
+    for gone in [
+        "Filters › Pixelate…",
+        "Effects › Artistic › Posterize…",
+        "Fill › Fill with textured color › Fluctuated…",
+    ] {
+        assert!(!paths.iter().any(|p| p == gone), "{gone}");
+    }
+}

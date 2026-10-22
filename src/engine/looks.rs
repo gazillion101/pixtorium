@@ -1,0 +1,870 @@
+//! Looks: one-click styles made of the develop adjustments (light, color
+//! grading, black and white …), applied together with one strength. The
+//! built-in ones are the `look` operation; your own are saved from the
+//! adjustment layers of a picture and come back as those layers.
+
+use serde_json::{Map, Value, json};
+
+use super::catalog::{self, Operation};
+
+pub struct Look {
+    pub name: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+    /// Operation and its parameters (JSON), applied in order.
+    pub steps: &'static [(&'static str, &'static str)],
+}
+
+pub const LOOKS: &[Look] = &[
+    Look {
+        name: "vivid",
+        title: "Vivid",
+        description: "Richer, brighter color; contrast stays natural.",
+        steps: &[
+            ("light", r#"{"contrast": 8, "shadows": 10}"#),
+            ("clarity", r#"{"amount": 10}"#),
+            ("vibrance", r#"{"vibrance": 65, "saturation": 18}"#),
+        ],
+    },
+    Look {
+        name: "golden_hour",
+        title: "Golden hour",
+        description: "Warm, low evening light: golden highlights, soft shadows.",
+        steps: &[
+            (
+                "white_balance",
+                r#"{"method": "manual", "temperature": 28, "tint": 6}"#,
+            ),
+            ("light", r#"{"highlights": -15, "shadows": 15}"#),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffb347", "highlights_amount": 45, "shadows": "#7a4a8c", "shadows_amount": 15}"##,
+            ),
+            ("vibrance", r#"{"vibrance": 15}"#),
+        ],
+    },
+    Look {
+        name: "cool_morning",
+        title: "Cool morning",
+        description: "Crisp, cool and airy, like early light on a clear day.",
+        steps: &[
+            (
+                "white_balance",
+                r#"{"method": "manual", "temperature": -25}"#,
+            ),
+            (
+                "light",
+                r#"{"exposure": 0.15, "highlights": -20, "shadows": 15}"#,
+            ),
+            (
+                "color_grade",
+                r##"{"shadows": "#3a6ea5", "shadows_amount": 25}"##,
+            ),
+        ],
+    },
+    Look {
+        name: "cinematic",
+        title: "Cinematic",
+        description: "The film-poster teal and orange: cool shadows, warm skin and highlights, a dark frame.",
+        steps: &[
+            ("light", r#"{"contrast": 15, "blacks": -10}"#),
+            (
+                "color_grade",
+                r##"{"shadows": "#1f7a80", "shadows_amount": 85, "highlights": "#ff9a4d", "highlights_amount": 50}"##,
+            ),
+            ("vibrance", r#"{"vibrance": 10, "saturation": -5}"#),
+            ("vignette", r#"{"amount": -25}"#),
+        ],
+    },
+    Look {
+        name: "faded_film",
+        title: "Faded film",
+        description: "An old print: matte blacks, muted color, a cream cast.",
+        steps: &[
+            ("light", r#"{"contrast": -10}"#),
+            (
+                "color_grade",
+                r##"{"shadows": "#2f5f6a", "shadows_amount": 25, "highlights": "#f2d9a6", "highlights_amount": 30, "fade": 35}"##,
+            ),
+            ("vibrance", r#"{"vibrance": -10, "saturation": -15}"#),
+        ],
+    },
+    Look {
+        name: "matte",
+        title: "Matte",
+        description: "Soft, flat contrast with lifted blacks; calm and modern.",
+        steps: &[
+            ("light", r#"{"contrast": -15, "highlights": -10}"#),
+            ("color_grade", r#"{"fade": 40}"#),
+            ("vibrance", r#"{"saturation": -10}"#),
+        ],
+    },
+    Look {
+        name: "punchy",
+        title: "Punchy",
+        description: "Strong contrast and texture, color left as it is; for landscapes and city scenes.",
+        steps: &[
+            ("light", r#"{"contrast": 42, "whites": 12, "blacks": -20}"#),
+            ("clarity", r#"{"amount": 55}"#),
+            ("vibrance", r#"{"vibrance": 8}"#),
+        ],
+    },
+    Look {
+        name: "dreamy",
+        title: "Dreamy",
+        description: "Soft and bright, with gentle glow and pastel color.",
+        steps: &[
+            (
+                "light",
+                r#"{"exposure": 0.25, "contrast": -15, "shadows": 20}"#,
+            ),
+            ("clarity", r#"{"amount": -45}"#),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffd6e0", "highlights_amount": 25, "fade": 15}"##,
+            ),
+            ("glow", r##"{"amount": 45, "spread": 35, "threshold": 55}"##),
+        ],
+    },
+    Look {
+        name: "autumn",
+        title: "Autumn",
+        description: "Deep amber and orange: golden leaves, a warm cast over everything.",
+        steps: &[
+            (
+                "white_balance",
+                r#"{"method": "manual", "temperature": 24}"#,
+            ),
+            (
+                "color_balance",
+                r##"{"midtones_cyan_red": 14, "midtones_yellow_blue": -18, "shadows_cyan_red": 8, "shadows_yellow_blue": -8}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#e8a33d", "highlights_amount": 34, "shadows": "#5a3a1a", "shadows_amount": 22}"##,
+            ),
+            ("vibrance", r#"{"vibrance": 22}"#),
+        ],
+    },
+    Look {
+        name: "noir",
+        title: "Noir",
+        description: "Hard black and white with deep shadows and a dark frame.",
+        steps: &[
+            ("black_and_white", r#"{"preset": "high contrast"}"#),
+            ("light", r#"{"contrast": 30, "blacks": -20}"#),
+            ("vignette", r#"{"amount": -35}"#),
+        ],
+    },
+    Look {
+        name: "silver",
+        title: "Silver",
+        description: "A soft, classic black and white with open shadows.",
+        steps: &[
+            ("black_and_white", r#"{"preset": "yellow filter"}"#),
+            ("light", r#"{"contrast": 10, "shadows": 15}"#),
+            ("clarity", r#"{"amount": 15}"#),
+        ],
+    },
+    Look {
+        name: "sepia",
+        title: "Sepia",
+        description: "A toned old photograph: warm brown, faded, darker corners.",
+        steps: &[
+            ("black_and_white", r#"{"tint": true, "tint_amount": 70}"#),
+            ("color_grade", r#"{"fade": 20}"#),
+            ("vignette", r#"{"amount": -20}"#),
+        ],
+    },
+    Look {
+        name: "portra",
+        title: "Portra",
+        description: "Warm, forgiving film: creamy skin, soft highlights, gentle teal in the shadows.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 10}"##,
+            ),
+            (
+                "light",
+                r##"{"contrast": -5, "highlights": -12, "shadows": 12}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"shadows": "#5f7f86", "shadows_amount": 18, "highlights": "#f5d3a8", "highlights_amount": 32, "fade": 12}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 8, "saturation": -4}"##),
+            ("grain", r##"{"amount": 18, "size": 3, "roughness": 55}"##),
+        ],
+    },
+    Look {
+        name: "airy",
+        title: "Bright & airy",
+        description: "Light, clean and fresh: lifted shadows, soft contrast, a hint of warmth.",
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.35, "contrast": -8, "shadows": 25, "highlights": -10}"##,
+            ),
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 6}"##,
+            ),
+            ("color_grade", r##"{"fade": 10}"##),
+            ("vibrance", r##"{"vibrance": 10}"##),
+        ],
+    },
+    Look {
+        name: "moody",
+        title: "Moody",
+        description: "Dark, desaturated and cool, with deep teal shadows and a heavy frame.",
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": -0.3, "contrast": 20, "blacks": -15}"##,
+            ),
+            ("vibrance", r##"{"saturation": -18}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1d3a4a", "shadows_amount": 45, "highlights": "#c9b79c", "highlights_amount": 15}"##,
+            ),
+            ("vignette", r##"{"amount": -30}"##),
+        ],
+    },
+    Look {
+        name: "pastel",
+        title: "Pastel",
+        description: "Soft candy colors: pink highlights, powder-blue shadows, a milky lift.",
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.25, "contrast": -18, "shadows": 15}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffd1e8", "highlights_amount": 28, "shadows": "#a8c8ff", "shadows_amount": 28, "fade": 30}"##,
+            ),
+            ("vibrance", r##"{"vibrance": -5, "saturation": -8}"##),
+        ],
+    },
+    Look {
+        name: "neon",
+        title: "Neon night",
+        description: "Cyberpunk: violet shadows, hot-pink highlights, glowing color.",
+        steps: &[
+            ("light", r##"{"contrast": 20, "blacks": -10}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#5b2bd6", "shadows_amount": 70, "highlights": "#ff2d95", "highlights_amount": 55}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 30}"##),
+            ("vignette", r##"{"amount": -20}"##),
+            ("glow", r##"{"amount": 40, "spread": 25, "threshold": 55}"##),
+        ],
+    },
+    Look {
+        name: "bleach_bypass",
+        title: "Bleach bypass",
+        description: "Gritty and drained: strong contrast, silvery color, hard texture.",
+        steps: &[
+            ("vibrance", r##"{"saturation": -40}"##),
+            ("light", r##"{"contrast": 35, "blacks": -10}"##),
+            ("clarity", r##"{"amount": 25}"##),
+        ],
+    },
+    Look {
+        name: "polaroid",
+        title: "Polaroid",
+        description: "An instant print: warm cast, green-teal blacks, soft contrast, gentle vignette.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 8, "tint": 6}"##,
+            ),
+            ("light", r##"{"contrast": -12}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#3e6d6a", "shadows_amount": 30, "highlights": "#ffe3b0", "highlights_amount": 35, "fade": 30}"##,
+            ),
+            ("vibrance", r##"{"saturation": -10}"##),
+            ("vignette", r##"{"amount": -15}"##),
+            (
+                "grain",
+                r##"{"amount": 25, "size": 4, "roughness": 40, "color": 20}"##,
+            ),
+        ],
+    },
+    Look {
+        name: "summer",
+        title: "Summer",
+        description: "Bright, clean and saturated: blue skies, fresh green, light warmth.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 4}"##,
+            ),
+            (
+                "light",
+                r##"{"exposure": 0.25, "contrast": 8, "highlights": -10}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffe6a0", "highlights_amount": 18}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 45, "saturation": 10}"##),
+        ],
+    },
+    Look {
+        name: "fresh",
+        title: "Fresh",
+        description: "Cool greens and clean whites; good for plants, food and interiors.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -18, "tint": -16}"##,
+            ),
+            (
+                "light",
+                r##"{"exposure": 0.2, "shadows": 18, "whites": 12}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 30}"##),
+        ],
+    },
+    Look {
+        name: "rose_gold",
+        title: "Rose gold",
+        description: "Blush skin tones and a peachy glow.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 12, "tint": 14}"##,
+            ),
+            ("light", r##"{"contrast": -8, "shadows": 10}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffb6a0", "highlights_amount": 40, "fade": 15}"##,
+            ),
+        ],
+    },
+    Look {
+        name: "dramatic",
+        title: "Dramatic",
+        description: "Deep, detailed and punchy; tames bright skies and opens the shadows.",
+        steps: &[
+            (
+                "light",
+                r##"{"contrast": 25, "highlights": -30, "shadows": 25}"##,
+            ),
+            ("clarity", r##"{"amount": 35}"##),
+            ("vibrance", r##"{"vibrance": 15}"##),
+        ],
+    },
+    Look {
+        name: "dramatic_cool",
+        title: "Dramatic cool",
+        description: "Dramatic, with a steel-blue cast.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -20}"##,
+            ),
+            (
+                "light",
+                r##"{"contrast": 25, "highlights": -30, "shadows": 25}"##,
+            ),
+            ("clarity", r##"{"amount": 35}"##),
+            ("vibrance", r##"{"vibrance": 10}"##),
+        ],
+    },
+    Look {
+        name: "mono",
+        title: "Mono",
+        description: "Clean, neutral black and white with gentle contrast.",
+        steps: &[
+            ("black_and_white", r##"{"preset": "default"}"##),
+            ("light", r##"{"contrast": 8}"##),
+        ],
+    },
+    Look {
+        name: "chrome",
+        title: "Chrome",
+        description: "Crisp slide-film color: firm contrast, cool shadows, clean highlights.",
+        steps: &[
+            ("light", r##"{"contrast": 20}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1f4f80", "shadows_amount": 45, "highlights": "#f5e2b0", "highlights_amount": 38}"##,
+            ),
+            ("clarity", r##"{"amount": 15}"##),
+            ("vibrance", r##"{"saturation": -8}"##),
+        ],
+    },
+    Look {
+        name: "blue_hour",
+        title: "Blue hour",
+        description: "Deep twilight blues with a cool glow in the highlights.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -35}"##,
+            ),
+            ("light", r##"{"exposure": -0.15}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1a3a8c", "shadows_amount": 40, "highlights": "#9cc3ff", "highlights_amount": 20}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 10}"##),
+        ],
+    },
+    Look {
+        name: "sunset",
+        title: "Sunset glow",
+        description: "Hot orange and magenta light with plum shadows.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 35, "tint": 12}"##,
+            ),
+            ("light", r##"{"contrast": 12}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#ff7a59", "highlights_amount": 50, "shadows": "#5a2a6a", "shadows_amount": 30}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 15}"##),
+        ],
+    },
+    Look {
+        name: "cinestill",
+        title: "Cinestill",
+        description: "Tungsten film at night: teal shadows, a red halation halo around bright lights, grain.",
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -12}"##,
+            ),
+            ("light", r##"{"contrast": 10, "blacks": -5}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1f5f73", "shadows_amount": 40, "highlights": "#ffb08a", "highlights_amount": 20}"##,
+            ),
+            (
+                "halation",
+                r##"{"amount": 70, "spread": 45, "threshold": 62}"##,
+            ),
+            ("grain", r##"{"amount": 28, "size": 3, "roughness": 55}"##),
+            ("vignette", r##"{"amount": -10}"##),
+        ],
+    },
+    Look {
+        name: "disposable",
+        title: "Disposable",
+        description: "A cheap flash camera: harsh light, warm cast, dark corners, coarse grain.",
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.2, "contrast": 22, "highlights": -5, "shadows": -10}"##,
+            ),
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 12, "tint": 4}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"shadows": "#14402e", "shadows_amount": 25, "highlights": "#ffd9a0", "highlights_amount": 35, "fade": 12}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 12, "saturation": 8}"##),
+            ("vignette", r##"{"amount": -35, "size": 40}"##),
+            (
+                "grain",
+                r##"{"amount": 40, "size": 4, "roughness": 60, "color": 30}"##,
+            ),
+        ],
+    },
+    Look {
+        name: "y2k_flash",
+        title: "Y2K flash",
+        description: "Early-digital party photo: bright flash, cool highlights, violet shadows, a little bloom.",
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.3, "contrast": 30, "blacks": -8}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 20, "saturation": 10}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#cfe3ff", "highlights_amount": 35, "shadows": "#3b2a7a", "shadows_amount": 30}"##,
+            ),
+            ("glow", r##"{"amount": 35, "spread": 20, "threshold": 70}"##),
+            ("grain", r##"{"amount": 20, "size": 2, "color": 20}"##),
+        ],
+    },
+    Look {
+        name: "dream_glow",
+        title: "Dream glow",
+        description: "A strong bloom over pink light and violet shadows, like a fairy-tale film.",
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.2, "contrast": -10, "shadows": 12}"##,
+            ),
+            (
+                "glow",
+                r##"{"amount": 100, "spread": 70, "threshold": 35}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffc2e0", "highlights_amount": 45, "shadows": "#6a5a9a", "shadows_amount": 18, "fade": 16}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 5}"##),
+        ],
+    },
+];
+
+pub const NAMES: &[&str] = &[
+    "vivid",
+    "golden_hour",
+    "cool_morning",
+    "cinematic",
+    "faded_film",
+    "matte",
+    "punchy",
+    "dreamy",
+    "autumn",
+    "noir",
+    "silver",
+    "sepia",
+    "portra",
+    "airy",
+    "moody",
+    "pastel",
+    "neon",
+    "bleach_bypass",
+    "polaroid",
+    "summer",
+    "fresh",
+    "rose_gold",
+    "dramatic",
+    "dramatic_cool",
+    "mono",
+    "chrome",
+    "blue_hour",
+    "sunset",
+    "cinestill",
+    "disposable",
+    "y2k_flash",
+    "dream_glow",
+];
+
+/// What History says for applying a built-in look: "Look: Matte".
+pub fn history_label(name: &str) -> Option<&'static str> {
+    static LABELS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let labels =
+        LABELS.get_or_init(|| LOOKS.iter().map(|l| format!("Look: {}", l.title)).collect());
+    LOOKS
+        .iter()
+        .position(|l| l.name == name)
+        .map(|i| labels[i].as_str())
+}
+
+pub fn find(name: &str) -> Option<&'static Look> {
+    LOOKS.iter().find(|l| l.name == name)
+}
+
+/// One adjustment of a look.
+#[derive(Clone, Debug)]
+pub struct Step {
+    pub op: &'static Operation,
+    pub params: Map<String, Value>,
+}
+
+impl PartialEq for Step {
+    fn eq(&self, o: &Step) -> bool {
+        self.op.name == o.op.name && self.params == o.params
+    }
+}
+
+impl Look {
+    pub fn steps(&self) -> Vec<Step> {
+        self.steps
+            .iter()
+            .map(|(op, params)| Step {
+                op: catalog::find(op).expect("a look uses a known operation"),
+                params: serde_json::from_str(params).expect("a look's parameters are JSON"),
+            })
+            .collect()
+    }
+}
+
+/// A look of your own: adjustments saved from a picture.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UserLook {
+    pub name: String,
+    pub steps: Vec<Step>,
+}
+
+/// Operations a look can be made of: those that change color and tone
+/// everywhere alike, so they suit any picture.
+pub fn suits_a_look(op: &Operation) -> bool {
+    op.reach == catalog::Reach::Pixels
+        && !op
+            .params
+            .iter()
+            .any(|p| matches!(p.kind, catalog::Kind::Points { .. } | catalog::Kind::Image))
+        && !matches!(
+            op.name,
+            "remove_object" | "red_eye" | "heal" | "keystone" | "lens_distortion" | "lens_blur"
+        )
+}
+
+impl UserLook {
+    pub fn to_json(&self) -> Value {
+        json!({
+            "name": self.name,
+            "steps": self.steps.iter().map(|s| json!({"op": s.op.name, "params": s.params})).collect::<Vec<_>>(),
+        })
+    }
+
+    pub fn from_json(v: &Value) -> Result<UserLook, String> {
+        let name = v["name"].as_str().ok_or("a look needs a name")?.to_string();
+        let mut steps = Vec::new();
+        for s in v["steps"].as_array().ok_or("a look needs steps")? {
+            let op = s["op"].as_str().unwrap_or_default();
+            // Old names run their successors (commands-audit.md, C-7).
+            let (op, params, _) =
+                catalog::resolve(op, &s["params"].as_object().cloned().unwrap_or_default())?;
+            if !suits_a_look(op) {
+                return Err(format!("{} can't be part of a look", op.title));
+            }
+            catalog::check(op, &params)?;
+            steps.push(Step { op, params });
+        }
+        if steps.is_empty() {
+            return Err("a look needs at least one adjustment".into());
+        }
+        Ok(UserLook { name, steps })
+    }
+}
+
+/// The adjustment layers of a picture that can make a look, bottom up.
+pub fn look_steps(stack: &super::layers::Stack) -> Vec<Step> {
+    stack
+        .layers
+        .iter()
+        .filter(|l| l.visible)
+        .filter_map(|l| match &l.content {
+            super::layers::Content::Adjustment { op, params } => catalog::find(op)
+                .filter(|o| suits_a_look(o))
+                .map(|op| Step {
+                    op,
+                    params: params.clone(),
+                }),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Your looks, kept with the settings (docs/requirements/storage.md).
+pub fn load_user() -> Vec<UserLook> {
+    let Some(text) = crate::storage::read(crate::storage::Item::Looks) else {
+        return Vec::new();
+    };
+    let v: Value = serde_json::from_str(&text).unwrap_or_default();
+    v.as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|l| UserLook::from_json(l).ok())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn look_key(name: &str) -> String {
+    name.trim().to_lowercase().replace([' ', '-'], "_")
+}
+
+/// Is `name` a built-in look (by name or title)? Yours cannot share it: the
+/// built-in is found first, so yours could never be applied.
+pub fn is_builtin_name(name: &str) -> bool {
+    let k = look_key(name);
+    LOOKS.iter().any(|l| l.name == k || look_key(l.title) == k)
+}
+
+/// Is there a look of yours called `name` (case aside)?
+pub fn has_user(name: &str) -> bool {
+    load_user()
+        .iter()
+        .any(|l| l.name.eq_ignore_ascii_case(name.trim()))
+}
+
+/// Saves (or replaces, by name) one of your looks.
+pub fn save_user(look: UserLook) -> Result<(), String> {
+    if is_builtin_name(&look.name) {
+        return Err(format!(
+            "`{}` is one of the built-in looks, and the built-in is the one found by that name; give yours another name",
+            look.name.trim()
+        ));
+    }
+    let mut all = load_user();
+    all.retain(|l| !l.name.eq_ignore_ascii_case(&look.name));
+    all.push(look);
+    write_user(&all)
+}
+
+pub fn delete_user(name: &str) -> Result<bool, String> {
+    let mut all = load_user();
+    let n = all.len();
+    all.retain(|l| !l.name.eq_ignore_ascii_case(name));
+    write_user(&all)?;
+    Ok(all.len() != n)
+}
+
+fn write_user(all: &[UserLook]) -> Result<(), String> {
+    let v = Value::Array(all.iter().map(UserLook::to_json).collect());
+    crate::storage::write(
+        crate::storage::Item::Looks,
+        &serde_json::to_string_pretty(&v).unwrap(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A look of yours cannot take a built-in's name (it could never be
+    /// applied); saving under an existing name of yours replaces it.
+    #[test]
+    fn your_look_cannot_hide_behind_a_built_in_name() {
+        for n in [
+            "vivid",
+            "Vivid",
+            " Golden hour ",
+            "golden-hour",
+            "COOL_MORNING",
+        ] {
+            assert!(is_builtin_name(n), "{n}");
+        }
+        assert!(!is_builtin_name("my vivid"));
+        assert!(!is_builtin_name(""));
+    }
+
+    #[test]
+    fn every_look_is_valid_and_listed() {
+        assert_eq!(LOOKS.len(), NAMES.len());
+        for (l, n) in LOOKS.iter().zip(NAMES) {
+            assert_eq!(l.name, *n);
+            for s in l.steps() {
+                assert!(suits_a_look(s.op), "{}: {}", l.name, s.op.name);
+                catalog::check(s.op, &s.params).unwrap_or_else(|e| panic!("{}: {e}", l.name));
+            }
+        }
+    }
+
+    /// A test picture with many colors: a hue sweep across, light to dark down.
+    fn color_chart() -> crate::core::Image {
+        let (w, h) = (96usize, 64usize);
+        let mut img = crate::core::Image::new(w, h, [0, 0, 0]);
+        for y in 0..h {
+            for x in 0..w {
+                let hue = x as f32 / w as f32 * 6.0;
+                let light = 0.25 + 0.6 * (1.0 - y as f32 / h as f32);
+                let sat = 0.55;
+                let c = (1.0 - (2.0 * light - 1.0).abs()) * sat;
+                let m = light - c / 2.0;
+                let xx = c * (1.0 - (hue % 2.0 - 1.0).abs());
+                let (r, g, b) = match hue as u32 {
+                    0 => (c, xx, 0.0),
+                    1 => (xx, c, 0.0),
+                    2 => (0.0, c, xx),
+                    3 => (0.0, xx, c),
+                    4 => (xx, 0.0, c),
+                    _ => (c, 0.0, xx),
+                };
+                img.px[y * w + x] = [
+                    ((r + m) * 255.0) as u8,
+                    ((g + m) * 255.0) as u8,
+                    ((b + m) * 255.0) as u8,
+                ];
+            }
+        }
+        img
+    }
+
+    fn applied(look: &Look, img: &crate::core::Image) -> crate::core::Image {
+        let mut out = img.clone();
+        for s in look.steps() {
+            out = catalog::run(s.op, &s.params, &out, None, &catalog::Images::new()).unwrap();
+        }
+        out
+    }
+
+    fn mean_diff(a: &crate::core::Image, b: &crate::core::Image) -> f64 {
+        let sum: u64 =
+            a.px.iter()
+                .zip(&b.px)
+                .map(|(p, q)| (0..3).map(|c| p[c].abs_diff(q[c]) as u64).sum::<u64>())
+                .sum();
+        sum as f64 / (a.px.len() * 3) as f64
+    }
+
+    /// UX-121: the four "color boost" looks differ from each other and
+    /// from the unedited picture by a visible amount (mean difference per channel,
+    /// 0-255), so a thumbnail tells them apart.
+    #[test]
+    fn vivid_punchy_chrome_and_fresh_are_distinct() {
+        let chart = color_chart();
+        let names = ["vivid", "punchy", "chrome", "fresh"];
+        let out: Vec<_> = names
+            .iter()
+            .map(|n| applied(find(n).unwrap(), &chart))
+            .collect();
+        for (i, a) in out.iter().enumerate() {
+            assert!(
+                mean_diff(a, &chart) >= 6.0,
+                "{} is close to the original: {}",
+                names[i],
+                mean_diff(a, &chart)
+            );
+            for (j, b) in out.iter().enumerate().skip(i + 1) {
+                let d = mean_diff(a, b);
+                assert!(d >= 6.0, "{} ~ {}: only {d:.1} apart", names[i], names[j]);
+            }
+        }
+    }
+
+    /// UX-121: Autumn (amber cast) and Summer (bright, clean color)
+    /// are seen apart.
+    #[test]
+    fn autumn_and_summer_are_distinct() {
+        let chart = color_chart();
+        let (a, s) = (
+            applied(find("autumn").unwrap(), &chart),
+            applied(find("summer").unwrap(), &chart),
+        );
+        assert!(mean_diff(&a, &s) >= 8.0, "{:.1}", mean_diff(&a, &s));
+    }
+
+    /// UX-121: Dreamy (soft, bright, pastel) and Dream glow (a strong
+    /// pink bloom with violet shadows) are seen apart.
+    #[test]
+    fn dreamy_and_dream_glow_are_distinct() {
+        let chart = color_chart();
+        let (a, b) = (
+            applied(find("dreamy").unwrap(), &chart),
+            applied(find("dream_glow").unwrap(), &chart),
+        );
+        assert!(mean_diff(&a, &b) >= 8.0, "{:.1}", mean_diff(&a, &b));
+    }
+
+    #[test]
+    fn a_user_look_round_trips_and_rejects_nonsense() {
+        let look = UserLook {
+            name: "Mine".into(),
+            steps: find("cinematic").unwrap().steps(),
+        };
+        assert_eq!(UserLook::from_json(&look.to_json()).unwrap(), look);
+        let bad = json!({"name": "x", "steps": [{"op": "heal", "params": {}}]});
+        assert!(UserLook::from_json(&bad).is_err());
+        let unknown = json!({"name": "x", "steps": [{"op": "light", "params": {"glow": 3}}]});
+        assert!(UserLook::from_json(&unknown).is_err());
+    }
+}

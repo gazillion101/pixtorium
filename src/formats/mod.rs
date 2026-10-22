@@ -1,0 +1,1781 @@
+//! File format readers and writers. BMP, GIF, TIFF, JPEG and TARGA come
+//! from the `image` crate, while PCX, EPS and the rest of the submodules
+//! are implemented here.
+
+pub mod descriptor;
+mod eps;
+mod heic;
+mod icc;
+pub mod metadata;
+pub mod ora;
+mod pcx;
+pub mod presets;
+pub mod psd;
+mod psd_adjust;
+mod psd_paint;
+mod psd_style;
+mod raw;
+
+use std::path::Path;
+
+use crate::core::{Image, checked_area};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    Bmp,
+    Gif,
+    Tiff,
+    Jpeg,
+    Targa,
+    Pcx,
+    Png,
+    Eps,
+    WebP,
+    /// UX-236: the picture as Triangulate's triangles (written only).
+    Svg,
+}
+
+impl Format {
+    pub const ALL: [Format; 10] = [
+        Format::Tiff,
+        Format::Pcx,
+        Format::Bmp,
+        Format::Gif,
+        Format::Jpeg,
+        Format::Targa,
+        Format::Png,
+        Format::WebP,
+        Format::Eps,
+        Format::Svg,
+    ];
+
+    /// The format's description for file dialogs.
+    pub fn description(self) -> &'static str {
+        match self {
+            Format::Bmp => "Windows Bitmap",
+            Format::Gif => "CompuServe GIF",
+            Format::Tiff => "TIFF",
+            Format::Jpeg => "JPEG",
+            Format::Targa => "TARGA",
+            Format::Pcx => "ZSoft PaintBrush PCX",
+            Format::Png => "PNG",
+            Format::Eps => "PostScript EPI",
+            Format::WebP => "WebP",
+            Format::Svg => "SVG, as triangles",
+        }
+    }
+
+    pub fn extensions(self) -> &'static [&'static str] {
+        match self {
+            Format::Bmp => &["bmp", "dib"],
+            Format::Gif => &["gif"],
+            Format::Tiff => &["tif", "tiff"],
+            Format::Jpeg => &["jpg", "jpeg"],
+            Format::Targa => &["tga"],
+            Format::Pcx => &["pcx"],
+            Format::Png => &["png"],
+            Format::Eps => &["eps", "epi"],
+            Format::WebP => &["webp"],
+            Format::Svg => &["svg"],
+        }
+    }
+
+    pub fn can_read(self) -> bool {
+        !matches!(self, Format::Eps | Format::Svg)
+    }
+
+    pub fn from_path(path: &Path) -> Option<Format> {
+        let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+        Format::ALL
+            .into_iter()
+            .find(|f| f.extensions().contains(&ext.as_str()))
+    }
+
+    fn image_format(self) -> Option<image::ImageFormat> {
+        Some(match self {
+            Format::Bmp => image::ImageFormat::Bmp,
+            Format::Gif => image::ImageFormat::Gif,
+            Format::Tiff => image::ImageFormat::Tiff,
+            Format::Jpeg => image::ImageFormat::Jpeg,
+            Format::Targa => image::ImageFormat::Tga,
+            Format::Png => image::ImageFormat::Png,
+            Format::WebP => image::ImageFormat::WebP,
+            _ => return None,
+        })
+    }
+}
+
+#[derive(Debug)]
+pub enum Error {
+    Io(std::io::Error),
+    Image(image::ImageError),
+    UnknownFormat,
+    Unsupported(String),
+    Corrupt(String),
+    /// F-2: a format we recognize but cannot open yet, with what to do.
+    NotYet(&'static str),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Io(e) => write!(f, "{e}"),
+            Error::Image(e) => write!(f, "{e}"),
+            Error::UnknownFormat => write!(f, "Unknown file format"),
+            Error::Unsupported(s) => write!(f, "Unsupported sub format: {s}"),
+            Error::Corrupt(s) => write!(f, "Error in image file structure: {s}"),
+            Error::NotYet(s) => write!(f, "{s}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<std::io::Error> for Error {
+    fn from(e: std::io::Error) -> Self {
+        Error::Io(e)
+    }
+}
+
+impl From<image::ImageError> for Error {
+    fn from(e: image::ImageError) -> Self {
+        Error::Image(e)
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Load any supported image as 24-bit RGB.
+pub fn load(path: &Path) -> Result<Image> {
+    load_bytes(&std::fs::read(path)?, Format::from_path(path))
+}
+
+/// The start of an error that says a format is known but not opened yet.
+pub const NOT_YET: &str = "can't be opened yet";
+
+/// F-2: formats people meet that Pixtorium recognizes but cannot
+/// open, with what to do instead.
+pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
+    let brand = (bytes.len() >= 12 && &bytes[4..8] == b"ftyp").then(|| &bytes[8..12]);
+    match brand {
+        // HEIC (the iPhone's) opens, see `heic`; what is left of the HEIF
+        // family is a picture in a coding that is not read.
+        Some(b"mif1" | b"msf1") => {
+            return Some(
+                "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that.",
+            );
+        }
+        Some(b"avif" | b"avis") => {
+            return Some(
+                "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that.",
+            );
+        }
+        _ => {}
+    }
+    // Camera RAW files, by content: Canon CR2 (a TIFF with "CR" at 8), CR3
+    // (an ISO file of brand crx), Fujifilm RAF, Olympus ORF, Panasonic RW2.
+    let tiff_le = bytes.starts_with(b"II*\0");
+    let raw = (tiff_le && bytes.len() >= 10 && &bytes[8..10] == b"CR")
+        || brand == Some(b"crx ")
+        || bytes.starts_with(b"FUJIFILMCCD-RAW")
+        || bytes.starts_with(b"IIRO")
+        || bytes.starts_with(b"IIRS")
+        || bytes.starts_with(b"MMOR")
+        || bytes.starts_with(b"IIU\0");
+    if raw {
+        return Some(
+            "Camera RAW files can't be opened yet, except DNG. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
+        );
+    }
+    if bytes.starts_with(b"%PDF") {
+        return Some(
+            "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that.",
+        );
+    }
+    if bytes.starts_with(&[0xFF, 0x0A]) || bytes.starts_with(b"\0\0\0\x0cJXL ") {
+        return Some(
+            "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that.",
+        );
+    }
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
+    if head.contains("<svg") {
+        return Some(
+            "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that.",
+        );
+    }
+    None
+}
+
+/// F-11: the TIFF reader refuses an indexed-color (palette) file with a
+/// message about "RGBPalette"; 8-bit ones are opened by [`decode`] through
+/// [`palette_tiff_as_gray`], the rest say what they are and what to do.
+fn palette_tiff(e: image::ImageError) -> Error {
+    if e.to_string().contains("RGBPalette") {
+        Error::NotYet(
+            "Indexed-color (palette) TIFF files with fewer than 8 bits per pixel can't be opened yet. Save the picture as an RGB TIFF or a PNG in the program that made it, then open that.",
+        )
+    } else {
+        Error::Image(e)
+    }
+}
+
+/// F-11: an 8-bit palette TIFF, rewritten so the reader decodes its
+/// indices as 8-bit gray, and its color map as RGB per index. The first
+/// directory's PhotometricInterpretation (tag 262, 3 = palette) is set to 1
+/// (BlackIsZero) in a copy of the bytes; everything else (compression,
+/// strips or tiles, byte order, orientation) is the reader's business.
+/// `None` for anything but an 8-bit palette TIFF.
+fn palette_tiff_as_gray(bytes: &[u8]) -> Option<(Vec<u8>, Vec<crate::core::Rgb>)> {
+    let le = match bytes.get(..2)? {
+        b"II" => true,
+        b"MM" => false,
+        _ => return None,
+    };
+    let u16_at = |o: usize| -> Option<usize> {
+        let b: [u8; 2] = bytes.get(o..o + 2)?.try_into().ok()?;
+        Some(if le {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        } as usize)
+    };
+    let u32_at = |o: usize| -> Option<usize> {
+        let b: [u8; 4] = bytes.get(o..o + 4)?.try_into().ok()?;
+        Some(if le {
+            u32::from_le_bytes(b)
+        } else {
+            u32::from_be_bytes(b)
+        } as usize)
+    };
+    if u16_at(2)? != 42 {
+        return None;
+    }
+    let ifd = u32_at(4)?;
+    let n = u16_at(ifd)?;
+    let (mut photometric, mut bits, mut samples, mut map) = (None, None, 1, None);
+    for i in 0..n {
+        let e = ifd + 2 + i * 12;
+        let (tag, kind, count) = (u16_at(e)?, u16_at(e + 2)?, u32_at(e + 4)?);
+        // A SHORT with one value sits in the entry itself.
+        let short = |o: usize| if kind == 3 { u16_at(o) } else { None };
+        match tag {
+            262 => photometric = Some((e + 8, short(e + 8)?)),
+            258 if count == 1 => bits = short(e + 8),
+            277 => samples = short(e + 8)?,
+            320 if kind == 3 && count == 3 * 256 => map = Some(u32_at(e + 8)?),
+            _ => {}
+        }
+    }
+    let (at, photometric) = photometric?;
+    if photometric != 3 || bits? != 8 || samples != 1 {
+        return None;
+    }
+    let map = map?;
+    let palette = (0..256)
+        .map(|i| {
+            Some([
+                (u16_at(map + 2 * i)? >> 8) as u8,
+                (u16_at(map + 2 * (256 + i))? >> 8) as u8,
+                (u16_at(map + 2 * (512 + i))? >> 8) as u8,
+            ])
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let mut gray = bytes.to_vec();
+    let one = if le { [1u8, 0] } else { [0u8, 1] };
+    gray[at..at + 2].copy_from_slice(&one);
+    Some((gray, palette))
+}
+
+/// Decodes with the `image` crate, within size limits. An 8-bit palette
+/// TIFF (F-11) goes through [`palette_tiff_as_gray`] and comes back RGB.
+fn decode(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImage> {
+    match decode_plain(bytes, hint) {
+        Err(Error::NotYet(why)) if why.starts_with("Indexed-color (palette) TIFF") => {
+            let Some((gray, palette)) = palette_tiff_as_gray(bytes) else {
+                return Err(Error::NotYet(why));
+            };
+            let indices = decode_plain(&gray, hint)?.to_luma8();
+            let (w, h) = (indices.width(), indices.height());
+            let rgb: Vec<u8> = indices
+                .pixels()
+                .flat_map(|p| palette[p[0] as usize])
+                .collect();
+            let rgb = image::RgbImage::from_raw(w, h, rgb)
+                .ok_or_else(|| Error::Corrupt("palette TIFF size".into()))?;
+            Ok(image::DynamicImage::ImageRgb8(rgb))
+        }
+        other => other,
+    }
+}
+
+/// Decodes with the `image` crate, within size limits. The content is
+/// sniffed first, like the converters' MAGIC export; `hint` (usually from
+/// the file name) is the fallback.
+fn decode_plain(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImage> {
+    // F-14: iPhone and other phone pictures.
+    if heic::is_heic(bytes) {
+        return heic::decode(bytes);
+    }
+    if let Some(why) = not_yet(bytes) {
+        return Err(Error::NotYet(why));
+    }
+    let fmt = image::guess_format(bytes)
+        .ok()
+        .or_else(|| hint.and_then(Format::image_format));
+    let Some(fmt) = fmt else {
+        return Err(Error::UnknownFormat);
+    };
+    let mut reader = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt);
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(65_535);
+    limits.max_image_height = Some(65_535);
+    reader.limits(limits);
+    let (w, h) = reader.into_dimensions().map_err(palette_tiff)?;
+    if checked_area(w as usize, h as usize).is_none() {
+        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+    }
+    let mut reader = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt);
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(1 << 30);
+    reader.limits(limits);
+    // F-1: a photo opens the way up its camera recorded (EXIF orientation).
+    let mut decoder = reader.into_decoder().map_err(palette_tiff)?;
+    let orientation = image::ImageDecoder::orientation(&mut decoder)
+        .unwrap_or(image::metadata::Orientation::NoTransforms);
+    // F-4: an embedded Adobe RGB / Display P3 profile is converted to sRGB.
+    let to_srgb = image::ImageDecoder::icc_profile(&mut decoder)
+        .ok()
+        .flatten()
+        .or_else(|| {
+            // The TIFF reader misses a profile typed UNDEFINED.
+            (fmt == image::ImageFormat::Tiff)
+                .then(|| icc::tiff_profile(bytes))
+                .flatten()
+        })
+        .and_then(|p| icc::ToSrgb::from_profile(&p));
+    let mut img = image::DynamicImage::from_decoder(decoder).map_err(palette_tiff)?;
+    img.apply_orientation(orientation);
+    if let Some(t) = to_srgb {
+        img = t.apply(img);
+    }
+    Ok(img)
+}
+
+/// Decode an image from memory as 24-bit RGB.
+pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
+    if psd::is_psd(bytes) {
+        return Ok(psd::decode(bytes)?.0.flattened());
+    }
+    if pcx::is_pcx(bytes) {
+        return pcx::decode(bytes);
+    }
+    if raw::is_dng(bytes) {
+        return raw::decode_dng(bytes);
+    }
+    Ok(Image::from_rgb_image(&decode(bytes, hint)?.to_rgb8()))
+}
+
+/// Decodes with transparency: the color and, if the file has any
+/// transparent pixels, its coverage.
+pub fn load_bytes_rgba(
+    bytes: &[u8],
+    hint: Option<Format>,
+) -> Result<(Image, Option<crate::core::Mask>)> {
+    if psd::is_psd(bytes) {
+        return Ok((psd::decode(bytes)?.0.flattened(), None));
+    }
+    if pcx::is_pcx(bytes) {
+        return Ok((pcx::decode(bytes)?, None));
+    }
+    if raw::is_dng(bytes) {
+        return Ok((raw::decode_dng(bytes)?, None));
+    }
+    let decoded = decode(bytes, hint)?;
+    if !decoded.color().has_alpha() {
+        return Ok((Image::from_rgb_image(&decoded.to_rgb8()), None));
+    }
+    let rgba = decoded.to_rgba8();
+    let (w, h) = (rgba.width() as usize, rgba.height() as usize);
+    let alpha: Vec<u8> = rgba.pixels().map(|p| p[3]).collect();
+    // Color as stored (not blended onto anything).
+    let px = rgba.pixels().map(|p| [p[0], p[1], p[2]]).collect();
+    let img = Image { w, h, px };
+    if alpha.iter().all(|&a| a == 255) {
+        return Ok((img, None));
+    }
+    Ok((img, Some(crate::core::Mask { w, h, data: alpha })))
+}
+
+/// Can `format` store transparency?
+pub fn keeps_transparency(format: Format) -> bool {
+    matches!(format, Format::Png | Format::WebP | Format::Tiff)
+}
+
+/// Encodes color with coverage (PNG, WebP, TIFF).
+pub fn encode_rgba(img: &Image, alpha: &crate::core::Mask, format: Format) -> Result<Vec<u8>> {
+    let raw: Vec<u8> = img
+        .px
+        .iter()
+        .zip(&alpha.data)
+        .flat_map(|(p, a)| [p[0], p[1], p[2], *a])
+        .collect();
+    let rgba = image::RgbaImage::from_raw(img.w as u32, img.h as u32, raw)
+        .ok_or_else(|| Error::Unsupported("size".into()))?;
+    let f = format
+        .image_format()
+        .filter(|_| keeps_transparency(format))
+        .ok_or(Error::UnknownFormat)?;
+    if f == image::ImageFormat::Png {
+        return png_bytes(rgba.as_raw(), img.w, img.h, image::ExtendedColorType::Rgba8);
+    }
+    if f == image::ImageFormat::Tiff {
+        return encode_tiff(img, Some(alpha));
+    }
+    let mut out = std::io::Cursor::new(Vec::new());
+    rgba.write_to(&mut out, f)?;
+    Ok(out.into_inner())
+}
+
+/// F-12: a lossy WebP at `quality` (1..99; 100 is the lossless file
+/// [`encode`] writes), with transparency when `alpha` is given. The encoder
+/// is pure Rust, so the web build has it too.
+pub fn encode_webp(img: &Image, alpha: Option<&crate::core::Mask>, quality: u8) -> Result<Vec<u8>> {
+    if quality >= 100 {
+        return match alpha {
+            Some(a) => encode_rgba(img, a, Format::WebP),
+            None => encode(img, Format::WebP),
+        };
+    }
+    let opts = oxideav_webp::EncodeOptions::new().with_quality(quality.max(1) as f32);
+    let (w, h) = (img.w as u32, img.h as u32);
+    let raw: Vec<u8> = img.px.iter().flat_map(|p| *p).collect();
+    // Only the encoder's lossy color path is used: its lossless one (which
+    // would also carry the alpha) fails on some pictures. On the desktop a
+    // failure inside it is caught and reported, not a crash.
+    let encode = || oxideav_webp::encode_rgb8(w, h, &raw, &opts);
+    #[cfg(not(target_arch = "wasm32"))]
+    let color = std::panic::catch_unwind(std::panic::AssertUnwindSafe(encode))
+        .map_err(|_| Error::Unsupported("WebP: the encoder failed on this picture".into()))?;
+    #[cfg(target_arch = "wasm32")]
+    let color = encode();
+    let color = color.map_err(|e| Error::Unsupported(format!("WebP: {e}")))?;
+    match alpha {
+        Some(a) => webp_with_alpha(&color, &a.data, w, h),
+        None => Ok(color),
+    }
+}
+
+/// A WebP file made of the lossy `VP8 ` chunk of `color` (a plain WebP
+/// file) and the `alpha` plane as an uncompressed `ALPH` chunk, in the
+/// extended (`VP8X`) container: transparency for a lossy export without
+/// the encoder's lossless path.
+fn webp_with_alpha(color: &[u8], alpha: &[u8], w: u32, h: u32) -> Result<Vec<u8>> {
+    let bad = || Error::Unsupported("WebP: no VP8 chunk".into());
+    // The 'VP8 ' chunk, header included, after "RIFF" size "WEBP".
+    let at = 12;
+    if color.len() < at + 8 || &color[at..at + 4] != b"VP8 " {
+        return Err(bad());
+    }
+    let n = u32::from_le_bytes(color[at + 4..at + 8].try_into().unwrap()) as usize;
+    let vp8 = color.get(at..at + 8 + n + (n & 1)).ok_or_else(bad)?;
+    let chunk = |id: &[u8; 4], payload: &[u8], out: &mut Vec<u8>| {
+        out.extend_from_slice(id);
+        out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        out.extend_from_slice(payload);
+        if payload.len() % 2 == 1 {
+            out.push(0);
+        }
+    };
+    let mut body = Vec::with_capacity(4 + 18 + 9 + alpha.len() + vp8.len());
+    body.extend_from_slice(b"WEBP");
+    let mut vp8x = vec![0x10, 0, 0, 0]; // flags: alpha
+    vp8x.extend_from_slice(&(w - 1).to_le_bytes()[..3]);
+    vp8x.extend_from_slice(&(h - 1).to_le_bytes()[..3]);
+    chunk(b"VP8X", &vp8x, &mut body);
+    let head = body.clone();
+    let file = |alph: &[u8]| {
+        let mut body = head.clone();
+        chunk(b"ALPH", alph, &mut body);
+        body.extend_from_slice(vp8);
+        let mut out = Vec::with_capacity(body.len() + 8);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend_from_slice(&body);
+        out
+    };
+    // the plane compressed (WebP's lossless coding), kept only when it
+    // reads back exactly; else raw bytes.
+    if let Some(packed) = packed_alpha(alpha, w, h) {
+        let out = file(&packed);
+        if oxideav_webp::decode_alpha_plane(&out)
+            .ok()
+            .flatten()
+            .as_deref()
+            == Some(alpha)
+        {
+            return Ok(out);
+        }
+    }
+    let mut alph = Vec::with_capacity(alpha.len() + 1);
+    alph.push(0); // no pre-processing, no filtering, raw bytes
+    alph.extend_from_slice(alpha);
+    Ok(file(&alph))
+}
+
+/// an `ALPH` payload with the plane in WebP's lossless coding (in the
+/// green channel, the VP8L stream without its 5-byte header), or None if
+/// the encoder fails.
+fn packed_alpha(alpha: &[u8], w: u32, h: u32) -> Option<Vec<u8>> {
+    let argb: Vec<u32> = alpha
+        .iter()
+        .map(|&a| 0xff00_0000 | (a as u32) << 8)
+        .collect();
+    let encode = || oxideav_webp::encode_vp8l_argb_with(&argb, w, h, false);
+    #[cfg(not(target_arch = "wasm32"))]
+    let stream = std::panic::catch_unwind(std::panic::AssertUnwindSafe(encode)).ok()?;
+    #[cfg(target_arch = "wasm32")]
+    let stream = encode();
+    let stream = stream.ok()?;
+    // The VP8L header: signature 0x2f, then 14 + 14 + 1 + 3 bits (5 bytes).
+    let body = stream.get(5..).filter(|_| stream.first() == Some(&0x2f))?;
+    let mut alph = Vec::with_capacity(body.len() + 1);
+    alph.push(1); // lossless compression, no filtering
+    alph.extend_from_slice(body);
+    Some(alph)
+}
+
+/// F-12: a TIFF compressed with Deflate and the horizontal predictor
+/// (about 40 % smaller for a photo; it was written uncompressed), with an
+/// alpha channel when `alpha` is given.
+fn encode_tiff(img: &Image, alpha: Option<&crate::core::Mask>) -> Result<Vec<u8>> {
+    use tiff::encoder::{Compression, TiffEncoder, colortype, compression::DeflateLevel};
+    let bad = |e: tiff::TiffError| Error::Unsupported(format!("TIFF: {e}"));
+    let mut out = std::io::Cursor::new(Vec::new());
+    let (w, h) = (img.w as u32, img.h as u32);
+    let mut enc = TiffEncoder::new(&mut out)
+        .map_err(bad)?
+        .with_compression(Compression::Deflate(DeflateLevel::Balanced))
+        .with_predictor(tiff::tags::Predictor::Horizontal);
+    match alpha {
+        Some(a) => {
+            let raw: Vec<u8> = img
+                .px
+                .iter()
+                .zip(&a.data)
+                .flat_map(|(p, a)| [p[0], p[1], p[2], *a])
+                .collect();
+            enc.write_image::<colortype::RGBA8>(w, h, &raw)
+                .map_err(bad)?;
+        }
+        None => {
+            let raw: Vec<u8> = img.px.iter().flat_map(|p| *p).collect();
+            enc.write_image::<colortype::RGB8>(w, h, &raw)
+                .map_err(bad)?;
+        }
+    }
+    Ok(out.into_inner())
+}
+
+/// JPEG at a chosen quality (1..100).
+pub fn encode_jpeg(img: &Image, quality: u8) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality.clamp(1, 100));
+    img.to_rgb_image().write_with_encoder(enc)?;
+    Ok(out)
+}
+
+/// Save in the format chosen by `format` (or the file extension).
+/// Opens a file as layers: OpenRaster keeps its layers, other formats are
+/// one layer.
+pub fn open_layers(path: &Path) -> Result<crate::engine::layers::Stack> {
+    let bytes = std::fs::read(path)?;
+    open_layers_bytes(&bytes, Format::from_path(path))
+}
+
+pub fn open_layers_bytes(
+    bytes: &[u8],
+    hint: Option<Format>,
+) -> Result<crate::engine::layers::Stack> {
+    Ok(open_layers_noted(bytes, hint)?.0)
+}
+
+/// [`open_layers`], with notes on what could not be kept (Photoshop
+/// features Pixtorium doesn't have).
+pub fn open_layers_path_noted(path: &Path) -> Result<(crate::engine::layers::Stack, Vec<String>)> {
+    let bytes = std::fs::read(path)?;
+    open_layers_noted(&bytes, Format::from_path(path))
+}
+
+pub fn open_layers_noted(
+    bytes: &[u8],
+    hint: Option<Format>,
+) -> Result<(crate::engine::layers::Stack, Vec<String>)> {
+    if psd::is_psd(bytes) {
+        return psd::decode(bytes);
+    }
+    if ora::is_ora(bytes) {
+        return ora::decode_noted(bytes);
+    }
+    let mut stack = open_flat_or_ora(bytes, hint)?;
+    // F-13: the photo's details ride along, to be written back on save.
+    stack.metadata = metadata::read(bytes);
+    let mut notes = Vec::new();
+    if let Some(kind) = cut_short(bytes) {
+        // The decoder shows what it could read; say that it is only part
+        // (docs/requirements/usability.md, UX-18).
+        notes.push(format!(
+            "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
+        ));
+    }
+    let pages = icc::tiff_pages(bytes);
+    if pages > 1 {
+        // F-3: only the first page is read.
+        notes.push(format!(
+            "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
+        ));
+    }
+    if let Some((kind, frames)) = animation(bytes) {
+        // F-3.
+        notes.push(format!(
+            "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
+        ));
+    }
+    if let Some(bits) = deep_color(bytes, hint) {
+        // F-7.
+        notes.push(format!(
+            "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
+        ));
+    }
+    Ok((stack, notes))
+}
+
+/// F-7: the bits per channel of a file that has more than 8 (16-bit PNG or
+/// TIFF, floating point), read from the header alone.
+pub fn deep_color(bytes: &[u8], hint: Option<Format>) -> Option<u16> {
+    let fmt = image::guess_format(bytes)
+        .ok()
+        .or_else(|| hint.and_then(Format::image_format))?;
+    let decoder = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt)
+        .into_decoder()
+        .ok()?;
+    let color = image::ImageDecoder::color_type(&decoder);
+    let bits = u16::from(color.bytes_per_pixel() / color.channel_count()) * 8;
+    (bits > 8).then_some(bits)
+}
+
+/// F-3: the kind and frame count of an animated GIF, PNG (APNG) or WebP.
+pub fn animation(bytes: &[u8]) -> Option<(&'static str, usize)> {
+    let n = gif_frames(bytes);
+    if n > 1 {
+        return Some(("GIF", n));
+    }
+    let n = png_frames(bytes);
+    if n > 1 {
+        return Some(("PNG", n));
+    }
+    let n = webp_frames(bytes);
+    (n > 1).then_some(("WebP", n))
+}
+
+/// F-3: the frames of an animated PNG (its acTL chunk, before the first
+/// IDAT); 0 for anything else.
+pub fn png_frames(bytes: &[u8]) -> usize {
+    if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return 0;
+    }
+    let mut i = 8;
+    while let (Some(len), Some(kind)) = (bytes.get(i..i + 4), bytes.get(i + 4..i + 8)) {
+        let len = u32::from_be_bytes([len[0], len[1], len[2], len[3]]) as usize;
+        match kind {
+            b"acTL" => {
+                return bytes
+                    .get(i + 8..i + 12)
+                    .map_or(0, |n| u32::from_be_bytes([n[0], n[1], n[2], n[3]]) as usize);
+            }
+            b"IDAT" | b"IEND" => return 0,
+            _ => {}
+        }
+        i = match i.checked_add(12).and_then(|v| v.checked_add(len)) {
+            Some(v) => v,
+            None => return 0,
+        };
+    }
+    0
+}
+
+/// F-3: the frames (ANMF chunks) of an animated WebP; 0 for anything else.
+pub fn webp_frames(bytes: &[u8]) -> usize {
+    if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WEBP" {
+        return 0;
+    }
+    let (mut i, mut frames) = (12, 0);
+    while let (Some(kind), Some(len)) = (bytes.get(i..i + 4), bytes.get(i + 4..i + 8)) {
+        if kind == b"ANMF" {
+            frames += 1;
+        }
+        let len = u32::from_le_bytes([len[0], len[1], len[2], len[3]]) as usize;
+        i = match i
+            .checked_add(8)
+            .and_then(|v| v.checked_add(len + (len & 1)))
+        {
+            Some(v) => v,
+            None => break,
+        };
+    }
+    frames
+}
+
+/// F-3: how many pictures (frames) a GIF holds; 0 for anything else.
+/// Reads the block structure only, without decoding.
+pub fn gif_frames(bytes: &[u8]) -> usize {
+    if bytes.len() < 13 || !(bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) {
+        return 0;
+    }
+    let table = |flags: u8| {
+        if flags & 0x80 != 0 {
+            3usize << ((flags & 7) + 1)
+        } else {
+            0
+        }
+    };
+    let mut i = 13 + table(bytes[10]);
+    // Data sub-blocks: a length byte, that many bytes, until a zero length.
+    let skip_blocks = |mut i: usize| -> Option<usize> {
+        loop {
+            let n = *bytes.get(i)? as usize;
+            i += 1;
+            if n == 0 {
+                return Some(i);
+            }
+            i += n;
+        }
+    };
+    let mut frames = 0;
+    while let Some(&b) = bytes.get(i) {
+        match b {
+            0x21 => match skip_blocks(i + 2) {
+                Some(j) => i = j,
+                None => break,
+            },
+            0x2C => {
+                frames += 1;
+                let Some(&flags) = bytes.get(i + 9) else {
+                    break;
+                };
+                // Descriptor, local color table, LZW code size, image data.
+                match skip_blocks(i + 10 + table(flags) + 1) {
+                    Some(j) => i = j,
+                    None => break,
+                }
+            }
+            _ => break,
+        }
+    }
+    frames
+}
+
+/// `Some("JPEG")` or `Some("PNG")` for a file that stops before its end
+/// marker, as a download or copy that was interrupted does.
+pub fn cut_short(bytes: &[u8]) -> Option<&'static str> {
+    let tail = &bytes[bytes.len().saturating_sub(64)..];
+    let has = |needle: &[u8]| tail.windows(needle.len()).any(|w| w == needle);
+    if bytes.starts_with(&[0xFF, 0xD8]) && !has(&[0xFF, 0xD9]) {
+        Some("JPEG")
+    } else if bytes.starts_with(&[0x89, b'P', b'N', b'G']) && !has(b"IEND") {
+        Some("PNG")
+    } else {
+        None
+    }
+}
+
+fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine::layers::Stack> {
+    if ora::is_ora(bytes) {
+        return ora::decode(bytes);
+    }
+    // A picture with transparent parts opens as a layer with them (as in
+    // Photoshop), so a cut-out stays cut out.
+    let (img, alpha) = load_bytes_rgba(bytes, hint)?;
+    let mut s = crate::engine::layers::Stack::new(img);
+    if let Some(a) = alpha
+        && let Some(al) = s.active_alpha_mut()
+    {
+        *al = a;
+    }
+    Ok(s)
+}
+
+/// Is this path an OpenRaster file name (keeps layers)?
+pub fn is_layered_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("ora"))
+}
+
+/// UX-27: the name to offer for saving `name`: as it is when it can
+/// be written, else its stem as OpenRaster (several layers) or PNG.
+pub fn save_name(name: &str, layers: usize) -> String {
+    if can_save_to(Path::new(name)) {
+        return name.to_string();
+    }
+    let stem = Path::new(name)
+        .file_stem()
+        .map_or("image".into(), |s| s.to_string_lossy().into_owned());
+    format!("{stem}.{}", if layers > 1 { "ora" } else { "png" })
+}
+
+/// Can a file of this name be written (Photoshop files are read only)?
+pub fn can_save_to(path: &Path) -> bool {
+    is_layered_path(path) || Format::from_path(path).is_some()
+}
+
+/// Saves layers: as OpenRaster to a .ora name, else the visible result.
+pub fn save_layers(
+    path: &Path,
+    stack: &crate::engine::layers::Stack,
+    format: Option<Format>,
+) -> Result<()> {
+    if is_layered_path(path) {
+        std::fs::write(path, ora::encode(stack)?)?;
+        return Ok(());
+    }
+    let format = format
+        .or_else(|| Format::from_path(path))
+        .ok_or(Error::UnknownFormat)?;
+    std::fs::write(path, encode_stack(stack, format)?)?;
+    Ok(())
+}
+
+/// How to export: format, JPEG or WebP quality (100 = lossless WebP), and
+/// the longest side (0 = as is).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Export {
+    pub format: Format,
+    pub quality: u8,
+    pub long_side: usize,
+    /// F-13: leave the photo's details (camera, copyright, location) out.
+    pub strip_metadata: bool,
+}
+
+impl Export {
+    /// Ready-made settings: (name, settings).
+    pub const PRESETS: [(&'static str, Export); 5] = [
+        (
+            "Web (JPEG, 2048 px)",
+            Export {
+                format: Format::Jpeg,
+                quality: 85,
+                long_side: 2048,
+                strip_metadata: false,
+            },
+        ),
+        (
+            "Full quality (PNG)",
+            Export {
+                format: Format::Png,
+                quality: 100,
+                long_side: 0,
+                strip_metadata: false,
+            },
+        ),
+        (
+            "Small (JPEG, 1080 px)",
+            Export {
+                format: Format::Jpeg,
+                quality: 80,
+                long_side: 1080,
+                strip_metadata: false,
+            },
+        ),
+        (
+            "Print (JPEG, best)",
+            Export {
+                format: Format::Jpeg,
+                quality: 95,
+                long_side: 0,
+                strip_metadata: false,
+            },
+        ),
+        (
+            "Web, transparent (WebP)",
+            Export {
+                format: Format::WebP,
+                quality: 85,
+                long_side: 2048,
+                strip_metadata: false,
+            },
+        ),
+    ];
+}
+
+/// The size of an export's copy: scaled down (never up) so the longest
+/// side is at most `long_side` (0 = as is).
+pub fn export_size(w: usize, h: usize, long_side: usize) -> (usize, usize) {
+    let long = w.max(h);
+    if long_side == 0 || long_side >= long {
+        return (w, h);
+    }
+    let k = long_side as f64 / long as f64;
+    (
+        ((w as f64 * k).round() as usize).max(1),
+        ((h as f64 * k).round() as usize).max(1),
+    )
+}
+
+/// The visible result as `e` says: scaled down (never up) to the longest
+/// side, transparency kept where the format can.
+pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8>> {
+    let (rgb, alpha) = stack.composite_rgba(None);
+    let (rgb, alpha) = if export_size(rgb.w, rgb.h, e.long_side) != (rgb.w, rgb.h) {
+        let (w, h) = export_size(rgb.w, rgb.h, e.long_side);
+        let a = Image {
+            w: alpha.w,
+            h: alpha.h,
+            px: alpha.data.iter().map(|&v| [v, v, v]).collect(),
+        };
+        let a = crate::ops::transform::resize(&a, w, h);
+        (
+            crate::ops::transform::resize(&rgb, w, h),
+            crate::core::Mask {
+                w,
+                h,
+                data: a.px.iter().map(|p| p[0]).collect(),
+            },
+        )
+    } else {
+        (rgb, alpha)
+    };
+    let transparent = alpha.data.iter().any(|&a| a < 255);
+    let bytes = if e.format == Format::WebP && e.quality < 100 {
+        // F-12: WebP has a quality too; below 100 the file is lossy.
+        encode_webp(&rgb, transparent.then_some(&alpha), e.quality)?
+    } else if keeps_transparency(e.format) && transparent {
+        encode_rgba(&rgb, &alpha, e.format)?
+    } else {
+        // Over white where there is transparency.
+        let mut flat = rgb;
+        for (p, &a) in flat.px.iter_mut().zip(&alpha.data) {
+            if a < 255 {
+                *p = p.map(|v| ((v as u32 * a as u32 + 255 * (255 - a as u32) + 127) / 255) as u8);
+            }
+        }
+        if e.format == Format::Jpeg {
+            encode_jpeg(&flat, e.quality)?
+        } else {
+            encode(&flat, e.format)?
+        }
+    };
+    // F-13: the details come along unless asked not to.
+    Ok(if e.strip_metadata {
+        bytes
+    } else {
+        metadata::write(bytes, e.format, &stack.metadata)
+    })
+}
+
+/// The visible result in `format`: with transparency where the format
+/// keeps it and the picture has any, else over white.
+pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Result<Vec<u8>> {
+    let (rgb, alpha) = stack.composite_rgba(None);
+    let bytes = if keeps_transparency(format) && alpha.data.iter().any(|&a| a < 255) {
+        encode_rgba(&rgb, &alpha, format)?
+    } else {
+        encode(&stack.flattened(), format)?
+    };
+    // F-13: the details come along.
+    Ok(metadata::write(bytes, format, &stack.metadata))
+}
+
+pub fn save(path: &Path, img: &Image, format: Option<Format>) -> Result<()> {
+    let format = format
+        .or_else(|| Format::from_path(path))
+        .ok_or(Error::UnknownFormat)?;
+    std::fs::write(path, encode(img, format)?)?;
+    Ok(())
+}
+
+/// Encode an image in `format`.
+pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
+    if img.w == 0 || img.h == 0 || img.px.len() != img.w * img.h {
+        return Err(Error::Unsupported("empty image".into()));
+    }
+    if format == Format::Pcx && (img.w > 65_536 || img.h > 65_536) {
+        return Err(Error::Unsupported(format!(
+            "{}x{} is too large for PCX",
+            img.w, img.h
+        )));
+    }
+    Ok(match format {
+        Format::Pcx => pcx::encode(img),
+        Format::Eps => eps::encode(img, 72),
+        // UX-236: vectors, Triangulate's triangles at its first settings.
+        Format::Svg => crate::ops::triangulate::svg(img, &Default::default()).into_bytes(),
+        Format::Jpeg => {
+            let mut out = Vec::new();
+            let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85);
+            img.to_rgb_image().write_with_encoder(enc)?;
+            out
+        }
+        Format::Png => {
+            let rgb = img.to_rgb_image();
+            png_bytes(rgb.as_raw(), img.w, img.h, image::ExtendedColorType::Rgb8)?
+        }
+        Format::Tiff => encode_tiff(img, None)?,
+        other => {
+            let mut out = std::io::Cursor::new(Vec::new());
+            img.to_rgb_image()
+                .write_to(&mut out, other.image_format().expect("handled above"))?;
+            out.into_inner()
+        }
+    })
+}
+
+/// PNG bytes with the encoder's balanced setting and per-row filter choice:
+/// about a fifth smaller than the library's fast default (1.9 MB against
+/// 2.4 MB for the sample photo), for a few milliseconds a megapixel more.
+fn png_bytes(raw: &[u8], w: usize, h: usize, color: image::ExtendedColorType) -> Result<Vec<u8>> {
+    use image::ImageEncoder;
+    let mut out = Vec::new();
+    image::codecs::png::PngEncoder::new_with_quality(
+        &mut out,
+        image::codecs::png::CompressionType::Default,
+        image::codecs::png::FilterType::Adaptive,
+    )
+    .write_image(raw, w as u32, h as u32, color)?;
+    Ok(out)
+}
+
+#[cfg(test)]
+mod cut_short_tests {
+    use super::cut_short;
+
+    #[test]
+    fn interrupted_files_are_recognized() {
+        let mut jpeg = vec![0xFF, 0xD8, 1, 2, 3, 4];
+        assert_eq!(cut_short(&jpeg), Some("JPEG"));
+        jpeg.extend([0xFF, 0xD9]);
+        assert_eq!(cut_short(&jpeg), None);
+        let mut png = vec![0x89, b'P', b'N', b'G', 13, 10, 26, 10, 0, 0];
+        assert_eq!(cut_short(&png), Some("PNG"));
+        png.extend(b"IEND\xAE\x42\x60\x82");
+        assert_eq!(cut_short(&png), None);
+        assert_eq!(cut_short(b"GIF89a"), None);
+        assert_eq!(cut_short(&[]), None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// F-15: Netpbm pictures open, as in Photoshop: color (PPM,
+    /// binary and text), gray (PGM) and black and white (PBM).
+    #[test]
+    fn netpbm_pictures_open() {
+        let mut ppm = b"P6\n2 1\n255\n".to_vec();
+        ppm.extend_from_slice(&[255, 0, 0, 0, 0, 255]);
+        let img = load_bytes(&ppm, None).unwrap();
+        assert_eq!(
+            (img.w, img.h, img.px.clone()),
+            (2, 1, vec![[255, 0, 0], [0, 0, 255]])
+        );
+        let text = load_bytes(b"P3\n1 1\n255\n10 20 30\n", None).unwrap();
+        assert_eq!(text.px, vec![[10, 20, 30]]);
+        let mut pgm = b"P5\n2 1\n255\n".to_vec();
+        pgm.extend_from_slice(&[0, 200]);
+        assert_eq!(load_bytes(&pgm, None).unwrap().px, vec![[0; 3], [200; 3]]);
+        let pbm = load_bytes(b"P1\n2 1\n1 0\n", None).unwrap();
+        assert_eq!(pbm.px, vec![[0; 3], [255; 3]], "1 is black in PBM");
+    }
+
+    /// UX-27: a writable name stays; a Photoshop name is offered as
+    /// .ora with layers, .png without; no name gets a usable one.
+    #[test]
+    fn save_names_offer_a_writable_format() {
+        assert_eq!(save_name("trip.jpg", 3), "trip.jpg");
+        assert_eq!(save_name("work.ora", 1), "work.ora");
+        assert_eq!(save_name("layered.psd", 4), "layered.ora");
+        assert_eq!(save_name("flat.psd", 1), "flat.png");
+        assert_eq!(save_name("Sample photo", 1), "Sample photo.png");
+        assert_eq!(save_name("", 2), "image.ora");
+    }
+
+    fn sample() -> Image {
+        let mut img = Image::new(37, 11, [0, 0, 0]);
+        for y in 0..img.h {
+            for x in 0..img.w {
+                img.set(x, y, [(x * 7) as u8, (y * 23) as u8, ((x ^ y) * 5) as u8]);
+            }
+        }
+        img
+    }
+
+    #[test]
+    fn transparency_survives_png_and_webp_and_jpeg_goes_over_white() {
+        use crate::engine::layers::Stack;
+        let dir = std::env::temp_dir().join(format!("pixtorium-alpha-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // A cut-out: the left half transparent.
+        let mut st = Stack::new(sample());
+        if let Some(a) = st.active_alpha_mut() {
+            for y in 0..a.h {
+                for x in 0..a.w / 2 {
+                    a.data[y * a.w + x] = 0;
+                }
+            }
+        }
+        for ext in ["png", "webp", "tif"] {
+            let p = dir.join(format!("cut.{ext}"));
+            save_layers(&p, &st, None).unwrap();
+            let back = open_layers(&p).unwrap();
+            let (rgb, alpha) = back.composite_rgba(None);
+            assert_eq!(alpha.data[0], 0, "{ext}: transparent stays transparent");
+            assert_eq!(alpha.data[sample().w - 1], 255, "{ext}");
+            assert_eq!(rgb.get(30, 5), sample().get(30, 5), "{ext}: lossless color");
+        }
+        let p = dir.join("cut.jpg");
+        save_layers(&p, &st, None).unwrap();
+        let j = load(&p).unwrap();
+        assert!(
+            j.get(2, 2).iter().all(|&v| v > 245),
+            "over white: {:?}",
+            j.get(2, 2)
+        );
+        // Opaque pictures stay plain RGB.
+        let opaque = Stack::new(sample());
+        let bytes = encode_stack(&opaque, Format::Png).unwrap();
+        assert!(load_bytes_rgba(&bytes, None).unwrap().1.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn export_scales_down_and_sets_quality() {
+        use crate::engine::layers::Stack;
+        let mut big = Image::new(400, 200, [0, 0, 0]);
+        for (i, p) in big.px.iter_mut().enumerate() {
+            *p = [(i % 251) as u8, (i % 13 * 19) as u8, (i % 7 * 36) as u8];
+        }
+        let st = Stack::new(big);
+        let e = Export {
+            format: Format::Jpeg,
+            quality: 30,
+            long_side: 100,
+            strip_metadata: false,
+        };
+        let small = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
+        assert_eq!((small.w, small.h), (100, 50));
+        let lo = export(&st, &Export { long_side: 0, ..e }).unwrap().len();
+        let hi = export(
+            &st,
+            &Export {
+                long_side: 0,
+                strip_metadata: false,
+                quality: 95,
+                ..e
+            },
+        )
+        .unwrap()
+        .len();
+        assert!(hi > lo, "quality matters: {lo} vs {hi}");
+        let same = export(
+            &st,
+            &Export {
+                format: Format::Png,
+                quality: 100,
+                long_side: 4000,
+                strip_metadata: false,
+            },
+        )
+        .unwrap();
+        assert_eq!(load_bytes(&same, None).unwrap().w, 400, "never enlarged");
+    }
+
+    #[test]
+    fn lossless_round_trips() {
+        let dir = std::env::temp_dir().join(format!("pixtorium-fmt-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let img = sample();
+        for ext in ["bmp", "tif", "tga", "pcx", "png"] {
+            let p = dir.join(format!("t.{ext}"));
+            save(&p, &img, None).unwrap();
+            assert_eq!(load(&p).unwrap(), img, "{ext}");
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// A JPEG with an EXIF orientation tag (TIFF little-endian, one entry).
+    fn jpeg_with_orientation(img: &Image, orientation: u16) -> Vec<u8> {
+        let jpeg = encode(img, Format::Jpeg).unwrap();
+        let mut tiff = b"II*\0\x08\0\0\0\x01\0".to_vec();
+        tiff.extend_from_slice(&0x0112u16.to_le_bytes());
+        tiff.extend_from_slice(&3u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&(orientation as u32).to_le_bytes());
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        let mut app1 = b"Exif\0\0".to_vec();
+        app1.extend_from_slice(&tiff);
+        let mut out = jpeg[..2].to_vec();
+        out.extend_from_slice(&[0xFF, 0xE1]);
+        out.extend_from_slice(&((app1.len() + 2) as u16).to_be_bytes());
+        out.extend_from_slice(&app1);
+        out.extend_from_slice(&jpeg[2..]);
+        out
+    }
+
+    /// F-13: a photo's details ride on the stack from open to save,
+    /// the orientation written as 1; an export can leave them out; a save
+    /// through the layered path survives a flatten.
+    #[test]
+    fn photo_details_survive_a_save() {
+        let img = Image::new(8, 6, [90, 80, 70]);
+        let (mut stack, _) =
+            open_layers_noted(&jpeg_with_orientation(&img, 1), Some(Format::Jpeg)).unwrap();
+        let exif = stack
+            .metadata
+            .exif
+            .clone()
+            .expect("the EXIF block came along");
+        assert_eq!(
+            exif[18], 1,
+            "the orientation value, after the 8-byte header, the count and the entry's tag, type and count"
+        );
+        stack.metadata.exif.as_mut().unwrap()[18] = 6; // as if the camera were turned
+        for f in [Format::Jpeg, Format::Png, Format::WebP] {
+            let saved = encode_stack(&stack, f).unwrap();
+            let got = metadata::read(&saved).exif.expect("kept");
+            assert_eq!(got[18], 1, "{f:?}: orientation written as 1");
+            assert_eq!(got[..18], exif[..18], "{f:?}");
+            let e = Export {
+                format: f,
+                quality: 90,
+                long_side: 4,
+                strip_metadata: false,
+            };
+            assert!(
+                metadata::read(&export(&stack, &e).unwrap()).exif.is_some(),
+                "{f:?} export"
+            );
+            let e = Export {
+                strip_metadata: true,
+                ..e
+            };
+            assert!(
+                metadata::read(&export(&stack, &e).unwrap()).is_empty(),
+                "{f:?} stripped"
+            );
+        }
+        assert!(metadata::read(&encode_stack(&stack, Format::Tiff).unwrap()).is_empty());
+        stack.flatten();
+        assert!(stack.metadata.exif.is_some(), "a flatten keeps the details");
+        let (plain, _) = open_layers_noted(&encode(&img, Format::Png).unwrap(), None).unwrap();
+        assert!(plain.metadata.is_empty());
+    }
+
+    /// F-1: a phone photo opens the right way up.
+    #[test]
+    fn exif_orientation_is_applied_on_open() {
+        // 40 x 20, red on the left half, blue on the right.
+        let mut img = Image::new(40, 20, [0, 0, 255]);
+        for y in 0..20 {
+            for x in 0..20 {
+                img.set(x, y, [255, 0, 0]);
+            }
+        }
+        let near = |p: [u8; 3], q: [u8; 3]| {
+            p.iter()
+                .zip(q)
+                .all(|(a, b)| (*a as i32 - b as i32).abs() < 40)
+        };
+        let plain = load_bytes(&jpeg_with_orientation(&img, 1), None).unwrap();
+        assert_eq!((plain.w, plain.h), (40, 20));
+        // 6: the camera was turned; shown rotated 90 degrees clockwise.
+        let turned = load_bytes(&jpeg_with_orientation(&img, 6), None).unwrap();
+        assert_eq!((turned.w, turned.h), (20, 40), "portrait");
+        assert!(
+            near(turned.get(10, 5), [255, 0, 0]),
+            "the left half is now on top"
+        );
+        assert!(near(turned.get(10, 35), [0, 0, 255]));
+        // 3: upside down.
+        let flipped = load_bytes(&jpeg_with_orientation(&img, 3), None).unwrap();
+        assert_eq!((flipped.w, flipped.h), (40, 20));
+        assert!(
+            near(flipped.get(5, 10), [0, 0, 255]),
+            "the right half is now on the left"
+        );
+        let (rgba, _) = load_bytes_rgba(&jpeg_with_orientation(&img, 6), None).unwrap();
+        assert_eq!((rgba.w, rgba.h), (20, 40), "the RGBA path too");
+    }
+
+    /// F-2: known formats that cannot be opened say what to do. (HEIC
+    /// opens since F-14; a damaged one says so, and another HEIF coding says
+    /// it is not read.)
+    #[test]
+    fn other_heif_avif_pdf_and_svg_say_what_to_do() {
+        let mut heic = vec![0, 0, 0, 0x18];
+        heic.extend_from_slice(b"ftypheic\0\0\0\0mif1heic");
+        let e = load_bytes(&heic, None).unwrap_err().to_string();
+        assert!(
+            e.starts_with("Error in image file structure: HEIC picture"),
+            "{e}"
+        );
+        let mut other = vec![0, 0, 0, 0x18];
+        other.extend_from_slice(b"ftypmif1\0\0\0\0mif1miaf");
+        let e = load_bytes(&other, None).unwrap_err().to_string();
+        assert!(
+            e.starts_with("This HEIF picture's coding can't be opened yet"),
+            "{e}"
+        );
+        assert!(e.contains(NOT_YET));
+        let mut avif = vec![0, 0, 0, 0x1c];
+        avif.extend_from_slice(b"ftypavif\0\0\0\0avifmif1");
+        assert!(
+            load_bytes(&avif, None)
+                .unwrap_err()
+                .to_string()
+                .starts_with("AVIF pictures")
+        );
+        assert!(
+            load_bytes(b"%PDF-1.7\n", None)
+                .unwrap_err()
+                .to_string()
+                .starts_with("PDF documents")
+        );
+        let svg = br#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>"#;
+        assert!(
+            load_bytes(svg, None)
+                .unwrap_err()
+                .to_string()
+                .starts_with("SVG drawings")
+        );
+        assert!(load_bytes_rgba(&heic, None).is_err());
+        // An ordinary MP4 is not mistaken for a photo format.
+        let mut mp4 = vec![0, 0, 0, 0x18];
+        mp4.extend_from_slice(b"ftypisom\0\0\0\0");
+        assert!(not_yet(&mp4).is_none());
+    }
+
+    /// F-7: a 16-bit PNG or TIFF says it will be edited in 8 bits;
+    /// 8-bit files say nothing.
+    #[test]
+    fn sixteen_bit_files_say_they_become_8_bit() {
+        use image::ImageEncoder;
+        let px: Vec<u8> = (0..4 * 4)
+            .flat_map(|i: u16| (i * 4000).to_ne_bytes())
+            .collect();
+        let mut png = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut png)
+            .write_image(&px, 4, 4, image::ExtendedColorType::L16)
+            .unwrap();
+        assert_eq!(deep_color(&png, None), Some(16));
+        let (_, notes) = open_layers_noted(&png, None).unwrap();
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("16 bits per color channel")),
+            "{notes:?}"
+        );
+        let eight = encode_rgba(
+            &Image {
+                w: 1,
+                h: 1,
+                px: vec![[1, 2, 3]],
+            },
+            &crate::core::Mask {
+                w: 1,
+                h: 1,
+                data: vec![9],
+            },
+            Format::Png,
+        )
+        .unwrap();
+        assert_eq!(deep_color(&eight, None), None);
+        assert_eq!(deep_color(b"not an image", None), None);
+    }
+
+    /// F-12: a WebP has a quality (a fraction of the lossless size,
+    /// close to the picture, transparency kept), and a TIFF is compressed
+    /// and still exact, with and without transparency.
+    /// a lossy WebP's transparency is compressed: about as small as
+    /// the PNG for a simple cutout, and every alpha value reads back
+    /// exactly, simple or noisy.
+    #[test]
+    fn webp_transparency_is_compressed_and_exact() {
+        let (w, h) = (200, 150);
+        let img = Image::new(w, h, [200, 60, 30]);
+        let mut cut = crate::core::Mask::full(w, h);
+        for (i, a) in cut.data.iter_mut().enumerate() {
+            let (x, y) = ((i % w) as i64 - 100, (i / w) as i64 - 75);
+            *a = if x * x + y * y < 60 * 60 { 255 } else { 0 };
+        }
+        let webp = encode_webp(&img, Some(&cut), 80).unwrap();
+        let png = encode_rgba(&img, &cut, Format::Png).unwrap();
+        assert!(
+            webp.len() < png.len() * 3,
+            "WebP {} against PNG {}",
+            webp.len(),
+            png.len()
+        );
+        let mut seed = 7u32;
+        let mut noisy = crate::core::Mask::full(w, h);
+        for (i, a) in noisy.data.iter_mut().enumerate() {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            *a = if i % 3 == 0 {
+                (seed >> 24) as u8
+            } else {
+                (i % 256) as u8
+            };
+        }
+        for mask in [&cut, &noisy] {
+            let file = encode_webp(&img, Some(mask), 80).unwrap();
+            let (_, m) = load_bytes_rgba(&file, None).unwrap();
+            assert_eq!(
+                m.expect("a mask").data,
+                mask.data,
+                "alpha read back exactly"
+            );
+        }
+    }
+
+    #[test]
+    fn webp_has_a_quality_and_tiff_is_compressed() {
+        const SAMPLE: &[u8] = include_bytes!("../../assets/sample.jpg");
+        let img = load_bytes(SAMPLE, None).unwrap();
+        let img = crate::ops::transform::resize(&img, 701, 467); // odd sizes too
+        let (w, h) = (img.w, img.h);
+        let lossless = encode(&img, Format::WebP).unwrap();
+        let q80 = encode_webp(&img, None, 80).unwrap();
+        assert!(
+            q80.len() * 3 < lossless.len(),
+            "{} of {}",
+            q80.len(),
+            lossless.len()
+        );
+        let q40 = encode_webp(&img, None, 40).unwrap();
+        assert!(q40.len() < q80.len());
+        assert_eq!(
+            encode_webp(&img, None, 100).unwrap(),
+            lossless,
+            "100 is lossless"
+        );
+        let back = load_bytes(&q80, None).unwrap();
+        assert_eq!((back.w, back.h), (w, h));
+        let se: f64 = img
+            .px
+            .iter()
+            .zip(&back.px)
+            .flat_map(|(a, b)| (0..3).map(move |c| (a[c] as f64 - b[c] as f64).powi(2)))
+            .sum();
+        let psnr = 10.0 * (255.0f64 * 255.0 / (se / (w * h * 3) as f64)).log10();
+        assert!(psnr > 33.0, "quality 80 is {psnr:.1} dB from the picture");
+        // Transparency survives a lossy WebP (the alpha is kept apart).
+        let mut mask = crate::core::Mask::full(w, h);
+        for (i, a) in mask.data.iter_mut().enumerate() {
+            if i % w < w / 2 {
+                *a = 40;
+            }
+        }
+        let (c, m) = load_bytes_rgba(&encode_webp(&img, Some(&mask), 80).unwrap(), None).unwrap();
+        assert_eq!((c.w, c.h), (w, h));
+        let m = m.expect("a mask");
+        assert!(
+            m.data
+                .iter()
+                .zip(&mask.data)
+                .all(|(a, b)| a.abs_diff(*b) <= 2)
+        );
+        // The export path takes the WebP quality too, and 100 stays lossless.
+        let stack = crate::engine::layers::Stack::new(img.clone());
+        let e = |quality| Export {
+            format: Format::WebP,
+            quality,
+            long_side: 0,
+            strip_metadata: false,
+        };
+        assert!(export(&stack, &e(80)).unwrap().len() * 3 < lossless.len());
+        assert_eq!(export(&stack, &e(100)).unwrap(), lossless);
+        // TIFF: Deflate with the predictor, exact.
+        let tif = encode(&img, Format::Tiff).unwrap();
+        assert!(
+            tif.len() * 10 < w * h * 3 * 8,
+            "{} of {}",
+            tif.len(),
+            w * h * 3
+        );
+        assert_eq!(load_bytes(&tif, None).unwrap().px, img.px);
+        let (c, m) =
+            load_bytes_rgba(&encode_rgba(&img, &mask, Format::Tiff).unwrap(), None).unwrap();
+        assert_eq!(c.px, img.px);
+        assert_eq!(m.unwrap().data, mask.data);
+    }
+
+    /// F-9: PNGs are written with the balanced setting and adaptive filters:
+    /// smaller than the library's fast default on a photographic picture,
+    /// and the same pixels.
+    #[test]
+    fn png_files_are_written_compactly_and_exactly() {
+        let (w, h) = (160, 120);
+        let mut img = Image::new(w, h, [0, 0, 0]);
+        let mut seed = 5u32;
+        for y in 0..h {
+            for x in 0..w {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let n = (seed >> 28) as i32;
+                let v = |base: i32| (base + n).clamp(0, 255) as u8;
+                img.px[y * w + x] = [v(x as i32), v(y as i32 * 2), v(((x + y) / 2) as i32)];
+            }
+        }
+        let ours = encode(&img, Format::Png).unwrap();
+        let mut fast = std::io::Cursor::new(Vec::new());
+        img.to_rgb_image()
+            .write_to(&mut fast, image::ImageFormat::Png)
+            .unwrap();
+        assert!(
+            ours.len() < fast.get_ref().len(),
+            "{} vs {}",
+            ours.len(),
+            fast.get_ref().len()
+        );
+        assert_eq!(load_bytes(&ours, None).unwrap(), img);
+        // With transparency too.
+        let alpha = crate::core::Mask {
+            w,
+            h,
+            data: (0..w * h).map(|i| (i % 251) as u8).collect(),
+        };
+        let bytes = encode_rgba(&img, &alpha, Format::Png).unwrap();
+        let (back, a) = load_bytes_rgba(&bytes, None).unwrap();
+        assert_eq!(a.unwrap().data, alpha.data);
+        assert_eq!(back.px[5 * w + 7], img.px[5 * w + 7]);
+    }
+
+    /// F-11: an 8-bit palette TIFF opens as the RGB picture its color
+    /// map describes (uncompressed and LZW; through the transparency path
+    /// too, with no mask), and one with fewer bits per index is named as
+    /// such, not "RGBPalette with bits per sample [4] is unsupported".
+    #[test]
+    fn a_palette_tiff_opens() {
+        let unhex = |hex: &str| -> Vec<u8> {
+            (0..hex.len() / 2)
+                .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
+                .collect()
+        };
+        // 4x4, uncompressed, columns red, green, blue, red (Pillow's convert('P')).
+        let plain = unhex(
+            "49492a00080000000a000001040001000000040000000101040001000000040000000201030001000000080000000301030001000000010000000601030001000000030000001101040001000000860600001601040001000000040000001701040001000000100000001c01030001000000010000004001030000030000860000000000000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010200000102000001020000010200",
+        );
+        let img = load_bytes(&plain, None).unwrap();
+        assert_eq!((img.w, img.h), (4, 4));
+        for y in 0..4 {
+            assert_eq!(img.get(0, y), [255, 0, 0]);
+            assert_eq!(img.get(1, y), [0, 255, 0]);
+            assert_eq!(img.get(2, y), [0, 0, 255]);
+            assert_eq!(img.get(3, y), [255, 0, 0]);
+        }
+        let (img2, mask) = load_bytes_rgba(&plain, Some(Format::Tiff)).unwrap();
+        assert_eq!(img2.px, img.px);
+        assert!(mask.is_none());
+        // 3x2, LZW: red green blue / blue green red.
+        let lzw = unhex(
+            "49492a0012000000800000202010040101000a000001030001000000030000000101030001000000020000000201030001000000080000000301030001000000050000000601030001000000030000001101040001000000080000001601030001000000020000001701040001000000090000001c01030001000000010000004001030000030000900000000000000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        );
+        let img = load_bytes(&lzw, None).unwrap();
+        assert_eq!((img.w, img.h), (3, 2));
+        assert_eq!(img.get(0, 0), [255, 0, 0]);
+        assert_eq!(img.get(1, 0), [0, 255, 0]);
+        assert_eq!(img.get(2, 0), [0, 0, 255]);
+        assert_eq!(img.get(0, 1), [0, 0, 255]);
+        assert_eq!(img.get(2, 1), [255, 0, 0]);
+        // The same file with BitsPerSample patched to 4 is still refused, by name.
+        let mut four = plain.clone();
+        let at = four
+            .windows(4)
+            .position(|w| w == [0x02, 0x01, 0x03, 0x00])
+            .unwrap();
+        assert_eq!(four[at + 8], 8);
+        four[at + 8] = 4;
+        let e = load_bytes(&four, None).unwrap_err().to_string();
+        assert!(
+            e.starts_with("Indexed-color (palette) TIFF files with fewer than 8 bits"),
+            "{e}"
+        );
+        assert!(e.contains(NOT_YET));
+        // Not a palette file: the helper stays out of the way.
+        assert!(palette_tiff_as_gray(b"II*\0\x08\0\0\0\0\0\0\0").is_none());
+    }
+
+    /// F-6: a camera RAW file says it is RAW and what to do, not "Unknown
+    /// file format"; an ordinary TIFF is still opened.
+    #[test]
+    fn camera_raw_files_say_what_to_do() {
+        let mut cr2 = b"II*\0\x10\0\0\0CR\x02\0".to_vec();
+        cr2.resize(64, 0);
+        let mut cr3 = vec![0, 0, 0, 0x18];
+        cr3.extend_from_slice(b"ftypcrx \0\0\0\0crx isom");
+        for raw in [
+            cr2,
+            cr3,
+            b"FUJIFILMCCD-RAW 0201".to_vec(),
+            b"IIRO\x08\0\0\0".to_vec(),
+            b"IIU\0\x18\0\0\0".to_vec(),
+        ] {
+            let e = load_bytes(&raw, None).unwrap_err().to_string();
+            assert!(e.starts_with("Camera RAW files can't be opened yet"), "{e}");
+            assert!(e.contains(NOT_YET));
+        }
+        // A plain TIFF header is not RAW.
+        assert!(not_yet(b"II*\0\x08\0\0\0\0\0\0\0").is_none());
+    }
+
+    /// F-3: a multi-page TIFF is counted, a single page and other files are
+    /// not, and damaged or looping directory chains end.
+    #[test]
+    fn a_multipage_tiff_is_counted() {
+        use image::ImageEncoder;
+        let page = |w: u32| {
+            let mut out = Vec::new();
+            image::codecs::tiff::TiffEncoder::new(std::io::Cursor::new(&mut out))
+                .write_image(
+                    &vec![7u8; (w * 3) as usize],
+                    w,
+                    1,
+                    image::ExtendedColorType::Rgb8,
+                )
+                .unwrap();
+            out
+        };
+        let one = page(2);
+        assert_eq!(icc::tiff_pages(&one), 1);
+        assert_eq!(icc::tiff_pages(b"\x89PNG"), 0);
+        // Chain a second directory: point the first's next-IFD at a copy of itself
+        // appended at the end (a loop must still end).
+        let mut two = one.clone();
+        let le = &two[..2] == b"II";
+        let ifd = {
+            let b = [two[4], two[5], two[6], two[7]];
+            (if le {
+                u32::from_le_bytes(b)
+            } else {
+                u32::from_be_bytes(b)
+            }) as usize
+        };
+        let n = {
+            let b = [two[ifd], two[ifd + 1]];
+            (if le {
+                u16::from_le_bytes(b)
+            } else {
+                u16::from_be_bytes(b)
+            }) as usize
+        };
+        let next_at = ifd + 2 + n * 12;
+        let second = two.len() as u32;
+        let copy = two[ifd..next_at + 4].to_vec();
+        two.extend_from_slice(&copy);
+        let ptr = if le {
+            second.to_le_bytes()
+        } else {
+            second.to_be_bytes()
+        };
+        two[next_at..next_at + 4].copy_from_slice(&ptr);
+        assert_eq!(icc::tiff_pages(&two), 2);
+        // The copy points back at the first (next = 0 in the copy): a loop.
+        let end = two.len();
+        let first = (ifd as u32).to_le_bytes();
+        let first = if le {
+            first
+        } else {
+            (ifd as u32).to_be_bytes()
+        };
+        two[end - 4..].copy_from_slice(&first);
+        assert!(icc::tiff_pages(&two) >= 2, "a loop ends");
+        for n in 0..two.len() {
+            let _ = icc::tiff_pages(&two[..n]);
+        }
+    }
+
+    /// F-3: animated PNG and WebP are counted from their chunks; stills and
+    /// damaged files are not animations.
+    #[test]
+    fn animated_png_and_webp_are_counted() {
+        let chunk = |kind: &[u8; 4], data: &[u8]| {
+            let mut c = (data.len() as u32).to_be_bytes().to_vec();
+            c.extend(kind);
+            c.extend(data);
+            c.extend([0u8; 4]);
+            c
+        };
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend(chunk(b"IHDR", &[0; 13]));
+        png.extend(chunk(b"acTL", &[0, 0, 0, 3, 0, 0, 0, 0]));
+        png.extend(chunk(b"IDAT", &[0; 4]));
+        assert_eq!(png_frames(&png), 3);
+        assert_eq!(animation(&png), Some(("PNG", 3)));
+        let mut still = b"\x89PNG\r\n\x1a\n".to_vec();
+        still.extend(chunk(b"IHDR", &[0; 13]));
+        still.extend(chunk(b"IDAT", &[0; 4]));
+        assert_eq!(png_frames(&still), 0);
+        let le = |kind: &[u8; 4], data: &[u8]| {
+            let mut c = kind.to_vec();
+            c.extend((data.len() as u32).to_le_bytes());
+            c.extend(data);
+            if data.len() % 2 == 1 {
+                c.push(0);
+            }
+            c
+        };
+        let mut webp = b"RIFF\0\0\0\0WEBP".to_vec();
+        webp.extend(le(b"VP8X", &[2, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+        webp.extend(le(b"ANMF", &[0; 17]));
+        webp.extend(le(b"ANMF", &[0; 16]));
+        assert_eq!(webp_frames(&webp), 2);
+        assert_eq!(animation(&webp), Some(("WebP", 2)));
+        let mut one = b"RIFF\0\0\0\0WEBP".to_vec();
+        one.extend(le(b"VP8 ", &[0; 10]));
+        assert_eq!(animation(&one), None);
+        // Cut anywhere, never a panic.
+        for n in 0..webp.len() {
+            let _ = animation(&webp[..n]);
+        }
+        for n in 0..png.len() {
+            let _ = animation(&png[..n]);
+        }
+    }
+
+    /// F-3: an animated GIF is counted and noted on open.
+    #[test]
+    fn an_animated_gif_is_noted() {
+        use image::codecs::gif::{GifEncoder, Repeat};
+        use image::{Delay, Frame, RgbaImage};
+        let mut bytes = Vec::new();
+        {
+            let mut enc = GifEncoder::new(&mut bytes);
+            enc.set_repeat(Repeat::Infinite).unwrap();
+            for c in [[255u8, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]] {
+                let img = RgbaImage::from_pixel(20, 15, image::Rgba(c));
+                enc.encode_frame(Frame::from_parts(
+                    img,
+                    0,
+                    0,
+                    Delay::from_numer_denom_ms(100, 1),
+                ))
+                .unwrap();
+            }
+        }
+        assert_eq!(gif_frames(&bytes), 3);
+        let (stack, notes) = open_layers_noted(&bytes, None).unwrap();
+        assert_eq!(stack.layers.len(), 1);
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.starts_with("This GIF is an animation of 3 frames")),
+            "{notes:?}"
+        );
+        let still = encode(&Image::new(5, 5, [1, 2, 3]), Format::Gif).unwrap();
+        assert_eq!(gif_frames(&still), 1);
+        assert!(
+            open_layers_noted(&still, None).unwrap().1.is_empty(),
+            "a still GIF has no note"
+        );
+        assert_eq!(gif_frames(b"\x89PNG...."), 0);
+        assert_eq!(gif_frames(&bytes[..20]), 0, "cut short: no frame read");
+    }
+}

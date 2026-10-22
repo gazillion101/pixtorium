@@ -1,0 +1,7638 @@
+//! The Pixtorium window: menus, toolbox, tool options, tabs, canvas,
+//! dialogs and status bar. With Agents ▸ "Let AI agents edit" on, the app
+//! also serves MCP locally, and agents edit the open tabs live.
+//!
+//! Interaction model: pick a selection tool and draw — the selection stays
+//! until cleared (Shift adds, Alt subtracts, drag inside to move); every
+//! command applies to the selection, or to the whole image when there is
+//! none. The brush paints with an effect: while it is the current tool,
+//! choosing an Adjust, Fill or Filter command makes it the brush's effect
+//! ("paint with any operation").
+
+mod agent;
+#[cfg(not(target_arch = "wasm32"))]
+mod ai_ui;
+pub mod apply;
+mod assets;
+#[cfg(not(target_arch = "wasm32"))]
+mod assistant_ui;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod batch;
+mod canvas;
+mod catalog_ui;
+pub mod commands;
+mod crop;
+mod doc;
+mod drags;
+mod driver;
+mod export_ui;
+mod layers_ui;
+mod list_ui;
+mod looks_ui;
+mod macros_ui;
+mod marquee;
+mod onboarding;
+mod platform;
+mod provider_ui;
+mod session_ui;
+pub(crate) mod settings;
+mod shell;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod spec_conformance;
+mod text_ui;
+mod tone_ui;
+mod tools;
+#[cfg(target_arch = "wasm32")]
+mod web_a11y;
+#[cfg(target_arch = "wasm32")]
+mod web_assist;
+#[cfg(target_arch = "wasm32")]
+mod web_driver;
+mod widgets;
+#[cfg(target_arch = "wasm32")]
+mod worker;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver};
+
+use eframe::egui::{
+    self, Color32, ColorImage, RichText, TextureHandle, TextureOptions, pos2, vec2,
+};
+
+use self::apply::{Ctx, OpParams, Scope};
+pub use self::assets::Assets as AppAssets;
+use self::assets::Assets;
+use self::canvas::{Event, Interaction, Mode, View};
+use self::commands::{Cmd, MenuItem};
+use self::doc::Doc;
+use self::marquee::{Combine, Selection};
+use self::tools::{Tool, Tools};
+use crate::core::{Image, LcgRand, MAX_PIXELS, Mask, Rect};
+use crate::engine::blend::Mix;
+use crate::engine::catalog::{self, Operation, Reach};
+use crate::engine::layers::{LayerCmd, Stack};
+use crate::formats::{self, Format};
+use crate::ops::transform::{self, Fragment};
+use crate::selection::{self as sel, AreaKind};
+use crate::text::FontEntry;
+
+/// The View menu's fixed zoom steps (1:8 … 8:1).
+const ZOOMS: [f32; 9] = [0.125, 1.0 / 6.0, 0.25, 0.5, 1.0, 2.0, 4.0, 6.0, 8.0];
+
+/// UX-93: what to tell the person when Remove background kept
+/// very little or nearly everything: the model found no single clear
+/// subject. None when the result is a plausible subject.
+pub fn background_note(mask: &crate::core::Mask) -> Option<String> {
+    let kept = mask.data.iter().filter(|&&v| v >= 128).count();
+    let share = kept as f64 * 100.0 / mask.data.len().max(1) as f64;
+    if share < 10.0 {
+        Some(format!(
+            "Only {share:.0}% of the picture looks like a subject, so most of it is now hidden: this photo may have no single clear subject. Undo (Ctrl+Z) to get it all back, or Invert mask in the Layers tab to keep the rest instead."
+        ))
+    } else if share > 92.0 {
+        Some(format!(
+            "Nearly all of the picture ({share:.0}%) looks like the subject, so almost nothing was hidden: this photo may have no separate background. Undo (Ctrl+Z) to remove the mask."
+        ))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod background_note_tests {
+    use super::*;
+    use crate::core::Mask;
+
+    /// UX-93: Remove background says when it found no clear subject.
+    #[test]
+    fn remove_background_says_when_it_found_no_clear_subject() {
+        let mask = |kept: usize| Mask {
+            w: 100,
+            h: 100,
+            data: (0..10_000)
+                .map(|i| if i < kept { 255 } else { 0 })
+                .collect(),
+        };
+        let few = background_note(&mask(460)).unwrap();
+        assert!(
+            few.starts_with("Only 5% of the picture looks like a subject"),
+            "{few}"
+        );
+        assert!(
+            few.contains("Invert mask") && few.contains("Ctrl+Z"),
+            "{few}"
+        );
+        let all = background_note(&mask(9_700)).unwrap();
+        assert!(all.starts_with("Nearly all of the picture (97%)"), "{all}");
+        assert!(
+            background_note(&mask(3_000)).is_none(),
+            "a plausible subject"
+        );
+        assert!(background_note(&mask(9_000)).is_none());
+    }
+}
+
+/// The brush's common effects (B-2): label, operation, parameters.
+const BRUSH_PRESETS: [(&str, &str, &str); 8] = [
+    ("Color", "", ""),
+    ("Clone", "", ""),
+    ("Push", "", ""),
+    ("Blur", "blur", r#"{"method": "gaussian", "radius": 3.0}"#),
+    ("Sharpen", "unsharp_mask", r#"{"amount": 60, "size": 3}"#),
+    ("Lighten (dodge)", "light", r#"{"exposure": 0.5}"#),
+    ("Darken (burn)", "light", r#"{"exposure": -0.5}"#),
+    (
+        "Reduce noise",
+        "reduce_noise",
+        r#"{"method": "median", "size": 3}"#,
+    ),
+];
+
+/// UX-98: what the Agents menu is for, and that the Assistant tab
+/// does not need it.
+pub const AGENTS_BLURB: &str = "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this.";
+
+/// said when Color Range finds nothing close enough.
+const COLOR_RANGE_EMPTY: &str = "No pixels are close to that color. Pick a color from the picture with the Eyedropper, or raise Fuzziness.";
+
+/// UX-86, B-9: the brush's status line, for the effect it paints
+/// with: Clone and Push say what they do and how to start.
+fn brush_hint(effect: &str) -> &'static str {
+    if effect == "Push" {
+        "Push drags the pixels under the brush along the stroke: size sets how much, a soft edge blends it back in · right-drag restores the original"
+    } else if effect == "Clone" {
+        "Clone copies one spot of the picture onto another: Shift-click the spot to copy from, then paint where it should go · right-drag restores the original"
+    } else {
+        "Paint with the effect · right-drag restores the original · choose Clone in Effect to copy one spot onto another"
+    }
+}
+
+#[cfg(test)]
+mod brush_hint_tests {
+    /// UX-86: Clone is explained where it is used.
+    #[test]
+    fn the_clone_hint_explains_cloning() {
+        let c = super::brush_hint("Clone");
+        assert!(c.starts_with("Clone copies one spot of the picture onto another: Shift-click the spot to copy from"), "{c}");
+        let other = super::brush_hint("Blur");
+        assert!(
+            !other.contains("clone source") && other.contains("choose Clone"),
+            "{other}"
+        );
+    }
+}
+
+fn preset_params(p: &(&str, &str, &str)) -> serde_json::Map<String, serde_json::Value> {
+    serde_json::from_str(p.2).unwrap_or_default()
+}
+
+/// A choice in the brush's options bar.
+enum BrushPick {
+    Preset(usize),
+    Recent(usize),
+    Any,
+    Settings,
+}
+
+#[derive(Clone)]
+struct Pending {
+    cmd: Cmd,
+    params: OpParams,
+}
+
+/// What an operation works on: the selected pixels, and the selection (for
+/// the soft-edge weights, computed off the UI thread) unless it is the
+/// whole image.
+#[derive(Clone)]
+struct Chosen {
+    selected: Mask,
+    selection: Option<(Selection, sel::Edge)>,
+    scope: Scope,
+}
+
+/// Painting with the brush. Operations that allow it are computed once for
+/// the whole image when the session starts (see `apply::pen_once`); dabs
+/// reveal that result.
+struct BrushSession {
+    doc: u64,
+    version: u64,
+    effect: u64,
+    /// The image when the session started: filters read from it, so strokes
+    /// don't compound; the right button restores it.
+    backup: Image,
+    processed: Option<Image>,
+    preparing: Option<Receiver<Image>>,
+    stroke: Option<sel::Stroke>,
+    last: Option<egui::Pos2>,
+    erase: bool,
+    clone_ref: Option<egui::Pos2>,
+    clone_offset: Option<(i64, i64)>,
+    /// The layer painted on is fully opaque (no coverage to lay down).
+    opaque: bool,
+}
+
+struct Placing {
+    frag: Fragment,
+    rect: egui::Rect,
+    tex: TextureHandle,
+    /// L-10 (paste): placed on a new layer above the active one, as
+    /// Photoshop pastes (not into the active layer).
+    to_layer: bool,
+}
+
+enum State {
+    Idle,
+    Rubber {
+        pending: Pending,
+        roi: Rect,
+        from: Option<egui::Pos2>,
+        to: Option<egui::Pos2>,
+    },
+    Place(Placing),
+}
+
+enum Dialog {
+    Op(Cmd, OpParams),
+    /// An operation from the catalog, with a generated dialog.
+    Catalog(
+        &'static Operation,
+        serde_json::Map<String, serde_json::Value>,
+    ),
+    /// File › Export.
+    Export(formats::Export),
+    /// Changing an adjustment layer (shown live; one history step on
+    /// Apply, none on Cancel).
+    Adjust {
+        layer: u64,
+        op: &'static Operation,
+        params: serde_json::Map<String, serde_json::Value>,
+        original: serde_json::Map<String, serde_json::Value>,
+    },
+    /// A new or changed text layer.
+    TextLayer(text_ui::TextEdit),
+    WandOptions,
+    /// UX-148: Select › Modify › Expand, Contract, Smooth or Border, with
+    /// the amount in pixels.
+    ModifySelection(crate::engine::Modify, usize),
+    /// UX-151: Select › Save selection…: the name.
+    SaveSelection(String),
+    /// UX-159: View › Add guide…: vertical or horizontal, and where.
+    AddGuide(bool, String),
+    /// UX-150: Select › Color Range…: the color and the fuzziness.
+    ColorRange(crate::core::Rgb, i32),
+    /// Save As in the browser: the download's file name.
+    #[cfg(target_arch = "wasm32")]
+    SaveName(String),
+}
+
+/// An operation running on a worker thread.
+struct Job {
+    doc: u64,
+    title: &'static str,
+    /// An undo step was recorded for it (dropped again if it fails).
+    recorded: bool,
+    /// A fill: where it applies (a transparent layer gains coverage there).
+    fill: Option<Mask>,
+    /// UX-205: how much of the layer it makes transparent (Cutout).
+    clear: Option<Mask>,
+    /// W-24: the Undo step to record when the new layers arrive, taking
+    /// the old ones then (not copied before the job).
+    stack_undo: Option<&'static str>,
+    rx: Receiver<Result<(Output, LcgRand), String>>,
+    /// UX-175: the panel whose Apply started it, to reopen with the error
+    /// if it fails (spec/Panel.agda, apply-failed).
+    reopen: Option<(
+        &'static Operation,
+        serde_json::Map<String, serde_json::Value>,
+    )>,
+}
+
+/// What a job produces: the active layer's new pixels, or new layers
+/// (geometry on a layered image).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+enum Output {
+    Pixels(Image),
+    Layers(Stack),
+    /// A new selection (from a model), combined with the current one.
+    Selection(Mask, crate::engine::Combine),
+    /// A mask for the active layer (Remove background).
+    LayerMask(Mask),
+    /// An agent's tool call, worked out on a copy of the image: its reply,
+    /// and the copy's layers and selection afterwards with the History
+    /// labels of what changed.
+    Agent {
+        reply: Option<String>,
+        after: Option<agent::After>,
+    },
+}
+
+/// Live preview of the open dialog's operation, shown on the canvas.
+#[derive(Default)]
+struct Preview {
+    /// Parameters of the result in `img`.
+    key: String,
+    img: Option<Image>,
+    tex: Option<TextureHandle>,
+    /// The job: None back when the operation failed (UX-175).
+    computing: Option<(String, Receiver<Result<Image, String>>)>,
+    doc: u64,
+    version: u64,
+    /// The texture is smoothed (the picture is zoomed out), like the
+    /// document's own, so the preview looks as the result will.
+    /// W-24: the reduction its texture was made at (UX-161), as the
+    /// picture's; a full-size texture of a large picture took seconds.
+    mip: usize,
+    linear: bool,
+    /// `img` is a quick preview of a smaller copy (UX-56): the picture's
+    /// size, to draw it over; the full-size one follows.
+    proxy_of: Option<(usize, usize)>,
+    /// The job running is such a quick one.
+    computing_proxy: bool,
+    /// When the parameters last changed (the full-size preview waits for
+    /// them to rest).
+    changed: (String, f64),
+    /// The parameters whose preview failed: not tried again until they
+    /// change.
+    failed: String,
+    /// When the job in `computing` started.
+    started: f64,
+}
+
+pub struct App {
+    egui: egui::Context,
+    assets: Assets,
+    docs: Vec<Doc>,
+    active: usize,
+    next_id: u64,
+    tools: Tools,
+    params: OpParams,
+    show_toolbox: bool,
+    state: State,
+    dialog: Option<Dialog>,
+    interaction: Interaction,
+    job: Option<Job>,
+    rng: LcgRand,
+    fonts: Option<Vec<FontEntry>>,
+    preview: Preview,
+    show_preview: bool,
+    hover: Option<(usize, usize)>,
+    message: Option<String>,
+    /// Good news for the status bar (normal color), until the time given;
+    /// `message` is for problems and shows in red.
+    notice: Option<(String, f64)>,
+    /// When a Paste event or a V release last started a paste (UX-1).
+    paste_at: f64,
+    /// The image whose close is awaiting Save / Don't save / Cancel (UX-4).
+    closing: Option<u64>,
+    /// Help › Keyboard shortcuts is showing (UX-11).
+    show_shortcuts: bool,
+    /// A mask stroke is under way: where its last dab was (UX-37).
+    mask_stroke: Option<Option<egui::Pos2>>,
+    /// The window's width class was looked at (a phone starts without the panel).
+    phone_checked: bool,
+    /// The text being typed, drawn on the picture: (what it was made from, texture) (UX-36).
+    text_preview: Option<(u64, TextureHandle)>,
+    /// Files that could not be opened in a row: (name, empty) (UX-18).
+    failed_to_open: Vec<(String, bool)>,
+    /// UX-18: the note of a picture just opened (incomplete, …),
+    /// kept in front of a failure that follows it.
+    open_note: Option<String>,
+    /// The operation the panel showed last frame (UX-8).
+    shown_op: Option<String>,
+    /// Whether a V key press is awaiting its release (UX-1).
+    v_down: bool,
+    about: bool,
+    /// D-13: the release notes window is open.
+    release_notes: bool,
+    /// UX-148: the last Select › Modify amount, offered again.
+    modify_amount: usize,
+    /// UX-150: the last Color Range fuzziness, offered again.
+    color_range_fuzz: i32,
+    splash_until: f64,
+    recent: Vec<PathBuf>,
+    files: platform::Files,
+    /// The .cube file loaded into Color lookup.
+    cube_name: String,
+    /// What Export's file will weigh (UX-59).
+    export_size: Option<export_ui::ExportSize>,
+    /// The canvas banner's words this frame, for tests.
+    banner: Option<String>,
+    /// Paste-from parameters while the file picker is open.
+    paste_params: Option<OpParams>,
+    brush_effect: Pending,
+    /// A catalog operation as the brush's effect instead (C-6).
+    brush_op: Option<(
+        &'static Operation,
+        serde_json::Map<String, serde_json::Value>,
+    )>,
+    /// Operations recently used as the brush's effect, newest first.
+    brush_recent: Vec<(
+        &'static Operation,
+        serde_json::Map<String, serde_json::Value>,
+    )>,
+    /// The selector's text, this frame.
+    brush_name: String,
+    effect_gen: u64,
+    /// UX-175: why the panel's last Apply failed: the operation, its
+    /// settings then, and the message.
+    /// what a failed preview said, taken back when its panel closes.
+    preview_said: Option<String>,
+    /// UX-196: the panel footer's place, pinned under the scrolling
+    /// settings, while the dock is drawn; whether a footer used it.
+    footer_slot: Option<egui::Ui>,
+    footer_drawn: bool,
+    /// UX-197: the clipboard tests see, in place of the system's.
+    #[cfg(not(target_arch = "wasm32"))]
+    test_clipboard: Option<(Image, Mask)>,
+    panel_error: Option<(
+        &'static str,
+        serde_json::Map<String, serde_json::Value>,
+        String,
+    )>,
+    /// UX-179: the name being typed for Save brush…, while it is open.
+    brush_save_name: Option<String>,
+    /// UX-177: the Ruler's line on a document (its id, the ends).
+    ruler: Option<(u64, egui::Pos2, egui::Pos2)>,
+    /// UX-178: File › Batch convert…, while open.
+    #[cfg(not(target_arch = "wasm32"))]
+    batch: Option<batch::Dialog>,
+    brush: Option<BrushSession>,
+    /// A menu or popup was open when the frame started (Esc closes it
+    /// before the canvas sees the key).
+    popup_was_open: bool,
+    /// Last settings text written, to save only on change.
+    saved_settings: String,
+    /// UX-167: the gradients of the last .grd file loaded into Gradient map,
+    /// to choose from.
+    grd: Option<(String, Vec<formats::presets::PresetGradient>)>,
+    /// The local MCP endpoint, while agents are allowed.
+    #[cfg(not(target_arch = "wasm32"))]
+    agent: Option<agent::AgentServer>,
+    /// The last thing an agent did, and when (seconds of app time).
+    #[cfg(not(target_arch = "wasm32"))]
+    agent_activity: Option<(String, f64)>,
+    /// The docked operation panel.
+    panel: shell::Panel,
+    gallery: shell::Gallery,
+    looks: looks_ui::Looks,
+    settings_warned: bool,
+    /// The open images kept for the next session.
+    session: session_ui::Keeper,
+    /// The Move tool's outline: (doc, version, layer) and its bounds.
+    move_bounds_cache: Option<((u64, u64, usize), Option<crate::core::Rect>)>,
+    /// The command palette, while open.
+    palette: Option<shell::Palette>,
+    /// The second view's zoom, while it is shown.
+    split: Option<f32>,
+    /// The second view has just been opened: it shows the middle of the
+    /// main view's picture area (UX-99).
+    second_fresh: bool,
+    /// The window title last sent (UX-130).
+    window_title: Option<String>,
+    /// UX-118: the run of arrow-key nudges in progress: picture, layer,
+    /// when it last moved, and the History steps after it.
+    nudge_run: Option<(u64, u64, f64, usize)>,
+    /// Blend of the operation about to run (set by the panel's Apply).
+    next_mix: Mix,
+    /// The Layers panel's opacity slider while dragged, and its name field
+    /// while typed in.
+    layer_opacity: Option<u8>,
+    layer_name: Option<String>,
+    /// Layer thumbnails by (image, layer), with what they were made from.
+    layer_thumbs: layers_ui::Thumbs,
+    /// The histogram shown by Curves and Levels, and what it was made from
+    /// (image, version or adjustment layer).
+    hist: Option<((u64, u64), Arc<tone_ui::Histogram>)>,
+    /// The crop tool's frame (for one image version).
+    crop: Option<crop::CropBox>,
+    crop_aspect: crop::Aspect,
+    /// The prompt bar's assistant.
+    #[cfg(not(target_arch = "wasm32"))]
+    assist: assistant_ui::Assist,
+    #[cfg(target_arch = "wasm32")]
+    web_assist: web_assist::WebAssist,
+    discovery: provider_ui::Discovery,
+    onboarding: onboarding::Onboarding,
+    #[cfg(not(target_arch = "wasm32"))]
+    _model_guard: crate::assistant::local::StopOnDrop,
+    /// An agent waiting for its tool call to finish off the UI thread, and
+    /// agents' requests that wait for it.
+    agent_waiting: Option<(std::sync::mpsc::Sender<Option<String>>, String)>,
+    /// L-101: Delete with a group active asks: its contents too, or not.
+    delete_group_prompt: bool,
+    /// a macro being recorded, one playing, and the name asked for
+    /// when recording stops.
+    recording: Option<macros_ui::Recording>,
+    player: Option<macros_ui::Player>,
+    macro_name: Option<String>,
+    #[cfg(not(target_arch = "wasm32"))]
+    agent_queue: std::collections::VecDeque<agent::Request>,
+    /// The browser assistant's calls that wait for an offloaded one (W-24).
+    #[cfg(target_arch = "wasm32")]
+    web_queue: std::collections::VecDeque<(String, std::sync::mpsc::Sender<Option<String>>)>,
+    /// The GUI driver, when started with --driver (testing), or on the
+    /// web with `?driver` (W-22).
+    driver: Option<Arc<driver::Shared>>,
+    /// W-26: the widget tree mirrored into the page (always, on the web),
+    /// and the tree it reads.
+    #[cfg(target_arch = "wasm32")]
+    a11y: Option<(web_a11y::Mirror, Arc<driver::Shared>)>,
+    /// A model download the user is being offered.
+    #[cfg(not(target_arch = "wasm32"))]
+    model_download: Option<ai_ui::ModelDownload>,
+}
+
+/// Identifies a catalog operation with its parameters (for the preview).
+/// Pictures larger than this preview first on a copy whose longer side
+/// is `PROXY_SIDE` (UX-56).
+const PROXY_PIXELS: usize = 4_000_000;
+const PROXY_SIDE: usize = 2048;
+
+/// Does `op`'s panel show a live preview (UX-54): pixel operations, and
+/// geometry ones except the model-driven Enlarge.
+pub(crate) fn previews(op: &Operation) -> bool {
+    op.reach == Reach::Pixels || op.name != "upscale"
+}
+
+fn catalog_key(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> String {
+    format!("{} {}", op.name, serde_json::Value::Object(params.clone()))
+}
+
+/// What a command's undo step and progress are called.
+fn job_title(cmd: Cmd) -> &'static str {
+    // History says what happened, not just the brush effect's name.
+    if cmd == Cmd::FillPlain {
+        "Fill with color"
+    } else if cmd.title().is_empty() {
+        "Processing"
+    } else {
+        cmd.title()
+    }
+}
+
+fn edge(e: tools::Edge) -> sel::Edge {
+    match e {
+        tools::Edge::Sharp => sel::Edge::Sharp,
+        tools::Edge::Low => sel::Edge::SmoothLow,
+        tools::Edge::Medium => sel::Edge::SmoothMedium,
+        tools::Edge::High => sel::Edge::SmoothHigh,
+    }
+}
+
+fn fragment_texture(ctx: &egui::Context, f: &Fragment) -> TextureHandle {
+    let max_side = ctx.input(|i| i.max_texture_side);
+    let (img, alpha) = if f.img.w.max(f.img.h) > max_side {
+        // Too big for the GPU: shown reduced (UX-17), its edges as they are.
+        let img = doc::for_texture(&f.img, max_side).into_owned();
+        let fac = f.img.w.div_ceil(img.w).max(1);
+        let a: Vec<u8> = (0..img.h)
+            .flat_map(|y| (0..img.w).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                f.alpha.data[(y * fac).min(f.img.h - 1) * f.img.w + (x * fac).min(f.img.w - 1)]
+            })
+            .collect();
+        (img, a)
+    } else {
+        (f.img.clone(), f.alpha.data.clone())
+    };
+    let rgba: Vec<u8> = img
+        .px
+        .iter()
+        .zip(&alpha)
+        .flat_map(|(p, a)| [p[0], p[1], p[2], if *a != 0 { 230 } else { 0 }])
+        .collect();
+    ctx.load_texture(
+        "fragment",
+        ColorImage::from_rgba_unmultiplied([img.w, img.h], &rgba),
+        TextureOptions::LINEAR,
+    )
+}
+
+/// What History says for an operation: a Look names which one; any other
+/// names its main settings (UX-103).
+fn history_title(
+    op: &'static Operation,
+    params: &serde_json::Map<String, serde_json::Value>,
+) -> String {
+    params
+        .get("look")
+        .and_then(|v| v.as_str())
+        .filter(|_| op.name == "look")
+        .and_then(crate::engine::looks::history_label)
+        .map(str::to_string)
+        .unwrap_or_else(|| catalog::history_text(op, params))
+}
+
+fn image_texture(ctx: &egui::Context, name: &str, img: &Image) -> TextureHandle {
+    image_texture_with(ctx, name, img, TextureOptions::NEAREST)
+}
+
+fn image_texture_with(
+    ctx: &egui::Context,
+    name: &str,
+    img: &Image,
+    opts: TextureOptions,
+) -> TextureHandle {
+    let img = &*doc::for_texture(img, ctx.input(|i| i.max_texture_side));
+    let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+    ctx.load_texture(name, ColorImage::from_rgb([img.w, img.h], &raw), opts)
+}
+
+/// The active layer's new pixels; a fill on a transparent layer also lays
+/// down coverage where it applied (`fill`).
+fn commit_pixels(d: &mut Doc, img: Image, fill: Option<Mask>) {
+    match fill {
+        Some(cover)
+            if (img.w, img.h) == (d.img.w, d.img.h)
+                && (cover.w, cover.h) == (img.w, img.h)
+                && !d.active_is_opaque() =>
+        {
+            let before = std::mem::replace(&mut d.img, img.clone());
+            if before != img {
+                d.raster_active_text();
+            }
+            d.paint_alpha(&before, &img, &cover, (0, 0));
+            let painted = d.img.clone();
+            d.set_image(painted);
+        }
+        _ => d.set_image(img),
+    }
+}
+
+/// Run `cmd` on `src` and commit it through the selection's soft edge.
+fn compute(
+    cmd: Cmd,
+    params: &OpParams,
+    src: &Image,
+    chosen: &Chosen,
+    backup: Option<&Image>,
+    rng: &mut LcgRand,
+    mix: Mix,
+) -> Image {
+    let weights = chosen.selection.as_ref().map(|(s, e)| s.weights(*e));
+    compute_parts(
+        cmd,
+        params,
+        src,
+        &chosen.selected,
+        chosen.scope,
+        weights.as_ref(),
+        backup,
+        rng,
+        mix,
+    )
+}
+
+/// [`compute`] from plain parts (W-24: what crosses to a Web Worker): the
+/// selected area, the scope, and the selection's blend weights.
+#[allow(clippy::too_many_arguments)]
+fn compute_parts(
+    cmd: Cmd,
+    params: &OpParams,
+    src: &Image,
+    selected: &Mask,
+    scope: Scope,
+    weights: Option<&crate::selection::Weights>,
+    backup: Option<&Image>,
+    rng: &mut LcgRand,
+    mix: Mix,
+) -> Image {
+    let roi = selected.bounds();
+    let processed = {
+        let mut ctx = Ctx {
+            scope,
+            mask: selected,
+            rng,
+            backup,
+        };
+        mix.apply(src, apply::apply(cmd, params, src, roi, &mut ctx))
+    };
+    match weights {
+        Some(w) => {
+            let mut out = src.clone();
+            sel::commit(&mut out, &processed, w);
+            out
+        }
+        None => processed,
+    }
+}
+
+/// W-24: runs a classic command sent as a task (on a thread, or in
+/// the browser's Web Worker). The layer's transparency, when it is to be
+/// kept out of the work, comes as `images["layer_alpha"]` (gray).
+pub fn run_classic(
+    task: crate::engine::work::Task,
+    img: Image,
+    sel: Option<Mask>,
+    weights: Option<Mask>,
+    mut images: catalog::Images,
+) -> Result<crate::engine::work::Output, String> {
+    let crate::engine::work::Task::Classic {
+        cmd,
+        params,
+        scope,
+        mix,
+        rng,
+    } = task
+    else {
+        return Err("not a classic command".into());
+    };
+    let cmd = apply::worker_cmd(&cmd).ok_or(format!("unknown command `{cmd}`"))?;
+    let params = apply::params_from_json(&params, images.remove("pattern"));
+    let selected = sel.ok_or("no area")?;
+    let backup = images.remove("backup");
+    let hidden = images.remove("layer_alpha").map(|a| Mask {
+        w: a.w,
+        h: a.h,
+        data: a.px.iter().map(|p| p[0]).collect(),
+    });
+    let mut rng = LcgRand::from_state(rng);
+    let (src, restore) = match hidden {
+        Some(a) => match crate::engine::layers::bleed_hidden(&img, &a) {
+            Some(b) => (b, Some((img, a))),
+            None => (img, None),
+        },
+        None => (img, None),
+    };
+    let mut out = compute_parts(
+        cmd,
+        &params,
+        &src,
+        &selected,
+        apply::scope_from_json(&scope),
+        weights
+            .map(|m| crate::selection::Weights {
+                w: m.w,
+                h: m.h,
+                data: m.data,
+            })
+            .as_ref(),
+        backup.as_ref(),
+        &mut rng,
+        mix,
+    );
+    if let Some((orig, a)) = &restore {
+        crate::engine::layers::restore_hidden(&mut out, orig, a);
+    }
+    Ok(crate::engine::work::Output::Classic(out, rng.state()))
+}
+
+/// W-24: lets tasks run classic commands (the worker calls it at start).
+pub fn register_classic() {
+    crate::engine::work::set_classic_runner(run_classic);
+}
+
+/// D-13: the release notes, CHANGELOG.md as built into this version.
+const RELEASE_NOTES: &str = include_str!("../../CHANGELOG.md");
+
+/// D-13: CHANGELOG.md drawn: its title, each version as a heading, its
+/// lines and items.
+fn release_notes_ui(ui: &mut egui::Ui) {
+    for line in RELEASE_NOTES.lines() {
+        let line = line.trim_end();
+        if let Some(h) = line.strip_prefix("## ") {
+            ui.add_space(10.0);
+            ui.label(RichText::new(h).strong().size(17.0));
+        } else if let Some(h) = line.strip_prefix("# ") {
+            ui.label(RichText::new(h).strong().size(20.0));
+        } else if let Some(item) = line.strip_prefix("- ") {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("•");
+                ui.label(item);
+            });
+        } else if !line.is_empty() {
+            ui.label(line);
+        }
+    }
+}
+
+impl App {
+    /// `agents`: allow AI agents from the start (the `--agents` flag), as
+    /// if switched on in the Agents menu.
+    pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>, agents: bool) -> Self {
+        // W-24: the workers start loading now, not at the first
+        // operation.
+        #[cfg(target_arch = "wasm32")]
+        worker::warm(&cc.egui_ctx);
+        register_classic();
+        let mut tools = Tools::default();
+        let mut params = OpParams::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        settings::pin_path();
+        let loaded = settings::load(&mut tools, &mut params);
+        cc.egui_ctx.set_theme(tools.theme);
+        // UX-164: egui's own Ctrl+plus, Ctrl+minus and Ctrl+0 scale the whole
+        // interface at the end of every frame, on the same keys this program
+        // uses to zoom the picture, and the scale was saved between runs. Off,
+        // and back to normal at the start; View › Interface size changes it.
+        cc.egui_ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        cc.egui_ctx.set_zoom_factor(1.0);
+        // egui's dark text (gray 140) is dim on our dark windows: brighter
+        // body text, so dialogs and notes read comfortably.
+        // Scroll bars that are always visible: content past the edge shows it.
+        cc.egui_ctx
+            .all_styles_mut(|s| s.spacing.scroll = egui::style::ScrollStyle::solid());
+        widgets::legible_text(&cc.egui_ctx);
+        widgets::apply_style(&cc.egui_ctx);
+        let brush_effect = Pending {
+            cmd: Cmd::FillPlain,
+            params: params.clone(),
+        };
+        let mut app = App {
+            egui: cc.egui_ctx.clone(),
+            assets: Assets::load(&cc.egui_ctx),
+            docs: Vec::new(),
+            active: 0,
+            next_id: 1,
+            tools,
+            params,
+            show_toolbox: loaded.show_toolbox,
+            state: State::Idle,
+            dialog: None,
+            interaction: Interaction::default(),
+            job: None,
+            rng: LcgRand::default(),
+            fonts: None,
+            preview: Preview::default(),
+            show_preview: true,
+            hover: None,
+            message: None,
+            about: false,
+            release_notes: false,
+            modify_amount: 4,
+            color_range_fuzz: 40,
+            // Short on the desktop, none on the web (its first click only
+            // closes it; docs/requirements/usability.md, UX-28).
+            splash_until: if cfg!(target_arch = "wasm32") {
+                0.0
+            } else {
+                1.2
+            },
+            recent: loaded.recent,
+            files: platform::Files::new(cc.egui_ctx.clone()),
+            cube_name: String::new(),
+            export_size: None,
+            banner: None,
+            paste_params: None,
+            brush_effect,
+            brush_op: None,
+            brush_recent: Vec::new(),
+            brush_name: String::new(),
+            notice: pixtorium_note(),
+            paste_at: f64::NEG_INFINITY,
+            closing: None,
+            show_shortcuts: false,
+            mask_stroke: None,
+            phone_checked: false,
+            text_preview: None,
+            failed_to_open: Vec::new(),
+            open_note: None,
+            shown_op: None,
+            v_down: false,
+            effect_gen: 0,
+            panel_error: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            test_clipboard: None,
+            footer_slot: None,
+            footer_drawn: false,
+            preview_said: None,
+            brush_save_name: None,
+            ruler: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            batch: None,
+            brush: None,
+            popup_was_open: false,
+            saved_settings: String::new(),
+            grd: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agent: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_activity: None,
+            panel: shell::Panel::default(),
+            gallery: shell::Gallery::default(),
+            looks: looks_ui::Looks::default(),
+            settings_warned: false,
+            session: session_ui::Keeper::start(),
+            move_bounds_cache: None,
+            palette: None,
+            split: None,
+            second_fresh: false,
+            window_title: None,
+            nudge_run: None,
+            next_mix: Mix::default(),
+            layer_opacity: None,
+            layer_name: None,
+            layer_thumbs: Default::default(),
+            hist: None,
+            crop: None,
+            crop_aspect: crop::Aspect::Free,
+            #[cfg(not(target_arch = "wasm32"))]
+            assist: assistant_ui::Assist::new(),
+            #[cfg(target_arch = "wasm32")]
+            web_assist: web_assist::WebAssist::new(),
+            discovery: provider_ui::Discovery::default(),
+            onboarding: onboarding::Onboarding::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            _model_guard: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            model_download: None,
+            driver: None,
+            #[cfg(target_arch = "wasm32")]
+            a11y: None,
+            agent_waiting: None,
+            delete_group_prompt: false,
+            recording: None,
+            player: None,
+            macro_name: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            agent_queue: Default::default(),
+            #[cfg(target_arch = "wasm32")]
+            web_queue: Default::default(),
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        if app.tools.agents || agents {
+            app.set_agents(true);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = agents;
+        app.saved_settings = app.settings_text();
+        for f in files {
+            app.open_path(f);
+        }
+        // The GUI driver (PIXTORIUM_DRIVER=port, set by --driver): the MCP
+        // endpoint on that port, with the ui_ tools.
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(port) = std::env::var("PIXTORIUM_DRIVER")
+            .ok()
+            .and_then(|p| p.parse::<u16>().ok())
+        {
+            let d = driver::Shared::new(&cc.egui_ctx);
+            app.driver = Some(d.clone());
+            // No splash in test runs: its first click would only close it.
+            app.splash_until = 0.0;
+            match agent::AgentServer::start(port, cc.egui_ctx.clone(), Some(d)) {
+                Ok(s) => app.agent = Some(s),
+                Err(e) => {
+                    app.message = Some(format!("Can't start the GUI driver on port {port}: {e}"))
+                }
+            }
+        }
+        // On the web, `?driver` or `?test` (W-22): window.pixtorium.
+        // The tree is read for the page's mirror (W-26) and, with
+        // `?driver`, the driver too: one plugin for both.
+        #[cfg(target_arch = "wasm32")]
+        {
+            let d = driver::Shared::new(&cc.egui_ctx);
+            let testing = crate::web_start::wants_driver(
+                &web_sys::window()
+                    .and_then(|w| w.location().search().ok())
+                    .unwrap_or_default(),
+            );
+            app.a11y = web_a11y::Mirror::install(d.clone(), testing).map(|m| (m, d.clone()));
+            if testing {
+                app.driver = Some(d.clone());
+                app.splash_until = 0.0;
+                web_driver::install(d);
+            }
+        }
+        app
+    }
+
+    /// Starts or stops the local MCP endpoint.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn set_agents(&mut self, on: bool) {
+        self.agent = None;
+        self.tools.agents = on;
+        if on {
+            match agent::AgentServer::start(
+                self.tools.agent_port,
+                self.egui.clone(),
+                self.driver.clone(),
+            ) {
+                Ok(s) => self.agent = Some(s),
+                Err(e) => {
+                    self.tools.agents = false;
+                    self.message = Some(format!(
+                        "Can't listen on port {} for agents: {e}",
+                        self.tools.agent_port
+                    ));
+                }
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn agent_url(&self) -> String {
+        let port = self
+            .agent
+            .as_ref()
+            .map_or(self.tools.agent_port, |s| s.port);
+        format!("http://127.0.0.1:{port}/mcp")
+    }
+
+    /// Agents › Connect: one entry per agent (agents-connect.md, AC-1).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn connect_menu(&mut self, ui: &mut egui::Ui, url: &str) {
+        use crate::connect;
+        let mut copy = None;
+        ui.label(RichText::new("Connect").strong());
+        ui.horizontal(|ui| {
+            ui.label("Claude Code");
+            let cmd = connect::claude_code_command(url);
+            if ui.button("Copy command").on_hover_text(&cmd).clicked() {
+                copy = Some((cmd, "Claude Code command copied: paste it in a terminal"));
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("Codex");
+            let cmd = connect::codex_command(url);
+            if ui
+                .button("Copy command")
+                .on_hover_text(format!(
+                    "{cmd}\nFor the Codex app, CLI and IDE extension alike"
+                ))
+                .clicked()
+            {
+                copy = Some((cmd, "Codex command copied: paste it in a terminal"));
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("Claude Desktop");
+            match connect::bridge_path() {
+                Some(bridge) => {
+                    let config = connect::claude_desktop_config();
+                    if ui
+                        .add_enabled(config.is_some(), egui::Button::new("Add to Claude Desktop"))
+                        .on_hover_text(config.as_ref().map_or(String::new(), |p| {
+                            format!("Adds Pixtorium to {}", p.display())
+                        }))
+                        .clicked()
+                        && let Some(config) = config
+                    {
+                        self.message = Some(
+                            match connect::add_to_claude_desktop(&config, &bridge, url) {
+                                Ok(()) => "Added. Restart Claude Desktop to connect.".into(),
+                                Err(e) => e,
+                            },
+                        );
+                        ui.close();
+                    }
+                    if ui.button("Copy settings").clicked() {
+                        copy = Some((
+                            connect::claude_desktop_snippet(&bridge, url),
+                            "Settings copied: add them to claude_desktop_config.json",
+                        ));
+                    }
+                }
+                None => {
+                    ui.label(
+                        RichText::new("needs pixtorium-mcp beside Pixtorium")
+                            .weak()
+                            .small(),
+                    );
+                }
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("ChatGPT");
+            ui.label(
+                RichText::new("connects only to servers on the internet, not to this computer")
+                    .weak()
+                    .small(),
+            );
+        });
+        if let Some((text, done)) = copy {
+            self.message = Some(
+                match arboard::Clipboard::new().and_then(|mut c| c.set_text(text)) {
+                    Ok(()) => done.to_string(),
+                    Err(e) => format!("Can't copy to the clipboard: {e}"),
+                },
+            );
+            ui.close();
+        }
+    }
+
+    /// Answers agents' requests on the UI thread, against the open tabs.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn poll_agent(&mut self, ctx: &egui::Context) {
+        // Outside agents (when allowed) and the prompt bar's assistant, in
+        // order; while a call is worked on off the UI thread, the rest wait.
+        let incoming: Vec<agent::Request> = self.assist.rx.try_iter().collect();
+        self.agent_queue.extend(incoming);
+        if let Some(server) = &self.agent {
+            self.agent_queue.extend(server.requests.try_iter());
+        }
+        while self.job.is_none()
+            && self.agent_waiting.is_none()
+            && let Some(req) = self.agent_queue.pop_front()
+        {
+            // Heavy calls (operations, model selections) run on a copy of
+            // the image on a worker thread, so the window stays responsive.
+            if let Some(work) =
+                agent::offload(&req.body, &self.docs, self.active, edge(self.tools.edge))
+            {
+                self.start_offload(work, req.reply, req.body, ctx);
+                break;
+            }
+            let reply = self.serve(&req.body, ctx);
+            let _ = req.reply.send(reply);
+        }
+        // UX-133: the "Agent: …" label fades after 4 seconds; ask for the frame
+        // that shows it fading, then stop (it asked for a frame every half
+        // second for as long as the app ran once an agent had acted).
+        if let Some(after) =
+            agent_repaint_after(self.agent_activity.as_ref(), ctx.input(|i| i.time))
+        {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(after));
+        }
+    }
+
+    /// Starts an agent's heavy call on a copy, away from the UI (a thread,
+    /// or the Web Worker: W-24); its reply goes to `reply` when it is done.
+    fn start_offload(
+        &mut self,
+        work: agent::Offload,
+        reply: std::sync::mpsc::Sender<Option<String>>,
+        body: String,
+        ctx: &egui::Context,
+    ) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(what) = agent::describe(&body) {
+            self.agent_activity = Some((what, ctx.input(|i| i.time)));
+        }
+        let doc = work.doc;
+        let rng = self.rng.clone();
+        let rx = platform::run_task(work.input(), platform::Lane::Job, ctx, move |r| {
+            r.and_then(|o| match o {
+                crate::engine::work::Output::Agent { reply, after } => {
+                    Ok((Output::Agent { reply, after }, rng))
+                }
+                _ => Err("Unknown error.".to_string()),
+            })
+        });
+        self.job = Some(Job {
+            clear: None,
+            reopen: None,
+            doc,
+            title: "Agent",
+            recorded: false,
+            fill: None,
+            stack_undo: None,
+            rx,
+        });
+        self.agent_waiting = Some((reply, body));
+    }
+
+    /// Answers one JSON-RPC request from an agent or the assistant against
+    /// the open pictures (on the UI thread, whichever platform).
+    fn serve(&mut self, body: &str, ctx: &egui::Context) -> Option<String> {
+        let before = self.active;
+        let mut tabs = agent::Tabs {
+            docs: &mut self.docs,
+            active: &mut self.active,
+            next_id: &mut self.next_id,
+            edge: edge(self.tools.edge),
+            backup: self.tools.backup,
+            switched: false,
+            panel: None,
+            open: None,
+            tool: None,
+        };
+        let reply = crate::mcp::handle(&mut tabs, body);
+        let switched = tabs.switched;
+        let open = tabs.open.take();
+        if let Some(t) = tabs.tool {
+            self.tools.tool = t;
+        }
+        if let Some(tab) = tabs.panel {
+            self.panel.tab = tab;
+            self.panel.visible = true;
+        }
+        if let Some((op, params)) = open {
+            let mut full = catalog_ui::defaults(op);
+            full.extend(params);
+            self.dialog = Some(Dialog::Catalog(op, full));
+            self.preview = Preview::default();
+        }
+        if switched || self.active != before {
+            let a = self.active.min(self.docs.len().saturating_sub(1));
+            self.switch_to(a);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(what) = agent::describe(body) {
+            self.agent_activity = Some((what, ctx.input(|i| i.time)));
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = ctx;
+        reply
+    }
+
+    fn doc(&mut self) -> Option<&mut Doc> {
+        self.docs.get_mut(self.active)
+    }
+
+    fn selection(&self) -> Option<&Selection> {
+        self.docs.get(self.active)?.selection.as_ref()
+    }
+
+    /// UX-148: Select › Modify applied to the current selection; one
+    /// history step; nothing left selected deselects.
+    fn modify_selection(&mut self, how: crate::engine::Modify, amount: usize) {
+        let Some(cur) = self.selection() else {
+            return;
+        };
+        let kind = cur.kind;
+        let mask = crate::engine::modify_mask(&cur.mask, how, amount);
+        let next = Selection::new(mask, kind, false);
+        self.set_selection(&how.label(amount), next);
+    }
+
+    /// UX-150: Color Range on the visible picture, as a soft selection
+    /// (nothing close enough deselects); one history step.
+    fn select_color_range(&mut self, color: crate::core::Rgb, fuzz: i32) {
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        let mask = crate::engine::workspace::color_range_mask(&d.composite(), color, fuzz);
+        let next = mask
+            .data
+            .iter()
+            .any(|&v| v != 0)
+            .then(|| Selection::from_soft(mask))
+            .flatten();
+        let empty = next.is_none();
+        self.set_selection("Select color range", next);
+        // an empty result says why, rather than closing silently.
+        if empty {
+            self.message = Some(COLOR_RANGE_EMPTY.to_string());
+        }
+    }
+
+    /// UX-151: keeps the current selection under `name`, as it is; not a
+    /// history step; an empty name or no selection does nothing.
+    fn save_selection_as(&mut self, name: &str) {
+        if name.is_empty() {
+            return;
+        }
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        let Some(s) = d.selection.clone() else {
+            return;
+        };
+        d.saved_selections.retain(|(n, _)| n != name);
+        d.saved_selections.push((name.to_string(), s));
+        self.message = Some(format!(
+            "Saved the selection as \"{name}\" (Select › Load selection)."
+        ));
+    }
+
+    /// UX-151: a kept selection back, as a history step.
+    fn load_saved_selection(&mut self, name: &str) {
+        let Some(s) = self
+            .docs
+            .get(self.active)
+            .and_then(|d| d.saved_selections.iter().find(|(n, _)| n == name))
+            .map(|(_, s)| s.clone())
+        else {
+            return;
+        };
+        self.set_selection(&format!("Load selection {name}"), Some(s));
+    }
+
+    /// Change the selection as a history step (unless nothing changes).
+    fn set_selection(&mut self, label: &str, s: Option<Selection>) {
+        if let Some(d) = self.doc()
+            && d.selection.as_ref().map(|x| &x.mask.data) != s.as_ref().map(|x| &x.mask.data)
+        {
+            d.change_selection(label, s);
+        }
+    }
+
+    fn add_doc(&mut self, name: String, path: Option<PathBuf>, img: Image) {
+        self.add_layered_doc(name, path, Stack::new(img));
+    }
+
+    fn add_layered_doc(&mut self, name: String, path: Option<PathBuf>, stack: Stack) {
+        // W-23: in the browser, only what there is memory for.
+        let px = stack.w as u64 * stack.h as u64;
+        let layers = stack.layers.len().max(1) as u64;
+        let need = px
+            .saturating_mul(crate::mem::OPEN_PER_PIXEL + crate::mem::EDIT_PER_PIXEL * (layers - 1));
+        if !self.room_for(need) {
+            return;
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        self.docs.push(Doc::from_stack(id, name, path, stack));
+        self.switch_to(self.docs.len() - 1);
+    }
+
+    /// W-23: may a step needing about `need` more bytes start? If not,
+    /// says why.
+    fn room_for(&mut self, need: u64) -> bool {
+        match crate::mem::room_for(need) {
+            Ok(()) => true,
+            Err(e) => {
+                self.message = Some(e);
+                false
+            }
+        }
+    }
+
+    /// W-23: the bytes an edit of the open picture needs, about.
+    fn edit_need(&self) -> u64 {
+        self.docs.get(self.active).map_or(0, |d| {
+            (d.stack.w as u64 * d.stack.h as u64).saturating_mul(crate::mem::EDIT_PER_PIXEL)
+        })
+    }
+
+    fn switch_to(&mut self, i: usize) {
+        self.active = i;
+        self.state = State::Idle;
+        self.interaction.clear();
+        // The operation panel stays open and follows the new image
+        // (spec/Panel.agda, after Photoshop's Properties panel).
+        self.preview = Preview::default();
+        self.gallery = shell::Gallery::default();
+    }
+
+    /// UX-154: what a dropped file is for: a curves, levels, gradient
+    /// or lookup file dropped on its open panel loads there; an .xmp is a
+    /// preset; anything else opens as a picture.
+    fn drop_purpose(&self, name: &str) -> platform::Purpose {
+        let name = name.to_lowercase();
+        let panel = match &self.dialog {
+            Some(Dialog::Catalog(op, _)) => op.name,
+            _ => "",
+        };
+        match (name.rsplit('.').next().unwrap_or(""), panel) {
+            ("acv", "curves") => platform::Purpose::Acv,
+            ("grd", "gradient_map") => platform::Purpose::Grd,
+            ("alv", "levels") => platform::Purpose::Alv,
+            ("cube", "color_lookup") => platform::Purpose::Cube,
+            ("xmp", _) => platform::Purpose::Preset,
+            _ => platform::Purpose::Open,
+        }
+    }
+
+    fn open_path(&mut self, path: PathBuf) {
+        match formats::open_layers_path_noted(&path) {
+            Ok((stack, notes)) => {
+                let name = path
+                    .file_name()
+                    .map_or("image".into(), |n| n.to_string_lossy().into_owned());
+                self.remember(&path);
+                self.add_layered_doc(name, Some(path), stack);
+                if !notes.is_empty() {
+                    self.message = Some(notes.join(" "));
+                    self.open_note = self.message.clone();
+                }
+            }
+            Err(e) => {
+                let name = path.file_name().map_or_else(
+                    || path.display().to_string(),
+                    |n| n.to_string_lossy().into_owned(),
+                );
+                let empty = std::fs::metadata(&path).is_ok_and(|m| m.len() == 0);
+                self.open_failed(&name, empty, &e.to_string());
+            }
+        }
+    }
+
+    /// Says which files could not be opened, in plain words, all of them
+    /// (UX-18).
+    fn open_failed(&mut self, name: &str, empty: bool, detail: &str) {
+        let shown = self.message.as_deref().unwrap_or("");
+        let note = self
+            .open_note
+            .clone()
+            .filter(|n| shown.starts_with(n.as_str()));
+        if !shown.contains("Can't open") {
+            self.failed_to_open.clear();
+        }
+        self.failed_to_open.push((name.to_string(), empty));
+        let said = open_failure(&self.failed_to_open, detail);
+        self.message = Some(match note {
+            Some(n) => format!("{n} {said}"),
+            None => said,
+        });
+    }
+
+    /// Put `path` at the top of the recent-files list.
+    fn remember(&mut self, path: &std::path::Path) {
+        let p = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        self.recent.retain(|r| *r != p);
+        self.recent.insert(0, p);
+        self.recent.truncate(settings::MAX_RECENT);
+    }
+
+    fn settings_text(&self) -> String {
+        settings::serialize(&self.tools, &self.params, self.show_toolbox, &self.recent)
+    }
+
+    fn save_settings_if_changed(&mut self) {
+        let text = self.settings_text();
+        if text != self.saved_settings {
+            // ST-8: said once; the editor carries on.
+            if let Err(e) = settings::save(&text)
+                && !self.settings_warned
+            {
+                self.settings_warned = true;
+                self.message = Some(format!("Settings can't be kept here: {e}"));
+            }
+            self.saved_settings = text;
+        }
+    }
+
+    /// UX-154: a Photoshop curves file for the open Curves panel: its
+    /// first curve that changes something (the composite first) fills the
+    /// panel's curve and channel; the others are named as left out.
+    fn load_acv(&mut self, name: &str, bytes: &[u8]) {
+        let Some(Dialog::Catalog(op, params)) = &mut self.dialog else {
+            return;
+        };
+        if op.name != "curves" {
+            return;
+        }
+        match formats::presets::parse_acv(bytes) {
+            Ok(curves) if curves.is_empty() => {
+                self.message = Some(format!(
+                    "{name} holds only identity curves: nothing to load."
+                ))
+            }
+            Ok(curves) => {
+                let c = &curves[0];
+                params.insert(
+                    "points".into(),
+                    serde_json::json!(c.points.iter().map(|p| [p[0], p[1]]).collect::<Vec<_>>()),
+                );
+                params.insert("channel".into(), serde_json::json!(c.channel));
+                if curves.len() > 1 {
+                    let left: Vec<&str> = curves[1..].iter().map(|c| c.channel).collect();
+                    self.message = Some(format!(
+                        "Loaded the {} curve of {name}. Its {} curve{} can be loaded one at a time from an agent (add_curves_file adds them all as layers).",
+                        c.channel,
+                        left.join(" and "),
+                        if left.len() == 1 { "" } else { "s" }
+                    ));
+                }
+            }
+            Err(e) => self.message = Some(format!("{name}: {e}")),
+        }
+    }
+
+    /// UX-167: a Photoshop gradients file for the open Gradient map panel:
+    /// the first gradient fills the panel and the rest can be chosen from a
+    /// list beside the Load button.
+    fn load_grd(&mut self, name: &str, bytes: &[u8]) {
+        let Some(Dialog::Catalog(op, params)) = &mut self.dialog else {
+            return;
+        };
+        if op.name != "gradient_map" {
+            return;
+        }
+        match formats::presets::parse_grd(bytes) {
+            Ok(list) => {
+                set_gradient(params, &list[0]);
+                let n = list.len();
+                self.message = Some(format!(
+                    "Loaded {}{}{}",
+                    list[0].name,
+                    if n > 1 {
+                        format!(" (1 of {n} in {name}; pick another from the list)")
+                    } else {
+                        format!(" from {name}")
+                    },
+                    if list[0].notes.is_empty() {
+                        String::new()
+                    } else {
+                        format!(". Not kept: {}.", list[0].notes.join("; "))
+                    }
+                ));
+                self.grd = Some((name.to_string(), list));
+            }
+            Err(e) => self.message = Some(format!("{name}: {e}")),
+        }
+    }
+
+    /// UX-156: a Photoshop levels file for the open Levels panel: its first
+    /// set that changes something (the master set first) fills the panel;
+    /// the others are named as left out.
+    fn load_alv(&mut self, name: &str, bytes: &[u8]) {
+        let Some(Dialog::Catalog(op, params)) = &mut self.dialog else {
+            return;
+        };
+        if op.name != "levels" {
+            return;
+        }
+        match formats::presets::parse_alv(bytes) {
+            Ok(sets) if sets.is_empty() => {
+                self.message = Some(format!(
+                    "{name} holds only default levels: nothing to load."
+                ))
+            }
+            Ok(sets) => {
+                let l = &sets[0];
+                params.insert("channel".into(), serde_json::json!(l.channel));
+                params.insert("in_black".into(), serde_json::json!(l.in_black));
+                params.insert("in_white".into(), serde_json::json!(l.in_white));
+                params.insert("gamma".into(), serde_json::json!(l.gamma));
+                params.insert("out_black".into(), serde_json::json!(l.out_black));
+                params.insert("out_white".into(), serde_json::json!(l.out_white));
+                if sets.len() > 1 {
+                    let left: Vec<&str> = sets[1..].iter().map(|l| l.channel).collect();
+                    self.message = Some(format!(
+                        "Loaded the {} set of {name}. Its {} set{} can be loaded one at a time from an agent (add_levels_file adds them all as layers).",
+                        l.channel,
+                        left.join(" and "),
+                        if left.len() == 1 { "" } else { "s" }
+                    ));
+                }
+            }
+            Err(e) => self.message = Some(format!("{name}: {e}")),
+        }
+    }
+
+    /// A .cube file for the open Color lookup panel (UX-53).
+    fn load_cube(&mut self, name: &str, bytes: &[u8]) {
+        let Some(Dialog::Catalog(op, params)) = &mut self.dialog else {
+            return;
+        };
+        if op.name != "color_lookup" {
+            return;
+        }
+        match crate::ops::develop::channels::parse_cube(&String::from_utf8_lossy(bytes)) {
+            Some((n, table)) => {
+                params.insert("size".into(), serde_json::json!(n));
+                params.insert("table".into(), serde_json::json!(table));
+                self.cube_name = name.to_string();
+            }
+            None => {
+                self.message = Some(format!(
+                    "{name} is not a 3D color lookup table (.cube) that Pixtorium can read."
+                ))
+            }
+        }
+    }
+
+    /// Files arrive from the file picker (on the desktop at once, in the
+    /// browser asynchronously) or dropped on the window.
+    fn handle_picked(&mut self, p: platform::Picked) {
+        if p.bytes.is_empty() {
+            self.open_failed(&p.name, true, "");
+            return;
+        }
+        if p.purpose == platform::Purpose::Cube {
+            self.load_cube(&p.name, &p.bytes);
+            return;
+        }
+        if p.purpose == platform::Purpose::Acv {
+            self.load_acv(&p.name, &p.bytes);
+            return;
+        }
+        if p.purpose == platform::Purpose::Alv {
+            self.load_alv(&p.name, &p.bytes);
+            return;
+        }
+        if p.purpose == platform::Purpose::Grd {
+            self.load_grd(&p.name, &p.bytes);
+            return;
+        }
+        if p.purpose == platform::Purpose::Preset {
+            self.import_preset(&p.name, &p.bytes);
+            return;
+        }
+        let hint = Format::from_path(std::path::Path::new(&p.name));
+        let (stack, notes) = match formats::open_layers_noted(&p.bytes, hint) {
+            Ok(s) => s,
+            Err(e) => {
+                self.open_failed(&p.name, false, &e.to_string());
+                return;
+            }
+        };
+        // Patterns and pasted pictures use the visible result; a paste
+        // keeps its transparency (UX-75).
+        let (img, alpha) = if p.purpose == platform::Purpose::Open {
+            (Image::new(1, 1, [0; 3]), None)
+        } else {
+            let (img, alpha) = stack.composite_rgba(None);
+            (img, Some(alpha))
+        };
+        match p.purpose {
+            platform::Purpose::Open => {
+                if let Some(path) = &p.path {
+                    self.remember(path);
+                }
+                self.add_layered_doc(p.name, p.path, stack);
+                if !notes.is_empty() {
+                    self.message = Some(notes.join(" "));
+                    self.open_note = self.message.clone();
+                }
+            }
+            platform::Purpose::Pattern => {
+                if let Some(Dialog::Op(_, params)) = &mut self.dialog {
+                    params.pattern = Some(Arc::new(img));
+                    params.pattern_name = p.name;
+                }
+            }
+            // Handled above, before decoding.
+            platform::Purpose::Cube
+            | platform::Purpose::Acv
+            | platform::Purpose::Alv
+            | platform::Purpose::Grd
+            | platform::Purpose::Preset => {}
+            platform::Purpose::PasteFrom => {
+                if let Some(params) = self.paste_params.take() {
+                    self.start_paste(apply::paste_fragment_with(img, alpha, &params));
+                }
+            }
+            platform::Purpose::ClipboardNew => self.new_from_picture(img, alpha),
+            platform::Purpose::Clipboard => {
+                if self.docs.is_empty() {
+                    self.add_doc(format!("Pasted{}", self.next_id), None, img);
+                    if let Some(d) = self.docs.last_mut() {
+                        d.mark_unsaved();
+                    }
+                } else {
+                    let params = self.params.clone();
+                    self.start_paste(apply::paste_fragment_with(img, alpha, &params));
+                }
+            }
+        }
+    }
+
+    /// In the browser, saving downloads the image (Save As asks for a name).
+    #[cfg(target_arch = "wasm32")]
+    fn save(&mut self, ask: bool) {
+        let Some(doc) = self.docs.get(self.active) else {
+            return;
+        };
+        // UX-27: a name that cannot be written (a Photoshop file)
+        // asks for one, offered as .ora with layers, else .png.
+        if ask || !formats::can_save_to(std::path::Path::new(&doc.name)) {
+            let name = formats::save_name(&doc.name, doc.stack.layers.len());
+            self.dialog = Some(Dialog::SaveName(name));
+        } else {
+            let name = doc.name.clone();
+            self.download(name);
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn download(&mut self, mut name: String) {
+        let Some(doc) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        let layered = formats::is_layered_path(std::path::Path::new(&name));
+        let format = match Format::from_path(std::path::Path::new(&name)) {
+            Some(f) => f,
+            None if layered => Format::Png,
+            None => {
+                name.push_str(".png");
+                Format::Png
+            }
+        };
+        let r = if layered {
+            formats::ora::encode(&doc.current_stack())
+        } else {
+            formats::encode_stack(&doc.current_stack(), format)
+        }
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| platform::download(&name, &bytes));
+        match r {
+            Ok(()) => {
+                // UX-27: as on the desktop, flattening says so.
+                if !layered && doc.stack.layers.len() > 1 {
+                    self.message = Some(
+                        "Saved the visible result, flattened; save as .ora to keep the layers."
+                            .into(),
+                    );
+                }
+                doc.name = name;
+                doc.mark_clean();
+            }
+            Err(e) => self.message = Some(save_problem(&name, &e)),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn save(&mut self, ask: bool) {
+        let Some(doc) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        let path = match (&doc.path, ask) {
+            (Some(p), false) if formats::can_save_to(p) => Some(p.clone()),
+            _ => {
+                // A Photoshop file is saved as OpenRaster (layers) or PNG
+                // (UX-27, shared with the browser).
+                let name = formats::save_name(&doc.name, doc.stack.layers.len());
+                if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
+                    return; // tests: as if canceled
+                }
+                let mut d = rfd::FileDialog::new()
+                    .set_title("Save As")
+                    .set_file_name(&name);
+                if doc.stack.layers.len() > 1 {
+                    d = d.add_filter("OpenRaster (keeps layers)", &["ora"]);
+                }
+                for f in Format::ALL {
+                    d = d.add_filter(f.description(), f.extensions());
+                }
+                d.save_file()
+            }
+        };
+        let Some(path) = path else { return };
+        let stack = doc.current_stack();
+        let flattened = stack.layers.len() > 1 && !formats::is_layered_path(&path);
+        match formats::save_layers(&path, &stack, None) {
+            Ok(()) => {
+                if flattened {
+                    self.message = Some(
+                        "Saved the visible result, flattened; save as .ora to keep the layers."
+                            .into(),
+                    );
+                }
+                // F-13: a save to a format that drops the photo's details says so.
+                if !stack.metadata.is_empty() {
+                    let fmt = Format::from_path(&path).filter(|_| !formats::is_layered_path(&path));
+                    match fmt {
+                        Some(f) if formats::metadata::keeps(f) => {}
+                        Some(f) => self.message = Some(formats::metadata::dropped_note(f)),
+                        None => self.message = Some(
+                            "Photo details (camera, copyright) are not kept in an OpenRaster file."
+                                .into(),
+                        ),
+                    }
+                }
+                let p = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+                self.recent.retain(|r| *r != p);
+                self.recent.insert(0, p);
+                self.recent.truncate(settings::MAX_RECENT);
+                doc.name = path
+                    .file_name()
+                    .map_or(doc.name.clone(), |n| n.to_string_lossy().into_owned());
+                doc.path = Some(path);
+                doc.saved = Some(doc.composite());
+                doc.mark_clean();
+            }
+            Err(e) => {
+                let name = path
+                    .file_name()
+                    .map_or(doc.name.clone(), |n| n.to_string_lossy().into_owned());
+                self.message = Some(save_problem(&name, &e.to_string()));
+            }
+        }
+    }
+
+    /// A menu command or shortcut.
+    /// UX-197: the clipboard's picture as a new image, kept transparent
+    /// where it is (desktop at once; the browser once it arrives).
+    fn new_from_clipboard(&mut self) {
+        #[cfg(target_arch = "wasm32")]
+        self.files.paste_png(platform::Purpose::ClipboardNew);
+        #[cfg(not(target_arch = "wasm32"))]
+        match self.test_clipboard.clone().or_else(clipboard_image) {
+            Some((img, alpha)) => self.new_from_picture(img, Some(alpha)),
+            None => self.message = Some("The clipboard holds no picture.".into()),
+        }
+    }
+
+    /// UX-197: a new image of `img`, named "Pasted N", not yet saved.
+    fn new_from_picture(&mut self, img: Image, alpha: Option<Mask>) {
+        let mut stack = crate::engine::layers::Stack::new(img);
+        if let Some(a) = alpha.filter(|a| a.data.iter().any(|&v| v < 255))
+            && let crate::engine::layers::Content::Pixels { alpha, .. } =
+                &mut stack.layers[0].content
+            && (a.w, a.h) == (alpha.w, alpha.h)
+        {
+            *alpha = a;
+        }
+        self.add_layered_doc(format!("Pasted{}", self.next_id), None, stack);
+        if let Some(d) = self.docs.last_mut() {
+            d.mark_unsaved();
+        }
+        self.message = None;
+    }
+
+    /// UX-197: what the clipboard holds, for tests (never the real one).
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn set_clipboard_for_test(&mut self, img: Image, alpha: Mask) {
+        self.test_clipboard = Some((img, alpha));
+    }
+
+    fn invoke(&mut self, cmd: Cmd, ctx: &egui::Context) {
+        if cmd == Cmd::NewFromClipboard {
+            self.message = None;
+            return self.new_from_clipboard();
+        }
+        // Pasting with nothing open makes a new image of the picture
+        // (UX-3).
+        #[cfg(target_arch = "wasm32")]
+        if cmd == Cmd::Paste && self.docs.is_empty() {
+            self.files.paste_png(platform::Purpose::Clipboard);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if cmd == Cmd::Paste && self.docs.is_empty() && self.job.is_none() {
+            self.message = None;
+            match clipboard_image() {
+                Some((img, _)) => {
+                    self.add_doc(format!("Pasted{}", self.next_id), None, img);
+                    if let Some(d) = self.docs.last_mut() {
+                        d.mark_unsaved();
+                    }
+                }
+                None => self.message = Some("The clipboard holds no picture.".into()),
+            }
+            return;
+        }
+        if cmd.needs_image() && (self.docs.is_empty() || self.job.is_some()) {
+            return;
+        }
+        self.message = None;
+        match cmd {
+            Cmd::New | Cmd::Size | Cmd::PasteFrom => self.open_op_dialog(cmd),
+            // Ctrl+V pastes at once; the transparency choices
+            // are one step away (UX-3).
+            Cmd::Paste => {
+                let mut p = self.params.clone();
+                p.paste_logic = apply::PasteLogic::Replace;
+                self.execute(Cmd::Paste, p);
+            }
+            Cmd::PasteOptions => self.open_op_dialog(Cmd::Paste),
+            Cmd::Open => self.files.request(platform::Purpose::Open, "Open"),
+            Cmd::Save => self.save(false),
+            Cmd::SaveAs => self.save(true),
+            Cmd::Export => {
+                if self.doc().is_some() {
+                    self.dialog = Some(Dialog::Export(formats::Export::PRESETS[0].1));
+                }
+            }
+            Cmd::Reload => {
+                if let Some(d) = self.doc()
+                    && let Some(img) = d.saved.clone()
+                {
+                    // From the file, with its layers, where there is one.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let stack = d
+                        .path
+                        .as_deref()
+                        .and_then(|p| formats::open_layers(p).ok())
+                        .unwrap_or_else(|| Stack::new(img));
+                    #[cfg(target_arch = "wasm32")]
+                    let stack = Stack::new(img);
+                    d.push_stack_undo("Reload");
+                    d.set_stack(stack);
+                    d.mark_clean();
+                }
+                self.state = State::Idle;
+            }
+            Cmd::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            // Closing the active picture asks first when it has changes
+            // (UX-4).
+            Cmd::Close => {
+                if let Some(d) = self.docs.get(self.active) {
+                    if d.modified {
+                        self.closing = Some(d.id);
+                    } else {
+                        let i = self.active;
+                        self.close_doc(i);
+                    }
+                }
+            }
+            Cmd::Undo => {
+                self.state = State::Idle;
+                if let Some(d) = self.doc() {
+                    d.undo();
+                }
+            }
+            Cmd::Redo => {
+                self.state = State::Idle;
+                if let Some(d) = self.doc() {
+                    d.redo();
+                }
+            }
+            Cmd::SelectAll => {
+                let s = self
+                    .docs
+                    .get(self.active)
+                    .and_then(|d| Selection::all(d.img.w, d.img.h));
+                self.set_selection("Select all", s);
+                self.record_step(Some(crate::engine::macros::Step::tool(
+                    "select",
+                    serde_json::json!({"shape": "all"}),
+                )));
+            }
+            Cmd::SelectNone => {
+                self.set_selection("Deselect", None);
+                self.record_step(Some(crate::engine::macros::Step::tool(
+                    "select",
+                    serde_json::json!({"shape": "none"}),
+                )));
+            }
+            Cmd::InvertSelection => {
+                let s = match self.selection() {
+                    Some(s) => s.inverted(),
+                    None => self
+                        .docs
+                        .get(self.active)
+                        .and_then(|d| Selection::all(d.img.w, d.img.h)),
+                };
+                self.set_selection("Invert selection", s);
+                self.record_step(Some(crate::engine::macros::Step::tool(
+                    "select",
+                    serde_json::json!({"shape": "invert"}),
+                )));
+            }
+            Cmd::Zoom(z) => self.set_zoom(ZOOMS[z as usize]),
+            Cmd::ZoomIn => self.zoom_by(1.25),
+            Cmd::ZoomOut => self.zoom_by(0.8),
+            Cmd::ZoomFit => {
+                if let Some(d) = self.doc() {
+                    d.fit_pending = true;
+                }
+            }
+            Cmd::Toolbox => self.show_toolbox = !self.show_toolbox,
+            Cmd::AnimateSelection => self.tools.animate = !self.tools.animate,
+            Cmd::CreateBackup => self.tools.backup = !self.tools.backup,
+            Cmd::MagicWandOptions => self.dialog = Some(Dialog::WandOptions),
+            Cmd::About => self.about = true,
+            Cmd::ReleaseNotes => self.release_notes = true,
+            Cmd::Shortcuts => self.show_shortcuts = true,
+            Cmd::Welcome => self.onboarding.show(),
+            Cmd::Feedback => ctx.open_url(egui::OpenUrl::new_tab(feedback_url())),
+            Cmd::Copy => {
+                let p = self.params.clone();
+                self.execute(Cmd::Copy, p);
+            }
+            Cmd::Cut => {
+                if self.selection().is_some() {
+                    self.invoke(Cmd::Copy, ctx);
+                }
+                self.clear_area("Cut");
+            }
+            Cmd::Clear => self.clear_area("Clear"),
+            c if c.is_image_op() => self.open_op_dialog(c),
+            _ => {}
+        }
+    }
+
+    fn set_zoom(&mut self, z: f32) {
+        if let Some(d) = self.doc() {
+            let crossed = (d.zoom >= 1.0) != (z >= 1.0);
+            d.zoom = z.clamp(1.0 / 32.0, 32.0);
+            d.fit_mode = false;
+            if crossed {
+                d.mark_stale(); // texture filtering changes at 1:1
+            }
+        }
+    }
+
+    fn zoom_by(&mut self, f: f32) {
+        if let Some(z) = self.docs.get(self.active).map(|d| d.zoom) {
+            self.set_zoom(z * f);
+        }
+    }
+
+    fn open_op_dialog(&mut self, cmd: Cmd) {
+        let mut params = self.params.clone();
+        params.color = self.tools.color;
+        apply::prepare(cmd, &mut params, self.docs.get(self.active).map(|d| &d.img));
+        if apply::needs_dialog(cmd) {
+            self.preview = Preview::default();
+            self.dialog = Some(Dialog::Op(cmd, params));
+        } else {
+            self.execute(cmd, params);
+        }
+    }
+
+    /// Parameters are known: set the brush's effect, or apply to the
+    /// selection (or the whole image).
+    fn execute(&mut self, cmd: Cmd, params: OpParams) {
+        // kept in a macro being recorded.
+        if cmd.is_image_op() {
+            self.record_classic(cmd, &params, self.next_mix);
+        }
+        self.params = params.clone();
+        if self.tools.tool == Tool::Brush && cmd.paintable() {
+            self.brush_effect = Pending { cmd, params };
+            self.brush_op = None;
+            self.effect_gen += 1;
+            self.brush = None;
+            return;
+        }
+        // W-23: room for the edit (a new size: for the picture at that size).
+        let need = match cmd {
+            Cmd::New => 0,
+            Cmd::Size => (params.new_size.0 as u64 * params.new_size.1 as u64)
+                .saturating_mul(crate::mem::OPEN_PER_PIXEL),
+            _ => self.edit_need(),
+        };
+        if !self.room_for(need) {
+            return;
+        }
+        match cmd {
+            Cmd::New => return self.new_image(&params),
+            Cmd::Size => {
+                let (nw, nh) = params.new_size;
+                if nw == 0 || nh == 0 || nw.saturating_mul(nh) > MAX_PIXELS {
+                    self.message = Some("Incorrect parameters.".into());
+                    return;
+                }
+                return self.run_geometry_task(
+                    job_title(cmd),
+                    crate::engine::work::Shape::Resize { w: nw, h: nh },
+                    None,
+                    Default::default(),
+                );
+            }
+            #[cfg(target_arch = "wasm32")]
+            Cmd::Paste => {
+                // The picture arrives asynchronously (UX-38).
+                self.files.paste_png(platform::Purpose::Clipboard);
+                return;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::Paste => {
+                let img = self.test_clipboard.clone().or_else(clipboard_image);
+                match img {
+                    Some((img, alpha)) => {
+                        self.start_paste(apply::paste_fragment_with(img, Some(alpha), &params))
+                    }
+                    None => self.message = Some("The clipboard holds no picture.".into()),
+                }
+                return;
+            }
+            Cmd::PasteFrom => {
+                self.paste_params = Some(params);
+                self.files
+                    .request(platform::Purpose::PasteFrom, "Paste from");
+                return;
+            }
+            _ => {}
+        }
+        self.apply_to_selection(cmd, params);
+    }
+
+    fn new_image(&mut self, p: &OpParams) {
+        let (w, h) = p.new_size;
+        if w == 0 || h == 0 || w.saturating_mul(h) > MAX_PIXELS {
+            self.message = Some("Incorrect parameters.".into());
+            return;
+        }
+        self.add_doc(
+            format!("Untitled{}", self.next_id),
+            None,
+            Image::new(w, h, [255; 3]),
+        );
+    }
+
+    /// The selection, or the whole image.
+    fn chosen(&self) -> Option<Chosen> {
+        let d = self.docs.get(self.active)?;
+        Some(match &d.selection {
+            Some(s) => Chosen {
+                selected: s.mask.clone(),
+                selection: Some((s.clone(), edge(self.tools.edge))),
+                scope: Scope::Selection {
+                    elliptic: s.elliptic,
+                },
+            },
+            None => Chosen {
+                selected: Mask::full(d.img.w, d.img.h),
+                selection: None,
+                scope: Scope::Whole,
+            },
+        })
+    }
+
+    fn apply_to_selection(&mut self, cmd: Cmd, params: OpParams) {
+        let Some(chosen) = self.chosen() else { return };
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        // The whole picture without a selection (not found by a scan).
+        let roi = match &d.selection {
+            Some(_) => chosen.selected.bounds(),
+            None => d.img.rect(),
+        };
+        let selected = d.selection.as_ref();
+        match cmd {
+            #[cfg(target_arch = "wasm32")]
+            Cmd::Copy => {
+                let _ = selected;
+                // UX-75: with its transparency.
+                let (img, alpha) = d.copied(roi);
+                match formats::encode_rgba(&img, &alpha, Format::Png) {
+                    Ok(png) => self.files.copy_png(
+                        png,
+                        format!("Copied {} × {} to the clipboard", img.w, img.h),
+                    ),
+                    Err(e) => self.message = Some(format!("Can't copy: {e}")),
+                }
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::Copy => {
+                // UX-75: with its transparency.
+                let (img, alpha) = d.copied(roi);
+                let raw: Vec<u8> = img
+                    .px
+                    .iter()
+                    .zip(&alpha.data)
+                    .flat_map(|(p, &a)| [p[0], p[1], p[2], a])
+                    .collect();
+                let r = arboard::Clipboard::new().and_then(|mut c| {
+                    c.set_image(arboard::ImageData {
+                        width: img.w,
+                        height: img.h,
+                        bytes: raw.into(),
+                    })
+                });
+                match r {
+                    Ok(()) => {
+                        let until = self.egui.input(|i| i.time) + 4.0;
+                        self.notice = Some((
+                            format!("Copied {} × {} to the clipboard", img.w, img.h),
+                            until,
+                        ));
+                    }
+                    Err(e) => self.message = Some(format!("Can't copy to the clipboard: {e}")),
+                }
+            }
+            Cmd::Clip if selected.is_none() => {
+                self.message = Some("Select the area to crop to first.".into())
+            }
+            Cmd::Clip => self.run_geometry_task(
+                job_title(cmd),
+                crate::engine::work::Shape::Crop {
+                    x: roi.x,
+                    y: roi.y,
+                    w: roi.w,
+                    h: roi.h,
+                },
+                None,
+                Default::default(),
+            ),
+            Cmd::Rotate if selected.is_none() => {
+                self.run_geometry_task(
+                    job_title(cmd),
+                    crate::engine::work::Shape::Rotate {
+                        angle: params.angle,
+                        background: params.color,
+                    },
+                    None,
+                    Default::default(),
+                );
+            }
+            Cmd::Move if selected.is_none() => {
+                self.message = Some("Select the area to duplicate first.".into())
+            }
+            Cmd::Rubber => {
+                self.state = State::Rubber {
+                    pending: Pending { cmd, params },
+                    roi,
+                    from: None,
+                    to: None,
+                };
+            }
+            c if apply::is_fragment_op(c) && selected.is_some() => {
+                let elliptic = selected.is_some_and(|s| s.elliptic);
+                if let Some(frag) =
+                    apply::make_fragment(c, &params, &d.img, &chosen.selected, roi, elliptic)
+                {
+                    self.start_place(frag);
+                    // UX-69: a flip changes the area in place, at once, as in
+                    // Photoshop; only moving, turning and bending pieces are
+                    // placed by hand.
+                    if matches!(c, Cmd::FlipH | Cmd::FlipV) {
+                        self.accept_place_as(job_title(c));
+                    }
+                }
+            }
+            _ => self.run_pixel(cmd, params, chosen),
+        }
+    }
+
+    /// The operation open in the panel that is edited on the picture.
+    fn drag_op(&self) -> Option<&'static Operation> {
+        match &self.dialog {
+            Some(Dialog::Catalog(op, _))
+                if drags::on_canvas(op.name)
+                    && self.panel.visible
+                    && self.panel.tab == shell::DockTab::Operation =>
+            {
+                Some(op)
+            }
+            _ => None,
+        }
+    }
+
+    /// Its arrows and grid nodes, for the canvas.
+    fn drag_overlay(&self) -> (Vec<(egui::Pos2, egui::Pos2)>, Vec<egui::Pos2>) {
+        let none = (Vec::new(), Vec::new());
+        let (Some(Dialog::Catalog(op, params)), Some(d)) =
+            (&self.dialog, self.docs.get(self.active))
+        else {
+            return none;
+        };
+        if self.drag_op().is_none() {
+            return none;
+        }
+        let roi = d
+            .selection
+            .as_ref()
+            .and_then(|s| catalog::mask_bounds(&s.mask))
+            .unwrap_or(crate::core::Rect {
+                x: 0,
+                y: 0,
+                w: d.img.w,
+                h: d.img.h,
+            });
+        drags::overlay(op.name, params, roi)
+    }
+
+    /// The crop frame for the active image (the whole picture when the
+    /// image or its version changed).
+    /// UX-177: the Ruler's line on the open document, if any.
+    fn ruler_line(&self) -> Option<(egui::Pos2, egui::Pos2)> {
+        let d = self.docs.get(self.active)?;
+        self.ruler.filter(|r| r.0 == d.id).map(|(_, a, b)| (a, b))
+    }
+
+    fn crop_box(&mut self) -> Option<crop::CropBox> {
+        let d = self.docs.get(self.active)?;
+        let img = vec2(d.img.w as f32, d.img.h as f32);
+        let fresh = match &self.crop {
+            Some(b) => b.doc != d.id || b.version != d.version,
+            None => true,
+        };
+        if fresh {
+            self.crop = Some(crop::CropBox::whole(d.id, d.version, img, self.crop_aspect));
+        }
+        self.crop
+    }
+
+    /// Crops to the frame (one history step).
+    fn apply_crop(&mut self) {
+        let Some(b) = self.crop_box() else { return };
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        if b.is_whole(vec2(d.img.w as f32, d.img.h as f32)) {
+            self.message = Some(
+                "Drag the frame's edges or corners to crop, or outside it to straighten.".into(),
+            );
+            return;
+        }
+        if let Some(op) = catalog::find("crop") {
+            self.run_catalog(op, b.params());
+        }
+        self.crop = None;
+    }
+
+    /// Where a fill applies on the active image: the selection's coverage,
+    /// or everywhere.
+    /// [`App::fill_cover`] for a catalog operation: a stroke covers its line,
+    /// which lies outside the selection too.
+    fn fill_cover_for(
+        &self,
+        op: &catalog::Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+    ) -> Option<Mask> {
+        if op.name == "stroke" || op.name == "picture_hose" {
+            let d = self.docs.get(self.active)?;
+            let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
+            return Some(catalog::fill_cover(
+                op,
+                params,
+                sel.as_ref(),
+                d.img.w,
+                d.img.h,
+            ));
+        }
+        self.fill_cover()
+    }
+
+    fn fill_cover(&self) -> Option<Mask> {
+        let d = self.docs.get(self.active)?;
+        Some(
+            self.selection()
+                .map(|s| s.coverage(edge(self.tools.edge)))
+                .unwrap_or_else(|| Mask::full(d.img.w, d.img.h)),
+        )
+    }
+
+    /// Run a pixel operation on a worker thread.
+    fn run_pixel(&mut self, cmd: Cmd, params: OpParams, chosen: Chosen) {
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        let backup = d.last_backup().cloned();
+        let mix = std::mem::take(&mut self.next_mix);
+        let fill = apply::is_fill(cmd).then(|| self.fill_cover()).flatten();
+        // W-24: run away from the page.
+        if apply::worker_cmd(&format!("{cmd:?}")).is_some() {
+            return self.run_classic_job(cmd, params, chosen, backup, mix, fill);
+        }
+        self.run_job_on(job_title(cmd), fill, move |src, mut rng| {
+            let out = compute(cmd, &params, &src, &chosen, backup.as_ref(), &mut rng, mix);
+            Ok((out, rng))
+        });
+    }
+
+    /// W-24: a classic command's input as a task.
+    #[allow(clippy::too_many_arguments)]
+    fn classic_input(
+        &self,
+        cmd: Cmd,
+        params: &OpParams,
+        chosen: &Chosen,
+        backup: Option<Image>,
+        mix: Mix,
+        src: Image,
+        hidden: Option<&Mask>,
+    ) -> crate::engine::work::Input {
+        let mut images = catalog::Images::new();
+        if let Some(b) = backup {
+            images.insert("backup".into(), b);
+        }
+        if let Some(p) = &params.pattern {
+            images.insert("pattern".into(), (**p).clone());
+        }
+        if let Some(a) = hidden {
+            images.insert(
+                "layer_alpha".into(),
+                Image {
+                    w: a.w,
+                    h: a.h,
+                    px: a.data.iter().map(|&v| [v, v, v]).collect(),
+                },
+            );
+        }
+        crate::engine::work::Input {
+            task: crate::engine::work::Task::Classic {
+                cmd: format!("{cmd:?}"),
+                params: apply::params_to_json(params),
+                scope: apply::scope_to_json(chosen.scope),
+                mix,
+                rng: self.rng.state(),
+            },
+            img: src,
+            // The selection's blend weights, as bytes.
+            alpha: chosen.selection.as_ref().map(|(s, e)| {
+                let w = s.weights(*e);
+                Mask {
+                    w: w.w,
+                    h: w.h,
+                    data: w.data,
+                }
+            }),
+            sel: Some(chosen.selected.clone()),
+            images,
+            stack: None,
+        }
+    }
+
+    /// W-24: [`Self::run_pixel`] as a task, run on a thread on the
+    /// desktop and in the Web Worker in the browser.
+    fn run_classic_job(
+        &mut self,
+        cmd: Cmd,
+        params: OpParams,
+        chosen: Chosen,
+        backup: Option<Image>,
+        mix: Mix,
+        fill: Option<Mask>,
+    ) {
+        let title = job_title(cmd);
+        let keep_backup = self.tools.backup;
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        if let Some(why) = d.pixel_refusal() {
+            self.message = Some(why.into());
+            return;
+        }
+        // Filters must not mix in the color under transparent pixels (not
+        // for fills, which put color there).
+        let hidden = d.stack.active_alpha().filter(|_| fill.is_none()).cloned();
+        let input = self.classic_input(
+            cmd,
+            &params,
+            &chosen,
+            backup,
+            mix,
+            d.img.clone(),
+            hidden.as_ref(),
+        );
+        let ctx = self.egui.clone();
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        if keep_backup {
+            d.push_undo(title);
+        }
+        let rx = platform::run_task(input, platform::Lane::Job, &ctx, |r| {
+            r.and_then(|o| match o {
+                crate::engine::work::Output::Classic(img, s) => {
+                    Ok((Output::Pixels(img), LcgRand::from_state(s)))
+                }
+                _ => Err("not a picture".to_string()),
+            })
+        });
+        self.job = Some(Job {
+            reopen: None,
+            doc: d.id,
+            title,
+            recorded: keep_backup,
+            fill,
+            clear: None,
+            stack_undo: None,
+            rx,
+        });
+    }
+
+    /// A job that fills: a transparent layer gains coverage where it
+    /// applies (`cover`).
+    fn run_job_on(
+        &mut self,
+        title: &'static str,
+        fill: Option<Mask>,
+        f: impl FnOnce(Image, LcgRand) -> Result<(Image, LcgRand), String> + Send + 'static,
+    ) {
+        self.run_job_labeled(title, None, fill, f)
+    }
+
+    /// [`Self::run_job_on`], with History saying `history` instead of the
+    /// title (UX-103).
+    fn run_job_labeled(
+        &mut self,
+        title: &'static str,
+        history: Option<String>,
+        fill: Option<Mask>,
+        f: impl FnOnce(Image, LcgRand) -> Result<(Image, LcgRand), String> + Send + 'static,
+    ) {
+        let backup = self.tools.backup;
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        if let Some(why) = d.pixel_refusal() {
+            self.message = Some(why.into());
+            return;
+        }
+        if backup {
+            d.push_undo(history.as_deref().unwrap_or(title));
+        }
+        let recorded = backup;
+        let src = d.img.clone();
+        // Filters must not mix in the color under transparent pixels (not
+        // for fills, which put color there).
+        let hidden = d
+            .stack
+            .active_alpha()
+            .filter(|_| fill.is_none())
+            .cloned()
+            .map(|a| (src.clone(), a));
+        let rng = self.rng.clone();
+        let rx = platform::spawn(move || {
+            let (src, restore) = match hidden {
+                Some((orig, a)) => match crate::engine::layers::bleed_hidden(&orig, &a) {
+                    Some(b) => (b, Some((orig, a))),
+                    None => (src, None),
+                },
+                None => (src, None),
+            };
+            // A panic in an operation must not take the program down.
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                f(src, rng).map(|(mut out, r)| {
+                    if let Some((orig, a)) = &restore {
+                        crate::engine::layers::restore_hidden(&mut out, orig, a);
+                    }
+                    (out, r)
+                })
+            }))
+            .unwrap_or_else(|_| Err("Unknown error.".to_string()))
+            .map(|(i, r)| (Output::Pixels(i), r))
+        });
+        self.job = Some(Job {
+            reopen: None,
+            doc: d.id,
+            title,
+            recorded,
+            fill,
+            clear: None,
+            stack_undo: None,
+            rx,
+        });
+    }
+
+    /// A change of size or geometry: on a layered image it applies to every
+    /// layer (`Stack::map_geometry`). W-24: a task, run on a thread on the
+    /// desktop and in a Web Worker in the browser.
+    fn run_geometry_task(
+        &mut self,
+        title: &'static str,
+        shape: crate::engine::work::Shape,
+        sel: Option<Mask>,
+        images: catalog::Images,
+    ) {
+        let backup = self.tools.backup;
+        let ctx = self.egui.clone();
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        // UX-16: one layer like several: the whole stack is kept for
+        // Undo and every layer changes with its transparency (the
+        // one-layer shortcut kept only the pixels, so undoing a crop left
+        // the stack at the cropped size, and it dropped the transparency).
+        // The Undo step is recorded when the new layers arrive, with the
+        // old ones moved into it (W-24: not copied now).
+        let stack = d.current_stack();
+        let input = crate::engine::work::Input {
+            task: crate::engine::work::Task::Geometry(shape),
+            img: Image::new(1, 1, [0; 3]),
+            alpha: None,
+            sel,
+            images,
+            stack: Some(stack),
+        };
+        let rng = self.rng.clone();
+        let rx = platform::run_task(input, platform::Lane::Job, &ctx, move |r| {
+            r.and_then(crate::engine::work::Output::stack)
+                .map(|st| (Output::Layers(st), rng))
+        });
+        self.job = Some(Job {
+            clear: None,
+            reopen: None,
+            doc: d.id,
+            title,
+            recorded: false,
+            fill: None,
+            stack_undo: backup.then_some(title),
+            rx,
+        });
+    }
+
+    #[doc(hidden)]
+    /// For tests: the active layer's mask at a pixel.
+    pub fn doc_alpha_for_test(&self, x: usize, y: usize) -> Option<u8> {
+        match &self.docs.get(self.active)?.stack.active_layer().content {
+            crate::engine::layers::Content::Pixels { alpha, .. } => {
+                alpha.data.get(y * alpha.w + x).copied()
+            }
+            _ => None,
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn mask_value_for_test(&self, x: usize, y: usize) -> Option<u8> {
+        let m = self
+            .docs
+            .get(self.active)?
+            .stack
+            .active_layer()
+            .mask
+            .as_ref()?;
+        m.data.get(y * m.w + x).copied()
+    }
+
+    #[doc(hidden)]
+    /// For tests: a job that takes a few seconds and would replace the
+    /// active layer with black.
+    pub fn start_slow_job_for_test(&mut self) {
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        d.push_undo("Slow");
+        let (tx, rx) = mpsc::channel();
+        let img = Image::new(d.img.w, d.img.h, [0; 3]);
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(4));
+            let _ = tx.send(Ok((Output::Pixels(img), LcgRand::default())));
+        });
+        self.job = Some(Job {
+            clear: None,
+            reopen: None,
+            doc: d.id,
+            title: "Slow",
+            recorded: true,
+            fill: None,
+            stack_undo: None,
+            rx,
+        });
+    }
+
+    /// Drops the running job: its result is thrown away and it leaves
+    /// nothing in History (UX-35).
+    fn cancel_job(&mut self) {
+        let Some(job) = self.job.take() else { return };
+        if job.recorded
+            && let Some(d) = self.docs.iter_mut().find(|d| d.id == job.doc)
+        {
+            d.drop_last_undo();
+        }
+        if let Some((tx, body)) = self.agent_waiting.take() {
+            let _ = tx.send(Some(agent::failure(&body, "canceled")));
+        }
+        self.notice = Some(("Stopped".into(), self.egui.input(|i| i.time) + 3.0));
+    }
+
+    fn poll_job(&mut self, ctx: &egui::Context) {
+        let Some(job) = &self.job else { return };
+        match job.rx.try_recv() {
+            Ok(r) => {
+                let (id, recorded, job_label) = (job.doc, job.recorded, job.title);
+                let reopen = job.reopen.clone();
+                let (fill, clear, stack_undo) = self
+                    .job
+                    .take()
+                    .map_or((None, None, None), |j| (j.fill, j.clear, j.stack_undo));
+                match r {
+                    Ok((out, rng)) => {
+                        self.rng = rng;
+                        if let Some(d) = self.docs.iter_mut().find(|d| d.id == id) {
+                            match out {
+                                Output::Pixels(img) => {
+                                    commit_pixels(d, img, fill);
+                                    if let Some(c) = &clear {
+                                        d.clear_alpha(c);
+                                    }
+                                }
+                                Output::Layers(st) => match stack_undo {
+                                    Some(label) => d.set_stack_recorded(label, st),
+                                    None => d.set_stack(st),
+                                },
+                                Output::Selection(m, how) => {
+                                    let cur =
+                                        d.selection.as_ref().map(|s| s.coverage(sel::Edge::Sharp));
+                                    let new = crate::engine::workspace::combine(cur, m, how, 0);
+                                    let new = new.and_then(Selection::from_soft);
+                                    d.change_selection(job_label, new);
+                                }
+                                Output::LayerMask(m) => {
+                                    let note = background_note(&m);
+                                    if let Err(e) = d.layer_command_named(
+                                        &LayerCmd::MaskFromSelection,
+                                        Some(&m),
+                                        Some(job_label),
+                                    ) {
+                                        self.message = Some(e);
+                                    } else if note.is_some() {
+                                        // UX-93: say what it found, plainly.
+                                        self.message = note;
+                                    }
+                                }
+                                Output::Agent { reply, after } => {
+                                    if let Some(a) = after {
+                                        agent::adopt(d, a);
+                                    }
+                                    if let Some((tx, _)) = self.agent_waiting.take() {
+                                        let _ = tx.send(reply);
+                                    }
+                                }
+                            }
+                        }
+                        // The image went away: the agent still gets an answer.
+                        if let Some((tx, body)) = self.agent_waiting.take() {
+                            let _ = tx.send(Some(agent::failure(&body, "the image was closed")));
+                        }
+                    }
+                    Err(e) => {
+                        // A failed command changes nothing and leaves no
+                        // history step (spec/History.agda).
+                        if recorded && let Some(d) = self.docs.iter_mut().find(|d| d.id == id) {
+                            d.drop_last_undo();
+                        }
+                        if let Some((tx, body)) = self.agent_waiting.take() {
+                            let _ = tx.send(Some(agent::failure(&body, &e)));
+                        }
+                        // UX-175: a failed Apply from the panel reopens it,
+                        // with the reason shown there; "Applied" goes.
+                        match reopen {
+                            Some((op, p)) => {
+                                self.notice = None;
+                                // The real reason replaces "could not be made".
+                                self.message = None;
+                                self.panel_error = Some((op.name, p.clone(), e));
+                                self.dialog = Some(Dialog::Catalog(op, p));
+                                self.panel.visible = true;
+                                self.panel.tab = shell::DockTab::Operation;
+                            }
+                            None => self.message = Some(e),
+                        }
+                    }
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(30))
+            }
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.job = None;
+                self.message = Some("Operation failed.".into());
+            }
+        }
+    }
+
+    /// the status bar's reason from a failed preview goes (it was
+    /// about that preview), unless something else was said since.
+    fn take_back_preview_said(&mut self) {
+        if let Some(said) = self.preview_said.take()
+            && self.message.as_deref() == Some(said.as_str())
+        {
+            self.message = None;
+        }
+    }
+
+    /// The panel closed: its preview, and what a failed one said, go.
+    pub(super) fn close_preview(&mut self) {
+        self.preview = Preview::default();
+        self.take_back_preview_said();
+    }
+
+    fn start_place(&mut self, frag: Fragment) {
+        if frag.img.w == 0 || frag.img.h == 0 {
+            return;
+        }
+        self.interaction.clear();
+        let rect = egui::Rect::from_min_size(
+            pos2(frag.x as f32, frag.y as f32),
+            vec2(frag.img.w as f32, frag.img.h as f32),
+        );
+        let tex = fragment_texture(&self.egui, &frag);
+        self.state = State::Place(Placing {
+            frag,
+            rect,
+            tex,
+            to_layer: false,
+        });
+    }
+
+    /// L-10 (paste): a pasted picture, placed, then put on a new layer.
+    fn start_paste(&mut self, frag: Fragment) {
+        self.start_place(frag);
+        if let State::Place(p) = &mut self.state {
+            p.to_layer = true;
+        }
+    }
+
+    fn accept_place(&mut self) {
+        self.accept_place_as("Place");
+    }
+
+    /// Places the floating piece, named `label` in History.
+    fn accept_place_as(&mut self, label: &str) {
+        let State::Place(pl) = std::mem::replace(&mut self.state, State::Idle) else {
+            return;
+        };
+        let backup = self.tools.backup;
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        let r = pl.rect;
+        let (w, h) = (
+            r.width().round().max(1.0) as usize,
+            r.height().round().max(1.0) as usize,
+        );
+        if w.saturating_mul(h) > MAX_PIXELS {
+            self.message = Some("Fragment too large.".into());
+            return;
+        }
+        if pl.to_layer {
+            // L-10: its own layer, transparent around it; one step.
+            let blank = Image::new(d.stack.w, d.stack.h, [0; 3]);
+            let (img, alpha) = transform::place_fragment(
+                &blank,
+                &pl.frag,
+                r.min.x.round() as i64,
+                r.min.y.round() as i64,
+                w,
+                h,
+            );
+            return self.layer_cmd(LayerCmd::Paste { img, alpha });
+        }
+        let (img, mask) = transform::place_fragment(
+            &d.img,
+            &pl.frag,
+            r.min.x.round() as i64,
+            r.min.y.round() as i64,
+            w,
+            h,
+        );
+        if backup {
+            d.push_undo(label);
+        }
+        d.set_image(img);
+        // The placed fragment becomes the selection.
+        d.selection = Selection::new(mask, AreaKind::Rect, false);
+    }
+
+    fn apply_rubber(&mut self) {
+        let state = std::mem::replace(&mut self.state, State::Idle);
+        let State::Rubber {
+            mut pending,
+            roi,
+            from: Some(a),
+            to: Some(b),
+        } = state
+        else {
+            self.state = state;
+            return;
+        };
+        let ip = |p: egui::Pos2| (p.x.round() as i64, p.y.round() as i64);
+        pending.params.rubber = (ip(a), ip(b));
+        let Some(chosen) = self.chosen() else { return };
+        match (&chosen.selection, self.docs.get(self.active)) {
+            (Some((s, _)), Some(d)) => {
+                if let Some(f) = apply::make_fragment(
+                    Cmd::Rubber,
+                    &pending.params,
+                    &d.img,
+                    &s.mask,
+                    roi,
+                    s.elliptic,
+                ) {
+                    self.start_place(f);
+                }
+            }
+            _ => self.run_pixel(pending.cmd, pending.params, chosen),
+        }
+    }
+
+    fn handle_canvas(&mut self, events: Vec<Event>) {
+        for e in events {
+            match e {
+                Event::Hover(h) => self.hover = h,
+                Event::Split(at) => self.panel.split_at = at,
+                // Esc closes menus and dialogs first; only then does it act
+                // on the canvas.
+                Event::Escape
+                    if self.dialog.is_some() || self.popup_was_open || self.window_open() => {}
+                Event::Escape => match self.state {
+                    State::Idle => self.set_selection("Deselect", None),
+                    _ => self.state = State::Idle,
+                },
+                Event::Picked(c) => self.tools.color = c,
+                Event::CropSet(b) => self.crop = Some(b),
+                Event::CropApply => self.apply_crop(),
+                Event::Gradient(a, b) => {
+                    // UX-180: one History step through the gradient operation.
+                    if let Some(op) = catalog::find("gradient_line") {
+                        let shape = match self.tools.gradient {
+                            crate::ops::fill::Shape::Radial => "radial",
+                            crate::ops::fill::Shape::Reflected => "reflected",
+                            crate::ops::fill::Shape::Linear => "linear",
+                        };
+                        let mut p = serde_json::Map::new();
+                        p.insert("points".into(), serde_json::json!([[a.x, a.y], [b.x, b.y]]));
+                        p.insert("shape".into(), serde_json::json!(shape));
+                        p.insert(
+                            "from".into(),
+                            serde_json::json!(catalog::to_hex(self.tools.color)),
+                        );
+                        p.insert(
+                            "to".into(),
+                            serde_json::json!(catalog::to_hex(self.tools.color2)),
+                        );
+                        self.run_catalog(op, p);
+                    }
+                }
+                Event::Measure(a, b) => {
+                    if let Some(d) = self.docs.get(self.active) {
+                        self.ruler = Some((d.id, a, b));
+                    }
+                }
+                Event::MoveLayer(dx, dy) => self.layer_cmd(LayerCmd::Offset(dx, dy)),
+                Event::OpDrag(a, b) => {
+                    if let Some(Dialog::Catalog(op, params)) = &mut self.dialog {
+                        drags::apply_drag(op.name, params, a, b);
+                    }
+                }
+                Event::OpPath(points) => {
+                    if let Some(Dialog::Catalog(op, params)) = &mut self.dialog {
+                        drags::apply_path(op.name, params, &points);
+                    }
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                Event::ObjectAt(p, how) => self.select_object_at(p, how.engine()),
+                #[cfg(target_arch = "wasm32")]
+                Event::ObjectAt(..) => self.message = Some(
+                    "Object selection needs the desktop app (it runs a model on this computer)."
+                        .into(),
+                ),
+                Event::Heal(points) => {
+                    let r = (self.tools.heal_size as f64 / 2.0).max(1.0);
+                    let spots: Vec<serde_json::Value> = points
+                        .iter()
+                        .map(|p| serde_json::json!([p.x as f64, p.y as f64, r]))
+                        .collect();
+                    if let Some(op) = catalog::find("heal") {
+                        let mut params = serde_json::Map::new();
+                        params.insert("spots".into(), serde_json::Value::Array(spots));
+                        self.run_catalog(op, params);
+                    }
+                }
+                Event::ShapeDone(shape, op) => {
+                    let Some(d) = self.docs.get(self.active) else {
+                        continue;
+                    };
+                    if shape.is_degenerate() {
+                        continue;
+                    }
+                    let mask = shape.to_mask(d.img.w, d.img.h);
+                    let (kind, elliptic) = match shape {
+                        canvas::Shape::Rect(..) => (AreaKind::Rect, false),
+                        canvas::Shape::Ellipse(..) => (AreaKind::Ellipse, true),
+                        canvas::Shape::Polygon(_) => (AreaKind::Polygon, false),
+                        canvas::Shape::Lasso(_) => (AreaKind::Freehand, false),
+                    };
+                    let label = match kind {
+                        AreaKind::Ellipse => "Ellipse selection",
+                        AreaKind::Polygon => "Polygon selection",
+                        AreaKind::Freehand => "Lasso selection",
+                        _ => "Rectangle selection",
+                    };
+                    let s = Selection::combine(d.selection.as_ref(), mask, kind, elliptic, op);
+                    self.set_selection(label, s);
+                }
+                Event::WandClick(p, op) => {
+                    let Some(d) = self.docs.get(self.active) else {
+                        continue;
+                    };
+                    let (x, y) = (p.x.max(0.0) as usize, p.y.max(0.0) as usize);
+                    if x >= d.img.w || y >= d.img.h {
+                        continue;
+                    }
+                    let mode = if self.tools.wand_hsv {
+                        sel::Match::Hsv
+                    } else {
+                        sel::Match::Rgb
+                    };
+                    let m = sel::magic_wand(
+                        &d.img,
+                        (x, y),
+                        self.tools.wand_tolerance as i32,
+                        mode,
+                        self.tools.wand_unifold,
+                    );
+                    let s =
+                        Selection::combine(d.selection.as_ref(), m, AreaKind::MagicWand, false, op);
+                    self.set_selection("Magic wand", s);
+                }
+                Event::TextAt(p, op) => self.text_at(p, op),
+                Event::MoveSelection(dx, dy) => {
+                    let s = self.selection().and_then(|s| s.translated(dx, dy));
+                    self.set_selection("Move selection", s);
+                }
+                Event::Deselect => self.set_selection("Deselect", None),
+                Event::BrushDown { erase } => self.brush_down(erase),
+                Event::BrushDab(p) if self.docs.get(self.active).is_some_and(|d| d.edit_mask) => {
+                    self.mask_dab(p)
+                }
+                Event::BrushDab(p) => self.brush_dab(p),
+                Event::BrushUp => {
+                    self.mask_stroke = None;
+                    if let Some(s) = &mut self.brush {
+                        s.stroke = None;
+                        s.last = None;
+                    }
+                }
+                Event::CloneRef(p) => {
+                    self.ensure_brush();
+                    if let Some(s) = &mut self.brush {
+                        s.clone_ref = Some(p);
+                    }
+                }
+                Event::RubberSet(a, b) => {
+                    if let State::Rubber { from, to, .. } = &mut self.state {
+                        *from = Some(a);
+                        *to = Some(b);
+                    }
+                }
+                Event::RubberApply => self.apply_rubber(),
+                Event::PlaceSet(r) => {
+                    if let State::Place(pl) = &mut self.state {
+                        pl.rect = r;
+                    }
+                }
+                Event::PlaceAccept => self.accept_place(),
+            }
+        }
+    }
+
+    /// Keep a painting session for the current image and effect, preparing
+    /// the effect in the background when it can be computed once.
+    fn ensure_brush(&mut self) {
+        if self.tools.tool != Tool::Brush {
+            self.brush = None;
+            return;
+        }
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        if self
+            .brush
+            .as_ref()
+            .is_some_and(|s| s.doc == d.id && s.version == d.version && s.effect == self.effect_gen)
+        {
+            return;
+        }
+        let backup = d.img.clone();
+        let fx = &self.brush_effect;
+        if let Some((op, p)) = self.brush_op.clone() {
+            // A catalog operation: computed once, for the whole picture;
+            // W-24: away from the page.
+            let src = backup.clone();
+            let input = crate::engine::work::Input {
+                task: crate::engine::work::Task::Op {
+                    op: op.name.to_string(),
+                    params: p,
+                    mix: Mix::default(),
+                    proxy: None,
+                },
+                img: src.clone(),
+                alpha: None,
+                sel: None,
+                images: catalog::Images::new(),
+                stack: None,
+            };
+            let preparing = Some(platform::run_task(
+                input,
+                platform::Lane::Job,
+                &self.egui,
+                move |r| {
+                    r.and_then(crate::engine::work::Output::image)
+                        .unwrap_or(src)
+                },
+            ));
+            self.brush = Some(BrushSession {
+                doc: d.id,
+                version: d.version,
+                effect: self.effect_gen,
+                backup,
+                processed: None,
+                preparing,
+                stroke: None,
+                last: None,
+                erase: false,
+                clone_ref: None,
+                clone_offset: None,
+                opaque: true,
+            });
+            return;
+        }
+        let preparing = apply::pen_once(fx.cmd).then(|| {
+            let (cmd, params, src) = (fx.cmd, fx.params.clone(), backup.clone());
+            let circle = self.tools.brush == tools::Brush::Circle;
+            if apply::worker_cmd(&format!("{cmd:?}")).is_some() {
+                // W-24: away from the page, as any classic command.
+                let chosen = Chosen {
+                    selected: Mask::full(src.w, src.h),
+                    selection: None,
+                    scope: Scope::Brush { circle },
+                };
+                let unchanged = src.clone();
+                let input = self.classic_input(
+                    cmd,
+                    &params,
+                    &chosen,
+                    Some(src.clone()),
+                    Mix::default(),
+                    src,
+                    None,
+                );
+                return platform::run_task(input, platform::Lane::Job, &self.egui, move |r| {
+                    r.and_then(crate::engine::work::Output::image)
+                        .unwrap_or(unchanged)
+                });
+            }
+            let mut rng = self.rng.clone();
+            platform::spawn(move || {
+                let full = Mask::full(src.w, src.h);
+                let mut ctx = Ctx {
+                    scope: Scope::Brush { circle },
+                    mask: &full,
+                    rng: &mut rng,
+                    backup: Some(&src),
+                };
+                apply::apply(cmd, &params, &src, src.rect(), &mut ctx)
+            })
+        });
+        self.brush = Some(BrushSession {
+            doc: d.id,
+            version: d.version,
+            effect: self.effect_gen,
+            backup,
+            processed: None,
+            preparing,
+            stroke: None,
+            last: None,
+            erase: false,
+            clone_ref: None,
+            clone_offset: None,
+            opaque: true,
+        });
+    }
+
+    fn poll_brush(&mut self, ctx: &egui::Context) {
+        let mode = self.tools.brush_mode;
+        if let Some(s) = &mut self.brush
+            && let Some(rx) = &s.preparing
+        {
+            match rx.try_recv() {
+                Ok(img) => {
+                    // UX-176: the effect blended onto the picture by the
+                    // brush's mode, once, before any dab.
+                    let img =
+                        crate::engine::blend::Mix { mode, opacity: 100 }.apply(&s.backup, img);
+                    s.processed = Some(img);
+                    s.preparing = None;
+                }
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(30))
+                }
+                Err(mpsc::TryRecvError::Disconnected) => s.preparing = None,
+            }
+        }
+    }
+
+    fn brush_down(&mut self, erase: bool) {
+        self.ensure_brush();
+        let backup = self.tools.backup;
+        if let Some(why) = self.docs.get(self.active).and_then(|d| d.pixel_refusal()) {
+            self.message = Some(why.into());
+            return;
+        }
+        if let (Some(s), Some(d)) = (&mut self.brush, self.docs.get_mut(self.active)) {
+            s.opaque = d.active_is_opaque();
+            // One undo step per stroke.
+            if backup {
+                d.push_undo("Brush stroke");
+            }
+            s.stroke = Some(sel::Stroke::begin(3));
+            s.last = None;
+            s.erase = erase;
+            s.clone_offset = None;
+        }
+    }
+
+    /// A dab of the brush on the active layer's mask: black hides, white
+    /// shows, softened by the brush's softness (UX-37). One History step
+    /// per stroke.
+    fn mask_dab(&mut self, p: egui::Pos2) {
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        if d.stack.active_layer().mask.is_none() {
+            return;
+        }
+        if self.mask_stroke.is_none() {
+            d.push_stack_undo("Paint mask");
+            self.mask_stroke = Some(None);
+        }
+        let last = self.mask_stroke.flatten();
+        let size = self.tools.pen_size as f32;
+        let (value, soft) = (
+            if self.tools.mask_reveal { 255.0 } else { 0.0 },
+            self.tools.brush_edge != tools::Edge::Sharp,
+        );
+        let round = self.tools.brush == tools::Brush::Circle;
+        let from = last.unwrap_or(p);
+        let spacing = (size / 4.0).max(1.0);
+        let n = ((from.distance(p) / spacing).ceil() as usize).max(1);
+        if let Some(m) = d.stack.active_layer_mut().mask.as_mut() {
+            let r = size / 2.0;
+            for i in 1..=n {
+                let c = if last.is_none() {
+                    p
+                } else {
+                    from.lerp(p, i as f32 / n as f32)
+                };
+                let (x0, x1) = (
+                    (c.x - r).floor().max(0.0) as usize,
+                    ((c.x + r).ceil().max(0.0) as usize).min(m.w),
+                );
+                let (y0, y1) = (
+                    (c.y - r).floor().max(0.0) as usize,
+                    ((c.y + r).ceil().max(0.0) as usize).min(m.h),
+                );
+                for y in y0..y1 {
+                    for x in x0..x1 {
+                        let (dx, dy) = (x as f32 + 0.5 - c.x, y as f32 + 0.5 - c.y);
+                        let dist = if round {
+                            (dx * dx + dy * dy).sqrt()
+                        } else {
+                            dx.abs().max(dy.abs())
+                        };
+                        if dist > r {
+                            continue;
+                        }
+                        let w = if soft {
+                            (1.0 - dist / r).clamp(0.0, 1.0)
+                        } else {
+                            1.0
+                        };
+                        let v = &mut m.data[y * m.w + x];
+                        *v = (*v as f32 + (value - *v as f32) * w).round() as u8;
+                    }
+                }
+            }
+        }
+        d.touch();
+        self.mask_stroke = Some(Some(p));
+    }
+
+    fn brush_dab(&mut self, p: egui::Pos2) {
+        let (Some(s), Some(d)) = (&mut self.brush, self.docs.get_mut(self.active)) else {
+            return;
+        };
+        let Some(stroke) = s.stroke.as_mut() else {
+            return;
+        };
+        let fx = &self.brush_effect;
+        let catalog_fx = self.brush_op.is_some();
+        // A catalog effect reads the precomputed picture, like Smoothing.
+        let cmd = if catalog_fx { Cmd::Smoothing } else { fx.cmd };
+        if (catalog_fx || apply::pen_once(cmd)) && !s.erase && s.processed.is_none() {
+            return; // still preparing; the status bar says so
+        }
+        let size = self.tools.pen_size as usize;
+        let kind = if self.tools.brush == tools::Brush::Circle {
+            sel::BrushKind::Circle
+        } else {
+            sel::BrushKind::Square
+        };
+        let mut pen = sel::PenParams {
+            brush: sel::Brush { size, kind },
+            edge: edge(self.tools.brush_edge),
+            airbrush: 16000,
+            angle: self.tools.brush_angle,
+        };
+        let push = cmd == Cmd::Move && fx.params.push;
+        if cmd == Cmd::Move && !push && !s.erase && s.clone_offset.is_none() {
+            let Some(r) = s.clone_ref else {
+                self.message = Some("Shift-click the spot to clone from first".into());
+                return;
+            };
+            s.clone_offset = Some(((r.x - p.x).round() as i64, (r.y - p.y).round() as i64));
+        }
+        // Dabs along the drag (dabbing only at mouse-move events would
+        // leave gaps on fast strokes).
+        let from = s.last.unwrap_or(p);
+        let spacing = (size as f32 / 2.0).max(1.0);
+        let n = ((from.distance(p) / spacing).ceil() as usize).max(1);
+        for i in 1..=n {
+            let c = if s.last.is_none() {
+                p
+            } else {
+                from.lerp(p, i as f32 / n as f32)
+            };
+            let ci = (c.x.floor() as i32, c.y.floor() as i32);
+            // UX-203: the square dab's angle: along the stroke or as set,
+            // turned at random by up to the jitter's share of a full turn.
+            if kind == sel::BrushKind::Square {
+                let base = if self.tools.angle_follow && from != p {
+                    (p.y - from.y).atan2(p.x - from.x).to_degrees()
+                } else {
+                    self.tools.brush_angle
+                };
+                let jitter = if self.tools.angle_jitter > 0 {
+                    (self.rng.rand() as f32 / 32767.0 - 0.5) * 3.6 * self.tools.angle_jitter as f32
+                } else {
+                    0.0
+                };
+                pen.angle = base + jitter;
+            }
+            // Everything happens on the dab's box only (a turned square's
+            // is wider).
+            let reach = sel::dab_reach(size, kind == sel::BrushKind::Square, pen.angle);
+            let r = sel::dab_rect(ci, reach, d.img.w, d.img.h);
+            if r.is_empty() {
+                stroke.advance();
+                continue;
+            }
+            let local = (ci.0 - r.x as i32, ci.1 - r.y as i32);
+            let before = d.img.crop(r);
+            let mut out = before.clone();
+            let mut weights: Option<Mask> = None;
+            if s.erase {
+                sel::paint_dab(
+                    &mut out,
+                    &s.backup.crop(r),
+                    &before,
+                    local,
+                    &pen,
+                    stroke,
+                    &mut self.rng,
+                );
+            } else {
+                // Fills accumulate on the current image, the rest reads the
+                // image as it was when painting started.
+                let source = if apply::is_fill(cmd) || push {
+                    before.clone()
+                } else {
+                    s.backup.crop(r)
+                };
+                let processed = if push {
+                    // B-9: the dab shows the picture as it was one
+                    // step behind it along the stroke, so what is under the
+                    // brush moves with it.
+                    let (mx, my) = ((p.x - from.x) / n as f32, (p.y - from.y) / n as f32);
+                    let (dx, dy) = (-(mx.round() as i64), -(my.round() as i64));
+                    let (dx, dy) = if s.last.is_none() { (0, 0) } else { (dx, dy) };
+                    sel::shifted(&d.img, r, dx, dy)
+                } else if cmd == Cmd::Move {
+                    let (dx, dy) = s.clone_offset.unwrap_or((0, 0));
+                    let mut img = Image::new(r.w, r.h, fx.params.color);
+                    for y in 0..r.h {
+                        for x in 0..r.w {
+                            let (sx, sy) = ((r.x + x) as i64 + dx, (r.y + y) as i64 + dy);
+                            if sx >= 0
+                                && sy >= 0
+                                && (sx as usize) < s.backup.w
+                                && (sy as usize) < s.backup.h
+                            {
+                                img.set(x, y, s.backup.get(sx as usize, sy as usize));
+                            }
+                        }
+                    }
+                    img
+                } else if let Some(pre) = &s.processed {
+                    pre.crop(r)
+                } else {
+                    let full = Mask::full(r.w, r.h);
+                    let mut ctx = Ctx {
+                        scope: Scope::Brush {
+                            circle: kind == sel::BrushKind::Circle,
+                        },
+                        mask: &full,
+                        rng: &mut self.rng,
+                        backup: Some(&s.backup),
+                    };
+                    apply::apply(cmd, &fx.params, &source, source.rect(), &mut ctx)
+                };
+                if !s.opaque {
+                    // How strongly this dab applies, pixel by pixel: the
+                    // same dab painted white over black.
+                    let mut probe = Image::new(r.w, r.h, [0, 0, 0]);
+                    let (white, black) = (Image::new(r.w, r.h, [255, 255, 255]), probe.clone());
+                    sel::paint_dab(
+                        &mut probe,
+                        &white,
+                        &black,
+                        local,
+                        &pen,
+                        stroke,
+                        &mut self.rng.clone(),
+                    );
+                    weights = Some(Mask {
+                        w: r.w,
+                        h: r.h,
+                        data: probe.px.iter().map(|p| p[0]).collect(),
+                    });
+                }
+                // UX-181: the Color brush's dab in its own varied color.
+                let processed =
+                    if cmd == Cmd::FillPlain && !catalog_fx && self.tools.variation != [0; 3] {
+                        let mut f = || self.rng.rand() as f32 / 16383.5 - 1.0;
+                        let r = [f(), f(), f()];
+                        let mut img = processed;
+                        for p in &mut img.px {
+                            *p = tools::vary(*p, self.tools.variation, r);
+                        }
+                        img
+                    } else {
+                        processed
+                    };
+                sel::paint_dab(
+                    &mut out,
+                    &processed,
+                    &source,
+                    local,
+                    &pen,
+                    stroke,
+                    &mut self.rng,
+                );
+            }
+            // Painting stays inside the selection.
+            if let Some(selm) = &d.selection {
+                for y in 0..r.h {
+                    for x in 0..r.w {
+                        if selm.mask.get(r.x + x, r.y + y) == 0 {
+                            out.set(x, y, before.get(x, y));
+                            if let Some(w) = &mut weights {
+                                w.data[y * r.w + x] = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            for y in 0..r.h {
+                d.img.row_mut(r.y + y)[r.x..r.x + r.w].copy_from_slice(out.row(y));
+            }
+            if let Some(w) = &weights {
+                // Painting on a transparent layer lays down coverage.
+                d.paint_alpha(&before, &out, w, (r.x, r.y));
+            }
+            d.touch_rect(r);
+            stroke.advance();
+            if s.last.is_none() {
+                break;
+            }
+        }
+        s.last = Some(p);
+    }
+
+    /// Keep the open dialog's live preview up to date (computed off the UI
+    /// thread; the latest parameters win).
+    fn update_preview(&mut self, ctx: &egui::Context) {
+        // A layer hidden for comparing comes back once its panel is gone.
+        if !matches!(self.dialog, Some(Dialog::Adjust { .. })) {
+            for d in &mut self.docs {
+                d.hide_live(None);
+            }
+        }
+        let brush = self.tools.tool == Tool::Brush;
+        let selected = self.selection().is_some();
+        let key = match &self.dialog {
+            Some(Dialog::Op(cmd, params))
+                if (apply::has_preview(*cmd) || apply::geometry_preview(*cmd, selected))
+                    && !brush =>
+            {
+                apply::preview_key(*cmd, params)
+            }
+            Some(Dialog::Catalog(op, params)) if previews(op) => catalog_key(op, params),
+            _ => return,
+        };
+        let mix = self.panel.mix;
+        let key = format!("{key} | {mix:?}");
+        if !self.show_preview {
+            return;
+        }
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        // UX-195: no preview (and no "could not be made") until the other
+        // picture it needs is chosen; the panel shows the picture as it is.
+        if let Some(Dialog::Catalog(op, p)) = &self.dialog
+            && catalog_ui::missing_image(op, p)
+        {
+            return;
+        }
+        // A large picture seen small previews first on a smaller copy,
+        // for operations that look the same at any size (UX-56).
+        let quick = matches!(&self.dialog, Some(Dialog::Catalog(op, _)) if catalog::scale_free(op) || catalog::pixel_sized(op))
+            && d.img.w * d.img.h > PROXY_PIXELS
+            && (d.img.w.max(d.img.h) as f32 * d.zoom) < PROXY_SIDE as f32
+            && d.stack.layers.len() == 1
+            && !selected;
+        // Zoomed out the document is smoothed; the preview is too.
+        let linear = d.zoom < 1.0;
+        let opts = if linear {
+            TextureOptions::LINEAR
+        } else {
+            TextureOptions::NEAREST
+        };
+        if self.preview.linear != linear && self.preview.computing.is_none() {
+            self.preview.linear = linear;
+            self.preview.key.clear();
+        }
+        // W-24: zoomed to another reduction, the preview is made
+        // again for it (its texture is reduced as the picture's is).
+        let mip_for = |w: usize| doc::mip_factor(d.zoom * d.img.w as f32 / w.max(1) as f32);
+        if let Some(img) = &self.preview.img
+            && self.preview.computing.is_none()
+            && mip_for(img.w) != self.preview.mip
+        {
+            self.preview.key.clear();
+        }
+        if let Some((k, rx)) = &self.preview.computing {
+            match rx.try_recv() {
+                Ok(Ok(img)) => {
+                    // a reason a failed preview gave no longer holds.
+                    if let Some(said) = self.preview_said.take()
+                        && self.message.as_deref() == Some(said.as_str())
+                    {
+                        self.message = None;
+                    }
+                    let k = k.clone();
+                    // On a layered image the preview shows the whole result
+                    // (a geometry preview already is the whole picture).
+                    let geometry = match &self.dialog {
+                        Some(Dialog::Catalog(op, _)) => op.reach == Reach::Geometry,
+                        Some(Dialog::Op(cmd, _)) => apply::geometry_preview(*cmd, selected),
+                        _ => false,
+                    };
+                    let layered = self
+                        .docs
+                        .get(self.active)
+                        .filter(|_| !geometry)
+                        .filter(|d| {
+                            d.stack.layers.len() > 1 && (img.w, img.h) == (d.stack.w, d.stack.h)
+                        })
+                        .map(|d| d.stack.display(Some(&img)));
+                    let shown = layered.as_ref().unwrap_or(&img);
+                    // W-24: reduced as the picture's texture is at
+                    // this zoom (UX-161), not uploaded at full size.
+                    let mip = doc::mip_factor(d.zoom * d.img.w as f32 / shown.w.max(1) as f32);
+                    self.preview.mip = mip;
+                    let reduced;
+                    let shown = if mip > 1 {
+                        reduced = doc::reduce_by(shown, mip);
+                        &reduced
+                    } else {
+                        shown
+                    };
+                    match &mut self.preview.tex {
+                        Some(t) => {
+                            // W-21: no bigger than the GPU takes, like
+                            // the first upload; drawn at the picture's size.
+                            let shown = doc::for_texture(shown, ctx.input(|i| i.max_texture_side));
+                            let raw: Vec<u8> = shown.px.iter().flatten().copied().collect();
+                            t.set(ColorImage::from_rgb([shown.w, shown.h], &raw), opts);
+                        }
+                        None => {
+                            self.preview.tex = Some(image_texture_with(ctx, "preview", shown, opts))
+                        }
+                    }
+                    self.preview.proxy_of =
+                        self.preview.computing_proxy.then_some((d.img.w, d.img.h));
+                    self.preview.img = Some(img);
+                    self.preview.key = k;
+                    self.preview.computing = None;
+                }
+                // A full-size preview of parameters that changed since
+                // gives way to a quick one of the new (UX-56).
+                Err(mpsc::TryRecvError::Empty)
+                    if *k != key && !self.preview.computing_proxy && quick =>
+                {
+                    self.preview.computing = None
+                }
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(30));
+                    return;
+                }
+                Ok(Err(e)) => {
+                    // The operation failed: say why once, and stop
+                    // trying; the reason goes when the panel closes.
+                    self.preview.failed = k.clone();
+                    self.preview.computing = None;
+                    let said = preview_problem(&e);
+                    self.preview_said = Some(said.clone());
+                    self.message = Some(said);
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.preview.failed = k.clone();
+                    self.preview.computing = None;
+                    self.message = Some(preview_problem(""));
+                }
+            }
+        }
+        if self.preview.failed == key {
+            return;
+        }
+        let now = ctx.input(|i| i.time);
+        if self.preview.changed.0 != key {
+            self.preview.changed = (key.clone(), now);
+        }
+        let stale = self.preview.doc != d.id || self.preview.version != d.version;
+        let exact = self.preview.key != key || stale || self.preview.img.is_none();
+        // A quick preview is refined to full size once the parameters rest.
+        let refine = !exact && self.preview.proxy_of.is_some();
+        if refine && self.preview.computing.is_none() && now - self.preview.changed.1 < 0.25 {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            return;
+        }
+        if (exact || refine) && self.preview.computing.is_none() {
+            let src = d.img.clone();
+            let proxy = exact && quick;
+            self.preview.computing_proxy = proxy;
+            // W-24: a catalog operation is a task, run away from the
+            // page; the others still run here.
+            let mut away: Option<crate::engine::work::Input> = None;
+            let task: Box<dyn FnOnce() -> Result<Image, String> + Send> = match &self.dialog {
+                Some(Dialog::Op(cmd, params)) if apply::geometry_preview(*cmd, selected) => {
+                    let (cmd, params) = (*cmd, params.clone());
+                    let src = if d.stack.layers.len() > 1 {
+                        d.stack.flattened()
+                    } else {
+                        src
+                    };
+                    // W-24: run away from the page, as the change
+                    // itself is; a size out of range previews the picture
+                    // as it is.
+                    use crate::engine::work::Shape;
+                    let shape = if cmd == Cmd::Size {
+                        let (w, h) = params.new_size;
+                        (w > 0 && h > 0 && w.saturating_mul(h) <= MAX_PIXELS)
+                            .then_some(Shape::Resize { w, h })
+                    } else {
+                        Some(Shape::Rotate {
+                            angle: params.angle,
+                            background: params.color,
+                        })
+                    };
+                    match shape {
+                        Some(shape) => {
+                            away = Some(crate::engine::work::Input {
+                                task: crate::engine::work::Task::Geometry(shape),
+                                img: Image::new(1, 1, [0; 3]),
+                                alpha: None,
+                                sel: None,
+                                images: catalog::Images::new(),
+                                stack: Some(crate::engine::layers::Stack::new(src)),
+                            });
+                            Box::new(|| Err(String::new()))
+                        }
+                        None => Box::new(move || Ok(src)),
+                    }
+                }
+                Some(Dialog::Op(cmd, params))
+                    if apply::worker_cmd(&format!("{cmd:?}")).is_some() =>
+                {
+                    // W-24: run away from the page.
+                    let Some(chosen) = self.chosen() else { return };
+                    let backup = d.last_backup().cloned();
+                    away = Some(self.classic_input(*cmd, params, &chosen, backup, mix, src, None));
+                    Box::new(|| Err(String::new()))
+                }
+                Some(Dialog::Op(cmd, params)) => {
+                    let Some(chosen) = self.chosen() else { return };
+                    let (cmd, params) = (*cmd, params.clone());
+                    let backup = d.last_backup().cloned();
+                    let mut rng = self.rng.clone();
+                    Box::new(move || {
+                        Ok(compute(
+                            cmd,
+                            &params,
+                            &src,
+                            &chosen,
+                            backup.as_ref(),
+                            &mut rng,
+                            mix,
+                        ))
+                    })
+                }
+                Some(Dialog::Catalog(op, params)) if op.reach == Reach::Geometry => {
+                    // The whole picture changes shape: shown as all its
+                    // layers would look (UX-54).
+                    let (op, params) = (*op, params.clone());
+                    let src = if d.stack.layers.len() > 1 {
+                        d.stack.flattened()
+                    } else {
+                        src
+                    };
+                    // UX-175: a failure is no preview, not the picture
+                    // unchanged. W-24: run away from the page.
+                    away = Some(crate::engine::work::Input {
+                        task: crate::engine::work::Task::Op {
+                            op: op.name.to_string(),
+                            params: params.clone(),
+                            mix: Mix::default(),
+                            proxy: None,
+                        },
+                        img: src,
+                        alpha: None,
+                        sel: None,
+                        images: self.referenced_images(op, &params),
+                        stack: None,
+                    });
+                    Box::new(|| Err(String::new()))
+                }
+                Some(Dialog::Catalog(op, params)) => {
+                    // Quick: a copy about the size it is seen at (UX-56).
+                    away = Some(crate::engine::work::Input {
+                        task: crate::engine::work::Task::Op {
+                            op: op.name.to_string(),
+                            params: params.clone(),
+                            mix,
+                            proxy: proxy.then_some(PROXY_SIDE),
+                        },
+                        img: src,
+                        alpha: None,
+                        sel: self.selection().map(|s| s.coverage(edge(self.tools.edge))),
+                        images: self.referenced_images(op, params),
+                        stack: None,
+                    });
+                    Box::new(|| Err(String::new()))
+                }
+                _ => return,
+            };
+            self.preview.doc = d.id;
+            self.preview.version = d.version;
+            if stale {
+                self.preview.img = None;
+            }
+            self.preview.started = ctx.input(|i| i.time);
+            let rx = match away {
+                Some(input) => platform::run_task(input, platform::Lane::Preview, ctx, |r| {
+                    r.and_then(|o| match o {
+                        // A geometry preview: the one layer's pixels.
+                        crate::engine::work::Output::Stack(mut st) => match st.layers.pop() {
+                            Some(crate::engine::layers::Layer {
+                                content: crate::engine::layers::Content::Pixels { img, .. },
+                                ..
+                            }) => Ok(img),
+                            _ => Err("not a picture".into()),
+                        },
+                        o => o.image(),
+                    })
+                }),
+                None => platform::spawn(task),
+            };
+            self.preview.computing = Some((key, rx));
+            ctx.request_repaint_after(std::time::Duration::from_millis(30));
+        }
+    }
+
+    /// Other open images a catalog operation's parameters name.
+    fn referenced_images(
+        &self,
+        op: &Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+    ) -> catalog::Images {
+        catalog::image_refs(op, params)
+            .into_iter()
+            .filter_map(|id| {
+                let d = self.docs.iter().find(|d| agent::is_doc(d, &id))?;
+                Some((id, d.img.clone()))
+            })
+            .collect()
+    }
+
+    /// Other open images, for a dialog's image parameters.
+    fn image_choices(&self) -> catalog_ui::ImageChoices {
+        self.docs
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != self.active)
+            .map(|(_, d)| (agent::doc_id(d), d.name.clone()))
+            .collect()
+    }
+
+    /// C-6: can `op` be the brush's effect now (Brush tool, a pixel
+    /// operation needing no other image or model)?
+    pub(super) fn brushable(
+        &self,
+        op: &Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+    ) -> bool {
+        self.tools.tool == Tool::Brush
+            && catalog_ui::paints(op)
+            && catalog::image_refs(op, params).is_empty()
+    }
+
+    /// A catalog operation becomes the brush's effect; it is remembered
+    /// among the recent ones (B-1).
+    pub(super) fn set_brush_op(
+        &mut self,
+        op: &'static Operation,
+        params: serde_json::Map<String, serde_json::Value>,
+    ) {
+        if !BRUSH_PRESETS
+            .iter()
+            .any(|p| p.1 == op.name && preset_params(p) == params)
+        {
+            self.brush_recent.retain(|(o, _)| o.name != op.name);
+            self.brush_recent.insert(0, (op, params.clone()));
+            self.brush_recent.truncate(5);
+        }
+        self.brush_op = Some((op, params));
+        self.effect_gen += 1;
+        self.brush = None;
+    }
+
+    fn pick_brush(&mut self, pick: BrushPick) {
+        let open_panel = |app: &mut App| {
+            app.panel.visible = true;
+            app.panel.tab = shell::DockTab::Operation;
+        };
+        match pick {
+            BrushPick::Preset(0) => {
+                self.brush_op = None;
+                self.brush_effect = Pending {
+                    cmd: Cmd::FillPlain,
+                    params: OpParams {
+                        color: self.tools.color,
+                        ..self.params.clone()
+                    },
+                };
+                self.effect_gen += 1;
+            }
+            BrushPick::Preset(2) => {
+                self.brush_op = None;
+                self.brush_effect = Pending {
+                    cmd: Cmd::Move,
+                    params: OpParams {
+                        push: true,
+                        ..self.params.clone()
+                    },
+                };
+                self.effect_gen += 1;
+            }
+            BrushPick::Preset(1) => {
+                self.brush_op = None;
+                self.brush_effect = Pending {
+                    cmd: Cmd::Move,
+                    params: OpParams {
+                        push: false,
+                        ..self.params.clone()
+                    },
+                };
+                self.effect_gen += 1;
+                self.message = Some("Shift-click the spot to clone from, then paint".into());
+            }
+            BrushPick::Preset(k) => {
+                let p = &BRUSH_PRESETS[k];
+                if let Some(op) = catalog::find(p.1) {
+                    self.set_brush_op(op, preset_params(p));
+                }
+            }
+            BrushPick::Recent(k) => {
+                if let Some((op, params)) = self.brush_recent.get(k).cloned() {
+                    self.set_brush_op(op, params);
+                }
+            }
+            BrushPick::Any => {
+                self.palette = Some(shell::Palette::for_brush());
+            }
+            BrushPick::Settings => {
+                match self.brush_op.clone() {
+                    Some((op, params)) => {
+                        let mut full = catalog_ui::defaults(op);
+                        full.extend(params);
+                        self.preview = Preview::default();
+                        self.dialog = Some(Dialog::Catalog(op, full));
+                    }
+                    None => {
+                        self.dialog = Some(Dialog::Op(
+                            self.brush_effect.cmd,
+                            self.brush_effect.params.clone(),
+                        ));
+                    }
+                }
+                open_panel(self);
+            }
+        }
+    }
+
+    /// UX-179: keeps the brush as it is under `name` (replacing one of
+    /// that name).
+    fn save_brush_preset(&mut self, name: &str) {
+        let effect = match &self.brush_op {
+            Some((op, p)) => serde_json::json!({"op": op.name, "params": p}),
+            None => serde_json::json!(match self.brush_effect_name().as_str() {
+                n @ ("Clone" | "Push") => n,
+                _ => "Color",
+            }),
+        };
+        let t = &mut self.tools;
+        let p = tools::BrushPreset {
+            name: name.to_string(),
+            size: t.pen_size,
+            square: t.brush == tools::Brush::Square,
+            edge: t.brush_edge,
+            mode: t.brush_mode,
+            color: t.color,
+            effect,
+        };
+        match t.brush_presets.iter_mut().find(|q| q.name == name) {
+            Some(q) => *q = p,
+            None => t.brush_presets.push(p),
+        }
+        self.message = Some(format!("Saved the brush as \"{name}\""));
+    }
+
+    /// UX-179: brings saved brush `i` back.
+    fn apply_brush_preset(&mut self, i: usize) {
+        let Some(p) = self.tools.brush_presets.get(i).cloned() else {
+            return;
+        };
+        let t = &mut self.tools;
+        t.pen_size = p.size;
+        t.pen_user = true;
+        t.brush = if p.square {
+            tools::Brush::Square
+        } else {
+            tools::Brush::Circle
+        };
+        t.brush_edge = p.edge;
+        t.brush_mode = p.mode;
+        t.color = p.color;
+        match p.effect.as_str() {
+            Some("Clone") => self.pick_brush(BrushPick::Preset(1)),
+            Some("Push") => self.pick_brush(BrushPick::Preset(2)),
+            Some(_) => self.pick_brush(BrushPick::Preset(0)),
+            None => {
+                let op = p.effect["op"].as_str().and_then(catalog::find);
+                let params = p.effect["params"].as_object().cloned().unwrap_or_default();
+                match op {
+                    Some(op) => self.set_brush_op(op, params),
+                    None => self.pick_brush(BrushPick::Preset(0)),
+                }
+            }
+        }
+        self.effect_gen += 1;
+        self.brush = None;
+    }
+
+    /// What the brush paints with, as the selector names it.
+    fn brush_effect_name(&self) -> String {
+        match &self.brush_op {
+            Some((op, p)) => BRUSH_PRESETS
+                .iter()
+                .find(|b| b.1 == op.name && preset_params(b) == *p)
+                .map_or(op.title.to_string(), |b| b.0.to_string()),
+            None if self.brush_effect.cmd == Cmd::Move && self.brush_effect.params.push => {
+                "Push".into()
+            }
+            None if self.brush_effect.cmd == Cmd::Move => "Clone".into(),
+            None if self.brush_effect.cmd == Cmd::FillPlain => "Color".into(),
+            None => self.brush_effect.cmd.title().into(),
+        }
+    }
+
+    fn open_catalog(&mut self, op: &'static Operation) {
+        // UX-211: the effect chosen in a menu or the search.
+        if let Some(v) = catalog_ui::take_variant(&self.egui, op)
+            && let Some((name, _)) = catalog::variants(op)
+        {
+            let mut params = catalog_ui::defaults(op);
+            params.insert(name.into(), serde_json::json!(v));
+            self.preview = Preview::default();
+            self.dialog = Some(Dialog::Catalog(op, params));
+            return;
+        }
+        if op.params.is_empty() && self.brushable(op, &serde_json::Map::new()) {
+            self.set_brush_op(op, serde_json::Map::new());
+            return;
+        }
+        if op.params.is_empty() {
+            self.run_catalog(op, serde_json::Map::new());
+        } else {
+            self.preview = Preview::default();
+            self.dialog = Some(Dialog::Catalog(op, catalog_ui::defaults(op)));
+        }
+    }
+
+    /// A text-shaped selection with its bottom-left corner at `at` (the
+    /// classic text areas).
+    fn text_selection(&mut self, at: egui::Pos2, op: Combine, spec: &crate::text::TextSpec) {
+        let font = crate::text::font_for(&spec.font);
+        let mask = crate::text::render_text_mask(&spec.text, &font, spec.size);
+        match (mask, self.docs.get(self.active)) {
+            (Some(m), Some(d)) => {
+                let (ox, oy) = (at.x.round() as i64, at.y.round() as i64 - m.h as i64);
+                let mut full = Mask::empty(d.img.w, d.img.h);
+                for y in 0..m.h {
+                    for x in 0..m.w {
+                        let (ix, iy) = (ox + x as i64, oy + y as i64);
+                        if m.get(x, y) != 0
+                            && ix >= 0
+                            && iy >= 0
+                            && (ix as usize) < full.w
+                            && (iy as usize) < full.h
+                        {
+                            full.set(ix as usize, iy as usize, 255);
+                        }
+                    }
+                }
+                let s = Selection::combine(d.selection.as_ref(), full, AreaKind::Text, false, op);
+                self.set_selection("Text selection", s);
+            }
+            _ => self.message = Some("Can't render this text.".into()),
+        }
+    }
+
+    /// The active layer's content bounds, for the Move tool's outline
+    /// (computed once per change).
+    fn move_bounds(&mut self) -> Option<crate::core::Rect> {
+        if self.tools.tool != Tool::Move {
+            return None;
+        }
+        let d = self.docs.get(self.active)?;
+        let key = (d.id, d.version, d.stack.active);
+        if let Some((k, b)) = self.move_bounds_cache
+            && k == key
+        {
+            return b;
+        }
+        let l = d.stack.active_layer();
+        let b = match &l.content {
+            crate::engine::layers::Content::Pixels { alpha, .. } => {
+                let shown = match &l.mask {
+                    Some(m) => Mask {
+                        w: alpha.w,
+                        h: alpha.h,
+                        data: alpha
+                            .data
+                            .iter()
+                            .zip(&m.data)
+                            .map(|(a, m)| (*a).min(*m))
+                            .collect(),
+                    },
+                    None => alpha.clone(),
+                };
+                crate::engine::catalog::mask_bounds(&shown)
+            }
+            crate::engine::layers::Content::Adjustment { .. } => l
+                .mask
+                .as_ref()
+                .and_then(crate::engine::catalog::mask_bounds),
+            // L-100: a group moves with its contents: their bounds together.
+            crate::engine::layers::Content::Group => d
+                .stack
+                .unit(d.stack.active)
+                .filter_map(|k| match &d.stack.layers[k].content {
+                    crate::engine::layers::Content::Pixels { alpha, .. } => {
+                        crate::engine::catalog::mask_bounds(alpha)
+                    }
+                    _ => None,
+                })
+                .reduce(|a, b| {
+                    let (x0, y0) = (a.x.min(b.x), a.y.min(b.y));
+                    let (x1, y1) = ((a.x + a.w).max(b.x + b.w), (a.y + a.h).max(b.y + b.h));
+                    crate::core::Rect {
+                        x: x0,
+                        y: y0,
+                        w: x1 - x0,
+                        h: y1 - y0,
+                    }
+                }),
+        };
+        self.move_bounds_cache = Some((key, b));
+        b
+    }
+
+    /// Run a catalog operation on a worker thread, through the selection.
+    fn run_catalog(
+        &mut self,
+        op: &'static Operation,
+        params: serde_json::Map<String, serde_json::Value>,
+    ) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(spec) = ai_ui::model_for(op.name, &params)
+            && !self.have_model(spec)
+        {
+            return;
+        }
+        // W-23: room for the edit; a resize or new canvas, for the picture
+        // at its new size.
+        let target = |k: &str| params.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
+        let need = match op.name {
+            "resize" | "canvas_size" => {
+                let layers = self
+                    .docs
+                    .get(self.active)
+                    .map_or(1, |d| d.stack.layers.len().max(1)) as u64;
+                target("width")
+                    .saturating_mul(target("height"))
+                    .saturating_mul(
+                        crate::mem::EDIT_PER_PIXEL * layers + crate::mem::OPEN_PER_PIXEL,
+                    )
+            }
+            _ => self.edit_need(),
+        };
+        if !self.room_for(need) {
+            return;
+        }
+        // kept in a macro being recorded.
+        self.record_catalog(op.name, &params, self.next_mix);
+        let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
+        let images = self.referenced_images(op, &params);
+        let mix = std::mem::take(&mut self.next_mix);
+        if op.reach == Reach::Geometry && catalog::image_refs(op, &params).is_empty() {
+            let params = match self.docs.get(self.active).map(|d| d.composite()) {
+                Some(flat) => match catalog::resolve_auto(op, &params, &flat) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        self.message = Some(e);
+                        return;
+                    }
+                },
+                None => params,
+            };
+            return self.run_geometry_task(
+                op.title,
+                crate::engine::work::Shape::Op {
+                    op: op.name.to_string(),
+                    params,
+                },
+                sel,
+                images,
+            );
+        }
+        if op.reach == Reach::Geometry
+            && self
+                .docs
+                .get(self.active)
+                .is_some_and(|d| d.stack.layers.len() > 1)
+        {
+            // Brings in another image: works on the visible result.
+            let backup = self.tools.backup;
+            let Some(d) = self.docs.get_mut(self.active) else {
+                return;
+            };
+            let flat = d.composite();
+            match catalog::run(op, &params, &flat, sel.as_ref(), &images) {
+                Ok(img) => {
+                    if backup {
+                        d.push_stack_undo(op.title);
+                    }
+                    d.set_stack(Stack::new(img));
+                }
+                Err(e) => self.message = Some(e),
+            }
+            return;
+        }
+        let fill = crate::engine::is_fill(op)
+            .then(|| self.fill_cover_for(op, &params))
+            .flatten();
+        let label = history_title(op, &params);
+        // UX-205: Cutout's transparent interior.
+        let clear = match self.clearing_for(op, &params) {
+            Ok(c) => c,
+            Err(e) => {
+                self.message = Some(e);
+                return;
+            }
+        };
+        // W-24: run away from the page.
+        let task = crate::engine::work::Task::Op {
+            op: op.name.to_string(),
+            params,
+            mix,
+            proxy: None,
+        };
+        self.run_task_job(op.title, Some(label), fill, task, sel, images);
+        if let Some(j) = self.job.as_mut() {
+            j.clear = clear;
+        }
+    }
+
+    /// UX-205: how much of the active layer `op` makes transparent, or
+    /// why it cannot.
+    fn clearing_for(
+        &self,
+        op: &catalog::Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<Option<Mask>, String> {
+        let Some(d) = self.docs.get(self.active) else {
+            return Ok(None);
+        };
+        let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
+        let c = catalog::clearing(op, params, sel.as_ref(), d.img.w, d.img.h)?;
+        if c.is_some() && !d.stack.can_clear() {
+            return Err(catalog::NO_TRANSPARENT_INTERIOR.into());
+        }
+        Ok(c)
+    }
+
+    /// W-24: [`App::run_job_labeled`] for a task, which runs on a
+    /// thread on the desktop and in a Web Worker in the browser.
+    fn run_task_job(
+        &mut self,
+        title: &'static str,
+        history: Option<String>,
+        fill: Option<Mask>,
+        task: crate::engine::work::Task,
+        sel: Option<Mask>,
+        images: catalog::Images,
+    ) {
+        let backup = self.tools.backup;
+        let ctx = self.egui.clone();
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        if let Some(why) = d.pixel_refusal() {
+            self.message = Some(why.into());
+            return;
+        }
+        if backup {
+            d.push_undo(history.as_deref().unwrap_or(title));
+        }
+        // Filters must not mix in the color under transparent pixels (not
+        // for fills, which put color there).
+        let alpha = d.stack.active_alpha().filter(|_| fill.is_none()).cloned();
+        let input = crate::engine::work::Input {
+            task,
+            img: d.img.clone(),
+            alpha,
+            sel,
+            images,
+            stack: None,
+        };
+        let rng = self.rng.clone();
+        let rx = platform::run_task(input, platform::Lane::Job, &ctx, move |r| {
+            r.and_then(crate::engine::work::Output::image)
+                .map(|i| (Output::Pixels(i), rng))
+        });
+        self.job = Some(Job {
+            reopen: None,
+            doc: d.id,
+            title,
+            recorded: backup,
+            fill,
+            clear: None,
+            stack_undo: None,
+            rx,
+        });
+    }
+
+    fn accept_catalog(
+        &mut self,
+        op: &'static Operation,
+        params: serde_json::Map<String, serde_json::Value>,
+    ) {
+        // A geometry preview is the flattened look; Apply runs on the layers.
+        let ready = op.reach == Reach::Pixels
+            && self.preview.proxy_of.is_none()
+            && self.preview.img.is_some()
+            && self.preview.key == format!("{} | {:?}", catalog_key(op, &params), self.next_mix)
+            && self
+                .docs
+                .get(self.active)
+                .is_some_and(|d| d.id == self.preview.doc && d.version == self.preview.version);
+        if ready {
+            self.record_catalog(op.name, &params, self.next_mix);
+            self.next_mix = Mix::default();
+            let img = self.preview.img.take().unwrap();
+            let backup = self.tools.backup;
+            let fill = crate::engine::is_fill(op)
+                .then(|| self.fill_cover_for(op, &params))
+                .flatten();
+            let clear = self.clearing_for(op, &params);
+            if let Some(d) = self.doc() {
+                if let Some(why) = d.pixel_refusal() {
+                    self.message = Some(why.into());
+                } else if let Err(why) = &clear {
+                    self.message = Some(why.clone());
+                } else {
+                    if backup {
+                        d.push_undo(&history_title(op, &params));
+                    }
+                    commit_pixels(d, img, fill);
+                    if let Ok(Some(c)) = &clear {
+                        d.clear_alpha(c);
+                    }
+                }
+            }
+        } else {
+            self.run_catalog(op, params);
+        }
+        self.preview = Preview::default();
+    }
+
+    /// OK in a dialog: use the finished preview if it matches, else run it.
+    fn accept_dialog(&mut self, cmd: Cmd, params: OpParams) {
+        let key = format!("{} | {:?}", apply::preview_key(cmd, &params), self.next_mix);
+        let ready = self.preview.img.is_some()
+            && self.preview.key == key
+            && self.tools.tool != Tool::Brush
+            && self
+                .docs
+                .get(self.active)
+                .is_some_and(|d| d.id == self.preview.doc && d.version == self.preview.version)
+            && apply::has_preview(cmd)
+            && !(apply::is_fragment_op(cmd) && self.selection().is_some());
+        if ready {
+            self.record_classic(cmd, &params, self.next_mix);
+            self.next_mix = Mix::default();
+            let img = self.preview.img.take().unwrap();
+            self.params = params;
+            let backup = self.tools.backup;
+            let fill = apply::is_fill(cmd).then(|| self.fill_cover()).flatten();
+            if let Some(d) = self.doc() {
+                if let Some(why) = d.pixel_refusal() {
+                    self.message = Some(why.into());
+                } else {
+                    if backup {
+                        d.push_undo(job_title(cmd));
+                    }
+                    commit_pixels(d, img, fill);
+                }
+            }
+        } else {
+            self.execute(cmd, params);
+        }
+        self.preview = Preview::default();
+    }
+
+    fn menu_bar(&mut self, ui: &mut egui::Ui) {
+        let mut chosen = None;
+        let mut chosen_op: Option<&'static Operation> = None;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut select_subject = false;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut select_sky = false;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut refine_edge = false;
+        let mut modify_sel: Option<crate::engine::Modify> = None;
+        let mut save_selection = false;
+        let mut load_selection: Option<String> = None;
+        let mut color_range = false;
+        let mut open_export = false;
+        let mut open_recent: Option<PathBuf> = None;
+        let mut sample_pick: Option<usize> = None;
+        let has_doc = !self.docs.is_empty();
+        let d = self.docs.get(self.active);
+        let (can_undo, can_redo) = (
+            d.is_some_and(|d| d.can_undo()),
+            d.is_some_and(|d| d.can_redo()),
+        );
+        let has_sel = d.is_some_and(|d| d.selection.is_some());
+        egui::MenuBar::new().ui(ui, |ui| {
+            // On a phone the menus fold into one, so none is cut off
+            // (docs/requirements/usability.md, UX-21).
+            let narrow = ui.available_width() < 700.0;
+            let mut menus = |ui: &mut egui::Ui| {
+                ui.menu_button("File", |ui| {
+                    item(ui, "New…", Some("Ctrl+N"), Cmd::New, true, &mut chosen);
+                    item(
+                        ui,
+                        "New from clipboard",
+                        None,
+                        Cmd::NewFromClipboard,
+                        true,
+                        &mut chosen,
+                    );
+                    item(ui, "Open…", Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
+                    // UX-229.
+                    ui.menu_button("Open a sample", |ui| {
+                        if let Some(i) = Self::sample_items(ui) {
+                            sample_pick = Some(i);
+                        }
+                    });
+                    ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
+                        ui.menu_button("Open recent", |ui| {
+                            for p in &self.recent {
+                                let name = p.file_name().map_or_else(
+                                    || p.display().to_string(),
+                                    |n| n.to_string_lossy().into_owned(),
+                                );
+                                if ui
+                                    .button(name)
+                                    .on_hover_text(p.display().to_string())
+                                    .clicked()
+                                {
+                                    open_recent = Some(p.clone());
+                                    ui.close();
+                                }
+                            }
+                        });
+                    });
+                    item(
+                        ui,
+                        "Close",
+                        if cfg!(target_arch = "wasm32") {
+                            None
+                        } else {
+                            Some("Ctrl+W")
+                        },
+                        Cmd::Close,
+                        has_doc,
+                        &mut chosen,
+                    );
+                    item(ui, "Reload", None, Cmd::Reload, has_doc, &mut chosen);
+                    if ui
+                        .add_enabled(
+                            has_doc,
+                            egui::Button::new("Export…").shortcut_text("Ctrl+Shift+E"),
+                        )
+                        .clicked()
+                    {
+                        open_export = true;
+                        ui.close();
+                    }
+                    // UX-178: a folder of pictures, converted (desktop).
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui.button("Batch convert…").clicked() {
+                        self.batch = Some(batch::Dialog::default());
+                        ui.close();
+                    }
+                    ui.separator();
+                    item(ui, "Save", Some("Ctrl+S"), Cmd::Save, has_doc, &mut chosen);
+                    item(
+                        ui,
+                        "Save As…",
+                        Some("Ctrl+Shift+S"),
+                        Cmd::SaveAs,
+                        has_doc,
+                        &mut chosen,
+                    );
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        ui.separator();
+                        item(ui, "Exit", None, Cmd::Exit, true, &mut chosen);
+                    }
+                });
+                for (title, items) in commands::image_menus() {
+                    ui.menu_button(title, |ui| {
+                        ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
+                            let extra: &[&str] = match title {
+                                "Adjust" => &["adjust"],
+                                "Fill" => &["fill"],
+                                "Filters" => &["filters"],
+                                "Image" => &["image"],
+                                _ => &[],
+                            };
+                            // The best starting points first, then the classic
+                            // commands, then the rest (UX-10).
+                            let (first, then) =
+                                catalog_ui::split_for_menu(title, catalog_ui::ops_in(extra));
+                            // UX-198: Adjust is grouped, as Photoshop's
+                            // Image › Adjustments: the starting points and
+                            // the three most used at the top, the rest in
+                            // Tone, Color and Creative (in one list it ran
+                            // past the bottom of the screen).
+                            if title == "Adjust" {
+                                let pick = |names: &[&str]| -> Vec<&'static Operation> {
+                                    names
+                                        .iter()
+                                        .filter_map(|n| then.iter().find(|o| o.name == *n).copied())
+                                        .collect()
+                                };
+                                let enabled = |_: Cmd| true;
+                                chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &first));
+                                ui.separator();
+                                chosen_op = chosen_op.or(catalog_ui::menu_items(
+                                    ui,
+                                    &pick(ADJUST_TOP),
+                                ));
+                                ui.separator();
+                                ui.menu_button("Tone", |ui| {
+                                    for m in &items {
+                                        menu_item(ui, m, &enabled, &mut chosen);
+                                    }
+                                    ui.separator();
+                                    chosen_op = chosen_op
+                                        .or(catalog_ui::menu_items(ui, &pick(ADJUST_TONE)));
+                                });
+                                ui.menu_button("Color", |ui| {
+                                    chosen_op = chosen_op
+                                        .or(catalog_ui::menu_items(ui, &pick(ADJUST_COLOR)));
+                                });
+                                ui.menu_button("Creative", |ui| {
+                                    chosen_op = chosen_op
+                                        .or(catalog_ui::menu_items(ui, &pick(ADJUST_CREATIVE)));
+                                });
+                                // Anything not grouped yet stays in sight.
+                                let rest: Vec<&'static Operation> = then
+                                    .iter()
+                                    .filter(|o| {
+                                        ![ADJUST_TOP, ADJUST_TONE, ADJUST_COLOR, ADJUST_CREATIVE]
+                                            .iter()
+                                            .any(|g| g.contains(&o.name))
+                                    })
+                                    .copied()
+                                    .collect();
+                                if !rest.is_empty() {
+                                    ui.separator();
+                                    chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &rest));
+                                }
+                                return;
+                            }
+                            if !first.is_empty() {
+                                chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &first));
+                                ui.separator();
+                            }
+                            for m in &items {
+                                // Emboss has settings: its panel, with a
+                                // preview (UX-57).
+                                if let commands::MenuItem::Cmd(_, Cmd::Emboss, _) = m
+                                    && let Some(op) = catalog::find("emboss")
+                                {
+                                    chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &[op]));
+                                    continue;
+                                }
+                                let enabled = |c: Cmd| match c {
+                                    Cmd::Undo => can_undo,
+                                    Cmd::Redo => can_redo,
+                                    Cmd::SelectNone | Cmd::Clip | Cmd::Move => has_sel,
+                                    _ => true,
+                                };
+                                menu_item(ui, m, &enabled, &mut chosen);
+                            }
+                            if !then.is_empty() {
+                                ui.separator();
+                                chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &then));
+                            }
+                            // UX-202.
+                            if title == "Edit" {
+                                ui.separator();
+                                self.macros_menu(ui);
+                            }
+                            if title == "Image" {
+                                ui.separator();
+                                ui.menu_button("Combine with another image", |ui| {
+                                    chosen_op = chosen_op.or(catalog_ui::menu_items(
+                                        ui,
+                                        &catalog_ui::ops_in(&["combine"]),
+                                    ));
+                                });
+                            }
+                            if title == "Select" {
+                                // UX-148: Select › Modify.
+                                ui.separator();
+                                ui.add_enabled_ui(has_sel, |ui| {
+                                    ui.menu_button("Modify", |ui| {
+                                        for how in crate::engine::Modify::ALL {
+                                            if ui
+                                                .button(format!("{}…", how.name()))
+                                                .on_hover_text(how.help())
+                                                .clicked()
+                                            {
+                                                modify_sel = Some(how);
+                                                ui.close();
+                                            }
+                                        }
+                                    });
+                                });
+                            }
+                            if title == "Select"
+                                && ui
+                                    .button("Color Range…")
+                                    .on_hover_text(
+                                        "Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)",
+                                    )
+                                    .clicked()
+                            {
+                                // UX-150.
+                                color_range = true;
+                                ui.close();
+                            }
+                            if title == "Select" {
+                                // UX-151: Save selection…, Load selection ›.
+                                if ui
+                                    .add_enabled(has_sel, egui::Button::new("Save selection…"))
+                                    .on_hover_text("Keeps the selection under a name, to load again later")
+                                    .clicked()
+                                {
+                                    save_selection = true;
+                                    ui.close();
+                                }
+                                let kept: Vec<String> = self
+                                    .docs
+                                    .get(self.active)
+                                    .map(|d| d.saved_selections.iter().map(|(n, _)| n.clone()).collect())
+                                    .unwrap_or_default();
+                                ui.add_enabled_ui(!kept.is_empty(), |ui| {
+                                    ui.menu_button("Load selection", |ui| {
+                                        for n in &kept {
+                                            if ui.button(n).clicked() {
+                                                load_selection = Some(n.clone());
+                                                ui.close();
+                                            }
+                                        }
+                                    });
+                                });
+                            }
+                            #[cfg(not(target_arch = "wasm32"))]
+                            if title == "Select" {
+                                ui.separator();
+                                if ui
+                                    .button("Select subject")
+                                    .on_hover_text(
+                                        "Selects the main subject of the photo (on-device model)",
+                                    )
+                                    .clicked()
+                                {
+                                    select_subject = true;
+                                    ui.close();
+                                }
+                                if ui
+                                    .button("Select sky")
+                                    .on_hover_text(
+                                        "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out.",
+                                    )
+                                    .clicked()
+                                {
+                                    select_sky = true;
+                                    ui.close();
+                                }
+                                if ui
+                                .add_enabled(has_sel, egui::Button::new("Refine edge"))
+                                .on_hover_text(
+                                    "The selection's edges follow the picture: hair, fur, leaves",
+                                )
+                                .clicked()
+                            {
+                                refine_edge = true;
+                                ui.close();
+                            }
+                            }
+                        });
+                    });
+                }
+                let mut layer_cmd: Option<LayerCmd> = None;
+                #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+                let mut remove_bg = false;
+                let mut adjust_op: Option<&'static Operation> = None;
+                ui.menu_button("Layer", |ui| {
+                    ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
+                        let d = self.docs.get(self.active);
+                        let n = d.map_or(1, |d| d.stack.layers.len());
+                        let a = d.map_or(0, |d| d.stack.active);
+                        let has_mask = d.is_some_and(|d| d.stack.active_layer().mask.is_some());
+                        let clipped = d.is_some_and(|d| d.stack.active_layer().clipped);
+                        let group = d.is_some_and(|d| d.stack.active_layer().is_group());
+                        let mut item =
+                            |ui: &mut egui::Ui, label: &str, key: &str, on: bool, c: LayerCmd| {
+                                if ui
+                                    .add_enabled(on, egui::Button::new(label).shortcut_text(key))
+                                    .clicked()
+                                {
+                                    layer_cmd = Some(c);
+                                    ui.close();
+                                }
+                            };
+                        item(ui, "New layer", "Ctrl+Shift+N", true, LayerCmd::New);
+                        item(ui, "Duplicate layer", "Ctrl+J", true, LayerCmd::Duplicate);
+                        item(ui, "Delete layer", "", n > 1, LayerCmd::Delete);
+                        ui.separator();
+                        ui.menu_button("New adjustment layer", |ui| {
+                            for op in layers_ui::adjustment_ops() {
+                                if ui.button(op.title).clicked() {
+                                    adjust_op = Some(op);
+                                    ui.close();
+                                }
+                            }
+                        });
+                        ui.menu_button("New filter layer", |ui| {
+                            if let Some(op) = layers_ui::filter_menu(ui) {
+                                adjust_op = Some(op);
+                            }
+                        });
+                        ui.menu_button("Layer mask", |ui| {
+                            item(
+                                ui,
+                                "Add from selection",
+                                "",
+                                true,
+                                LayerCmd::MaskFromSelection,
+                            );
+                            item(ui, "Invert", "", has_mask, LayerCmd::InvertMask);
+                            item(ui, "Delete", "", has_mask, LayerCmd::DeleteMask);
+                            item(ui, "Refine edge", "", has_mask, LayerCmd::RefineMask(8));
+                        });
+                        ui.separator();
+                        item(ui, "Bring forward", "Ctrl+]", a + 1 < n, LayerCmd::MoveUp);
+                        item(ui, "Send backward", "Ctrl+[", a > 0, LayerCmd::MoveDown);
+                        ui.separator();
+                        // L-100, L-101.
+                        item(ui, "Group layer", "Ctrl+G", true, LayerCmd::Group);
+                        item(ui, "Ungroup", "Shift+Ctrl+G", group, LayerCmd::Ungroup);
+                        ui.separator();
+                        item(
+                            ui,
+                            if group { "Merge group" } else { "Merge down" },
+                            "Ctrl+E",
+                            a > 0 || group,
+                            LayerCmd::MergeDown,
+                        );
+                        item(ui, "Flatten image", "", n > 1, LayerCmd::Flatten);
+                        // L-19 (Photoshop's Alt+Ctrl+G).
+                        item(
+                            ui,
+                            if clipped {
+                                "Release clipping mask"
+                            } else {
+                                "Create clipping mask"
+                            },
+                            "Ctrl+Alt+G",
+                            a > 0,
+                            LayerCmd::Clip,
+                        );
+                        ui.separator();
+                        item(
+                            ui,
+                            "Match colors to layers below",
+                            "",
+                            a > 0,
+                            LayerCmd::MatchBelow(80),
+                        );
+                        #[cfg(not(target_arch = "wasm32"))]
+                    if ui
+                        .button("Remove background")
+                        .on_hover_text(
+                            "Hides everything but the subject with a layer mask (on-device model)",
+                        )
+                        .clicked()
+                    {
+                        remove_bg = true;
+                        ui.close();
+                    }
+                        ui.separator();
+                        if ui.button("Layers panel").clicked() {
+                            self.panel.tab = shell::DockTab::Layers;
+                            self.panel.visible = true;
+                            ui.close();
+                        }
+                    });
+                });
+                if let Some(c) = layer_cmd {
+                    self.layer_cmd(c);
+                    self.panel.tab = shell::DockTab::Layers;
+                    self.panel.visible = true;
+                }
+                if let Some(op) = adjust_op {
+                    self.add_adjustment(op);
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if remove_bg {
+                    self.remove_background();
+                }
+                #[cfg(target_arch = "wasm32")]
+                let _ = remove_bg;
+                ui.menu_button("Enhance", |ui| {
+                    ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
+                        // Sharpening is in Filters (Unsharp mask); Smartsharp
+                        // stays in the search (UX-31).
+                        let ops: Vec<_> = catalog_ui::ops_in(&["enhance"])
+                            .into_iter()
+                            .filter(|o| o.name != "smartsharp")
+                            .collect();
+                        chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &ops));
+                    });
+                });
+                ui.menu_button("Effects", |ui| {
+                    ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
+                        for (name, groups) in [
+                            ("Artistic", &["artistic"][..]),
+                            ("Stylize", &["effects"][..]),
+                            ("Distort", &["distort"][..]),
+                            ("Explosions and collapses", &["accidents"][..]),
+                            ("Texture", &["texture"][..]),
+                        ] {
+                            ui.menu_button(name, |ui| {
+                                let mut ops = catalog_ui::ops_in(groups);
+                                // UX-220, UX-230: the classic commands that
+                                // belong here, first.
+                                if let Some((_, items)) =
+                                    commands::effects_menus().into_iter().find(|(n, _)| *n == name)
+                                {
+                                    for m in &items {
+                                        menu_item(ui, m, &|_| true, &mut chosen);
+                                    }
+                                    ui.separator();
+                                    ops.retain(|o| o.name != "rubber");
+                                }
+                                chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &ops));
+                            });
+                        }
+                    });
+                });
+                ui.menu_button("View", |ui| {
+                    ui.add_enabled_ui(has_doc, |ui| {
+                        item(
+                            ui,
+                            "Zoom in",
+                            Some("Ctrl++"),
+                            Cmd::ZoomIn,
+                            true,
+                            &mut chosen,
+                        );
+                        item(
+                            ui,
+                            "Zoom out",
+                            Some("Ctrl+-"),
+                            Cmd::ZoomOut,
+                            true,
+                            &mut chosen,
+                        );
+                        item(
+                            ui,
+                            "Fit in window",
+                            Some("Ctrl+0"),
+                            Cmd::ZoomFit,
+                            true,
+                            &mut chosen,
+                        );
+                        item(
+                            ui,
+                            "Original size [1:1]",
+                            Some("Ctrl+1"),
+                            Cmd::Zoom(4),
+                            true,
+                            &mut chosen,
+                        );
+                        ui.menu_button("Zoom", |ui| {
+                            for (i, l) in [
+                                (0, "1:8"),
+                                (1, "1:6"),
+                                (2, "1:4"),
+                                (3, "1:2"),
+                                (5, "2:1"),
+                                (6, "4:1"),
+                                (7, "6:1"),
+                                (8, "8:1"),
+                            ] {
+                                item(ui, l, None, Cmd::Zoom(i), true, &mut chosen);
+                            }
+                        });
+                    });
+                    ui.separator();
+                    ui.menu_button("Theme", |ui| {
+                        use egui::ThemePreference as T;
+                        for (t, l) in [
+                            (T::Dark, "Dark"),
+                            (T::Light, "Light"),
+                            (T::System, "Follow system"),
+                        ] {
+                            if ui.radio_value(&mut self.tools.theme, t, l).clicked() {
+                                ui.ctx().set_theme(t);
+                            }
+                        }
+                    });
+                    // UX-164: the whole interface's size (fonts and all), for
+                    // this session; the keys Ctrl+plus, minus and 0 zoom the
+                    // picture, not this.
+                    ui.menu_button("Interface size", |ui| {
+                        let z = ui.ctx().zoom_factor();
+                        ui.label(format!("Now {:.0}%", z * 100.0));
+                        if ui.button("Larger interface").clicked() {
+                            change_interface(ui.ctx(), 1);
+                        }
+                        if ui.button("Smaller interface").clicked() {
+                            change_interface(ui.ctx(), -1);
+                        }
+                        if ui.button("Normal interface size").clicked() {
+                            change_interface(ui.ctx(), 0);
+                            ui.close();
+                        }
+                    });
+                    check(
+                        ui,
+                        "Animate selection",
+                        self.tools.animate,
+                        Cmd::AnimateSelection,
+                        &mut chosen,
+                    );
+                    // UX-155: a grid over the picture, and snapping to it.
+                    ui.checkbox(&mut self.tools.rulers, "Show rulers");
+                    if ui.button("Add guide…").clicked() {
+                        self.dialog = Some(Dialog::AddGuide(true, String::new()));
+                        ui.close();
+                    }
+                    let any_guides = self.docs.get(self.active).is_some_and(|d| !d.guides.is_empty());
+                    if ui
+                        .add_enabled(any_guides, egui::Button::new("Clear guides"))
+                        .clicked()
+                    {
+                        if let Some(d) = self.docs.get_mut(self.active) {
+                            d.guides.clear();
+                        }
+                        ui.close();
+                    }
+                    ui.checkbox(&mut self.tools.grid, "Show grid");
+                    ui.checkbox(&mut self.tools.snap, "Snap to grid and guides");
+                    ui.menu_button("Grid spacing", |ui| {
+                        for n in [8u32, 16, 32, 64, 128, 256] {
+                            if ui
+                                .radio_value(&mut self.tools.grid_size, n, format!("{n} px"))
+                                .clicked()
+                            {
+                                ui.close();
+                            }
+                        }
+                    });
+                    check(ui, "Toolbox", self.show_toolbox, Cmd::Toolbox, &mut chosen);
+                    ui.checkbox(&mut self.panel.visible, "Operation panel");
+                    let mut second = self.split.is_some();
+                    if ui.checkbox(&mut second, "Second view\tCtrl+\\").changed() {
+                        self.split = second.then_some(0.5);
+                        self.second_fresh = second;
+                    }
+                    ui.separator();
+                    if ui.button("Command palette…\tCtrl+K").clicked() {
+                        self.palette = Some(shell::Palette::default());
+                        ui.close();
+                    }
+                });
+                #[cfg(not(target_arch = "wasm32"))]
+                ui.menu_button(format!("{} Agents", egui_phosphor::regular::ROBOT), |ui| {
+                    ui.label(RichText::new(AGENTS_BLURB).weak().small());
+                    ui.separator();
+                    let mut on = self.agent.is_some();
+                    if ui.checkbox(&mut on, "Let AI agents edit (MCP)").changed() {
+                        self.set_agents(on);
+                    }
+                    let url = self.agent_url();
+                    ui.label(RichText::new(format!("Endpoint: {url}")).weak());
+                    ui.label(
+                        RichText::new("Local connections only; agents can open and save files.")
+                            .weak()
+                            .small(),
+                    );
+                    ui.separator();
+                    self.connect_menu(ui, &url);
+                });
+                ui.menu_button("Help", |ui| {
+                    item(
+                        ui,
+                        "Welcome and setup…",
+                        None,
+                        Cmd::Welcome,
+                        true,
+                        &mut chosen,
+                    );
+                    item(ui, "Send feedback…", None, Cmd::Feedback, true, &mut chosen);
+                    item(
+                        ui,
+                        "Keyboard shortcuts…",
+                        None,
+                        Cmd::Shortcuts,
+                        true,
+                        &mut chosen,
+                    );
+                    item(ui, "Release notes…", None, Cmd::ReleaseNotes, true, &mut chosen);
+                    ui.separator();
+                    item(ui, "About Pixtorium…", None, Cmd::About, true, &mut chosen);
+                });
+            };
+            if narrow {
+                ui.menu_button(format!("{} Menu", egui_phosphor::regular::LIST), |ui| {
+                    menus(ui)
+                });
+                if ui
+                    .selectable_label(
+                        self.panel.visible,
+                        format!("{} Panel", egui_phosphor::regular::SIDEBAR_SIMPLE),
+                    )
+                    .clicked()
+                {
+                    self.panel.visible = !self.panel.visible;
+                }
+            } else {
+                menus(ui);
+            }
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        if select_sky {
+            self.select_sky(crate::engine::Combine::Replace);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if select_subject {
+            self.select_subject(crate::engine::Combine::Replace);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if refine_edge {
+            self.refine_selection();
+        }
+        if let Some(how) = modify_sel {
+            self.dialog = Some(Dialog::ModifySelection(how, self.modify_amount));
+        }
+        if save_selection {
+            let n = self
+                .docs
+                .get(self.active)
+                .map_or(0, |d| d.saved_selections.len())
+                + 1;
+            self.dialog = Some(Dialog::SaveSelection(format!("Selection {n}")));
+        }
+        if let Some(name) = load_selection {
+            self.load_saved_selection(&name);
+        }
+        if color_range {
+            self.dialog = Some(Dialog::ColorRange(self.tools.color, self.color_range_fuzz));
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = refine_edge;
+        #[cfg(target_arch = "wasm32")]
+        let _ = (select_subject, select_sky);
+        if open_export {
+            self.dialog = Some(Dialog::Export(formats::Export::PRESETS[0].1));
+        }
+        if let Some(c) = chosen {
+            self.invoke(c, ui.ctx());
+        }
+        if let Some(op) = chosen_op {
+            self.open_catalog(op);
+        }
+        if let Some(i) = sample_pick {
+            self.open_sample_at(i);
+        }
+        if let Some(p) = open_recent {
+            self.open_path(p);
+        }
+    }
+
+    /// The tool options bar under the menus.
+    fn options_bar(&mut self, ui: &mut egui::Ui) {
+        let mut cmd = None;
+        let mut cmd_crop = false;
+        // UX-179: saved brushes, acted on after the bar is drawn.
+        let mut preset_pick: Option<usize> = None;
+        let mut preset_delete: Option<usize> = None;
+        let mut preset_save: Option<String> = None;
+        let mut save_name = self.brush_save_name.take();
+        // UX-177: the Ruler's buttons, acted on after the bar is drawn.
+        let mut ruler_straighten = false;
+        let mut ruler_clear = false;
+        let ruler_now = self.ruler_line();
+        let mut brush_pick: Option<BrushPick> = None;
+        self.brush_name = self.brush_effect_name();
+        ui.horizontal(|ui| {
+            // The same height for every tool, so the picture stays put
+            // when the tool changes (UX-32).
+            ui.set_min_height(30.0);
+            ui.spacing_mut().item_spacing.x = 8.0;
+            match &mut self.state {
+                State::Place(_) => {
+                    ui.label(RichText::new("Place").strong());
+                    ui.label("Drag to move, drag the corners to resize (Ctrl keeps proportions, Shift-click = original size)");
+                    if ui.button("✔ Apply").clicked() {
+                        self.accept_place();
+                    }
+                    if ui.button("Cancel").clicked() {
+                        self.state = State::Idle;
+                    }
+                    return;
+                }
+                State::Rubber { from, .. } => {
+                    let ready = from.is_some();
+                    ui.label(RichText::new("Rubber").strong());
+                    ui.label("Drag a point to where it should go");
+                    if ui.add_enabled(ready, egui::Button::new("✔ Apply")).clicked() {
+                        self.apply_rubber();
+                    }
+                    if ui.button("Cancel").clicked() {
+                        self.state = State::Idle;
+                    }
+                    return;
+                }
+                State::Idle => {}
+            }
+            let t = &mut self.tools;
+            ui.label(RichText::new(t.tool.name()).strong());
+            ui.separator();
+            match t.tool {
+                // the crop frame waits while an operation previews.
+                Tool::Crop if self.dialog.is_some() => {
+                    ui.label(RichText::new("Crop waits until the open panel is applied or cancelled").weak());
+                }
+                Tool::Brush => {
+                    // Painting a mask: black hides, white shows (UX-37).
+                    let mask_target = self.docs.get(self.active).is_some_and(|d| d.edit_mask);
+                    if mask_target {
+                        ui.label("Painting the mask:");
+                        ui.selectable_value(&mut t.mask_reveal, false, "Hide");
+                        ui.selectable_value(&mut t.mask_reveal, true, "Reveal");
+                    } else {
+                    let fx_cmd = self.brush_effect.cmd;
+                    ui.label("Paints with");
+                    // B-1: the effect selector.
+                    egui::ComboBox::from_id_salt("brush-effect")
+                        .width(150.0)
+                        .height(480.0)
+                        .selected_text(self.brush_name.clone())
+                        .show_ui(ui, |ui| {
+                            for (k, p) in BRUSH_PRESETS.iter().enumerate() {
+                                if ui.selectable_label(self.brush_name == p.0, p.0).clicked() {
+                                    brush_pick = Some(BrushPick::Preset(k));
+                                }
+                            }
+                            if !self.brush_recent.is_empty() {
+                                ui.separator();
+                                for (k, (op, _)) in self.brush_recent.iter().enumerate() {
+                                    if ui.selectable_label(false, op.title).clicked() {
+                                        brush_pick = Some(BrushPick::Recent(k));
+                                    }
+                                }
+                            }
+                            ui.separator();
+                            if ui.selectable_label(false, "Any operation…").clicked() {
+                                brush_pick = Some(BrushPick::Any);
+                            }
+                        });
+                    if fx_cmd == Cmd::FillPlain
+                        && self.brush_op.is_none()
+                        && {
+                            let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text("Brush color");
+                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Brush color"));
+                            r.changed()
+                        } {
+                            self.brush_effect.params.color = t.color;
+                            self.effect_gen += 1;
+                        }
+                    // B-5: the effect's settings.
+                    let has_settings = match &self.brush_op {
+                        Some((op, _)) => !op.params.is_empty(),
+                        None => !matches!(fx_cmd, Cmd::FillPlain | Cmd::Move) && apply::needs_dialog(fx_cmd),
+                    };
+                    if has_settings
+                        && ui.small_button("Settings…").on_hover_text("Change the effect's settings").clicked()
+                    {
+                        brush_pick = Some(BrushPick::Settings);
+                    }
+                    }
+                    ui.separator();
+                    // UX-132: named by its label.
+                    let size_label = ui.label("Size");
+                    let before = t.pen_size;
+                    ui.add(egui::Slider::new(&mut t.pen_size, tools::PEN_RANGE).logarithmic(true).suffix(" px"))
+                        .labelled_by(size_label.id)
+                        .on_hover_text("Brush size ([ and ] change it)");
+                    t.pen_user |= t.pen_size != before;
+                    ui.selectable_value(&mut t.brush, tools::Brush::Circle, "Round");
+                    ui.selectable_value(&mut t.brush, tools::Brush::Square, "Square");
+                    edge_combo(ui, &mut t.brush_edge, "Softness");
+                    // UX-176: the brush's blend mode; a change re-makes the
+                    // effect it paints with.
+                    let before = t.brush_mode;
+                    let combo = egui::ComboBox::from_id_salt("brush-mode")
+                        .selected_text(t.brush_mode.name())
+                        .width(100.0)
+                        .show_ui(ui, |ui| {
+                            for m in crate::engine::blend::BlendMode::ALL {
+                                ui.selectable_value(&mut t.brush_mode, m, m.name());
+                            }
+                        });
+                    widgets::named_combo(combo.response, "Brush mode");
+                    if t.brush_mode != before {
+                        self.effect_gen += 1;
+                    }
+                    // UX-181: color variation per dab (the Color brush).
+                    // A popup that stays open while its sliders are dragged
+                    // (a menu button here took the clicks of the bar after it).
+                    let r = widgets::named(ui.button("Variation"), "Variation");
+                    egui::Popup::from_toggle_button_response(&r)
+                        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                        .show(|ui| {
+                            ui.label(RichText::new("How far each dab's color may vary").weak());
+                            for (i, name) in ["Hue", "Saturation", "Brightness"].into_iter().enumerate() {
+                                let mut v = t.variation[i] as u32;
+                                let r = ui.add(egui::Slider::new(&mut v, 0..=100).suffix(" %").text(name));
+                                if widgets::named_slider(r, &format!("{name} variation"), v as f64).changed() {
+                                    t.variation[i] = v as u8;
+                                }
+                            }
+                        });
+                    // UX-203: the square brush's angle, as Photoshop's
+                    // brush tip angle and Shape Dynamics (a round dab looks
+                    // the same at any angle).
+                    if t.brush == tools::Brush::Square {
+                        let r = widgets::named(ui.button("Angle"), "Brush angle");
+                        egui::Popup::from_toggle_button_response(&r)
+                            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                            .show(|ui| {
+                                ui.add_enabled_ui(!t.angle_follow, |ui| {
+                                    let r = ui.add(
+                                        egui::Slider::new(&mut t.brush_angle, 0.0..=90.0)
+                                            .suffix("°")
+                                            .text("Angle"),
+                                    );
+                                    widgets::named_slider(r, "Angle", t.brush_angle as f64);
+                                });
+                                let mut j = t.angle_jitter as u32;
+                                let r = ui.add(
+                                    egui::Slider::new(&mut j, 0..=100)
+                                        .suffix(" %")
+                                        .text("Jitter"),
+                                );
+                                if widgets::named_slider(r, "Angle jitter", j as f64).changed() {
+                                    t.angle_jitter = j as u8;
+                                }
+                                ui.checkbox(&mut t.angle_follow, "Along the stroke")
+                                    .on_hover_text("Each dab turns to the stroke's direction");
+                            });
+                    }
+                    // UX-179: saved brushes.
+                    ui.separator();
+                    if !t.brush_presets.is_empty() {
+                        let combo = egui::ComboBox::from_id_salt("brush-saved")
+                            .selected_text("Saved")
+                            .width(90.0)
+                            .show_ui(ui, |ui| {
+                                for (i, p) in t.brush_presets.iter().enumerate() {
+                                    ui.horizontal(|ui| {
+                                        if ui.selectable_label(false, &p.name).clicked() {
+                                            preset_pick = Some(i);
+                                        }
+                                        let x = ui.small_button("×").on_hover_text("Delete this brush");
+                                        if widgets::named(x, &format!("Delete {}", p.name)).clicked() {
+                                            preset_delete = Some(i);
+                                        }
+                                    });
+                                }
+                            });
+                        widgets::named_combo(combo.response, "Saved brushes");
+                    }
+                    match &mut save_name {
+                        Some(name) => {
+                            // A fixed id: the field keeps the focus while the bar around it changes.
+                            let r = ui.add(egui::TextEdit::singleline(name).id_salt("brush-save-name").desired_width(110.0).hint_text("Name"));
+                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, "Brush name"));
+                            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                            if (ui.button("Save").clicked() || enter) && !name.trim().is_empty() {
+                                preset_save = Some(name.trim().to_string());
+                            } else if ui.button("Cancel").clicked() {
+                                preset_save = Some(String::new());
+                            }
+                        }
+                        None => {
+                            if ui.button("Save brush…").on_hover_text("Keep this brush under a name").clicked() {
+                                save_name = Some(String::new());
+                            }
+                        }
+                    }
+                }
+                Tool::Gradient => {
+                    // UX-180: start and end colors, and the shape.
+                    let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text("Start color");
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Start color"));
+                    if ui.small_button("⇄").on_hover_text("Swap the colors").clicked() {
+                        std::mem::swap(&mut t.color, &mut t.color2);
+                    }
+                    let r = widgets::swatch(ui, &mut t.color2, 20.0, false).on_hover_text("End color");
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "End color"));
+                    use crate::ops::fill::Shape;
+                    for (s, name) in [(Shape::Linear, "Linear"), (Shape::Radial, "Radial"), (Shape::Reflected, "Reflected")] {
+                        ui.selectable_value(&mut t.gradient, s, name);
+                    }
+                }
+                Tool::Ruler => {
+                    if let Some((a, b)) = ruler_now {
+                        ui.label(tools::ruler_text(a, b));
+                        ruler_straighten = ui
+                            .button("Straighten")
+                            .on_hover_text("Turn the picture so the line is level or upright")
+                            .clicked();
+                        ruler_clear = ui.button("Clear").clicked();
+                    } else {
+                        ui.label(RichText::new("Drag on the picture to measure").weak());
+                    }
+                }
+                Tool::Heal => {
+                    let before = t.heal_size;
+                    ui.add(egui::Slider::new(&mut t.heal_size, 2..=400).logarithmic(true).suffix(" px").text("Size"));
+                    t.heal_user |= t.heal_size != before;
+                    ui.label(RichText::new("[ and ] change the size").weak());
+                }
+                Tool::Crop => {
+                    let doc = self.docs.get(self.active).map(|d| vec2(d.img.w as f32, d.img.h as f32));
+                    let mut aspect = self.crop_aspect;
+                    egui::ComboBox::from_id_salt("crop-aspect")
+                        .width(90.0)
+                        .selected_text(aspect.name())
+                        .show_ui(ui, |ui| {
+                            for (name, a) in crop::Aspect::CHOICES {
+                                ui.selectable_value(&mut aspect, a, name);
+                            }
+                        })
+                        .response
+                        .on_hover_text("Proportions");
+                    if ui
+                        .add_enabled(matches!(aspect, crop::Aspect::Ratio(..)), egui::Button::new(egui_phosphor::regular::ARROWS_CLOCKWISE))
+                        .on_hover_text("Portrait / landscape")
+                        .clicked()
+                    {
+                        aspect = aspect.swapped();
+                    }
+                    let mut b = self.crop;
+                    if aspect != self.crop_aspect {
+                        self.crop_aspect = aspect;
+                        if let (Some(b), Some(img)) = (&mut b, doc) {
+                            b.aspect = aspect;
+                            b.fit_aspect(img);
+                        }
+                    }
+                    ui.separator();
+                    if let (Some(bx), Some(img)) = (&mut b, doc) {
+                        let mut angle = bx.angle;
+                        if ui
+                            .add(egui::Slider::new(&mut angle, -45.0..=45.0).step_by(0.1).suffix("°").text("Straighten"))
+                            .on_hover_text("Or drag outside the frame")
+                            .changed()
+                        {
+                            bx.angle = angle;
+                            bx.keep_inside(img);
+                        }
+                        ui.label(RichText::new(format!("{:.0} × {:.0}", bx.size.x, bx.size.y)).weak());
+                        ui.separator();
+                        let whole = bx.is_whole(img);
+                        if ui.add_enabled(!whole, egui::Button::new("✔ Crop")).on_hover_text("Enter or double-click").clicked() {
+                            cmd_crop = true;
+                        }
+                        if ui.add_enabled(!whole, egui::Button::new("Reset")).clicked() {
+                            *bx = crop::CropBox::whole(bx.doc, bx.version, img, aspect);
+                        }
+                    }
+                    self.crop = b;
+                }
+                Tool::Eyedropper => {
+                    let [r, g, b] = t.color;
+                    let (resp, p) = ui.allocate_painter(vec2(20.0, 20.0), egui::Sense::hover());
+                    p.rect_filled(resp.rect, 5.0, Color32::from_rgb(r, g, b));
+                    ui.label(format!("R {r}  G {g}  B {b}"));
+                    ui.separator();
+                    ui.label("Sample");
+                    for (n, name) in [(1u8, "1 pixel"), (3, "3 × 3"), (5, "5 × 5")] {
+                        ui.selectable_value(&mut t.sample, n, name);
+                    }
+                }
+                _ => {
+                    edge_combo(ui, &mut t.edge, "Edge");
+                    if t.tool == Tool::Wand {
+                        ui.separator();
+                        // UX-83: each option says what it does.
+                        let mut tol = t.wand_tolerance as i32;
+                        ui.add(egui::Slider::new(&mut tol, 1..=100).text("Tolerance"))
+                            .on_hover_text(WAND_TOLERANCE_HELP);
+                        t.wand_tolerance = tol as u8;
+                        ui.selectable_value(&mut t.wand_hsv, false, "RGB")
+                            .on_hover_text(WAND_RGB_HELP);
+                        ui.selectable_value(&mut t.wand_hsv, true, "HSV")
+                            .on_hover_text(WAND_HSV_HELP);
+                        ui.checkbox(&mut t.wand_unifold, "Contiguous")
+                            .on_hover_text(WAND_CONTIGUOUS_HELP);
+                    }
+                }
+            }
+            let (has_sel, info) = match self.docs.get(self.active).and_then(|d| d.selection.as_ref()) {
+                Some(s) => (true, format!("Selection {} × {}", s.bounds.w, s.bounds.h)),
+                None => (false, "Whole image".to_string()),
+            };
+            // UX-183: the selection buttons only where there is room for
+            // them; drawn into too little room they lay over the tool's own
+            // controls and took their clicks (they are in Select as well).
+            let room = ui.available_width();
+            let wide = ui.ctx().content_rect().width() >= 600.0;
+            let needs = if wide { 280.0 } else { 160.0 };
+            if room >= needs {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add_enabled(has_sel, egui::Button::new("Invert")).clicked() {
+                    cmd = Some(Cmd::InvertSelection);
+                }
+                if ui.add_enabled(has_sel, egui::Button::new("None")).clicked() {
+                    cmd = Some(Cmd::SelectNone);
+                }
+                if ui.button("All").clicked() {
+                    cmd = Some(Cmd::SelectAll);
+                }
+                // On a phone there is no room for the words.
+                if wide {
+                    ui.label(RichText::new(info).weak());
+                }
+            });
+            }
+        });
+        match preset_save {
+            Some(name) if !name.is_empty() => self.save_brush_preset(&name),
+            Some(_) => {}
+            None => self.brush_save_name = save_name,
+        }
+        if let Some(i) = preset_delete {
+            if i < self.tools.brush_presets.len() {
+                self.tools.brush_presets.remove(i);
+            }
+        } else if let Some(i) = preset_pick {
+            self.apply_brush_preset(i);
+        }
+        if ruler_clear {
+            self.ruler = None;
+        }
+        if ruler_straighten && let Some((a, b)) = ruler_now {
+            let turn = tools::level_turn(tools::measure(a, b).1);
+            if let Some(op) = catalog::find("straighten") {
+                let mut p = serde_json::Map::new();
+                p.insert("angle".into(), serde_json::json!(turn));
+                p.insert("crop".into(), serde_json::json!(true));
+                self.run_catalog(op, p);
+            }
+            self.ruler = None;
+        }
+        if cmd_crop {
+            self.apply_crop();
+        }
+        if let Some(pick) = brush_pick {
+            self.pick_brush(pick);
+        }
+        if let Some(c) = cmd {
+            let ctx = ui.ctx().clone();
+            if c == Cmd::FillPlain {
+                let p = self.params.clone();
+                self.brush_op = None;
+                self.brush_effect = Pending {
+                    cmd: c,
+                    params: OpParams {
+                        color: self.tools.color,
+                        ..p
+                    },
+                };
+                self.effect_gen += 1;
+            } else {
+                self.invoke(c, &ctx);
+            }
+        }
+    }
+
+    /// UX-128: a window of its own is over the picture (the welcome, the
+    /// offer to restore, the shortcuts list, About, the command search): the
+    /// keys it takes (Esc, Delete) are not also the picture's.
+    fn window_open(&self) -> bool {
+        self.onboarding.open
+            || self.show_shortcuts
+            || self.about
+            || self.palette.is_some()
+            || self.session.offer.is_some()
+    }
+
+    /// UX-122: Clear (or Cut): the selection's area of the active
+    /// layer goes transparent (white on the bottom layer). With no
+    /// selection nothing is cleared, and it says so.
+    fn clear_area(&mut self, label: &str) {
+        let Some(w) = self.selection().map(|s| s.coverage(edge(self.tools.edge))) else {
+            self.message = Some(format!(
+                "{label}: select an area first; it works inside the selection."
+            ));
+            return;
+        };
+        if let Some(d) = self.docs.get_mut(self.active)
+            && let Err(e) = d.clear_area(label, &w)
+        {
+            self.message = Some(e);
+        }
+        self.preview = Default::default();
+    }
+
+    /// UX-118: an arrow-key nudge of the active layer. Nudges of the same
+    /// layer within [`NUDGE_RUN_SECS`] of each other are one History step;
+    /// anything else in between (another step, another layer) starts a new
+    /// one.
+    fn nudge(&mut self, ctx: &egui::Context, dx: i64, dy: i64) {
+        let now = ctx.input(|i| i.time);
+        let key = self
+            .docs
+            .get(self.active)
+            .map(|d| (d.id, d.stack.active_layer().id, d.undo_steps()));
+        self.layer_cmd(LayerCmd::Offset(dx, dy));
+        let (Some((doc, layer, before)), Some(d)) = (key, self.docs.get_mut(self.active)) else {
+            return;
+        };
+        let stepped = d.undo_steps() == before + 1;
+        let continues = self.nudge_run.is_some_and(|(rd, rl, t, steps)| {
+            rd == doc && rl == layer && now - t <= NUDGE_RUN_SECS && steps == before
+        });
+        if stepped && continues {
+            d.merge_last_step_into_previous();
+        }
+        self.nudge_run = stepped.then(|| (doc, layer, now, d.undo_steps()));
+    }
+
+    fn status_bar(&mut self, ui: &mut egui::Ui) {
+        let mut stop = false;
+        let wide = status_is_wide(ui.available_width());
+        ui.horizontal(|ui| {
+            let full = ui.available_width();
+            // UX-112: on a phone the left part leaves the zoom its room.
+            ui.scope(|ui| {
+            // The right side needs room for the pixel under the pointer, the
+            // size, the zoom and the agent light; the hint is cut to what is
+            // left (UX-112, UX-126).
+            ui.set_max_width((full - status_reserved(wide)).max(60.0));
+            // recording a macro shows, as Photoshop's Actions do.
+            if let Some(r) = &self.recording {
+                ui.label(
+                    RichText::new(format!("\u{25cf} Recording a macro ({})", r.steps.len()))
+                        .color(Color32::from_rgb(220, 60, 60)),
+                );
+            }
+            if let Some(job) = &self.job {
+                ui.spinner();
+                ui.label(format!("{}…", job.title));
+                if ui.small_button("Stop").on_hover_text("Cancel this and keep the picture as it was").clicked() {
+                    stop = true;
+                }
+            } else if self.brush.as_ref().is_some_and(|s| s.preparing.is_some()) {
+                ui.spinner();
+                let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.title(), |(op, _)| op.title);
+                ui.label(format!("Preparing {what}…"));
+            } else if let Some(m) = &self.message {
+                ui.label(RichText::new(m).color(Color32::from_rgb(220, 90, 60)));
+            } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {
+                ui.label(m);
+                ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(
+                    (until - ui.input(|i| i.time)).max(0.0),
+                ));
+            } else if self.docs.is_empty() {
+                ui.label("Open an image to start (Ctrl+O), or drop files on the window");
+            } else {
+                let what = if self.selection().is_some() { "the selection" } else { "the whole image" };
+                let hint = match (&self.state, self.tools.tool) {
+                    (State::Place(_), _) => "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply".to_string(),
+                    (State::Rubber { .. }, _) => "Drag a point to where it should go, then Apply".to_string(),
+                    (_, Tool::Brush) => brush_hint(&self.brush_effect_name()).to_string(),
+                    (_, Tool::Gradient) => format!("Drag from where the gradient starts to where it ends · in {what}"),
+                    (_, Tool::Ruler) => match self.ruler_line() {
+                        Some((a, b)) => tools::ruler_text(a, b),
+                        None => "Drag on the picture to measure a distance and an angle".to_string(),
+                    },
+                    (_, Tool::Eyedropper) => "Click the image to pick the current color".to_string(),
+                    (_, Tool::Move) => "Drag to move the active layer (text stays editable) · arrow keys nudge it, Shift by 10 pixels".to_string(),
+                    (_, Tool::Object) => "Click an object to select it · Shift-click adds · Alt-click subtracts".to_string(),
+                    (_, Tool::Heal) => "Click a blemish, or brush along a scratch; it heals from the texture around it".to_string(),
+                    (_, Tool::Crop) if self.dialog.is_some() => "Crop waits until the open panel is applied or cancelled".to_string(),
+                    (_, Tool::Crop) => "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops".to_string(),
+                    (_, t) => {
+                        let how = match t {
+                            Tool::Polygon => "Click the corners, double-click to close",
+                            Tool::Text => "Click where the text starts",
+                            Tool::Wand => "Click a color",
+                            _ => "Drag to select",
+                        };
+                        format!("{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}")
+                    }
+                };
+                ui.add(egui::Label::new(RichText::new(hint).weak()).truncate());
+            }
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                #[cfg(not(target_arch = "wasm32"))]
+                if self.agent.is_some() {
+                    let now = ui.input(|i| i.time);
+                    let recent = self.agent_activity.as_ref().filter(|(_, t)| now - t < AGENT_LABEL_SECS);
+                    let (text, strong) = match recent {
+                        Some((what, _)) => (format!("Agent: {what}"), true),
+                        None => ("Agents on".to_string(), false),
+                    };
+                    let color = ui.visuals().hyperlink_color;
+                    let mut rt = RichText::new(text).color(color);
+                    if strong {
+                        rt = rt.strong();
+                    }
+                    let tip = format!("AI agents can edit the open images through MCP at {}", self.agent_url());
+                    ui.label(rt).on_hover_text(tip);
+                    // A status light: filled while an agent is working.
+                    let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), egui::Sense::hover());
+                    if strong {
+                        ui.painter().circle_filled(r.center(), 4.0, color);
+                    } else {
+                        ui.painter().circle_stroke(r.center(), 3.5, egui::Stroke::new(1.5, color));
+                    }
+                    ui.separator();
+                }
+                if let Some(d) = self.docs.get(self.active) {
+                    ui.label(format!("{:.0}%", d.zoom * 100.0));
+                    if !wide {
+                        return;
+                    }
+                    ui.separator();
+                    ui.label(format!("{} × {}", d.img.w, d.img.h));
+                    if let Some((x, y)) = self.hover.filter(|(x, y)| *x < d.img.w && *y < d.img.h) {
+                        let [r, g, b] = d.img.get(x, y);
+                        ui.separator();
+                        ui.label(format!("{x}, {y}   R{r} G{g} B{b}"));
+                    }
+                }
+            });
+        });
+        if stop {
+            self.cancel_job();
+        }
+    }
+
+    fn dialogs(&mut self, ctx: &egui::Context) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.model_download_dialog(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.batch_dialog(ctx);
+        match self.dialog.take() {
+            Some(Dialog::Export(mut e)) => match self.export_dialog(ctx, &mut e) {
+                Some(true) => self.do_export(e),
+                Some(false) => {}
+                None => self.dialog = Some(Dialog::Export(e)),
+            },
+            // Operations live in the docked panel (shell.rs).
+            Some(d @ (Dialog::Op(..) | Dialog::Catalog(..) | Dialog::Adjust { .. })) => {
+                self.dialog = Some(d)
+            }
+            #[cfg(target_arch = "wasm32")]
+            Some(Dialog::SaveName(mut name)) => {
+                let mut result = None;
+                egui::Modal::new(egui::Id::new("save-name")).show(ctx, |ui| {
+                    ui.heading("Save As");
+                    ui.label("File name (the extension picks the format)");
+                    ui.text_edit_singleline(&mut name);
+                    ui.horizontal(|ui| {
+                        if ui.button("Download").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        {
+                            result = Some(true);
+                        }
+                        if ui.button("Cancel").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            result = Some(false);
+                        }
+                    });
+                });
+                match result {
+                    Some(true) => self.download(name),
+                    Some(false) => {}
+                    None => self.dialog = Some(Dialog::SaveName(name)),
+                }
+            }
+            Some(Dialog::TextLayer(e)) => self.text_layer_dialog(ctx, e),
+            Some(Dialog::ColorRange(mut color, mut fuzz)) => {
+                // UX-150: a color (the eyedropper's to start), a fuzziness,
+                // OK or Cancel (Enter, Esc).
+                let mut done = None;
+                egui::Modal::new(egui::Id::new("color-range")).show(ctx, |ui| {
+                    ui.heading("Color Range");
+                    ui.label(
+                        RichText::new(
+                            "Selects every pixel close to the color, all over the picture, softly by how close it is.",
+                        )
+                        .weak(),
+                    );
+                    ui.horizontal(|ui| {
+                        ui.label("Color");
+                        ui.color_edit_button_srgb(&mut color);
+                        ui.label(RichText::new("(pick one with the Eyedropper first)").weak());
+                    });
+                    ui.add(egui::Slider::new(&mut fuzz, 1..=255).text("Fuzziness"))
+                        .on_hover_text("How far a color may be from it and still count");
+                    ui.horizontal(|ui| {
+                        if ui.button("OK").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        {
+                            done = Some(true);
+                        }
+                        if ui.button("Cancel").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            done = Some(false);
+                        }
+                    });
+                });
+                match done {
+                    Some(true) => {
+                        self.color_range_fuzz = fuzz;
+                        self.select_color_range(color, fuzz);
+                    }
+                    Some(false) => {}
+                    None => self.dialog = Some(Dialog::ColorRange(color, fuzz)),
+                }
+            }
+            Some(Dialog::AddGuide(mut vertical, mut at)) => {
+                // UX-159: a guide at a position in pixels; OK or Cancel.
+                let mut result = None;
+                egui::Modal::new(egui::Id::new("add-guide")).show(ctx, |ui| {
+                    ui.heading("Add guide");
+                    ui.horizontal(|ui| {
+                        ui.radio_value(&mut vertical, true, "Vertical");
+                        ui.radio_value(&mut vertical, false, "Horizontal");
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Position");
+                        ui.add(egui::TextEdit::singleline(&mut at).desired_width(80.0));
+                        ui.label("px");
+                    });
+                    let ok = at.trim().parse::<f32>().is_ok();
+                    ui.horizontal(|ui| {
+                        let clicked = ui.add_enabled(ok, egui::Button::new("OK")).clicked();
+                        if ok && (clicked || ui.input(|i| i.key_pressed(egui::Key::Enter))) {
+                            result = Some(true);
+                        }
+                        if ui.button("Cancel").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            result = Some(false);
+                        }
+                    });
+                });
+                match result {
+                    Some(true) => {
+                        if let (Ok(v), Some(d)) =
+                            (at.trim().parse::<f32>(), self.docs.get_mut(self.active))
+                        {
+                            d.guides.push((vertical, v));
+                        }
+                    }
+                    Some(false) => {}
+                    None => self.dialog = Some(Dialog::AddGuide(vertical, at)),
+                }
+            }
+            Some(Dialog::SaveSelection(mut name)) => {
+                // UX-151: a name, OK or Cancel (Enter, Esc).
+                let mut result = None;
+                egui::Modal::new(egui::Id::new("save-selection")).show(ctx, |ui| {
+                    ui.heading("Save selection");
+                    ui.label("Name (one already kept under it is replaced)");
+                    ui.text_edit_singleline(&mut name);
+                    ui.horizontal(|ui| {
+                        if ui.button("OK").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        {
+                            result = Some(true);
+                        }
+                        if ui.button("Cancel").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            result = Some(false);
+                        }
+                    });
+                });
+                match result {
+                    Some(true) => self.save_selection_as(name.trim()),
+                    Some(false) => {}
+                    None => self.dialog = Some(Dialog::SaveSelection(name)),
+                }
+            }
+            Some(Dialog::ModifySelection(how, mut amount)) => {
+                // UX-148: one amount, OK or Cancel (Enter, Esc).
+                let mut done = None;
+                egui::Modal::new(egui::Id::new("modify-selection")).show(ctx, |ui| {
+                    ui.heading(format!("{} selection", how.name()));
+                    ui.label(RichText::new(how.help()).weak());
+                    ui.add(
+                        egui::Slider::new(&mut amount, 1..=100)
+                            .suffix(" px")
+                            .text("Amount"),
+                    );
+                    ui.horizontal(|ui| {
+                        if ui.button("OK").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        {
+                            done = Some(true);
+                        }
+                        if ui.button("Cancel").clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            done = Some(false);
+                        }
+                    });
+                });
+                match done {
+                    Some(true) => {
+                        self.modify_amount = amount;
+                        self.modify_selection(how, amount);
+                    }
+                    Some(false) => {}
+                    None => self.dialog = Some(Dialog::ModifySelection(how, amount)),
+                }
+            }
+            Some(Dialog::WandOptions) => {
+                let mut close = false;
+                egui::Modal::new(egui::Id::new("wand")).show(ctx, |ui| {
+                    ui.heading("Magic wand options");
+                    let mut tol = self.tools.wand_tolerance as i32;
+                    ui.add(egui::Slider::new(&mut tol, 1..=100).text("Tolerance"))
+                        .on_hover_text(WAND_TOLERANCE_HELP);
+                    self.tools.wand_tolerance = tol as u8;
+                    ui.horizontal(|ui| {
+                        ui.label("Matching");
+                        ui.radio_value(&mut self.tools.wand_hsv, false, "RGB")
+                            .on_hover_text(WAND_RGB_HELP);
+                        ui.radio_value(&mut self.tools.wand_hsv, true, "HSV")
+                            .on_hover_text(WAND_HSV_HELP);
+                    });
+                    ui.checkbox(&mut self.tools.wand_unifold, "Contiguous")
+                        .on_hover_text(WAND_CONTIGUOUS_HELP);
+                    close =
+                        ui.button("OK").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter));
+                });
+                if !close {
+                    self.dialog = Some(Dialog::WandOptions);
+                }
+            }
+            None => {}
+        }
+
+        // D-13.
+        if self.release_notes {
+            let mut open = true;
+            egui::Window::new("Release notes")
+                .open(&mut open)
+                .collapsible(false)
+                .default_size(vec2(520.0, 480.0))
+                .show(ctx, |ui| {
+                    egui::ScrollArea::vertical().show(ui, release_notes_ui);
+                });
+            self.release_notes = open;
+        }
+
+        let splash = ctx.input(|i| i.time) < self.splash_until;
+        if self.about || splash {
+            let r = egui::Modal::new(egui::Id::new("about")).show(ctx, |ui| {
+                widgets::tall(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add(
+                            egui::Image::new(self.assets.get("app_icon"))
+                                .fit_to_exact_size(vec2(128.0, 128.0)),
+                        );
+                        ui.add_space(8.0);
+                        ui.vertical(|ui| {
+                            ui.heading(RichText::new("Pixtorium").strong());
+                            ui.label("An approachable, AI-native image editor");
+                            ui.label(
+                                RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION")))
+                                    .weak(),
+                            );
+                            // D-6.
+                            ui.label(
+                                RichText::new(
+                                    "Pre-alpha: expect rough edges, and keep copies of pictures that matter",
+                                )
+                                .color(Color32::from_rgb(220, 140, 40)),
+                            );
+                            ui.add_space(8.0);
+                            ui.label(RichText::new("© 2026 Igor Plotnikov").weak());
+                            if self.about && ui.button("OK").clicked() {
+                                self.about = false;
+                            }
+                        });
+                    });
+                });
+            });
+            if r.should_close() || (splash && ctx.input(|i| i.pointer.any_click())) {
+                self.about = false;
+                self.splash_until = 0.0;
+            }
+            if splash {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
+    }
+
+    fn shortcuts(&mut self, ctx: &egui::Context) {
+        let typing = ctx.egui_wants_keyboard_input();
+        if !matches!(
+            self.dialog,
+            None | Some(Dialog::Op(..)) | Some(Dialog::Catalog(..)) | Some(Dialog::Adjust { .. })
+        ) || typing
+        {
+            return;
+        }
+        let (palette, second) = ctx.input_mut(|i| {
+            use egui::{Key, KeyboardShortcut as K, Modifiers as M};
+            (
+                i.consume_shortcut(&K::new(M::COMMAND, Key::K)),
+                i.consume_shortcut(&K::new(M::COMMAND, Key::Backslash)),
+            )
+        });
+        if palette {
+            self.palette = Some(shell::Palette::default());
+        }
+        if second {
+            self.split = if self.split.is_some() {
+                None
+            } else {
+                self.second_fresh = true;
+                Some(0.5)
+            };
+        }
+        // Export (before Ctrl+E, which egui would also match).
+        if !self.docs.is_empty()
+            && ctx.input_mut(|i| {
+                i.consume_shortcut(&egui::KeyboardShortcut::new(
+                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                    egui::Key::E,
+                ))
+            })
+        {
+            self.dialog = Some(Dialog::Export(formats::Export::PRESETS[0].1));
+        }
+        // Layer shortcuts (Photoshop's), before Ctrl+N and friends.
+        let layer = ctx.input_mut(|i| {
+            use egui::{Key, KeyboardShortcut as K, Modifiers as M};
+            [
+                (K::new(M::COMMAND | M::SHIFT, Key::N), LayerCmd::New),
+                (K::new(M::COMMAND, Key::J), LayerCmd::Duplicate),
+                (K::new(M::COMMAND, Key::E), LayerCmd::MergeDown),
+                (K::new(M::COMMAND | M::ALT, Key::G), LayerCmd::Clip),
+                // L-100, L-101 (Photoshop's); Shift first, as Ctrl+G would
+                // also take it.
+                (K::new(M::COMMAND | M::SHIFT, Key::G), LayerCmd::Ungroup),
+                (K::new(M::COMMAND, Key::G), LayerCmd::Group),
+                (K::new(M::COMMAND, Key::CloseBracket), LayerCmd::MoveUp),
+                (K::new(M::COMMAND, Key::OpenBracket), LayerCmd::MoveDown),
+            ]
+            .into_iter()
+            .find(|(k, _)| i.consume_shortcut(k))
+            .map(|(_, c)| c)
+        });
+        if let Some(c) = layer
+            && !self.docs.is_empty()
+            && self.job.is_none()
+        {
+            self.layer_cmd(c);
+        }
+        // Ctrl+W closes the picture (not on the web, where it closes the
+        // tab).
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.docs.is_empty()
+            && ctx.input_mut(|i| {
+                i.consume_shortcut(&egui::KeyboardShortcut::new(
+                    egui::Modifiers::COMMAND,
+                    egui::Key::W,
+                ))
+            })
+        {
+            self.invoke(Cmd::Close, ctx);
+        }
+        // egui turns Ctrl+C/V into Copy and Paste events and drops the key
+        // press (docs/requirements/usability.md, UX-1); an image-only
+        // clipboard gives no Paste event, only V's release with the command
+        // key still down. Text fields keep these keys for themselves.
+        let clipboard_cmd = {
+            let typing = ctx.egui_wants_keyboard_input();
+            let mut v_down = self.v_down;
+            let found = ctx.input(|i| {
+                let mut copy = false;
+                let mut cut = false;
+                let mut pasted = false;
+                let mut v_orphan = false;
+                for e in &i.events {
+                    match e {
+                        egui::Event::Copy => copy = true,
+                        egui::Event::Cut => cut = true,
+                        egui::Event::Paste(_) => pasted = true,
+                        egui::Event::WindowFocused(false) => v_down = false,
+                        // V's release without its press: the press was
+                        // Ctrl+V, which egui turned into a Paste event (and
+                        // sent none for an image-only clipboard).
+                        egui::Event::Key {
+                            key: egui::Key::V,
+                            pressed,
+                            ..
+                        } => {
+                            if !*pressed && !v_down {
+                                v_orphan = true;
+                            }
+                            v_down = *pressed;
+                        }
+                        _ => {}
+                    }
+                }
+                if copy {
+                    Some((Cmd::Copy, i.time))
+                } else if cut {
+                    Some((Cmd::Cut, i.time))
+                } else if pasted || (v_orphan && i.time - self.paste_at > 1.0) {
+                    Some((Cmd::Paste, i.time))
+                } else {
+                    None
+                }
+            });
+            self.v_down = v_down;
+            if typing { None } else { found }
+        };
+        if let Some((c, t)) = clipboard_cmd {
+            if c == Cmd::Paste {
+                self.paste_at = t;
+            }
+            self.invoke(c, ctx);
+        }
+        let cmd = ctx.input_mut(|i| {
+            use egui::{Key, KeyboardShortcut as K, Modifiers as M};
+            let cs = M::COMMAND | M::SHIFT;
+            [
+                (K::new(cs, Key::Z), Cmd::Redo),
+                (K::new(cs, Key::I), Cmd::InvertSelection),
+                (K::new(cs, Key::S), Cmd::SaveAs),
+                (K::new(M::COMMAND, Key::O), Cmd::Open),
+                (K::new(M::COMMAND, Key::N), Cmd::New),
+                (K::new(M::COMMAND, Key::S), Cmd::Save),
+                (K::new(M::COMMAND, Key::Z), Cmd::Undo),
+                (K::new(M::COMMAND, Key::Y), Cmd::Redo),
+                (K::new(M::COMMAND, Key::A), Cmd::SelectAll),
+                (K::new(M::COMMAND, Key::D), Cmd::SelectNone),
+                (K::new(M::COMMAND, Key::C), Cmd::Copy),
+                (K::new(M::COMMAND, Key::X), Cmd::Cut),
+                (K::new(M::COMMAND, Key::V), Cmd::Paste),
+                (K::new(M::COMMAND, Key::Num0), Cmd::ZoomFit),
+                (K::new(M::COMMAND, Key::Num1), Cmd::Zoom(4)),
+                (K::new(M::COMMAND, Key::Equals), Cmd::ZoomIn),
+                (K::new(M::COMMAND, Key::Plus), Cmd::ZoomIn),
+                (K::new(M::COMMAND, Key::Minus), Cmd::ZoomOut),
+            ]
+            .into_iter()
+            .find(|(k, _)| i.consume_shortcut(k))
+            .map(|(_, c)| c)
+        });
+        if let Some(c) = cmd {
+            self.invoke(c, ctx);
+        }
+        // Delete and Backspace clear the selected area (Photoshop), unless a
+        // text field has the keyboard.
+        if !ctx.egui_wants_keyboard_input()
+            && self.dialog.is_none()
+            && !self.window_open()
+            && ctx.input(|i| {
+                i.modifiers.is_none()
+                    && (i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace))
+            })
+        {
+            self.invoke(Cmd::Clear, ctx);
+        }
+        // [ and ] change the brush size (Photoshop).
+        if self.tools.tool == Tool::Heal {
+            let (smaller, larger) = ctx.input(|i| {
+                (
+                    !i.modifiers.command && i.key_pressed(egui::Key::OpenBracket),
+                    !i.modifiers.command && i.key_pressed(egui::Key::CloseBracket),
+                )
+            });
+            let s = self.tools.heal_size as f32;
+            if smaller {
+                self.tools.heal_size = ((s / 1.25).round() as u32).max(2);
+            }
+            if larger {
+                self.tools.heal_size = ((s * 1.25).round() as u32).max(s as u32 + 1).min(400);
+            }
+            self.tools.heal_user |= smaller || larger;
+        }
+        if self.tools.tool == Tool::Brush {
+            let (smaller, larger) = ctx.input(|i| {
+                (
+                    !i.modifiers.command && i.key_pressed(egui::Key::OpenBracket),
+                    !i.modifiers.command && i.key_pressed(egui::Key::CloseBracket),
+                )
+            });
+            if smaller || larger {
+                self.tools.pen_size = tools::step_pen(self.tools.pen_size, larger);
+                self.tools.pen_user = true;
+            }
+        }
+        // Single-key tool shortcuts.
+        if self.dialog.is_none() {
+            let palette_open = self.palette.is_some() || self.window_open();
+            let tool = ctx.input(|i| {
+                if i.modifiers.any() || palette_open {
+                    return None;
+                }
+                // UX-188: a tool this build lacks has no key.
+                Tool::ALL
+                    .into_iter()
+                    .find(|t| t.here() && i.key_pressed(t.key()))
+            });
+            if let Some(t) = tool {
+                self.tools.tool = t;
+            }
+        }
+        // The Move tool: arrow keys nudge the active layer.
+        if self.tools.tool == Tool::Move
+            && !ctx.egui_wants_keyboard_input()
+            && !self.window_open()
+            && matches!(
+                self.dialog,
+                None | Some(Dialog::Catalog(..)) | Some(Dialog::Adjust { .. })
+            )
+        {
+            let (dx, dy) = ctx.input(|i| {
+                let step = if i.modifiers.shift { 10 } else { 1 };
+                let k = |key| i.key_pressed(key) as i64 * step;
+                (
+                    k(egui::Key::ArrowRight) - k(egui::Key::ArrowLeft),
+                    k(egui::Key::ArrowDown) - k(egui::Key::ArrowUp),
+                )
+            });
+            if dx != 0 || dy != 0 {
+                self.nudge(ctx, dx, dy);
+            }
+        }
+        // Ctrl + wheel (and pinch) zoom smoothly.
+        let zd = ctx.input(|i| i.zoom_delta());
+        if zd != 1.0 {
+            self.zoom_by(zd);
+        }
+        let dropped: Vec<egui::DroppedFile> = ctx.input(|i| i.raw.dropped_files.clone());
+        for f in dropped {
+            let name = if f.name.is_empty() {
+                f.path
+                    .as_ref()
+                    .and_then(|p| p.file_name())
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+            } else {
+                f.name.clone()
+            };
+            let purpose = self.drop_purpose(&name);
+            match (f.path, f.bytes) {
+                // UX-154: a panel's file dropped from disk loads into
+                // the panel, as in the browser.
+                (Some(p), _) if purpose != platform::Purpose::Open => match std::fs::read(&p) {
+                    Ok(bytes) => self.handle_picked(platform::Picked {
+                        purpose,
+                        name,
+                        path: Some(p),
+                        bytes,
+                    }),
+                    Err(e) => self.message = Some(format!("Can't read {name}: {e}")),
+                },
+                (Some(p), _) => self.open_path(p),
+                (None, Some(bytes)) => self.handle_picked(platform::Picked {
+                    purpose,
+                    name,
+                    path: None,
+                    bytes: bytes.to_vec(),
+                }),
+                _ => {}
+            }
+        }
+        for note in self.files.notes() {
+            let until = ctx.input(|i| i.time) + 4.0;
+            self.notice = Some((note, until));
+        }
+        for p in self.files.poll() {
+            self.handle_picked(p);
+        }
+    }
+
+    fn tabs(&mut self, ui: &mut egui::Ui) {
+        let (mut close, mut switch) = (None, None);
+        // UX-81: many tabs scroll sideways instead of widening
+        // the picture's column, and the current one is brought into view.
+        // (Kept until the tab is in view: the strip may not know its
+        // size yet on the frame the current picture changes.)
+        let seen = egui::Id::new("tabs-shown-active");
+        let pending = egui::Id::new("tabs-bring-pending");
+        let changed = ui.data(|d| d.get_temp::<usize>(seen)) != Some(self.active);
+        let bring = changed || ui.data(|d| d.get_temp::<bool>(pending).unwrap_or(false));
+        ui.data_mut(|d| d.insert_temp(seen, self.active));
+        let mut still_hidden = false;
+        let strip = egui::ScrollArea::horizontal()
+            .id_salt("picture-tabs")
+            .auto_shrink([false, true])
+            .max_width(ui.available_width());
+        strip.show(ui, |ui| {
+            ui.horizontal(|ui| {
+                for (i, d) in self.docs.iter().enumerate() {
+                    let active = i == self.active;
+                    let tab = egui::Frame::new()
+                        .fill(if active {
+                            ui.visuals().selection.bg_fill.gamma_multiply(0.35)
+                        } else {
+                            Color32::TRANSPARENT
+                        })
+                        .corner_radius(4.0)
+                        .inner_margin(egui::Margin::symmetric(6, 2))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                if ui.selectable_label(active, d.title()).clicked() && !active {
+                                    switch = Some(i);
+                                }
+                                if ui.small_button("×").on_hover_text("Close").clicked() {
+                                    close = Some(i);
+                                }
+                            });
+                        });
+                    if active && bring {
+                        let (clip, r) = (ui.clip_rect(), tab.response.rect);
+                        // A tab wider than the strip can never fit: in view
+                        // once its start is.
+                        let shown = clip.contains_rect(r)
+                            || (r.width() >= clip.width() && clip.x_range().contains(r.left()));
+                        if !shown {
+                            tab.response.scroll_to_me(None);
+                            still_hidden = true;
+                        }
+                    }
+                }
+            });
+        });
+        ui.data_mut(|d| d.insert_temp(pending, still_hidden));
+        if still_hidden {
+            ui.ctx().request_repaint();
+        }
+        if let Some(i) = switch {
+            self.switch_to(i);
+        }
+        if let Some(i) = close {
+            if self.docs[i].modified {
+                self.closing = Some(self.docs[i].id);
+            } else {
+                self.close_doc(i);
+            }
+        }
+    }
+
+    fn close_doc(&mut self, i: usize) {
+        self.docs.remove(i);
+        let a = if i < self.active {
+            self.active - 1
+        } else {
+            self.active
+        };
+        self.switch_to(a.min(self.docs.len().saturating_sub(1)));
+    }
+
+    /// Help › Keyboard shortcuts (UX-11).
+    fn shortcuts_window(&mut self, ctx: &egui::Context) {
+        if !self.show_shortcuts {
+            return;
+        }
+        const TOOLS: [(&str, &str); 12] = [
+            ("V", "Move"),
+            ("M", "Rectangle"),
+            ("E", "Ellipse"),
+            ("P", "Polygon"),
+            ("L", "Lasso"),
+            ("W", "Magic wand"),
+            ("O", "Object selection"),
+            ("T", "Text"),
+            ("B", "Brush"),
+            ("J", "Spot healing"),
+            ("I", "Eyedropper"),
+            ("C", "Crop"),
+        ];
+        const KEYS: [(&str, &str); 29] = [
+            ("Ctrl+O", "Open"),
+            ("Ctrl+N", "New image"),
+            ("Ctrl+S", "Save"),
+            ("Ctrl+Shift+S", "Save as"),
+            ("Ctrl+Shift+E", "Export"),
+            ("Ctrl+Z", "Undo"),
+            ("Ctrl+Y", "Redo"),
+            ("Ctrl+X", "Cut: copy the selection, then clear it"),
+            ("Delete", "Clear the selected area"),
+            ("Ctrl+C", "Copy"),
+            ("Ctrl+V", "Paste"),
+            ("Ctrl+A", "Select all"),
+            ("Ctrl+D", "Deselect"),
+            ("Ctrl+Shift+I", "Invert selection"),
+            ("Ctrl+K", "Search commands"),
+            ("Ctrl+W", "Close the picture (desktop)"),
+            ("Ctrl+Shift+N", "New layer"),
+            ("Ctrl+J", "Duplicate layer"),
+            ("Ctrl+E", "Merge layer down"),
+            ("Ctrl+Alt+G", "Create or release clipping mask"),
+            ("Ctrl+G", "Group the layer"),
+            ("Shift+Ctrl+G", "Ungroup"),
+            ("Ctrl+0", "Fit in window"),
+            ("Ctrl+1", "Actual size"),
+            ("Ctrl+Plus / Minus", "Zoom"),
+            ("[ and ]", "Brush size"),
+            ("Enter", "Crop, or accept a placed picture"),
+            ("Esc", "Close the operation panel"),
+            ("\\ (hold)", "Compare a preview with the original"),
+        ];
+        let mut open = true;
+        egui::Window::new("Keyboard shortcuts")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .vscroll(true)
+            .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                ui.label("On a Mac, use ⌘ for Ctrl.");
+                ui.add_space(6.0);
+                ui.columns(2, |cols| {
+                    cols[0].label(RichText::new("Tools").strong());
+                    egui::Grid::new("tool-keys").show(&mut cols[0], |ui| {
+                        for (k, n) in TOOLS {
+                            ui.label(RichText::new(k).monospace());
+                            ui.label(n);
+                            ui.end_row();
+                        }
+                    });
+                    cols[1].label(RichText::new("Commands").strong());
+                    egui::Grid::new("command-keys").show(&mut cols[1], |ui| {
+                        for (k, n) in KEYS {
+                            ui.label(RichText::new(k).monospace());
+                            ui.label(n);
+                            ui.end_row();
+                        }
+                    });
+                });
+            });
+        if !open || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.show_shortcuts = false;
+        }
+    }
+
+    /// A picture to try the editor on (UX-25): the first sample.
+    fn open_sample(&mut self) {
+        self.open_sample_at(0);
+    }
+
+    /// UX-229: sample `i` of [`crate::engine::samples::SAMPLES`].
+    fn open_sample_at(&mut self, i: usize) {
+        let Some(s) = crate::engine::samples::SAMPLES.get(i) else {
+            return;
+        };
+        match formats::open_layers_noted(s.bytes, Some(Format::Jpeg)) {
+            // The first keeps its old name, "Sample photo".
+            Ok((stack, _)) => {
+                let name = if i == 0 { "Sample photo" } else { s.title };
+                self.add_layered_doc(name.into(), None, stack)
+            }
+            Err(e) => self.message = Some(format!("Can't open the sample: {e}")),
+        }
+    }
+
+    /// UX-229: the samples, one item each (with where it is from).
+    fn sample_items(ui: &mut egui::Ui) -> Option<usize> {
+        let mut pick = None;
+        for (i, s) in crate::engine::samples::SAMPLES.iter().enumerate() {
+            if ui.button(s.title).on_hover_text(s.credit).clicked() {
+                pick = Some(i);
+                ui.close();
+            }
+        }
+        pick
+    }
+
+    /// With nothing open: where to begin (UX-11).
+    fn welcome(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let mut recent_open = None;
+        ui.vertical_centered(|ui| {
+            ui.add_space((ui.available_height() * 0.28).max(20.0));
+            ui.label(RichText::new("Open a picture to start").size(22.0).strong());
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new("or drop a file anywhere on this window")
+                    .weak()
+                    .size(15.0),
+            );
+            ui.add_space(16.0);
+            // One row where it fits, two by two on a phone.
+            let avail = ui.available_width();
+            let w = 130.0;
+            let narrow = avail < 4.0 * w + 3.0 * 8.0 + 16.0;
+            let (per_row, bw) = if narrow {
+                (2, ((avail - 24.0) / 2.0).clamp(90.0, w))
+            } else {
+                (4, w)
+            };
+            let items = [
+                ("Open a picture…", None),
+                ("New image…", None),
+                (
+                    "Try a sample",
+                    Some("A public-domain photo of a mountain lake; more in File › Open a sample"),
+                ),
+                (
+                    "Paste",
+                    Some("Make a new image of the picture on the clipboard"),
+                ),
+            ];
+            let mut pick = None;
+            for (r, row) in items.chunks(per_row).enumerate() {
+                ui.horizontal(|ui| {
+                    let used = row.len() as f32 * bw + (row.len() as f32 - 1.0) * 8.0;
+                    ui.add_space(((avail - used) / 2.0).max(0.0));
+                    for (k, (text, tip)) in row.iter().enumerate() {
+                        let mut b = egui::Button::new(RichText::new(*text).size(16.0))
+                            .min_size(vec2(bw, 40.0));
+                        let index = r * per_row + k;
+                        if index == 0 {
+                            b = b.selected(true);
+                        }
+                        let mut resp = ui.add(b);
+                        if let Some(t) = tip {
+                            resp = resp.on_hover_text(*t);
+                        }
+                        if resp.clicked() {
+                            pick = Some(index);
+                        }
+                    }
+                });
+            }
+            match pick {
+                Some(0) => self.invoke(Cmd::Open, &ctx),
+                Some(1) => self.invoke(Cmd::New, &ctx),
+                Some(2) => self.open_sample(),
+                Some(3) => self.invoke(Cmd::Paste, &ctx),
+                _ => {}
+            }
+            if !self.recent.is_empty() {
+                ui.add_space(24.0);
+                ui.label(RichText::new("Recent").weak());
+                for p in self.recent.iter().take(5) {
+                    let name = p.file_name().map_or_else(
+                        || p.display().to_string(),
+                        |n| n.to_string_lossy().into_owned(),
+                    );
+                    if ui
+                        .link(name)
+                        .on_hover_text(p.display().to_string())
+                        .clicked()
+                    {
+                        recent_open = Some(p.clone());
+                    }
+                }
+            }
+        });
+        if let Some(p) = recent_open {
+            self.open_path(p);
+        }
+    }
+
+    /// Save changes to the image being closed? (UX-4)
+    fn closing_dialog(&mut self, ctx: &egui::Context) {
+        let Some(id) = self.closing else {
+            return;
+        };
+        let Some(i) = self.docs.iter().position(|d| d.id == id) else {
+            self.closing = None;
+            return;
+        };
+        // 0 = keep open, 1 = save, 2 = don't save
+        let mut choice = None;
+        egui::Modal::new(egui::Id::new("close-image")).show(ctx, |ui| {
+            ui.heading(format!("Save changes to {}?", self.docs[i].name));
+            ui.label("Your changes will be lost if you don't save them.");
+            ui.horizontal(|ui| {
+                if ui.button("Save").clicked() {
+                    choice = Some(1);
+                }
+                if ui.button("Don't save").clicked() {
+                    choice = Some(2);
+                }
+                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    choice = Some(0);
+                }
+            });
+        });
+        match choice {
+            Some(1) => {
+                self.closing = None;
+                self.switch_to(i);
+                self.save(false);
+                // Saved at once: close. Waiting for a file name: stay open.
+                if let Some(j) = self.docs.iter().position(|d| d.id == id)
+                    && !self.docs[j].modified
+                {
+                    self.close_doc(j);
+                }
+            }
+            Some(2) => {
+                self.closing = None;
+                self.close_doc(i);
+            }
+            Some(_) => self.closing = None,
+            None => {}
+        }
+    }
+}
+
+/// UX-83: what the magic wand's options do.
+const WAND_TOLERANCE_HELP: &str = "How different a color may be and still be selected: low picks only very close colors, high takes in more shades.";
+const WAND_RGB_HELP: &str = "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different.";
+const WAND_HSV_HELP: &str = "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together.";
+const WAND_CONTIGUOUS_HELP: &str = "On: only the area connected to where you click. Off: every matching color anywhere in the picture.";
+
+/// UX-82: what the selection's Edge and the brush's Softness do.
+const EDGE_HELP: &str = "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture.";
+const SOFTNESS_HELP: &str = "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more.";
+
+fn edge_combo(ui: &mut egui::Ui, e: &mut tools::Edge, label: &str) {
+    let help = if label == "Edge" {
+        EDGE_HELP
+    } else {
+        SOFTNESS_HELP
+    };
+    ui.label(label).on_hover_text(help);
+    let r = egui::ComboBox::from_id_salt(label)
+        .width(80.0)
+        .selected_text(e.name())
+        .show_ui(ui, |ui| {
+            for v in [
+                tools::Edge::Sharp,
+                tools::Edge::Low,
+                tools::Edge::Medium,
+                tools::Edge::High,
+            ] {
+                ui.selectable_value(e, v, v.name());
+            }
+        })
+        .response
+        .on_hover_text(help);
+    widgets::named_combo(r, label);
+}
+
+#[cfg(test)]
+mod edge_help_tests {
+    /// UX-82: the Edge and Softness settings say what they do.
+    #[test]
+    fn edge_and_softness_are_explained() {
+        for h in [super::EDGE_HELP, super::SOFTNESS_HELP] {
+            assert!(
+                h.contains("Sharp") && h.contains("Soft") && h.contains("Softest"),
+                "{h}"
+            );
+        }
+        assert!(super::EDGE_HELP.contains("selected pixels"));
+    }
+
+    /// UX-83: the wand's options say what they do, in words.
+    #[test]
+    fn the_wand_options_are_explained() {
+        for h in [
+            super::WAND_TOLERANCE_HELP,
+            super::WAND_RGB_HELP,
+            super::WAND_HSV_HELP,
+            super::WAND_CONTIGUOUS_HELP,
+        ] {
+            assert!(h.len() > 40 && !h.contains("Unifold"), "{h}");
+        }
+    }
+}
+
+fn item(
+    ui: &mut egui::Ui,
+    label: &str,
+    shortcut: Option<&str>,
+    cmd: Cmd,
+    enabled: bool,
+    chosen: &mut Option<Cmd>,
+) {
+    let mut b = egui::Button::new(label);
+    if let Some(s) = shortcut {
+        b = b.shortcut_text(s);
+    }
+    // What it does, as the operations' items say (UX-57).
+    let about = apply::description(cmd);
+    let r = ui.add_enabled(enabled, b);
+    let r = if about.is_empty() {
+        r
+    } else {
+        r.on_hover_text(about)
+    };
+    if r.clicked() {
+        *chosen = Some(cmd);
+        ui.close();
+    }
+}
+
+fn check(ui: &mut egui::Ui, label: &str, on: bool, cmd: Cmd, chosen: &mut Option<Cmd>) {
+    let mut v = on;
+    if ui.checkbox(&mut v, label).clicked() {
+        *chosen = Some(cmd);
+    }
+}
+
+/// UX-198: the Adjust menu's groups (after its starting points).
+const ADJUST_TOP: &[&str] = &["levels", "curves", "hue_saturation"];
+const ADJUST_TONE: &[&str] = &["smart_tune", "clarity", "dodge_burn", "threshold", "invert"];
+const ADJUST_COLOR: &[&str] = &[
+    "color_balance",
+    "selective_color",
+    "channel_mixer",
+    "color_grade",
+    "colorize",
+    "gradient_map",
+    "match_colors",
+    "color_lookup",
+];
+const ADJUST_CREATIVE: &[&str] = &["vignette", "grain", "glow", "halation"];
+
+/// UX-199: the toolbox's width (it was 48 and cut the buttons' right edge).
+const TOOLBOX_WIDTH: f32 = 54.0;
+
+fn menu_item(
+    ui: &mut egui::Ui,
+    m: &MenuItem,
+    enabled: &dyn Fn(Cmd) -> bool,
+    chosen: &mut Option<Cmd>,
+) {
+    match m {
+        MenuItem::Cmd(l, c, k) => item(ui, l, *k, *c, enabled(*c), chosen),
+        MenuItem::Sub(l, items) => {
+            ui.menu_button(*l, |ui| {
+                for i in items {
+                    menu_item(ui, i, enabled, chosen);
+                }
+            });
+        }
+        MenuItem::Sep => {
+            ui.separator();
+        }
+    }
+}
+
+/// What end-to-end tests (and ad hoc checks) can observe of the app.
+#[doc(hidden)]
+#[derive(Clone, Debug, Default)]
+pub struct Observed {
+    /// Open images: (name, width, height).
+    pub tabs: Vec<(String, usize, usize)>,
+    pub active: usize,
+    /// The active image's undo steps, oldest first, and redo steps.
+    pub history: Vec<String>,
+    pub redo: Vec<String>,
+    /// Title of the operation open in the panel.
+    pub operation: Option<String>,
+    /// Its parameters, as JSON (catalog operations).
+    pub parameters: Option<String>,
+    /// A job or preview is still being computed.
+    pub busy: bool,
+    /// Bounds of the active selection: (x, y, w, h).
+    pub selection: Option<(usize, usize, usize, usize)>,
+    /// The visible panel tab.
+    pub dock_tab: String,
+    pub tool: String,
+    /// The assistant's transcript, one line per entry.
+    pub assistant: Vec<String>,
+    /// The active image's layers, bottom first, and the active one.
+    pub layers: Vec<String>,
+    /// L-100: how many groups each layer is inside.
+    pub layer_depths: Vec<u8>,
+    pub active_layer: usize,
+    pub message: Option<String>,
+    /// The status bar's good news (UX-2).
+    pub notice: Option<String>,
+    /// The active image's zoom (1.0 = actual size).
+    pub zoom: f32,
+    /// The active image differs from what was loaded or saved.
+    pub modified: bool,
+    /// The text being typed is drawn on the picture.
+    pub text_preview: bool,
+    /// W-22: a pasted or moved piece waits to be placed (its Apply
+    /// and Cancel bar is up).
+    pub placing: bool,
+    /// W-22: in the browser, the bytes the editor holds and the
+    /// page's WebAssembly memory (it only grows), in MB; 0 on the desktop.
+    pub memory_mb: (u64, u64),
+    /// A preview is shown, smoothed like the zoomed-out picture (UX-46).
+    pub preview_smoothed: bool,
+    /// Gallery thumbnails ready / total.
+    pub gallery: (usize, usize),
+    /// Looks thumbnails ready / total.
+    pub looks: (usize, usize),
+    /// The welcome's step, while it is open (UX-50).
+    pub welcome: Option<usize>,
+}
+
+impl Observed {
+    /// As JSON, for the web driver's `state()` (W-22).
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "tabs": self.tabs.iter().map(|(n, w, h)| serde_json::json!({"name": n, "width": w, "height": h})).collect::<Vec<_>>(),
+            "active": self.active,
+            "history": self.history,
+            "redo": self.redo,
+            "operation": self.operation,
+            "parameters": self.parameters.as_deref().and_then(|p| serde_json::from_str::<serde_json::Value>(p).ok()),
+            "busy": self.busy,
+            "selection": self.selection.map(|(x, y, w, h)| serde_json::json!({"x": x, "y": y, "width": w, "height": h})),
+            "dock_tab": self.dock_tab,
+            "tool": self.tool,
+            "assistant": self.assistant,
+            "layers": self.layers,
+            "layer_depths": self.layer_depths,
+            "active_layer": self.active_layer,
+            "message": self.message,
+            "notice": self.notice,
+            "zoom": self.zoom,
+            "modified": self.modified,
+            "text_preview": self.text_preview,
+            "placing": self.placing,
+            "memory_mb": {"held": self.memory_mb.0, "wasm": self.memory_mb.1, "peak": crate::mem::take_peak_mb()},
+            "preview_smoothed": self.preview_smoothed,
+            "gallery": [self.gallery.0, self.gallery.1],
+            "looks": [self.looks.0, self.looks.1],
+            "welcome": self.welcome,
+        })
+    }
+}
+
+#[cfg(test)]
+mod observed_json_tests {
+    use super::Observed;
+
+    #[test]
+    fn the_state_as_json_names_its_fields() {
+        let o = Observed {
+            tabs: vec![("photo.jpg".into(), 640, 480)],
+            busy: true,
+            parameters: Some(r#"{"amount":30}"#.into()),
+            selection: Some((1, 2, 3, 4)),
+            ..Default::default()
+        };
+        let j = o.to_json();
+        assert_eq!(j["tabs"][0]["name"], "photo.jpg");
+        assert_eq!(j["tabs"][0]["width"], 640);
+        assert_eq!(j["busy"], true);
+        assert_eq!(j["parameters"]["amount"], 30);
+        assert_eq!(j["selection"]["height"], 4);
+        assert!(j["operation"].is_null());
+        assert!(j.get("welcome").is_some());
+    }
+}
+
+impl App {
+    /// A snapshot of the state, for tests.
+    #[doc(hidden)]
+    pub fn observe(&self) -> Observed {
+        let d = self.docs.get(self.active);
+        Observed {
+            welcome: self.onboarding.step(),
+            tabs: self
+                .docs
+                .iter()
+                .map(|d| (d.name.clone(), d.img.w, d.img.h))
+                .collect(),
+            active: self.active,
+            history: d.map(|d| d.history()).unwrap_or_default(),
+            redo: d.map(|d| d.redo_history()).unwrap_or_default(),
+            operation: match &self.dialog {
+                Some(Dialog::Op(cmd, _)) => Some(cmd.title().to_string()),
+                Some(Dialog::Catalog(op, _)) => Some(op.title.to_string()),
+                Some(Dialog::Adjust { op, .. }) => Some(format!("{} (adjustment layer)", op.title)),
+                _ => None,
+            },
+            parameters: match &self.dialog {
+                Some(Dialog::Catalog(_, p)) | Some(Dialog::Adjust { params: p, .. }) => {
+                    Some(serde_json::Value::Object(p.clone()).to_string())
+                }
+                _ => None,
+            },
+            busy: self.job.is_some()
+                || self.preview.computing.is_some()
+                // A brush effect still being prepared paints nothing yet.
+                || self.brush.as_ref().is_some_and(|b| b.preparing.is_some())
+                || {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let b = self.batch.as_ref().is_some_and(|d| d.busy());
+                    #[cfg(target_arch = "wasm32")]
+                    let b = false;
+                    b
+                }
+                || {
+                #[cfg(not(target_arch = "wasm32"))]
+                let b = self.assist.busy();
+                #[cfg(target_arch = "wasm32")]
+                let b = false;
+                b
+            },
+            selection: d
+                .and_then(|d| d.selection.as_ref())
+                .map(|s| (s.bounds.x, s.bounds.y, s.bounds.w, s.bounds.h)),
+            dock_tab: format!("{:?}", self.panel.tab),
+            tool: self.tools.tool.name().to_string(),
+            #[cfg(not(target_arch = "wasm32"))]
+            assistant: self.assist.lines.iter().map(|l| format!("{l:?}")).collect(),
+            // W-22: the browser's conversation too.
+            #[cfg(target_arch = "wasm32")]
+            assistant: self
+                .web_assist
+                .lines
+                .iter()
+                .map(|l| format!("{l:?}"))
+                .collect(),
+            layers: d
+                .map(|d| d.stack.layers.iter().map(|l| l.name.clone()).collect())
+                .unwrap_or_default(),
+            layer_depths: d
+                .map(|d| d.stack.layers.iter().map(|l| l.depth).collect())
+                .unwrap_or_default(),
+            active_layer: d.map_or(0, |d| d.stack.active),
+            message: self.message.clone(),
+            notice: self.notice.as_ref().map(|(m, _)| m.clone()),
+            zoom: d.map_or(1.0, |d| d.zoom),
+            modified: d.is_some_and(|d| d.modified),
+            text_preview: self.text_preview.is_some(),
+            placing: matches!(self.state, State::Place(_)),
+            memory_mb: crate::mem::memory_mb(),
+            preview_smoothed: self.preview.tex.is_some() && self.preview.linear,
+            gallery: self.gallery.progress(),
+            looks: self.looks.progress(),
+        }
+    }
+
+    /// Opens an operation's panel by name, as an agent's show_panel does,
+    /// for tests.
+    #[doc(hidden)]
+    pub fn open_operation_for_test(&mut self, name: &str) {
+        if let Some(op) = catalog::find(name) {
+            self.open_catalog(op);
+        }
+    }
+
+    /// Shows the dock tab `n` (0 Operation, 1 Gallery, 2 Layers, 3 History,
+    /// 4 Assistant), for tests.
+    #[doc(hidden)]
+    pub fn show_dock_tab_for_test(&mut self, n: usize) {
+        use shell::DockTab::*;
+        self.panel.tab = [Operation, Gallery, Layers, History, Assistant][n % 5];
+        self.panel.visible = true;
+    }
+
+    /// The canvas pixel as drawn (all visible layers), for tests.
+    #[doc(hidden)]
+    pub fn shown_pixel_for_test(&self, x: usize, y: usize) -> Option<[u8; 3]> {
+        self.docs.get(self.active).map(|d| d.shown_pixel(x, y))
+    }
+
+    /// The preview banner's words, for tests.
+    #[doc(hidden)]
+    pub fn banner_for_test(&self) -> Option<String> {
+        self.banner.clone()
+    }
+
+    /// The open operation's title.
+    fn dialog_title(&self) -> &'static str {
+        match &self.dialog {
+            Some(Dialog::Op(cmd, _)) => cmd.title(),
+            Some(Dialog::Catalog(op, _)) => op.title,
+            _ => "",
+        }
+    }
+
+    /// Where the before/after divider is, when split, for tests.
+    #[doc(hidden)]
+    pub fn split_for_test(&self) -> Option<f32> {
+        self.panel.split.then_some(self.panel.split_at)
+    }
+
+    /// The unedited picture shows instead of the preview (Hold to compare),
+    /// for tests.
+    #[doc(hidden)]
+    pub fn comparing_for_test(&self) -> bool {
+        self.panel.comparing
+    }
+
+    /// The finished preview is the quick one of a smaller copy, for tests.
+    #[doc(hidden)]
+    pub fn preview_is_quick_for_test(&self) -> bool {
+        self.preview.proxy_of.is_some()
+    }
+
+    /// The size of the finished live preview, for tests.
+    #[doc(hidden)]
+    pub fn preview_size_for_test(&self) -> Option<(usize, usize)> {
+        self.preview.img.as_ref().map(|i| (i.w, i.h))
+    }
+
+    /// The live preview's texture size, for tests.
+    #[doc(hidden)]
+    pub fn preview_texture_size_for_test(&self) -> Option<[usize; 2]> {
+        self.preview.tex.as_ref().map(|t| t.size())
+    }
+
+    /// A .cube file picked for Color lookup, for tests.
+    #[doc(hidden)]
+    pub fn load_cube_for_test(&mut self, name: &str, text: &str) {
+        self.load_cube(name, text.as_bytes());
+    }
+
+    /// Help › Welcome and setup, for tests.
+    #[doc(hidden)]
+    pub fn open_welcome_for_test(&mut self) {
+        self.onboarding.show();
+    }
+
+    /// Layer › Remove background, for tests (menus are hard to reach).
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn remove_background_for_test(&mut self) {
+        self.remove_background();
+    }
+
+    /// The current color (the toolbar's swatch).
+    #[doc(hidden)]
+    pub fn current_color_for_test(&self) -> crate::core::Rgb {
+        self.tools.color
+    }
+
+    /// Offers a model's download, whether or not it is already here.
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn offer_model_download_for_test(&mut self) {
+        self.model_download = Some(ai_ui::ModelDownload::offer(&crate::ai::SUBJECT));
+    }
+
+    #[doc(hidden)]
+    /// UX-203: the brush's size, shape and angle, as its bar sets them.
+    pub fn set_brush_for_test(&mut self, size: u32, square: bool, angle: f32) {
+        self.tools.pen_size = size;
+        self.tools.pen_user = true;
+        self.tools.brush = if square {
+            tools::Brush::Square
+        } else {
+            tools::Brush::Circle
+        };
+        self.tools.brush_angle = angle;
+    }
+
+    pub fn layer_command_for_test(&mut self, cmd: LayerCmd) {
+        self.layer_cmd(cmd);
+    }
+
+    #[doc(hidden)]
+    pub fn active_text_for_test(&self) -> Option<crate::text::TextSpec> {
+        self.docs
+            .get(self.active)?
+            .stack
+            .active_layer()
+            .text
+            .clone()
+    }
+
+    /// A pixel of the visible result (all layers).
+    pub fn pixel(&self, x: usize, y: usize) -> Option<[u8; 3]> {
+        let d = self.docs.get(self.active)?;
+        (x < d.img.w && y < d.img.h).then(|| d.composite().get(x, y))
+    }
+}
+
+/// The feedback mail: to support@example.com, with the version and system
+/// filled in (UX-30).
+pub fn feedback_url() -> String {
+    let body = format!(
+        "\n\n---\nPixtorium {} ({}, {})",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        if cfg!(target_arch = "wasm32") {
+            "web"
+        } else {
+            "desktop"
+        }
+    );
+    let enc = |s: &str| {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' => {
+                    (b as char).to_string()
+                }
+                _ => format!("%{b:02X}"),
+            })
+            .collect::<String>()
+    };
+    format!(
+        "mailto:support@example.com?subject={}&body={}",
+        enc("Pixtorium feedback"),
+        enc(&body)
+    )
+}
+
+/// A restart in software drawing says why (UX-13), for a while.
+fn pixtorium_note() -> Option<(String, f64)> {
+    crate::recovery::restart_note().map(|n| (n, 40.0))
+}
+
+/// The picture on the clipboard, if there is one of a size we take.
+#[cfg(not(target_arch = "wasm32"))]
+/// The clipboard's picture and its coverage (UX-75).
+fn clipboard_image() -> Option<(Image, Mask)> {
+    let im = arboard::Clipboard::new()
+        .and_then(|mut c| c.get_image())
+        .ok()?;
+    let (w, h) = (im.width, im.height);
+    if !(w > 0 && h > 0 && im.bytes.len() >= w * h * 4 && w.saturating_mul(h) <= MAX_PIXELS) {
+        return None;
+    }
+    let px = &im.bytes.as_chunks::<4>().0[..w * h];
+    Some((
+        Image {
+            w,
+            h,
+            px: px.iter().map(|c| [c[0], c[1], c[2]]).collect(),
+        },
+        Mask {
+            w,
+            h,
+            data: px.iter().map(|c| c[3]).collect(),
+        },
+    ))
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.popup_was_open = ctx.any_popup_open();
+        if !self.phone_checked {
+            self.phone_checked = true;
+            if ctx.content_rect().width() < 700.0 {
+                self.panel.visible = false;
+            }
+        }
+        // Debug builds can rehearse the GPU running out of memory
+        // (docs/requirements/usability.md, UX-13).
+        #[cfg(debug_assertions)]
+        if std::env::var_os("PIXTORIUM_TEST_GPU_PANIC").is_some()
+            && !crate::recovery::software_requested()
+            && ctx.input(|i| i.time) > 4.0
+        {
+            panic!("Failed to create staging buffer for index data (rehearsal)");
+        }
+        #[cfg(target_arch = "wasm32")]
+        if platform::fit_canvas() {
+            ctx.request_repaint();
+        }
+        // Applied every frame: on the web the preference set at start-up
+        // doesn't stick.
+        if ctx.options(|o| o.theme_preference) != self.tools.theme {
+            ctx.set_theme(self.tools.theme);
+        }
+        // The brush follows the image's size until the user picks one.
+        if !self.tools.pen_user
+            && let Some(d) = self.docs.get(self.active)
+        {
+            self.tools.pen_size = tools::suggested_pen(d.img.w, d.img.h);
+        }
+        if !self.tools.heal_user
+            && let Some(d) = self.docs.get(self.active)
+        {
+            self.tools.heal_size = tools::suggested_heal(d.img.w, d.img.h);
+        }
+        self.poll_job(&ctx);
+        self.poll_macro(&ctx);
+        // W-26: the page's elements follow the last frame's widgets.
+        #[cfg(target_arch = "wasm32")]
+        if let Some((m, d)) = &mut self.a11y {
+            m.sync(d, &ctx);
+        }
+        // A test's tool calls go where the browser assistant's do.
+        #[cfg(target_arch = "wasm32")]
+        if let Some(d) = &self.driver {
+            let calls = d.take_calls();
+            self.web_queue.extend(calls);
+        }
+        #[cfg(target_arch = "wasm32")]
+        self.poll_web_assist(&ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.assist.poll();
+            self.poll_agent(&ctx);
+            if let Some(d) = &self.driver {
+                let o = self.observe();
+                d.set_state(format!("{o:#?}"), o.busy);
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        if let Some(d) = &self.driver {
+            let o = self.observe();
+            d.set_state(o.to_json().to_string(), o.busy);
+        }
+        self.ensure_brush();
+        self.poll_brush(&ctx);
+        self.shortcuts(&ctx);
+        self.update_preview(&ctx);
+
+        let title = match self.docs.get(self.active) {
+            Some(d) => format!("Pixtorium — {}", d.title()),
+            None => "Pixtorium".into(),
+        };
+        // UX-130: only when it changes. A viewport command asks for a repaint,
+        // so sending it every frame made every frame ask for the next: the app
+        // never went idle (650% CPU of software drawing, a busy GPU).
+        if let Some(t) = title_change(self.window_title.as_deref(), &title) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(t.clone()));
+            self.window_title = Some(t);
+        }
+
+        egui::Panel::top("menu").show(ui, |ui| self.menu_bar(ui));
+        if !self.docs.is_empty() {
+            egui::Panel::top("options").show(ui, |ui| {
+                // UX-193: a bar wider than the window (a phone in
+                // landscape, the Brush's many settings) scrolls sideways
+                // rather than running off the screen.
+                egui::ScrollArea::horizontal()
+                    .id_salt("options-bar")
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        ui.add_space(3.0);
+                        self.options_bar(ui);
+                        ui.add_space(3.0);
+                    });
+            });
+        }
+        egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
+        #[cfg(not(target_arch = "wasm32"))]
+        egui::Panel::bottom("prompt").show(ui, |ui| {
+            ui.add_space(4.0);
+            self.prompt_bar(ui);
+            ui.add_space(4.0);
+        });
+        #[cfg(target_arch = "wasm32")]
+        egui::Panel::bottom("prompt").show(ui, |ui| {
+            ui.add_space(4.0);
+            self.web_prompt_bar(ui);
+            ui.add_space(4.0);
+        });
+        if self.show_toolbox {
+            // UX-199: wide enough for the tool buttons (41 points from an
+            // 8-point margin) and, in a short window, their scroll bar.
+            egui::Panel::left("toolbox")
+                .resizable(false)
+                .exact_size(TOOLBOX_WIDTH)
+                .show(ui, |ui| self.left_toolbar(ui));
+        }
+        // A newly opened operation shows its panel, whatever tab was up
+        // (docs/requirements/usability.md, UX-8).
+        let open_op = match &self.dialog {
+            Some(Dialog::Op(c, _)) => Some(c.title().to_string()),
+            Some(Dialog::Catalog(op, _)) | Some(Dialog::Adjust { op, .. }) => {
+                Some(op.title.to_string())
+            }
+            _ => None,
+        };
+        if open_op != self.shown_op {
+            if open_op.is_some() {
+                self.panel.visible = true;
+                self.panel.tab = shell::DockTab::Operation;
+                // UX-76: the Text tool's "click where the text
+                // starts" contradicts an open operation; the selection
+                // tool, which operations work with, takes over.
+                if self.tools.tool == Tool::Text {
+                    self.tools.tool = Tool::Rect;
+                }
+            }
+            self.shown_op = open_op;
+        }
+        // With no image, the panel still shows a command that makes one
+        // (File › New).
+        let imageless = matches!(&self.dialog, Some(Dialog::Op(c, _)) if !c.needs_image());
+        if imageless {
+            self.panel.visible = true;
+            self.panel.tab = shell::DockTab::Operation;
+        }
+        if self.panel.visible && (!self.docs.is_empty() || imageless) {
+            if ctx.content_rect().width() < 700.0 {
+                // A phone: the panel is a sheet under the picture, not a
+                // column beside it (UX-39).
+                let h = ctx.content_rect().height();
+                egui::Panel::bottom("dock-sheet")
+                    .resizable(true)
+                    .default_size(h * 0.45)
+                    .size_range(140.0..=h * 0.7)
+                    .show(ui, |ui| self.dock(ui));
+            } else {
+                egui::Panel::right("dock")
+                    .resizable(true)
+                    .default_size(320.0)
+                    .size_range(260.0..=520.0)
+                    .show(ui, |ui| self.dock(ui));
+            }
+        }
+        if self.split.is_some() && !self.docs.is_empty() {
+            egui::Panel::right("second-view")
+                .resizable(true)
+                .default_size(360.0)
+                .show(ui, |ui| self.second_view(ui));
+        }
+        egui::CentralPanel::default().show(ui, |ui| {
+            if self.docs.is_empty() {
+                self.welcome(ui);
+                return;
+            }
+            self.tabs(ui);
+            ui.separator();
+            let mode = match &self.state {
+                // Warp and Rubber, open in the panel, are edited on the picture.
+                State::Idle if self.drag_op().is_some() => Mode::Drags,
+                // no crop frame over an operation's preview; the
+                // canvas takes no crop drags until the panel closes.
+                State::Idle if self.tools.tool == Tool::Crop && self.dialog.is_some() => {
+                    Mode::Tool(Tool::Crop)
+                }
+                State::Idle if self.tools.tool == Tool::Crop => match self.crop_box() {
+                    Some(b) => Mode::Crop(b),
+                    None => Mode::Tool(Tool::Rect),
+                },
+                State::Idle => Mode::Tool(self.tools.tool),
+                State::Rubber { roi, from, to, .. } => Mode::Rubber {
+                    roi: egui::Rect::from_min_size(
+                        pos2(roi.x as f32, roi.y as f32),
+                        vec2(roi.w as f32, roi.h as f32),
+                    ),
+                    from: *from,
+                    to: *to,
+                },
+                State::Place(pl) => Mode::Place {
+                    rect: pl.rect,
+                    tex: pl.tex.id(),
+                    orig: vec2(pl.frag.img.w as f32, pl.frag.img.h as f32),
+                },
+            };
+            // The preview shows only while its panel is in front.
+            let previewing = match &self.dialog {
+                // Nothing to preview until there is a pattern.
+                Some(Dialog::Op(
+                    Cmd::PatternTiled | Cmd::PatternScaled | Cmd::PatternFitted,
+                    p,
+                )) => p.pattern.is_some(),
+                Some(Dialog::Op(..)) => true,
+                Some(Dialog::Catalog(op, _)) => previews(op),
+                _ => false,
+            } && self.show_preview
+                && self.panel.visible
+                && self.panel.tab == shell::DockTab::Operation
+                && !self.panel.comparing;
+            let display_size = self
+                .preview
+                .proxy_of
+                .or_else(|| self.preview.img.as_ref().map(|i| (i.w, i.h)));
+            let display = if previewing {
+                self.preview.tex.as_ref().map(|t| t.id())
+            } else if matches!(&self.dialog, Some(Dialog::TextLayer(e)) if !e.as_selection) {
+                self.text_preview.as_ref().map(|(_, t)| t.id())
+            } else {
+                None
+            };
+            // A preview taking a moment says so on the picture, from the
+            // start (UX-62).
+            let updating = previewing
+                && self.preview.computing.is_some()
+                && ui.input(|i| i.time) - self.preview.started > 0.4;
+            self.banner = None;
+            if display.is_some() || updating {
+                let (title, how) = match &self.dialog {
+                    _ if updating => (self.dialog_title(), "updating…"),
+                    Some(Dialog::Op(cmd, _)) => (cmd.title(), "Apply or Cancel in the panel"),
+                    Some(Dialog::Catalog(op, _)) => (op.title, "Apply or Cancel in the panel"),
+                    Some(Dialog::TextLayer(_)) => ("Text", "OK or Cancel in the window"),
+                    _ => ("", "Apply or Cancel"),
+                };
+                shell::preview_banner(ui, title, how, updating);
+                self.banner = Some(format!("{title} — {how}"));
+            }
+            let (arrows, nodes) = self.drag_overlay();
+            let path_op = self.drag_op().is_some_and(|op| drags::takes_path(op.name));
+            let layer_bounds = self.move_bounds();
+            let ruler = self.ruler_line();
+            let tools = &self.tools;
+            let it = &mut self.interaction;
+            let events = match self.docs.get_mut(self.active) {
+                Some(d) => {
+                    let selection = d.selection.take();
+                    let ev = canvas::canvas(
+                        ui,
+                        d,
+                        it,
+                        mode,
+                        tools,
+                        View {
+                            selection: selection.as_ref(),
+                            display,
+                            display_size,
+                            split: (previewing && display.is_some() && self.panel.split)
+                                .then_some(self.panel.split_at),
+                            arrows: &arrows,
+                            nodes: &nodes,
+                            path_op,
+                            layer_bounds,
+                            ruler,
+                        },
+                    );
+                    d.selection = selection;
+                    ev
+                }
+                None => Vec::new(),
+            };
+            self.handle_canvas(events);
+        });
+        self.dialogs(&ctx);
+        self.delete_group_prompt_ui(&ctx);
+        self.macro_name_ui(&ctx);
+        self.closing_dialog(&ctx);
+        self.shortcuts_window(&ctx);
+        self.onboarding_window(&ctx);
+        self.command_palette(&ctx);
+        if self.job.is_none() {
+            self.save_settings_if_changed();
+        }
+        self.session_frame(&ctx);
+        fit_interface(&ctx);
+    }
+
+    /// On closing the window or leaving the page: keep the session now.
+    fn save(&mut self, _storage: &mut dyn eframe::Storage) {
+        self.keep_session();
+    }
+
+    fn on_exit(&mut self) {
+        self.keep_session();
+    }
+}
+
+/// UX-164: the largest interface size the window can hold: the
+/// window (in points at 100 %) at least 640 × 480 points at that size;
+/// never below 100 % (a phone stays at 100 %), never above 300 %.
+pub fn interface_zoom_max(window_at_100: egui::Vec2) -> f32 {
+    (window_at_100.x / 640.0)
+        .min(window_at_100.y / 480.0)
+        .clamp(1.0, 3.0)
+}
+
+/// UX-164: the window in points at 100 % interface size.
+fn window_at_100(ctx: &egui::Context) -> egui::Vec2 {
+    ctx.content_rect().size() * ctx.zoom_factor()
+}
+
+/// UX-164: one step larger (1), smaller (-1), or back to 100 % (0),
+/// within what the window holds.
+pub(crate) fn change_interface(ctx: &egui::Context, step: i8) {
+    let z = ctx.zoom_factor();
+    let max = interface_zoom_max(window_at_100(ctx));
+    let next = match step {
+        0 => 1.0,
+        s if s > 0 => (z + 0.1).min(max),
+        _ => (z - 0.1).max(0.5),
+    };
+    ctx.set_zoom_factor(next);
+}
+
+/// UX-164: a shrunken window brings the interface size down to what
+/// it holds.
+fn fit_interface(ctx: &egui::Context) {
+    let max = interface_zoom_max(window_at_100(ctx));
+    if ctx.zoom_factor() > max + 1e-3 {
+        ctx.set_zoom_factor(max);
+    }
+}
+
+#[cfg(test)]
+mod interface_tests {
+    use super::*;
+
+    /// UX-164: the size stops where the window would be smaller than
+    /// 640 × 480 points; at least 100 %, at most 300 %.
+    #[test]
+    fn the_interface_fits_the_window() {
+        assert!((interface_zoom_max(egui::vec2(832.0, 545.0)) - 1.135).abs() < 0.01);
+        assert_eq!(interface_zoom_max(egui::vec2(1920.0, 1080.0)), 2.25);
+        assert_eq!(interface_zoom_max(egui::vec2(390.0, 844.0)), 1.0, "a phone");
+        assert_eq!(interface_zoom_max(egui::vec2(5000.0, 4000.0)), 3.0);
+    }
+}
+
+/// UX-18: why the files in `failed` (name, empty) could not be
+/// opened, in plain words; `detail` is the last one's error.
+pub fn open_failure(failed: &[(String, bool)], detail: &str) -> String {
+    let Some((name, empty)) = failed.last() else {
+        return String::new();
+    };
+    if detail.contains("too large") {
+        format!(
+            "Can't open {name}: it is bigger than {} megapixels, the most Pixtorium can edit.",
+            crate::core::MAX_PIXELS / 1_000_000
+        )
+    } else if detail.contains(crate::formats::NOT_YET) {
+        // F-2: a known format we cannot open yet: say which, and what to do.
+        format!("Can't open {name}: {detail}")
+    } else if failed.len() == 1 && detail.contains("HEIC picture") {
+        format!("Can't open {name}: it is a HEIC picture, but damaged or cut short.")
+    } else if failed.len() == 1 && *empty {
+        format!("Can't open {name}: the file is empty.")
+    } else if failed.len() == 1 {
+        format!("Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged.")
+    } else {
+        let list = failed
+            .iter()
+            .map(|(n, e)| {
+                if *e {
+                    format!("{n} (empty)")
+                } else {
+                    n.clone()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("Can't open {list}: not pictures Pixtorium can read, or damaged.")
+    }
+}
+
+#[cfg(test)]
+mod open_failure_tests {
+    use super::*;
+
+    /// UX-18: one file in the singular, no decoder text; several
+    /// listed.
+    #[test]
+    fn open_failures_read_plainly() {
+        let one = |n: &str, e| vec![(n.to_string(), e)];
+        assert_eq!(
+            open_failure(&one("zero.jpg", true), ""),
+            "Can't open zero.jpg: the file is empty."
+        );
+        let bad = open_failure(
+            &one("x.jpg", false),
+            "Format error decoding Jpeg: Illegal start bytes:6865",
+        );
+        assert_eq!(
+            bad,
+            "Can't open x.jpg: it isn't a picture Pixtorium can read, or it is damaged."
+        );
+        let two = vec![("zero.jpg".to_string(), true), ("x.jpg".to_string(), false)];
+        assert_eq!(
+            open_failure(&two, ""),
+            "Can't open zero.jpg (empty), x.jpg: not pictures Pixtorium can read, or damaged."
+        );
+    }
+}
+
+/// UX-194: why `name` could not be saved, in plain words with the
+/// way out (as UX-18 does for opening), not the system's own text.
+pub fn save_problem(name: &str, e: &str) -> String {
+    let low = e.to_ascii_lowercase();
+    let why = if low.contains("permission denied")
+        || low.contains("read-only")
+        || low.contains("access is denied")
+    {
+        "the file or its folder is read-only. Use File › Save As… to save it elsewhere.".to_string()
+    } else if low.contains("no space") || low.contains("disk full") || low.contains("quota") {
+        "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
+            .to_string()
+    } else if low.contains("no such file") || low.contains("cannot find the path") {
+        "its folder is no longer there. Use File › Save As… to choose another.".to_string()
+    } else {
+        // The system's words without its error number.
+        let plain = match e.find(" (os error") {
+            Some(k) => &e[..k],
+            None => e,
+        };
+        format!("{plain}.")
+    };
+    format!("Can't save {name}: {why}")
+}
+
+#[cfg(test)]
+mod save_problem_tests {
+    use super::*;
+
+    /// UX-194: the common causes in words, with the file named.
+    #[test]
+    fn save_failures_are_explained() {
+        assert_eq!(
+            save_problem("a.png", "Permission denied (os error 13)"),
+            "Can't save a.png: the file or its folder is read-only. Use File › Save As… to save it elsewhere."
+        );
+        assert!(
+            save_problem("a.png", "No space left on device (os error 28)")
+                .contains("the disk is full")
+        );
+        assert!(
+            save_problem("a.png", "No such file or directory (os error 2)")
+                .contains("folder is no longer there")
+        );
+        assert_eq!(
+            save_problem("a.png", "Broken pipe (os error 32)"),
+            "Can't save a.png: Broken pipe."
+        );
+    }
+}
+
+/// UX-190: why a panel shows no preview: the operation's own
+/// sentence when it is written for people, else a plain fallback (an
+/// agent-style "points: give 2 to 2 points" is not).
+pub fn preview_problem(e: &str) -> String {
+    let e = e.trim();
+    let for_people = e.chars().next().is_some_and(char::is_uppercase)
+        && !e.split_whitespace().next().unwrap_or("").ends_with(':');
+    if for_people {
+        e.to_string()
+    } else {
+        "The preview could not be made; Apply may say why.".into()
+    }
+}
+
+#[cfg(test)]
+mod preview_problem_tests {
+    use super::*;
+
+    /// UX-190: a reason written for people is shown as it is.
+    #[test]
+    fn a_failed_preview_says_why() {
+        let e = "Remove reel scratches needs an area at least 64 pixels each way.";
+        assert_eq!(preview_problem(e), e);
+        let generic = "The preview could not be made; Apply may say why.";
+        assert_eq!(
+            preview_problem("points: give 2 to 2 points, got 0"),
+            generic
+        );
+        assert_eq!(preview_problem(""), generic);
+    }
+}
+
+/// UX-133: how long until the agent activity label needs its next frame:
+/// while it is recent, every half second or when it fades; never once faded.
+pub fn agent_repaint_after(activity: Option<&(String, f64)>, now: f64) -> Option<f64> {
+    let (_, at) = activity?;
+    let left = AGENT_LABEL_SECS - (now - at);
+    (left > 0.0).then(|| left.min(0.5))
+}
+
+/// How long the "Agent: …" label shows after an agent's last action.
+pub const AGENT_LABEL_SECS: f64 = 4.0;
+
+/// UX-130: the window title to send, if it differs from the one sent last.
+pub fn title_change(sent: Option<&str>, now: &str) -> Option<String> {
+    (sent != Some(now)).then(|| now.to_string())
+}
+
+/// UX-118: nudges this close together are one step.
+const NUDGE_RUN_SECS: f64 = 1.5;
+
+/// UX-126: the width the status bar's right side keeps, in points.
+pub fn status_reserved(wide: bool) -> f32 {
+    if wide { 400.0 } else { 56.0 }
+}
+
+/// UX-112: whether the status bar has room for the size and the pixel under
+/// the pointer beside its hint (on a phone only the zoom is shown).
+pub fn status_is_wide(width: f32) -> bool {
+    width >= 700.0
+}
+
+#[cfg(test)]
+mod feedback_tests {
+    #[test]
+    fn feedback_goes_to_support_with_the_version() {
+        let u = super::feedback_url();
+        assert!(
+            u.starts_with("mailto:support@example.com?subject=Pixtorium%20feedback&body="),
+            "{u}"
+        );
+        assert!(u.contains(env!("CARGO_PKG_VERSION")));
+        assert!(!u.contains(' ') && !u.contains('\n'));
+    }
+}
+
+/// UX-167: a gradient's stops into the Gradient map's parameters.
+fn set_gradient(
+    params: &mut serde_json::Map<String, serde_json::Value>,
+    g: &formats::presets::PresetGradient,
+) {
+    params.insert("stops".into(), serde_json::json!(g.stops));
+}
+
+#[cfg(test)]
+mod classic_task_tests {
+    use super::*;
+
+    /// W-24: a classic command sent as a task (through its bytes)
+    /// gives the pixels and the random state it gives here, with a
+    /// selection and without.
+    #[test]
+    fn classic_commands_cross_and_run_the_same() {
+        register_classic();
+        let mut src = Image::new(48, 32, [0; 3]);
+        for (i, p) in src.px.iter_mut().enumerate() {
+            *p = [(i * 7) as u8, (i * 3) as u8, (i / 5) as u8];
+        }
+        let mut part = Mask::empty(48, 32);
+        for y in 8..24 {
+            for x in 10..40 {
+                part.set(x, y, 255);
+            }
+        }
+        let selection = Selection::new(part.clone(), AreaKind::Rect, false);
+        for (selected, chosen_sel) in [
+            (Mask::full(48, 32), None),
+            (part.clone(), selection.map(|s| (s, sel::Edge::Sharp))),
+        ] {
+            let chosen = Chosen {
+                selected: selected.clone(),
+                scope: if chosen_sel.is_some() {
+                    Scope::Selection { elliptic: false }
+                } else {
+                    Scope::Whole
+                },
+                selection: chosen_sel,
+            };
+            for cmd in [
+                Cmd::Mosaic,
+                Cmd::Scatter,
+                Cmd::Deformations,
+                Cmd::Minimum,
+                Cmd::FillFluctuated,
+                Cmd::RgbTv,
+            ] {
+                let params = OpParams::default();
+                let mut rng = LcgRand::from_state(77);
+                let here = compute(cmd, &params, &src, &chosen, None, &mut rng, Mix::default());
+                let weights = chosen.selection.as_ref().map(|(s, e)| {
+                    let w = s.weights(*e);
+                    Mask {
+                        w: w.w,
+                        h: w.h,
+                        data: w.data,
+                    }
+                });
+                let input = crate::engine::work::Input {
+                    task: crate::engine::work::Task::Classic {
+                        cmd: format!("{cmd:?}"),
+                        params: apply::params_to_json(&params),
+                        scope: apply::scope_to_json(chosen.scope),
+                        mix: Mix::default(),
+                        rng: 77,
+                    },
+                    img: src.clone(),
+                    alpha: weights,
+                    sel: Some(chosen.selected.clone()),
+                    images: catalog::Images::new(),
+                    stack: None,
+                };
+                let bytes = crate::engine::work::encode_input(&input);
+                let back = crate::engine::work::decode_input(&bytes).unwrap();
+                let out = crate::engine::work::run(back).unwrap();
+                let out = crate::engine::work::decode_output(&crate::engine::work::encode_output(
+                    &Ok(out),
+                ))
+                .unwrap();
+                let crate::engine::work::Output::Classic(img, state) = out else {
+                    panic!("{cmd:?}: not a classic result")
+                };
+                assert_eq!(img, here, "{cmd:?}");
+                assert_eq!(state, rng.state(), "{cmd:?}: the random state");
+            }
+        }
+    }
+}

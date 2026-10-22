@@ -1,0 +1,73 @@
+# Desktop installers and downloads
+
+Status: **in progress** (product owner, 2026-10-21: "prepare installers
+for ubuntu/debian, rpm, windows amd64 and ARM, mac and make them
+downloadable. In the About mention that this is pre alpha"). Outside the
+formal spec.
+
+## What there is
+
+- **D-1** Installers for Linux (a `.deb` for Ubuntu and Debian, an `.rpm`
+  for Fedora, RHEL and openSUSE; x86-64), Windows (x64 and ARM64) and
+  macOS (Apple Silicon). Each holds the editor, `pixtorium-mcp`
+  (the agents' connection, AC-*) and llama.cpp's `llama-server` for the
+  built-in model (the Vulkan build on Linux and Windows, Metal on macOS).
+  Models are not included: the app downloads them when first used.
+- **D-2** Linux: installs to `/opt/pixtorium`, with `pixtorium` and
+  `pixtorium-mcp` on the PATH (`/usr/bin`), a menu entry and the icon in
+  each size. Built in the manylinux 2.28 image (glibc 2.28, the newer C++
+  library linked in), so it runs on the distributions still supported
+  (Ubuntu 20.04, Debian 11, RHEL 8 and later). The bundled llama-server
+  (llama.cpp's own build) needs glibc 2.34 and GCC 12's C++ library
+  (Ubuntu 22.04, Debian 12, Fedora 37 or later); elsewhere only the built-in
+  model does not start, and the assistant can use Ollama or a key. The
+  packages do not require what llama-server needs, so they install there.
+- **D-3** Windows: one installer per architecture
+  (`pixtorium-VERSION-windows-x64-setup.exe`, `…-arm64-setup.exe`) that
+  installs for the current user (no administrator), adds a Start menu
+  entry (and a desktop one if asked) and an uninstaller listed in
+  Settings › Apps.
+- **D-4** macOS: a disk image for Apple Silicon
+  (`pixtorium-VERSION-macos-arm64.dmg`; not yet for Intel Macs: the
+  on-device models' runtime, onnxruntime through ort, has no prebuilt build
+  for them) with Pixtorium.app and
+  a link to Applications. The app and everything in it carries an ad-hoc
+  signature, so macOS opens it once allowed (it is not "damaged").
+- **D-5** Not signed or notarized yet: the download page says so and what
+  to do. Windows: SmartScreen's "Windows protected your PC", then *More
+  info › Run anyway*. macOS: open it once, then System Settings › Privacy &
+  Security › *Open Anyway*. Linux: nothing.
+- **D-6** The About box says it is pre-alpha: "Pre-alpha: expect rough
+  edges, and keep copies of pictures that matter".
+
+## Versions
+
+- **D-10** Versions are `0.MINOR.PATCH` while pre-alpha: a release with
+  new features raises MINOR, one with fixes only PATCH. The version is
+  Cargo.toml's, shown in the About box and in the installers' names. A
+  release is cut by `scripts/release.sh X.Y.Z`: the version, a commit
+  "Pixtorium X.Y.Z" and the tag vX.Y.Z, the release workflow on that tag,
+  the packages (D-1), the downloads list and a site deploy.
+- **D-11** `CHANGELOG.md` has an entry per release, written for people
+  ("## X.Y.Z — DATE", a line, then items); the download page shows the
+  current version's as "What's new". The release refuses an entry that is
+  missing or names an old engine or the predecessor (W-5).
+- **D-12** Each release's installers stay under `downloads/` (old links
+  keep working); the download page lists the current one.
+
+- **D-13** Release notes: `https://pixtorium.com/release-notes/` lists
+  every version's entry, newest first (linked from the download page and
+  the footer); in the app, Help › Release notes… shows the notes built into
+  that version. They never open by themselves (owner, 2026-10-21: not on a
+  reload, not after an update).
+
+## Where
+
+- **D-7** `https://pixtorium.com/download/` lists each installer with its
+  system, size and SHA-256, and the notes of D-5. The landing page's
+  "coming soon" line links there instead.
+- **D-8** The files live under `downloads/` on the site, uploaded by
+  `scripts/publish_downloads.sh`; a site deploy (W-10) never deletes them.
+- **D-9** Built by hand, not on every push (CI minutes cost money): Linux
+  here (`scripts/package.py deb`, `rpm`), Windows and macOS by the
+  `release` workflow, started by hand (Actions › release › Run workflow).

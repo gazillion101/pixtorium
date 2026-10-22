@@ -1,0 +1,511 @@
+//! Color: white balance, vibrance and saturation, black and white.
+
+use super::color::{Planes, decode_lut, fit_gamut, oklab};
+use crate::core::{Image, Rect, Rgb};
+
+/// CIE 1931 xy of a black body at `t` kelvin (Kim et al. 2002 cubic fit
+/// of the Planckian locus, 1667..25000 K).
+pub fn planckian_xy(t: f32) -> (f32, f32) {
+    let t = t.clamp(1667.0, 25000.0) as f64;
+    let (t2, t3) = (t * t, t * t * t);
+    let x = if t <= 4000.0 {
+        -0.266_123_9e9 / t3 - 0.234_358_9e6 / t2 + 0.877_695_6e3 / t + 0.179_910
+    } else {
+        -3.025_846_9e9 / t3 + 2.107_037_9e6 / t2 + 0.222_634_7e3 / t + 0.240_390
+    };
+    let (x2, x3) = (x * x, x * x * x);
+    let y = if t <= 2222.0 {
+        -1.106_381_4 * x3 - 1.348_110_20 * x2 + 2.185_558_32 * x - 0.202_196_83
+    } else if t <= 4000.0 {
+        -0.954_947_6 * x3 - 1.374_185_93 * x2 + 2.091_370_15 * x - 0.167_488_67
+    } else {
+        3.081_758_0 * x3 - 5.873_386_7 * x2 + 3.751_129_9 * x - 0.370_014_83
+    };
+    (x as f32, y as f32)
+}
+
+/// Linear sRGB of the white with chromaticity (x, y), luminance 1.
+fn xy_to_linear(x: f32, y: f32) -> [f32; 3] {
+    let (xx, yy, zz) = (x / y, 1.0, (1.0 - x - y) / y);
+    [
+        3.240_454_2 * xx - 1.537_138_5 * yy - 0.498_531_4 * zz,
+        -0.969_266 * xx + 1.876_010_8 * yy + 0.041_556 * zz,
+        0.055_643_4 * xx - 0.204_025_9 * yy + 1.057_225_2 * zz,
+    ]
+}
+
+/// Channel gains that keep luminance.
+fn normalized(g: [f32; 3]) -> [f32; 3] {
+    let y = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2];
+    g.map(|v| v / y.max(1e-6))
+}
+
+/// How white balance is set.
+#[derive(Clone, Copy, Debug)]
+pub enum Balance {
+    /// Warmer (+) or cooler (−), and magenta (+) or green (−): −100..100.
+    Manual { temperature: f32, tint: f32 },
+    /// Estimated from the picture.
+    Auto,
+    /// This color should be neutral gray (an eyedropper's pick).
+    Neutral(Rgb),
+}
+
+/// The illuminant estimated from a picture, as linear RGB: the median of
+/// gray world, white patch (99.5th percentile) and shades of gray (p = 6,
+/// Finlayson and Trezzi 2004).
+pub fn estimate_illuminant(p: &Planes) -> [f32; 3] {
+    // About a million samples are plenty for statistics.
+    let step = (p.len() / 1_000_000).max(1);
+    let sample = |c: usize| -> Vec<f32> { p.c[c].iter().step_by(step).copied().collect() };
+    let planes = [sample(0), sample(1), sample(2)];
+    let n = planes[0].len().max(1) as f64;
+    let mut gray = [0f64; 3];
+    let mut sog = [0f64; 3];
+    for c in 0..3 {
+        for &v in &planes[c] {
+            gray[c] += v as f64;
+            sog[c] += (v as f64).powi(6);
+        }
+        gray[c] /= n;
+        sog[c] = (sog[c] / n).powf(1.0 / 6.0);
+    }
+    let patch: [f64; 3] = std::array::from_fn(|c| {
+        let mut v = planes[c].clone();
+        if v.is_empty() {
+            return 1.0;
+        }
+        let k = ((v.len() as f64 * 0.995) as usize).min(v.len() - 1);
+        let (_, x, _) = v.select_nth_unstable_by(k, |a, b| a.total_cmp(b));
+        *x as f64
+    });
+    let unit = |e: [f64; 3]| {
+        let s = e[0] + e[1] + e[2];
+        e.map(|v| if s > 0.0 { v / s } else { 1.0 / 3.0 })
+    };
+    let (a, b, c) = (unit(gray), unit(patch), unit(sog));
+    std::array::from_fn(|k| {
+        let mut v = [a[k], b[k], c[k]];
+        v.sort_by(|x, y| x.total_cmp(y));
+        v[1] as f32
+    })
+}
+
+/// Channel gains for a white balance (luminance kept).
+pub fn balance_gains(p: &Planes, b: Balance) -> [f32; 3] {
+    match b {
+        Balance::Manual { temperature, tint } => {
+            // Re-light from 6500 K to a warmer or cooler white.
+            let target = 6500.0 * 2f32.powf(-temperature / 100.0);
+            let (x0, y0) = planckian_xy(6500.0);
+            let (x1, y1) = planckian_xy(target);
+            let (w0, w1) = (xy_to_linear(x0, y0), xy_to_linear(x1, y1));
+            let mut g: [f32; 3] = std::array::from_fn(|c| w1[c] / w0[c].max(1e-6));
+            g[1] *= 2f32.powf(-tint / 100.0 * 0.35);
+            normalized(g)
+        }
+        Balance::Auto => {
+            let e = estimate_illuminant(p);
+            normalized(e.map(|v| 1.0 / v.max(1e-4)))
+        }
+        Balance::Neutral(rgb) => {
+            let lut = decode_lut();
+            let c = rgb.map(|v| lut[v as usize].max(1e-4));
+            normalized(c.map(|v| 1.0 / v))
+        }
+    }
+}
+
+pub fn white_balance(src: &Image, roi: Rect, b: Balance, strength: f32) -> Image {
+    let mut p = Planes::from_image(src, roi);
+    let g = balance_gains(&p, b).map(|v| 1.0 + (v - 1.0) * strength);
+    if g.iter().all(|v| (v - 1.0).abs() < 1e-6) {
+        return src.clone();
+    }
+    for c in 0..3 {
+        for v in &mut p.c[c] {
+            *v *= g[c];
+        }
+    }
+    let mut out = src.clone();
+    p.write(&mut out, roi);
+    out
+}
+
+/// OKLCh hue in degrees.
+fn hue_deg(lab: [f32; 3]) -> f32 {
+    lab[2].atan2(lab[1]).to_degrees().rem_euclid(360.0)
+}
+
+/// Vibrance (saturates the dull colors most and spares skin) and
+/// saturation, −100..100, on OKLCh chroma.
+pub fn vibrance(src: &Image, roi: Rect, vibrance: f32, saturation: f32) -> Image {
+    if vibrance == 0.0 && saturation == 0.0 {
+        return src.clone();
+    }
+    let mut p = Planes::from_image(src, roi);
+    let (v, s) = (vibrance / 100.0, saturation / 100.0);
+    p.map(|_, rgb| {
+        let lab = oklab(rgb);
+        let c = (lab[1] * lab[1] + lab[2] * lab[2]).sqrt();
+        if c < 1e-5 {
+            return rgb;
+        }
+        let mut k = 1.0 + s;
+        if v != 0.0 {
+            // Dull colors (low chroma) gain most; skin (orange hues,
+            // about 30..75° in OKLCh) about half as much.
+            let dull = (1.0 - c / 0.25).clamp(0.0, 1.0);
+            let h = hue_deg(lab);
+            let skin = (1.0 - ((h - 52.0).abs() / 30.0)).clamp(0.0, 1.0);
+            let gain = if v > 0.0 {
+                v * dull * (1.0 - 0.5 * skin)
+            } else {
+                v
+            };
+            k *= 1.0 + gain;
+        }
+        let k = k.max(0.0);
+        fit_gamut([lab[0], lab[1] * k, lab[2] * k])
+    });
+    let mut out = src.clone();
+    p.write(&mut out, roi);
+    out
+}
+
+/// Black and white with a filter per color (Photoshop's six sliders, in
+/// percent: how bright each color turns out). Works on encoded values,
+/// as Photoshop does.
+#[derive(Clone, Copy, Debug)]
+pub struct Mixer {
+    pub reds: f32,
+    pub yellows: f32,
+    pub greens: f32,
+    pub cyans: f32,
+    pub blues: f32,
+    pub magentas: f32,
+}
+
+impl Mixer {
+    /// Photoshop's defaults.
+    pub const DEFAULT: Mixer = Mixer {
+        reds: 40.0,
+        yellows: 60.0,
+        greens: 40.0,
+        cyans: 60.0,
+        blues: 20.0,
+        magentas: 80.0,
+    };
+
+    pub fn preset(name: &str) -> Option<Mixer> {
+        Some(match name {
+            "default" => Mixer::DEFAULT,
+            // Like a colored filter on the lens: its color turns light,
+            // the opposite dark.
+            "red filter" => Mixer {
+                reds: 120.0,
+                yellows: 110.0,
+                greens: -10.0,
+                cyans: -50.0,
+                blues: -50.0,
+                magentas: 120.0,
+            },
+            "yellow filter" => Mixer {
+                reds: 120.0,
+                yellows: 110.0,
+                greens: 40.0,
+                cyans: -30.0,
+                blues: -50.0,
+                magentas: 30.0,
+            },
+            "green filter" => Mixer {
+                reds: -40.0,
+                yellows: 120.0,
+                greens: 40.0,
+                cyans: 40.0,
+                blues: -50.0,
+                magentas: -20.0,
+            },
+            "blue filter" => Mixer {
+                reds: -50.0,
+                yellows: -50.0,
+                greens: -10.0,
+                cyans: 120.0,
+                blues: 110.0,
+                magentas: 120.0,
+            },
+            "high contrast" => Mixer {
+                reds: 120.0,
+                yellows: 100.0,
+                greens: -40.0,
+                cyans: -50.0,
+                blues: -60.0,
+                magentas: 90.0,
+            },
+            "infrared" => Mixer {
+                reds: -40.0,
+                yellows: 235.0,
+                greens: 144.0,
+                cyans: -68.0,
+                blues: -3.0,
+                magentas: -107.0,
+            },
+            _ => return None,
+        })
+    }
+
+    /// The gray for a color: its smallest channel, plus the secondary
+    /// (the color two channels share above it) and the primary (what one
+    /// channel has above that), each weighted by its slider.
+    pub fn gray(&self, p: Rgb) -> f32 {
+        let [r, g, b] = p.map(|v| v as f32);
+        let m = r.min(g).min(b);
+        let (r, g, b) = (r - m, g - m, b - m);
+        let w = |pct: f32| pct / 100.0;
+        // One of r, g, b is zero now.
+        let v = if b == 0.0 {
+            let sec = r.min(g);
+            let (pri, wp) = if r > g {
+                (r - g, w(self.reds))
+            } else {
+                (g - r, w(self.greens))
+            };
+            sec * w(self.yellows) + pri * wp
+        } else if r == 0.0 {
+            let sec = g.min(b);
+            let (pri, wp) = if g > b {
+                (g - b, w(self.greens))
+            } else {
+                (b - g, w(self.blues))
+            };
+            sec * w(self.cyans) + pri * wp
+        } else {
+            let sec = r.min(b);
+            let (pri, wp) = if r > b {
+                (r - b, w(self.reds))
+            } else {
+                (b - r, w(self.blues))
+            };
+            sec * w(self.magentas) + pri * wp
+        };
+        (m + v).clamp(0.0, 255.0)
+    }
+}
+
+pub fn black_and_white(src: &Image, roi: Rect, mixer: &Mixer, tint: Option<(Rgb, f32)>) -> Image {
+    let mut out = src.clone();
+    super::color::par_each(&mut out.px, |i, px| {
+        let (x, y) = (i % src.w, i / src.w);
+        if x < roi.x || x >= roi.x + roi.w || y < roi.y || y >= roi.y + roi.h {
+            return;
+        }
+        {
+            let g = mixer.gray(*px);
+            let mut v = [g; 3];
+            if let Some((c, amount)) = tint {
+                // Toning: the tint color at the gray's brightness, most in
+                // the midtones; black and white stay neutral.
+                let lum =
+                    (0.2126 * c[0] as f32 + 0.7152 * c[1] as f32 + 0.0722 * c[2] as f32).max(1.0);
+                let t = g / 255.0;
+                let weight = amount * 4.0 * t * (1.0 - t);
+                for k in 0..3 {
+                    v[k] = g + weight * (g * c[k] as f32 / lum - g);
+                }
+            }
+            *px = v.map(|x| (x.clamp(0.0, 255.0) + 0.5) as u8);
+        }
+    });
+    out
+}
+
+/// UX-147: Hue / saturation's saturation, as Photoshop's: on the
+/// encoded color's HSL, keeping hue and lightness `L = (max + min) / 2`.
+/// `amount` is −1..1: at −1 every pixel is the gray of its lightness (pure
+/// red becomes #808080, not white); at +1 every colored pixel is fully
+/// saturated, reached gradually (`S' = S + (1 − S) · amount`); a gray stays
+/// gray. Because hue and lightness are fixed, each channel moves toward or
+/// away from `L` by one factor, `S' / S`.
+pub fn hsl_saturation(src: &Image, roi: Rect, amount: f32) -> Image {
+    let amount = amount.clamp(-1.0, 1.0);
+    let mut out = src.clone();
+    if amount == 0.0 {
+        return out;
+    }
+    let x1 = (roi.x + roi.w).min(src.w);
+    let y1 = (roi.y + roi.h).min(src.h);
+    for y in roi.y.min(src.h)..y1 {
+        for p in &mut out.row_mut(y)[roi.x.min(x1)..x1] {
+            let (mx, mn) = (
+                p[0].max(p[1]).max(p[2]) as f32,
+                p[0].min(p[1]).min(p[2]) as f32,
+            );
+            if mx == mn {
+                continue;
+            }
+            let l = (mx + mn) / 2.0;
+            let s = (mx - mn) / (255.0 - (2.0 * l - 255.0).abs());
+            let k = if amount < 0.0 {
+                1.0 + amount
+            } else {
+                (s + (1.0 - s) * amount) / s
+            };
+            for c in p.iter_mut() {
+                *c = (l + (*c as f32 - l) * k).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// UX-147: saturation keeps lightness, −1 is gray of the same
+    /// lightness, +1 is full saturation reached gradually, gray stays gray.
+    #[test]
+    fn hsl_saturation_keeps_lightness() {
+        let mut img = Image::new(4, 1, [0, 0, 0]);
+        img.set(0, 0, [255, 0, 0]);
+        img.set(1, 0, [0x3a, 0x6f, 0xe0]);
+        img.set(2, 0, [120, 120, 120]);
+        img.set(3, 0, [140, 120, 100]); // a muted orange
+        let gray = hsl_saturation(&img, img.rect(), -1.0);
+        assert_eq!(
+            gray.get(0, 0),
+            [128, 128, 128],
+            "red at -100 is mid gray, not white"
+        );
+        assert_eq!(gray.get(1, 0), [141, 141, 141], "L = (224 + 58) / 2");
+        assert_eq!(gray.get(2, 0), [120, 120, 120]);
+        let half = hsl_saturation(&img, img.rect(), -0.5);
+        assert_eq!(half.get(0, 0), [191, 64, 64], "halfway to its gray");
+        let full = hsl_saturation(&img, img.rect(), 1.0);
+        assert_eq!(full.get(2, 0), [120, 120, 120], "gray stays gray");
+        let o = full.get(3, 0);
+        assert_eq!(
+            (o[0], o[2]),
+            (240, 0),
+            "fully saturated at the same lightness"
+        );
+        assert_eq!(o[0] as u32 + o[2] as u32, 240, "max + min = 2L");
+        // Gradual: a quarter, a half and all of the way differ, in order.
+        let chroma = |p: Rgb| p.iter().max().unwrap() - p.iter().min().unwrap();
+        let q = chroma(hsl_saturation(&img, img.rect(), 0.25).get(3, 0));
+        let h = chroma(hsl_saturation(&img, img.rect(), 0.5).get(3, 0));
+        assert!(
+            chroma(img.get(3, 0)) < q && q < h && h < chroma(o),
+            "{q} {h}"
+        );
+        assert_eq!(hsl_saturation(&img, img.rect(), 0.0).px, img.px);
+    }
+
+    #[test]
+    fn planckian_locus_matches_known_whites() {
+        let (x, y) = planckian_xy(6500.0);
+        assert!(
+            (x - 0.3135).abs() < 0.002 && (y - 0.3237).abs() < 0.003,
+            "{x} {y}"
+        );
+        let (x, _) = planckian_xy(2856.0); // illuminant A
+        assert!((x - 0.4476).abs() < 0.003, "{x}");
+    }
+
+    #[test]
+    fn warmer_raises_red_and_lowers_blue_keeping_grays_balanced() {
+        let img = Image::new(4, 4, [128, 128, 128]);
+        let out = white_balance(
+            &img,
+            img.rect(),
+            Balance::Manual {
+                temperature: 50.0,
+                tint: 0.0,
+            },
+            1.0,
+        );
+        let p = out.get(0, 0);
+        assert!(p[0] > 128 && p[2] < 128, "{p:?}");
+        let same = white_balance(
+            &img,
+            img.rect(),
+            Balance::Manual {
+                temperature: 0.0,
+                tint: 0.0,
+            },
+            1.0,
+        );
+        assert_eq!(same, img);
+    }
+
+    #[test]
+    fn auto_and_neutral_remove_a_color_cast() {
+        use super::super::color::{Encoder, srgb_to_linear};
+        let enc = Encoder::new();
+        let mut img = Image::new(30, 30, [0, 0, 0]);
+        for y in 0..30 {
+            for x in 0..30 {
+                // A gray ramp under a bluish light (a cast multiplies
+                // linear light).
+                let v = srgb_to_linear((20 + x * 6) as f32 / 255.0);
+                img.set(
+                    x,
+                    y,
+                    [
+                        enc.encode(v * 0.75),
+                        enc.encode(v * 0.9),
+                        enc.encode(v * 1.3),
+                    ],
+                );
+            }
+        }
+        for b in [Balance::Auto, Balance::Neutral(img.get(15, 15))] {
+            let out = white_balance(&img, img.rect(), b, 1.0);
+            let p = out.get(15, 15);
+            let spread = p.iter().max().unwrap() - p.iter().min().unwrap();
+            assert!(spread <= 6, "{b:?}: {p:?}");
+        }
+    }
+
+    #[test]
+    fn vibrance_boosts_dull_colors_more_than_vivid_ones() {
+        let mut img = Image::new(2, 1, [0, 0, 0]);
+        img.set(0, 0, [120, 130, 150]); // dull blue
+        img.set(1, 0, [20, 60, 230]); // vivid blue
+        let out = vibrance(&img, img.rect(), 60.0, 0.0);
+        let chroma = |p: Rgb| (p.iter().max().unwrap() - p.iter().min().unwrap()) as f32;
+        let dull = chroma(out.get(0, 0)) / chroma(img.get(0, 0));
+        let vivid = chroma(out.get(1, 0)) / chroma(img.get(1, 0));
+        assert!(dull > 1.2 && vivid < dull, "dull ×{dull}, vivid ×{vivid}");
+        let gray = vibrance(&img, img.rect(), 0.0, -100.0).get(1, 0);
+        assert!(
+            gray[0].abs_diff(gray[2]) <= 1,
+            "saturation −100 is gray: {gray:?}"
+        );
+    }
+
+    #[test]
+    fn black_and_white_weights_follow_photoshop() {
+        let m = Mixer::DEFAULT;
+        assert_eq!(m.gray([255, 0, 0]).round(), 102.0); // reds 40 %
+        assert_eq!(m.gray([255, 255, 0]).round(), 153.0); // yellows 60 %
+        assert_eq!(m.gray([0, 0, 255]).round(), 51.0); // blues 20 %
+        assert_eq!(m.gray([90, 90, 90]), 90.0); // grays stay
+        let img = Image::new(2, 2, [200, 40, 40]);
+        let red = black_and_white(
+            &img,
+            img.rect(),
+            &Mixer::preset("red filter").unwrap(),
+            None,
+        )
+        .get(0, 0);
+        let blue = black_and_white(
+            &img,
+            img.rect(),
+            &Mixer::preset("blue filter").unwrap(),
+            None,
+        )
+        .get(0, 0);
+        assert!(red[0] > blue[0] && red[0] == red[1]);
+    }
+}

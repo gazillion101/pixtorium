@@ -1,0 +1,89 @@
+# Photoshop files: fills, layer styles, the remaining adjustments
+
+Status: **done** (agreed: "let's finish the list", product owner,
+2026-10-09). Measured on the psd-tools files (mean difference from
+Photoshop's merged image, levels): layer_effects 108 → 5.7,
+fill_adjustments 68 → 28, gradient-fill 12 → 2.7, vector-mask2 71 → 5.0,
+effect-stroke-gradient 25 → 11, layer_params 14 → 9.5, layer_comps
+15 → 11; 90 of 115 files within 1.5 levels. Not met: X-1's 3-level bound
+for files mixing several effects (bevel, satin and glows are
+approximations); noise gradients stand in as their mean color.
+Builds on [psd-adjustments.md](psd-adjustments.md). No layer rule changes:
+everything here creates layers of the kinds `spec/Layers.agda` already
+covers, so the formal spec is unchanged; the rules below are numeric and
+are checked by unit tests and against Photoshop's merged images.
+
+## Fill layers
+
+- **F-1 Gradient fill** layers (and shapes filled with a gradient) are
+  drawn: linear, radial, angle, reflected and diamond gradients; color
+  stops with their midpoints; opacity stops; angle, scale, reverse, offset,
+  "align with layer" (the gradient spans the layer's bounds, else the
+  image). They become a pixel layer (ours: Pixtorium has no live fill
+  layers; the gradient tool redraws one), shown through the layer's masks.
+- **F-2 Pattern fill** layers (and shapes filled with a pattern) are drawn
+  with the pattern stored in the file, tiled from the image's corner, at
+  the stored scale; a pixel layer as in F-1. A pattern missing from the
+  file is named in the note.
+
+## Layer styles
+
+- **S-1** Each enabled effect of a layer's style becomes its own pixel
+  layer next to the layer, named "‹layer› · ‹effect›", with the effect's
+  blend mode and opacity (ours: Photoshop keeps styles live; here they are
+  pixels, each editable and removable). Effects below the layer: drop
+  shadow, outer glow. Effects above it, shown only where the layer is
+  (its coverage folded into theirs): inner shadow, inner glow, satin,
+  color overlay, gradient overlay, pattern overlay, bevel and emboss
+  highlight and shadow. Stroke: above, outside / inside / centered on the
+  layer's edge. The effects' scale (`Scl `) and the image's global light
+  angle apply.
+- **S-2** Each effect follows Photoshop's parameters: color, opacity,
+  blend mode, angle and distance (shadows), size (blur), spread or choke,
+  stroke size and position, gradient or pattern for overlays and strokes.
+  Contours, noise, jitter, the bevel's gloss contour and texture are not
+  reproduced (the bevel is approximated from the layer's shape lit from
+  the light angle).
+- **S-3** A style switched off as a whole (`masterFXSwitch` false) or an
+  effect not enabled adds nothing. Several effects of one kind (Photoshop's
+  "multi" effects) each become a layer.
+- **S-4** The note names the effects that were approximated (bevel and
+  emboss, satin) instead of saying styles are not shown.
+
+## Adjustments
+
+Six new Pixtorium operations, each usable everywhere (menus, adjustment
+and filter layers, agents, the brush):
+
+- **A-1 Color balance** (`color_balance`, Adjust): cyan–red, magenta–green
+  and yellow–blue (−100..100) for shadows, midtones and highlights;
+  preserve luminosity. Photoshop's Color Balance converts to it.
+- **A-2 Channel mixer** (`channel_mixer`, Adjust): each output channel as
+  percentages (−200..200) of red, green and blue plus a constant
+  (−200..200); monochrome. Photoshop's Channel Mixer converts exactly.
+- **A-3 Selective color** (`selective_color`, Adjust): cyan, magenta,
+  yellow and black (−100..100) for reds, yellows, greens, cyans, blues,
+  magentas, whites, neutrals and blacks; relative or absolute. Photoshop's
+  Selective Color converts to it (close).
+- **A-4 Gradient map** (`gradient_map`, Adjust): maps each pixel's
+  lightness to a gradient of color stops (position 0..100, color);
+  reverse. Photoshop's Gradient Map converts (stops, reverse; its
+  smoothness and dither are not kept).
+- **A-5 Threshold** (`threshold`, Adjust): lightness at or above the level
+  (1..255) becomes white, else black. Photoshop's Threshold converts
+  exactly.
+- **A-6 Color lookup** (`color_lookup`, Adjust): applies a 3D lookup
+  table (trilinear): `size` N and `table`, N³ colors in `.cube` order (red
+  fastest), as read from a `.cube` file. Photoshop's
+  Color Lookup converts when the file carries the table as cube data;
+  other forms (ICC device links, `.3dl`) are named in the note.
+
+## Acceptance
+
+- **X-1** On the psd-tools test files, every file that differed from
+  Photoshop's merged image only because of fills, styles or these
+  adjustments differs less than before; files with only gradient or
+  pattern fills, drop shadows, strokes or color overlays are within 3
+  levels on average.
+- **X-2** Unit tests: the descriptor reader on built descriptors; each new
+  operation against its formula; each conversion on a built block.

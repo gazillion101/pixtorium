@@ -1,0 +1,2561 @@
+//! Catalog entries for the effects operations (`crate::ops::fx`).
+//!
+//! Defaults: where a dialog would open at a value that changes nothing
+//! (Unsharp Mask 0 %, Focus 0, ...), the catalog uses a moderate working
+//! value instead, so "apply unsharp mask" does something visible.
+
+use super::catalog::{Args, Operation, Reach};
+use super::catalog::{Kind, Param};
+use crate::core::Mask;
+use crate::core::{Image, Rect};
+use crate::ops::fx::{
+    accidents as ac, deform as d, enhance_a as a, enhance_b as b, painterly as pt,
+    texture_fill as tf, tune as t,
+};
+
+const fn int(name: &'static str, min: i64, max: i64, default: i64, help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Int { min, max, default },
+        help,
+    }
+}
+
+const CELL: Param = int(
+    "size",
+    3,
+    63,
+    3,
+    "Window size in pixels (odd; even values round up)",
+);
+const CELL5: Param = int(
+    "size",
+    3,
+    63,
+    5,
+    "Window size in pixels (odd; even values round up)",
+);
+
+const PRESETS: &[&str] = &[
+    "no_filter",
+    "smooth_1",
+    "smooth_2",
+    "smooth_3",
+    "sharp_1",
+    "sharp_2",
+    "sharp_3",
+    "north",
+    "north_east",
+    "east",
+    "south_east",
+    "south",
+    "south_west",
+    "west",
+    "north_west",
+    "laplace_1",
+    "laplace_2",
+    "laplace_3",
+];
+
+const fn op(
+    name: &'static str,
+    title: &'static str,
+    group: &'static str,
+    description: &'static str,
+    params: &'static [Param],
+) -> Operation {
+    Operation {
+        name,
+        title,
+        group,
+        description,
+        reach: Reach::Pixels,
+        params,
+    }
+}
+
+const fn choice(
+    name: &'static str,
+    options: &'static [&'static str],
+    default: &'static str,
+    help: &'static str,
+) -> Param {
+    Param {
+        name,
+        kind: Kind::Choice { options, default },
+        help,
+    }
+}
+
+const SHIFT: &str =
+    "Corner move, per-mille of the area's width (x) or height (y); +x right, +y down";
+
+const CURLS: &[&str] = &[
+    "top_left_from_bottom",
+    "top_left_from_right",
+    "bottom_left_from_right",
+    "bottom_left_from_top",
+    "top_right_from_bottom",
+    "top_right_from_left",
+    "bottom_right_from_left",
+    "bottom_right_from_top",
+];
+
+const SEED: Param = int("seed", 0, 1 << 30, 1, "Random seed");
+const PEAKS: &[Param] = &[
+    int("maximum", 1, 200, 50, "Largest displacement, pixels"),
+    int("dispersion", 1, 100, 50, "Spread of the peaks, %"),
+    int("peaks", 4, 1000, 16, "Number of peaks"),
+    SEED,
+];
+const WATER: &[Param] = &[
+    int("density", 1, 100, 16, "Number of drips, %"),
+    int("density_var", 0, 100, 16, "Variation of density, %"),
+    int(
+        "strength",
+        -100,
+        100,
+        50,
+        "Length of drips, %; negative runs upward (gravity only)",
+    ),
+    int("strength_var", 0, 100, 50, "Variation of length, %"),
+    int("angle", -180, 180, 0, "Direction, degrees (wash out only)"),
+    Param {
+        name: "toward_left",
+        kind: Kind::Bool { default: false },
+        help: "Wind: blow toward the left",
+    },
+    SEED,
+];
+const GRADIENTS: &[&str] = &[
+    "vertical",
+    "horizontal",
+    "radial",
+    "elliptic",
+    "angle",
+    "fractal",
+];
+const GRADIENT_KIND: Param = Param {
+    name: "direction",
+    kind: Kind::Choice {
+        options: GRADIENTS,
+        default: "vertical",
+    },
+    help: "vertical goes bottom to top, horizontal left to right, radial/elliptic center outward, angle uses `angle`, fractal is cloudy",
+};
+
+const fn image(name: &'static str, help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Image,
+        help,
+    }
+}
+
+const fn points(name: &'static str, arity: usize, max: usize, help: &'static str) -> Param {
+    Param {
+        name,
+        kind: Kind::Points { arity, min: 0, max },
+        help,
+    }
+}
+
+const LAYER_MODES: &[&str] = &[
+    "normal",
+    "add",
+    "subtract",
+    "difference",
+    "lighter",
+    "darker",
+];
+const CALC_OPS: &[&str] = &[
+    "add",
+    "subtract",
+    "multiply",
+    "difference",
+    "lighter",
+    "darker",
+    "blend",
+];
+
+pub const OPERATIONS: &[Operation] = &[
+    op(
+        "curves",
+        "Curves",
+        "adjust",
+        "Remaps tones through a curve given by points [input, output] (0..255). Endpoints default to [0,0] and [255,255]; e.g. [[64,48],[192,208]] adds contrast. The smooth curve never overshoots its points. Channel luminosity changes lightness only, keeping colors.",
+        &[
+            points("points", 2, 32, "Curve points [input, output], 0..255"),
+            choice(
+                "channel",
+                &["all", "red", "green", "blue", "luminosity"],
+                "all",
+                "Which channel the curve applies to",
+            ),
+            Param {
+                name: "smooth",
+                kind: Kind::Bool { default: true },
+                help: "Smooth curve through the points (else straight segments)",
+            },
+        ],
+    ),
+    op(
+        "warp",
+        "Warp",
+        "distort",
+        "Bends the selection with a grid: each move [x, y, dx, dy] drags the grid node nearest to (x, y), in image pixels, by (dx, dy).",
+        &[
+            int("grid_x", 1, 16, 3, "Interior vertical grid lines"),
+            int("grid_y", 1, 16, 3, "Interior horizontal grid lines"),
+            points("moves", 4, 256, "Node moves [x, y, dx, dy], image pixels"),
+        ],
+    ),
+    op(
+        "liquify",
+        "Liquify",
+        "distort",
+        "Reshapes the picture by hand, as Photoshop's Liquify: Forward Warp pushes what is under the brush along a drag; Pucker draws it toward the brush's middle, Bloat away from it; Twirl turns it (clockwise or counterclockwise); Reconstruct brings back the original; Freeze protects an area from every later stroke, Thaw undoes that. Each stroke [tool, x, y, dx, dy] (tool: 0 forward warp, 1 pucker, 2 bloat, 3 twirl clockwise, 4 twirl counterclockwise, 5 reconstruct, 6 freeze, 7 thaw) runs from (x, y) by (dx, dy); all but the warp dab along it (once for a click). Strongest at the brush's middle, fading to nothing at its edge, scaled by pressure.",
+        &[
+            points(
+                "pushes",
+                4,
+                256,
+                "Forward Warp pushes [x, y, dx, dy], image pixels (before the strokes)",
+            ),
+            points(
+                "strokes",
+                5,
+                512,
+                "Strokes [tool, x, y, dx, dy], image pixels, in order",
+            ),
+            choice(
+                "tool",
+                &[
+                    "push",
+                    "pucker",
+                    "bloat",
+                    "twirl_clockwise",
+                    "twirl_counterclockwise",
+                    "reconstruct",
+                    "freeze",
+                    "thaw",
+                ],
+                "push",
+                "The tool the next drags on the picture use",
+            ),
+            int("size", 5, 500, 100, "Brush size, pixels"),
+            int(
+                "pressure",
+                1,
+                100,
+                100,
+                "How far of each push the picture moves, %",
+            ),
+        ],
+    ),
+    op(
+        "rubber",
+        "Rubber",
+        "distort",
+        "Grabs the point (from_x, from_y) and stretches the selection like rubber so it lands on (to_x, to_y).",
+        &[
+            int("from_x", 0, 30000, 0, "Grabbed point, x"),
+            int("from_y", 0, 30000, 0, "Grabbed point, y"),
+            int("to_x", 0, 30000, 0, "Where it goes, x"),
+            int("to_y", 0, 30000, 0, "Where it goes, y"),
+            choice(
+                "shape",
+                &["rectangle", "ellipse"],
+                "rectangle",
+                "Shape of the stretched area",
+            ),
+        ],
+    ),
+    op(
+        "custom_deform",
+        "Custom deformation",
+        "distort",
+        "Displaces pixels by a profile you draw: points [position 0..255, displacement -128..127], interpolated in between.",
+        &[
+            choice(
+                "direction",
+                &[
+                    "radial",
+                    "horizontal",
+                    "vertical",
+                    "left_to_right",
+                    "bottom_to_top",
+                ],
+                "radial",
+                "Along which axis the profile runs",
+            ),
+            int("strength", 10, 256, 64, "Strength"),
+            points("profile", 2, 64, "Profile points [position, displacement]"),
+        ],
+    ),
+    op(
+        "layer",
+        "Layer",
+        "combine",
+        "Places another open image over this one at (x, y) with a blend mode and opacity; inside the selection only, if there is one.",
+        &[
+            image("layer", "Image to place on top"),
+            choice("mode", LAYER_MODES, "normal", "Blend mode"),
+            int(
+                "x",
+                -30000,
+                30000,
+                0,
+                "Left of the layer in this image, pixels",
+            ),
+            int("y", -30000, 30000, 0, "Top of the layer, pixels"),
+            int("opacity", 0, 100, 100, "Opacity, %"),
+            int(
+                "key_tolerance",
+                -1,
+                255,
+                -1,
+                "Pixels within this distance of key_color are transparent; -1 = none",
+            ),
+            Param {
+                name: "key_color",
+                kind: Kind::Color { default: [0, 0, 0] },
+                help: "Transparent color of the layer (with key_tolerance)",
+            },
+        ],
+    ),
+    op(
+        "calculate",
+        "Image calculator",
+        "combine",
+        "Pixel arithmetic with another open image of the same size.",
+        &[
+            image("other", "Second operand"),
+            choice("operation", CALC_OPS, "add", "Operation"),
+            int("percent", 0, 100, 50, "Blend: share of this image, %"),
+            int("offset", -255, 255, 0, "Added to add/subtract results"),
+        ],
+    ),
+    Operation {
+        name: "stitch",
+        title: "Stitch",
+        group: "combine",
+        description: "Joins another open image to this one (panoramas, side-by-side comparisons). The image grows to fit both.",
+        reach: Reach::Geometry,
+        params: &[
+            image("other", "Image to attach"),
+            choice(
+                "side",
+                &["right", "below", "left", "above"],
+                "right",
+                "Where the other image goes",
+            ),
+            int("overlap", 0, 30000, 0, "Overlap, pixels"),
+            int(
+                "offset",
+                -30000,
+                30000,
+                0,
+                "Shift along the joined edge, pixels",
+            ),
+            int(
+                "transparency",
+                0,
+                100,
+                0,
+                "Transparency of the attached image where they overlap, %",
+            ),
+            Param {
+                name: "background",
+                kind: Kind::Color {
+                    default: [255, 255, 255],
+                },
+                help: "Color of uncovered areas",
+            },
+        ],
+    },
+    Operation {
+        name: "combine_channels",
+        title: "Combine channels",
+        group: "combine",
+        description: "Builds a color image from three grayscale images used as channels (R,G,B or H,S,V or C,M,Y); replaces this image.",
+        reach: Reach::Geometry,
+        params: &[
+            image("first", "Red / hue / cyan channel"),
+            image("second", "Green / saturation / magenta channel"),
+            image("third", "Blue / value / yellow channel"),
+            choice("model", &["rgb", "hsv", "cmy"], "rgb", "Color model"),
+        ],
+    },
+    op(
+        "posterize",
+        "Posterize",
+        "artistic",
+        "Reduces each color channel to a few flat levels, poster-like.",
+        &[int("levels", 2, 64, 6, "Levels per channel")],
+    ),
+    op(
+        "mosaic_3d",
+        "3D mosaic",
+        "artistic",
+        "Turns the picture into raised square tiles with beveled edges.",
+        &[
+            int("tile", 2, 32, 10, "Tile size, pixels"),
+            int("border", 0, 16, 3, "Bevel width, pixels"),
+            int("relief", 1, 32, 5, "Bevel depth"),
+            int("defect", 0, 16, 0, "Irregularity of the edges"),
+            SEED,
+        ],
+    ),
+    op(
+        "burst",
+        "Burst",
+        "accidents",
+        "Explodes the picture outward from the center in sharp, star-like spikes.",
+        PEAKS,
+    ),
+    op(
+        "blot",
+        "Blot",
+        "accidents",
+        "Like burst, but with rounded, petal-like lobes.",
+        PEAKS,
+    ),
+    op(
+        "earthquake",
+        "Earthquake",
+        "accidents",
+        "The picture collapses inward toward the center in sharp spikes.",
+        PEAKS,
+    ),
+    op(
+        "quicksands",
+        "Quicksands",
+        "accidents",
+        "The picture collapses inward in rounded lobes, as if sinking.",
+        PEAKS,
+    ),
+    op(
+        "splash",
+        "Splash",
+        "accidents",
+        "The picture bursts outward from its middle: smeared along uneven rays, blown out toward the edges, with droplets of color flung past the burst.",
+        &[
+            int(
+                "size",
+                1,
+                200,
+                60,
+                "How far the burst reaches, % of the area",
+            ),
+            int("streaks", 0, 100, 60, "How uneven the rays are"),
+            int("droplets", 0, 100, 40, "How many droplets are flung out"),
+            SEED,
+        ],
+    ),
+    op(
+        "black_hole",
+        "Black hole",
+        "accidents",
+        "A black hole in the middle of the picture: the picture bent around it as gravity bends light (turned over in a ring hugging it), swirled around it, with a bright ring of light at its edge.",
+        &[
+            int(
+                "size",
+                1,
+                100,
+                15,
+                "Size of the black hole, % of the area's shorter side",
+            ),
+            int("pull", 0, 100, 60, "How strongly it bends the picture"),
+            int(
+                "swirl",
+                0,
+                100,
+                50,
+                "How much it turns the picture around itself",
+            ),
+            int(
+                "ring",
+                0,
+                100,
+                40,
+                "How bright the ring of light around it is",
+            ),
+        ],
+    ),
+    op(
+        "gravity",
+        "Water paint: gravity",
+        "artistic",
+        "Paint runs downward as if the picture were wet.",
+        WATER,
+    ),
+    op(
+        "wind",
+        "Water paint: wind",
+        "artistic",
+        "Wet paint is blown sideways.",
+        WATER,
+    ),
+    op(
+        "wash_out",
+        "Water paint: wash out",
+        "artistic",
+        "Paint is washed away in a direction, leaving streaks.",
+        WATER,
+    ),
+    op(
+        "pixel_storm",
+        "Pixel storm",
+        "artistic",
+        "Pixels fly off in a direction like a sandstorm.",
+        &[
+            int("strength", 1, 100, 16, "Distance, pixels"),
+            int("variation", 0, 100, 16, "Variation, %"),
+            int("involve", 1, 100, 50, "Share of pixels involved, %"),
+            int("angle", -180, 180, 0, "Direction, degrees"),
+            SEED,
+        ],
+    ),
+    op(
+        "patches",
+        "Patches",
+        "artistic",
+        "Rebuilds the picture from embossed patches, like a quilt or collage.",
+        &[
+            int("size", 1, 128, 20, "Patch size, pixels"),
+            int("angle", 0, 180, 0, "Angle, degrees"),
+            int("aspect", 5, 100, 100, "Width relative to length, %"),
+            int("depth", 2, 10, 3, "Emboss depth"),
+            int("step", 1, 128, 10, "Distance between patches, pixels"),
+            int("random", 0, 100, 100, "Randomness, %"),
+            Param {
+                name: "shape",
+                kind: Kind::Choice {
+                    options: &["elliptic", "double_elliptic", "rectangular"],
+                    default: "elliptic",
+                },
+                help: "Patch shape",
+            },
+            Param {
+                name: "auto_angle",
+                kind: Kind::Bool { default: false },
+                help: "Follow the picture's edges",
+            },
+            SEED,
+        ],
+    ),
+    op(
+        "texture",
+        "Texture",
+        "texture",
+        "Overlays a surface texture: canvas, cracks, tile mosaic, quilted padding, noise or slate.",
+        &[
+            Param {
+                name: "kind",
+                kind: Kind::Choice {
+                    options: &["canvas", "cracks", "mosaic", "padding", "noise", "slate"],
+                    default: "canvas",
+                },
+                help: "Texture",
+            },
+            int(
+                "strength",
+                0,
+                200,
+                100,
+                "Relief, % of the texture's own; 0 = none",
+            ),
+            int("scale", 25, 400, 100, "Size, % of the texture's own"),
+            SEED,
+        ],
+    ),
+    // UX-240.
+    op(
+        "pond_ripples",
+        "Pond ripples",
+        "distort",
+        "Rings spreading on still water from the middle of the picture, seen at a slant, the picture seen as its reflection on them: moved along each ring's slope, slopes facing the light lighter, the crests glinting; calm at the very middle, fading outward.",
+        &[
+            int(
+                "rings",
+                2,
+                60,
+                14,
+                "How many rings fit from the middle to a corner",
+            ),
+            int("height", 0, 100, 50, "How high the waves are"),
+            int(
+                "spread",
+                0,
+                100,
+                60,
+                "How far the rings reach before they fade",
+            ),
+            int("shine", 0, 100, 50, "How much the water catches the light"),
+            int(
+                "tilt",
+                0,
+                100,
+                55,
+                "How flat the water is seen: 0 from above (round rings)",
+            ),
+        ],
+    ),
+    // UX-238.
+    op(
+        "rain",
+        "Rain",
+        "distort",
+        "The picture as seen through a window with rain on it: drops of many sizes, each a small lens showing the sharp picture behind it turned over, some trickled down leaving wavy trails of clear glass, the rest of the glass misted.",
+        &[
+            int("drops", 0, 100, 50, "How many drops"),
+            int(
+                "size",
+                0,
+                80,
+                0,
+                "Size of the large drops, pixels (0: from the picture's size)",
+            ),
+            int("trickles", 0, 100, 40, "How many drops have run down"),
+            int(
+                "mist",
+                0,
+                100,
+                50,
+                "How misted the glass is between the drops",
+            ),
+            SEED,
+        ],
+    ),
+    // UX-216: Photoshop's Filter › Distort › Glass.
+    op(
+        "glass",
+        "Glass",
+        "distort",
+        "The picture as seen through textured glass, as Photoshop's Glass: frosted, glass blocks, canvas or tiny lenses, generated (frosted and blocks never repeat), the picture bent along the glass's slope.",
+        &[
+            int(
+                "distortion",
+                0,
+                20,
+                5,
+                "How strongly the glass bends the picture",
+            ),
+            int("smoothness", 1, 15, 3, "How smooth the glass is"),
+            choice(
+                "surface",
+                &["frosted", "blocks", "canvas", "tiny_lens"],
+                "frosted",
+                "The glass's texture",
+            ),
+            int("scaling", 50, 200, 100, "Size of the texture, %"),
+            Param {
+                name: "invert_surface",
+                kind: Kind::Bool { default: false },
+                help: "Hollows for bumps",
+            },
+            SEED,
+        ],
+    ),
+    // UX-219: flat color, as Matisse or Tarkay.
+    op(
+        "flat_color",
+        "Flat color",
+        "artistic",
+        "The picture as areas of flat color: Matisse (as his Fauvist paintings and cut-outs: few areas in bold, nearly pure colors, shadows violet and blue, no outlines), Tarkay (more areas in rich jewel tones, each held by a dark contour) Hokusai (an ukiyo-e woodblock print: muted pigments, thin ink lines, graded skies, paper grain) Lichtenstein (pop art: primaries, Ben-Day dots, thick black outlines) Mondrian (rectangles of white, grey, black and primaries in black bars) or Warhol (a silkscreen: four flat tones in bold colors, black ink off register).",
+        &[
+            choice(
+                "style",
+                &[
+                    "matisse",
+                    "tarkay",
+                    "hokusai",
+                    "lichtenstein",
+                    "mondrian",
+                    "warhol",
+                ],
+                "matisse",
+                "Whose way",
+            ),
+            int("colors", 0, 24, 0, "How many colors (0: the style's own)"),
+            int("simplify", 1, 10, 4, "How much the shapes are simplified"),
+            int("outline", 0, 10, 3, "Width of the outlines (Tarkay)"),
+            int("vivid", 0, 100, 60, "How vivid the colors are"),
+            SEED,
+        ],
+    ),
+    // UX-218: painting in the manner of the Impressionists, Seurat and
+    // Van Gogh.
+    op(
+        "painting",
+        "Painting",
+        "artistic",
+        "Paints the picture with brush strokes: Impressionist (as Monet: short broken dabs of shifting color in layers), Pointillist (as Seurat: dots of pure pigments that the eye mixes) Van Gogh (long swirling strokes in strong color, thick impasto) Cézanne (short parallel strokes in patches, warm lights and cool shadows) Signac (larger oblong dabs of pure pigments, like a mosaic) Munch (long rolling bands of intensified color, dark contours) or Turner (watercolor: soft washes, darker rims, granulation, golden light), the strokes following the picture's shapes, the paint's relief lit from the upper left.",
+        &[
+            choice(
+                "style",
+                &[
+                    "impressionist",
+                    "pointillist",
+                    "van_gogh",
+                    "cezanne",
+                    "signac",
+                    "munch",
+                    "turner",
+                ],
+                "impressionist",
+                "Whose way of painting",
+            ),
+            int(
+                "brush",
+                0,
+                64,
+                0,
+                "Brush size, pixels (0: from the picture's size)",
+            ),
+            int(
+                "detail",
+                0,
+                100,
+                50,
+                "How closely the finer strokes follow the picture",
+            ),
+            int("relief", 0, 100, 50, "Thickness of the paint"),
+            int("color", 0, 100, 50, "How vivid the paint is"),
+            SEED,
+        ],
+    ),
+    // UX-212: Photoshop's Filter › Texture › Mosaic Tiles.
+    op(
+        "mosaic_tiles",
+        "Mosaic tiles",
+        "texture",
+        "Lays the picture in mosaic tiles, as Photoshop's Mosaic Tiles: squarish tiles in courses that follow the picture's edges, each the color under it, set in grout; none alike, nothing repeating.",
+        &[
+            int("tile_size", 2, 100, 18, "Size of the tiles, pixels"),
+            int(
+                "grout_width",
+                1,
+                15,
+                2,
+                "Width of the grout between them, pixels",
+            ),
+            int("lighten_grout", 0, 10, 9, "How light the grout is"),
+            SEED,
+        ],
+    ),
+    // UX-210: Photoshop's Filter › Texture › Craquelure.
+    op(
+        "craquelure",
+        "Craquelure",
+        "texture",
+        "The crack network of old paint over the picture, as Photoshop's Craquelure: irregular cracks that never repeat around slightly raised islands of paint, with a finer network in places.",
+        &[
+            int(
+                "crack_spacing",
+                2,
+                100,
+                15,
+                "Size of the islands between cracks, pixels",
+            ),
+            int("crack_depth", 0, 10, 6, "How deep and wide the cracks are"),
+            int("crack_brightness", 0, 10, 9, "How light the cracks are"),
+            SEED,
+        ],
+    ),
+    Operation {
+        name: "fill_texture",
+        title: "Fill with textured color",
+        group: "fill",
+        description: "Fills with a color modulated by a natural pattern: fluctuated (grain), fractured (random grain cells), eroded, fractal clouds or complex fractal.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "method",
+                kind: Kind::Choice {
+                    options: &[
+                        "fluctuated",
+                        "fractured",
+                        "eroded",
+                        "fractal",
+                        "complex_fractal",
+                    ],
+                    default: "fractal",
+                },
+                help: "Pattern",
+            },
+            Param {
+                name: "color",
+                kind: Kind::Color {
+                    default: [128, 128, 128],
+                },
+                help: "Color",
+            },
+            int("depth", 1, 100, 50, "Strength of the pattern, %"),
+            SEED,
+        ],
+    },
+    Operation {
+        name: "gradient",
+        title: "Gradient",
+        group: "fill",
+        description: "Fills with a smooth transition between two colors.",
+        reach: Reach::Pixels,
+        params: &[
+            GRADIENT_KIND,
+            Param {
+                name: "from",
+                kind: Kind::Color { default: [0, 0, 0] },
+                help: "Start color (bottom, left or center)",
+            },
+            Param {
+                name: "to",
+                kind: Kind::Color {
+                    default: [255, 255, 255],
+                },
+                help: "End color",
+            },
+            int(
+                "angle",
+                0,
+                359,
+                45,
+                "Direction for `angle`, degrees counter-clockwise from the right",
+            ),
+            SEED,
+        ],
+    },
+    op(
+        "rainbow",
+        "Rainbow",
+        "fill",
+        "Fills with the spectrum of colors, in any gradient shape.",
+        &[
+            GRADIENT_KIND,
+            int("paleness", 1, 180, 90, "Higher = paler, pastel colors"),
+            int("angle", 0, 359, 45, "Direction for `angle`, degrees"),
+            SEED,
+        ],
+    ),
+    op(
+        "oil_paint",
+        "Oil paint",
+        "artistic",
+        "Repaints the picture in oil, respecting its edges: paint flattened into patches that stretch along the shapes and never run over an edge, bristle streaks following the shapes, and raised paint lit from the upper left.",
+        &[
+            int(
+                "size",
+                0,
+                40,
+                0,
+                "Brush size, pixels (0: from the picture's size)",
+            ),
+            int(
+                "bristles",
+                0,
+                100,
+                50,
+                "How strong the bristle streaks are, %",
+            ),
+            int("relief", 0, 100, 50, "How raised the paint looks, %"),
+            SEED,
+        ],
+    ),
+    op(
+        "gouache",
+        "Gouache",
+        "artistic",
+        "Repaints the picture in gouache, respecting its edges: opaque, matte paint in flat areas that keep to the picture's edges, a little chalky, strokes showing in the color and a faint paper grain.",
+        &[
+            int(
+                "size",
+                0,
+                40,
+                0,
+                "Brush size, pixels (0: from the picture's size)",
+            ),
+            int("strokes", 0, 100, 50, "How visible the strokes are, %"),
+            int(
+                "flatness",
+                0,
+                100,
+                50,
+                "How far the tones are gathered into flat areas, %",
+            ),
+            SEED,
+        ],
+    ),
+    op(
+        "graphic_pen",
+        "Graphic pen",
+        "artistic",
+        "Turns the picture into a pen-hatched engraving, in black and white or in an 8-color look.",
+        &[
+            Param {
+                name: "ink",
+                kind: Kind::Choice {
+                    options: &["black_and_white", "color"],
+                    default: "black_and_white",
+                },
+                help: "Ink",
+            },
+            int("angle", 0, 180, 45, "Stroke angle, degrees"),
+            int("stroke_length", 1, 64, 16, "Stroke length, pixels"),
+            int(
+                "threshold",
+                0,
+                255,
+                128,
+                "Darkness above which strokes are drawn",
+            ),
+            int("seed", 0, 1 << 30, 1234, "Random seed"),
+        ],
+    ),
+    op(
+        "relief",
+        "Relief",
+        "artistic",
+        "Gray relief, as if the picture were pressed into clay.",
+        &[int("contrast", 0, 32, 16, "Depth"), CELL],
+    ),
+    op(
+        "color_relief",
+        "Color relief",
+        "artistic",
+        "Relief that keeps the picture's colors.",
+        &[int("contrast", 0, 32, 16, "Depth"), CELL],
+    ),
+    Operation {
+        name: "hot_wax",
+        title: "Hot wax",
+        group: "artistic",
+        description: "Coats the picture in wax of a color: each pixel is mixed with the color by coating percent, then darkened along the picture's edges, where the wax gathers.",
+        reach: Reach::Pixels,
+        params: &[
+            int("coating", 0, 100, 50, "How much of the wax color, %"),
+            Param {
+                name: "color",
+                kind: Kind::Color { default: [0, 0, 0] },
+                help: "Wax color",
+            },
+        ],
+    },
+    Operation {
+        name: "page_curl",
+        title: "Page curl",
+        group: "artistic",
+        description: "Curls a corner of the picture (or selection) like a page being turned.",
+        reach: Reach::Pixels,
+        params: &[
+            int("amount", 1, 99, 25, "How far the page is curled, %"),
+            Param {
+                name: "corner",
+                kind: Kind::Choice {
+                    options: CURLS,
+                    default: "bottom_right_from_top",
+                },
+                help: "Which corner curls, and from which side",
+            },
+            Param {
+                name: "background",
+                kind: Kind::Color {
+                    default: [255, 255, 255],
+                },
+                help: "Color revealed under the curl",
+            },
+        ],
+    },
+    op(
+        "random_deform",
+        "Random deformation",
+        "distort",
+        "Organic random distortion: excitation (jelly-like wobble), erosion (ragged, eaten edges) or ripples (water surface).",
+        &[
+            choice(
+                "kind",
+                &["excitation", "erosion", "ripples"],
+                "excitation",
+                "Kind",
+            ),
+            int(
+                "grain",
+                0,
+                64,
+                0,
+                "Grain size, pixels; 0 = the kind's default (8, 7 or 32)",
+            ),
+            int("depth", 1, 100, 50, "Strength, %"),
+            int("seed", 0, 1 << 30, 12456, "Random seed"),
+        ],
+    ),
+    op(
+        "pure_deform",
+        "Pure deformation",
+        "distort",
+        "Geometric distortion of the selection: whirl, wave, concave or convex lens.",
+        &[
+            choice(
+                "style",
+                &["whirl", "wave", "concave", "convex"],
+                "whirl",
+                "Style",
+            ),
+            choice(
+                "direction",
+                &[
+                    "auto",
+                    "clockwise",
+                    "counterclockwise",
+                    "horizontal",
+                    "vertical",
+                    "radial",
+                ],
+                "auto",
+                "Whirl: clockwise/counterclockwise; others: horizontal/vertical/radial; auto picks clockwise or radial",
+            ),
+            int("distortion", 1, 50, 10, "Strength"),
+            int("size", 1, 50, 10, "Size of waves or of the whirl"),
+        ],
+    ),
+    op(
+        "distort",
+        "Distort",
+        "distort",
+        "Moves the corners of the selection: skew (sideways), perspective (narrow one side) or free.",
+        &[
+            choice("style", &["free", "skew", "perspective"], "free", "Style"),
+            int("top_left_x", -1000, 1000, 0, SHIFT),
+            int("top_left_y", -1000, 1000, 0, SHIFT),
+            int("top_right_x", -1000, 1000, 0, SHIFT),
+            int("top_right_y", -1000, 1000, 0, SHIFT),
+            int("bottom_right_x", -1000, 1000, 0, SHIFT),
+            int("bottom_right_y", -1000, 1000, 0, SHIFT),
+            int("bottom_left_x", -1000, 1000, 0, SHIFT),
+            int("bottom_left_y", -1000, 1000, 0, SHIFT),
+        ],
+    ),
+    Operation {
+        name: "rotate_selection",
+        title: "Rotate area",
+        group: "distort",
+        description: "Rotates the selected area in place around its center (the image keeps its size).",
+        reach: Reach::Pixels,
+        params: &[Param {
+            name: "degrees",
+            kind: Kind::Float {
+                min: -360.0,
+                max: 360.0,
+                default: 15.0,
+            },
+            help: "Angle, counter-clockwise",
+        }],
+    },
+    op(
+        "hue_saturation",
+        "Hue / saturation",
+        "adjust",
+        "Shifts hues around the color wheel and changes saturation, contrast and brightness. Defaults change nothing.",
+        &[
+            int("hue_shift", 0, 359, 0, "Hue rotation, degrees"),
+            int(
+                "saturation",
+                -255,
+                255,
+                0,
+                "Saturation at the same lightness; -255 = gray, 255 = fully saturated, about ±60 is a moderate change",
+            ),
+            int("contrast", 0, 100, 50, "Contrast; 50 = unchanged"),
+            int("brightness", -255, 255, 0, "Brightness"),
+        ],
+    ),
+    op(
+        "smart_tune",
+        "Smart tune",
+        "adjust",
+        "Corrects the picture in one step, by its kind: Auto levels, colors or contrast from the picture's own tones, or a scene (light or heavy shadow, inside with flash or in a room, daylight bright or cloudy, faded) with a tone curve made for it.",
+        &[choice(
+            "type",
+            &[
+                "auto_levels",
+                "auto_colors",
+                "auto_contrast",
+                "light_shadow",
+                "inside_flash",
+                "inside_room",
+                "heavy_shadow",
+                "daylight_bright",
+                "faded",
+                "daylight_cloudy",
+            ],
+            "auto_levels",
+            "What kind of picture, or which automatic correction",
+        )],
+    ),
+    Operation {
+        name: "colorize",
+        title: "Colorize",
+        group: "adjust",
+        description: "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia).",
+        reach: Reach::Pixels,
+        params: &[Param {
+            name: "color",
+            kind: Kind::Color {
+                default: [112, 66, 20],
+            },
+            help: "Tint color",
+        }],
+    },
+    Operation {
+        name: "emboss",
+        title: "Emboss",
+        group: "filters",
+        description: "Relief look lit from a direction, on a flat color.",
+        reach: Reach::Pixels,
+        params: &[
+            int(
+                "angle",
+                0,
+                359,
+                135,
+                "Light direction, degrees counter-clockwise from the right",
+            ),
+            Param {
+                name: "color",
+                kind: Kind::Color {
+                    default: [128, 128, 128],
+                },
+                help: "Background color",
+            },
+        ],
+    },
+    op(
+        "harmonic_smooth",
+        "Harmonic smoothing",
+        "enhance",
+        "Smooths with a harmonic mean: removes bright specks and noise while keeping dark detail.",
+        &[CELL],
+    ),
+    op(
+        "true_despeckle",
+        "True despeckle",
+        "enhance",
+        "Replaces isolated outlier pixels (dust, noise, speckles) by their neighbors' average; leaves edges alone.",
+        &[
+            int(
+                "gap",
+                0,
+                100,
+                30,
+                "How far (levels) a pixel must differ from its neighbors to count as a speck",
+            ),
+            int(
+                "degree",
+                0,
+                100,
+                35,
+                "Max % of the window allowed on the same side; higher = more aggressive",
+            ),
+            CELL,
+        ],
+    ),
+    op(
+        "unsharp_mask",
+        "Unsharp mask",
+        "filters",
+        "Classic sharpening: boosts the difference between each pixel and its local mean. preset mild or strong: a fixed gentle or strong sharpening (amount and size are not used).",
+        &[
+            Param {
+                name: "preset",
+                kind: Kind::Choice {
+                    options: &["custom", "mild", "strong"],
+                    default: "custom",
+                },
+                help: "custom: amount and size; mild or strong: fixed sharpening",
+            },
+            int("amount", 0, 99, 40, "Strength, %"),
+            CELL,
+        ],
+    ),
+    op(
+        "local_contrast",
+        "Local contrast",
+        "enhance",
+        "Stretches the brightness range within each window: brings out texture and detail in flat, hazy images.",
+        &[
+            int(
+                "contrast",
+                0,
+                32,
+                4,
+                "Strength; above 8 colors start to shift",
+            ),
+            int(
+                "size",
+                3,
+                63,
+                31,
+                "Window size in pixels; small windows exaggerate texture",
+            ),
+        ],
+    ),
+    op(
+        "local_decontrast",
+        "Local decontrast",
+        "enhance",
+        "Pulls local extremes toward the local mean: softens harsh local contrast, wrinkles and grain.",
+        &[
+            int(
+                "gap",
+                0,
+                100,
+                10,
+                "Band around the local mean left untouched, levels",
+            ),
+            int("degree", 0, 100, 50, "How much of the excess is removed, %"),
+            CELL5,
+        ],
+    ),
+    Operation {
+        name: "custom_filter",
+        title: "Custom filter",
+        group: "enhance",
+        description: "A predefined 5x5 convolution: smoothing, sharpening, directional emboss (compass directions) or Laplace edge detection.",
+        reach: Reach::Pixels,
+        params: &[Param {
+            name: "preset",
+            kind: Kind::Choice {
+                options: PRESETS,
+                default: "sharp_1",
+            },
+            help: "Filter",
+        }],
+    },
+    op(
+        "sharpsmooth",
+        "Sharpsmooth",
+        "enhance",
+        "Edge-preserving smoothing (sigma filter) plus a contrast boost: cleans noise, keeps outlines crisp.",
+        &[
+            int(
+                "gap",
+                0,
+                255,
+                70,
+                "Neighbors within this many levels are averaged",
+            ),
+            int("contrast", 0, 100, 20, "Contrast boost, %"),
+            CELL5,
+        ],
+    ),
+    op(
+        "sigma_filter",
+        "Sigma filter",
+        "enhance",
+        "Edge-preserving smoothing: averages only neighbors of similar brightness.",
+        &[
+            int(
+                "gap",
+                0,
+                255,
+                32,
+                "Neighbors within this many levels are averaged",
+            ),
+            CELL,
+        ],
+    ),
+    op(
+        "smartsharp",
+        "Smartsharp",
+        "enhance",
+        "Adaptive sharpening that leaves flat areas (skin, sky) alone and sharpens edges.",
+        &[
+            // UX-89: defaults that visibly sharpen a soft photo
+            // (40 and 8 changed nothing) and still leave
+            // flat, lightly noisy areas alone.
+            int("contrast", 0, 100, 70, "Sharpening strength"),
+            int("degree", 0, 100, 50, "Adaptivity, %"),
+            int("gap", 0, 100, 2, "Noise threshold, levels"),
+            CELL,
+        ],
+    ),
+    op(
+        "demoire",
+        "Demoire",
+        "enhance",
+        "Removes moire and halftone dots from scanned printed pictures.",
+        &[int("percent", 0, 100, 50, "Strength, %"), CELL5],
+    ),
+    op(
+        "shadows_up",
+        "Shadows up",
+        "enhance",
+        "Brightens and sharpens dark areas without touching highlights.",
+        &[
+            int("percent", 0, 99, 50, "Strength, %"),
+            int(
+                "shadow",
+                0,
+                255,
+                96,
+                "Brightness below which pixels count as shadow",
+            ),
+            CELL5,
+        ],
+    ),
+    Operation {
+        name: "deinterlace",
+        title: "De-interlace",
+        group: "enhance",
+        description: "Fixes video frame captures whose even and odd lines are shifted against each other.",
+        reach: Reach::Pixels,
+        params: &[
+            int("size", 1, 64, 8, "Search window, pixels"),
+            int("shift", 0, 64, 4, "Largest shift to look for, pixels"),
+            Param {
+                name: "rows",
+                kind: Kind::Choice {
+                    options: &["even", "odd", "both"],
+                    default: "even",
+                },
+                help: "Which lines to correct",
+            },
+        ],
+    },
+    Operation {
+        name: "skin_makeup",
+        title: "Skin makeup",
+        group: "enhance",
+        description: "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "skin",
+                kind: Kind::Color {
+                    default: [192, 128, 128],
+                },
+                help: "Skin color to work on",
+            },
+            int("smoothing", 1, 10, 8, "Smoothing strength"),
+            int("luminance", -50, 50, 0, "Brighter or darker skin"),
+            int("saturation", -50, 50, 0, "More or less colorful skin, %"),
+            int("redness", -50, 50, 0, "Redder or less red skin"),
+        ],
+    },
+    // UX-206: Dust cleaner.
+    op(
+        "dust_cleaner",
+        "Dust cleaner",
+        "enhance",
+        "Removes dust from a scan: specks darker (or lighter) than what is around them by more than Gap are replaced by the median of their neighborhood; a large dark or light area is left alone. Needs an area at least 30 pixels each way.",
+        &[
+            choice(
+                "dust",
+                &["dark", "light"],
+                "light",
+                "Dark specks (dust on a print or slide) or light ones (dust on a negative)",
+            ),
+            int(
+                "gap",
+                1,
+                50,
+                17,
+                "How much darker or lighter than around it a speck must be",
+            ),
+            int(
+                "strength",
+                1,
+                10,
+                4,
+                "How far around a speck the repair looks",
+            ),
+        ],
+    ),
+    // UX-207: Scratch removal.
+    op(
+        "scratch_removal",
+        "Scratch removal",
+        "enhance",
+        "Removes scratches from a scanned print, slide or negative: thin lines in any direction, lighter or darker than the picture (brightness scratches) or bluish or yellowish (color scratches), filled in from the clean pixels beside them. Needs an area at least 30 pixels each way.",
+        &[
+            choice(
+                "scanned_from",
+                &["negative", "positive"],
+                "negative",
+                "A negative (its scratches are light) or a print or slide (dark)",
+            ),
+            choice(
+                "scratches",
+                &["brightness", "color", "both"],
+                "brightness",
+                "Which scratches to remove",
+            ),
+        ],
+    ),
+    op(
+        "reel_scratches",
+        "Remove reel scratches",
+        "enhance",
+        "Removes long thin scratches that run across a scanned film frame, horizontally or vertically, by filling them in from the rows beside them. Needs an area at least 64 pixels each way.",
+        &[
+            Param {
+                name: "negative",
+                kind: Kind::Bool { default: true },
+                help: "Scanned from a negative (light scratches); off for a print or positive (dark scratches)",
+            },
+            choice(
+                "direction",
+                &["horizontal", "vertical"],
+                "horizontal",
+                "Which way the scratches run",
+            ),
+        ],
+    ),
+    op(
+        "focus",
+        "Focus",
+        "effects",
+        "Sharpens (negative) or blurs (positive) the whole area evenly.",
+        &[int(
+            "focus",
+            -255,
+            255,
+            -64,
+            "Negative sharpens, positive blurs",
+        )],
+    ),
+    op(
+        "soft_focus",
+        "Soft focus",
+        "effects",
+        "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings.",
+        &[
+            int(
+                "inner",
+                -255,
+                255,
+                0,
+                "At the center: negative sharpens, positive blurs",
+            ),
+            int(
+                "outer",
+                -255,
+                255,
+                128,
+                "At the edges: negative sharpens, positive blurs",
+            ),
+        ],
+    ),
+    Operation {
+        name: "wind_out",
+        title: "Wind out",
+        group: "effects",
+        description: "Smears the picture sideways as if blown away by wind, fading into a color.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "fade",
+                kind: Kind::Choice {
+                    options: &["picture", "color"],
+                    default: "picture",
+                },
+                help: "What it fades into: the picture's own average color, or a color you choose",
+            },
+            Param {
+                name: "color",
+                kind: Kind::Color { default: [0, 0, 0] },
+                help: "color: Color it fades into",
+            },
+            int("phase", 0, 100, 50, "How far it is blown, %"),
+        ],
+    },
+    op(
+        "strokes",
+        "Strokes",
+        "effects",
+        "Re-draws the picture with short brush strokes along similar colors.",
+        &[int(
+            "tolerance",
+            0,
+            255,
+            32,
+            "Color tolerance of a stroke, levels",
+        )],
+    ),
+    op(
+        "engrave",
+        "Engrave",
+        "effects",
+        "A medal-like engraved relief.",
+        &[int("lightness", 0, 255, 10, "Lightness")],
+    ),
+    op(
+        "note_paper",
+        "Note paper",
+        "effects",
+        "Posterized drawing on grainy, embossed paper.",
+        &[
+            int("levels", 2, 32, 2, "Number of tones"),
+            int("relief", 0, 16, 4, "Paper relief"),
+            int("grain", 0, 32, 8, "Paper grain"),
+            int("seed", 0, 1 << 30, 1, "Random seed"),
+        ],
+    ),
+];
+
+/// Runs an effects operation; `None` if `op` isn't one.
+pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Image, String>> {
+    Some((|| -> Result<Image, String> {
+        let cell = |name: &str| -> Result<usize, String> { Ok(p.int(name)? as usize) };
+        Ok(match op.name {
+            "harmonic_smooth" => {
+                let s = cell("size")?;
+                a::harmonic_smoothing(
+                    src,
+                    roi,
+                    &a::HarmonicSmoothingParams {
+                        cell_x: s,
+                        cell_y: s,
+                        legacy_precision: false,
+                    },
+                )
+            }
+            "true_despeckle" => {
+                let s = cell("size")?;
+                let q = a::TrueDespeckleParams {
+                    gap: p.int("gap")? as u32,
+                    degree: p.int("degree")? as u32,
+                    cell_x: s,
+                    cell_y: s,
+                };
+                a::true_despeckle(src, roi, &q)
+            }
+            "unsharp_mask" => {
+                let s = cell("size")?;
+                a::unsharp_mask(
+                    src,
+                    roi,
+                    &a::UnsharpMaskParams {
+                        percent: p.int("amount")? as u32,
+                        cell_x: s,
+                        cell_y: s,
+                    },
+                )
+            }
+            "local_contrast" => {
+                let s = cell("size")?;
+                a::local_contrast(
+                    src,
+                    roi,
+                    &a::LocalContrastParams {
+                        contrast: p.int("contrast")? as u32,
+                        cell_x: s,
+                        cell_y: s,
+                    },
+                )
+            }
+            "local_decontrast" => {
+                let s = cell("size")?;
+                let q = a::LocalDecontrastParams {
+                    gap: p.int("gap")? as u32,
+                    degree: p.int("degree")? as u32,
+                    cell_x: s,
+                    cell_y: s,
+                };
+                a::local_decontrast(src, roi, &q)
+            }
+            "custom_filter" => {
+                let name = p.choice("preset")?;
+                let i = PRESETS.iter().position(|x| *x == name).unwrap_or(0);
+                a::custom_filter(src, roi, &a::CustomFilterPreset::ALL[i].params())
+            }
+            "sharpsmooth" => {
+                let s = cell("size")?;
+                let q = b::sharpsmooth::SharpsmoothParams {
+                    gap: p.int("gap")? as i32,
+                    contrast: p.int("contrast")? as i32,
+                    cell_x: s,
+                    cell_y: s,
+                };
+                b::sharpsmooth::sharpsmooth(src, roi, &q)
+            }
+            "sigma_filter" => {
+                let s = cell("size")?;
+                b::sigma_filter::sigma_filter(
+                    src,
+                    roi,
+                    &b::sigma_filter::SigmaFilterParams {
+                        gap: p.int("gap")? as i32,
+                        cell_x: s,
+                        cell_y: s,
+                    },
+                )
+            }
+            "smartsharp" => {
+                let s = cell("size")?;
+                let q = b::smartsharp::SmartsharpParams {
+                    contrast: p.int("contrast")? as i32,
+                    degree: p.int("degree")? as i32,
+                    gap: p.int("gap")? as i32,
+                    cell_x: s,
+                    cell_y: s,
+                };
+                b::smartsharp::smartsharp(src, roi, &q)
+            }
+            "demoire" => {
+                let s = cell("size")?;
+                b::demoire::demoire(
+                    src,
+                    roi,
+                    &b::demoire::DemoireParams {
+                        percent: p.int("percent")? as u32,
+                        cell_x: s,
+                        cell_y: s,
+                    },
+                )
+            }
+            "shadows_up" => {
+                let s = cell("size")?;
+                let q = b::shadows_up::ShadowsUpParams {
+                    percent: p.int("percent")? as u32,
+                    shadow: p.int("shadow")? as u32,
+                    cell_x: s,
+                    cell_y: s,
+                };
+                b::shadows_up::shadows_up(src, roi, &q)
+            }
+            "deinterlace" => {
+                use b::deinterlace::{DeinterlaceParams, DeinterlaceRows};
+                let rows = match p.choice("rows")? {
+                    "odd" => DeinterlaceRows::Odd,
+                    "both" => DeinterlaceRows::Both,
+                    _ => DeinterlaceRows::Even,
+                };
+                let q = DeinterlaceParams {
+                    size: p.int("size")? as usize,
+                    shift: p.int("shift")? as usize,
+                    rows,
+                };
+                b::deinterlace::deinterlace(src, roi, &q)
+            }
+            "dust_cleaner" => {
+                return b::dust::dust_cleaner(
+                    src,
+                    roi,
+                    p.choice("dust")? == "dark",
+                    p.int("gap")? as i32,
+                    p.int("strength")? as i32,
+                );
+            }
+            "scratch_removal" => {
+                use b::scratches::Kind;
+                let kind = match p.choice("scratches")? {
+                    "color" => Kind::Color,
+                    "both" => Kind::Both,
+                    _ => Kind::Brightness,
+                };
+                return b::scratches::remove_scratches(src, roi, p.choice("scanned_from")? == "positive", kind);
+            }
+            "reel_scratches" => {
+                let vertical = p.choice("direction")? == "vertical";
+                return b::reel_scratches::reel_scratches(
+                    src,
+                    roi,
+                    p.boolean("negative")?,
+                    vertical,
+                );
+            }
+            "skin_makeup" => {
+                let q = b::skin_makeup::SkinParams {
+                    skin: p.color("skin")?,
+                    smoothing: p.int("smoothing")? as i32,
+                    luminance: p.int("luminance")? as i32,
+                    saturation: p.int("saturation")? as i32,
+                    redness: p.int("redness")? as i32,
+                };
+                b::skin_makeup::skin_makeup(src, roi, &q)
+            }
+            "hue_saturation" => {
+                // UX-147: the hue shift, contrast and brightness are
+                // the TV tune's; saturation keeps lightness, as Photoshop's
+                // does (an HSV saturation would turn red white).
+                let q = t::sttune::TvParams {
+                    hue_shift: p.int("hue_shift")? as i32,
+                    saturation: 0,
+                    contrast: p.int("contrast")? as i32,
+                    brightness: p.int("brightness")? as i32,
+                };
+                let out = t::sttune::tv_control(src, roi, &q);
+                let sat = p.int("saturation")? as f32 / 255.0;
+                crate::ops::develop::chroma::hsl_saturation(&out, roi, sat)
+            }
+            "smart_tune" => {
+                use t::smart_tune::Kind;
+                let kind = match p.choice("type")? {
+                    "auto_colors" => Kind::AutoColors,
+                    "auto_contrast" => Kind::AutoContrast,
+                    "light_shadow" => Kind::LightShadow,
+                    "inside_flash" => Kind::InsideFlash,
+                    "inside_room" => Kind::InsideRoom,
+                    "heavy_shadow" => Kind::HeavyShadow,
+                    "daylight_bright" => Kind::DaylightBright,
+                    "faded" => Kind::Faded,
+                    "daylight_cloudy" => Kind::DaylightCloudy,
+                    _ => Kind::AutoLevels,
+                };
+                t::smart_tune::smart_tune(src, roi, kind)
+            }
+            "colorize" => t::colorize::colorize(
+                src,
+                roi,
+                &t::colorize::ColorizeParams {
+                    color: p.color("color")?,
+                },
+            ),
+            "emboss" => {
+                let q = t::linear::EmbossParams {
+                    angle: p.int("angle")? as i32,
+                    color: p.color("color")?,
+                    ..Default::default()
+                };
+                t::linear::emboss(src, roi, &q)
+            }
+            "random_deform" => {
+                let kind = match p.choice("kind")? {
+                    "erosion" => d::random::RandomType::Erosion,
+                    "ripples" => d::random::RandomType::Ripples,
+                    _ => d::random::RandomType::Excitation,
+                };
+                let mut q = d::random::RandomParams::defaults_for(kind);
+                let g = p.int("grain")? as i32;
+                if g > 0 {
+                    let g = g.min(kind.max_grain());
+                    (q.grain_x, q.grain_y) = (g, g);
+                }
+                q.depth = p.int("depth")? as i32;
+                q.seed = p.int("seed")? as u32;
+                d::random::random_deform(src, roi, &q)
+            }
+            "pure_deform" => {
+                use d::pure::{PureDirection as D, PureStyle as S};
+                let style = match p.choice("style")? {
+                    "wave" => S::Wave,
+                    "concave" => S::Concave,
+                    "convex" => S::Convex,
+                    _ => S::Whirl,
+                };
+                let direction = match (p.choice("direction")?, style) {
+                    ("clockwise", _) => D::Clockwise,
+                    ("counterclockwise", _) => D::CounterClockwise,
+                    ("horizontal", _) => D::Horizontal,
+                    ("vertical", _) => D::Vertical,
+                    ("radial", _) => D::Radial,
+                    (_, S::Whirl) => D::Clockwise,
+                    _ => D::Radial,
+                };
+                let q = d::pure::PureParams {
+                    style,
+                    direction,
+                    distortion: p.int("distortion")? as u32,
+                    size: p.int("size")? as u32,
+                    interpolate: true,
+                };
+                d::pure::pure_deform(src, roi, &q)
+            }
+            "distort" => {
+                use d::distort::DistortStyle as S;
+                let style = match p.choice("style")? {
+                    "skew" => S::Skew,
+                    "perspective" => S::Perspective,
+                    _ => S::Free,
+                };
+                let c = |k: &str| -> Result<(i32, i32), String> {
+                    Ok((
+                        p.int(&format!("{k}_x"))? as i32,
+                        p.int(&format!("{k}_y"))? as i32,
+                    ))
+                };
+                let q = d::distort::DistortParams {
+                    style,
+                    shifts: [
+                        c("top_left")?,
+                        c("top_right")?,
+                        c("bottom_right")?,
+                        c("bottom_left")?,
+                    ],
+                    ..Default::default()
+                };
+                d::distort::distort(src, roi, &q)
+            }
+            "rotate_selection" => {
+                // The area rotation turns clockwise for positive angles.
+                let deg = (-p.float("degrees")?).rem_euclid(360.0);
+                d::rotate::rotate_area(
+                    src,
+                    roi,
+                    &d::rotate::RotateAreaParams {
+                        angle: deg,
+                        interpolate: true,
+                    },
+                )
+            }
+            // UX-232.
+            "oil_paint" => crate::ops::oil_paint::oil_paint(
+                src,
+                roi,
+                &crate::ops::oil_paint::Params {
+                    size: p.int("size")? as u32,
+                    bristles: p.int("bristles")? as u32,
+                    relief: p.int("relief")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            // UX-233.
+            "gouache" => crate::ops::oil_paint::gouache(
+                src,
+                roi,
+                &crate::ops::oil_paint::GouacheParams {
+                    size: p.int("size")? as u32,
+                    strokes: p.int("strokes")? as u32,
+                    flatness: p.int("flatness")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "graphic_pen" => {
+                let bw = p.choice("ink")? == "black_and_white";
+                let q = pt::graphic_pen::GraphicPenParams {
+                    channel: if bw {
+                        pt::graphic_pen::PenChannel::Value
+                    } else {
+                        pt::graphic_pen::PenChannel::Rgb
+                    },
+                    angle: p.int("angle")? as i32,
+                    stroke_length: p.int("stroke_length")? as i32,
+                    threshold: p.int("threshold")? as i32,
+                    seed: p.int("seed")? as u32,
+                    ..Default::default()
+                };
+                if bw {
+                    // On a gray picture the Value channel gives pure black and white.
+                    let mut gray = src.clone();
+                    for px in &mut gray.px {
+                        let l = ((px[0] as u32 * 299 + px[1] as u32 * 587 + px[2] as u32 * 114)
+                            / 1000) as u8;
+                        *px = [l; 3];
+                    }
+                    let mut out = pt::graphic_pen::graphic_pen(&gray, roi, &q);
+                    // Outside the area keeps the original colors.
+                    for y in 0..src.h {
+                        for x in 0..src.w {
+                            if !roi.contains(x, y) {
+                                out.set(x, y, src.get(x, y));
+                            }
+                        }
+                    }
+                    out
+                } else {
+                    pt::graphic_pen::graphic_pen(src, roi, &q)
+                }
+            }
+            "relief" | "color_relief" => {
+                let s = cell("size")?;
+                let c = p.int("contrast")? as i32;
+                if op.name == "relief" {
+                    pt::relief::relief(
+                        src,
+                        roi,
+                        &pt::relief::ReliefParams {
+                            contrast: c,
+                            cell_x: s,
+                            cell_y: s,
+                        },
+                    )
+                } else {
+                    pt::relief::color_relief(
+                        src,
+                        roi,
+                        &pt::relief::ColorReliefParams {
+                            contrast: c,
+                            cell_x: s,
+                            cell_y: s,
+                        },
+                    )
+                }
+            }
+            "hot_wax" => pt::hot_wax::hot_wax(src, roi, p.int("coating")? as u32, p.color("color")?),
+            "page_curl" => {
+                let corner = p.choice("corner")?;
+                let i = CURLS.iter().position(|c| *c == corner).unwrap_or(7);
+                let q = pt::page_curl::PageCurlParams {
+                    phase: p.int("amount")? as u32,
+                    direction: pt::page_curl::CurlDirection::ALL[i],
+                    background: p.color("background")?,
+                };
+                pt::page_curl::page_curl(src, roi, &q)
+            }
+            "posterize" => {
+                let l = p.int("levels")? as u32;
+                ac::posterize::posterize(
+                    src,
+                    roi,
+                    &ac::posterize::PosterizeParams { levels: [l; 3] },
+                )
+            }
+            "mosaic_3d" => {
+                let t = p.int("tile")? as u32;
+                let border = (p.int("border")? as u32).min(t / 2);
+                let q = ac::mosaic3d::Mosaic3dParams {
+                    cell_x: t,
+                    cell_y: t,
+                    border,
+                    defect: (p.int("defect")? as u32).min(border),
+                    relief: p.int("relief")? as u32,
+                    seed: p.int("seed")? as u32,
+                };
+                ac::mosaic3d::mosaic3d(src, roi, &q)
+            }
+            "burst" | "blot" | "earthquake" | "quicksands" => {
+                let max = if matches!(op.name, "earthquake" | "quicksands") {
+                    100
+                } else {
+                    200
+                };
+                let q = ac::accid::PeaksParams {
+                    maximum: (p.int("maximum")? as u32).min(max),
+                    dispersion: p.int("dispersion")? as u32,
+                    peaks: p.int("peaks")? as u32,
+                    interpolate: true,
+                    seed: p.int("seed")? as u32,
+                };
+                match op.name {
+                    "burst" => ac::accid::burst(src, roi, &q),
+                    "blot" => ac::accid::blot(src, roi, &q),
+                    "earthquake" => ac::accid::earthquake(src, roi, &q),
+                    _ => ac::accid::quicksands(src, roi, &q),
+                }
+            }
+            // UX-239.
+            "splash" => ac::splash::splash(
+                src,
+                roi,
+                &ac::splash::Params {
+                    size: p.int("size")? as u32,
+                    streaks: p.int("streaks")? as u32,
+                    droplets: p.int("droplets")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "black_hole" => ac::black_hole::black_hole(
+                src,
+                roi,
+                &ac::black_hole::Params {
+                    size: p.int("size")? as u32,
+                    pull: p.int("pull")? as u32,
+                    swirl: p.int("swirl")? as u32,
+                    glow: p.int("ring")? as u32,
+                },
+            ),
+            "gravity" | "wind" | "wash_out" => {
+                let strength = p.int("strength")? as i32;
+                let q = ac::wash::WaterPaintParams {
+                    density: p.int("density")? as i32,
+                    density_var: p.int("density_var")? as i32,
+                    strength: if op.name == "gravity" {
+                        strength
+                    } else {
+                        strength.max(1)
+                    },
+                    strength_var: p.int("strength_var")? as i32,
+                    angle: p.int("angle")? as i32,
+                    interpolate: true,
+                    seed: p.int("seed")? as u32,
+                };
+                match op.name {
+                    "gravity" => ac::wash::gravity(src, roi, &q),
+                    "wind" => ac::wash::wind(
+                        src,
+                        roi,
+                        &ac::wash::WindParams {
+                            base: q,
+                            toward_left: p.boolean("toward_left")?,
+                        },
+                    ),
+                    _ => ac::wash::wash_out(src, roi, &q),
+                }
+            }
+            "pixel_storm" => {
+                let q = ac::wash::PixelStormParams {
+                    strength: p.int("strength")? as i32,
+                    var: p.int("variation")? as i32,
+                    involve: p.int("involve")? as i32,
+                    angle: p.int("angle")? as i32,
+                    interpolate: true,
+                    seed: p.int("seed")? as u32,
+                };
+                ac::wash::pixel_storm(src, roi, &q)
+            }
+            "patches" => {
+                use ac::patches::PatchShape as S;
+                let step = p.int("step")? as u32;
+                let q = ac::patches::PatchesParams {
+                    size: p.int("size")? as u32,
+                    angle: p.int("angle")? as u32,
+                    aspect: p.int("aspect")? as u32,
+                    depth: p.int("depth")? as u32,
+                    step_x: step,
+                    step_y: step,
+                    random: p.int("random")? as u32,
+                    shape: match p.choice("shape")? {
+                        "double_elliptic" => S::DoubleElliptic,
+                        "rectangular" => S::Rectangular,
+                        _ => S::Elliptic,
+                    },
+                    auto_angle: p.boolean("auto_angle")?,
+                    seed: p.int("seed")? as u32,
+                };
+                ac::patches::patches(src, roi, &q)
+            }
+            // UX-240.
+            "pond_ripples" => crate::ops::ripples::ripples(
+                src,
+                roi,
+                &crate::ops::ripples::Params {
+                    rings: p.int("rings")? as u32,
+                    height: p.int("height")? as u32,
+                    spread: p.int("spread")? as u32,
+                    shine: p.int("shine")? as u32,
+                    tilt: p.int("tilt")? as u32,
+                },
+            ),
+            // UX-238.
+            "rain" => crate::ops::rain::rain(
+                src,
+                roi,
+                &crate::ops::rain::Params {
+                    drops: p.int("drops")? as u32,
+                    size: p.int("size")? as u32,
+                    trickles: p.int("trickles")? as u32,
+                    mist: p.int("mist")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "glass" => {
+                use tf::glass::{Params, Texture};
+                tf::glass::glass(
+                    src,
+                    roi,
+                    &Params {
+                        distortion: p.int("distortion")? as u32,
+                        smoothness: p.int("smoothness")? as u32,
+                        texture: match p.choice("surface")? {
+                            "blocks" => Texture::Blocks,
+                            "canvas" => Texture::Canvas,
+                            "tiny_lens" => Texture::TinyLens,
+                            _ => Texture::Frosted,
+                        },
+                        scaling: p.int("scaling")? as u32,
+                        invert: p.boolean("invert_surface")?,
+                        seed: p.int("seed")? as u32,
+                    },
+                )
+            }
+            "flat_color" => {
+                use crate::ops::flat_color::{Params, Style};
+                crate::ops::flat_color::flat_color(
+                    src,
+                    roi,
+                    &Params {
+                        style: match p.choice("style")? {
+                            "tarkay" => Style::Tarkay,
+                            "hokusai" => Style::Hokusai,
+                            "lichtenstein" => Style::Lichtenstein,
+                            "mondrian" => Style::Mondrian,
+                            "warhol" => Style::Warhol,
+                            _ => Style::Matisse,
+                        },
+                        colors: p.int("colors")? as u32,
+                        simplify: p.int("simplify")? as u32,
+                        outline: p.int("outline")? as u32,
+                        vivid: p.int("vivid")? as u32,
+                        seed: p.int("seed")? as u32,
+                    },
+                )
+            }
+            "painting" => {
+                use crate::ops::painting::{Params, Style};
+                crate::ops::painting::paint(
+                    src,
+                    roi,
+                    &Params {
+                        style: match p.choice("style")? {
+                            "pointillist" => Style::Pointillist,
+                            "van_gogh" => Style::VanGogh,
+                            "cezanne" => Style::Cezanne,
+                            "signac" => Style::Signac,
+                            "munch" => Style::Munch,
+                            "turner" => Style::Turner,
+                            _ => Style::Impressionist,
+                        },
+                        brush: p.int("brush")? as u32,
+                        detail: p.int("detail")? as u32,
+                        relief: p.int("relief")? as u32,
+                        color: p.int("color")? as u32,
+                        seed: p.int("seed")? as u32,
+                    },
+                )
+            }
+            "mosaic_tiles" => tf::mosaic_tiles::mosaic_tiles(
+                src,
+                roi,
+                &tf::mosaic_tiles::Params {
+                    tile: p.int("tile_size")? as u32,
+                    grout: p.int("grout_width")? as u32,
+                    lighten: p.int("lighten_grout")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "craquelure" => tf::craquelure::craquelure(
+                src,
+                roi,
+                &tf::craquelure::Params {
+                    spacing: p.int("crack_spacing")? as u32,
+                    depth: p.int("crack_depth")? as u32,
+                    brightness: p.int("crack_brightness")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "texture" => {
+                use tf::bmp::{BuiltinTexture as B, builtin};
+                use tf::texture as tx;
+                // Strength scales the relief the texture adds; scale its
+                // size; both in percent of the kind's own (UX-52).
+                let (strength, scale, seed) = (
+                    p.int("strength")?,
+                    p.int("scale")? as i32,
+                    p.int("seed")? as u32,
+                );
+                if strength == 0 {
+                    return Ok(src.clone());
+                }
+                let of = |own: i32| ((own * scale + 50) / 100).max(1);
+                let textured = match p.choice("kind")? {
+                    // UX-212: generated mosaic, not a repeated tile.
+                    "mosaic" => tf::mosaic_tiles::mosaic_tiles(
+                        src,
+                        roi,
+                        &tf::mosaic_tiles::Params {
+                            tile: of(12).clamp(2, 100) as u32,
+                            seed,
+                            ..Default::default()
+                        },
+                    ),
+                    // UX-210: generated craquelure, not a repeated tile.
+                    "cracks" => tf::craquelure::craquelure(
+                        src,
+                        roi,
+                        &tf::craquelure::Params {
+                            spacing: of(15).clamp(2, 100) as u32,
+                            seed,
+                            ..Default::default()
+                        },
+                    ),
+                    "noise" => {
+                        let own = tx::NoiseTextureParams::default();
+                        let grain = of(own.grain_x).min(16);
+                        tx::noise(
+                            src,
+                            roi,
+                            &tx::NoiseTextureParams {
+                                seed,
+                                grain_x: grain,
+                                grain_y: grain,
+                                ..own
+                            },
+                        )
+                    }
+                    // UX-234: "eroded" is the old name.
+                    "slate" | "eroded" => {
+                        let own = tx::ErodedTextureParams::default();
+                        tx::eroded(
+                            src,
+                            roi,
+                            &tx::ErodedTextureParams {
+                                seed,
+                                scale: of(own.scale).min(14),
+                                ..own
+                            },
+                        )
+                    }
+                    kind => {
+                        let (tile, own) = match kind {
+                            "cracks" => (B::Cracks, tx::BitmapTextureParams::cracks_default()),
+                            "mosaic" => (B::Mosaic, tx::BitmapTextureParams::mosaic_default()),
+                            "padding" => (B::Padding, tx::BitmapTextureParams::padding_default()),
+                            _ => (B::Canvas, tx::BitmapTextureParams::canvas_default()),
+                        };
+                        let tile = builtin(tile);
+                        let tile = crate::ops::transform::resize(
+                            &tile,
+                            of(tile.w as i32) as usize,
+                            of(tile.h as i32) as usize,
+                        );
+                        let q = tx::BitmapTextureParams {
+                            grain_x: of(own.grain_x),
+                            grain_y: of(own.grain_y),
+                            seed,
+                            ..own
+                        };
+                        tx::bitmap_texture(src, roi, &tile, &q)
+                    }
+                };
+                if strength == 100 {
+                    return Ok(textured);
+                }
+                let mut out = textured;
+                for (o, s) in out.px.iter_mut().zip(&src.px) {
+                    for c in 0..3 {
+                        let d = (o[c] as i64 - s[c] as i64) * strength / 100;
+                        o[c] = (s[c] as i64 + d).clamp(0, 255) as u8;
+                    }
+                }
+                out
+            }
+            "fill_texture" => {
+                use tf::fill::ColorMethod as M;
+                let depth = p.int("depth")? as i32;
+                let q = tf::fill::ColorFillParams {
+                    method: match p.choice("method")? {
+                        "fluctuated" => M::Fluctuated,
+                        // UX-231: "factured" is accepted as a misspelling.
+                        "fractured" | "factured" => M::Fractured,
+                        "eroded" => M::Eroded,
+                        "complex_fractal" => M::ComplexFractal,
+                        _ => M::Fractal,
+                    },
+                    color: p.color("color")?,
+                    fluctuated_depth: depth,
+                    fractured_depth: depth,
+                    eroded_depth: depth,
+                    fractal_depth: depth,
+                    seed: p.int("seed")? as u32,
+                    ..Default::default()
+                };
+                tf::fill::color_fill(src, roi, &q)
+            }
+            "gradient" | "rainbow" => {
+                use tf::fill::GradientKind as G;
+                let dir = p.choice("direction")?;
+                let kind = match dir {
+                    "horizontal" => G::Horizontal,
+                    "radial" | "elliptic" => G::Radial,
+                    "angle" => G::Free,
+                    "fractal" => G::Fractal,
+                    _ => G::Vertical,
+                };
+                let (angle, elliptic, seed) = (
+                    p.int("angle")? as i32 * 100,
+                    dir == "elliptic",
+                    p.int("seed")? as u32,
+                );
+                // UX-96: the straight and radial gradients are dithered,
+                // so a gentle ramp does not band; the angled and fractal
+                // ones are drawn undithered.
+                if op.name == "gradient" && matches!(dir, "vertical" | "horizontal" | "radial" | "elliptic") {
+                    use crate::ops::fill::{GradientKind as K, RadialShape};
+                    let k = match dir {
+                        "horizontal" => K::Horizontal,
+                        "radial" => K::Radial(RadialShape::Diagonal),
+                        "elliptic" => K::Radial(RadialShape::Ellipse),
+                        _ => K::Vertical,
+                    };
+                    return Ok(crate::ops::fill::gradient_dithered(
+                        src,
+                        roi,
+                        k,
+                        p.color("from")?,
+                        p.color("to")?,
+                    ));
+                }
+                if op.name == "gradient" {
+                    let q = tf::fill::GradientParams {
+                        kind,
+                        first: p.color("from")?,
+                        second: p.color("to")?,
+                        angle,
+                        elliptic,
+                        seed,
+                    };
+                    tf::fill::gradient_fill(src, roi, &q)
+                } else {
+                    let q = tf::fill::RainbowParams {
+                        kind,
+                        pureness: p.int("paleness")? as i32,
+                        angle,
+                        elliptic,
+                        seed,
+                    };
+                    tf::fill::rainbow_fill(src, roi, &q)
+                }
+            }
+            "curves" => {
+                // Pixtorium's curves: monotone cubic (no overshoot), and a
+                // luminosity channel; the older spline stays in t::sttune.
+                let pts: Vec<(f32, f32)> = p.points("points")?.iter().map(|v| (v[0] as f32, v[1] as f32)).collect();
+                let ch = match p.choice("channel")? {
+                    "all" => crate::ops::develop::tone::Channel::Rgb,
+                    c => crate::ops::develop::tone::Channel::parse(c),
+                };
+                crate::ops::develop::tone::curves(src, roi, ch, &pts, p.boolean("smooth")?)
+            }
+            "warp" => {
+                let (gx, gy) = (p.int("grid_x")? as u32, p.int("grid_y")? as u32);
+                let mut nodes = d::warp::default_nodes(gx, gy, roi.w, roi.h);
+                for m in p.points("moves")? {
+                    let (x, y) = (m[0] - roi.x as f64, m[1] - roi.y as f64);
+                    let nearest = nodes
+                        .iter()
+                        .enumerate()
+                        .min_by(|(_, a), (_, b)| {
+                            let da = (a.0 - x).powi(2) + (a.1 - y).powi(2);
+                            let db = (b.0 - x).powi(2) + (b.1 - y).powi(2);
+                            da.total_cmp(&db)
+                        })
+                        .map(|(i, _)| i);
+                    if let Some(i) = nearest {
+                        nodes[i].0 += m[2];
+                        nodes[i].1 += m[3];
+                    }
+                }
+                let q = d::warp::WarpParams { grid_x: gx, grid_y: gy, nodes, ..Default::default() };
+                d::warp::warp(src, roi, &q)
+            }
+            "liquify" => {
+                let pushes: Vec<[f64; 4]> = p.points("pushes")?.iter().map(|v| [v[0], v[1], v[2], v[3]]).collect();
+                let strokes: Vec<[f64; 5]> = p.points("strokes")?.iter().map(|v| [v[0], v[1], v[2], v[3], v[4]]).collect();
+                crate::ops::develop::geometry::liquify_strokes(src, roi, &pushes, &strokes, p.int("size")? as f32, p.int("pressure")? as f32 / 100.0)
+            }
+            "rubber" => {
+                let q = d::rubber::RubberParams {
+                    from: (p.int("from_x")? as f64, p.int("from_y")? as f64),
+                    to: (p.int("to_x")? as f64, p.int("to_y")? as f64),
+                    shape: if p.choice("shape")? == "ellipse" { d::rubber::RubberShape::Ellipse } else { d::rubber::RubberShape::Rectangle },
+                    interpolate: true,
+                };
+                d::rubber::rubber(src, roi, &q)
+            }
+            "custom_deform" => {
+                use d::custom::CustomDirection as C;
+                let mut pts: Vec<(f64, f64)> = p.points("profile")?.iter().map(|v| (v[0].clamp(0.0, 255.0), v[1].clamp(-128.0, 127.0))).collect();
+                pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let mut curve = [0i8; d::custom::CURVE_LEN];
+                if !pts.is_empty() {
+                    for (i, c) in curve.iter_mut().enumerate() {
+                        let x = i as f64;
+                        let v = match pts.iter().position(|q| q.0 >= x) {
+                            None => pts[pts.len() - 1].1,
+                            Some(0) => pts[0].1,
+                            Some(k) => {
+                                let (a, b) = (pts[k - 1], pts[k]);
+                                if b.0 > a.0 { a.1 + (b.1 - a.1) * (x - a.0) / (b.0 - a.0) } else { b.1 }
+                            }
+                        };
+                        *c = v.round() as i8;
+                    }
+                }
+                let q = d::custom::CustomParams {
+                    direction: match p.choice("direction")? {
+                        "horizontal" => C::Horizontal,
+                        "vertical" => C::Vertical,
+                        "left_to_right" => C::LeftToRight,
+                        "bottom_to_top" => C::BottomToTop,
+                        _ => C::Radial,
+                    },
+                    strength: p.int("strength")? as u32,
+                    interpolate: true,
+                    curve,
+                };
+                d::custom::custom_deform(src, roi, &q)
+            }
+            "layer" => {
+                use tf::layer::LayerOp as L;
+                let q = tf::layer::LayerParams {
+                    op: match p.choice("mode")? {
+                        "add" => L::Add,
+                        "subtract" => L::Subtract,
+                        "difference" => L::Difference,
+                        "lighter" => L::Lighter,
+                        "darker" => L::Darker,
+                        _ => L::Blend,
+                    },
+                    offset_x: p.int("x")?,
+                    offset_y: p.int("y")?,
+                    key_color: p.color("key_color")?,
+                    tolerance: p.int("key_tolerance")? as i32,
+                    ..Default::default()
+                };
+                let out = tf::layer::composite_layer(src, roi, p.image("layer")?, None, &q);
+                mix(src, out, p.int("opacity")? as u32)
+            }
+            "calculate" => {
+                use t::calc::CalcOp as O;
+                let other = p.image("other")?;
+                if (other.w, other.h) != (src.w, src.h) {
+                    return Err(format!("calculate: the images must have the same size ({}x{} vs {}x{}); resize one first", src.w, src.h, other.w, other.h));
+                }
+                let q = t::calc::CalcParams {
+                    op: match p.choice("operation")? {
+                        "subtract" => O::Subtract,
+                        "multiply" => O::Multiply,
+                        "difference" => O::Difference,
+                        "lighter" => O::Lighter,
+                        "darker" => O::Darker,
+                        "blend" => O::Blend,
+                        _ => O::Add,
+                    },
+                    percent: (p.int("percent")? as i32 * 10).clamp(1, 999),
+                    offset: p.int("offset")? as i32,
+                    ..Default::default()
+                };
+                t::calc::calculate(src, Some(other), None, roi, &q)
+            }
+            "focus" => b::focus::focus(
+                src,
+                roi,
+                &b::focus::FocusParams {
+                    focus: p.int("focus")? as i32,
+                },
+            ),
+            "soft_focus" => {
+                let q = b::soft_focus::SoftFocusParams {
+                    inner: p.int("inner")? as i32,
+                    outer: p.int("outer")? as i32,
+                };
+                b::soft_focus::soft_focus(src, roi, &q)
+            }
+            "wind_out" => {
+                // UX-119: fades into the picture's own average color
+                // (black made a black wedge on any photo). A saved call that
+                // names a color and no `fade` keeps its color.
+                let fade = if p.has("fade") || !p.has("color") {
+                    p.choice("fade")?
+                } else {
+                    "color"
+                };
+                let q = b::wind_out::WindOutParams {
+                    color: if fade == "color" {
+                        p.color("color")?
+                    } else {
+                        mean_color(src, roi)
+                    },
+                    phase: p.int("phase")? as i32,
+                };
+                b::wind_out::wind_out(src, roi, &q)
+            }
+            "strokes" => b::strokes::strokes(
+                src,
+                roi,
+                &b::strokes::StrokesParams {
+                    tolerance: p.int("tolerance")? as i32,
+                },
+            ),
+            "engrave" => b::engrave::engrave(
+                src,
+                roi,
+                &b::engrave::EngraveParams {
+                    lightness: p.int("lightness")? as i32,
+                },
+            ),
+            "note_paper" => {
+                let q = b::note_paper::NotePaperParams {
+                    levels: p.int("levels")? as u32,
+                    relief: p.int("relief")? as u32,
+                    grain: p.int("grain")? as u32,
+                    seed: p.int("seed")? as u32,
+                };
+                b::note_paper::note_paper(src, roi, &q)
+            }
+            _ => return Err(String::new()),
+        })
+    })())
+    .filter(|r| !matches!(r, Err(e) if e.is_empty()))
+}
+
+/// `base` blended toward `top` by `opacity` percent.
+fn mix(base: &Image, mut top: Image, opacity: u32) -> Image {
+    if opacity < 100 {
+        for (t, b) in top.px.iter_mut().zip(&base.px) {
+            for c in 0..3 {
+                t[c] = ((b[c] as u32 * (100 - opacity) + t[c] as u32 * opacity + 50) / 100) as u8;
+            }
+        }
+    }
+    top
+}
+
+/// Runs an effects operation that changes the image's size; `None` if `op`
+/// isn't one.
+pub fn run_geometry(
+    op: &Operation,
+    p: &Args,
+    img: &Image,
+    _selection: Option<&Mask>,
+) -> Option<Result<Image, String>> {
+    Some((|| -> Result<Image, String> {
+        match op.name {
+            "stitch" => {
+                use tf::stitch::{StitchEdges, StitchParams};
+                let other = p.image("other")?;
+                let (ov, off) = (p.int("overlap")?, p.int("offset")?);
+                let (w1, h1, w2, h2) = (img.w as i64, img.h as i64, other.w as i64, other.h as i64);
+                let (sx, sy) = match p.choice("side")? {
+                    "below" => (off, h1 - ov),
+                    "left" => (-(w2 - ov), off),
+                    "above" => (off, -(h2 - ov)),
+                    _ => (w1 - ov, off),
+                };
+                let q = StitchParams {
+                    edges: StitchEdges::UsingShifts,
+                    shift_x: sx,
+                    shift_y: sy,
+                    transparency: p.int("transparency")? as i32,
+                    background: p.color("background")?,
+                };
+                tf::stitch::stitch(img, other, &q)
+                    .ok_or_else(|| "stitch: the result would be too large".into())
+            }
+            "combine_channels" => {
+                use tf::channels::ChannelModel as M;
+                let model = match p.choice("model")? {
+                    "hsv" => M::Hsv,
+                    "cmy" => M::Cmy,
+                    _ => M::Rgb,
+                };
+                let ch = [p.image("first")?, p.image("second")?, p.image("third")?];
+                tf::channels::combine(&ch, model).ok_or_else(|| {
+                    "combine_channels: the three images must have the same size".into()
+                })
+            }
+            _ => Err(String::new()),
+        }
+    })())
+    .filter(|r| !matches!(r, Err(e) if e.is_empty()))
+}
+
+/// The average color of the picture in `roi` (Wind out's default fade).
+fn mean_color(src: &Image, roi: Rect) -> crate::core::Rgb {
+    let (mut sum, mut n) = ([0u64; 3], 0u64);
+    let (x1, y1) = ((roi.x + roi.w).min(src.w), (roi.y + roi.h).min(src.h));
+    for y in roi.y.min(src.h)..y1 {
+        for x in roi.x.min(src.w)..x1 {
+            let p = src.px[y * src.w + x];
+            for c in 0..3 {
+                sum[c] += p[c] as u64;
+            }
+            n += 1;
+        }
+    }
+    if n == 0 {
+        return [0, 0, 0];
+    }
+    [(sum[0] / n) as u8, (sum[1] / n) as u8, (sum[2] / n) as u8]
+}

@@ -1,0 +1,4286 @@
+//! A Model Context Protocol server over stdio: every editing command as a
+//! tool, so an agent (Claude Code, Claude Desktop, ...) can edit images
+//! from a prompt. Messages are newline-delimited JSON-RPC 2.0.
+
+use std::io::{self, BufRead, Write};
+use std::path::PathBuf;
+
+use serde_json::{Map, Value, json};
+
+use crate::core::{Image, Rect};
+use crate::engine::workspace::{self, Workspace};
+use crate::engine::{self, Combine, Session, catalog};
+use crate::formats::{self, Format};
+
+const PROTOCOLS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
+
+const INSTRUCTIONS: &str = "Pixtorium is an image editor. Open an image (open_image), \
+look at it (view_image, image_info), optionally select an area (select), apply operations \
+(apply; list_operations shows them with their parameters), check the result with view_image, \
+undo what you don't like, and save (save_image). Operations apply to the selection, with soft \
+edges if it was feathered, or to the whole image when nothing is selected. To change one area (the \
+sky, the background), select it with feather about 2% of the picture's width so no line shows \
+where the edit stops. Coordinates are \
+pixels from the top-left corner of the full-size image, not of the preview. \
+To find something in the picture: view_image {ruler: true} draws labeled lines and names every \
+cell (A1 top left); then select {shape: object, cells: [\"F2\", \"F3\"]} with the cells the thing \
+covers (or box: [x, y, width, height], or points on it); the result shows the selection, so \
+check it before acting. Remove it with apply remove_object {expand: 18} and look at the result; \
+a selection covering far more than one thing means the cells were off. Add or replace content \
+with your own picture model: generate_material gives the area and the mask, generate_place \
+puts the result back as a masked layer. Every call's structuredContent says which History \
+steps it made and how much is selected. \
+Operations that combine images (layer, calculate, stitch, combine_channels) take the ids of \
+other open images as parameters.";
+
+/// The stdio server: a headless [`Session`] of documents.
+pub struct Server {
+    session: Session,
+}
+
+impl Default for Server {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Server {
+    pub fn new() -> Self {
+        Server {
+            session: Session::default(),
+        }
+    }
+
+    /// Serves until stdin closes.
+    pub fn run_stdio(&mut self) -> io::Result<()> {
+        let stdin = io::stdin();
+        let mut out = io::stdout().lock();
+        for line in stdin.lock().lines() {
+            let line = line?;
+            if line.trim().is_empty() {
+                continue;
+            }
+            if let Some(reply) = self.handle_line(&line) {
+                writeln!(out, "{reply}")?;
+                out.flush()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Handles one JSON-RPC message; returns the reply, if any.
+    pub fn handle_line(&mut self, line: &str) -> Option<String> {
+        handle(&mut self.session, line)
+    }
+}
+
+/// Handles one JSON-RPC message against `ws`; returns the reply, if any
+/// (notifications get none).
+pub fn handle(ws: &mut dyn Workspace, line: &str) -> Option<String> {
+    let msg: Value = match serde_json::from_str(line) {
+        Ok(v) => v,
+        Err(e) => {
+            return Some(error(Value::Null, -32700, &format!("parse error: {e}")).to_string());
+        }
+    };
+    // JSON-RPC: a message is an object (a batch or a bare value is not one).
+    if !msg.is_object() {
+        return Some(
+            error(
+                Value::Null,
+                -32600,
+                "invalid request: expected a JSON object",
+            )
+            .to_string(),
+        );
+    }
+    let id = msg.get("id").cloned()?;
+    let method = msg.get("method").and_then(Value::as_str).unwrap_or("");
+    let params = msg.get("params").cloned().unwrap_or(json!({}));
+    let result = match method {
+        "initialize" => Ok(initialize(&params)),
+        "ping" => Ok(json!({})),
+        "tools/list" => Ok(json!({"tools": tools()})),
+        "tools/call" => Ok(call(ws, &params)),
+        _ => Err((-32601, format!("method not found: {method}"))),
+    };
+    Some(match result {
+        Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}).to_string(),
+        Err((code, m)) => error(id, code, &m).to_string(),
+    })
+}
+
+fn initialize(params: &Value) -> Value {
+    let asked = params
+        .get("protocolVersion")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let version = PROTOCOLS
+        .iter()
+        .find(|v| **v == asked)
+        .copied()
+        .unwrap_or(PROTOCOLS[0]);
+    json!({
+        "protocolVersion": version,
+        "capabilities": {"tools": {}},
+        "serverInfo": {"name": "pixtorium", "version": env!("CARGO_PKG_VERSION")},
+        "instructions": INSTRUCTIONS,
+    })
+}
+
+fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
+    let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+    let empty = Map::new();
+    let args = params
+        .get("arguments")
+        .and_then(Value::as_object)
+        .unwrap_or(&empty);
+    // The History and the selection before, so the result can say which
+    // steps the call made and where (docs/requirements/assistant.md, AS-6,
+    // AS-20); `structuredContent` is the MCP field for such data.
+    let doc_id = args.get("image").and_then(Value::as_str);
+    let before = ws.doc(doc_id).ok().map(|(id, d)| {
+        let region = d.selection().and_then(|m| catalog::mask_bounds(&m));
+        (id, d.history(), region)
+    });
+    match tool(ws, name, args) {
+        Ok(content) => {
+            let mut r = json!({"content": content, "isError": false});
+            if let Some((id, history, region)) = before {
+                let (after, selected) = ws
+                    .doc(Some(&id))
+                    .map(|(_, d)| (d.history(), d.selection().map(|m| coverage(&m))))
+                    .unwrap_or_default();
+                let steps = steps_made(&history, &after);
+                // AS-53: "Applied …" for a call that made no History step
+                // would let a caller report a change that did not happen.
+                if steps.is_empty()
+                    && let Some(t) = r["content"][0]["text"].as_str()
+                    && t.starts_with("Applied ")
+                {
+                    let said = t.split(" Use view_image").next().unwrap_or(t);
+                    r["content"][0]["text"] = json!(format!(
+                        "{said} It changed nothing: the picture is the same as before (the effect was too weak, or there was nothing for it to act on). Try other settings, or tell the person so."
+                    ));
+                }
+                let mut data = json!({"steps": steps});
+                if let Some(note) = ignored_note(name, args)
+                    && let Some(t) = r["content"][0]["text"].as_str()
+                {
+                    r["content"][0]["text"] = json!(format!("{t}{note}"));
+                }
+                if let Some(rg) = region {
+                    data["region"] = json!({"x": rg.x, "y": rg.y, "width": rg.w, "height": rg.h});
+                }
+                // How much of the picture is selected now, in percent.
+                data["selected"] = json!(selected.unwrap_or(100.0));
+                r["structuredContent"] = data;
+            }
+            r
+        }
+        Err(e) => json!({"content": [text(&e)], "isError": true}),
+    }
+}
+
+/// AS-78: a parameter the tool does not have is ignored, which a misspelling
+/// (`widht`, `nmae`) turns into a call that quietly did something else; say
+/// so, and what the tool takes.
+fn ignored_note(name: &str, args: &Map<String, Value>) -> Option<String> {
+    let all = tools();
+    let def = all.iter().find(|t| t["name"] == name)?;
+    let known: Vec<&str> = def["inputSchema"]["properties"]
+        .as_object()?
+        .keys()
+        .map(String::as_str)
+        .collect();
+    let unknown: Vec<String> = args
+        .keys()
+        .filter(|k| !known.contains(&k.as_str()))
+        .map(|k| format!("`{k}`"))
+        .collect();
+    (!unknown.is_empty()).then(|| {
+        let (verb, noun, was) = if unknown.len() == 1 {
+            ("is", "a parameter", "was")
+        } else {
+            ("are", "parameters", "were")
+        };
+        format!(
+            " NOTE: {} {verb} not {noun} of {name} and {was} ignored; it takes: {}.",
+            unknown.join(", "),
+            known.join(", ")
+        )
+    })
+}
+
+/// The share of the picture a selection covers, in percent.
+pub fn coverage(m: &crate::core::Mask) -> f64 {
+    let n = m.data.iter().filter(|&&v| v >= 128).count();
+    (n as f64 * 1000.0 / m.data.len().max(1) as f64).round() / 10.0
+}
+
+/// The History steps between two readings of it, by name: the new steps,
+/// or the undone ones as "Undo: <step>".
+pub fn steps_made(before: &[String], after: &[String]) -> Vec<String> {
+    let common = before.iter().zip(after).take_while(|(a, b)| a == b).count();
+    let mut out: Vec<String> = before[common..]
+        .iter()
+        .rev()
+        .map(|s| format!("Undo: {s}"))
+        .collect();
+    out.extend(after[common..].iter().cloned());
+    out
+}
+
+fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Vec<Value>, String> {
+    let doc_id = a.get("image").and_then(Value::as_str);
+    match name {
+        // UX-202: recorded macros.
+        "macro" => {
+            use crate::engine::macros::{self, Macro, Step};
+            let name_of = || {
+                a.get("name")
+                    .and_then(Value::as_str)
+                    .filter(|n| !n.trim().is_empty())
+                    .ok_or("macro: give the macro's `name` (see action list)".to_string())
+            };
+            match a.get("action").and_then(Value::as_str).unwrap_or("list") {
+                "list" => {
+                    let list: Vec<Value> = macros::all()
+                        .iter()
+                        .map(|m| json!({"name": m.name, "steps": m.steps.iter().map(Step::describe).collect::<Vec<_>>()}))
+                        .collect();
+                    Ok(vec![text(&json!({"macros": list}).to_string())])
+                }
+                "play" => {
+                    let n = name_of()?;
+                    let m = macros::find(n).ok_or(format!("macro: there is no macro `{n}`"))?;
+                    let said = play_macro(ws, doc_id, &m)?;
+                    Ok(vec![text(&format!(
+                        "Played macro \"{}\": {}.",
+                        m.name,
+                        said.join(", ")
+                    ))])
+                }
+                // UX-178, UX-202: Batch convert with a macro.
+                #[cfg(not(target_arch = "wasm32"))]
+                "batch" => {
+                    let n = name_of()?;
+                    let m = macros::find(n).ok_or(format!("macro: there is no macro `{n}`"))?;
+                    let folder = |k: &str| {
+                        a.get(k)
+                            .and_then(Value::as_str)
+                            .map(PathBuf::from)
+                            .ok_or(format!("macro batch: give the `{k}` folder"))
+                    };
+                    let (from, to) = (folder("from")?, folder("to")?);
+                    let mut e = crate::formats::Export::PRESETS[0].1;
+                    if let Some(f) = a.get("format").and_then(Value::as_str) {
+                        e.format = Format::from_path(std::path::Path::new(&format!("x.{f}")))
+                            .ok_or(format!("macro batch: unknown format `{f}`"))?;
+                    }
+                    if let Some(q) = a.get("quality").and_then(Value::as_u64) {
+                        e.quality = q.clamp(1, 100) as u8;
+                    }
+                    if let Some(l) = a.get("long_side").and_then(Value::as_u64) {
+                        e.long_side = l as usize;
+                    }
+                    let progress = std::sync::Arc::new(crate::ui::batch::Progress::default());
+                    let report =
+                        crate::ui::batch::convert_folder(&from, &to, &e, Some(&m), &progress)?;
+                    Ok(vec![text(&report.summary())])
+                }
+                "save" => {
+                    let n = name_of()?;
+                    let steps: Vec<Step> = a
+                        .get("steps")
+                        .and_then(Value::as_array)
+                        .ok_or("macro save: give `steps`, each {tool, arguments}")?
+                        .iter()
+                        .map(|s| {
+                            Ok(Step::tool(
+                                s["tool"]
+                                    .as_str()
+                                    .ok_or("macro save: each step needs `tool`")?,
+                                s["arguments"].clone(),
+                            ))
+                        })
+                        .collect::<Result<_, String>>()?;
+                    if steps.is_empty() {
+                        return Err("macro save: a macro needs at least one step".into());
+                    }
+                    let count = steps.len();
+                    macros::keep(Macro {
+                        name: n.trim().to_string(),
+                        steps,
+                    })?;
+                    Ok(vec![text(&format!(
+                        "Kept macro \"{}\" ({count} steps).",
+                        n.trim()
+                    ))])
+                }
+                "delete" => {
+                    let n = name_of()?;
+                    if macros::delete(n)? {
+                        Ok(vec![text(&format!("Deleted macro \"{n}\"."))])
+                    } else {
+                        Err(format!("macro: there is no macro `{n}`"))
+                    }
+                }
+                other => Err(format!(
+                    "macro: action is list, play, batch, save or delete, not `{other}`"
+                )),
+            }
+        }
+        "list_operations" => {
+            let ops: Vec<Value> = catalog::all()
+                .map(|o| {
+                    json!({
+                        "name": o.name, "title": o.title, "group": o.group,
+                        "description": o.description,
+                        "uses_selection": o.reach == catalog::Reach::Pixels,
+                        "parameters": catalog::schema(o)["properties"],
+                    })
+                })
+                .collect();
+            Ok(vec![text(
+                &serde_json::to_string_pretty(&ops).unwrap_or_default(),
+            )])
+        }
+        "open_image" => {
+            let path = PathBuf::from(str_arg(a, "path")?);
+            let (stack, notes) = formats::open_layers_path_noted(&path)
+                .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+            let (w, h, n) = (stack.w, stack.h, stack.layers.len());
+            let id = ws.add_layers(stack, Some(path));
+            let layers = if n > 1 {
+                format!(", {n} layers")
+            } else {
+                String::new()
+            };
+            let notes = if notes.is_empty() {
+                String::new()
+            } else {
+                format!(" {}", notes.join(" "))
+            };
+            Ok(vec![text(&format!(
+                "Opened as \"{id}\": {w} x {h} pixels{layers}.{notes}"
+            ))])
+        }
+        "new_image" => {
+            let (w, h) = (int_arg(a, "width")?, int_arg(a, "height")?);
+            if w < 1 || h < 1 {
+                return Err(format!("{w} x {h}: width and height must be at least 1"));
+            }
+            // The size asked for, refused as asked (it was cut to 30000 a
+            // side first: 50000 x 10 made 30000 x 10, and 100000 x 100000
+            // said "30000 x 30000 is too large").
+            let too_large = || {
+                format!(
+                    "{w} x {h} is too large: at most 30000 pixels a side and {} megapixels",
+                    crate::core::MAX_PIXELS / 1_000_000
+                )
+            };
+            if w > 30000 || h > 30000 {
+                return Err(too_large());
+            }
+            let (w, h) = (w as usize, h as usize);
+            if crate::core::checked_area(w, h).is_none() {
+                return Err(too_large());
+            }
+            let c = color_arg(a, "color")?.unwrap_or([255, 255, 255]);
+            let id = ws.add(Image::new(w, h, c), None);
+            Ok(vec![text(&format!("Created \"{id}\": {w} x {h} pixels."))])
+        }
+        "list_images" => {
+            let cur = ws.current();
+            let rows: Vec<Value> = ws
+                .list()
+                .into_iter()
+                .map(|d| {
+                    json!({"image": d.id, "current": cur.as_deref() == Some(d.id.as_str()),
+                           "width": d.width, "height": d.height,
+                           "path": d.path.as_ref().map(|p| p.display().to_string()),
+                           "unsaved_changes": d.dirty})
+                })
+                .collect();
+            Ok(vec![text(&Value::Array(rows).to_string())])
+        }
+        // AS-87: lessons the assistant teaches.
+        "lesson" => {
+            use crate::engine::lessons;
+            let which = || {
+                let id = a.get("lesson").and_then(Value::as_str).unwrap_or("");
+                lessons::find(id).ok_or(format!(
+                    "lesson: there is no lesson `{id}`; the lessons are {}",
+                    lessons::LESSONS
+                        .iter()
+                        .map(|l| l.id)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ))
+            };
+            match a.get("action").and_then(Value::as_str).unwrap_or("list") {
+                "list" => {
+                    let list: Vec<Value> = lessons::LESSONS
+                        .iter()
+                        .map(|l| json!({"lesson": l.id, "title": l.title}))
+                        .collect();
+                    Ok(vec![text(&Value::Array(list).to_string())])
+                }
+                "start" => {
+                    let l = which()?;
+                    let id = ws.add_named(lessons::picture(l), &format!("Lesson: {}", l.title));
+                    Ok(vec![text(&format!(
+                        "Opened the lesson picture as \"{id}\". The problem: {} What to teach: {} \
+Teach it in Guide me's way: one step at a time, open the operation with show_panel (with the settings you suggest) and explain in two or three short sentences what it does and which control to try; the person applies it. \
+Do not apply edits yourself unless the person asks you to. When they say they are done, or ask how it went, call lesson {{action: check, lesson: {}}} and tell them what it measured; then the next step, or praise and a one-line recap when it passes.",
+                        l.problem, l.teach, l.id
+                    ))])
+                }
+                "check" => {
+                    let l = which()?;
+                    let (id, d) = ws.doc(doc_id)?;
+                    let now = d.stack().flattened();
+                    let (ok, measure) = lessons::check(l, &now);
+                    Ok(vec![text(&format!(
+                        "{} ({id}): {measure}",
+                        if ok { "Fixed" } else { "Not fixed yet" }
+                    ))])
+                }
+                other => Err(format!(
+                    "lesson: action is list, start or check, not `{other}`"
+                )),
+            }
+        }
+        "close_image" => {
+            let (id, _) = ws.doc(doc_id)?;
+            ws.close(&id);
+            Ok(vec![text(&format!("Closed \"{id}\"."))])
+        }
+        "layers" => {
+            let (id, d) = ws.doc(doc_id)?;
+            let list: Vec<Value> = d
+                .layers()
+                .iter()
+                .enumerate()
+                .map(|(i, l)| {
+                    let mut v = json!({"index": i, "name": l.name, "kind": l.kind, "visible": l.visible,
+                           "opacity": l.opacity, "blend": l.blend, "mask": l.mask, "active": l.active, "locks": l.locks, "clipped": l.clipped,
+                           "depth": l.depth, "expanded": l.expanded});
+                    if let Some(t) = &l.text {
+                        v["text"] = t.clone();
+                    }
+                    v
+                })
+                .collect();
+            Ok(vec![text(
+                &serde_json::to_string_pretty(&json!({"image": id, "layers_bottom_first": list}))
+                    .unwrap_or_default(),
+            )])
+        }
+        "looks" => {
+            use crate::engine::layers::LayerCmd as C;
+            use crate::engine::looks;
+            let action = a.get("action").and_then(Value::as_str).unwrap_or("list");
+            let name = || {
+                a.get("name")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|n| !n.is_empty())
+                    .ok_or_else(|| format!("{action}: give the look's name"))
+            };
+            match action {
+                "list" => {
+                    let built_in: Vec<Value> = looks::LOOKS
+                        .iter()
+                        .map(|l| json!({"name": l.name, "title": l.title, "description": l.description}))
+                        .collect();
+                    let mine: Vec<Value> = looks::load_user()
+                        .iter()
+                        .map(|u| json!({"name": u.name, "adjustments": u.steps.iter().map(|s| s.op.name).collect::<Vec<_>>()}))
+                        .collect();
+                    Ok(vec![text(
+                        &json!({"built_in": built_in, "yours": mine}).to_string(),
+                    )])
+                }
+                "apply" => {
+                    let n = name()?;
+                    let (id, mut d) = ws.doc(doc_id)?;
+                    let cmd = if let Some(l) = looks::LOOKS
+                        .iter()
+                        .find(|l| l.name == n || l.title.eq_ignore_ascii_case(n))
+                    {
+                        let mut params = Map::new();
+                        params.insert("look".into(), json!(l.name));
+                        if let Some(s) = a.get("strength").and_then(Value::as_u64) {
+                            params.insert("strength".into(), json!(s.min(100)));
+                        }
+                        C::AddAdjustment { op: "look", params }
+                    } else {
+                        let u = looks::load_user()
+                            .into_iter()
+                            .find(|u| u.name.eq_ignore_ascii_case(n))
+                            .ok_or_else(|| no_such_look(n))?;
+                        C::AddLook {
+                            name: u.name,
+                            steps: u.steps.into_iter().map(|s| (s.op.name, s.params)).collect(),
+                        }
+                    };
+                    let label = d.layer(&cmd)?.unwrap_or_else(|| "Nothing changed".into());
+                    Ok(vec![text(&format!(
+                        "{id}: {label}. {} layers.",
+                        d.layers().len()
+                    ))])
+                }
+                "save" => {
+                    let n = name()?;
+                    let (_, d) = ws.doc(doc_id)?;
+                    let steps = looks::look_steps(&d.stack());
+                    if steps.is_empty() {
+                        return Err(
+                            "save: the image has no visible adjustment layers to save as a look"
+                                .into(),
+                        );
+                    }
+                    let count = steps.len();
+                    let replaced = looks::has_user(n);
+                    looks::save_user(looks::UserLook {
+                        name: n.to_string(),
+                        steps,
+                    })?;
+                    Ok(vec![text(&format!(
+                        "Saved the look `{n}` ({count} adjustment{}).{}",
+                        if count == 1 { "" } else { "s" },
+                        if replaced {
+                            " It replaced your earlier look of that name."
+                        } else {
+                            ""
+                        }
+                    ))])
+                }
+                "delete" => {
+                    let n = name()?;
+                    if looks::delete_user(n)? {
+                        Ok(vec![text(&format!("Deleted the look `{n}`."))])
+                    } else {
+                        Err(format!("you have no look called `{n}`"))
+                    }
+                }
+                other => Err(format!(
+                    "unknown action `{other}`; one of list, apply, save, delete"
+                )),
+            }
+        }
+        "layer" => {
+            use crate::engine::blend::BlendMode;
+            use crate::engine::layers::LayerCmd as C;
+            let (id, mut d) = ws.doc(doc_id)?;
+            let action = a
+                .get("action")
+                .and_then(Value::as_str)
+                .ok_or("give an action")?;
+            if action == "add_lightroom_file" {
+                // UX-157: a Lightroom preset as adjustment layers.
+                let path = str_arg(a, "path")?;
+                let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+                let preset =
+                    formats::presets::parse_lightroom_xmp(&String::from_utf8_lossy(&bytes))
+                        .map_err(|e| format!("{path}: {e}"))?;
+                let stem = preset.name.clone().unwrap_or_else(|| {
+                    std::path::Path::new(path)
+                        .file_stem()
+                        .map_or("Preset".to_string(), |s| s.to_string_lossy().into_owned())
+                });
+                let left = if preset.left_out.is_empty() {
+                    String::new()
+                } else {
+                    format!(" Not applied: {}.", preset.left_out.join(", "))
+                };
+                if preset.layers.is_empty() {
+                    return Ok(vec![text(&format!(
+                        "{path} changes nothing Pixtorium applies, so no layer was added.{left}"
+                    ))]);
+                }
+                let mut said = Vec::new();
+                for (op, params) in &preset.layers {
+                    d.layer(&C::AddAdjustment {
+                        op,
+                        params: params.clone(),
+                    })?;
+                    d.layer(&C::Rename(format!("{stem} ({op})")))?;
+                    said.push(*op);
+                }
+                return Ok(vec![text(&format!(
+                    "Added {} adjustment layer{} from the Lightroom preset {stem}: {}. Each can be changed or hidden in Layers.{left}",
+                    said.len(),
+                    if said.len() == 1 { "" } else { "s" },
+                    said.join(", ")
+                ))]);
+            }
+            if action == "add_levels_file" {
+                // UX-156: a Photoshop levels preset as adjustment layers.
+                let path = str_arg(a, "path")?;
+                let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+                let sets =
+                    formats::presets::parse_alv(&bytes).map_err(|e| format!("{path}: {e}"))?;
+                if sets.is_empty() {
+                    return Ok(vec![text(&format!(
+                        "{path} holds only default levels (they change nothing), so no layer was added."
+                    ))]);
+                }
+                let stem = std::path::Path::new(path)
+                    .file_stem()
+                    .map_or("Levels".to_string(), |s| s.to_string_lossy().into_owned());
+                let mut said = Vec::new();
+                for l in &sets {
+                    let params = json!({
+                        "channel": l.channel,
+                        "in_black": l.in_black,
+                        "in_white": l.in_white,
+                        "gamma": l.gamma,
+                        "out_black": l.out_black,
+                        "out_white": l.out_white,
+                    });
+                    d.layer(&C::AddAdjustment {
+                        op: "levels",
+                        params: params.as_object().cloned().unwrap_or_default(),
+                    })?;
+                    d.layer(&C::Rename(format!("{stem} ({})", l.channel)))?;
+                    said.push(l.channel);
+                }
+                return Ok(vec![text(&format!(
+                    "Added {} levels adjustment layer{} from {stem}: {}. Each can be changed or hidden in Layers.",
+                    sets.len(),
+                    if sets.len() == 1 { "" } else { "s" },
+                    said.join(", ")
+                ))]);
+            }
+            if action == "add_curves_file" {
+                // UX-153: a Photoshop curves preset as adjustment layers.
+                let path = str_arg(a, "path")?;
+                let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+                let curves =
+                    formats::presets::parse_acv(&bytes).map_err(|e| format!("{path}: {e}"))?;
+                if curves.is_empty() {
+                    return Ok(vec![text(&format!(
+                        "{path} holds only identity curves (they change nothing), so no layer was added."
+                    ))]);
+                }
+                let stem = std::path::Path::new(path)
+                    .file_stem()
+                    .map_or("Curves".to_string(), |s| s.to_string_lossy().into_owned());
+                let mut said = Vec::new();
+                for c in &curves {
+                    let params = json!({
+                        "points": c.points.iter().map(|p| json!([p[0], p[1]])).collect::<Vec<_>>(),
+                        "channel": c.channel,
+                        "smooth": true,
+                    });
+                    d.layer(&C::AddAdjustment {
+                        op: "curves",
+                        params: params.as_object().cloned().unwrap_or_default(),
+                    })?;
+                    d.layer(&C::Rename(format!("{stem} ({})", c.channel)))?;
+                    said.push(c.channel);
+                }
+                return Ok(vec![text(&format!(
+                    "Added {} curves adjustment layer{} from {stem}: {}. Each can be changed or hidden in Layers.",
+                    curves.len(),
+                    if curves.len() == 1 { "" } else { "s" },
+                    said.join(", ")
+                ))]);
+            }
+            let index = || {
+                a.get("index")
+                    .and_then(Value::as_u64)
+                    .map(|k| k as usize)
+                    .ok_or_else(|| {
+                        format!("{action}: give the layer's index (see the layers tool)")
+                    })
+            };
+            let n = d.layers().len();
+            // AS-51: where a text went, said back to the caller.
+            let mut text_at: Option<String> = None;
+            let cmd = match action {
+                "new" => C::New,
+                "duplicate" => C::Duplicate,
+                // L-101: a group goes with its contents unless `contents`
+                // is false (then only the group goes).
+                "delete"
+                    if d.stack().active_layer().is_group()
+                        && a.get("contents").and_then(Value::as_bool) == Some(false) =>
+                {
+                    C::Ungroup
+                }
+                "delete" => C::Delete,
+                "group" => C::Group,
+                "ungroup" => {
+                    if !d.stack().active_layer().is_group() {
+                        return Err("ungroup: the active layer is not a group".into());
+                    }
+                    C::Ungroup
+                }
+                "fold" => {
+                    let k = index()?;
+                    if d.layers().get(k).is_none_or(|l| l.kind != "group") {
+                        return Err(format!("fold: layer {k} is not a group"));
+                    }
+                    C::Fold(k)
+                }
+                "move_up" => C::MoveUp,
+                "move_down" => C::MoveDown,
+                "merge_down" => C::MergeDown,
+                "flatten" => C::Flatten,
+                // L-19: Create / Release clipping mask.
+                "clip" | "release_clip" => {
+                    let on = d.stack().active_layer().clipped;
+                    if on == (action == "clip") {
+                        return Ok(vec![text(if on {
+                            "The layer is already clipped."
+                        } else {
+                            "The layer is not clipped."
+                        })]);
+                    }
+                    if d.stack().active == 0 {
+                        return Err("clip: the bottom layer has nothing below to clip to".into());
+                    }
+                    C::Clip
+                }
+                // L-18: one lock of the active layer on or off.
+                "lock" | "unlock" => {
+                    let name = a.get("lock").and_then(Value::as_str).unwrap_or("all");
+                    let k = crate::engine::layers::LockKind::parse(name).ok_or_else(|| {
+                        format!("{action}: `lock` is alpha, pixels, position or all, not `{name}`")
+                    })?;
+                    let on = d.stack().active_layer().lock.get(k);
+                    if on == (action == "lock") {
+                        return Ok(vec![text(&format!(
+                            "{} was already {}.",
+                            k.title(),
+                            if on { "on" } else { "off" }
+                        ))]);
+                    }
+                    C::Lock(k)
+                }
+                "select" => C::Select(index()?),
+                "show" | "hide" => {
+                    let k = index()?;
+                    let l = d
+                        .layers()
+                        .get(k)
+                        .cloned()
+                        .ok_or(format!("there is no layer {k} (layers are 0..{})", n - 1))?;
+                    if l.visible == (action == "show") {
+                        return Ok(vec![text(&format!(
+                            "Layer {k} is already {}.",
+                            if l.visible { "shown" } else { "hidden" }
+                        ))]);
+                    }
+                    C::Toggle(k)
+                }
+                "rename" => C::Rename(
+                    a.get("name")
+                        .and_then(Value::as_str)
+                        .ok_or("rename: give a name")?
+                        .to_string(),
+                ),
+                "set_opacity" => C::Opacity(
+                    a.get("opacity")
+                        .and_then(Value::as_u64)
+                        .ok_or("set_opacity: give opacity 0..100")?
+                        .min(100) as u8,
+                ),
+                "set_blend" => {
+                    let b = a
+                        .get("blend")
+                        .and_then(Value::as_str)
+                        .ok_or("set_blend: give a blend mode")?;
+                    C::Blend(BlendMode::from_name(b).ok_or_else(|| {
+                        let all: Vec<_> = BlendMode::ALL.iter().map(|m| m.name()).collect();
+                        format!("unknown blend mode `{b}`; one of {}", all.join(", "))
+                    })?)
+                }
+                "add_adjustment" => {
+                    let name = a
+                        .get("operation")
+                        .and_then(Value::as_str)
+                        .ok_or("add_adjustment: give an operation")?;
+                    let (op, params, _) = catalog::resolve(
+                        name,
+                        &a.get("parameters")
+                            .and_then(Value::as_object)
+                            .cloned()
+                            .unwrap_or_default(),
+                    )?;
+                    C::AddAdjustment {
+                        op: op.name,
+                        params,
+                    }
+                }
+                "set_adjustment" => C::SetAdjustment(
+                    a.get("parameters")
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default(),
+                ),
+                "add_mask" => C::MaskFromSelection,
+                "delete_mask" => C::DeleteMask,
+                "invert_mask" => C::InvertMask,
+                "refine_mask" => C::RefineMask(
+                    a.get("radius")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(8)
+                        .clamp(1, 64) as u8,
+                ),
+                "move" => {
+                    let n =
+                        |k: &str| a.get(k).and_then(Value::as_f64).unwrap_or(0.0).round() as i64;
+                    C::Offset(n("dx"), n("dy"))
+                }
+                "add_text" | "set_text" => {
+                    use crate::text::TextSpec;
+                    let base = if action == "set_text" {
+                        let l = d.layers();
+                        let active = l.iter().find(|l| l.active).and_then(|l| l.text.clone());
+                        let v = active.ok_or("set_text: the active layer is not a text layer")?;
+                        TextSpec::from_json(&v, &TextSpec::default())?
+                    } else {
+                        let (w, h) = d.size();
+                        TextSpec {
+                            size: (h.min(w) as f32 / 10.0).clamp(12.0, 400.0),
+                            x: (w / 20) as i32,
+                            y: (h / 20) as i32,
+                            ..TextSpec::default()
+                        }
+                    };
+                    let spec = TextSpec::from_json(&Value::Object(a.clone()), &base)?;
+                    let mut said = where_text(spec.x, spec.y, d.size());
+                    // UX-90 for agents too: say it before the person sees boxes.
+                    let missing = crate::text::missing_letters(&spec.text, &spec.font);
+                    if !missing.is_empty() {
+                        let some: String = missing.iter().take(8).collect();
+                        said.push_str(&format!(
+                            " NOTE: this font has no letters for {some}: they show as empty boxes."
+                        ));
+                    }
+                    if !crate::text::font_found(&spec.font) {
+                        said.push_str(&format!(
+                            " NOTE: no font called `{}` is installed, so the default font was used. Some that are: {}.",
+                            spec.font,
+                            crate::text::some_font_names(12).join(", ")
+                        ));
+                    }
+                    text_at = Some(said);
+                    if action == "add_text" {
+                        C::NewText(spec)
+                    } else {
+                        C::SetText(spec)
+                    }
+                }
+                "match_below" => C::MatchBelow(
+                    a.get("strength")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(80)
+                        .min(100) as u8,
+                ),
+                other => return Err(format!("unknown action `{other}`")),
+            };
+            let done = d.layer(&cmd)?;
+            let layers = d.layers();
+            let active = layers.iter().position(|l| l.active).unwrap_or(0);
+            let what = match done {
+                Some(label) => format!("{label}."),
+                None if cmd.is_step() => "Nothing changed.".to_string(),
+                None => "Done (not a history step).".to_string(),
+            };
+            Ok(vec![text(&format!(
+                "{id}: {what} {} layer{}; active: {active} ({}).{}",
+                layers.len(),
+                if layers.len() == 1 { "" } else { "s" },
+                layers[active].name,
+                text_at.map(|t| format!(" {t}")).unwrap_or_default()
+            ))])
+        }
+        "show_panel" => {
+            let open = match a.get("operation").and_then(Value::as_str) {
+                Some(name) => {
+                    let (op, params, _) = catalog::resolve(
+                        name,
+                        &a.get("parameters")
+                            .and_then(Value::as_object)
+                            .cloned()
+                            .unwrap_or_default(),
+                    )?;
+                    // Checked now, so the user does not get a broken dialog.
+                    catalog::check(op, &params)?;
+                    Some((op, params))
+                }
+                None => None,
+            };
+            let panel = match (a.get("panel").and_then(Value::as_str), &open) {
+                (Some(p), _) => Some(p),
+                (None, Some(_)) => Some("operation"),
+                (None, None) => None,
+            };
+            let tool = a.get("tool").and_then(Value::as_str);
+            if panel.is_none() && tool.is_none() {
+                return Err("give a panel, an operation or a tool".into());
+            }
+            let opened = open.as_ref().map(|(op, _)| op.title);
+            ws.show_panel(panel, open, tool)?;
+            let mut said = Vec::new();
+            if let Some(t) = opened {
+                said.push(format!(
+                    "{t} is open in the Operation panel with a live preview; the user can adjust and apply it."
+                ));
+            } else if let Some(p) = panel {
+                said.push(format!("The {p} panel is in front."));
+            }
+            if let Some(t) = tool {
+                said.push(format!("The {t} tool is selected."));
+            }
+            Ok(vec![text(&said.join(" "))])
+        }
+        "image_info" => {
+            let (id, d) = ws.doc(doc_id)?;
+            let (img, sel) = (d.image(), d.selection());
+            let bounds = sel.as_ref().and_then(catalog::mask_bounds);
+            let info = json!({
+                "image": id,
+                "width": img.w, "height": img.h,
+                "path": d.path().map(|p| p.display().to_string()),
+                "unsaved_changes": d.dirty(),
+                "selection": bounds.map(|r| json!({"x": r.x, "y": r.y, "width": r.w, "height": r.h})),
+                "history": d.history(),
+                "saved_selections": d.saved_selections(),
+                "layers": d.layers().len(),
+                "active_layer": d.layers().iter().position(|l| l.active),
+                "whole_image": engine::stats(&img, None),
+                "inside_selection": sel.as_ref().map(|m| engine::stats(&img, Some(m))),
+            });
+            Ok(vec![text(
+                &serde_json::to_string_pretty(&info).unwrap_or_default(),
+            )])
+        }
+        "view_image" => {
+            let (id, d) = ws.doc(doc_id)?;
+            let ruler = a.get("ruler").and_then(Value::as_bool).unwrap_or(false);
+            let (iw, ih) = d.size();
+            // With the ruler, the preview is 1:1 where it fits (AS-10), so
+            // preview positions are image coordinates.
+            let max = a
+                .get("max_size")
+                .and_then(Value::as_u64)
+                .unwrap_or(if ruler { iw.max(ih) as u64 } else { 1024 })
+                .clamp(64, 2048) as usize;
+            let show = a
+                .get("show_selection")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let sel = d.selection();
+            let mut img = match (&sel, show) {
+                (Some(m), true) => engine::show_selection(&d.image(), m),
+                _ => d.image(),
+            };
+            let (w, h) = d.size();
+            let mut note = String::new();
+            if let Some(r) = rect_arg(a)? {
+                img = crate::ops::transform::clip(&img, r)
+                    .ok_or("the region is outside the image")?;
+                note = format!(" (region x={} y={} {}x{})", r.x, r.y, r.w, r.h);
+            }
+            let mut t = engine::thumbnail(&img, max);
+            let scale = img.w as f64 / t.w as f64;
+            let origin = rect_arg(a)?.map_or((0, 0), |r| (r.x, r.y));
+            // AS-10: a coordinate ruler, so the model can point in image
+            // pixels.
+            let mut ruled = String::new();
+            if ruler {
+                let step = ruler_step(img.w.max(img.h));
+                draw_ruler(&mut t, scale, origin, step);
+                ruled = format!(
+                    " Ruler: lines every {step} image pixels, labeled with their image coordinates (x along the top, y down the left); each cell is named at its center (A1 top left, columns are letters, rows numbers): select {{shape: object, cells: [\"F2\", ...]}} takes the names of the cells a thing covers. Coordinates you pass to tools are image pixels: read them from the labels, never from the preview's own pixel positions."
+                );
+            }
+            let png = formats::encode(&t, Format::Png).map_err(|e| e.to_string())?;
+            let dimmed = if sel.is_some() && show {
+                " Outside the selection is dimmed; its edge is yellow."
+            } else {
+                ""
+            };
+            Ok(vec![
+                json!({"type": "image", "data": base64(&png), "mimeType": "image/png"}),
+                text(&format!(
+                    "\"{id}\": {w} x {h} pixels{note}, shown at {} x {} (1 preview pixel = {scale:.2} image pixels).{dimmed}{ruled}",
+                    t.w, t.h
+                )),
+            ])
+        }
+        "generate_material" => {
+            // AS-30, AS-33: the area around the selection and the mask,
+            // for a picture model.
+            let (id, d) = ws.doc(doc_id)?;
+            let sel = d.selection().ok_or(
+                "generate: select where to generate first (select subject, object, a rectangle, or all)",
+            )?;
+            let (w, h) = d.size();
+            let b = catalog::mask_bounds(&sel).ok_or("generate: the selection is empty")?;
+            let r = generate_area(b, w, h);
+            let area = crate::ops::transform::clip(&d.image(), r).ok_or("the area is empty")?;
+            let mut mask_img = Image::new(r.w, r.h, [0, 0, 0]);
+            for y in 0..r.h {
+                for x in 0..r.w {
+                    let v = sel.data[(r.y + y) * w + r.x + x];
+                    mask_img.set(x, y, [v, v, v]);
+                }
+            }
+            // The model sees 512 to 1024 pixels across: a small area is
+            // scaled up so it has room for detail, and scaled back on
+            // placing (AS-30).
+            let long = r.w.max(r.h) as f64;
+            let k = if long > 1024.0 {
+                1024.0 / long
+            } else if long < 512.0 {
+                512.0 / long
+            } else {
+                1.0
+            };
+            let (area, mask_img) = if k != 1.0 {
+                let (sw, sh) = (
+                    ((r.w as f64 * k).round() as usize).max(1),
+                    ((r.h as f64 * k).round() as usize).max(1),
+                );
+                (
+                    crate::ops::transform::resize(&area, sw, sh),
+                    crate::ops::transform::resize(&mask_img, sw, sh),
+                )
+            } else {
+                (area, mask_img)
+            };
+            let png = |i: &Image| formats::encode(i, Format::Png).map_err(|e| e.to_string());
+            let prompt = a.get("prompt").and_then(Value::as_str).unwrap_or("");
+            Ok(vec![
+                json!({"type": "image", "data": base64(&png(&area)?), "mimeType": "image/png"}),
+                json!({"type": "image", "data": base64(&png(&mask_img)?), "mimeType": "image/png"}),
+                text(&json!({
+                    "image": id, "prompt": prompt,
+                    "x": r.x, "y": r.y, "width": r.w, "height": r.h,
+                    "sent_width": area.w, "sent_height": area.h,
+                    "note": "The first picture is the area, the second the mask (white = generate here). Place the result with generate_place at x, y, width, height."
+                }).to_string()),
+            ])
+        }
+        "generate_place" => {
+            let r = rect_arg(a)?.ok_or("give x, y, width and height (from generate_material)")?;
+            let data = str_arg(a, "png")?;
+            let bytes = crate::assistant::picture::decode_base64(data)
+                .ok_or("png: expected base64 picture data")?;
+            let (img, alpha) = formats::load_bytes_rgba(&bytes, None)
+                .map_err(|e| format!("the picture could not be read: {e}"))?;
+            let alpha = alpha.unwrap_or_else(|| crate::core::Mask::full(img.w, img.h));
+            // The model's picture, at the area's size.
+            let (img, alpha) = if (img.w, img.h) != (r.w, r.h) {
+                let mut am = Image::new(alpha.w, alpha.h, [0; 3]);
+                for (p, &v) in am.px.iter_mut().zip(&alpha.data) {
+                    *p = [v, v, v];
+                }
+                let am = crate::ops::transform::resize(&am, r.w, r.h);
+                (
+                    crate::ops::transform::resize(&img, r.w, r.h),
+                    crate::core::Mask {
+                        w: r.w,
+                        h: r.h,
+                        data: am.px.iter().map(|p| p[0]).collect(),
+                    },
+                )
+            } else {
+                (img, alpha)
+            };
+            let prompt = a
+                .get("prompt")
+                .and_then(Value::as_str)
+                .unwrap_or("picture")
+                .to_string();
+            let (id, mut d) = ws.doc(doc_id)?;
+            let label = d
+                .layer(&crate::engine::layers::LayerCmd::Place {
+                    img,
+                    alpha,
+                    at: (r.x, r.y),
+                    prompt,
+                })?
+                .unwrap_or_else(|| "Generate".into());
+            Ok(vec![text(&format!(
+                "{label}: a new layer on \"{id}\", masked by the selection, {}x{} at ({}, {}). Use view_image to check it; undo or delete the layer to revert.",
+                r.w, r.h, r.x, r.y
+            ))])
+        }
+        "pick_color" => {
+            let (_, d) = ws.doc(doc_id)?;
+            let (x, y) = (int_arg(a, "x")?, int_arg(a, "y")?);
+            let c = engine::pixel(&d.image(), x.max(0) as usize, y.max(0) as usize)
+                .filter(|_| x >= 0 && y >= 0)
+                .ok_or("the point is outside the image")?;
+            Ok(vec![text(&format!(
+                "{} (r={}, g={}, b={})",
+                catalog::to_hex(c),
+                c[0],
+                c[1],
+                c[2]
+            ))])
+        }
+        "apply" => {
+            let empty = Map::new();
+            // Old names run their successors (commands-audit.md, C-7).
+            let (o, resolved, renamed) = catalog::resolve(
+                str_arg(a, "operation")?,
+                a.get("parameters")
+                    .and_then(Value::as_object)
+                    .unwrap_or(&empty),
+            )?;
+            let (op, params) = (o.name, &resolved);
+            let mut images = catalog::Images::new();
+            for r in catalog::image_refs(o, params) {
+                let img = ws
+                    .image(&r)
+                    .ok_or(format!("no open image `{r}`; use list_images"))?;
+                images.insert(r, img.clone());
+            }
+            let (id, mut d) = ws.doc(doc_id)?;
+            let before = d.size();
+            // AS-63: an agent's crop larger than the picture is almost always
+            // a mistake ("a 1080 square" of a 477 x 567 picture), and the
+            // panel is where the canvas is grown on purpose.
+            if op == "crop" {
+                let num = |k: &str| params.get(k).and_then(Value::as_i64).unwrap_or(0);
+                let (cw, ch) = (num("width"), num("height"));
+                let angle = params.get("angle").and_then(Value::as_f64).unwrap_or(0.0);
+                if angle == 0.0 && (cw > before.0 as i64 || ch > before.1 as i64) {
+                    let side = before.0.min(before.1);
+                    return Err(format!(
+                        "crop: {cw} x {ch} does not fit inside the {} x {} picture, so it would only add empty canvas. Choose a size inside it (the biggest square is {side} x {side}), or resize the picture first. Add border grows the canvas on purpose.",
+                        before.0, before.1
+                    ));
+                }
+            }
+            // The Operation panel's Blend: `blend` (a mode's name) and
+            // `opacity` (0..100), as recorded macros replay it.
+            let mix = crate::engine::blend::Mix {
+                mode: match a.get("blend").and_then(Value::as_str) {
+                    Some(b) => crate::engine::blend::BlendMode::ALL
+                        .into_iter()
+                        .find(|m| m.name().eq_ignore_ascii_case(b))
+                        .ok_or_else(|| format!("apply: unknown blend mode `{b}`"))?,
+                    None => crate::engine::blend::BlendMode::Normal,
+                },
+                opacity: a
+                    .get("opacity")
+                    .and_then(Value::as_u64)
+                    .map_or(100, |o| o.min(100) as u8),
+            };
+            let label = d.apply(op, params, &images, mix)?;
+            let scope = if d.selection().is_some() {
+                "the selection"
+            } else {
+                "the whole image"
+            };
+            // AS-60: with layers, an operation changes the active one only.
+            let layers = d.layers();
+            let scope = match layers.iter().find(|l| l.active) {
+                // (Geometry changes every layer together, L-80.)
+                Some(l) if layers.len() > 1 && o.reach == catalog::Reach::Pixels => {
+                    format!("{scope}, on the active layer \"{}\" only", l.name)
+                }
+                _ => scope.to_string(),
+            };
+            let renamed = renamed.map_or(String::new(), |n| format!(" ({n}.)"));
+            let (nw, nh) = d.size();
+            Ok(vec![text(&format!(
+                "Applied {label} to {scope} of \"{id}\" (now {nw} x {nh}).{renamed} Use view_image to check it, undo to revert."
+            ))])
+        }
+        "select" => {
+            // Cells, a box or points mean an object.
+            let shape = match a.get("shape").and_then(Value::as_str) {
+                Some(s) => s,
+                None if a.get("cells").is_some() || a.get("box").is_some() => "object",
+                None => return Err("missing `shape`".into()),
+            };
+            let how = match a.get("mode").and_then(Value::as_str) {
+                None => Combine::Replace,
+                Some(s) => {
+                    Combine::parse(s).ok_or("mode must be replace, add, subtract or intersect")?
+                }
+            };
+            let feather = a
+                .get("feather")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+                .min(500) as usize;
+            let (id, mut d) = ws.doc(doc_id)?;
+            let (w, h) = d.size();
+            let (label, new) = match shape {
+                "all" | "none" => (
+                    if shape == "all" {
+                        "Select all"
+                    } else {
+                        "Deselect"
+                    }
+                    .to_string(),
+                    None,
+                ),
+                "invert" => (
+                    "Invert selection".to_string(),
+                    workspace::invert(d.selection()),
+                ),
+                "rectangle" | "ellipse" => {
+                    let r = rect_arg(a)?.ok_or("give x, y, width and height")?;
+                    let m = if shape == "rectangle" {
+                        workspace::rect_mask(w, h, r)
+                    } else {
+                        workspace::ellipse_mask(w, h, r)
+                    };
+                    (
+                        format!("Select {shape}"),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                "polygon" => {
+                    let pts: Vec<(i32, i32)> = a
+                        .get("points")
+                        .and_then(Value::as_array)
+                        .ok_or("give points: [[x, y], ...]")?
+                        .iter()
+                        .filter_map(|p| {
+                            Some((p.get(0)?.as_i64()? as i32, p.get(1)?.as_i64()? as i32))
+                        })
+                        .collect();
+                    if pts.len() < 3 {
+                        return Err("a polygon needs at least 3 points".into());
+                    }
+                    let m = workspace::polygon_mask(w, h, &pts);
+                    (
+                        "Select polygon".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                "color" => {
+                    let (x, y) = (int_arg(a, "x")?, int_arg(a, "y")?);
+                    if x < 0 || y < 0 || x as usize >= w || y as usize >= h {
+                        return Err("the point is outside the image".into());
+                    }
+                    let tol = a
+                        .get("tolerance")
+                        .and_then(Value::as_i64)
+                        .unwrap_or(32)
+                        .clamp(1, 255) as i32;
+                    let contiguous = a.get("contiguous").and_then(Value::as_bool).unwrap_or(true);
+                    let m = workspace::color_mask(
+                        &d.image(),
+                        (x as usize, y as usize),
+                        tol,
+                        contiguous,
+                    );
+                    (
+                        "Select similar color".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                "expand" | "contract" | "smooth" | "border" => {
+                    // UX-148: Select › Modify.
+                    let cur = d
+                        .selection()
+                        .ok_or_else(|| format!("{shape}: make a selection first"))?;
+                    let amount = a
+                        .get("amount")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(4)
+                        .clamp(1, 100) as usize;
+                    let how = engine::Modify::parse(shape).expect("matched above");
+                    (how.label(amount), workspace::modify(Some(cur), how, amount))
+                }
+                "color_range" => {
+                    // UX-150: by closeness to a color, over the whole picture.
+                    let img = d.image();
+                    let color = match a.get("color").and_then(Value::as_str) {
+                        Some(hex) => crate::engine::catalog::parse_color(hex)
+                            .ok_or("color: give #rrggbb, or x and y to sample")?,
+                        None => {
+                            let (x, y) = (int_arg(a, "x")?, int_arg(a, "y")?);
+                            if x < 0 || y < 0 || x as usize >= w || y as usize >= h {
+                                return Err("the point is outside the image".into());
+                            }
+                            img.get(x as usize, y as usize)
+                        }
+                    };
+                    let fuzz = a
+                        .get("fuzziness")
+                        .and_then(Value::as_i64)
+                        .unwrap_or(40)
+                        .clamp(1, 255) as i32;
+                    let m = workspace::color_range_mask(&img, color, fuzz);
+                    (
+                        "Select color range".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                "save" => {
+                    // UX-151: keep the selection under a name; no history step.
+                    let name = str_arg(a, "name")?.trim().to_string();
+                    if name.is_empty() {
+                        return Err("save: give a name".into());
+                    }
+                    d.save_selection(&name)
+                        .map_err(|e| format!("save: {e}; make a selection first"))?;
+                    return Ok(vec![text(&format!(
+                        "Saved the selection of \"{id}\" as \"{name}\"; load it with select {{shape: load, name: \"{name}\"}}. Kept: {}.",
+                        d.saved_selections().join(", ")
+                    ))]);
+                }
+                "load" => {
+                    let name = str_arg(a, "name")?.trim().to_string();
+                    let kept = d.saved_selections();
+                    let m = d.load_selection(&name).ok_or_else(|| {
+                        if kept.is_empty() {
+                            "load: no saved selections; save one first with select {shape: save, name}".to_string()
+                        } else {
+                            format!("load: no saved selection \"{name}\"; kept: {}", kept.join(", "))
+                        }
+                    })?;
+                    (
+                        format!("Load selection {name}"),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                "refine" => {
+                    let cur = d.selection().ok_or("refine: make a selection first")?;
+                    let r = a
+                        .get("radius")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(8)
+                        .clamp(1, 64) as usize;
+                    let refined = crate::ops::develop::guided::refine_mask(&d.image(), &cur, r);
+                    ("Refine edge".to_string(), Some(refined))
+                }
+                "sky" => {
+                    let m = crate::ops::develop::sky::sky_mask(&d.image())?;
+                    (
+                        "Select sky".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                "subject" => {
+                    let m = crate::ai::subject_mask(&d.image())?;
+                    (
+                        "Select subject".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                "object" => {
+                    let pts = |key: &str, on: bool| -> Vec<(f32, f32, bool)> {
+                        a.get(key)
+                            .and_then(Value::as_array)
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|p| {
+                                Some((p.get(0)?.as_f64()? as f32, p.get(1)?.as_f64()? as f32, on))
+                            })
+                            .collect()
+                    };
+                    let mut all = pts("points", true);
+                    // A box: [x, y, width, height] around the object.
+                    let boxed = match a.get("box").and_then(Value::as_array) {
+                        Some(b) if b.len() == 4 => {
+                            let n =
+                                |i: usize| b[i].as_f64().unwrap_or(0.0).round().max(0.0) as usize;
+                            let (x, y) = (n(0).min(w - 1), n(1).min(h - 1));
+                            Some(Rect {
+                                x,
+                                y,
+                                w: n(2).clamp(1, w - x),
+                                h: n(3).clamp(1, h - y),
+                            })
+                        }
+                        Some(_) => return Err("box: give [x, y, width, height]".into()),
+                        None => None,
+                    };
+                    let boxed = match a.get("cells").and_then(Value::as_array) {
+                        Some(c) => {
+                            let names: Vec<String> = c
+                                .iter()
+                                .filter_map(|v| v.as_str().map(String::from))
+                                .collect();
+                            Some(cells_box(&names, ruler_step(w.max(h)), w, h)?)
+                        }
+                        None => boxed,
+                    };
+                    if all.is_empty() && boxed.is_none() {
+                        return Err(
+                            "object: give the ruler cells it covers (cells: [\"F2\", ...]), a box [x, y, width, height] around it, or points on it: [[x, y], ...]"
+                                .into(),
+                        );
+                    }
+                    all.extend(pts("exclude", false));
+                    let m = crate::ai::object_mask(&d.image(), &all, boxed)?;
+                    (
+                        "Select object".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
+                #[cfg(target_arch = "wasm32")]
+                "subject" | "object" => {
+                    return Err(format!(
+                        "selecting the {shape} needs the desktop app (it runs a model on this computer)"
+                    ));
+                }
+                other => return Err(format!("unknown shape {other:?}")),
+            };
+            d.set_selection(&label, new);
+            let sel = d.selection();
+            let msg = match sel
+                .as_ref()
+                .and_then(|m| catalog::mask_bounds(m).map(|r| (m, r)))
+            {
+                Some((m, r)) => {
+                    let cov =
+                        m.data.iter().filter(|&&v| v >= 128).count() * 1000 / m.data.len().max(1);
+                    format!(
+                        "Selection on \"{id}\": bounds x={} y={} {}x{}, {:.1}% of the image.",
+                        r.x,
+                        r.y,
+                        r.w,
+                        r.h,
+                        cov as f64 / 10.0
+                    )
+                }
+                None => {
+                    let hint = if shape == "all" && how == Combine::Subtract {
+                        // AS-48: everything minus anything is nothing.
+                        " (Subtracting all leaves nothing. To select everything but an area: select the area, then select shape invert.)"
+                    } else {
+                        ""
+                    };
+                    format!(
+                        "Nothing is selected on \"{id}\": operations apply to the whole image.{hint}"
+                    )
+                }
+            };
+            let mut out = vec![text(&msg)];
+            // AS-11: a selection a model found shows itself, so the caller
+            // sees what it got without a second call.
+            if matches!(shape, "object" | "subject" | "color" | "sky")
+                && let Some((m, r)) = sel
+                    .as_ref()
+                    .and_then(|m| catalog::mask_bounds(m).map(|r| (m, r)))
+            {
+                let shown = engine::show_selection(&d.image(), m);
+                let area = generate_area(r, w, h);
+                if let Some(crop) = crate::ops::transform::clip(&shown, area) {
+                    let t = engine::thumbnail(&crop, 512);
+                    if let Ok(png) = formats::encode(&t, Format::Png) {
+                        out.push(
+                            json!({"type": "image", "data": base64(&png), "mimeType": "image/png"}),
+                        );
+                        out.push(text(&format!(
+                            "The selection, dimmed outside (region x={} y={} {}x{}). If it is not the thing, select again.",
+                            area.x, area.y, area.w, area.h
+                        )));
+                    }
+                }
+            }
+            Ok(out)
+        }
+        "split_channels" => {
+            use crate::ops::fx::texture_fill::channels::{ChannelModel, split};
+            let (model, names) = match a.get("model").and_then(Value::as_str).unwrap_or("rgb") {
+                "hsv" => (ChannelModel::Hsv, ["hue", "saturation", "value"]),
+                "cmy" => (ChannelModel::Cmy, ["cyan", "magenta", "yellow"]),
+                "rgb" => (ChannelModel::Rgb, ["red", "green", "blue"]),
+                other => return Err(format!("model {other:?}: use rgb, hsv or cmy")),
+            };
+            let (id, d) = ws.doc(doc_id)?;
+            let parts = split(&d.image(), model);
+            let base = d.path();
+            drop(d);
+            let mut ids = Vec::new();
+            for (img, n) in parts.into_iter().zip(names) {
+                let path = base.as_ref().map(|p| {
+                    p.with_file_name(format!(
+                        "{}-{n}.png",
+                        p.file_stem()
+                            .map(|s| s.to_string_lossy())
+                            .unwrap_or_default()
+                    ))
+                });
+                ids.push(format!("{n}: \"{}\"", ws.add(img, path)));
+            }
+            ws.set_current(&id);
+            Ok(vec![text(&format!(
+                "Split \"{id}\" into grayscale images {}. Edit them, then combine_channels to rebuild.",
+                ids.join(", ")
+            ))])
+        }
+        "undo" | "redo" => {
+            let steps = a
+                .get("steps")
+                .and_then(Value::as_u64)
+                .unwrap_or(1)
+                .clamp(1, 100);
+            let (id, mut d) = ws.doc(doc_id)?;
+            let mut done = Vec::new();
+            for _ in 0..steps {
+                match if name == "undo" { d.undo() } else { d.redo() } {
+                    Some(l) => done.push(l),
+                    None => break,
+                }
+            }
+            if done.is_empty() {
+                return Err(format!("nothing to {name}"));
+            }
+            Ok(vec![text(&format!(
+                "{} on \"{id}\": {}",
+                if name == "undo" { "Undid" } else { "Redid" },
+                done.join("; ")
+            ))])
+        }
+        "save_image" => {
+            let (id, mut d) = ws.doc(doc_id)?;
+            let path = match a.get("path").and_then(Value::as_str) {
+                Some(p) => PathBuf::from(p),
+                None => d.path().ok_or("give a path to save to")?,
+            };
+            let layered = formats::is_layered_path(&path);
+            let format = Format::from_path(&path);
+            if format.is_none() && !layered {
+                return Err("unknown file type; use .ora (keeps layers), .png, .webp, .jpg, .tif, .bmp, .gif, .tga or .pcx".into());
+            }
+            if path.exists()
+                && d.path().as_deref() != Some(path.as_path())
+                && !a.get("overwrite").and_then(Value::as_bool).unwrap_or(false)
+            {
+                return Err(format!(
+                    "{} exists; pass overwrite: true to replace it",
+                    path.display()
+                ));
+            }
+            let stack = d.stack();
+            let quality = a
+                .get("quality")
+                .and_then(Value::as_u64)
+                .map(|q| q.clamp(1, 100) as u8);
+            let long_side = a.get("long_side").and_then(Value::as_u64).unwrap_or(0) as usize;
+            let strip = a
+                .get("strip_metadata")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let exported = format.is_some() && (quality.is_some() || long_side > 0 || strip);
+            match format {
+                Some(f) if exported => {
+                    let e = formats::Export {
+                        format: f,
+                        quality: quality.unwrap_or(90),
+                        long_side,
+                        strip_metadata: strip,
+                    };
+                    let bytes =
+                        formats::export(&stack, &e).map_err(|e| format!("cannot save: {e}"))?;
+                    std::fs::write(&path, bytes).map_err(|e| format!("cannot save: {e}"))?;
+                }
+                _ => formats::save_layers(&path, &stack, format)
+                    .map_err(|e| format!("cannot save: {e}"))?,
+            }
+            let mut note = if !layered && stack.layers.len() > 1 {
+                " (the visible result, flattened; save as .ora to keep the layers)".to_string()
+            } else {
+                String::new()
+            };
+            // F-13: the photo's details are kept in JPEG, PNG and WebP; a
+            // save to anything else says they are not.
+            if !stack.metadata.is_empty() && !strip {
+                match format {
+                    Some(f) if !formats::metadata::keeps(f) => {
+                        note.push_str(&format!(" NOTE: {}", formats::metadata::dropped_note(f)));
+                    }
+                    None => note.push_str(
+                        " NOTE: Photo details (camera, copyright) are not kept in an OpenRaster file.",
+                    ),
+                    _ => {}
+                }
+            }
+            // F-8: an export is a copy; the picture stays as it was, still
+            // unsaved if it was, and not tied to the copy's file.
+            if exported {
+                // F-9, F-12: only JPEG and WebP have a quality; say so
+                // rather than let a caller think a PNG got smaller by it.
+                let unused = match (quality, format) {
+                    (Some(_), Some(f)) if !matches!(f, Format::Jpeg | Format::WebP) => format!(
+                        " NOTE: quality applies to JPEG and WebP only; this {} file is saved without loss at full size for its pixels (use .jpg or .webp for a smaller file, or long_side to scale down).",
+                        f.description()
+                    ),
+                    _ => String::new(),
+                };
+                // UX-149: a copy scaled down says so.
+                let (ow, oh) = formats::export_size(stack.w, stack.h, long_side);
+                let scaled = if (ow, oh) != (stack.w, stack.h) {
+                    format!(
+                        " at {ow} × {oh} px, scaled down from {} × {}",
+                        stack.w, stack.h
+                    )
+                } else {
+                    String::new()
+                };
+                return Ok(vec![text(&format!(
+                    "Exported a copy of \"{id}\" to {}{scaled}{note}. The picture itself is unchanged and not saved by this.{unused}",
+                    path.display()
+                ))]);
+            }
+            d.saved_as(path.clone());
+            Ok(vec![text(&format!(
+                "Saved \"{id}\" to {}{note}.",
+                path.display()
+            ))])
+        }
+        // An operation's name as a tool (models do this): apply it.
+        _ if catalog::find(name).is_some() || catalog::resolve(name, &Map::new()).is_ok() => {
+            let mut args = Map::new();
+            args.insert("operation".into(), json!(name));
+            if let Some(i) = a.get("image") {
+                args.insert("image".into(), i.clone());
+            }
+            let mut params = a.clone();
+            params.remove("image");
+            // AS-50: models send apply's shape to the operation's own tool:
+            // {operation: "light", parameters: {...}}; unwrap it.
+            if params.get("operation").and_then(Value::as_str) == Some(name) {
+                params.remove("operation");
+            }
+            if let Some(Value::Object(inner)) = params.remove("parameters") {
+                params.extend(inner);
+            }
+            args.insert("parameters".into(), Value::Object(params));
+            tool(ws, "apply", &args)
+        }
+        _ => Err(unknown_tool(name)),
+    }
+}
+
+/// AS-54: an unknown look lists the real ones, and says which are the old
+/// photo ones for "vintage" and "retro".
+fn no_such_look(n: &str) -> String {
+    let names: Vec<&str> = crate::engine::looks::LOOKS.iter().map(|l| l.name).collect();
+    let l = n.to_lowercase();
+    let hint = if ["vintage", "retro", "old"].iter().any(|w| l.contains(w)) {
+        " For an old-photo style use faded_film or sepia."
+    } else {
+        ""
+    };
+    format!(
+        "no look called `{n}`. The looks are: {}.{hint} (looks {{action: list}} describes them.)",
+        names.join(", ")
+    )
+}
+
+/// AS-51: where a text starts, in words, so a model that meant "at the
+/// bottom" sees it was put at the top.
+fn where_text(x: i32, y: i32, (w, h): (usize, usize)) -> String {
+    fn third(v: i32, n: usize, names: [&'static str; 3]) -> &'static str {
+        names[((v.max(0) as usize * 3) / n.max(1)).min(2)]
+    }
+    if x >= w as i32 || y >= h as i32 {
+        return format!(
+            "The text starts at x={x}, y={y}, OUTSIDE the {w} x {h} picture: it cannot be seen. Move it inside (x below {w}, y below {h})."
+        );
+    }
+    format!(
+        "The text starts at x={x}, y={y} of {w} x {h}: {} {}.",
+        third(y, h, ["top", "middle", "bottom"]),
+        third(x, w, ["left", "center", "right"])
+    )
+}
+
+/// AS-40: an unknown tool says which exist, so a model that made one up
+/// (set_adjustment: it is an action of `layer`) can pick a real one.
+/// UX-202: plays `m`'s steps in order on the image `doc_id` (the
+/// current one when None), as the tools they are; what each did, or which
+/// failed and why.
+pub fn play_macro(
+    ws: &mut dyn Workspace,
+    doc_id: Option<&str>,
+    m: &crate::engine::macros::Macro,
+) -> Result<Vec<String>, String> {
+    use crate::engine::macros::Step;
+    let mut said = Vec::new();
+    for (k, step) in m.steps.iter().enumerate() {
+        let Step::Tool { tool: t, arguments } = step else {
+            return Err(format!(
+                "macro {}: step {} ({}) is one of the classic commands, which plays in the app (Edit › Macros); {} step{} ran",
+                m.name,
+                k + 1,
+                step.describe(),
+                k,
+                if k == 1 { "" } else { "s" }
+            ));
+        };
+        let mut args = arguments.as_object().cloned().unwrap_or_default();
+        if let Some(id) = doc_id {
+            args.entry("image").or_insert(json!(id));
+        }
+        tool(ws, t, &args).map_err(|e| {
+            format!(
+                "macro {}: step {} ({}) failed: {e}",
+                m.name,
+                k + 1,
+                step.describe()
+            )
+        })?;
+        said.push(step.describe());
+    }
+    Ok(said)
+}
+
+/// UX-178: `stack` with the macro `m` played on it, away from any window.
+pub fn macro_on(
+    stack: crate::engine::layers::Stack,
+    m: &crate::engine::macros::Macro,
+) -> Result<crate::engine::layers::Stack, String> {
+    let mut ws = Session::default();
+    let id = ws.add_layers(stack, None);
+    play_macro(&mut ws, Some(&id), m)?;
+    Ok(ws.doc(Some(&id))?.1.stack())
+}
+
+pub fn unknown_tool(name: &str) -> String {
+    let names: Vec<String> = tools()
+        .iter()
+        .filter_map(|t| t["name"].as_str().map(String::from))
+        .collect();
+    format!(
+        "unknown tool {name:?}. The tools are: {}. (An operation's name, like \"light\", also works as a tool; adjustment layers are actions of `layer`.)",
+        names.join(", ")
+    )
+}
+
+/// AS-30: the area a picture model sees: the selection's bounds plus half
+/// their size on every side, within the image.
+pub fn generate_area(b: Rect, w: usize, h: usize) -> Rect {
+    let (gx, gy) = ((b.w / 2).max(16), (b.h / 2).max(16));
+    let x0 = b.x.saturating_sub(gx);
+    let y0 = b.y.saturating_sub(gy);
+    let x1 = (b.x + b.w + gx).min(w);
+    let y1 = (b.y + b.h + gy).min(h);
+    Rect {
+        x: x0,
+        y: y0,
+        w: (x1 - x0).max(1),
+        h: (y1 - y0).max(1),
+    }
+}
+
+/// AS-10: the ruler's spacing for an image `long` pixels across: the
+/// smallest round spacing that gives at most 12 lines.
+pub fn ruler_step(long: usize) -> usize {
+    [50, 100, 200, 500, 1000, 2000, 5000, 10000]
+        .into_iter()
+        .find(|s| long / s <= 12)
+        .unwrap_or(10000)
+}
+
+/// Draws the ruler on a preview `t` of a region starting at `origin` in
+/// the image, `scale` image pixels per preview pixel: a line at every
+/// multiple of `step`, labeled with the image coordinate.
+fn draw_ruler(t: &mut Image, scale: f64, origin: (usize, usize), step: usize) {
+    const LINE: [u8; 3] = [255, 220, 0];
+    let (w, h) = (t.w, t.h);
+    let blend = |t: &mut Image, x: usize, y: usize| {
+        if x < w && y < h {
+            let p = t.get(x, y);
+            t.set(
+                x,
+                y,
+                std::array::from_fn(|c| ((p[c] as u32 + 2 * LINE[c] as u32) / 3) as u8),
+            );
+        }
+    };
+    let font = crate::text::font_for("");
+    let px = (w.min(h) as f32 / 40.0).clamp(9.0, 16.0);
+    let label = |t: &mut Image, s: &str, x: usize, y: usize| {
+        let Some(m) = crate::text::render_text_mask(s, &font, px) else {
+            return;
+        };
+        // A dark box, then the text.
+        for yy in 0..m.h + 2 {
+            for xx in 0..m.w + 2 {
+                if x + xx < w && y + yy < h {
+                    t.set(x + xx, y + yy, [0, 0, 0]);
+                }
+            }
+        }
+        for yy in 0..m.h {
+            for xx in 0..m.w {
+                let v = m.data[yy * m.w + xx] as u32;
+                if v > 0 && x + xx + 1 < w && y + yy + 1 < h {
+                    let p = t.get(x + xx + 1, y + yy + 1);
+                    t.set(
+                        x + xx + 1,
+                        y + yy + 1,
+                        std::array::from_fn(|c| {
+                            ((LINE[c] as u32 * v + p[c] as u32 * (255 - v)) / 255) as u8
+                        }),
+                    );
+                }
+            }
+        }
+    };
+    let first = |o: usize| o.div_ceil(step) * step;
+    let mut gx = first(origin.0);
+    while ((gx - origin.0) as f64 / scale) < w as f64 {
+        let x = ((gx - origin.0) as f64 / scale).round() as usize;
+        for y in 0..h {
+            blend(t, x, y);
+        }
+        label(t, &gx.to_string(), x + 2, 1);
+        gx += step;
+    }
+    let mut gy = first(origin.1);
+    while ((gy - origin.1) as f64 / scale) < h as f64 {
+        let y = ((gy - origin.1) as f64 / scale).round() as usize;
+        for x in 0..w {
+            blend(t, x, y);
+        }
+        label(t, &gy.to_string(), 1, y + 2);
+        gy += step;
+    }
+    // Each cell's name at its center (A1 is the top left of the image).
+    let (x_end, y_end) = (
+        origin.0 + (w as f64 * scale) as usize,
+        origin.1 + (h as f64 * scale) as usize,
+    );
+    let (mut col, mut row) = (origin.0 / step, origin.1 / step);
+    while row * step < y_end {
+        while col * step < x_end {
+            let (cx, cy) = (col * step + step / 2, row * step + step / 2);
+            if cx >= origin.0 && cy >= origin.1 {
+                let x = ((cx - origin.0) as f64 / scale).round() as usize;
+                let y = ((cy - origin.1) as f64 / scale).round() as usize;
+                label(
+                    t,
+                    &cell_name(col, row),
+                    x.saturating_sub(8),
+                    y.saturating_sub(6),
+                );
+            }
+            col += 1;
+        }
+        col = origin.0 / step;
+        row += 1;
+    }
+}
+
+/// A cell's name: column letters (A, B, …, Z, AA, …) and a row number from 1.
+pub fn cell_name(col: usize, row: usize) -> String {
+    let mut c = col;
+    let mut letters = String::new();
+    loop {
+        letters.insert(0, (b'A' + (c % 26) as u8) as char);
+        if c < 26 {
+            break;
+        }
+        c = c / 26 - 1;
+    }
+    format!("{letters}{}", row + 1)
+}
+
+/// The cell a name means: (column, row), 0-based.
+pub fn parse_cell(name: &str) -> Option<(usize, usize)> {
+    let s = name.trim().to_ascii_uppercase();
+    let letters: String = s.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    let digits: String = s.chars().skip(letters.len()).collect();
+    if letters.is_empty() || digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let col = letters
+        .bytes()
+        .fold(0usize, |acc, b| acc * 26 + (b - b'A') as usize + 1)
+        - 1;
+    let row: usize = digits.parse().ok()?;
+    (row >= 1).then(|| (col, row - 1))
+}
+
+/// AS-11: the box the named cells cover, grown by a quarter cell on every
+/// side, within the image.
+pub fn cells_box(names: &[String], step: usize, w: usize, h: usize) -> Result<Rect, String> {
+    let mut cells = Vec::new();
+    for n in names {
+        cells.push(parse_cell(n).ok_or(format!("cells: `{n}` is not a cell name like F2"))?);
+    }
+    if cells.is_empty() {
+        return Err("cells: name at least one cell, like [\"F2\"]".into());
+    }
+    let (c0, c1) = (
+        cells.iter().map(|c| c.0).min().unwrap(),
+        cells.iter().map(|c| c.0).max().unwrap(),
+    );
+    let (r0, r1) = (
+        cells.iter().map(|c| c.1).min().unwrap(),
+        cells.iter().map(|c| c.1).max().unwrap(),
+    );
+    let g = step / 4;
+    let x0 = (c0 * step).saturating_sub(g).min(w - 1);
+    let y0 = (r0 * step).saturating_sub(g).min(h - 1);
+    let x1 = ((c1 + 1) * step + g).min(w);
+    let y1 = ((r1 + 1) * step + g).min(h);
+    Ok(Rect {
+        x: x0,
+        y: y0,
+        w: (x1 - x0).max(1),
+        h: (y1 - y0).max(1),
+    })
+}
+
+fn error(id: Value, code: i64, message: &str) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
+}
+
+fn text(s: &str) -> Value {
+    json!({"type": "text", "text": s})
+}
+
+fn str_arg<'a>(a: &'a Map<String, Value>, k: &str) -> Result<&'a str, String> {
+    a.get(k)
+        .and_then(Value::as_str)
+        .ok_or(format!("missing `{k}`"))
+}
+
+fn int_arg(a: &Map<String, Value>, k: &str) -> Result<i64, String> {
+    a.get(k)
+        .and_then(|v| {
+            v.as_i64().or_else(|| {
+                v.as_f64()
+                    .filter(|f| f.is_finite())
+                    .map(|f| f.round() as i64)
+            })
+        })
+        .ok_or(format!("missing or non-numeric `{k}`"))
+}
+
+fn color_arg(a: &Map<String, Value>, k: &str) -> Result<Option<crate::core::Rgb>, String> {
+    match a.get(k) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => catalog::parse_color(s)
+            .map(Some)
+            .ok_or(format!("{k}: expected #rrggbb")),
+        Some(_) => Err(format!("{k}: expected #rrggbb")),
+    }
+}
+
+/// `x`, `y`, `width`, `height` when all are present.
+fn rect_arg(a: &Map<String, Value>) -> Result<Option<Rect>, String> {
+    if !["x", "y", "width", "height"]
+        .iter()
+        .any(|k| a.contains_key(*k))
+    {
+        return boxed(a);
+    }
+    // A size without a position means the corner (models send the whole
+    // picture's width and height this way); a position alone is incomplete.
+    let corner = |k: &str| {
+        if a.contains_key(k) || !(a.contains_key("width") && a.contains_key("height")) {
+            int_arg(a, k)
+        } else {
+            Ok(0)
+        }
+    };
+    let (x, y, w, h) = (
+        corner("x")?,
+        corner("y")?,
+        int_arg(a, "width")?,
+        int_arg(a, "height")?,
+    );
+    if x < 0 || y < 0 || w <= 0 || h <= 0 {
+        return Err("x and y must be >= 0, width and height > 0".into());
+    }
+    Ok(Some(Rect {
+        x: x as usize,
+        y: y as usize,
+        w: w as usize,
+        h: h as usize,
+    }))
+}
+
+/// AS-41: models give a rectangle as `box: [x, y, width, height]` (the way
+/// `select object` takes it) wherever x, y, width and height are expected;
+/// that is accepted too.
+fn boxed(a: &Map<String, Value>) -> Result<Option<Rect>, String> {
+    let Some(b) = a.get("box") else {
+        return Ok(None);
+    };
+    let v: Vec<f64> = b
+        .as_array()
+        .map(|v| v.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    if v.len() != 4 || b.as_array().is_some_and(|x| x.len() != 4) {
+        return Err("box: expected [x, y, width, height]".into());
+    }
+    if v[0] < 0.0 || v[1] < 0.0 || v[2] < 1.0 || v[3] < 1.0 {
+        return Err("x and y must be >= 0, width and height > 0".into());
+    }
+    Ok(Some(Rect {
+        x: v[0] as usize,
+        y: v[1] as usize,
+        w: v[2] as usize,
+        h: v[3] as usize,
+    }))
+}
+
+pub fn base64(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::with_capacity(data.len().div_ceil(3) * 4);
+    for c in data.chunks(3) {
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            if i <= c.len() {
+                s.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                s.push('=');
+            }
+        }
+    }
+    s
+}
+
+fn tools() -> Vec<Value> {
+    let mut all = all_tools();
+    if cfg!(target_arch = "wasm32") {
+        for_the_web(&mut all);
+    }
+    all
+}
+
+/// UX-188: the browser has no on-device models, so `select` does
+/// not offer subject or object there.
+fn for_the_web(tools: &mut [Value]) {
+    for t in tools.iter_mut().filter(|t| t["name"] == "select") {
+        if let Some(e) = t["inputSchema"]["properties"]["shape"]["enum"].as_array_mut() {
+            e.retain(|s| s != "subject" && s != "object");
+        }
+        if let Some(d) = t["description"].as_str() {
+            t["description"] = Value::from(format!(
+                "{d} (In the browser subject and object are not available: they need the desktop app.)"
+            ));
+        }
+    }
+}
+
+fn all_tools() -> Vec<Value> {
+    let image = json!({"type": "string", "description": "Image id from open_image/new_image; defaults to the last opened image"});
+    let rect_props = |extra: Value| {
+        let mut p = json!({
+            "image": image,
+            "x": {"type": "integer", "description": "Left, pixels"},
+            "y": {"type": "integer", "description": "Top, pixels"},
+            "width": {"type": "integer"},
+            "height": {"type": "integer"},
+        });
+        if let (Some(p), Some(e)) = (p.as_object_mut(), extra.as_object()) {
+            p.extend(e.clone());
+        }
+        p
+    };
+    let op_names: Vec<&str> = catalog::all().map(|o| o.name).collect();
+    vec![
+        json!({"name": "list_operations", "description": "All image operations with their parameters, ranges and defaults.",
+               "inputSchema": {"type": "object", "properties": {}}}),
+        json!({"name": "open_image", "description": "Opens an image file (PNG, JPEG, TIFF, BMP, GIF, TGA, PCX). Returns its id.",
+               "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "Absolute path"}}, "required": ["path"]}}),
+        json!({"name": "new_image", "description": "Creates a blank image.",
+               "inputSchema": {"type": "object", "properties": {
+                   "width": {"type": "integer"}, "height": {"type": "integer"},
+                   "color": {"type": "string", "description": "#rrggbb, default white"}}, "required": ["width", "height"]}}),
+        json!({"name": "list_images", "description": "Open images and which one is current.",
+               "inputSchema": {"type": "object", "properties": {}}}),
+        json!({"name": "close_image", "description": "Closes an image without saving.",
+               "inputSchema": {"type": "object", "properties": {"image": image}}}),
+        json!({"name": "image_info", "description": "Size, selection, history and tonal statistics (mean color, luminance percentiles, clipping) of the image and of the selection.",
+               "inputSchema": {"type": "object", "properties": {"image": image}}}),
+        json!({"name": "view_image", "description": "Returns a preview of the image (or of a region of it) to look at. The selection is shown by dimming what is outside it.",
+               "inputSchema": {"type": "object", "properties": rect_props(json!({
+                   "max_size": {"type": "integer", "description": "Longest side of the preview, 64..2048, default 1024"},
+                   "show_selection": {"type": "boolean", "description": "Dim outside the selection, default true"},
+                   "ruler": {"type": "boolean", "description": "Draw a coordinate ruler (lines labeled with image pixel coordinates), to point at things; the preview is then 1:1 up to 2048 pixels unless max_size says otherwise; default false"}}))}}),
+        json!({"name": "generate_material", "description": "For a picture model of your own: the area around the selection (a PNG, at most 1024 pixels across) and the selection as a black-and-white mask (white = generate here), with the rectangle they cover. Edit the area with the model, then put the result back with generate_place. Needs a selection.",
+               "inputSchema": {"type": "object", "properties": {"image": image,
+                   "prompt": {"type": "string", "description": "What to generate (echoed back)"}}}}),
+        json!({"name": "generate_place", "description": "Puts a generated picture back as a new pixel layer above the active one, masked by the selection, so nothing outside the selection changes (one history step). Give the rectangle generate_material returned; the picture is scaled to it.",
+               "inputSchema": {"type": "object", "properties": rect_props(json!({
+                   "png": {"type": "string", "description": "The picture, base64 (PNG, JPEG or WebP)"},
+                   "prompt": {"type": "string", "description": "What was generated; names the layer"}})),
+                   "required": ["png", "x", "y", "width", "height"]}}),
+        json!({"name": "pick_color", "description": "The color of one pixel.",
+               "inputSchema": {"type": "object", "properties": {"image": image, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}),
+        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
+               "inputSchema": {"type": "object", "properties": rect_props(json!({
+                   "box": {"type": "array", "items": {"type": "number"}, "description": "object: [x, y, width, height] around the object"},
+                   "cells": {"type": "array", "items": {"type": "string"}, "description": "object: the ruler cells the object covers, like [\"F2\", \"F3\"]"},
+                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "subject", "sky", "object", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
+                   "name": {"type": "string", "description": "The saved selection's name, for save and load"},
+                   "color": {"type": "string", "description": "#rrggbb, for color_range (else the color at x, y)"},
+                   "fuzziness": {"type": "integer", "minimum": 1, "maximum": 255, "description": "How far a color may be from `color` and still count, for color_range (default 40)"},
+                   "amount": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Pixels, for expand, contract, smooth and border (default 4)"},
+                   "radius": {"type": "integer", "description": "Refine: how far from the edge to look, px (default 8)"},
+                   "exclude": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, "description": "Object shape: points that are not part of it"},
+                   "mode": {"type": "string", "enum": ["replace", "add", "subtract", "intersect"], "description": "How to combine with the current selection, default replace"},
+                   "feather": {"type": "integer", "description": "Soft edge width in pixels, default 0"},
+                   "points": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}},
+                   "tolerance": {"type": "integer", "description": "Color shape: 1..255, default 32"},
+                   "contiguous": {"type": "boolean", "description": "Color shape: only the connected area, default true"}})),
+                   "required": ["shape"]}}),
+        json!({"name": "apply", "description": "Applies an image operation to the selection (or whole image). Call list_operations for the parameters of each.",
+               "inputSchema": {"type": "object", "properties": {
+                   "image": image,
+                   "operation": {"type": "string", "enum": op_names},
+                   "parameters": {"type": "object", "description": "Operation parameters; omitted ones take their defaults"},
+                   "blend": {"type": "string", "description": "How the result goes onto the picture, as the Operation panel's Blend: a blend mode's name (default Normal)"},
+                   "opacity": {"type": "integer", "minimum": 0, "maximum": 100, "description": "The result's opacity over the picture, % (default 100)"}},
+                   "required": ["operation"]}}),
+        json!({"name": "split_channels", "description": "Splits the image into three new grayscale images, one per channel (rgb, hsv or cmy). Apply operations to them and rebuild with apply combine_channels.",
+               "inputSchema": {"type": "object", "properties": {"image": image, "model": {"type": "string", "enum": ["rgb", "hsv", "cmy"]}}}}),
+        json!({"name": "layers", "description": "Lists the image's layers, bottom first: index, name, kind (pixels or adjustment:<operation>), visibility, opacity, blend mode, mask, and which is active. apply and the painting tools work on the active layer; view_image, pick_color and save_image see the visible result.",
+               "inputSchema": {"type": "object", "properties": {"image": image}}}),
+        json!({"name": "looks", "description": "One-click looks (styles made of several adjustments). list: the built-in looks and the user's own; apply (`name`, optional `strength` 0..100): adds the look as adjustment layers above the active layer, so it can be changed or removed later (to bake a built-in look into the pixels instead, apply the operation look); save (`name`): saves the image's visible adjustment layers as a look of the user's own; delete (`name`): deletes one of the user's looks.",
+               "inputSchema": {"type": "object", "properties": {
+                   "image": image,
+                   "action": {"type": "string", "enum": ["list", "apply", "save", "delete"]},
+                   "name": {"type": "string", "description": "The look (apply, save, delete)"},
+                   "strength": {"type": "integer", "minimum": 0, "maximum": 100, "description": "apply, built-in looks: how strongly, %"}},
+                   "required": ["action"]}}),
+        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. These are history steps, except select/show/hide/lock/unlock/fold.",
+               "inputSchema": {"type": "object", "properties": {
+                   "image": image,
+                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "add_curves_file", "add_levels_file", "add_lightroom_file"]},
+                   "lock": {"type": "string", "enum": ["alpha", "pixels", "position", "all"], "description": "lock, unlock: which of the active layer's locks (default all)"},
+                   "contents": {"type": "boolean", "description": "delete on a group: false keeps its layers (default true)"},
+                   "index": {"type": "integer", "minimum": 0, "description": "Layer position from the bottom (select, show, hide)"},
+                   "name": {"type": "string"},
+                   "path": {"type": "string", "description": "add_curves_file, add_levels_file or add_lightroom_file: a Photoshop curves preset (.acv), levels preset (.alv) or Lightroom preset (.xmp)"},
+                   "opacity": {"type": "integer", "minimum": 0, "maximum": 100},
+                   "blend": {"type": "string"},
+                   "operation": {"type": "string", "description": "add_adjustment: an operation from list_operations"},
+                   "parameters": {"type": "object"},
+                   "strength": {"type": "integer", "minimum": 0, "maximum": 100},
+                   "radius": {"type": "integer", "minimum": 1, "maximum": 64},
+                   "text": {"type": "string", "description": "add_text, set_text: the words; \\n starts a new line"},
+                   "font": {"type": "string"},
+                   "size": {"type": "number", "description": "Text size, pixels"},
+                   "color": {"type": "string", "description": "#rrggbb"},
+                   "x": {"type": "number"},
+                   "y": {"type": "number"},
+                   "align": {"type": "string", "enum": ["left", "center", "right"]},
+                   "dx": {"type": "number", "description": "move: pixels right (negative: left)"},
+                   "dy": {"type": "number", "description": "move: pixels down (negative: up)"}},
+                 "required": ["action"]}}),
+        json!({"name": "show_panel", "description": "In the Pixtorium app: brings a panel to the front for the user (operation, gallery, layers, history). With `operation` (and optional `parameters`), opens that operation in the Operation panel with a live preview for the user to fine-tune and apply, instead of applying it yourself. With `tool`, selects a tool for the user (rectangle, ellipse, polygon, lasso, magic wand, text, brush, eyedropper, crop).",
+               "inputSchema": {"type": "object", "properties": {
+                   "panel": {"type": "string", "enum": ["operation", "gallery", "layers", "history"]},
+                   "tool": {"type": "string"},
+                   "operation": {"type": "string"},
+                   "parameters": {"type": "object"}}}}),
+        json!({"name": "lesson", "description": "Lessons: the person wants to learn to fix a photo. list them; start one (opens a practice picture with that problem and says what to teach); check the person's result (whether the problem is fixed, and the measure).",
+               "inputSchema": {"type": "object", "properties": {
+                   "action": {"type": "string", "enum": ["list", "start", "check"]},
+                   "lesson": {"type": "string", "description": "start, check: the lesson (its id or title)"},
+                   "image": {"type": "string", "description": "check: the image (the current one by default)"}},
+                   "required": ["action"]}}),
+        json!({"name": "macro", "description": "Recorded macros (Edit › Macros in the app): list them with their steps; play one on the image (its steps run in order, as the tools they are; a step that is a classic command plays only in the app); batch: play one on every picture in the folder `from` and write the results to the folder `to` (desktop; `format` such as jpg or png, `quality`, `long_side`; nothing is overwritten); save one from `steps` (each {tool, arguments}, as you would call the tools: for example after doing something the person wants to repeat on other pictures); delete one.",
+               "inputSchema": {"type": "object", "properties": {
+                   "image": image,
+                   "action": {"type": "string", "enum": ["list", "play", "batch", "save", "delete"]},
+                   "from": {"type": "string", "description": "batch: the folder of pictures"},
+                   "to": {"type": "string", "description": "batch: the folder the results go to"},
+                   "format": {"type": "string", "description": "batch: jpg (the default), png, webp, tif or bmp"},
+                   "quality": {"type": "integer", "description": "batch: JPEG or WebP quality, 1 to 100"},
+                   "long_side": {"type": "integer", "description": "batch: the longest side in pixels (0 keeps the size; never enlarged)"},
+                   "name": {"type": "string"},
+                   "steps": {"type": "array", "items": {"type": "object"}, "description": "save: [{tool, arguments}, ...]"}},
+                   "required": ["action"]}}),
+        json!({"name": "undo", "description": "Undoes the last step(s), including selection changes.",
+               "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
+        json!({"name": "redo", "description": "Redoes undone step(s).",
+               "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
+        json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .jpg, .tif, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP and TIFF keep transparency). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
+               "inputSchema": {"type": "object", "properties": {"image": image, "path": {"type": "string"}, "overwrite": {"type": "boolean"},
+                   "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
+                   "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
+                   "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file (export); by default JPEG, PNG and WebP keep them"}}}}),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A new image too large is refused with the size asked for, never cut
+    /// down to fit.
+    #[test]
+    fn new_image_refuses_the_size_asked_for() {
+        let mut s = Server::new();
+        let call = |s: &mut Server, w: i64, h: i64| {
+            let line = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "new_image", "arguments": {"width": w, "height": h}}}).to_string();
+            s.handle_line(&line).unwrap()
+        };
+        let r = call(&mut s, 50000, 10);
+        assert!(
+            r.contains("50000 x 10 is too large") && r.contains("\"isError\":true"),
+            "{r}"
+        );
+        let r = call(&mut s, 100000, 100000);
+        assert!(r.contains("100000 x 100000 is too large"), "{r}");
+        let r = call(&mut s, 40, 30);
+        assert!(r.contains("40 x 30 pixels"), "{r}");
+    }
+
+    /// UX-188: in the browser `select` offers no subject or object.
+    #[test]
+    fn the_web_select_offers_no_model_shapes() {
+        let mut all = all_tools();
+        for_the_web(&mut all);
+        let select = all.iter().find(|t| t["name"] == "select").unwrap();
+        let shapes = select["inputSchema"]["properties"]["shape"]["enum"]
+            .as_array()
+            .unwrap();
+        assert!(!shapes.iter().any(|s| s == "subject" || s == "object"));
+        assert!(shapes.iter().any(|s| s == "sky"));
+        assert!(
+            select["description"]
+                .as_str()
+                .unwrap()
+                .contains("need the desktop app")
+        );
+    }
+
+    fn call(s: &mut Server, id: u32, method: &str, params: Value) -> Value {
+        let line =
+            json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}).to_string();
+        serde_json::from_str(&s.handle_line(&line).expect("reply")).unwrap()
+    }
+
+    fn tool(s: &mut Server, name: &str, args: Value) -> Value {
+        call(s, 9, "tools/call", json!({"name": name, "arguments": args}))["result"].clone()
+    }
+
+    fn said(r: &Value) -> String {
+        r["content"][0]["text"].as_str().unwrap_or("").to_string()
+    }
+
+    /// UX-135: `select sky` takes the open sky and says so when there is none.
+    fn image_size(s: &mut Server) -> (u64, u64) {
+        let info: Value = serde_json::from_str(&said(&tool(s, "image_info", json!({})))).unwrap();
+        (
+            info["width"].as_u64().unwrap(),
+            info["height"].as_u64().unwrap(),
+        )
+    }
+
+    #[test]
+    fn select_sky_takes_the_sky_and_says_when_there_is_none() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 96, "height": 64}));
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#3a6fe0"}}),
+        );
+        let green = tool(
+            &mut s,
+            "select",
+            json!({"shape": "polygon", "points": [[0, 40], [95, 40], [95, 63], [0, 63]]}),
+        );
+        assert_ne!(green["isError"], json!(true), "{}", said(&green));
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#285a28"}}),
+        );
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(&mut s, "select", json!({"shape": "sky"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("x=0 y=0 96x40"), "{}", said(&r));
+        let info = tool(&mut s, "image_info", json!({}));
+        assert!(said(&info).contains("Select sky"), "{}", said(&info));
+        // All green: no sky, and the message says what to do instead.
+        tool(&mut s, "select", json!({"shape": "all"}));
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#285a28"}}),
+        );
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(&mut s, "select", json!({"shape": "sky"}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).starts_with("No open sky found"), "{}", said(&r));
+    }
+
+    /// Coverage: the layer actions, a polygon selection and saving (flat,
+    /// with a quality, layered) each do what they say, and bad input is an
+    /// error that says what to give.
+    /// an agent keeps a macro, lists it and plays it (with the
+    /// Blend), and is told what went wrong with a bad one.
+    #[test]
+    fn macros_are_kept_and_played() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 20, "height": 10}));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "save", "name": "Poster", "steps": [
+                {"tool": "select", "arguments": {"shape": "all"}},
+                {"tool": "apply", "arguments": {"operation": "invert", "blend": "Normal", "opacity": 50}}
+            ]}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            dir.path().join("macros.json").is_file(),
+            "kept beside the settings"
+        );
+        let list = said(&tool(&mut s, "macro", json!({"action": "list"})));
+        assert!(list.contains("Poster") && list.contains("invert"), "{list}");
+        let before = said(&tool(&mut s, "pick_color", json!({"x": 1, "y": 1})));
+        let r = tool(&mut s, "macro", json!({"action": "play", "name": "poster"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("Played macro"), "{}", said(&r));
+        // Inverted at 50 %: a mid grey from white.
+        let after = said(&tool(&mut s, "pick_color", json!({"x": 1, "y": 1})));
+        assert_ne!(before, after);
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "play", "name": "nothing"}),
+        );
+        assert!(said(&r).contains("no macro"), "{}", said(&r));
+        crate::engine::macros::keep(crate::engine::macros::Macro {
+            name: "Old".into(),
+            steps: vec![crate::engine::macros::Step::Classic {
+                command: "Mosaic".into(),
+                params: json!({}),
+                blend: "Normal".into(),
+                opacity: 100,
+            }],
+        })
+        .unwrap();
+        let r = tool(&mut s, "macro", json!({"action": "play", "name": "Old"}));
+        assert!(said(&r).contains("plays in the app"), "{}", said(&r));
+        // UX-178: a batch plays the macro on every picture in a folder and
+        // writes the results to another; a file the macro cannot do is
+        // named, with why.
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        for n in ["a.png", "b.png"] {
+            crate::formats::save(&src.join(n), &Image::new(8, 6, [255, 255, 255]), None).unwrap();
+        }
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "name": "Poster", "from": src, "to": dst, "format": "png"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).starts_with("Converted 2 pictures"), "{}", said(&r));
+        let out = crate::formats::load(&dst.join("b.png")).unwrap();
+        let px = out.get(3, 3);
+        assert!((100..160).contains(&px[0]), "inverted at 50 %: {px:?}");
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "name": "Old", "from": src, "to": dst}),
+        );
+        assert!(
+            said(&r).contains("a.png: macro Old: step 1"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// AS-87: the assistant lists the lessons, starts one (a new
+    /// picture with the problem, and what to teach), and checks the
+    /// person's result: not fixed at the start, fixed once brightened.
+    #[test]
+    fn a_lesson_starts_and_checks_the_result() {
+        let mut s = Server::new();
+        let list = said(&tool(&mut s, "lesson", json!({"action": "list"})));
+        assert!(list.contains("Fix a dark photo"), "{list}");
+        let r = tool(
+            &mut s,
+            "lesson",
+            json!({"action": "start", "lesson": "dark"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("underexposed") && said(&r).contains("show_panel"),
+            "{}",
+            said(&r)
+        );
+        let r = said(&tool(
+            &mut s,
+            "lesson",
+            json!({"action": "check", "lesson": "dark"}),
+        ));
+        assert!(r.starts_with("Not fixed yet"), "{r}");
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": 2.5}}),
+        );
+        let r = said(&tool(
+            &mut s,
+            "lesson",
+            json!({"action": "check", "lesson": "dark"}),
+        ));
+        assert!(r.starts_with("Fixed"), "{r}");
+        let r = tool(
+            &mut s,
+            "lesson",
+            json!({"action": "start", "lesson": "juggling"}),
+        );
+        assert!(said(&r).contains("the lessons are dark"), "{}", said(&r));
+    }
+
+    /// UX-206: the ready-made "Heavy black dust" macro is listed
+    /// and plays: a dark speck on a scan is gone; it cannot be deleted.
+    #[test]
+    fn the_ready_made_dust_macro_cleans_a_speck() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 64, "height": 48, "color": "#b4b4b4"}),
+        );
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [20, 20, 3, 3]}),
+        );
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#141414"}}),
+        );
+        let list = said(&tool(&mut s, "macro", json!({"action": "list"})));
+        assert!(
+            list.contains("Heavy black dust") && list.contains("dust cleaner"),
+            "{list}"
+        );
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "play", "name": "heavy black dust"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 21, "y": 21})));
+        assert!(c.contains("#b4b4b4"), "{c}");
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "delete", "name": "Heavy black dust"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-205: Cutout with a transparent interior clears the hole
+    /// on a layer above the bottom one, all but the shadow; on the bottom
+    /// layer it is refused, with what to do instead.
+    #[test]
+    fn cutout_makes_a_transparent_hole_on_a_layer() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 60, "height": 60}));
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [15, 15, 30, 30]}),
+        );
+        let args = json!({"operation": "cutout", "parameters": {"interior": "transparent", "shift": 6, "opacity": 100}});
+        let r = tool(&mut s, "apply", args.clone());
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("bottom layer"), "{}", said(&r));
+        tool(&mut s, "layer", json!({"action": "new"}));
+        tool(&mut s, "select", json!({"shape": "all"}));
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#c03020"}}),
+        );
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [15, 15, 30, 30]}),
+        );
+        let r = tool(&mut s, "apply", args);
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        // The hole shows the white layer below, the shadow (from the upper
+        // left) darkens its upper left edge, and outside it stays red.
+        let mut px = |x: i64, y: i64| said(&tool(&mut s, "pick_color", json!({"x": x, "y": y})));
+        let c = px(38, 38);
+        assert!(c.contains("#ffffff"), "{c}");
+        let c = px(16, 16);
+        assert!(!c.contains("#ffffff"), "{c}");
+        let c = px(5, 5);
+        assert!(c.contains("#c03020"), "{c}");
+    }
+
+    /// UX-207: a light line on a scanned negative is removed; on an
+    /// area too small, it says how large it must be.
+    #[test]
+    fn scratch_removal_fills_a_light_line() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 64, "height": 48, "color": "#606060"}),
+        );
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [30, 0, 1, 48]}),
+        );
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#e6e6e6"}}),
+        );
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(&mut s, "apply", json!({"operation": "scratch_removal"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 30, "y": 24})));
+        assert!(c.contains("#606060"), "{c}");
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [0, 0, 20, 20]}),
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "scratch_removal"}));
+        assert!(said(&r).contains("30 pixels"), "{}", said(&r));
+    }
+
+    /// UX-208: Frames grows the canvas by the frame and the mat on
+    /// every side and adds a layer "Frame" with a hole over the picture.
+    #[test]
+    fn frames_grow_the_canvas_and_add_a_layer() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 200, "height": 100, "color": "#3366cc"}),
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "frame", "parameters": {"frame": "pine", "frame_size": "large", "mat_size": "small", "mat_color": "#e8e0d0"}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        // 200 / 8 = 25 frame, 200 / 32 = 6 mat.
+        let info = said(&tool(&mut s, "image_info", json!({})));
+        assert!(info.contains("262") && info.contains("162"), "{info}");
+        let layers = said(&tool(&mut s, "layers", json!({})));
+        assert!(layers.contains("\"Frame\""), "{layers}");
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 131, "y": 81})));
+        assert!(c.contains("#3366cc"), "the picture shows: {c}");
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 2, "y": 81})));
+        assert!(
+            !c.contains("#3366cc") && !c.contains("#ffffff"),
+            "the frame: {c}"
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "frame", "parameters": {"frame": "none"}}),
+        );
+        assert!(said(&r).contains("choose a frame or a mat"), "{}", said(&r));
+    }
+
+    /// UX-209: an agent draws a Picture hose stroke: stamps land
+    /// where it starts and along it, nothing far from it; on a new
+    /// transparent layer the stamps are what it covers.
+    #[test]
+    fn the_picture_hose_lays_stamps_along_a_stroke() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 400, "height": 300}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "picture_hose", "parameters": {"set": "fruits", "strokes": [[60, 150, 1], [340, 150, 1]], "spacing": 90, "size": 50}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 60, "y": 150})));
+        assert!(!c.contains("#ffffff"), "a stamp at the start: {c}");
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 200, "y": 20})));
+        assert!(c.contains("#ffffff"), "nothing far off: {c}");
+        tool(&mut s, "layer", json!({"action": "new"}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "picture_hose", "parameters": {"set": "leaves1", "strokes": [[200, 250, 1]], "size": 40}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 200, "y": 250})));
+        assert!(!c.contains("#ffffff"), "a leaf on the layer: {c}");
+        let c = said(&tool(&mut s, "pick_color", json!({"x": 60, "y": 150})));
+        assert!(!c.contains("#ffffff"), "the fruit still shows through: {c}");
+    }
+
+    /// UX-212: Mosaic tiles lay the picture in tiles of its own colors in
+    /// light grout; Texture's Mosaic does too.
+    #[test]
+    fn mosaic_tiles_lay_the_picture_in_tiles() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 120, "height": 90, "color": "#2050c0"}),
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "mosaic_tiles", "parameters": {"tile_size": 16}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let picks: Vec<String> = (0..120)
+            .step_by(3)
+            .map(|x| said(&tool(&mut s, "pick_color", json!({"x": x, "y": 45}))))
+            .collect();
+        assert!(
+            picks
+                .iter()
+                .any(|c| c.contains("#2050c0") || c.contains("#2")),
+            "tiles: {picks:?}"
+        );
+        assert!(
+            picks.iter().any(|c| !c.contains("#2050c0")),
+            "grout: {picks:?}"
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "texture", "parameters": {"kind": "mosaic"}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-210: Craquelure cracks a flat picture: dark hairlines around
+    /// islands of the paint's own color; Texture's Cracks does too.
+    #[test]
+    fn craquelure_cracks_the_paint() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 120, "height": 90, "color": "#c8b996"}),
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "craquelure", "parameters": {"crack_spacing": 20}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let cracked = (0..120)
+            .step_by(2)
+            .filter(|&x| {
+                !said(&tool(&mut s, "pick_color", json!({"x": x, "y": 45}))).contains("#c8b996")
+            })
+            .count();
+        assert!(cracked > 3, "cracks across the middle row: {cracked}");
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "texture", "parameters": {"kind": "cracks"}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let h = said(&tool(&mut s, "image_info", json!({})));
+        assert!(h.contains("Craquelure") && h.contains("Texture"), "{h}");
+    }
+
+    /// L-18: an agent locks the active layer's pixels; an operation is
+    /// refused with words about the lock, the layers list shows it, and
+    /// unlocking lets it run.
+    #[test]
+    fn an_agent_locks_and_unlocks_a_layer() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 20, "height": 10}));
+        let r = tool(&mut s, "layer", json!({"action": "lock", "lock": "pixels"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("pixels are locked"), "{}", said(&r));
+        let list: Value = serde_json::from_str(&said(&tool(&mut s, "layers", json!({})))).unwrap();
+        assert_eq!(
+            list["layers_bottom_first"][0]["locks"],
+            json!(["pixels"]),
+            "{list}"
+        );
+        let r = tool(&mut s, "layer", json!({"action": "lock", "lock": "pixels"}));
+        assert!(said(&r).contains("already on"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "lock", "lock": "everything"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "unlock", "lock": "pixels"}),
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    #[test]
+    fn layers_polygon_and_saving_work_through_the_tools() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        for action in ["new", "duplicate", "move_up", "move_down"] {
+            let r = tool(&mut s, "layer", json!({"action": action}));
+            assert_ne!(r["isError"], json!(true), "{action}: {}", said(&r));
+        }
+        let r = tool(&mut s, "layer", json!({"action": "hide", "index": 1}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "layer", json!({"action": "hide", "index": 1}));
+        assert!(said(&r).contains("already hidden"), "{}", said(&r));
+        let r = tool(&mut s, "layer", json!({"action": "show", "index": 1}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "layer", json!({"action": "show", "index": 9}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("no layer 9"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "rename", "index": 1, "name": "Sky"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "set_opacity", "index": 1, "opacity": 50}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "polygon", "points": [[2, 2], [30, 4], [15, 25]]}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "polygon", "points": [[2, 2], [30, 4]]}),
+        );
+        assert!(said(&r).contains("at least 3 points"), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "polygon"}));
+        assert!(said(&r).contains("points"), "{}", said(&r));
+
+        // Flat, with a quality, and layered.
+        let jpg = dir.path().join("a.jpg");
+        let r = tool(&mut s, "save_image", json!({"path": jpg, "quality": 70}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("flattened"), "{}", said(&r));
+        assert!(jpg.is_file());
+        let ora = dir.path().join("a.ora");
+        let r = tool(&mut s, "save_image", json!({"path": ora}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(ora.is_file());
+        // An existing other file needs overwrite; an unknown type is refused.
+        let png = dir.path().join("b.png");
+        std::fs::write(&png, b"x").unwrap();
+        let r = tool(&mut s, "save_image", json!({"path": png}));
+        assert!(said(&r).contains("overwrite: true"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": png, "overwrite": true}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("c.xyz")}),
+        );
+        assert!(said(&r).contains("unknown file type"), "{}", said(&r));
+
+        let r = tool(&mut s, "layer", json!({"action": "merge_down"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "layer", json!({"action": "flatten"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// Coverage and robustness: a fixed-seed run of random tool calls with
+    /// random (often wrong) arguments never panics, and every reply is a
+    /// JSON-RPC result or error. (Tools that write files or need a model are
+    /// left out.)
+    #[test]
+    fn random_tool_calls_never_panic() {
+        let mut rng = crate::core::LcgRand::new(7);
+        let mut pick = |n: usize| rng.rand() as usize % n;
+        let ops: Vec<&str> = catalog::all().map(|o| o.name).collect();
+        let tools = [
+            "new_image",
+            "list_images",
+            "image_info",
+            "view_image",
+            "pick_color",
+            "select",
+            "apply",
+            "layers",
+            "layer",
+            "undo",
+            "redo",
+            "split_channels",
+            "list_operations",
+            "close_image",
+        ];
+        let shapes = ["rectangle", "ellipse", "polygon", "all", "none", "invert"];
+        let actions = [
+            "new",
+            "duplicate",
+            "delete",
+            "move_up",
+            "move_down",
+            "merge_down",
+            "flatten",
+            "select",
+            "show",
+            "hide",
+            "rename",
+            "set_opacity",
+            "set_blend",
+            "add_mask",
+            "delete_mask",
+            "invert_mask",
+            "add_adjustment",
+            "move",
+            "add_text",
+            "bogus",
+        ];
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 48, "height": 32}));
+        for i in 0..400 {
+            let mut args = serde_json::Map::new();
+            let mut put = |k: &str, v: Value| {
+                args.insert(k.to_string(), v);
+            };
+            let num = |n: usize| -> Value {
+                match n % 6 {
+                    0 => json!(0),
+                    1 => json!(-5),
+                    2 => json!(7),
+                    3 => json!(31),
+                    4 => json!(5000),
+                    _ => json!(2.5),
+                }
+            };
+            for key in [
+                "x", "y", "width", "height", "index", "steps", "radius", "feather", "opacity",
+                "size",
+            ] {
+                if pick(5) == 0 {
+                    put(key, num(pick(6)));
+                }
+            }
+            let tool_name = tools[pick(tools.len())];
+            match tool_name {
+                "select" => {
+                    put("shape", json!(shapes[pick(shapes.len())]));
+                    if pick(2) == 0 {
+                        put("points", json!([[1, 1], [20, 3], [pick(40), pick(30)]]));
+                    }
+                }
+                "apply" => {
+                    put("operation", json!(ops[pick(ops.len())]));
+                    if pick(2) == 0 {
+                        put(
+                            "parameters",
+                            json!({"amount": num(pick(6)), "size": num(pick(6))}),
+                        );
+                    }
+                }
+                "layer" => put("action", json!(actions[pick(actions.len())])),
+                "new_image" => {
+                    // Keep the picture small: only sizes that are cheap.
+                    put("width", json!(8 + pick(40)));
+                    put("height", json!(8 + pick(40)));
+                }
+                "view_image" => put("max_size", json!(64)),
+                _ => {}
+            }
+            if matches!(tool_name, "close_image") && pick(3) != 0 {
+                continue;
+            }
+            let line = json!({"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                "params": {"name": tool_name, "arguments": Value::Object(args)}})
+            .to_string();
+            let reply = s.handle_line(&line).expect("a reply");
+            let v: Value = serde_json::from_str(&reply).expect("JSON");
+            assert!(
+                v.get("result").is_some() || v.get("error").is_some(),
+                "call {i} {tool_name}: {reply}"
+            );
+        }
+    }
+
+    /// Coverage: selecting by color and refining an edge, adjustment layers
+    /// added and changed (and refused for an unknown operation), layer masks
+    /// refined, layers moved and matched, text layers set.
+    #[test]
+    fn selections_adjustments_masks_and_text_work_through_the_tools() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        // The new picture is one flat color: a click selects all of it.
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "color", "x": 5, "y": 5, "tolerance": 20, "contiguous": false}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "color", "x": 500, "y": 5}),
+        );
+        assert!(said(&r).contains("outside the image"), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "refine", "radius": 4}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(&mut s, "select", json!({"shape": "refine"}));
+        assert!(said(&r).contains("make a selection first"), "{}", said(&r));
+
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_adjustment", "operation": "light", "parameters": {"exposure": 0.5}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "set_adjustment", "parameters": {"exposure": -0.5}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "layer", json!({"action": "add_adjustment"}));
+        assert!(said(&r).contains("give an operation"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_adjustment", "operation": "no_such_op"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 2, "y": 2, "width": 20, "height": 20}),
+        );
+        for call in [
+            json!({"action": "select", "index": 0}),
+            json!({"action": "duplicate"}),
+            json!({"action": "add_mask"}),
+            json!({"action": "refine_mask", "radius": 3}),
+            json!({"action": "invert_mask"}),
+            json!({"action": "move", "dx": 3, "dy": -2}),
+            json!({"action": "match_below", "strength": 50}),
+            json!({"action": "delete_mask"}),
+        ] {
+            let r = tool(&mut s, "layer", call.clone());
+            assert_ne!(r["isError"], json!(true), "{call}: {}", said(&r));
+        }
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Hi", "x": 3, "y": 3}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "set_text", "text": "Hello"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "layer", json!({"action": "bogus"}));
+        assert!(said(&r).contains("unknown action"), "{}", said(&r));
+    }
+
+    /// AS-40: the unknown-tool error lists the real tools.
+    #[test]
+    fn an_unknown_tool_lists_the_real_ones() {
+        let e = unknown_tool("set_adjustment");
+        assert!(e.contains("\"set_adjustment\""), "{e}");
+        for tool in ["select", "apply", "layer", "view_image", "undo"] {
+            assert!(e.contains(tool), "{e} lacks {tool}");
+        }
+    }
+
+    #[test]
+    fn handshake_and_tool_list() {
+        let mut s = Server::new();
+        let r = call(
+            &mut s,
+            1,
+            "initialize",
+            json!({"protocolVersion": "2025-03-26"}),
+        );
+        assert_eq!(r["result"]["protocolVersion"], "2025-03-26");
+        assert!(
+            s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#)
+                .is_none()
+        );
+        let r = call(&mut s, 2, "tools/list", json!({}));
+        assert!(r["result"]["tools"].as_array().unwrap().len() >= 10);
+        // AS-37: agents get the workflow in the server's instructions.
+        for word in [
+            "ruler: true",
+            "cells",
+            "remove_object",
+            "generate_material",
+            "structuredContent",
+            "feather about 2%",
+        ] {
+            assert!(INSTRUCTIONS.contains(word), "instructions lack {word}");
+        }
+    }
+
+    /// AS-6: every call says which History steps it made; AS-20: and
+    /// where the selection was.
+    #[test]
+    fn calls_report_their_steps_and_region() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 10, "y": 8, "width": 20, "height": 10}),
+        );
+        assert_eq!(r["structuredContent"]["steps"], json!(["Select rectangle"]));
+        assert_eq!(r["structuredContent"]["selected"], json!(6.5));
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert_eq!(r["structuredContent"]["steps"], json!(["Invert"]));
+        assert_eq!(
+            r["structuredContent"]["region"],
+            json!({"x": 10, "y": 8, "width": 20, "height": 10})
+        );
+        let r = tool(&mut s, "view_image", json!({"max_size": 64}));
+        assert_eq!(r["structuredContent"]["steps"], json!([]));
+        let r = tool(&mut s, "undo", json!({}));
+        assert_eq!(r["structuredContent"]["steps"], json!(["Undo: Invert"]));
+        assert_eq!(
+            steps_made(
+                &["A".into(), "B".into()],
+                &["A".into(), "C".into(), "D".into()]
+            ),
+            ["Undo: B", "C", "D"]
+        );
+    }
+
+    /// AS-41: a rectangle given as `box` selects like x, y, width, height.
+    #[test]
+    fn a_box_selects_a_rectangle_too() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [10, 8, 20, 10]}),
+        );
+        assert_eq!(r["structuredContent"]["selected"], json!(6.5), "{r}");
+        let bad = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "box": [1, 2]}),
+        );
+        assert!(
+            bad.to_string().contains("expected [x, y, width, height]"),
+            "{bad}"
+        );
+        let none = tool(&mut s, "select", json!({"shape": "rectangle"}));
+        assert!(
+            none.to_string().contains("give x, y, width and height"),
+            "{none}"
+        );
+    }
+
+    /// AS-54: an unknown look lists the real ones.
+    #[test]
+    fn an_unknown_look_lists_the_real_ones() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 8, "height": 8}));
+        let r = tool(
+            &mut s,
+            "looks",
+            json!({"action": "apply", "name": "Vintage"}),
+        );
+        let t = r.to_string();
+        assert!(
+            t.contains("faded_film") && t.contains("sepia") && t.contains("vivid"),
+            "{t}"
+        );
+        assert!(t.contains("For an old-photo style"), "{t}");
+        let r = tool(&mut s, "looks", json!({"action": "apply", "name": "Sepia"}));
+        assert_eq!(r["isError"], false, "{r}");
+    }
+
+    /// AS-60: with layers, apply says which layer it changed.
+    #[test]
+    fn apply_says_which_layer_it_changed() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 8, "height": 8}));
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert!(!r.to_string().contains("active layer"), "{r}");
+        tool(&mut s, "layer", json!({"action": "add_text", "text": "Hi"}));
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert!(
+            r.to_string()
+                .contains("on the active layer \\\"Hi\\\" only"),
+            "{r}"
+        );
+
+        let r = tool(&mut s, "apply", json!({"operation": "border"}));
+        assert!(
+            !r.to_string().contains("active layer"),
+            "geometry is every layer: {r}"
+        );
+    }
+
+    /// UX-123: a circle around something is select + stroke, also on a
+    /// transparent layer, and the line reaches outside the selection.
+    #[test]
+    fn a_circle_is_a_selection_and_a_stroke() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 80, "height": 60, "color": "#003366"}),
+        );
+        tool(&mut s, "layer", json!({"action": "new"}));
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "ellipse", "x": 20, "y": 10, "width": 40, "height": 40}),
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "stroke", "parameters": {"width": 4, "color": "#ff0000", "position": "outside"}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        // Left of the ellipse's edge (x = 20, y = 30) is outside the selection.
+        let c = tool(&mut s, "pick_color", json!({"x": 18, "y": 30}));
+        assert!(
+            c["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("#ff0000"),
+            "{c}"
+        );
+        let inside = tool(&mut s, "pick_color", json!({"x": 40, "y": 30}));
+        assert!(
+            inside["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("#003366"),
+            "{inside}"
+        );
+    }
+
+    /// UX-149: an export scaled down by long_side says the copy's
+    /// size and the picture's; one at the picture's size says nothing.
+    #[test]
+    fn an_export_that_scales_down_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 3000, "height": 2000}));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("small.jpg"), "long_side": 1000}),
+        );
+        assert!(
+            said(&r).contains("at 1000 × 667 px, scaled down from 3000 × 2000"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("same.jpg"), "quality": 70}),
+        );
+        assert!(!said(&r).contains("scaled down"), "{}", said(&r));
+        assert_eq!(formats::export_size(3000, 2000, 1000), (1000, 667));
+        assert_eq!(formats::export_size(300, 200, 1000), (300, 200));
+        assert_eq!(formats::export_size(300, 200, 0), (300, 200));
+    }
+
+    /// UX-150: color_range selects by closeness to a color, by hex
+    /// or sampled at a point, as a soft selection over the whole picture.
+    #[test]
+    fn select_color_range_shape() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 20}));
+        // White, with the right half inverted to black.
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 20, "y": 0, "width": 20, "height": 20}),
+        );
+        tool(&mut s, "apply", json!({"operation": "invert"}));
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "color_range", "color": "#ffffff"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        let sel = &info["selection"];
+        assert_eq!(
+            (sel["x"].as_u64(), sel["width"].as_u64()),
+            (Some(0), Some(20)),
+            "{info}"
+        );
+        // Sampled at a point on the inverted half, with a tight fuzziness.
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "color_range", "x": 30, "y": 10, "fuzziness": 2}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(info["selection"]["x"].as_u64(), Some(20), "{info}");
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "color_range", "color": "blue"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-151: save keeps the selection under a name without a
+    /// history step, load brings it back, errors name what is kept, and
+    /// image_info lists the names.
+    #[test]
+    fn select_save_and_load() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 20}));
+        let r = tool(&mut s, "select", json!({"shape": "save", "name": "a"}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("make a selection first"), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "load", "name": "a"}));
+        assert!(said(&r).contains("no saved selections"), "{}", said(&r));
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 5, "y": 5, "width": 10, "height": 10}),
+        );
+        let r = tool(&mut s, "select", json!({"shape": "save", "name": "box"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("Kept: box"), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(info["saved_selections"], json!(["box"]), "{info}");
+        assert_eq!(
+            info["history"].as_array().unwrap().last().unwrap(),
+            "Select rectangle",
+            "saving is not a step"
+        );
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(&mut s, "select", json!({"shape": "load", "name": "nope"}));
+        assert!(said(&r).contains("kept: box"), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "load", "name": "box"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(
+            (
+                info["selection"]["x"].as_u64(),
+                info["selection"]["width"].as_u64()
+            ),
+            (Some(5), Some(10)),
+            "{info}"
+        );
+        assert_eq!(
+            info["history"].as_array().unwrap().last().unwrap(),
+            "Load selection box"
+        );
+    }
+
+    /// UX-152: dodge_burn is an operation agents can call, with a
+    /// range, and it changes the picture only in the direction asked.
+    #[test]
+    fn dodge_burn_through_apply() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 8, "height": 8}));
+        tool(&mut s, "apply", json!({"operation": "invert"})); // black
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": 0.5}}),
+        );
+        let mean = |s: &mut Server| {
+            let info: Value =
+                serde_json::from_str(&said(&tool(s, "image_info", json!({})))).unwrap();
+            info["whole_image"]["mean_rgb"][0].as_i64().unwrap()
+        };
+        let before = mean(&mut s);
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "dodge_burn", "parameters": {"amount": 60, "range": "shadows"}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(mean(&mut s) >= before, "dodge never darkens");
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "dodge_burn", "parameters": {"range": "bogus"}}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-153: add_curves_file reads a Photoshop .acv and adds a
+    /// curves layer per curve that changes something, named after the file.
+    #[test]
+    fn add_curves_file_adds_layers() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut b = 1u16.to_be_bytes().to_vec();
+        b.extend(4u16.to_be_bytes());
+        let curves: [&[(u16, u16)]; 4] = [
+            &[(0, 0), (60, 90), (255, 255)],
+            &[(0, 0), (255, 255)],
+            &[(0, 0), (255, 255)],
+            &[(0, 0), (255, 200)],
+        ];
+        for c in curves {
+            b.extend((c.len() as u16).to_be_bytes());
+            for (o, i) in c {
+                b.extend(o.to_be_bytes());
+                b.extend(i.to_be_bytes());
+            }
+        }
+        let f = dir.path().join("Warm.acv");
+        std::fs::write(&f, &b).unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 16, "height": 16}));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_curves_file", "path": f}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("Added 2 curves adjustment layers from Warm: all, blue"),
+            "{}",
+            said(&r)
+        );
+        let layers = tool(&mut s, "layers", json!({}));
+        let list = said(&layers);
+        assert!(
+            list.contains("Warm (all)") && list.contains("Warm (blue)"),
+            "{list}"
+        );
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_curves_file", "path": dir.path().join("nope.acv")}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        let bad = dir.path().join("bad.acv");
+        std::fs::write(&bad, b"nonsense").unwrap();
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_curves_file", "path": bad}),
+        );
+        assert!(said(&r).contains("not a curves file"), "{}", said(&r));
+    }
+
+    /// UX-156: add_levels_file reads a Photoshop .alv and adds a levels
+    /// layer per set that changes something, named after the file.
+    #[test]
+    fn add_levels_file_adds_layers() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut b = 2u16.to_be_bytes().to_vec();
+        for k in 0..29 {
+            let rec: [u16; 5] = match k {
+                0 => [10, 240, 0, 255, 120],
+                3 => [0, 255, 0, 200, 100],
+                _ => [0, 255, 0, 255, 100],
+            };
+            for v in rec {
+                b.extend(v.to_be_bytes());
+            }
+        }
+        let f = dir.path().join("Matte.alv");
+        std::fs::write(&f, &b).unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 16, "height": 16}));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_levels_file", "path": f}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("Added 2 levels adjustment layers from Matte: rgb, blue"),
+            "{}",
+            said(&r)
+        );
+        let list = said(&tool(&mut s, "layers", json!({})));
+        assert!(
+            list.contains("Matte (rgb)") && list.contains("Matte (blue)"),
+            "{list}"
+        );
+        let bad = dir.path().join("bad.alv");
+        std::fs::write(&bad, b"nonsense").unwrap();
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_levels_file", "path": bad}),
+        );
+        assert!(said(&r).contains("not a levels file"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_levels_file", "path": dir.path().join("nope.alv")}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-157: add_lightroom_file turns a Lightroom preset into
+    /// adjustment layers named after the preset and says what it left out.
+    #[test]
+    fn add_lightroom_file_adds_layers() {
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("matte.xmp");
+        std::fs::write(
+            &f,
+            r#"<x:xmpmeta><rdf:Description crs:Name="Matte film" crs:Exposure2012="+0.3" crs:Contrast2012="-10" crs:Vibrance="+12" crs:Sharpness="30"/></x:xmpmeta>"#,
+        )
+        .unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 16, "height": 16}));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_lightroom_file", "path": f}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let t = said(&r);
+        assert!(
+            t.contains(
+                "Added 2 adjustment layers from the Lightroom preset Matte film: light, vibrance"
+            ),
+            "{t}"
+        );
+        assert!(t.contains("Not applied: the sharpening"), "{t}");
+        let list = said(&tool(&mut s, "layers", json!({})));
+        assert!(
+            list.contains("Matte film (light)") && list.contains("Matte film (vibrance)"),
+            "{list}"
+        );
+        let old = dir.path().join("old.xmp");
+        std::fs::write(&old, r#"<d crs:Exposure="+0.5"/>"#).unwrap();
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_lightroom_file", "path": old}),
+        );
+        assert!(said(&r).contains("older (2010) process"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_lightroom_file", "path": dir.path().join("nope.xmp")}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-148: expand, contract, smooth and border need a selection,
+    /// take an amount, and say what is selected afterward.
+    #[test]
+    fn select_modify_shapes() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 60, "height": 40}));
+        let r = tool(&mut s, "select", json!({"shape": "expand", "amount": 3}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("make a selection first"), "{}", said(&r));
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 20, "y": 10, "width": 10, "height": 10}),
+        );
+        let r = tool(&mut s, "select", json!({"shape": "contract", "amount": 2}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        let sel = &info["selection"];
+        assert_eq!(
+            (
+                sel["x"].as_u64(),
+                sel["y"].as_u64(),
+                sel["width"].as_u64(),
+                sel["height"].as_u64()
+            ),
+            (Some(22), Some(12), Some(6), Some(6)),
+            "{info}"
+        );
+        assert!(
+            info["history"].as_array().is_some_and(|h| h
+                .iter()
+                .any(|e| e.as_str() == Some("Contract selection by 2 px"))),
+            "{info}"
+        );
+        let r = tool(&mut s, "select", json!({"shape": "expand", "amount": 2}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "border", "amount": 2}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "smooth", "amount": 50}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        // Smoothing a thin band away deselects, like an empty result anywhere.
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert!(info["selection"].is_null(), "{info}");
+    }
+
+    /// F-13: a JPEG's details are kept by save_image, left out with
+    /// strip_metadata, and a TIFF save says they are not kept.
+    #[test]
+    fn save_image_keeps_the_photo_details() {
+        use formats::metadata::{self, Metadata};
+        let dir = tempfile::tempdir().unwrap();
+        let mut exif = b"II*\0\x08\0\0\0\x01\0".to_vec();
+        exif.extend_from_slice(&[0x12, 0x01, 3, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+        let m = Metadata {
+            exif: Some(exif.clone()),
+            xmp: Some(b"<x:xmpmeta/>".to_vec()),
+        };
+        let jpeg = metadata::write(
+            formats::encode(&Image::new(30, 20, [10, 200, 30]), Format::Jpeg).unwrap(),
+            Format::Jpeg,
+            &m,
+        );
+        let src = dir.path().join("camera.jpg");
+        std::fs::write(&src, &jpeg).unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "open_image", json!({"path": src}));
+        tool(&mut s, "apply", json!({"operation": "invert"}));
+        let out = dir.path().join("kept.png");
+        let r = tool(&mut s, "save_image", json!({"path": &out}));
+        assert!(!said(&r).contains("NOTE"), "{}", said(&r));
+        assert_eq!(metadata::read(&std::fs::read(&out).unwrap()), m);
+        let out = dir.path().join("bare.jpg");
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &out, "strip_metadata": true}),
+        );
+        assert!(said(&r).starts_with("Exported a copy"), "{}", said(&r));
+        assert!(metadata::read(&std::fs::read(&out).unwrap()).is_empty());
+        let out = dir.path().join("flat.tif");
+        let r = tool(&mut s, "save_image", json!({"path": &out}));
+        assert!(
+            said(&r).contains("Photo details (camera, copyright) are not kept in a TIFF file"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// F-8: exporting a copy (quality or long_side) leaves the picture
+    /// unsaved and not tied to the copy; a plain save still ties it.
+    #[test]
+    fn an_exported_copy_is_not_a_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        tool(&mut s, "apply", json!({"operation": "invert"}));
+        let copy = dir.path().join("small.jpg");
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": copy, "quality": 50, "long_side": 20}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).starts_with("Exported a copy"), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(info["unsaved_changes"], json!(true), "{info}");
+        assert!(info["path"].is_null(), "{info}");
+        // Quality means something for JPEG and WebP (F-12); the others say so.
+        let webp = dir.path().join("q.webp");
+        let r = tool(&mut s, "save_image", json!({"path": &webp, "quality": 40}));
+        assert!(!said(&r).contains("NOTE"), "{}", said(&r));
+        let lossless = dir.path().join("l.webp");
+        tool(
+            &mut s,
+            "save_image",
+            json!({"path": &lossless, "quality": 100}),
+        );
+        let (small, big) = (
+            std::fs::metadata(&webp).unwrap().len(),
+            std::fs::metadata(&lossless).unwrap().len(),
+        );
+        // A flat 40x30 picture: the lossy file is still the smaller one.
+        assert!(small < big, "lossy {small} vs lossless {big}");
+        assert!(formats::load(&webp).is_ok());
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("q.png"), "quality": 40}),
+        );
+        assert!(
+            said(&r).contains("quality applies to JPEG and WebP only"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("q.jpg"), "quality": 40}),
+        );
+        assert!(!said(&r).contains("applies to JPEG only"), "{}", said(&r));
+        let whole = dir.path().join("whole.png");
+        tool(&mut s, "save_image", json!({"path": whole}));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(info["unsaved_changes"], json!(false), "{info}");
+    }
+
+    /// UX-136: `straighten {auto: true}` finds the tilt from the picture.
+    #[test]
+    fn straighten_can_find_the_tilt_itself() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 240, "height": 180}));
+        // A flat picture has nothing to level by.
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "straighten", "parameters": {"auto": true}}),
+        );
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(
+            r.to_string().contains("no horizon or long straight edges"),
+            "{r}"
+        );
+        // A dark building and a horizon, then the whole picture tilted.
+        for (x, y, w, h, c) in [(60, 30, 100, 80, "#202020"), (0, 120, 240, 60, "#306030")] {
+            tool(
+                &mut s,
+                "select",
+                json!({"shape": "rectangle", "x": x, "y": y, "width": w, "height": h}),
+            );
+            tool(
+                &mut s,
+                "apply",
+                json!({"operation": "fill", "parameters": {"color": c}}),
+            );
+        }
+        tool(&mut s, "select", json!({"shape": "none"}));
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "rotate", "parameters": {"degrees": 6}}),
+        );
+        let before = image_size(&mut s);
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "straighten", "parameters": {"auto": true}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        assert_ne!(
+            image_size(&mut s),
+            before,
+            "the picture was turned and cropped"
+        );
+    }
+
+    /// A text layer in a font that is not installed says so.
+    #[test]
+    fn an_unknown_font_is_said() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 100, "height": 60}));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Hi", "font": "NoSuchFontAnywhere"}),
+        );
+        assert!(
+            said(&r).contains("no font called `NoSuchFontAnywhere`"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Hi", "font": "monospace"}),
+        );
+        assert!(!said(&r).contains("no font called"), "{}", said(&r));
+    }
+
+    /// L-81: a filter on a layer with transparency does not mix in the
+    /// color under the transparent pixels (a white disc cut out on black
+    /// blurred with a gray rim), and an identity filter changes nothing.
+    #[test]
+    fn filters_do_not_leak_the_color_under_transparency() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut rgba = image::RgbaImage::new(80, 60);
+        for (x, y, p) in rgba.enumerate_pixels_mut() {
+            let r = ((x as f32 - 40.0).powi(2) + (y as f32 - 30.0).powi(2)).sqrt();
+            *p = if r < 20.0 {
+                image::Rgba([255, 255, 255, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            };
+        }
+        let path = dir.path().join("disc.png");
+        rgba.save(&path).unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "open_image", json!({"path": path}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "blur", "parameters": {"radius": 5}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let out = dir.path().join("out.png");
+        tool(&mut s, "save_image", json!({"path": out}));
+        let got = image::open(&out).unwrap().to_rgba8();
+        // Just inside the disc's edge: still white (it was gray, 131).
+        let edge = got.get_pixel(40 + 19, 30);
+        assert_eq!(edge[3], 255);
+        assert!(edge[0] > 240, "the rim is {edge:?}");
+        // An identity filter changes nothing (no history step).
+        let before = json!({"operation": "light", "parameters": {}});
+        let r = tool(&mut s, "apply", before);
+        assert!(
+            said(&r).contains("changed nothing") || said(&r).contains("Nothing changed"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// AS-78: a misspelled parameter is said to be ignored, not silent.
+    #[test]
+    fn an_ignored_parameter_is_said() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 1, "y": 1, "width": 5, "height": 5, "widht": 9}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("`widht` is not a parameter of select and was ignored"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "new", "nmae": "x", "foo": 1}),
+        );
+        assert!(
+            said(&r).contains("`foo`, `nmae` are not parameters of layer and were ignored"),
+            "{}",
+            said(&r)
+        );
+        // The `image` argument and real parameters are not noted.
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "all", "image": "untitled-1"}),
+        );
+        assert!(!said(&r).contains("NOTE"), "{}", said(&r));
+    }
+
+    /// An agent told to change an adjustment layer is pointed at the real
+    /// action (the message once named a tool that does not exist).
+    #[test]
+    fn a_pixel_edit_on_an_adjustment_layer_names_the_right_action() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 20, "height": 20}));
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_adjustment", "operation": "invert"}),
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "blur"}));
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(
+            said(&r).contains("layer {action: set_adjustment"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// AS-63: an agent's crop larger than the picture is refused with the
+    /// size that fits; one inside it works, and so does a straightening one.
+    #[test]
+    fn a_crop_beyond_the_picture_is_refused() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "crop", "parameters": {"width": 60, "height": 60}}),
+        );
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(
+            r.to_string()
+                .contains("does not fit inside the 40 x 30 picture"),
+            "{r}"
+        );
+        assert!(r.to_string().contains("biggest square is 30 x 30"), "{r}");
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "crop", "parameters": {"width": 20, "height": 20}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        // "undo everything" with more steps than there are stops at the start.
+        let r = tool(&mut s, "undo", json!({"steps": 50}));
+        assert_eq!(r["isError"], false, "{r}");
+        let info = tool(&mut s, "image_info", json!({}));
+        assert!(info.to_string().contains("\\\"width\\\": 40"), "{info}");
+    }
+
+    /// AS-53: an apply that changed nothing says so.
+    #[test]
+    fn an_apply_that_changed_nothing_says_so() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 8, "height": 8, "color": "#808080"}),
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "brightness_contrast"}));
+        assert!(r.to_string().contains("It changed nothing"), "{r}");
+        assert_eq!(r["structuredContent"]["steps"], json!([]));
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert!(!r.to_string().contains("changed nothing"), "{r}");
+    }
+
+    /// UX-90, AS-51: text with letters the font lacks says so to an agent.
+    #[test]
+    fn text_with_missing_letters_says_so() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 300, "height": 200}));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Hi 日本"}),
+        );
+        assert!(r.to_string().contains("no letters for 日本"), "{r}");
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Привет café"}),
+        );
+        assert!(!r.to_string().contains("no letters"), "{r}");
+    }
+
+    /// AS-51: adding text says where it went.
+    #[test]
+    fn adding_text_says_where_it_went() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 300, "height": 200}));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Hi", "x": 10, "y": 20}),
+        );
+        assert!(
+            r.to_string()
+                .contains("starts at x=10, y=20 of 300 x 200: top left"),
+            "{r}"
+        );
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_text", "text": "Hi", "x": 250, "y": 190}),
+        );
+        assert!(r.to_string().contains("bottom right"), "{r}");
+        assert_eq!(
+            where_text(-5, 100, (300, 200)),
+            "The text starts at x=-5, y=100 of 300 x 200: middle left."
+        );
+    }
+
+    /// AS-48: subtracting all says how to select all but an area.
+    #[test]
+    fn subtracting_all_says_to_invert() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 4, "y": 4, "width": 10, "height": 10}),
+        );
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "all", "mode": "subtract"}),
+        );
+        assert!(r.to_string().contains("shape invert"), "{r}");
+        let r = tool(&mut s, "select", json!({"shape": "none"}));
+        assert!(!r.to_string().contains("shape invert"), "{r}");
+    }
+
+    /// MCP: a bare value or a batch is an invalid request, and a new image
+    /// needs a size of at least 1 by 1 (negative sizes were quietly made 1).
+    #[test]
+    fn invalid_requests_and_sizes_are_errors() {
+        let mut s = Server::new();
+        for bad in ["null", "[]", "5", "\"x\""] {
+            let r = s.handle_line(bad).expect("an error reply");
+            assert!(r.contains("-32600"), "{bad}: {r}");
+        }
+        let r = tool(&mut s, "new_image", json!({"width": -5, "height": 3}));
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(r.to_string().contains("at least 1"), "{r}");
+        let r = tool(&mut s, "new_image", json!({"width": 5, "height": 0}));
+        assert_eq!(r["isError"], true, "{r}");
+        let r = tool(&mut s, "new_image", json!({"width": 5, "height": 3}));
+        assert_eq!(r["isError"], false, "{r}");
+    }
+
+    /// AS-42: a size without a position is at the corner; a position alone
+    /// is still refused.
+    #[test]
+    fn a_size_alone_is_at_the_corner() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        let r = tool(&mut s, "view_image", json!({"width": 64, "height": 48}));
+        assert!(r.to_string().contains("region x=0 y=0 64x48"), "{r}");
+        let bad = tool(&mut s, "view_image", json!({"x": 3, "y": 4}));
+        assert!(bad.to_string().contains("`width`"), "{bad}");
+    }
+
+    /// AS-11: cells by name.
+    #[test]
+    fn cells_are_named_and_make_a_box() {
+        assert_eq!(cell_name(0, 0), "A1");
+        assert_eq!(cell_name(25, 2), "Z3");
+        assert_eq!(cell_name(26, 0), "AA1");
+        assert_eq!(parse_cell("f2"), Some((5, 1)));
+        assert_eq!(parse_cell("AA10"), Some((26, 9)));
+        assert_eq!(parse_cell("2F"), None);
+        assert_eq!(parse_cell("F0"), None);
+        let r = cells_box(&["F2".into(), "F3".into()], 100, 1400, 933).unwrap();
+        assert_eq!((r.x, r.y, r.w, r.h), (475, 75, 150, 250));
+        let r = cells_box(&["A1".into()], 200, 1400, 933).unwrap();
+        assert_eq!((r.x, r.y, r.w, r.h), (0, 0, 250, 250));
+        assert!(cells_box(&["x".into()], 100, 10, 10).is_err());
+        assert!(cells_box(&[], 100, 10, 10).is_err());
+        // Cells alone mean shape object (the model error then names the
+        // missing model or runs it).
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 300, "height": 200}));
+        let r = tool(&mut s, "select", json!({"cells": ["B2"]}));
+        assert!(
+            !r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("missing `shape`"),
+            "{r}"
+        );
+    }
+
+    /// AS-10: the ruler.
+    #[test]
+    fn the_ruler_labels_image_coordinates() {
+        assert_eq!(ruler_step(300), 50);
+        assert_eq!(ruler_step(1400), 200);
+        assert_eq!(ruler_step(4000), 500);
+        assert_eq!(ruler_step(12000), 1000);
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 300, "height": 200}));
+        let plain = tool(&mut s, "view_image", json!({"max_size": 300}));
+        let ruled = tool(
+            &mut s,
+            "view_image",
+            json!({"max_size": 300, "ruler": true}),
+        );
+        assert!(
+            ruled["content"][1]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Ruler: lines every 50 image pixels")
+        );
+        let png = |r: &Value| {
+            crate::assistant::picture::decode_base64(r["content"][0]["data"].as_str().unwrap())
+                .unwrap()
+        };
+        let (a, b) = (
+            formats::load_bytes(&png(&plain), None).unwrap(),
+            formats::load_bytes(&png(&ruled), None).unwrap(),
+        );
+        assert_eq!((a.w, a.h), (b.w, b.h));
+        // Lines at x = 50 and y = 50; none at (45, 40), nor a label.
+        assert_ne!(a.get(50, 75), b.get(50, 75));
+        assert_ne!(a.get(150, 50), b.get(150, 50));
+        assert_eq!(a.get(45, 40), b.get(45, 40));
+    }
+
+    /// AS-30, AS-33: the two halves of generating.
+    #[test]
+    fn generate_material_and_place_make_a_masked_layer() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 200, "height": 100, "color": "#404040"}),
+        );
+        let r = tool(&mut s, "generate_material", json!({"prompt": "x"}));
+        assert_eq!(r["isError"], true, "needs a selection");
+        assert!(
+            r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("select where")
+        );
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 80, "y": 40, "width": 40, "height": 20}),
+        );
+        let r = tool(&mut s, "generate_material", json!({"prompt": "a boat"}));
+        assert_eq!(r["isError"], false, "{r}");
+        assert_eq!(r["content"][0]["type"], "image");
+        assert_eq!(r["content"][1]["type"], "image");
+        let info: Value = serde_json::from_str(r["content"][2]["text"].as_str().unwrap()).unwrap();
+        // The bounds grown by half (at least 16) on every side.
+        assert_eq!(
+            (
+                info["x"].clone(),
+                info["y"].clone(),
+                info["width"].clone(),
+                info["height"].clone()
+            ),
+            (json!(60), json!(24), json!(80), json!(52))
+        );
+        assert_eq!(info["prompt"], "a boat");
+        let mask = formats::load_bytes(
+            &crate::assistant::picture::decode_base64(r["content"][1]["data"].as_str().unwrap())
+                .unwrap(),
+            None,
+        )
+        .unwrap();
+        // A small area is scaled up to 512 across for the model.
+        assert_eq!((mask.w, mask.h), (512, 333));
+        assert_eq!(
+            (info["sent_width"].as_u64(), info["sent_height"].as_u64()),
+            (Some(512), Some(333))
+        );
+        assert_eq!(mask.get(256, 166), [255, 255, 255], "inside the selection");
+        assert_eq!(mask.get(8, 8), [0, 0, 0]);
+        // A picture half the size comes back: scaled to the area, masked.
+        let png = formats::encode(&Image::new(40, 26, [0, 200, 0]), Format::Png).unwrap();
+        let r = tool(
+            &mut s,
+            "generate_place",
+            json!({"png": base64(&png), "x": 60, "y": 24, "width": 80, "height": 52, "prompt": "a boat"}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        assert_eq!(r["structuredContent"]["steps"], json!(["Generate: a boat"]));
+        let img = s.session.image(&s.session.list()[0].0).unwrap();
+        assert_eq!(img.get(100, 50), [0, 200, 0], "inside the selection");
+        assert_eq!(
+            img.get(65, 30),
+            [64, 64, 64],
+            "in the area, outside the selection"
+        );
+        let layers = tool(&mut s, "layers", json!({}));
+        assert!(
+            layers["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Generated: a boat")
+        );
+        assert_eq!(
+            generate_area(
+                Rect {
+                    x: 0,
+                    y: 0,
+                    w: 10,
+                    h: 10
+                },
+                20,
+                20
+            ),
+            Rect {
+                x: 0,
+                y: 0,
+                w: 20,
+                h: 20
+            }
+        );
+    }
+
+    /// An operation's name used as a tool runs as apply.
+    #[test]
+    fn an_operation_name_as_a_tool_applies_it() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 8, "height": 8, "color": "#102030"}),
+        );
+        let r = tool(&mut s, "invert", json!({}));
+        assert_eq!(r["isError"], false, "{r}");
+        assert_eq!(r["structuredContent"]["steps"], json!(["Invert"]));
+        let r = tool(&mut s, "pick_color", json!({"x": 1, "y": 1}));
+        assert!(
+            r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("#efdfcf")
+        );
+        let r = tool(&mut s, "no_such_tool", json!({}));
+        assert_eq!(r["isError"], true);
+    }
+
+    /// AS-50: apply's shape sent to the operation's own tool is unwrapped.
+    #[test]
+    fn an_operation_tool_takes_apply_shaped_arguments() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 8, "height": 8, "color": "#808080"}),
+        );
+        let r = tool(
+            &mut s,
+            "light",
+            json!({"operation": "light", "parameters": {"exposure": 1.0}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let r = tool(&mut s, "pick_color", json!({"x": 1, "y": 1}));
+        assert!(
+            !r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("#808080"),
+            "exposure applied: {r}"
+        );
+    }
+
+    #[test]
+    fn edit_session() {
+        let mut s = Server::new();
+        let r = tool(
+            &mut s,
+            "new_image",
+            json!({"width": 64, "height": 48, "color": "#808080"}),
+        );
+        assert_eq!(r["isError"], false);
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "ellipse", "x": 8, "y": 8, "width": 32, "height": 24, "feather": 4}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#ff0000"}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let r = tool(&mut s, "pick_color", json!({"x": 24, "y": 20}));
+        assert!(
+            r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("#ff0000"),
+            "{r}"
+        );
+        let r = tool(&mut s, "pick_color", json!({"x": 0, "y": 0}));
+        assert!(
+            r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("#808080")
+        );
+        let r = tool(&mut s, "view_image", json!({"max_size": 64}));
+        assert_eq!(r["content"][0]["type"], "image");
+        let r = tool(&mut s, "undo", json!({"steps": 2}));
+        assert_eq!(r["isError"], false);
+        let r = tool(&mut s, "apply", json!({"operation": "nonsense"}));
+        assert_eq!(r["isError"], true);
+    }
+
+    #[test]
+    fn operations_on_two_images_and_point_lists() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 40, "height": 30, "color": "#202020"}),
+        );
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 20, "height": 30, "color": "#e0e0e0"}),
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"image": "untitled-1", "operation": "stitch",
+                                              "parameters": {"other": "untitled-2", "side": "right"}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let r = tool(&mut s, "image_info", json!({"image": "untitled-1"}));
+        assert!(
+            r["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("\"width\": 60"),
+            "{r}"
+        );
+        // Combine > Layer was retired (real layers do it).
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"image": "untitled-1", "operation": "layer",
+                                              "parameters": {"layer": "untitled-2", "x": 0, "y": 0}}),
+        );
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(r.to_string().contains("retired"), "{r}");
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"image": "untitled-1", "operation": "curves",
+                                              "parameters": {"points": [[128, 200]], "smooth": false}}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "layer", "parameters": {"layer": "missing"}}),
+        );
+        assert_eq!(r["isError"], true);
+        let r = tool(&mut s, "split_channels", json!({"image": "untitled-1"}));
+        assert_eq!(r["isError"], false, "{r}");
+    }
+
+    #[test]
+    fn base64_matches_rfc4648() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+    }
+}

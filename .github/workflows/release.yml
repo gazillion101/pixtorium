@@ -1,0 +1,64 @@
+name: release
+
+# D-9: the Windows and macOS builds of the installers, by hand only
+# (Actions › release › Run workflow): Windows minutes cost 2x and macOS
+# 10x on a private repository. Linux is packaged on the owner's computer
+# (scripts/package.py deb, rpm); the Windows installers are made from these
+# builds with NSIS there too (scripts/publish_downloads.sh).
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+          - arch: arm64
+            target: aarch64-pc-windows-msvc
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --bins --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}
+          path: |
+            target/${{ matrix.target }}/release/pixtorium.exe
+            target/${{ matrix.target }}/release/pixtorium-mcp.exe
+          retention-days: 7
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Apple Silicon only: onnxruntime (ort) has no prebuilt build for
+          # Intel Macs (D-4).
+          - arch: arm64
+            target: aarch64-apple-darwin
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: Package
+        run: python3 scripts/package.py macos ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/pixtorium-*-macos-${{ matrix.arch }}.dmg
+          retention-days: 7

@@ -1,0 +1,2102 @@
+//! The assistant behind the prompt bar: a language model that edits the
+//! open images by calling Pixtorium's own tools, the same MCP tools any
+//! outside agent uses (it is an in-process MCP client). Its policy, the
+//! check after a content edit and the honest record are
+//! docs/requirements/assistant.md and spec/Assistant.agda.
+
+pub mod discover;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod local;
+pub mod picture;
+pub mod policy;
+pub mod presets;
+pub mod provider;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use serde_json::{Value, json};
+
+use crate::core::Rect;
+use picture::Generator;
+use policy::{Event, Policy};
+use provider::{Provider, Reply, ToolDef, Turn, truncate};
+
+/// Which model answers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ModelSettings {
+    /// "auto" (Ollama's Gemma if Ollama runs here, else the built-in
+    /// model), "local" (the built-in model), "ollama", "openai" (any
+    /// OpenAI-compatible server) or "anthropic".
+    pub provider: String,
+    pub url: String,
+    pub model: String,
+    pub key: String,
+    /// The key and model of each provider not shown now, so a key is
+    /// only ever sent to its own provider (UX-43).
+    pub saved: std::collections::BTreeMap<String, (String, String)>,
+    /// The picture model (AS-31, AS-36): "gemini", "openai" or "local"
+    /// (a server on this computer at `picture_url`), its key and model,
+    /// and the keys of the picture providers not shown now.
+    pub picture_provider: String,
+    pub picture_url: String,
+    pub picture_key: String,
+    pub picture_model: String,
+    pub picture_saved: std::collections::BTreeMap<String, String>,
+}
+
+impl ModelSettings {
+    /// Whether the provider is one that takes a person's key.
+    pub fn is_hosted(id: &str) -> bool {
+        presets::preset(id).is_some() || id == "custom" || id == presets::LOCAL
+    }
+
+    /// Records the shown key and model under the current provider.
+    pub fn stash(&mut self) {
+        if Self::is_hosted(&self.provider) {
+            self.saved.insert(
+                self.provider.clone(),
+                (self.key.clone(), self.model.clone()),
+            );
+        }
+    }
+
+    /// Changes the provider, with the key and model it had before.
+    pub fn switch(&mut self, to: &str) {
+        if self.provider == to {
+            return;
+        }
+        self.stash();
+        self.provider = to.to_string();
+        let (key, model) = self.saved.get(to).cloned().unwrap_or_else(|| {
+            let d = presets::preset(to).map_or("", |p| p.default_model);
+            (String::new(), d.to_string())
+        });
+        self.key = key;
+        if !model.is_empty() || Self::is_hosted(to) {
+            self.model = model;
+        }
+    }
+
+    /// AS-31: the key for pictures: the one entered under Pictures, else
+    /// the key entered for chat with the same provider (Gemini, OpenAI).
+    pub fn picture_key(&self) -> String {
+        if !self.picture_key.trim().is_empty() {
+            return self.picture_key.trim().to_string();
+        }
+        let id = self.picture_provider.as_str();
+        if self.provider == id && !self.key.trim().is_empty() {
+            return self.key.trim().to_string();
+        }
+        self.saved
+            .get(id)
+            .map(|(k, _)| k.trim().to_string())
+            .unwrap_or_default()
+    }
+
+    /// Changes the picture provider, keeping each one's own key (UX-43).
+    pub fn switch_pictures(&mut self, to: &str) {
+        if self.picture_provider == to {
+            return;
+        }
+        self.picture_saved
+            .insert(self.picture_provider.clone(), self.picture_key.clone());
+        self.picture_provider = to.to_string();
+        self.picture_key = self.picture_saved.get(to).cloned().unwrap_or_default();
+        self.picture_model = picture::default_model(to).into();
+    }
+
+    /// Whether generating can work: a key for a hosted picture model, or
+    /// the local server's address.
+    pub fn can_generate(&self) -> bool {
+        self.picture_provider == "local" || !self.picture_key().is_empty()
+    }
+}
+
+impl Default for ModelSettings {
+    fn default() -> Self {
+        // In the browser there is no Ollama or built-in model: the person
+        // brings a key (UX-40).
+        let web = cfg!(target_arch = "wasm32");
+        ModelSettings {
+            provider: if web { "anthropic" } else { "auto" }.into(),
+            url: "http://127.0.0.1:11434".into(),
+            model: if web {
+                "claude-sonnet-5-5"
+            } else {
+                "gemma4:e4b"
+            }
+            .into(),
+            key: String::new(),
+            saved: Default::default(),
+            picture_provider: "gemini".into(),
+            picture_url: picture::LOCAL_URL.into(),
+            picture_key: String::new(),
+            picture_model: picture::DEFAULT_MODEL.into(),
+            picture_saved: Default::default(),
+        }
+    }
+}
+
+/// UX-85: where the assistant's model runs and what leaves the
+/// computer, in plain words, for the line above the engine's name.
+pub fn where_it_runs(provider: &str) -> String {
+    match provider {
+        "auto" | "local" | "ollama" | presets::LOCAL => {
+            "Runs on this computer: your words and pictures stay here.".into()
+        }
+        "custom" => {
+            "Uses the server you entered: your words and a small preview of the picture go there."
+                .into()
+        }
+        id => match presets::preset(id) {
+            Some(p) => format!(
+                "Uses {} with your key: your words and a small preview of the picture go to them.",
+                p.name
+            ),
+            None => "Choose where the assistant's model runs.".into(),
+        },
+    }
+}
+
+/// UX-87: the Guide me button's words, on and off, and its tip.
+pub fn guide_label(on: bool) -> &'static str {
+    if on { "Guide me: on" } else { "Guide me" }
+}
+/// UX-117: what Ask does (Guide me had a tip, Ask had none and read as a
+/// label with no meaning: owner, 2026-10-14).
+pub const ASK_TIP: &str = "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me.";
+
+pub const GUIDE_TIP: &str = "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you.";
+/// The prompt bar's hint while Guide me is on.
+pub const GUIDE_HINT: &str = "Guide me is on: ask, and each step opens for you to adjust and apply";
+
+/// Most model turns per request (each may call several tools).
+pub const MAX_STEPS: usize = 30;
+
+/// The policy (docs/requirements/assistant.md, AS-1 to AS-5, AS-11,
+/// AS-21).
+pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image editor. \
+You edit the user's open images by calling its tools; the user watches the result live.\n\
+How to decide:\n\
+- An adjustment (brighter, darker, warmer, cooler, more contrast, more colorful, sharper, a style, black and white, a vignette, a caption, a look): one call, then answer. Do not look at the picture first. Pick a reasonable amount; the user can undo or ask for more or less. \
+Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon or drawing look -> hand_drawing or posterize (there is no look called cartoon); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical}; mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
+- Reply in the language the person wrote in (English for English, Russian for Russian, German for German; never switch); tool names and parameters stay as they are.\n\
+- A request that depends on what is in the picture (where something is, what is wrong with it, 'the sky', 'the man on the left'): look first. Never guess coordinates: call view_image {ruler: true, max_size: 800} and read the thing's position off the ruler's labels (they are image pixels).\n\
+- For an ordinary edit use apply (or the operation's own tool); it can be undone. Make an adjustment layer (layer add_adjustment) only when the person asks for an adjustment layer or for a non-destructive edit: each one is a new layer in their Layers panel, and a failed attempt leaves it behind.\n\
+- Edits change the ACTIVE layer only. After add_text or a new layer, that layer is the active one: to change the photo, first layer {action: select, index: 0}, or use layer {action: add_adjustment} (it affects everything below). The apply result names the layer it changed.\n\
+- Change everything except a thing ('blur the background but keep the tree sharp', 'darken all but the sky', 'black and white but keep the lake blue' = select the lake, invert, black_and_white): select the thing first, then select {shape: invert} (mode stays replace; never use shape all with mode subtract, that selects nothing), then apply; for a background blur, lens_blur with focus on the thing also works.\n\
+- Remove something, in this order: 1. view_image {ruler: true, max_size: 800} and find it. 2. select {shape: object, cells: [...]} naming every ruler cell the thing covers (the cell names are written in the picture, like F2); or, if you can read exact coordinates, box: [x, y, width, height] drawn generously around it. The model finds the thing inside. Add points on parts it missed, or exclude points on what it should not take. 3. Read the select result: it says how much of the image is selected; one thing is rarely more than 15%, so a larger figure means a point landed on something else: select again with points only on the thing. Then view_image to see the selection (outside it is dimmed): if parts are missing, select again with mode add and points on them; if it covers the wrong thing, add exclude points. 4. apply remove_object {expand: 18}. 5. You are shown the result: if parts, smears or a seam remain, apply remove_object once more with expand 25; then say plainly what you see, even if it is not clean.\n\
+- Add, replace or change something (put, add, insert, replace the sky, make the wall brick): select where the same way (the object, the subject, or a rectangle with select), look at the selection, then generate {prompt} with a full description of what should be there and how it fits (light, colors, perspective). You are shown the result: if it does not fit, generate once more with a better prompt; then say plainly what you see.\n\
+- Change the sky ('make the sky bluer', 'darken the sky'): select {shape: sky, feather: 20}, then darken it with light {exposure: -0.5}, more dramatic with light {exposure: -0.4, contrast: 40} and vibrance {vibrance: 30}, bluer with white_balance {method: manual, temperature: -30} (it finds the open sky by its smooth look; never shape subject for the sky; if it says there is none, select the sky by hand), then apply to it.\n\
+- Adjust a selection ('grow the selection a little', 'shrink it', 'soften the jaggies', 'a border around it'): select {shape: expand | contract | smooth | border, amount: 4}; it works on the current selection. Select by color ('everything that red', 'all the green'): select {shape: color_range, x, y} on a pixel of that color (or color: #rrggbb), fuzziness 40 by default, higher for more shades. Keep a selection to use again: select {shape: save, name}, bring it back with select {shape: load, name}.\n\
+- Lighten or darken part of a picture by hand ('brighten her face', 'burn the corners'): select the area with a soft edge, then dodge_burn {amount: 30, range: midtones} to lighten (negative to darken); range shadows or highlights for those tones.\n\
+- Change one area only (a person, the foreground, the background): select it with a soft edge, feather about 2% of the picture's width (select {..., feather: 30} on a 1500 px wide picture), so no line shows where the edit stops; prefer shape subject (then invert for the background) to a polygon you draw yourself. After the edit, check that the boundary is not visible.\n\
+- What you cannot do, say so in one sentence and name the nearest thing you can do. Never apply another effect instead of the one asked, and never say you did something you did not do.\n\
+- list_operations describes every operation and its parameters. select with shape none clears the selection. Open an operation for the user with show_panel only when they ask to adjust it themselves.\n\
+- The person wants to learn ('teach me', 'a lesson', 'how do I fix ...' as a lesson): lesson {action: list}, then lesson {action: start, lesson} for the closest one, and teach as its reply says. A 'how do I' about their own picture is Guide me's way, without a lesson.\n\
+- Do only what was asked. When done, answer in one short sentence saying what you changed.";
+
+/// Added when generating is not available (AS-31).
+pub const NO_GENERATE: &str = "\n- Generating pictures is not set up: for a request to add, replace or change content, answer exactly: ";
+
+/// What the assistant is doing, for the transcript.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Step {
+    /// A tool is being called (name, short summary of the arguments).
+    Calling(String, String),
+    /// Its result (name, short text; true when it was an error).
+    Result(String, String, bool),
+    /// The model's words between steps.
+    Said(String),
+}
+
+/// Sends one JSON-RPC request to the app (or a headless session) and
+/// returns the reply.
+pub type Mcp<'a> = dyn FnMut(&str) -> Option<String> + 'a;
+
+fn rpc(mcp: &mut Mcp, id: u64, method: &str, params: Value) -> Result<Value, String> {
+    let body = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}).to_string();
+    let reply = mcp(&body).ok_or("the editor did not answer")?;
+    let v: Value =
+        serde_json::from_str(&reply).map_err(|e| format!("bad reply from the editor: {e}"))?;
+    if let Some(e) = v.get("error") {
+        return Err(e["message"].as_str().unwrap_or("error").to_string());
+    }
+    Ok(v["result"].clone())
+}
+
+/// The tools, from the editor itself.
+pub fn tool_defs(mcp: &mut Mcp) -> Result<Vec<ToolDef>, String> {
+    let r = rpc(mcp, 1, "tools/list", json!({}))?;
+    Ok(parse_tools(&r))
+}
+
+pub fn parse_tools(r: &Value) -> Vec<ToolDef> {
+    r["tools"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|t| ToolDef {
+            name: t["name"].as_str().unwrap_or("").into(),
+            description: t["description"].as_str().unwrap_or("").into(),
+            schema: t["inputSchema"].clone(),
+        })
+        .collect()
+}
+
+/// The tools the model sees: the editor's, without the two halves of
+/// generating, plus `generate` when a picture model is set up (AS-30,
+/// AS-31) and the mode allows it (AS-7).
+pub fn model_tools(defs: &[ToolDef], can_generate: bool) -> Vec<ToolDef> {
+    let mut t: Vec<ToolDef> = defs
+        .iter()
+        .filter(|d| d.name != "generate_material" && d.name != "generate_place")
+        .cloned()
+        .collect();
+    if can_generate {
+        t.push(ToolDef {
+            name: "generate".into(),
+            description: "Makes new content inside the selection with a picture model: adds, replaces or changes what is there, fitting the rest of the picture. Needs a selection (select the object, the subject, or a rectangle first). The result becomes a new layer masked by the selection; you are then shown it to check.".into(),
+            schema: json!({"type": "object", "properties": {
+                "image": {"type": "string", "description": "Image id; defaults to the current image"},
+                "prompt": {"type": "string", "description": "What should be there, fully described: the thing, its look, how it fits the light, colors and perspective"}},
+                "required": ["prompt"]}),
+        });
+    }
+    t
+}
+
+/// The system prompt for a request: the policy, and what to say when
+/// generating is not set up.
+pub fn system_prompt(can_generate: bool) -> String {
+    if can_generate {
+        SYSTEM.to_string()
+    } else {
+        format!("{SYSTEM}{NO_GENERATE}\"{}\"", picture::NO_KEY)
+    }
+}
+
+/// UX-72: a step of the transcript in words: the tool and its
+/// arguments (`args`, JSON as `summary` gives it, possibly cut short) as a
+/// person would say what is being done.
+pub fn step_words(tool: &str, args: &str) -> String {
+    let v: Value = serde_json::from_str(args).unwrap_or(Value::Null);
+    let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
+    let title = |op: &str| {
+        crate::engine::catalog::find(op)
+            .map_or_else(|| op.replace('_', " "), |o| o.title.to_string())
+    };
+    match tool {
+        "apply" if !s("operation").is_empty() => format!("Applying {}", title(s("operation"))),
+        "apply" => "Applying an operation".into(),
+        "select" => match s("shape") {
+            "none" => "Clearing the selection".into(),
+            "all" => "Selecting everything".into(),
+            "invert" => "Inverting the selection".into(),
+            "subject" => "Finding the subject".into(),
+            "object" | ""
+                if v.get("cells").is_some()
+                    || v.get("box").is_some()
+                    || v.get("points").is_some() =>
+            {
+                "Finding the object".into()
+            }
+            "color" => "Selecting similar colors".into(),
+            "refine" => "Refining the selection's edge".into(),
+            "" => "Selecting".into(),
+            shape => format!("Selecting a {shape}"),
+        },
+        "view_image" if v.get("x").is_some() => "Looking closer".into(),
+        "view_image" => "Looking at the picture".into(),
+        "check" => "Checking the result".into(),
+        "generate" => {
+            let p = if args.starts_with('{') {
+                s("prompt")
+            } else {
+                args
+            };
+            if p.is_empty() {
+                "Generating".into()
+            } else {
+                format!("Generating: {p}")
+            }
+        }
+        "looks" if !s("name").is_empty() => format!("Applying the look {}", s("name")),
+        "layer" if !s("action").is_empty() => format!("Layers: {}", s("action").replace('_', " ")),
+        "layers" => "Looking at the layers".into(),
+        "undo" => "Undoing".into(),
+        "redo" => "Redoing".into(),
+        "image_info" => "Measuring the picture".into(),
+        "pick_color" => "Checking a color".into(),
+        "list_operations" => "Looking up the operations".into(),
+        "list_images" => "Looking at the open pictures".into(),
+        "show_panel" if !s("operation").is_empty() => {
+            format!("Opening {} for you", title(s("operation")))
+        }
+        "show_panel" => "Opening a panel for you".into(),
+        other => {
+            let t = other.replace('_', " ");
+            let mut c = t.chars();
+            c.next().map_or(t.clone(), |f| {
+                f.to_uppercase().collect::<String>() + c.as_str()
+            })
+        }
+    }
+}
+
+/// A short form of tool arguments for the transcript.
+pub fn summary(args: &Value) -> String {
+    let mut s = args.to_string();
+    if s == "{}" || s == "null" {
+        s.clear();
+    }
+    truncate(&s, 120)
+}
+
+/// What a tool call returned, read from the MCP result.
+#[derive(Debug, Default)]
+pub struct Outcome {
+    pub text: String,
+    pub error: bool,
+    /// PNG pictures, base64.
+    pub pictures: Vec<String>,
+    /// The History steps the call made (AS-6).
+    pub steps: Vec<String>,
+    /// Where it worked: the selection's bounds before the call (AS-20).
+    pub region: Option<Rect>,
+    /// How much of the picture is selected after the call, in percent.
+    pub selected: Option<f64>,
+}
+
+pub fn outcome(r: &Value) -> Outcome {
+    let mut o = Outcome::default();
+    let mut texts = Vec::new();
+    for c in r["content"].as_array().into_iter().flatten() {
+        match c["type"].as_str() {
+            Some("image") => o
+                .pictures
+                .push(c["data"].as_str().unwrap_or("").to_string()),
+            _ => texts.push(c["text"].as_str().unwrap_or("").to_string()),
+        }
+    }
+    o.text = texts.join("\n");
+    if o.text.is_empty() && !o.pictures.is_empty() {
+        o.text = "(the picture follows)".into();
+    }
+    o.error = r["isError"].as_bool().unwrap_or(false);
+    let s = &r["structuredContent"];
+    o.steps = s["steps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect();
+    let n = |k: &str| s["region"][k].as_u64().map(|v| v as usize);
+    if let (Some(x), Some(y), Some(w), Some(h)) = (n("x"), n("y"), n("width"), n("height")) {
+        o.region = Some(Rect { x, y, w, h });
+    }
+    o.selected = s["selected"].as_f64();
+    o
+}
+
+/// AS-14: the word for a call made in the same reply as one that returned
+/// a picture: it was decided without seeing it.
+pub fn blind(shown_by: &str) -> String {
+    format!(
+        "Not run: {shown_by} returned a picture you had not seen when you asked for this. Look at it, then ask again if it is still right."
+    )
+}
+
+/// AS-47: said when Lens blur is asked for without a focus point.
+pub const NEEDS_FOCUS: &str = "Not done: Lens blur needs `focus: [[x, y]]`, the point that stays sharp (the thing the person wants sharp, in image pixels). Look at the picture with view_image and ruler true, read that thing's position from the ruler (or, if you selected it, the center of the selection: x + width/2, y + height/2), and call again with focus. Do not ask the person for coordinates.";
+
+/// AS-55: a request that asks for information, by how it begins. "Can you
+/// make it brighter?" is a request and is not one of these.
+pub fn is_question(prompt: &str) -> bool {
+    let p = prompt.trim().to_lowercase();
+    // The same, in the languages people write to it in (the prompt asks the
+    // model to answer in them): Russian, German, French, Spanish.
+    const OTHER: [&str; 16] = [
+        "как ",
+        "что ",
+        "почему",
+        "зачем",
+        "какой",
+        "какая",
+        "где ",
+        "wie ",
+        "was ",
+        "warum",
+        "comment ",
+        "pourquoi",
+        "qu'est",
+        "cómo",
+        "qué ",
+        "por qué",
+    ];
+    if OTHER.iter().any(|s| p.starts_with(s)) {
+        return true;
+    }
+    const STARTS: [&str; 15] = [
+        "how do i",
+        "how can i",
+        "how to",
+        "what is",
+        "what's",
+        "what are",
+        "what does",
+        "why ",
+        "is my",
+        "is this",
+        "is it",
+        "are my",
+        "should i",
+        "which ",
+        "do i need",
+    ];
+    STARTS.iter().any(|s| p.starts_with(s))
+}
+
+/// Tools whose calls change the picture or its layers.
+fn changes_picture(tool: &str) -> bool {
+    matches!(
+        tool,
+        "apply" | "layer" | "looks" | "generate" | "remove_object" | "paste" | "save_image"
+    ) || crate::engine::catalog::find(tool).is_some()
+}
+
+/// AS-52: files are the person's: the assistant saves only when asked to
+/// save or export (it once wrote `for_email.jpg` into the working folder
+/// for "make it smaller for email", never rotated the picture it said it
+/// had rotated), and closes an image only when asked to close it.
+pub fn unasked(tool: &str, prompt: &str) -> Option<Outcome> {
+    // AS-55: a question wants an answer, not an edit ("is my photo sharp
+    // enough to print?" got an unsharp mask applied to it).
+    if is_question(prompt) && changes_picture(tool) {
+        return Some(Outcome {
+            text: "Not done: the person asked a question, not for a change. Answer it in words (you may look at the picture), and offer the edit instead of making it.".into(),
+            error: true,
+            ..Default::default()
+        });
+    }
+    let p = prompt.to_lowercase();
+    let asked = |words: &[&str]| words.iter().any(|w| p.contains(w));
+    let text = match tool {
+        "save_image"
+            if !asked(&[
+                "save", "export", "download", "write", ".jpg", ".png", ".webp", ".tif", "jpeg",
+            ]) =>
+        {
+            "Not done: saving a file was not asked for, and where it goes is the person's choice. Do the edit in the picture, and tell them File › Export… makes a copy for email, the web or print (it can resize)."
+        }
+        "close_image" if !asked(&["close"]) => {
+            "Not done: closing a picture was not asked for, and unsaved work would be lost. Leave it open."
+        }
+        _ => return None,
+    };
+    Some(Outcome {
+        text: text.into(),
+        error: true,
+        ..Default::default()
+    })
+}
+
+/// AS-76: replacing a file needs the person's word for it. The model adds
+/// `overwrite: true` by itself (for "save it as a jpeg on my desktop" it
+/// wrote `overwrite: true` to a path it had made up); the tool already
+/// refuses to replace a file unless told, so the flag is the person's call.
+pub fn overwrites_unasked(tool: &str, args: &Value, prompt: &str) -> Option<Outcome> {
+    if tool != "save_image" || args["overwrite"].as_bool() != Some(true) {
+        return None;
+    }
+    let p = prompt.to_lowercase();
+    let said = ["overwrite", "over write", "replace", "same name", "again"];
+    if said.iter().any(|w| p.contains(w)) {
+        return None;
+    }
+    Some(Outcome {
+        text: "Not done: replacing a file that exists was not asked for. Save without overwrite; if the tool says the file exists, choose another name (or ask the person whether to replace it).".into(),
+        error: true,
+        ..Default::default()
+    })
+}
+
+/// AS-12: a removal the loop refuses, given how much is selected.
+pub fn refused(tool: &str, args: &Value, selected: Option<f64>) -> Option<Outcome> {
+    // AS-47: Lens blur without a point to keep sharp blurs from the middle
+    // of the picture, which is often the very thing the person wants sharp.
+    let lens =
+        tool == "apply" && args["operation"].as_str() == Some("lens_blur") || tool == "lens_blur";
+    if lens {
+        let p = if tool == "apply" {
+            &args["parameters"]
+        } else {
+            args
+        };
+        if p["focus"].as_array().is_none_or(|f| f.is_empty()) {
+            return Some(Outcome {
+                text: NEEDS_FOCUS.into(),
+                error: true,
+                ..Default::default()
+            });
+        }
+    }
+    let removal = tool == "apply" && args["operation"].as_str() == Some("remove_object")
+        || tool == "remove_object";
+    let too_much = selected.filter(|&s| s > policy::MAX_REMOVAL_PERCENT)?;
+    removal.then(|| Outcome {
+        text: policy::too_much(too_much),
+        error: true,
+        ..Default::default()
+    })
+}
+
+/// AS-38: a model going round in circles is stopped. Two things are
+/// not run, and the model is told so: the very same call twice in a row
+/// (it cannot answer differently), and the same tool again and again with
+/// no edit in between ([`MAX_STREAK`] calls: "select" nineteen times and
+/// nothing applied). Looking at the picture is exempt from the second. After
+/// [`MAX_REPEATS`] refusals the run stops with an honest message instead of
+/// using up all its steps. An edit starts afresh.
+#[derive(Default)]
+pub struct Repeats {
+    last: Option<String>,
+    tool: String,
+    streak: usize,
+    strikes: usize,
+}
+
+/// Refusals tolerated before the run stops.
+pub const MAX_REPEATS: usize = 3;
+
+/// Calls of one tool in a row, without an edit, before the next is refused.
+pub const MAX_STREAK: usize = 6;
+
+/// Tools that only look: a model may use them as often as it needs.
+fn only_looks(tool: &str) -> bool {
+    matches!(
+        tool,
+        "view_image" | "image_info" | "list_images" | "list_operations" | "pick_color"
+    )
+}
+
+impl Repeats {
+    /// The refusal for a call that goes round in circles.
+    pub fn refuse(&mut self, tool: &str, args: &Value) -> Option<Outcome> {
+        let key = format!("{tool} {args}");
+        let same = self.last.as_deref() == Some(key.as_str());
+        if tool == self.tool {
+            self.streak += 1;
+        } else {
+            self.tool = tool.to_string();
+            self.streak = 1;
+        }
+        self.last = Some(key);
+        let text = if same {
+            "You just made this exact call, so it would give the same result. Do something different: another tool or other settings, or tell the user what you cannot do."
+        } else if self.streak > MAX_STREAK && !only_looks(tool) {
+            "You have called this tool many times in a row without changing the picture. Stop trying variations: apply the operation that was asked for now, or tell the user what you cannot do."
+        } else {
+            return None;
+        };
+        self.strikes += 1;
+        Some(Outcome {
+            text: text.into(),
+            error: true,
+            ..Default::default()
+        })
+    }
+
+    /// An edit changed the picture: start afresh.
+    pub fn edited(&mut self) {
+        self.last = None;
+        self.tool.clear();
+        self.streak = 0;
+    }
+
+    pub fn gave_up(&self) -> bool {
+        self.strikes >= MAX_REPEATS
+    }
+}
+
+pub const REPEATING: &str = "The assistant kept repeating the same step and stopped. What it already did stays: undo it in the History tab if you do not want it. Try asking in other words, or name the tool you want (for example Lens blur).";
+
+/// AS-20: the area shown after a content edit: `region` grown by half
+/// its size on every side (the whole image without one).
+pub fn check_args(region: Option<Rect>) -> Value {
+    let mut a = json!({"max_size": 768, "show_selection": false});
+    if let Some(r) = region {
+        let g = crate::mcp::generate_area(r, usize::MAX, usize::MAX);
+        a["x"] = json!(g.x);
+        a["y"] = json!(g.y);
+        a["width"] = json!(g.w);
+        a["height"] = json!(g.h);
+    }
+    a
+}
+
+pub const CHECK_CAPTION: &str = "Check the result in this area before answering: is the thing gone (or the new content there), with no remains, smears or seams, fitting the rest of the picture? If not, redo it once as the instructions say. Then answer with what you actually see; say so plainly when something remains.";
+
+/// The view_image call for the check, clipped to the image by the editor
+/// (a region past the edge is an error, so the whole image is asked for
+/// when the region is unknown).
+fn check_view(mcp: &mut Mcp, id: u64, region: Option<Rect>) -> Result<Outcome, String> {
+    let r = rpc(
+        mcp,
+        id,
+        "tools/call",
+        json!({"name": "view_image", "arguments": check_args(region)}),
+    )?;
+    let o = outcome(&r);
+    if o.error {
+        // The region ran past the edge: the whole picture, then.
+        let r = rpc(
+            mcp,
+            id + 1,
+            "tools/call",
+            json!({"name": "view_image", "arguments": check_args(None)}),
+        )?;
+        return Ok(outcome(&r));
+    }
+    Ok(o)
+}
+
+/// The material generate_material returned: the area, the mask (both
+/// PNG, base64), the rectangle and the prompt.
+pub struct Material {
+    pub area: String,
+    pub mask: String,
+    pub rect: Rect,
+    pub prompt: String,
+}
+
+pub fn material(o: &Outcome) -> Result<Material, String> {
+    if o.error {
+        return Err(o.text.clone());
+    }
+    let v: Value = serde_json::from_str(&o.text).map_err(|_| o.text.clone())?;
+    let n = |k: &str| v[k].as_u64().map(|x| x as usize);
+    let (Some(x), Some(y), Some(w), Some(h)) = (n("x"), n("y"), n("width"), n("height")) else {
+        return Err("generate: no area".into());
+    };
+    if o.pictures.len() < 2 {
+        return Err("generate: no material".into());
+    }
+    Ok(Material {
+        area: o.pictures[0].clone(),
+        mask: o.pictures[1].clone(),
+        rect: Rect { x, y, w, h },
+        prompt: v["prompt"].as_str().unwrap_or("").to_string(),
+    })
+}
+
+pub fn place_args(m: &Material, png: &[u8], image: Option<&Value>) -> Value {
+    let mut a = json!({
+        "png": crate::mcp::base64(png),
+        "x": m.rect.x, "y": m.rect.y, "width": m.rect.w, "height": m.rect.h,
+        "prompt": m.prompt,
+    });
+    if let Some(i) = image {
+        a["image"] = i.clone();
+    }
+    a
+}
+
+/// UX-108, UX-111: what a result adds to the transcript: a failed call
+/// reads in words, a successful one adds nothing (its step line says what
+/// was done; the editor's text, with tool names, is for the model). The
+/// desktop and web assistants both use it.
+pub fn result_line(error: bool) -> Option<&'static str> {
+    error.then_some(FAILED_STEP)
+}
+
+/// UX-108: what the transcript says for a tool call that failed (the
+/// editor's message is on hover): the model reads it and tries again.
+pub const FAILED_STEP: &str = "That didn't work; trying another way.";
+
+/// AS-6: the answer with the record the editor adds.
+pub fn finish(text: &str, policy: &Policy) -> String {
+    let t = text.trim();
+    let mut line = policy.record_line();
+    // AS-57: nothing was done and the last call failed, yet the answer says
+    // something was (a change made, a panel opened): say it may not be so.
+    if policy.last_failed
+        && !line.contains(policy::FAILED_LAST)
+        && (claims_change(t) || claims_opened(t))
+    {
+        line.push('\n');
+        line.push_str(policy::FAILED_LAST);
+    }
+    if t.is_empty() {
+        line
+    } else {
+        format!("{t}\n{line}")
+    }
+}
+
+/// AS-57: whether an answer says a panel or window was opened for the person.
+pub(crate) fn claims_opened(said: &str) -> bool {
+    let t = said.to_lowercase();
+    !t.contains('?')
+        && (t.contains("i have opened") || t.contains("i opened") || t.contains("i've opened"))
+}
+
+/// Answers `prompt` by calling tools until the model has nothing more to
+/// do; `history` carries the conversation (the system prompt is added the
+/// first time). Returns the model's final words.
+pub fn run(
+    provider: &mut dyn Provider,
+    history: &mut Vec<Turn>,
+    prompt: &str,
+    mcp: &mut Mcp,
+    report: &mut dyn FnMut(Step),
+    cancel: &AtomicBool,
+) -> Result<String, String> {
+    run_with(provider, history, prompt, mcp, report, cancel, false, None)
+}
+
+/// Said with each request in Guided mode.
+pub const GUIDED: &str = "[Guide me: the user wants to learn and to make the edit themselves. Do not apply edits. \
+Open the one operation that does the next step with show_panel (operation, and the parameters you suggest), \
+then explain in two or three short sentences what it does, why it helps here, and which control to try; the user applies it. \
+If the request needs several steps, open only the first and say what comes next.]";
+
+/// `run`, in Guided mode when `guided`: the model opens operations for
+/// the user instead of applying them (an apply it asks for is opened
+/// instead), and explains. With a `generator`, the model may generate
+/// (AS-30); the loop does the picture model's call for it.
+#[allow(clippy::too_many_arguments)]
+pub fn run_with(
+    provider: &mut dyn Provider,
+    history: &mut Vec<Turn>,
+    prompt: &str,
+    mcp: &mut Mcp,
+    report: &mut dyn FnMut(Step),
+    cancel: &AtomicBool,
+    guided: bool,
+    generator: Option<&dyn Generator>,
+) -> Result<String, String> {
+    let prompt = if guided {
+        format!("{GUIDED}\n{prompt}")
+    } else {
+        prompt.to_string()
+    };
+    let prompt = prompt.as_str();
+    let can_generate = generator.is_some() && !guided;
+    let tools = model_tools(&tool_defs(mcp)?, can_generate);
+    if history.is_empty() {
+        history.push(Turn::System(system_prompt(can_generate)));
+    }
+    // What is open now, so the model need not ask.
+    let state = rpc(
+        mcp,
+        2,
+        "tools/call",
+        json!({"name": "list_images", "arguments": {}}),
+    )
+    .ok()
+    .and_then(|r| r["content"][0]["text"].as_str().map(String::from))
+    .unwrap_or_default();
+    // AS-58: a selection left from before changes what every edit touches.
+    let info = rpc(
+        mcp,
+        3,
+        "tools/call",
+        json!({"name": "image_info", "arguments": {}}),
+    )
+    .ok()
+    .and_then(|r| r["content"][0]["text"].as_str().map(String::from))
+    .unwrap_or_default();
+    history.push(Turn::User(format!(
+        "{prompt}\n\n[Open images: {}]{}",
+        truncate(&state, 2000),
+        selection_note(&info)
+    )));
+    let mut policy = Policy::default();
+    let mut repeats = Repeats::default();
+    let mut selected = None;
+    let mut next_id = 10;
+    // AS-45: the last call's error, until a call goes through; the model is
+    // sent back to it once if it answers instead.
+    let mut last_error: Option<String> = None;
+    let mut nudged = false;
+    for _ in 0..MAX_STEPS {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Stopped.".into());
+        }
+        if repeats.gave_up() {
+            return Err(REPEATING.into());
+        }
+        let reply: Reply = provider.chat(history, &tools)?;
+        history.push(Turn::Assistant(reply.clone()));
+        if reply.calls.is_empty() {
+            if !nudged
+                && !policy.pending
+                && let Some(words) =
+                    answer_nudge(last_error.take(), &policy.record, prompt, &reply.text)
+            {
+                nudged = true;
+                history.push(Turn::User(words));
+                continue;
+            }
+            policy.step(Event::Answer);
+            if policy.answered {
+                return Ok(finish(&reply.text, &policy));
+            }
+            // AS-20: a check is pending; show it and ask again.
+            next_id += 2;
+            let o = check_view(mcp, next_id, None)?;
+            push_check(history, o);
+            policy.step(Event::Check);
+            continue;
+        }
+        if !reply.text.trim().is_empty() {
+            report(Step::Said(reply.text.trim().to_string()));
+        }
+        let mut pictures: Vec<(String, String)> = Vec::new();
+        for call in &reply.calls {
+            if cancel.load(Ordering::Relaxed) {
+                return Err("Stopped.".into());
+            }
+            next_id += 3;
+            let o = if !pictures.is_empty() {
+                // AS-14: decided before the picture was seen.
+                Outcome {
+                    text: blind(&pictures[0].0),
+                    error: true,
+                    ..Default::default()
+                }
+            } else if let Some(o) = refused(&call.name, &call.arguments, selected)
+                .or_else(|| unasked(&call.name, prompt))
+                .or_else(|| overwrites_unasked(&call.name, &call.arguments, prompt))
+                .or_else(|| repeats.refuse(&call.name, &call.arguments))
+            {
+                report(Step::Calling(call.name.clone(), summary(&call.arguments)));
+                report(Step::Result(
+                    call.name.clone(),
+                    truncate(&o.text, 200),
+                    true,
+                ));
+                o
+            } else if call.name == "generate" {
+                match generator {
+                    Some(g) => generate(mcp, next_id, g, &call.arguments, report),
+                    None => Outcome {
+                        text: picture::NO_KEY.into(),
+                        error: true,
+                        ..Default::default()
+                    },
+                }
+            } else {
+                // Guided: edits are opened for the user, not made.
+                let (name, args) = if guided && call.name == "apply" {
+                    let mut a = json!({"operation": call.arguments["operation"]});
+                    if let Some(p) = call.arguments.get("parameters") {
+                        a["parameters"] = p.clone();
+                    }
+                    ("show_panel".to_string(), a)
+                } else {
+                    (call.name.clone(), call.arguments.clone())
+                };
+                report(Step::Calling(name.clone(), summary(&args)));
+                let o = match rpc(
+                    mcp,
+                    next_id,
+                    "tools/call",
+                    json!({"name": name, "arguments": args}),
+                ) {
+                    Ok(r) => outcome(&r),
+                    Err(e) => Outcome {
+                        text: e,
+                        error: true,
+                        ..Default::default()
+                    },
+                };
+                report(Step::Result(
+                    call.name.clone(),
+                    truncate(&o.text, 200),
+                    o.error,
+                ));
+                o
+            };
+            if o.selected.is_some() {
+                selected = o.selected;
+            }
+            last_error = o.error.then(|| o.text.clone());
+            history.push(Turn::ToolResult {
+                id: call.id.clone(),
+                name: call.name.clone(),
+                text: truncate(&o.text, 8000),
+            });
+            for p in &o.pictures {
+                pictures.push((call.name.clone(), p.clone()));
+            }
+            if let Some(e) = policy::event_of(&call.name, &call.arguments, &o.steps, o.error) {
+                let edit = matches!(e, Event::Edit(_));
+                policy.step(e);
+                if edit {
+                    repeats.edited();
+                    // AS-20: the changed area, before the model may answer.
+                    next_id += 2;
+                    report(Step::Calling("check".into(), "the result".into()));
+                    let c = check_view(mcp, next_id, o.region)?;
+                    report(Step::Result(
+                        "check".into(),
+                        truncate(&c.text, 200),
+                        c.error,
+                    ));
+                    push_check(history, c);
+                    policy.step(Event::Check);
+                }
+            }
+        }
+        // Pictures go to the model as images (tool results carry text only
+        // in the OpenAI protocol).
+        for (name, data) in pictures {
+            history.push(Turn::UserImage {
+                caption: format!("The picture from {name}:"),
+                png_base64: data,
+            });
+        }
+    }
+    Err(format!(
+        "Stopped after {MAX_STEPS} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+    ))
+}
+
+/// AS-58: said with the request when a selection is active: every edit
+/// stays inside it, which is rarely what "make the photo black and white"
+/// means after an earlier "make the sky a sunset" (the default model left
+/// the sky selected and then turned only the sky black and white, saying it
+/// had done the photo).
+pub(crate) fn selection_note(image_info: &str) -> String {
+    let v: Value = serde_json::from_str(image_info).unwrap_or(Value::Null);
+    let s = &v["selection"];
+    if !s.is_object() {
+        return String::new();
+    }
+    format!(
+        "\n[A selection is active (x={} y={} {}x{}): operations apply only inside it. If the request is about the whole picture, clear it first with select {{shape: none}}; if it is about that area, carry on.]",
+        s["x"], s["y"], s["width"], s["height"]
+    )
+}
+
+/// AS-45, AS-49: what to say, once, to a model that answers right after a
+/// failed call, or after only selecting something the person did not ask
+/// to select.
+pub(crate) fn answer_nudge(
+    last_error: Option<String>,
+    record: &[String],
+    prompt: &str,
+    said: &str,
+) -> Option<String> {
+    if let Some(e) = last_error {
+        return Some(retry_words(&e));
+    }
+    // AS-59: it says it made a change, but nothing was done.
+    // (Guide me makes no change by design.)
+    if record.is_empty()
+        && claims_change(said)
+        && !is_question(prompt)
+        && !prompt.starts_with("[Guide me")
+    {
+        return Some("[Editor: you say you made a change, but no call changed the picture. Make it with a tool now, or tell the person plainly that you could not.]".to_string());
+    }
+    // AS-74: the call written out as text instead of made.
+    if record.is_empty() && looks_like_a_call(said) {
+        return Some("[Editor: what you wrote is the text of a call, not a call: nothing was done. Make it with the tool now, or tell the person plainly that you could not.]".to_string());
+    }
+    // AS-56: no words at all, and nothing done: the person gets only
+    // "Nothing was changed." ("how do I crop a picture?" opened the panel and
+    // said nothing).
+    if said.trim().is_empty() && record.is_empty() {
+        return Some("[Editor: you gave no answer in words. In a sentence or two, say what you did or what the person should do.]".to_string());
+    }
+    let only_selected = !record.is_empty() && record.iter().all(|l| policy::is_selection_step(l));
+    (only_selected && !prompt.to_lowercase().contains("select")).then(|| {
+        "[Editor: you only made a selection; nothing in the picture has changed. Apply the operation that was asked for now (it works inside the selection), or tell the user plainly what you could not do. If the selection is not the thing, select again first.]".to_string()
+    })
+}
+
+/// AS-74: whether a line of the answer is a tool or operation with its
+/// arguments written out (`light {exposure: -0.5}`, `apply(invert)`): the
+/// default model did this instead of calling, then said "nothing was
+/// changed".
+pub(crate) fn looks_like_a_call(said: &str) -> bool {
+    const TOOLS: [&str; 12] = [
+        "apply",
+        "select",
+        "layer",
+        "looks",
+        "undo",
+        "redo",
+        "view_image",
+        "open_image",
+        "new_image",
+        "save_image",
+        "pick_color",
+        "image_info",
+    ];
+    said.lines().any(|l| {
+        let l = l.trim().trim_start_matches(['`', '-', '*', ' ']);
+        let name: String = l
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
+        let rest = l[name.len()..].trim_start();
+        !name.is_empty()
+            && rest.starts_with(['{', '('])
+            && (TOOLS.contains(&name.as_str()) || crate::engine::catalog::find(&name).is_some())
+    })
+}
+
+/// AS-59: whether an answer says, in the first person, that a change was
+/// made ("I applied …", "I cropped the image"); a question back is not.
+pub(crate) fn claims_change(said: &str) -> bool {
+    let t = said.to_lowercase();
+    if t.contains('?') {
+        return false;
+    }
+    // "I will now …" promises a change that never came.
+    if t.contains("will now") || t.contains("i'll now") {
+        return true;
+    }
+    const NOT_A_CLAIM: [&str; 14] = [
+        "wanted", "needed", "asked", "wished", "hoped", "noticed", "looked", "checked", "viewed",
+        "seemed", "tried", "opened", "picked", "selected",
+    ];
+    const IRREGULAR: [&str; 6] = ["made", "put", "set", "took", "gave", "turned"];
+    let words: Vec<&str> = t
+        .split(|c: char| !c.is_alphabetic() && c != '\'')
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.iter().enumerate().any(|(k, w)| {
+        if !matches!(*w, "i" | "i've") {
+            return false;
+        }
+        // The verb, past "have", "also", "just", "then".
+        let verb = words[k + 1..]
+            .iter()
+            .find(|v| !matches!(**v, "have" | "also" | "just" | "then" | "now" | "went"));
+        verb.is_some_and(|v| {
+            !NOT_A_CLAIM.contains(v) && (v.ends_with("ed") && v.len() > 3 || IRREGULAR.contains(v))
+        })
+    })
+}
+
+/// AS-45: said to a model that answers right after a failed call.
+pub(crate) fn retry_words(error: &str) -> String {
+    format!(
+        "[Editor: your last call failed: {} Fix the arguments and call it again, or tell the user plainly that you could not do it. Do not say a change was made if it was not.]",
+        truncate(error, 600)
+    )
+}
+
+/// The check's picture, with its caption (AS-20).
+pub fn push_check(history: &mut Vec<Turn>, o: Outcome) {
+    for p in o.pictures {
+        history.push(Turn::UserImage {
+            caption: format!("{CHECK_CAPTION} ({})", truncate(&o.text, 200)),
+            png_base64: p,
+        });
+    }
+}
+
+/// AS-30: a `generate` call: the material from the editor, the picture
+/// model, the result placed.
+fn generate(
+    mcp: &mut Mcp,
+    id: u64,
+    g: &dyn Generator,
+    args: &Value,
+    report: &mut dyn FnMut(Step),
+) -> Outcome {
+    let prompt = args["prompt"].as_str().unwrap_or("").trim().to_string();
+    report(Step::Calling("generate".into(), truncate(&prompt, 120)));
+    let image = args.get("image").filter(|v| v.is_string());
+    let done = (|| -> Result<Outcome, String> {
+        if prompt.is_empty() {
+            return Err("generate: say what should be there (prompt)".into());
+        }
+        let mut ma = json!({"prompt": prompt});
+        if let Some(i) = image {
+            ma["image"] = i.clone();
+        }
+        let r = rpc(
+            mcp,
+            id,
+            "tools/call",
+            json!({"name": "generate_material", "arguments": ma}),
+        )?;
+        let m = material(&outcome(&r))?;
+        let png = g.generate(&m.prompt, &m.area, &m.mask)?;
+        let r = rpc(
+            mcp,
+            id + 1,
+            "tools/call",
+            json!({"name": "generate_place", "arguments": place_args(&m, &png, image)}),
+        )?;
+        let mut o = outcome(&r);
+        if !o.error {
+            o.text = format!("Generated {} x {}. {}", m.rect.w, m.rect.h, o.text);
+        }
+        Ok(o)
+    })();
+    let o = done.unwrap_or_else(|e| Outcome {
+        text: e,
+        error: true,
+        ..Default::default()
+    });
+    report(Step::Result(
+        "generate".into(),
+        truncate(&o.text, 200),
+        o.error,
+    ));
+    o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::provider::ToolCall;
+    use super::*;
+    use crate::core::Image;
+
+    /// A scripted model: answers with the replies given, in order, and
+    /// records what it was shown.
+    struct Scripted {
+        replies: Vec<Reply>,
+        seen: Vec<usize>,
+        tools: Vec<String>,
+    }
+
+    impl Provider for Scripted {
+        fn chat(&mut self, turns: &[Turn], tools: &[ToolDef]) -> Result<Reply, String> {
+            assert!(
+                tools.iter().any(|t| t.name == "apply"),
+                "the editor's tools are offered"
+            );
+            self.tools = tools.iter().map(|t| t.name.clone()).collect();
+            self.seen.push(turns.len());
+            if self.replies.is_empty() {
+                return Ok(Reply {
+                    text: "Done.".into(),
+                    calls: vec![],
+                });
+            }
+            Ok(self.replies.remove(0))
+        }
+        fn describe(&self) -> String {
+            "scripted".into()
+        }
+    }
+
+    fn scripted(replies: Vec<Reply>) -> Scripted {
+        Scripted {
+            replies,
+            seen: vec![],
+            tools: vec![],
+        }
+    }
+
+    fn call(name: &str, args: Value) -> Reply {
+        Reply {
+            text: String::new(),
+            calls: vec![ToolCall {
+                id: format!("id-{name}"),
+                name: name.into(),
+                arguments: args,
+            }],
+        }
+    }
+
+    /// A picture model that paints the area green.
+    struct Green;
+
+    impl Generator for Green {
+        fn generate(&self, prompt: &str, area: &str, mask: &str) -> Result<Vec<u8>, String> {
+            assert_eq!(prompt, "a lawn");
+            let a =
+                crate::formats::load_bytes(&picture::decode_base64(area).unwrap(), None).unwrap();
+            let m =
+                crate::formats::load_bytes(&picture::decode_base64(mask).unwrap(), None).unwrap();
+            assert_eq!((a.w, a.h), (m.w, m.h));
+            assert!(m.px.iter().any(|p| p[0] == 255) && m.px.iter().any(|p| p[0] == 0));
+            crate::formats::encode(
+                &Image::new(a.w, a.h, [0, 200, 0]),
+                crate::formats::Format::Png,
+            )
+            .map_err(|e| e.to_string())
+        }
+        fn describe(&self) -> String {
+            "green".into()
+        }
+    }
+
+    /// AS-38: the very same call twice in a row is refused; other
+    /// calls in between make it fine again (select all, select none,
+    /// select all); an edit clears the memory; refusals add up to giving up.
+    /// a run stopped for going round in circles says what stays.
+    /// AS-74: a call written as text is nudged once; ordinary words are not.
+    #[test]
+    fn a_call_written_out_as_text_is_nudged() {
+        for said in [
+            "light {exposure: -0.5}\nNothing was changed.",
+            "`apply({operation: \"invert\"})`",
+            "- layer {action: new}",
+        ] {
+            assert!(looks_like_a_call(said), "{said}");
+            let n = answer_nudge(None, &[], "make it darker", said);
+            assert!(n.unwrap().contains("text of a call"), "{said}");
+        }
+        for said in [
+            "I made the picture darker.",
+            "Light is what you need: try the exposure slider.",
+            "You can apply a look from the Gallery tab.",
+            "",
+        ] {
+            assert!(!looks_like_a_call(said), "{said}");
+        }
+        // Once something was done, the words are not second-guessed.
+        let done = vec!["Light".to_string()];
+        assert!(answer_nudge(None, &done, "make it darker", "light {exposure: -0.5}").is_none());
+    }
+
+    #[test]
+    fn the_stopped_message_says_earlier_steps_stay() {
+        assert!(REPEATING.contains("already did stays"));
+        assert!(REPEATING.contains("History"));
+    }
+
+    #[test]
+    fn repeated_calls_are_refused_and_then_given_up() {
+        let a = json!({"shape": "all"});
+        let b = json!({"shape": "none"});
+        let mut r = Repeats::default();
+        assert!(r.refuse("select", &a).is_none(), "first time runs");
+        assert!(r.refuse("select", &b).is_none(), "other arguments run");
+        assert!(r.refuse("select", &a).is_none(), "all, none, all is fine");
+        let o = r.refuse("select", &a).expect("twice in a row is refused");
+        assert!(o.error && o.text.contains("exact call"));
+        r.edited();
+        assert!(
+            r.refuse("select", &a).is_none(),
+            "after an edit it may run again"
+        );
+        assert!(!r.gave_up());
+        for _ in 0..MAX_REPEATS {
+            r.refuse("select", &a);
+        }
+        assert!(r.gave_up());
+    }
+
+    /// AS-49: an answer after only selecting, when selecting was not asked
+    /// for, is sent back; asking to select is not.
+    #[test]
+    fn selecting_alone_is_sent_back_unless_selecting_was_asked() {
+        let sel = vec!["Select object".to_string()];
+        let n = answer_nudge(None, &sel, "make the lake bluer", "Done.").unwrap();
+        assert!(n.contains("only made a selection"), "{n}");
+        assert!(answer_nudge(None, &sel, "Select the sky", "Done.").is_none());
+        assert!(answer_nudge(None, &[], "make it bluer", "Sure.").is_none());
+        let done = vec!["Select object".to_string(), "Light".to_string()];
+        assert!(answer_nudge(None, &done, "make the lake bluer", "Done.").is_none());
+        // AS-59: a claimed change with nothing done is sent back.
+        let n = answer_nudge(
+            None,
+            &[],
+            "make it black and white",
+            "I applied the effect.",
+        )
+        .unwrap();
+        assert!(n.contains("no call changed the picture"), "{n}");
+        assert!(answer_nudge(None, &[], "make it bw", "Which area do you mean?").is_none());
+        assert!(answer_nudge(None, &[], "is it sharp?", "I have looked: it is sharp.").is_none());
+        assert!(
+            answer_nudge(
+                None,
+                &[],
+                "[Guide me: x] make it bw",
+                "I made the panel ready."
+            )
+            .is_none()
+        );
+        assert!(claims_change("I made it black and white."));
+        assert!(!claims_change("I have opened the Light panel for you."));
+        assert!(answer_nudge(None, &[], "make it bw", "I cannot do that.").is_none());
+        assert!(claims_change("I have turned the image black and white."));
+        // AS-59: any first-person past verb, and a promise, is a claim.
+        assert!(claims_change(
+            "I straightened the horizon by applying the tool."
+        ));
+        assert!(claims_change(
+            "I selected the base layer and will now reduce the noise again."
+        ));
+        assert!(claims_change(
+            "I lowered the vibrance to make it less saturated."
+        ));
+        assert!(!claims_change(
+            "I wanted to check, but the picture is sharp."
+        ));
+        assert!(!claims_change("The lake is a muted blue-green."));
+        assert!(!claims_change("I looked at the picture and it is sharp."));
+        assert!(!claims_change("I have to ask: which one?"));
+        // AS-56: words are asked for when there are none and nothing was done.
+        assert!(
+            answer_nudge(None, &[], "how do I crop?", "  ")
+                .unwrap()
+                .contains("no answer in words")
+        );
+        assert!(answer_nudge(None, &done, "x", "").is_none());
+        assert!(
+            answer_nudge(Some("bad".into()), &done, "x", "Done.")
+                .unwrap()
+                .contains("last call failed")
+        );
+    }
+
+    /// AS-48: the prompt says how to change all but a thing.
+    #[test]
+    fn the_prompt_says_to_invert_to_change_all_but_a_thing() {
+        let p = system_prompt(false);
+        assert!(p.contains("select {shape: invert}"), "{p}");
+        assert!(p.contains("undo everything -> undo {steps: 50}"), "{p}");
+        // AS-70: flip, rotate and crop-what-stays examples.
+        assert!(
+            p.contains("upside down -> flip {axis: vertical}")
+                && p.contains("crop {x, y, width, height} of what stays"),
+            "{p}"
+        );
+        // AS-68: apply for ordinary edits, not a layer per edit.
+        assert!(p.contains("For an ordinary edit use apply"), "{p}");
+        // AS-67: a circle around a thing is select + stroke.
+        assert!(p.contains("apply stroke {width: 6"), "{p}");
+        // AS-65: the reply is in the person's language.
+        assert!(
+            p.contains("Reply in the language the person wrote in"),
+            "{p}"
+        );
+        // AS-64: a frame is the border operation.
+        assert!(p.contains("apply border {size: 30"), "{p}");
+        // AS-62: crop around a thing.
+        assert!(p.contains("crop around a thing -> select it"), "{p}");
+        // AS-61: examples for "too saturated" and "cartoon".
+        assert!(
+            p.contains("vibrance {saturation: -30}") && p.contains("hand_drawing or posterize"),
+            "{p}"
+        );
+        // AS-60: edits change the active layer only.
+        assert!(p.contains("Edits change the ACTIVE layer only"), "{p}");
+        // AS-50: a concrete call for "bluer", with the sign convention.
+        assert!(
+            p.contains("{midtones_yellow_blue: 30}")
+                && p.contains("redder, bluer or greener")
+                && p.contains("midtones_cyan_red: 30"),
+            "{p}"
+        );
+    }
+
+    /// UX-111: a failure reads in words; a success adds no line.
+    #[test]
+    fn only_failures_add_a_result_line() {
+        assert_eq!(result_line(true), Some(FAILED_STEP));
+        assert_eq!(result_line(false), None);
+    }
+
+    /// AS-58: the model is told about a selection that is still active.
+    #[test]
+    fn a_selection_in_force_is_told_to_the_model() {
+        let info = r#"{"image":"a","selection":{"x":0,"y":0,"width":1400,"height":171}}"#;
+        let n = selection_note(info);
+        assert!(
+            n.contains("x=0 y=0 1400x171") && n.contains("select {shape: none}"),
+            "{n}"
+        );
+        assert_eq!(selection_note(r#"{"image":"a","selection":null}"#), "");
+        assert_eq!(selection_note("not json"), "");
+    }
+
+    /// AS-57: a failed last call with nothing done still draws the note when
+    /// the answer claims something; a plain "I could not" does not.
+    #[test]
+    fn a_claim_after_a_failed_call_with_nothing_done_is_flagged() {
+        let mut p = Policy::default();
+        p.step(policy::Event::Fail);
+        let a = finish("I have opened the panel for a drop shadow.", &p);
+        assert!(a.ends_with(policy::FAILED_LAST), "{a}");
+        let b = finish("I applied the look.", &p);
+        assert!(b.ends_with(policy::FAILED_LAST), "{b}");
+        let c = finish("I could not do that.", &p);
+        assert_eq!(c, "I could not do that.\nNothing was changed.");
+        let ok = Policy::default();
+        assert!(!finish("I have opened the panel.", &ok).contains("failed"));
+    }
+
+    /// AS-55: a question is not answered with an edit; a request phrased as
+    /// a question is.
+    #[test]
+    fn a_question_is_not_an_edit() {
+        assert!(is_question("Is my photo sharp enough to print?"));
+        assert!(is_question("how do I crop a picture?"));
+        assert!(!is_question("Can you make it brighter?"));
+        // AS-55: other languages.
+        assert!(is_question("Как обрезать картинку?"));
+        assert!(is_question("Wie schneide ich ein Bild zu?"));
+        assert!(!is_question("Сделай фото ярче"));
+        assert!(!is_question("Mach das Bild schwarzweiß"));
+        assert!(!is_question("make it sharper"));
+        let o = unasked("apply", "is my photo sharp enough to print?").unwrap();
+        assert!(o.error && o.text.contains("asked a question"));
+        assert!(unasked("unsharp_mask", "what is sharpening?").is_some());
+        assert!(unasked("view_image", "is my photo sharp enough to print?").is_none());
+        assert!(unasked("show_panel", "how do I crop a picture?").is_none());
+        assert!(unasked("apply", "can you make it brighter?").is_none());
+    }
+
+    /// AS-76: `overwrite: true` only when the request says replace.
+    #[test]
+    fn replacing_a_file_needs_the_word() {
+        let args = json!({"path": "/x/a.jpg", "overwrite": true});
+        let o = overwrites_unasked("save_image", &args, "save it as a.jpg").unwrap();
+        assert!(o.error && o.text.contains("replacing a file"));
+        assert!(
+            overwrites_unasked("save_image", &args, "save it over a.jpg, replace it").is_none()
+        );
+        assert!(overwrites_unasked("save_image", &args, "Overwrite a.jpg").is_none());
+        let plain = json!({"path": "/x/a.jpg"});
+        assert!(overwrites_unasked("save_image", &plain, "save it as a.jpg").is_none());
+        assert!(overwrites_unasked("apply", &args, "save it").is_none());
+    }
+
+    /// The prompt keeps "remove the background" apart from remove_object
+    /// (the default model removed the subject itself in one try in two).
+    #[test]
+    fn remove_the_background_is_a_mask() {
+        assert!(SYSTEM.contains("remove_object would delete the subject itself"));
+        // "All but one thing": select it, invert, then edit.
+        assert!(SYSTEM.contains("select the lake, invert, black_and_white"));
+        // Sky edits: select the sky, then the operation that does it.
+        assert!(SYSTEM.contains(
+            "select {shape: sky, feather: 20}, then darken it with light {exposure: -0.5}"
+        ));
+        // AS-82: the selection tools and dodge and burn are named.
+        for want in [
+            "select {shape: expand | contract | smooth | border, amount: 4}",
+            "select {shape: color_range, x, y}",
+            "select {shape: save, name}",
+            "dodge_burn {amount: 30, range: midtones}",
+        ] {
+            assert!(SYSTEM.contains(want), "{want}");
+        }
+    }
+
+    /// AS-52: no saving or closing unless asked.
+    #[test]
+    fn saving_and_closing_need_asking() {
+        let o = unasked("save_image", "make it smaller for email").unwrap();
+        assert!(o.error && o.text.contains("File › Export"));
+        assert!(unasked("save_image", "Save it as a jpg").is_none());
+        assert!(unasked("save_image", "export for the web").is_none());
+        assert!(unasked("close_image", "rotate it").is_some());
+        assert!(unasked("close_image", "close this picture").is_none());
+        assert!(unasked("apply", "make it smaller for email").is_none());
+    }
+
+    /// AS-47: Lens blur from a model needs the point to keep sharp.
+    #[test]
+    fn lens_blur_needs_a_focus_point() {
+        let none = refused("apply", &json!({"operation": "lens_blur"}), None).unwrap();
+        assert!(none.error && none.text.contains("focus"));
+        assert!(refused("lens_blur", &json!({"amount": 50}), None).is_some());
+        assert!(refused("lens_blur", &json!({"focus": []}), None).is_some());
+        let ok = json!({"operation": "lens_blur", "parameters": {"focus": [[250, 650]]}});
+        assert!(refused("apply", &ok, None).is_none());
+        assert!(refused("lens_blur", &json!({"focus": [[250, 650]]}), None).is_none());
+        assert!(refused("apply", &json!({"operation": "blur"}), None).is_none());
+    }
+
+    /// AS-45: a model that answers right after a failed call is sent back to
+    /// it once; a second answer is taken.
+    #[test]
+    fn a_failed_call_is_retried_once_before_the_answer() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![
+            call(
+                "apply",
+                json!({"operation": "invert", "parameters": {"bad": 1}}),
+            ),
+            Reply {
+                text: "I inverted it.".into(),
+                calls: vec![],
+            },
+            call("apply", json!({"operation": "invert"})),
+            Reply {
+                text: "Now it is inverted.".into(),
+                calls: vec![],
+            },
+        ]);
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "invert it",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(answer, "Now it is inverted.\nDone: Invert.");
+        assert!(history.iter().any(
+            |t| matches!(t, Turn::User(u) if u.contains("your last call failed") && u.contains("unknown parameter"))
+        ));
+        // Only once: a model that answers again after another failure is taken.
+        let mut model = scripted(vec![
+            call(
+                "apply",
+                json!({"operation": "invert", "parameters": {"bad": 1}}),
+            ),
+            Reply {
+                text: "Sorry.".into(),
+                calls: vec![],
+            },
+            Reply {
+                text: "I could not.".into(),
+                calls: vec![],
+            },
+        ]);
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "invert it",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(answer, "I could not.\nNothing was changed.");
+    }
+
+    /// AS-38: "select" over and over with new arguments, nothing
+    /// applied, is refused after a few; looking is exempt.
+    #[test]
+    fn a_streak_of_one_tool_without_an_edit_is_refused() {
+        let mut r = Repeats::default();
+        for i in 0..MAX_STREAK {
+            assert!(r.refuse("select", &json!({"x": i})).is_none(), "try {i}");
+        }
+        let o = r.refuse("select", &json!({"x": 99})).expect("too many");
+        assert!(o.text.contains("many times in a row"));
+        let mut r = Repeats::default();
+        for i in 0..20 {
+            assert!(r.refuse("view_image", &json!({"x": i})).is_none());
+        }
+        assert!(!r.gave_up());
+    }
+
+    #[test]
+    fn the_model_edits_through_the_editors_tools() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![
+            call("view_image", json!({"max_size": 64})),
+            call("apply", json!({"operation": "invert"})),
+            call("apply", json!({"operation": "no_such_thing"})),
+        ]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "invert it",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        // AS-6: the record lists the steps made.
+        assert_eq!(
+            answer,
+            format!("Done.\nDone: Invert.\n{}", policy::FAILED_LAST),
+            "the last call (no_such_thing) failed"
+        );
+        // The picture was shown to the model as an image.
+        assert!(history.iter().any(|t| matches!(t, Turn::UserImage { .. })));
+        assert!(steps.contains(&Step::Calling(
+            "apply".into(),
+            "{\"operation\":\"invert\"}".into()
+        )));
+        assert!(
+            steps
+                .iter()
+                .any(|s| matches!(s, Step::Result(n, _, true) if n == "apply")),
+            "errors are reported"
+        );
+        let id = session.list()[0].0.clone();
+        let px = session.image(&id).unwrap().get(0, 0);
+        assert_eq!(px, [245, 235, 225], "inverted");
+        assert!(
+            model.seen.windows(2).all(|w| w[1] > w[0]),
+            "the conversation grows"
+        );
+        // Without a picture model: no generate tool, and the prompt says
+        // what to answer (AS-31); the two halves are not the model's.
+        assert!(!model.tools.iter().any(|t| t == "generate"));
+        assert!(!model.tools.iter().any(|t| t == "generate_material"));
+        assert!(matches!(&history[0], Turn::System(s) if s.contains(picture::NO_KEY)));
+    }
+
+    /// AS-20, AS-30, AS-6: generating places a masked layer, the check is
+    /// shown before the answer, and the answer carries the record.
+    #[test]
+    fn generating_is_checked_before_the_answer() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(60, 40, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![
+            call(
+                "select",
+                json!({"shape": "rectangle", "x": 20, "y": 10, "width": 20, "height": 10}),
+            ),
+            call("generate", json!({"prompt": "a lawn"})),
+            Reply {
+                text: "Added a lawn.".into(),
+                calls: vec![],
+            },
+        ]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run_with(
+            &mut model,
+            &mut history,
+            "add a lawn",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+            false,
+            Some(&Green),
+        )
+        .unwrap();
+        assert_eq!(
+            answer,
+            format!(
+                "Added a lawn.\nDone: Select rectangle, Generate: a lawn.\n{}",
+                policy::SELECTION_STAYS
+            )
+        );
+        assert!(model.tools.iter().any(|t| t == "generate"));
+        assert!(matches!(&history[0], Turn::System(s) if !s.contains(picture::NO_KEY)));
+        // The check came after the generate result and before the answer.
+        let check = history
+            .iter()
+            .position(|t| matches!(t, Turn::UserImage { caption, .. } if caption.starts_with(CHECK_CAPTION)))
+            .expect("a check");
+        let result = history
+            .iter()
+            .position(|t| matches!(t, Turn::ToolResult { name, .. } if name == "generate"))
+            .unwrap();
+        let answered = history
+            .iter()
+            .rposition(|t| matches!(t, Turn::Assistant(r) if r.calls.is_empty()))
+            .unwrap();
+        assert!(result < check && check < answered, "{history:?}");
+        assert!(steps.contains(&Step::Calling("generate".into(), "a lawn".into())));
+        assert!(
+            steps
+                .iter()
+                .any(|s| matches!(s, Step::Result(n, t, false) if n == "generate" && t.starts_with("Generated 52 x 36")))
+        );
+        // Inside the selection green, outside untouched; a masked layer.
+        let id = session.list()[0].0.clone();
+        let img = session.image(&id).unwrap();
+        assert_eq!(img.get(25, 15), [0, 200, 0]);
+        assert_eq!(img.get(5, 5), [10, 20, 30]);
+        assert_eq!(
+            img.get(12, 12),
+            [10, 20, 30],
+            "in the area but outside the selection"
+        );
+        let (_, d) = session.get(Some(&id)).unwrap();
+        assert_eq!(d.history, ["Select rectangle", "Generate: a lawn"]);
+        let l = d.stack.layers.last().unwrap();
+        assert!(l.mask.is_some() && l.name == "Generated: a lawn");
+    }
+
+    /// AS-20: an answer while a check is pending is not accepted.
+    #[test]
+    fn an_answer_before_the_check_is_shown_the_result_first() {
+        // The model answers right after a content edit whose check the
+        // loop could not make (a tool that reports an edit with no
+        // picture): the policy is still what decides.
+        let mut p = Policy::default();
+        p.step(Event::Edit(vec!["Generate: x".into()]));
+        p.step(Event::Answer);
+        assert!(!p.answered);
+        assert_eq!(finish("  ", &p), "Done: Generate: x.");
+        assert_eq!(finish("Ok", &Policy::default()), "Ok\nNothing was changed.");
+    }
+
+    /// AS-14: calls in the same reply as one that showed a picture are
+    /// not run.
+    #[test]
+    fn calls_decided_before_a_picture_was_seen_are_not_run() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let both = Reply {
+            text: String::new(),
+            calls: vec![
+                ToolCall {
+                    id: "a".into(),
+                    name: "view_image".into(),
+                    arguments: json!({"max_size": 64}),
+                },
+                ToolCall {
+                    id: "b".into(),
+                    name: "apply".into(),
+                    arguments: json!({"operation": "invert"}),
+                },
+            ],
+        };
+        let mut model = scripted(vec![both]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "invert it",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(answer, "Done.\nNothing was changed.");
+        assert!(matches!(
+            history.iter().find(|t| matches!(t, Turn::ToolResult { id, .. } if id == "b")),
+            Some(Turn::ToolResult { text, .. }) if text.starts_with("Not run: view_image")
+        ));
+        let id = session.list()[0].0.clone();
+        assert_eq!(session.image(&id).unwrap().get(0, 0), [10, 20, 30]);
+    }
+
+    /// AS-12: a removal of more than a third of the picture is refused.
+    #[test]
+    fn a_removal_of_most_of_the_picture_is_refused() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![
+            call("select", json!({"shape": "all"})),
+            call("apply", json!({"operation": "remove_object"})),
+        ]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "remove the tree",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        // Select all on a whole image changes nothing: no step.
+        assert_eq!(answer, "Done.\nNothing was changed.");
+        assert!(
+            steps.iter().any(
+                |s| matches!(s, Step::Result(n, t, true) if n == "apply" && t.contains("100%"))
+            ),
+            "{steps:?}"
+        );
+        // AS-45: the model was sent back to the failed call once, so the
+        // refusal is the fourth turn from the end (refusal, answer, nudge, answer).
+        assert!(matches!(
+            &history[history.len() - 4],
+            Turn::ToolResult { text, .. } if text.starts_with("Not done")
+        ));
+        assert!(refused("apply", &json!({"operation": "remove_object"}), Some(20.0)).is_none());
+        assert!(refused("apply", &json!({"operation": "invert"}), Some(90.0)).is_none());
+        assert!(refused("remove_object", &json!({}), Some(90.0)).is_some());
+    }
+
+    #[test]
+    fn guided_mode_opens_instead_of_applying() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(8, 8, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![call("apply", json!({"operation": "invert"}))]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        run_with(
+            &mut model,
+            &mut history,
+            "invert it",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+            true,
+            Some(&Green),
+        )
+        .unwrap();
+        assert!(
+            steps
+                .iter()
+                .any(|s| matches!(s, Step::Calling(n, _) if n == "show_panel")),
+            "{steps:?}"
+        );
+        assert!(
+            !steps
+                .iter()
+                .any(|s| matches!(s, Step::Calling(n, _) if n == "apply"))
+        );
+        let id = session.list()[0].0.clone();
+        assert_eq!(
+            session.image(&id).unwrap().get(0, 0),
+            [10, 20, 30],
+            "nothing applied"
+        );
+        assert!(matches!(&history[1], Turn::User(t) if t.starts_with("[Guide me")));
+        // AS-7: no generating in Guide me.
+        assert!(!model.tools.iter().any(|t| t == "generate"));
+    }
+
+    #[test]
+    fn it_stops_when_asked_and_after_too_many_steps() {
+        let mut session = crate::engine::Session::default();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let mut model = scripted(
+            (0..40)
+                .map(|i| call("list_images", json!({"again": i})))
+                .collect(),
+        );
+        let e = run(
+            &mut model,
+            &mut Vec::new(),
+            "loop",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap_err();
+        assert!(e.contains("Stopped after"));
+        assert!(e.contains("already did stays"), "{e}");
+        let e = run(
+            &mut model,
+            &mut Vec::new(),
+            "loop",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(true),
+        )
+        .unwrap_err();
+        assert_eq!(e, "Stopped.");
+    }
+
+    /// AS-38: a model that asks for the same thing over and over is
+    /// stopped after a few tries, with a message that says so.
+    #[test]
+    fn a_model_that_repeats_itself_is_stopped() {
+        let mut session = crate::engine::Session::default();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let mut model = scripted((0..40).map(|_| call("list_images", json!({}))).collect());
+        let mut steps = Vec::new();
+        let e = run(
+            &mut model,
+            &mut Vec::new(),
+            "loop",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+        )
+        .unwrap_err();
+        assert_eq!(e, REPEATING);
+        assert!(
+            steps.len() < 20,
+            "stopped early, not at the step limit: {}",
+            steps.len()
+        );
+    }
+
+    /// AS-38: trying one variation of select after another, nothing
+    /// applied, ends the run with the plain message, not at the step limit.
+    #[test]
+    fn a_model_that_keeps_varying_one_tool_is_stopped() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let mut model = scripted(
+            (0..40)
+                .map(|i| {
+                    call(
+                        "select",
+                        json!({"shape": "rectangle", "x": i % 20, "y": 0, "width": 5, "height": 5}),
+                    )
+                })
+                .collect(),
+        );
+        let e = run(
+            &mut model,
+            &mut Vec::new(),
+            "blur the background",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap_err();
+        assert_eq!(e, REPEATING);
+    }
+
+    #[test]
+    fn a_key_stays_with_its_own_provider() {
+        let mut m = ModelSettings::default();
+        m.switch("anthropic");
+        m.key = "ant-key".into();
+        m.model = "claude-x".into();
+        m.switch("openai");
+        assert_eq!(m.key, "", "another provider starts without the key");
+        assert_eq!(m.model, "gpt-4o-mini");
+        m.key = "oa-key".into();
+        m.switch("deepseek");
+        assert_eq!((m.key.as_str(), m.model.as_str()), ("", "deepseek-chat"));
+        m.switch("anthropic");
+        assert_eq!((m.key.as_str(), m.model.as_str()), ("ant-key", "claude-x"));
+        m.switch("openai");
+        assert_eq!(m.key, "oa-key");
+        // Providers without a key do not take the key along.
+        m.switch("ollama");
+        assert!(m.key.is_empty());
+        assert!(!ModelSettings::is_hosted("ollama") && ModelSettings::is_hosted("custom"));
+    }
+
+    /// UX-85: the assistant says where it runs before any engine
+    /// name.
+    #[test]
+    fn where_the_assistant_runs_is_said_plainly() {
+        for p in ["auto", "local", "ollama", presets::LOCAL] {
+            assert!(where_it_runs(p).starts_with("Runs on this computer"), "{p}");
+        }
+        let d = where_it_runs("deepseek");
+        assert!(
+            d.starts_with("Uses DeepSeek with your key") && d.contains("go to them"),
+            "{d}"
+        );
+        for p in ["auto", "deepseek", "custom"] {
+            assert!(!where_it_runs(p).contains("Ollama"));
+        }
+    }
+
+    /// UX-87: Guide me says when it is on, and what it does.
+    #[test]
+    fn guide_me_says_when_it_is_on() {
+        assert_eq!(guide_label(true), "Guide me: on");
+        assert_eq!(guide_label(false), "Guide me");
+        assert!(GUIDE_TIP.contains("Nothing is applied for you"));
+        // UX-117: Ask says what it does, and points to Guide me.
+        assert!(ASK_TIP.contains("Enter") && ASK_TIP.contains("can be undone"));
+        assert!(ASK_TIP.contains("Guide me"));
+        assert!(GUIDE_HINT.starts_with("Guide me is on"));
+    }
+
+    /// AS-31: the picture key is its own, or the chat key of the same
+    /// provider; each picture provider keeps its own key.
+    #[test]
+    fn the_picture_key_falls_back_to_the_chat_key_of_the_same_provider() {
+        let mut m = ModelSettings::default();
+        assert_eq!(m.picture_key(), "");
+        assert!(!m.can_generate());
+        m.switch("gemini");
+        m.key = " g-key ".into();
+        assert_eq!(m.picture_key(), "g-key");
+        m.switch("openai");
+        assert_eq!(m.picture_key(), "g-key", "the saved Gemini key");
+        m.picture_key = "p-key".into();
+        assert_eq!(m.picture_key(), "p-key");
+        assert!(m.can_generate());
+        m.switch_pictures("openai");
+        assert_eq!(m.picture_key, "", "another provider starts without the key");
+        assert_eq!(m.picture_model, picture::OPENAI_MODEL);
+        m.key = "oa-chat".into();
+        assert_eq!(m.picture_key(), "oa-chat", "the OpenAI chat key");
+        m.switch_pictures("local");
+        assert!(m.can_generate(), "a local server needs no key");
+        m.switch_pictures("gemini");
+        assert_eq!(m.picture_key, "p-key", "its own key again");
+    }
+
+    /// UX-72: tool calls read as words.
+    #[test]
+    fn steps_read_as_words() {
+        assert_eq!(
+            step_words(
+                "apply",
+                r#"{"operation":"white_balance","parameters":{"method":"manual","temperature":30}}"#
+            ),
+            "Applying White balance"
+        );
+        assert_eq!(
+            step_words("select", r#"{"cells":["E1"],"shape":"object"}"#),
+            "Finding the object"
+        );
+        assert_eq!(
+            step_words("select", r#"{"shape":"rectangle","x":1}"#),
+            "Selecting a rectangle"
+        );
+        assert_eq!(
+            step_words("view_image", r#"{"max_size":800,"ruler":true}"#),
+            "Looking at the picture"
+        );
+        assert_eq!(step_words("check", "the result"), "Checking the result");
+        assert_eq!(
+            step_words("generate", "a red boat"),
+            "Generating: a red boat"
+        );
+        assert_eq!(
+            step_words("apply", r#"{"operation":"invert","parame"#),
+            "Applying an operation"
+        );
+        assert_eq!(step_words("split_channels", ""), "Split channels");
+        assert!(!step_words("apply", r#"{"operation":"light"}"#).contains('{'));
+    }
+
+    #[test]
+    fn the_check_looks_at_the_grown_region() {
+        let a = check_args(Some(Rect {
+            x: 100,
+            y: 50,
+            w: 40,
+            h: 20,
+        }));
+        assert_eq!(
+            [&a["x"], &a["y"], &a["width"], &a["height"]],
+            [&json!(80), &json!(34), &json!(80), &json!(52)]
+        );
+        assert_eq!(a["max_size"], 768);
+        assert!(check_args(None).get("x").is_none());
+    }
+}

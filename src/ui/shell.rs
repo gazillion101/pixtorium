@@ -1,0 +1,1929 @@
+//! The window's modern shell: a tool bar on the left, the docked operation
+//! panel on the right with Gallery and History tabs, a command palette, and
+//! a second view of the image.
+
+use std::sync::mpsc::Receiver;
+
+use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, vec2};
+use egui_phosphor::regular as icon;
+use serde_json::{Map, Value};
+
+use super::commands::{self, Cmd, MenuItem};
+use super::tools::Tool;
+use super::{App, Dialog, Preview, apply, catalog_ui, platform, widgets};
+use crate::core::Image;
+use crate::engine::blend::{BlendMode, Mix};
+use crate::engine::catalog::{self, Operation, Reach};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DockTab {
+    #[default]
+    Operation,
+    Gallery,
+    Layers,
+    History,
+    /// The prompt bar's transcript (desktop only for now).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Assistant,
+}
+
+/// State of the docked panel.
+pub struct Panel {
+    pub tab: DockTab,
+    pub visible: bool,
+    /// Keep the operation open after Apply (the pin).
+    pub pinned: bool,
+    pub mix: Mix,
+    /// "Hold to compare" is pressed: show the image without the preview.
+    pub comparing: bool,
+    /// Before/after split view, and where its divider is (0..1 across the
+    /// picture) (UX-61).
+    pub split: bool,
+    pub split_at: f32,
+}
+
+impl Default for Panel {
+    fn default() -> Self {
+        Panel {
+            tab: DockTab::Operation,
+            visible: true,
+            // Closes after Apply, like most editors; the pin keeps it open
+            // (docs/requirements/usability.md, UX-9).
+            pinned: false,
+            mix: Mix::default(),
+            comparing: false,
+            split: false,
+            split_at: 0.5,
+        }
+    }
+}
+
+/// What happens to the operation panel (spec/Panel.agda). The app asks
+/// `panel_step` about Apply and the pin; the other events are the spec's
+/// vocabulary, exercised by the conformance tests.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(any(not(test), target_arch = "wasm32"), allow(dead_code))]
+pub enum PanelEvent {
+    /// An operation was chosen (menu, palette, gallery).
+    Open(String),
+    /// Apply succeeded.
+    Apply,
+    /// Apply failed: the operation could not run (UX-175).
+    ApplyFailed,
+    Cancel,
+    Escape,
+    /// Another image became the active one.
+    SwitchImage,
+    TogglePin,
+}
+
+#[cfg_attr(any(not(test), target_arch = "wasm32"), allow(dead_code))]
+impl PanelEvent {
+    /// Wire tags, as in the spec's vocabulary.
+    pub const TAGS: [&'static str; 7] = [
+        "open:",
+        "apply",
+        "cancel",
+        "escape",
+        "switch",
+        "pin",
+        "apply-failed",
+    ];
+}
+
+/// The panel's state as the spec sees it: the open operation and the pin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PanelState {
+    pub current: Option<String>,
+    pub pinned: bool,
+}
+
+/// One step of the panel (spec/Panel.agda): a pinned operation stays open
+/// after Apply, an unpinned one closes; Cancel and Esc close; switching
+/// images keeps the operation open on the new image.
+pub fn panel_step(s: PanelState, e: &PanelEvent) -> PanelState {
+    match e {
+        PanelEvent::Open(op) => PanelState {
+            current: Some(op.clone()),
+            ..s
+        },
+        PanelEvent::Apply if s.pinned => s,
+        PanelEvent::Apply => PanelState { current: None, ..s },
+        // UX-175: a failed Apply closes nothing; the error shows in the panel.
+        PanelEvent::ApplyFailed => s,
+        PanelEvent::Cancel | PanelEvent::Escape => PanelState { current: None, ..s },
+        PanelEvent::SwitchImage => s,
+        PanelEvent::TogglePin => PanelState {
+            pinned: !s.pinned,
+            ..s
+        },
+    }
+}
+
+/// Effects shown in the Gallery, with thumbnails of the current image.
+#[derive(Default)]
+pub struct Gallery {
+    doc: u64,
+    version: u64,
+    thumbs: Vec<Option<TextureHandle>>,
+    rx: Option<Receiver<(usize, Image)>>,
+}
+
+impl Gallery {
+    /// Thumbnails ready, and how many there are.
+    pub fn progress(&self) -> (usize, usize) {
+        (
+            self.thumbs.iter().filter(|t| t.is_some()).count(),
+            self.thumbs.len(),
+        )
+    }
+}
+
+const GALLERY_GROUPS: &[&str] = &["artistic", "effects", "distort", "accidents", "texture"];
+const THUMB: usize = 132;
+
+/// The command palette (Ctrl+K).
+#[derive(Default)]
+pub struct Palette {
+    query: String,
+    selected: usize,
+    /// Frames the search field has asked for the focus.
+    focused: u8,
+    /// Lists only what the brush can paint with (B-3).
+    pub brush: bool,
+}
+
+impl Palette {
+    /// The search for the brush's effect (B-3).
+    pub fn for_brush() -> Palette {
+        Palette {
+            brush: true,
+            ..Palette::default()
+        }
+    }
+}
+
+#[derive(Clone)]
+enum Entry {
+    Cmd(String, Cmd, Option<&'static str>),
+    Op(&'static Operation),
+    /// UX-211: one effect of an operation with several.
+    Variant(&'static Operation, &'static str),
+    SecondView,
+    Gallery,
+    History,
+    Layers,
+    /// Picks a tool (UX-58).
+    Tool(Tool),
+    /// UX-164: interface size: larger (1), smaller (-1), normal (0).
+    Interface(i8),
+    /// Layer › Remove background (an on-device model; desktop).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    RemoveBackground,
+}
+
+impl Entry {
+    fn label(&self) -> String {
+        match self {
+            Entry::Cmd(l, ..) => l.clone(),
+            // UX-230: inside its parent's submenu.
+            Entry::Op(o) => match catalog_ui::parent_of(o.name) {
+                Some(p) => format!("{} › {} › {}", group_title(p.group), p.title, o.title),
+                None => format!("{} › {}", group_title(o.group), o.title),
+            },
+            Entry::Variant(o, v) if o.name == o.group => {
+                format!("{} › {}", group_title(o.group), catalog_ui::label(v))
+            }
+            Entry::Variant(o, v) => format!(
+                "{} › {} › {}",
+                group_title(o.group),
+                o.title,
+                catalog_ui::label(v)
+            ),
+            Entry::SecondView => "View › Second view".into(),
+            Entry::Gallery => "Panel › Effects gallery".into(),
+            Entry::History => "Panel › History".into(),
+            Entry::Layers => "Panel › Layers".into(),
+            Entry::Tool(t) => format!("Tools › {} tool", t.name()),
+            Entry::Interface(1) => "View › Larger interface".into(),
+            Entry::Interface(-1) => "View › Smaller interface".into(),
+            Entry::Interface(_) => "View › Normal interface size".into(),
+            // UX-188: found in the browser too, saying it needs the
+            // desktop app.
+            Entry::RemoveBackground if cfg!(target_arch = "wasm32") => {
+                "Layer › Remove background (needs the desktop app)".into()
+            }
+            Entry::RemoveBackground => "Layer › Remove background".into(),
+        }
+    }
+
+    /// The label as searched: "&" reads as "and".
+    fn title(&self) -> String {
+        self.label().to_lowercase().replace('&', "and")
+    }
+
+    /// People's words for it (UX-58).
+    fn words(&self) -> &'static str {
+        match self {
+            Entry::Cmd(_, Cmd::Size, _) => "resize scale dimensions shrink smaller bigger",
+            Entry::Cmd(_, Cmd::Rotate, _) => "turn 90 180 sideways",
+            Entry::Cmd(_, Cmd::Export, _) => {
+                "save jpg jpeg png webp download share email web print"
+            }
+            Entry::Cmd(_, Cmd::SaveAs, _) => "jpg jpeg png webp tiff format copy",
+            Entry::Cmd(_, Cmd::FlipH, _) => "mirror",
+            // UX-241: Reflections was called Deformations.
+            Entry::Cmd(_, Cmd::Deformations, _) => {
+                "deformations deform curved mirror funhouse wave whirlpool convex concave"
+            }
+            Entry::Cmd(_, Cmd::FlipV, _) => "upside down",
+            Entry::Cmd(_, Cmd::Mosaic, _) => "mosaic pixelate pixelated pixels blocks",
+            Entry::Cmd(_, Cmd::HandDrawing, _) => "sketch drawing pencil cartoon",
+            // UX-219: each by its painter.
+            Entry::Variant(o, v) if o.name == "flat_color" => match *v {
+                "matisse" => "flat color fauvism fauvist fauve matisse cut-outs cutouts bold",
+                "warhol" => "flat color warhol pop art silkscreen screen print marilyn",
+                "mondrian" => {
+                    "flat color mondrian de stijl neoplasticism grid rectangles primaries"
+                }
+                "lichtenstein" => {
+                    "flat color lichtenstein pop art comic ben-day benday dots halftone"
+                }
+                "hokusai" => {
+                    "flat color hokusai hiroshige ukiyo-e ukiyoe japanese woodblock woodcut print wave"
+                }
+                _ => "flat color tarkay outlines contours decorative jewel",
+            },
+            // UX-218: each style by its painter.
+            Entry::Variant(o, v) if o.name == "painting" => match *v {
+                "impressionist" => "painting painter impressionism monet renoir brush strokes",
+                "pointillist" => "painting painter pointillism seurat dots",
+                "turner" => {
+                    "painting painter turner watercolor watercolour aquarelle wash washes sargent"
+                }
+                "munch" => "painting painter munch expressionism expressionist scream waves",
+                "signac" => "painting painter signac divisionism neo-impressionism mosaic dabs",
+                "cezanne" => {
+                    "painting painter cezanne cézanne post-impressionism constructive strokes still life"
+                }
+                _ => "painting painter van gogh starry night swirls impasto brush strokes",
+            },
+            Entry::Op(o) | Entry::Variant(o, _) => match o.name {
+                "reduce_noise" => "denoise noise grain",
+                "motion_blur" => "motion movement panning speed moving",
+                "black_and_white" => "grayscale greyscale monochrome mono desaturate",
+                "unsharp_mask" | "smartsharp" => "sharpen sharpness sharper blurry blur",
+                "skin_makeup" => "skin portrait face smooth retouch blemish complexion",
+                "brightness_contrast" => "brighter darker brightness",
+                "light" => "exposure brighten darken brighter lighter darker dim",
+                "look" => "vintage retro old photo film style",
+                "reel_scratches" => "scratch scratches film reel lines scan",
+                "dust_cleaner" => "dust specks spots clean scan negative slide",
+                "scratch_removal" => "scratch scratches scan print slide negative lines restore",
+                "colorize" => "old photo vintage sepia tint",
+                "white_balance" => "warm warmer cool cooler temperature",
+                "straighten" => "level horizon tilt",
+                "lens_distortion" => "lens barrel pincushion fisheye distortion wide angle",
+                "upscale" => "resize upscale enlarge super resolution",
+                "vibrance" => "saturation colorful",
+                "mosaic" => "pixelate pixelated pixels blocks",
+                "frame" => "frame frames mat passe-partout picture frame wood border",
+                "buttonize" => "button bevel 3d raised emboss edge",
+                "glass" => "glass frosted glass blocks lens refraction bathroom window",
+                "pond_ripples" => {
+                    "pond ripples rings circles water reflection stone drop lake wave"
+                }
+                "rain" => "rain raindrops drops water wet window glass storm weather drizzle",
+                "mosaic_tiles" => "mosaic tiles tesserae tile smalti byzantine roman glass",
+                "craquelure" => "craquelure cracks crackle cracked old paint painting varnish aged",
+                "picture_hose" => {
+                    "picture hose stamp stamps tube nozzle flowers leaves grass trees"
+                }
+                "cutout" => "cutout hole inner shadow sunken recessed",
+                "crystallize" => "crystal cells stained glass polygons pixelate",
+                "hand_drawing" | "graphic_pen" => "sketch drawing pencil cartoon",
+                "posterize" => "cartoon poster flat",
+                "hot_wax" => "wax hot wax coat coating crayon",
+                "jpeg_artifacts" => "jpeg jpg blocks blocky compression artifacts",
+                "border" => "frame edge margin passepartout",
+                "canvas_size" => "canvas extend expand trim widen margin",
+                "liquify" => {
+                    "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct"
+                }
+                "stroke" => "outline circle ring box underline draw line edge outline",
+                "remove_object" => "erase delete remove object",
+                "dust_and_scratches" => "dust scratches scratch specks scan film",
+                _ => "",
+            },
+            Entry::Tool(Tool::Crop) => "crop trim cut",
+            Entry::Tool(Tool::Text) => "text type caption words title",
+            Entry::Tool(Tool::Heal) => "blemish spot",
+            Entry::Tool(Tool::Wand) => "select color",
+            Entry::Interface(_) => "interface size font text scale ui",
+            Entry::Tool(Tool::Gradient) => "gradient fade ramp blend",
+            Entry::Tool(Tool::Ruler) => "ruler measure distance angle length",
+            Entry::RemoveBackground => "cutout cut out isolate subject transparent",
+            _ => "",
+        }
+    }
+
+    fn haystack(&self) -> String {
+        match self {
+            Entry::Op(o) => format!(
+                "{} {} {} {}",
+                self.title(),
+                self.words(),
+                o.name,
+                o.description
+            )
+            .to_lowercase(),
+            Entry::Variant(o, v) => format!(
+                "{} {} {} {} {}",
+                self.title(),
+                self.words(),
+                o.name,
+                v.replace('_', " "),
+                o.description
+            )
+            .to_lowercase(),
+            _ => format!("{} {}", self.title(), self.words()),
+        }
+    }
+}
+
+/// UX-99: the scroll offset that puts image point `center`, at zoom
+/// `zoom`, in the middle of a pane of size `room` (never before the top-left).
+/// UX-107: what to do on the picture for an operation edited there. Lens
+/// blur takes a click, not a drag (it said "from a point to where it
+/// should go", which is Rubber's).
+pub fn drag_hint(op: &str) -> &'static str {
+    match op {
+        "warp" => "Drag on the picture: each drag moves the nearest grid point.",
+        "lens_blur" => "Click on the picture where it should stay sharp.",
+        _ => "Drag on the picture from a point to where it should go.",
+    }
+}
+
+/// UX-124: said under Enlarge's factor from 3 times up: the model
+/// draws more of the detail itself, and bark and foliage can look painted.
+pub fn upscale_note(factor: Option<i64>) -> Option<&'static str> {
+    factor
+        .filter(|f| *f >= 3)
+        .map(|_| "From 3 times up the model invents much of the detail, so bark and leaves can look painted and thin branches can get a light edge. 2 times looks most natural; check the preview before applying.")
+}
+
+pub fn second_view_offset(center: egui::Pos2, zoom: f32, room: egui::Vec2) -> egui::Vec2 {
+    vec2(
+        (center.x * zoom - room.x / 2.0).max(0.0),
+        (center.y * zoom - room.y / 2.0).max(0.0),
+    )
+}
+
+/// UX-99: what the second view is for.
+pub const SECOND_VIEW_HINT: &str = "The same picture at its own zoom. Applied edits show in both.";
+
+fn group_title(g: &str) -> &'static str {
+    match g {
+        "adjust" => "Adjust",
+        "enhance" => "Enhance",
+        "filters" => "Filters",
+        "effects" => "Effects › Stylize",
+        "artistic" => "Effects › Artistic",
+        "distort" => "Effects › Distort",
+        "accidents" => "Effects › Explosions and collapses",
+        "texture" => "Effects › Texture",
+        "fill" => "Fill",
+        "combine" => "Image › Combine",
+        "image" => "Image",
+        _ => "Operations",
+    }
+}
+
+fn entries() -> Vec<Entry> {
+    let mut v = vec![
+        Entry::Cmd("File › New…".into(), Cmd::New, Some("Ctrl+N")),
+        Entry::Cmd(
+            "File › New from clipboard".into(),
+            Cmd::NewFromClipboard,
+            None,
+        ),
+        Entry::Cmd("File › Open…".into(), Cmd::Open, Some("Ctrl+O")),
+        Entry::Cmd("File › Save".into(), Cmd::Save, Some("Ctrl+S")),
+        Entry::Cmd("File › Save As…".into(), Cmd::SaveAs, Some("Ctrl+Shift+S")),
+        Entry::Cmd("File › Export…".into(), Cmd::Export, Some("Ctrl+Shift+E")),
+        Entry::Cmd("View › Zoom in".into(), Cmd::ZoomIn, Some("Ctrl++")),
+        Entry::Cmd("View › Zoom out".into(), Cmd::ZoomOut, Some("Ctrl+-")),
+        Entry::Cmd("View › Fit in window".into(), Cmd::ZoomFit, Some("Ctrl+0")),
+        Entry::SecondView,
+        Entry::Gallery,
+        Entry::History,
+        Entry::Layers,
+    ];
+    fn walk(prefix: &str, items: &[MenuItem], v: &mut Vec<Entry>) {
+        for m in items {
+            match m {
+                MenuItem::Cmd(l, c, k) => v.push(Entry::Cmd(format!("{prefix} › {l}"), *c, *k)),
+                MenuItem::Sub(l, sub) => walk(&format!("{prefix} › {l}"), sub, v),
+                MenuItem::Sep => {}
+            }
+        }
+    }
+    for (title, items) in commands::image_menus() {
+        walk(title, &items, &mut v);
+    }
+    // UX-220, UX-230: the classic commands in Effects' submenus.
+    for (title, items) in commands::effects_menus() {
+        walk(&format!("Effects › {title}"), &items, &mut v);
+    }
+    for op in catalog::all() {
+        if catalog_ui::is_new(op) && catalog::here(op) && catalog_ui::offered(op) {
+            match catalog::variants(op) {
+                // The operation's own default first, the one a search for
+                // the operation offers.
+                Some((name, options)) => {
+                    let first = catalog_ui::defaults(op)
+                        .get(name)
+                        .and_then(serde_json::Value::as_str)
+                        .map(String::from);
+                    let mut o: Vec<&'static str> = options
+                        .iter()
+                        .copied()
+                        .filter(|o| catalog::listed(op, o))
+                        .collect();
+                    o.sort_by_key(|x| Some(x.to_string()) != first);
+                    v.extend(o.into_iter().map(|x| Entry::Variant(op, x)));
+                }
+                None => v.push(Entry::Op(op)),
+            }
+        }
+    }
+    v.extend(Tool::ALL.into_iter().filter(|t| t.here()).map(Entry::Tool));
+    // UX-164: last, so a word they share ("smaller") finds the
+    // picture's commands first.
+    v.extend([
+        Entry::Interface(1),
+        Entry::Interface(-1),
+        Entry::Interface(0),
+    ]);
+    v.push(Entry::RemoveBackground);
+    v
+}
+
+fn search(all: &[Entry], query: &str) -> Vec<Entry> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return all.to_vec();
+    }
+    // UX-88: words that only make a sentence ("make it smaller",
+    // "add text") do not have to match.
+    const FILLER: [&str; 12] = [
+        "make", "add", "a", "an", "the", "it", "to", "my", "please", "this", "picture", "photo",
+    ];
+    let all_words: Vec<&str> = q.split_whitespace().collect();
+    let mut words: Vec<&str> = all_words
+        .iter()
+        .copied()
+        .filter(|w| !FILLER.contains(w))
+        .collect();
+    if words.is_empty() {
+        words = all_words;
+    }
+    let q = words.join(" ");
+    let mut hits: Vec<(u8, Entry)> = all
+        .iter()
+        .filter_map(|e| {
+            let h = e.haystack();
+            if !words.iter().all(|w| h.contains(w)) {
+                return None;
+            }
+            let q = q.replace('&', "and");
+            let label = e.title();
+            // UX-211: an effect is named with its operation ("texture
+            // canvas"), so a command named exactly so comes first.
+            let leaf = match e {
+                Entry::Variant(o, v) => {
+                    format!("{} {}", o.title, v.replace('_', " ")).to_lowercase()
+                }
+                _ => label.rsplit(" › ").next().unwrap_or(&label).to_string(),
+            };
+            // Whole words of the title or people's words first, then the
+            // start of a title word, then anywhere (UX-58).
+            // A title holding every word typed ("black white" for Black &
+            // white) counts as a whole-word match too.
+            let leaf_words: Vec<&str> = leaf.split_whitespace().collect();
+            let all_in_title = words.iter().all(|w| leaf_words.contains(w));
+            // the command named exactly what was typed comes first
+            // ("levels" opens Levels, not the one-click Auto levels).
+            let rank = if leaf.trim_end_matches('…') == q {
+                0
+            } else if leaf.starts_with(&format!("{q} "))
+                || all_in_title
+                || e.words().split(' ').any(|w| w == q)
+                // A phrase of people's words ("pop art").
+                || (q.contains(' ') && e.words().contains(q.as_str()))
+            {
+                1
+            } else if leaf.starts_with(&q) {
+                2
+            } else if label.contains(&q) {
+                3
+            } else {
+                4
+            };
+            Some((rank, e.clone()))
+        })
+        .collect();
+    hits.sort_by_key(|(r, _)| *r);
+    hits.into_iter().map(|(_, e)| e).collect()
+}
+
+/// Tool bar buttons, in order: areas, then painting and picking.
+const TOOLS: [(Tool, &str); 14] = [
+    (Tool::Move, icon::ARROWS_OUT_CARDINAL),
+    (Tool::Rect, icon::SELECTION),
+    (Tool::Ellipse, icon::CIRCLE_DASHED),
+    (Tool::Polygon, icon::POLYGON),
+    (Tool::Lasso, icon::LASSO),
+    (Tool::Wand, icon::MAGIC_WAND),
+    (Tool::Object, icon::CURSOR_CLICK),
+    (Tool::Text, icon::TEXT_T),
+    (Tool::Brush, icon::PAINT_BRUSH),
+    (Tool::Heal, icon::BANDAIDS),
+    (Tool::Eyedropper, icon::EYEDROPPER),
+    (Tool::Ruler, icon::RULER),
+    (Tool::Gradient, icon::GRADIENT),
+    (Tool::Crop, icon::CROP),
+];
+
+fn icon_button(ui: &mut egui::Ui, glyph: &str, on: bool, tip: &str) -> egui::Response {
+    let text = RichText::new(glyph).size(20.0);
+    let b = egui::Button::new(text)
+        .min_size(vec2(36.0, 34.0))
+        .selected(on)
+        .corner_radius(6.0);
+    widgets::named(ui.add(b).on_hover_text(tip), tip)
+}
+
+impl App {
+    /// The panel's next state for `e` (spec/Panel.agda), with `title` open.
+    fn panel_after(&self, title: &str, e: &PanelEvent) -> PanelState {
+        panel_step(
+            PanelState {
+                current: Some(title.to_string()),
+                pinned: self.panel.pinned,
+            },
+            e,
+        )
+    }
+
+    /// "Applied X" in the status bar for a moment, so Apply never seems to
+    /// have done nothing (UX-9).
+    pub(super) fn notify_applied(&mut self, title: &str) {
+        let until = self.egui.input(|i| i.time) + 4.0;
+        self.notice = Some((format!("Applied {title}"), until));
+    }
+
+    /// The tool bar on the left.
+    pub(super) fn left_toolbar(&mut self, ui: &mut egui::Ui) {
+        // A short window scrolls the tools instead of cutting them off; the
+        // bar shows only then (UX-199).
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = vec2(2.0, 3.0);
+                ui.add_space(6.0);
+                for (tool, glyph) in TOOLS {
+                    // Object selection runs a model on this computer: desktop only.
+                    if !tool.here() {
+                        continue;
+                    }
+                    let tip = format!("{} ({})", tool.name(), tool.key().name());
+                    if icon_button(ui, glyph, self.tools.tool == tool, &tip).clicked() {
+                        self.tools.tool = tool;
+                    }
+                    if tool == Tool::Object {
+                        ui.add_space(6.0);
+                    }
+                }
+                ui.add_space(6.0);
+                let has_sel = self.selection().is_some();
+                if icon_button(
+                    ui,
+                    icon::SELECTION_SLASH,
+                    false,
+                    "Deselect: work on the whole image (Ctrl+D)",
+                )
+                .clicked()
+                    && has_sel
+                {
+                    self.set_selection("Deselect", None);
+                }
+                ui.add_space(10.0);
+                ui.vertical_centered(|ui| {
+                    widgets::named(
+                        widgets::swatch(ui, &mut self.tools.color, 28.0, false)
+                            .on_hover_text("Current color"),
+                        "Current color",
+                    );
+                });
+            });
+    }
+
+    /// The docked panel: the current operation, the gallery, the history.
+    pub(super) fn dock(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(6.0);
+        let narrow = ui.ctx().content_rect().width() < 700.0;
+        ui.horizontal(|ui| {
+            for (tab, glyph, name) in [
+                (DockTab::Operation, icon::SLIDERS_HORIZONTAL, "Operation"),
+                (DockTab::Gallery, icon::SQUARES_FOUR, "Gallery"),
+                (DockTab::Layers, icon::STACK, "Layers"),
+                (DockTab::History, icon::CLOCK_COUNTER_CLOCKWISE, "History"),
+                (DockTab::Assistant, icon::SPARKLE, "Assistant"),
+            ] {
+                // On a phone the names would push the last tabs off the screen.
+                let resp = if narrow {
+                    let r = ui.selectable_label(self.panel.tab == tab, RichText::new(glyph));
+                    r.on_hover_text(name)
+                } else {
+                    let label = RichText::new(format!("{glyph} {name}"));
+                    ui.selectable_label(self.panel.tab == tab, label)
+                };
+                if resp.clicked() {
+                    self.panel.tab = tab;
+                }
+            }
+        });
+        ui.separator();
+        // On a phone the sheet scrolls sideways too, so nothing in it is out
+        // of reach (UX-39).
+        let phone = ui.ctx().content_rect().width() < 700.0;
+        let scroll = if phone {
+            egui::ScrollArea::both()
+        } else {
+            // The bar always takes its room, so the content's width never
+            // changes when it appears (it widened the panel).
+            egui::ScrollArea::vertical()
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+        };
+        // Text wraps at the sheet's width even where the sheet scrolls sideways.
+        let width = ui.available_width();
+        // UX-196: the footer (Preview, Reset, Apply, Cancel) sits in
+        // a strip at the bottom, as tall as it was last frame, and only the
+        // settings above it scroll, so Apply is never out of sight.
+        let footer_id = egui::Id::new("dock-footer-height");
+        let footer_h: f32 = ui.data(|d| d.get_temp(footer_id).unwrap_or(0.0));
+        let full = ui.available_rect_before_wrap();
+        let split_y = (full.max.y - footer_h).max(full.min.y + 60.0);
+        let content_rect = egui::Rect::from_min_max(full.min, egui::pos2(full.max.x, split_y));
+        let footer_rect = egui::Rect::from_min_max(egui::pos2(full.min.x, split_y), full.max);
+        let mut footer_ui = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(footer_rect)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        footer_ui.set_max_width(width.min(footer_rect.width()));
+        self.footer_slot = Some(footer_ui);
+        self.footer_drawn = false;
+        let mut content = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(content_rect)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        let content = &mut content;
+        scroll.auto_shrink(false).show(content, |ui| {
+            // Beside a scroll bar, the width left of it: the outer width
+            // would overflow by the bar and widen the panel frame by frame.
+            ui.set_max_width(if phone { width } else { ui.available_width() });
+            match self.panel.tab {
+                DockTab::Operation => self.operation_panel(ui),
+                DockTab::Gallery => self.gallery_panel(ui),
+                DockTab::Layers => self.layers_panel(ui),
+                DockTab::History => self.history_panel(ui),
+                #[cfg(not(target_arch = "wasm32"))]
+                DockTab::Assistant => self.assistant_panel(ui),
+                #[cfg(target_arch = "wasm32")]
+                DockTab::Assistant => self.web_assistant_panel(ui),
+            }
+        });
+        let used = match self.footer_slot.take() {
+            Some(f) if self.footer_drawn => f.min_rect().height() + 4.0,
+            _ => 0.0,
+        };
+        if (used - footer_h).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(footer_id, used));
+            ui.ctx().request_repaint();
+        }
+        ui.allocate_rect(full, egui::Sense::hover());
+    }
+
+    pub(super) fn panel_header(
+        &mut self,
+        ui: &mut egui::Ui,
+        title: &str,
+        about: &str,
+        uses_selection: bool,
+    ) -> bool {
+        let mut close = false;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(title).heading().strong());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if widgets::named(
+                    ui.button(icon::X).on_hover_text("Close (Esc)"),
+                    "Close panel",
+                )
+                .clicked()
+                {
+                    close = true;
+                }
+                let pin = if self.panel.pinned {
+                    icon::PUSH_PIN
+                } else {
+                    icon::PUSH_PIN_SIMPLE
+                };
+                let tip = if self.panel.pinned {
+                    "Pinned: stays open after Apply"
+                } else {
+                    "Closes after Apply"
+                };
+                if widgets::named(
+                    ui.add(egui::Button::new(pin).selected(self.panel.pinned))
+                        .on_hover_text(tip),
+                    tip,
+                )
+                .clicked()
+                {
+                    self.panel.pinned = self.panel_after(title, &PanelEvent::TogglePin).pinned;
+                }
+            });
+        });
+        if !about.is_empty() {
+            ui.label(RichText::new(catalog_ui::plain(about)).weak());
+        }
+        // Where it applies (the area button); not for a command that
+        // makes a new picture and never looks at one (UX-92).
+        if uses_selection {
+            let area = match self.selection() {
+                Some(s) => format!(
+                    "{} Selection  {} × {}",
+                    icon::SELECTION,
+                    s.bounds.w,
+                    s.bounds.h
+                ),
+                None => format!("{} Whole image", icon::IMAGES),
+            };
+            ui.add_space(4.0);
+            ui.label(RichText::new(area).color(ui.visuals().hyperlink_color));
+        }
+        ui.add_space(4.0);
+        close
+    }
+
+    /// Blend mode and opacity ("Insert result").
+    fn mix_row(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label("Blend");
+            let combo = egui::ComboBox::from_id_salt("blend-mode")
+                .selected_text(self.panel.mix.mode.name())
+                .width(110.0)
+                .show_ui(ui, |ui| {
+                    for m in BlendMode::ALL {
+                        ui.selectable_value(&mut self.panel.mix.mode, m, m.name());
+                    }
+                });
+            widgets::named_combo(combo.response, "Blend mode");
+            let mut o = self.panel.mix.opacity as u32;
+            let r = ui.add(egui::Slider::new(&mut o, 0..=100).suffix("%"));
+            if widgets::named_slider(r, "Blend amount", o as f64).changed() {
+                self.panel.mix.opacity = o as u8;
+            }
+        });
+    }
+
+    /// Footer: Reset, Preview, compare, Cancel, Apply. Returns
+    /// (reset, Some(apply?)).
+    pub(super) fn panel_footer(
+        &mut self,
+        ui: &mut egui::Ui,
+        previewing: bool,
+        runnable: bool,
+        apply_label: &str,
+    ) -> (bool, Option<bool>) {
+        self.panel_footer_with(ui, previewing, true, runnable, apply_label)
+    }
+
+    /// The footer; `split`: the preview can be shown split (UX-61).
+    pub(super) fn panel_footer_with(
+        &mut self,
+        ui: &mut egui::Ui,
+        previewing: bool,
+        split: bool,
+        runnable: bool,
+        apply_label: &str,
+    ) -> (bool, Option<bool>) {
+        // UX-196: drawn in the pinned strip when the dock has one.
+        if let Some(mut f) = self.footer_slot.take() {
+            let r = self.panel_footer_body(&mut f, previewing, split, runnable, apply_label);
+            self.footer_drawn = true;
+            self.footer_slot = Some(f);
+            return r;
+        }
+        self.panel_footer_body(ui, previewing, split, runnable, apply_label)
+    }
+
+    fn panel_footer_body(
+        &mut self,
+        ui: &mut egui::Ui,
+        previewing: bool,
+        split: bool,
+        runnable: bool,
+        apply_label: &str,
+    ) -> (bool, Option<bool>) {
+        let mut reset = false;
+        let mut result = None;
+        ui.add_space(8.0);
+        // UX-39: on a phone the rows wrap and Apply stays in view.
+        let phone = ui.ctx().content_rect().width() < 700.0;
+        if previewing {
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.show_preview, "Preview");
+                if self.preview.computing.is_some() && self.show_preview {
+                    ui.spinner();
+                }
+                let cmp = ui
+                    .add(egui::Button::new(format!("{} Hold to compare", icon::EYE)))
+                    .on_hover_text("Shows the original while held; or hold the \\ key");
+                let key = !ui.ctx().egui_wants_keyboard_input()
+                    && ui.input(|i| i.key_down(egui::Key::Backslash) && !i.modifiers.command);
+                self.panel.comparing = cmp.is_pointer_button_down_on() || key;
+                // A button like its neighbor, lit while on.
+                if split
+                    && ui
+                        .add(
+                            egui::Button::new(format!("{} Split", icon::SQUARE_SPLIT_HORIZONTAL))
+                                .selected(self.panel.split),
+                        )
+                        .on_hover_text("Before and after side by side; drag the divider")
+                        .clicked()
+                {
+                    self.panel.split = !self.panel.split;
+                }
+            });
+        }
+        ui.separator();
+        ui.horizontal(|ui| {
+            if ui
+                .button("Reset")
+                .on_hover_text("Back to the defaults")
+                .clicked()
+            {
+                reset = true;
+            }
+            let layout = if phone {
+                egui::Layout::left_to_right(egui::Align::Center)
+            } else {
+                egui::Layout::right_to_left(egui::Align::Center)
+            };
+            ui.with_layout(layout, |ui| {
+                let primary =
+                    egui::Button::new(RichText::new(apply_label).strong().color(Color32::WHITE))
+                        .fill(widgets::ACCENT);
+                // UX-68: Enter in a number box commits the number; it
+                // applies only when no box was being typed in. A box that
+                // takes Enter gives up the focus in the same frame, so the
+                // last frame's state says whether one was.
+                let typing_now = ui.ctx().egui_wants_keyboard_input();
+                let id = egui::Id::new("panel-footer-typing");
+                let typed_before = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
+                ui.data_mut(|d| d.insert_temp(id, typing_now));
+                let keys_free = !typing_now && !typed_before;
+                if ui.add_enabled(runnable, primary).clicked()
+                    || (runnable && keys_free && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+                {
+                    result = Some(true);
+                }
+                if ui.button("Cancel").clicked() {
+                    result = Some(false);
+                }
+            });
+        });
+        (reset, result)
+    }
+
+    /// UX-110: in Guide me, the assistant's last answer, while it is the last
+    /// thing in the transcript (a new request or any step replaces it): the
+    /// panel is open on the Operation tab, the words are on the Assistant's.
+    fn guide_note(&self) -> Option<String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        let (guided, last) = (self.assist.guided, self.assist.lines.last());
+        #[cfg(target_arch = "wasm32")]
+        let (guided, last) = (self.web_assist.guided, self.web_assist.lines.last());
+        if !guided {
+            return None;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        use super::assistant_ui::Line;
+        #[cfg(target_arch = "wasm32")]
+        use super::web_assist::Line;
+        match last {
+            // The record's "Nothing was changed." is true but beside the
+            // point in Guide me, where the person makes the change.
+            Some(Line::Answer(t)) => {
+                let words: Vec<&str> = t
+                    .lines()
+                    .filter(|l| l.trim() != "Nothing was changed.")
+                    .collect();
+                let words = words.join("\n").trim().to_string();
+                (!words.is_empty()).then_some(words)
+            }
+            _ => None,
+        }
+    }
+
+    fn operation_panel(&mut self, ui: &mut egui::Ui) {
+        // UX-110: what the assistant said when it opened this (Guide me).
+        if let Some(note) = self.guide_note() {
+            egui::Frame::new()
+                .fill(ui.visuals().faint_bg_color)
+                .corner_radius(6.0)
+                .inner_margin(8.0)
+                .show(ui, |ui| {
+                    ui.label(RichText::new("From the assistant").small().weak());
+                    ui.label(note);
+                });
+            ui.add_space(6.0);
+        }
+        if !matches!(
+            self.dialog,
+            Some(Dialog::Op(..)) | Some(Dialog::Catalog(..)) | Some(Dialog::Adjust { .. })
+        ) {
+            self.panel.comparing = false;
+            ui.add_space(20.0);
+            ui.vertical_centered(|ui| {
+                ui.label(RichText::new(icon::SLIDERS_HORIZONTAL).size(36.0).weak());
+                ui.label(RichText::new("No operation open").strong());
+                ui.label(
+                    RichText::new("Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview.")
+                        .weak(),
+                );
+            });
+            return;
+        }
+        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape)) && !self.popup_was_open;
+        match self.dialog.take() {
+            Some(Dialog::Op(cmd, mut params)) => {
+                let img_size = self
+                    .docs
+                    .get(self.active)
+                    .map_or((640, 480), |d| (d.img.w, d.img.h));
+                let mut env = apply::DialogEnv {
+                    img_size,
+                    choose_pattern: false,
+                    others: self
+                        .docs
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| *i != self.active)
+                        .map(|(i, d)| (i, d.name.clone()))
+                        .collect(),
+                    use_open: None,
+                };
+                let brush = self.tools.tool == Tool::Brush && cmd.paintable();
+                let previewing = (apply::has_preview(cmd)
+                    || apply::geometry_preview(cmd, self.selection().is_some()))
+                    && !brush;
+                let close =
+                    self.panel_header(ui, cmd.title(), apply::description(cmd), cmd.needs_image());
+                // Blending is for pixel results, not a new size (UX-54).
+                if previewing && apply::has_preview(cmd) {
+                    self.mix_row(ui);
+                }
+                ui.separator();
+                apply::dialog_ui(ui, cmd, &mut params, &mut env);
+                if let Some(d) = env.use_open.and_then(|i| self.docs.get(i)) {
+                    params.pattern = Some(std::sync::Arc::new(d.img.clone()));
+                    params.pattern_name = d.name.clone();
+                }
+                if brush {
+                    ui.label(RichText::new("Sets the brush's effect").weak());
+                }
+                let label = if brush { "Use for brush" } else { "Apply" };
+                let (reset, mut result) = self.panel_footer(ui, previewing, true, label);
+                if reset {
+                    apply::reset(cmd, &mut params, img_size);
+                }
+                if close || escape {
+                    result = Some(false);
+                }
+                let pattern_missing = matches!(
+                    cmd,
+                    Cmd::PatternTiled | Cmd::PatternScaled | Cmd::PatternFitted
+                ) && params.pattern.is_none();
+                match result {
+                    Some(true) if pattern_missing => {
+                        self.message = Some("Choose a pattern image first.".into());
+                        self.dialog = Some(Dialog::Op(cmd, params));
+                    }
+                    Some(true) => {
+                        // Painting ("Use for brush") always closes; it is
+                        // outside spec/Panel.agda.
+                        let keep = self
+                            .panel_after(cmd.title(), &PanelEvent::Apply)
+                            .current
+                            .is_some()
+                            && !brush;
+                        self.next_mix = if previewing {
+                            self.panel.mix
+                        } else {
+                            Mix::default()
+                        };
+                        self.notify_applied(cmd.title());
+                        self.accept_dialog(cmd, params.clone());
+                        if keep {
+                            self.dialog = Some(Dialog::Op(cmd, params));
+                        }
+                    }
+                    Some(false) => self.close_preview(),
+                    None => self.dialog = Some(Dialog::Op(cmd, params)),
+                }
+                if env.choose_pattern {
+                    self.files.request(platform::Purpose::Pattern, "Pattern");
+                }
+            }
+            Some(Dialog::Catalog(op, mut params)) => {
+                let images = self.image_choices();
+                let previewing = super::previews(op);
+                let about = super::catalog_ui::for_people(op.name, op.description);
+                let title = catalog_ui::titled(op, &params);
+                let close = self.panel_header(ui, &title, &about, true);
+                // A Look has its own strength; a second slider would overlap
+                // it (UX-33).
+                if op.reach == Reach::Pixels && op.name != "look" {
+                    self.mix_row(ui);
+                }
+                ui.separator();
+                let hist = self.histogram(None);
+                if let Some(d) = self.docs.get(self.active) {
+                    catalog_ui::set_image_size(ui, (d.img.w, d.img.h));
+                }
+                let runnable = catalog_ui::dialog_ui(ui, op, &mut params, &images, hist.as_deref());
+                // UX-154: a Photoshop curves file fills the curve.
+                if op.name == "curves" {
+                    ui.horizontal(|ui| {
+                        if ui.button("Load .acv…").clicked() {
+                            self.files
+                                .request(platform::Purpose::Acv, "Photoshop curves file");
+                        }
+                        ui.label(RichText::new("a curves preset from Photoshop").weak());
+                    });
+                }
+                // UX-167: a Photoshop gradients file fills the gradient.
+                if op.name == "gradient_map" {
+                    ui.horizontal(|ui| {
+                        if ui.button("Load .grd…").clicked() {
+                            self.files
+                                .request(platform::Purpose::Grd, "Photoshop gradients file");
+                        }
+                        ui.label(RichText::new("gradients from Photoshop").weak());
+                    });
+                    if let Some((file, list)) = &self.grd
+                        && list.len() > 1
+                    {
+                        let mut pick = None;
+                        egui::ComboBox::from_label(format!("Gradients in {file}"))
+                            .selected_text("Choose a gradient")
+                            .show_ui(ui, |ui| {
+                                for (i, g) in list.iter().enumerate() {
+                                    if ui.selectable_label(false, &g.name).clicked() {
+                                        pick = Some(i);
+                                    }
+                                }
+                            });
+                        if let Some(i) = pick {
+                            super::set_gradient(&mut params, &list[i]);
+                        }
+                    }
+                }
+                // UX-156: a Photoshop levels file fills the levels.
+                if op.name == "levels" {
+                    ui.horizontal(|ui| {
+                        if ui.button("Load .alv…").clicked() {
+                            self.files
+                                .request(platform::Purpose::Alv, "Photoshop levels file");
+                        }
+                        ui.label(RichText::new("a levels preset from Photoshop").weak());
+                    });
+                }
+                if op.name == "color_lookup" {
+                    let n = params.get("size").and_then(Value::as_u64);
+                    let loaded = params
+                        .get("table")
+                        .and_then(Value::as_array)
+                        .is_some_and(|t| !t.is_empty());
+                    ui.horizontal(|ui| {
+                        if ui.button("Load .cube…").clicked() {
+                            self.files
+                                .request(platform::Purpose::Cube, "Color lookup table");
+                        }
+                        let said = match n {
+                            Some(n) if loaded => format!("{} ({n}³ colors)", self.cube_name),
+                            _ => "No table loaded: nothing changes".into(),
+                        };
+                        ui.label(RichText::new(said).weak());
+                    });
+                }
+                // UX-124: what a big enlargement costs.
+                if op.name == "upscale"
+                    && let Some(note) = upscale_note(params.get("factor").and_then(Value::as_i64))
+                {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(note).weak());
+                }
+                if super::drags::on_canvas(op.name) {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(drag_hint(op.name)).weak());
+                    ui.horizontal(|ui| {
+                        if ui.button("Undo last").clicked() {
+                            super::drags::undo_drag(op.name, &mut params);
+                        }
+                        if ui.button("Clear").clicked() {
+                            params = catalog_ui::defaults(op);
+                        }
+                    });
+                }
+                // C-6: with the Brush tool, a pixel operation that needs no
+                // other image becomes the brush's effect.
+                let brush = self.brushable(op, &params);
+                if brush {
+                    ui.label(RichText::new("Sets the brush's effect").weak());
+                }
+                let label = if brush { "Use for brush" } else { "Apply" };
+                let (reset, mut result) = self.panel_footer(ui, previewing, runnable, label);
+                // UX-175: why the last Apply failed, until the settings
+                // change or the panel closes.
+                if let Some((name, p, e)) = &self.panel_error
+                    && *name == op.name
+                    && *p == params
+                {
+                    let r = ui.label(RichText::new(e).color(ui.visuals().error_fg_color));
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, e));
+                }
+                if reset {
+                    params = catalog_ui::defaults(op);
+                }
+                if close || escape {
+                    result = Some(false);
+                }
+                match result {
+                    Some(true) if brush => {
+                        // Painting ("Use for brush") closes, as for the
+                        // classic commands; outside spec/Panel.agda.
+                        self.set_brush_op(op, params);
+                        self.preview = Preview::default();
+                    }
+                    Some(true) => {
+                        self.next_mix = if previewing {
+                            self.panel.mix
+                        } else {
+                            Mix::default()
+                        };
+                        // UX-175: a failed Apply keeps the panel open
+                        // (spec/Panel.agda, apply-failed) and shows why in
+                        // it; "Applied" only when it did not fail.
+                        let said = self.message.take();
+                        self.accept_catalog(op, params.clone());
+                        let failed = self.message.take();
+                        let event = if failed.is_some() {
+                            PanelEvent::ApplyFailed
+                        } else {
+                            PanelEvent::Apply
+                        };
+                        let keep = self.panel_after(op.title, &event).current.is_some();
+                        // It may still be running: if it fails, the panel
+                        // comes back with the reason.
+                        if failed.is_none()
+                            && !keep
+                            && let Some(j) = &mut self.job
+                        {
+                            j.reopen = Some((op, params.clone()));
+                        }
+                        match failed {
+                            Some(e) => self.panel_error = Some((op.name, params.clone(), e)),
+                            None => {
+                                self.message = said;
+                                self.notify_applied(op.title);
+                            }
+                        }
+                        if keep {
+                            self.dialog = Some(Dialog::Catalog(op, params));
+                        }
+                    }
+                    Some(false) => self.close_preview(),
+                    None => self.dialog = Some(Dialog::Catalog(op, params)),
+                }
+            }
+            Some(Dialog::Adjust {
+                layer,
+                op,
+                params,
+                original,
+            }) => self.adjustment_panel(ui, layer, op, params, original, escape),
+            other => self.dialog = other,
+        }
+        if self.dialog.is_none() {
+            self.panel.comparing = false;
+        }
+    }
+
+    fn gallery_panel(&mut self, ui: &mut egui::Ui) {
+        let ops = gallery_ops();
+        let Some(d) = self.docs.get(self.active) else {
+            ui.label(RichText::new("Open an image to see the effects on it.").weak());
+            return;
+        };
+        if self.gallery.doc != d.id
+            || self.gallery.version != d.version
+            || self.gallery.thumbs.len() != ops.len()
+        {
+            self.gallery = Gallery {
+                doc: d.id,
+                version: d.version,
+                thumbs: vec![None; ops.len()],
+                rx: Some(start_gallery(
+                    crate::engine::thumbnail(&d.img, THUMB),
+                    ops.clone(),
+                )),
+            };
+        }
+        if let Some(rx) = &self.gallery.rx {
+            for (i, img) in rx.try_iter() {
+                let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                let ci = egui::ColorImage::from_rgb([img.w, img.h], &raw);
+                self.gallery.thumbs[i] = Some(ui.ctx().load_texture(
+                    format!("gallery{i}"),
+                    ci,
+                    TextureOptions::LINEAR,
+                ));
+            }
+            if self.gallery.thumbs.iter().any(Option::is_none) {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(60));
+            }
+        }
+        self.looks_section(ui);
+        ui.label(RichText::new("Effects").strong());
+        ui.label(
+            RichText::new(
+                "Every effect on your image, with its defaults. Click one to adjust and apply it.",
+            )
+            .weak(),
+        );
+        ui.add_space(6.0);
+        let mut chosen = None;
+        let w = ((ui.available_width() - 8.0) / 2.0).floor().max(40.0);
+        egui::Grid::new("gallery")
+            .num_columns(2)
+            .spacing([8.0, 8.0])
+            .show(ui, |ui| {
+                for (i, op) in ops.iter().enumerate() {
+                    ui.vertical(|ui| {
+                        ui.set_width(w);
+                        // The tile is exactly its column: a button's padding
+                        // would widen the grid past the panel.
+                        ui.spacing_mut().button_padding = egui::Vec2::ZERO;
+                        let resp = match &self.gallery.thumbs[i] {
+                            Some(t) => {
+                                let s = t.size_vec2();
+                                let size = s * (w / s.x).min(100.0 / s.y);
+                                ui.add(
+                                    egui::Button::image(
+                                        egui::Image::new(t)
+                                            .fit_to_exact_size(size)
+                                            .alt_text(format!("{} preview", op.title)),
+                                    )
+                                    .frame(false),
+                                )
+                            }
+                            None => {
+                                let (r, resp) =
+                                    ui.allocate_exact_size(vec2(w, 80.0), egui::Sense::click());
+                                ui.painter()
+                                    .rect_filled(r, 6.0, ui.visuals().faint_bg_color);
+                                ui.put(r, egui::Spinner::new());
+                                resp
+                            }
+                        };
+                        let resp =
+                            resp.on_hover_text(catalog_ui::for_people(op.name, op.description));
+                        // The name is part of the tile: clicking it opens too.
+                        let name = ui.add(
+                            egui::Label::new(RichText::new(op.title).small())
+                                .sense(egui::Sense::click()),
+                        );
+                        if resp.clicked() || name.clicked() {
+                            chosen = Some(*op);
+                        }
+                    });
+                    if i % 2 == 1 {
+                        ui.end_row();
+                    }
+                }
+            });
+        if let Some(op) = chosen {
+            self.open_catalog(op);
+            self.panel.tab = DockTab::Operation;
+        }
+    }
+
+    fn history_panel(&mut self, ui: &mut egui::Ui) {
+        let Some(d) = self.docs.get_mut(self.active) else {
+            ui.label(RichText::new("No image open.").weak());
+            return;
+        };
+        let done = d.history();
+        let undone = d.redo_history();
+        ui.label(
+            RichText::new("Click a step to go back to it; steps after it can be redone.").weak(),
+        );
+        ui.add_space(6.0);
+        let mut target: Option<isize> = None; // steps to move: negative = undo
+        let n = done.len() as isize;
+        let row = |ui: &mut egui::Ui, text: &str, current: bool, future: bool| {
+            let mut t = RichText::new(text);
+            if current {
+                t = t.strong().color(ui.visuals().hyperlink_color);
+            } else if future {
+                t = t.weak();
+            }
+            ui.selectable_label(current, t).clicked()
+        };
+        if row(
+            ui,
+            &format!("{} Original", icon::IMAGES),
+            done.is_empty(),
+            false,
+        ) {
+            target = Some(-n);
+        }
+        for (i, l) in done.iter().enumerate() {
+            if row(ui, l, i as isize == n - 1, false) {
+                target = Some(i as isize + 1 - n);
+            }
+        }
+        for (j, l) in undone.iter().enumerate() {
+            if row(ui, l, false, true) {
+                target = Some(j as isize + 1);
+            }
+        }
+        if let Some(t) = target {
+            for _ in 0..t.unsigned_abs() {
+                if t < 0 {
+                    d.undo();
+                } else {
+                    d.redo();
+                }
+            }
+        }
+    }
+
+    /// The second view: the same image, its own zoom (Add View). It
+    /// always shows the image as it is, so with a preview open it is the
+    /// "before" beside the canvas's "after".
+    pub(super) fn second_view(&mut self, ui: &mut egui::Ui) {
+        let Some(zoom) = self.split else { return };
+        let ctx = ui.ctx().clone();
+        let Some(d) = self.docs.get_mut(self.active) else {
+            return;
+        };
+        let mut z = zoom;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Second view").strong());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                // UX-5: icon-only buttons carry their names.
+                if widgets::named(ui.button(icon::X), "Close the second view")
+                    .on_hover_text("Close the second view")
+                    .clicked()
+                {
+                    z = 0.0;
+                }
+                if widgets::named(
+                    ui.button(icon::MAGNIFYING_GLASS_PLUS),
+                    "Zoom in (second view)",
+                )
+                .on_hover_text("Zoom in")
+                .clicked()
+                {
+                    z = (z * 2.0).min(32.0);
+                }
+                ui.label(format!("{:.0}%", z * 100.0));
+                if widgets::named(
+                    ui.button(icon::MAGNIFYING_GLASS_MINUS),
+                    "Zoom out (second view)",
+                )
+                .on_hover_text("Zoom out")
+                .clicked()
+                {
+                    z = (z / 2.0).max(1.0 / 32.0);
+                }
+            });
+        });
+        ui.label(RichText::new(SECOND_VIEW_HINT).weak().small());
+        let tex = d.texture(&ctx).id();
+        let size = vec2(d.img.w as f32, d.img.h as f32) * z.max(1.0 / 32.0);
+        let mut area = egui::ScrollArea::both()
+            .id_salt("second-view")
+            .auto_shrink(false);
+        if self.second_fresh {
+            // UX-99: open where the main view is looking, not at the
+            // picture's top-left corner.
+            self.second_fresh = false;
+            if let Some(c) = d.view_center {
+                area = area.scroll_offset(second_view_offset(c, z, ui.available_size()));
+            }
+        }
+        area.show(ui, |ui| {
+            ui.add(egui::Image::new((tex, size)));
+        });
+        self.split = (z > 0.0).then_some(z);
+    }
+
+    /// The command palette, over everything.
+    pub(super) fn command_palette(&mut self, ctx: &egui::Context) {
+        let Some(mut p) = self.palette.take() else {
+            return;
+        };
+        let all: Vec<Entry> = if p.brush {
+            entries()
+                .into_iter()
+                .filter(|e| match e {
+                    Entry::Cmd(_, c, _) => c.paintable(),
+                    Entry::Op(op) => catalog_ui::paints(op),
+                    _ => false,
+                })
+                .collect()
+        } else {
+            entries()
+        };
+        let hits = search(&all, &p.query);
+        let mut run = None;
+        let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        let screen = ctx.content_rect();
+        let width = 520.0_f32.min(screen.width() - 32.0).max(120.0);
+        egui::Area::new(egui::Id::new("command-palette"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(egui::pos2(
+                screen.center().x - width / 2.0,
+                screen.top() + 70.0,
+            ))
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style())
+                    .inner_margin(10)
+                    .show(ui, |ui| {
+                        ui.set_width(width);
+                        // Typed before the field has the keyboard (just after
+                        // Ctrl+K): kept, not lost or taken as tool keys.
+                        let id = ui.make_persistent_id("palette-query");
+                        if !ui.memory(|m| m.has_focus(id)) {
+                            ui.input(|i| {
+                                for e in &i.events {
+                                    if let egui::Event::Text(t) = e {
+                                        p.query.push_str(t);
+                                        p.selected = 0;
+                                    }
+                                }
+                            });
+                        }
+                        let edit = ui.add(
+                            egui::TextEdit::singleline(&mut p.query)
+                                .id(id)
+                                .hint_text(if p.brush {
+                                    format!(
+                                        "{} What should the brush paint with?",
+                                        icon::PAINT_BRUSH
+                                    )
+                                } else {
+                                    format!(
+                                        "{} Search operations and commands…",
+                                        icon::MAGNIFYING_GLASS_PLUS
+                                    )
+                                })
+                                .desired_width(width),
+                        );
+                        // Typing goes here; asked for over a few frames, as a
+                        // menu or button closing meanwhile can keep the focus.
+                        if p.focused < 3 {
+                            edit.request_focus();
+                            p.focused += 1;
+                        }
+                        if edit.changed() {
+                            p.selected = 0;
+                        }
+                        let (up, down, enter) = ui.input(|i| {
+                            (
+                                i.key_pressed(egui::Key::ArrowUp),
+                                i.key_pressed(egui::Key::ArrowDown),
+                                i.key_pressed(egui::Key::Enter),
+                            )
+                        });
+                        if down && p.selected + 1 < hits.len() {
+                            p.selected += 1;
+                        }
+                        if up {
+                            p.selected = p.selected.saturating_sub(1);
+                        }
+                        if enter && !hits.is_empty() {
+                            run = Some(hits[p.selected.min(hits.len() - 1)].clone());
+                        }
+                        ui.add_space(6.0);
+                        egui::ScrollArea::vertical()
+                            .max_height(360.0)
+                            .show(ui, |ui| {
+                                for (i, e) in hits.iter().enumerate().take(60) {
+                                    let sel = i == p.selected;
+                                    ui.horizontal(|ui| {
+                                        let r = ui.selectable_label(sel, e.label());
+                                        if sel {
+                                            r.scroll_to_me(None);
+                                        }
+                                        if r.clicked() {
+                                            run = Some(e.clone());
+                                        }
+                                        if let Entry::Cmd(_, _, Some(k)) = e {
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    ui.label(RichText::new(*k).weak().small());
+                                                },
+                                            );
+                                        }
+                                    });
+                                }
+                                if hits.is_empty() {
+                                    ui.label(RichText::new("Nothing matches.").weak());
+                                }
+                            });
+                    });
+            });
+        if run.is_some() {
+            close = true;
+        }
+        if !close {
+            self.palette = Some(p);
+        }
+        match run {
+            Some(Entry::Cmd(_, cmd, _)) => self.invoke(cmd, ctx),
+            Some(Entry::Variant(op, v)) => {
+                if !self.docs.is_empty() {
+                    catalog_ui::pick_variant(ctx, op, v);
+                    self.open_catalog(op);
+                    self.panel.tab = DockTab::Operation;
+                    self.panel.visible = true;
+                }
+            }
+            Some(Entry::Op(op)) => {
+                if !self.docs.is_empty() {
+                    self.open_catalog(op);
+                    self.panel.tab = DockTab::Operation;
+                    self.panel.visible = true;
+                }
+            }
+            Some(Entry::SecondView) => {
+                self.second_fresh = self.split.is_none();
+                self.split = Some(self.split.unwrap_or(0.5));
+            }
+            Some(Entry::Gallery) => {
+                self.panel.tab = DockTab::Gallery;
+                self.panel.visible = true;
+            }
+            Some(Entry::Layers) => {
+                self.panel.tab = DockTab::Layers;
+                self.panel.visible = true;
+            }
+            Some(Entry::History) => {
+                self.panel.tab = DockTab::History;
+                self.panel.visible = true;
+            }
+            Some(Entry::Tool(t)) => self.tools.tool = t,
+            Some(Entry::Interface(step)) => super::change_interface(ctx, step),
+            #[cfg(not(target_arch = "wasm32"))]
+            Some(Entry::RemoveBackground) => {
+                if !self.docs.is_empty() {
+                    self.remove_background();
+                }
+            }
+            // UX-188: said, rather than nothing happening.
+            #[cfg(target_arch = "wasm32")]
+            Some(Entry::RemoveBackground) => {
+                self.message = Some(
+                    "Remove background needs the desktop app (it runs a model on this computer)."
+                        .into(),
+                );
+            }
+            None => {}
+        }
+    }
+}
+
+/// A note over the canvas while it shows a preview, so an unapplied
+/// effect is never mistaken for the image.
+/// UX-127: the preview pill's words; in a picture pane narrower than 520
+/// points the instruction is left out, so the pill does not run over the
+/// toolbar and the panel beside it.
+pub fn banner_text(glyph: &str, title: &str, how: &str, pane_width: f32) -> String {
+    if pane_width < 520.0 && how != "updating…" {
+        format!("{glyph} Preview: {title}")
+    } else {
+        format!("{glyph} Preview: {title} — {how}")
+    }
+}
+
+/// Where the preview banner is painted: over the picture (the panels'
+/// Background), under menus and popups (Foreground: on it, the banner
+/// covered an open menu).
+pub fn banner_layer() -> egui::LayerId {
+    egui::LayerId::new(egui::Order::Middle, egui::Id::new("preview-banner"))
+}
+
+pub fn preview_banner(ui: &mut egui::Ui, title: &str, how: &str, updating: bool) {
+    let r = ui.max_rect();
+    let pos = egui::pos2(r.center().x, r.top() + 46.0);
+    let glyph = if updating {
+        icon::HOURGLASS_MEDIUM
+    } else {
+        icon::EYE
+    };
+    let text = banner_text(glyph, title, how, r.width());
+    let painter = ui.ctx().layer_painter(banner_layer());
+    let galley = painter.layout(
+        text,
+        egui::FontId::proportional(13.0),
+        Color32::WHITE,
+        (r.width() - 24.0).max(60.0),
+    );
+    let bg = egui::Rect::from_center_size(pos, galley.size() + vec2(20.0, 10.0));
+    painter.rect_filled(bg, 12.0, widgets::ACCENT.gamma_multiply(0.92));
+    painter.galley(bg.min + vec2(10.0, 5.0), galley, Color32::WHITE);
+}
+
+/// Effects worth showing in the gallery: their defaults change the image
+/// (no point lists or drags needed).
+fn gallery_ops() -> Vec<&'static Operation> {
+    catalog_ui::ops_in(GALLERY_GROUPS)
+        .into_iter()
+        .filter(|o| {
+            !o.params
+                .iter()
+                .any(|p| matches!(p.kind, catalog::Kind::Points { .. } | catalog::Kind::Image))
+                && !matches!(o.name, "rubber" | "distort")
+        })
+        .collect()
+}
+
+/// Computes the gallery's thumbnails, sending each as it is done.
+fn start_gallery(base: Image, ops: Vec<&'static Operation>) -> Receiver<(usize, Image)> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let work = move || {
+        let params = Map::<String, Value>::new();
+        for (i, op) in ops.iter().enumerate() {
+            let out = catalog::run(op, &params, &base, None, &catalog::Images::new())
+                .unwrap_or_else(|_| base.clone());
+            if tx.send((i, out)).is_err() {
+                return;
+            }
+        }
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(work);
+    #[cfg(target_arch = "wasm32")]
+    work();
+    rx
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The preview banner lies under menus and popups.
+    #[test]
+    fn the_preview_banner_is_under_menus() {
+        assert!(banner_layer().order < egui::Order::Foreground);
+        assert!(banner_layer().order > egui::Order::Background);
+    }
+
+    #[test]
+    fn palette_finds_by_name_and_description() {
+        let all = entries();
+        let hits = search(&all, "oil");
+        assert!(matches!(hits.first(), Some(Entry::Op(o)) if o.name == "oil_paint"));
+        let hits = search(&all, "sepia");
+        assert!(
+            hits.iter()
+                .any(|e| matches!(e, Entry::Op(o) if o.name == "colorize"))
+        );
+        assert!(!search(&all, "save").is_empty());
+    }
+
+    /// "levels" puts the Levels panel first, not the one-click Auto
+    /// levels that also has the word (Enter runs the first hit).
+    #[test]
+    fn an_exact_name_ranks_above_a_one_click_command_with_the_word() {
+        let all = entries();
+        for (typed, name) in [("levels", "› Levels"), ("Curves", "› Curves")] {
+            let first = search(&all, typed).first().map(Entry::label);
+            assert!(
+                first
+                    .as_deref()
+                    .is_some_and(|l| l.trim_end_matches('…').ends_with(name)),
+                "{typed}: {first:?}"
+            );
+        }
+    }
+
+    /// UX-124: the note comes from 3 times up, not at 2.
+    #[test]
+    fn a_big_enlargement_says_what_it_costs() {
+        assert!(upscale_note(Some(2)).is_none());
+        assert!(upscale_note(None).is_none());
+        assert!(
+            upscale_note(Some(4))
+                .unwrap()
+                .contains("2 times looks most natural")
+        );
+        assert!(upscale_note(Some(3)).is_some());
+    }
+
+    /// UX-126: the hint never runs under the pixel readout: what the right
+    /// side keeps is more than its widest content at any width.
+    #[test]
+    fn the_status_hint_leaves_room_for_the_readout() {
+        assert!(super::super::status_reserved(true) >= 380.0);
+        assert!(super::super::status_reserved(false) < super::super::status_reserved(true));
+    }
+
+    /// UX-127: a narrow picture pane gets the short pill.
+    #[test]
+    fn a_narrow_pane_gets_the_short_preview_pill() {
+        let long = banner_text(
+            "*",
+            "Stroke selection",
+            "Apply or Cancel in the panel",
+            900.0,
+        );
+        assert!(long.ends_with("Apply or Cancel in the panel"), "{long}");
+        let short = banner_text(
+            "*",
+            "Stroke selection",
+            "Apply or Cancel in the panel",
+            380.0,
+        );
+        assert_eq!(short, "* Preview: Stroke selection");
+        let busy = banner_text("*", "Blur", "updating…", 380.0);
+        assert!(busy.ends_with("updating…"), "{busy}");
+    }
+
+    /// UX-133: the agent label asks for frames only while it shows.
+    #[test]
+    fn the_agent_label_stops_asking_for_frames_once_faded() {
+        use super::super::agent_repaint_after;
+        let a = ("Opened a.png".to_string(), 100.0);
+        assert_eq!(agent_repaint_after(None, 100.0), None);
+        assert_eq!(agent_repaint_after(Some(&a), 101.0), Some(0.5));
+        let near = agent_repaint_after(Some(&a), 103.8).unwrap();
+        assert!(near > 0.0 && near < 0.3, "{near}");
+        assert_eq!(agent_repaint_after(Some(&a), 104.5), None, "faded: silence");
+    }
+
+    /// UX-130: the title is sent once, and again only when it changes.
+    #[test]
+    fn the_title_is_sent_only_when_it_changes() {
+        use super::super::title_change;
+        assert_eq!(title_change(None, "Pixtorium"), Some("Pixtorium".into()));
+        assert_eq!(title_change(Some("Pixtorium"), "Pixtorium"), None);
+        assert_eq!(
+            title_change(Some("Pixtorium"), "Pixtorium — a.png"),
+            Some("Pixtorium — a.png".into())
+        );
+    }
+
+    /// UX-112: a phone's status bar keeps only the zoom.
+    #[test]
+    fn a_phone_status_bar_is_narrow() {
+        assert!(!super::super::status_is_wide(390.0));
+        assert!(super::super::status_is_wide(1280.0));
+    }
+
+    /// UX-58: people's words find the command, ranked first.
+    #[test]
+    fn palette_knows_peoples_words() {
+        let all = entries();
+        let first = |q: &str| search(&all, q).first().map(Entry::label);
+        assert!(
+            matches!(
+                first("brighter").as_deref(),
+                Some("Adjust › Light" | "Adjust › Brightness / contrast (basic)…")
+            ),
+            "{:?}",
+            first("brighter")
+        );
+        assert_eq!(first("darker").as_deref(), Some("Adjust › Light"));
+        // UX-88: the second round of words, and filler words.
+        let finds = |q: &str, want: &str| {
+            let hits: Vec<String> = search(&all, q).iter().take(3).map(Entry::label).collect();
+            assert!(
+                hits.iter().any(|h| h.contains(want)),
+                "{q:?} found {hits:?}"
+            );
+        };
+        finds("mirror", "Flip horizontal");
+        finds("rotate 90", "Rotate");
+        finds("make smaller", "Size");
+        finds("make it smaller", "Size");
+        finds("pixelate", "Pixelate");
+        finds("sketch", "Hand drawing");
+        finds("cartoon", "Posterize");
+        finds("erase", "Remove object");
+        finds("add text", "Text");
+        finds("export", "Export");
+        finds("save as jpg", "Save As");
+        finds("save jpg", "Export");
+        finds("frame", "Add border");
+        finds("outline", "Stroke selection");
+        finds("draw a circle", "Stroke selection");
+        finds("add a border", "Add border");
+        assert_eq!(first("smaller").as_deref(), Some("Image › Size…"));
+        assert_eq!(
+            first("black white").as_deref(),
+            Some("Adjust › Black & white")
+        );
+        assert!(
+            matches!(
+                first("vintage").as_deref(),
+                Some("Adjust › Look" | "Adjust › Colorize")
+            ),
+            "{:?}",
+            first("vintage")
+        );
+        assert!(
+            search(&all, "sharper")
+                .iter()
+                .any(|e| matches!(e, Entry::Op(o) if o.name == "unsharp_mask"))
+        );
+        assert!(
+            search(&all, "old photo")
+                .iter()
+                .any(|e| matches!(e, Entry::Op(o) if o.name == "colorize"))
+        );
+        let first = |q: &str| search(&all, q).first().map(Entry::label);
+        assert_eq!(first("resize").as_deref(), Some("Image › Size…"));
+        assert_eq!(
+            first("denoise").as_deref(),
+            Some("Filters › Reduce noise › Edge preserving")
+        );
+        assert_eq!(
+            first("black and white").as_deref(),
+            Some("Adjust › Black & white")
+        );
+        assert_eq!(
+            first("grayscale").as_deref(),
+            Some("Adjust › Black & white")
+        );
+        assert_eq!(first("text").as_deref(), Some("Tools › Text tool"));
+        // the command named exactly so (UX-205); cutting out a
+        // subject is Remove background.
+        assert_eq!(
+            first("cutout").as_deref(),
+            Some("Effects › Stylize › Cutout")
+        );
+        #[cfg(not(target_arch = "wasm32"))]
+        assert_eq!(
+            first("cut out subject").as_deref(),
+            Some("Layer › Remove background")
+        );
+        let sharpen = search(&all, "sharpen");
+        assert!(
+            matches!(sharpen.first(), Some(Entry::Op(o)) if o.name == "unsharp_mask" || o.name == "smartsharp"),
+            "{:?}",
+            sharpen.first().map(Entry::label)
+        );
+        assert!(
+            search(&all, "crop")
+                .iter()
+                .any(|e| matches!(e, Entry::Tool(Tool::Crop)))
+        );
+    }
+}
+
+#[cfg(test)]
+mod second_view_tests {
+    use super::*;
+
+    /// UX-99: the second view opens on what the main view shows.
+    #[test]
+    fn the_second_view_opens_on_the_middle_of_the_main_view() {
+        let off = second_view_offset(egui::pos2(1000.0, 600.0), 0.5, vec2(360.0, 400.0));
+        assert_eq!((off.x, off.y), (500.0 - 180.0, 300.0 - 200.0));
+        let corner = second_view_offset(egui::pos2(10.0, 10.0), 0.5, vec2(360.0, 400.0));
+        assert_eq!((corner.x, corner.y), (0.0, 0.0), "never before the corner");
+    }
+}

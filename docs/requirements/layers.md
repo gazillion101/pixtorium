@@ -1,0 +1,244 @@
+# Layers
+
+Status: **specified** in `spec/Layers.agda`, which covers every event below
+on every kind of layer. The readings marked **(ours)** were confirmed by the
+product owner on 2026-10-09. Pixel values, mask values, text content and fonts
+are outside the formal spec; they are unit-tested.
+
+## The model
+
+An image has a **stack** of layers, bottom to top, never empty, and one
+**active** layer. Every layer has:
+
+| Attribute | Values |
+|---|---|
+| identity | a number, never reused within the image |
+| visible | shown or hidden |
+| kind | **pixels**, **text** (pixels rendered from editable text) or **adjustment** (an operation applied to everything below) |
+| mask | present or not (its values are outside the spec) |
+| opacity | 0..100 % |
+| blend | one of 18 modes: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity |
+| locks | any of four: transparent pixels, image pixels, position, all (L-18) |
+| clipped | clipped to the layer below or not (L-19) |
+| depth | how many groups it is inside (L-100) |
+
+- **L-1** A new image has one layer: pixels, visible, no mask, 100 %, Normal
+  (Photoshop's Background).
+- **L-2** A layer created by a command is placed directly above the active
+  layer and becomes active, unless its requirement says otherwise.
+- **L-3** A command that changes nothing is not a history step (as
+  `History.agda`'s failed command). A command that cannot apply (wrong kind
+  of layer, missing mask, position out of range) changes nothing and tells
+  the user why.
+- **L-4** Selecting a layer and showing/hiding one are never history steps
+  (Photoshop's default); every other command that changes the stack is
+  exactly one step.
+
+## Commands
+
+"Changes" below decides whether the command is a history step (L-3).
+
+### Structure
+
+- **L-10 New layer**: an empty pixel layer (L-2), visible, no mask, 100 %,
+  Normal, new identity. **Paste** (as Photoshop's) makes a new layer the
+  same way, holding the pasted picture where it was placed, transparent
+  around it; one "Paste" step (the same stack change as New layer in
+  spec/Layers.agda).
+- **L-11 Duplicate**: a copy of the active layer with every attribute
+  (kind, mask, opacity, blend, visibility; text stays editable text) and a
+  new identity (L-2).
+- **L-12 Delete**: removes the active layer; never the only one (nothing
+  happens). The layer below becomes active; deleting the bottom layer makes
+  the new bottom layer active.
+- **L-13 Move up / move down**: swaps the active layer with its neighbor;
+  it stays active. Nothing happens at the top / bottom. **Drag** (as in
+  Photoshop's Layers panel): dragging a layer's row moves that layer
+  to the place it is dropped (counted from the bottom; past the top is the
+  top) in one "Layer order" step; the dragged layer becomes active (as the
+  click that starts the drag selects it). Dropped where it was, nothing
+  changes and no step is taken.
+- **L-14 Merge down**: the active layer is composited into the one below,
+  which keeps its identity and place and becomes active; the result is a
+  **pixel** layer, visible, without mask, 100 %, Normal (whatever the two
+  kinds were: merging an adjustment layer applies it). Nothing happens on
+  the bottom layer. **(ours)** the merged layer is visible even if the
+  lower one was hidden.
+- **L-15 Flatten**: the stack becomes one pixel layer with a new identity,
+  visible, without mask, 100 %, Normal, showing the visible result.
+  Nothing happens when the stack is already a single such layer
+  (Photoshop: unavailable); a single layer that is text, adjustment,
+  masked, hidden, not 100 % or not Normal is flattened.
+- **L-16 Select *k***: layer *k* becomes active; nothing happens when there
+  is no layer *k*. Not a history step (L-4).
+- **L-17 Show/hide *k***: toggles layer *k*'s visibility; nothing happens
+  when there is no layer *k*. Not a history step (L-4).
+- **L-18 Lock** (Photoshop's four locks; the Layers panel's Lock
+  buttons, any together): **transparent pixels** keeps edits to the opaque
+  pixels: coverage does not change (a fill or brush on an empty spot adds
+  none; Clear whitens, as Photoshop fills with the background color);
+  **image pixels** refuses every edit of the pixels (painting, filters,
+  fills, Clear, Match colors); the layer still moves (the owner,
+  2026-10-19); **position** refuses moving the layer; **all** refuses every
+  change but the name, the visibility and the place in the stack (pixels,
+  position, opacity, blend, mask, text, adjustment parameters).
+  Transparent pixels and image pixels are offered on pixel layers only
+  (Photoshop offers only position and all on type and adjustment layers).
+  Nothing is merged into a layer with any lock (the owner, 2026-10-19). A
+  locked layer can be deleted, duplicated (the copy keeps the locks),
+  reordered, renamed, hidden and flattened, and changes to the whole image
+  (size, rotation, crop) apply to it. The mask stays editable except under
+  Lock all (the owner, 2026-10-19). A refused command changes nothing and
+  says which lock (L-3). **(ours)** turning a lock on or off is not a
+  history step: Undo never unlocks a layer. A locked layer's row shows a
+  lock. Locks are kept in the session and in .ora files; agents:
+  `layer {action: lock | unlock, lock: alpha | pixels | position | all}`,
+  and the layers list names each layer's locks.
+- **L-100 Groups** (Photoshop's; Layer › Group layer, Ctrl+G; a
+  button in Layers): a **group** is a layer kind that holds the layers
+  directly below it that are deeper than it (any depth of nesting, as
+  Photoshop). Group puts the active layer (or group, with its contents) in a
+  new open group, **Pass Through** (the owner, 2026-10-19: Photoshop's
+  default), which takes its place and is active. A group has its own
+  visibility, opacity, blend mode, mask and locks; Pass Through (offered for
+  groups only) lets its contents blend with what is below it, then fades
+  the result back by its opacity and mask; any other mode draws the group
+  on its own first (a Normal group keeps an adjustment inside it to the
+  group). A layer made while an open group is active goes into it, on top
+  of its contents. Moving a layer (or group) up or down: at its group's
+  edge it leaves the group; next to an open group it enters it, next to a
+  closed one it jumps over it (the owner, 2026-10-19: as Photoshop);
+  dragging drops it on the level of the layer above the drop (inside an
+  open group, below a closed one). Duplicate copies a group with its
+  contents; Merge group (Ctrl+E on a group) makes it one pixel layer that
+  looks the same; Flatten as ever. A group's locks hold for everything in
+  it (L-18); clipping is between siblings only (L-19): a group's bottom
+  layer cannot be clipped out of it, and a group can be a base. Pixel
+  edits are refused on a group ("select a layer in it"); Move moves it with
+  its contents. Groups are kept in the session, in .ora files and from
+  Photoshop files (F-10).
+- **L-101 Ungroup, delete a group** (Shift+Ctrl+G): ungrouping removes the
+  group and raises its layers a level in its place, the top one active.
+  Delete with a group active asks, as Photoshop does (the owner,
+  2026-10-19): **Group and contents**, **Group only** (= Ungroup, named
+  "Delete group only"), or Cancel; agents say which with `contents`.
+- **L-102 Open and close** a group in Layers (the triangle on its row):
+  a closed group's layers are not listed; not a history step.
+- **L-19 Clipping mask** (Photoshop's; Layer › Create / Release
+  clipping mask, Ctrl+Alt+G): a clipped layer shows only where its
+  **base** does, the nearest unclipped layer below; the base and the layers
+  clipped to it are a **clipping group**, which goes onto what is below in
+  the base's opacity and blend mode, while each clipped layer blends onto
+  the group in its own (a clipped adjustment layer changes only the
+  group). Create / Release turns the active layer's flag over and is a
+  history step; nothing happens on the bottom layer, which is never
+  clipped (moving or deleting a layer to the bottom releases it). A layer
+  made inside a group (the active layer, or the one above it, is
+  clipped) joins it (the owner, 2026-10-19); deleting a base releases the
+  layers clipped to it (the owner, 2026-10-19); Merge down keeps the lower
+  layer's place in its group, and the merged pixels are the two as they
+  looked; duplicating keeps the flag; Flatten leaves one unclipped layer.
+  A clipped row is indented under its base with a bent arrow. Kept in the
+  session and in .ora files (PSD clipping still opens folded into masks);
+  agents: `layer {action: clip | release_clip}`, and the layers list says
+  `clipped`.
+
+### Attributes of the active layer (any kind)
+
+- **L-20 Rename**: changes iff the new name differs.
+- **L-21 Opacity**: values above 100 are 100; changes iff it differs.
+- **L-22 Blend mode**: changes iff it differs.
+
+### Adjustment layers
+
+- **L-30 New adjustment layer**: an adjustment layer (L-2), visible, 100 %,
+  Normal. With a selection, its mask is the selection (Photoshop);
+  without, it has no mask. Operations that change the image's size cannot
+  be adjustment layers, and invalid parameters are refused (nothing
+  happens).
+- **L-31 Change adjustment**: on an adjustment layer, changes iff the
+  parameters differ; on any other kind nothing happens.
+- **L-32 Add a look of your own**: *n* ≥ 1 adjustment layers, one per
+  adjustment of the look, stacked above the active layer in order, the
+  last one active; each masked by the selection if there is one. One
+  history step. A look with no adjustments does nothing.
+
+### Masks
+
+- **L-40 Add mask**: the active layer (any kind) gets a mask: the
+  selection, or showing everything without one. Nothing happens when it
+  already has a mask (Photoshop: the command is unavailable).
+- **L-41 Delete mask**: removes the mask; nothing happens without one.
+- **L-42 Invert mask**: changes iff there is a mask (the mask stays).
+- **L-43 Refine mask edge**: needs a mask (else nothing happens); changes
+  iff the refined mask differs.
+
+### Text layers
+
+- **L-43a Paint a mask** (usability pass, UX-37): painting on a layer's mask with the Brush (black hides, white shows) is one content step, "Paint mask", a change of the mask's content like L-43; nothing happens on a layer without a mask. Which of the picture or the mask painting changes is chosen by clicking their thumbnails; it is not part of the layer model.
+- **L-50 New text**: a text layer (L-2), visible, no mask, 100 %, Normal.
+  Empty text is refused.
+- **L-51 Edit text**: on a text layer, changes iff the text, font, size,
+  color, place or alignment differ (it stays a text layer); on any other
+  kind nothing happens. Empty text is refused.
+- **L-52 Rasterizing**: a text layer whose pixels are changed by anything
+  other than L-51 or L-60 (painting, fills, filters, adjustments applied to
+  it, Match colors, merging, geometry) becomes a **pixel** layer, as
+  Photoshop rasterizes type. Nothing else turns a text layer into pixels.
+  A text layer is created only by L-50 or by duplicating (L-11) a text
+  layer.
+
+### Moving (see move-tool.md)
+
+- **L-60 Move by (dx, dy)**: (0, 0) does nothing. Otherwise a pixel layer's
+  pixels and a text layer's text move (text stays editable), the mask
+  moving with the layer; on an adjustment layer only its mask moves, and
+  without a mask nothing happens. The kind never changes.
+
+### Pixel edits
+
+- **L-70 Edit pixels** (brush, eraser, fills, every filter, adjustment or
+  effect applied directly, healing, Remove object, pasting, Match colors):
+  on a pixel layer, changes iff the pixels differ; on a text layer that
+  changes them, it becomes a pixel layer (L-52); on an adjustment layer
+  nothing happens and the user is told to select a pixel layer **(ours;
+  Photoshop would paint the adjustment's mask)**.
+- **L-72 Clear and Cut (UX-122)**: Edit › Clear (Delete or Backspace)
+  makes the selected area of the active layer transparent, as much as the
+  selection covers it (soft edges soft); on the bottom layer it makes it
+  white (Photoshop fills Background with the background color; we have only
+  white **(ours)**). It is a pixel edit (L-70): on a text layer that changes,
+  it becomes pixels (L-52), on an adjustment layer nothing happens and the
+  user is told to select a pixel layer, and it changes iff the pixels differ.
+  With no selection it does nothing and says "select an area first". Edit ›
+  Cut (Ctrl+X) is Copy and then Clear, as one step. Not while a text field or
+  a panel has the keyboard.
+- **L-71 Match colors to the layers below**: a pixel edit (L-70) that
+  needs a layer below; on the bottom layer nothing happens.
+
+### Geometry
+
+- **L-80 Resize, rotate, flip, crop, straighten, perspective, enlarge, add
+  border, canvas size**:
+  apply to every layer and mask together; every text layer becomes a pixel
+  layer (L-52) **(ours: Photoshop keeps type editable through these; ours
+  is simpler and is revisited if users ask)**; changes iff anything
+  differs. Nothing else in the stack changes.
+
+## Outside the formal spec (unit-tested)
+
+Pixel and mask values, compositing (blend formulas, opacity, masks), text
+rendering, names given to new layers ("Layer *n*", "… copy", a text
+layer's first line), files (OpenRaster keeps every kind; Photoshop files
+open per psd-adjustments.md and the PSD reader's tests).
+
+- **L-81 Filters do not mix in the color under transparent pixels.** When
+  a filter (blur, sharpen, glow, noise reduction…) works on a layer that has
+  transparency, each fully transparent pixel counts, for the filter, as the
+  nearest pixel that shows; the colors under transparent pixels are kept as
+  they were afterwards, so an identity filter still changes nothing (L-3).
+  Before, a white disc cut out on black blurred with a gray rim just inside
+  its edge (131 where white was meant), and a dark brush stroke on a new
+  layer blurred with a light one. Fills are not filters: they put color where
+  there was none. (Transparency itself is not blurred: its edge stays as
+  cut.)

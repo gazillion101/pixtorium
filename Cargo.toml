@@ -1,0 +1,73 @@
+[package]
+name = "pixtorium"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Pixtorium: an approachable, AI-native image editor (desktop + web)"
+license-file = "LICENSE"
+publish = false
+repository = "https://github.com/gazillion101/pixtorium"
+readme = "README.md"
+keywords = ["image-editor", "image-processing", "mcp", "egui"]
+categories = ["multimedia::images", "graphics"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+arboard = "3.6.1"
+ort = { version = "2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-rustls", "copy-dylibs", "api-27"] }
+rayon = "1.12.0"
+rfd = "0.17"
+ureq = "3.4.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Blob", "Headers", "Request", "RequestInit", "RequestMode", "Response", "Document", "DomException", "DomRect", "Element", "Event", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "IdbDatabase", "IdbFactory", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode", "Storage", "Url", "Window", "AbortController", "AbortSignal", "DedicatedWorkerGlobalScope", "WorkerGlobalScope", "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Navigator", "CssStyleDeclaration", "AddEventListenerOptions", "UiEvent"] }
+wasm-bindgen = "0.2"
+
+# The spec conformance tests run natively (they start the compiled oracle).
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+proptest = "1"
+# End-to-end tests of the real window, headless.
+egui_kittest = { version = "0.35", features = ["eframe"] }
+egui = "0.35"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# The WebP encoder is slow unoptimized (a 1.3-megapixel export took over a
+# minute in a debug build; about a second optimized).
+[profile.dev.package.oxideav-vp8]
+opt-level = 3
+[profile.dev.package.oxideav-webp]
+opt-level = 3
+# The HEVC decoder is many times slower unoptimized.
+[profile.dev.package.zune-heic]
+opt-level = 3
+
+[patch.crates-io]
+zune-heic = { path = "vendor/zune-heic" }
+
+[features]
+# D-2: the Linux installers run on glibc 2.28 (src/glibc_compat.rs).
+glibc-2-28 = []
+
+[dependencies]
+ab_glyph = "0.2.32"
+# UX-236: Triangulate's Delaunay triangulation (pure Rust, also on the web).
+delaunator = "1.1"
+eframe = { version = "0.35", features = ["persistence"] }
+epaint_default_fonts = "0.35"
+serde_json = "1"
+# Icons: Phosphor (MIT), as a font.
+egui-phosphor = "0.13"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "pnm", "tga", "tiff", "webp"] }
+flate2 = "1.1"
+zip = { version = "9.0.3", default-features = false, features = ["deflate"] }
+tiff = "0.11"
+oxideav-webp = { version = "0.3", default-features = false }
+zune-heic = "0.5.0"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

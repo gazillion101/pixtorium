@@ -1,0 +1,22 @@
+//! Pixtorium — an approachable, AI-native image editor.
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod ai;
+pub mod assistant;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cli;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod connect;
+pub mod core;
+pub mod engine;
+pub mod formats;
+pub mod gpu;
+pub mod mcp;
+pub mod mem;
+pub mod ops;
+pub mod recovery;
+pub mod selection;
+pub mod storage;
+pub mod text;
+pub mod ui;
+pub mod web_start;

@@ -1,0 +1,578 @@
+# The assistant edits: tools, on-device models, and pictures it makes
+
+Status: **done** (2026-10-13): asked by the product owner (2026-10-13): "people
+will expect an active participation of LLM in editing. For example, remove
+or insert something in the picture. The assistant should be smart enough
+to decide whether to call tools or to call multimodal LLM, perhaps with a
+mask." The loop's rules (AS-6, AS-20) are in `spec/Assistant.agda`; the
+layer a generated picture becomes is in `spec/Layers.agda` (L-90).
+
+## Findings
+
+The QA run of 2026-10-13 found the
+assistant translating requests into tool calls from a list of recipes and
+never looking at what it had done:
+
+- it claimed effects it had not applied and substituted another
+  effect when a word matched no recipe;
+- it looped on `select` for a request with no recipe;
+- it left ghosts after Remove object and a hard line in a sky edit
+ , because nothing checked the result;
+- it could not add or replace anything: there was no model that makes
+  pictures, only models that select (BiRefNet, MobileSAM), fill (LaMa,
+  MI-GAN), see depth and enlarge.
+
+## The policy: what the assistant does with a request
+
+- **AS-1 An adjustment** (brighter, warmer, sharper, more contrast, a
+  style, black and white, a vignette, a caption): one tool call, then the
+  answer. It does not look at the picture first.
+- **AS-2 A request that depends on what is in the picture** (where
+  something is, what is wrong with it, "the sky", "the man on the left"):
+  the assistant looks first (`view_image`), with the ruler (AS-10) when
+  it will have to point.
+- **AS-3 Remove something**: find it (AS-11), `remove_object`, then the
+  check (AS-20).
+- **AS-4 Add, replace or change content** ("put a hat on the dog",
+  "replace the sky with a sunset", "add a boat on the lake", "make the
+  wall brick"): find where (AS-11), or take the user's own selection, then
+  `generate` (AS-30), then the check (AS-20).
+- **AS-5 What it cannot do, it says**: in one sentence, naming the nearest
+  thing it can do. It never substitutes another effect for the one asked
+ , and never says it did something it did not do.
+- **AS-6 The answer carries the record**: the editor, not the model,
+  appends to the answer the History steps the request made, by name
+  ("Done: Select object, Remove object."), or "Nothing was changed." when
+  it made none. A false claim in the model's words is then visible next
+  to the truth. `spec/Assistant.agda`: the record lists exactly the
+  successful edits, in order.
+- **AS-7 Guide me** is unchanged: edits are opened for the user instead
+  of applied; generating is not offered in Guide me.
+
+## Finding things in the picture
+
+- **AS-10 The ruler.** `view_image` takes `ruler: true`: lines across the
+  preview every 50, 100, 200, 500, 1000, 2000, 5000 or 10000 image pixels
+  (the smallest spacing that gives at most 12 lines across the longer
+  side), each labeled with its image coordinate along the top and the
+  left edge, so a model that sees the preview can give points in image
+  pixels; each cell is named at its center (A1 at the top left, columns
+  are letters, rows are numbers), and `select {shape: object, cells:
+  ["F2", "F3"]}` takes the names of the cells a thing covers, as a box
+  grown by a quarter cell, because a model reads a label more reliably
+  than it reads positions. With the ruler the preview is 1:1 where the picture fits in
+  2048 pixels, so preview positions are image coordinates; the note says
+  the spacing and that coordinates are image pixels. Agents outside get
+  it too.
+- **AS-11 Pointing and checking the selection.** The assistant selects an
+  object with `select {shape: object, box: [x, y, width, height]}` drawn
+  generously around it (MobileSAM's box prompt; points on it and
+  `exclude` points off it refine), or the subject with `shape: subject`
+  (BiRefNet). A selection a model found shows itself: the result carries
+  a picture of the selection's area with the outside dimmed, so the
+  assistant sees what it got before removing or generating, and corrects
+  it when it covers the wrong thing.
+
+- **AS-12 A removal that would wreck the picture is refused.** When the
+  selection covers more than a third of the picture, `remove_object` is
+  not run for the model; it is told why (one thing is rarely that much;
+  the points were off) and to select again with points only on the thing.
+  The user can still select such an area and remove it by hand.
+- **AS-14 Nothing is done blind.** When a call returns a picture (a
+  look, a found selection showing itself), the other calls the model
+  asked for in the same reply are not run; each gets the answer that it
+  was decided before the picture was seen. The model looks, then asks
+  again.
+- **AS-13 The record names steps, not parameters:** "Remove object", not
+  the engine's "Remove object {expand: 12}".
+
+## Checking the result
+
+- **AS-20 Every content edit is checked before the answer.** A content
+  edit is `remove_object` or `generate`. After one succeeds, the editor
+  shows the assistant the changed area (the selection's bounds grown by
+  half their size on every side, at most 768 pixels across) with a caption
+  asking it to judge the result, before the model may answer.
+  `spec/Assistant.agda`: an answer while a check is pending is not
+  accepted; the loop makes the check and asks again.
+- **AS-21 One more try.** When the check shows remains (parts of the
+  object, a seam, a smear, content that does not fit), the assistant redoes
+  the edit once: Remove object with `expand: 25` (the default of 6 leaves
+  twigs and streaks), or generate with a corrected prompt. Then it
+  reports what it sees, good or not.
+- **AS-22 Cost.** A check is one preview of at most 768 pixels across.
+  Adjustments (AS-1) are not checked: the user sees them live.
+
+## Generating
+
+- **AS-30 `generate {prompt}`** makes new content inside the selection:
+  - it needs a selection; without one the error says to select where
+    first (subject, object, a rectangle, or all);
+  - the area around the selection (its bounds plus half their size of
+    context on every side, at least 16 pixels, within the picture) and
+    the selection as a black-and-white mask go to the picture model with
+    the prompt, scaled so the longer side is between 512 and 1024 pixels
+    (a small area is scaled up, so the model has room for detail, and
+    scaled back on placing);
+  - what comes back is scaled to that area and placed as a new pixel
+    layer directly above the active one, active, named "Generated:
+    <prompt>", with a mask from the selection, in one History step
+    ("Generate: <prompt>"). `spec/Layers.agda` L-90.
+  - outside the selection nothing changes: the mask hides whatever else
+    the model touched, and the user can refine the mask, lower the
+    opacity, or delete the layer.
+- **AS-31 The picture model** is chosen under **Pictures** in the
+  Assistant panel's model settings: **Google Gemini**
+  (`gemini-2.5-flash-image`, its own protocol), **OpenAI** (`gpt-image-1`,
+  the `images/edits` protocol, the mask as transparency), or **a server
+  on this computer** (AS-36). A hosted one takes the person's own key
+  (filled in from the chat key of the same provider when there is one),
+  with a "Get an API key" link and the note that the key stays on this
+  device, is sent only to that provider and is billed there, a few cents
+  a picture (pay as you go; no subscription, which keeps the business
+  rule). Each picture provider keeps its own key, as the chat providers
+  do (UX-43). Without a key, `generate` is not offered to the model, and
+  the assistant answers requests to add or change content with: "To add
+  or change things in the picture, enter a Google key under Pictures in
+  the Assistant panel."
+- **AS-36 A picture model on this computer.** The choice "A server on
+  this computer" sends `images/edits` (multipart: the area, the mask with
+  white where to generate, the words) to an address (default
+  `http://127.0.0.1:1234`) and takes the picture back as base64. That is
+  what stable-diffusion.cpp's `sd-server` speaks, with an editing model
+  such as **FLUX.2 klein 4B** (Apache-2.0): at 4 bits the model is 2.5 GB,
+  its Qwen3-4B text encoder 2.5 GB and the VAE 0.2 GB, about 5–6 GB of
+  GPU memory, so it fits beside a chat model (product owner, 2026-10-13:
+  "4 bit quantized is the target"; Ollama runs no picture model on Linux).
+  Nothing leaves the machine and a picture costs nothing. The recipe:
+  ```
+  curl -L -o flux-2-klein-4b-Q4_0.gguf https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf
+  curl -L -o qwen3-4b-Q4_K_M.gguf https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf
+  curl -L -o flux2-vae.safetensors https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/main/vae/diffusion_pytorch_model.safetensors
+  sd-server --diffusion-model flux-2-klein-4b-Q4_0.gguf --llm qwen3-4b-Q4_K_M.gguf --vae flux2-vae.safetensors --cfg-scale 1.0 --offload-to-cpu
+  ```
+  (stable-diffusion.cpp built with `-DSD_CUDA=ON`.) Later, the library
+  can be linked into Pixtorium as the chat model's is, so the Assistant
+  panel downloads it like the other models.
+- **AS-32 The web editor** does the same from the page, with the key the
+  person entered there.
+- **AS-33 Agents** that bring their own picture model get the two halves:
+  `generate_material {prompt}` returns the area (PNG), the mask (PNG) and
+  the rectangle; `generate_place {png, x, y, width, height, prompt}` puts
+  a result back as the layer of AS-30. The assistant uses the same two.
+- **AS-34 The transcript** shows "generate: <prompt>", then "Generated W
+  × H" or the model's refusal in words.
+- **AS-35 Acceptance**: unit tests for the policy (`spec/Assistant.agda`
+  conformance), for the request and reply builders (no network), for the
+  placement (outside the selection unchanged, the layer masked and
+  active, the History label), for the ruler; an assistant run with a
+  scripted model and a fake picture model: the check is shown before the
+  answer, the answer ends with the record, a prompt that needs generating
+  without a key gets the AS-31 sentence; a live test against Gemini when
+  `PIXTORIUM_GEMINI_KEY` is set, and one against a local server when
+  `PIXTORIUM_PICTURES_URL` is set, skipped otherwise.
+
+## Agents
+
+- **AS-37 Agents get the same guidance.** The MCP server's `instructions`
+  (what Claude Code, Codex or Claude Desktop read when they connect)
+  describe the workflow the assistant follows: the ruler and its cells,
+  `select object` by cells, box or points, checking the selection the
+  result shows, `remove_object` with `expand`, looking at the result, the
+  sign of a selection gone wrong, and the two halves of generating for an
+  agent with its own picture model. Tool descriptions say what a result
+  carries (how much is selected; a found selection's picture).
+
+- **AS-38 It does not go round in circles.** Two kinds of call are not
+  run again, and the model is told so: the very same call twice in a row
+  (it cannot answer differently), and one tool called more than six times
+  in a row with no edit in between (select nineteen times with new
+  arguments, nothing applied); the model is told to apply the operation
+  asked for or say what it cannot do. Looking at the picture (view_image,
+  image_info, list_images, list_operations, pick_color) is exempt from the
+  second. Three refusals end the run with a plain message ("kept repeating
+  the same step"; it adds that what was already done stays, and can be
+  undone in History), instead of using up all the steps. An edit starts afresh,
+  and a call that merely alternates (select all, select none, select all) is
+  fine.
+
+- **AS-39 An edit to one area has a soft edge.** The assistant's
+  policy and the MCP instructions tell a model to select the area (sky,
+  background, a person) with a feather of about 2% of the picture's width,
+  to prefer a subject selection to a polygon it draws, and to check that
+  no line shows where the edit stops. (Before, "make the sky more
+  dramatic" came back with a hard, ruler-straight line across the valley.)
+
+- **AS-40 An unknown tool lists the real ones.** Calling a tool that does
+  not exist (a model made up `set_adjustment`) answers with the list of
+  tools, and says that an operation's name also works as a tool and that
+  adjustment layers are actions of `layer`, instead of only "unknown tool".
+
+- **AS-41 A rectangle may be given as `box`.** `select` with a rectangle or
+  ellipse takes `box: [x, y, width, height]` as well as x, y, width and
+  height (a local Gemma kept giving a box, as `select object` takes it,
+  and kept being refused: "give x, y, width and height"). A box that is not
+  four numbers says so.
+
+- **AS-42 A size without a position is at the corner.** Where a tool takes a
+  rectangle (`view_image`, `select`, `crop`…), `width` and `height` without
+  `x` and `y` mean x = 0, y = 0 (a local Gemma sent the picture's whole size
+  to `view_image` and got "missing or non-numeric `x`"). A position without
+  a size is still refused.
+
+- **AS-43 A record of selections alone says the picture is unchanged.** When
+  the only steps made are selections ("Select subject, Select similar
+  color"), the line under the answer says "Nothing was changed in the
+  picture, only selected: …" instead of "Done: …" (a local Gemma answered
+  "I adjusted the color balance" after its apply failed; the record then
+  read like a success).
+
+- **AS-44 An unknown parameter says what is near and what is allowed.** The
+  error lists every parameter with its range and default, and puts the ones
+  whose names share a word with the wrong one first ("Did you mean
+  midtones_yellow_blue?"). A small model asked color_balance for
+  `blue_level`, saw only a bare list of ten names, and gave up twice.
+  A generic word (`name`, `style`, `type`, `preset`, `mode`…) points to the
+  operation's choice parameters (the model sent `look {name: "sunset"}`).
+
+- **AS-45 A model that answers right after a failed call is sent back to it
+  once.** When the last tool call failed and the model answers in words
+  instead of fixing it, the editor says "your last call failed: …; fix the
+  arguments or say plainly that you could not", once per request (the
+  default local model gave up after one wrong parameter name and claimed
+  the sky was bluer). A second answer is taken as it is.
+
+- **AS-46 A selection the assistant leaves is said.** When the assistant's
+  last selection step is a selection (not Select all or Deselect), the line
+  under its answer adds "The selection is still active, so the next edit
+  applies only inside it. Select › None clears it." (after "make the sky
+  bluer" the sky stayed selected, and the next "make it warmer" would have
+  touched only the sky, with nothing to say why).
+
+- **AS-47 Lens blur needs a point to keep sharp.** The assistant's Lens blur
+  without `focus: [[x, y]]` is not run; the model is told to read the
+  subject's position from the ruler and call again. Without it the focus is
+  the middle of the picture: "blur the background but keep the dead tree
+  sharp" kept the mountains sharp and blurred the tree (the opposite). The
+  panel and other agents are unchanged (the middle is still the default).
+
+- **AS-48 "All but a thing" is selected by inverting.** The assistant's prompt
+  says: select the thing, then `select {shape: invert}`, then apply. A model
+  that picks "all" with mode subtract (everything minus anything) gets
+  "Nothing is selected … Subtracting all leaves nothing. To select everything
+  but an area: select the area, then select shape invert." (the 26B QAT model
+  looped on this for "blur the background but keep the dead tree sharp").
+
+- **AS-49 A model that only selected is sent back once.** When the model
+  answers having made nothing but selections, and the request did not ask
+  to select, the editor says "you only made a selection; nothing in the
+  picture has changed: apply the operation now, or say plainly what you could
+  not do". Once per request, with AS-45's nudge (the default model selected
+  35% of the picture for "make the lake a deeper blue" and answered).
+
+- **AS-50 An operation's own tool takes apply's arguments.** Calling an
+  operation by its name (`light`, `white_balance`) with `{operation: "light",
+  parameters: {...}}` works: the wrapper is unwrapped. The default model
+  (gemma4:e4b) sent that shape every time and got "unknown parameter
+  `operation`" six times in a row, then said the tools were broken.
+
+- **AS-51 Adding text says where it went.** The result of `layer` add_text and
+  set_text ends with "The text starts at x=…, y=… of W x H: top left" (thirds),
+  so a model that meant the bottom sees it put the text at the top (the
+  default model wrote "added a title at the bottom of the image" over a text
+  placed at y=100 of 933).
+  A text that starts outside the picture says so ("OUTSIDE the … picture: it
+  cannot be seen") instead of "bottom".
+
+- **AS-52 The assistant saves and closes only when asked.** `save_image` is
+  refused unless the request says save, export, download, write or names a
+  file type; `close_image` unless it says close. The refusal tells the model
+  to leave the file alone and say File › Export… makes a copy for email, the
+  web or print. (For "make it smaller for email" the default model wrote
+  `for_email.jpg` into the working folder, renamed the open picture, and
+  answered that it had rotated it.)
+
+- **AS-53 An apply that changed nothing says so.** When `apply` (or an
+  operation's own tool) makes no History step (L-3: the picture is the same),
+  its result no longer reads "Applied …" alone: it adds "It changed nothing:
+  the picture is the same as before … Try other settings, or tell the person
+  so." (a model answered "I applied a mild unsharp mask" over a result that
+  changed nothing).
+
+- **AS-54 An unknown look lists the real ones.** `looks` apply with a name
+  that is not a look answers with every built-in name, and for "vintage",
+  "retro" or "old" says faded_film or sepia (the default model asked for
+  "Vintage", was told only "see looks list", and gave up).
+
+- **AS-62 Prompt example: crop around a thing.** Select it (subject or
+  object), then crop with no parameters (the selection's bounds); a crop
+  given only a size is cut from the middle (UX-114). ("Crop tightly around
+  the balloon" had been an 800 x 400 crop of the wrong place.)
+
+- **AS-63 An agent's crop beyond the picture is refused.** `apply` crop with a
+  width or height larger than the picture (and no turn angle) is an error:
+  "crop: 1080 x 1080 does not fit inside the 477 x 567 picture, so it would
+  only add empty canvas. Choose a size inside it (the biggest square is …)".
+  The panel still grows the canvas on purpose, and so does Add border. (A
+  1080 x 1080 "square for Instagram" of a 477 x 567 picture had been reported
+  as a crop to a square.) The prompt adds "undo everything → undo {steps:
+  50}" and "a crop must stay inside the picture" (the model undid one step).
+
+- **AS-64 Prompt example: a frame is the border operation.** "A frame or
+  border around the photo" → `apply border {size: 30, background: '#ffffff'}`
+  (the default model did not know Add border existed and stacked layers until
+  the loop guard stopped it).
+
+- **AS-65 The reply is in the person's language.** The prompt says to reply
+  in the language the request was written in (the default model answered a
+  Russian and a German request in English). The editor's own lines under the
+  answer ("Done: …") stay English, as the interface is.
+
+- **AS-66 Prompt example: redder.** The color_balance example covers red
+  too: a thing redder → `midtones_cyan_red: 30` (for "make the balloon
+  redder" the default model pushed magenta/green, which is the opposite).
+
+- **AS-55 A question is answered, not edited.** A request that begins like a
+  question for information ("is my photo sharp enough to print?", "what is
+  vibrance?", "how do I crop a picture?") may not change the picture: apply,
+  layer, looks, generate and an operation's own tool are refused with "the
+  person asked a question; answer in words and offer the edit". Looking is
+  allowed, and so is opening a panel. "Can you make it brighter?" is a
+  request and is not refused. (The default model applied an unsharp mask to
+  "is my photo sharp enough to print?".)
+  The same holds for questions that begin with the usual question words in
+  Russian, German, French and Spanish ("Как обрезать картинку?").
+
+- **AS-56 No words, nothing done: ask for words once.** A model that answers
+  with no text and made no step is told, once, to say in a sentence what it
+  did or what the person should do (for "how do I crop a picture?" the
+  default model opened the Crop panel and the answer was only "Nothing was
+  changed.").
+
+- **AS-57 A run that ends on a failed step, after something was done, says
+  so.** When the last call failed (nothing succeeded after it) and the record
+  has a step besides selections, the line under the answer adds "The last
+  step it tried failed, so what is said above may not have happened." With
+  nothing done, or only a selection, the record line already says so (the
+  default model answered "I applied the sunset look" over three failed calls;
+  the record said "only selected"). With nothing done, the same note is added when the answer
+  claims something anyway (a change made, "I have opened the panel") after a
+  failed last call, but not to a plain "I could not".
+
+- **AS-58 A selection in force is told to the model.** With each request the
+  model is told when a selection is active (its bounds) and that operations
+  apply only inside it, and to clear it first (`select {shape: none}`) if the
+  request is about the whole picture. (After "make the sky a sunset" the sky
+  stayed selected; "turn the photo into a black and white drawing" then
+  turned only the sky black and white, and the answer said the image.)
+
+- **AS-59 A claimed change with nothing done is sent back once.** When the
+  model answers that it made a change in the first person ("I applied the
+  black and white effect", no question mark) and no step was made, and the
+  request was not a question, it is told once that no call changed the
+  picture: make it with a tool, or say plainly it could not. (The default
+  model answered that without calling anything.)
+
+- **AS-60 Apply says which layer it changed.** With more than one layer, the
+  apply result reads "…to the whole image, on the active layer "Hello" only",
+  and the prompt says edits change the active layer only (after add_text the
+  text layer is active: select layer 0 or use add_adjustment). (After "write
+  Hello…", "make it brighter" brightened the white text, changed nothing,
+  and the model said it brightened the whole image.)
+
+- **AS-61 Prompt examples for "too saturated" and "cartoon".** The assistant's
+  examples say too saturated → `vibrance {saturation: -30}` (vibrance alone
+  spares vivid colors) and a cartoon or drawing look → hand_drawing or
+  posterize (no look is called cartoon).
+
+## Out of scope, for now
+
+- A picture model that runs on this computer (a diffusion model is
+  2 GB or more and slow without a GPU); a second hosted picture model.
+- Grounding by words alone ("the car" → a mask without the model
+  pointing): needs an open-vocabulary detector that is not here yet.
+
+- **AS-67 Prompt example: a circle around a thing is select + stroke.** An
+  ellipse or rectangle selection slightly larger than the thing, then
+  `apply stroke {width, color, position}` (UX-123, "put a red
+  circle around the lake" had no tool).
+
+- **AS-68 Ordinary edits use apply, not an adjustment layer each.** The
+  prompt says to use `apply` for an ordinary edit (it can be undone) and to
+  make an adjustment layer only when the person asks for one or for
+  non-destructive editing, since each is a new layer in their Layers panel
+  and a failed attempt leaves it behind (the default model left five layers
+  after five plain requests, and the 26B model left stray ones when it
+  "kept repeating").
+
+- **AS-69 A stroke is checked like a removal.** `apply` stroke counts as a
+  content edit (AS-20): the changed area is shown to the model before it may
+  answer, and the prompt says to undo and redo it when the line is not on the
+  thing. (The default model put a red ring in the sky beside the balloon and
+  answered that it had circled the balloon.)
+
+- **AS-70 Prompt examples: flip, rotate, keep part.** "Upside down" is `flip
+  {axis: vertical}`, "mirrored" `flip {axis: horizontal}`, "turn it" `rotate
+  {degrees: 90}`, and "delete the left half" is a crop of the right half
+  with x, y, width and height (the default model tried a layer "rotate"
+  action and gave up on "flip it upside down", and cropped 700 pixels from
+  the middle for "delete the left half").
+
+- **AS-71 The assistant is measured, not guessed at.** Prompt wording can
+  only be judged by sampling a real model, and a single try proves nothing
+  (the default model picked a different operation for "make it warmer" on
+  four tries in a row, then the right one four times after one example was
+  reworded). `scripts/assistant_bench.py` runs a fixed list of plain
+  requests (warmer, cooler, brighter, darker, contrast, black and white,
+  sharpen, rotate, flip, square crop, border, old film, colors pop, and a
+  question that must change nothing) on a fresh scratch app each, a chosen
+  number of times, checks what was called and what the picture became,
+  keeps the result per model, and says what got better or worse since the
+  last run. On demand only (it needs Ollama and minutes), never in the gate.
+
+- **AS-72 A misplaced parameter says whose it is.** When a call gives an
+  operation a parameter it does not have, the error also says if that name
+  is another operation (the parameters were nested under it:
+  `color_balance {white_balance: {...}}`) or a parameter another operation
+  has (`temperature` belongs to white_balance), so the next try can be
+  right. (Measured with the benchmark, AS-71: "make it warmer" and "make it
+  cooler" each failed one try in three that way.)
+
+- **AS-73 Parameters nested under the operation's own name are used.** `light
+  {light: {exposure: -0.3}}` is `light {exposure: -0.3}`: the call runs, and
+  the result says where parameters go. (The default model wrote it for "make
+  it darker" about half the time, and spent a step on the error each time;
+  found by the benchmark, AS-71.) Another operation's name nested inside is
+  still an error that names that operation (AS-72).
+
+- **AS-74 A call written out as text is sent back once.** An answer that
+  contains a line like `light {exposure: -0.5}` or `apply(...)` (a tool or
+  operation with its arguments) while nothing was done is a call that was
+  typed, not made; the model is told so, once, and asked to make it. (The
+  default model did this about one try in six for "make it darker" and then
+  said "Nothing was changed.")
+
+- **AS-75 Parameters that belong to one other operation run that
+  operation.** When none of a call's parameters are the named operation's
+  and exactly one other operation has all of them, that one is run and the
+  result says so: `color_balance {method: manual, temperature: -30}` is
+  `white_balance`. (Asking for "make it cooler", the default model did this
+  four tries in six; AS-72's error naming the owner was not enough for it.)
+
+- **AS-76 The assistant replaces a file only when told to.** A `save_image`
+  with `overwrite: true` is refused unless the request says overwrite,
+  replace, same name or again; the model is told to save without it and to
+  choose another name if the file exists. (For "save it as a jpeg on my
+  desktop" the default model sent `overwrite: true` unasked, to a path it had
+  made up.) Also, "remove the background" is told apart from Remove object
+  in the system prompt: select the subject and add a layer mask, nothing
+  else (the default model, one try in two, ran Remove object on the
+  selected subject and said the background was gone; with the sentence, one
+  try in six). The benchmark (AS-71) has the case.
+
+- **AS-77 One point needs no list around it, and a background blur is a
+  point.** A parameter that is a list of points accepts a single point
+  written as `[340, 620]` for `[[340, 620]]` (the default model wrote
+  `focus: [340, 620]`, and was refused, in two tries of three for "blur the
+  background"). The system prompt now says: blur the background is
+  `lens_blur {focus: [[x, y]]}` on the thing to keep sharp, with no
+  selection (a selection plus Blur blurred the thing itself). It also
+  says "never switch" language: its examples "Russian for Russian, German
+  for German" were copied into answers to English requests, in about one try
+  in twenty.
+
+- **AS-78 A parameter a tool does not have is said to be ignored.** A call to
+  `select`, `layer`, `save_image` or another tool with a parameter it does not
+  take (a misspelling such as `widht`, `nmae`) still runs, and its result ends
+  with "NOTE: `widht` is not a parameter of select and was ignored; it takes:
+  …", so a caller sees the slip instead of a call that quietly did something
+  else. (Operations already refuse unknown parameters, AS-72.)
+
+- **AS-79 Sky edits have recipes.** The system prompt says: select the sky
+  with `select {shape: sky, feather: 20}`, then darken it with `light
+  {exposure: -0.5}`, make it more dramatic with `light {exposure: -0.4,
+  contrast: 40}` and `vibrance {vibrance: 30}`, bluer with `white_balance
+  {method: manual, temperature: -30}`. (Without them "make the sky more
+  dramatic" got a color balance nudge on whatever was selected.)
+
+- **AS-80 "Everything except one thing" has its recipe.** The system prompt
+  gives "black and white but keep the lake blue" as: select the lake, invert
+  the selection, `black_and_white`. (Before, the default model answered that it
+  could not keep one color; with the sentence it did it once in three tries and
+  flailed in the others.)
+
+- **AS-82 The newer selection tools and dodge and burn have recipes
+  .** The system prompt says: grow, shrink, smooth or put a border on
+  the selection with `select {shape: expand | contract | smooth | border,
+  amount}`; select every pixel of a color with `select {shape: color_range,
+  x, y}` (or `color`), fuzziness 40 by default; keep a selection with `select
+  {shape: save, name}` and bring it back with `load`; lighten or darken part
+  of a picture by hand with a soft selection and `dodge_burn {amount: 30,
+  range: midtones}` (negative to darken; range shadows or highlights). The
+  benchmark has not been rerun for the added lines (the window was not
+  usable for it this session).
+
+- **AS-83 The built-in model says its state.** Under the Assistant's
+  model choice, the built-in model always shows one line: not downloaded (the
+  download offer, as before), downloaded but llama-server missing (the
+  warning, as before), "Ready on this computer; it starts when you ask
+  (a few seconds the first time)", "Starting the model…" while it loads, and
+  "Running on this computer" once it answers. The line changes by itself as
+  the state does, after a download too, without reopening the panel.
+
+- **AS-81 The built-in model's hardware is checked before the download, and
+  the benchmark has a floor.** The Assistant panel, where it offers
+  the 5 GB download of the built-in model, first looks at this computer:
+  with less than 12 GB of memory it says so ("This computer has 8 GB of
+  memory; the built-in model needs about 8 GB free to run well, so it will
+  be slow here. Use Ollama on a stronger computer, or your own key with a
+  hosted model, under Settings."), and with fewer than 4 processor cores
+  that replies will take minutes. The download stays available: the choice
+  is the person's. Where the memory cannot be read nothing is said. The
+  threshold (12 GB) is ours: the model's weights take about 5 GB and the
+  rest of the editor a few more, and an 8 GB laptop swaps. The release
+  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=37` (the
+  floor is the best full run so far, 37 of 42, on the default model) on a
+  machine whose window is not throttled, and the script exits non-zero
+  below the floor, so a prompt change that lost ground does not ship.
+
+- **AS-84 A web request can be stopped, gives up in time, and errors read
+  as words.** In the browser, Stop ends the request in flight at
+  once (it used to wait for the provider, which might never answer), and a
+  provider that has not answered in 3 minutes is given up with "the
+  provider did not answer in 3 minutes", leaving the assistant free. A
+  failed reply that is a web page (a gateway or proxy error such as 502)
+  is said as "502: the server answered with a web page instead of data
+  (often a gateway or proxy error); try again in a moment", never shown as
+  raw HTML.
+
+- **AS-85 In the browser, an unreachable local server says how to allow
+  this page.** When the browser's assistant cannot reach a server on
+  this computer (Ollama, LM Studio), the chat says so with the hint the
+  settings give: is it running, and does it allow requests from this page
+  (Ollama: set OLLAMA_ORIGINS to this site's address; LM Studio: turn on
+  CORS). An unreachable provider elsewhere says to check the connection.
+  The browser has no custom endpoint, so its messages never name one.
+
+- **AS-86 new_image refuses a size too large as asked.** An agent's
+  `new_image` larger than 30000 pixels a side, or than the most Pixtorium
+  edits, is refused with the size it asked for and the limits ("50000 x 10
+  is too large: at most 30000 pixels a side and 100 megapixels"). Finding:
+  each side was cut to 30000 first, so 50000 x 10 made a 30000 x 10
+  picture, and 100000 x 100000 said "30000 x 30000 is too large".
+
+- **AS-87 Lessons the assistant teaches.** Not scripted lesson
+  files: a lesson is a short goal the assistant teaches from. Each is the
+  sample photo with one problem put in on purpose (Fix a dark photo, Fix a
+  color cast, Bring back a hazy photo, Straighten a crooked horizon, Clean
+  up dust spots), what is wrong, and which tools fix it. The empty
+  Assistant panel lists them under "Learn"; choosing one turns Guide me on
+  and asks "Teach me: <title>". Asking in words ("teach me to fix a dark
+  photo") does the same. The assistant opens the practice picture as its
+  own tab ("Lesson: <title>"), opens one step at a time for the person to
+  apply, and explains it. When the person says they are done, it checks
+  the result from the picture: average brightness, the red-to-blue
+  balance, the spread of brightness, how many dust spots are left. It
+  tells them what was measured against the photo as taken. A tilt is
+  judged by looking. Agents: `lesson {action: list | start | check,
+  lesson}`.

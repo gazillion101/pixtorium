@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# D-10: cuts a release (docs/requirements/distribution.md).
+#
+#   scripts/release.sh --draft     the commits since the last release, to
+#                                  write CHANGELOG.md's entry from
+#   scripts/release.sh X.Y.Z       release X.Y.Z
+#
+# Before releasing, CHANGELOG.md needs a "## X.Y.Z — DATE" entry written for
+# people (it is shown on the download page). Then: the version in
+# Cargo.toml, a commit and the tag vX.Y.Z (pushed: CI runs on it), the
+# release workflow for Windows and macOS, scripts/publish_downloads.sh
+# (Linux, the Windows installers, the upload), the downloads list
+# committed, and the site deployed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+if [ "${1:-}" = "--draft" ]; then
+  git log --no-merges --format='- %s' ${last:+"$last"..}HEAD
+  exit 0
+fi
+new=${1:?"usage: scripts/release.sh X.Y.Z (or --draft)"}
+[[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $new" >&2; exit 1; }
+[ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "not on main" >&2; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "uncommitted changes" >&2; exit 1; }
+git fetch -q origin main --tags
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main differs from origin/main" >&2; exit 1; }
+old=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+python3 - "$old" "$new" <<'PY'
+import sys
+o, n = (tuple(map(int, v.split('.'))) for v in sys.argv[1:])
+sys.exit(0 if n > o else f"{sys.argv[2]} is not newer than {sys.argv[1]}")
+PY
+! git rev-parse -q --verify "v$new" >/dev/null || { echo "v$new exists" >&2; exit 1; }
+# The entry for people: there, with something in it, and naming no old
+# engine or predecessor (W-5).
+python3 - "$new" <<'PY'
+import re, sys
+v = sys.argv[1]
+t = open('CHANGELOG.md').read()
+m = re.search(rf'^## {re.escape(v)} — \d{{4}}-\d\d-\d\d\n(.*?)(?=^## |\Z)', t, re.M | re.S)
+if not m or not re.search(r'^- ', m.group(1), re.M):
+    sys.exit(f'CHANGELOG.md has no "## {v} — DATE" entry with items (scripts/release.sh --draft helps)')
+bad = re.search(r'(?i)\bengine\b|1\.55|\b[35]\.0\b|picture ?man', m.group(1))
+if bad:
+    sys.exit(f'CHANGELOG.md {v}: "{bad.group(0)}" must not be shown')
+PY
+
+sed -i "0,/^version = \"$old\"/s//version = \"$new\"/" Cargo.toml
+cargo update -p pixtorium --offline -q
+git commit -q -am "Pixtorium $new"
+git tag -a "v$new" -m "Pixtorium $new"
+git push -q origin main "v$new"
+echo "tagged v$new"
+
+# Windows and macOS.
+gh workflow run release.yml --ref "v$new"
+sleep 15
+run=$(gh run list -w release -L 5 --json databaseId,headBranch \
+  -q "[.[] | select(.headBranch == \"v$new\")][0].databaseId")
+[ -n "$run" ] || { echo "the release run did not start" >&2; exit 1; }
+gh run watch "$run" --exit-status
+scripts/publish_downloads.sh "$run"
+git add deploy/downloads.json
+git commit -q -m "Downloads for $new"
+git push -q origin main
+scripts/deploy.sh
+echo "released $new"

@@ -1,0 +1,393 @@
+//! UX-178: File › Batch convert, the folder-to-folder converter
+//! (desktop; the browser has no folders).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use eframe::egui;
+
+use crate::engine::macros::{self, Macro};
+use crate::formats::{self, Export};
+
+/// How far a run is, shared with the panel: files done, files in all, and
+/// a stop request (honored between files).
+#[derive(Default)]
+pub struct Progress {
+    pub done: AtomicUsize,
+    pub total: AtomicUsize,
+    pub stop: AtomicBool,
+}
+
+/// What a run did: the files written, and each that failed with why.
+#[derive(Debug, Default)]
+pub struct Report {
+    pub written: Vec<PathBuf>,
+    pub failed: Vec<(PathBuf, String)>,
+    pub stopped: bool,
+}
+
+impl Report {
+    /// The panel's line at the end.
+    pub fn summary(&self) -> String {
+        let mut s = format!(
+            "Converted {} picture{}",
+            self.written.len(),
+            if self.written.len() == 1 { "" } else { "s" }
+        );
+        if self.stopped {
+            s.push_str(" (stopped)");
+        }
+        if !self.failed.is_empty() {
+            s.push_str(&format!("; {} could not be:", self.failed.len()));
+            for (p, why) in &self.failed {
+                let name = p
+                    .file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                s.push_str(&format!("\n{name}: {why}"));
+            }
+        }
+        s
+    }
+}
+
+/// The pictures Pixtorium reads in `dir` (not its subfolders), by name.
+pub fn pictures_in(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut v: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.is_file())
+        .filter(|p| {
+            p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                super::platform::IMAGE_EXTS.contains(&e.to_ascii_lowercase().as_str())
+            })
+        })
+        .collect();
+    v.sort();
+    Ok(v)
+}
+
+/// Where `src`'s copy goes in `dst`: its name with the format's extension,
+/// " (1)", " (2)" … added rather than overwrite anything.
+pub fn target(src: &Path, dst: &Path, ext: &str) -> PathBuf {
+    let stem = src
+        .file_stem()
+        .map_or_else(|| "picture".into(), |s| s.to_string_lossy().into_owned());
+    let mut p = dst.join(format!("{stem}.{ext}"));
+    let mut n = 1;
+    while p.exists() {
+        p = dst.join(format!("{stem} ({n}).{ext}"));
+        n += 1;
+    }
+    p
+}
+
+/// Converts every picture in `src` into `dst` by `e`, with the macro `m`
+/// played on each first (UX-178), counting in `progress`. A file
+/// that fails is reported and the rest go on.
+pub fn convert_folder(
+    src: &Path,
+    dst: &Path,
+    e: &Export,
+    m: Option<&Macro>,
+    progress: &Arc<Progress>,
+) -> Result<Report, String> {
+    let files = pictures_in(src)?;
+    std::fs::create_dir_all(dst).map_err(|err| format!("{}: {err}", dst.display()))?;
+    progress.total.store(files.len(), Ordering::Relaxed);
+    let ext = e.format.extensions()[0];
+    let mut report = Report::default();
+    for f in files {
+        if progress.stop.load(Ordering::Relaxed) {
+            report.stopped = true;
+            break;
+        }
+        let one = || -> Result<PathBuf, String> {
+            let mut stack = formats::open_layers(&f).map_err(|err| err.to_string())?;
+            if let Some(m) = m {
+                stack = crate::mcp::macro_on(stack, m)?;
+            }
+            let bytes = formats::export(&stack, e).map_err(|err| err.to_string())?;
+            let out = target(&f, dst, ext);
+            std::fs::write(&out, bytes).map_err(|err| err.to_string())?;
+            Ok(out)
+        };
+        match one() {
+            Ok(out) => report.written.push(out),
+            Err(why) => report.failed.push((f, why)),
+        }
+        progress.done.fetch_add(1, Ordering::Relaxed);
+    }
+    Ok(report)
+}
+
+/// A run's result, when it arrives.
+type Running = std::sync::mpsc::Receiver<Result<Report, String>>;
+
+/// The dialog's state: folders, settings, the run and its result.
+pub struct Dialog {
+    pub src: String,
+    pub dst: String,
+    pub export: Export,
+    /// The macro played on each picture first, by name.
+    pub play: Option<String>,
+    run: Option<(Arc<Progress>, Running)>,
+    result: Option<String>,
+}
+
+impl Default for Dialog {
+    fn default() -> Self {
+        Dialog {
+            src: String::new(),
+            dst: String::new(),
+            export: Export::PRESETS[0].1,
+            play: None,
+            run: None,
+            result: None,
+        }
+    }
+}
+
+impl Dialog {
+    /// A run is going.
+    pub fn busy(&self) -> bool {
+        self.run.is_some()
+    }
+}
+
+/// The formats a copy can be written in.
+const FORMATS: [formats::Format; 5] = [
+    formats::Format::Jpeg,
+    formats::Format::Png,
+    formats::Format::WebP,
+    formats::Format::Tiff,
+    formats::Format::Bmp,
+];
+
+fn choose_folder(title: &str) -> Option<PathBuf> {
+    // For tests that press anything: no native dialog.
+    if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
+        return None;
+    }
+    rfd::FileDialog::new().set_title(title).pick_folder()
+}
+
+impl super::App {
+    /// UX-178: File › Batch convert…, while open.
+    pub(super) fn batch_dialog(&mut self, ctx: &egui::Context) {
+        let Some(mut d) = self.batch.take() else {
+            return;
+        };
+        if let Some((_, rx)) = &d.run {
+            match rx.try_recv() {
+                Ok(r) => {
+                    d.result = Some(match r {
+                        Ok(report) => report.summary(),
+                        Err(e) => e,
+                    });
+                    d.run = None;
+                }
+                Err(_) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
+            }
+        }
+        let mut open = true;
+        egui::Modal::new(egui::Id::new("batch")).show(ctx, |ui| {
+            ui.heading("Batch convert");
+            ui.label(
+                egui::RichText::new(
+                    "Converted copies of every picture in a folder. The originals stay as they are.",
+                )
+                .weak(),
+            );
+            ui.add_space(6.0);
+            let idle = d.run.is_none();
+            egui::Grid::new("batch").num_columns(3).spacing([10.0, 8.0]).show(ui, |ui| {
+                for (label, path, title) in [
+                    ("Source folder", &mut d.src, "Pictures to convert"),
+                    ("Destination folder", &mut d.dst, "Where the copies go"),
+                ] {
+                    ui.label(label);
+                    let r = ui.add_enabled(idle, egui::TextEdit::singleline(path).desired_width(260.0));
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, label));
+                    if ui.add_enabled(idle, egui::Button::new("Choose…")).clicked()
+                        && let Some(p) = choose_folder(title)
+                    {
+                        *path = p.display().to_string();
+                    }
+                    ui.end_row();
+                }
+                // a macro played on each picture first, as the
+                // Image Processor's Run Action.
+                ui.label("Macro");
+                let all = macros::all();
+                let combo = egui::ComboBox::from_id_salt("batch-macro")
+                    .selected_text(d.play.clone().unwrap_or_else(|| "None".into()))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut d.play, None, "None");
+                        for m in &all {
+                            ui.selectable_value(&mut d.play, Some(m.name.clone()), &m.name);
+                        }
+                    });
+                super::widgets::named_combo(combo.response, "Batch macro");
+                ui.end_row();
+                ui.label("Setting");
+                let combo = egui::ComboBox::from_id_salt("batch-preset")
+                    .selected_text("Ready-made…")
+                    .show_ui(ui, |ui| {
+                        for (name, e) in Export::PRESETS {
+                            if ui.selectable_label(d.export == e, name).clicked() {
+                                d.export = e;
+                            }
+                        }
+                    });
+                // UX-132: named for assistive tools and the driver.
+                super::widgets::named_combo(combo.response, "Batch setting");
+                ui.end_row();
+                ui.label("Format");
+                let combo = egui::ComboBox::from_id_salt("batch-format")
+                    .selected_text(d.export.format.description())
+                    .show_ui(ui, |ui| {
+                        for f in FORMATS {
+                            ui.selectable_value(&mut d.export.format, f, f.description());
+                        }
+                    });
+                super::widgets::named_combo(combo.response, "Batch format");
+                ui.end_row();
+                if matches!(d.export.format, formats::Format::Jpeg | formats::Format::WebP) {
+                    // UX-132: named by its label.
+                    let l = ui.label("Quality");
+                    ui.add(egui::Slider::new(&mut d.export.quality, 1..=100))
+                        .labelled_by(l.id);
+                    ui.end_row();
+                }
+                ui.label("Longest side");
+                ui.horizontal(|ui| {
+                    ui.add(egui::DragValue::new(&mut d.export.long_side).range(0..=30000).suffix(" px"));
+                    ui.label(egui::RichText::new("0 keeps the size; never enlarged").weak());
+                });
+                ui.end_row();
+            });
+            ui.add_space(6.0);
+            if let Some((p, _)) = &d.run {
+                let (done, total) = (p.done.load(Ordering::Relaxed), p.total.load(Ordering::Relaxed));
+                ui.add(
+                    egui::ProgressBar::new(if total > 0 { done as f32 / total as f32 } else { 0.0 })
+                        .text(format!("{done} of {total}")),
+                );
+            }
+            if let Some(r) = &d.result {
+                ui.label(r);
+            }
+            ui.horizontal(|ui| {
+                if idle {
+                    let ready = !d.src.trim().is_empty() && !d.dst.trim().is_empty();
+                    if ui.add_enabled(ready, egui::Button::new("Convert")).clicked() {
+                        let p = Arc::new(Progress::default());
+                        let (src, dst, e, q) =
+                            (PathBuf::from(d.src.trim()), PathBuf::from(d.dst.trim()), d.export, p.clone());
+                        let m = d.play.as_deref().and_then(macros::find);
+                        let rx = super::platform::spawn(move || convert_folder(&src, &dst, &e, m.as_ref(), &q));
+                        d.run = Some((p, rx));
+                        d.result = None;
+                    }
+                    if ui.button("Close").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                        open = false;
+                    }
+                } else if ui.button("Stop").clicked()
+                    && let Some((p, _)) = &d.run
+                {
+                    p.stop.store(true, Ordering::Relaxed);
+                }
+            });
+        });
+        if open {
+            self.batch = Some(d);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::Image;
+    use crate::formats::Format;
+
+    /// UX-178: a folder of pictures becomes JPEGs at the longest side, the
+    /// originals untouched; a damaged file is reported and the rest still
+    /// convert; nothing is overwritten.
+    #[test]
+    fn a_folder_converts_and_failures_are_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        formats::save(
+            &src.join("a.png"),
+            &Image::new(400, 200, [200, 30, 30]),
+            None,
+        )
+        .unwrap();
+        formats::save(
+            &src.join("b.bmp"),
+            &Image::new(100, 300, [30, 200, 30]),
+            None,
+        )
+        .unwrap();
+        std::fs::write(src.join("broken.png"), b"not a picture").unwrap();
+        std::fs::write(src.join("notes.txt"), b"skip me").unwrap();
+        let before = std::fs::read(src.join("a.png")).unwrap();
+        let e = Export {
+            format: Format::Jpeg,
+            quality: 85,
+            long_side: 100,
+            strip_metadata: false,
+        };
+        let p = Arc::new(Progress::default());
+        let r = convert_folder(&src, &dst, &e, None, &p).unwrap();
+        assert_eq!(r.written.len(), 2, "{r:?}");
+        assert_eq!(r.failed.len(), 1, "{r:?}");
+        assert!(r.failed[0].0.ends_with("broken.png"));
+        assert_eq!(
+            (
+                p.done.load(Ordering::Relaxed),
+                p.total.load(Ordering::Relaxed)
+            ),
+            (3, 3)
+        );
+        let a = formats::load(&dst.join("a.jpg")).unwrap();
+        assert_eq!((a.w, a.h), (100, 50), "scaled to the longest side");
+        let b = formats::load(&dst.join("b.jpg")).unwrap();
+        assert_eq!((b.w, b.h), (33, 100));
+        assert_eq!(
+            std::fs::read(src.join("a.png")).unwrap(),
+            before,
+            "original untouched"
+        );
+        // Again into the same folder: copies, not overwrites.
+        let again = convert_folder(&src, &dst, &e, None, &Arc::new(Progress::default())).unwrap();
+        assert!(again.written[0].ends_with("a (1).jpg"), "{again:?}");
+        assert!(
+            r.summary()
+                .starts_with("Converted 2 pictures; 1 could not be:\nbroken.png: ")
+        );
+    }
+
+    /// UX-178: Stop ends the run before the next file.
+    #[test]
+    fn stop_ends_between_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        formats::save(&src.join("a.png"), &Image::new(10, 10, [0; 3]), None).unwrap();
+        let p = Arc::new(Progress::default());
+        p.stop.store(true, Ordering::Relaxed);
+        let r = convert_folder(
+            &src,
+            &dir.path().join("out"),
+            &Export::PRESETS[0].1,
+            None,
+            &p,
+        )
+        .unwrap();
+        assert!(r.stopped && r.written.is_empty());
+    }
+}

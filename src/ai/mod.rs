@@ -1,0 +1,645 @@
+//! On-device vision models, run with ONNX Runtime: subject selection
+//! (BiRefNet, MIT), click-to-select objects (MobileSAM, MIT exports) and
+//! object removal (MI-GAN, MIT). Each is downloaded once, on first use.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
+
+use ort::session::Session;
+use ort::value::Tensor;
+
+use crate::core::{Image, Mask};
+
+/// A model and the files it needs.
+#[derive(Debug)]
+pub struct ModelSpec {
+    pub id: &'static str,
+    pub title: &'static str,
+    /// What it is for, for the download prompt.
+    pub purpose: &'static str,
+    pub files: &'static [(&'static str, &'static str)],
+    pub megabytes: u32,
+}
+
+pub const SUBJECT: ModelSpec = ModelSpec {
+    id: "birefnet",
+    title: "BiRefNet (lite)",
+    purpose: "selects the subject of a photo and removes backgrounds",
+    files: &[(
+        "birefnet-lite.onnx",
+        "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx",
+    )],
+    megabytes: 224,
+};
+
+pub const OBJECTS: ModelSpec = ModelSpec {
+    id: "mobilesam",
+    title: "MobileSAM",
+    purpose: "selects the object you click",
+    files: &[
+        (
+            "mobilesam-encoder.onnx",
+            "https://huggingface.co/Acly/MobileSAM/resolve/main/mobile_sam_image_encoder.onnx",
+        ),
+        (
+            "mobilesam-decoder.onnx",
+            "https://huggingface.co/Acly/MobileSAM/resolve/main/sam_mask_decoder_single.onnx",
+        ),
+    ],
+    megabytes: 45,
+};
+
+pub const INPAINT: ModelSpec = ModelSpec {
+    id: "migan",
+    title: "MI-GAN",
+    purpose: "removes objects and fills in what was behind them",
+    files: &[(
+        "migan.onnx",
+        "https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx",
+    )],
+    megabytes: 28,
+};
+
+/// LaMa (big-lama, Apache-2.0): better than MI-GAN at large holes and
+/// repeating texture, at 512 x 512.
+pub const LAMA: ModelSpec = ModelSpec {
+    id: "lama",
+    title: "LaMa",
+    purpose: "removes objects, even large ones, and fills in what was behind them with natural texture",
+    files: &[(
+        "lama.onnx",
+        "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
+    )],
+    megabytes: 208,
+};
+
+/// Depth Anything V2 small (Apache-2.0), 8-bit: how near each part of
+/// the scene is.
+pub const DEPTH: ModelSpec = ModelSpec {
+    id: "depth",
+    title: "Depth Anything V2 (small)",
+    purpose: "sees how near or far each part of a photo is, for lens blur",
+    files: &[(
+        "depth-anything-v2-small.onnx",
+        "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx",
+    )],
+    megabytes: 27,
+};
+
+const ESRGAN_ZIP: &str = "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/real_esrgan_general_x4v3/releases/v0.64.0/real_esrgan_general_x4v3-onnx-float.zip";
+
+pub const UPSCALE: ModelSpec = ModelSpec {
+    id: "realesrgan",
+    title: "Real-ESRGAN (compact)",
+    purpose: "enlarges pictures with sharp, natural detail",
+    files: &[
+        ("real_esrgan_general_x4v3.onnx", ESRGAN_ZIP),
+        ("real_esrgan_general_x4v3.data", ESRGAN_ZIP),
+    ],
+    megabytes: 5,
+};
+
+pub const ALL: [&ModelSpec; 6] = [&SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH];
+
+fn path(file: &str) -> Option<PathBuf> {
+    crate::assistant::local::models_dir().map(|d| d.join(file))
+}
+
+pub fn ready(spec: &ModelSpec) -> bool {
+    spec.files
+        .iter()
+        .all(|(f, _)| path(f).is_some_and(|p| p.is_file()))
+}
+
+/// Downloads what is missing of `spec`.
+pub fn download(
+    spec: &ModelSpec,
+    progress: &crate::assistant::local::Progress,
+) -> Result<(), String> {
+    crate::assistant::local::download_files(spec.files, progress)
+}
+
+fn missing(spec: &ModelSpec) -> String {
+    format!(
+        "{} is not downloaded yet ({} MB; it {}). Download it from the Assistant panel's models, or ask again after downloading.",
+        spec.title, spec.megabytes, spec.purpose
+    )
+}
+
+/// Loaded sessions, by file.
+fn sessions() -> &'static Mutex<HashMap<&'static str, Session>> {
+    static S: OnceLock<Mutex<HashMap<&'static str, Session>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Runs `f` with the session for `file` of `spec` (loaded once).
+fn with_session<T>(
+    spec: &ModelSpec,
+    file: &'static str,
+    f: impl FnOnce(&mut Session) -> Result<T, String>,
+) -> Result<T, String> {
+    if !ready(spec) {
+        return Err(missing(spec));
+    }
+    let mut all = sessions().lock().map_err(|_| "model lock")?;
+    if !all.contains_key(file) {
+        let p = path(file).ok_or("no models folder")?;
+        let s = Session::builder()
+            .and_then(|mut b| b.commit_from_file(&p))
+            .map_err(|e| format!("cannot load {}: {e}", p.display()))?;
+        all.insert(file, s);
+    }
+    f(all.get_mut(file).unwrap())
+}
+
+fn err(e: impl std::fmt::Display) -> String {
+    format!("model: {e}")
+}
+
+/// Bilinear resize of a float plane.
+fn resize_plane(src: &[f32], w: usize, h: usize, nw: usize, nh: usize) -> Vec<f32> {
+    let mut out = vec![0f32; nw * nh];
+    for y in 0..nh {
+        let fy = ((y as f32 + 0.5) * h as f32 / nh as f32 - 0.5).clamp(0.0, (h - 1) as f32);
+        let (y0, ty) = (fy as usize, fy.fract());
+        let y1 = (y0 + 1).min(h - 1);
+        for x in 0..nw {
+            let fx = ((x as f32 + 0.5) * w as f32 / nw as f32 - 0.5).clamp(0.0, (w - 1) as f32);
+            let (x0, tx) = (fx as usize, fx.fract());
+            let x1 = (x0 + 1).min(w - 1);
+            let a = src[y0 * w + x0] * (1.0 - tx) + src[y0 * w + x1] * tx;
+            let b = src[y1 * w + x0] * (1.0 - tx) + src[y1 * w + x1] * tx;
+            out[y * nw + x] = a * (1.0 - ty) + b * ty;
+        }
+    }
+    out
+}
+
+/// The subject of the photo, as a soft mask (255 = subject).
+pub fn subject_mask(img: &Image) -> Result<Mask, String> {
+    const S: usize = 1024;
+    let small = crate::ops::transform::resize(img, S, S);
+    let (mean, std) = ([0.485f32, 0.456, 0.406], [0.229f32, 0.224, 0.225]);
+    let mut input = vec![0f32; 3 * S * S];
+    for (i, p) in small.px.iter().enumerate() {
+        for c in 0..3 {
+            input[c * S * S + i] = (p[c] as f32 / 255.0 - mean[c]) / std[c];
+        }
+    }
+    let logits = with_session(&SUBJECT, "birefnet-lite.onnx", |s| {
+        let t = Tensor::from_array(([1usize, 3, S, S], input)).map_err(err)?;
+        let out = s.run(ort::inputs!["input_image" => t]).map_err(err)?;
+        let (_, data) = out["output_image"]
+            .try_extract_tensor::<f32>()
+            .map_err(err)?;
+        Ok(data.to_vec())
+    })?;
+    let prob: Vec<f32> = logits.iter().map(|v| 1.0 / (1.0 + (-v).exp())).collect();
+    let full = resize_plane(&prob, S, S, img.w, img.h);
+    Ok(Mask {
+        w: img.w,
+        h: img.h,
+        data: full
+            .iter()
+            .map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
+            .collect(),
+    })
+}
+
+/// The object at the given points (x, y, and whether the point is on the
+/// object (true) or on background (false)), and/or inside `boxed` (a
+/// rectangle around it; SAM's strongest prompt), as a mask.
+pub fn object_mask(
+    img: &Image,
+    points: &[(f32, f32, bool)],
+    boxed: Option<crate::core::Rect>,
+) -> Result<Mask, String> {
+    if points.is_empty() && boxed.is_none() {
+        return Err("click on the object".into());
+    }
+    const L: usize = 1024;
+    let k = L as f32 / img.w.max(img.h) as f32;
+    let (nw, nh) = (
+        ((img.w as f32 * k).round() as usize).max(1),
+        ((img.h as f32 * k).round() as usize).max(1),
+    );
+    let small = crate::ops::transform::resize(img, nw, nh);
+    let hwc: Vec<f32> = small.px.iter().flat_map(|p| p.map(|v| v as f32)).collect();
+    let emb = with_session(&OBJECTS, "mobilesam-encoder.onnx", |s| {
+        let t = Tensor::from_array(([nh, nw, 3usize], hwc)).map_err(err)?;
+        let out = s.run(ort::inputs!["input_image" => t]).map_err(err)?;
+        let (_, data) = out["image_embeddings"]
+            .try_extract_tensor::<f32>()
+            .map_err(err)?;
+        Ok(data.to_vec())
+    })?;
+    // Points in the resized frame; a box as its two corners (labels 2
+    // and 3); without a box, the padding point SAM expects.
+    let mut coords: Vec<f32> = Vec::new();
+    let mut labels: Vec<f32> = Vec::new();
+    for &(x, y, on) in points {
+        coords.extend([x * k, y * k]);
+        labels.push(if on { 1.0 } else { 0.0 });
+    }
+    match boxed {
+        Some(b) => {
+            coords.extend([b.x as f32 * k, b.y as f32 * k]);
+            labels.push(2.0);
+            coords.extend([(b.x + b.w) as f32 * k, (b.y + b.h) as f32 * k]);
+            labels.push(3.0);
+        }
+        None => {
+            coords.extend([0.0, 0.0]);
+            labels.push(-1.0);
+        }
+    }
+    let n = labels.len();
+    let logits = with_session(&OBJECTS, "mobilesam-decoder.onnx", |s| {
+        let out = s
+            .run(ort::inputs![
+                "image_embeddings" => Tensor::from_array(([1usize, 256, 64, 64], emb)).map_err(err)?,
+                "point_coords" => Tensor::from_array(([1usize, n, 2], coords)).map_err(err)?,
+                "point_labels" => Tensor::from_array(([1usize, n], labels)).map_err(err)?,
+                "mask_input" => Tensor::from_array(([1usize, 1, 256, 256], vec![0f32; 256 * 256])).map_err(err)?,
+                "has_mask_input" => Tensor::from_array(([1usize], vec![0f32])).map_err(err)?,
+                "orig_im_size" => Tensor::from_array(([2usize], vec![img.h as f32, img.w as f32])).map_err(err)?,
+            ])
+            .map_err(err)?;
+        let (shape, data) = out["masks"].try_extract_tensor::<f32>().map_err(err)?;
+        if shape.len() != 4 || shape[2] as usize != img.h || shape[3] as usize != img.w {
+            return Err(format!("model: unexpected mask shape {shape:?}"));
+        }
+        Ok(data[..img.w * img.h].to_vec())
+    })?;
+    Ok(Mask {
+        w: img.w,
+        h: img.h,
+        // Logits: a soft edge over about a unit either side of 0.
+        data: logits
+            .iter()
+            .map(|v| ((v + 1.0) / 2.0).clamp(0.0, 1.0))
+            .map(|v| (v * 255.0 + 0.5) as u8)
+            .collect(),
+    })
+}
+
+/// Enlarges `img` 2, 3 or 4 times with Real-ESRGAN: 128-pixel tiles
+/// overlapping by 16 pixels, each contributing only its center.
+pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
+    const T: usize = 128;
+    const M: usize = 16; // margin kept from each tile's edges
+    const STEP: usize = T - 2 * M;
+    let factor = factor.clamp(2, 4);
+    let (w, h) = (img.w, img.h);
+    let (bw, bh) = (w * 4, h * 4);
+    if crate::core::checked_area(bw, bh).is_none() || bw * bh > 200_000_000 {
+        return Err(format!(
+            "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
+        ));
+    }
+    let px = |x: i64, y: i64| -> [u8; 3] {
+        // Mirror at the edges.
+        let fx = |v: i64, n: usize| -> usize {
+            let n = n as i64;
+            let mut v = v;
+            if v < 0 {
+                v = -v - 1;
+            }
+            if v >= n {
+                v = 2 * n - v - 1;
+            }
+            v.clamp(0, n - 1) as usize
+        };
+        img.get(fx(x, w), fx(y, h))
+    };
+    let mut big = Image::new(bw, bh, [0, 0, 0]);
+    with_session(&UPSCALE, "real_esrgan_general_x4v3.onnx", |s| {
+        for ty in (0..h).step_by(STEP) {
+            for tx in (0..w).step_by(STEP) {
+                let (x0, y0) = (tx as i64 - M as i64, ty as i64 - M as i64);
+                let mut input = vec![0f32; 3 * T * T];
+                for y in 0..T {
+                    for x in 0..T {
+                        let p = px(x0 + x as i64, y0 + y as i64);
+                        for c in 0..3 {
+                            input[c * T * T + y * T + x] = p[c] as f32 / 255.0;
+                        }
+                    }
+                }
+                let t = Tensor::from_array(([1usize, 3, T, T], input)).map_err(err)?;
+                let out = s.run(ort::inputs!["image" => t]).map_err(err)?;
+                let (_, data) = out["upscaled_image"]
+                    .try_extract_tensor::<f32>()
+                    .map_err(err)?;
+                let o = 4 * T;
+                // The tile's center (STEP × STEP source pixels) goes in.
+                for y in 0..4 * STEP.min(h - ty) {
+                    for x in 0..4 * STEP.min(w - tx) {
+                        let (sx, sy) = (4 * M + x, 4 * M + y);
+                        let v: [u8; 3] = std::array::from_fn(|c| {
+                            (data[c * o * o + sy * o + sx].clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+                        });
+                        big.set(4 * tx + x, 4 * ty + y, v);
+                    }
+                }
+            }
+        }
+        Ok(())
+    })?;
+    // UX-105: no halos or over-dark strokes beyond a plain
+    // enlargement's range (skipped for very large results: memory).
+    if bw * bh <= 40_000_000 {
+        let plain = crate::ops::transform::resize(img, bw, bh);
+        big = limit_to_reference(&big, &plain, 4, 0.2);
+    }
+    Ok(if factor == 4 {
+        big
+    } else {
+        crate::ops::transform::resize(&big, w * factor, h * factor)
+    })
+}
+
+/// UX-105: keeps each pixel of the AI enlargement within the range
+/// of a plain enlargement of the same picture around it (`radius` pixels,
+/// plus `slack` of that range): the model's bright halos along dark edges
+/// and its over-dark strokes go, its sharpness within the range stays.
+pub fn limit_to_reference(ai: &Image, reference: &Image, radius: usize, slack: f32) -> Image {
+    let (w, h) = (ai.w, ai.h);
+    let mut lo = reference.clone();
+    let mut hi = reference.clone();
+    // Separable min/max filters.
+    let pass = |src: &Image, lo_pass: bool, horizontal: bool| -> Image {
+        let mut out = src.clone();
+        for y in 0..h {
+            for x in 0..w {
+                let (a, b) = if horizontal {
+                    (x.saturating_sub(radius), (x + radius).min(w - 1))
+                } else {
+                    (y.saturating_sub(radius), (y + radius).min(h - 1))
+                };
+                let mut v = src.get(x, y);
+                for k in a..=b {
+                    let q = if horizontal {
+                        src.get(k, y)
+                    } else {
+                        src.get(x, k)
+                    };
+                    for c in 0..3 {
+                        v[c] = if lo_pass {
+                            v[c].min(q[c])
+                        } else {
+                            v[c].max(q[c])
+                        };
+                    }
+                }
+                out.set(x, y, v);
+            }
+        }
+        out
+    };
+    lo = pass(&pass(&lo, true, true), true, false);
+    hi = pass(&pass(&hi, false, true), false, false);
+    let mut out = ai.clone();
+    for i in 0..w * h {
+        for c in 0..3 {
+            let (l, u) = (lo.px[i][c] as f32, hi.px[i][c] as f32);
+            // A little room in flat areas, so fine texture is not flattened.
+            let m = (u - l) * slack + 6.0;
+            out.px[i][c] = (ai.px[i][c] as f32).clamp(l - m, u + m).round() as u8;
+        }
+    }
+    out
+}
+
+/// Fills `hole` (255 = remove) with what plausibly was behind it.
+/// How near each pixel is, 0 (farthest) ..1 (nearest), at the picture's
+/// size. The model sees it with the longer side at 518 pixels.
+pub fn depth(img: &Image) -> Result<Vec<f32>, String> {
+    const LONG: f32 = 518.0;
+    let (w, h) = (img.w, img.h);
+    let k = LONG / w.max(h) as f32;
+    let snap = |v: usize| (((v as f32 * k) / 14.0).round() as usize).max(1) * 14;
+    let (mw, mh) = (snap(w), snap(h));
+    let small = crate::ops::transform::resize(img, mw, mh);
+    let (mean, std) = ([0.485f32, 0.456, 0.406], [0.229f32, 0.224, 0.225]);
+    let mut input = vec![0f32; 3 * mw * mh];
+    for (i, p) in small.px.iter().enumerate() {
+        for c in 0..3 {
+            input[c * mw * mh + i] = (p[c] as f32 / 255.0 - mean[c]) / std[c];
+        }
+    }
+    let raw = with_session(&DEPTH, "depth-anything-v2-small.onnx", |s| {
+        let out = s
+            .run(ort::inputs![
+                "pixel_values" => Tensor::from_array(([1usize, 3, mh, mw], input)).map_err(err)?,
+            ])
+            .map_err(err)?;
+        let (_, data) = out["predicted_depth"]
+            .try_extract_tensor::<f32>()
+            .map_err(err)?;
+        Ok(data.to_vec())
+    })?;
+    if raw.len() != mw * mh {
+        return Err("model: unexpected result size".into());
+    }
+    let (lo, hi) = raw
+        .iter()
+        .fold((f32::MAX, f32::MIN), |(a, b), &v| (a.min(v), b.max(v)));
+    let span = (hi - lo).max(1e-6);
+    let norm: Vec<f32> = raw.iter().map(|v| (v - lo) / span).collect();
+    Ok(resize_plane(&norm, mw, mh, w, h))
+}
+
+/// Fills `hole` with LaMa when it is here, else MI-GAN.
+pub fn inpaint_best(img: &Image, hole: &Mask) -> Result<Image, String> {
+    if ready(&LAMA) || !ready(&INPAINT) {
+        inpaint_lama(img, hole)
+    } else {
+        inpaint(img, hole)
+    }
+}
+
+/// Fills `hole` (255 = fill) with LaMa. It sees a square around the hole
+/// with as much context again, at 512 x 512; when that square had to be
+/// scaled down, the fill gets the texture of the picture around it at full
+/// resolution (docs/requirements/inpainting.md). Only the hole changes.
+pub fn inpaint_lama(img: &Image, hole: &Mask) -> Result<Image, String> {
+    const S: usize = 512;
+    let (w, h) = (img.w, img.h);
+    let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+    for y in 0..h {
+        for x in 0..w {
+            if hole.data[y * w + x] > 0 {
+                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+            }
+        }
+    }
+    if x1 <= x0 {
+        return Ok(img.clone());
+    }
+    // The crop: the hole and context around it, square where it fits.
+    let big = (x1 - x0).max(y1 - y0);
+    let side = (big * 2).max(big + 64).max(S);
+    let (cw, ch) = (side.min(w), side.min(h));
+    let fit = |c: usize, len: usize, full: usize| c.saturating_sub(len / 2).min(full - len);
+    let (cx, cy) = (fit((x0 + x1) / 2, cw, w), fit((y0 + y1) / 2, ch, h));
+    // Scaled to fit 512 x 512, padded by repeating the edges.
+    let k = S as f32 / cw.max(ch) as f32;
+    let (sw, sh) = (
+        ((cw as f32 * k).round() as usize).clamp(1, S),
+        ((ch as f32 * k).round() as usize).clamp(1, S),
+    );
+    let crop = |f: &dyn Fn(usize) -> f32| -> Vec<f32> {
+        let mut v = Vec::with_capacity(cw * ch);
+        for y in cy..cy + ch {
+            for x in cx..cx + cw {
+                v.push(f(y * w + x));
+            }
+        }
+        resize_plane(&v, cw, ch, sw, sh)
+    };
+    let pad = |p: &[f32]| -> Vec<f32> {
+        let mut out = vec![0f32; S * S];
+        for y in 0..S {
+            for x in 0..S {
+                out[y * S + x] = p[y.min(sh - 1) * sw + x.min(sw - 1)];
+            }
+        }
+        out
+    };
+    let mut input = Vec::with_capacity(3 * S * S);
+    for c in 0..3 {
+        input.extend(pad(&crop(&|i| img.px[i][c] as f32 / 255.0)));
+    }
+    let m = crop(&|i| hole.data[i] as f32 / 255.0);
+    let mut mask = vec![0f32; S * S];
+    for y in 0..sh {
+        for x in 0..sw {
+            mask[y * S + x] = if m[y * sw + x] > 0.02 { 1.0 } else { 0.0 };
+        }
+    }
+    let out = with_session(&LAMA, "lama.onnx", |s| {
+        let out = s
+            .run(ort::inputs![
+                "image" => Tensor::from_array(([1usize, 3, S, S], input)).map_err(err)?,
+                "mask" => Tensor::from_array(([1usize, 1, S, S], mask)).map_err(err)?,
+            ])
+            .map_err(err)?;
+        let (_, data) = out["output"].try_extract_tensor::<f32>().map_err(err)?;
+        Ok(data.to_vec())
+    })?;
+    if out.len() != 3 * S * S {
+        return Err("model: unexpected result size".into());
+    }
+    // Back to the crop's size, and into the hole.
+    let mut res = img.clone();
+    let planes: Vec<Vec<f32>> = (0..3)
+        .map(|c| {
+            let mut p = Vec::with_capacity(sw * sh);
+            for y in 0..sh {
+                p.extend_from_slice(&out[c * S * S + y * S..c * S * S + y * S + sw]);
+            }
+            resize_plane(&p, sw, sh, cw, ch)
+        })
+        .collect();
+    for y in 0..ch {
+        for x in 0..cw {
+            let i = (cy + y) * w + cx + x;
+            let a = hole.data[i] as f32 / 255.0;
+            if a <= 0.0 {
+                continue;
+            }
+            let p = &mut res.px[i];
+            for c in 0..3 {
+                let f = planes[c][y * cw + x].clamp(0.0, 255.0);
+                p[c] = (f * a + p[c] as f32 * (1.0 - a)).round() as u8;
+            }
+        }
+    }
+    // I-2: a fill made at lower resolution gets the texture around it.
+    if k < 0.75 {
+        res = crate::ops::develop::detail::add_detail(img, &res, hole, 0.5 / k, 1);
+    }
+    Ok(res)
+}
+
+/// Fills `hole` with MI-GAN (fast, small).
+pub fn inpaint(img: &Image, hole: &Mask) -> Result<Image, String> {
+    let (w, h) = (img.w, img.h);
+    let mut chw = vec![0u8; 3 * w * h];
+    for (i, p) in img.px.iter().enumerate() {
+        for c in 0..3 {
+            chw[c * w * h + i] = p[c];
+        }
+    }
+    // MI-GAN's mask: 255 where the picture is kept, 0 where it is filled.
+    let keep: Vec<u8> = hole
+        .data
+        .iter()
+        .map(|&v| if v >= 128 { 0 } else { 255 })
+        .collect();
+    let out = with_session(&INPAINT, "migan.onnx", |s| {
+        let out = s
+            .run(ort::inputs![
+                "image" => Tensor::from_array(([1usize, 3, h, w], chw)).map_err(err)?,
+                "mask" => Tensor::from_array(([1usize, 1, h, w], keep)).map_err(err)?,
+            ])
+            .map_err(err)?;
+        let (_, data) = out["result"].try_extract_tensor::<u8>().map_err(err)?;
+        Ok(data.to_vec())
+    })?;
+    if out.len() != 3 * w * h {
+        return Err("model: unexpected result size".into());
+    }
+    let mut res = img.clone();
+    for (i, p) in res.px.iter_mut().enumerate() {
+        // Soft edges of the hole blend the fill with the picture.
+        let a = hole.data[i] as u32;
+        if a == 0 {
+            continue;
+        }
+        for c in 0..3 {
+            let f = out[c * w * h + i] as u32;
+            p[c] = ((f * a + p[c] as u32 * (255 - a) + 127) / 255) as u8;
+        }
+    }
+    Ok(res)
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+
+    /// UX-105: a bright halo and an over-dark stroke in the model's
+    /// result are brought back to the plain enlargement's range; a value
+    /// inside it is left alone.
+    #[test]
+    fn halos_and_over_dark_strokes_are_limited() {
+        // Reference: a soft dark line (value 90) on sky (200), 4 px wide.
+        let mut reference = Image::new(40, 12, [200, 200, 200]);
+        for y in 0..12 {
+            for x in 18..22 {
+                reference.set(x, y, [90, 90, 90]);
+            }
+        }
+        let mut ai = reference.clone();
+        for y in 0..12 {
+            ai.set(14, y, [250, 250, 250]); // a halo, brighter than the sky
+            ai.set(20, y, [0, 0, 0]); // darker than the line
+            ai.set(5, y, [195, 195, 195]); // inside the range already
+        }
+        let out = limit_to_reference(&ai, &reference, 4, 0.2);
+        assert!(
+            out.get(14, 6)[0] <= 200 + 22 + 6,
+            "halo: {:?}",
+            out.get(14, 6)
+        );
+        assert!(
+            out.get(20, 6)[0] >= 90 - 22 - 6,
+            "stroke: {:?}",
+            out.get(20, 6)
+        );
+        assert_eq!(out.get(5, 6), [195, 195, 195]);
+    }
+}

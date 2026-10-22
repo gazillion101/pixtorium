@@ -1,0 +1,473 @@
+//! Tools and their settings (the tool bar is drawn in shell.rs).
+
+use eframe::egui;
+
+use crate::core::Rgb;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    Rect,
+    Ellipse,
+    Polygon,
+    Lasso,
+    Wand,
+    Text,
+    Brush,
+    Eyedropper,
+    Crop,
+    Heal,
+    Object,
+    /// Moves the active layer.
+    Move,
+    /// UX-180: drags a gradient.
+    Gradient,
+    /// UX-177: measures a line on the picture.
+    Ruler,
+}
+
+impl Tool {
+    pub fn is_selection(self) -> bool {
+        !matches!(
+            self,
+            Tool::Brush
+                | Tool::Eyedropper
+                | Tool::Crop
+                | Tool::Heal
+                | Tool::Object
+                | Tool::Move
+                | Tool::Gradient
+                | Tool::Ruler
+        )
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Tool::Rect => "Rectangle",
+            Tool::Ellipse => "Ellipse",
+            Tool::Polygon => "Polygon",
+            Tool::Lasso => "Lasso",
+            Tool::Wand => "Magic wand",
+            Tool::Text => "Text",
+            Tool::Brush => "Brush",
+            Tool::Eyedropper => "Eyedropper",
+            Tool::Crop => "Crop",
+            Tool::Heal => "Spot healing",
+            Tool::Object => "Object selection",
+            Tool::Move => "Move",
+            Tool::Gradient => "Gradient",
+            Tool::Ruler => "Ruler",
+        }
+    }
+
+    /// Single-key shortcut.
+    /// UX-188: Object selection runs a model on this computer, so
+    /// the web build has no such tool (no button, key or search entry).
+    pub fn here(self) -> bool {
+        self.here_on(cfg!(target_arch = "wasm32"))
+    }
+
+    pub fn here_on(self, web: bool) -> bool {
+        !(web && self == Tool::Object)
+    }
+
+    pub fn key(self) -> egui::Key {
+        use egui::Key;
+        match self {
+            Tool::Rect => Key::M,
+            Tool::Ellipse => Key::E,
+            Tool::Polygon => Key::P,
+            Tool::Lasso => Key::L,
+            Tool::Wand => Key::W,
+            Tool::Text => Key::T,
+            Tool::Brush => Key::B,
+            Tool::Eyedropper => Key::I,
+            Tool::Crop => Key::C,
+            Tool::Heal => Key::J,
+            Tool::Object => Key::O,
+            Tool::Move => Key::V,
+            Tool::Gradient => Key::G,
+            Tool::Ruler => Key::R,
+        }
+    }
+
+    pub const ALL: [Tool; 14] = [
+        Tool::Rect,
+        Tool::Ellipse,
+        Tool::Polygon,
+        Tool::Lasso,
+        Tool::Wand,
+        Tool::Text,
+        Tool::Brush,
+        Tool::Eyedropper,
+        Tool::Crop,
+        Tool::Heal,
+        Tool::Object,
+        Tool::Move,
+        Tool::Ruler,
+        Tool::Gradient,
+    ];
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Edge {
+    Sharp,
+    Low,
+    Medium,
+    High,
+}
+
+impl Edge {
+    pub fn name(self) -> &'static str {
+        match self {
+            Edge::Sharp => "Sharp",
+            Edge::Low => "Soft",
+            Edge::Medium => "Softer",
+            Edge::High => "Softest",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Brush {
+    Square,
+    Circle,
+}
+
+pub struct Tools {
+    pub tool: Tool,
+    /// Soft edge of selections.
+    pub edge: Edge,
+    /// Brush softness (the original used the selection edge as the pen's
+    /// transparency; here they are separate).
+    pub brush_edge: Edge,
+    pub pen_size: u32,
+    /// The size was chosen by the user (kept in the settings); until then
+    /// it follows the image: a tenth of a percent of nothing is no brush
+    /// on a 12-megapixel photo (docs/requirements/usability.md, UX-7).
+    pub pen_user: bool,
+    /// The eyedropper averages this many pixels square (1, 3 or 5).
+    pub sample: u8,
+    /// Painting a mask shows the layer (white) rather than hides it (black).
+    pub mask_reveal: bool,
+    pub brush: Brush,
+    /// UX-176: how the brush's effect is blended onto the picture.
+    pub brush_mode: crate::engine::blend::BlendMode,
+    /// UX-181: how far each dab's color may vary: hue, saturation,
+    /// brightness, percent.
+    pub variation: [u8; 3],
+    /// UX-203: the square brush's angle (degrees), how far each dab
+    /// may turn at random (percent of a full turn), and whether it follows
+    /// the stroke's direction instead.
+    pub brush_angle: f32,
+    pub angle_jitter: u8,
+    pub angle_follow: bool,
+    pub color: Rgb,
+    /// UX-180: the Gradient tool's end color and shape.
+    pub color2: Rgb,
+    pub gradient: crate::ops::fill::Shape,
+    pub wand_tolerance: u8,
+    pub wand_hsv: bool,
+    pub wand_unifold: bool,
+    pub animate: bool,
+    /// UX-155: the grid over the picture, its spacing in image
+    /// pixels, and snapping of selection corners to it.
+    pub grid: bool,
+    pub grid_size: u32,
+    pub snap: bool,
+    /// UX-179: brushes saved by name.
+    pub brush_presets: Vec<BrushPreset>,
+    /// UX-159: rulers along the top and left of the canvas.
+    pub rulers: bool,
+    pub backup: bool,
+    pub theme: egui::ThemePreference,
+    /// Serve MCP so AI agents can edit the open images.
+    pub agents: bool,
+    /// The first-run welcome has been seen (UX-44).
+    pub onboarded: bool,
+    pub agent_port: u16,
+    /// Spot healing diameter, pixels.
+    pub heal_size: u32,
+    /// As `pen_user`, for the healing tool (UX-7).
+    pub heal_user: bool,
+    /// The assistant's model.
+    pub model: crate::assistant::ModelSettings,
+}
+
+impl Default for Tools {
+    fn default() -> Self {
+        // Defaults from the shipped settings file [MODE] / [COLOR].
+        Tools {
+            tool: Tool::Rect,
+            edge: Edge::Sharp,
+            brush_edge: Edge::Sharp,
+            pen_size: 24,
+            pen_user: false,
+            sample: 1,
+            mask_reveal: false,
+            heal_size: 24,
+            heal_user: false,
+            model: Default::default(),
+            brush: Brush::Circle,
+            brush_mode: crate::engine::blend::BlendMode::Normal,
+            variation: [0; 3],
+            brush_angle: 0.0,
+            angle_jitter: 0,
+            angle_follow: false,
+            color: [0, 166, 166],
+            color2: [255, 255, 255],
+            gradient: crate::ops::fill::Shape::Linear,
+            wand_tolerance: 51,
+            wand_hsv: false,
+            wand_unifold: true,
+            animate: true,
+            grid: false,
+            grid_size: 32,
+            snap: false,
+            brush_presets: Vec::new(),
+            rulers: false,
+            backup: true,
+            theme: egui::ThemePreference::Dark,
+            agents: false,
+            onboarded: false,
+            agent_port: 8737,
+        }
+    }
+}
+
+/// The brush's size range, in image pixels.
+pub const PEN_RANGE: std::ops::RangeInclusive<u32> = 1..=500;
+
+/// The size that suits an image of this size: about 1/30 of its shorter
+/// side.
+pub fn suggested_pen(w: usize, h: usize) -> u32 {
+    ((w.min(h) / 30) as u32).clamp(3, 200)
+}
+
+/// The healing tool's size for an image: about a sixtieth of its shorter
+/// side, enough to cover a blemish.
+pub fn suggested_heal(w: usize, h: usize) -> u32 {
+    ((w.min(h) / 60) as u32).clamp(8, 200)
+}
+
+/// `[` and `]`: a step finer below 8 px, a quarter larger or smaller above.
+pub fn step_pen(size: u32, larger: bool) -> u32 {
+    let s = if size < 8 {
+        if larger {
+            size + 1
+        } else {
+            size.saturating_sub(1)
+        }
+    } else if larger {
+        ((size as f32 * 1.25).round() as u32).max(size + 1)
+    } else {
+        ((size as f32 / 1.25).round() as u32).min(size - 1)
+    };
+    s.clamp(*PEN_RANGE.start(), *PEN_RANGE.end())
+}
+
+#[cfg(test)]
+mod pen_tests {
+    use super::*;
+
+    #[test]
+    fn the_brush_suits_the_image() {
+        assert_eq!(suggested_pen(640, 480), 16);
+        assert_eq!(suggested_pen(3840, 2560), 85);
+        assert_eq!(suggested_pen(10, 10), 3);
+        assert_eq!(suggested_pen(20000, 20000), 200);
+    }
+
+    #[test]
+    fn brackets_step_finely_when_small_and_by_a_quarter_when_large() {
+        assert_eq!(step_pen(1, false), 1);
+        assert_eq!(step_pen(5, true), 6);
+        assert_eq!(step_pen(5, false), 4);
+        assert_eq!(step_pen(8, true), 10);
+        assert_eq!(step_pen(100, true), 125);
+        assert_eq!(step_pen(100, false), 80);
+        assert_eq!(step_pen(500, true), 500);
+        // Every press moves, and the range is respected.
+        let mut s = 1;
+        for _ in 0..80 {
+            let n = step_pen(s, true);
+            assert!(n >= s && PEN_RANGE.contains(&n));
+            s = n;
+        }
+        assert_eq!(s, 500);
+    }
+}
+
+/// UX-177: a ruler line from `a` to `b` (image pixels): its length, its
+/// angle in degrees counter-clockwise from horizontal (−180..180; image y
+/// grows down), and its width and height.
+pub fn measure(a: egui::Pos2, b: egui::Pos2) -> (f32, f32, f32, f32) {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    // + 0.0 turns −0 (a level line drawn leftward-down) into 0.
+    let angle = (-dy).atan2(dx).to_degrees() + 0.0;
+    ((dx * dx + dy * dy).sqrt(), angle, dx.abs(), dy.abs())
+}
+
+/// UX-177: the turn (degrees, counter-clockwise) that makes a line at
+/// `angle` level or upright, whichever is nearer.
+pub fn level_turn(angle: f32) -> f32 {
+    (angle / 90.0).round() * 90.0 - angle
+}
+
+/// UX-177: the status line for a ruler line.
+pub fn ruler_text(a: egui::Pos2, b: egui::Pos2) -> String {
+    let (len, angle, w, h) = measure(a, b);
+    format!("Length {len:.1} px · Angle {angle:.1}° · W {w:.0} px · H {h:.0} px")
+}
+
+#[cfg(test)]
+mod ruler_tests {
+    use super::*;
+    use egui::pos2;
+
+    /// UX-177: length, angle (counter-clockwise, y down), width and height;
+    /// the turn that levels a line goes to the nearer of level and upright.
+    #[test]
+    fn the_ruler_measures_and_levels() {
+        let (l, a, w, h) = measure(pos2(10.0, 10.0), pos2(40.0, 50.0));
+        assert!((l - 50.0).abs() < 1e-4 && (w, h) == (30.0, 40.0));
+        assert!(
+            (a - (-53.130_1)).abs() < 1e-3,
+            "down-right is negative: {a}"
+        );
+        assert!((measure(pos2(0.0, 0.0), pos2(0.0, -5.0)).1 - 90.0).abs() < 1e-4);
+        assert!(
+            (level_turn(3.0) + 3.0).abs() < 1e-4,
+            "3° up turns 3° clockwise"
+        );
+        assert!((level_turn(-2.0) - 2.0).abs() < 1e-4);
+        assert!(
+            (level_turn(88.0) - 2.0).abs() < 1e-4,
+            "near upright goes upright"
+        );
+        assert!((level_turn(178.0) - 2.0).abs() < 1e-4);
+        assert_eq!(
+            ruler_text(pos2(0.0, 0.0), pos2(100.0, 0.0)),
+            "Length 100.0 px · Angle 0.0° · W 100 px · H 0 px"
+        );
+    }
+}
+
+/// UX-179: a brush kept under a name. `effect` is "Color", "Clone",
+/// "Push", or an operation as `{"op": name, "params": {…}}`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BrushPreset {
+    pub name: String,
+    pub size: u32,
+    pub square: bool,
+    pub edge: Edge,
+    pub mode: crate::engine::blend::BlendMode,
+    pub color: Rgb,
+    pub effect: serde_json::Value,
+}
+
+impl BrushPreset {
+    /// One line of the settings file.
+    pub fn to_json(&self) -> String {
+        serde_json::json!({
+            "name": self.name,
+            "size": self.size,
+            "square": self.square,
+            "edge": self.edge as u8,
+            "mode": self.mode.name(),
+            "color": self.color,
+            "effect": self.effect,
+        })
+        .to_string()
+    }
+
+    /// Back from [`to_json`]; None when it is not one.
+    pub fn from_json(s: &str) -> Option<BrushPreset> {
+        let v: serde_json::Value = serde_json::from_str(s).ok()?;
+        let name = v["name"].as_str()?.trim().to_string();
+        if name.is_empty() {
+            return None;
+        }
+        let edge = match v["edge"].as_u64()? {
+            1 => Edge::Low,
+            2 => Edge::Medium,
+            3 => Edge::High,
+            _ => Edge::Sharp,
+        };
+        let mode = crate::engine::blend::BlendMode::ALL
+            .into_iter()
+            .find(|m| Some(m.name()) == v["mode"].as_str())
+            .unwrap_or_default();
+        let c = v["color"].as_array()?;
+        let ch = |i: usize| c.get(i).and_then(|x| x.as_u64()).map(|x| x.min(255) as u8);
+        Some(BrushPreset {
+            name,
+            size: (v["size"].as_u64()? as u32).clamp(*PEN_RANGE.start(), *PEN_RANGE.end()),
+            square: v["square"].as_bool().unwrap_or(false),
+            edge,
+            mode,
+            color: [ch(0)?, ch(1)?, ch(2)?],
+            effect: v["effect"].clone(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod preset_tests {
+    use super::*;
+
+    /// UX-179: a saved brush comes back from its settings line as it was;
+    /// a damaged line is no brush.
+    #[test]
+    fn a_saved_brush_round_trips() {
+        let p = BrushPreset {
+            name: "Fine \"blur\" = soft".into(),
+            size: 12,
+            square: true,
+            edge: Edge::Medium,
+            mode: crate::engine::blend::BlendMode::Darken,
+            color: [10, 20, 30],
+            effect: serde_json::json!({"op": "blur", "params": {"radius": 3.0}}),
+        };
+        assert_eq!(BrushPreset::from_json(&p.to_json()), Some(p));
+        assert_eq!(BrushPreset::from_json("{not json"), None);
+        assert_eq!(BrushPreset::from_json(r#"{"name": "", "size": 3}"#), None);
+    }
+}
+
+/// UX-181: `c` varied by up to `amount` percent in hue (half a turn at
+/// 100), saturation and brightness, by `r` in −1..1 for each.
+pub fn vary(c: Rgb, amount: [u8; 3], r: [f32; 3]) -> Rgb {
+    if amount == [0; 3] {
+        return c;
+    }
+    let [h, s, v] = super::widgets::to_hsv(c);
+    let k = |i: usize| amount[i] as f32 / 100.0 * r[i].clamp(-1.0, 1.0);
+    super::widgets::from_hsv([
+        h + k(0) * 0.5,
+        (s + k(1)).clamp(0.0, 1.0),
+        (v + k(2)).clamp(0.0, 1.0),
+    ])
+}
+
+#[cfg(test)]
+mod vary_tests {
+    use super::*;
+
+    /// UX-181: no variation is the color itself; variation stays within
+    /// its range and moves only what it is set for.
+    #[test]
+    fn vary_moves_only_what_is_set() {
+        let c = [200, 80, 40];
+        assert_eq!(vary(c, [0; 3], [1.0, 1.0, 1.0]), c);
+        let [h, s, v] = crate::ui::widgets::to_hsv(c);
+        let only_hue = crate::ui::widgets::to_hsv(vary(c, [40, 0, 0], [1.0, 1.0, 1.0]));
+        assert!(
+            ((only_hue[0] - h).rem_euclid(1.0) - 0.2).abs() < 0.02,
+            "{only_hue:?}"
+        );
+        assert!((only_hue[1] - s).abs() < 0.02 && (only_hue[2] - v).abs() < 0.02);
+        let darker = crate::ui::widgets::to_hsv(vary(c, [0, 0, 50], [0.0, 0.0, -1.0]));
+        assert!((darker[2] - (v - 0.5)).abs() < 0.02, "{darker:?}");
+    }
+}

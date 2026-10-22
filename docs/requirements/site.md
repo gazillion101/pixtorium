@@ -1,0 +1,292 @@
+# The website: pixtorium.com
+
+Status: **done** (product owner, 2026-10-09: "we do need to have a decent
+landing page. Host the app on /app/"; S3 chosen for hosting). Outside the
+formal spec.
+
+## Pages
+
+- **W-1** `https://pixtorium.com/` is a landing page; `www.pixtorium.com`
+  redirects to it. `http://` redirects to `https://`.
+- **W-2** `https://pixtorium.com/app/` is the editor (the web build).
+  `/app` without the slash goes to `/app/`.
+- **W-3** The landing page says, truthfully and only about what exists:
+  what Pixtorium is (an approachable, AI-native image editor); its main
+  abilities (layers and PSD, photo adjustments and looks, retouching,
+  on-device AI, asking in words, agents over MCP); that it is pre-alpha;
+  what runs in the browser and what needs the desktop app (the on-device
+  AI and the agents' connection are desktop-only today); privacy (images
+  stay on your computer; no account); the web editor is free (said firmly, owner 2026-10-14: no account, no
+  subscription, no trial), the desktop app a single purchase, never a
+  subscription. One call
+  to action: **Open the editor** (`/app/`). Desktop downloads are listed
+  as coming soon until there are releases.
+- **W-4** Real screenshots of the editor, made with photos whose license
+  allows it (CC0 or public domain; credited on the page).
+- **W-5** It never names the predecessor product or its authors. Copyright:
+  "© 2026 Igor Plotnikov" (owner, 2026-10-21: Igor
+  Plotnikov is the copyright holder, Igor Plotnikov the sponsor), in the footer;
+  the same line in the About box and the installers. Otherwise the page does
+  not name or link a company: no "by …" tag next to the logo, no company link. One contact address, support@example.com, stays (owner,
+  2026-10-14: the privacy and security addresses went).
+- **W-6** Fast and plain: one HTML page, its own CSS, no scripts beyond a
+  few lines of our own, no third-party requests (fonts, analytics,
+  trackers). Works on phones (no horizontal scroll at 360 px), in light
+  and dark mode, with readable contrast and alt text on every image.
+  The navigation's anchor links jump to their section without animation
+  (owner, 2026-10-13: in one browser profile the animated scroll was cut
+  short and the links seemed dead), leaving room for the sticky header.
+
+## Hosting
+
+- **W-7** AWS: a private S3 bucket behind CloudFront (Origin Access
+  Control), an ACM certificate for `pixtorium.com` and `www`, Route 53
+  alias records. A CloudFront function maps directory URLs to their
+  `index.html`, adds the `/app/` slash, and redirects `www`.
+- **W-8** Security headers on every response: HSTS, `nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, frame embedding
+  denied, and a Content-Security-Policy: scripts only from the site itself
+  (plus WebAssembly), network requests only to the site, the assistant providers'
+  APIs (Anthropic, OpenAI, Google, OpenRouter, DeepSeek, Alibaba, Moonshot,
+  Z.ai) and a local assistant server; no inline scripts (the web
+  build's start-up script is moved into a file). This keeps ST-9's promise
+  that nothing else on the page can read a key kept in the browser.
+- **W-9** `.wasm` is served as `application/wasm`; the content-hashed
+  files of the app are cached for a year, the HTML is revalidated on each
+  visit.
+- **W-10** Deploys with `scripts/deploy.sh` from a developer's computer
+  (changed 2026-10-11: Actions minutes ran out; the GitHub workflow is now
+  manual-only). Before, from GitHub Actions on each push to `main`: build the
+  web app with `/app/` as its base, the landing page, sync to S3 with
+  `--delete`, invalidate CloudFront. AWS access through GitHub's OIDC (a
+  role that may only write that bucket and invalidate that distribution),
+  no long-lived keys.
+
+## Visitor statistics (owner's request, 2026-10-11)
+
+Who came and who opened the editor, from our own server logs: no scripts,
+no cookies, no third party, nothing that can read an API key (storage.md
+ST-9). Google Analytics and similar tools were considered and set aside for
+that reason.
+
+- **W-12 Logs.** CloudFront writes standard access logs to a private S3
+  bucket (`pixtorium-logs-<account>`), kept 90 days, then deleted. Public
+  access to the bucket stays blocked.
+- **W-13 The privacy text is true.** The About section says the site sets no
+  cookies and runs no analytics scripts, and that the web server keeps
+  standard access logs (IP address, page, browser, referrer) for 90 days to
+  count visits.
+- **W-14 Where people click.** Every "Open the editor" link says where it
+  is: `/app/?from=nav`, `?from=hero`, `?from=pricing` (the query changes
+  nothing the visitor sees). Links from elsewhere may add `?ref=` or
+  `utm_source=`, which the report shows.
+- **W-15 The report.** `scripts/stats.py` reads the logs and produces a
+  readable report (text, and a self-contained `build/stats.html`) for a
+  period (default 30 days): visitors and page views per day; where they came
+  from (referrer sites, `ref`/`utm_source`); desktop or phone, browser,
+  system; rough place (the CloudFront location that served them); the
+  funnel: landing visitors, who opened `/app/` and from which link, and who
+  actually loaded the editor (its WebAssembly). Bots and crawlers are left
+  out; `--exclude-ip` leaves out your own visits. Visitors are counted by a
+  per-day hash of IP and browser that is never written to the report. A
+  parser that is unit-tested on sample log lines.
+- **W-16 Starting says what is happening.** The editor never sits on a
+  black screen or an endless "Loading": while it downloads, the page shows
+  how much has arrived ("Downloading Pixtorium… 2.1 of 14 MB"). When
+  nothing arrives for 20 seconds it says the network may be blocking the
+  download (some networks cut long downloads from foreign servers) and
+  suggests another connection (mobile data) or a VPN, with Reload. When
+  the editor has downloaded but has not started 25 seconds later, the page
+  reloads once with `?webgl`; if that does not start either, it says
+  Pixtorium could not start in this browser, with the browser and its
+  graphics (WebGPU, WebGL 2) named, so a screenshot tells what failed.
+  `/app/?webgl` uses WebGL only (no WebGPU), for browsers whose WebGPU
+  hangs or crashes. Start errors appear in that message, never only in the
+  console.
+  The fallback reloads to `?webgl` itself, not `?webgl=`.
+
+## Questions (owner's request, 2026-10-13)
+
+- **W-17 The two kinds of model are explained.** A **Questions** section
+  (linked from the navigation) answers, in plain words and only with what
+  exists: that the assistant uses two kinds of model, a *chat model* that
+  reads the request, looks at the picture, decides and uses the editor's
+  tools, and a *picture model* that paints when something is to be added
+  or replaced (docs/requirements/assistant.md); that only the first is
+  needed to ask in words; where both are set (Assistant tab › model
+  settings: the provider and key for chat, **Pictures** below it); the
+  choices for each (chat: Automatic on the desktop, a provider with your
+  own key, or a model server on your computer; pictures: Google Gemini or
+  OpenAI with your key, or a server on your computer running
+  stable-diffusion.cpp with FLUX.2 klein, with the command to start it);
+  what they cost (a few cents a picture with a hosted picture model,
+  nothing on your own computer; no subscription); and what leaves the
+  computer (only the part being edited, to the provider you chose; nothing
+  with local models); what the on-device models are for (each by name,
+  purpose and size, downloaded once on first use, desktop only); and what
+  MCP is and why one would connect an agent (Claude Code, Codex, Claude
+  Desktop drive the editor through the same tools, on this computer only,
+  with the same models). Plain HTML `<details>`, no scripts (W-6). The
+  browser/desktop table has a row for the picture model.
+
+- **W-18 The editor fits the window.** The canvas is pinned to the page's
+  viewport (the page itself never scrolls). When the browser window is
+  smaller than that viewport (a test browser emulating a larger screen, a
+  window dragged smaller than the layout) the editor takes the window's
+  size, so its right panel and bottom bar are not cut off with no way to
+  reach them. In a normal window nothing changes. (`web/fit.js`, tested by
+  `scripts/test_fit.py`.) Owner, 2026-10-14: "make sure that the wasm
+  content fits the window".
+- **W-19 An idle editor does not draw.** With nothing happening (the start
+  screen, a picture open, an operation open and previewing) the web editor
+  makes no draw calls: it paints when something changes and then waits. A
+  window-title command sent every frame once kept it painting hundreds of
+  times a second (UX-130). `scripts/web_smoke.mjs` loads the built site in
+  headless Chrome, opens the sample and an operation, and fails above 8 draw
+  calls a second at rest, on an error in the console, or if nothing is drawn;
+  `scripts/gate.sh --web` builds the site and runs it.
+
+- **W-20 A comparison.** The landing page has a **How it compares**
+  section after Pricing (and a Compare link in the navigation): a table of
+  Pixtorium, Photoshop, Affinity and Pixelmator Pro on what the editor
+  costs, what generative AI costs, working without an account, running in
+  the browser, running on Linux, and an agent driving it over MCP. Facts
+  only, dated ("as of October 2026"), taken from the makers' own pages
+  (Adobe's plans page, Apple's Pixelmator Pro page, the press on Affinity
+  becoming free with a Canva account); a dash means "we found no such
+  thing", said under the table with a contact address for corrections and
+  a note that prices change. On a phone the table scrolls inside its box;
+  the page does not.
+
+- **W-21 Starts on a GPU with small textures.** The editor asks the
+  graphics device for no more than it has: textures up to 8192 px where the
+  GPU allows it, otherwise the GPU's own maximum (4096 on many Android
+  tablets). It never fails to start because a fixed limit is higher than
+  the device's; a picture bigger than the limit is shown scaled down, as
+  any picture over the texture size already is, and so is an operation's
+  live preview, also when it is redrawn after a change (the preview
+  was uploaded at full size and crashed the editor, e.g. any slider on a
+  5000-pixel photo on a 4096-pixel tablet). Owner, 2026-10-17: a
+  friend's Android tablet stopped with "max_texture_dimension_2d 8192
+  better than allowed 4096". The same rule holds on the desktop.
+
+- **W-22 The web editor can be driven by tests.** The web app is
+  one canvas, so a browser test could only click pixels. With `?driver`
+  or `?test` in the address (`/app/?driver`), the editor installs the GUI
+  driver of the desktop's `--driver` as `window.pixtorium`; without it
+  nothing is installed and ordinary visitors pay nothing. Without it
+  `window.pixtorium` is undefined (the canvas's id made it an
+  element), so a script can tell whether the driver is on. The desktop
+  build has no `window.pixtorium`. Every call returns a promise; nothing
+  blocks the page. An action queues its input (real pointer and key
+  events, as the desktop driver feeds) for the next frames and resolves
+  once they were taken and the editor is idle (nothing being computed). A
+  file chooser asked for without a real click or key press (as the
+  driver's are) opens nothing, by the browser's rule, so the app says so
+  and names the page's one file input, `input#pixtorium-file`, where a test
+  can set files instead; a chooser closed without a choice leaves no input
+  behind (each attempt added a hidden input and said nothing). Once
+  the app has stopped (the "Pixtorium stopped working" banner), every call
+  rejects at once with "pixtorium: the app stopped; reload the page" (
+  calls waited 120 s and said "still busy"). In a hidden tab (which draws
+  no frames) `state()` and `snapshot()` answer from the last frame instead
+  of failing, and `state().assistant` lists the browser assistant's
+  conversation as the desktop's does. `state()` has `placing`, true
+  while a pasted or duplicated piece waits to be placed. A start
+  that fails says why in the browser's words, not Rust's debug text.
+  A malformed call rejects its promise with an Error whose message starts
+  `pixtorium:`; it never stops the editor.
+  A click on a widget aims at the part of it that can be hit (as its
+  scroll area clips it); a widget scrolled out of view, or under an open
+  menu or window, is refused with the reason instead of clicking whatever
+  lies on top. The desktop's `--driver` does the same.
+  - `snapshot()`: the accessibility tree as text, a ref per widget
+    (`- button "File" [ref=e12]`), the same format as the desktop's
+    `ui_snapshot`.
+  - `click(target, {double, button, modifiers})`: `target` is a ref
+    (`"e12"`), a label (`"File"`: the exact label first, else the
+    smallest widget whose label contains it), or `{x, y}` in page points.
+  - `type(text)`: types into the focused widget.
+  - `key(combo)`: `"Escape"`, `"Ctrl+N"`, `"Shift+Ctrl+Z"` (Ctrl is Cmd
+    on a Mac); an unknown key or modifier is an error.
+  - `state()`: the editor's state as an object (open images, History,
+    layers, tool, selection, open operation, message, busy).
+  - `idle()`: resolves once queued input is taken and nothing is being
+    computed.
+  - `waitFor(text, timeoutMs = 10000)`: resolves once some widget shows
+    the text.
+  - `call(name, args)`: any other call of the desktop driver by its tool
+    name and arguments (`ui_drag`, `ui_scroll`).
+  `scripts/web_smoke.mjs` loads `/app/?driver`, checks that a snapshot
+  lists the File menu, that clicking File lists "New…", that Escape
+  closes it, and that malformed calls reject.
+
+- **W-23 The web editor refuses what it cannot hold, and never crashes for
+  memory.** A browser gives the editor at most 4 GB, and a picture
+  takes about 55 bytes a pixel there once open (its layers, its undo, the
+  copy on screen), so 100 megapixels, the desktop's limit, cannot fit. The
+  web editor counts the memory it holds and, before a step that needs much
+  more (a new or opened picture, a new or duplicated layer, an operation,
+  a change of size), estimates what it needs; when that would pass 3 GB it
+  does not start and says so: "There isn't enough memory left in the
+  browser for this (about N MB more is needed). Close other images or
+  layers you don't need, or use the desktop app for very large pictures."
+  Nothing is lost, and the editor keeps working. The banner after a crash
+  no longer promises that images are kept: it says to reload and that
+  images kept in this browser will be offered back. The desktop is
+  unchanged. Measured in headless Chrome: a new 12-megapixel picture holds
+  468 MB, 35 megapixels 1.9 GB, each extra layer about 15 bytes a pixel.
+
+## Acceptance
+
+- **W-11** After a deploy: `/` and `/app/` answer 200 over HTTPS with the
+  headers of W-8; `www` and `http` redirect; the editor loads and runs in a
+  real browser with the CSP in force (no CSP errors in the console); the
+  landing page has no horizontal scroll at 360 px; with the editor's
+  download held up (`scripts/throttle-server.py` cuts it after 16 KB), the
+  page says so within 20 seconds (W-16).
+
+- **W-24 Heavy work runs in Web Workers.** A browser page has one
+  thread for drawing and for work, so an operation on a photo-size
+  picture froze it for seconds (6 s for a 24-megapixel picture), and so
+  did keeping the session (4 s). Operations from the catalog (their
+  previews and their Apply), the built-in commands, size and shape
+  changes (and the Rotate and Size previews), a brush's effect, the
+  assistant's operations (on a copy of the picture, as an outside
+  agent's on the desktop; its next calls wait) and keeping the session
+  run in Web Workers:
+  a second, engine-only module (about 0.8 MB) that receives the task and
+  its pixels as bytes and sends the result back; the page keeps drawing
+  (no pause over half a second on 24 megapixels). Previews have a worker
+  of their own (a newer preview replaces an unfinished one), Apply
+  another, and the session a third, closed after each save so its memory
+  is given back. The workers start loading with the editor. Where none
+  can start, the work runs on the page, as before. A preview's picture is
+  reduced for the screen as the picture's is (UX-161), not uploaded at
+  full size. The desktop runs the same tasks on threads.
+
+- **W-25 The editor as one saved page.** `scripts/build-single-file.py`
+  makes `build/pixtorium-single.html` from the site build: the page, its
+  scripts and the editor's module (compressed, in the page), so the editor
+  runs opened from disk with no server (a browser does not let a page from
+  disk fetch the module). It has no Web Worker (W-24): operations run on the
+  page. A browser too old for it (no DecompressionStream or WebAssembly)
+  is told so in words, with the versions that work (Chrome or Edge 80,
+  Firefox 113, Safari 16.4), not "DecompressionStream is not defined"
+ .
+
+- **W-26 The widgets are in the page's accessibility tree.** The
+  web editor draws on one canvas, so a browser, a screen reader or a
+  browser test saw one text box and nothing else. Every widget the
+  desktop's accessibility tree has (menus, buttons, tabs, sliders, check
+  boxes, text fields, labels) is also an element of the page, invisible
+  and over the widget, with the same role and name (a slider's value too;
+  checked, selected and disabled as they are), so `getByRole("button",
+  { name: "Layers" })` finds the Layers tab and a screen reader reads it.
+  The elements do not take the mouse: a pointer press goes to the canvas
+  beneath, as before. Under test (`?driver` or `?test`, or a browser that
+  says it is automated) they do, so a test's plain `click()` on one
+  works: each pointer event is handed on to the canvas at once.
+  Activating one without the mouse (a screen reader, or
+  `dispatchEvent("click")`) clicks its widget. It is always on
+  and costs a frame no measurable time.

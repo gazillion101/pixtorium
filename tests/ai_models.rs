@@ -1,0 +1,428 @@
+//! The on-device vision models, on synthetic scenes. They need the models
+//! downloaded (to the data folder); without them the tests are skipped,
+//! unless PIXTORIUM_REQUIRE_MODELS=1.
+
+#![cfg(not(target_arch = "wasm32"))]
+
+use pixtorium::ai;
+use pixtorium::core::{Image, Mask};
+
+fn have(spec: &ai::ModelSpec) -> bool {
+    let ok = ai::ready(spec);
+    if !ok {
+        assert!(
+            std::env::var_os("PIXTORIUM_REQUIRE_MODELS").is_none(),
+            "{} is not downloaded",
+            spec.title
+        );
+        eprintln!("skipped: {} is not downloaded", spec.title);
+    }
+    ok
+}
+
+/// A red ball on a green, textured lawn; and where the ball is.
+fn scene() -> (Image, Mask) {
+    let (w, h) = (320, 240);
+    let mut img = Image::new(w, h, [0, 0, 0]);
+    let mut ball = Mask::empty(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let t = ((x * 7 + y * 13) % 17) as u8;
+            img.set(x, y, [40 + t, 120 + 2 * t, 40 + t]);
+            let (dx, dy) = (x as f32 - 160.0, y as f32 - 120.0);
+            if dx * dx + dy * dy < 60.0 * 60.0 {
+                let shade = (200.0 - dy) as u8;
+                img.set(x, y, [shade, 30, 30]);
+                ball.data[y * w + x] = 255;
+            }
+        }
+    }
+    (img, ball)
+}
+
+fn iou(a: &Mask, b: &Mask) -> f32 {
+    let (mut i, mut u) = (0, 0);
+    for (x, y) in a.data.iter().zip(&b.data) {
+        let (x, y) = (*x >= 128, *y >= 128);
+        i += (x && y) as u32;
+        u += (x || y) as u32;
+    }
+    i as f32 / u.max(1) as f32
+}
+
+#[test]
+fn subject_is_the_ball() {
+    if !have(&ai::SUBJECT) {
+        return;
+    }
+    let (img, ball) = scene();
+    let m = ai::subject_mask(&img).unwrap();
+    assert_eq!((m.w, m.h), (img.w, img.h));
+    let score = iou(&m, &ball);
+    assert!(score > 0.8, "IoU {score}");
+}
+
+#[test]
+fn a_click_selects_the_object() {
+    if !have(&ai::OBJECTS) {
+        return;
+    }
+    let (img, ball) = scene();
+    let m = ai::object_mask(&img, &[(160.0, 110.0, true)], None).unwrap();
+    let score = iou(&m, &ball);
+    assert!(score > 0.8, "IoU {score}");
+    assert!(ai::object_mask(&img, &[], None).is_err());
+    // A generous box around the ball (AS-11).
+    let boxed = pixtorium::core::Rect {
+        x: 80,
+        y: 40,
+        w: 160,
+        h: 160,
+    };
+    let m = ai::object_mask(&img, &[], Some(boxed)).unwrap();
+    let score = iou(&m, &ball);
+    assert!(score > 0.8, "box IoU {score}");
+}
+
+#[test]
+fn removing_the_ball_leaves_lawn() {
+    if !have(&ai::INPAINT) {
+        return;
+    }
+    let (img, ball) = scene();
+    let hole = pixtorium::engine::feather_mask(&ball, 4);
+    let hole = Mask {
+        w: hole.w,
+        h: hole.h,
+        data: hole
+            .data
+            .iter()
+            .map(|&v| if v > 8 { 255 } else { 0 })
+            .collect(),
+    };
+    let out = ai::inpaint(&img, &hole).unwrap();
+    // Where the ball was, it is now green, like the lawn.
+    let (mut red, mut green, mut n) = (0u32, 0u32, 0u32);
+    for (p, &b) in out.px.iter().zip(&ball.data) {
+        if b == 255 {
+            red += p[0] as u32;
+            green += p[1] as u32;
+            n += 1;
+        }
+    }
+    assert!(
+        green / n > red / n + 40,
+        "mean red {} green {}",
+        red / n,
+        green / n
+    );
+    // Outside the hole nothing changes.
+    assert_eq!(out.get(5, 5), img.get(5, 5));
+}
+
+/// A lawn of `w` x `h` with a red ball of radius `r` at (`cx`, `cy`).
+fn lawn(w: usize, h: usize, cx: f32, cy: f32, r: f32) -> (Image, Mask) {
+    let mut img = Image::new(w, h, [0, 0, 0]);
+    let mut ball = Mask::empty(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let t = ((x * 7 + y * 13) % 17) as u8;
+            img.set(x, y, [40 + t, 120 + 2 * t, 40 + t]);
+            let (dx, dy) = (x as f32 - cx, y as f32 - cy);
+            if dx * dx + dy * dy < r * r {
+                img.set(x, y, [200, 30, 30]);
+                ball.data[y * w + x] = 255;
+            }
+        }
+    }
+    (img, ball)
+}
+
+fn grown(m: &Mask) -> Mask {
+    let soft = pixtorium::engine::feather_mask(m, 4);
+    Mask {
+        w: soft.w,
+        h: soft.h,
+        data: soft
+            .data
+            .iter()
+            .map(|&v| if v > 8 { 255 } else { 0 })
+            .collect(),
+    }
+}
+
+/// Mean (red, green) where `m` is set.
+fn mean_rg(img: &Image, m: &Mask) -> (u32, u32) {
+    let (mut r, mut g, mut n) = (0u32, 0u32, 0u32);
+    for (p, &b) in img.px.iter().zip(&m.data) {
+        if b == 255 {
+            r += p[0] as u32;
+            g += p[1] as u32;
+            n += 1;
+        }
+    }
+    (r / n.max(1), g / n.max(1))
+}
+
+#[test]
+fn lama_removes_balls_small_and_large_anywhere() {
+    if !have(&ai::LAMA) {
+        return;
+    }
+    // A picture smaller than the model's square, a large one with the ball
+    // near a corner, and a big ball.
+    for (w, h, cx, cy, r) in [
+        (320, 240, 160.0, 120.0, 60.0),
+        (1600, 1000, 1500.0, 80.0, 40.0),
+        (900, 700, 450.0, 350.0, 220.0),
+    ] {
+        let (img, ball) = lawn(w, h, cx, cy, r);
+        let t = std::time::Instant::now();
+        let out = ai::inpaint_lama(&img, &grown(&ball)).unwrap();
+        eprintln!("{w}x{h}, radius {r}: {:?}", t.elapsed());
+        let (red, green) = mean_rg(&out, &ball);
+        assert!(green > red + 50, "{w}x{h}: mean red {red} green {green}");
+        assert_eq!(out.get(0, h - 1), img.get(0, h - 1), "outside the hole");
+        // I-3: as much fine texture inside as in a ring around the hole.
+        use pixtorium::ops::develop::detail::texture;
+        let d = |x: usize, y: usize| ((x as f32 - cx).powi(2) + (y as f32 - cy).powi(2)).sqrt();
+        let inside = texture(&out, &|x, y| d(x, y) < r - 8.0);
+        let ring = texture(&img, &|x, y| d(x, y) > r + 12.0 && d(x, y) < r + 60.0);
+        // (Holes that fit the model's square are filled as before, I-1.)
+        if r > 128.0 {
+            assert!(
+                (inside - ring).abs() <= ring * 0.25,
+                "{w}x{h}: texture {inside} vs {ring}"
+            );
+        }
+    }
+}
+
+/// The app with the scene open, settings in a scratch folder.
+fn app_with_scene() -> (
+    egui_kittest::Harness<'static, pixtorium::ui::App>,
+    tempfile::TempDir,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ball.png");
+    pixtorium::formats::save(&path, &scene().0, None).unwrap();
+    let ini = dir.path().join("pixtorium.ini");
+    std::fs::write(&ini, "").unwrap();
+    // SAFETY: set before the app starts; the tests here share it.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &ini) };
+    let mut h = egui_kittest::Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| pixtorium::ui::App::new(cc, vec![path], false));
+    h.run_steps(4);
+    (h, dir)
+}
+
+fn settle(h: &mut egui_kittest::Harness<'static, pixtorium::ui::App>) {
+    let t = std::time::Instant::now();
+    loop {
+        h.step();
+        if !h.state().observe().busy {
+            h.run_steps(2);
+            return;
+        }
+        assert!(t.elapsed().as_secs() < 120, "still busy");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn object_tool_and_remove_background_in_the_app() {
+    use egui_kittest::kittest::Queryable;
+    if !have(&ai::OBJECTS) || !have(&ai::SUBJECT) {
+        return;
+    }
+    let (mut h, _dir) = app_with_scene();
+    h.key_press(egui::Key::O);
+    h.run_steps(2);
+    assert_eq!(h.state().observe().tool, "Object selection");
+    let canvas = h.get_by_label("Canvas").rect();
+    let at = canvas.min + egui::vec2(160.0, 110.0) * (canvas.width() / 320.0);
+    h.hover_at(at);
+    h.run_steps(1);
+    h.drag_at(at);
+    h.run_steps(1);
+    h.drop_at(at);
+    settle(&mut h);
+    let o = h.state().observe();
+    assert_eq!(o.history, vec!["Select object".to_string()], "{o:?}");
+    // AS-11: through the tools, a found selection shows itself.
+    {
+        let mut s = pixtorium::mcp::Server::new();
+        let call = |s: &mut pixtorium::mcp::Server, name: &str, args: serde_json::Value| {
+            let body = serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": name, "arguments": args}})
+            .to_string();
+            let r: serde_json::Value =
+                serde_json::from_str(&s.handle_line(&body).unwrap()).unwrap();
+            r["result"].clone()
+        };
+        let (img, _) = scene();
+        let p = _dir.path().join("scene.png");
+        pixtorium::formats::save(&p, &img, None).unwrap();
+        call(
+            &mut s,
+            "open_image",
+            serde_json::json!({"path": p.display().to_string()}),
+        );
+        let r = call(
+            &mut s,
+            "select",
+            serde_json::json!({"shape": "object", "box": [80, 40, 160, 160]}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        assert_eq!(r["content"][1]["type"], "image", "{r}");
+        assert!(
+            r["content"][2]["text"]
+                .as_str()
+                .unwrap()
+                .contains("The selection, dimmed")
+        );
+    }
+    let (x, y, w, hh) = o.selection.expect("a selection");
+    assert!(
+        (95..=105).contains(&x)
+            && (55..=65).contains(&y)
+            && (115..=125).contains(&w)
+            && (115..=125).contains(&hh),
+        "{:?}",
+        o.selection
+    );
+    // Remove background: a layer mask hides the lawn; the ball stays.
+    h.state_mut().remove_background_for_test();
+    settle(&mut h);
+    let o = h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Remove background"),
+        "{o:?}"
+    );
+    let lawn = h.state().pixel(10, 10).unwrap();
+    assert_eq!(lawn, [255, 255, 255], "hidden: the white behind shows");
+    assert_ne!(h.state().pixel(160, 120).unwrap(), [255, 255, 255]);
+}
+
+#[test]
+fn enlarging_keeps_the_picture_and_its_size_rules() {
+    if !have(&ai::UPSCALE) {
+        return;
+    }
+    let (img, _) = scene();
+    let small = pixtorium::ops::transform::resize(&img, 100, 75);
+    for f in [2, 4] {
+        let big = ai::upscale(&small, f).unwrap();
+        assert_eq!((big.w, big.h), (100 * f, 75 * f));
+        // Same picture: close to a plain enlargement on average, with no
+        // seams (tiles are 112 source pixels apart).
+        let plain = pixtorium::ops::transform::resize(&small, big.w, big.h);
+        let diff: u64 = big
+            .px
+            .iter()
+            .zip(&plain.px)
+            .map(|(a, b)| {
+                a.iter()
+                    .zip(b)
+                    .map(|(x, y)| x.abs_diff(*y) as u64)
+                    .sum::<u64>()
+            })
+            .sum();
+        let mean = diff as f64 / (big.px.len() * 3) as f64;
+        assert!(mean < 12.0, "x{f}: mean difference {mean}");
+    }
+    assert!(
+        ai::upscale(&pixtorium::core::Image::new(9000, 9000, [0, 0, 0]), 4).is_err(),
+        "too large"
+    );
+}
+
+/// A checkered floor receding to a horizon, under a plain sky.
+fn floor() -> Image {
+    let (w, h) = (320, 240);
+    let mut img = Image::new(w, h, [150, 190, 230]);
+    let horizon = 80.0;
+    for y in (horizon as usize + 1)..h {
+        // Distance along the floor grows toward the horizon.
+        let z = 4000.0 / (y as f32 - horizon);
+        for x in 0..w {
+            let u = (x as f32 - w as f32 / 2.0) * z / 200.0;
+            let dark = ((u.floor() as i32 + (z / 10.0).floor() as i32) & 1) == 0;
+            img.set(x, y, if dark { [60, 50, 40] } else { [200, 190, 170] });
+        }
+    }
+    img
+}
+
+#[test]
+fn depth_sees_the_floor_come_nearer() {
+    if !have(&ai::DEPTH) {
+        return;
+    }
+    let img = floor();
+    let d = ai::depth(&img).unwrap();
+    assert_eq!(d.len(), img.w * img.h);
+    let at = |x: usize, y: usize| d[y * img.w + x];
+    assert!(
+        at(160, 230) > at(160, 120) + 0.2,
+        "{} vs {}",
+        at(160, 230),
+        at(160, 120)
+    );
+    assert!(at(160, 120) > at(160, 20), "the sky is farthest");
+    let (lo, hi) = d
+        .iter()
+        .fold((1f32, 0f32), |(a, b), &v| (a.min(v), b.max(v)));
+    assert!(lo >= 0.0 && hi <= 1.0 && hi - lo > 0.9);
+}
+
+#[test]
+fn lens_blur_focuses_where_you_click() {
+    use egui_kittest::kittest::Queryable;
+    if !have(&ai::DEPTH) {
+        return;
+    }
+    let (mut h, _dir) = app_with_scene();
+    let before = h.state().pixel(160, 120).unwrap();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    h.run_steps(2);
+    h.event(egui::Event::Text("Lens blur".into()));
+    h.run_steps(2);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert_eq!(h.state().observe().operation.as_deref(), Some("Lens blur"));
+    // A click focuses where it is: first on the lawn, then on the ball.
+    let canvas = h.get_by_label("Canvas").rect();
+    let at = canvas.min + egui::vec2(40.0, 200.0) * (canvas.width() / 320.0);
+    h.hover_at(at);
+    h.run_steps(1);
+    h.drag_at(at);
+    h.run_steps(1);
+    h.drop_at(at);
+    settle(&mut h);
+    let p = h.state().observe().parameters.unwrap();
+    assert!(p.contains(r#""focus":[[40.0,200.0]]"#), "{p}");
+    let at = canvas.min + egui::vec2(160.0, 120.0) * (canvas.width() / 320.0);
+    h.hover_at(at);
+    h.run_steps(1);
+    h.drag_at(at);
+    h.run_steps(1);
+    h.drop_at(at);
+    settle(&mut h);
+    h.get_by_label("Apply").click();
+    settle(&mut h);
+    let o = h.state().observe();
+    assert_eq!(o.history, vec!["Lens blur".to_string()], "{o:?}");
+    assert_eq!(h.state().pixel(160, 120).unwrap(), before, "in focus");
+    // Far from the ball, the lawn's texture is smoothed.
+    let (img, _) = scene();
+    let rough = |f: &dyn Fn(usize, usize) -> [u8; 3]| {
+        (1..60)
+            .map(|x| (f(x, 10)[1] as i32 - f(x - 1, 10)[1] as i32).abs())
+            .sum::<i32>()
+    };
+    let after = rough(&|x, y| h.state().pixel(x, y).unwrap());
+    assert!(after * 2 < rough(&|x, y| img.get(x, y)), "{after}");
+}

@@ -1,0 +1,46 @@
+# Pixtorium: notes for Claude
+
+Pixtorium is an approachable, AI-native image editor in Rust (egui/eframe,
+desktop and WebAssembly), proprietary, © Igor Plotnikov. Private repo
+gazillion101/pixtorium.
+
+## Rules
+
+- The repository is meant to be public. Nothing in it (code, comments,
+  docs, tests, commit messages) names the products Pixtorium grew from or
+  their authors, or tells how a feature was recovered: no engine versions,
+  old program or library names, dialog ids, settings keys or offsets, no "as
+  the original". Describe what the code does, plainly.
+  `scripts/check_clean.py` checks this in the gate.
+- The Agda spec in `spec/` is the product owner's: rules are "copy
+  Photoshop"; don't invent rules; the spec wins over code.
+- Every change comes with tests: unit tests for logic, end-to-end tests
+  (`tests/e2e_app.rs`, egui_kittest, by label and role) for UI behaviour.
+- Keep the build clean: `cargo fmt`, `cargo clippy --all-targets -- -D
+  warnings -A clippy::needless_range_loop`, and the web build
+  `cargo build --target wasm32-unknown-unknown --lib`.
+- No subscriptions in the business model; pay once, prepaid credits only for
+  cloud costs.
+
+## Commands
+
+```
+cargo test                                   # unit, e2e, robustness, models (skip if not downloaded)
+env -u LD_LIBRARY_PATH nix develop --command make spec-check   # Agda oracle conformance
+scripts/gate.sh --web                         # also builds the site and smoke-tests it in headless Chrome
+node scripts/pixel_check.mjs [--update NAME]  # web screens against tests/screens baselines (in gate --web)
+cargo run --release -- --driver 8790 [image]  # the app with the GUI driver
+python3 scripts/adhoc.py start [image]        # app with driver on a free port, scratch settings
+```
+
+## Testing the real window (GUI driver)
+
+`pixtorium --driver PORT` serves MCP at http://127.0.0.1:PORT/mcp with the
+editor's tools plus `ui_snapshot` (accessibility tree with refs),
+`ui_click`, `ui_type`, `ui_press`, `ui_drag`, `ui_scroll`, `ui_screenshot`,
+`ui_wait_for`, `ui_state`. Actions wait until the app is idle. `.mcp.json`
+points Claude Code at port 8790. Explore with the driver; turn what you
+find into an e2e test in `tests/e2e_app.rs`.
+
+Never drive the user's own Pixtorium window or Ollama heavily; start a
+separate instance with scratch settings (`scripts/adhoc.py start`).

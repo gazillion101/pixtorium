@@ -1,0 +1,176 @@
+# Opening and saving files
+
+Status: **in progress** (from the quality review of 2026-10-13, issues
+). Unit tests in `src/formats`.
+
+- **F-1 Orientation.** A JPEG, TIFF or WebP whose EXIF orientation
+  tag says the camera was turned or flipped opens the right way up, as
+  every photo viewer and Photoshop show it: rotated or mirrored by the tag
+  on open, so its width and height are those of the upright picture.
+  Saving writes the upright pixels (and no orientation tag), so the
+  picture looks the same everywhere afterwards.
+- **F-2 Formats we cannot open say so.** An AVIF or JPEG XL picture,
+  a HEIF picture in a coding that is not read, a PDF or an SVG is
+  recognized by its content and the message names it and says what to do,
+  instead of "it isn't a picture Pixtorium can read, or it is damaged".
+  (HEIC itself opens since F-14.)
+- **F-14 HEIC pictures open.** A HEIC or HEIF picture, what an iPhone and
+  many phones take (recognized by the file's brands, whatever its name),
+  opens as an ordinary picture: its size, its colors (a Display P3 or other
+  profile is converted to sRGB as for other formats, F-4), its rotation and
+  mirroring, a crop, its transparency if it has any (as the mask), and the
+  tiled grids phones write for large photos. It is decoded by a pure-Rust
+  decoder bundled in the program (no C library; permissive license), in the
+  desktop program and in the browser. Saving writes the formats Pixtorium
+  already writes. HEIC is an open-only format, listed in the Open dialog as
+  "HEIC (iPhone)". A damaged file says it is a damaged HEIC picture, never
+  crashes. Pictures with more than 8 bits per color (the 10-bit HDR HEIF
+  modes of some cameras) are not read yet and say so ("HEIC pictures with
+  more than 8 bits per color … can't be opened yet"); a 12-megapixel 8-bit
+  photo opens in about a third of a second. HEVC, the coding inside, is
+  covered by patent pools: the code is free, but a release that decodes
+  it is a licensing decision for the owner. Decided by the owner
+  (2026-10-19): HEIC stays on, in the desktop program and the
+  browser, and a license is taken if sales grow enough to need one. A
+  malformed HEIC that reaches one of the decoder's unfinished features
+  can stop the browser's page (a panic there cannot be caught); accepted
+  as a corner case.
+- **F-6 Camera RAW files: DNG opens, the rest say so.** An
+  Adobe DNG (a TIFF carrying the DNG version tag, which phones, many
+  cameras and Adobe's free DNG Converter write for any camera's RAW) opens
+  as a developed picture: the sensor's mosaic is unpacked (uncompressed 2 to
+  16 bits, or lossless JPEG, in strips or tiles), a linearization table, if the file has one (Apple's ProRAW stores samples
+  that way), expands the stored values, the black level comes off,
+  the two missing colors at each pixel are interpolated by the
+  Malvar-He-Cutler method (a 5 x 5 filter that uses the pixel's own color too:
+  edges and fine detail come out without colored fringes, a smooth picture
+  comes back exactly in each of the four Bayer layouts, and the picture's
+  edge is mirrored), the file's own white balance and camera matrix (the forward
+  matrix if given, else the color matrix; of the two calibrations a camera
+  gives, tungsten and daylight, the second, daylight one) turn the camera's colors into sRGB, the
+  a pixel with a clipped channel is held to what a white at that level would
+  have (the white balance would otherwise make skies and lights magenta; a
+  strongly colored pixel that clips loses some color; pixels with nothing
+  clipped are untouched), baseline exposure is applied, the default crop (else the active area) is
+  taken, and the orientation is turned upright; a linear-raw DNG (3 samples
+  per pixel) skips the mosaic step. The result is an ordinary 8-bit sRGB
+  picture to edit; saving it does not write a DNG. No outside RAW library is
+  used (the available ones are copyleft). Not read yet, each with a clear
+  message: a DNG whose color filter is not 2 x 2 (X-Trans), one compressed
+  as deflate, with lossy JPEG ("DNG files with lossy compression can't be
+  opened yet", pointing to lossless compression in Adobe's DNG Converter) or
+  with JPEG XL (newer phones), and Canon CR2 and CR3, Fujifilm RAF, Olympus ORF
+  and Panasonic RW2, which are recognized by content and answer: "Camera RAW
+  files can't be opened yet, except DNG. Convert it to DNG with Adobe's free
+  DNG Converter, or export a JPEG or TIFF from your camera's own software
+  (…), then open that." Checked on real files (public-domain samples from raw.pixls.us): an
+  Adobe DNG Converter file from a Canon 5D Mark III (lossless JPEG tiles), a
+  Google Pixel 4a, and an iPhone 12 Pro ProRAW (big-endian, linear, with a
+  linearization table); each opens as a correctly colored, upright photograph.
+  A damaged DNG never crashes the program. 16-bit
+  editing and a settings sidecar that makes reopening non-destructive come
+  later.
+- **F-7 More than 8 bits says so.** Opening a 16-bit PNG or TIFF
+  (or floating point) shows, in the status bar: "This file has 16 bits per
+  color channel; Pixtorium edits in 8 bits, so saving reduces it." 8-bit
+  files say nothing.
+- **F-3 An animated GIF, PNG or WebP says so.** Opening a GIF, an
+  animated PNG (APNG) or an animated WebP with more than one
+  frame shows, in the status bar: "This GIF (or PNG, WebP) is an animation of N frames;
+  Pixtorium opens the first one. Saving makes it a still picture, so save
+  under another name to keep the animation." (Opening the frames as
+  layers is a feature for later.)
+- **F-3b A multi-page TIFF says so.** Opening a TIFF with more than one page
+  shows: "This TIFF has N pages; Pixtorium opens the first one. Saving makes
+  it a single-page file, so save under another name to keep the others."
+  (It opened the first page without a word.)
+- **F-4 Embedded color profiles become sRGB.** A JPEG, PNG, WebP or TIFF
+  (all tested; a TIFF's profile is read from the file itself, since the
+  reader misses one typed UNDEFINED, as Photoshop writes it) tagged with an
+  RGB profile built from a matrix and tone curves
+  (Adobe RGB, Display P3, ProPhoto and the like) is converted to sRGB when
+  it is opened: the working space of the editor is sRGB, so its colors
+  match what a color-managed viewer shows (the issue's Adobe RGB green
+  (40, 200, 60) opens as about (0, 201, 37), not as stored). A picture
+  already in sRGB, without a profile, or with a profile of another kind
+  (lookup tables, gray, CMYK) is left as it is. Saving writes pixels in
+  sRGB without a profile, which every viewer reads as sRGB, so the saved
+  colors match what was on screen. (Keeping the profile and editing in its
+  own space is a feature for later.)
+
+- **F-5 A Photoshop file's merged image reads in every compression.** The
+  merged image may be stored raw, run-length, zip, or zip with prediction,
+  in gray, RGB, CMYK, indexed or bitmap, at 1, 8, 16 or 32 bits. With
+  prediction, every channel's rows are undone, not only the first channel's
+  (found by a test of coverage: green and blue came out as the differences).
+  Lab, multichannel and other depths are named as unsupported.
+
+- **F-8 Exporting a copy is not saving.** `save_image` with `quality` or
+  `long_side` (File › Export's own settings) writes a copy and says so; the
+  picture keeps its name and file, and stays unsaved if it was, so closing it
+  still asks. (It used to tie the picture to the small, lossy copy and mark it
+  saved: a later Save overwrote the copy, and unsaved edits were forgotten.)
+
+- **F-9 Quality is for JPEG and WebP, and a copy says when it is not used.**
+  PNG and TIFF are saved without loss, so `save_image` with `quality` for
+  them says "quality applies to JPEG and WebP only" instead of letting a
+  caller believe the file got smaller. File › Export shows the slider for
+  JPEG and WebP only.
+  PNG files are also written with the balanced compression and adaptive
+  row filters, about a fifth smaller than before (the sample photo: 1.9 MB,
+  not 2.4 MB).
+
+- **F-13 A photo's details survive a save.** The EXIF block (camera,
+  exposure, date, author, copyright, GPS) and the XMP packet (keywords,
+  ratings, edits made elsewhere) of a JPEG, PNG or WebP are read when the
+  picture opens and written back when it is saved or exported as JPEG, PNG
+  or WebP, as Photoshop does; before, every save silently dropped them.
+  Rules: the orientation tag is written as 1, since the pixels are upright
+  (F-1); the embedded color profile is not carried over, since the pixels
+  are sRGB after F-4; nothing is added or changed in the details, so a
+  resized export keeps the full-size picture's dimensions in its EXIF, as cameras'
+  and phones' thumbnails do. A save to TIFF, BMP, GIF, TARGA, PCX, EPS or
+  OpenRaster does not keep them, and the saved message or `save_image`'s
+  result says so when there were any ("Photo details (camera, copyright)
+  are not kept in a TIFF file"). File › Export has "Keep photo details"
+  (on by default; off strips everything, for a picture shared in public),
+  and `save_image` takes `strip_metadata: true`. Layered files (PSD, ORA)
+  carry none in. The session restored after a crash carries none either.
+
+- **F-12 WebP has a quality, and TIFF is compressed.** A WebP
+  exported at a quality below 100 (File › Export's slider, `save_image`'s
+  `quality`) is lossy: the sample photo at 80 is 0.29 MB where the lossless
+  file is 1.5 MB (libwebp makes 0.26 MB at the same setting). At 100, and
+  for a plain Save, the file is lossless as before. Transparency is kept
+  either way, exactly, and compressed (a 200 × 150 cutout's lossy
+  WebP was 31 KB against a 1 KB PNG, its alpha stored raw; it is now under
+  1 KB). The "Web, transparent (WebP)" export preset is at 85. The
+  encoder is pure Rust, so the browser build has it too. TIFF files are
+  written with Deflate compression and the horizontal predictor, about 40 %
+  smaller for a photo (they were uncompressed), with and without
+  transparency, and read back exactly.
+
+- **F-10 OpenRaster and Photoshop groups are kept (L-100).** A nested
+  `<stack>` (a group in a file from Krita or GIMP, or saved by Pixtorium) is
+  a group, with its opacity, visibility, blend mode, mask and Pass Through
+  (`isolation="auto"`) or Normal (`isolation="isolate"`); its x and y move
+  its layers; Pixtorium writes groups the same way (open or closed:
+  `pixtorium:expanded`). A Photoshop file's layer groups (its folder
+  records) are groups too, open or closed as saved, Pass Through as
+  Photoshop's "pass". Before, groups were flattened into their layers.
+
+- **F-11 A palette TIFF opens.** An indexed-color TIFF with 8-bit
+  indices (a scanner's, a GIS export's, Pillow's `convert('P')`) opens as
+  the RGB picture its color map describes, whatever the compression or byte
+  order, since the reader decodes the indices as 8-bit gray and the color
+  map (tag 320, 16-bit entries, the high byte kept) is applied by us. A
+  palette TIFF with 1, 2 or 4-bit indices is still refused with
+  "Indexed-color (palette) TIFF files with fewer than 8 bits per pixel
+  can't be opened yet. Save the picture as an RGB TIFF or a PNG in the
+  program that made it, then open that." instead of the reader's
+  "RGBPalette with bits per sample [4] is unsupported".
+
+- **F-15 Netpbm pictures open.** As in Photoshop, PBM, PGM, PPM and
+  PNM files open (binary and text forms): color, gray, and black and white
+  (1 is black). The Open dialog lists them as "Netpbm (PBM, PGM, PPM)"
+  (UX-165). They are not written.

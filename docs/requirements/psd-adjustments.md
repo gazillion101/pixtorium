@@ -1,0 +1,45 @@
+# Photoshop adjustment layers on import
+
+Status: **done**: agreed by the product owner (2026-10-09); refined while
+building (exact vs approximated named per row; P-5 added).
+
+- **P-1** Each Photoshop adjustment layer below becomes a Pixtorium
+  adjustment layer (L-30) with the same name, visibility, opacity, blend
+  mode and mask, and parameters converted as stated; it can be changed
+  afterwards like any adjustment layer.
+
+| Photoshop | Becomes | Conversion | Exact? |
+|---|---|---|---|
+| Levels | Levels | each color channel whose record is not the identity becomes a Levels layer on that channel (R, G, B, applied first, as in Photoshop), then the composite record | exact |
+| Curves | Curves | channel curves as Curves layers on their channels (applied first), then the composite curve | close (Photoshop's spline vs ours through the same points) |
+| Brightness/Contrast, legacy | Levels | brightness and contrast are a straight-line map, which Levels' input/output range expresses exactly | exact |
+| Brightness/Contrast | Curves | brightness moves the midtone, contrast steepens around the stored mean | approximated |
+| Hue/Saturation | Hue / saturation, Levels | master hue as the hue shift and master saturation (-100..100, as -255..255) as saturation, in one Hue / saturation layer (its saturation keeps lightness as Photoshop's does, UX-147); lightness as Levels' output range (Photoshop blends toward white or black, which is that range); colorize mode becomes Colorize with the color from hue, saturation and lightness | hue, lightness and taking color out exact; a saturation boost close |
+| Vibrance | Vibrance / saturation | both values | close |
+| Black & White | Black & white | the six color sliders as *custom*, tint if on (full strength) | exact for the sliders |
+| Exposure | Light, Levels | exposure in stops (linear light, as Photoshop); gamma as Levels' midtone, offset as Levels' output black or white | exposure exact; offset and gamma close |
+| Posterize | Posterize | levels | close (Pixtorium spaces the steps slightly differently) |
+| Invert | Invert | — | exact |
+| Photo Filter | a color fill adjustment layer, Multiply, opacity = density | Photoshop's filter is that blend; "preserve luminosity" is not kept | approximated |
+
+Several Pixtorium layers made from one Photoshop layer are stacked in the
+order given, each with the Photoshop layer's name (numbered), visibility,
+opacity, blend mode, mask and clipping.
+
+- **P-2** The note shown when the file opens names the adjustments that
+  were approximated. Adjustments not in the table (Color Balance, Channel Mixer,
+  Selective Color, Gradient Map, Color Lookup, Threshold) are left out and
+  named in the note shown when the file opens (as now).
+- **P-3** Acceptance: each conversion has a unit test on its stored block
+  checking the parameters; the exact ones are checked on pixels against
+  Photoshop's documented formula (Levels, legacy Brightness/Contrast,
+  Hue/Saturation lightness, Exposure); on the real test file with a single
+  adjustment outside a pass-through group (Hue/Saturation), the result
+  differs from Photoshop's merged image by at most 3 levels on average.
+- **P-5** Adjustment layers inside groups stay inside them (L-100): in a
+  Pass Through group they change everything below, in a Normal one only the
+  group. Out of scope: a group's fill opacity and clipping of a group of its
+  own.
+- **P-4** Clipped adjustment layers (applying to one layer only) keep
+  their clipping by masking (as clipped pixel layers do now); the note
+  names any that cannot be represented.

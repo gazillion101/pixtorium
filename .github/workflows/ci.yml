@@ -1,0 +1,84 @@
+name: CI
+
+# Tests run locally (scripts/gate.sh) before every commit; CI minutes cost
+# money, so CI runs only for release tags or by hand (owner, 2026-10-13).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  # Windows and macOS are billed at 2x and 10x on private repositories, so
+  # they run weekly, before a release (a v* tag) and on request, not on
+  # every push. Linux runs on every push.
+  schedule:
+    - cron: '0 5 * * 1'
+
+# A newer push cancels the older run on the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The project's minimum Rust (Cargo.toml rust-version), so lints don't
+      # change underneath us.
+      - uses: dtolnay/rust-toolchain@1.94
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings -A clippy::needless_range_loop
+      # Debug build, overflow checks on. Model tests skip (no downloads in
+      # CI); spec conformance runs in its own job.
+      - name: Test
+        run: cargo test --all-targets
+
+  test-os:
+    # Windows and macOS: weekly, on release tags and by hand (see above).
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings -A clippy::needless_range_loop
+      - name: Test
+        run: cargo test --all-targets
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build (library, no warnings)
+        run: RUSTFLAGS="-D warnings" cargo build --target wasm32-unknown-unknown --lib
+      - name: Build the web app
+        run: |
+          cargo install trunk --locked
+          trunk build --release
+
+  spec:
+    # The Agda spec type-checks, compiles to an oracle, and the editor
+    # conforms to it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: dtolnay/rust-toolchain@1.94
+      - uses: Swatinem/rust-cache@v2
+      - name: Spec check
+        run: nix develop --command make spec-check

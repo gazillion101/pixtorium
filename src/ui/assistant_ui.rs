@@ -1,0 +1,718 @@
+//! The prompt bar and the Assistant panel: ask in words, a language model
+//! edits through the editor's tools (in-process MCP), and the transcript
+//! shows each step.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::Duration;
+
+use eframe::egui::{self, Color32, RichText};
+use egui_phosphor::regular as icon;
+
+use super::App;
+use super::agent::Request;
+use crate::assistant::provider::{Anthropic, OpenAiCompatible, Provider, Turn};
+use crate::assistant::{self, ModelSettings, Step};
+use crate::ops::develop::suggest::Suggestion;
+
+/// The model the settings name.
+pub fn make_provider(s: &ModelSettings) -> Box<dyn Provider> {
+    use crate::assistant::presets::{Protocol, api_root, preset};
+    match (s.provider.as_str(), preset(&s.provider)) {
+        ("local", _) => Box::new(crate::assistant::provider::Builtin),
+        ("auto", _) => Box::new(crate::assistant::provider::Auto::new(&s.url)),
+        (_, Some(p)) if p.protocol == Protocol::Anthropic => Box::new(Anthropic {
+            model: s.model.clone(),
+            api_key: s.key.clone(),
+        }),
+        (id, found) => Box::new(OpenAiCompatible {
+            base_url: found.map_or_else(|| api_root(&s.url), |p| p.root.to_string()),
+            model: s.model.clone(),
+            api_key: (!s.key.is_empty()).then(|| s.key.clone()),
+            label: match (id, found) {
+                ("ollama", _) => "Ollama".into(),
+                (_, Some(p)) => p.name.into(),
+                _ => s.url.clone(),
+            },
+            no_thinking: id == "ollama",
+        }),
+    }
+}
+
+/// A line of the transcript.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Line {
+    You(String),
+    Step(Step),
+    Answer(String),
+    Problem(String),
+}
+
+enum Event {
+    Step(Step),
+    Finished(Result<String, String>, Vec<Turn>),
+}
+
+struct Running {
+    events: Receiver<Event>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// What a local Ollama has: (installed, loaded now).
+type OllamaModels = (Vec<String>, Vec<String>);
+
+/// A download of the built-in model: its progress and its outcome.
+type Download = (
+    Arc<crate::assistant::local::Progress>,
+    Receiver<Result<(), String>>,
+);
+
+/// The assistant's state in the app.
+pub struct Assist {
+    pub lines: Vec<Line>,
+    pub input: String,
+    history: Vec<Turn>,
+    running: Option<Running>,
+    /// Requests from the assistant to the editor (handled with agents').
+    pub tx: Sender<Request>,
+    pub rx: Receiver<Request>,
+    pub show_settings: bool,
+    /// Guide me: the assistant opens operations and explains, the user
+    /// applies them.
+    pub guided: bool,
+    /// Suggestion chips for (image, version, steps).
+    chips: Option<(ChipKey, Vec<Suggestion>)>,
+    /// The built-in model's download, while it runs.
+    download: Option<Download>,
+    download_error: Option<String>,
+    /// AS-81: what this computer can run, looked up once.
+    hardware_advice: Option<Option<String>>,
+    /// What a local Ollama offers (installed, loaded), looked up in the
+    /// background: None until known, Some(None) when no Ollama answered.
+    ollama: Option<Option<OllamaModels>>,
+    ollama_rx: Option<(String, Receiver<Option<OllamaModels>>)>,
+}
+
+/// What the chips were worked out for: document, version, history length.
+pub type ChipKey = (u64, u64, usize);
+
+/// UX-95: the chips already worked out, when they are still
+/// right, or (while the assistant works) whatever there is, so they do not
+/// come and go. None: work them out now.
+pub fn keep_chips(
+    cached: Option<&(ChipKey, Vec<Suggestion>)>,
+    key: ChipKey,
+    busy: bool,
+) -> Option<Vec<Suggestion>> {
+    match cached {
+        Some((k, s)) if *k == key || busy => Some(s.clone()),
+        _ => None,
+    }
+}
+
+impl Assist {
+    pub fn new() -> Assist {
+        let (tx, rx) = mpsc::channel();
+        Assist {
+            lines: Vec::new(),
+            input: String::new(),
+            history: Vec::new(),
+            running: None,
+            tx,
+            rx,
+            show_settings: false,
+            guided: false,
+            chips: None,
+            download: None,
+            download_error: None,
+            hardware_advice: None,
+            ollama: None,
+            ollama_rx: None,
+        }
+    }
+
+    /// The built-in model: downloaded? found? A download button if not.
+    fn local_status(&mut self, ui: &mut egui::Ui) {
+        use crate::assistant::local;
+        if let Some((p, rx)) = &self.download {
+            let (done, total) = (
+                p.done.load(Ordering::Relaxed),
+                p.total.load(Ordering::Relaxed),
+            );
+            let frac = if total > 0 {
+                done as f32 / total as f32
+            } else {
+                0.0
+            };
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::ProgressBar::new(frac)
+                        .text(format!(
+                            "{:.1} of {:.1} GB",
+                            done as f64 / 1e9,
+                            total as f64 / 1e9
+                        ))
+                        .desired_width(200.0),
+                );
+                if ui.button("Cancel").clicked() {
+                    p.cancel.store(true, Ordering::Relaxed);
+                }
+            });
+            ui.ctx().request_repaint_after(Duration::from_millis(250));
+            if let Ok(r) = rx.try_recv() {
+                self.download_error = r.err();
+                self.download = None;
+            }
+            return;
+        }
+        if !local::model_ready() {
+            ui.label(
+                RichText::new(format!(
+                    "{} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB.",
+                    local::MODEL_NAME
+                ))
+                .weak(),
+            );
+            // AS-81: a computer the model will crawl on is told so
+            // before the download; the choice stays the person's.
+            let advice = self.hardware_advice.get_or_insert_with(|| {
+                local::hardware_advice(
+                    local::memory_bytes(),
+                    std::thread::available_parallelism().map_or(1, |n| n.get()),
+                )
+            });
+            if let Some(a) = advice {
+                ui.label(RichText::new(a.as_str()).color(Color32::from_rgb(220, 120, 60)));
+            }
+            if ui
+                .button(format!(
+                    "{} Download {}",
+                    icon::DOWNLOAD_SIMPLE,
+                    local::MODEL_NAME
+                ))
+                .clicked()
+            {
+                let p = Arc::new(local::Progress::default());
+                let (tx, rx) = mpsc::channel();
+                let q = p.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(local::download(&q));
+                });
+                self.download = Some((p, rx));
+                self.download_error = None;
+            }
+        } else {
+            // AS-83: always say where the model stands.
+            let status = local::status();
+            if status == local::Status::NoServer {
+                ui.label(
+                    RichText::new(
+                        "The model is here, but llama-server (which runs it) was not found.",
+                    )
+                    .color(Color32::from_rgb(220, 120, 60)),
+                );
+            } else if let Some(line) = status.line() {
+                ui.label(RichText::new(format!("{} {line}", icon::CHECK_CIRCLE)).weak());
+            }
+            if status == local::Status::Starting {
+                ui.ctx().request_repaint_after(Duration::from_millis(500));
+            }
+        }
+        if let Some(e) = &self.download_error {
+            ui.label(RichText::new(e).color(Color32::from_rgb(220, 90, 60)));
+        }
+    }
+
+    /// Looks up Ollama's models at `url` (again), off the UI thread.
+    fn refresh_ollama(&mut self, url: &str) {
+        let (tx, rx) = mpsc::channel();
+        let u = url.to_string();
+        std::thread::spawn(move || {
+            let _ = tx.send(crate::assistant::provider::ollama_models(&u));
+        });
+        self.ollama_rx = Some((url.to_string(), rx));
+    }
+
+    /// The Ollama lookup's result, starting one if there is none for `url`.
+    fn ollama_for(&mut self, url: &str) -> Option<&Option<OllamaModels>> {
+        if let Some((u, rx)) = &self.ollama_rx
+            && let Ok(r) = rx.try_recv()
+        {
+            if u == url {
+                self.ollama = Some(r);
+            }
+            self.ollama_rx = None;
+        }
+        if self.ollama.is_none() && self.ollama_rx.is_none() {
+            self.refresh_ollama(url);
+        }
+        self.ollama.as_ref()
+    }
+
+    pub fn busy(&self) -> bool {
+        self.running.is_some()
+    }
+
+    /// Starts answering `prompt` on a worker thread.
+    pub fn ask(&mut self, prompt: String, settings: &ModelSettings, ctx: &egui::Context) {
+        if self.busy() || prompt.trim().is_empty() {
+            return;
+        }
+        self.lines.push(Line::You(prompt.clone()));
+        let (etx, erx) = mpsc::channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let stop = cancel.clone();
+        let mut history = std::mem::take(&mut self.history);
+        let mut provider = make_provider(settings);
+        let generator = crate::assistant::provider::make_generator(settings);
+        let guided = self.guided;
+        let to_editor = self.tx.clone();
+        let ctx = ctx.clone();
+        std::thread::Builder::new()
+            .name("assistant".into())
+            .spawn(move || {
+                let mut mcp = |body: &str| -> Option<String> {
+                    let (reply_tx, reply_rx) = mpsc::channel();
+                    to_editor
+                        .send(Request {
+                            body: body.to_string(),
+                            reply: reply_tx,
+                        })
+                        .ok()?;
+                    ctx.request_repaint();
+                    reply_rx
+                        .recv_timeout(Duration::from_secs(600))
+                        .ok()
+                        .flatten()
+                };
+                let report_tx = etx.clone();
+                let report_ctx = ctx.clone();
+                let mut report = |s: Step| {
+                    let _ = report_tx.send(Event::Step(s));
+                    report_ctx.request_repaint();
+                };
+                if let Some(note) = provider.prepare() {
+                    report(Step::Said(note));
+                }
+                let r = assistant::run_with(
+                    provider.as_mut(),
+                    &mut history,
+                    &prompt,
+                    &mut mcp,
+                    &mut report,
+                    &stop,
+                    guided,
+                    generator
+                        .as_deref()
+                        .map(|g| g as &dyn crate::assistant::picture::Generator),
+                );
+                let _ = etx.send(Event::Finished(r, history));
+                ctx.request_repaint();
+            })
+            .ok();
+        self.running = Some(Running {
+            events: erx,
+            cancel,
+        });
+    }
+
+    pub fn stop(&mut self) {
+        if let Some(r) = &self.running {
+            r.cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Forgets the conversation.
+    pub fn clear(&mut self) {
+        if !self.busy() {
+            self.lines.clear();
+            self.history.clear();
+        }
+    }
+
+    /// Takes in what the worker reported.
+    pub fn poll(&mut self) {
+        let Some(r) = &self.running else { return };
+        let mut done = None;
+        for e in r.events.try_iter() {
+            match e {
+                Event::Step(s) => self.lines.push(Line::Step(s)),
+                Event::Finished(res, history) => done = Some((res, history)),
+            }
+        }
+        if let Some((res, history)) = done {
+            self.history = history;
+            self.lines.push(match res {
+                Ok(t) if t.is_empty() => Line::Answer("Done.".into()),
+                Ok(t) => Line::Answer(t),
+                Err(e) => Line::Problem(assistant::presets::explain(&e)),
+            });
+            self.running = None;
+        }
+    }
+}
+
+impl App {
+    /// The prompt bar under the picture.
+    /// Suggestions for the active picture, worked out once per version.
+    /// The chips to show. While the assistant works they stay as they
+    /// were (shown disabled, UX-95): removing them and recomputing at
+    /// every step made them blink and the bar jump.
+    fn suggestions(&mut self, busy: bool) -> Vec<Suggestion> {
+        let Some(d) = self.docs.get(self.active) else {
+            return Vec::new();
+        };
+        let key = (d.id, d.version, d.history().len());
+        if let Some(s) = keep_chips(self.assist.chips.as_ref(), key, busy) {
+            return s;
+        }
+        let s = crate::ops::develop::suggest::suggest(&d.composite());
+        self.assist.chips = Some((key, s.clone()));
+        s
+    }
+
+    /// A suggestion chip clicked: done at once, or opened in Guide me.
+    fn take_suggestion(&mut self, s: &Suggestion) {
+        let Some(op) = crate::engine::catalog::find(s.op) else {
+            return;
+        };
+        let params = s.params.as_object().cloned().unwrap_or_default();
+        if self.assist.guided {
+            let mut full = super::catalog_ui::defaults(op);
+            full.extend(params);
+            self.dialog = Some(super::Dialog::Catalog(op, full));
+            self.panel.tab = super::shell::DockTab::Operation;
+            self.panel.visible = true;
+        } else if self.job.is_none() {
+            self.run_catalog(op, params);
+            // Say what was done, as Apply does (UX-67).
+            self.notify_applied(op.title);
+        }
+    }
+
+    pub(super) fn prompt_bar(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let busy = self.assist.busy();
+        // Suggestion chips from a quick look at the picture.
+        let working = busy || self.job.is_some();
+        let chips = self.suggestions(working);
+        if !chips.is_empty() {
+            let mut take = None;
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(30.0);
+                for s in &chips {
+                    let b = egui::Button::new(RichText::new(s.label).small()).corner_radius(10.0);
+                    if ui.add_enabled(!working, b).on_hover_text(&s.why).clicked() {
+                        take = Some(s.clone());
+                    }
+                }
+            });
+            if let Some(s) = take {
+                self.take_suggestion(&s);
+            }
+            ui.add_space(2.0);
+        }
+        ui.horizontal(|ui| {
+            let sparkle = super::widgets::named_label(
+                ui.label(
+                    RichText::new(icon::SPARKLE)
+                        .size(18.0)
+                        .color(ui.visuals().hyperlink_color),
+                ),
+                "Ask the assistant",
+            );
+            let hint = if busy {
+                "Working…"
+            } else if self.assist.guided {
+                assistant::GUIDE_HINT
+            } else {
+                "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
+            };
+            let w = (ui.available_width() - 200.0).max(120.0);
+            let input = &mut self.assist.input;
+            let edit = super::widgets::with_placeholder(ui, |ui| {
+                ui.add_enabled(
+                    !busy,
+                    egui::TextEdit::singleline(input)
+                        .hint_text(hint)
+                        .desired_width(w)
+                        .id(egui::Id::new("prompt")),
+                )
+            });
+            // UX-132: egui keeps its own node for a text field, so it is
+            // named by the (named) icon beside it.
+            let edit = edit.labelled_by(sparkle.id);
+            let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            // UX-87: says when it is on.
+            let label = assistant::guide_label(self.assist.guided);
+            ui.toggle_value(
+                &mut self.assist.guided,
+                format!("{} {label}", icon::GRADUATION_CAP),
+            )
+            .on_hover_text(assistant::GUIDE_TIP);
+            if busy {
+                ui.spinner();
+                if ui.button(format!("{} Stop", icon::STOP)).clicked() {
+                    self.assist.stop();
+                }
+            } else if (ui
+                .button(format!("{} Ask", icon::PAPER_PLANE_RIGHT))
+                .on_hover_text(assistant::ASK_TIP)
+                .clicked()
+                || enter)
+                && !self.assist.input.trim().is_empty()
+            {
+                let prompt = std::mem::take(&mut self.assist.input);
+                self.assist.ask(prompt, &self.tools.model, &ctx);
+                self.panel.tab = super::shell::DockTab::Assistant;
+                self.panel.visible = true;
+            }
+        });
+    }
+
+    /// The Assistant panel: transcript and model settings.
+    pub(super) fn assistant_panel(&mut self, ui: &mut egui::Ui) {
+        let a = &mut self.assist;
+        let disc = &mut self.discovery;
+        let model = &mut self.tools.model;
+        ui.horizontal(|ui| {
+            // UX-85: where it runs first; the engine's name after.
+            ui.vertical(|ui| {
+                ui.label(assistant::where_it_runs(&model.provider));
+                ui.label(
+                    RichText::new(make_provider(model).describe())
+                        .weak()
+                        .small(),
+                );
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let bin = ui.add_enabled(!a.busy(), egui::Button::new(icon::TRASH));
+                if super::widgets::named(bin, "New conversation")
+                    .on_hover_text("New conversation")
+                    .clicked()
+                {
+                    a.clear();
+                }
+                let gear = ui.selectable_label(a.show_settings, icon::GEAR);
+                if super::widgets::named(gear, "Model settings")
+                    .on_hover_text("Model settings")
+                    .clicked()
+                {
+                    a.show_settings = !a.show_settings;
+                }
+            });
+        });
+        // What Ollama offers, for Automatic and Ollama.
+        let uses_ollama = matches!(model.provider.as_str(), "auto" | "ollama");
+        let ollama = if uses_ollama {
+            a.ollama_for(&model.url).cloned()
+        } else {
+            None
+        };
+        let mut refresh = false;
+        if a.show_settings {
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                let s = &mut *model;
+                disc.provider_combo(ui, s, true);
+                if ModelSettings::is_hosted(&s.provider) {
+                    disc.hosted(ui, s);
+                } else if s.provider != "local" {
+                    egui::Grid::new("model-settings")
+                        .num_columns(2)
+                        .spacing([8.0, 6.0])
+                        .show(ui, |ui| {
+                            ui.label("Ollama");
+                            ui.horizontal(|ui| {
+                                if ui.text_edit_singleline(&mut s.url).lost_focus() {
+                                    refresh = true;
+                                }
+                                if ui
+                                    .button(icon::ARROWS_CLOCKWISE)
+                                    .on_hover_text("Look again")
+                                    .clicked()
+                                {
+                                    refresh = true;
+                                }
+                            });
+                            ui.end_row();
+                            if s.provider == "auto" {
+                                return;
+                            }
+                            ui.label("Model");
+                            match &ollama {
+                                Some(Some((installed, loaded))) if !installed.is_empty() => {
+                                    egui::ComboBox::from_id_salt("ollama-model")
+                                        .selected_text(s.model.clone())
+                                        .show_ui(ui, |ui| {
+                                            for m in installed {
+                                                let label = if loaded.contains(m) {
+                                                    format!("{m} (loaded)")
+                                                } else {
+                                                    m.clone()
+                                                };
+                                                ui.selectable_value(&mut s.model, m.clone(), label);
+                                            }
+                                        });
+                                }
+                                _ => {
+                                    ui.text_edit_singleline(&mut s.model);
+                                }
+                            }
+                            ui.end_row();
+                        });
+                }
+                super::provider_ui::pictures_row(ui, s);
+            });
+        }
+        if refresh {
+            a.ollama = None;
+            a.refresh_ollama(&model.url);
+        }
+        if uses_ollama {
+            let pick = ollama.as_ref().map(|o| {
+                o.as_ref()
+                    .and_then(|(i, l)| crate::assistant::provider::pick_gemma(i, l))
+            });
+            let warn = Color32::from_rgb(220, 120, 60);
+            match (model.provider.as_str(), &pick, &ollama) {
+                (_, None, _) => {
+                    ui.label(RichText::new("Looking for Ollama…").weak());
+                }
+                ("auto", Some(Some(m)), Some(Some((_, loaded)))) => {
+                    let how = if loaded.contains(m) {
+                        ", already loaded"
+                    } else {
+                        ""
+                    };
+                    ui.label(RichText::new(format!("Uses {m} in Ollama{how}.")).weak());
+                }
+                ("auto", Some(None), Some(found)) => {
+                    let why = if found.is_some() {
+                        "Ollama has no Gemma model"
+                    } else {
+                        "Ollama is not running here"
+                    };
+                    ui.label(RichText::new(format!("{why}: uses the built-in model.")).weak());
+                    a.local_status(ui);
+                }
+                ("ollama", _, Some(None)) => {
+                    ui.label(
+                        RichText::new(format!("No Ollama answers at {}.", model.url)).color(warn),
+                    );
+                }
+                ("ollama", _, Some(Some((installed, _)))) if !installed.contains(&model.model) => {
+                    ui.label(
+                        RichText::new(format!("Ollama has no model {}.", model.model)).color(warn),
+                    );
+                }
+                _ => {}
+            }
+        }
+        if model.provider == "local" {
+            a.local_status(ui);
+        }
+        ui.separator();
+        if a.lines.is_empty() {
+            ui.add_space(12.0);
+            ui.vertical_centered(|ui| {
+                ui.label(RichText::new(icon::SPARKLE).size(32.0).weak());
+                ui.label(RichText::new("Ask in your own words").strong());
+                ui.label(
+                    RichText::new("Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone.")
+                        .weak(),
+                );
+            });
+            // AS-87: a lesson, taught in Guide me.
+            if let Some(l) = super::widgets::lessons_list(ui, !a.busy()) {
+                a.guided = true;
+                let ctx = ui.ctx().clone();
+                a.ask(format!("Teach me: {}", l.title), model, &ctx);
+            }
+            return;
+        }
+        let weak = ui.visuals().weak_text_color();
+        for l in &a.lines {
+            match l {
+                Line::You(t) => {
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(t).strong());
+                }
+                Line::Step(Step::Said(t)) => {
+                    ui.label(RichText::new(t).italics().color(weak));
+                }
+                Line::Step(Step::Calling(name, args)) => {
+                    // UX-72: in words; the call itself on hover.
+                    ui.label(
+                        RichText::new(format!(
+                            "{} {}",
+                            icon::WRENCH,
+                            assistant::step_words(name, args)
+                        ))
+                        .small()
+                        .color(weak),
+                    )
+                    .on_hover_text(format!("{name} {args}"));
+                }
+                Line::Step(Step::Result(name, text, error)) => {
+                    if let Some(words) = assistant::result_line(*error) {
+                        // UX-108: in words; the editor's message on hover.
+                        ui.label(
+                            RichText::new(format!("  {words}"))
+                                .small()
+                                .color(Color32::from_rgb(220, 120, 60)),
+                        )
+                        .on_hover_text(format!("{name}: {text}"));
+                    }
+                }
+                Line::Answer(t) => {
+                    ui.label(t);
+                }
+                Line::Problem(t) => {
+                    ui.label(RichText::new(t).color(Color32::from_rgb(220, 90, 60)));
+                }
+            }
+        }
+        if a.busy() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(RichText::new("Working…").weak());
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod chip_tests {
+    use super::*;
+
+    /// UX-95: the chips stay while the assistant works, and are
+    /// worked out again only when it is idle and the picture changed.
+    #[test]
+    fn chips_do_not_come_and_go_while_the_assistant_works() {
+        let chip = Suggestion {
+            label: "Make it better",
+            why: String::new(),
+            op: "auto_enhance",
+            params: serde_json::json!({}),
+        };
+        let cached = ((1, 5, 2), vec![chip.clone()]);
+        let now = (1, 5, 2);
+        let changed = (1, 6, 3);
+        assert_eq!(
+            keep_chips(Some(&cached), now, false),
+            Some(vec![chip.clone()])
+        );
+        assert_eq!(
+            keep_chips(Some(&cached), changed, false),
+            None,
+            "idle: look again"
+        );
+        assert_eq!(
+            keep_chips(Some(&cached), changed, true),
+            Some(vec![chip]),
+            "busy: keep"
+        );
+        assert_eq!(keep_chips(None, now, true), None, "nothing to keep yet");
+    }
+}

@@ -1,0 +1,17 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 56daf13cedbf73f7758d162904b9c7e68026d6da92731613a29c0224d941254c # shrinks to (cur, shape, m) = (None, [false], 2)
+cc 2e3bebd2ca8945ecbc126f5348587b5309fba477055d96f93de0a2389bf4d790 # shrinks to evs = [Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0), Edit(0)]
+cc a7aabd6028b78d6c7e130d6040fa4ec30d6ad8584df78c959f993d4697d10b36 # shrinks to evs = [Pixels(0), Undo, Fail, SameSelection]
+cc 161efe0468f8ad8c6ec302d424f6f9d0936750f7800ca58b82a0d250eb1537d7 # shrinks to evs = [Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Pixels(0), Fail]
+cc 951695a7ec8e30015a2de8930cf143d5aeb57680ad9ce2aeb5b273b34f8b5772 # shrinks to evs = [New, New, New, New, New, Toggle(3), Delete, Merge, New, New]
+cc cbd66edaa8e9bba92c1ffd8566ee62987eaec7ad650ffb00400996dbfc95ca02 # shrinks to evs = [Toggle(0), Flatten]
+cc c257553ecf075c994d81da63cc74518a6bef6399b88d955ffd706c355b84511d # shrinks to evs = [Cmd(AddLook { name: "L", steps: [("invert", {})] }, true), Cmd(MaskFromSelection, false)]
+cc fab02a3054eff5cf96c21ec5b08b4197c69750eb6f3798fb5d6ea7c67ad2e1c9 # shrinks to evs = [Cmd(NewText(TextSpec { text: "A", font: "", size: 2.0, color: [0, 0, 0], x: 0, y: 0, align: Left }), false), Cmd(New, false), Cmd(Select(0), false), Geometry(true)]
+cc 00bbb1e02af0cfe62a03fbca7c04a0fdabe45b0f6440d8ba0e9513f45d18760f # shrinks to evs = [Cmd(New, false), Cmd(New, false), Cmd(Toggle(0), false), Cmd(Flatten, false), Cmd(Offset(0, 1), false), Geometry(true)]
+cc 77f7547244749e04c62e3165a3991fbf0f13a075469f2a12a41f25fdf76972fa # shrinks to evs = [Cmd(Lock(Alpha), false), Cmd(Group, false), Cmd(MergeDown, false)]
+cc 7406b7a431fc6310d6e86a44a2e93dbb5f96377fe1d671ed9266a8ed58aee1ab # shrinks to evs = [Cmd(AddAdjustment { op: "invert", params: {} }, false), Cmd(SetText(TextSpec { text: "A", font: "", size: 2.0, color: [0, 0, 0], x: 0, y: 0, align: Left }), false), Cmd(Group, false), Cmd(Offset(0, 1), false)]

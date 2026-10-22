@@ -1,0 +1,3015 @@
+//! The layer stack of an image: structure as in spec/Layers.agda ("copy
+//! Photoshop"), and compositing.
+//!
+//! Compositing works in floating point and, like Photoshop by default,
+//! blends gamma-encoded (sRGB) values. Pixel layers carry their own
+//! transparency (`alpha`); every layer may have a mask (255 = shown), an
+//! opacity and a blend mode. Adjustment layers apply a catalog operation
+//! to everything below them, non-destructively.
+
+use serde_json::{Map, Value};
+
+use super::blend::BlendMode;
+use super::catalog;
+use crate::core::{Image, Mask, Rect};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Content {
+    /// Pixels with their own coverage (255 = opaque).
+    Pixels { img: Image, alpha: Mask },
+    /// A catalog operation applied to what is below.
+    Adjustment {
+        op: &'static str,
+        params: Map<String, Value>,
+    },
+    /// L-100: a group: its contents are the deeper layers directly below.
+    Group,
+}
+
+/// L-18 (spec/Layers.agda `Locks`): Photoshop's four layer locks,
+/// any together. Transparency keeps edits to the opaque pixels (coverage
+/// does not change); image pixels refuses edits of the pixels; position
+/// refuses moving them; all refuses every change but the name, the
+/// visibility and the place in the stack. Transparency and image pixels
+/// exist for pixel layers only.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Locks {
+    pub alpha: bool,
+    pub image: bool,
+    pub position: bool,
+    pub all: bool,
+}
+
+/// One of the four locks (L-18).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LockKind {
+    Alpha,
+    Image,
+    Position,
+    All,
+}
+
+impl LockKind {
+    pub const ALL: [LockKind; 4] = [
+        LockKind::Alpha,
+        LockKind::Image,
+        LockKind::Position,
+        LockKind::All,
+    ];
+
+    /// Its name for agents and the oracle.
+    pub fn name(self) -> &'static str {
+        match self {
+            LockKind::Alpha => "alpha",
+            LockKind::Image => "pixels",
+            LockKind::Position => "position",
+            LockKind::All => "all",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<LockKind> {
+        LockKind::ALL.into_iter().find(|k| k.name() == s)
+    }
+
+    /// As the Layers panel names it.
+    pub fn title(self) -> &'static str {
+        match self {
+            LockKind::Alpha => "Lock transparent pixels",
+            LockKind::Image => "Lock image pixels",
+            LockKind::Position => "Lock position",
+            LockKind::All => "Lock all",
+        }
+    }
+}
+
+impl Locks {
+    pub fn get(self, k: LockKind) -> bool {
+        match k {
+            LockKind::Alpha => self.alpha,
+            LockKind::Image => self.image,
+            LockKind::Position => self.position,
+            LockKind::All => self.all,
+        }
+    }
+
+    pub fn any(self) -> bool {
+        self.alpha || self.image || self.position || self.all
+    }
+
+    /// The pixels may not change (image pixels, or all).
+    pub fn pixels(self) -> bool {
+        self.image || self.all
+    }
+
+    /// The layer may not move (position, or all).
+    pub fn place(self) -> bool {
+        self.position || self.all
+    }
+
+    /// Coverage may not change (transparency; all refuses the edit itself).
+    pub fn coverage(self) -> bool {
+        self.alpha || self.all
+    }
+}
+
+/// L-18: what an edit refused by a lock says.
+pub const PIXELS_LOCKED: &str = "The layer's pixels are locked; turn off Lock image pixels (or Lock all) in Layers to edit them.";
+pub const POSITION_LOCKED: &str =
+    "The layer's position is locked; turn off Lock position (or Lock all) in Layers to move it.";
+pub const ALL_LOCKED: &str = "The layer is locked; turn off Lock all in Layers to change it.";
+pub const BELOW_LOCKED: &str = "The layer below is locked; nothing can be merged into it.";
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Layer {
+    /// Identity (spec/Layers.agda `ident`).
+    pub id: u64,
+    pub name: String,
+    pub visible: bool,
+    /// 0..=100 %.
+    pub opacity: u8,
+    pub blend: BlendMode,
+    /// Layer mask: 255 shows the layer, 0 hides it.
+    pub mask: Option<Mask>,
+    pub content: Content,
+    /// A text layer: its pixels are rendered from this, and it can be
+    /// edited as text until they are painted on (then it is plain pixels,
+    /// as Photoshop rasterizes type).
+    pub text: Option<crate::text::TextSpec>,
+    /// L-18: its locks.
+    pub lock: Locks,
+    /// L-19: clipped to the nearest unclipped layer below (its base): it
+    /// shows only where the base does, in the base's opacity and blend
+    /// mode. Never on the bottom layer.
+    pub clipped: bool,
+    /// L-100: how many groups it is inside (0: none).
+    pub depth: u8,
+    /// L-102: a group's contents shown in Layers (true for other layers).
+    pub expanded: bool,
+}
+
+impl Layer {
+    pub fn is_pixels(&self) -> bool {
+        matches!(self.content, Content::Pixels { .. })
+    }
+
+    pub fn is_adjustment(&self) -> bool {
+        matches!(self.content, Content::Adjustment { .. })
+    }
+
+    /// L-100: a group.
+    pub fn is_group(&self) -> bool {
+        matches!(self.content, Content::Group)
+    }
+
+    /// L-18: a lock turned over; transparency and image pixels only on a
+    /// pixel layer (not a text one). Whether it changed.
+    pub fn toggle_lock(&mut self, k: LockKind) -> bool {
+        // Transparency and image pixels: pixel layers and groups (for
+        // their contents).
+        let plain = (self.is_pixels() && self.text.is_none()) || self.is_group();
+        let l = &mut self.lock;
+        match k {
+            LockKind::Alpha if plain => l.alpha = !l.alpha,
+            LockKind::Image if plain => l.image = !l.image,
+            LockKind::Position => l.position = !l.position,
+            LockKind::All => l.all = !l.all,
+            _ => return false,
+        }
+        true
+    }
+
+    fn bytes(&self) -> usize {
+        let m = self.mask.as_ref().map_or(0, |m| m.data.len());
+        m + match &self.content {
+            Content::Pixels { img, alpha } => img.px.len() * 3 + alpha.data.len(),
+            Content::Adjustment { .. } | Content::Group => 64,
+        }
+    }
+}
+
+/// The layers of an image, bottom to top, and the active one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stack {
+    pub w: usize,
+    pub h: usize,
+    pub layers: Vec<Layer>,
+    pub active: usize,
+    next: u64,
+    /// F-13: the photo's details from the file it came from, written back
+    /// on save; not a layer rule, so not in the spec.
+    pub metadata: crate::formats::metadata::Metadata,
+}
+
+/// Every byte is 255; eight at a time, as a large picture's alpha is
+/// millions of bytes and is checked when its texture is redone (UX-200).
+fn all_255(data: &[u8]) -> bool {
+    let chunks = data.chunks_exact(8);
+    let rest = chunks.remainder();
+    chunks
+        .into_iter()
+        .all(|c| u64::from_ne_bytes(c.try_into().unwrap()) == u64::MAX)
+        && rest.iter().all(|&a| a == 255)
+}
+
+impl Stack {
+    /// W-24: a stack from its parts (a task's bytes), the next new
+    /// layer's identity after the highest there.
+    pub fn from_parts(w: usize, h: usize, layers: Vec<Layer>, active: usize) -> Stack {
+        let next = layers.iter().map(|l| l.id + 1).max().unwrap_or(0);
+        Stack {
+            w,
+            h,
+            layers,
+            active,
+            next,
+            metadata: Default::default(),
+        }
+    }
+}
+
+fn opaque(w: usize, h: usize) -> Mask {
+    Mask {
+        w,
+        h,
+        data: vec![255; w * h],
+    }
+}
+
+impl Stack {
+    /// A new image: one opaque layer (Photoshop's Background).
+    pub fn new(img: Image) -> Stack {
+        let (w, h) = (img.w, img.h);
+        Stack {
+            w,
+            h,
+            layers: vec![Layer {
+                id: 0,
+                name: "Background".into(),
+                visible: true,
+                opacity: 100,
+                blend: BlendMode::Normal,
+                mask: None,
+                content: Content::Pixels {
+                    alpha: opaque(w, h),
+                    img,
+                },
+                text: None,
+                lock: Default::default(),
+                clipped: false,
+                depth: 0,
+                expanded: true,
+            }],
+            active: 0,
+            next: 1,
+            metadata: Default::default(),
+        }
+    }
+
+    /// Layers read from a file (bottom first); identities are renumbered.
+    pub fn from_layers(w: usize, h: usize, mut layers: Vec<Layer>, active: usize) -> Stack {
+        for (i, l) in layers.iter_mut().enumerate() {
+            l.id = i as u64;
+        }
+        let next = layers.len() as u64;
+        let active = active.min(layers.len().saturating_sub(1));
+        Stack {
+            w,
+            h,
+            layers,
+            active,
+            next,
+            metadata: Default::default(),
+        }
+    }
+
+    pub fn active_layer(&self) -> &Layer {
+        &self.layers[self.active]
+    }
+
+    pub fn active_layer_mut(&mut self) -> &mut Layer {
+        &mut self.layers[self.active]
+    }
+
+    /// Memory held by the pixels, for undo budgets.
+    pub fn bytes(&self) -> usize {
+        self.layers.iter().map(Layer::bytes).sum()
+    }
+
+    /// Only one plain, opaque, visible pixel layer: the composite is that
+    /// layer's image (the fast path while painting).
+    pub fn is_simple(&self) -> bool {
+        self.layers.len() == 1 && {
+            let l = &self.layers[0];
+            l.visible
+                && l.opacity == 100
+                && l.mask.is_none()
+                && matches!(&l.content, Content::Pixels { alpha, .. } if all_255(&alpha.data))
+        }
+    }
+
+    fn fresh_name(&self) -> String {
+        format!("Layer {}", self.next)
+    }
+
+    // ------------------------------------------------- structure (spec)
+    // Each returns whether the stack changed (an unchanged stack is no
+    // history step).
+
+    /// An empty, transparent layer directly above the active one.
+    pub fn new_layer(&mut self) -> bool {
+        let layer = Layer {
+            id: self.next,
+            name: self.fresh_name(),
+            visible: true,
+            opacity: 100,
+            blend: BlendMode::Normal,
+            mask: None,
+            content: Content::Pixels {
+                img: Image::new(self.w, self.h, [255, 255, 255]),
+                alpha: Mask::empty(self.w, self.h),
+            },
+            text: None,
+            lock: Default::default(),
+            clipped: false,
+            depth: 0,
+            expanded: true,
+        };
+        self.push(layer);
+        true
+    }
+
+    /// L-10 (paste): a new pixel layer above the active one, with `img`
+    /// where `alpha` covers; false when it is not the picture's size.
+    pub fn paste_layer(&mut self, img: Image, alpha: Mask) -> bool {
+        if (img.w, img.h) != (self.w, self.h) || (alpha.w, alpha.h) != (self.w, self.h) {
+            return false;
+        }
+        let layer = Layer {
+            id: self.next,
+            name: self.fresh_name(),
+            visible: true,
+            opacity: 100,
+            blend: BlendMode::Normal,
+            mask: None,
+            content: Content::Pixels { img, alpha },
+            text: None,
+            lock: Default::default(),
+            clipped: false,
+            depth: 0,
+            expanded: true,
+        };
+        self.push(layer);
+        true
+    }
+
+    /// A text layer directly above the active one.
+    pub fn new_text(&mut self, spec: crate::text::TextSpec) -> bool {
+        let (img, alpha) = crate::text::render(&spec, self.w, self.h);
+        let layer = Layer {
+            id: self.next,
+            name: spec.title(),
+            visible: true,
+            opacity: 100,
+            blend: BlendMode::Normal,
+            mask: None,
+            content: Content::Pixels { img, alpha },
+            text: Some(spec),
+            lock: Default::default(),
+            clipped: false,
+            depth: 0,
+            expanded: true,
+        };
+        self.push(layer);
+        true
+    }
+
+    /// An adjustment layer directly above the active one.
+    pub fn new_adjustment(
+        &mut self,
+        op: &'static str,
+        title: &str,
+        params: Map<String, Value>,
+    ) -> bool {
+        let layer = Layer {
+            id: self.next,
+            name: title.to_string(),
+            visible: true,
+            opacity: 100,
+            blend: BlendMode::Normal,
+            mask: None,
+            content: Content::Adjustment { op, params },
+            text: None,
+            lock: Default::default(),
+            clipped: false,
+            depth: 0,
+            expanded: true,
+        };
+        self.push(layer);
+        true
+    }
+
+    // L-100 (spec/Layers.agda): groups as an outline. A group's contents
+    // are the layers directly below its entry that are deeper than it.
+
+    fn depth_at(&self, k: usize) -> usize {
+        self.layers.get(k).map_or(0, |l| l.depth as usize)
+    }
+
+    fn group_at(&self, k: usize) -> bool {
+        self.layers.get(k).is_some_and(|l| l.is_group())
+    }
+
+    /// The bottom of the unit topped at `a`: a group with its contents, or a
+    /// layer alone (spec `start`).
+    pub fn start(&self, a: usize) -> usize {
+        if a == 0 || !self.group_at(a) {
+            return a;
+        }
+        let d = self.depth_at(a);
+        let mut k = a;
+        while k > 0 && self.depth_at(k - 1) > d {
+            k -= 1;
+        }
+        k
+    }
+
+    /// The positions of the unit topped at `a`.
+    pub fn unit(&self, a: usize) -> std::ops::RangeInclusive<usize> {
+        self.start(a)..=a
+    }
+
+    /// L-19 with groups: the unit topped at `a` has a sibling below it.
+    fn has_lower(&self, a: usize) -> bool {
+        let b = self.start(a);
+        b > 0 && self.depth_at(b - 1) == self.depth_at(a)
+    }
+
+    /// L-19: a unit with no sibling below is never clipped (spec `tidy`).
+    fn tidy(&mut self) {
+        let keep: Vec<bool> = (0..self.layers.len()).map(|i| self.has_lower(i)).collect();
+        for (l, k) in self.layers.iter_mut().zip(keep) {
+            l.clipped &= k;
+        }
+    }
+
+    /// L-18 with groups: the active layer's locks and those of every group
+    /// it is inside (spec `inherited`).
+    pub fn active_locks(&self) -> Locks {
+        let mut l = self.active_layer().lock;
+        let mut d = self.depth_at(self.active);
+        for y in &self.layers[self.active + 1..] {
+            if (y.depth as usize) < d {
+                l.alpha |= y.lock.alpha;
+                l.image |= y.lock.image;
+                l.position |= y.lock.position;
+                l.all |= y.lock.all;
+                d = y.depth as usize;
+            }
+        }
+        l
+    }
+
+    /// L-19 (spec/Layers.agda `inGroup`): a layer made now lands inside a
+    /// clipping group (the active layer, or the sibling above it, is
+    /// clipped).
+    fn in_group(&self) -> bool {
+        let a = self.active;
+        self.layers[a].clipped
+            || self
+                .layers
+                .get(a + 1)
+                .is_some_and(|l| l.clipped && l.depth == self.layers[a].depth)
+    }
+
+    /// A new layer above the active one, on its level; inside a clipping
+    /// group it joins it (L-19); with an open group active it goes into the
+    /// group, on top of its contents (L-100).
+    fn push(&mut self, mut layer: Layer) {
+        let a = self.active;
+        let g = &self.layers[a];
+        if g.is_group() && g.expanded {
+            layer.depth = g.depth + 1;
+            layer.clipped = false;
+            layer.id = self.next;
+            self.next += 1;
+            self.layers.insert(a, layer);
+            return;
+        }
+        layer.clipped = self.in_group();
+        layer.depth = g.depth;
+        self.insert_above(layer);
+    }
+
+    /// L-19: Create / Release clipping mask on the active layer; only onto
+    /// a sibling below (nothing on the bottom layer or a group's bottom).
+    pub fn toggle_clip(&mut self) -> bool {
+        if !self.has_lower(self.active) {
+            return false;
+        }
+        let l = &mut self.layers[self.active];
+        l.clipped = !l.clipped;
+        true
+    }
+
+    fn insert_above(&mut self, mut layer: Layer) {
+        layer.id = self.next;
+        self.next += 1;
+        self.layers.insert(self.active + 1, layer);
+        self.active += 1;
+    }
+
+    /// A copy of the active layer (a group: with its contents, every copy
+    /// with a new identity) directly above it (L-11, L-100).
+    pub fn duplicate(&mut self) -> bool {
+        let a = self.active;
+        let mut copy: Vec<Layer> = self.layers[self.unit(a)].to_vec();
+        for l in copy.iter_mut() {
+            l.id = self.next;
+            self.next += 1;
+        }
+        if let Some(top) = copy.last_mut() {
+            top.name = format!("{} copy", top.name);
+        }
+        let n = copy.len();
+        self.layers.splice(a + 1..a + 1, copy);
+        self.active = a + n;
+        true
+    }
+
+    /// Delete the active layer (a group: with its contents); never all of
+    /// the stack; the one below becomes active, or the new bottom one
+    /// (L-12, L-100). Deleting a base releases the layers clipped to it
+    /// (L-19).
+    pub fn delete(&mut self) -> bool {
+        let a = self.active;
+        let b = self.start(a);
+        if b == 0 && a + 1 == self.layers.len() {
+            return false;
+        }
+        if !self.layers[a].clipped {
+            let d = self.layers[a].depth;
+            for l in self.layers[a + 1..].iter_mut() {
+                if !l.clipped || l.depth != d {
+                    break;
+                }
+                l.clipped = false;
+            }
+        }
+        self.layers.drain(b..=a);
+        self.active = b.saturating_sub(1);
+        self.tidy();
+        true
+    }
+
+    /// L-13, L-100: up a place (with a group's contents): out of the group
+    /// at its top, into an open group above, over a closed one.
+    pub fn move_up(&mut self) -> bool {
+        let a = self.active;
+        let Some(y) = self.layers.get(a + 1) else {
+            return false;
+        };
+        let (b, d, e) = (self.start(a), self.depth_at(a), y.depth as usize);
+        let shift = |ls: &mut [Layer], by: i64| {
+            for l in ls {
+                l.depth = (l.depth as i64 + by) as u8;
+            }
+        };
+        if e < d {
+            // Out of the group, above its entry.
+            let entry = self.layers.remove(a + 1);
+            self.layers.insert(b, entry);
+            shift(&mut self.layers[b + 1..=a + 1], -1);
+            self.active = a + 1;
+        } else if d < e {
+            // A sibling group above: its contents start here.
+            let mut t = a + 1;
+            while t < self.layers.len() && self.depth_at(t) > d {
+                t += 1;
+            }
+            if self.layers.get(t).is_some_and(|g| g.expanded) {
+                shift(&mut self.layers[b..=a], 1);
+            } else {
+                // Over the closed group and its contents.
+                self.layers[b..=t].rotate_left(a + 1 - b);
+                self.active = t;
+            }
+        } else if y.is_group() && y.expanded {
+            shift(&mut self.layers[b..=a], 1);
+        } else {
+            self.layers[b..=a + 1].rotate_right(1);
+            self.active = a + 1;
+        }
+        self.tidy();
+        true
+    }
+
+    /// L-13, L-100: down a place: out of the group at its bottom, into an
+    /// open group below (on top of its contents), under a closed one.
+    pub fn move_down(&mut self) -> bool {
+        let a = self.active;
+        let b = self.start(a);
+        if b == 0 {
+            return false;
+        }
+        let c = b - 1;
+        let d = self.depth_at(a);
+        let y = &self.layers[c];
+        let shift = |ls: &mut [Layer], by: i64| {
+            for l in ls {
+                l.depth = (l.depth as i64 + by) as u8;
+            }
+        };
+        if (y.depth as usize) < d {
+            shift(&mut self.layers[b..=a], -1);
+        } else if y.is_group() && y.expanded {
+            shift(&mut self.layers[b..=a], 1);
+            self.layers[c..=a].rotate_left(1);
+            self.active = a - 1;
+        } else if y.is_group() {
+            let s = self.start(c);
+            self.layers[s..=a].rotate_right(a + 1 - b);
+            self.active = s + (a - b);
+        } else {
+            self.layers[c..=a].rotate_left(1);
+            self.active = a - 1;
+        }
+        self.tidy();
+        true
+    }
+
+    /// L-13 (drag), L-100: the active layer (a group: with its contents)
+    /// taken out and put back at `k` (past the top: the top) on the level
+    /// of the layer then above it (inside it when that is an open group,
+    /// below the whole of it when a closed one); false when nothing moves.
+    pub fn move_to(&mut self, k: usize) -> bool {
+        let a = self.active;
+        let b = self.start(a);
+        let d = self.depth_at(a);
+        let unit: Vec<Layer> = self.layers.drain(b..=a).collect();
+        let rest = Stack {
+            layers: std::mem::take(&mut self.layers),
+            ..self.clone()
+        };
+        let k = k.min(rest.layers.len());
+        let (p, e) = match rest.layers.get(k) {
+            None => (k, 0),
+            Some(y) if y.is_group() && y.expanded => (k, y.depth as usize + 1),
+            Some(y) if y.is_group() => (rest.start(k), y.depth as usize),
+            Some(y) => (k, y.depth as usize),
+        };
+        let n = unit.len();
+        let mut layers = rest.layers;
+        let moved = unit.into_iter().map(|mut l| {
+            l.depth = (l.depth as usize - d + e) as u8;
+            l
+        });
+        layers.splice(p..p, moved);
+        let same = p == b && e == d;
+        self.layers = layers;
+        self.active = p + n - 1;
+        if same {
+            return false;
+        }
+        self.tidy();
+        true
+    }
+
+    /// Merge the active layer into the one below on its level, which keeps
+    /// its identity, place, name and level and becomes active; nothing on
+    /// the bottom layer, below a group or at a group's bottom (L-14). A
+    /// group is merged into one layer in its place (Merge group, L-100).
+    pub fn merge_down(&mut self) -> bool {
+        let a = self.active;
+        if self.group_at(a) {
+            let b = self.start(a);
+            let part = Stack {
+                w: self.w,
+                h: self.h,
+                layers: self.layers[b..=a]
+                    .iter()
+                    .map(|l| Layer {
+                        clipped: if l.depth == self.layers[a].depth {
+                            false
+                        } else {
+                            l.clipped
+                        },
+                        ..l.clone()
+                    })
+                    .collect(),
+                active: a - b,
+                next: 0,
+                metadata: Default::default(),
+            };
+            let (rgb, alpha) = part.composite_rgba(None);
+            let g = &self.layers[a];
+            let merged = Layer {
+                id: g.id,
+                name: g.name.clone(),
+                visible: true,
+                opacity: 100,
+                blend: BlendMode::Normal,
+                mask: None,
+                content: Content::Pixels { img: rgb, alpha },
+                text: None,
+                lock: Default::default(),
+                clipped: g.clipped,
+                depth: g.depth,
+                expanded: true,
+            };
+            self.layers.splice(b..=a, [merged]);
+            self.active = b;
+            self.tidy();
+            return true;
+        }
+        if a == 0 {
+            return false;
+        }
+        let (lo, hi) = (a - 1, a);
+        let below = &self.layers[lo];
+        if below.is_group() || below.depth != self.layers[hi].depth {
+            return false;
+        }
+        // The merged pixels: the two layers composited alone, as they look
+        // together (the upper one clipped to the lower when it is clipped);
+        // the result keeps the lower one's place in its clipping group
+        // (L-19).
+        let pair = Stack {
+            w: self.w,
+            h: self.h,
+            layers: vec![
+                Layer {
+                    clipped: false,
+                    depth: 0,
+                    ..self.layers[lo].clone()
+                },
+                Layer {
+                    depth: 0,
+                    ..self.layers[hi].clone()
+                },
+            ],
+            active: 0,
+            next: 0,
+            metadata: Default::default(),
+        };
+        let (rgb, alpha) = pair.composite_rgba(None);
+        let below = &mut self.layers[lo];
+        below.content = Content::Pixels { img: rgb, alpha };
+        below.text = None;
+        below.mask = None;
+        below.opacity = 100;
+        below.blend = BlendMode::Normal;
+        below.visible = true;
+        self.layers.remove(hi);
+        self.active = lo;
+        self.tidy();
+        true
+    }
+
+    /// L-100 (Ctrl+G): the active layer (a group: with its contents) put in
+    /// a new open Pass Through group, which takes its place and is active.
+    pub fn group(&mut self, name: String) -> bool {
+        let a = self.active;
+        let b = self.start(a);
+        let d = self.layers[a].depth;
+        for l in &mut self.layers[b..=a] {
+            l.depth += 1;
+        }
+        let g = Layer {
+            id: self.next,
+            name,
+            visible: true,
+            opacity: 100,
+            blend: BlendMode::PassThrough,
+            mask: None,
+            content: Content::Group,
+            text: None,
+            lock: Default::default(),
+            clipped: false,
+            depth: d,
+            expanded: true,
+        };
+        self.next += 1;
+        self.layers.insert(a + 1, g);
+        self.active = a + 1;
+        self.tidy();
+        true
+    }
+
+    /// L-101 (Shift+Ctrl+G; Delete › group only): the group's entry goes,
+    /// its contents rise a level in its place; the top of them is active.
+    pub fn ungroup(&mut self) -> bool {
+        let a = self.active;
+        if !self.group_at(a) || self.layers.len() == 1 {
+            return false;
+        }
+        let b = self.start(a);
+        for l in &mut self.layers[b..a] {
+            l.depth -= 1;
+        }
+        self.layers.remove(a);
+        self.active = a.saturating_sub(1);
+        self.tidy();
+        true
+    }
+
+    /// L-102: the group at `k` shown open or closed in Layers.
+    pub fn fold(&mut self, k: usize) -> bool {
+        match self.layers.get_mut(k) {
+            Some(l) if l.is_group() => {
+                l.expanded = !l.expanded;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// L-60: moves the active layer by (dx, dy): a text layer's text (it
+    /// stays editable), a pixel layer's pixels (what moves out is gone),
+    /// and the layer mask with it; an adjustment layer only has its mask.
+    /// A group moves with everything inside it (L-100).
+    fn offset_active(&mut self, dx: i64, dy: i64) -> bool {
+        let (w, h) = (self.w, self.h);
+        if dx == 0 && dy == 0 {
+            return false;
+        }
+        let mut moved = false;
+        for k in self.unit(self.active) {
+            moved |= offset_layer(&mut self.layers[k], w, h, dx, dy);
+        }
+        moved
+    }
+}
+
+/// L-60: one layer moved by (dx, dy): its pixels or text and its mask.
+fn offset_layer(l: &mut Layer, w: usize, h: usize, dx: i64, dy: i64) -> bool {
+    {
+        if matches!(l.content, Content::Adjustment { .. } | Content::Group) && l.mask.is_none() {
+            return false;
+        }
+        if let Some(m) = &mut l.mask {
+            m.data = shifted(&m.data, w, h, dx, dy, 255);
+        }
+        if let Some(t) = &mut l.text {
+            t.x = (t.x as i64 + dx).clamp(-100_000, 100_000) as i32;
+            t.y = (t.y as i64 + dy).clamp(-100_000, 100_000) as i32;
+            let (img, alpha) = crate::text::render(t, w, h);
+            l.content = Content::Pixels { img, alpha };
+            return true;
+        }
+        match &mut l.content {
+            Content::Pixels { img, alpha } => {
+                img.px = shifted(&img.px, w, h, dx, dy, [255, 255, 255]);
+                alpha.data = shifted(&alpha.data, w, h, dx, dy, 0);
+                true
+            }
+            Content::Adjustment { .. } | Content::Group => l.mask.is_some(),
+        }
+    }
+}
+
+impl Stack {
+    /// One layer of the visible result (unavailable with one layer).
+    pub fn flatten(&mut self) -> bool {
+        // L-15: a single plain pixel layer is already flat.
+        if let [l] = &self.layers[..]
+            && l.visible
+            && l.text.is_none()
+            && matches!(l.content, Content::Pixels { .. })
+            && l.mask.is_none()
+            && l.opacity >= 100
+            && l.blend == BlendMode::Normal
+        {
+            return false;
+        }
+        let img = self.flattened();
+        let id = self.next;
+        self.next += 1;
+        *self = Stack {
+            next: self.next,
+            metadata: std::mem::take(&mut self.metadata),
+            ..Stack::new(img)
+        };
+        self.layers[0].id = id;
+        true
+    }
+
+    /// Make the layer at `k` (from the bottom) active. Not a history step.
+    pub fn select(&mut self, k: usize) -> bool {
+        if k >= self.layers.len() || k == self.active {
+            return false;
+        }
+        self.active = k;
+        true
+    }
+
+    /// Show or hide the layer at `k`. Not a history step.
+    pub fn toggle(&mut self, k: usize) -> bool {
+        match self.layers.get_mut(k) {
+            Some(l) => {
+                l.visible = !l.visible;
+                true
+            }
+            None => false,
+        }
+    }
+
+    // -------------------------------------------------------- compositing
+
+    fn full(&self) -> Rect {
+        Rect {
+            x: 0,
+            y: 0,
+            w: self.w,
+            h: self.h,
+        }
+    }
+
+    /// The visible result over white (for export and agents).
+    pub fn flattened(&self) -> Image {
+        self.composite_over(None, self.full(), false)
+    }
+
+    /// The visible result over a checkerboard where transparent (for the
+    /// screen); `active_override` stands in for the active layer's pixels.
+    pub fn display(&self, active_override: Option<&Image>) -> Image {
+        self.composite_over(active_override, self.full(), true)
+    }
+
+    /// Part of `display` (painting updates only what it touched).
+    pub fn display_region(&self, active_override: Option<&Image>, r: Rect) -> Image {
+        self.composite_over(active_override, r, true)
+    }
+
+    fn composite_over(&self, active_override: Option<&Image>, r: Rect, checker: bool) -> Image {
+        let (mut out, alpha) = self.composite_region(active_override, r);
+        for_rows(&mut out.px, r.w, |y, row| {
+            let gy = r.y + y;
+            for (x, p) in row.iter_mut().enumerate() {
+                let a = alpha.data[y * r.w + x] as u32;
+                if a == 255 {
+                    continue;
+                }
+                let gx = r.x + x;
+                let b = if !checker || ((gx / 8) + (gy / 8)) % 2 == 1 {
+                    255
+                } else {
+                    204
+                };
+                for c in p.iter_mut() {
+                    *c = ((*c as u32 * a + b * (255 - a) + 127) / 255) as u8;
+                }
+            }
+        });
+        out
+    }
+
+    /// Composites every visible layer: color (straight, not
+    /// premultiplied) and coverage.
+    pub fn composite_rgba(&self, active_override: Option<&Image>) -> (Image, Mask) {
+        self.composite_region(active_override, self.full())
+    }
+
+    /// `composite_rgba` of the rectangle `r` only.
+    pub fn composite_region(&self, active_override: Option<&Image>, r: Rect) -> (Image, Mask) {
+        let lut = unit_lut();
+        let n = r.w * r.h;
+        // Premultiplied color and alpha, 0..1.
+        let mut acc = vec![[0f32; 4]; n];
+        let top = self.layers.iter().map(|l| l.depth).min().unwrap_or(0);
+        self.composite_level(&mut acc, 0, self.layers.len(), top, active_override, r, lut);
+        let mut rgb = Image::new(r.w, r.h, [0, 0, 0]);
+        let mut alpha = Mask::empty(r.w, r.h);
+        for_rows(&mut rgb.px, r.w, |y, row| {
+            for (x, p) in row.iter_mut().enumerate() {
+                let c = acc[y * r.w + x];
+                let a = c[3].clamp(0.0, 1.0);
+                if a > 0.0 {
+                    *p = [0, 1, 2].map(|k| ((c[k] / a).clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                }
+            }
+        });
+        for_rows(&mut alpha.data, r.w, |y, row| {
+            for (x, v) in row.iter_mut().enumerate() {
+                *v = (acc[y * r.w + x][3].clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+            }
+        });
+        (rgb, alpha)
+    }
+
+    /// L-100: the siblings at `depth` among positions `lo..hi`, bottom to
+    /// top, onto `acc`: each a layer, or a group with its contents; L-19:
+    /// a base and the siblings clipped to it as one clipping group.
+    #[allow(clippy::too_many_arguments)]
+    fn composite_level(
+        &self,
+        acc: &mut [[f32; 4]],
+        lo: usize,
+        hi: usize,
+        depth: u8,
+        active_override: Option<&Image>,
+        r: Rect,
+        lut: [f32; 256],
+    ) {
+        // The units: (bottom, top), the top at this depth.
+        let mut units = Vec::new();
+        let mut i = lo;
+        while i < hi {
+            let mut t = i;
+            while t + 1 < hi && self.layers[t].depth > depth {
+                t += 1;
+            }
+            units.push((i, t));
+            i = t + 1;
+        }
+        let mut u = 0;
+        while u < units.len() {
+            let mut end = u + 1;
+            while end < units.len() && self.layers[units[end].1].clipped {
+                end += 1;
+            }
+            let (bs, bt) = units[u];
+            let base = &self.layers[bt];
+            if end == u + 1 || base.is_adjustment() {
+                for &(s, t) in &units[u..end] {
+                    let l = &self.layers[t];
+                    if l.visible && l.opacity > 0 {
+                        let op = l.opacity.min(100) as f32 / 100.0;
+                        self.draw_unit(acc, s, t, active_override, r, lut, l.blend, op, false);
+                    }
+                }
+            } else if base.visible && base.opacity > 0 {
+                // The base alone, then each clipped sibling over its color
+                // only, then the group onto what is below in the base's
+                // mode and opacity (Photoshop).
+                let n = r.w * r.h;
+                let mut g = vec![[0f32; 4]; n];
+                self.draw_unit(
+                    &mut g,
+                    bs,
+                    bt,
+                    active_override,
+                    r,
+                    lut,
+                    BlendMode::Normal,
+                    1.0,
+                    false,
+                );
+                for &(s, t) in &units[u + 1..end] {
+                    let l = &self.layers[t];
+                    if l.visible && l.opacity > 0 {
+                        let op = l.opacity.min(100) as f32 / 100.0;
+                        self.draw_unit(&mut g, s, t, active_override, r, lut, l.blend, op, true);
+                    }
+                }
+                let op = base.opacity.min(100) as f32 / 100.0;
+                let mode = if base.blend == BlendMode::PassThrough {
+                    BlendMode::Normal
+                } else {
+                    base.blend
+                };
+                for (px, q) in acc.iter_mut().zip(&g) {
+                    if q[3] <= 0.0 {
+                        continue;
+                    }
+                    let s = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
+                    composite_px(px, s, q[3] * op, mode);
+                }
+            }
+            u = end;
+        }
+    }
+
+    /// A unit (a layer, or the group topped at `t` with its contents from
+    /// `s`) drawn into `acc` in `mode` at `op` (`keep`: color only, L-19).
+    #[allow(clippy::too_many_arguments)]
+    fn draw_unit(
+        &self,
+        acc: &mut [[f32; 4]],
+        s: usize,
+        t: usize,
+        active_override: Option<&Image>,
+        r: Rect,
+        lut: [f32; 256],
+        mode: BlendMode,
+        op: f32,
+        keep: bool,
+    ) {
+        let g = &self.layers[t];
+        if !g.is_group() {
+            let mode = if mode == BlendMode::PassThrough {
+                BlendMode::Normal
+            } else {
+                mode
+            };
+            self.draw(acc, t, active_override, r, lut, mode, op, keep);
+            return;
+        }
+        let inner = g.depth + 1;
+        let mask = g.mask.as_ref();
+        let k = |i: usize| -> f32 {
+            let (x, y) = (i % r.w, i / r.w);
+            op * mask.map_or(1.0, |m| lut[m.data[(r.y + y) * self.w + r.x + x] as usize])
+        };
+        if mode == BlendMode::PassThrough && !keep {
+            // L-100: the contents straight onto what is below, then faded
+            // back toward it by the group's opacity and mask.
+            let before = (op < 1.0 || mask.is_some()).then(|| acc.to_vec());
+            self.composite_level(acc, s, t, inner, active_override, r, lut);
+            if let Some(before) = before {
+                for (i, (px, b)) in acc.iter_mut().zip(&before).enumerate() {
+                    let f = k(i);
+                    for c in 0..4 {
+                        px[c] = b[c] + (px[c] - b[c]) * f;
+                    }
+                }
+            }
+            return;
+        }
+        // Normal (or another mode): the group drawn on its own, then onto
+        // what is below in its mode, opacity and mask.
+        let mut own = vec![[0f32; 4]; r.w * r.h];
+        self.composite_level(&mut own, s, t, inner, active_override, r, lut);
+        let mode = if mode == BlendMode::PassThrough {
+            BlendMode::Normal
+        } else {
+            mode
+        };
+        for (i, (px, q)) in acc.iter_mut().zip(&own).enumerate() {
+            if q[3] <= 0.0 {
+                continue;
+            }
+            let a_s = q[3] * k(i);
+            if a_s <= 0.0 {
+                continue;
+            }
+            let sc = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
+            if keep {
+                let a = px[3];
+                if a <= 0.0 {
+                    continue;
+                }
+                let b = [px[0] / a, px[1] / a, px[2] / a];
+                let m = blend_f(mode, b, sc);
+                for c in 0..3 {
+                    px[c] = (b[c] + (m[c] - b[c]) * a_s) * a;
+                }
+            } else {
+                composite_px(px, sc, a_s, mode);
+            }
+        }
+    }
+
+    /// Draws layer `li` into `acc` (premultiplied) in `mode` at opacity
+    /// `op`; `keep` (a clipped layer, L-19): it changes the color under it
+    /// and never the coverage, so it shows only where the base does.
+    #[allow(clippy::too_many_arguments)]
+    fn draw(
+        &self,
+        acc: &mut [[f32; 4]],
+        li: usize,
+        active_override: Option<&Image>,
+        r: Rect,
+        lut: [f32; 256],
+        mode: BlendMode,
+        op: f32,
+        keep: bool,
+    ) {
+        let layer = &self.layers[li];
+        let mask = layer.mask.as_ref();
+        match &layer.content {
+            Content::Pixels { img, alpha } => {
+                let img = match active_override {
+                    Some(o) if li == self.active && o.w == self.w && o.h == self.h => o,
+                    _ => img,
+                };
+                for_rows(acc, r.w, |y, row| {
+                    let base = (r.y + y) * self.w + r.x;
+                    for (x, px) in row.iter_mut().enumerate() {
+                        let i = base + x;
+                        let mut a_s = lut[alpha.data[i] as usize] * op;
+                        if let Some(m) = mask {
+                            a_s *= lut[m.data[i] as usize];
+                        }
+                        if a_s <= 0.0 {
+                            continue;
+                        }
+                        let p = img.px[i];
+                        let s = [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]];
+                        if keep {
+                            let a = px[3];
+                            if a <= 0.0 {
+                                continue;
+                            }
+                            let b = [px[0] / a, px[1] / a, px[2] / a];
+                            let m = blend_f(mode, b, s);
+                            for c in 0..3 {
+                                px[c] = (b[c] + (m[c] - b[c]) * a_s) * a;
+                            }
+                        } else {
+                            composite_px(px, s, a_s, mode);
+                        }
+                    }
+                });
+            }
+            // Drawn as a whole by `draw_unit` (L-100).
+            Content::Group => {}
+            Content::Adjustment { op: name, params } => {
+                let Some(operation) = catalog::find(name) else {
+                    return;
+                };
+                // What is below, as an image (straight color).
+                let mut below = Image::new(r.w, r.h, [0, 0, 0]);
+                for_rows(&mut below.px, r.w, |y, row| {
+                    for (x, p) in row.iter_mut().enumerate() {
+                        let c = acc[y * r.w + x];
+                        if c[3] > 0.0 {
+                            *p = [0, 1, 2]
+                                .map(|k| ((c[k] / c[3]).clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                        }
+                    }
+                });
+                let Some(adjusted) = cached_run(operation, params, &below) else {
+                    return;
+                };
+                if (adjusted.w, adjusted.h) != (r.w, r.h) {
+                    return;
+                }
+                // The adjusted color replaces what is below where the layer
+                // shows; coverage stays.
+                for_rows(acc, r.w, |y, row| {
+                    let base = (r.y + y) * self.w + r.x;
+                    for (x, px) in row.iter_mut().enumerate() {
+                        if px[3] <= 0.0 {
+                            continue;
+                        }
+                        let mut k = op;
+                        if let Some(m) = mask {
+                            k *= lut[m.data[base + x] as usize];
+                        }
+                        if k <= 0.0 {
+                            continue;
+                        }
+                        let a = px[3];
+                        let b = [px[0] / a, px[1] / a, px[2] / a];
+                        let p = adjusted.px[y * r.w + x];
+                        let s = [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]];
+                        let m = blend_f(mode, b, s);
+                        for c in 0..3 {
+                            px[c] = (b[c] + (m[c] - b[c]) * k) * a;
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    /// The bounds of the active pixel layer's visible content, if any.
+    pub fn active_bounds(&self) -> Option<Rect> {
+        match &self.active_layer().content {
+            Content::Pixels { alpha, .. } => catalog::mask_bounds(alpha),
+            Content::Adjustment { .. } | Content::Group => None,
+        }
+    }
+}
+
+/// Painting on a partly transparent layer (see `Stack::paint_alpha`):
+/// `img`/`alpha` are the layer; `before`, `after` and the weights `w` cover
+/// the rectangle at `at`.
+pub fn paint_alpha(
+    img: &mut Image,
+    alpha: &mut Mask,
+    before: &Image,
+    after: &Image,
+    w: &Mask,
+    at: (usize, usize),
+) -> bool {
+    let mut changed = false;
+    for y in 0..w.h {
+        for x in 0..w.w {
+            let c = w.data[y * w.w + x] as f32 / 255.0;
+            if c <= 0.0 {
+                continue;
+            }
+            let i = (at.1 + y) * img.w + at.0 + x;
+            let a0 = alpha.data[i] as f32 / 255.0;
+            if a0 >= 1.0 {
+                continue;
+            }
+            let a1 = a0 + c * (1.0 - a0);
+            let (b, r) = (before.get(x, y), after.get(x, y));
+            // after = before·(1−c) + laid·c  ⇒  laid.
+            let mut px = [0u8; 3];
+            for ch in 0..3 {
+                let bf = b[ch] as f32;
+                let laid = ((r[ch] as f32 - bf * (1.0 - c)) / c).clamp(0.0, 255.0);
+                px[ch] = ((laid * c + bf * a0 * (1.0 - c)) / a1)
+                    .round()
+                    .clamp(0.0, 255.0) as u8;
+            }
+            let a_new = (a1 * 255.0).round() as u8;
+            changed |= img.px[i] != px || alpha.data[i] != a_new;
+            img.px[i] = px;
+            alpha.data[i] = a_new;
+        }
+    }
+    changed
+}
+
+/// A geometric change of one image: `(image, color for uncovered areas
+/// or None for the operation's own)` → the changed image.
+pub type GeometryFn<'a> = dyn Fn(&Image, Option<[u8; 3]>) -> Result<Image, String> + 'a;
+
+/// Something done to the layer stack (other than editing pixels).
+#[derive(Clone, Debug)]
+pub enum LayerCmd {
+    New,
+    Duplicate,
+    Delete,
+    MoveUp,
+    MoveDown,
+    /// L-13 (drag): the active layer to this position (from the
+    /// bottom; past the top is the top); it stays active.
+    MoveTo(usize),
+    /// L-10 (paste, as Photoshop's): a new pixel layer directly above the
+    /// active one, holding `img` where `alpha` covers; active. The same
+    /// stack change as New layer (spec/Layers.agda `new-layer`).
+    Paste {
+        img: Image,
+        alpha: Mask,
+    },
+    MergeDown,
+    Flatten,
+    /// Make the layer at this position (from the bottom) active.
+    Select(usize),
+    /// Show or hide the layer at this position.
+    Toggle(usize),
+    Rename(String),
+    /// 0..=100 %.
+    Opacity(u8),
+    Blend(BlendMode),
+    /// An adjustment layer above the active one.
+    AddAdjustment {
+        op: &'static str,
+        params: Map<String, Value>,
+    },
+    /// Change the active adjustment layer's parameters.
+    SetAdjustment(Map<String, Value>),
+    /// A mask from the selection (or showing everything with none).
+    MaskFromSelection,
+    DeleteMask,
+    InvertMask,
+    /// Matches the active layer's colors to the layers below, around it
+    /// (strength 0..100).
+    MatchBelow(u8),
+    /// Refines the active layer's mask edges to follow the picture
+    /// (radius in pixels).
+    RefineMask(u8),
+    /// One of your looks: its adjustments as adjustment layers above the
+    /// active one, in order (one history step).
+    AddLook {
+        name: String,
+        steps: Vec<(&'static str, Map<String, Value>)>,
+    },
+    /// A text layer above the active one.
+    NewText(crate::text::TextSpec),
+    /// New text, font, color or place for the active text layer.
+    SetText(crate::text::TextSpec),
+    /// Moves the active layer (its pixels or text, and its mask) by
+    /// (dx, dy) pixels.
+    Offset(i64, i64),
+    /// L-18: one lock of the active layer on or off (no History step).
+    Lock(LockKind),
+    /// L-19: Create / Release clipping mask on the active layer.
+    Clip,
+    /// L-100: Group (Ctrl+G) the active layer or group.
+    Group,
+    /// L-101: Ungroup (Shift+Ctrl+G), or Delete › group only.
+    Ungroup,
+    /// L-102: the group at this position opened or closed in Layers (no
+    /// History step).
+    Fold(usize),
+    /// A generated picture (docs/requirements/assistant.md, AS-30;
+    /// spec/Layers.agda L-90): `img` with coverage `alpha`, placed with
+    /// its top left at `at`, as a pixel layer above the active one with a
+    /// mask from the selection (showing all without one). `prompt` names
+    /// the layer and the step.
+    Place {
+        img: Image,
+        alpha: Mask,
+        at: (usize, usize),
+        prompt: String,
+    },
+}
+
+impl LayerCmd {
+    /// Is it a history step when it changes something? (spec/Layers.agda:
+    /// selecting and showing/hiding are not.)
+    pub fn is_step(&self) -> bool {
+        !matches!(
+            self,
+            LayerCmd::Select(_) | LayerCmd::Toggle(_) | LayerCmd::Lock(_) | LayerCmd::Fold(_)
+        )
+    }
+
+    pub fn label(&self) -> String {
+        match self {
+            LayerCmd::New => "New layer".into(),
+            LayerCmd::Paste { .. } => "Paste".into(),
+            LayerCmd::Duplicate => "Duplicate layer".into(),
+            LayerCmd::Delete => "Delete layer".into(),
+            LayerCmd::MoveUp | LayerCmd::MoveDown | LayerCmd::MoveTo(_) => "Layer order".into(),
+            LayerCmd::MergeDown => "Merge down".into(),
+            LayerCmd::Flatten => "Flatten image".into(),
+            LayerCmd::Select(_) => "Select layer".into(),
+            LayerCmd::Toggle(_) => "Layer visibility".into(),
+            LayerCmd::Rename(_) => "Rename layer".into(),
+            LayerCmd::Opacity(_) => "Layer opacity".into(),
+            LayerCmd::Blend(_) => "Blend mode".into(),
+            LayerCmd::AddAdjustment { op, .. } => {
+                format!(
+                    "New adjustment layer: {}",
+                    catalog::find(op).map_or(*op, |o| o.title)
+                )
+            }
+            LayerCmd::SetAdjustment(_) => "Adjustment".into(),
+            LayerCmd::MaskFromSelection => "Add layer mask".into(),
+            LayerCmd::DeleteMask => "Delete layer mask".into(),
+            LayerCmd::InvertMask => "Invert layer mask".into(),
+            LayerCmd::MatchBelow(_) => "Match colors".into(),
+            LayerCmd::RefineMask(_) => "Refine mask edge".into(),
+            LayerCmd::AddLook { name, .. } => format!("Look: {name}"),
+            LayerCmd::NewText(_) => "New text layer".into(),
+            LayerCmd::SetText(_) => "Edit text".into(),
+            LayerCmd::Offset(..) => "Move layer".into(),
+            LayerCmd::Place { prompt, .. } => format!("Generate: {}", short(prompt)),
+            LayerCmd::Lock(k) => k.title().into(),
+            LayerCmd::Clip => "Clipping mask".into(),
+            LayerCmd::Group => "Group layers".into(),
+            LayerCmd::Ungroup => "Ungroup layers".into(),
+            LayerCmd::Fold(_) => "Open or close group".into(),
+        }
+    }
+}
+
+/// The first words of a prompt, for a name.
+pub fn short(prompt: &str) -> String {
+    let p = prompt.split_whitespace().collect::<Vec<_>>().join(" ");
+    if p.chars().count() <= 40 {
+        p
+    } else {
+        format!("{}…", p.chars().take(39).collect::<String>().trim_end())
+    }
+}
+
+impl Stack {
+    /// L-18 (spec/Layers.agda): why the active layer's locks refuse `cmd`,
+    /// if they do. Deleting, duplicating, reordering, renaming, hiding,
+    /// flattening and new layers are never refused.
+    pub fn refused(&self, cmd: &LayerCmd) -> Option<&'static str> {
+        // L-100: a group's locks hold for everything inside it.
+        let l = self.active_locks();
+        match cmd {
+            LayerCmd::Opacity(_)
+            | LayerCmd::Blend(_)
+            | LayerCmd::SetAdjustment(_)
+            | LayerCmd::MaskFromSelection
+            | LayerCmd::DeleteMask
+            | LayerCmd::InvertMask
+            | LayerCmd::RefineMask(_)
+            | LayerCmd::SetText(_)
+                if l.all =>
+            {
+                Some(ALL_LOCKED)
+            }
+            LayerCmd::MatchBelow(_) if l.pixels() => Some(PIXELS_LOCKED),
+            LayerCmd::Offset(..) if l.place() => Some(POSITION_LOCKED),
+            // (A group merges into itself, L-100.)
+            LayerCmd::MergeDown
+                if !self.active_layer().is_group()
+                    && self.active > 0
+                    && self.layers[self.active - 1].lock.any() =>
+            {
+                Some(BELOW_LOCKED)
+            }
+            _ => None,
+        }
+    }
+
+    /// Runs a layer command; returns whether anything changed. `selection`
+    /// is the image's selection (for masks).
+    pub fn apply_cmd(&mut self, cmd: &LayerCmd, selection: Option<&Mask>) -> Result<bool, String> {
+        if let Some(why) = self.refused(cmd) {
+            return Err(why.into());
+        }
+        Ok(match cmd {
+            LayerCmd::Lock(k) => self.active_layer_mut().toggle_lock(*k),
+            LayerCmd::Clip => self.toggle_clip(),
+            LayerCmd::Group => {
+                let n = self.layers.iter().filter(|l| l.is_group()).count() + 1;
+                self.group(format!("Group {n}"))
+            }
+            LayerCmd::Ungroup => self.ungroup(),
+            LayerCmd::Fold(k) => self.fold(*k),
+            LayerCmd::New => self.new_layer(),
+            LayerCmd::Paste { img, alpha } => self.paste_layer(img.clone(), alpha.clone()),
+            LayerCmd::Duplicate => self.duplicate(),
+            LayerCmd::Delete => self.delete(),
+            LayerCmd::MoveUp => self.move_up(),
+            LayerCmd::MoveDown => self.move_down(),
+            LayerCmd::MoveTo(k) => self.move_to(*k),
+            LayerCmd::MergeDown => self.merge_down(),
+            LayerCmd::Flatten => self.flatten(),
+            LayerCmd::Select(k) => {
+                if *k >= self.layers.len() {
+                    return Err(format!(
+                        "there is no layer {k} (layers are 0..{})",
+                        self.layers.len() - 1
+                    ));
+                }
+                self.select(*k)
+            }
+            LayerCmd::Toggle(k) => {
+                if *k >= self.layers.len() {
+                    return Err(format!(
+                        "there is no layer {k} (layers are 0..{})",
+                        self.layers.len() - 1
+                    ));
+                }
+                self.toggle(*k)
+            }
+            LayerCmd::Rename(name) => {
+                let l = self.active_layer_mut();
+                let changed = l.name != *name;
+                l.name = name.clone();
+                changed
+            }
+            LayerCmd::Opacity(o) => {
+                let l = self.active_layer_mut();
+                let o = (*o).min(100);
+                let changed = l.opacity != o;
+                l.opacity = o;
+                changed
+            }
+            LayerCmd::Blend(b) => {
+                // L-100: Pass Through is for groups.
+                if *b == BlendMode::PassThrough && !self.active_layer().is_group() {
+                    return Ok(false);
+                }
+                let l = self.active_layer_mut();
+                let changed = l.blend != *b;
+                l.blend = *b;
+                changed
+            }
+            LayerCmd::AddAdjustment { op, params } => {
+                let operation = catalog::find(op).ok_or(format!("unknown operation `{op}`"))?;
+                if operation.reach != catalog::Reach::Pixels {
+                    return Err(format!(
+                        "{} changes the image's size; it cannot be an adjustment layer",
+                        operation.title
+                    ));
+                }
+                // Validate the parameters now rather than at every redraw.
+                catalog::run(
+                    operation,
+                    params,
+                    &Image::new(2, 2, [128, 128, 128]),
+                    None,
+                    &catalog::Images::new(),
+                )?;
+                {
+                    self.new_adjustment(operation.name, operation.title, params.clone());
+                    // As in Photoshop: with a selection, the new adjustment
+                    // applies inside it (its mask is the selection).
+                    if let Some(m) = selection.filter(|m| (m.w, m.h) == (self.w, self.h)) {
+                        self.active_layer_mut().mask = Some(m.clone());
+                    }
+                    true
+                }
+            }
+            LayerCmd::NewText(spec) => {
+                if spec.text.trim().is_empty() {
+                    return Err("give some text".into());
+                }
+                self.new_text(spec.clone())
+            }
+            LayerCmd::SetText(spec) => {
+                let (w, h) = (self.w, self.h);
+                let l = self.active_layer_mut();
+                let Some(old) = l.text.clone() else {
+                    return Err("the active layer is not a text layer".into());
+                };
+                if spec.text.trim().is_empty() {
+                    return Err("give some text".into());
+                }
+                if old == *spec {
+                    return Ok(false);
+                }
+                // A name that followed the text keeps following it.
+                if l.name == old.title() {
+                    l.name = spec.title();
+                }
+                let (img, alpha) = crate::text::render(spec, w, h);
+                l.content = Content::Pixels { img, alpha };
+                l.text = Some(spec.clone());
+                true
+            }
+            LayerCmd::Offset(dx, dy) => self.offset_active(*dx, *dy),
+            LayerCmd::Place {
+                img,
+                alpha,
+                at,
+                prompt,
+            } => {
+                if (img.w, img.h) != (alpha.w, alpha.h) {
+                    return Err("the picture and its coverage differ in size".into());
+                }
+                if at.0 >= self.w || at.1 >= self.h {
+                    return Err("the picture would be placed outside the image".into());
+                }
+                let (w, h) = (self.w, self.h);
+                let mut px = Image::new(w, h, [255, 255, 255]);
+                let mut cov = Mask::empty(w, h);
+                for y in 0..img.h.min(h - at.1) {
+                    for x in 0..img.w.min(w - at.0) {
+                        px.set(at.0 + x, at.1 + y, img.get(x, y));
+                        cov.data[(at.1 + y) * w + at.0 + x] = alpha.data[y * img.w + x];
+                    }
+                }
+                // L-90: masked by the selection; showing all without one.
+                let mask = match selection.filter(|m| (m.w, m.h) == (w, h)) {
+                    Some(m) => m.clone(),
+                    None => Mask::full(w, h),
+                };
+                let layer = Layer {
+                    id: self.next,
+                    name: format!("Generated: {}", short(prompt)),
+                    visible: true,
+                    opacity: 100,
+                    blend: BlendMode::Normal,
+                    mask: Some(mask),
+                    content: Content::Pixels {
+                        img: px,
+                        alpha: cov,
+                    },
+                    text: None,
+                    lock: Default::default(),
+                    clipped: false,
+                    depth: 0,
+                    expanded: true,
+                };
+                self.push(layer);
+                true
+            }
+            LayerCmd::AddLook { name, steps } => {
+                let mut added = Vec::new();
+                for (op, params) in steps {
+                    let operation = catalog::find(op).ok_or(format!("unknown operation `{op}`"))?;
+                    if !crate::engine::looks::suits_a_look(operation) {
+                        return Err(format!("{} can't be part of a look", operation.title));
+                    }
+                    catalog::check(operation, params)?;
+                    added.push((operation, params));
+                }
+                if added.is_empty() {
+                    return Ok(false);
+                }
+                for (operation, params) in added {
+                    let title = format!("{name} · {}", operation.title);
+                    self.new_adjustment(operation.name, &title, params.clone());
+                    if let Some(m) = selection.filter(|m| (m.w, m.h) == (self.w, self.h)) {
+                        self.active_layer_mut().mask = Some(m.clone());
+                    }
+                }
+                true
+            }
+            LayerCmd::SetAdjustment(new) => match &mut self.active_layer_mut().content {
+                Content::Adjustment { op, params } => {
+                    let operation = catalog::find(op).ok_or("unknown operation")?;
+                    catalog::run(
+                        operation,
+                        new,
+                        &Image::new(2, 2, [128, 128, 128]),
+                        None,
+                        &catalog::Images::new(),
+                    )?;
+                    let changed = params != new;
+                    *params = new.clone();
+                    changed
+                }
+                Content::Pixels { .. } | Content::Group => {
+                    return Err("the active layer is not an adjustment layer".into());
+                }
+            },
+            LayerCmd::MaskFromSelection => {
+                // L-40: a layer has one mask (Photoshop: unavailable then).
+                if self.active_layer().mask.is_some() {
+                    return Err("this layer has a mask already".into());
+                }
+                let m = selection.cloned().unwrap_or_else(|| opaque(self.w, self.h));
+                self.active_layer_mut().mask = Some(m);
+                true
+            }
+            LayerCmd::DeleteMask => self.active_layer_mut().mask.take().is_some(),
+            LayerCmd::InvertMask => match &mut self.active_layer_mut().mask {
+                Some(m) => {
+                    for v in &mut m.data {
+                        *v = 255 - *v;
+                    }
+                    true
+                }
+                None => false,
+            },
+            LayerCmd::MatchBelow(strength) => self.match_below(*strength as f32 / 100.0)?,
+            LayerCmd::RefineMask(radius) => {
+                let Some(mask) = self.active_layer().mask.clone() else {
+                    return Err("refine mask: this layer has no mask".into());
+                };
+                let picture = self.flattened();
+                let refined =
+                    crate::ops::develop::guided::refine_mask(&picture, &mask, *radius as usize);
+                let changed = refined.data != mask.data;
+                self.active_layer_mut().mask = Some(refined);
+                changed
+            }
+        })
+    }
+
+    /// The active pixel layer takes on the color and brightness of the
+    /// layers below it, measured around where the layer has content.
+    fn match_below(&mut self, strength: f32) -> Result<bool, String> {
+        use crate::ops::develop::matching;
+        if self.active == 0 {
+            return Err("match colors: there are no layers below this one".into());
+        }
+        let Content::Pixels { img, alpha } = &self.layers[self.active].content else {
+            return Err("match colors works on a pixel layer".into());
+        };
+        // The layer's own colors, by its coverage (and mask).
+        let mut weight = alpha.clone();
+        if let Some(m) = &self.layers[self.active].mask {
+            for (w, v) in weight.data.iter_mut().zip(&m.data) {
+                *w = ((*w as u32 * *v as u32) / 255) as u8;
+            }
+        }
+        let Some(bounds) = catalog::mask_bounds(&weight) else {
+            return Err("match colors: the layer is empty".into());
+        };
+        let from = matching::stats(img, Some(&weight)).ok_or("match colors: the layer is empty")?;
+        // The scene below, around the layer's content (half its size more
+        // on each side).
+        let below = Stack {
+            w: self.w,
+            h: self.h,
+            layers: self.layers[..self.active].to_vec(),
+            active: 0,
+            next: 0,
+            metadata: Default::default(),
+        };
+        let (scene, cover) = below.composite_rgba(None);
+        let (mx, my) = (bounds.w / 2, bounds.h / 2);
+        let (x0, y0) = (bounds.x.saturating_sub(mx), bounds.y.saturating_sub(my));
+        let (x1, y1) = (
+            (bounds.x + bounds.w + mx).min(self.w),
+            (bounds.y + bounds.h + my).min(self.h),
+        );
+        let mut around = Mask::empty(self.w, self.h);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let i = y * self.w + x;
+                // The scene, not the element itself where it covers it.
+                around.data[i] =
+                    ((cover.data[i] as u32 * (255 - weight.data[i] as u32)) / 255) as u8;
+            }
+        }
+        let to = matching::stats(&scene, Some(&around))
+            .ok_or("match colors: nothing below this layer")?;
+        let out = matching::transfer(img, &from, &to, strength, true);
+        let l = &mut self.layers[self.active];
+        let mut changed = false;
+        if let Content::Pixels { img, .. } = &mut l.content
+            && *img != out
+        {
+            *img = out;
+            changed = true;
+            // L-52: a text layer whose pixels change is pixels.
+            l.text = None;
+        }
+        Ok(changed)
+    }
+
+    /// Applies a geometry operation (resize, rotate, crop) to every layer:
+    /// pixels, transparency and masks.
+    pub fn transform(
+        &mut self,
+        op: &catalog::Operation,
+        params: &Map<String, Value>,
+        selection: Option<&Mask>,
+    ) -> Result<(), String> {
+        let empty = catalog::Images::new();
+        if op.name == "frame" {
+            return self.add_frame(op, params);
+        }
+        let params = &catalog::resolve_auto(op, params, &self.flattened())?;
+        self.map_geometry(&|img, bg| {
+            let mut p = params.clone();
+            if let Some([r, g, b]) = bg
+                && op.params.iter().any(|q| q.name == "background")
+            {
+                p.insert(
+                    "background".into(),
+                    Value::String(format!("#{r:02x}{g:02x}{b:02x}")),
+                );
+            }
+            catalog::run(op, &p, img, selection, &empty)
+        })
+    }
+
+    /// UX-208: Frames: every layer on a canvas grown for the frame
+    /// and the mat (the new area transparent, white on the bottom layer),
+    /// and a new layer "Frame" above the active one, with a hole over the
+    /// picture.
+    pub fn add_frame(
+        &mut self,
+        op: &catalog::Operation,
+        params: &Map<String, Value>,
+    ) -> Result<(), String> {
+        let empty = catalog::Images::new();
+        let a = catalog::Args::new(op, params, &empty)?;
+        let (n, img, alpha) = catalog::frame_layer(&a, self.w, self.h)?;
+        self.map_geometry(&|img, bg| Ok(catalog::grown(img, n, bg.unwrap_or([255, 255, 255]))))?;
+        if !self.paste_layer(img, alpha) {
+            return Err("frame: the layers did not grow as expected".into());
+        }
+        let k = self.active;
+        self.layers[k].name = "Frame".into();
+        Ok(())
+    }
+
+    /// Applies the same geometric change to every layer. `f(image, bg)`
+    /// makes it; `bg` overrides the color of uncovered areas (None: the
+    /// operation's own). Uncovered areas are transparent, except on the
+    /// bottom layer (as in Photoshop); masks show them.
+    pub fn map_geometry(&mut self, f: &GeometryFn<'_>) -> Result<(), String> {
+        let as_image = |m: &Mask| Image {
+            w: m.w,
+            h: m.h,
+            px: m.data.iter().map(|&v| [v, v, v]).collect(),
+        };
+        let as_mask = |i: Image| Mask {
+            w: i.w,
+            h: i.h,
+            data: i.px.iter().map(|p| p[0]).collect(),
+        };
+        let mut layers = self.layers.clone();
+        let (mut w, mut h) = (self.w, self.h);
+        for (k, l) in layers.iter_mut().enumerate() {
+            if let Content::Pixels { img, alpha } = &mut l.content {
+                let out = f(img, None)?;
+                let a = f(
+                    &as_image(alpha),
+                    Some(if k == 0 { [255; 3] } else { [0; 3] }),
+                )?;
+                (w, h) = (out.w, out.h);
+                *img = out;
+                *alpha = as_mask(a);
+            }
+            if let Some(m) = &mut l.mask {
+                *m = as_mask(f(&as_image(m), Some([255; 3]))?);
+            }
+        }
+        if layers.iter().all(|l| !l.is_pixels()) {
+            // Only adjustment layers (cannot happen: the bottom one has
+            // pixels); keep the size.
+            return Ok(());
+        }
+        // L-80: when anything changed, text is kept as pixels from here on.
+        if layers != self.layers || (w, h) != (self.w, self.h) {
+            for l in &mut layers {
+                l.text = None;
+            }
+        }
+        self.layers = layers;
+        self.w = w;
+        self.h = h;
+        Ok(())
+    }
+
+    /// After a fill or paint on the active pixel layer: where it applied
+    /// with weight `w` (0..255), the layer becomes that much more opaque,
+    /// and its color is what the fill laid down there (Photoshop: painting
+    /// on a transparent layer). `before` is the layer's color before,
+    /// `after` what the operation produced over it.
+    pub fn paint_alpha(&mut self, before: &Image, after: &Image, w: &Mask, at: (usize, usize)) {
+        // L-18: transparency locked (here or on a group around it),
+        // coverage stays as it is.
+        if self.active_locks().coverage() {
+            return;
+        }
+        let l = &mut self.layers[self.active];
+        if let Content::Pixels { img, alpha } = &mut l.content {
+            // L-52: painted on, a text layer is pixels.
+            if paint_alpha(img, alpha, before, after, w, at) {
+                l.text = None;
+            }
+        }
+    }
+
+    /// UX-122, L-70: Clear the active layer inside `w` (0 = outside,
+    /// 255 = fully inside; None = everywhere). On a layer above the bottom
+    /// one the area becomes transparent (as much as `w`); on the bottom layer
+    /// it becomes white (Photoshop fills Background with the background
+    /// color, white by default). A text layer that changes is pixels (L-52);
+    /// an adjustment layer is not a pixel layer. Whether anything changed.
+    pub fn clear_active(&mut self, w: Option<&Mask>) -> Result<bool, String> {
+        let locks = self.active_locks();
+        if locks.pixels() {
+            return Err(PIXELS_LOCKED.into());
+        }
+        let l = &mut self.layers[self.active];
+        // L-18: with transparency locked it whitens, as on the bottom layer
+        // (Photoshop fills with the background color).
+        let bottom = self.active == 0 || locks.alpha;
+        let Content::Pixels { img, alpha } = &mut l.content else {
+            return Err("the active layer is an adjustment layer; select a pixel layer".into());
+        };
+        let was = (img.clone(), alpha.clone());
+        for (i, a) in alpha.data.iter_mut().enumerate() {
+            let k = w.map_or(255u32, |m| m.data[i] as u32);
+            if k == 0 {
+                continue;
+            }
+            if bottom {
+                let p = &mut img.px[i];
+                for c in p.iter_mut() {
+                    *c = ((*c as u32 * (255 - k) + 255 * k) / 255) as u8;
+                }
+            } else {
+                *a = (*a as u32 * (255 - k) / 255) as u8;
+            }
+        }
+        let changed = (img.clone(), alpha.clone()) != was;
+        if changed {
+            l.text = None;
+        }
+        Ok(changed)
+    }
+
+    #[doc(hidden)]
+    /// For benchmarks: the active layer half opaque everywhere.
+    pub fn raise_test_alpha(&mut self) {
+        if let Some(a) = self.active_alpha_mut() {
+            a.data.fill(128);
+        }
+    }
+
+    /// UX-205: the active layer can be made transparent (not the bottom
+    /// layer, nor one with its transparency locked).
+    pub fn can_clear(&self) -> bool {
+        self.active != 0 && !self.active_locks().alpha
+    }
+
+    /// The active pixel layer's transparency.
+    pub fn active_alpha_mut(&mut self) -> Option<&mut Mask> {
+        match &mut self.layers[self.active].content {
+            Content::Pixels { alpha, .. } => Some(alpha),
+            Content::Adjustment { .. } | Content::Group => None,
+        }
+    }
+
+    /// The active layer's pixels, when it is a pixel layer.
+    pub fn active_pixels(&self) -> Option<&Image> {
+        match &self.active_layer().content {
+            Content::Pixels { img, .. } => Some(img),
+            Content::Adjustment { .. } | Content::Group => None,
+        }
+    }
+
+    /// The active pixel layer's transparency.
+    pub fn active_alpha(&self) -> Option<&Mask> {
+        match &self.active_layer().content {
+            Content::Pixels { alpha, .. } => Some(alpha),
+            Content::Adjustment { .. } | Content::Group => None,
+        }
+    }
+
+    /// Replaces the active pixel layer's pixels.
+    /// A copy with `new` as the active layer's pixels (what
+    /// [`set_active_pixels`](Self::set_active_pixels) on a clone gives),
+    /// without first copying the pixels it replaces: W-24, a large
+    /// picture's stack is copied for Undo and for a job.
+    pub fn with_active_pixels(&self, new: Image) -> Stack {
+        let layers = self
+            .layers
+            .iter()
+            .enumerate()
+            .map(|(i, l)| match &l.content {
+                Content::Pixels { img, alpha }
+                    if i == self.active && (img.w, img.h) == (new.w, new.h) =>
+                {
+                    // Painted on: no longer editable as text.
+                    let text = l.text.clone().filter(|_| *img == new);
+                    Layer {
+                        id: l.id,
+                        name: l.name.clone(),
+                        visible: l.visible,
+                        opacity: l.opacity,
+                        blend: l.blend,
+                        mask: l.mask.clone(),
+                        content: Content::Pixels {
+                            img: new.clone(),
+                            alpha: alpha.clone(),
+                        },
+                        text,
+                        lock: l.lock,
+                        clipped: l.clipped,
+                        depth: l.depth,
+                        expanded: l.expanded,
+                    }
+                }
+                _ => l.clone(),
+            })
+            .collect();
+        Stack {
+            w: self.w,
+            h: self.h,
+            layers,
+            active: self.active,
+            next: self.next,
+            metadata: self.metadata.clone(),
+        }
+    }
+
+    pub fn set_active_pixels(&mut self, new: Image) -> Result<(), String> {
+        match &mut self.active_layer_mut().content {
+            Content::Pixels { img, .. } if (img.w, img.h) == (new.w, new.h) => {
+                if *img != new {
+                    *img = new;
+                    // Painted on: no longer editable as text.
+                    self.layers[self.active].text = None;
+                }
+                Ok(())
+            }
+            Content::Pixels { .. } => Err("the new pixels have another size".into()),
+            Content::Adjustment { .. } => {
+                Err("the active layer is an adjustment layer; select a pixel layer".into())
+            }
+            Content::Group => Err("the active layer is a group; select a layer in it".into()),
+        }
+    }
+}
+
+/// The color of a layer's invisible pixels would otherwise leak into its
+/// edges when a filter mixes neighbors (a white disc cut out on black blurs
+/// with a gray rim inside its edge). For filtering, each fully transparent
+/// pixel takes the color of the nearest pixel that shows; `None` when
+/// nothing is transparent or nothing shows. [`restore_hidden`] puts the
+/// original colors back under the transparent pixels afterwards.
+pub fn bleed_hidden(img: &Image, alpha: &Mask) -> Option<Image> {
+    let n = img.px.len();
+    if alpha.data.len() != n || (alpha.w, alpha.h) != (img.w, img.h) {
+        return None;
+    }
+    let shows = alpha.data.iter().filter(|&&a| a > 0).count();
+    if shows == 0 || shows == n {
+        return None;
+    }
+    let (w, h) = (img.w, img.h);
+    let mut out = img.clone();
+    let mut done: Vec<bool> = alpha.data.iter().map(|&a| a > 0).collect();
+    let mut queue: std::collections::VecDeque<usize> = (0..n).filter(|&i| done[i]).collect();
+    while let Some(i) = queue.pop_front() {
+        let (x, y) = (i % w, i / w);
+        let mut go = |j: usize| {
+            if !done[j] {
+                done[j] = true;
+                out.px[j] = out.px[i];
+                queue.push_back(j);
+            }
+        };
+        if x > 0 {
+            go(i - 1);
+        }
+        if x + 1 < w {
+            go(i + 1);
+        }
+        if y > 0 {
+            go(i - w);
+        }
+        if y + 1 < h {
+            go(i + w);
+        }
+    }
+    Some(out)
+}
+
+/// Puts `orig`'s colors back under the fully transparent pixels of `out`.
+pub fn restore_hidden(out: &mut Image, orig: &Image, alpha: &Mask) {
+    if (out.w, out.h) != (orig.w, orig.h) || alpha.data.len() != out.px.len() {
+        return;
+    }
+    for (i, &a) in alpha.data.iter().enumerate() {
+        if a == 0 {
+            out.px[i] = orig.px[i];
+        }
+    }
+}
+
+/// `src` moved by (dx, dy); what comes in from outside is `fill`.
+fn shifted<T: Copy>(src: &[T], w: usize, h: usize, dx: i64, dy: i64, fill: T) -> Vec<T> {
+    let mut out = vec![fill; src.len()];
+    for y in 0..h as i64 {
+        let sy = y - dy;
+        if sy < 0 || sy >= h as i64 {
+            continue;
+        }
+        for x in 0..w as i64 {
+            let sx = x - dx;
+            if sx >= 0 && sx < w as i64 {
+                out[(y * w as i64 + x) as usize] = src[(sy * w as i64 + sx) as usize];
+            }
+        }
+    }
+    out
+}
+
+/// A fast fingerprint of an image's pixels.
+fn fingerprint(img: &Image) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ ((img.w as u64) << 32 | img.h as u64);
+    for p in &img.px {
+        let v = (p[0] as u64) | (p[1] as u64) << 8 | (p[2] as u64) << 16;
+        h = (h ^ v).wrapping_mul(0x0000_0100_0000_01b3).rotate_left(5);
+    }
+    h
+}
+
+/// Runs an adjustment or live filter on what is below it, remembering the
+/// last few results: slow filters (oil paint on a large photo) then run
+/// only when their parameters or what is below them change, not at every
+/// redraw.
+fn cached_run(
+    op: &catalog::Operation,
+    params: &Map<String, Value>,
+    below: &Image,
+) -> Option<Image> {
+    use std::hash::{Hash, Hasher};
+    use std::sync::{Mutex, OnceLock};
+    type Entry = (u64, std::sync::Arc<Image>);
+    static CACHE: OnceLock<Mutex<Vec<Entry>>> = OnceLock::new();
+    const KEEP: usize = 4;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    op.name.hash(&mut hasher);
+    Value::Object(params.clone()).to_string().hash(&mut hasher);
+    fingerprint(below).hash(&mut hasher);
+    let key = hasher.finish();
+    let cache = CACHE.get_or_init(|| Mutex::new(Vec::new()));
+    if let Some((_, img)) = cache.lock().ok()?.iter().find(|(k, _)| *k == key) {
+        return Some((**img).clone());
+    }
+    let out = catalog::run(op, params, below, None, &catalog::Images::new()).ok()?;
+    if let Ok(mut c) = cache.lock() {
+        c.retain(|(k, _)| *k != key);
+        c.push((key, std::sync::Arc::new(out.clone())));
+        while c.len() > KEEP {
+            c.remove(0);
+        }
+    }
+    Some(out)
+}
+
+/// v/255 for every byte.
+fn unit_lut() -> [f32; 256] {
+    std::array::from_fn(|v| v as f32 / 255.0)
+}
+
+/// Runs `f(row index, row)` over the rows (`width` items each) of `data`,
+/// in parallel where there are threads.
+fn for_rows<T: Send>(data: &mut [T], width: usize, f: impl Fn(usize, &mut [T]) + Sync + Send) {
+    if width == 0 {
+        return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use rayon::prelude::*;
+        data.par_chunks_mut(width)
+            .enumerate()
+            .for_each(|(y, row)| f(y, row));
+    }
+    #[cfg(target_arch = "wasm32")]
+    data.chunks_mut(width)
+        .enumerate()
+        .for_each(|(y, row)| f(y, row));
+}
+
+/// Source-over with a blend mode onto a premultiplied backdrop `px`
+/// (r, g, b, a) (W3C Compositing and Blending); `s` is the straight source
+/// color with coverage `a_s`.
+#[inline]
+fn composite_px(px: &mut [f32; 4], s: [f32; 3], a_s: f32, mode: BlendMode) {
+    let a_b = px[3];
+    if mode == BlendMode::Normal || a_b <= 0.0 {
+        for c in 0..3 {
+            px[c] = a_s * s[c] + (1.0 - a_s) * px[c];
+        }
+    } else {
+        let b = [px[0] / a_b, px[1] / a_b, px[2] / a_b];
+        let mixed = blend_f(mode, b, s);
+        for c in 0..3 {
+            // Where the backdrop is transparent the source shows as is.
+            let cs = (1.0 - a_b) * s[c] + a_b * mixed[c];
+            px[c] = a_s * cs + (1.0 - a_s) * px[c];
+        }
+    }
+    px[3] = a_s + a_b * (1.0 - a_s);
+}
+
+/// The blend modes on 0..1 floats (sRGB-encoded, as Photoshop by default).
+pub fn blend_f(mode: BlendMode, b: [f32; 3], s: [f32; 3]) -> [f32; 3] {
+    let sep = |f: &dyn Fn(f32, f32) -> f32| [0, 1, 2].map(|c| f(b[c], s[c]).clamp(0.0, 1.0));
+    match mode {
+        BlendMode::Normal => s,
+        BlendMode::Darken => sep(&|b, s| b.min(s)),
+        BlendMode::Lighten => sep(&|b, s| b.max(s)),
+        BlendMode::Multiply => sep(&|b, s| b * s),
+        BlendMode::Screen => sep(&|b, s| b + s - b * s),
+        BlendMode::Add => sep(&|b, s| b + s),
+        BlendMode::Subtract => sep(&|b, s| b - s),
+        BlendMode::Hue => set_lum(set_sat(s, sat(b)), lum(b)),
+        BlendMode::Saturation => set_lum(set_sat(b, sat(s)), lum(b)),
+        BlendMode::Color => set_lum(s, lum(b)),
+        BlendMode::Luminosity => set_lum(b, lum(s)),
+        m => [0, 1, 2].map(|c| super::blend::separable(m, b[c], s[c])),
+    }
+}
+
+fn lum(c: [f32; 3]) -> f32 {
+    0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+}
+
+fn sat(c: [f32; 3]) -> f32 {
+    c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2])
+}
+
+fn set_sat(c: [f32; 3], s: f32) -> [f32; 3] {
+    let (mx, mn) = (c[0].max(c[1]).max(c[2]), c[0].min(c[1]).min(c[2]));
+    if mx - mn <= 1e-6 {
+        return [0.0; 3];
+    }
+    c.map(|v| (v - mn) * s / (mx - mn))
+}
+
+fn set_lum(c: [f32; 3], l: f32) -> [f32; 3] {
+    let d = l - lum(c);
+    let c = c.map(|v| v + d);
+    let l = lum(c);
+    let n = c[0].min(c[1]).min(c[2]);
+    let x = c[0].max(c[1]).max(c[2]);
+    let mut c = c;
+    if n < 0.0 && l - n > 1e-6 {
+        c = c.map(|v| l + (v - l) * l / (l - n));
+    }
+    if x > 1.0 && x - l > 1e-6 {
+        c = c.map(|v| l + (v - l) * (1.0 - l) / (x - l));
+    }
+    c.map(|v| v.clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
+mod tests {
+    /// `paint_alpha` says whether it changed anything, without copying the
+    /// layer to find out (a fill on a 24 MP layer took 1.6 s for it).
+    #[test]
+    fn paint_alpha_reports_a_change() {
+        let (w, h) = (4, 3);
+        let before = Image::new(w, h, [10, 10, 10]);
+        let after = Image::new(w, h, [200, 0, 0]);
+        let mut img = before.clone();
+        let mut alpha = Mask::empty(w, h);
+        // Nowhere applied: nothing changes.
+        assert!(!paint_alpha(
+            &mut img,
+            &mut alpha,
+            &before,
+            &after,
+            &Mask::empty(w, h),
+            (0, 0)
+        ));
+        // Applied fully on a transparent layer: it gains color and coverage.
+        assert!(paint_alpha(
+            &mut img,
+            &mut alpha,
+            &before,
+            &after,
+            &Mask::full(w, h),
+            (0, 0)
+        ));
+        assert_eq!((img.px[0], alpha.data[0]), ([200, 0, 0], 255));
+        // On an opaque layer it is left as it is.
+        assert!(!paint_alpha(
+            &mut img,
+            &mut alpha,
+            &before,
+            &after,
+            &Mask::full(w, h),
+            (0, 0)
+        ));
+    }
+
+    /// L-81: invisible pixels take the nearest visible color for
+    /// filtering, and get their own back afterwards.
+    #[test]
+    fn hidden_pixels_take_the_nearest_color_and_get_theirs_back() {
+        let (w, h) = (6, 1);
+        let mut img = Image::new(w, h, [0, 0, 0]);
+        img.px[2] = [200, 10, 10];
+        img.px[3] = [10, 200, 10];
+        let mut alpha = Mask::empty(w, h);
+        alpha.data[2] = 255;
+        alpha.data[3] = 128;
+        let bled = bleed_hidden(&img, &alpha).unwrap();
+        assert_eq!(bled.px[0], [200, 10, 10]);
+        assert_eq!(bled.px[1], [200, 10, 10]);
+        assert_eq!(bled.px[2], [200, 10, 10]);
+        assert_eq!(bled.px[3], [10, 200, 10], "partly visible stays");
+        assert_eq!(bled.px[4], [10, 200, 10]);
+        assert_eq!(bled.px[5], [10, 200, 10]);
+        let mut out = bled.clone();
+        restore_hidden(&mut out, &img, &alpha);
+        assert_eq!(out.px[0], [0, 0, 0]);
+        assert_eq!(out.px[2], [200, 10, 10]);
+        // Nothing transparent, or nothing visible: nothing to do.
+        assert!(bleed_hidden(&img, &Mask::full(w, h)).is_none());
+        assert!(bleed_hidden(&img, &Mask::empty(w, h)).is_none());
+    }
+
+    use super::*;
+
+    fn solid(c: [u8; 3]) -> Image {
+        Image::new(4, 4, c)
+    }
+
+    fn set_pixels(s: &mut Stack, img: Image, a: u8) {
+        s.layers[s.active].content = Content::Pixels {
+            alpha: Mask {
+                w: 4,
+                h: 4,
+                data: vec![a; 16],
+            },
+            img,
+        };
+    }
+
+    /// UX-109: a border grows every layer; it is the color on the bottom
+    /// layer and transparent above, so a layer above shows the border color
+    /// of the one below.
+    #[test]
+    fn a_border_is_opaque_below_and_transparent_above() {
+        let mut s = Stack::new(solid([10, 20, 30]));
+        s.new_layer();
+        set_pixels(&mut s, solid([200, 100, 50]), 255);
+        let op = catalog::find("border").unwrap();
+        let p = serde_json::json!({"size": 2, "background": "#ff0000"});
+        s.transform(op, p.as_object().unwrap(), None).unwrap();
+        assert_eq!((s.w, s.h), (8, 8));
+        let flat = s.flattened();
+        assert_eq!(flat.get(0, 0), [255, 0, 0], "the border");
+        assert_eq!(flat.get(4, 4), [200, 100, 50], "the picture, as it was");
+        let Content::Pixels { alpha, .. } = &s.layers[1].content else {
+            panic!("pixels")
+        };
+        assert_eq!((alpha.data[0], alpha.data[4 * 8 + 4]), (0, 255));
+    }
+
+    /// UX-169: a larger canvas is the color on the bottom layer and
+    /// transparent above, like a border.
+    #[test]
+    fn a_larger_canvas_is_opaque_below_and_transparent_above() {
+        let mut s = Stack::new(solid([10, 20, 30]));
+        s.new_layer();
+        set_pixels(&mut s, solid([200, 100, 50]), 255);
+        let op = catalog::find("canvas_size").unwrap();
+        let p = serde_json::json!({"width": 7, "anchor": "left", "background": "#00ff00"});
+        s.transform(op, p.as_object().unwrap(), None).unwrap();
+        assert_eq!((s.w, s.h), (7, 4));
+        let flat = s.flattened();
+        assert_eq!(flat.get(6, 0), [0, 255, 0], "new area");
+        assert_eq!(flat.get(0, 0), [200, 100, 50], "the picture, at the left");
+        let Content::Pixels { alpha, .. } = &s.layers[1].content else {
+            panic!("pixels")
+        };
+        assert_eq!((alpha.data[6], alpha.data[0]), (0, 255));
+    }
+
+    #[test]
+    fn a_single_layer_composites_to_itself() {
+        let s = Stack::new(solid([10, 200, 30]));
+        assert!(s.is_simple());
+        assert_eq!(s.flattened().get(1, 1), [10, 200, 30]);
+    }
+
+    #[test]
+    fn new_layer_is_transparent_and_above() {
+        let mut s = Stack::new(solid([10, 20, 30]));
+        s.new_layer();
+        assert_eq!((s.layers.len(), s.active), (2, 1));
+        assert_eq!(
+            s.flattened().get(0, 0),
+            [10, 20, 30],
+            "an empty layer shows nothing"
+        );
+    }
+
+    #[test]
+    fn opaque_layer_covers_and_opacity_mixes() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        set_pixels(&mut s, solid([200, 100, 50]), 255);
+        assert_eq!(s.flattened().get(0, 0), [200, 100, 50]);
+        s.layers[1].opacity = 50;
+        assert_eq!(s.flattened().get(0, 0), [100, 50, 25]);
+    }
+
+    #[test]
+    fn mask_hides_part_of_a_layer() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        set_pixels(&mut s, solid([255, 255, 255]), 255);
+        let mut m = Mask::empty(4, 4);
+        m.data[0] = 255;
+        s.layers[1].mask = Some(m);
+        let f = s.flattened();
+        assert_eq!((f.get(0, 0), f.get(1, 0)), ([255, 255, 255], [0, 0, 0]));
+    }
+
+    #[test]
+    fn blend_modes_against_the_layer_below() {
+        let mut s = Stack::new(solid([100, 100, 100]));
+        s.new_layer();
+        set_pixels(&mut s, solid([200, 50, 100]), 255);
+        let at = |s: &mut Stack, m| {
+            s.layers[1].blend = m;
+            s.flattened().get(0, 0)
+        };
+        assert_eq!(at(&mut s, BlendMode::Darken), [100, 50, 100]);
+        assert_eq!(at(&mut s, BlendMode::Lighten), [200, 100, 100]);
+        assert_eq!(at(&mut s, BlendMode::Multiply), [78, 20, 39]);
+        assert_eq!(at(&mut s, BlendMode::Add), [255, 150, 200]);
+    }
+
+    #[test]
+    fn hidden_layers_do_not_show() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        set_pixels(&mut s, solid([255, 0, 0]), 255);
+        s.toggle(1);
+        assert_eq!(s.flattened().get(0, 0), [0, 0, 0]);
+    }
+
+    #[test]
+    fn adjustment_layer_changes_what_is_below_only_where_shown() {
+        let mut s = Stack::new(solid([100, 100, 100]));
+        let mut p = Map::new();
+        p.insert("color".into(), Value::String("#ff0000".into()));
+        s.new_adjustment("fill", "Red", p);
+        assert_eq!(s.flattened().get(0, 0), [255, 0, 0]);
+        let mut m = Mask::empty(4, 4);
+        m.data[5] = 255;
+        s.layers[1].mask = Some(m);
+        let f = s.flattened();
+        assert_eq!((f.get(1, 1), f.get(0, 0)), ([255, 0, 0], [100, 100, 100]));
+    }
+
+    #[test]
+    fn a_new_adjustment_layer_takes_the_selection_as_its_mask() {
+        let mut s = Stack::new(solid([100, 100, 100]));
+        let mut sel = Mask::empty(4, 4);
+        sel.data[0] = 255;
+        let mut p = Map::new();
+        p.insert("color".into(), Value::String("#ff0000".into()));
+        s.apply_cmd(
+            &LayerCmd::AddAdjustment {
+                op: "fill",
+                params: p.clone(),
+            },
+            Some(&sel),
+        )
+        .unwrap();
+        let f = s.flattened();
+        assert_eq!((f.get(0, 0), f.get(1, 0)), ([255, 0, 0], [100, 100, 100]));
+        s.apply_cmd(
+            &LayerCmd::AddAdjustment {
+                op: "fill",
+                params: p,
+            },
+            None,
+        )
+        .unwrap();
+        assert!(s.active_layer().mask.is_none(), "no selection, no mask");
+    }
+
+    #[test]
+    fn a_live_filter_layer_blurs_what_is_below_and_can_change() {
+        let mut img = Image::new(20, 10, [0, 0, 0]);
+        for x in 10..20 {
+            for y in 0..10 {
+                img.set(x, y, [255, 255, 255]);
+            }
+        }
+        let mut s = Stack::new(img.clone());
+        let blur = catalog::find("blur").unwrap();
+        let mut p = Map::new();
+        p.insert("method".into(), Value::from("box"));
+        p.insert("size".into(), Value::from(5));
+        s.apply_cmd(
+            &LayerCmd::AddAdjustment {
+                op: blur.name,
+                params: p.clone(),
+            },
+            None,
+        )
+        .unwrap();
+        let soft = s.flattened();
+        assert!(
+            soft.get(10, 5)[0] > 0 && soft.get(10, 5)[0] < 255,
+            "the edge is softened"
+        );
+        assert_eq!(s.flattened(), soft, "the same again (from the cache)");
+        s.toggle(1);
+        assert_eq!(s.flattened(), img, "hidden: the picture as it was");
+    }
+
+    #[test]
+    fn a_pasted_layer_takes_on_the_scenes_color() {
+        use crate::ops::develop::matching::stats;
+        // A warm scene, and a bluish element in the middle of a new layer.
+        let mut s = Stack::new(Image::new(60, 40, [200, 150, 100]));
+        s.new_layer();
+        if let Content::Pixels { img, alpha } = &mut s.layers[1].content {
+            for y in 15..25 {
+                for x in 20..40 {
+                    img.set(x, y, [80, 110, 190]);
+                    alpha.data[y * 60 + x] = 255;
+                }
+            }
+        }
+        let mut m = Mask::empty(60, 40);
+        let blue_before = match &s.layers[1].content {
+            Content::Pixels { img, alpha } => stats(img, Some(alpha)).unwrap(),
+            _ => unreachable!(),
+        };
+        assert!(s.apply_cmd(&LayerCmd::MatchBelow(100), None).unwrap());
+        let after = match &s.layers[1].content {
+            Content::Pixels { img, alpha } => stats(img, Some(alpha)).unwrap(),
+            _ => unreachable!(),
+        };
+        let scene = stats(&Image::new(60, 40, [200, 150, 100]), None).unwrap();
+        assert!(
+            (after.mean[2] - scene.mean[2]).abs()
+                < (blue_before.mean[2] - scene.mean[2]).abs() / 4.0,
+            "b moved to the scene's"
+        );
+        m.data[0] = 0;
+        s.select(0);
+        assert!(
+            s.apply_cmd(&LayerCmd::MatchBelow(100), None).is_err(),
+            "the bottom layer has nothing below"
+        );
+    }
+
+    #[test]
+    fn merge_down_keeps_the_lower_identity_and_the_look() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        set_pixels(&mut s, solid([200, 100, 50]), 255);
+        s.layers[1].opacity = 50;
+        let look = s.flattened();
+        assert!(s.merge_down());
+        assert_eq!((s.layers.len(), s.active, s.layers[0].id), (1, 0, 0));
+        assert_eq!(s.flattened(), look);
+    }
+
+    #[test]
+    fn flatten_keeps_the_look() {
+        let mut s = Stack::new(solid([30, 60, 90]));
+        s.new_layer();
+        set_pixels(&mut s, solid([255, 255, 255]), 128);
+        let look = s.flattened();
+        assert!(s.flatten());
+        assert_eq!(s.layers.len(), 1);
+        assert_eq!(s.flattened(), look);
+        assert!(!s.flatten(), "one layer: nothing to flatten");
+    }
+
+    #[test]
+    fn a_region_composites_like_the_whole() {
+        let mut s = Stack::new(Image::new(37, 23, [10, 200, 90]));
+        s.new_layer();
+        if let Content::Pixels { img, alpha } = &mut s.layers[1].content {
+            for (i, (p, a)) in img.px.iter_mut().zip(alpha.data.iter_mut()).enumerate() {
+                *p = [(i * 7) as u8, (i * 3) as u8, (i * 11) as u8];
+                *a = (i * 5) as u8;
+            }
+        }
+        s.layers[1].blend = BlendMode::Screen;
+        s.layers[1].opacity = 80;
+        let mut p = Map::new();
+        p.insert("saturation".into(), Value::from(-200));
+        s.new_adjustment("hue_saturation", "H/S", p);
+        let whole = s.display(None);
+        let r = Rect {
+            x: 5,
+            y: 3,
+            w: 17,
+            h: 11,
+        };
+        assert_eq!(s.display_region(None, r), whole.crop(r));
+    }
+
+    #[test]
+    fn display_shows_a_checkerboard_where_transparent() {
+        let mut s = Stack::new(Image::new(16, 16, [0, 0, 0]));
+        s.new_layer();
+        s.toggle(0);
+        let d = s.display(None);
+        assert_ne!(d.get(0, 0), d.get(8, 0));
+    }
+
+    /// UX-122: Clear is transparent above the bottom layer, white on
+    /// it, soft where the selection is soft; adjustment layers refuse; text
+    /// becomes pixels.
+    #[test]
+    fn clear_makes_transparent_above_and_white_on_the_bottom() {
+        let mut w = Mask::empty(4, 4);
+        w.data[0] = 255;
+        w.data[1] = 128;
+        let mut s = Stack::new(solid([10, 20, 30]));
+        assert!(s.clear_active(Some(&w)).unwrap());
+        let bg = s.active_pixels().unwrap();
+        assert_eq!(bg.get(0, 0), [255, 255, 255]);
+        assert_eq!(bg.get(2, 0), [10, 20, 30], "outside is untouched");
+        assert!(
+            bg.get(1, 0)[0] > 100 && bg.get(1, 0)[0] < 160,
+            "half: {:?}",
+            bg.get(1, 0)
+        );
+        assert!(
+            !s.clear_active(Some(&Mask::empty(4, 4))).unwrap(),
+            "an empty selection changes nothing"
+        );
+        s.new_layer();
+        set_pixels(&mut s, solid([200, 100, 50]), 255);
+        assert!(s.clear_active(Some(&w)).unwrap());
+        let Content::Pixels { alpha, .. } = &s.layers[1].content else {
+            panic!("pixels")
+        };
+        assert_eq!((alpha.data[0], alpha.data[2]), (0, 255));
+        assert!((120..136).contains(&alpha.data[1]), "{}", alpha.data[1]);
+        // An adjustment layer is not a pixel layer.
+        s.apply_cmd(
+            &LayerCmd::AddAdjustment {
+                op: "invert",
+                params: serde_json::Map::new(),
+            },
+            None,
+        )
+        .unwrap();
+        assert!(s.clear_active(Some(&w)).is_err());
+    }
+
+    #[test]
+    fn painting_on_a_transparent_layer_lays_down_color_and_coverage() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        let before = s.active_pixels().unwrap().clone(); // white, transparent
+        // A red fill at half strength on pixel 0, full on pixel 1.
+        let mut after = before.clone();
+        after.px[0] = [255, 127, 127];
+        after.px[1] = [255, 0, 0];
+        let mut w = Mask::empty(4, 4);
+        w.data[0] = 128;
+        w.data[1] = 255;
+        s.set_active_pixels(after.clone()).unwrap();
+        s.paint_alpha(&before, &after, &w, (0, 0));
+        match &s.layers[1].content {
+            Content::Pixels { img, alpha } => {
+                assert_eq!((alpha.data[0], alpha.data[1], alpha.data[2]), (128, 255, 0));
+                assert_eq!(
+                    img.px[0],
+                    [255, 0, 0],
+                    "the color laid down, not mixed with white"
+                );
+            }
+            _ => unreachable!(),
+        }
+        // Over black: half-strength red shows as dark red.
+        assert_eq!(s.flattened().get(0, 0), [128, 0, 0]);
+    }
+
+    #[test]
+    fn text_layers_stay_editable_until_painted_on() {
+        use crate::text::TextSpec;
+        let mut s = Stack::new(Image::new(200, 100, [255, 255, 255]));
+        let spec = TextSpec {
+            text: "Sale".into(),
+            size: 40.0,
+            color: [200, 0, 0],
+            x: 10,
+            y: 10,
+            ..TextSpec::default()
+        };
+        assert!(s.apply_cmd(&LayerCmd::NewText(spec.clone()), None).unwrap());
+        assert_eq!((s.layers.len(), s.active), (2, 1));
+        assert_eq!(s.layers[1].name, "Sale");
+        let red = s
+            .flattened()
+            .px
+            .iter()
+            .filter(|p| p[0] > 150 && p[1] < 80)
+            .count();
+        assert!(red > 100, "the text shows: {red}");
+        // Edit: the pixels and the name follow.
+        let bigger = TextSpec {
+            text: "Big sale".into(),
+            size: 60.0,
+            ..spec.clone()
+        };
+        assert!(
+            s.apply_cmd(&LayerCmd::SetText(bigger.clone()), None)
+                .unwrap()
+        );
+        assert_eq!(s.layers[1].name, "Big sale");
+        assert!(
+            !s.apply_cmd(&LayerCmd::SetText(bigger.clone()), None)
+                .unwrap()
+        );
+        let more = s
+            .flattened()
+            .px
+            .iter()
+            .filter(|p| p[0] > 150 && p[1] < 80)
+            .count();
+        assert!(more > red);
+        // Saved and opened again, it is still text.
+        let back = crate::formats::ora::decode(&crate::formats::ora::encode(&s).unwrap()).unwrap();
+        assert_eq!(back.layers[1].text.as_ref(), Some(&bigger));
+        // Painting on it makes it pixels.
+        let mut img = s.active_pixels().unwrap().clone();
+        img.set(0, 0, [1, 2, 3]);
+        s.set_active_pixels(img).unwrap();
+        assert!(s.layers[1].text.is_none());
+        assert!(s.apply_cmd(&LayerCmd::SetText(spec), None).is_err());
+    }
+
+    /// L-90 (docs/requirements/assistant.md, AS-30): a generated picture
+    /// is a masked pixel layer above the active one, and outside the
+    /// selection nothing shows.
+    #[test]
+    fn a_generated_picture_is_a_masked_layer_above_the_active_one() {
+        let mut s = Stack::new(Image::new(10, 6, [0, 0, 0]));
+        let mut sel = Mask::empty(10, 6);
+        for y in 1..4 {
+            for x in 2..6 {
+                sel.set(x, y, 255);
+            }
+        }
+        let cmd = LayerCmd::Place {
+            img: Image::new(6, 4, [255, 0, 0]),
+            alpha: Mask::full(6, 4),
+            at: (1, 1),
+            prompt: "  a red   boat on the lake, small, wooden, with a white sail ".into(),
+        };
+        assert!(s.apply_cmd(&cmd, Some(&sel)).unwrap());
+        assert_eq!((s.layers.len(), s.active), (2, 1));
+        let l = &s.layers[1];
+        assert_eq!(l.name, "Generated: a red boat on the lake, small, wooden,…");
+        assert_eq!(
+            cmd.label(),
+            "Generate: a red boat on the lake, small, wooden,…"
+        );
+        assert_eq!(l.mask, Some(sel), "masked by the selection");
+        let shown = s.flattened();
+        assert_eq!(
+            shown.get(3, 2),
+            [255, 0, 0],
+            "inside the selection: the picture"
+        );
+        assert_eq!(
+            shown.get(1, 1),
+            [0, 0, 0],
+            "outside: unchanged, though the picture covers it"
+        );
+        assert_eq!(shown.get(8, 5), [0, 0, 0]);
+        // Without a selection the mask shows all; a bad placement is refused.
+        let mut t = Stack::new(Image::new(10, 6, [0, 0, 0]));
+        assert!(t.apply_cmd(&cmd, None).unwrap());
+        assert_eq!(t.layers[1].mask, Some(Mask::full(10, 6)));
+        assert_eq!(t.flattened().get(1, 1), [255, 0, 0]);
+        let off = LayerCmd::Place {
+            img: Image::new(2, 2, [0; 3]),
+            alpha: Mask::full(2, 2),
+            at: (10, 0),
+            prompt: "x".into(),
+        };
+        assert!(t.apply_cmd(&off, None).is_err());
+    }
+
+    #[test]
+    fn moving_layers_moves_pixels_masks_and_text() {
+        let mut s = Stack::new(Image::new(10, 6, [0, 0, 0]));
+        s.new_layer();
+        if let Content::Pixels { img, alpha } = &mut s.layers[1].content {
+            img.set(2, 2, [255, 0, 0]);
+            alpha.set(2, 2, 255);
+        }
+        s.layers[1].mask = Some(Mask::full(10, 6));
+        assert!(s.apply_cmd(&LayerCmd::Offset(3, -1), None).unwrap());
+        let Content::Pixels { img, alpha } = &s.layers[1].content else {
+            panic!()
+        };
+        assert_eq!(
+            (img.get(5, 1), alpha.get(5, 1), alpha.get(2, 2)),
+            ([255, 0, 0], 255, 0)
+        );
+        assert_eq!(s.flattened().get(5, 1), [255, 0, 0]);
+        assert!(!s.apply_cmd(&LayerCmd::Offset(0, 0), None).unwrap());
+        // A text layer moves as text.
+        let spec = crate::text::TextSpec {
+            text: "A".into(),
+            size: 20.0,
+            ..Default::default()
+        };
+        s.apply_cmd(&LayerCmd::NewText(spec), None).unwrap();
+        s.apply_cmd(&LayerCmd::Offset(4, 2), None).unwrap();
+        let t = s.active_layer().text.as_ref().unwrap();
+        assert_eq!((t.x, t.y), (4, 2));
+    }
+
+    #[test]
+    fn all_255_reads_every_byte() {
+        for n in [0, 1, 7, 8, 9, 23, 64] {
+            assert!(super::all_255(&vec![255; n]));
+            for k in 0..n {
+                let mut v = vec![255; n];
+                v[k] = 254;
+                assert!(!super::all_255(&v), "length {n}, byte {k}");
+            }
+        }
+    }
+
+    #[test]
+    fn with_active_pixels_is_set_active_pixels_on_a_copy() {
+        let mut s = Stack::new(Image::new(4, 3, [10, 20, 30]));
+        s.new_layer();
+        for new in [Image::new(4, 3, [1, 2, 3]), Image::new(4, 3, [0; 3])] {
+            let mut want = s.clone();
+            want.set_active_pixels(new.clone()).unwrap();
+            assert_eq!(s.with_active_pixels(new), want);
+        }
+    }
+
+    /// L-19: a clipped layer shows only where its base does, the group
+    /// takes the base's opacity, and a clipped adjustment changes only the
+    /// group.
+    #[test]
+    fn a_clipping_group_shows_where_its_base_does() {
+        let (w, h) = (4, 1);
+        let mut st = Stack::new(Image::new(w, h, [255, 255, 255]));
+        // The base: red on the left half only.
+        st.new_layer();
+        if let Content::Pixels { img, alpha } = &mut st.layers[1].content {
+            for x in 0..2 {
+                img.px[x] = [255, 0, 0];
+                alpha.data[x] = 255;
+            }
+        }
+        // Blue everywhere, clipped to it.
+        st.new_layer();
+        if let Content::Pixels { img, alpha } = &mut st.layers[2].content {
+            img.px.fill([0, 0, 255]);
+            alpha.data.fill(255);
+        }
+        assert!(st.toggle_clip());
+        let out = st.flattened();
+        assert_eq!(
+            out.px,
+            vec![[0, 0, 255], [0, 0, 255], [255, 255, 255], [255, 255, 255]]
+        );
+        // The group takes the base's opacity.
+        st.layers[1].opacity = 0;
+        assert_eq!(st.flattened().px, vec![[255, 255, 255]; 4]);
+        st.layers[1].opacity = 100;
+        // Unclipped, blue covers everything.
+        st.toggle_clip();
+        assert_eq!(st.flattened().px, vec![[0, 0, 255]; 4]);
+        // A clipped invert changes the base's red and nothing else.
+        st.delete();
+        st.select(1);
+        st.new_adjustment("invert", "Invert", Map::new());
+        assert!(st.layers[2].clipped || st.toggle_clip());
+        assert_eq!(
+            st.flattened().px,
+            vec![
+                [0, 255, 255],
+                [0, 255, 255],
+                [255, 255, 255],
+                [255, 255, 255]
+            ]
+        );
+    }
+
+    /// L-19 (the owner, 2026-10-19): a new layer inside a group joins it;
+    /// deleting the base releases its group; the bottom is never clipped.
+    #[test]
+    fn clipping_groups_hold_together() {
+        let mut st = Stack::new(Image::new(2, 2, [9, 9, 9]));
+        assert!(!st.toggle_clip(), "the bottom layer has no base");
+        st.new_layer();
+        st.toggle_clip();
+        st.new_layer();
+        assert!(st.layers[2].clipped, "joined the group");
+        st.select(0);
+        st.delete();
+        assert!(
+            st.layers.iter().all(|l| !l.clipped),
+            "{:?}",
+            st.layers.iter().map(|l| l.clipped).collect::<Vec<_>>()
+        );
+    }
+
+    /// L-100: a Pass Through group's adjustment reaches what is below the
+    /// group; in a Normal group it changes only the group; the group's
+    /// opacity fades its contents; a hidden group hides them.
+    #[test]
+    fn groups_draw_as_photoshop_does() {
+        // White below; inside the group a red square on the left half and
+        // an invert adjustment above it.
+        let mut st = Stack::new(Image::new(4, 1, [255, 255, 255]));
+        st.new_layer();
+        if let Content::Pixels { img, alpha } = &mut st.layers[1].content {
+            for x in 0..2 {
+                img.px[x] = [255, 0, 0];
+                alpha.data[x] = 255;
+            }
+        }
+        st.new_adjustment("invert", "Invert", Map::new());
+        // Group the red layer, then put the invert into the group too.
+        st.select(1);
+        assert!(st.group("G".into()));
+        st.select(3);
+        assert!(st.move_down(), "into the open group");
+        assert_eq!(
+            st.layers.iter().map(|l| l.depth).collect::<Vec<_>>(),
+            vec![0, 1, 1, 0]
+        );
+        // Pass Through: the invert reaches the white below too.
+        assert_eq!(
+            st.flattened().px,
+            vec![[0, 255, 255], [0, 255, 255], [0, 0, 0], [0, 0, 0]]
+        );
+        // Normal: the group is drawn on its own; the invert changes only it.
+        st.layers[3].blend = BlendMode::Normal;
+        assert_eq!(
+            st.flattened().px,
+            vec![
+                [0, 255, 255],
+                [0, 255, 255],
+                [255, 255, 255],
+                [255, 255, 255]
+            ]
+        );
+        // Half the group's opacity: halfway between white and cyan.
+        st.layers[3].opacity = 50;
+        let p = st.flattened().px[0];
+        assert!(
+            p[0] > 120 && p[0] < 135 && p[1] == 255 && p[2] == 255,
+            "{p:?}"
+        );
+        // Hidden: only white.
+        st.layers[3].opacity = 100;
+        st.layers[3].visible = false;
+        assert_eq!(st.flattened().px, vec![[255, 255, 255]; 4]);
+    }
+
+    /// L-100: Merge group makes the group one layer that looks the same.
+    #[test]
+    fn merging_a_group_keeps_its_look() {
+        let mut st = Stack::new(Image::new(3, 1, [10, 200, 30]));
+        st.new_layer();
+        if let Content::Pixels { img, alpha } = &mut st.layers[1].content {
+            img.px[0] = [250, 0, 0];
+            alpha.data[0] = 255;
+        }
+        st.group("G".into());
+        st.layers[2].opacity = 60;
+        let before = st.flattened();
+        assert!(st.merge_down());
+        assert_eq!(st.layers.len(), 2);
+        assert!(st.layers[1].is_pixels() && st.layers[1].depth == 0);
+        let after = st.flattened();
+        for (a, b) in before.px.iter().zip(&after.px) {
+            assert!(
+                (0..3).all(|c| (a[c] as i32 - b[c] as i32).abs() <= 1),
+                "{a:?} {b:?}"
+            );
+        }
+    }
+}

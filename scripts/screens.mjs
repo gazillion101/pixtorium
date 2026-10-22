@@ -1,0 +1,45 @@
+// The screens scripts/pixel_check.mjs compares with their baselines
+// (tests/screens/NAME.png). Each is reached from a fresh page
+// at `view`'s size in `theme`, through the GUI driver (`d`: the
+// window.pixtorium calls, W-22) and the page's widget elements (W-26).
+// To add a screen, add an entry and run `pixel_check.mjs --update NAME`.
+//
+// `fresh`: a first start (the welcome shows). `tolerance`: how many
+// pixels may differ (by more than a little in a channel) before it fails.
+
+const sample = async (d) => {
+  await d("click('Try a sample')");
+};
+
+export const screens = [
+  { name: "welcome", fresh: true, steps: async () => {} },
+  { name: "sample-photo", steps: sample },
+  {
+    name: "levels-panel",
+    steps: async (d) => {
+      await sample(d);
+      await d("key('Ctrl+K')");
+      await d("type('Levels')");
+      await d("key('Enter')");
+    },
+  },
+  {
+    name: "gradient-map-preview",
+    steps: async (d) => {
+      await sample(d);
+      await d("key('Ctrl+K')");
+      await d("type('Gradient map')");
+      await d("key('Enter')");
+    },
+  },
+  {
+    name: "zoomed-out",
+    steps: async (d) => {
+      await sample(d);
+      await d("key('Ctrl+Minus')");
+      await d("key('Ctrl+Minus')");
+    },
+  },
+  { name: "adjust-menu-light", theme: "light", steps: async (d) => { await sample(d); await d("click('Adjust')"); } },
+  { name: "phone", view: { width: 390, height: 800 }, steps: sample },
+];

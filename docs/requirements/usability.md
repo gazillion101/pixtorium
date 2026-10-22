@@ -1,0 +1,2174 @@
+# Usability pass (ad hoc testing, 2026-10-09 to 10)
+
+Status: **done for this pass** (UX-1 to UX-29 done). Each item below came from using the editor as a
+newcomer would; the finding, the requirement it gives, and how it is
+checked (e2e test unless said).
+
+## Keyboard
+
+- **UX-1 Clipboard shortcuts work.** Ctrl+C (⌘C) copies the selection (or
+  the whole image) as a picture, Ctrl+V (⌘V) opens Paste, on every platform
+  and with a real keyboard. Finding: egui turns Ctrl+C/X/V into `Copy`,
+  `Cut` and `Paste(text)` events and drops the key press, so shortcuts
+  written as key presses never fire; only the Edit menu worked. An
+  image-only clipboard produces no `Paste` event at all, so the release of
+  V with the command key still held also counts. While a text field has the
+  keyboard (the prompt bar, a dialog's text) the keys edit that text
+  instead. Tests inject the events egui really produces. Checked with real
+  keystrokes sent to a scratch window: Ctrl+C puts a PNG on the clipboard,
+  Ctrl+V opens Paste.
+  The press of V is swallowed, so a V release with no press before it is
+  the sign of Ctrl+V (Ctrl may already be up at that moment).
+- **UX-2 Copy says so.** After a copy, the status bar says "Copied W × H to
+  the clipboard" for a few seconds, in the normal text color (messages in
+  red are for problems only).
+
+## Pasting
+
+- **UX-3 Paste pastes.** Ctrl+V and Edit › Paste put the clipboard's picture
+  on the image at once, ready to drag into place (Apply or double-click to
+  accept), instead of first showing an options panel about transparent
+  colors, which newcomers don't expect. The transparency choices (make black
+  or white transparent, with a tolerance) are in Edit › Paste with
+  options…. With no image open, Paste makes a new image of the picture.
+  Applied, the pasted picture goes on a new layer above the active one,
+  as in Photoshop (L-10), not into the active layer; Paste from file
+  too. (The owner, 2026-10-18: paste makes a new layer.)
+  Finding: Ctrl+V opened a panel headed "Paste: how the pasted picture is
+  combined with the image".
+
+## Not losing work
+
+- **UX-4 Closing asks first.** Closing an image that has unsaved changes
+  (the × on its tab) asks "Save changes to NAME?" with Save, Don't save
+  and Cancel; Save saves (when that needs a file name the image stays open
+  until saved), Don't save closes it, Cancel and Esc keep it. An image
+  without changes closes at once. Finding: × discarded a modified image
+  immediately, with no prompt and no way back.
+
+## Accessibility
+
+- **UX-5 Icon-only controls have names.** Every control that is only an
+  icon (the tools, Deselect, the layer buttons and eye, the panel's close
+  and pin) has an accessible name that says what it does, with the shortcut
+  for tools ("Rectangle (M)"), so screen readers and assistive tools can
+  use it. Finding: the accessibility tree listed them as nameless buttons.
+  Also: the Assistant tab's "New conversation" and "Model settings",
+  and the second view's "Zoom in", "Zoom out" and "Close the second view".
+
+## Wording
+
+- **UX-6 Descriptions read as words.** The text under an operation's title
+  is for people: names meant for agents (`golden_hour`, `from_x`) show as
+  words ("golden hour", "from x"). Finding: the Look panel listed
+  "vivid, golden_hour, cool_morning, faded_film".
+
+## The brush
+
+- **UX-7 The brush has a usable size.** The Brush's size is a slider from 1
+  to 500 pixels (logarithmic), not a list that stops at 11 pixels (right for
+  a 640 × 480 picture, nothing on a 12-megapixel photo). Until the user
+  picks one, the size suits the image (about a thirtieth of its shorter
+  side) and follows it from one image to the next; a chosen size is kept in
+  the settings. `[` and `]` step it: by one below 8 pixels, by a quarter
+  above. The brush outline on the canvas shows the size. Finding: on a
+  3840 × 2560 photo the largest brush was 11 pixels, about 2 pixels on
+  screen at the fitted zoom.
+
+## Menus that seem to do nothing
+
+- **UX-8 An operation shows itself.** Choosing an operation (from a menu,
+  the search, the gallery or the assistant) brings the Operation tab to
+  the front and shows the panel, whichever tab was up (History, Layers,
+  Gallery, Assistant). Finding: with the Assistant tab showing, Image ›
+  Size… opened the operation in the background and nothing visible
+  happened.
+
+## Apply
+
+- **UX-9 Apply visibly applies.** The operation panel closes after Apply
+  (the pin, off by default, keeps it open for applying again), the status
+  bar says "Applied NAME" for a few seconds, and History has the step.
+  Finding: with the pin on by default the panel stayed open after Apply,
+  its banner still said "Preview … Apply or Cancel", and the preview was
+  drawn again on top of the applied result (looking double-strength), so
+  people pressed Apply twice. spec/Panel.agda takes the pin as a parameter,
+  so only the default changes.
+
+## Menus
+
+- **UX-10 The best starting points come first.** In Adjust, Auto enhance,
+  Light, White balance, Vibrance / saturation, Black & white and Look come
+  first, then Levels, Curves and Hue / saturation, then the rest in groups
+  (UX-198). In Filters,
+  Blur, Unsharp mask and Reduce noise come before the other filters.
+  "Brightness / contrast (TV)" is "(basic)": TV means nothing to
+  newcomers. Finding: Adjust was 23 items in no useful order, with Auto
+  enhance last. **UX-78:** the two brightness commands say how they
+  differ: Light keeps its UX-66 opening and adds that, unlike
+  Brightness / contrast, it works like a camera and keeps highlights and
+  shadows; Brightness / contrast is "three
+  simple sliders … the same over the whole picture", and points to Light
+  for photos. Neither says "like a TV set".
+
+## First run
+
+- **UX-11 Nothing open says where to begin.** With no image open the
+  window shows "Open a picture to start" with buttons Open a picture…,
+  New image… and (desktop) Paste, the five most recent files, and the note
+  that files can be dropped on the window. Finding: the empty window was
+  one line of gray text; on the web, where Ctrl+O and dropping are less
+  familiar, there was nothing to click.
+- **UX-12 The shortcuts are listed.** Help › Keyboard shortcuts… shows the
+  tool letters and the commands' shortcuts in one window (Esc closes it).
+  Finding: Help held only About; the shortcuts could be learned only from
+  tooltips and menus.
+
+## Robustness
+
+- **UX-13 A full graphics card does not freeze the editor.** When the GPU
+  has no memory left for drawing (egui-wgpu panics, leaving a window that
+  is on screen but dead), Pixtorium restarts itself drawing in software
+  (a CPU adapter), says so in the status bar, and offers the open images
+  back (they are kept every couple of seconds). `PIXTORIUM_SOFTWARE=1`
+  starts in software on purpose. Finding: on a machine whose GPU was
+  22 of 24 GiB used by local AI models, the window froze (no clicks) with
+  "Failed to create staging buffer for index data".
+
+## Text
+
+- **UX-14 New text is a readable size.** Until the user picks a size, new
+  text is about a twentieth of the image's shorter side (a 3840 × 2560
+  photo gets 128 px, not a 48 px speck); a chosen size is remembered and
+  kept in the settings.
+- **UX-15 The Text window is ready to type.** It opens with the words
+  selected and the keyboard in the field, so typing replaces them.
+
+## View
+
+- **UX-16 Undoing a crop refits the picture.** Undo and Redo that change
+  the picture's size (a crop, a resize) fit it to the window again.
+  Finding: after undoing a crop the picture overflowed the window at the
+  cropped picture's zoom, with a scrollbar.
+  Undo brings the picture back exactly as it was before the change of
+  size, also on a single layer that was moved (so has transparent areas):
+  a change of size on one layer is kept and undone like one on several,
+  the whole layer with its transparency (Move, Crop, Undo left the
+  layer as garbage streaks; the crop also dropped the moved layer's
+  transparency).
+- **UX-17 A big picture does not crash the display.** A picture with a
+  side beyond what the graphics card (or the browser's WebGL) can hold as
+  a texture is shown through a reduced copy of itself instead of making
+  egui panic. Finding: a 3000 × 2000 picture panicked ("Texture has size
+  3000x2000, but the maximum texture side is 2048") where the limit was
+  2048; phones and older browsers have such limits.
+
+## Files
+
+- **UX-18 Bad files are explained.** A file that cannot be opened is named
+  (not its whole path) with a reason in plain words, and when several fail
+  together (several dropped, or given on the command line) all are listed,
+  not just the last. A JPEG or PNG that stops before its end (an
+  interrupted download) opens with what could be read and says it is
+  incomplete, instead of showing a partly gray picture with no word.
+  Finding: opening three bad files kept only the last error, with a raw
+  path and decoder text; a truncated JPEG opened silently as a gray block.
+  One file is said in the singular ("Can't open zero.jpg: the file is
+  empty."), never with the decoder's own text, and a picture's note
+  (incomplete) stays in front of a failure that follows it in the same
+  batch.
+- **UX-19 Back where it was saved means unchanged.** The image counts as
+  changed (the * on its tab, the Save changes? question on closing) only
+  while it differs from what was last loaded or saved: undoing every step
+  clears it, redoing sets it again, and a new step taken after undoing past
+  the saved state keeps it changed for good. Finding: after undoing
+  everything the tab still said "photo.jpg *". Choosing which layer is
+  active is not a change (as in Photoshop; it is no History step either),
+  so it leaves the image unchanged; showing or hiding a layer changes what
+  is saved, so it counts (clicking another layer put a * on the tab
+  with History empty).
+- **UX-20 One name, one thing.** Image › Move (copy the selected area and
+  drag the copy into place, which leaves the original) is \"Duplicate area\",
+  not \"Move\", which is the Move tool's name (V). Finding: two different
+  things were called Move.
+
+## Phones
+
+- **UX-21 The menus are reachable on a phone.** When the window is narrower
+  than 700 points the menus fold into one \"☰ Menu\" with the same menus
+  inside, and the landing page tells phone visitors the editor suits a
+  tablet or computer best. Finding: at 390 points wide the menu bar was cut
+  off after Enhance, so Effects, View and Help could not be reached.
+- **UX-22 The healing tool suits the image too.** As the brush (UX-7): until
+  the user picks a size, the Spot healing tool's size is about a sixtieth of
+  the image's shorter side (43 px on a 3840 × 2560 photo, where it was 24).
+
+## The web page stopping
+
+- **UX-23 A web page that stops starts again.** When the browser drops the
+  page's WebGL drawing context (graphics memory pressure), the page
+  reloads itself (at most three times a minute) and the open images come
+  back through the Welcome back offer; when the app hits a fatal error, a
+  banner says so with a Reload button. Finding: in a long test session the
+  console showed \"WebGL: CONTEXT_LOST_WEBGL\" and later \"RuntimeError:
+  unreachable\", leaving a dead page. Served from the site's own origin
+  (no inline script, so the Content-Security-Policy stays strict).
+
+## Footguns
+
+- **UX-24 Undo cannot be switched off.** The Edit › Undo
+  history checkbox, which turned undo off to save memory, is gone, and a
+  settings file that holds it is ignored (undo stays on; the amount kept is
+  bounded by memory as before). Finding: an unexplained checkbox in Edit
+  that silently disabled the safety net.
+
+## Trying it
+
+- **UX-25 There is something to try.** The welcome screen has a Try a sample
+  button that opens a bundled public-domain photo (a mountain lake by
+  Jevonin1, CC0), so a visitor with no picture at hand can see the editor
+  work. Finding: on the web a first-time visitor with no file ready could
+  only make a blank white image.
+
+- **UX-230 Each command once, in its own group.** The menus
+  keep Pixtorium's own grouping and names (the audit's groups in
+  commands-audit.md), not Photoshop's; within File, Edit, Select, Image,
+  Adjust, Fill, Filters, Enhance and Effects no command name appears
+  twice. The effects Hand drawing, Pixelate, Faceted glass and
+  Scatter are in Effects › Stylize, Filters keeps Minimum, Maximum,
+  Cleaning background, Contour outlining and Emboss; Dust & scratches is
+  in Enhance with the other dust and scratch tools; Posterize is in
+  Effects › Artistic › Flat color, after the artists' styles. Fill ›
+  Fluctuated color is the textured fill's Fluctuated, so the textured
+  fill lists only its other patterns; Adjust › Tone › Auto levels is the
+  one-click Auto levels, Smart tune's own stays in its dialog. Equalize
+  is "Equalization" everywhere. Layer › New filter layer
+  groups the effects as the menus do (Reflections in Distort, Emboss
+  and Cleaning background in Filters). The texture's eroded stone is
+  Slate (UX-234), so Fill's Eroded is the only one.
+
+- **UX-237 Red eye removal.** Enhance's red-eye command is called "Red
+  eye removal" (it was "Red eye": the name of the problem, not of what the
+  command does); the search still finds it by "red eye".
+
+- **UX-236 Triangulate, and SVG.** Effects › Stylize › Triangulate (next
+  to Crystallize, which stays) turns the picture into triangles whose sides
+  follow its edges, as the owner's img2swg does: Canny edges traced,
+  smoothed and resampled, with a collar of points on both sides so no
+  triangle straddles an edge; the rest placed by Poisson-disk sampling,
+  dense where the gradient is strong and sparse where the picture is
+  plain; a border ring; Delaunay. Each triangle is its mean color (Shading:
+  Flat) or blended between its corners' colors (Smooth). Detail (1 to 100,
+  50: img2swg's sizes on a 1200-pixel picture, scaled to the picture's
+  size) and Edges (0 to 100, 50: its Canny thresholds) set how fine and how
+  many edges; a seed. File › Export offers "SVG, as triangles": the
+  triangles as vectors (each grown half a pixel, so no seams show; Smooth
+  as gradients), Triangulate's first settings; written only, not read.
+
+- **UX-235 Cutout frames the picture.** With nothing selected, Cutout
+  (UX-205) makes a 3D frame, not a hole the size of the picture: a rim
+  Frame % of the picture's short side wide (1 to 30, 7 to start) in the
+  frame's color (paper, 246 243 236, to start) surrounds the picture, which
+  shows through the cut-out with the rim's shadow falling into it as
+  UX-205 says; a picture too small for a rim is all hole. In a frame,
+  Shift and Blur are for a picture 400 pixels on its short side and grow
+  in proportion on a larger one, so the frame looks the same at any size. Interior starts
+  as Keep (the picture stays), so Cutout never blanks the picture. With a
+  selection, nothing changes.
+
+- **UX-234 Slate.** Effects › Texture's eroded-stone surface is called
+  Slate; the old option name `eroded` still works for macros and agents.
+  Fill's Eroded pattern keeps its name.
+
+- **UX-233 Gouache.** Effects › Artistic › Gouache (formerly
+  Automatic brush; `automatic_brush` still resolves to it) repaints the picture in gouache without running paint over its
+  edges: the edge-respecting paint of UX-232, its tones gathered into flat
+  areas that meet softly, opaque and matte (no relief, no gloss), a little
+  chalky (gouache's white body: slightly lighter, slightly less
+  saturated), strokes along the shapes showing in the color, and a faint
+  paper grain. Settings: size (brush radius in pixels, 0 from the
+  picture's size), strokes and flatness (0..100 %), seed. The older
+  dab settings are left out with a note, so old macros still run.
+
+- **UX-232 Oil paint respects the edges.** Effects › Artistic › Oil paint
+  repaints the picture in oil without running paint over its edges: the
+  paint is flattened into patches that stretch along the picture's local
+  direction and stop at edges (an anisotropic Kuwahara filter), bristle
+  streaks follow the same direction, and the paint is raised and lit from
+  the upper left. Settings: size (brush radius in pixels, 0 from the
+  picture's size), bristles and relief (0..100 %), seed. The older
+  dab settings (step, random, angle, aspect, edge, brush, auto angle) are
+  left out with a note, so old macros still run.
+
+- **UX-231 Fractured, not Factured.** Fill › Fill with textured color's
+  random-grain pattern is called Fractured ("Factured"
+  was a typo); the old option name still works for macros and agents.
+
+- **UX-229 Sample pictures.** File › Open a sample offers six photos to
+  try the editor on: the mountain lake of UX-25 (still opened at once by
+  "Try a sample", as "Sample photo"), two studio portraits, a group of
+  people around a fire, a painted Bavarian house and Notre-Dame at night.
+  Each item's tooltip says where the photo is from (CC0 from Wikimedia
+  Commons, or the author's own); a sample opens unmodified under its
+  title.
+- **UX-26 A fitted picture stays fitted.** Until the user zooms, the picture
+  is fitted to the room it has: when that changes (the second view or the
+  panel opens or closes, the window is resized) it is fitted again. View ›
+  Fit in window fits it and resumes. Finding: opening the second view left
+  the main picture cut off at the edge.
+- **UX-27 The saved name shows its format.** In the browser's Save As the
+  suggested name carries its extension (\"Sample photo.png\") so the format
+  is visible before downloading. Finding: the field said \"Sample photo\"
+  and the download came out as PNG without saying so. The browser saves a
+  layered picture as the desktop does: a name Pixtorium cannot write
+  (a Photoshop file) is suggested as OpenRaster (.ora, layers kept) when
+  there are several layers, else PNG; Save (Ctrl+S) with such a name asks
+  for one rather than adding .png; and a layered picture saved to a flat
+  format says \"Saved the visible result, flattened; save as .ora to keep
+  the layers.\" Finding: a PSD downloaded as name.psd.png, flattened, with
+  no word.
+
+## Waiting
+
+- **UX-28 No time wasted on a splash.** The logo window at start-up lasts
+  1.2 seconds on the desktop (it was 2.5) and is not shown on the web, where
+  the page already said what is loading. Finding: a click in the first
+  2.5 seconds only closed the splash, so people clicked twice.
+
+## Closing and the eyedropper
+
+- **UX-29 File › Close.** File has Close (Ctrl+W on the desktop), which
+  closes the active picture and asks first when it has changes (UX-4); on
+  the web Ctrl+W is the browser's, so there is the menu item only. The
+  eyedropper's readout reads \"R 4  G 8  B 0\", not \"4 8 0\".
+
+## Second round (tracked as GitHub issues)
+
+Open findings now live in GitHub issues (gazillion101/pixtorium); each is
+closed by the commit that fixes it. UX-30..UX-40 are done (all eleven
+issues closed).
+
+- **UX-30 Feedback.** Help › Send feedback… opens the mail program to
+  support@example.com with the version and system in the body; the site's
+  About says the same address.
+- **UX-31 Menus.** Sharpening is in one place: Enhance › Smartsharp
+  is gone from the menus (the Unsharp mask panel has presets; Smartsharp
+  stays in the palette and for agents); Demoire, Custom filter and Heal
+  spots have a one-line hint on hover; Magic wand options is not in Select
+  (the tool's bar shows them).
+- **UX-32 Steady layout.** The options bar has the same height for
+  every tool, so the picture does not move when the tool changes.
+- **UX-33 Look.** The Look panel shows one strength (the Look's own);
+  the Blend row is hidden for it.
+- **UX-34 Eyedropper.** The options bar has Sample: 1 pixel, 3 × 3
+  average, 5 × 5 average; the picked color is the average.
+- **UX-35 Cancel.** A long job shows Cancel beside its spinner; the
+  result is thrown away and nothing is recorded in History.
+- **UX-36 Text.** The text shows on the picture while its window is
+  open, at the position, size, color and alignment chosen; a new text's
+  color is black or white, whichever contrasts with the picture around the
+  click, until a color is chosen.
+- **UX-37 Masks.** A layer's mask shows as a thumbnail beside its
+  picture's; clicking either chooses what painting, filling and filters
+  change; painting black hides and white reveals; the mask can be viewed
+  alone (Alt-click its thumbnail). The icon is explained on hover.
+- **UX-38 Web pictures.** In the browser, Copy puts the picture on the
+  clipboard (async Clipboard API) and pasting a picture (Ctrl+V or Edit ›
+  Paste) places it; where the browser forbids it the message says so.
+- **UX-39 Phones.** Below 700 points the panel is an overlay sheet
+  over the picture, opened by a button, not a column. Its Apply and Cancel
+  are always within the screen, left-aligned after Reset, and the preview
+  row wraps instead of widening the sheet (on a 390-point phone Apply
+  sat past the screen's edge and was reachable only by scrolling sideways).
+- **UX-40 Web assistant.** The assistant works in the browser with the
+  user's own Anthropic or OpenAI key (kept in localStorage, sent only to
+  the chosen provider; storage.md ST-9).
+- **UX-41 Modern looks.** The Looks gallery has one-click styles of the
+  kind people expect from photo apps, with a strength slider each: film
+  (Portra, Polaroid, Chrome, Bleach bypass), mood (Moody, Blue hour,
+  Sunset glow, Neon night), clean (Bright & airy, Pastel, Fresh, Summer,
+  Rose gold) and phone-style tones (Dramatic, Dramatic cool, Mono). Each
+  is made only of develop adjustments, so it is editable as layers and
+  works in the browser. Done.
+- **UX-42 Grain, glow, halation, done.** Three develop adjustments (so they
+  work as adjustment layers, inside looks, with a selection, and in the
+  browser), then looks that use them.
+  - *Film grain* (`grain`): amount, size, roughness (soft clumps to fine
+    speckle), color (0 = monochrome), seed. Strongest in the midtones, least
+    in deep shadows and highlights; added in perceptual (sRGB) values so it
+    looks like film, not sensor noise. Deterministic: the same picture,
+    settings and seed give the same grain, and it depends on the pixel's
+    place in the whole picture (not on the selection or preview), so
+    previews match the result. Its size scales with the picture, so a
+    phone photo and a scan look alike at one setting.
+  - *Glow* (`glow`): the bright parts bleed soft light into their
+    surroundings, like a diffusion filter or a bloom. Amount, spread
+    (relative to the picture), threshold (how bright is "bright").
+  - *Halation* (`halation`): the same, but the light is tinted (default
+    red-orange) and spreads wider, like light scattering back through film.
+    Amount, spread, threshold, color.
+  - All three: amount 0 changes nothing; only the selection changes; a
+    uniformly dark picture gets no glow or halation.
+  - New looks: Cinestill (halation and grain), Disposable (flash, grain,
+    warm cast), Y2K flash, Dream glow; grain and glow also go into Portra,
+    Polaroid, Dreamy and Neon night.
+- **UX-43 Providers, done.** The assistant offers, besides Anthropic and
+  OpenAI: Google Gemini, OpenRouter (one key, many inexpensive models),
+  and the Chinese DeepSeek, Qwen (Alibaba), Kimi (Moonshot) and GLM
+  (Z.ai). All but Anthropic speak the OpenAI protocol, so a provider is a
+  table row: name, API root, where to get a key. Each provider keeps its
+  own key and model: switching never sends one provider's key to another
+  (ST-9). On the desktop, "Custom endpoint" takes any OpenAI-compatible API
+  root (with an optional key) and Ollama and the built-in model stay. In
+  the browser the list is fixed to the presets, because the page's
+  security policy names the hosts it may call; custom endpoints are
+  desktop only. The browser also offers "Local server (this computer)":
+  an OpenAI-compatible server on 127.0.0.1 at a chosen port (quick picks:
+  Ollama, LM Studio, llama.cpp), which the policy already allows; it needs
+  no key and says how to allow requests from the page when it can't be
+  reached. Every preset answers a browser's cross-origin request
+  (checked by preflight, 2026-10-10).
+- **UX-44 Onboarding, done.** On first run a three-step welcome opens:
+  what Pixtorium is with five tips (Ctrl+K, Looks, ask in words, undo and
+  History, bringing pictures in); setting up the assistant (desktop: says
+  Automatic is already on and what it does, or pick a provider; browser:
+  pick a provider and paste a key, or a local server), with the key checked
+  at once through the model list and "Connected: N models" shown (UX-45);
+  and a last step that says what the assistant will use and offers the
+  sample photo. Skip is on every step, Esc closes it, and it is not shown
+  again once closed. Help › Welcome and setup reopens it.
+- **UX-45 Model discovery, done.** The model is chosen from a list the
+  provider returns for the key (never typed): newest first, only models
+  that can chat with tools (embedding, image, audio and moderation models
+  left out; OpenRouter's tool-capable only), with a filter box for long
+  lists. The list is fetched when a key is entered or the provider
+  changes, with a refresh button; while it loads the picker says so; a
+  failure says why (key refused, no network, provider unreachable) and
+  keeps what was chosen. The saved model stays if the list has it, else
+  the provider's default, else the first. A key that fetches the list is
+  a key that works; this is the "Check key" of UX-44.
+
+### Third round
+
+- **UX-46 Previews match.** What a preview shows is what Apply
+  produces, pixel for pixel, at any zoom: the preview is drawn with the
+  same filtering as the picture (smoothed when zoomed out).
+- **UX-47 Phones, continued.** At 390 points wide nothing is cut off
+  or overlapping: the start buttons (Open, New, Try a sample, Paste) wrap
+  two by two; the options bar leaves out the "Whole image" words; the
+  panel's five tabs show as icons (named on hover), chosen by the window's
+  width, never by the panel's own; panel text wraps at the sheet's width.
+- **UX-48 Plain words.** People read operation descriptions
+  (sentences start in capitals; the Look panel says one line, not a list
+  of every look); the canvas banner names what is previewed and where to
+  accept it (Text: OK or Cancel in the window); History names the look
+  ("Look: Matte"), also when an agent applied it, and an agent's step is
+  named without its parameters (Selective color, not a list); an assistant error says what is wrong in words (key
+  refused, no credit, too many requests, unknown model, cannot reach),
+  with the provider's own message after it, never raw JSON.
+- **UX-49 Dark-mode legibility.** Body text in the dark theme is
+  light gray 214 and secondary text 172 (of 255) on the dark panels, so
+  dialogs read comfortably. **UX-80:** the light theme likewise:
+  body text gray 40 and secondary text (panel descriptions, notes) gray
+  96, so both themes meet 4.5:1 for secondary text and 7:1 for body text
+  against the panels and windows.
+- **UX-50 Welcome focus, done.** The welcome (first run, and Help ›
+  Welcome and setup) is modal: the rest of the window is dimmed and takes
+  no clicks. Esc closes it (as Skip setup does) and Enter goes to the next
+  step (Start editing on the last), unless a text field in it has the
+  keyboard. A click outside it does nothing, so it is not lost by
+  accident. In the browser the page has the keyboard from the start, so
+  Esc and Enter work before anything is clicked. Next and Start editing
+  are the accent button, like Apply; the last step has no Skip setup.
+- **UX-51 Panels speak to people.** An operation panel's
+  description is written for people: no list formats (`[[x, y], …]`), no
+  parameter names in code style or with underscores, no "name = meaning";
+  "e.g." and "i.e." do not start a sentence. The full agent description
+  stays in the agent interface. A list field's hint shows what that list
+  holds (Gradient map: `[[position, red, green, blue], …]`), taken from
+  the parameter's own help.
+- **UX-52 No secret zeros.** A slider's value means what it shows:
+  0 is none or least, never "the default". Texture, as Photoshop's
+  Texturizer, has Strength and Scale in percent of the chosen texture's
+  own relief and size, both 100% to start (the look it had before);
+  Strength 0% leaves the picture unchanged.
+  Resize image opens at the picture's size with Keep proportions
+  on, as Image › Size… does: changing one side changes the other; no
+  side is ever 0 in the panel (agents may still leave one out).
+- **UX-53 Lists get controls.** No panel asks a person to type a
+  list. Selective color, as in Photoshop: a Colors menu (Reds, Yellows,
+  Greens, Cyans, Blues, Magentas, Whites, Neutrals, Blacks) and Cyan,
+  Magenta, Yellow and Black sliders (−100 to 100%) for the chosen color;
+  each color keeps its own settings. Gradient map: the gradient drawn as a
+  bar, and a row per color stop (its color and position, removable), Add
+  color, black to white to start. Color lookup: Load .cube… picks a
+  lookup table file (desktop and browser) and the panel says which is
+  loaded and its size; without one it says nothing is loaded. The agent
+  interface keeps the lists.
+
+- **UX-54 Geometry previews.** Operations that change the picture's
+  size or shape (Straighten, Rotate image, Resize image, Perspective
+  corners, Crop, Stitch) preview live like the others, with Preview and
+  Hold to compare: the result is drawn in the picture's place at its own
+  proportions, fitted to the view. Enlarge (AI) does not (a model run).
+  Apply works on every layer as before.
+
+- **UX-55 Compare by key.** While a preview shows, holding \\ (as in
+  Lightroom) shows the original, like holding Hold to compare; the
+  button's tooltip and Help › Keyboard shortcuts say so. Not while a
+  text field has the keyboard.
+
+- **UX-56 Quick previews.** A picture over 4 megapixels, seen
+  smaller than 2048 pixels across, previews an operation that looks the
+  same at any size (adjustments; effects sized relative to the picture)
+  first on a copy about that size, then at full size once the settings
+  rest for a quarter second; a change meanwhile drops the full-size work
+  for a new quick one. Apply always uses the full-size result. Filters
+  with sizes in pixels, layered pictures and selections preview at full
+  size only.
+
+- **UX-57 Settings mean a panel.** A menu item for an operation
+  with settings ends in "…" and opens its panel with a preview; only
+  items with nothing to set apply at once (Contour outlining, Auto
+  levels). Filters › Emboss… opens Emboss (angle and color). Menu
+  tooltips use the panel's words (UX-51). History names each step by
+  what it did: Fill › Color is "Fill with color".
+  Every menu command says what it does in its tooltip (Revert area:
+  "Puts the selected area back as it was before the last step").
+
+- **UX-58 The palette knows people's words.** Ctrl+K also finds
+  the tools (Crop, Text, …) and Layer › Remove background, and common
+  words for commands: resize and scale (Image › Size…), denoise (Reduce
+  noise), grayscale and monochrome (Black & white), sharpen (Unsharp
+  mask, Smartsharp), cutout (Remove background), exposure (Light), warm
+  and cool (White balance), level and horizon (Straighten). A match in a
+  title ("&" read as "and") or one of these words ranks above a match in
+  a description. Everyday words find the same commands: brighter, lighter
+  and darker (Light, Brightness / contrast), sharper and blurry (Unsharp
+  mask, Smartsharp), vintage and old photo (Look, Colorize), smaller
+  (Image › Size…). A title that has every word typed ("black white" for
+  Black & white) ranks first. A command whose whole name is what was
+  typed ranks above every other match: "Levels" and Enter opens Levels,
+  not the one-click Auto levels, which also has the word. What is typed right after Ctrl+K, before the field has
+  the keyboard, goes into the search, not to the tools (V would pick the
+  Move tool and Enter run the first command).
+
+- **UX-59 Export shows what you get.** File › Export is modal like the
+  welcome (UX-50): Esc cancels, Enter exports unless a field has the
+  keyboard, and clicks outside do nothing. Under Result it says the file
+  size to expect ("about 412 KB"), worked out in the background once
+  the settings rest, so quality and size can be weighed before saving.
+
+- **UX-60 A preview never hangs.** Every operation previews through the
+  same path as Apply (Remove object's preview used to crash and spin
+  forever). If a preview fails, the panel stops waiting, the status bar
+  says so once, and it is not tried again until a setting changes.
+
+- **UX-61 Split before/after.** Next to Hold to compare, a Split
+  toggle shows the original left of a divider and the preview right of
+  it, labeled Before and After; the divider drags across the picture so
+  any area (a selection, a face) can be swept, and stays where it was
+  left. Split is off to start and is remembered while Pixtorium runs.
+  It does not apply to previews that change the picture's shape (UX-54);
+  holding \\ or Hold to compare still shows the whole original.
+  An adjustment layer's panel has Preview, Hold to compare and \\ too:
+  they show the picture without that layer (no split: one picture). Its
+  description uses the panel's words (UX-51).
+
+- **UX-62 A slow preview says so.** When a preview takes more than
+  a moment (filters sized in pixels on a large picture, models), the
+  banner over the picture says "Preview: Oil paint — updating…" with an
+  hourglass from the start, and goes back to "Apply or Cancel in the
+  panel" when the preview is shown.
+
+- **UX-63 The panel keeps its width.** What a tab shows never widens the
+  docked panel: its scroll bar always keeps its room, and the Gallery's
+  tiles are exactly their column (the Gallery grew the panel frame by
+  frame to its widest, cutting off its left edge). Gallery tooltips use
+  the panel's words (UX-51).
+
+- **UX-64 Patterns from open pictures.** Fill › Pattern offers the
+  other open pictures as the pattern ("Or use an open picture: …") next
+  to Choose image…; the canvas announces a preview only once there is a
+  pattern to preview.
+
+- **UX-65 A step is named for what the user did.** Layer › Remove
+  background makes a layer mask, and History names that step "Remove
+  background", not "Add layer mask": the name is what the user chose.
+  The mask, its undo and the layer rules (spec/Layers.agda) are unchanged.
+
+- **UX-66 Light in plain words.** The Light panel opens with a
+  sentence a novice can use: "Make the whole picture lighter or darker,
+  and recover very bright or dark areas. Drag Exposure right to brighten."
+  The photo-editing detail (stops, linear light, halos, end points)
+  follows it for those who want it. "All 0 changes nothing" stays.
+
+- **UX-67 A chip says what it did.** A suggestion chip ("Make it better",
+  "Fix color cast") applies its operation at once and then says so in the
+  status bar, as Apply does: "Applied Auto enhance". History names the
+  same step.
+- **UX-68 Enter in a number box commits, not applies.** Typing a
+  value into a panel's number box and pressing Enter sets the value and
+  keeps the panel open, so the preview shows it; Enter applies only when
+  no box is being typed in (as in Photoshop's dialogs, where Enter in a
+  field commits it and a second Enter presses OK).
+- **UX-69 A flip on a selection is done at once.** Image › Flip
+  horizontal or vertical with an area selected mirrors the area in place
+  and applies, as on the whole picture and as in Photoshop; History names
+  it "Flip horizontal" (or vertical). Moving, turning and bending an area
+  still float the piece for placing by hand.
+- **UX-70 A failed model download says why in words.** The download
+  dialog explains the cause first and gives the system's text after it,
+  in brackets: no connection or a blocked one ("Could not reach the
+  download server. Check your internet connection (and any firewall,
+  proxy or VPN), then try again."), a server that cannot be found, an
+  HTTP error, a failed secure connection, a download that broke off, a
+  full disk. It never shows an internal file name alone.
+- **UX-71 A model that gets stuck is said so.** When the language
+  model itself gives up (it repeats itself until the server stops it, or
+  the conversation outgrows its context), the assistant says: "The
+  assistant got stuck. Try asking for one thing at a time, or start a new
+  conversation", with the model's own words after in brackets, never the
+  raw message alone (UX-48).
+- **UX-72 The assistant's steps read as words.** Each step in the
+  transcript says what is being done ("Applying White balance", "Finding
+  the object", "Looking at the picture", "Checking the result"), not the
+  tool call; the call itself shows on hover, for those who want it.
+
+- **UX-73 The model download offer is modal.** The window that
+  offers to download a model (the first time Remove background, Object
+  selection, Remove object, Lens blur or Enlarge needs one) is modal, as
+  the welcome and Export are: clicks behind it do nothing, Esc closes it
+  (and stops a download under way), and it is only as tall as its text
+  and buttons.
+- **UX-76 An operation leaves the Text tool.** Opening an operation
+  (from the Gallery, a menu, the search or the assistant) while the Text
+  tool is chosen switches to the Rectangle selection tool, which
+  operations work with, so the status bar no longer says "Click where the
+  text starts" next to an open panel. Other tools stay as they are.
+- **UX-74 "Welcome back" answers to the keyboard.** The offer to
+  restore the last session's images takes Enter and Esc as Restore, the
+  choice that loses nothing (Discard throws the images away, so it needs a
+  click), and shows Restore as the highlighted button. On a phone, where
+  it covers the start buttons, one key or tap clears it.
+- **UX-75 Copy and paste keep transparency.** Copy takes the active
+  layer's pixels with their coverage: the layer's own transparency times
+  the selection (so a soft or elliptic selection, or a cut-out, copies
+  with its shape). Pasting a picture that has transparency, from Pixtorium
+  or another program, into a picture keeps it: the transparent parts show
+  what is underneath. The Paste dialog's color options (black or white as
+  transparent) still add to it. (A paste with nothing open opens as a new
+  picture, flat, as now.)
+- **UX-77 A panel shows the settings its method uses.** Where an
+  operation has a method choice and settings that belong to one method
+  (Blur: Radius for Gaussian, Size for Box, Focus for Focus), the panel
+  shows only the chosen method's settings, and the others appear when
+  their method is chosen. Their values are kept.  
+- **UX-79 The color picker in plain words.** The color swatch opens
+  Pixtorium's own picker: a square for saturation and brightness, a hue
+  strip, a **Hex** code field (#00A6A6) that takes a typed or pasted code,
+  and the Red, Green and Blue values (0 to 255). It has no "U8" or other
+  number-format switch, and clicks inside it keep it open.
+- **UX-81 Many pictures fit.** When the open pictures' tabs
+  are wider than the picture's column, the tab strip scrolls sideways
+  (mouse wheel, or dragging its scroll bar) instead of widening the
+  column, so Fit to window keeps the picture beside the panel, not under
+  it, however many are open. The current picture's tab is scrolled into
+  view whenever it changes.
+
+
+- **UX-82 Edge and Softness say what they do.** Hovering the
+  selection tools' **Edge** setting (its label or its menu) says: "How the
+  selection's edge blends in: Sharp changes exactly the selected pixels;
+  Soft, Softer and Softest fade the change out across a wider band around
+  the edge, so it blends into the picture." The brush's **Softness** says
+  the same of the brush's edge.
+- **UX-83 The magic wand's options say what they do.** Hovering
+  Tolerance, RGB, HSV and Contiguous (in the tool bar and in Magic wand
+  options) explains each in words: how different a color may be, whether
+  light and shade count, and whether only the connected area is taken.
+  The old name "Unifold" is gone.
+- **UX-84 A text-shaped selection is explained.** Under "Make a
+  text-shaped selection instead" in the Text window, a short line says
+  what it does: "Selects the letters' shape instead of adding text: then
+  fill it, paint inside it, or copy the photo through it." It stays
+  unticked by default.
+- **UX-88 More of people's words find their command.** Ctrl+K
+  also finds: mirror (Flip horizontal), upside down (Flip vertical),
+  rotate 90 (Rotate), pixelate (Mosaic), sketch and cartoon (Hand
+  drawing, Graphic pen, Posterize), erase (Remove object). Words that only
+  make a sentence (make, add, it, the, a, my, please, this, picture,
+  photo) need not match, so "make it smaller" finds Size and "add text"
+  finds the Text tool.
+- **UX-89 Smartsharp sharpens at its defaults.** Enhance ›
+  Smartsharp starts at strength 70 and noise threshold 2 (40
+  and 8 left a soft photo unchanged). On a softened test pattern its
+  defaults raise the edge energy by more than a quarter while flat areas
+  with light noise keep their noise level (within 10 %), which is what
+  sets it apart from Unsharp mask.
+- **UX-85 The assistant says where it runs, in words.** The
+  Assistant tab's first line says where its model runs and what leaves
+  the computer, before any engine name: "Runs on this computer: your
+  words and pictures stay here." (Automatic, the built-in model, Ollama,
+  a server on this computer), or "Uses DeepSeek with your key: your words
+  and a small preview of the picture go to them." The engine's name
+  ("gemma4:26b via Ollama") follows, small.
+- **UX-86 Clone is explained where it is used.** The brush's status
+  line no longer says "Shift-click sets the clone source" with every
+  effect. With Clone it explains cloning and how to start; with the other
+  effects it says Clone is one of the choices (brush.md, B-7). A tester
+  asked whether Pixtorium has a clone tool at all.
+  
+- **UX-87 Guide me says when it is on.** The button reads "Guide
+  me: on" while the mode is on; its tip says what it does ("each step
+  opens in its panel with a preview, for you to adjust and apply …
+  Nothing is applied for you"), and the prompt bar's hint says so too
+  ("Guide me is on: ask, and each step opens for you to adjust and
+  apply").
+- **UX-90 Letters a font cannot draw are named.** When the typed
+  text has letters the chosen font does not contain (Japanese, Arabic,
+  Hebrew or Hindi in a Latin font), the Text window says so above the
+  field, naming them: "This font has no letters for 日本: they would show
+  as empty boxes. Choose another font for them." (Drawing those scripts,
+  with right-to-left and joined letters, is later work.)
+  An agent's add_text or set_text says it too: "NOTE: this font has no
+  letters for …: they show as empty boxes." (The assistant had drawn a
+  Japanese line as boxes and said it added the text.)
+- **UX-91 Remove object clears thin edges.** Remove object grows
+  the selection by 18 pixels by default (6 before), so the soft edges of
+  thin things (branches, wires, hair) go with them. Measured on the dead
+  tree of the sample photo against the sky between its branches, the
+  structure left behind is 7.4 at 6 pixels, 2.2 at 12, 1.0 at 18 and 0.96
+  at 25 (a clean sky): 18 gets the gain without taking more context than
+  needed. The setting stays 0 to 50.
+- **UX-92 New image shows no selection.** The operation panel says
+  where an operation applies ("Selection 896 × 933" or "Whole image") only
+  for commands that work on a picture; File › New, which makes a blank
+  one and never looks at the selection, shows no such line.
+- **UX-93 Remove background says when it found no clear subject.**
+  When the mask keeps under 10 % of the picture (a photo with no single
+  subject, such as the sample landscape: 5 %), the status says so, with
+  the way back: "Only 5% of the picture looks like a subject, so most of
+  it is now hidden … Undo (Ctrl+Z) … or Invert mask in the Layers tab".
+  When it keeps over 92 %, it says almost nothing was hidden. A plausible
+  subject (10 % to 92 %) gets no note. (Finding the subject better is the
+  model's work, not ours.)
+- **UX-94 Red eye spares the iris.** Red eye corrects only strongly
+  red pixels (red at least 85 levels above the other two and 1.8 times
+  them): a red pupil (215, 25, 25) is corrected, a brown iris such as
+  (120, 70, 40) is not, so eye color is never changed. (Tested on
+  synthetic eyes; a real red-eye photo with permission would confirm.)
+
+- **UX-95 The suggestion chips stay put while the assistant works.**
+  The chips above the assistant's box (Make it better, …) were removed while
+  it worked and worked out again after every step, so they blinked in and
+  out and the bar jumped. They now stay as they were, shown disabled, and
+  are looked at again only when the assistant is idle and the picture has
+  changed.
+
+- **UX-96 Gradients dither.** Fill › Gradient (vertical, horizontal,
+  radial) is worked out exactly and dithered with a fixed 8×8 pattern, so a
+  gentle ramp (a sky from #7a9ad0 to #8aa8dc) no longer shows flat bands;
+  copy Photoshop, whose Dither option is on by default. The ends stay
+  exactly the two colors, equal colors stay flat, and no pixel strays more
+  than one level from the exact value. Both Fill › Gradient items (the vertical, horizontal and radial commands, and the Gradient operation with direction vertical, horizontal, radial or elliptic, which agents use) dither; the angled and fractal gradients are not dithered. No tick box to turn it off yet.
+
+- **UX-97 Look tiles fill their columns.** In the Gallery's Looks
+  grid a tile is as wide as its column for a landscape picture (it was
+  about 70 % of it, because its height was capped at 80 points), and a tall
+  picture is limited to 0.8 of the column in height. The previews are
+  worked out a third larger (176 px) so they stay sharp.
+
+- **UX-98 The Agents menu says what it is for.** Its first line reads
+  "Connect outside AI tools, such as Claude Code or Codex, so they can edit
+  your pictures here. The Assistant tab works without this." (it does: the
+  Assistant talks to the open pictures directly, not through the switch).
+  The switch, the endpoint and the connect buttons follow.
+
+- **UX-99 The second view says what it is.** Under its title the pane
+  reads "The same picture at its own zoom. Applied edits show in both."
+  It opens on the middle of what the main view is showing, not at the
+  picture's top-left corner.
+
+- **UX-100 "Accidents" is "Explosions and collapses".** The Effects
+  submenu holding Burst, Blot, Splash, Earthquake, Quicksands and Black hole
+  is named for what they do, in the Effects menu, the filters list and the operation
+  panel's path. The commands keep their names.
+
+- **UX-101 "Make it better" goes further on a bad photo.** At its
+  default strength (70) one click brings a very dark photo (brightness ×0.35)
+  back to within about 10% of its true mean color (it came back at half:
+  the exposure step was at most a third of a stop; now up to two and a half
+  stops brighter, only up to a stop darker) and takes out more than half of
+  a strong yellow cast (the issue measured about 40% before): the cast is corrected 70%
+  of the way at strength 70 (was 49%), never fully, since auto white balance
+  is fooled by blue skies and sunsets. Measured on the sample photo.
+
+- **UX-102 Reduce noise works on grain by default.** The default
+  method is Edge preserving with a gap of 48 (it was Median, which gained
+  0.5 dB on the sample photo with σ 18 noise: 23.4 → 23.9 dB; the new
+  default gains 3.4 dB: 26.8 dB). The panel's words and the operation's
+  description say which method suits which job (grain: Edge preserving;
+  specks, dust and scratches: Median or Specks).
+
+- **UX-103 History says which settings.** A History row names the
+  operation and up to two settings that differ from the default: "Light
+  (exposure 0.5)", "Posterize (levels 3)", so thirty steps of Light can be
+  told apart. A step at the defaults keeps the plain name, Look steps keep
+  "Look: Matte". Colors, point lists, images and long words are left out.
+  Applied from the panel or by the assistant and agents alike.
+
+- **UX-104 Lens blur: near things are soft and see-through.** What is
+  nearer than the focus is blurred over what lies behind it: a thin branch
+  against a sharp sky or valley becomes a soft, translucent shape that
+  spreads past its own outline, where it was a flat, opaque cut-out with a
+  hard edge. Seen on the sample photo focused on the lake: the dead tree's
+  branches fade into the valley (a thick trunk and the very tips of twigs
+  are still partly sharp-edged). About 40% more time than before.
+
+- **UX-105 Enlarge (AI) has no halos or over-dark strokes.** The
+  model's result is kept within the range of a plain enlargement of the
+  same picture around each pixel (plus a fifth of that range and 6 levels): the bright
+  fringe along thin branches against the sky, and strokes darker than the
+  picture had, go; its extra sharpness inside that range stays. Skipped
+  for results over 40 megapixels (memory). The flat, cartoon-like bark
+  texture is the model's own and is not changed.
+
+- **UX-106 Quick previews of operations with sizes in pixels.** On a
+  large picture the live preview first runs on a screen-sized copy and is
+  refined to full size when the hand rests (UX-56). That now also holds for
+  Blur, Lens blur, Oil paint, Patches, Gouache, Mosaic, Faceted
+  glass and Scatter: the quick copy runs with their sizes in pixels scaled
+  down with it (never below the setting's minimum), so it looks like the
+  full result at that size (a gaussian blur of radius 12 on a quarter-size
+  copy differs from the full result by under 2.5 levels on average). Apply
+  is unchanged and always full size. The selection is scaled to the copy
+  too (a quick preview on a large picture with a selection used to index
+  past the small copy's pixels).
+
+- **UX-107 Lens blur's panel says what to do on the picture.** Under its
+  settings Lens blur said "Drag on the picture from a point to where it
+  should go" (Rubber's words) though a click sets its focus. It now says
+  "Click on the picture where it should stay sharp." (Found in the web
+  editor.)
+
+- **UX-108 A failed assistant step is said in words.** In the Assistant tab a
+  tool call that failed reads "That didn't work; trying another way."
+  (the editor's message, such as `tech_support: unknown tool` or `unknown
+  parameter`, is on hover). The model sees the message and tries again; a
+  novice who read it raw saw orange lines of internal names.
+
+- **UX-109 Add border, and Export in the search.** A novice who wants a
+  frame found nothing: there was no Add border (Photoshop reaches it with
+  Canvas Size). Image › Add border (`border`) grows every side by `size`
+  pixels in a color (white by default); every layer grows with it, the
+  frame is the color on the bottom layer and transparent above (L-80).
+  The search (Ctrl+K) also finds File › Export… by "export", "save jpg",
+  "download", "email" (it only found Save and Save As), and "frame", "edge",
+  "margin" find Add border.
+
+- **UX-110 In Guide me the assistant's words show above the panel it opened.**
+  Guide me opens the operation on the Operation tab and explains in the
+  Assistant tab, so the explanation was out of sight. The Operation panel now
+  starts with a "From the assistant" note holding that answer, while it is
+  the last thing in the transcript (a new request, or any step, replaces it);
+  it shows over an empty panel too, when the answer opened no operation.
+
+- **UX-111 The web transcript matches the desktop's.** A successful step adds
+  no result line (the step line says what was done); the web assistant had
+  printed the editor's text with tool names ("apply: Applied Invert … Use
+  view_image to check it"). A failed step reads as in UX-108.
+
+- **UX-112 The status bar fits a phone.** At 390 px the pixel readout
+  ("388, 159 R168 G…") was drawn over the tool hint and the size and zoom
+  were cut. Below 700 px wide the bar shows the hint (cut with an ellipsis)
+  and the zoom only.
+
+- **UX-113 Remove object's panel speaks to a person.** Its description told
+  the reader "select shape object or subject works well", an agent's call.
+  It now says to select the object first (the Object selection tool works
+  well), and the panel-text test refuses "select shape" anywhere.
+
+- **UX-114 A crop given only a size is cut from the middle.** `crop` with a
+  width and height and no x or y takes the middle of the picture ("crop to a
+  square" took the left part; a novice's crop around a balloon missed it).
+  A given position, even 0, is kept. The Lens blur refusal (AS-47) now says
+  the center of a selection will do and not to ask the person for
+  coordinates (the model had passed the job back to the person).
+
+- **UX-115 The welcome comes before the offer to restore.** On a first run
+  with a kept session (a cleared profile that kept its stored pictures) the
+  welcome and "Welcome back / Restore 1 image?" were drawn over each other.
+  The welcome shows alone; the offer follows when it closes, also when a
+  key closed it: the Esc (or the last step's Enter) that closes the welcome
+  is not taken as an answer to the offer, which only hears keys once it has
+  been seen (it was restored unseen).
+
+- **UX-116 The prompt bar's placeholder is dimmer.** The hint in the AI input
+  ("Ask Pixtorium: …") used the secondary-text color (UX-49: 4.5:1) and read
+  like a label; it is now a dimmer gray (about 3:1 against the panel, dark
+  and light), so it reads as a suggestion, and typed words stand out.
+  (Owner, 2026-10-14.) The dim gray is what is painted, in the desktop and
+  the browser (egui repainted a hint in the secondary-text color,
+  8.7:1 dark and 6.3:1 light, whatever color it was given).
+
+- **UX-117 Ask has a tooltip.** Guide me explained itself; Ask did not, and
+  "Ask" next to it did not say what it does. Hovering it now says: "Send what
+  you typed (or press Enter) to the assistant. It makes the edit for you,
+  with the same tools you have; every step is in History and can be undone.
+  To be shown how instead, turn on Guide me." (Owner, 2026-10-14.)
+
+- **UX-118 A run of arrow-key nudges is one History step.** See M-3
+  in move-tool.md.
+
+- **UX-119 Wind out fades into the picture by default.** Its fill color
+  defaulted to black, so any photo got a black wedge and black streaks. It has
+  a new choice, Fade: "picture" (default: the average color of what it works
+  on) or "color" (the one you choose, shown only then). A saved call that
+  names a color and no Fade keeps its color. Posterize's per-channel cut is
+  Photoshop's own behavior and is left as it is (the issue says so too).
+
+- **UX-121 Vivid, Punchy, Chrome and Fresh look different.** At their
+  default strength the four "color boost" looks were within 4 levels of each
+  other. Now: Vivid is color (vibrance and saturation up, contrast kept
+  natural), Punchy is contrast and texture with the color left alone, Chrome
+  is a visible split tone (cool blue shadows, warm cream highlights, a touch
+  less saturation) and Fresh is cooler and greener with lifted whites. A unit
+  test holds each pair at least 6 levels apart (mean per channel, on a chart
+  of many colors) and each at least 6 from the unedited chart. Autumn and Summer, which looked alike side by side, were retuned (Autumn a deep
+  amber and orange cast, Summer bright, clean blue and green; at least 8 levels
+  apart in a unit test). Polaroid/Portra differ by grain and Dreamy/Dream glow
+  by glow; those were left.
+
+## Checked and fine
+
+- All 92 operations at their minimum and maximum parameter values, on a
+  640 × 427 photo and on 1 × 1, 2 × 2, 3 × 5, 1 × 200, 200 × 1 and 7 × 7
+  pictures: no panic, none slower than 3 s (errors are all the polite kind:
+  needs a selection, another image, too large).
+- 10-megapixel operations take 0.2 to 1.2 s through the engine; 81
+  megapixels 5 to 10 s.
+- The live site: HTTPS, security headers, redirects, `.wasm` compressed;
+  Save As downloads a valid PNG; opening a file through the browser's
+  chooser; the session comes back after a reload.
+
+- **UX-120 A Sharp round brush has a soft rim.** See B-10 in
+  brush.md.
+
+- **UX-122 Cut and Clear.** Ctrl+X and Delete did nothing, with no
+  message. Edit now has Cut (Ctrl+X) and Clear (Delete; Backspace too); see
+  L-72 in layers.md. Help › Keyboard shortcuts lists them.
+
+- **UX-123 Stroke selection.** There was no way to draw an outline or a
+  circle: Fill fills the inside, Strokes is a painterly effect. Fill ›
+  Stroke selection draws a line along the edge of the selection: width
+  (1-200 px), color (red by default) and position (center, inside or
+  outside), anti-aliased, on the active layer (a transparent layer gains the
+  line and its coverage, as with fills). The line is not masked by the
+  selection, so "outside" works. With no selection it says "make a selection
+  first". The search finds it by "outline", "circle", "underline". The
+  assistant gets the same operation: a circle around the lake is an ellipse
+  selection and `apply stroke` (AS-67 prompt example).
+
+- **UX-124 Enlarge (AI) says what a big factor costs.** From 3 times
+  up the panel adds: "From 3 times up the model invents much of the detail,
+  so bark and leaves can look painted and thin branches can get a light
+  edge. 2 times looks most natural; check the preview before applying." (The
+  painted look is the model's own; this tells the person before they wait.)
+
+- **UX-125 Lens blur follows the picture's edges.** The depth map from
+  the model is a coarse segmentation, so a thick trunk and the tips of thin
+  twigs had hard, ragged gray patches of the wrong blur. The out-of-focus map
+  is now refined by a guided filter on the picture's own colors, so what is
+  one thing in the picture is blurred as one thing. Checked live on the
+  sample (focus on the mountains, amount 40): the dead tree is a soft,
+  consistent defocus, without the cut-out look.
+
+- **UX-126 The status bar's hint never runs under the pixel readout.** At
+  832 points wide the hint ("Drag to select · … commands apply to the
+  selection") was drawn over the readout "1052, 253  R255 G255 B255". The
+  hint is cut with an ellipsis to the room left of the right side (400
+  points where it shows the size and the pixel, as UX-112 left it on a
+  phone).
+
+- **UX-127 The preview pill fits a narrow picture pane.** "Preview: Stroke
+  selection — Apply or Cancel in the panel" was wider than the picture pane
+  at 832 points and ran over the toolbar. Below 520 points of pane the pill
+  reads "Preview: <name>" (the panel beside it already has the buttons), and
+  it wraps rather than overflow.
+
+- **UX-128 Esc and Delete belong to the window over the picture.** With the
+  welcome, the offer to restore, the keyboard-shortcuts list, About or the
+  command search open, Esc only closes it (it also deselected the picture
+  under it) and Delete does not clear what is under it.
+
+- **UX-129 A smaller undo budget in the browser.** Undo keeps 50 steps
+  (spec/History.agda) within a memory budget, the oldest going first for very
+  large pictures. The budget is 1 GiB on the desktop and 384 MiB in the
+  browser (a phone ends a tab near 1.5 GB, and an edit holds a few copies of
+  the picture besides), still four steps of a 24 MP photo.
+
+- **UX-130 The app goes idle when nothing is happening.** The window title
+  was sent as a window command on every frame, and a window command asks for
+  a repaint, so every frame asked for the next one: the app never rested. With
+  software drawing (no GPU, or after a graphics-memory recovery) that was
+  650% of the CPU for hours, an idle window; with a GPU, a busy GPU and a
+  warm laptop. The title is now sent only when it changes.
+
+- **UX-131 Panel controls have names for assistive tools.** In the Operation
+  panel a slider, a choice or a checkbox was a bare control ("slider value
+  0") next to a separate text label. Each is now named by its parameter
+  ("Exposure", "Method") for a screen reader and the GUI driver. (The small
+  number box inside a slider is egui's own and stays unnamed.)
+
+- **UX-132 More controls named for assistive tools.** The selection's Edge,
+  the blend mode and amount in a panel, and a layer's blend mode and opacity
+  were unnamed in the accessibility tree; each now has its name (UX-131 did
+  the panel's parameters). Text fields keep egui's own node: the prompt bar
+  and a layer's name stay unnamed in the driver's tree.
+  The points field of Heal, Perspective, Warp, Custom deform and Gradient
+  line, the sliders of Selective color (by ink) and Gradient map ("Color 1
+  position", …) and the Brush's Size are named too.
+
+  the panel's parameters). Text fields keep egui's own node, so they are
+  named through the label beside them: the prompt bar "Ask the assistant"
+  (its icon), a layer's name "Layer name".
+  The ready-made settings of File › Export ("Export preset") and Batch
+  convert ("Batch setting", with "Batch format") are named too. So are their
+  Quality sliders and Export's Longest side.
+
+  The simple dialogs' sliders (Brightness / contrast (basic), Add grain)
+  are named by the label beside them.
+
+  The assistant's API key field is named by the label beside it (its value
+  is never told).
+
+- **UX-133 The agent label stops asking for frames when it has faded.** After
+  the first action of an agent the app asked for a frame every half second for
+  as long as it ran (24% of the CPU with software drawing, a waking GPU
+  otherwise). The "Agent: …" label shows for 4 seconds; the app now asks for
+  frames only until it has faded.
+
+- **UX-134 No panic at any window size.** The command search (Ctrl+K) set a
+  negative width when the window was narrower than 32 points, and the Gallery
+  could for a very narrow panel (an egui assertion, so a crash). Both now keep
+  a floor; a test draws the editor with a picture, a selection, a layer, the
+  search and every dock tab at sizes from 1 x 1 to 3000 x 2000.
+
+- **UX-135 Select sky.** Select › Select sky, and `select {shape: sky}` for
+  the assistant and other agents, selects the open sky: the smooth, blue or
+  bright (overcast, hazy, sunset) region that reaches the top of the
+  picture. It grows from the top edge across gentle changes, so a sky that
+  lightens toward the horizon is one piece. A sunset's steep gradient (dark
+  blue through purple to orange) is one piece too: a big step is let through
+  when the step before it down the picture was the same, never sideways. It
+  stops at branches, skylines and the haze over far mountains; small holes (a bird, a cloud's
+  rim) are filled, and so is a bright white or gray cloud (or the sun)
+  wholly surrounded by sky, up to an eighth of the picture, but not a colored
+  object such as a balloon; the edge follows the picture. It needs no model. A
+  picture with no such sky (a wall, a forest, sky only at the bottom) gives
+  "No open sky found" and what to do instead. (Asked to make the sky bluer
+  or darker, the default model drew a rectangle across the top, selected
+  the subject, or selected nothing; the sample photo's sky now comes out
+  36% of the picture, mountains and trees outside it.)
+
+- **UX-136 Straighten finds the tilt.** Straighten has an Auto setting (and
+  `straighten {auto: true}` for agents): the picture's long straight edges (a
+  horizon, a shoreline, a building's sides) each vote for how far they are
+  from level, the clearest angle within 15 degrees wins, and the picture is
+  turned by it, cropped as before. Without a clear winner (no straight edges)
+  it says so and to set the angle by hand. (Asked to "straighten the horizon",
+  the default model guessed 10 degrees without measuring anything.)
+
+- **UX-137 Fonts are found by name, and a missing one is said.** A font name
+  matches an installed font without regard to case, spaces and dashes
+  ("DejaVu Sans" finds `DejaVuSans`), and "sans", "serif" and "monospace"
+  mean the bundled fonts. A text layer whose font is not installed says so
+  (and names some that are) instead of quietly using the default. (Only
+  "Arial" and the bundled names worked on a test machine; "DejaVu Sans",
+  "Times New Roman" and "Noto Sans" all came out in the default font.)
+
+- **UX-138 A shape far outside the picture selects nothing.** A rectangle or
+  ellipse whose coordinates are huge no longer wraps around into the picture
+  (a rectangle at x=2147483647 selected the strip at the left edge). An
+  agent's edit of an adjustment layer is pointed at `layer {action:
+  set_adjustment}`, not at a tool that does not exist.
+
+- **UX-139 Every installed font is listed, and none is read until used.** The
+  font list holds names and file paths; a font file is read when text in it
+  is first drawn (a damaged one falls back to the default font). Before, the
+  first 400 files, in path order, were read into memory at once (and again
+  for the Text tool's list: about 200 MB on a machine with 480 fonts), and
+  the rest could not be chosen.
+
+- **UX-140 `--help` and `--version` work; an unknown option is an error.**
+  `pixtorium --help` (or `-h`) prints the usage and `--version` (`-V`) the
+  version, then both exit; neither opens a window. An unknown `--option` prints
+  the usage to stderr and exits with status 2 (it was taken for a file name and
+  a window opened saying it could not open "--help"). `--` ends the options.
+
+- **UX-141 Picture ids keep their letters.** The id an agent uses for a picture
+  is its file name in lowercase with letters and digits of any script kept and
+  anything else between them one dash, cut at 40 characters: "日本語.png" is
+  `日本語-4` and "émoji 🎉.png" is `émoji-5` (they were `untitled-4` and
+  `-moji---5`).
+
+- **UX-142 Your looks.** Saving a look under a built-in look's name (Vivid,
+  "Golden hour", golden-hour) is refused with the reason: the built-in is the
+  one found by that name, so yours could never be applied. Saving under the
+  name of a look of yours (case aside) replaces it, and the result says so.
+
+- **UX-143 A picture's id survives saving it.** Saving a picture names it
+  after its file, which changed the id an agent uses for it ("sample-photo-1"
+  became "q50-1") and the next call with the old id failed with "no open
+  image". The number at the end of an id is the picture's own, so the old id
+  keeps working; the new one is listed.
+
+- **UX-144 A soft selection edge costs the same at any radius.** Feathering
+  uses running sums, so a 24-megapixel picture takes about a second whether
+  the edge is 10 or 1000 pixels (a radius of 200 took 5.5 s, 1000 took 13 s);
+  the result is exactly what summing every window gave.
+
+- **UX-145 An agent's apply does not copy the picture to read its size.**
+  `apply` asked for the flattened picture four times only to read its width
+  and height (and copied the layer's picture and transparency again for
+  nothing), so each call on a 24-megapixel picture spent about 0.7 s of 0.9 s
+  on that (2.4 s in the window); it now takes 0.2 s headless and about 0.6 s
+  in the window, the operation itself being 0.15 s.
+  Filling a layer also stopped copying it twice over to find out whether the
+  fill changed anything: Fill with color on a 24-megapixel picture went from
+  1.65 s to 0.33 s.
+
+- **UX-146 A gradient runs the way its name says and reaches both colors
+ .** Fill › Gradient › Vertical, and the Gradient operation with
+  direction vertical, put color #1 (`from`) at the top row and color #2
+  (`to`) at the bottom; copy Photoshop (and CSS "to bottom"). They ran bottom
+  to top. The first and last row or column are
+  exactly the two colors, and so are a radial gradient's center and farthest
+  corner (the far end stopped one step short: red to blue over 11 columns
+  ended at #1800e8, black to white over 101 at #fdfdfd). The elliptic kind
+  touches the sides of the area with color #2 and clamps beyond; the circular
+  kind (brush) reaches it at the larger half side. Between the ends every
+  pixel is the exact mix, dithered as UX-96 says.
+
+- **UX-147 Hue / saturation keeps lightness.** The Saturation slider
+  (and `hue_saturation {saturation}`, −255..255) works on the color's HSL,
+  keeping hue and lightness `(max + min) / 2`, as Photoshop's does: at −255
+  every color is the gray of its own lightness (pure red is #808080; it was
+  #ffffff, since it scaled HSV saturation and kept the brightest
+  channel, so taking color out always lightened), at −128 red is #c04040,
+  and +255 is full saturation reached gradually (a muted orange #8c7864
+  becomes #f07800; +64 and +128 differ, where they used to give the same
+  result). Grays stay gray. Hue rotation, contrast and brightness are
+  unchanged. Vibrance / saturation keeps its own, gentler, OKLab scale.
+
+- **UX-148 Select › Modify: Expand, Contract, Smooth, Border.** The
+  first things a Photoshop user reaches for after a selection, as Photoshop
+  has them, each asking for an amount in pixels (1 to 100; the last amount
+  is remembered): **Expand** selects every pixel within that distance of the
+  selection (a wand or subject selection grows over its fringe); **Contract**
+  keeps only the pixels farther than that from anything unselected (a halo
+  shrinks off); **Smooth** rounds the jaggies: a pixel is selected when more
+  than half of the pixels within that radius were (a lone pixel goes, a
+  small hole fills); **Border** selects the band of that width centered on
+  the selection's edge. Distances are Euclidean (exact, not a square), so a
+  circle expands into a bigger circle. The result is a hard selection: the
+  selection's soft edge, if it had one, is decided first at half coverage
+  (as Photoshop's Modify works on the selection, not on its feather); the
+  usual Edge setting still softens commands afterward. One that leaves
+  nothing selected deselects (spec/Selection.agda: `selected`). Unavailable
+  with no selection. Agents: `select {shape: expand | contract | smooth |
+  border, amount}`, which needs a selection and says how much is selected
+  afterward. Each is one History step ("Expand selection by 8 px"). Like
+  feathering, these are geometry, outside the Agda module (ours); the
+  combine and invert rules there are untouched. Color Range and saved
+  selections come later.
+
+- **UX-149 An export that scales the picture down says so.** File ›
+  Export opens on "Web (JPEG, 2048 px)", which scales a larger picture down
+  to 2048 pixels on its longest side; a tester compared such a copy with
+  the editor at 100 % and found the effects weaker (a per-pixel effect,
+  grain or sharpening, does not survive a 2× downscale, while JPEG at 85
+  keeps it). The dialog's Result line reads "2048 × 1365, scaled down from
+  4200 × 2799" in the warning color when the copy is smaller, the message
+  after exporting says "Exported photo.jpg (263 KB) at 2048 × 1365 px,
+  scaled down from 4200 × 2799.", and `save_image`'s result for an export
+  with `long_side` says the same. Nothing is said when the copy is the
+  picture's size. Whether the dialog should open on a preset that does not
+  scale is the owner's call (still open).
+- **UX-150 Select › Color Range.** As Photoshop's: every pixel of
+  the visible picture is selected by how close its color is to a chosen
+  color, all over the picture (not contiguous, unlike the wand), as a soft
+  selection: a pixel of that color fully, one farther than the fuzziness in
+  any channel (the largest of the red, green and blue differences) not at
+  all, the ones between by the ramp, so the marching ants follow the
+  half-way line and commands blend through the closeness. The dialog starts
+  from the Eyedropper's color (pick it on the picture first, or choose one
+  in the dialog) with a fuzziness of 1 to 255 (40 to start; the last one is
+  remembered), OK and Cancel (Enter, Esc). Nothing close enough deselects
+  and says so, as Photoshop warns: "No pixels are close to that color. Pick
+  a color from the picture with the Eyedropper, or raise Fuzziness.".
+  One History step, "Select color range". Agents: `select {shape:
+  color_range, color: "#rrggbb" or x, y to sample, fuzziness}`, with the
+  usual mode and feather. Saved selections come later.
+
+- **UX-151 Save and load a selection.** Select › Save selection…
+  keeps the current selection under a name (offered as "Selection 1", "2",
+  …; one already kept under that name is replaced), as it is, soft edge and
+  all; Select › Load selection › lists the names and brings one back as a
+  history step ("Load selection Mask 1"). Saving is not a history step and
+  does not change the picture; the kept selections live with the open
+  picture and are not written to files yet (Photoshop keeps them as alpha
+  channels in PSD and TIFF; ours). Save is unavailable with no selection;
+  Load is unavailable with none kept. Agents: `select {shape: save, name}`
+  (an error without a selection; the result lists what is kept) and
+  `select {shape: load, name}` with the usual mode and feather (an error
+  names the kept ones); `image_info` lists `saved_selections`. Together with UX-148 and UX-150 this
+  completes the selection tools.
+
+- **UX-152 Dodge and burn.** Adjust › Dodge and burn lightens
+  (amount above 0, dodge) or darkens (below 0, burn) one range of tones by
+  up to about two stops, as Photoshop's Dodge and Burn do: **shadows**,
+  **midtones** (the default) or **highlights**, changing the pixels of that
+  range most (a smooth bell around its center of lightness) and leaving the
+  others alone; amount 0 changes nothing. Because the brush can use any
+  operation as its effect (brush.md), picking Dodge and burn as the brush's
+  effect is the painted tool: dodging with a soft brush along a face's
+  highlights, burning the corners. Previews quickly on a smaller copy, as
+  the other tonal adjustments do (UX-56). A clone stamp is not done yet.
+
+- **UX-153 Photoshop curves files open as curves layers.** An agent
+  can apply a Photoshop curves preset (`.acv`, version 1 or 4): `layer
+  {action: add_curves_file, path}` adds one non-destructive Curves layer
+  for each of the file's curves that changes something, for the composite
+  and the red, green and blue channels (named "<file> (all)", "(red)" and
+  so on), with the smooth curve through the file's points (the file stores
+  output then input; they are read as input then output); identity curves
+  add nothing and the result says so; a file that is not a curves file, or
+  is cut short, says why and changes nothing. Alpha and spot curves are
+  ignored. Levels (`.alv`), gradients, patterns, styles, brushes and
+  Lightroom presets are not done yet, and a button in the Curves panel for
+  people is the next step.
+
+- **UX-154 A Load .acv… button in the Curves panel.** The Curves
+  panel has **Load .acv…** beside its curve, which opens a Photoshop curves
+  file and puts its first curve that changes something (the composite one
+  first, else red, green or blue, switching the channel to match) into the
+  panel's curve, to preview and Apply like any other; when the file holds
+  more curves the message names the others and says an agent's
+  `add_curves_file` adds them all as layers. An identity-only file, or one
+  that is not a curves file, says so and leaves the curve alone. Works in
+  the browser too (its file input takes .acv), and a .acv file dropped on
+  the open Curves panel loads the same way.
+  The same holds for each panel's own file: .alv on Levels, .grd on
+  Gradient map and .cube on Color lookup, dropped in the browser or from
+  disk on the desktop (a dropped .cube was opened as a picture and
+  failed).
+
+- **UX-155 A grid and snapping (first slice).** View › **Show grid**
+  draws a grid over the picture, a line every 32 pixels by default
+  (View › Grid spacing: 8, 16, 32, 64, 128 or 256), in dark and light so
+  it shows on any picture; it is not part of the picture and never saved
+  or exported. Cells under 6 screen pixels (zoomed far out) are not drawn.
+  View › **Snap to grid and guides** puts the corners of a rectangle,
+  ellipse or polygon selection drawn by hand on the nearest grid crossing
+  (halfway rounds up); freehand, the wand and agents' selections are not
+  snapped. The three settings are kept between sessions (`GRID`,
+  `GRIDSIZE`, `SNAP` in the settings file). Rulers, draggable guides and
+  snapping for Move and Crop followed; layer locks (L-18), clipping masks
+  (L-19) and groups (L-100) came after.
+
+- **UX-156 Photoshop levels files.** Like the curves files (UX-153,
+  UX-154): an agent's `layer {action: add_levels_file, path}` reads a
+  Photoshop levels preset (`.alv`, version 2: 29 records of input floor,
+  input ceiling, output floor, output ceiling and gamma in hundredths,
+  big-endian) and adds one non-destructive Levels layer for each of the
+  master, red, green and blue sets that changes something, named
+  "<file> (rgb)" and so on; defaults add nothing and the result says so;
+  a file that is not a levels file, is cut short or has values outside
+  Photoshop's ranges says why and changes nothing (a gamma beyond 0.1 to
+  9.99 is clamped). The Levels panel has **Load .alv…**, which fills the
+  panel from the first set that changes something (the master first,
+  switching the channel to match) and names the others; a .alv dropped on
+  the open Levels panel loads the same way. Sets 5 to 29 and the CS
+  extension are ignored. Gradients, patterns, styles, brushes and Lightroom
+  presets are not done yet.
+
+- **UX-157 Lightroom presets.** An agent's `layer {action:
+  add_lightroom_file, path}` reads a Lightroom preset (`.xmp`, Camera Raw
+  settings as `crs:` attributes) and adds non-destructive layers from its
+  2012-process settings, named "<preset name> (<operation>)": **Light**
+  (exposure in stops, contrast, highlights, shadows, whites, blacks),
+  **Clarity**, **Vibrance** (vibrance and saturation), **Vignette** (amount
+  and midpoint) and **Grain** (amount, size and roughness, the size scaled
+  from Lightroom's 0 to 100 to our 1 to 10). Settings of zero add nothing.
+  What the preset holds beyond (tone curve, HSL colors, white balance, color
+  grading, sharpening, noise reduction, camera profile or look table) is
+  named in the result as not applied, since our controls differ. A preset
+  from the older 2010 process, whose settings mean something else, or a
+  file with no Camera Raw settings, is refused with the reason. This is an
+  approximation of Lightroom's rendering, not a copy: the same numbers give
+  a similar, not an identical, look. A way for people to import presets into
+  Looks is the next step; gradients, patterns, styles and brushes are not
+  done yet.
+
+- **UX-158 Import a Lightroom preset as a look.** The Gallery's
+  Looks header has **Import**, which opens a Lightroom preset (`.xmp`); an
+  `.xmp` dropped on the window does the same. Its 2012-process settings
+  (UX-157: Light, Clarity, Vibrance, Vignette, Grain) are saved as a look of
+  your own, named after the preset (its own name, else the file's), which
+  then shows in the Looks grid among yours and is applied like any look. The
+  message names the look and what the preset held that is not applied (tone
+  curve, HSL, white balance, color grading, sharpening, noise reduction,
+  profile); a preset that changes nothing Pixtorium applies, an older-process
+  one or a file that is not a preset says why and makes no look; a name that
+  is a built-in look's is refused (UX-142). The look is an approximation of
+  Lightroom's rendering.
+
+- **UX-159 Rulers and guides.** View › **Show rulers** draws rulers
+  along the top and left of what is in view, in image pixels, labeled
+  every 1, 2, 5, 10, 20, 50 … pixels so that labels are at least 50 screen
+  pixels apart. View › **Add guide…** asks for a vertical or horizontal guide
+  and its position in pixels (an empty or non-numeric position keeps the
+  dialog open); guides are drawn in cyan across the picture, kept with the
+  open picture (not written to files) and not history steps; View › **Clear
+  guides** removes them all. With **Snap to grid and guides** on, the corners
+  of a hand-drawn rectangle, ellipse or polygon land on a guide when one is
+  within 8 screen pixels in that direction, else on the grid (UX-155).
+  Dragging guides out of the rulers and snapping for Move and Crop
+  followed; layer locks, clipping masks and groups came after.
+
+- **UX-160 A Photoshop Hue/Saturation layer imports as Hue / saturation.**
+  A PSD's Hue/Saturation adjustment layer used to become
+  a Hue / saturation layer for the hue plus a Vibrance layer for the
+  saturation, an approximation that also lost "taking color out keeps
+  lightness". Since UX-147 the Hue / saturation panel's saturation is
+  Photoshop's, so the hue and the saturation (-100..100, as -255..255) come
+  in as one Hue / saturation layer, and the lightness as before. The open
+  note says "approximated" only for a saturation boost; taking color out is
+  exact (a saturation of -100 turns pure red into mid gray).
+
+- **UX-161 A zoomed-out picture is shown as a correct downscale.**
+  The canvas drew a picture zoomed out to a half or less by sampling its
+  texture with bilinear filtering and no mipmaps (the wgpu backend has
+  none), which skips source pixels: thin lines and fine texture came out
+  harsher than any correct downscale of the same pixels (a tester compared
+  the editor at 36 % with a file and found the effects weaker in the file;
+  simulated on their picture, edge contrast read 24 to 31–37 against a proper
+  reduction's 24, 41 in the screenshot). From a zoom under 1/2 the texture
+  is now the picture averaged in k × k blocks, k the largest whole number
+  with zoom × k ≤ 1 (so the screen shows it at a half to whole size and the
+  sampler never skips pixels); it is rebuilt when k changes, and painting
+  while zoomed out updates only the blocks that changed. At 1/2 and up it
+  is the picture as before; a picture beyond the GPU's size limit keeps its
+  own reduction (UX-17). Nothing about the picture's pixels, selections or
+  files changes.
+
+- **UX-162 A guide is pulled out of a ruler.** With the rulers
+  shown, pressing on the top ruler and dragging onto the picture makes a
+  horizontal guide, and the left ruler a vertical one, as in Photoshop. A
+  cyan line follows the pointer; the guide stays where it is let go, at a
+  whole picture pixel. Letting go on the ruler or outside the picture makes
+  none. The rulers take the press, so no tool starts a stroke from them.
+  With Snap on, a guide pulled within a pixel of another lands on it. View
+  › Add guide… still places one by number; Clear guides removes them all.
+
+- **UX-163 Snap holds the crop frame.** With Snap on (View), dragging
+  an edge or corner of a level crop frame lands the edge that follows the
+  pointer on a guide (within 8 screen pixels) or a grid line, and moving the
+  frame lands whichever of its two edges on each axis is nearer a line. A
+  frame turned by the Turn grip is left alone. Snap off, or no grid and no
+  guide in reach, leaves the drag as before.
+
+- **UX-164 Picture zoom keys leave the interface size alone; the size is in
+  View.** egui's own keyboard zoom scales the whole interface (fonts,
+  buttons, spacing) on Ctrl and plus, minus and 0, the keys this program
+  uses to zoom the picture, so every picture zoom also made the interface
+  bigger, and the scale was saved between runs (a tester's window came back
+  at 190 %, with huge fonts and the side panel at the bottom of what had
+  become a narrow window). The built-in keys are off, the scale starts at
+  100 %, and View › Interface size has Larger and Smaller (a tenth each,
+  between 50 % and 300 %) and Normal interface size, for the session.
+  The interface never grows past what the window can hold (at 190 %
+  in an 832 × 545 window the menus ran off it and could not be opened): it
+  stops where the window would be smaller than 640 × 480 points at that
+  size (never below 100 %), and comes down to that when the window shrinks.
+  Ctrl+K finds Larger interface, Smaller interface and Normal interface
+  size.
+
+- **UX-165 The Open dialog offers each file type (also shows what is
+  read).** Besides "All images" (shown first), the Open dialog has a choice
+  for each type Pixtorium reads: JPEG, PNG, WebP, TIFF, GIF, BMP, Targa,
+  PCX, Photoshop (PSD, PSB), OpenRaster, Camera RAW (DNG) and Netpbm, so the list
+  itself says what opens. WebP files were missing from "All images" (the
+  dialog hid them); they are in. One list feeds the dialog and the
+  browser's file picker, and a test keeps it equal to the formats the
+  program reads. In the browser, the picker for pictures also accepts
+  `image/*`, so its file-type menu offers the browser's usual "Images"
+  choice rather than only "Custom files"; the extensions stay for
+  the types with no standard media type (HEIC, PSD, DNG, OpenRaster). In
+  Chrome and Edge the picker is the browser's own file picker with types
+  (`showOpenFilePicker`), so its menu lists "All images" and each type by
+  name, as the desktop dialog does; Firefox and Safari have no such picker
+  and keep the single combined choice (their file chooser takes only one
+  list of types).
+
+- **UX-167 Photoshop gradients (.grd) load into Gradient map.** The
+  Gradient map panel has a **Load .grd…** button (and a .grd file dropped on
+  the open panel does the same): the file's gradients with custom color stops
+  (a Photoshop gradients file of version 5, Photoshop 6 and later) are read,
+  the first fills the panel's stops at once, and when the file holds more a
+  list beside the button chooses another. Color stops in RGB, gray, HSB and
+  CMYK (the plain conversion) are kept at their positions; foreground and
+  background color stops are black and white; transparency stops, noise
+  gradients and Lab or book colors are not kept, and the message names what
+  was left. A wrong, old or damaged file says so; nothing panics. Parsed from
+  the format's published description (tonton-pixel's file format pages), not
+  yet checked against a Photoshop-made file: sample files would be welcome.
+
+- **UX-168 An open panel hides the crop frame.** With the Crop tool
+  chosen, opening an operation's panel (from a menu or Ctrl+K) shows its
+  preview without the crop frame: the frame and its handles are not drawn,
+  Crop's controls leave the top bar, a drag on the picture does not move or
+  apply a crop, and the top bar and the status line say "Crop waits until
+  the open panel is applied or cancelled". When the panel closes (Apply or
+  Cancel) the Crop tool is as it was.
+
+- **UX-169 Image › Canvas size.** As Photoshop's Canvas Size: the
+  canvas gets a new width and height without resampling the picture, each
+  side on its own (0 keeps it). An anchor (one of 9: the corners, the middle
+  of each side, the center; center to start) says where the picture stays,
+  so the canvas grows or is trimmed on the other sides. With Relative, width
+  and height are pixels added to the current size, negative ones trim. New
+  area takes a color (white to start) on the bottom layer and is transparent
+  on the layers above; every layer and mask changes together (L-80). Nothing
+  larger than 30000 pixels a side, and never empty. One History step,
+  "Canvas size". Agents: `canvas_size {width, height, anchor, relative,
+  background}`. The search finds it by "canvas", "extend", "expand" and
+  "trim".
+
+- **UX-170 Filters › Motion blur.** As Photoshop's Motion Blur: every
+  pixel becomes the average of the picture along a straight line through it,
+  `distance` pixels long (1 to 999, 10 to start), at `angle` degrees (−90 to
+  90, counter-clockwise from horizontal, 0 to start), so the picture looks
+  moved or panned. A single dot becomes an even line of that length and
+  angle; a flat picture stays flat; distance 1 changes nothing. It works on
+  the selection (the picture around it is read), stays fast on large
+  pictures at any distance, and is one History step. Agents: `motion_blur
+  {angle, distance}`. The search finds it by "motion", "movement", "panning"
+  and "speed".
+
+- **UX-171 Effects › Crystallize.** As Photoshop's Crystallize: the
+  picture becomes irregular flat-colored cells about `cell` pixels across (3
+  to 300, 10 to start), each the average color of the pixels in it, the
+  cell outlines following a jittered grid (not squares, unlike Mosaic). The
+  same picture and size always give the same cells, so undo, redo and an
+  agent's replay match. It works on the selection (cells cut by its edge
+  keep their color from the whole cell), and is one History step. Agents:
+  `crystallize {cell}`. The search finds it by "crystal", "cells",
+  "stained glass" and "polygons".
+
+- **UX-172 Image › Lens distortion.** As Photoshop's Lens Correction
+  › Remove Distortion: `amount` −100 to 100 (0 to start) straightens lines
+  that a wide or tele lens bent: above 0 removes barrel distortion (lines
+  bulging outward, as from a wide-angle or phone lens), below 0 removes
+  pincushion (lines pinched inward). The middle of the picture stays put;
+  the change grows toward the edges. `scale` (50 to 150 %, 100 to start)
+  enlarges or shrinks the result, as Photoshop's Scale, to fill the frame or
+  keep all of the picture; uncovered edges take the background color. The
+  frame keeps its size; it works on the selection and is one History step.
+  Perspective (keystone) stays its own command. Agents: `lens_distortion
+  {amount, scale, background}`. The search finds it by "lens", "barrel",
+  "pincushion", "fisheye" and "distortion".
+
+- **UX-173 Filters › Dust & scratches.** As Photoshop's Dust &
+  Scratches: each color channel of a pixel is replaced by the median of the
+  square around it, `radius` pixels each way (1 to 100, 1 to start), but only
+  where it differs from that median by more than `threshold` (0 to 255, 0
+  to start), so dust, specks and thin scratches on a scan go while texture
+  that differs less than the threshold stays. Raise the radius until the
+  dust is gone, then the threshold until the texture comes back. Edges
+  repeat the border pixels. Large radii take longer (the median slides, so
+  the time grows with the radius, not its square). Works on the selection,
+  one History step. Agents: `dust_and_scratches {radius, threshold}`. The
+  search finds it by "dust", "scratches", "specks" and "scan".
+
+- **UX-174 Filters › Remove JPEG artifacts.** As Photoshop's Reduce
+  Noise › Remove JPEG Artifact: the square blocks a heavily compressed JPEG
+  shows in skies and skin are smoothed away. The 8 × 8 block grid is found
+  from the picture itself (where the steps between neighbors are strongest),
+  so a cropped JPEG, whose grid no longer starts at the corner, works too; a
+  picture with no block grid is left as it is and says so. Across each block
+  edge a step smaller than `strength` allows (0 to 100, 50 to start) is
+  spread over three pixels each side; larger steps are real edges and stay.
+  Ringing around edges is not treated. Works on the selection, one History
+  step. Agents: `jpeg_artifacts {strength}`. The search finds it by "jpeg",
+  "blocks", "blocky", "compression" and "artifacts".
+
+- **UX-175 An operation that cannot run says why and records nothing.** When
+  an operation's panel cannot make its preview (the picture does not suit
+  it, such as Remove JPEG artifacts on a picture with no block grid), the
+  preview is not the unchanged picture: the status line says the preview
+  could not be made, and Apply runs the operation, which says why, records no
+  History step and does not say "Applied". Before, the unchanged picture
+  stood in for the preview, and Apply recorded a step that changed nothing
+  under "Applied …". A failed Apply leaves the panel open, pinned or not,
+  with the same settings, so they can be changed and tried again, and shows
+  the reason as an error in the panel itself, under its buttons, in the
+  error color, until the settings change or the panel closes (product
+  owner, 2026-10-17: "Don't close the panel, throw a visible error";
+  spec/Panel.agda, apply-failed).
+
+- **UX-176 The brush has a blend mode.** As Photoshop's brush Mode:
+  beside the brush's shape and softness, a Mode list with the blend modes of
+  layers (Normal to start). The brush's effect is blended onto the picture
+  by that mode before it is painted, so Color recolors while keeping each
+  pixel's light and shade, Darken never brightens, Lighten never darkens,
+  Luminosity changes only the light. It is kept for the session. Effects
+  that are worked out along the stroke itself (gradients, deformations,
+  flips, Move) paint as Normal.
+
+- **UX-177 The Ruler tool measures.** As Photoshop's Ruler tool: drag
+  on the picture to lay a line; it stays drawn, and the status line gives its
+  length in pixels, its angle (degrees, counter-clockwise from horizontal,
+  −180 to 180) and its width and height (ΔX, ΔY), while dragging and after.
+  A new drag replaces the line; Clear removes it. Straighten (as
+  Photoshop's Straighten Layer) turns the picture so the line becomes level
+  or upright, whichever is nearer, cropping the empty corners, one History
+  step through Image › Straighten. The Ruler's key is R.
+  Measuring changes nothing in the picture and is no History step. The
+  search finds it by "ruler", "measure", "distance" and "angle". (Area,
+  perimeter and calibration to centimeters are not offered yet.)
+
+- **UX-178 File › Batch convert (desktop).** As Photoshop's Image
+  Processor: a folder of pictures in, converted copies out. The dialog takes
+  a source folder and a destination folder (Choose… or typed), and the
+  export settings of File › Export (a ready-made setting such as "Web (JPEG,
+  2048 px)", the format, the quality and the longest side; a picture is
+  never enlarged). Every picture Pixtorium reads in the source folder (not
+  its subfolders) is opened, scaled and written to the destination as
+  <name>.<format's extension>; the originals are never touched, and an
+  existing file is never overwritten (the copy gets " (1)", " (2)" …). A
+  progress bar shows how far it is and Stop ends it after the current file;
+  at the end it says how many were converted and names each that failed,
+  with why, while the rest still convert. A macro (UX-202) can be chosen,
+  as the Image Processor's Run Action: it plays on each picture before the
+  copy is written, and a picture it cannot do fails with the step and why.
+  Agents: `macro {action: "batch", name, from, to, format, quality,
+  long_side}`. Not in the browser (it has no folders).
+
+- **UX-179 Saved brushes.** As Photoshop's tool presets: with the
+  Brush tool, Save brush… keeps the brush as it is under a name: its effect
+  (Color, Clone, Push, or any operation with its settings), size, shape,
+  softness, mode and color. The Saved list in the brush's bar brings one
+  back in one click and has a delete (×) beside each. A name used again
+  replaces that brush. Saved brushes are kept in the settings, so they are
+  there after a restart.
+
+- **UX-180 The Gradient tool.** As Photoshop's Gradient tool (key G):
+  drag on the picture from where the gradient starts to where it ends; it
+  goes from the start color (the brush color) to the end color (white to
+  start, its own swatch beside; ⇄ swaps them). Linear runs along the drag,
+  Radial outward from its start, Reflected both ways from it. Before the
+  start the start color, past the end the end color. It fills the selection
+  (through its soft edge), or the whole layer, one History step "Gradient
+  between points". Agents: `gradient_line {points: [[x0, y0], [x1, y1]],
+  shape, from, to}`. The
+  search finds it by "gradient", "fade" and "ramp".
+
+- **UX-181 Color variation for the brush.** As Photoshop's Color
+  Dynamics: with the Color brush, Variation in the brush's bar sets how much
+  each dab's color may differ from the brush color: Hue, Saturation and
+  Brightness, 0 to 100 % each (0 to start, which paints the color exactly).
+  Each dab takes its own random amount within them, so a stroke looks
+  painted rather than printed. Kept for the session. Turning the square
+  brush's dabs is UX-203.
+
+- **UX-203 The square brush's angle.** As Photoshop's brush tip
+  Angle and Shape Dynamics: with the square brush, Angle in the brush's
+  bar turns its dab (0 to 90°, 0 to start); Jitter turns each dab at random
+  by up to that share of a full turn (0 to 100 %, 0 to start); Along the
+  stroke turns each dab to the stroke's direction instead of the set
+  angle. A round dab looks the same at any angle, so the button shows for
+  the square only. Kept for the session.
+
+- **UX-183 The tool bar never lays one control over another.** The
+  selection buttons at the right of the tool bar (the selection's size,
+  All, None, Invert) show only when the tool's own controls leave room for
+  them; otherwise they are left out (Select has them too). Drawn into too
+  little room they lay over the Brush's Save and Cancel and took their
+  clicks.
+
+- **UX-182 Effects › Distort › Liquify.** As Photoshop's Liquify
+  Forward Warp: with Liquify open, each drag on the picture pushes what is
+  under the brush where the drag starts to where it ends; the push is
+  strongest at the brush's middle and fades to nothing at its edge (`size`,
+  5 to 500 pixels across, 100 to start), and `pressure` (1 to 100 %, 100 to
+  start) sets how far of the way it goes. Drags add up, shown as arrows;
+  Undo last takes back the last, Clear starts over (Photoshop's Reconstruct
+  and Restore All); Apply makes it one History step. The other tools are
+  UX-204. Agents: `liquify {pushes: [[x, y, dx, dy], …], size, pressure}`.
+  The search finds it by "liquify", "push", "warp" and "reshape".
+
+- **UX-204 Liquify's other tools.** Liquify's Tool, as Photoshop's
+  tool bar there: Forward Warp (as UX-182); Pucker draws what is under the
+  brush toward its middle and Bloat away from it, a little with each dab
+  (a tenth of the way at full pressure); Twirl clockwise and
+  counterclockwise turn it around the middle (10° a dab); Reconstruct
+  paints the picture back toward the original; Freeze paints an area that
+  no later stroke moves (full over the brush's inner half, soft at its
+  edge) and Thaw clears it. Every tool but the warp dabs along a drag
+  every half brush, and once for a click. Strokes add up in order, shown as
+  arrows (a click as a dot); Undo last takes back the last. Agents:
+  `liquify {strokes: [[tool, x, y, dx, dy], …]}`, tool 0 to 7 in that
+  order (older `pushes` still work). The search also finds it by
+  "pucker", "bloat", "twirl" and "freeze".
+
+- **UX-184 Effects › Artistic › Hot wax.** Each pixel is mixed with the wax color by
+  `coating` percent (0 to 100, 50 to start; the color black to start), then darkened by the picture's
+  edges, found by a Sobel operator whose taps are 2 pixels apart on the
+  grey copy: o = ((c·(100 − k) + F·k) / 100) · (255 − e) / 255, every
+  division truncating. Pixels
+  beyond the picture's border repeat its edge rather than count as black,
+  so a whole-picture run has no dark frame. Works on the selection, one
+  History step. Agents: `hot_wax {coating, color}`.
+
+- **UX-201 Adjust › Tone › Smart tune.** One step that corrects a picture by its
+  kind, chosen from a list (Auto levels to start):
+  Auto levels (each channel stretched so that 0.5 % of the area's pixels
+  fall beyond each end), Auto colors (each channel's mean and spread
+  brought to the three channels' common ones, then stretched), Auto
+  contrast (one stretch for all channels from the averaged ends, keeping
+  the hue), and seven scenes with a fixed tone curve through five points:
+  Light shadow, Inside flash, Inside room, Heavy shadow, Daylight bright,
+  Faded and Daylight cloudy. The statistics come from the selection's area
+  (the whole picture without one); the arithmetic is integer, with
+  the floating-point steps in a fixed order. A
+  channel with one value only is left as it is (a uniform picture stays
+  as it is), and Auto colors leaves a channel with no spread alone and
+  balances the others. The panel shows the result live; Apply is one History
+  step. Agents: `smart_tune {type}`.
+
+- **UX-202 Recorded macros.** Edit › Macros › Record a macro keeps
+  what is done next as steps, as Photoshop's Actions do (the status bar
+  says "Recording a macro (n)"): an operation with its parameters and the
+  panel's Blend, one of the built-in commands with its settings, Select
+  all / none / invert, and the layer commands (new, duplicate, delete,
+  order, merge, flatten, select, show/hide, rename, opacity, blend,
+  adjustments, masks, text, move, locks, clipping, groups). A brush
+  stroke, a paste, a generated picture or a drag in Layers is not kept
+  (counted when the macro is named). Stop recording asks for a name and
+  keeps the macro (in macros.json beside the settings; the browser's
+  storage on the web); Play runs its steps one after another on the active
+  picture, each as the step it was (heavy ones away from the page), and
+  stops at the first that fails, saying which; Delete removes one. Each
+  step is kept as what an agent would ask for (the `apply`, `select`,
+  `layer` and `looks` tools), so agents and the assistant list, play and
+  keep macros with the `macro` tool (a built-in command's step plays only in the
+  app); `apply` takes the Blend as `blend` and `opacity`. A macro plays
+  over a folder in File › Batch convert (UX-178). Ready-made
+  macros come with it (UX-206); they are listed after the
+  person's own and cannot be deleted.
+
+- **UX-206 Enhance › Dust cleaner.** A tool for
+  dust on scans. Dust: Dark (specks darker than around them, as on a print
+  or slide) or Light (lighter, as on a negative; to start); Gap (1 to 50,
+  17): how much darker or lighter a speck must be; Strength (1 to 10, 4):
+  how far around it the repair looks. The picture's gray
+  is halved by 2 x 2 averages; a half pixel is dust when it is more than Gap
+  away from the median of the 7 x 7 around it; dust with more than 25 other
+  dust half pixels in the 29 x 29 around it is a dark or light area, not
+  dust, and is left alone; the dust found is grown by a pixel and each of
+  its pixels is replaced, channel by channel, by the median of the
+  (2 Strength + 3) square around it. It needs an area at least 30 pixels
+  each way and says so. An odd last row or column is cleaned too,
+  and the growth reaches the area's edge. Edit › Macros has the
+  ready-made "Heavy black dust" and "Heavy white dust": the whole
+  picture through the cleaner twice (Gap 20, Strength 5, then Gap 12,
+  Strength 2). Agents: `apply {operation: dust_cleaner, parameters: {dust,
+  gap, strength}}`, and the macros by name. The search finds it by "dust",
+  "specks" and "spots".
+
+- **UX-205 Effects › Stylize › Cutout.** The selection becomes a hole in the picture, and the picture's edge casts
+  a shadow into it. Light from (0 to 360 degrees: 0 the top, 90 the left,
+  45 to start, the upper left), Shift (0 to 100 pixels, 10), Blur (1 to
+  50 pixels, 3), Opacity (0 to 100 %, 50), and Interior: Fill (a color,
+  white to start), Keep (the picture as it is) or Transparent (only the
+  shadow stays, as opaque as it is strong). The shadow's color is black to
+  start. The selection is taken hard (half covered and
+  more is in), blurred so it fades to nothing at Blur + 1 pixels, and moved
+  Shift pixels toward the light; with nothing selected the whole picture is
+  the hole. Transparent is refused on the bottom layer and on one with its
+  transparency locked, with what to do instead ("choose Fill or Keep, or
+  work on a layer above it"). The shadow's offset is exact and rounded
+  (Angle 60, Shift 10 moves it by 5 pixels), values stay in the dialog's
+  ranges, and the fill and shadow colors are the operation's own rather than the foreground and
+  background colors. Agents: `apply {operation: cutout, parameters:
+  {angle, shift, blur, opacity, interior, fill_color, shadow_color}}`. The
+  search finds it by "cutout" (first, as its name), "hole" and
+  "inner shadow"; "cut out subject" still finds Layer › Remove background.
+
+- **UX-207 Enhance › Scratch removal.** A tool for
+  scratches on scanned prints, slides and negatives. Scanned from: a
+  Negative (to start; its scratches are light) or a positive print or slide
+  (dark). Scratches: Brightness (to start), Color, or Both. Brightness
+  scratches are thin lines in any direction found by eight 5 x 5 line
+  patterns, kept when they are line-like at 9 x 9 to 17 x 17 and not lone
+  specks, and grown by a pixel; color scratches are bluish lines on a
+  positive (yellowish on a negative), found at half size by eight 7 x 7
+  line patterns on the blue-yellow difference above its 7 x 7 median, and
+  widened three times. Each scratch pixel takes the nearest clean pixel
+  within two (not the corners), else the median of the 15 x 15 around it.
+  It needs an area at least 30 pixels each way and says so. Detection
+  and repair reach the area's edges, the color mask's
+  edge ring and odd last row and column are treated as the rest, and a
+  correlation of exactly half counts. Agents: `apply {operation:
+  scratch_removal, parameters: {scanned_from, scratches}}`. The search
+  finds it by "scratch removal" and "scratches".
+
+- **UX-208 Image › Frames.** Frames and mats. The
+  canvas grows by the frame and the mat on every side, and they go on a new
+  layer "Frame" above the active one, with a hole over the picture (the
+  picture is never covered). Frame: a texture of wood and nature (Bark 1,
+  Bark 2, Frost, Grains, Grass, Ice, Pine, Winter), paper (Bonedry, Crinkle,
+  Crumple, Green, Mirage, Mohave, Rainform) or stone (Agate, Amethyst,
+  Anthracite, Clay, Granite, Malachite, Marble, Stone), or none; Shape
+  Flat, Notched or Round; Size Small, Medium or Large (1/32, 1/16, 1/8 of
+  the picture's long side). Mat: None (to start), Small, Medium or Large
+  (the same fractions); one of 21 textures (Plain to start) times the mat
+  color (white to start). Light from the top left (to start), top right,
+  bottom right, bottom left or the center. Each side of
+  the frame is its own turned copy of the texture, shaded across the member
+  by the shape's profile so the moulding looks lit from the light's side,
+  stretched across the member and repeated along it in whole copies that
+  fill the side exactly, with the corners mitred; the mat is tiled, with a
+  4-pixel beveled cut edge lighter on the sides facing the light. A
+  picture narrower than the frame is wide works, and the row above and the
+  column right of the picture are mat like the others. With
+  neither a frame nor a mat it says to choose one. The panel's preview
+  shows the true proportions. Agents: `apply {operation: frame,
+  parameters: {frame, shape, frame_size, mat_size, mat, mat_color,
+  light_from}}`. The search finds it by "frame", "frames" and "mat".
+
+- **UX-209 Fill › Picture hose.** A stamp brush.
+  With its panel open, each drag on the picture is a stroke (its path
+  drawn as it goes; a click is a stroke of one point), and the preview
+  shows the stamps; Undo last takes back the last stroke; Apply makes them
+  one History step. Set: Flowers (to start), Leaves 1 and 3, Grass, Trees
+  1 and 3, Fruits, Vegetables, Coffee, Cookies, Sport, Chairs and sofas
+  (12 sets, 106 stamps with soft edges and shadows).
+  Style: Incremental (to start: the chosen stamp, then the next, round the
+  set, anew each stroke), Constant, Random, or Angular (the stamp by the
+  stroke's direction; the first point lays none). Stamp (the one to start
+  from), Spacing (1 to 250 pixels, 100), Size (5 to 300 %, 100), Opacity
+  (1 to 100 %, 100). The first stamp lands where the
+  stroke starts, then every pixel of the traced path is tried and a stamp
+  lands where the straight distance from the last one reaches Spacing;
+  stamps of a stroke cover one another, and the strokes are laid on at
+  Opacity. From Photoshop's Shape Dynamics: Size jitter (each stamp up to that much smaller) and Angle
+  jitter (turned at random, up to that share of a half turn), both 0 to
+  start. On a transparent layer the stamps are what the layer gains; with a
+  selection they land only in it. Agents: `apply {operation: picture_hose,
+  parameters: {strokes: [[x, y, stroke], …], set, stamp, style, spacing,
+  size, size_jitter, angle_jitter, opacity}}`. The search finds it by
+  "picture hose", "stamp" and the sets' subjects.
+
+- **UX-213 Explosions and collapses look natural.** Burst, Blot,
+  Earthquake and Quicksands keep their radial remapping and their
+  settings (Maximum, Dispersion, Number of peaks), but the reach in each
+  direction is fractal noise around the circle instead of a row of evenly
+  spaced, equal spikes: sharp, ridged spikes of many sizes for Burst and
+  Earthquake, rounded lobes for Blot and Quicksands, the rays bending a
+  little with the distance. Number of peaks sets how many large lobes,
+  Dispersion how deep the valleys between them. A sample from beyond the
+  area is reflected back into it, so no box of untouched picture shows
+  around a collapse.
+
+- **UX-214 Water paint drips, not waves.** Gravity, Wind and Wash out keep
+  their settings and their scale (Density, Strength and their
+  variations, Wash out's Angle), but the drips are fractal noise instead of
+  a lattice of random vectors (which showed as a row of equal waves): each
+  drip's length varies smoothly across the flow and slowly along it, long
+  drips rarer than short ones, with a sideways wander; nothing repeats. A
+  fetch beyond the area is reflected back into it.
+
+- **UX-215 Deformations' waves shift rows and columns.** As Photoshop's
+  Wave: the horizontal wave shifts each row sideways by a sine of its
+  height, the vertical wave each column up or down by a sine of its place
+  across, so lines turn wavy; the amplitude (Distortion) and the number of
+  waves keep their settings, and the picture does not fold into jagged
+  repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
+  the area.
+
+- **UX-240 Effects › Distort › Pond ripples.** Rings spreading on still
+  water from the middle of the picture (or of the selection), the picture
+  seen as its reflection on them. The water's height is a sine of the
+  distance from the middle (Rings: how many fit to a corner, 2 to 60, 14),
+  rising over the first ring (calm at the very middle) and fading outward
+  (Spread, 0 to 100, 60), its height set by Height (0 to 100, 50; 0 leaves
+  the picture as it was). Seen at a slant, the rings are ellipses (Tilt, 0
+  to 100, 55; 0 is from straight above, round). Each pixel shows the picture
+  moved across its ring by the water's slope; slopes facing the light
+  (above) are lighter, those facing away darker, and the crests glint
+  (Shine, 0 to 100, 50). Reflections' Circular wave stays the plain
+  geometric wave.
+- **UX-241 Deformations is called Reflections.** Effects › Distort ›
+  Reflections… (curved mirrors, waves, whirlpools: the picture reflected),
+  the same in the filter layers and the search; "deformations" still finds
+  it, and agents still call it `deform`.
+
+- **UX-242 Pure deformation is not offered.** Its four styles (whirl,
+  wave, concave and convex mirror; horizontal, vertical or radial) are
+  Reflections' kinds again, so it is not in the menus, the search or the
+  filter layers; `pure_deform` still runs, for macros and agents that use
+  it.
+
+- **UX-239 Black hole and Splash do what their names say.** They scattered
+  single pixels (specks like dust). Now, in Effects › Explosions and
+  collapses:
+  - **Black hole**: a black disc in the area's middle (Size, 1 to 100 % of
+    its shorter side, 15 to start) with a soft edge; around it the picture
+    is bent as gravity bends light (a thin lens: at distance θ the picture
+    comes from θ − θE²/θ along the same ray, θE growing with Pull, 0 to
+    100, 60), so it appears turned over in a ring hugging the hole and is
+    barely moved far out; Swirl (0 to 100, 50) turns it around the hole,
+    more the closer it is; Ring (0 to 100, 40) is a warm ring of light just
+    outside it.
+  - **Splash**: the picture bursts outward from its middle: blown out and
+    smeared along uneven rays (Size, 1 to 200 % of the area, 60, the
+    reach; Streaks, 0 to 100, 60, how uneven), with liquid droplets flung
+    past the burst (Droplets, 0 to 100, 40): teardrops with their tails
+    toward the middle, each the color of the picture where its ray starts,
+    shaded as a little dome lit from the upper left; a seed.
+  The old Involve setting is left out with a note, so old macros still run.
+
+- **UX-238 Effects › Distort › Rain.** The picture as seen through a window
+  with rain on it. The water on the glass is a height field: fine beads of
+  mist, then drops of many sizes (many small, a few large; the outlines a
+  little irregular, large ones a little taller than wide). Some large drops
+  have trickled down: a wavy trail above them of cleared glass with a thin
+  film of water and small beads left along it, narrower toward its top.
+  Between the drops the picture is blurred and a little hazy (Mist); along
+  a trail it is clear. Through the water each pixel shows the sharp
+  picture bent by the water's slope, by an amount that grows with the
+  drop's size, so a drop is a small lens showing what is behind it turned
+  over; darker toward a drop's rim, with a highlight from the upper left.
+  Settings: Drops, Trickles and Mist (0 to 100: 50, 40, 50), Size (the
+  large drops' radius in pixels, 0 from the picture's size), a seed. No
+  drops and no mist leave the picture as it was. The search finds it by
+  "rain", "raindrops" and "wet window".
+
+- **UX-216 Effects › Distort › Glass.** As Photoshop's Filter › Distort ›
+  Glass: Distortion (0 to 20, 5), Smoothness (1 to 15, 3), Surface (the
+  texture: Frosted, Blocks, Canvas, Tiny lens), Scaling (50 to 200 %, 100),
+  Invert surface, and a seed. The glass is a generated height map
+  (frosted: fractal noise; blocks: irregular beveled cells; canvas: a weave
+  of uneven threads; tiny lens: a hexagonal array of round lenses), blurred
+  by Smoothness; the picture is displaced along its slope, normalized so a
+  Distortion bends every surface alike (about 1.6 pixels a step). A flat
+  picture stays as it is (glass bends, it does not tint). Faceted glass
+  (glass bricks) is unchanged. The search finds it by
+  "glass", "frosted" and "lens".
+
+- **UX-217 Filters › Pixelate.** The square-block filter is
+  named Pixelate (Photoshop's Filter › Pixelate › Mosaic), so it is not
+  taken for Mosaic tiles (UX-212); the search finds it by "pixelate" and
+  "mosaic". Agents still call it `mosaic`, and macros replay it as before.
+
+- **UX-220 Deformations and Rubber are in Effects › Distort.**
+  Deformations… and Rubber come first in Effects › Distort (they
+  were in Image, which keeps size, crop, rotation and flips); Rubber is
+  listed once. The search finds them there.
+
+- **UX-224 Flat color › Warhol.** A pop-art silkscreen, as his Marilyns:
+  the smoothed picture in four tones at its own quantiles (22, 50 and 76 %),
+  each part colored apart (warm, cool, neutral) in one of his palettes light
+  to dark (Marilyn's pink, yellow and turquoise; orange and violet; lime
+  and red; blue and gold; the seed picks one), the darkest tone printed in
+  black ink slightly off register (Outline sets how far). The search finds
+  it by "warhol", "pop art" and "silkscreen".
+
+- **UX-223 Flat color › Mondrian.** The picture as his rectangles: split
+  again and again (7 times to start; Colors sets it) along the line whose
+  two sides' colors differ most, weighted toward balance, down to a smallest
+  cell (Simplify sets it), stopping where a rectangle is uniform; each
+  rectangle in his palette by its mean (the darkest black, sparingly; a
+  strongly saturated one the nearest of red, yellow and blue; the rest
+  white or light grey), then one red, one yellow and one blue placed where
+  the picture leans most that way among mid-sized rectangles, as he always
+  placed them; black bars along every split (Outline sets their width).
+  Scaled back without blurring the bars. The search finds it by "mondrian"
+  and "de stijl".
+
+- **UX-222 Flat color › Lichtenstein.** Pop art, as his comic-panel
+  paintings: 7 areas to start, printed in his primaries (red, yellow,
+  blue) and black and white only; a strong area is solid, a lighter or
+  softer one Ben-Day dots of the nearest primary on white (a 45-degree
+  grid, the dots covering 30 to 80 % by its tone), a grey one black dots,
+  the darkest solid black; thick black outlines (the Outline setting, at
+  least two pixels). The search finds it by "lichtenstein", "pop art" and
+  "ben-day".
+
+- **UX-221 Flat color › Hokusai.** An ukiyo-e woodblock print, as Hokusai
+  and Hiroshige: 9 areas to start, in the woodblock pigments muted as
+  printed (Prussian blue, indigo, pale blue, ochre, vermilion, sage and
+  deep green, brown; olive foliage counts as green), near-whites the warm
+  paper; a thin blue-black key-block line around each area (half the
+  Outline setting, at least one pixel); blue areas graded darker toward
+  their top (bokashi, as the printer wiped the block); washi grain of long
+  faint fibers over all. The search finds it by "hokusai", "ukiyo-e" and
+  "woodblock".
+
+- **UX-219 Effects › Artistic › Flat color.** The picture as areas of flat
+  color, in two ways, each its own item: Matisse (his Fauvist paintings
+  and cut-outs: few areas, 7 to start, in bold, nearly pure colors, the
+  hues pulled toward a strong palette, olive to green, greys to warm pink
+  and orange, shadows to violet and blue, all luminous, no outlines) and
+  Tarkay (more areas, 12 to start, in rich jewel tones, the hues pulled
+  toward ruby, amber, emerald, teal, sapphire, purple and magenta, each
+  area held by a dark contour). The picture is smoothed keeping its edges,
+  its colors gathered into a few (k-means), the areas' edges smoothed by a
+  majority filter and small specks merged into their neighbors; the work is
+  done at a reduced size and scaled back. Settings: Colors (0 to 24, 0 the
+  style's own), Simplify (1 to 10, 4), Outline (0 to 10, 3; Tarkay), Vivid
+  (0 to 100, 60), and a seed. The search finds each by the painter's name.
+
+- **UX-228 Painting › Turner.** Watercolor, as Turner's: soft washes (the
+  picture softened, its values gathered toward a few) whose edges wander
+  wet-in-wet; darker rims where a wash dried; pigment settling in the
+  paper's grain, more in the deeper washes; transparent pigment over white
+  paper, so the lights are the paper; the brightest lights his golden
+  haze, the mid lights paler, the darks soft. No brush relief. The search
+  finds it by "turner" and "watercolor".
+
+- **UX-227 Painting › Munch.** Expressionist, as his Scream: long, wide,
+  smooth bands (four to twelve brush widths long) rolling along a wave field
+  laid over the picture's shapes, in two layers; thin paint; colors
+  intensified, the lights in rolling bands of orange and blue (his skies),
+  the shadows toward deep blue; dark contours on strong edges. The search
+  finds it by "munch" and "expressionism".
+
+- **UX-226 Painting › Signac.** Seurat's way made bolder, as Signac's
+  divisionism: larger oblong dabs (a brush of the picture's long side over
+  230) laid along the picture's flow, close together like a mosaic, in the
+  Pointillist's pure pigments, more vivid, tinted toward white in light
+  places and darkened in dark ones. The search finds it by "signac" and
+  "divisionism".
+
+- **UX-225 Painting › Cézanne.** His constructive strokes: short, broad,
+  flat strokes (about twice as long as wide) laid parallel in patches,
+  each patch one direction (mostly the diagonal, some nearly upright), in
+  two layers coarse to fine, the finer only where the painting still
+  differs; each stroke's color modelled warm in the lights and cool in the
+  shadows, in an earthy key; a thin underpainting with the light ground
+  glowing through. The search finds it by "cezanne" and "Cézanne".
+
+- **UX-218 Effects › Artistic › Painting.** The picture painted with brush
+  strokes, in three ways, each its own item: Impressionist (as Monet: short
+  broken dabs in layers from coarse to fine, a finer layer only where the
+  painting still differs from the picture, each dab's hue, saturation and
+  lightness shifted a little, in a lighter key); Pointillist (as Seurat:
+  dense round dots of a dozen pure pigments on a light ground, each one of
+  the two pigments nearest the color there, chosen at random in
+  proportion so the eye mixes them, tinted toward white in light places
+  and darkened in dark ones); Van Gogh (long curved strokes along the
+  picture's shapes, swirling along a slow vortex field where there is
+  little structure such as the sky, in stronger color and contrast, dark
+  contours on strong edges, thick impasto). Strokes follow the picture's
+  structure (the smoothed structure tensor), the brush has bristles, gaps
+  show an underpainting, and the paint's thickness is lit from the upper
+  left over a canvas weave. Settings: Brush (0 to 64 pixels, 0 from the
+  picture's size), Detail, Relief and Color (0 to 100, 50), and a seed.
+  The search finds it by "painting", the styles, and the painters' names.
+
+- **UX-212 Mosaic tiles, generated (Texture › Mosaic too).** As
+  Photoshop's Filter › Texture › Mosaic Tiles: Tile Size (2 to 100 pixels,
+  18), Grout Width (1 to 15, 2), Lighten Grout (0 to 10, 9), and a seed.
+  Laid as a mosaicist lays tesserae (Hausner's decorative mosaics): the
+  courses run along the picture's edges and echo them outward (the
+  direction of the distance to the nearest edge; level courses where there
+  are none); squarish tiles, each a little larger or smaller, are the cells
+  of jittered centers under a square distance turned to the courses,
+  relaxed four times so they settle into rows; each tile is the picture's
+  mean color under it, varied a little as glass is, gently beveled under
+  light from the upper left, in grout from dark (0) to white (10). Nothing
+  repeats. Texture's Mosaic uses it (tiles of 12 times Size) instead of
+  a repeated 8 x 8 tile. Pixelate's square Mosaic is unchanged.
+  The search finds it by "mosaic tiles", "tesserae" and "tile".
+
+- **UX-210 Craquelure, generated (Texture › Cracks too).** As Photoshop's
+  Filter › Texture › Craquelure: Crack Spacing (2 to 100 pixels, 15),
+  Crack Depth (0 to 10, 6), Crack Brightness (0 to 10, 9), and a seed. The
+  crack network of old paint is generated, never a repeated tile: the
+  borders of irregular cells in a space warped by fractal noise (broadly,
+  so the islands vary in size and lean; finely, so the cracks are jagged at
+  every scale while the islands stay polygons), with a finer network
+  splitting some of the islands but not all; cracks vary in width, the
+  paint lifts slightly at the islands' edges, and the relief is lit from
+  the upper left. Nothing repeats at any shift. Texture's Cracks uses it
+  (spacing 15 times Size, its relief by Strength) instead of a
+  repeated 27 x 33 tile, which showed as a grid. The search finds it by
+  "craquelure", "cracks" and "old paint".
+
+- **UX-211 Effects are menu items, not a drop-down.** As Photoshop's menus
+  (Filter › Blur › Gaussian Blur, Box Blur …): an operation whose choice is
+  the effect itself is a submenu of its effects, and choosing one opens
+  the panel set to it, titled with it ("Blur: Box"), with no drop-down for
+  it. These are Texture (its effects straight in Effects › Texture, beside
+  Craquelure), Deformations, Blur, Reduce noise, Random deformation, Pure
+  deformation, Distort, Fill with textured color and Smart tune. A choice
+  that is a setting of one effect (a gradient's shape, Levels' channel, a
+  preset, Dust's dark or light) stays in the panel. The search lists each
+  effect by name ("Effects › Texture › Cracks"); an operation's own default
+  comes first, and a command named exactly as typed still comes before an
+  effect ("canvas" is Canvas size). An effect with an operation of its own is listed once: Texture's
+  Cracks and Mosaic are Craquelure and Mosaic tiles (UX-210, UX-212), and
+  still run when asked for by name. Agents name the effect as before.
+
+- **UX-187 Effects › Stylize › Buttonize.** Raises the selection
+  like a button: a soft bevel follows the selection's own outline (not its
+  box), lighter on the edges that face the light and darker on the edges
+  opposite; the rest of the selection, away from its edge, is left exactly
+  as it was. With nothing selected the whole picture becomes the button, so
+  its own border gets the bevel. Light from (0 to 360 degrees,
+  counter-clockwise from the right, 45 to start: the upper-right edges are
+  lit), Border size (1 to 50 pixels, 10 to start: how wide the bevel is) and
+  Contrast (0 to 100 %, 50 to start; 0 changes nothing). A soft-edged
+  selection makes the bevel's shape from its more-than-half-selected part
+  and blends the result through its soft edge. Agents:
+  `buttonize {angle, border, contrast}`. The search finds it by "button",
+  "bevel", "3d", "raised" and "emboss".
+
+- **UX-185 Enhance › Remove reel scratches.** Removes the long,
+  thin scratches that run across a scanned film frame. It looks along the whole selection (or the whole picture) for lines
+  one or two pixels thick that stand out from the rows on either side,
+  in strips 64 pixels wide; a line counts only when the strip beside it
+  sees it too, so ordinary detail is left alone. Each line found, and one
+  row on either side of it, is filled in smoothly from the clean rows above
+  and below; nothing else changes. Negative (on to start) looks for light
+  scratches, as on a scanned negative; off looks for dark ones, as on a
+  print. Direction is Horizontal to start, or Vertical. The area must be
+  at least 64 pixels each way; a smaller one is refused with a message
+  saying so. Agents: `reel_scratches {negative, direction}`. The search
+  finds it by "scratch", "film", "reel" and "lines".
+
+- **UX-186 Enhance › Skin makeup.** Smooths and tones skin in a
+  portrait, as a retoucher's skin softening: pixels are weighted by how
+  close their hue, saturation and brightness are to the skin color, picked
+  with the panel's color control (a light skin tone to start), so skin is
+  worked on fully, colors near it partly and the rest of the picture hardly
+  at all; grey pixels count by brightness and saturation, not hue. The
+  skin is smoothed by averaging each pixel with its neighbors within 3
+  pixels that differ from it by little, so blemishes and grain go while
+  edges (eyes, lips, hair) stay; `smoothing` (1 to 10, 8 to start) sets how
+  much difference still counts as little. Then `luminance` brightens or
+  darkens the skin, `saturation` makes it more or less colorful (in %) and
+  `redness` makes it redder or less red (each −50 to 50, 0 to start). The
+  weights are feathered, so there is no visible border between skin and the
+  rest. Works on the selection (the picture around it is read), one History
+  step. Agents: `skin_makeup {skin, smoothing, luminance, saturation,
+  redness}`. The search finds it by "skin", "portrait", "face", "smooth",
+  "retouch", "blemish" and "complexion".
+
+- **UX-188 The web build offers only what it can do.** What
+  runs a model on this computer (Enlarge (AI), Lens blur, Remove object, the
+  Object selection tool) is left out of the browser's menus, Ctrl+K search
+  and toolbox, and its key (O) does nothing there; asked for by name (an
+  agent, an old preset), it still says it needs the desktop app.
+  Ctrl+K still finds Layer › Remove background in the browser, marked
+  "(needs the desktop app)", and choosing it says so.
+
+- **UX-189 An operation never widens the side panel for good.** The
+  side panel keeps the width it has (or the person gives it by dragging its
+  edge); an operation laid out wider than that stacks its parts instead.
+  Finding: the Deformations dialog put its list of kinds beside its
+  sliders, about 500 points wide, which pushed the panel to its widest and
+  kept it there, cutting its text on the left.
+
+- **UX-191 Undo brings back the selection a step took away.** A
+  step that changes the picture's size (Rotate, Add border) drops a
+  selection that no longer fits; undoing it brings the selection back with
+  the picture, and redoing takes it away again, since a history state
+  holds the selection (spec/History.agda, "copy Photoshop"). Finding:
+  after Select all, Rotate and Undo the picture was back but not its
+  selection.
+
+- **UX-192 A crop drag draws the area to keep.** With the Crop tool,
+  while the frame is still the whole picture, a drag across the picture
+  draws a new frame from where it starts (in any direction, kept on the
+  picture and to the chosen proportions), and Enter crops to it, as in
+  Photoshop ("draw a new cropping area, or drag the handles"). A frame
+  already drawn moves when dragged inside, as before. Finding: the drag
+  "moved" the whole-picture frame, which cannot move, so nothing changed.
+
+- **UX-193 The tool options bar scrolls when it does not fit.** The
+  bar under the menus keeps one row (UX-32); where it is wider than the
+  window (a phone in landscape, 844 points across, with the Brush's
+  settings) it scrolls sideways, so its last controls (Brush mode,
+  Variation, Save brush…) can be reached. Finding: they ran past the
+  screen's edge, out of reach.
+
+- **UX-194 A failed save says why in words.** As opening does
+  (UX-18), a save that fails names the file and says why in plain words,
+  with the way out: a read-only file or folder ("Use File › Save As… to
+  save it elsewhere"), a full disk, a folder no longer there; anything else
+  in the system's words without its error number. Finding: "Can't save
+  file: Permission denied (os error 13)".
+
+- **UX-195 An operation that needs another picture waits for it.**
+  Calculations, Stitch, Combine channels and Match colors need another
+  open picture: until it is chosen the panel shows the picture as it is,
+  Apply waits, and nothing says a preview failed; the picture choice is
+  named by its parameter for assistive tools (UX-132). Finding: "The
+  preview could not be made; Apply may say why." appeared at once, and the
+  "Choose an open image…" box had no name.
+
+- **UX-190 A panel that cannot preview says why.** When an operation
+  cannot run on the picture as it is (too small, no JPEG grid, no selection
+  to stroke), its panel says the operation's own reason at once, gone when
+  the panel closes or a preview succeeds ("Remove reel scratches needs an
+  area at least 64 pixels each way."), instead of "The preview could not be
+  made; Apply may say why", which made the person press Apply to learn it. A
+  reason not written for people keeps that plain fallback.
+
+- **UX-196 A panel's Apply is always in sight.** The side panel's
+  footer (Preview, Hold to compare, Split, Reset, Apply, Cancel) is pinned
+  under its settings; when they are taller than the panel, only the
+  settings scroll. As Photoshop's dialogs keep OK and Cancel visible.
+  Finding (a tester, Chrome): in a short window the Curves editor filled
+  the panel and Apply was far below it, so "the Curves button is
+  inactive".
+
+- **UX-197 A new image from the clipboard.** File › New from clipboard
+  (also in Ctrl+K) makes a new image of the picture on the clipboard (a
+  screenshot, an image copied in a browser or another program), whatever
+  is open, keeping its transparency; it is not yet saved ("Pasted N").
+  With no picture on the clipboard it says so. (Edit › Paste does the same
+  when nothing is open, UX-3; with a picture open it places the paste on
+  it.) The owner: "we don't have a way to create an image from clipboard.
+  That's like table stakes."
+
+- **UX-198 The Adjust menu fits on the screen.** As Photoshop's Image ›
+  Adjustments groups its commands, Adjust shows its starting points (UX-10)
+  and Levels, Curves and Hue / saturation, then three submenus: **Tone**
+  (Brightness / contrast (basic), Auto levels, Equalization, Clarity, Dodge
+  and burn, Threshold, Invert), **Color** (Color balance, Selective color,
+  Channel mixer, Color grading, Colorize, Gradient map, Match colors, Color
+  lookup) and **Creative** (Vignette, Film grain, Glow, Halation). An
+  adjustment not yet in a group follows at the end. The owner: "adjust
+  opens a menu which is too long" (32 rows ran past a short screen); it is
+  12 now.
+
+- **UX-199 The tool buttons are whole.** The toolbox is wide enough for
+  its buttons with the same margin on both sides, and its scroll bar shows
+  only when a short window makes it scroll. Finding (the owner, web): the
+  buttons' right edges were cut off (the toolbox was 48 points; the
+  buttons need 36 plus 8 on each side).
+
+- **UX-200 A large picture does not slow every frame.** With a large
+  picture open, the menus and panels respond as quickly as with none: a
+  frame does no work that grows with the picture unless the picture's
+  view changed. Finding (the owner, web): the menus were slow with a
+  picture open; each frame read every pixel's transparency (24 million
+  for a 24-megapixel photo) to decide how to redraw, though nothing was
+  redrawn.
