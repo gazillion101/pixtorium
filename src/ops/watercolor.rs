@@ -138,13 +138,27 @@ pub fn watercolor(src: &Image, roi: Rect, p: &Params) -> Image {
         (0..w)
             .map(|x| {
                 let (fx, fy) = (x as f32, y as f32);
-                // Wet-in-wet: washes sampled through a wandering field.
-                let amp = r * 1.4 * wet;
-                let (sx, sy) = (
-                    fx + amp * wander_x.at(fx, fy),
-                    fy + amp * wander_y.at(fx, fy),
+                // Wet-in-wet: the colors bleed across the washes' edges
+                // (taken through a wandering field); the lightness, which
+                // carries the drawing, stays in place, only a little ragged,
+                // so lines stay straight.
+                let (wx, wy) = (wander_x.at(fx, fy), wander_y.at(fx, fy));
+                let bled = at(
+                    &washes,
+                    w,
+                    h,
+                    fx + r * 1.2 * wet * wx,
+                    fy + r * 1.2 * wet * wy,
                 );
-                let col = at(&washes, w, h, sx, sy);
+                let kept = at(
+                    &washes,
+                    w,
+                    h,
+                    fx + r * 0.12 * wet * wx,
+                    fy + r * 0.12 * wet * wy,
+                );
+                let (lb, lk) = (luma(bled).max(1e-3), luma(kept));
+                let col: [f32; 3] = std::array::from_fn(|k| (bled[k] * lk / lb).min(1.0));
                 let i = y * w + x;
                 // How much pigment: 1 gives the wash's own color.
                 let mut amount = 1.0f32;
@@ -236,6 +250,33 @@ mod tests {
         let ground = out.get(8, 8);
         assert!(ground.iter().all(|&v| v > 225), "{ground:?}");
         assert_eq!(out, watercolor(&img, img.rect(), &p));
+    }
+
+    /// Wet-in-wet bleeds the colors, not the drawing: a straight edge stays
+    /// straight however wet.
+    #[test]
+    fn wetness_does_not_bend_the_picture() {
+        let mut img = Image::new(240, 180, [235, 235, 235]);
+        for y in 0..180 {
+            for x in 0..120 {
+                img.set(x, y, [60, 40, 30]);
+            }
+        }
+        let p = Params {
+            wetness: 100,
+            granulation: 0,
+            paper: 0,
+            edges: 0,
+            ..Default::default()
+        };
+        let out = watercolor(&img, img.rect(), &p);
+        let luma = |q: [u8; 3]| q.iter().map(|&v| v as u32).sum::<u32>();
+        // Along the edge, every row turns from dark to light within a few
+        // pixels of x = 120.
+        for y in (10..170).step_by(10) {
+            let turn = (100..140).find(|&x| luma(out.get(x, y)) > 400).unwrap_or(0);
+            assert!((114..=126).contains(&turn), "row {y}: the edge at {turn}");
+        }
     }
 
     /// The dried edge of the disc is darker than its middle.

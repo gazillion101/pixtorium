@@ -1807,8 +1807,9 @@ issues closed).
 - **UX-244 Effects › Artistic › Watercolor.** The picture painted in
   watercolor, in its own colors (Painting › Turner is a watercolor in
   Turner's light): washes that keep to the picture's edges (Oil paint's
-  edge-aware paint, UX-232), sampled through a slowly wandering field so
-  they bleed into each other wet-in-wet; blooms in wide, even washes (a
+  edge-aware paint, UX-232) whose colors bleed into each other wet-in-wet
+  (taken through a slowly wandering field) while their lightness, which
+  carries the drawing, stays in place, so lines stay straight however wet; blooms in wide, even washes (a
   ragged patch, paler inside, darker at its edge); darker where a wash dried
   at its edge; pigment settling into the paper's grain, more in deep washes;
   transparent pigment over white paper (paper color × transmission ^
