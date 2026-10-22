@@ -42,6 +42,11 @@ PROSE = re.compile(r'^\s*(//|#|\*|-|>|\w)')
 # Files that may: this check itself.
 SKIP = {'scripts/check_clean.py'}
 
+# The lineage, said once (owner, 2026-10-22): a line with this phrase may
+# name the predecessor, in these files only.
+LINEAGE = 'is ideologically rooted in'
+LINEAGE_FILES = {'src/ui/mod.rs', 'site/index.html'}
+
 
 def main():
     files = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, check=True).stdout.split('\n')
@@ -57,6 +62,8 @@ def main():
         prose_file = f.endswith(('.md', '.txt'))
         for n, line in enumerate(lines, 1):
             why = next((w for p, w in PATTERNS if p.search(line)), None)
+            if why == 'a name' and f in LINEAGE_FILES and (LINEAGE in line or 'gazillion101/pictureman' in line):
+                why = None
             if why is None and VERSION.search(line):
                 comment = line.split('//', 1)[1] if '//' in line else None
                 if (prose_file and PROSE.match(line)) or (comment and VERSION.search(comment)):
@@ -68,6 +75,8 @@ def main():
         flat = re.sub(r'\s*\n\s*(//[/!]?|#|\*)?\s*', ' ', '\n'.join(lines))
         for p, why in PATTERNS[:len(NAMES)]:
             for m in p.finditer(flat):
+                if f in LINEAGE_FILES and LINEAGE in flat[max(0, m.start() - 200):m.end() + 50]:
+                    continue
                 if not any(p.search(line) for line in lines):
                     found += 1
                     print(f'{f}: a name, across lines: …{flat[max(0, m.start() - 40):m.end() + 10]}…')

@@ -1800,6 +1800,14 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-245 About says what sets Pixtorium apart, and where it comes
+  from.** The About box (and the start-up splash, the same box) says that it
+  paints with just about any effect, filter or transformation ("choose the
+  Brush, then any command"), and gives its lineage in one sentence with a
+  link to the predecessor's GitHub repository (W-5). The landing page leads
+  its features with painting with any effect (the first card, twice as wide
+  on a wide screen) and says it in the opening paragraph.
+
 - **UX-243 Running paint.** The three wet-paint effects are one submenu,
   Effects › Artistic › Running paint: Drips (it was Water paint: gravity),
   Wind and Wash out; their titles are "Running paint: drips", "…: wind",

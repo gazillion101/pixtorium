@@ -23,7 +23,11 @@ formal spec.
   as coming soon until there are releases.
 - **W-4** Real screenshots of the editor, made with photos whose license
   allows it (CC0 or public domain; credited on the page).
-- **W-5** It never names the predecessor product or its authors. Copyright:
+- **W-5** It names its lineage once, in About (owner, 2026-10-22): it is
+  ideologically rooted in its predecessor, a popular image editor of the
+  90s that its author helped develop early in his career, linked to that
+  editor's GitHub repository; the predecessor's company and other authors
+  are not named. Copyright:
   "© 2026 Igor Plotnikov" (owner, 2026-10-21: Igor
   Plotnikov is the copyright holder, Igor Plotnikov the sponsor), in the footer;
   the same line in the About box and the installers. Otherwise the page does

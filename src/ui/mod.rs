@@ -5838,6 +5838,14 @@ impl App {
                                 )
                                 .color(Color32::from_rgb(220, 140, 40)),
                             );
+                            ui.set_max_width(380.0);
+                            // UX-245: what sets it apart, and its lineage
+                            // (the one place the predecessor is named).
+                            ui.add_space(6.0);
+                            ui.label("Paint with just about any effect, filter or transformation: choose the Brush, then any command.");
+                            ui.add_space(6.0);
+                            ui.label("Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that its author helped develop early in his career.");
+                            ui.hyperlink_to("Picture Man on GitHub", "https://github.com/gazillion101/pictureman");
                             ui.add_space(8.0);
                             ui.label(RichText::new("© 2026 Igor Plotnikov").weak());
                             if self.about && ui.button("OK").clicked() {

@@ -3501,6 +3501,16 @@ fn the_about_box_names_the_author() {
     );
     // D-6.
     assert!(r.h.query_by_label_contains("Pre-alpha").is_some());
+    // UX-245.
+    assert!(
+        r.h.query_by_label_contains("Paint with just about any effect")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("ideologically rooted in")
+            .is_some()
+    );
+    assert!(r.h.query_by_label_contains("on GitHub").is_some());
 }
 
 /// D-13: Help › Release notes shows what is new, version by version.

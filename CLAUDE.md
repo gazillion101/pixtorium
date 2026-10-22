@@ -6,12 +6,15 @@ gazillion101/pixtorium.
 
 ## Rules
 
-- The repository is meant to be public. Nothing in it (code, comments,
-  docs, tests, commit messages) names the products Pixtorium grew from or
-  their authors, or tells how a feature was recovered: no engine versions,
-  old program or library names, dialog ids, settings keys or offsets, no "as
-  the original". Describe what the code does, plainly.
-  `scripts/check_clean.py` checks this in the gate.
+- The repository is meant to be public. Its lineage is said once, in the
+  About box and the site's About section (owner, 2026-10-22: one sentence
+  naming the predecessor, with a link to its GitHub repository). Nowhere
+  else (code, comments, docs, tests, commit messages) names the products
+  Pixtorium grew from or their authors, or tells how a feature was
+  recovered: no engine versions, old program or library names, dialog ids,
+  settings keys or offsets, no notes on how it used to work.
+  Describe what the code does, plainly. `scripts/check_clean.py` checks this
+  in the gate.
 - The Agda spec in `spec/` is the product owner's: rules are "copy
   Photoshop"; don't invent rules; the spec wins over code.
 - Every change comes with tests: unit tests for logic, end-to-end tests
