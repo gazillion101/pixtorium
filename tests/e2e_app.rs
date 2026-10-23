@@ -1586,6 +1586,56 @@ fn mock_model(
     (port, seen)
 }
 
+/// A model server that takes requests and never answers them.
+fn silent_model() -> u16 {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let mut held = Vec::new();
+        for s in listener.incoming().flatten() {
+            held.push(s);
+        }
+    });
+    port
+}
+
+/// AS-84: Stop ends a request the provider never answers, at once; while
+/// the assistant works, Stop and the prompt field are reachable by
+/// assistive tools.
+#[test]
+fn stop_ends_a_request_the_provider_never_answers() {
+    let port = silent_model();
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("Invert the colors");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    assert!(r.h.state().observe().busy, "waiting for the model");
+    assert!(
+        r.h.query_by_label("Ask the assistant").is_some(),
+        "the prompt field stays in the tree while busy"
+    );
+    let t = Instant::now();
+    r.h.get_by_label_contains("Stop").click();
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert!(!o.busy, "{o:?}");
+    assert!(t.elapsed() < Duration::from_secs(5));
+    assert!(
+        o.assistant
+            .last()
+            .is_some_and(|l| l.contains("Stopped. What it already did")),
+        "{:?}",
+        o.assistant
+    );
+    // The assistant is free for the next request.
+    r.h.get_by_label_contains(" Ask");
+}
+
 /// UX-108: a failed tool call reads "That didn't work; trying another way."
 /// in the transcript, not the editor's raw message.
 #[test]

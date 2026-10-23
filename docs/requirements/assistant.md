@@ -623,6 +623,16 @@ never looking at what it had done:
   (often a gateway or proxy error); try again in a moment", never shown as
   raw HTML.
 
+  On the desktop too, Stop ends the request at once: the transcript says
+  "Stopped. What it already did stays: undo it in the History tab if you do
+  not want it.", the assistant is free for the next request, and a reply
+  that arrives later is dropped (no step runs after Stop). A hosted model
+  that has not answered in 90 seconds is given up with "The model did not
+  answer in 90 seconds, so the assistant gave up waiting…"; a model on this
+  computer (Ollama, the built-in model), which may be slow on a CPU, is
+  given 10 minutes. While the assistant works, Stop and the prompt field
+  (disabled) stay in the accessibility tree.
+
 - **AS-85 In the browser, an unreachable local server says how to allow
   this page.** When the browser's assistant cannot reach a server on
   this computer (Ollama, LM Studio), the chat says so with the hint the

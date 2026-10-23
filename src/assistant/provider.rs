@@ -283,6 +283,39 @@ fn post_json(url: &str, headers: &[(&str, String)], body: &Value) -> Result<Valu
     call_json(url, headers, Some(body))
 }
 
+/// AS-84: how long a hosted model may keep the assistant waiting for its
+/// reply. A model on this computer (Ollama, the built-in one) may be slow
+/// on a CPU, so it gets [`LOCAL_REPLY_SECS`]; Stop ends either at once.
+pub const HOSTED_REPLY_SECS: u64 = 90;
+pub const LOCAL_REPLY_SECS: u64 = 600;
+
+/// The reply wait for a model at `root` (AS-84).
+pub fn reply_secs(root: &str) -> u64 {
+    if super::presets::is_local_root(root) {
+        LOCAL_REPLY_SECS
+    } else {
+        HOSTED_REPLY_SECS
+    }
+}
+
+/// AS-84: a request that ran out of time, in words.
+pub fn too_slow(secs: u64) -> String {
+    format!(
+        "The model did not answer in {secs} seconds, so the assistant gave up waiting. Try again in a moment, or choose another model in the assistant's settings."
+    )
+}
+
+/// POST and read the JSON reply, giving up after `secs` without one.
+#[cfg(not(target_arch = "wasm32"))]
+fn post_json_within(
+    url: &str,
+    headers: &[(&str, String)],
+    body: &Value,
+    secs: u64,
+) -> Result<Value, String> {
+    call_json_within(url, headers, Some(body), secs)
+}
+
 /// GET (no body) or POST (with one) and read the JSON reply.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn call_json(
@@ -290,9 +323,23 @@ pub fn call_json(
     headers: &[(&str, String)],
     body: Option<&Value>,
 ) -> Result<Value, String> {
-    let timeout = if body.is_some() { 600 } else { 20 };
+    call_json_within(url, headers, body, if body.is_some() { 600 } else { 20 })
+}
+
+/// `call_json`, giving up after `secs`: the error then says so in words.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn call_json_within(
+    url: &str,
+    headers: &[(&str, String)],
+    body: Option<&Value>,
+    secs: u64,
+) -> Result<Value, String> {
+    let late = |e: ureq::Error| match e {
+        ureq::Error::Timeout(_) => too_slow(secs),
+        e => format!("reading the reply: {e}"),
+    };
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(std::time::Duration::from_secs(timeout)))
+        .timeout_global(Some(std::time::Duration::from_secs(secs)))
         .http_status_as_error(false)
         .build()
         .into();
@@ -312,14 +359,17 @@ pub fn call_json(
             req.call()
         }
     };
-    let mut resp = sent.map_err(|e| format!("cannot reach {url}: {e}"))?;
+    let mut resp = sent.map_err(|e| match e {
+        ureq::Error::Timeout(_) => too_slow(secs),
+        e => format!("cannot reach {url}: {e}"),
+    })?;
     let status = resp.status();
     let text = resp
         .body_mut()
         .with_config()
         .limit(64 << 20)
         .read_to_string()
-        .map_err(|e| format!("reading the reply: {e}"))?;
+        .map_err(late)?;
     let v: Value =
         serde_json::from_str(&text).map_err(|_| format!("{status}: {}", truncate(&text, 300)))?;
     if !status.is_success() && v.get("error").is_none() {
@@ -351,7 +401,12 @@ impl Provider for OpenAiCompatible {
             .iter()
             .map(|k| ("Authorization", format!("Bearer {k}")))
             .collect();
-        openai_reply(&post_json(&url, &headers, &body)?)
+        openai_reply(&post_json_within(
+            &url,
+            &headers,
+            &body,
+            reply_secs(&self.base_url),
+        )?)
     }
 
     fn describe(&self) -> String {
@@ -471,10 +526,11 @@ impl Provider for Anthropic {
             ("x-api-key", self.api_key.clone()),
             ("anthropic-version", "2023-06-01".to_string()),
         ];
-        anthropic_reply(&post_json(
+        anthropic_reply(&post_json_within(
             "https://api.anthropic.com/v1/messages",
             &headers,
             &anthropic_body(&self.model, turns, tools),
+            HOSTED_REPLY_SECS,
         )?)
     }
 
@@ -751,6 +807,23 @@ mod tests {
         assert_eq!(body["reasoning_effort"], "none");
         assert_eq!(body["tools"][0]["function"]["name"], "apply");
         assert!(!seen[1].contains("\"tools\""), "no tools, none sent");
+    }
+
+    /// AS-84: a provider that never answers is given up after the bound,
+    /// in words; a model on this computer is given longer.
+    #[test]
+    fn a_silent_provider_is_given_up_in_words() {
+        let quiet = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", quiet.local_addr().unwrap());
+        let held = std::thread::spawn(move || quiet.accept().map(|(s, _)| s));
+        let t = std::time::Instant::now();
+        let e = call_json_within(&url, &[], Some(&json!({})), 1).unwrap_err();
+        assert_eq!(e, too_slow(1));
+        assert!(e.contains("did not answer in 1 seconds"), "{e}");
+        assert!(t.elapsed() < std::time::Duration::from_secs(5));
+        drop(held.join());
+        assert_eq!(reply_secs("https://api.deepseek.com/v1"), HOSTED_REPLY_SECS);
+        assert_eq!(reply_secs("http://127.0.0.1:11434/v1"), LOCAL_REPLY_SECS);
     }
 
     #[test]

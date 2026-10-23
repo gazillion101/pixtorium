@@ -57,7 +57,15 @@ enum Event {
 struct Running {
     events: Receiver<Event>,
     cancel: Arc<AtomicBool>,
+    /// The conversation as it was before this request, and the request:
+    /// what Stop leaves (AS-84), since the worker's copy may be held up.
+    before: Vec<Turn>,
+    prompt: String,
 }
+
+/// AS-84: said when Stop ends a request.
+pub const STOPPED: &str =
+    "Stopped. What it already did stays: undo it in the History tab if you do not want it.";
 
 /// What a local Ollama has: (installed, loaded now).
 type OllamaModels = (Vec<String>, Vec<String>);
@@ -263,6 +271,8 @@ impl Assist {
         let (etx, erx) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let stop = cancel.clone();
+        let before = self.history.clone();
+        let asked = prompt.clone();
         let mut history = std::mem::take(&mut self.history);
         let mut provider = make_provider(settings);
         let generator = crate::assistant::provider::make_generator(settings);
@@ -314,13 +324,34 @@ impl Assist {
         self.running = Some(Running {
             events: erx,
             cancel,
+            before,
+            prompt: asked,
         });
     }
 
+    /// AS-84: Stop ends the request at once. The worker may still be
+    /// waiting for the provider; it is left to finish on its own and does
+    /// nothing more (it looks at `cancel` before every step), and what it
+    /// would report is dropped.
     pub fn stop(&mut self) {
-        if let Some(r) = &self.running {
-            r.cancel.store(true, Ordering::Relaxed);
+        let Some(r) = self.running.take() else { return };
+        r.cancel.store(true, Ordering::Relaxed);
+        // Steps it reported before Stop still show.
+        for e in r.events.try_iter() {
+            if let Event::Step(s) = e {
+                self.lines.push(Line::Step(s));
+            }
         }
+        self.history = r.before;
+        if !self.history.is_empty() {
+            self.history.push(Turn::User(r.prompt));
+            self.history
+                .push(Turn::Assistant(crate::assistant::provider::Reply {
+                    text: "(Stopped by the person before it was finished.)".into(),
+                    calls: Vec::new(),
+                }));
+        }
+        self.lines.push(Line::Problem(STOPPED.into()));
     }
 
     /// Forgets the conversation.
