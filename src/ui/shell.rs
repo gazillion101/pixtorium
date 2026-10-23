@@ -1401,6 +1401,11 @@ impl App {
             }
         }
         if let Some(t) = target {
+            // M-9: a jump in History cancels an open transform, as Undo does.
+            self.transform_close(false);
+            let Some(d) = self.docs.get_mut(self.active) else {
+                return;
+            };
             for _ in 0..t.unsigned_abs() {
                 if t < 0 {
                     d.undo();

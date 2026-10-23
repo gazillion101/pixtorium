@@ -403,12 +403,17 @@ impl Doc {
     ) -> Result<Option<String>, String> {
         self.sync_out();
         let before = self.stack.clone();
-        let changed = self.stack.apply_cmd(cmd, selection)?;
+        let (changed, moved) = self.stack.apply_cmd_sel(cmd, selection)?;
         if !changed {
             return Ok(None);
         }
         self.sync_in();
         self.version += 1;
+        let sel = self.selection.clone();
+        // M-11: the selection covers where the transformed pixels landed.
+        if let Some(m) = moved {
+            self.selection = Selection::from_soft(m);
+        }
         // UX-19: choosing the active layer is not a change to save.
         let was = self.modified;
         self.touch();
@@ -419,7 +424,6 @@ impl Doc {
             return Ok(None);
         }
         let label = name.map_or_else(|| cmd.label(), str::to_string);
-        let sel = self.selection.clone();
         self.record(&label, Prior::Stack(Box::new(before), sel));
         Ok(Some(label))
     }
@@ -543,6 +547,80 @@ impl Doc {
             self.drop_last_undo();
         }
         Ok(label)
+    }
+
+    /// M-9: the active unit's layers by position, as they are: what an
+    /// open transform resamples from, however many drags follow.
+    pub fn unit_layers(&self) -> Vec<(usize, crate::engine::layers::Layer)> {
+        let st = self.current_stack();
+        st.unit(st.active)
+            .map(|k| (k, st.layers[k].clone()))
+            .collect()
+    }
+
+    /// M-9: the original layers put back (and the selection as it was).
+    fn transform_restore(
+        &mut self,
+        original: &[(usize, crate::engine::layers::Layer)],
+        selection: Option<Selection>,
+    ) {
+        self.sync_out();
+        for (k, l) in original {
+            if let Some(slot) = self.stack.layers.get_mut(*k) {
+                *slot = l.clone();
+            }
+        }
+        self.selection = selection;
+        self.sync_in();
+        self.version += 1;
+        self.stale = true;
+    }
+
+    /// M-9: shows `t` of the original, resampled once from it, without a
+    /// history step; `cover` is the selection's coverage when it opened
+    /// (M-11: the selection follows the pixels).
+    pub fn transform_live(
+        &mut self,
+        original: &[(usize, crate::engine::layers::Layer)],
+        t: &crate::ops::transform::Affine,
+        cover: Option<&Mask>,
+        selection: Option<Selection>,
+    ) -> Result<(), String> {
+        self.transform_restore(original, selection);
+        self.sync_out();
+        let r = self.stack.transform_active(t, cover);
+        self.sync_in();
+        self.version += 1;
+        self.touch();
+        if let Some(m) = r?.1 {
+            self.selection = Selection::from_soft(m);
+        }
+        Ok(())
+    }
+
+    /// M-9: the transform closed as one step: the original back, then the
+    /// command (none when it is the identity). The History label.
+    pub fn transform_commit(
+        &mut self,
+        original: &[(usize, crate::engine::layers::Layer)],
+        t: &crate::ops::transform::Affine,
+        cover: Option<&Mask>,
+        selection: Option<Selection>,
+    ) -> Result<Option<String>, String> {
+        self.transform_restore(original, selection);
+        self.layer_command(&LayerCmd::Transform(*t), cover)
+    }
+
+    /// M-9: Escape (or Undo) while a transform is open: the content as it
+    /// was, no step, and the picture unchanged if it was.
+    pub fn transform_cancel(
+        &mut self,
+        original: &[(usize, crate::engine::layers::Layer)],
+        selection: Option<Selection>,
+        modified: bool,
+    ) {
+        self.transform_restore(original, selection);
+        self.modified = modified;
     }
 
     /// Shows an adjustment layer with other parameters, without a history

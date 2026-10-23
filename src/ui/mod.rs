@@ -484,6 +484,8 @@ pub struct App {
     session: session_ui::Keeper,
     /// The Move tool's outline: (doc, version, layer) and its bounds.
     move_bounds_cache: Option<((u64, u64, usize), Option<crate::core::Rect>)>,
+    /// M-9: the transform open on the Move tool, if one is.
+    transform: Option<TransformSession>,
     /// The command palette, while open.
     palette: Option<shell::Palette>,
     /// The second view's zoom, while it is shown.
@@ -572,6 +574,28 @@ fn job_title(cmd: Cmd) -> &'static str {
     } else {
         cmd.title()
     }
+}
+
+/// M-9: a transform open on the Move tool: the active unit's layers as
+/// they were when the first handle drag opened it, and the transform
+/// composed since; the picture shows the result resampled from them, with
+/// no history step until it closes (Enter, another tool, layer, image or
+/// command: one step; Escape or Undo: none).
+struct TransformSession {
+    doc: u64,
+    layer: u64,
+    /// The image's history steps when it opened: another step recorded
+    /// meanwhile (an agent's command) ends the session as it is.
+    steps: usize,
+    original: Vec<(usize, crate::engine::layers::Layer)>,
+    selection: Option<Selection>,
+    /// The selection's coverage, for the command (M-11).
+    cover: Option<Mask>,
+    /// The frame when it opened (M-7).
+    bounds: crate::core::Rect,
+    affine: crate::ops::transform::Affine,
+    /// Whether the picture had unsaved changes when it opened.
+    modified: bool,
 }
 
 fn edge(e: tools::Edge) -> sel::Edge {
@@ -919,6 +943,7 @@ impl App {
             settings_warned: false,
             session: session_ui::Keeper::start(),
             move_bounds_cache: None,
+            transform: None,
             palette: None,
             split: None,
             second_fresh: false,
@@ -1835,6 +1860,31 @@ impl App {
     }
 
     fn invoke(&mut self, cmd: Cmd, ctx: &egui::Context) {
+        // M-9: an open transform cancels on Undo and closes as its step
+        // before any other command that touches the picture (looking at
+        // it is not one).
+        if self.transform.is_some() {
+            if cmd == Cmd::Undo {
+                self.transform_close(false);
+                return;
+            }
+            if !matches!(
+                cmd,
+                Cmd::Zoom(_)
+                    | Cmd::ZoomIn
+                    | Cmd::ZoomOut
+                    | Cmd::ZoomFit
+                    | Cmd::AnimateSelection
+                    | Cmd::Toolbox
+                    | Cmd::About
+                    | Cmd::Shortcuts
+                    | Cmd::Feedback
+                    | Cmd::Welcome
+                    | Cmd::ReleaseNotes
+            ) {
+                self.transform_close(true);
+            }
+        }
         if cmd == Cmd::NewFromClipboard {
             self.message = None;
             return self.new_from_clipboard();
@@ -2897,10 +2947,13 @@ impl App {
                 // on the canvas.
                 Event::Escape
                     if self.dialog.is_some() || self.popup_was_open || self.window_open() => {}
+                // M-9: Escape cancels an open transform first.
+                Event::Escape if self.transform.is_some() => self.transform_close(false),
                 Event::Escape => match self.state {
                     State::Idle => self.set_selection("Deselect", None),
                     _ => self.state = State::Idle,
                 },
+                Event::Transform(a) => self.transform_live(a),
                 Event::Picked(c) => self.tools.color = c,
                 Event::CropSet(b) => self.crop = Some(b),
                 Event::CropApply => self.apply_crop(),
@@ -4064,51 +4117,179 @@ impl App {
         {
             return b;
         }
-        let l = d.stack.active_layer();
-        let b = match &l.content {
-            crate::engine::layers::Content::Pixels { alpha, .. } => {
-                let shown = match &l.mask {
-                    Some(m) => Mask {
-                        w: alpha.w,
-                        h: alpha.h,
-                        data: alpha
-                            .data
-                            .iter()
-                            .zip(&m.data)
-                            .map(|(a, m)| (*a).min(*m))
-                            .collect(),
-                    },
-                    None => alpha.clone(),
-                };
-                crate::engine::catalog::mask_bounds(&shown)
-            }
-            crate::engine::layers::Content::Adjustment { .. } => l
-                .mask
-                .as_ref()
-                .and_then(crate::engine::catalog::mask_bounds),
-            // L-100: a group moves with its contents: their bounds together.
-            crate::engine::layers::Content::Group => d
-                .stack
-                .unit(d.stack.active)
-                .filter_map(|k| match &d.stack.layers[k].content {
-                    crate::engine::layers::Content::Pixels { alpha, .. } => {
-                        crate::engine::catalog::mask_bounds(alpha)
-                    }
-                    _ => None,
-                })
-                .reduce(|a, b| {
-                    let (x0, y0) = (a.x.min(b.x), a.y.min(b.y));
-                    let (x1, y1) = ((a.x + a.w).max(b.x + b.w), (a.y + a.h).max(b.y + b.h));
-                    crate::core::Rect {
-                        x: x0,
-                        y: y0,
-                        w: x1 - x0,
-                        h: y1 - y0,
-                    }
-                }),
-        };
+        // L-100: a group moves with its contents: their bounds together.
+        let b = d.stack.unit_bounds(d.stack.active);
         self.move_bounds_cache = Some((key, b));
         b
+    }
+
+    /// M-7: the Move tool's frame: the open transform's, or the content's
+    /// box (the selection's on a plain pixel layer, M-11) at rest; none
+    /// for a group, or when there is nothing in the layer.
+    fn frame_view(&mut self) -> Option<canvas::Frame> {
+        if self.tools.tool != Tool::Move {
+            return None;
+        }
+        let d = self.docs.get(self.active)?;
+        if let Some(s) = &self.transform
+            && s.doc == d.id
+        {
+            return Some(canvas::Frame {
+                bounds: s.bounds,
+                affine: s.affine,
+                open: true,
+                lifts: s.cover.is_some(),
+            });
+        }
+        if d.stack.active_layer().is_group() {
+            return None;
+        }
+        let lifts = d
+            .stack
+            .transform_lifts(d.selection.as_ref().map(|s| &s.mask));
+        let bounds = if lifts {
+            d.selection.as_ref().map(|s| s.bounds)
+        } else {
+            self.move_bounds()
+        }?;
+        Some(canvas::Frame {
+            bounds,
+            affine: crate::ops::transform::Affine::IDENTITY,
+            open: false,
+            lifts,
+        })
+    }
+
+    /// M-8, M-9: a drag on the frame took the transform to `a`: opened on
+    /// the first one (unless it changes nothing), the result is shown from
+    /// the original, resampled once.
+    fn transform_live(&mut self, a: crate::ops::transform::Affine) {
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        let (id, layer) = (d.id, d.stack.active_layer().id);
+        if self.transform.as_ref().is_none_or(|s| s.doc != id) {
+            if a.is_identity() {
+                return;
+            }
+            // M-13: a lock says so and opens nothing.
+            if let Some(why) = d.stack.refused(&LayerCmd::Transform(a)) {
+                self.message = Some(why.into());
+                return;
+            }
+            let Some(bounds) = self.frame_view().map(|f| f.bounds) else {
+                return;
+            };
+            let d = &self.docs[self.active];
+            let cover = d
+                .selection
+                .as_ref()
+                .filter(|s| d.stack.transform_lifts(Some(&s.mask)))
+                .map(|s| s.coverage(edge(self.tools.edge)));
+            self.transform = Some(TransformSession {
+                doc: id,
+                layer,
+                steps: d.undo_steps(),
+                original: d.unit_layers(),
+                selection: d.selection.clone(),
+                cover,
+                bounds,
+                affine: a,
+                modified: d.modified,
+            });
+        }
+        let Some(s) = self.transform.as_mut() else {
+            return;
+        };
+        s.affine = a;
+        let d = &mut self.docs[self.active];
+        if let Err(e) = d.transform_live(&s.original, &a, s.cover.as_ref(), s.selection.clone()) {
+            self.message = Some(e);
+            let s = self.transform.take().expect("the open transform");
+            self.docs[self.active].transform_cancel(&s.original, s.selection, s.modified);
+        }
+        self.move_bounds_cache = None;
+    }
+
+    /// M-9: the open transform closed: as one History step ("Transform
+    /// layer", or "Move layer" when it only moved) or cancelled (the
+    /// content as it was, no step).
+    fn transform_close(&mut self, commit: bool) {
+        let Some(s) = self.transform.take() else {
+            return;
+        };
+        self.move_bounds_cache = None;
+        let Some(d) = self.docs.iter_mut().find(|d| d.id == s.doc) else {
+            return;
+        };
+        if commit {
+            if let Err(e) =
+                d.transform_commit(&s.original, &s.affine, s.cover.as_ref(), s.selection)
+            {
+                self.message = Some(e);
+            }
+        } else {
+            d.transform_cancel(&s.original, s.selection, s.modified);
+        }
+    }
+
+    /// M-9, each frame: the transform closes when another tool is chosen,
+    /// another layer is active or another image is shown; it ends as it is
+    /// when something else recorded a step meanwhile.
+    fn transform_guard(&mut self) {
+        let Some(s) = &self.transform else {
+            return;
+        };
+        let Some(d) = self.docs.iter().find(|d| d.id == s.doc) else {
+            self.transform = None;
+            return;
+        };
+        if d.undo_steps() != s.steps {
+            self.transform = None;
+        } else if self.tools.tool != Tool::Move
+            || self.docs.get(self.active).is_none_or(|a| a.id != s.doc)
+            || d.stack.active_layer().id != s.layer
+        {
+            self.transform_close(true);
+        }
+    }
+
+    /// M-13, M-10: what the status line says for the Move tool: a lock, a
+    /// text layer under a drag that would rasterize it, or the handles.
+    fn move_hint(&self) -> String {
+        let Some(d) = self.docs.get(self.active) else {
+            return String::new();
+        };
+        let locks = d.stack.active_locks();
+        if locks.place() {
+            return "The layer's position is locked: it cannot be moved or transformed (Lock position in Layers)".into();
+        }
+        let l = d.stack.active_layer();
+        let zone = self.interaction.zone;
+        let open = self.transform.as_ref().is_some_and(|s| s.doc == d.id);
+        if locks.pixels() {
+            return "The layer's pixels are locked: it can be moved but not scaled or turned (Lock image pixels in Layers)".into();
+        }
+        if l.is_group() {
+            return "Drag to move the group with its contents · arrow keys nudge it (a group has no transform handles)".into();
+        }
+        if l.text.is_some()
+            && zone.is_some_and(|z| {
+                z.shape(self.egui.input(|i| i.modifiers.shift))
+                    == crate::ops::transform::Shape::Turned
+            })
+        {
+            return "Turning or scaling one way makes the text a pixel layer; moving and corner-dragging keep it editable".into();
+        }
+        if open {
+            return "Transforming: drag the handles again to adjust, inside to move · Enter applies as one step, Esc cancels".into();
+        }
+        match zone {
+            Some(canvas::Zone::Rotate) => "Drag to turn about the center · Shift turns in 15° steps".into(),
+            Some(canvas::Zone::Scale(canvas::Handle::L | canvas::Handle::R | canvas::Handle::T | canvas::Handle::B)) => "Drag to scale this way only".into(),
+            Some(canvas::Zone::Scale(_)) => "Drag to scale, keeping the proportions · Shift scales freely".into(),
+            _ => "Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10".into(),
+        }
     }
 
     /// Run a catalog operation on a worker thread, through the selection.
@@ -5558,6 +5739,16 @@ impl App {
     /// anything else in between (another step, another layer) starts a new
     /// one.
     fn nudge(&mut self, ctx: &egui::Context, dx: i64, dy: i64) {
+        // M-8: while a transform is open the keys move it, in the same step.
+        if let Some(s) = &self.transform {
+            let a = crate::ops::transform::Affine {
+                dx: s.affine.dx + dx as f64,
+                dy: s.affine.dy + dy as f64,
+                ..s.affine
+            };
+            self.transform_live(a);
+            return;
+        }
         let now = ctx.input(|i| i.time);
         let key = self
             .docs
@@ -5628,7 +5819,7 @@ impl App {
                         None => "Drag on the picture to measure a distance and an angle".to_string(),
                     },
                     (_, Tool::Eyedropper) => "Click the image to pick the current color".to_string(),
-                    (_, Tool::Move) => "Drag to move the active layer (text stays editable) · arrow keys nudge it, Shift by 10 pixels".to_string(),
+                    (_, Tool::Move) => self.move_hint(),
                     (_, Tool::Object) => "Click an object to select it · Shift-click adds · Alt-click subtracts".to_string(),
                     (_, Tool::Heal) => "Click a blemish, or brush along a scratch; it heals from the texture around it".to_string(),
                     (_, Tool::Crop) if self.dialog.is_some() => "Crop waits until the open panel is applied or cancelled".to_string(),
@@ -6179,7 +6370,9 @@ impl App {
                 self.tools.tool = t;
             }
         }
-        // The Move tool: arrow keys nudge the active layer.
+        self.transform_guard();
+        // The Move tool: arrow keys nudge the active layer; Enter applies
+        // an open transform (M-9).
         if self.tools.tool == Tool::Move
             && !ctx.egui_wants_keyboard_input()
             && !self.window_open()
@@ -6188,6 +6381,9 @@ impl App {
                 None | Some(Dialog::Catalog(..)) | Some(Dialog::Adjust { .. })
             )
         {
+            if self.transform.is_some() && ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+                self.transform_close(true);
+            }
             let (dx, dy) = ctx.input(|i| {
                 let step = if i.modifiers.shift { 10 } else { 1 };
                 let k = |key| i.key_pressed(key) as i64 * step;
@@ -6372,8 +6568,11 @@ impl App {
             ("Ctrl+1", "Actual size"),
             ("Ctrl+Plus / Minus", "Zoom"),
             ("[ and ]", "Brush size"),
-            ("Enter", "Crop, or accept a placed picture"),
-            ("Esc", "Close the operation panel"),
+            (
+                "Enter",
+                "Crop, accept a placed picture, or apply a transform",
+            ),
+            ("Esc", "Close the operation panel, or cancel a transform"),
             ("\\ (hold)", "Compare a preview with the original"),
         ];
         let mut open = true;
@@ -7362,6 +7561,7 @@ impl eframe::App for App {
             let (arrows, nodes) = self.drag_overlay();
             let path_op = self.drag_op().is_some_and(|op| drags::takes_path(op.name));
             let layer_bounds = self.move_bounds();
+            let frame = self.frame_view();
             let ruler = self.ruler_line();
             let tools = &self.tools;
             let it = &mut self.interaction;
@@ -7384,6 +7584,7 @@ impl eframe::App for App {
                             nodes: &nodes,
                             path_op,
                             layer_bounds,
+                            frame,
                             ruler,
                         },
                     );

@@ -1800,6 +1800,25 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-253 Transform handles on the Move tool (move-tool.md M-7 to
+  M-14).** With the Move tool the active layer's content sits in a frame
+  with eight handles; corners scale (Shift: freely), sides stretch, just
+  outside a corner turns (Shift: 15° steps; a small turning arrow beside
+  the pointer says so, as no turn cursor exists), inside moves. The first
+  handle drag opens a transform shown live from the content as it was,
+  resampled once however many drags follow; it closes as one History step
+  on Enter, another tool, layer or image, or any command that touches the
+  picture (zooming and the Help windows do not close it), and Escape or
+  Undo cancels it **(ours: Photoshop waits for Enter or a click outside;
+  ours commits by itself, the owner's rule of 2026-10-23)**. A text layer
+  keeps its text through moves and proportional scales and the status line
+  says when a drag would make it pixels; the position and image-pixels
+  locks are said there too. With a selection on a pixel layer the frame
+  encloses the selection and a drag inside moves the selected pixels
+  (Photoshop's Move tool), leaving the hole clear, white on the bottom
+  layer. A group has no handles (its outline moves as before). Agents:
+  `layer` action `transform`.
+
 - **UX-252 The Shape tool.** Rectangles, rounded rectangles, ellipses,
   lines and arrows drawn antialiased on the active layer, for marking up a
   screenshot: [shapes.md](shapes.md) (S-1 to S-5). Key U, after Gradient

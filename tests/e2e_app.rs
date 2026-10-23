@@ -2220,9 +2220,10 @@ fn the_move_tool_drags_and_nudges_the_active_layer() {
     assert_eq!(r.h.state().observe().tool, "Move");
     let canvas = r.h.get_by_label("Canvas").rect();
     let scale = canvas.width() / 200.0;
+    // From inside the text's frame, clear of its handles (M-8).
     let (a, b) = (
-        canvas.min + egui::vec2(20.0, 20.0) * scale,
-        canvas.min + egui::vec2(70.0, 40.0) * scale,
+        canvas.min + egui::vec2(22.0, 26.0) * scale,
+        canvas.min + egui::vec2(72.0, 46.0) * scale,
     );
     r.h.hover_at(a);
     r.h.run_steps(1);
@@ -8070,4 +8071,267 @@ fn the_palette_finds_the_generative_commands() {
         r.h.state().observe().message.as_deref(),
         Some(pixtorium::assistant::picture::NO_KEY)
     );
+}
+
+// ---------------------------------------------------------------- transform
+
+/// M-7: a transparent layer above the photo holding an opaque 40 × 20 red
+/// block at (80, 40), with the Move tool chosen: its frame's corners are
+/// (80, 40) and (120, 60), its center (100, 50). The picture is shown 1:1.
+fn block_layer(r: &mut Run) {
+    use pixtorium::core::Mask;
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Place {
+            img: Image::new(40, 20, [255, 0, 0]),
+            alpha: Mask::full(40, 20),
+            at: (80, 40),
+            prompt: "block".into(),
+        });
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Move");
+    let canvas = r.h.get_by_label("Canvas").rect();
+    assert_eq!(canvas.width(), 200.0, "shown 1:1");
+}
+
+/// The photo's pixel at (x, y) as `photo` makes it, in a 200 × 100 image.
+fn photo_px(x: usize, y: usize) -> [u8; 3] {
+    [
+        (x * 255 / 200) as u8,
+        (y * 255 / 100) as u8,
+        ((x + y) * 128 / 300) as u8,
+    ]
+}
+
+fn px(r: &Run, x: usize, y: usize) -> [u8; 3] {
+    r.h.state().pixel(x, y).unwrap()
+}
+
+/// M-8, M-9: dragging a corner handle scales from the opposite corner,
+/// shown live with no step; a second drag in the same transform resamples
+/// from the content as it was and still leaves no step; Enter closes it as one
+/// step, "Transform layer", and one Undo takes it all back.
+#[test]
+fn a_corner_drag_scales_the_layer_as_one_step() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    assert_eq!(px(&r, 135, 65), photo_px(135, 65));
+    // Along the diagonal, to 1.5×: the box becomes 80..140 × 40..70.
+    drag_over(
+        &mut r,
+        200.0,
+        &[(120.0, 60.0), (130.0, 65.0), (140.0, 70.0)],
+    );
+    assert_eq!(px(&r, 135, 65), [255, 0, 0], "scaled, live");
+    assert_eq!(px(&r, 125, 45), [255, 0, 0]);
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Generate: block"],
+        "no step while open: {o:?}"
+    );
+    // Again, from the new corner, to 2×: 80..160 × 40..80.
+    drag_over(
+        &mut r,
+        200.0,
+        &[(140.0, 70.0), (150.0, 75.0), (160.0, 80.0)],
+    );
+    assert_eq!(px(&r, 155, 75), [255, 0, 0], "scaled again");
+    assert_eq!(px(&r, 70, 50), photo_px(70, 50), "the left edge stays");
+    assert_eq!(r.h.state().observe().history, vec!["Generate: block"]);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Generate: block", "Transform layer"],
+        "{o:?}"
+    );
+    assert_eq!(px(&r, 155, 75), [255, 0, 0], "committed");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    assert_eq!(
+        px(&r, 155, 75),
+        photo_px(155, 75),
+        "one Undo for both drags"
+    );
+    assert_eq!(px(&r, 135, 65), photo_px(135, 65));
+    assert_eq!(px(&r, 100, 50), [255, 0, 0], "the block as it was");
+}
+
+/// M-9: Escape while a transform is open puts the content back and
+/// records nothing.
+#[test]
+fn escape_cancels_an_open_transform() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    drag_over(
+        &mut r,
+        200.0,
+        &[(120.0, 60.0), (130.0, 65.0), (140.0, 70.0)],
+    );
+    assert_eq!(px(&r, 135, 65), [255, 0, 0]);
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    assert_eq!(px(&r, 135, 65), photo_px(135, 65), "back as it was");
+    assert_eq!(px(&r, 100, 50), [255, 0, 0]);
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Generate: block"], "{o:?}");
+    assert!(o.selection.is_none(), "Escape did not deselect: {o:?}");
+}
+
+/// M-8: a drag just outside a corner turns about the center: a quarter
+/// turn stands the 40 × 20 block up as 20 × 40.
+#[test]
+fn a_drag_outside_a_corner_turns_the_layer() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    // From (130, 30), 14 px outside the top-right corner, to where that
+    // point goes under a quarter turn counter-clockwise about (100, 50).
+    drag_over(&mut r, 200.0, &[(130.0, 30.0), (105.0, 15.0), (80.0, 20.0)]);
+    assert_eq!(px(&r, 100, 35), [255, 0, 0], "stood up, live");
+    assert_eq!(px(&r, 85, 50), photo_px(85, 50), "no longer wide");
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Generate: block", "Transform layer"],
+        "{o:?}"
+    );
+    assert_eq!(px(&r, 100, 65), [255, 0, 0]);
+}
+
+/// The text layer "Hi" at (10, 10), size 30, with the Move tool chosen, and
+/// its box (x0, y0, x1, y1) in image pixels.
+fn text_layer(r: &mut Run) -> (f32, f32, f32, f32) {
+    let spec = pixtorium::text::TextSpec {
+        text: "Hi".into(),
+        size: 30.0,
+        x: 10,
+        y: 10,
+        ..Default::default()
+    };
+    let b = pixtorium::text::render(&spec, 200, 100).1.bounds();
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::NewText(spec));
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    (
+        b.x as f32,
+        b.y as f32,
+        (b.x + b.w) as f32,
+        (b.y + b.h) as f32,
+    )
+}
+
+/// M-10: a corner drag (proportional) keeps a text layer editable, twice
+/// the size; a turn makes it a pixel layer.
+#[test]
+fn text_survives_a_proportional_scale_and_not_a_turn() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    let (x0, y0, x1, y1) = text_layer(&mut r);
+    let (w, h) = (x1 - x0, y1 - y0);
+    drag_over(
+        &mut r,
+        200.0,
+        &[(x1, y1), (x1 + w / 2.0, y1 + h / 2.0), (x1 + w, y1 + h)],
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let t = r.h.state().active_text_for_test().expect("still text");
+    assert_eq!(t.size, 60.0, "{t:?}");
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["New text layer", "Transform layer"],
+        "{o:?}"
+    );
+
+    let mut r = start(&[("a.png", 200, 100)], "");
+    let (_, y0, x1, _) = text_layer(&mut r);
+    drag_over(
+        &mut r,
+        200.0,
+        &[
+            (x1 + 12.0, y0 - 10.0),
+            (x1 + 16.0, y0 - 14.0),
+            (x1 + 20.0, y0 - 2.0),
+        ],
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    assert!(
+        r.h.state().active_text_for_test().is_none(),
+        "a turn rasterizes"
+    );
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["New text layer", "Transform layer"],
+        "{o:?}"
+    );
+}
+
+/// M-13: with its position locked a handle drag changes nothing and the
+/// lock is named.
+#[test]
+fn the_position_lock_refuses_a_transform() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    press_lock(&mut r, "Lock position");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    drag_over(
+        &mut r,
+        200.0,
+        &[(120.0, 60.0), (130.0, 65.0), (140.0, 70.0)],
+    );
+    assert_eq!(px(&r, 135, 65), photo_px(135, 65), "unchanged");
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Generate: block"], "{o:?}");
+    assert!(
+        o.message
+            .as_deref()
+            .is_some_and(|m| m.contains("position is locked")),
+        "{o:?}"
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().history, vec!["Generate: block"]);
+}
+
+/// M-11: with a selection on a pixel layer a drag inside the frame moves
+/// the selected pixels only: the hole is transparent, the pixels land
+/// where they were dragged, and the selection follows them.
+#[test]
+fn with_a_selection_the_selected_pixels_move_and_leave_a_hole() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    // The left half of the block.
+    r.h.key_press(egui::Key::M);
+    r.h.run_steps(2);
+    drag_over(&mut r, 200.0, &[(80.0, 40.0), (90.0, 50.0), (100.0, 60.0)]);
+    let o = r.h.state().observe();
+    assert_eq!(o.selection, Some((80, 40, 20, 20)), "{o:?}");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    drag_over(&mut r, 200.0, &[(90.0, 50.0), (105.0, 50.0), (120.0, 50.0)]);
+    assert_eq!(px(&r, 85, 50), photo_px(85, 50), "the hole is transparent");
+    assert_eq!(px(&r, 105, 45), [255, 0, 0], "the unselected half stays");
+    assert_eq!(px(&r, 125, 50), [255, 0, 0], "landed 30 px to the right");
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Generate: block", "Rectangle selection", "Move layer"],
+        "{o:?}"
+    );
+    assert_eq!(
+        o.selection,
+        Some((110, 40, 20, 20)),
+        "the selection followed"
+    );
+    assert_eq!(px(&r, 125, 50), [255, 0, 0]);
 }

@@ -10,6 +10,7 @@ use super::doc::Doc;
 use super::marquee::{Combine, Selection};
 use super::tools::{Brush, Tool, Tools};
 use crate::core::{Mask, Rgb};
+use crate::ops::transform::{Affine, Shape as TShape, center_of};
 
 /// Selection outlines move ("marching ants"): four 8×8 tile patterns (45°
 /// stripes, 4 px black / 4 px white, each shifted 2 rows from the last)
@@ -107,7 +108,7 @@ impl Shape {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Handle {
+pub enum Handle {
     Move,
     L,
     R,
@@ -117,6 +118,235 @@ enum Handle {
     RT,
     LB,
     RB,
+}
+
+/// M-8: what a drag on the Move tool's frame does, by where it starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Zone {
+    /// Inside the frame (or anywhere off it): moves.
+    Move,
+    /// A corner (scales, keeping the proportions unless Shift) or a side
+    /// (scales that axis).
+    Scale(Handle),
+    /// Just outside a corner: turns about the center (Shift: 15° steps).
+    Rotate,
+}
+
+impl Zone {
+    /// M-10: what such a drag does to a text layer: a turn, a free scale
+    /// (a corner with Shift) or a side's scale makes it pixels.
+    pub fn shape(self, shift: bool) -> TShape {
+        match self {
+            Zone::Move => TShape::Moved,
+            Zone::Rotate => TShape::Turned,
+            Zone::Scale(Handle::L | Handle::R | Handle::T | Handle::B) => TShape::Turned,
+            Zone::Scale(_) if shift => TShape::Turned,
+            Zone::Scale(_) => TShape::Scaled,
+        }
+    }
+}
+
+/// M-7: the Move tool's frame: the content's box when the transform opened
+/// (or as it is now), where the transform so far takes it; `open` while a
+/// transform is open (M-9), when every drag adjusts it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    pub bounds: crate::core::Rect,
+    pub affine: Affine,
+    pub open: bool,
+    /// M-11: a selection on a pixel layer: the frame encloses it and a
+    /// drag inside moves the selected pixels only (as Photoshop's Move
+    /// tool does), so it is a transform too.
+    pub lifts: bool,
+}
+
+/// The point of `r` a handle holds (its corners and sides' middles; Move:
+/// its center), in image pixels.
+fn handle_point(r: crate::core::Rect, h: Handle) -> (f64, f64) {
+    let (x0, y0) = (r.x as f64, r.y as f64);
+    let (x1, y1) = ((r.x + r.w) as f64, (r.y + r.h) as f64);
+    let (xm, ym) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+    match h {
+        Handle::LT => (x0, y0),
+        Handle::RT => (x1, y0),
+        Handle::RB => (x1, y1),
+        Handle::LB => (x0, y1),
+        Handle::T => (xm, y0),
+        Handle::B => (xm, y1),
+        Handle::L => (x0, ym),
+        Handle::R => (x1, ym),
+        Handle::Move => (xm, ym),
+    }
+}
+
+/// The handle across from `h`, which stays put while `h` is dragged.
+fn opposite(h: Handle) -> Handle {
+    match h {
+        Handle::LT => Handle::RB,
+        Handle::RT => Handle::LB,
+        Handle::RB => Handle::LT,
+        Handle::LB => Handle::RT,
+        Handle::T => Handle::B,
+        Handle::B => Handle::T,
+        Handle::L => Handle::R,
+        Handle::R => Handle::L,
+        Handle::Move => Handle::Move,
+    }
+}
+
+/// M-8: the transform after a drag in `zone` from `p0` to `p` (image
+/// pixels), starting from `a0`, of a frame around `bounds`. A move is by
+/// whole pixels; a corner scales from the opposite corner along the
+/// frame's diagonal (with Shift, freely); a side scales its axis from the
+/// opposite side; a turn is about the frame's center (with Shift, in 15°
+/// steps).
+pub fn transform_drag(
+    bounds: crate::core::Rect,
+    zone: Zone,
+    a0: Affine,
+    p0: Pos2,
+    p: Pos2,
+    shift: bool,
+) -> Affine {
+    let c = center_of(bounds);
+    match zone {
+        Zone::Move => Affine {
+            dx: a0.dx + (p.x - p0.x).round() as f64,
+            dy: a0.dy + (p.y - p0.y).round() as f64,
+            ..a0
+        },
+        Zone::Rotate => {
+            let (cx, cy) = (c.0 + a0.dx, c.1 + a0.dy);
+            // Counter-clockwise on a top-down picture, as the transform.
+            let ang = |q: Pos2| (-(q.y as f64 - cy)).atan2(q.x as f64 - cx).to_degrees();
+            let mut deg = a0.degrees + ang(p) - ang(p0);
+            if shift {
+                deg = (deg / 15.0).round() * 15.0;
+            }
+            Affine {
+                degrees: deg.rem_euclid(360.0),
+                ..a0
+            }
+        }
+        Zone::Scale(h) => {
+            let (qh, qa) = (handle_point(bounds, h), handle_point(bounds, opposite(h)));
+            let anchor = a0.apply(c, qa);
+            // The pointer from the anchor, in the frame's unturned space.
+            let (vx, vy) = (p.x as f64 - anchor.0, p.y as f64 - anchor.1);
+            let r = a0.degrees.to_radians();
+            let (cs, sn) = (r.cos(), r.sin());
+            let (ux, uy) = (vx * cs - vy * sn, vx * sn + vy * cs);
+            let (wx, wy) = (qh.0 - qa.0, qh.1 - qa.1);
+            let (mut sx, mut sy) = (a0.sx, a0.sy);
+            match h {
+                Handle::L | Handle::R => sx = ux / wx,
+                Handle::T | Handle::B => sy = uy / wy,
+                _ if shift => {
+                    sx = ux / wx;
+                    sy = uy / wy;
+                }
+                _ => {
+                    // Along the diagonal at the current scale: the
+                    // proportions are kept.
+                    let (dx, dy) = (wx * a0.sx, wy * a0.sy);
+                    let f = (ux * dx + uy * dy) / (dx * dx + dy * dy);
+                    sx = a0.sx * f;
+                    sy = a0.sy * f;
+                }
+            }
+            let least = |v: f64| {
+                if !v.is_finite() || v.abs() < 0.01 {
+                    if v < 0.0 { -0.01 } else { 0.01 }
+                } else {
+                    v
+                }
+            };
+            let mut a = Affine {
+                sx: least(sx),
+                sy: least(sy),
+                degrees: a0.degrees,
+                dx: 0.0,
+                dy: 0.0,
+            };
+            let moved = a.apply(c, qa);
+            a.dx = anchor.0 - moved.0;
+            a.dy = anchor.1 - moved.1;
+            a
+        }
+    }
+}
+
+/// A point in image pixels.
+type Pt = (f64, f64);
+
+/// The frame's corners (LT, RT, RB, LB) and its sides' middles (T, R, B,
+/// L) where the transform takes them, in image pixels.
+fn frame_points(f: &Frame) -> ([Pt; 4], [Pt; 4]) {
+    let c = center_of(f.bounds);
+    let corners = f.affine.corners(c, f.bounds);
+    let mid = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let mids = [
+        mid(corners[0], corners[1]),
+        mid(corners[1], corners[2]),
+        mid(corners[2], corners[3]),
+        mid(corners[3], corners[0]),
+    ];
+    (corners, mids)
+}
+
+const CORNER_HANDLES: [Handle; 4] = [Handle::LT, Handle::RT, Handle::RB, Handle::LB];
+const SIDE_HANDLES: [Handle; 4] = [Handle::T, Handle::R, Handle::B, Handle::L];
+
+/// Is `p` inside the convex quadrilateral `q`?
+fn inside_quad(q: &[(f64, f64); 4], p: (f64, f64)) -> bool {
+    let mut sign = 0i8;
+    for i in 0..4 {
+        let (a, b) = (q[i], q[(i + 1) % 4]);
+        let cross = (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0);
+        let s = if cross > 0.0 {
+            1
+        } else if cross < 0.0 {
+            -1
+        } else {
+            0
+        };
+        if s == 0 {
+            continue;
+        }
+        if sign == 0 {
+            sign = s;
+        } else if s != sign {
+            return false;
+        }
+    }
+    true
+}
+
+/// M-8: the zone of the image point `p` over the frame `f` shown at
+/// `zoom`: a handle within 7 screen pixels, inside the frame, or the turn
+/// zone up to 24 screen pixels outside a corner; anywhere else moves, as
+/// the Move tool always did.
+fn frame_zone(f: &Frame, p: Pos2, zoom: f32) -> Zone {
+    let (corners, mids) = frame_points(f);
+    let p = (p.x as f64, p.y as f64);
+    let near = |q: (f64, f64), px: f64| ((q.0 - p.0).hypot(q.1 - p.1)) * zoom as f64 <= px;
+    for (q, h) in corners.iter().zip(CORNER_HANDLES) {
+        if near(*q, 7.0) {
+            return Zone::Scale(h);
+        }
+    }
+    for (q, h) in mids.iter().zip(SIDE_HANDLES) {
+        if near(*q, 7.0) {
+            return Zone::Scale(h);
+        }
+    }
+    if inside_quad(&corners, p) {
+        return Zone::Move;
+    }
+    if corners.iter().any(|q| near(*q, 24.0)) {
+        return Zone::Rotate;
+    }
+    Zone::Move
 }
 
 /// Interaction state that lives across frames.
@@ -139,6 +369,11 @@ pub struct Interaction {
     /// Where a drag for an operation has got to (the pointer is gone on the
     /// frame the button is released).
     drag_to: Option<Pos2>,
+    /// M-8: a drag on the Move tool's frame: its zone, the transform when
+    /// it began and where it began (image pixels).
+    transform_drag: Option<(Zone, Affine, Pos2)>,
+    /// The zone under the pointer (or being dragged), for the status line.
+    pub zone: Option<Zone>,
 }
 
 impl Interaction {
@@ -233,6 +468,8 @@ pub enum Event {
     OpPath(Vec<Pos2>),
     /// The Move tool moved the active layer by (dx, dy).
     MoveLayer(i64, i64),
+    /// M-8, M-9: a drag on the frame: the transform so far, shown live.
+    Transform(Affine),
     /// UX-177: the Ruler's line, while dragging and when let go.
     Measure(Pos2, Pos2),
     /// UX-180: a gradient dragged from the first point to the second.
@@ -264,6 +501,8 @@ pub struct View<'a> {
     pub path_op: bool,
     /// The Move tool: the active layer's content bounds (image pixels).
     pub layer_bounds: Option<crate::core::Rect>,
+    /// M-7: the Move tool's frame with its handles, when there is one.
+    pub frame: Option<Frame>,
     /// UX-177: the Ruler's line (image pixels).
     pub ruler: Option<(Pos2, Pos2)>,
 }
@@ -523,6 +762,8 @@ pub fn canvas(
                         press,
                         mods,
                         view.selection,
+                        view.frame,
+                        zoom,
                         &mut ev,
                     );
                     if let Some(shape) = &it.shape {
@@ -644,38 +885,108 @@ pub fn canvas(
                             resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
                         }
                         Tool::Move => {
-                            // The layer's outline where it will go.
-                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
-                                let off = vec2((b.x - a.x).round(), (b.y - a.y).round());
-                                if let Some(r) = view.layer_bounds {
-                                    let r = Rect::from_min_size(
-                                        pos2(r.x as f32, r.y as f32) + off,
-                                        vec2(r.w as f32, r.h as f32),
-                                    );
-                                    let q = Rect::from_two_pos(to_scr(r.min), to_scr(r.max));
+                            // A plain move's offset while it is dragged.
+                            let off = match (it.drag_from, it.drag_to) {
+                                (Some(a), Some(b)) => {
+                                    vec2((b.x - a.x).round(), (b.y - a.y).round())
+                                }
+                                _ => Vec2::ZERO,
+                            };
+                            let mut zone = None;
+                            if let Some(f) = view.frame {
+                                // M-7: the frame and its eight handles, where
+                                // the transform (and a plain drag) take them.
+                                let (corners, mids) = frame_points(&f);
+                                let at =
+                                    |(x, y): (f64, f64)| to_scr(pos2(x as f32, y as f32) + off);
+                                let corners = corners.map(at);
+                                let mids = mids.map(at);
+                                for i in 0..4 {
+                                    let seg = [corners[i], corners[(i + 1) % 4]];
+                                    painter.line_segment(seg, Stroke::new(3.0, Color32::BLACK));
+                                    painter.line_segment(seg, Stroke::new(1.0, Color32::WHITE));
+                                }
+                                for q in corners.iter().chain(&mids) {
+                                    let h = Rect::from_center_size(*q, vec2(7.0, 7.0));
+                                    painter.rect_filled(h, 0.0, Color32::WHITE);
                                     painter.rect_stroke(
-                                        q,
+                                        h,
                                         0.0,
                                         Stroke::new(1.0, Color32::BLACK),
-                                        egui::StrokeKind::Outside,
-                                    );
-                                    painter.rect_stroke(
-                                        q,
-                                        0.0,
-                                        Stroke::new(1.0, Color32::WHITE),
                                         egui::StrokeKind::Inside,
                                     );
                                 }
+                                let over = it.transform_drag.map(|(z, ..)| z).or_else(|| {
+                                    resp.hover_pos().map(|p| frame_zone(&f, to_img(p), zoom))
+                                });
+                                zone = over;
+                                if let (Zone::Rotate, Some(p)) =
+                                    (over.unwrap_or(Zone::Move), resp.hover_pos())
+                                {
+                                    // No turn cursor exists: a small arc with
+                                    // an arrowhead beside the pointer says it.
+                                    let c = p + vec2(14.0, 14.0);
+                                    let pts: Vec<Pos2> = (0..=12)
+                                        .map(|k| {
+                                            let t = -2.4 + k as f32 * 0.4;
+                                            c + vec2(t.cos(), t.sin()) * 6.0
+                                        })
+                                        .collect();
+                                    let end = *pts.last().unwrap();
+                                    painter.add(egui::Shape::line(
+                                        pts,
+                                        Stroke::new(2.0, Color32::WHITE),
+                                    ));
+                                    painter.arrow(
+                                        end,
+                                        vec2(-2.0, 3.5),
+                                        Stroke::new(2.0, Color32::WHITE),
+                                    );
+                                }
+                            } else if let (Some(r), Some(_)) = (view.layer_bounds, it.drag_from) {
+                                // No frame (a group): the outline where it will go.
+                                let r = Rect::from_min_size(
+                                    pos2(r.x as f32, r.y as f32) + off,
+                                    vec2(r.w as f32, r.h as f32),
+                                );
+                                let q = Rect::from_two_pos(to_scr(r.min), to_scr(r.max));
+                                painter.rect_stroke(
+                                    q,
+                                    0.0,
+                                    Stroke::new(1.0, Color32::BLACK),
+                                    egui::StrokeKind::Outside,
+                                );
+                                painter.rect_stroke(
+                                    q,
+                                    0.0,
+                                    Stroke::new(1.0, Color32::WHITE),
+                                    egui::StrokeKind::Inside,
+                                );
+                            }
+                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
                                 painter.arrow(
                                     to_scr(a),
                                     (b - a) * zoom,
                                     Stroke::new(2.0, Color32::WHITE),
                                 );
                             }
-                            resp.clone().on_hover_cursor(if it.drag_from.is_some() {
-                                egui::CursorIcon::Grabbing
-                            } else {
-                                egui::CursorIcon::Move
+                            it.zone = zone;
+                            resp.clone().on_hover_cursor(match zone {
+                                Some(Zone::Scale(Handle::L | Handle::R)) => {
+                                    egui::CursorIcon::ResizeHorizontal
+                                }
+                                Some(Zone::Scale(Handle::T | Handle::B)) => {
+                                    egui::CursorIcon::ResizeVertical
+                                }
+                                Some(Zone::Scale(Handle::LT | Handle::RB)) => {
+                                    egui::CursorIcon::ResizeNwSe
+                                }
+                                Some(Zone::Scale(_)) => egui::CursorIcon::ResizeNeSw,
+                                Some(Zone::Rotate) => egui::CursorIcon::Crosshair,
+                                _ if it.drag_from.is_some() || it.transform_drag.is_some() => {
+                                    egui::CursorIcon::Grabbing
+                                }
+                                _ => egui::CursorIcon::Move,
                             });
                         }
                         _ => {
@@ -1017,6 +1328,8 @@ fn tool_interaction(
     press: Option<Pos2>,
     mods: egui::Modifiers,
     selection: Option<&Selection>,
+    frame: Option<Frame>,
+    zoom: f32,
     ev: &mut Vec<Event>,
 ) {
     let combine = combine_of(mods);
@@ -1189,13 +1502,31 @@ fn tool_interaction(
             }
         }
         Tool::Move => {
-            if resp.drag_started() {
-                it.drag_from = press;
+            if resp.drag_started()
+                && let Some(p) = press
+            {
+                // M-8: a handle, the turn zone, or (while a transform is
+                // open) anywhere adjusts the transform; otherwise a plain
+                // move (M-2).
+                let zone = frame.map(|f| (f, frame_zone(&f, p, zoom)));
+                match zone {
+                    Some((f, z)) if z != Zone::Move || f.open || f.lifts => {
+                        it.transform_drag = Some((z, f.affine, p));
+                    }
+                    _ => it.drag_from = Some(p),
+                }
             }
             if resp.dragged()
                 && let Some(b) = ptr
             {
-                it.drag_to = Some(b);
+                if let (Some((z, a0, p0)), Some(f)) = (it.transform_drag, frame) {
+                    let a = transform_drag(f.bounds, z, a0, p0, b, mods.shift);
+                    if a != f.affine {
+                        ev.push(Event::Transform(a));
+                    }
+                } else if it.drag_from.is_some() {
+                    it.drag_to = Some(b);
+                }
             }
             if resp.drag_stopped() {
                 if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
@@ -1206,6 +1537,7 @@ fn tool_interaction(
                 }
                 it.drag_from = None;
                 it.drag_to = None;
+                it.transform_drag = None;
             }
         }
         Tool::Ruler => {

@@ -220,6 +220,8 @@ impl App {
     }
 
     pub(super) fn layer_cmd(&mut self, cmd: LayerCmd) {
+        // M-9: an open transform closes as its own step first.
+        self.transform_close(true);
         // L-101 (the owner, 2026-10-19): deleting a group asks first, as
         // Photoshop does: the group and its contents, or the group only.
         if matches!(cmd, LayerCmd::Delete)
