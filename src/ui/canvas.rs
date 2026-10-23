@@ -567,9 +567,14 @@ pub fn canvas(
 
     let mut seen_center = None;
     egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
-        // Cropping: the area around the picture turns the frame too.
-        let outside = matches!(mode, Mode::Crop(_))
-            .then(|| ui.interact(ui.clip_rect(), ui.id().with("crop-outside"), Sense::drag()));
+        // Cropping: the area around the picture turns the frame too. The
+        // Move tool's handles and turn zone (M-8) and a shape's first
+        // point (S-2) may lie off the picture as well.
+        let outside = matches!(
+            mode,
+            Mode::Crop(_) | Mode::Tool(Tool::Move) | Mode::Tool(Tool::Shape)
+        )
+        .then(|| ui.interact(ui.clip_rect(), ui.id().with("crop-outside"), Sense::drag()));
         // Center small images in the view.
         let pad = ((avail - size) / 2.0).max(Vec2::ZERO);
         ui.add_space(pad.y);
@@ -577,6 +582,12 @@ pub fn canvas(
             ui.add_space(pad.x);
             let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Canvas"));
+            // What the tools sense: the picture and, for the Move and Shape
+            // tools, the area around it.
+            let act = match (&outside, mode) {
+                (Some(o), Mode::Tool(_)) => resp.union(o.clone()),
+                _ => resp.clone(),
+            };
             let origin = resp.rect.min;
             let to_img = |p: Pos2| pos2((p.x - origin.x) / zoom, (p.y - origin.y) / zoom);
             let to_scr = |p: Pos2| origin + p.to_vec2() * zoom;
@@ -689,7 +700,7 @@ pub fn canvas(
                     p
                 }
             };
-            let ptr = resp.interact_pointer_pos().map(to_img).map(snap);
+            let ptr = act.interact_pointer_pos().map(to_img).map(snap);
             // Where the button went down: drags are reported only after the
             // pointer has moved a few pixels.
             let press = ui
@@ -755,7 +766,7 @@ pub fn canvas(
                     tool_interaction(
                         pen as f32,
                         tools.shape_kind,
-                        &resp,
+                        &act,
                         it,
                         tool,
                         ptr,
@@ -870,7 +881,7 @@ pub fn canvas(
                                     tools.shape_radius as f32 * zoom,
                                 );
                             }
-                            resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
+                            act.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
                         }
                         Tool::Ruler => {
                             // UX-177: the line, dark under light, with ends.
@@ -917,11 +928,11 @@ pub fn canvas(
                                     );
                                 }
                                 let over = it.transform_drag.map(|(z, ..)| z).or_else(|| {
-                                    resp.hover_pos().map(|p| frame_zone(&f, to_img(p), zoom))
+                                    act.hover_pos().map(|p| frame_zone(&f, to_img(p), zoom))
                                 });
                                 zone = over;
                                 if let (Zone::Rotate, Some(p)) =
-                                    (over.unwrap_or(Zone::Move), resp.hover_pos())
+                                    (over.unwrap_or(Zone::Move), act.hover_pos())
                                 {
                                     // No turn cursor exists: a small arc with
                                     // an arrowhead beside the pointer says it.
@@ -971,7 +982,7 @@ pub fn canvas(
                                 );
                             }
                             it.zone = zone;
-                            resp.clone().on_hover_cursor(match zone {
+                            act.clone().on_hover_cursor(match zone {
                                 Some(Zone::Scale(Handle::L | Handle::R)) => {
                                     egui::CursorIcon::ResizeHorizontal
                                 }

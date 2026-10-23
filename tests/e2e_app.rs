@@ -8202,6 +8202,43 @@ fn a_drag_outside_a_corner_turns_the_layer() {
     assert_eq!(px(&r, 100, 65), [255, 0, 0]);
 }
 
+/// M-8 (#449): a layer as big as the picture turns from just outside a
+/// corner, off the picture: the area around it takes the drag.
+#[test]
+fn a_full_size_layer_turns_from_outside_the_picture() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    assert_eq!(canvas.width(), 200.0, "shown 1:1");
+    // From 10 px outside the top-right corner, a quarter turn
+    // counter-clockwise about the center (100, 50).
+    drag_over(
+        &mut r,
+        200.0,
+        &[(210.0, -10.0), (135.4, -70.2), (40.0, -60.0)],
+    );
+    assert_ne!(px(&r, 20, 50), photo_px(20, 50), "turned, live");
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Transform layer"], "{o:?}");
+    assert_ne!(px(&r, 20, 50), photo_px(20, 50), "the side is uncovered");
+}
+
+/// S-2 (#449): a shape's drag may start off the picture.
+#[test]
+fn a_shape_starts_outside_the_picture() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(-10.0, -10.0), (20.0, 20.0), (50.0, 40.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Rectangle".to_string()], "{o:?}");
+    assert_eq!(r.h.state().pixel(50, 20).unwrap(), [0, 166, 166]);
+}
+
 /// The text layer "Hi" at (10, 10), size 30, with the Move tool chosen, and
 /// its box (x0, y0, x1, y1) in image pixels.
 fn text_layer(r: &mut Run) -> (f32, f32, f32, f32) {

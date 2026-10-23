@@ -47,6 +47,10 @@ reference; ours commits by itself instead of waiting for Enter.
   rotates about the frame's center; with Shift, in steps of 15°. Dragging
   inside the frame moves (M-2). The arrow keys nudge as before (M-3). The
   frame, its handles and the result are drawn live while dragging.
+  Handles and the turn zone work where they fall off the picture too (a
+  layer as big as the picture, or one scaled past its edge): the area
+  around the picture takes the Move tool's drags, as it does the crop
+  frame's.
 - **M-9 One resampling.** The first handle drag opens a transform: from
   then on the layer shows the result, resampled (bilinear) from the content
   as it was when the transform opened, however many drags, scalings and
