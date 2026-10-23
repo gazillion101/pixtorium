@@ -850,7 +850,13 @@ fn offset_layer(l: &mut Layer, w: usize, h: usize, dx: i64, dy: i64) -> bool {
             return false;
         }
         if let Some(m) = &mut l.mask {
-            m.data = shifted(&m.data, w, h, dx, dy, 255);
+            // What an adjustment layer's mask uncovers is hidden (M-12).
+            let bg = if matches!(l.content, Content::Adjustment { .. }) {
+                0
+            } else {
+                255
+            };
+            m.data = shifted(&m.data, w, h, dx, dy, bg);
         }
         if let Some(t) = &mut l.text {
             t.x = (t.x as i64 + dx).clamp(-100_000, 100_000) as i32;
@@ -1029,7 +1035,15 @@ fn transform_layer(
         return false;
     }
     if let Some(m) = &l.mask {
-        l.mask = Some(crate::ops::transform::affine_mask(m, t, c, 255));
+        // A pixel layer's mask shows what it uncovers (the pixels there
+        // are transparent anyway); an adjustment layer's mask is all it
+        // has, so what it uncovers is hidden (M-12).
+        let bg = if matches!(l.content, Content::Adjustment { .. }) {
+            0
+        } else {
+            255
+        };
+        l.mask = Some(crate::ops::transform::affine_mask(m, t, c, bg));
     }
     if let Some(spec) = &mut l.text {
         if shape != Shape::Turned {
@@ -3132,6 +3146,34 @@ mod tests {
             o.apply_cmd(&LayerCmd::Offset(3, -2), None).unwrap();
             o.content_bounds(1)
         });
+    }
+
+    /// M-12 (#448): an adjustment layer's mask under a transform hides
+    /// what it uncovers: only what the mask showed is moved.
+    #[test]
+    fn transform_of_an_adjustment_mask_hides_what_it_uncovers() {
+        let mut s = Stack::new(Image::new(40, 30, [0, 0, 0]));
+        s.new_adjustment("invert", "Invert", Map::new());
+        let mut m = Mask::empty(40, 30);
+        for y in 10..20 {
+            for x in 10..30 {
+                m.set(x, y, 255);
+            }
+        }
+        s.layers[1].mask = Some(m);
+        assert!(s.apply_cmd(&tf(0.5, 0.5, 0.0, 0.0, 0.0), None).unwrap());
+        let m = s.layers[1].mask.as_ref().unwrap();
+        assert_eq!(m.get(0, 0), 0, "the corner stays hidden");
+        assert_eq!(m.get(39, 29), 0);
+        assert_eq!(m.get(20, 15), 255, "the middle still shows");
+        assert_eq!(m.get(12, 11), 0, "the edge of the old area is hidden now");
+        let mut t = s.clone();
+        assert!(t.apply_cmd(&tf(1.0, 1.0, 40.0, 0.0, 0.0), None).unwrap());
+        let m = t.layers[1].mask.as_ref().unwrap();
+        assert_eq!((m.get(0, 0), m.get(39, 0)), (0, 0), "a turn too");
+        assert!(t.apply_cmd(&tf(1.0, 1.0, 0.0, 5.0, 0.0), None).unwrap());
+        let m = t.layers[1].mask.as_ref().unwrap();
+        assert_eq!((m.get(0, 0), m.get(2, 15)), (0, 0), "a move too");
     }
 
     /// A quarter turn of a wide block stands it up (counter-clockwise, as

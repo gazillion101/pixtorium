@@ -75,7 +75,9 @@ reference; ours commits by itself instead of waiting for Enter.
   the whole layer is transformed.
 - **M-12 Masks and the edge.** A layer mask transforms with the layer
   (L-60). Pixels transformed off the image are gone and what is uncovered
-  is transparent (M-4). The image itself does not change size.
+  is transparent (M-4); on an adjustment layer, where only the mask moves,
+  what it uncovers is hidden, so only what the mask showed moves. The
+  image itself does not change size.
 - **M-13 Locks (L-18).** The position lock refuses moving and
   transforming; the image-pixels lock refuses scaling and turning but
   allows moving; both are said in the status line.
