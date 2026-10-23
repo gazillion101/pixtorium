@@ -96,7 +96,9 @@ impl WebPictures {
         })
     }
 
-    async fn generate(&self, prompt: &str, area: &str, mask: &str) -> Result<Vec<u8>, String> {
+    /// The picture for the area and the mask (AS-30), as `Generator` does
+    /// on the desktop.
+    pub async fn generate(&self, prompt: &str, area: &str, mask: &str) -> Result<Vec<u8>, String> {
         use picture::{MaskStyle, decode_base64, edits_picture, edits_request};
         match self.provider.as_str() {
             "openai" | "local" => {

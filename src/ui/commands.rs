@@ -91,6 +91,12 @@ pub enum Cmd {
     NewFromClipboard = 3143,
     /// D-13: Help › Release notes (CHANGELOG.md, built in).
     ReleaseNotes = 3144,
+    /// AS-89: Edit › Generative fill: the picture model in the selection.
+    GenerativeFill = 3145,
+    /// AS-90: Image › Generative expand: a border the picture model fills.
+    GenerativeExpand = 3146,
+    /// AS-91: File › New from a description: a picture from words.
+    NewFromDescription = 3147,
 }
 
 impl Cmd {
@@ -107,6 +113,8 @@ impl Cmd {
                     | Cmd::PasteFrom
                     | Cmd::Size
                     | Cmd::Close
+                    | Cmd::GenerativeFill
+                    | Cmd::GenerativeExpand
             )
     }
 
@@ -205,6 +213,9 @@ impl Cmd {
             New => "New image",
             NewFromClipboard => "New from clipboard",
             MagicWandOptions => "Magic wand options",
+            GenerativeFill => "Generative fill",
+            GenerativeExpand => "Generative expand",
+            NewFromDescription => "New from a description",
             _ => "",
         }
     }
@@ -246,6 +257,9 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Sep,
                 k("Clear", Clear, "Delete"),
                 c("Revert area", Erase),
+                // UX-250.
+                Sep,
+                c("Generative fill…", GenerativeFill),
             ],
         ),
         (
@@ -266,6 +280,9 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 c("Flip horizontal", FlipH),
                 c("Flip vertical", FlipV),
                 c("Duplicate area", Move),
+                // UX-250: above Add border and Canvas size.
+                Sep,
+                c("Generative expand…", GenerativeExpand),
             ],
         ),
         (

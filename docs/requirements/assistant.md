@@ -172,6 +172,72 @@ never looking at what it had done:
   `PIXTORIUM_GEMINI_KEY` is set, and one against a local server when
   `PIXTORIUM_PICTURES_URL` is set, skipped otherwise.
 
+### Generative commands (owner, 2026-10-22)
+
+- **AS-88 Three menu commands run the picture model directly.**
+  Generative fill (AS-89), Generative expand (AS-90) and New from a
+  description (AS-91) send their material straight to the picture model
+  chosen under Pictures (AS-31, AS-36); no chat model is asked. They take
+  the material and place the result as AS-30 does, through the editor's
+  own `generate_material` and `generate_place` (AS-33), so the result is
+  the same masked layer, named "Generated: <words>", in the History step
+  "Generate: <words>". On the desktop the picture model is called off the
+  window's thread; in the web editor through the page's own requests
+  (AS-32). While it works the panel shows a spinner, "Generating with
+  <model>…" and Cancel. Cancel, or a model that fails or refuses, leaves
+  the picture as it was before the command (the steps the command made
+  are undone; a new image it made is closed), and the panel stays open
+  with the model's words, so the person can change them and try again.
+  Without a picture model none of the three opens its panel: the status
+  bar says the AS-31 sentence ("To add or change things in the picture,
+  enter a Google key under Pictures in the Assistant panel.").
+- **AS-89 Generative fill** (Edit › Generative fill…). With a selection,
+  a panel with one field, "What should be there?", and Generate. Empty
+  words mean "fill the area in naturally, matching its surroundings,
+  adding nothing new", and the layer and step are named "fill"; any words
+  are sent as they are. The area, the mask and the scaling are AS-30's.
+  One History step. With nothing selected no panel opens and the status
+  bar says "Select the area to fill first (a rectangle, the lasso, Select
+  subject…), then choose Generative fill."
+- **AS-90 Generative expand** (Image › Generative expand…). One amount in
+  pixels (default a quarter of the shorter side, 1 to 5000) and which
+  sides it goes on (Left, Top, Right, Bottom; all four to start), and
+  optional words for the new area. One amount with sides reads simplest:
+  the usual wish is the same margin on the chosen sides (wider for a
+  banner: left and right; taller: top and bottom), which is Add border's
+  single width with sides to leave out, and four number fields would be
+  four things to fill for that. It grows the canvas as Canvas size does
+  (relative, anchored opposite the sides chosen; UX-169), so the new area
+  is white on the bottom layer and transparent above, as Add border's
+  (UX-109); selects the new area, with a soft edge reaching 8 pixels into
+  the picture so the join blends (inside, nothing beyond those 8 pixels
+  changes); and runs the picture model on the whole picture (not only the
+  area around the selection, which for one side would carry too little
+  of the picture to continue: `generate_material {whole: true}`), scaled
+  as AS-30. Two History steps: "Canvas size" (the new selection is part
+  of it) and "Generate: <words>" ("expand" when there are none); two
+  Undos give back the picture as it was.
+- **AS-91 New from a description** (File › New from a description…). A
+  size: Square 1024 × 1024 (the default), Landscape 1536 × 1024, Portrait
+  1024 × 1536, Wide 1920 × 1080, or Custom (1 to 8192 each side); and
+  the description (Generate waits until there is one). It makes a new
+  white image of that size ("Untitled N"), selects all of it (a new image
+  starts with no History, so the selection is not a step), and runs the
+  picture model with the description over the whole frame. The picture
+  comes back as the generated layer above the white Background, one
+  History step "Generate: <description>": the same placement as the
+  other two (one path, one set of tests), Undo shows the empty canvas,
+  and Flatten makes it one layer. The model is sent at most 1024 pixels
+  across (AS-30), so a larger image is generated at that size and scaled
+  up.
+- **AS-92 Acceptance**: unit tests for the words sent to the model, the
+  sides as a Canvas size, the new area's selection, the sizes, and the
+  direct path with a fake picture model against the editor (no chat
+  model); end-to-end tests for each command: its menu item, the message
+  without a picture model, Generative fill's message with nothing
+  selected, and a successful run against a stand-in picture server on
+  this computer.
+
 ## Agents
 
 - **AS-37 Agents get the same guidance.** The MCP server's `instructions`

@@ -755,6 +755,12 @@ impl Doc {
         self.undo.len()
     }
 
+    /// AS-88: what was undone cannot be redone (a cancelled command's
+    /// steps, taken back).
+    pub fn forget_redo(&mut self) {
+        self.redo.clear();
+    }
+
     /// UX-118: the newest step joins the one before it: one Undo goes back
     /// past both (a run of arrow-key nudges is one step).
     pub fn merge_last_step_into_previous(&mut self) {

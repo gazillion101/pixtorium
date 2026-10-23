@@ -232,6 +232,16 @@ impl Entry {
             }
             Entry::Cmd(_, Cmd::SaveAs, _) => "jpg jpeg png webp tiff format copy",
             Entry::Cmd(_, Cmd::FlipH, _) => "mirror",
+            // UX-251.
+            Entry::Cmd(_, Cmd::GenerativeFill, _) => {
+                "generative fill with ai replace inpaint generate content"
+            }
+            Entry::Cmd(_, Cmd::GenerativeExpand, _) => {
+                "generative expand outpaint uncrop generate ai"
+            }
+            Entry::Cmd(_, Cmd::NewFromDescription, _) => {
+                "text-to-image txt2img describe description imagine generate a picture ai prompt"
+            }
             // UX-241: Reflections was called Deformations.
             Entry::Cmd(_, Cmd::Deformations, _) => {
                 "deformations deform curved mirror funhouse wave whirlpool convex concave"
@@ -409,6 +419,11 @@ fn entries() -> Vec<Entry> {
         Entry::Cmd(
             "File › New from clipboard".into(),
             Cmd::NewFromClipboard,
+            None,
+        ),
+        Entry::Cmd(
+            "File › New from a description…".into(),
+            Cmd::NewFromDescription,
             None,
         ),
         Entry::Cmd("File › Open…".into(), Cmd::Open, Some("Ctrl+O")),
@@ -1893,6 +1908,24 @@ mod tests {
             Some("Adjust › Black & white")
         );
         assert_eq!(first("text").as_deref(), Some("Tools › Text tool"));
+        // UX-251.
+        for q in ["generative fill", "fill with AI", "inpaint"] {
+            assert_eq!(first(q).as_deref(), Some("Edit › Generative fill…"), "{q}");
+        }
+        for q in ["outpaint", "uncrop", "generative expand"] {
+            assert_eq!(
+                first(q).as_deref(),
+                Some("Image › Generative expand…"),
+                "{q}"
+            );
+        }
+        for q in ["text to image", "imagine"] {
+            assert_eq!(
+                first(q).as_deref(),
+                Some("File › New from a description…"),
+                "{q}"
+            );
+        }
         // the command named exactly so (UX-205); cutting out a
         // subject is Remove background.
         assert_eq!(

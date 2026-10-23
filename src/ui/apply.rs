@@ -250,6 +250,13 @@ pub fn description(cmd: Cmd) -> &'static str {
         Cut => "Copies the selected area, then clears it.",
         Clear => "Makes the selected area transparent (white on the bottom layer).",
         Erase => "Puts the selected area back as it was before the last step.",
+        GenerativeFill => {
+            "Paints the selection with the picture model: what you describe, or what matches the surroundings."
+        }
+        GenerativeExpand => {
+            "Grows the canvas and lets the picture model continue the picture into the new border."
+        }
+        NewFromDescription => "A new image painted by the picture model from your description.",
         SelectAll => "Selects the whole picture.",
         SelectNone => "Drops the selection: commands work on the whole picture.",
         InvertSelection => "Selects everything that was not selected.",

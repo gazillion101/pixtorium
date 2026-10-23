@@ -165,7 +165,9 @@ that reason.
   reads the request, looks at the picture, decides and uses the editor's
   tools, and a *picture model* that paints when something is to be added
   or replaced (docs/requirements/assistant.md); that only the first is
-  needed to ask in words; where both are set (Assistant tab › model
+  needed to ask in words, and that the generative commands (Generative
+  fill, Generative expand, New from a description; AS-88) need only the
+  second; where both are set (Assistant tab › model
   settings: the provider and key for chat, **Pictures** below it); the
   choices for each (chat: Automatic on the desktop, a provider with your
   own key, or a model server on your computer; pictures: Google Gemini or

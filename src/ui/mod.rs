@@ -26,6 +26,7 @@ mod doc;
 mod drags;
 mod driver;
 mod export_ui;
+mod generative_ui;
 mod layers_ui;
 mod list_ui;
 mod looks_ui;
@@ -409,6 +410,8 @@ pub struct App {
     modify_amount: usize,
     /// UX-150: the last Color Range fuzziness, offered again.
     color_range_fuzz: i32,
+    /// AS-88: a generative command's window, while it is open.
+    generative: Option<generative_ui::Form>,
     splash_until: f64,
     recent: Vec<PathBuf>,
     files: platform::Files,
@@ -862,6 +865,7 @@ impl App {
             release_notes: false,
             modify_amount: 4,
             color_range_fuzz: 40,
+            generative: None,
             // Short on the desktop, none on the web (its first click only
             // closes it; docs/requirements/usability.md, UX-28).
             splash_until: if cfg!(target_arch = "wasm32") {
@@ -1187,6 +1191,19 @@ impl App {
     /// Answers one JSON-RPC request from an agent or the assistant against
     /// the open pictures (on the UI thread, whichever platform).
     fn serve(&mut self, body: &str, ctx: &egui::Context) -> Option<String> {
+        let reply = self.serve_editor(body);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(what) = agent::describe(body) {
+            self.agent_activity = Some((what, ctx.input(|i| i.time)));
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = ctx;
+        reply
+    }
+
+    /// `serve` for the editor's own commands (AS-88): the same tools,
+    /// without the agent's status label.
+    fn serve_editor(&mut self, body: &str) -> Option<String> {
         let before = self.active;
         let mut tabs = agent::Tabs {
             docs: &mut self.docs,
@@ -1219,12 +1236,6 @@ impl App {
             let a = self.active.min(self.docs.len().saturating_sub(1));
             self.switch_to(a);
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(what) = agent::describe(body) {
-            self.agent_activity = Some((what, ctx.input(|i| i.time)));
-        }
-        #[cfg(target_arch = "wasm32")]
-        let _ = ctx;
         reply
     }
 
@@ -1828,6 +1839,10 @@ impl App {
             self.message = None;
             return self.new_from_clipboard();
         }
+        if cmd == Cmd::NewFromDescription {
+            self.message = None;
+            return self.open_generative(crate::assistant::generative::Kind::Text);
+        }
         // Pasting with nothing open makes a new image of the picture
         // (UX-3).
         #[cfg(target_arch = "wasm32")]
@@ -1975,6 +1990,10 @@ impl App {
                 self.clear_area("Cut");
             }
             Cmd::Clear => self.clear_area("Clear"),
+            Cmd::GenerativeFill => self.open_generative(crate::assistant::generative::Kind::Fill),
+            Cmd::GenerativeExpand => {
+                self.open_generative(crate::assistant::generative::Kind::Expand)
+            }
             c if c.is_image_op() => self.open_op_dialog(c),
             _ => {}
         }
@@ -4366,6 +4385,15 @@ impl App {
                         true,
                         &mut chosen,
                     );
+                    // UX-250, AS-91.
+                    item(
+                        ui,
+                        "New from a description…",
+                        None,
+                        Cmd::NewFromDescription,
+                        true,
+                        &mut chosen,
+                    );
                     item(ui, "Open…", Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
                     // UX-229.
                     ui.menu_button("Open a sample", |ui| {
@@ -5446,6 +5474,7 @@ impl App {
             || self.about
             || self.palette.is_some()
             || self.session.offer.is_some()
+            || self.generative.is_some()
     }
 
     /// UX-122: Clear (or Cut): the selection's area of the active
@@ -5607,6 +5636,7 @@ impl App {
         self.model_download_dialog(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.batch_dialog(ctx);
+        self.generative_window(ctx);
         match self.dialog.take() {
             Some(Dialog::Export(mut e)) => match self.export_dialog(ctx, &mut e) {
                 Some(true) => self.do_export(e),
@@ -6760,6 +6790,8 @@ impl App {
             },
             busy: self.job.is_some()
                 || self.preview.computing.is_some()
+                // AS-88: the picture model is working.
+                || self.generative.as_ref().is_some_and(|g| g.busy())
                 // A brush effect still being prepared paints nothing yet.
                 || self.brush.as_ref().is_some_and(|b| b.preparing.is_some())
                 || {

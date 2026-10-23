@@ -1,0 +1,406 @@
+//! The generative commands' window (docs/requirements/assistant.md, AS-88
+//! to AS-91; usability.md, UX-250, UX-251): the fields and Generate; the
+//! picture model is called away from the window's thread on the desktop
+//! and by the page in the browser, and its picture placed when it comes.
+
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+
+use eframe::egui::{self, Color32, RichText};
+
+use super::App;
+use super::marquee::Selection;
+use crate::assistant::generative::{self, Job, Kind, Sides};
+use crate::assistant::{Material, picture};
+use crate::core::Image;
+
+/// What the picture model sends back: the picture's bytes, or why not.
+type Answer = Result<Vec<u8>, String>;
+
+/// The window's state.
+pub struct Form {
+    kind: Kind,
+    words: String,
+    /// AS-90: pixels to add, and on which sides.
+    amount: usize,
+    sides: Sides,
+    /// AS-91: an index into `generative::SIZES`, or its length for Custom.
+    size: usize,
+    custom: (usize, usize),
+    error: Option<String>,
+    running: Option<Running>,
+    /// The words field has had the focus.
+    focused: bool,
+}
+
+/// A command waiting for the picture model.
+struct Running {
+    job: Job,
+    doc: u64,
+    material: Material,
+    rx: Receiver<Answer>,
+    undo: Undo,
+}
+
+/// What Cancel or a failure takes back (AS-88).
+enum Undo {
+    /// Undo back to this many steps.
+    To(usize),
+    /// Close the image the command made.
+    Close,
+}
+
+impl Form {
+    fn new(kind: Kind, (w, h): (usize, usize)) -> Form {
+        Form {
+            kind,
+            words: String::new(),
+            amount: generative::default_amount(w.max(1), h.max(1)),
+            sides: Sides::ALL,
+            size: 0,
+            custom: (generative::SIZES[0].1, generative::SIZES[0].2),
+            error: None,
+            running: None,
+            focused: false,
+        }
+    }
+
+    /// The picture model is working.
+    pub fn busy(&self) -> bool {
+        self.running.is_some()
+    }
+
+    /// AS-91: the new picture's size.
+    fn new_size(&self) -> (usize, usize) {
+        generative::SIZES
+            .get(self.size)
+            .map_or(self.custom, |(_, w, h)| (*w, *h))
+    }
+
+    /// Whether Generate can start.
+    fn ready(&self) -> bool {
+        match self.kind {
+            Kind::Fill => true,
+            Kind::Expand => self.sides.any() && self.amount > 0,
+            Kind::Text => {
+                let (w, h) = self.new_size();
+                !self.words.trim().is_empty() && generative::valid_size(w, h)
+            }
+        }
+    }
+
+    /// The fields (UX-251).
+    fn fields(&mut self, ui: &mut egui::Ui) {
+        let (label, hint) = match self.kind {
+            Kind::Fill => (
+                "What should be there?",
+                "Empty: fill in naturally, matching the surroundings",
+            ),
+            Kind::Expand => (
+                "What should the new area show? (optional)",
+                "Empty: continue the picture",
+            ),
+            Kind::Text => ("Describe the picture", "A red fox in fresh snow at dawn"),
+        };
+        if self.kind == Kind::Expand {
+            ui.horizontal(|ui| {
+                let l = ui.label("Pixels to add");
+                ui.add(
+                    egui::DragValue::new(&mut self.amount)
+                        .range(1..=generative::MAX_AMOUNT)
+                        .suffix(" px"),
+                )
+                .labelled_by(l.id);
+            });
+            ui.horizontal(|ui| {
+                ui.label("On");
+                ui.checkbox(&mut self.sides.left, "Left");
+                ui.checkbox(&mut self.sides.top, "Top");
+                ui.checkbox(&mut self.sides.right, "Right");
+                ui.checkbox(&mut self.sides.bottom, "Bottom");
+            });
+        }
+        if self.kind == Kind::Text {
+            ui.label("Size");
+            for (i, (name, w, h)) in generative::SIZES.iter().enumerate() {
+                ui.radio_value(&mut self.size, i, format!("{name} {w} × {h}"));
+            }
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut self.size, generative::SIZES.len(), "Custom");
+                ui.add_enabled_ui(self.size == generative::SIZES.len(), |ui| {
+                    let l = ui.label("Width");
+                    ui.add(
+                        egui::DragValue::new(&mut self.custom.0).range(1..=generative::MAX_SIDE),
+                    )
+                    .labelled_by(l.id);
+                    let l = ui.label("Height");
+                    ui.add(
+                        egui::DragValue::new(&mut self.custom.1).range(1..=generative::MAX_SIDE),
+                    )
+                    .labelled_by(l.id);
+                });
+            });
+        }
+        let l = ui.label(label);
+        let r = ui.add(
+            egui::TextEdit::singleline(&mut self.words)
+                .hint_text(hint)
+                .desired_width(360.0),
+        );
+        r.clone().labelled_by(l.id);
+        if !self.focused {
+            r.request_focus();
+            self.focused = true;
+        }
+    }
+}
+
+impl App {
+    /// Opens a generative command's window, or says in the status bar why
+    /// it cannot run (AS-88, AS-89).
+    pub(super) fn open_generative(&mut self, kind: Kind) {
+        if !self.tools.model.can_generate() {
+            self.message = Some(picture::NO_KEY.into());
+            return;
+        }
+        let size = self.docs.get(self.active).map(|d| (d.img.w, d.img.h));
+        if kind != Kind::Text && size.is_none() {
+            return;
+        }
+        if kind == Kind::Fill && self.selection().is_none() {
+            self.message = Some(generative::SELECT_FIRST.into());
+            return;
+        }
+        self.message = None;
+        self.generative = Some(Form::new(kind, size.unwrap_or((1024, 1024))));
+    }
+
+    /// The window, and the picture placed when it comes (AS-88).
+    pub(super) fn generative_window(&mut self, ctx: &egui::Context) {
+        let Some(mut f) = self.generative.take() else {
+            return;
+        };
+        if let Some(run) = &f.running {
+            let answer = match run.rx.try_recv() {
+                Ok(a) => Some(a),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => {
+                    Some(Err("The picture model stopped without a picture.".into()))
+                }
+            };
+            if let Some(answer) = answer {
+                let run = f.running.take().expect("running");
+                match answer.and_then(|png| self.place_generated(&run, &png)) {
+                    Ok(()) => {
+                        self.notify_applied(run.job.kind.title());
+                        return;
+                    }
+                    Err(e) => {
+                        self.take_back(run.doc, &run.undo);
+                        f.error = Some(e);
+                    }
+                }
+            }
+        }
+        let busy = f.busy();
+        let model = generative::model_name(&self.tools.model);
+        let mut action = None;
+        egui::Modal::new(egui::Id::new("generative")).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            ui.heading(f.kind.title());
+            ui.add_enabled_ui(!busy, |ui| f.fields(ui));
+            if let Some(e) = &f.error {
+                ui.label(RichText::new(e.as_str()).color(Color32::from_rgb(220, 80, 60)));
+            }
+            if busy {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(format!("Generating with {model}…"));
+                });
+            }
+            ui.horizontal(|ui| {
+                let ready = !busy && f.ready();
+                if ui
+                    .add_enabled(ready, egui::Button::new("Generate"))
+                    .clicked()
+                    || (ready && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+                {
+                    action = Some(true);
+                }
+                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    action = Some(false);
+                }
+            });
+        });
+        match action {
+            Some(true) => {
+                f.error = None;
+                match self.start_generation(&f, ctx) {
+                    Ok(run) => f.running = Some(run),
+                    Err(e) => f.error = Some(e),
+                }
+            }
+            // AS-88: Cancel stops waiting at once and takes the command's
+            // steps back; the window stays for another try.
+            Some(false) if busy => {
+                if let Some(run) = f.running.take() {
+                    self.take_back(run.doc, &run.undo);
+                }
+            }
+            Some(false) => return,
+            None => {}
+        }
+        self.generative = Some(f);
+    }
+
+    /// The command's own steps (a larger canvas, a new image), the
+    /// material from the editor, and the picture model started.
+    fn start_generation(&mut self, f: &Form, ctx: &egui::Context) -> Result<Running, String> {
+        if !self.tools.model.can_generate() {
+            return Err(picture::NO_KEY.into());
+        }
+        let job = Job {
+            kind: f.kind,
+            words: f.words.clone(),
+        };
+        let undo = match f.kind {
+            Kind::Fill => {
+                if self.selection().is_none() {
+                    return Err(generative::SELECT_FIRST.into());
+                }
+                Undo::To(self.docs.get(self.active).map_or(0, |d| d.undo_steps()))
+            }
+            Kind::Expand => {
+                let d = self.docs.get(self.active).ok_or("No picture is open.")?;
+                let (size, before) = ((d.img.w, d.img.h), d.undo_steps());
+                let mut mcp = |b: &str| self.serve_editor(b);
+                let at = generative::grow(&mut mcp, size, f.amount, f.sides)?;
+                // AS-90: the new area selected, as part of the Canvas
+                // size step.
+                if let Some(d) = self.docs.get_mut(self.active) {
+                    let m = generative::border_mask(d.img.w, d.img.h, at, f.sides);
+                    d.change_selection("Select the new area", Selection::from_soft(m));
+                    d.merge_last_step_into_previous();
+                }
+                Undo::To(before)
+            }
+            Kind::Text => {
+                let (w, h) = f.new_size();
+                if !generative::valid_size(w, h) {
+                    return Err(format!(
+                        "Choose a size from 1 to {} pixels a side.",
+                        generative::MAX_SIDE
+                    ));
+                }
+                let n = self.docs.len();
+                self.add_doc(
+                    format!("Untitled{}", self.next_id),
+                    None,
+                    Image::new(w, h, [255; 3]),
+                );
+                if self.docs.len() == n {
+                    return Err(self
+                        .message
+                        .take()
+                        .unwrap_or_else(|| "There is no room for a picture that size.".into()));
+                }
+                // AS-91: a new image has no History; selecting it all is
+                // not a step.
+                if let Some(d) = self.doc() {
+                    d.selection = Selection::all(w, h);
+                }
+                Undo::Close
+            }
+        };
+        let doc = self.docs.get(self.active).map_or(0, |d| d.id);
+        let mut mcp = |b: &str| self.serve_editor(b);
+        let material = job.material(&mut mcp);
+        let started = material.and_then(|m| {
+            let rx = self.ask_picture_model(&m, ctx)?;
+            Ok((m, rx))
+        });
+        match started {
+            Ok((material, rx)) => Ok(Running {
+                job,
+                doc,
+                material,
+                rx,
+                undo,
+            }),
+            Err(e) => {
+                self.take_back(doc, &undo);
+                Err(e)
+            }
+        }
+    }
+
+    /// The picture model, away from the window's thread (AS-88).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn ask_picture_model(
+        &self,
+        m: &Material,
+        ctx: &egui::Context,
+    ) -> Result<Receiver<Answer>, String> {
+        let g =
+            crate::assistant::provider::make_generator(&self.tools.model).ok_or(picture::NO_KEY)?;
+        let (tx, rx) = mpsc::channel();
+        let (prompt, area, mask) = (m.prompt.clone(), m.area.clone(), m.mask.clone());
+        let ctx = ctx.clone();
+        std::thread::Builder::new()
+            .name("picture model".into())
+            .spawn(move || {
+                let _ = tx.send(g.generate(&prompt, &area, &mask));
+                ctx.request_repaint();
+            })
+            .map_err(|e| e.to_string())?;
+        Ok(rx)
+    }
+
+    /// The picture model, from the page (AS-32, AS-88).
+    #[cfg(target_arch = "wasm32")]
+    fn ask_picture_model(
+        &self,
+        m: &Material,
+        ctx: &egui::Context,
+    ) -> Result<Receiver<Answer>, String> {
+        let g = crate::assistant::web::WebPictures::of(&self.tools.model).ok_or(picture::NO_KEY)?;
+        let (tx, rx) = mpsc::channel();
+        let (prompt, area, mask) = (m.prompt.clone(), m.area.clone(), m.mask.clone());
+        let ctx = ctx.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = tx.send(g.generate(&prompt, &area, &mask).await);
+            ctx.request_repaint();
+        });
+        Ok(rx)
+    }
+
+    /// The model's picture as the generated layer on the command's image.
+    fn place_generated(&mut self, run: &Running, png: &[u8]) -> Result<(), String> {
+        let i = self
+            .docs
+            .iter()
+            .position(|d| d.id == run.doc)
+            .ok_or("The picture was closed.")?;
+        if i != self.active {
+            self.switch_to(i);
+        }
+        let mut mcp = |b: &str| self.serve_editor(b);
+        run.job.place(&mut mcp, &run.material, png).map(|_| ())
+    }
+
+    /// AS-88: the picture as it was before the command.
+    fn take_back(&mut self, doc: u64, undo: &Undo) {
+        let Some(i) = self.docs.iter().position(|d| d.id == doc) else {
+            return;
+        };
+        match undo {
+            Undo::To(n) => {
+                let d = &mut self.docs[i];
+                if d.undo_steps() > *n {
+                    while d.undo_steps() > *n && d.undo().is_some() {}
+                    d.forget_redo();
+                }
+            }
+            Undo::Close => self.close_doc(i),
+        }
+    }
+}

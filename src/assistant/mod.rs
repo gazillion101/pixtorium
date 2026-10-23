@@ -5,6 +5,7 @@
 //! docs/requirements/assistant.md and spec/Assistant.agda.
 
 pub mod discover;
+pub mod generative;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod local;
 pub mod picture;
@@ -665,6 +666,7 @@ fn check_view(mcp: &mut Mcp, id: u64, region: Option<Rect>) -> Result<Outcome, S
 
 /// The material generate_material returned: the area, the mask (both
 /// PNG, base64), the rectangle and the prompt.
+#[derive(Clone, Debug)]
 pub struct Material {
     pub area: String,
     pub mask: String,

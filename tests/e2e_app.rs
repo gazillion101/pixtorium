@@ -7746,3 +7746,177 @@ fn each_command_is_in_the_menus_once() {
         assert!(!paths.iter().any(|p| p == gone), "{gone}");
     }
 }
+
+/// A stand-in picture server on this computer (AS-36): answers each
+/// request with the next reply, then with a green picture.
+fn mock_pictures(replies: Vec<serde_json::Value>) -> String {
+    let green = formats::encode(&Image::new(64, 64, [0, 200, 0]), formats::Format::Png).unwrap();
+    let mut replies = replies;
+    for _ in 0..4 {
+        replies.push(serde_json::json!({"data": [{"b64_json": pixtorium::mcp::base64(&green)}]}));
+    }
+    let (port, _) = mock_model(replies);
+    format!("{ONBOARDED}[PICTURES]\nPROVIDER=local\nURL=http://127.0.0.1:{port}\n")
+}
+
+/// Opens `menu` and chooses `item`.
+fn choose(r: &mut Run, menu: &str, item: &str) {
+    r.h.get_by_label(menu).click();
+    r.h.run_steps(2);
+    r.h.get_by_label(item).click();
+    r.h.run_steps(3);
+}
+
+/// AS-88, UX-250: the three generative commands are in their menus; with
+/// no picture model none opens its window, and the status bar says where
+/// to set one.
+#[test]
+fn generative_commands_need_a_picture_model() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    for (menu, item) in [
+        ("Edit", "Generative fill…"),
+        ("Image", "Generative expand…"),
+        ("File", "New from a description…"),
+    ] {
+        choose(&mut r, menu, item);
+        let o = r.h.state().observe();
+        assert_eq!(
+            o.message.as_deref(),
+            Some(pixtorium::assistant::picture::NO_KEY),
+            "{item}"
+        );
+        assert!(
+            r.h.query_by_label("Generate").is_none(),
+            "{item}: no window"
+        );
+        assert_eq!(o.tabs.len(), 1);
+    }
+}
+
+/// AS-89: Generative fill with nothing selected says to select first;
+/// with a selection, the words go to the picture model and its picture
+/// comes back as the generated layer, one History step.
+#[test]
+fn generative_fill_places_the_picture_in_the_selection() {
+    let ini = mock_pictures(vec![]);
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    choose(&mut r, "Edit", "Generative fill…");
+    assert_eq!(
+        r.h.state().observe().message.as_deref(),
+        Some(pixtorium::assistant::generative::SELECT_FIRST)
+    );
+    assert!(r.h.query_by_label("Generate").is_none());
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    choose(&mut r, "Edit", "Generative fill…");
+    assert!(
+        r.h.query_all_by_label("What should be there?")
+            .any(|n| n.accesskit_node().role() == egui::accesskit::Role::TextInput),
+        "the words field"
+    );
+    r.h.event(egui::Event::Text("a lawn".into()));
+    r.h.run_steps(2);
+    r.h.get_by_label("Generate").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Generate: a lawn"),
+        "{o:?}"
+    );
+    assert_eq!(
+        o.layers.last().map(String::as_str),
+        Some("Generated: a lawn")
+    );
+    assert_eq!(r.h.state().pixel(20, 15), Some([0, 200, 0]));
+    assert!(
+        r.h.query_by_label("Generate").is_none(),
+        "the window closed"
+    );
+}
+
+/// AS-90: Generative expand grows the canvas, selects the new area and
+/// fills it; a failure takes the larger canvas back and says why in the
+/// window; two Undos give back the picture.
+#[test]
+fn generative_expand_grows_the_canvas_and_fills_the_border() {
+    let ini = mock_pictures(vec![
+        serde_json::json!({"error": {"message": "out of memory"}}),
+    ]);
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    let before = r.h.state().pixel(20, 15).unwrap();
+    choose(&mut r, "Image", "Generative expand…");
+    r.h.get_by_label("Pixels to add");
+    r.h.get_by_label("Left");
+    r.h.get_by_label("Generate").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (40, 30), "taken back: {o:?}");
+    assert!(o.history.is_empty(), "{o:?}");
+    assert!(r.h.query_by_label_contains("out of memory").is_some());
+    // Again: the default is a quarter of the shorter side on every side.
+    r.h.get_by_label("Generate").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (54, 44), "{o:?}");
+    assert_eq!(o.history, ["Canvas size", "Generate: expand"]);
+    assert_eq!(o.selection, Some((0, 0, 54, 44)));
+    assert_eq!(r.h.state().pixel(1, 1), Some([0, 200, 0]), "the border");
+    assert_eq!(r.h.state().pixel(27, 22), Some(before), "the picture");
+    for _ in 0..2 {
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.h.run_steps(2);
+    }
+    let o = r.h.state().observe();
+    assert_eq!((o.tabs[0].1, o.tabs[0].2, o.selection), (40, 30, None));
+}
+
+/// AS-91: New from a description waits for words, then makes a new
+/// 1024 x 1024 image holding the generated picture as its layer.
+#[test]
+fn new_from_a_description_makes_a_generated_image() {
+    let ini = mock_pictures(vec![]);
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    choose(&mut r, "File", "New from a description…");
+    assert!(r.h.query_by_label_contains("Square 1024 × 1024").is_some());
+    r.h.get_by_label("Generate").click();
+    r.h.run_steps(2);
+    assert_eq!(
+        r.h.state().observe().tabs.len(),
+        1,
+        "no words, nothing made"
+    );
+    fn field<'a>(r: &'a Run) -> egui_kittest::Node<'a> {
+        r.h.query_all_by_label("Describe the picture")
+            .find(|n| n.accesskit_node().role() == egui::accesskit::Role::TextInput)
+            .expect("the description field")
+    }
+    field(&r).click();
+    r.h.run_steps(1);
+    field(&r).type_text("a red fox");
+    r.h.run_steps(2);
+    r.h.get_by_label("Generate").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{o:?}");
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (1024, 1024));
+    assert_eq!(o.active, 1);
+    assert_eq!(o.history, ["Generate: a red fox"]);
+    assert_eq!(o.layers, ["Background", "Generated: a red fox"]);
+    assert_eq!(r.h.state().pixel(500, 500), Some([0, 200, 0]));
+}
+
+/// UX-251: the palette finds them by people's words.
+#[test]
+fn the_palette_finds_the_generative_commands() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    r.palette("outpaint");
+    assert_eq!(
+        r.h.state().observe().message.as_deref(),
+        Some(pixtorium::assistant::picture::NO_KEY)
+    );
+}

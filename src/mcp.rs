@@ -1025,7 +1025,12 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             )?;
             let (w, h) = d.size();
             let b = catalog::mask_bounds(&sel).ok_or("generate: the selection is empty")?;
-            let r = generate_area(b, w, h);
+            // AS-90: the whole picture, for a new border to continue it.
+            let r = if a.get("whole").and_then(Value::as_bool).unwrap_or(false) {
+                Rect { x: 0, y: 0, w, h }
+            } else {
+                generate_area(b, w, h)
+            };
             let area = crate::ops::transform::clip(&d.image(), r).ok_or("the area is empty")?;
             let mut mask_img = Image::new(r.w, r.h, [0, 0, 0]);
             for y in 0..r.h {
@@ -2113,7 +2118,8 @@ fn all_tools() -> Vec<Value> {
                    "ruler": {"type": "boolean", "description": "Draw a coordinate ruler (lines labeled with image pixel coordinates), to point at things; the preview is then 1:1 up to 2048 pixels unless max_size says otherwise; default false"}}))}}),
         json!({"name": "generate_material", "description": "For a picture model of your own: the area around the selection (a PNG, at most 1024 pixels across) and the selection as a black-and-white mask (white = generate here), with the rectangle they cover. Edit the area with the model, then put the result back with generate_place. Needs a selection.",
                "inputSchema": {"type": "object", "properties": {"image": image,
-                   "prompt": {"type": "string", "description": "What to generate (echoed back)"}}}}),
+                   "prompt": {"type": "string", "description": "What to generate (echoed back)"},
+                   "whole": {"type": "boolean", "description": "Send the whole picture as the area, not only around the selection (to continue the picture into a new border); default false"}}}}),
         json!({"name": "generate_place", "description": "Puts a generated picture back as a new pixel layer above the active one, masked by the selection, so nothing outside the selection changes (one history step). Give the rectangle generate_material returned; the picture is scaled to it.",
                "inputSchema": {"type": "object", "properties": rect_props(json!({
                    "png": {"type": "string", "description": "The picture, base64 (PNG, JPEG or WebP)"},

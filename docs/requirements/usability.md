@@ -1800,6 +1800,25 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-251 The generative panels (AS-88).** Generative fill, Generative
+  expand and New from a description open a small window over the
+  picture, titled with the command, with their fields, Generate (also
+  Enter in the words field) and Cancel (also Esc). While the model
+  works, the fields are disabled and a spinner says "Generating with
+  <model>…"; Cancel stops waiting at once. A failure is said in the
+  window, in words, under the fields. The command palette finds them by
+  people's words: "generative fill", "fill with AI", "replace",
+  "inpaint"; "generative expand", "outpaint",
+  "uncrop" ("canvas", "border", "extend" and "widen" stay Canvas size's and
+  Add border's); "text to image", "describe", "imagine",
+  "generate a picture".
+
+- **UX-250 Where the generative commands are.** Generative fill is in
+  the Edit menu after Revert area (Photoshop keeps it in Edit);
+  Generative expand in the Image menu beside Add border and Canvas size,
+  which also grow the canvas; New from a description in the File menu
+  after New from clipboard, with the other ways to start an image.
+
 - **UX-249 A command with nothing to set closes the open operation.**
   Equalization, Auto levels, Flip and the other commands that run at once
   close the operation open in the panel unapplied first, as choosing any
