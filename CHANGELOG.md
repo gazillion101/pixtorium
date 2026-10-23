@@ -3,6 +3,12 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.2.1 — 2026-10-23
+
+- The Move tool has handles: drag a corner to scale, just outside a corner to turn, Enter to apply. With a selection it moves and scales the selected part.
+- A Shape tool (U): rectangles, rounded rectangles, ellipses, lines and arrows, with or without a fill.
+- Generative fill (Edit), Generative expand (Image) and New from a description (File), with your own Google or OpenAI key or a picture server on your computer.
+
 ## 0.2.0 — 2026-10-22
 
 Pixtorium is now in open beta.
