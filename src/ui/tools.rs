@@ -23,6 +23,8 @@ pub enum Tool {
     Gradient,
     /// UX-177: measures a line on the picture.
     Ruler,
+    /// S-1: draws rectangles, ellipses, lines and arrows.
+    Shape,
 }
 
 impl Tool {
@@ -37,6 +39,7 @@ impl Tool {
                 | Tool::Move
                 | Tool::Gradient
                 | Tool::Ruler
+                | Tool::Shape
         )
     }
 
@@ -56,6 +59,7 @@ impl Tool {
             Tool::Move => "Move",
             Tool::Gradient => "Gradient",
             Tool::Ruler => "Ruler",
+            Tool::Shape => "Shape",
         }
     }
 
@@ -87,10 +91,11 @@ impl Tool {
             Tool::Move => Key::V,
             Tool::Gradient => Key::G,
             Tool::Ruler => Key::R,
+            Tool::Shape => Key::U,
         }
     }
 
-    pub const ALL: [Tool; 14] = [
+    pub const ALL: [Tool; 15] = [
         Tool::Rect,
         Tool::Ellipse,
         Tool::Polygon,
@@ -105,6 +110,7 @@ impl Tool {
         Tool::Move,
         Tool::Ruler,
         Tool::Gradient,
+        Tool::Shape,
     ];
 }
 
@@ -166,6 +172,13 @@ pub struct Tools {
     /// UX-180: the Gradient tool's end color and shape.
     pub color2: Rgb,
     pub gradient: crate::ops::fill::Shape,
+    /// S-1: the Shape tool's kind, stroke width, fill (and its color) and
+    /// the rounded rectangle's corner radius.
+    pub shape_kind: crate::ops::shapes::Kind,
+    pub shape_width: u32,
+    pub shape_fill: bool,
+    pub shape_fill_color: Rgb,
+    pub shape_radius: u32,
     pub wand_tolerance: u8,
     pub wand_hsv: bool,
     pub wand_unifold: bool,
@@ -217,6 +230,11 @@ impl Default for Tools {
             color: [0, 166, 166],
             color2: [255, 255, 255],
             gradient: crate::ops::fill::Shape::Linear,
+            shape_kind: crate::ops::shapes::Kind::Rectangle,
+            shape_width: 4,
+            shape_fill: false,
+            shape_fill_color: [255, 255, 255],
+            shape_radius: 12,
             wand_tolerance: 51,
             wand_hsv: false,
             wand_unifold: true,
@@ -312,6 +330,68 @@ pub fn measure(a: egui::Pos2, b: egui::Pos2) -> (f32, f32, f32, f32) {
 /// `angle` level or upright, whichever is nearer.
 pub fn level_turn(angle: f32) -> f32 {
     (angle / 90.0).round() * 90.0 - angle
+}
+
+/// S-2: where a Shape drag's end lands with Shift held: a closed shape's
+/// box becomes square (a square, a circle), a line or an arrow turns to the
+/// nearest multiple of 45°, keeping its length.
+pub fn constrain_shape(
+    kind: crate::ops::shapes::Kind,
+    a: egui::Pos2,
+    b: egui::Pos2,
+    shift: bool,
+) -> egui::Pos2 {
+    if !shift {
+        return b;
+    }
+    let d = b - a;
+    if kind.closed() {
+        let s = d.x.abs().max(d.y.abs());
+        return a + egui::vec2(s * d.x.signum(), s * d.y.signum());
+    }
+    let len = d.length();
+    if len == 0.0 {
+        return b;
+    }
+    let step = std::f32::consts::FRAC_PI_4;
+    let angle = (d.y.atan2(d.x) / step).round() * step;
+    a + egui::vec2(angle.cos(), angle.sin()) * len
+}
+
+#[cfg(test)]
+mod shape_constraint_tests {
+    use super::*;
+    use crate::ops::shapes::Kind;
+    use egui::pos2;
+
+    /// S-2: Shift squares a box and snaps a line to 45° steps.
+    #[test]
+    fn shift_squares_boxes_and_snaps_lines() {
+        let a = pos2(10.0, 10.0);
+        assert_eq!(
+            constrain_shape(Kind::Rectangle, a, pos2(70.0, 30.0), false),
+            pos2(70.0, 30.0)
+        );
+        assert_eq!(
+            constrain_shape(Kind::Rectangle, a, pos2(70.0, 30.0), true),
+            pos2(70.0, 70.0)
+        );
+        assert_eq!(
+            constrain_shape(Kind::Ellipse, a, pos2(-20.0, 50.0), true),
+            pos2(-30.0, 50.0)
+        );
+        let b = constrain_shape(Kind::Line, a, pos2(110.0, 12.0), true);
+        assert!(
+            (b.x - 110.02).abs() < 0.05 && (b.y - 10.0).abs() < 0.05,
+            "level: {b:?}"
+        );
+        let b = constrain_shape(Kind::Arrow, a, pos2(60.0, 55.0), true);
+        assert!(
+            (b.x - b.y).abs() < 1e-3 && (b.x - 10.0 - 67.3 / 2f32.sqrt()).abs() < 0.1,
+            "diagonal: {b:?}"
+        );
+        assert_eq!(constrain_shape(Kind::Line, a, a, true), a);
+    }
 }
 
 /// UX-177: the status line for a ruler line.

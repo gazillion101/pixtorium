@@ -237,6 +237,9 @@ pub enum Event {
     Measure(Pos2, Pos2),
     /// UX-180: a gradient dragged from the first point to the second.
     Gradient(Pos2, Pos2),
+    /// S-2: a shape dragged from the first point to the second (image
+    /// pixels, Shift's constraint applied).
+    Shape(Pos2, Pos2),
     /// The before/after divider was dragged to this fraction (UX-61).
     Split(f32),
     /// Select the object at this point (Object selection tool).
@@ -512,6 +515,7 @@ pub fn canvas(
                     };
                     tool_interaction(
                         pen as f32,
+                        tools.shape_kind,
                         &resp,
                         it,
                         tool,
@@ -604,6 +608,26 @@ pub fn canvas(
                                 let (a, b) = (to_scr(a), to_scr(b));
                                 painter.line_segment([a, b], Stroke::new(3.0, Color32::BLACK));
                                 painter.line_segment([a, b], Stroke::new(1.0, Color32::WHITE));
+                            }
+                            resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
+                        }
+                        Tool::Shape => {
+                            // S-2: the outline while dragging, dark under light.
+                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
+                                let b = super::tools::constrain_shape(
+                                    tools.shape_kind,
+                                    a,
+                                    b,
+                                    ui.input(|i| i.modifiers.shift),
+                                );
+                                draw_shape_outline(
+                                    &painter,
+                                    tools.shape_kind,
+                                    to_scr(a),
+                                    to_scr(b),
+                                    tools.shape_width as f32 * zoom,
+                                    tools.shape_radius as f32 * zoom,
+                                );
                             }
                             resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
                         }
@@ -985,6 +1009,7 @@ pub fn canvas(
 #[allow(clippy::too_many_arguments)]
 fn tool_interaction(
     tools_pen: f32,
+    shape_kind: crate::ops::shapes::Kind,
     resp: &egui::Response,
     it: &mut Interaction,
     tool: Tool,
@@ -1222,7 +1247,82 @@ fn tool_interaction(
                 it.drag_to = None;
             }
         }
+        Tool::Shape => {
+            // S-2: the shape's two points; Shift constrains the second.
+            if resp.drag_started() {
+                it.drag_from = press;
+            }
+            if resp.dragged()
+                && let Some(b) = ptr
+            {
+                it.drag_to = Some(b);
+            }
+            if resp.drag_stopped() {
+                if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
+                    let b = super::tools::constrain_shape(shape_kind, a, b, mods.shift);
+                    if a.distance(b) >= crate::ops::shapes::MIN_DRAG as f32 {
+                        ev.push(Event::Shape(a, b));
+                    }
+                }
+                it.drag_from = None;
+                it.drag_to = None;
+            }
+        }
         Tool::Eyedropper | Tool::Crop => {}
+    }
+}
+
+/// S-2: the outline of the shape being dragged, in screen coordinates,
+/// drawn dark under light so it shows on any picture. `width` and
+/// `radius` are in screen pixels.
+fn draw_shape_outline(
+    painter: &egui::Painter,
+    kind: crate::ops::shapes::Kind,
+    a: Pos2,
+    b: Pos2,
+    width: f32,
+    radius: f32,
+) {
+    use crate::ops::shapes::{Kind, head_length};
+    let strokes = [
+        Stroke::new(3.0, Color32::BLACK),
+        Stroke::new(1.0, Color32::WHITE),
+    ];
+    match kind {
+        Kind::Rectangle | Kind::Rounded => {
+            let r = Rect::from_two_pos(a, b);
+            let radius = if kind == Kind::Rounded {
+                radius.min(r.width() / 2.0).min(r.height() / 2.0)
+            } else {
+                0.0
+            };
+            for s in strokes {
+                painter.rect_stroke(r, radius, s, egui::StrokeKind::Middle);
+            }
+        }
+        Kind::Ellipse => {
+            let r = Rect::from_two_pos(a, b);
+            for s in strokes {
+                painter.add(EShape::ellipse_stroke(r.center(), r.size() / 2.0, s));
+            }
+        }
+        Kind::Line => {
+            for s in strokes {
+                painter.line_segment([a, b], s);
+            }
+        }
+        Kind::Arrow => {
+            let d = b - a;
+            let len = d.length().max(1e-3);
+            let l = (head_length(width.max(1.0) as f64) as f32).min(len);
+            let u = d / len;
+            let n = vec2(-u.y, u.x) * (l * 0.4);
+            let base = b - u * l;
+            for s in strokes {
+                painter.line_segment([a, base], s);
+                painter.add(EShape::closed_line(vec![b, base + n, base - n], s));
+            }
+        }
     }
 }
 

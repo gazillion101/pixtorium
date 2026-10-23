@@ -2329,7 +2329,7 @@ impl App {
         op: &catalog::Operation,
         params: &serde_json::Map<String, serde_json::Value>,
     ) -> Option<Mask> {
-        if op.name == "stroke" || op.name == "picture_hose" {
+        if matches!(op.name, "stroke" | "picture_hose" | "shape") {
             let d = self.docs.get(self.active)?;
             let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
             return Some(catalog::fill_cover(
@@ -2923,6 +2923,24 @@ impl App {
                             "to".into(),
                             serde_json::json!(catalog::to_hex(self.tools.color2)),
                         );
+                        self.run_catalog(op, p);
+                    }
+                }
+                Event::Shape(a, b) => {
+                    // S-2: one History step through the shape operation.
+                    if let Some(op) = catalog::find("shape") {
+                        let t = &self.tools;
+                        let mut p = serde_json::Map::new();
+                        p.insert("kind".into(), serde_json::json!(t.shape_kind.name()));
+                        p.insert("points".into(), serde_json::json!([[a.x, a.y], [b.x, b.y]]));
+                        p.insert("width".into(), serde_json::json!(t.shape_width));
+                        p.insert("color".into(), serde_json::json!(catalog::to_hex(t.color)));
+                        p.insert("fill".into(), serde_json::json!(t.shape_fill));
+                        p.insert(
+                            "fill_color".into(),
+                            serde_json::json!(catalog::to_hex(t.shape_fill_color)),
+                        );
+                        p.insert("radius".into(), serde_json::json!(t.shape_radius));
                         self.run_catalog(op, p);
                     }
                 }
@@ -5289,6 +5307,46 @@ impl App {
                         ui.selectable_value(&mut t.gradient, s, name);
                     }
                 }
+                Tool::Shape => {
+                    // S-1: kind, stroke width and color, fill, corners.
+                    use crate::ops::shapes::Kind;
+                    let combo = egui::ComboBox::from_id_salt("shape-kind")
+                        .width(150.0)
+                        .selected_text(t.shape_kind.title())
+                        .show_ui(ui, |ui| {
+                            for k in Kind::ALL {
+                                ui.selectable_value(&mut t.shape_kind, k, k.title());
+                            }
+                        });
+                    widgets::named_combo(combo.response, "Kind").on_hover_text("What to draw");
+                    let closed = t.shape_kind.closed();
+                    let least = if closed { 0 } else { 1 };
+                    t.shape_width = t.shape_width.max(least);
+                    let r = ui.add(egui::Slider::new(&mut t.shape_width, least..=100).suffix(" px").text("Width"));
+                    widgets::named_slider(r, "Stroke width", t.shape_width as f64)
+                        .on_hover_text(if closed { "Stroke width; 0 draws no stroke" } else { "Line width" });
+                    let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text("Stroke color");
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Stroke color"));
+                    if closed {
+                        ui.checkbox(&mut t.shape_fill, "Fill").on_hover_text("Fill the inside");
+                        if t.shape_fill {
+                            let r = widgets::swatch(ui, &mut t.shape_fill_color, 20.0, false).on_hover_text("Fill color");
+                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Fill color"));
+                        }
+                    }
+                    if t.shape_kind == Kind::Rounded {
+                        let r = ui.add(egui::Slider::new(&mut t.shape_radius, 0..=200).suffix(" px").text("Corners"));
+                        widgets::named_slider(r, "Corner radius", t.shape_radius as f64)
+                            .on_hover_text("Radius of the rounded corners");
+                    }
+                    if t.shape_kind == Kind::Arrow {
+                        ui.label(RichText::new(format!(
+                            "Head {} px",
+                            crate::ops::shapes::head_length(t.shape_width as f64)
+                        )).weak())
+                        .on_hover_text("The head at the end of the drag follows the width");
+                    }
+                }
                 Tool::Ruler => {
                     if let Some((a, b)) = ruler_now {
                         ui.label(tools::ruler_text(a, b));
@@ -5563,6 +5621,8 @@ impl App {
                     (State::Rubber { .. }, _) => "Drag a point to where it should go, then Apply".to_string(),
                     (_, Tool::Brush) => brush_hint(&self.brush_effect_name()).to_string(),
                     (_, Tool::Gradient) => format!("Drag from where the gradient starts to where it ends · in {what}"),
+                    (_, Tool::Shape) if self.tools.shape_kind.closed() => format!("Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"),
+                    (_, Tool::Shape) => format!("Drag from where the {} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}", self.tools.shape_kind.title().to_lowercase()),
                     (_, Tool::Ruler) => match self.ruler_line() {
                         Some((a, b)) => tools::ruler_text(a, b),
                         None => "Drag on the picture to measure a distance and an angle".to_string(),
@@ -6270,7 +6330,7 @@ impl App {
         if !self.show_shortcuts {
             return;
         }
-        const TOOLS: [(&str, &str); 12] = [
+        const TOOLS: [(&str, &str); 13] = [
             ("V", "Move"),
             ("M", "Rectangle"),
             ("E", "Ellipse"),
@@ -6282,6 +6342,7 @@ impl App {
             ("B", "Brush"),
             ("J", "Spot healing"),
             ("I", "Eyedropper"),
+            ("U", "Shape"),
             ("C", "Crop"),
         ];
         const KEYS: [(&str, &str); 29] = [
@@ -6956,6 +7017,13 @@ impl App {
             tools::Brush::Circle
         };
         self.tools.brush_angle = angle;
+    }
+
+    /// Whether the active layer is still a text layer (L-52 in tests).
+    pub fn active_is_text_for_test(&self) -> bool {
+        self.docs
+            .get(self.active)
+            .is_some_and(|d| d.stack.active_layer().text.is_some())
     }
 
     pub fn layer_command_for_test(&mut self, cmd: LayerCmd) {

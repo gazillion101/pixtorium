@@ -35,6 +35,8 @@ const CLASSIC: &[&str] = &[
     "gradient",
     // UX-180: reached through the Gradient tool (agents call it directly).
     "gradient_line",
+    // S-4: reached through the Shape tool (agents call it directly).
+    "shape",
 ];
 
 /// UX-242: operations kept for macros and agents that use them, but not

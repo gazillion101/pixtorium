@@ -569,6 +569,41 @@ pub const OPERATIONS: &[Operation] = &[
             color("to", [255, 255, 255], "End color"),
         ],
     },
+    // S-4: the Shape tool's operation (not in the menus: it needs two
+    // points, which the tool gives).
+    Operation {
+        name: "shape",
+        title: "Shape",
+        group: "fill",
+        description: "Draws a shape between two points, as the Shape tool does: a rectangle, a rounded rectangle or an ellipse in the box the points span, or a line or an arrow (its head at the second point) from the first point to the second. Antialiased, with a stroke of the given width and color (a width of 0 draws no stroke on the closed shapes) and, with fill on, the inside in the fill color. For marking up a screenshot: a box around something, an arrow pointing at it.",
+        reach: Reach::Pixels,
+        params: &[
+            choice(
+                "kind",
+                &["rectangle", "rounded", "ellipse", "line", "arrow"],
+                "rectangle",
+                "The shape",
+            ),
+            Param {
+                name: "points",
+                kind: Kind::Points {
+                    arity: 2,
+                    min: 2,
+                    max: 2,
+                },
+                help: "Opposite corners of the box, or a line's start and end, pixels",
+            },
+            int("width", 0, 100, 4, "Stroke width, pixels (0 = no stroke)"),
+            color("color", [255, 0, 0], "Stroke color"),
+            boolean(
+                "fill",
+                false,
+                "Fill the inside (rectangle, rounded, ellipse)",
+            ),
+            color("fill_color", [255, 255, 255], "Fill color"),
+            int("radius", 0, 500, 12, "rounded: corner radius, pixels"),
+        ],
+    },
     // Geometry
     Operation {
         name: "flip",
@@ -958,6 +993,14 @@ pub fn find(name: &str) -> Option<&'static Operation> {
 /// thirty steps of the same operation can be told apart. Colors, point
 /// lists, images and long words are left out.
 pub fn history_text(op: &Operation, params: &Map<String, Value>) -> String {
+    // S-2: a shape's step is named after its kind ("Rectangle", "Arrow").
+    if op.name == "shape" {
+        let kind = params.get("kind").and_then(Value::as_str).unwrap_or("");
+        return crate::ops::shapes::Kind::from_name(kind)
+            .unwrap_or_default()
+            .title()
+            .to_string();
+    }
     let mut parts: Vec<String> = Vec::new();
     for par in op.params {
         let Some(v) = params.get(par.name) else {
@@ -1739,6 +1782,9 @@ fn run_pixels(
             a.color("to")?,
         ));
     }
+    if op.name == "shape" {
+        return Ok(shape_of(a)?.draw(src, roi));
+    }
     if op.name == "dust_and_scratches" {
         return Ok(crate::ops::filters::dust_and_scratches(
             src,
@@ -2212,6 +2258,27 @@ pub fn variants(op: &Operation) -> Option<(&'static str, &'static [&'static str]
         })
 }
 
+/// S-4: the shape an operation call asks for.
+fn shape_of(a: &Args) -> Result<crate::ops::shapes::Shape, String> {
+    use crate::ops::shapes::{Kind, Shape};
+    let p = a.points("points")?;
+    let kind = Kind::from_name(a.choice("kind")?).unwrap_or_default();
+    let fill = if a.boolean("fill")? && kind.closed() {
+        Some(a.color("fill_color")?)
+    } else {
+        None
+    };
+    Ok(Shape {
+        kind,
+        a: (p[0][0], p[0][1]),
+        b: (p[1][0], p[1][1]),
+        width: a.int("width")? as f64,
+        color: a.color("color")?,
+        fill,
+        radius: a.int("radius")? as f64,
+    })
+}
+
 /// UX-209: the Picture hose's stamps, where they land, and the opacity.
 fn hose_parts(
     a: &Args,
@@ -2369,6 +2436,19 @@ pub fn fill_cover(
             h: m.h,
             data: stroke_band(m, width, position),
         };
+    }
+    // S-3: a shape covers what it draws (in the selection).
+    if op.name == "shape" {
+        let images = Images::new();
+        if let Ok(shape) = Args::new(op, params, &images).and_then(|a| shape_of(&a)) {
+            let mut cover = shape.cover(w, h);
+            if let Some(s) = selection {
+                for (c, s) in cover.data.iter_mut().zip(&s.data) {
+                    *c = (*c as u32 * *s as u32 / 255) as u8;
+                }
+            }
+            return cover;
+        }
     }
     // UX-209: the stamps cover by their own transparency (in the selection).
     if op.name == "picture_hose" {
@@ -3206,6 +3286,64 @@ mod tests {
                 assert!(out.w > 0 && out.h > 0, "{}", op.name);
             }
         }
+    }
+
+    /// S-4: `shape` draws between its two points through the selection,
+    /// covers what it draws, is named in History after its kind, and a
+    /// zero-size shape is no history step (L-3).
+    #[test]
+    fn shape_draws_covers_and_is_named_after_its_kind() {
+        let img = gradient(60, 40);
+        let op = find("shape").unwrap();
+        let p = json!({"kind": "rectangle", "points": [[10, 10], [40, 30]], "color": "#ff0000"});
+        let out = run(op, p.as_object().unwrap(), &img, None, &Images::new()).unwrap();
+        assert_eq!(out.get(10, 20), [255, 0, 0], "the border");
+        assert_eq!(out.get(25, 20), img.get(25, 20), "the inside");
+        // Through a selection: the stroke's right side is left out, and the
+        // coverage follows.
+        let mut m = Mask::empty(60, 40);
+        for y in 0..40 {
+            for x in 0..30 {
+                m.data[y * 60 + x] = 255;
+            }
+        }
+        let out = run(op, p.as_object().unwrap(), &img, Some(&m), &Images::new()).unwrap();
+        assert_eq!(out.get(10, 20), [255, 0, 0]);
+        assert_eq!(out.get(40, 20), img.get(40, 20), "outside the selection");
+        let cover = fill_cover(op, p.as_object().unwrap(), Some(&m), 60, 40);
+        assert_eq!(cover.get(10, 20), 255);
+        assert_eq!(cover.get(40, 20), 0);
+        assert_eq!(cover.get(25, 20), 0, "the inside is not covered");
+        // A fill without a stroke covers the inside only.
+        let p = json!({"kind": "ellipse", "points": [[10, 10], [50, 30]], "width": 0, "fill": true, "fill_color": "#0000ff"});
+        let out = run(op, p.as_object().unwrap(), &img, None, &Images::new()).unwrap();
+        assert_eq!(out.get(30, 20), [0, 0, 255]);
+        assert_eq!(out.get(10, 10), img.get(10, 10));
+        // History names the kind.
+        let arrow = json!({"kind": "arrow"});
+        assert_eq!(history_text(op, arrow.as_object().unwrap()), "Arrow");
+        assert_eq!(history_text(op, &Map::new()), "Rectangle");
+        // L-3: a zero-size shape changes nothing and leaves no step.
+        let mut d = crate::engine::Document::new(img.clone(), None);
+        let p = json!({"kind": "arrow", "points": [[20, 20], [20, 20]], "fill": true});
+        d.apply(
+            "shape",
+            p.as_object().unwrap(),
+            &Images::new(),
+            Mix::default(),
+        )
+        .unwrap();
+        assert!(d.history.is_empty(), "{:?}", d.history);
+        let p = json!({"kind": "arrow", "points": [[5, 20], [55, 20]]});
+        d.apply(
+            "shape",
+            p.as_object().unwrap(),
+            &Images::new(),
+            Mix::default(),
+        )
+        .unwrap();
+        assert_eq!(d.history.len(), 1);
+        assert_eq!(d.stack.flattened().get(30, 20), [255, 0, 0]);
     }
 
     #[test]

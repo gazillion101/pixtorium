@@ -666,6 +666,157 @@ fn the_gradient_tool_fills_along_the_drag() {
     assert_eq!(right, [255, 255, 255], "the end color past the end");
 }
 
+/// The test photo's own pixel at (x, y), as `photo` paints it.
+fn photo_pixel(w: usize, h: usize, x: usize, y: usize) -> [u8; 3] {
+    [
+        (x * 255 / w) as u8,
+        (y * 255 / h) as u8,
+        ((x + y) * 128 / (w + h)) as u8,
+    ]
+}
+
+/// S-1, S-2: U picks the Shape tool; a drag draws a rectangle whose
+/// border is the current color and whose middle is untouched, as one
+/// History step named "Rectangle"; Fill on fills the inside.
+#[test]
+fn the_shape_tool_draws_a_rectangle_in_one_step() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    assert_eq!(r.h.state().observe().tool, "Shape");
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Rectangle".to_string()], "{o:?}");
+    assert_eq!(
+        r.h.state().pixel(20, 40).unwrap(),
+        [0, 166, 166],
+        "the left edge is stroked in the current color"
+    );
+    assert_eq!(
+        r.h.state().pixel(50, 60).unwrap(),
+        [0, 166, 166],
+        "the bottom edge too"
+    );
+    assert_eq!(
+        r.h.state().pixel(50, 40).unwrap(),
+        photo_pixel(100, 80, 50, 40),
+        "the middle is untouched"
+    );
+    assert_eq!(
+        r.h.state().pixel(5, 5).unwrap(),
+        photo_pixel(100, 80, 5, 5),
+        "outside is untouched"
+    );
+    // Fill: the inside takes the fill color (white to start).
+    r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Fill")
+        .click();
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 2, "{o:?}");
+    assert_eq!(r.h.state().pixel(50, 40).unwrap(), [255, 255, 255]);
+    assert_eq!(r.h.state().pixel(20, 40).unwrap(), [0, 166, 166]);
+}
+
+/// S-1, S-2: an arrow's head at the end of the drag is wider than its
+/// shaft; the step is named "Arrow".
+#[test]
+fn the_shape_tool_draws_an_arrow_with_a_head() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    r.h.get_by_label("Kind").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Arrow").click();
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(10.0, 40.0), (50.0, 40.0), (90.0, 40.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Arrow".to_string()], "{o:?}");
+    let colored =
+        |x: usize, y: usize| r.h.state().pixel(x, y).unwrap() != photo_pixel(100, 80, x, y);
+    assert!(colored(40, 40), "the shaft");
+    assert!(!colored(40, 45), "beside the shaft: the shaft is 4 px wide");
+    assert!(colored(78, 44), "the head is wider than the shaft");
+    assert!(colored(78, 36), "on both sides");
+    assert!(!colored(5, 40), "nothing before the start");
+}
+
+/// S-2: Shift keeps a rectangle square.
+#[test]
+fn shift_makes_the_shape_square() {
+    let mut r = start(&[("a.png", 100, 100)], "");
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    r.h.input_mut().modifiers = egui::Modifiers::SHIFT;
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 30.0), (80.0, 40.0)]);
+    r.h.input_mut().modifiers = egui::Modifiers::NONE;
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Rectangle".to_string()], "{o:?}");
+    let colored =
+        |x: usize, y: usize| r.h.state().pixel(x, y).unwrap() != photo_pixel(100, 100, x, y);
+    assert!(colored(50, 20), "the top edge");
+    assert!(colored(50, 80), "the bottom edge of a 60 px square");
+    assert!(!colored(50, 40), "not where the unconstrained drag ended");
+    assert!(colored(80, 50), "the right edge");
+}
+
+/// S-3 (L-70): on an adjustment layer nothing is drawn and the user is
+/// told to select a pixel layer; on a text layer the shape makes it pixels
+/// (L-52).
+#[test]
+fn shapes_refuse_adjustment_layers_and_rasterize_text() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::AddAdjustment {
+            op: "invert",
+            params: serde_json::Map::new(),
+        });
+    r.h.run_steps(2);
+    let before = r.h.state().observe();
+    assert_eq!(before.layers.len(), 2, "{before:?}");
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, before.history, "nothing drawn: {o:?}");
+    assert_eq!(
+        o.message.as_deref(),
+        Some("The active layer is an adjustment layer; select a pixel layer to edit pixels."),
+        "{o:?}"
+    );
+    // A text layer becomes pixels.
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::NewText(
+            pixtorium::text::TextSpec {
+                text: "Hi".into(),
+                size: 30.0,
+                x: 10,
+                y: 10,
+                ..Default::default()
+            },
+        ));
+    r.h.run_steps(2);
+    assert!(r.h.state().active_is_text_for_test());
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Rectangle"),
+        "{o:?}"
+    );
+    assert!(!r.h.state().active_is_text_for_test(), "L-52: pixels now");
+    assert_eq!(r.h.state().pixel(20, 40).unwrap(), [0, 166, 166]);
+}
+
 /// UX-181: with Hue variation, a Color brush stroke over a flat
 /// picture leaves many colors along it, not one.
 #[test]

@@ -123,6 +123,7 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             12 => Tool::Move,
             13 => Tool::Ruler,
             14 => Tool::Gradient,
+            15 => Tool::Shape,
             _ => Tool::Rect,
         };
     }
@@ -278,6 +279,24 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     ) {
         params.grad.1 = [r, g, b];
     }
+    // S-1: the Shape tool's options.
+    if let Some(k) = get("SHAPE", "KIND").and_then(|k| crate::ops::shapes::Kind::from_name(k)) {
+        tools.shape_kind = k;
+    }
+    if let Some(v) = num("SHAPE", "WIDTH") {
+        tools.shape_width = v.clamp(0, 100) as u32;
+    }
+    tools.shape_fill = flag("SHAPE", "FILL").unwrap_or(tools.shape_fill);
+    if let (Some(r), Some(g), Some(b)) = (
+        byte("SHAPE", "FILLRED"),
+        byte("SHAPE", "FILLGREEN"),
+        byte("SHAPE", "FILLBLUE"),
+    ) {
+        tools.shape_fill_color = [r, g, b];
+    }
+    if let Some(v) = num("SHAPE", "RADIUS") {
+        tools.shape_radius = v.clamp(0, 500) as u32;
+    }
 
     if let Some(v) = num("GAMMA", "CHANNELS") {
         params.gamma_rgb = [v & 4 != 0, v & 2 != 0, v & 1 != 0];
@@ -329,6 +348,7 @@ pub fn serialize(
         Tool::Move => 12,
         Tool::Ruler => 13,
         Tool::Gradient => 14,
+        Tool::Shape => 15,
     };
     let edge = match tools.edge {
         Edge::Sharp => 0,
@@ -381,6 +401,15 @@ pub fn serialize(
     let _ = writeln!(
         s,
         "LEFTRED={lr}\nLEFTGREEN={lg}\nLEFTBLUE={lb}\nRIGHTRED={rr}\nRIGHTGREEN={rg}\nRIGHTBLUE={rb}"
+    );
+    let [fr, fg, fb] = tools.shape_fill_color;
+    let _ = writeln!(
+        s,
+        "\n[SHAPE]\nKIND={}\nWIDTH={}\nFILL={}\nFILLRED={fr}\nFILLGREEN={fg}\nFILLBLUE={fb}\nRADIUS={}",
+        tools.shape_kind.name(),
+        tools.shape_width,
+        b(tools.shape_fill),
+        tools.shape_radius
     );
     let [gr, gg, gb] = params.gamma_rgb;
     let _ = writeln!(
@@ -489,6 +518,11 @@ mod tests {
         assert_eq!(ini["MODE"]["GRIDSIZE"], "32");
         assert_eq!(ini["MODE"]["SNAP"], "0");
         assert_eq!(ini["MODE"]["RULERS"], "0");
+        // S-1: the Shape tool's options, and their defaults.
+        assert_eq!(ini["SHAPE"]["KIND"], "rectangle");
+        assert_eq!(ini["SHAPE"]["WIDTH"], "4");
+        assert_eq!(ini["SHAPE"]["FILL"], "0");
+        assert_eq!(ini["SHAPE"]["RADIUS"], "12");
         let g = Tools {
             grid: true,
             grid_size: 16,

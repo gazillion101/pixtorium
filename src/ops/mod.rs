@@ -16,6 +16,7 @@ pub mod oil_paint;
 pub mod painting;
 pub mod rain;
 pub mod ripples;
+pub mod shapes;
 pub mod transform;
 pub mod triangulate;
 pub mod tune;

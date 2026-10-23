@@ -1800,6 +1800,20 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-252 The Shape tool.** Rectangles, rounded rectangles, ellipses,
+  lines and arrows drawn antialiased on the active layer, for marking up a
+  screenshot: [shapes.md](shapes.md) (S-1 to S-5). Key U, after Gradient
+  in the toolbox; the options bar has the kind, the stroke's width and
+  color, Fill with its own color, and the corner radius; a drag draws one
+  History step named after the kind ("Rectangle", "Arrow"); Shift keeps a
+  rectangle square, an ellipse round and a line at a multiple of 45°. A
+  pixel edit as the Brush's (L-70): a text layer becomes pixels, on an
+  adjustment layer nothing is drawn and the user is told to choose a pixel
+  layer, inside the selection only. Agents: `shape {kind, points: [[x0,
+  y0], [x1, y1]], width, color, fill, fill_color, radius}`; the search
+  finds the tool by "arrow", "line", "box", "rectangle", "ellipse",
+  "circle", "annotate" and "mark up".
+
 - **UX-251 The generative panels (AS-88).** Generative fill, Generative
   expand and New from a description open a small window over the
   picture, titled with the command, with their fields, Generate (also

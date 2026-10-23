@@ -336,6 +336,10 @@ impl Entry {
             Entry::Interface(_) => "interface size font text scale ui",
             Entry::Tool(Tool::Gradient) => "gradient fade ramp blend",
             Entry::Tool(Tool::Ruler) => "ruler measure distance angle length",
+            // S-4: the Shape tool by what people draw with it.
+            Entry::Tool(Tool::Shape) => {
+                "shape arrow line box rectangle ellipse circle annotate mark up markup draw"
+            }
             Entry::RemoveBackground => "cutout cut out isolate subject transparent",
             _ => "",
         }
@@ -557,7 +561,7 @@ fn search(all: &[Entry], query: &str) -> Vec<Entry> {
 }
 
 /// Tool bar buttons, in order: areas, then painting and picking.
-const TOOLS: [(Tool, &str); 14] = [
+const TOOLS: [(Tool, &str); 15] = [
     (Tool::Move, icon::ARROWS_OUT_CARDINAL),
     (Tool::Rect, icon::SELECTION),
     (Tool::Ellipse, icon::CIRCLE_DASHED),
@@ -571,6 +575,7 @@ const TOOLS: [(Tool, &str); 14] = [
     (Tool::Eyedropper, icon::EYEDROPPER),
     (Tool::Ruler, icon::RULER),
     (Tool::Gradient, icon::GRADIENT),
+    (Tool::Shape, icon::SHAPES),
     (Tool::Crop, icon::CROP),
 ];
 
