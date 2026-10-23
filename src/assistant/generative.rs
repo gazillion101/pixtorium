@@ -7,7 +7,7 @@
 use serde_json::{Value, json};
 
 use super::{Material, Mcp, ModelSettings, material, outcome, picture, place_args, rpc};
-use crate::core::{Mask, Rect};
+use crate::core::{Image, Mask, Rect};
 
 /// Which command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,7 +32,7 @@ impl Kind {
 pub const FILL_NATURALLY: &str =
     "fill this area in naturally, matching and continuing its surroundings, adding nothing new";
 /// AS-90: what a new border is asked to become.
-pub const CONTINUE: &str = "continue the picture into the new border so the whole reads as one larger picture, with the same content, light, colors and perspective, and no frame or seam";
+pub const CONTINUE: &str = "Outpainting: this picture sits in the middle of a larger canvas. Replace everything outside the picture (the plain gray border) with a natural continuation of the scene beyond its edges: more of what is above, below and at the sides, with the same light, colors and perspective, and no frame or seam. Keep the picture itself unchanged";
 /// AS-91: a picture from words alone, over the whole (blank) frame.
 pub const NEW_PICTURE: &str = "replace the whole blank picture with a new picture of";
 
@@ -215,7 +215,10 @@ pub const RAMP: usize = 8;
 /// picture), so the generated border blends in; the rest of the picture
 /// is not selected.
 pub fn border_mask(w: usize, h: usize, at: Rect, sides: Sides) -> Mask {
-    let ramp = RAMP.min(at.w / 4).min(at.h / 4);
+    // At least RAMP, and a tenth of the picture's short side: the
+    // model's colors differ a little from the picture's, and a wider fade
+    // hides the join (an 8-pixel one showed as a frame).
+    let ramp = RAMP.max(at.w.min(at.h) / 10).min(at.w / 4).min(at.h / 4);
     let mut m = Mask {
         w,
         h,
@@ -245,6 +248,30 @@ pub fn border_mask(w: usize, h: usize, at: Rect, sides: Sides) -> Mask {
     m
 }
 
+/// AS-90: what the picture model is shown for a new border: plain middle
+/// gray, which the instruction (CONTINUE) names. Editing models keep much
+/// of what they are shown, so a white border came back as a pale haze;
+/// tried on a local FLUX.2 klein, a gray border with an explicit
+/// outpainting instruction came back as sky, street and houses. Only the
+/// copy sent to the model changes. `mask` is white where the border is; a
+/// picture with no unmasked part (a new picture from words) is returned
+/// unchanged.
+pub fn prefill_border(area: &Image, mask: &Image) -> Image {
+    if !mask.px.iter().any(|p| p[0] == 0) {
+        return area.clone();
+    }
+    const GRAY: u32 = 128;
+    let mut out = area.clone();
+    // Gray only where the mask is full: the fade into the picture (the
+    // ramp) is still picture, shown whole so the model continues it.
+    for (o, m) in out.px.iter_mut().zip(&mask.px) {
+        if m[0] == 255 {
+            *o = [GRAY as u8; 3];
+        }
+    }
+    out
+}
+
 /// AS-91: the sizes offered, the first the default.
 pub const SIZES: [(&str, usize, usize); 4] = [
     ("Square", 1024, 1024),
@@ -264,6 +291,32 @@ pub fn valid_size(w: usize, h: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// AS-90: the new border is shown to the model as plain gray, which the
+    /// instruction names, not white; the picture itself is unchanged.
+    #[test]
+    fn a_new_border_is_shown_as_gray() {
+        let (w, h) = (60, 40);
+        let mut area = Image::new(w, h, [255, 255, 255]);
+        let mut mask = Image::new(w, h, [255, 255, 255]);
+        for y in 10..30 {
+            for x in 15..45 {
+                area.set(x, y, [200, 40, 40]);
+                mask.set(x, y, [0, 0, 0]);
+            }
+        }
+        let out = prefill_border(&area, &mask);
+        assert_eq!(
+            out.get(20, 20),
+            area.get(20, 20),
+            "the picture is unchanged"
+        );
+        assert_eq!(out.get(2, 2), [128, 128, 128], "the border is plain gray");
+        assert_eq!(out.get(57, 20), [128, 128, 128]);
+        // A new picture from words: nothing to carry out.
+        let blank = Image::new(8, 8, [255, 255, 255]);
+        assert_eq!(prefill_border(&blank, &blank).px, blank.px);
+    }
     use crate::assistant::picture::Generator;
     use crate::core::Image;
     use crate::engine::{Document, Session};

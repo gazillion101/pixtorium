@@ -209,14 +209,25 @@ never looking at what it had done:
   four things to fill for that. It grows the canvas as Canvas size does
   (relative, anchored opposite the sides chosen; UX-169), so the new area
   is white on the bottom layer and transparent above, as Add border's
-  (UX-109); selects the new area, with a soft edge reaching 8 pixels into
-  the picture so the join blends (inside, nothing beyond those 8 pixels
-  changes); and runs the picture model on the whole picture (not only the
+  (UX-109); selects the new area, with a soft edge reaching into the
+  picture so the join blends (below: a tenth of its short side, at least 8
+  pixels; nothing beyond it changes); and runs the picture model on the whole picture (not only the
   area around the selection, which for one side would carry too little
   of the picture to continue: `generate_material {whole: true}`), scaled
   as AS-30. Two History steps: "Canvas size" (the new selection is part
   of it) and "Generate: <words>" ("expand" when there are none); two
   Undos give back the picture as it was.
+  What the model is shown (tried on a local FLUX.2 klein, 2026-10-22):
+  the new border as plain middle gray, named in an explicit outpainting
+  instruction ("this picture sits in the middle of a larger canvas; replace
+  the gray border with a natural continuation of the scene"); a white
+  border came back as a pale haze. The picture is sent whole, at sides in
+  multiples of 16 (models round to them; a mismatch stretched the result
+  into a ghosted band). The selection fades into the picture over a tenth
+  of its short side (at least 8 pixels), so the model's slightly different
+  colors join without a visible frame. A model may still draw its own
+  artifacts in a large sky; the result is a layer, so it can be erased or
+  undone.
 - **AS-91 New from a description** (File › New from a description…). A
   size: Square 1024 × 1024 (the default), Landscape 1536 × 1024, Portrait
   1024 × 1536, Wide 1920 × 1080, or Custom (1 to 8192 each side); and

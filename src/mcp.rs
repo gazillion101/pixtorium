@@ -1050,17 +1050,24 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             } else {
                 1.0
             };
-            let (area, mask_img) = if k != 1.0 {
-                let (sw, sh) = (
-                    ((r.w as f64 * k).round() as usize).max(1),
-                    ((r.h as f64 * k).round() as usize).max(1),
-                );
+            // Sides in multiples of 16: picture models round to them, and a
+            // picture that came back 848 tall for 838 sent was stretched
+            // on placing, showing as a ghosted band (AS-90).
+            let to16 = |v: f64| ((v / 16.0).round() as usize * 16).max(16);
+            let (sw, sh) = (to16(r.w as f64 * k), to16(r.h as f64 * k));
+            let (area, mask_img) = if (sw, sh) != (r.w, r.h) {
                 (
                     crate::ops::transform::resize(&area, sw, sh),
                     crate::ops::transform::resize(&mask_img, sw, sh),
                 )
             } else {
                 (area, mask_img)
+            };
+            // AS-90: a new border is shown as the gray the instruction names.
+            let area = if a.get("whole").and_then(Value::as_bool).unwrap_or(false) {
+                crate::assistant::generative::prefill_border(&area, &mask_img)
+            } else {
+                area
             };
             let png = |i: &Image| formats::encode(i, Format::Png).map_err(|e| e.to_string());
             let prompt = a.get("prompt").and_then(Value::as_str).unwrap_or("");
@@ -4085,11 +4092,12 @@ mod tests {
             None,
         )
         .unwrap();
-        // A small area is scaled up to 512 across for the model.
-        assert_eq!((mask.w, mask.h), (512, 333));
+        // A small area is scaled up to 512 across for the model, in
+        // multiples of 16 (AS-90).
+        assert_eq!((mask.w, mask.h), (512, 336));
         assert_eq!(
             (info["sent_width"].as_u64(), info["sent_height"].as_u64()),
-            (Some(512), Some(333))
+            (Some(512), Some(336))
         );
         assert_eq!(mask.get(256, 166), [255, 255, 255], "inside the selection");
         assert_eq!(mask.get(8, 8), [0, 0, 0]);
