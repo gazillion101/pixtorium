@@ -54,14 +54,20 @@ impl Server {
 
     /// Serves until stdin closes.
     pub fn run_stdio(&mut self) -> io::Result<()> {
-        let stdin = io::stdin();
-        let mut out = io::stdout().lock();
-        for line in stdin.lock().lines() {
-            let line = line?;
-            if line.trim().is_empty() {
-                continue;
-            }
-            if let Some(reply) = self.handle_line(&line) {
+        self.serve(io::stdin().lock(), io::stdout().lock())
+    }
+
+    /// Serves newline-delimited messages from `input` until it ends. A
+    /// line that is not UTF-8 gets a parse error; the server keeps serving.
+    pub fn serve(&mut self, mut input: impl BufRead, mut out: impl Write) -> io::Result<()> {
+        let mut buf = Vec::new();
+        while let Some(line) = read_message(&mut input, &mut buf)? {
+            let reply = match line {
+                Ok(line) if line.trim().is_empty() => continue,
+                Ok(line) => self.handle_line(line),
+                Err(()) => Some(not_utf8()),
+            };
+            if let Some(reply) = reply {
                 writeln!(out, "{reply}")?;
                 out.flush()?;
             }
@@ -73,6 +79,32 @@ impl Server {
     pub fn handle_line(&mut self, line: &str) -> Option<String> {
         handle(&mut self.session, line)
     }
+}
+
+/// Reads the next newline-delimited message into `buf`: `None` at the end
+/// of the input, `Some(Err(()))` for a line that is not UTF-8.
+pub fn read_message<'a>(
+    input: &mut impl BufRead,
+    buf: &'a mut Vec<u8>,
+) -> io::Result<Option<Result<&'a str, ()>>> {
+    buf.clear();
+    if input.read_until(b'\n', buf)? == 0 {
+        return Ok(None);
+    }
+    while matches!(buf.last(), Some(b'\n' | b'\r')) {
+        buf.pop();
+    }
+    Ok(Some(std::str::from_utf8(buf).map_err(|_| ())))
+}
+
+/// The answer to a line that is not UTF-8.
+pub fn not_utf8() -> String {
+    error(
+        Value::Null,
+        -32700,
+        "parse error: the message is not valid UTF-8",
+    )
+    .to_string()
 }
 
 /// Handles one JSON-RPC message against `ws`; returns the reply, if any
@@ -95,7 +127,22 @@ pub fn handle(ws: &mut dyn Workspace, line: &str) -> Option<String> {
             .to_string(),
         );
     }
+    if msg.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+        let id = msg.get("id").cloned().unwrap_or(Value::Null);
+        return Some(error(id, -32600, "invalid request: jsonrpc must be \"2.0\"").to_string());
+    }
     let id = msg.get("id").cloned()?;
+    // An id is a string or a whole number this side can give back exactly.
+    if !(id.is_string() || id.is_i64() || id.is_u64() || id.is_null()) {
+        return Some(
+            error(
+                Value::Null,
+                -32600,
+                "invalid request: id must be a string or a whole number",
+            )
+            .to_string(),
+        );
+    }
     let method = msg.get("method").and_then(Value::as_str).unwrap_or("");
     let params = msg.get("params").cloned().unwrap_or(json!({}));
     let result = match method {
@@ -267,6 +314,9 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                 "batch" => {
                     let n = name_of()?;
                     let m = macros::find(n).ok_or(format!("macro: there is no macro `{n}`"))?;
+                    if let Some(path) = macros::loop_in(&m, &macros::all()) {
+                        return Err(format!("macro {}: {}", m.name, macros::loop_message(&path)));
+                    }
                     let folder = |k: &str| {
                         a.get(k)
                             .and_then(Value::as_str)
@@ -313,7 +363,8 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     macros::keep(Macro {
                         name: n.trim().to_string(),
                         steps,
-                    })?;
+                    })
+                    .map_err(|e| format!("macro save: {e}"))?;
                     Ok(vec![text(&format!(
                         "Kept macro \"{}\" ({count} steps).",
                         n.trim()
@@ -375,19 +426,8 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
             // The size asked for, refused as asked (it was cut to 30000 a
             // side first: 50000 x 10 made 30000 x 10, and 100000 x 100000
             // said "30000 x 30000 is too large").
-            let too_large = || {
-                format!(
-                    "{w} x {h} is too large: at most 30000 pixels a side and {} megapixels",
-                    crate::core::MAX_PIXELS / 1_000_000
-                )
-            };
-            if w > 30000 || h > 30000 {
-                return Err(too_large());
-            }
+            size_within_limits(w, h)?;
             let (w, h) = (w as usize, h as usize);
-            if crate::core::checked_area(w, h).is_none() {
-                return Err(too_large());
-            }
             let c = color_arg(a, "color")?.unwrap_or([255, 255, 255]);
             let id = ws.add(Image::new(w, h, c), None);
             Ok(vec![text(&format!("Created \"{id}\": {w} x {h} pixels."))])
@@ -609,7 +649,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             if action == "add_lightroom_file" {
                 // UX-157: a Lightroom preset as adjustment layers.
                 let path = str_arg(a, "path")?;
-                let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+                let bytes = formats::read_file(std::path::Path::new(path))
+                    .map_err(|e| format!("cannot read {path}: {e}"))?;
                 let preset =
                     formats::presets::parse_lightroom_xmp(&String::from_utf8_lossy(&bytes))
                         .map_err(|e| format!("{path}: {e}"))?;
@@ -647,7 +688,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             if action == "add_levels_file" {
                 // UX-156: a Photoshop levels preset as adjustment layers.
                 let path = str_arg(a, "path")?;
-                let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+                let bytes = formats::read_file(std::path::Path::new(path))
+                    .map_err(|e| format!("cannot read {path}: {e}"))?;
                 let sets =
                     formats::presets::parse_alv(&bytes).map_err(|e| format!("{path}: {e}"))?;
                 if sets.is_empty() {
@@ -685,7 +727,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             if action == "add_curves_file" {
                 // UX-153: a Photoshop curves preset as adjustment layers.
                 let path = str_arg(a, "path")?;
-                let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+                let bytes = formats::read_file(std::path::Path::new(path))
+                    .map_err(|e| format!("cannot read {path}: {e}"))?;
                 let curves =
                     formats::presets::parse_acv(&bytes).map_err(|e| format!("{path}: {e}"))?;
                 if curves.is_empty() {
@@ -1135,6 +1178,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
         }
         "generate_place" => {
             let r = rect_arg(a)?.ok_or("give x, y, width and height (from generate_material)")?;
+            size_within_limits(r.w as i64, r.h as i64)?;
             let data = str_arg(a, "png")?;
             let bytes = crate::assistant::picture::decode_base64(data)
                 .ok_or("png: expected base64 picture data")?;
@@ -1773,7 +1817,31 @@ pub fn play_macro(
     doc_id: Option<&str>,
     m: &crate::engine::macros::Macro,
 ) -> Result<Vec<String>, String> {
-    use crate::engine::macros::Step;
+    use crate::engine::macros::{self, Step};
+    use std::cell::Cell;
+    thread_local! {
+        static DEPTH: Cell<usize> = const { Cell::new(0) };
+    }
+    // UX-254: a macro that plays itself is not played at all, and macros
+    // playing macros stop at a depth limit.
+    if let Some(path) = macros::loop_in(m, &macros::all()) {
+        return Err(format!("macro {}: {}", m.name, macros::loop_message(&path)));
+    }
+    if DEPTH.get() >= macros::MAX_DEPTH {
+        return Err(format!(
+            "macro {}: macros play other macros at most {} deep, so it stopped there",
+            m.name,
+            macros::MAX_DEPTH
+        ));
+    }
+    struct Deeper;
+    impl Drop for Deeper {
+        fn drop(&mut self) {
+            DEPTH.set(DEPTH.get() - 1);
+        }
+    }
+    DEPTH.set(DEPTH.get() + 1);
+    let _deeper = Deeper;
     let mut said = Vec::new();
     for (k, step) in m.steps.iter().enumerate() {
         let Step::Tool { tool: t, arguments } = step else {
@@ -2039,6 +2107,22 @@ fn color_arg(a: &Map<String, Value>, k: &str) -> Result<Option<crate::core::Rgb>
 }
 
 /// `x`, `y`, `width`, `height` when all are present.
+/// A picture's size within what the editor makes: at most 30000 pixels a
+/// side and `MAX_PIXELS` in all.
+fn size_within_limits(w: i64, h: i64) -> Result<(), String> {
+    let fits = (1..=30000).contains(&w)
+        && (1..=30000).contains(&h)
+        && crate::core::checked_area(w as usize, h as usize).is_some();
+    if fits {
+        Ok(())
+    } else {
+        Err(format!(
+            "{w} x {h} is too large: at most 30000 pixels a side and {} megapixels",
+            crate::core::MAX_PIXELS / 1_000_000
+        ))
+    }
+}
+
 fn rect_arg(a: &Map<String, Value>) -> Result<Option<Rect>, String> {
     if !["x", "y", "width", "height"]
         .iter()
@@ -2310,6 +2394,30 @@ mod tests {
         assert!(r.contains("40 x 30 pixels"), "{r}");
     }
 
+    /// A line that is not UTF-8 gets a parse error and the server keeps
+    /// serving the lines after it.
+    #[test]
+    fn a_line_that_is_not_utf8_is_answered_and_serving_goes_on() {
+        let mut input: Vec<u8> = Vec::new();
+        input.extend_from_slice(
+            b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"x\":\"\xff\"}}\n",
+        );
+        input.extend_from_slice(b"\xc3\n");
+        input.extend_from_slice(b"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\r\n");
+        let mut out = Vec::new();
+        Server::new().serve(&input[..], &mut out).unwrap();
+        let replies: Vec<Value> = String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(replies.len(), 3, "{replies:?}");
+        assert_eq!(replies[0]["error"]["code"], -32700);
+        assert_eq!(replies[1]["error"]["code"], -32700);
+        assert_eq!(replies[2]["id"], 2);
+        assert!(replies[2]["result"].is_object());
+    }
+
     /// UX-188: in the browser `select` offers no subject or object.
     #[test]
     fn the_web_select_offers_no_model_shapes() {
@@ -2470,6 +2578,83 @@ mod tests {
             "{}",
             said(&r)
         );
+    }
+
+    /// UX-254: a macro that plays itself, directly or through others, is
+    /// refused when kept and not played when one is already kept; a long
+    /// chain of macros playing macros stops at the depth limit.
+    #[test]
+    fn a_macro_that_plays_itself_is_refused() {
+        use crate::engine::macros::{self, Macro, Step};
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 8, "height": 6}));
+        let plays = |n: &str| json!({"tool": "macro", "arguments": {"action": "play", "name": n}});
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "save", "name": "selfplay", "steps": [plays("selfplay")]}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("can't play itself"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "save", "name": "A", "steps": [plays("B")]}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "save", "name": "B", "steps": [
+                {"tool": "macro", "arguments": {"action": "batch", "name": "a", "from": "x", "to": "y"}}
+            ]}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("B \u{2192} A \u{2192} B"), "{}", said(&r));
+        // One kept before the check (an older file) is not played.
+        let step = |n: &str| Step::tool("macro", json!({"action": "play", "name": n}));
+        macros::save(&[
+            Macro {
+                name: "A".into(),
+                steps: vec![step("B")],
+            },
+            Macro {
+                name: "B".into(),
+                steps: vec![step("A")],
+            },
+        ])
+        .unwrap();
+        for action in ["play", "batch"] {
+            let r = tool(
+                &mut s,
+                "macro",
+                json!({"action": action, "name": "A", "from": dir.path(), "to": dir.path().join("out")}),
+            );
+            assert!(
+                said(&r).contains("can't play itself"),
+                "{action}: {}",
+                said(&r)
+            );
+        }
+        // A chain deeper than the limit, with no loop, stops in words.
+        let chain: Vec<Macro> = (0..12)
+            .map(|k| Macro {
+                name: format!("C{k}"),
+                steps: vec![if k < 11 {
+                    step(&format!("C{}", k + 1))
+                } else {
+                    Step::tool("select", json!({"shape": "none"}))
+                }],
+            })
+            .collect();
+        macros::save(&chain).unwrap();
+        let r = tool(&mut s, "macro", json!({"action": "play", "name": "C0"}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("at most 8 deep"), "{}", said(&r));
+        let r = tool(&mut s, "macro", json!({"action": "play", "name": "C5"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
     }
 
     /// AS-87: the assistant lists the lessons, starts one (a new
@@ -4060,6 +4245,48 @@ mod tests {
         assert_eq!(r["isError"], false, "{r}");
     }
 
+    /// F-16: open_image refuses a device instead of reading it forever.
+    #[cfg(unix)]
+    #[test]
+    fn open_image_refuses_a_device() {
+        let mut s = Server::new();
+        let r = tool(&mut s, "open_image", json!({"path": "/dev/zero"}));
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(said(&r).contains("not an ordinary file"), "{}", said(&r));
+        let r = tool(&mut s, "new_image", json!({"width": 4, "height": 4}));
+        assert_eq!(r["isError"], false, "{r}");
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_curves_file", "path": "/dev/urandom"}),
+        );
+        assert!(said(&r).contains("not an ordinary file"), "{}", said(&r));
+    }
+
+    /// AC-10: only JSON-RPC 2.0, and an id this side can give back exactly.
+    #[test]
+    fn the_version_and_the_id_are_checked() {
+        let mut s = Server::new();
+        let r = s
+            .handle_line(r#"{"jsonrpc":"1.0","id":1,"method":"ping"}"#)
+            .unwrap();
+        assert!(r.contains("-32600") && r.contains("2.0"), "{r}");
+        let r = s.handle_line(r#"{"id":1,"method":"ping"}"#).unwrap();
+        assert!(r.contains("-32600"), "{r}");
+        let r = s
+            .handle_line(r#"{"jsonrpc":"2.0","id":123456789012345678901234567890,"method":"ping"}"#)
+            .unwrap();
+        assert!(r.contains("-32600") && r.contains("whole number"), "{r}");
+        let r = s
+            .handle_line(r#"{"jsonrpc":"2.0","id":1.5,"method":"ping"}"#)
+            .unwrap();
+        assert!(r.contains("-32600"), "{r}");
+        let r = s
+            .handle_line(r#"{"jsonrpc":"2.0","id":18446744073709551615,"method":"ping"}"#)
+            .unwrap();
+        assert!(r.contains(r#""id":18446744073709551615"#), "{r}");
+    }
+
     /// AS-42: a size without a position is at the corner; a position alone
     /// is still refused.
     #[test]
@@ -4200,6 +4427,17 @@ mod tests {
         );
         assert_eq!(r["isError"], false, "{r}");
         assert_eq!(r["structuredContent"]["steps"], json!(["Generate: a boat"]));
+        // A rectangle beyond what a picture can be is refused in words (it
+        // aborted on allocation).
+        for (w, h) in [(100000, 100000), (30000, 30000), (30001, 10)] {
+            let r = tool(
+                &mut s,
+                "generate_place",
+                json!({"png": base64(&png), "x": 0, "y": 0, "width": w, "height": h}),
+            );
+            assert_eq!(r["isError"], true, "{r}");
+            assert!(said(&r).contains("too large"), "{}", said(&r));
+        }
         let img = s.session.image(&s.session.list()[0].0).unwrap();
         assert_eq!(img.get(100, 50), [0, 200, 0], "inside the selection");
         assert_eq!(

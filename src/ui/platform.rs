@@ -37,6 +37,8 @@ pub struct Picked {
     pub name: String,
     pub path: Option<PathBuf>,
     pub bytes: Vec<u8>,
+    /// Why the file could not be read (F-16), if it could not.
+    pub error: Option<String>,
 }
 
 pub struct Files {
@@ -136,21 +138,23 @@ impl Files {
                 let name = path
                     .file_name()
                     .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-                match std::fs::read(&path) {
+                match crate::formats::read_file(&path) {
                     Ok(bytes) => {
                         let _ = self.tx.send(Picked {
                             purpose,
                             name,
                             path: Some(path),
                             bytes,
+                            error: None,
                         });
                     }
                     Err(e) => {
                         let _ = self.tx.send(Picked {
                             purpose,
-                            name: format!("{name}: {e}"),
+                            name,
                             path: Some(path),
                             bytes: Vec::new(),
+                            error: Some(e.to_string()),
                         });
                     }
                 }
@@ -203,6 +207,7 @@ impl Files {
                         name: "Pasted.png".into(),
                         path: None,
                         bytes,
+                        error: None,
                     });
                 }
                 Ok(None) => {
@@ -364,15 +369,20 @@ async fn send_file(
     ctx: eframe::egui::Context,
 ) {
     let name = file.name();
-    let bytes = match wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await {
-        Ok(buf) => js_sys::Uint8Array::new(&buf).to_vec(),
-        Err(_) => Vec::new(),
+    // F-16: a file too big is refused before it is read.
+    let (bytes, error) = match crate::formats::check_size(file.size() as usize) {
+        Err(e) => (Vec::new(), Some(e.to_string())),
+        Ok(()) => match wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await {
+            Ok(buf) => (js_sys::Uint8Array::new(&buf).to_vec(), None),
+            Err(_) => (Vec::new(), None),
+        },
     };
     let _ = tx.send(Picked {
         purpose,
         name,
         path: None,
         bytes,
+        error,
     });
     // Nothing else would wake the app to show the file.
     ctx.request_repaint();

@@ -172,8 +172,77 @@ pub fn find(name: &str) -> Option<Macro> {
         .find(|m| m.name.eq_ignore_ascii_case(name.trim()))
 }
 
-/// Keeps `m`, replacing one of the same name.
+/// How deep macros may play other macros (UX-254).
+pub const MAX_DEPTH: usize = 8;
+
+/// The macro a step plays (`macro play` or `macro batch`), if it plays one.
+pub fn played_by(step: &Step) -> Option<&str> {
+    match step {
+        Step::Tool { tool, arguments }
+            if tool == "macro"
+                && matches!(arguments["action"].as_str(), Some("play" | "batch")) =>
+        {
+            arguments["name"].as_str().map(str::trim)
+        }
+        _ => None,
+    }
+}
+
+/// UX-254: the chain of names by which `m` comes to play itself, directly
+/// or through other macros in `kept` (`m` stands for one of the same
+/// name), or None when it never does.
+pub fn loop_in(m: &Macro, kept: &[Macro]) -> Option<Vec<String>> {
+    fn walk(
+        steps: &[Step],
+        start: &str,
+        kept: &[Macro],
+        path: &mut Vec<String>,
+        seen: &mut Vec<String>,
+    ) -> bool {
+        for name in steps.iter().filter_map(played_by) {
+            if name.eq_ignore_ascii_case(start) {
+                path.push(start.to_string());
+                return true;
+            }
+            if seen.iter().any(|s| s.eq_ignore_ascii_case(name)) {
+                continue;
+            }
+            seen.push(name.to_string());
+            let Some(next) = kept.iter().find(|k| k.name.eq_ignore_ascii_case(name)) else {
+                continue;
+            };
+            path.push(next.name.clone());
+            if walk(&next.steps, start, kept, path, seen) {
+                return true;
+            }
+            path.pop();
+        }
+        false
+    }
+    let others: Vec<Macro> = kept
+        .iter()
+        .filter(|k| !k.name.eq_ignore_ascii_case(&m.name))
+        .cloned()
+        .collect();
+    let mut path = vec![m.name.clone()];
+    walk(&m.steps, &m.name, &others, &mut path, &mut Vec::new()).then_some(path)
+}
+
+/// What to say about a macro that plays itself along `path`.
+pub fn loop_message(path: &[String]) -> String {
+    format!(
+        "a macro can't play itself, and \u{201c}{}\u{201d} would ({})",
+        path[0],
+        path.join(" \u{2192} ")
+    )
+}
+
+/// Keeps `m`, replacing one of the same name; refuses one that would play
+/// itself (UX-254).
 pub fn keep(m: Macro) -> Result<(), String> {
+    if let Some(path) = loop_in(&m, &all()) {
+        return Err(loop_message(&path));
+    }
     let mut all = load();
     all.retain(|x| !x.name.eq_ignore_ascii_case(&m.name));
     all.push(m);
@@ -216,5 +285,34 @@ mod tests {
         assert_eq!(steps[1].describe(), "posterize");
         assert!(steps[0].request(3).unwrap().contains("\"tools/call\""));
         assert_eq!(steps[2].request(3), None);
+    }
+
+    /// UX-254: the chain by which a macro plays itself.
+    #[test]
+    fn a_loop_is_found_with_its_chain() {
+        let plays = |n: &str| Step::tool("macro", json!({"action": "play", "name": n}));
+        let m = |n: &str, steps: Vec<Step>| Macro {
+            name: n.into(),
+            steps,
+        };
+        let kept = vec![
+            m("B", vec![plays("C")]),
+            m(
+                "C",
+                vec![Step::tool("select", json!({"shape": "all"})), plays("a")],
+            ),
+            m("D", vec![plays("B")]),
+        ];
+        assert_eq!(
+            loop_in(&m("A", vec![plays("B")]), &kept),
+            Some(vec!["A".into(), "B".into(), "C".into(), "A".into()])
+        );
+        assert_eq!(
+            loop_in(&m("A", vec![plays("A")]), &[]),
+            Some(vec!["A".into(), "A".into()])
+        );
+        // D plays the loop B, C, A but is not part of it.
+        assert_eq!(loop_in(&m("E", vec![plays("D")]), &kept), None);
+        assert_eq!(loop_in(&m("A", vec![plays("missing")]), &kept), None);
     }
 }

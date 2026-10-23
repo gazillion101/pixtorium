@@ -1848,6 +1848,13 @@ issues closed).
   before that drag stays as it was). The tools listen again once every
   finger is lifted. Fingers that meet at one point leave the zoom as it
   was (a pinch's ratio of no distance is not a zoom).
+- **UX-254 A macro never plays itself.** Keeping a macro that would play
+  itself (a `macro play` or `macro batch` step naming it, directly or
+  through other macros) is refused, naming the chain ("A → B → A"); one
+  kept before this check is not played, from Edit › Macros, by an agent
+  or in a batch, and says why. Macros playing other macros stop at 8 deep,
+  in words. Finding (QA of 0.2.1): such a macro overflowed the stack and
+  ended the program, and stayed in macros.json as a trap.
 
 - **UX-253 Transform handles on the Move tool (move-tool.md M-7 to
   M-14).** With the Move tool the active layer's content sits in a frame

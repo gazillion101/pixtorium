@@ -174,3 +174,13 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   PNM files open (binary and text forms): color, gray, and black and white
   (1 is black). The Open dialog lists them as "Netpbm (PBM, PGM, PPM)"
   (UX-165). They are not written.
+
+- **F-16 Only ordinary files of a bounded size are read.** Opening (File ›
+  Open, a file dropped on the window, a panel's file, an agent's
+  `open_image` and preset files) reads only an ordinary file: a folder, a
+  device or a pipe is refused ("it is not an ordinary file") without
+  reading it, and a file larger than 2 GB is refused by its size before it
+  is read, saying how large it is; the reading itself stops at that size
+  if the file grows. In the browser the file's size is checked before its
+  contents are read. Finding (QA of 0.2.1): `/dev/zero` was read until
+  memory ran out.

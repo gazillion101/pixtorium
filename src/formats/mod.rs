@@ -145,9 +145,64 @@ impl From<image::ImageError> for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// F-16: the largest file Pixtorium reads.
+pub const MAX_FILE_BYTES: u64 = 2 << 30;
+
+/// F-16: what is said of a path that is not an ordinary file.
+pub const NOT_A_FILE: &str = "it is not an ordinary file (a folder, a device or a pipe)";
+
+/// F-16: the end of what is said of a file too big to read.
+pub const FILE_TOO_BIG: &str = "more than Pixtorium opens";
+
+fn file_too_big(len: u64) -> std::io::Error {
+    let gb = |n: u64| n as f64 / (1u64 << 30) as f64;
+    std::io::Error::new(
+        std::io::ErrorKind::InvalidInput,
+        format!(
+            "the file is {:.1} GB, {FILE_TOO_BIG} ({} GB at most)",
+            gb(len),
+            gb(MAX_FILE_BYTES)
+        ),
+    )
+}
+
+/// F-16: reads a file to open: only an ordinary file (never a device or a
+/// pipe, which may never end), of at most [`MAX_FILE_BYTES`], and never
+/// more than that even if it grows while being read.
+pub fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let meta = std::fs::metadata(path)?;
+    if !meta.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            NOT_A_FILE,
+        ));
+    }
+    if meta.len() > MAX_FILE_BYTES {
+        return Err(file_too_big(meta.len()));
+    }
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    std::fs::File::open(path)?
+        .take(MAX_FILE_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_FILE_BYTES {
+        return Err(file_too_big(bytes.len() as u64));
+    }
+    Ok(bytes)
+}
+
+/// F-16: bytes already read (a file given by the browser) are refused
+/// past the same size.
+pub fn check_size(len: usize) -> std::io::Result<()> {
+    if len as u64 > MAX_FILE_BYTES {
+        return Err(file_too_big(len as u64));
+    }
+    Ok(())
+}
+
 /// Load any supported image as 24-bit RGB.
 pub fn load(path: &Path) -> Result<Image> {
-    load_bytes(&std::fs::read(path)?, Format::from_path(path))
+    load_bytes(&read_file(path)?, Format::from_path(path))
 }
 
 /// The start of an error that says a format is known but not opened yet.
@@ -588,7 +643,7 @@ pub fn encode_jpeg(img: &Image, quality: u8) -> Result<Vec<u8>> {
 /// Opens a file as layers: OpenRaster keeps its layers, other formats are
 /// one layer.
 pub fn open_layers(path: &Path) -> Result<crate::engine::layers::Stack> {
-    let bytes = std::fs::read(path)?;
+    let bytes = read_file(path)?;
     open_layers_bytes(&bytes, Format::from_path(path))
 }
 
@@ -602,7 +657,7 @@ pub fn open_layers_bytes(
 /// [`open_layers`], with notes on what could not be kept (Photoshop
 /// features Pixtorium doesn't have).
 pub fn open_layers_path_noted(path: &Path) -> Result<(crate::engine::layers::Stack, Vec<String>)> {
-    let bytes = std::fs::read(path)?;
+    let bytes = read_file(path)?;
     open_layers_noted(&bytes, Format::from_path(path))
 }
 
@@ -1066,6 +1121,42 @@ mod cut_short_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// F-16: only an ordinary file is read, and only up to the limit.
+    #[test]
+    fn only_ordinary_files_of_a_bounded_size_are_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let e = read_file(dir.path()).unwrap_err().to_string();
+        assert!(e.contains(NOT_A_FILE), "{e}");
+        #[cfg(unix)]
+        for dev in ["/dev/zero", "/dev/urandom"] {
+            let e = read_file(Path::new(dev)).unwrap_err().to_string();
+            assert!(e.contains(NOT_A_FILE), "{dev}: {e}");
+            let e = load(Path::new(dev)).unwrap_err().to_string();
+            assert!(e.contains(NOT_A_FILE), "{dev}: {e}");
+        }
+        #[cfg(unix)]
+        {
+            let fifo = dir.path().join("fifo.png");
+            let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+            if made.is_ok_and(|s| s.success()) {
+                let e = open_layers(&fifo).unwrap_err().to_string();
+                assert!(e.contains(NOT_A_FILE), "{e}");
+            }
+        }
+        let huge = dir.path().join("huge.tif");
+        std::fs::File::create(&huge)
+            .unwrap()
+            .set_len(MAX_FILE_BYTES + 1)
+            .unwrap();
+        let e = open_layers_path_noted(&huge).unwrap_err().to_string();
+        assert!(e.contains(FILE_TOO_BIG) && e.contains("2.0 GB"), "{e}");
+        assert!(check_size(MAX_FILE_BYTES as usize + 1).is_err());
+        assert!(check_size(10).is_ok());
+        let small = dir.path().join("small.bin");
+        std::fs::write(&small, b"abc").unwrap();
+        assert_eq!(read_file(&small).unwrap(), b"abc");
+    }
 
     /// F-15: Netpbm pictures open, as in Photoshop: color (PPM,
     /// binary and text), gray (PGM) and black and white (PBM).

@@ -3,7 +3,7 @@
 //! the stdio bridge for Claude Desktop (AC-4) and the entry written into
 //! its settings (AC-5).
 
-use std::io::{self, BufRead, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -65,12 +65,15 @@ pub fn run_bridge(url: &str) -> io::Result<()> {
         .build()
         .into();
     let mut out = io::stdout().lock();
-    for line in io::stdin().lock().lines() {
-        let line = line?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        if let Some(reply) = relay(&agent, url, &line) {
+    let mut input = io::stdin().lock();
+    let mut buf = Vec::new();
+    while let Some(line) = crate::mcp::read_message(&mut input, &mut buf)? {
+        let reply = match line {
+            Ok(line) if line.trim().is_empty() => continue,
+            Ok(line) => relay(&agent, url, line),
+            Err(()) => Some(crate::mcp::not_utf8()),
+        };
+        if let Some(reply) = reply {
             writeln!(out, "{reply}")?;
             out.flush()?;
         }

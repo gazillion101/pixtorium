@@ -1669,6 +1669,9 @@ impl App {
     /// Files arrive from the file picker (on the desktop at once, in the
     /// browser asynchronously) or dropped on the window.
     fn handle_picked(&mut self, p: platform::Picked) {
+        if let Some(e) = &p.error {
+            return self.open_failed(&p.name, false, e);
+        }
         if p.bytes.is_empty() {
             self.open_failed(&p.name, true, "");
             return;
@@ -6569,21 +6572,35 @@ impl App {
             match (f.path, f.bytes) {
                 // UX-154: a panel's file dropped from disk loads into
                 // the panel, as in the browser.
-                (Some(p), _) if purpose != platform::Purpose::Open => match std::fs::read(&p) {
-                    Ok(bytes) => self.handle_picked(platform::Picked {
+                (Some(p), _) if purpose != platform::Purpose::Open => {
+                    match formats::read_file(&p) {
+                        Ok(bytes) => self.handle_picked(platform::Picked {
+                            purpose,
+                            name,
+                            path: Some(p),
+                            bytes,
+                            error: None,
+                        }),
+                        Err(e) => self.message = Some(format!("Can't read {name}: {e}")),
+                    }
+                }
+                (Some(p), _) => self.open_path(p),
+                (None, Some(bytes)) => self.handle_picked(match formats::check_size(bytes.len()) {
+                    // F-16.
+                    Err(e) => platform::Picked {
                         purpose,
                         name,
-                        path: Some(p),
-                        bytes,
-                    }),
-                    Err(e) => self.message = Some(format!("Can't read {name}: {e}")),
-                },
-                (Some(p), _) => self.open_path(p),
-                (None, Some(bytes)) => self.handle_picked(platform::Picked {
-                    purpose,
-                    name,
-                    path: None,
-                    bytes: bytes.to_vec(),
+                        path: None,
+                        bytes: Vec::new(),
+                        error: Some(e.to_string()),
+                    },
+                    Ok(()) => platform::Picked {
+                        purpose,
+                        name,
+                        path: None,
+                        bytes: bytes.to_vec(),
+                        error: None,
+                    },
                 }),
                 _ => {}
             }
@@ -7874,7 +7891,11 @@ pub fn open_failure(failed: &[(String, bool)], detail: &str) -> String {
     let Some((name, empty)) = failed.last() else {
         return String::new();
     };
-    if detail.contains("too large") {
+    if detail.contains(crate::formats::NOT_A_FILE) || detail.contains(crate::formats::FILE_TOO_BIG)
+    {
+        // F-16.
+        format!("Can't open {name}: {detail}.")
+    } else if detail.contains("too large") {
         format!(
             "Can't open {name}: it is bigger than {} megapixels, the most Pixtorium can edit.",
             crate::core::MAX_PIXELS / 1_000_000

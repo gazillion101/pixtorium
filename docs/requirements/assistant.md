@@ -680,6 +680,8 @@ never looking at what it had done:
   is too large: at most 30000 pixels a side and 100 megapixels"). Finding:
   each side was cut to 30000 first, so 50000 x 10 made a 30000 x 10
   picture, and 100000 x 100000 said "30000 x 30000 is too large".
+  `generate_place` keeps to the same limits for its rectangle (a 100000 x
+  100000 one ended the program trying to allocate it).
 
 - **AS-87 Lessons the assistant teaches.** Not scripted lesson
   files: a lesson is a short goal the assistant teaches from. Each is the

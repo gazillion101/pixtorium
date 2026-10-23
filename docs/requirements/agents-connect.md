@@ -61,3 +61,8 @@ differently (checked 2026-10-09):
   value) gets `-32600 invalid request`; `new_image` with a width or height
   below 1 says "width and height must be at least 1" (it had quietly made a
   1 pixel image). Found probing the endpoint with malformed requests.
+- **AC-10** Every line gets an answer and the server keeps serving: a line
+  that is not UTF-8 gets `-32700 parse error` (it had ended the stdio
+  server); a message whose `jsonrpc` is not `"2.0"`, or whose id is neither
+  a string nor a whole number (a fraction, or one too large to give back
+  exactly), gets `-32600 invalid request`.

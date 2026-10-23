@@ -2849,6 +2849,37 @@ fn dropped_files_open_or_say_why_not() {
     assert!(o.message.is_some(), "the person is told: {o:?}");
 }
 
+/// F-16: a device or a file too big dropped on the window is refused in
+/// words before it is read (an endless one was read until memory ran out).
+#[cfg(unix)]
+#[test]
+fn an_endless_or_huge_file_is_not_read() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    let huge = r._dir.path().join("huge.png");
+    // Sparse: as long as it says, without the disk space.
+    std::fs::File::create(&huge)
+        .unwrap()
+        .set_len(pixtorium::formats::MAX_FILE_BYTES + 1)
+        .unwrap();
+    for (path, said) in [
+        ("/dev/zero".into(), "not an ordinary file"),
+        (huge, "more than Pixtorium opens"),
+    ] {
+        r.h.input_mut().dropped_files.push(egui::DroppedFile {
+            path: Some(path),
+            ..Default::default()
+        });
+        r.h.run_steps(3);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.tabs.len(), 1, "nothing opened: {o:?}");
+        assert!(
+            o.message.as_deref().is_some_and(|m| m.contains(said)),
+            "{o:?}"
+        );
+    }
+}
+
 /// Coverage (ui/mod.rs): the Theme menu and the brush-edge choice work, and
 /// the Clone brush says how to use it.
 #[test]
@@ -7862,6 +7893,54 @@ fn a_recorded_macro_replays_the_steps() {
     let o = r.h.state().observe();
     assert_eq!(o.history.len(), 2, "{o:?}");
     assert_eq!(look(&r), done, "played back");
+}
+
+/// UX-254: a macro kept before the check that plays itself through another
+/// is not played from Edit › Macros, and one that plays such a macro stops
+/// at that step, in words (playing them had overflowed the stack).
+#[test]
+fn a_macro_that_plays_itself_is_not_played() {
+    use pixtorium::engine::macros::{self, Macro, Step};
+    let mut r = start(&[("a.png", 40, 30)], "");
+    let plays = |n: &str| Step::tool("macro", serde_json::json!({"action": "play", "name": n}));
+    macros::save(&[
+        Macro {
+            name: "Ping".into(),
+            steps: vec![plays("Pong")],
+        },
+        Macro {
+            name: "Pong".into(),
+            steps: vec![plays("Ping")],
+        },
+        Macro {
+            name: "Outer".into(),
+            steps: vec![
+                Step::tool("apply", serde_json::json!({"operation": "invert"})),
+                plays("Ping"),
+            ],
+        },
+    ])
+    .unwrap();
+    menu(&mut r, "Edit", &["Macros", "Play Ping"]);
+    r.settle();
+    let o = r.h.state().observe();
+    let m = o.message.clone().unwrap_or_default();
+    assert!(
+        m.contains("can't play itself") && m.contains("Ping \u{2192} Pong \u{2192} Ping"),
+        "{o:?}"
+    );
+    assert!(o.history.is_empty(), "{o:?}");
+    menu(&mut r, "Edit", &["Macros", "Play Outer"]);
+    for _ in 0..10 {
+        r.settle();
+        r.h.run_steps(2);
+    }
+    let o = r.h.state().observe();
+    let m = o.message.clone().unwrap_or_default();
+    assert!(
+        m.contains("stopped at step 2") && m.contains("can't play itself"),
+        "{o:?}"
+    );
 }
 
 /// UX-206: the ready-made "Heavy black dust" macro is

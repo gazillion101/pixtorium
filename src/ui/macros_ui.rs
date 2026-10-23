@@ -202,6 +202,10 @@ impl App {
             self.message = Some("Open a picture to play a macro on.".into());
             return;
         }
+        if let Some(path) = macros::loop_in(&m, &macros::all()) {
+            self.message = Some(format!("Not played: {}.", macros::loop_message(&path)));
+            return;
+        }
         self.player = Some(Player {
             name: m.name,
             steps: m.steps,
