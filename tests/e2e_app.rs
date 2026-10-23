@@ -8159,6 +8159,67 @@ fn a_corner_drag_scales_the_layer_as_one_step() {
     assert_eq!(px(&r, 100, 50), [255, 0, 0], "the block as it was");
 }
 
+/// M-9 (#447): opening an operation's panel closes an open transform as
+/// its own step, and the operation's Apply is a step after it: one Undo
+/// takes back the operation only.
+#[test]
+fn an_operation_closes_the_transform_first() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    drag_over(
+        &mut r,
+        200.0,
+        &[(120.0, 60.0), (130.0, 65.0), (140.0, 70.0)],
+    );
+    assert_eq!(px(&r, 135, 65), [255, 0, 0], "scaled, live");
+    r.palette("levels");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Levels"), "{o:?}");
+    assert_eq!(
+        o.history,
+        vec!["Generate: block", "Transform layer"],
+        "opening the panel closed the transform: {o:?}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Generate: block", "Transform layer", "Levels"],
+        "{o:?}"
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(2);
+    r.settle();
+    assert_eq!(px(&r, 135, 65), [255, 0, 0], "still scaled");
+
+    // A transform made while the panel is open closes before Apply.
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    r.palette("levels");
+    r.settle();
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    drag_over(
+        &mut r,
+        200.0,
+        &[(120.0, 60.0), (130.0, 65.0), (140.0, 70.0)],
+    );
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Generate: block"], "still open: {o:?}");
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Generate: block", "Transform layer", "Levels"],
+        "{o:?}"
+    );
+}
+
 /// M-9: Escape while a transform is open puts the content back and
 /// records nothing.
 #[test]

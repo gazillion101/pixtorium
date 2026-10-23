@@ -596,6 +596,19 @@ struct TransformSession {
     affine: crate::ops::transform::Affine,
     /// Whether the picture had unsaved changes when it opened.
     modified: bool,
+    /// The panel or dialog open when it opened (`dialog_key`): opening
+    /// another one closes the transform first (M-9).
+    panel: Option<String>,
+}
+
+/// Which panel or dialog is open, to tell when another one opens.
+fn dialog_key(d: &Option<Dialog>) -> Option<String> {
+    Some(match d.as_ref()? {
+        Dialog::Op(cmd, _) => format!("op {}", cmd.title()),
+        Dialog::Catalog(op, _) => format!("catalog {}", op.name),
+        Dialog::Adjust { layer, .. } => format!("adjust {layer}"),
+        other => format!("{:?}", std::mem::discriminant(other)),
+    })
 }
 
 fn edge(e: tools::Edge) -> sel::Edge {
@@ -4196,6 +4209,7 @@ impl App {
                 bounds,
                 affine: a,
                 modified: d.modified,
+                panel: dialog_key(&self.dialog),
             });
         }
         let Some(s) = self.transform.as_mut() else {
@@ -4234,7 +4248,8 @@ impl App {
     }
 
     /// M-9, each frame: the transform closes when another tool is chosen,
-    /// another layer is active or another image is shown; it ends as it is
+    /// another layer is active, another image is shown or a panel or
+    /// dialog opens (another operation is about to run); it ends as it is
     /// when something else recorded a step meanwhile.
     fn transform_guard(&mut self) {
         let Some(s) = &self.transform else {
@@ -4247,6 +4262,7 @@ impl App {
         if d.undo_steps() != s.steps {
             self.transform = None;
         } else if self.tools.tool != Tool::Move
+            || dialog_key(&self.dialog) != s.panel
             || self.docs.get(self.active).is_none_or(|a| a.id != s.doc)
             || d.stack.active_layer().id != s.layer
         {
@@ -4472,6 +4488,8 @@ impl App {
         op: &'static Operation,
         params: serde_json::Map<String, serde_json::Value>,
     ) {
+        // M-9: an open transform closes as its own step first.
+        self.transform_close(true);
         // A geometry preview is the flattened look; Apply runs on the layers.
         let ready = op.reach == Reach::Pixels
             && self.preview.proxy_of.is_none()
@@ -4513,6 +4531,8 @@ impl App {
 
     /// OK in a dialog: use the finished preview if it matches, else run it.
     fn accept_dialog(&mut self, cmd: Cmd, params: OpParams) {
+        // M-9: an open transform closes as its own step first.
+        self.transform_close(true);
         let key = format!("{} | {:?}", apply::preview_key(cmd, &params), self.next_mix);
         let ready = self.preview.img.is_some()
             && self.preview.key == key

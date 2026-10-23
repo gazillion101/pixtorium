@@ -57,8 +57,10 @@ reference; ours commits by itself instead of waiting for Enter.
   turns follow, so quality is lost once, not per drag. The transform
   closes as **one** History step, "Transform layer" (or "Move layer" when
   it only moved, L-60), when Enter is pressed, another tool is chosen,
-  another layer becomes active, another image is shown, or any other
-  command runs (it closes first, then the command runs). Escape, or Undo
+  another layer becomes active, another image is shown, an operation's
+  panel or a dialog opens, or any other command runs, an operation applied
+  from its panel included (it closes first, as its own step, then the
+  command runs). Escape, or Undo
   while a transform is open, cancels it: the content is as it was, and no
   step is recorded. A drag that changes nothing opens nothing.
 - **M-10 Text stays text when it can.** Moving and proportional scaling

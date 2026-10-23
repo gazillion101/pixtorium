@@ -319,6 +319,10 @@ impl App {
         if close || escape {
             result = Some(false);
         }
+        if result == Some(true) {
+            // M-9: an open transform closes as its own step first.
+            self.transform_close(true);
+        }
         let Some(d) = self.docs.get_mut(self.active) else {
             return;
         };
