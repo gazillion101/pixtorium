@@ -597,6 +597,17 @@ never looking at what it had done:
   "Running on this computer" once it answers. The line changes by itself as
   the state does, after a download too, without reopening the panel.
 
+- **AS-93 The built-in model's server is small and ends with Pixtorium.**
+  llama-server runs one conversation (one slot) with a 16k-token
+  context, and fits the model's layers to the GPU leaving 1.5 GB free, so
+  the window keeps the memory it needs to draw. It ends when Pixtorium
+  ends, however it ends: File › Exit, a SIGTERM, SIGINT or SIGHUP, a crash
+  or a kill (on Linux it is told to end with Pixtorium; on Windows it runs
+  in a job object that closes with Pixtorium). Each Pixtorium keeps the
+  record of its own server, named by its own process id; at start, only
+  the servers of a Pixtorium that is gone are stopped, never another
+  running Pixtorium's.
+
 - **AS-81 The built-in model's hardware is checked before the download, and
   the benchmark has a floor.** The Assistant panel, where it offers
   the 5 GB download of the built-in model, first looks at this computer:

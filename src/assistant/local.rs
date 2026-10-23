@@ -314,9 +314,11 @@ pub struct Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        #[cfg(unix)]
+        CHILD.store(0, Ordering::Relaxed);
         let _ = self.child.kill();
         let _ = self.child.wait();
-        if let Some(pidfile) = data_dir().map(|d| d.join("llama-server.pid")) {
+        if let Some(pidfile) = pid_file() {
             let _ = std::fs::remove_file(pidfile);
         }
     }
@@ -340,20 +342,85 @@ fn free_port() -> Option<u16> {
         .map(|a| a.port())
 }
 
-/// A llama-server left running by a Pixtorium that crashed: stopped, so
-/// it does not hold memory.
-fn stop_leftover() {
-    let Some(pidfile) = data_dir().map(|d| d.join("llama-server.pid")) else {
-        return;
+/// AS-83: this instance's record of its llama-server: the server's process
+/// id, in a file named after this Pixtorium's own process id, so a second
+/// Pixtorium never takes the first one's server for a leftover.
+fn pid_file() -> Option<PathBuf> {
+    data_dir().map(|d| d.join(format!("llama-server-{}.pid", std::process::id())))
+}
+
+/// The records in `dir` left by a Pixtorium that is gone (`alive` says
+/// whether a process id runs), with the server's process id in each.
+fn leftovers(dir: &Path, alive: impl Fn(u32) -> bool) -> Vec<(PathBuf, String)> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
     };
-    let Ok(pid) = std::fs::read_to_string(&pidfile) else {
-        return;
-    };
-    let pid = pid.trim();
+    let mut found = Vec::new();
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let owner = match name
+            .strip_prefix("llama-server")
+            .and_then(|r| r.strip_suffix(".pid"))
+        {
+            // A record without an owner's id: no Pixtorium can claim it.
+            Some("") => None,
+            Some(r) => match r.strip_prefix('-').and_then(|n| n.parse::<u32>().ok()) {
+                Some(n) => Some(n),
+                None => continue,
+            },
+            None => continue,
+        };
+        if owner.is_some_and(|o| o == std::process::id() || alive(o)) {
+            continue;
+        }
+        let pid = std::fs::read_to_string(e.path()).unwrap_or_default();
+        found.push((e.path(), pid.trim().to_string()));
+    }
+    found
+}
+
+/// Does process `pid` run?
+fn process_alive(pid: u32) -> bool {
     #[cfg(unix)]
-    if pid.chars().all(|c| c.is_ascii_digit()) && !pid.is_empty() {
-        // Only if that process really is a llama-server (the number may
-        // have been reused).
+    {
+        // SAFETY: signal 0 only checks that the process exists.
+        let r = unsafe { libc::kill(pid as libc::pid_t, 0) };
+        r == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    }
+    #[cfg(windows)]
+    {
+        Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).contains(&format!("\"{pid}\"")))
+            .unwrap_or(true)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = pid;
+        true
+    }
+}
+
+/// llama-servers left running by a Pixtorium that crashed: stopped, so
+/// they do not hold memory. Servers of other Pixtoriums still running are
+/// left alone.
+fn stop_leftover() {
+    let Some(dir) = data_dir() else { return };
+    for (pidfile, pid) in leftovers(&dir, process_alive) {
+        stop_if_llama(&pid);
+        let _ = std::fs::remove_file(pidfile);
+    }
+}
+
+/// Stops process `pid` if it really is a llama-server (the number may
+/// have been reused).
+fn stop_if_llama(pid: &str) {
+    if pid.is_empty() || !pid.chars().all(|c| c.is_ascii_digit()) {
+        return;
+    }
+    #[cfg(unix)]
+    {
         let cmd = Command::new("ps")
             .args(["-p", pid, "-o", "command="])
             .output()
@@ -364,7 +431,7 @@ fn stop_leftover() {
         }
     }
     #[cfg(windows)]
-    if pid.chars().all(|c| c.is_ascii_digit()) && !pid.is_empty() {
+    {
         let list = Command::new("tasklist")
             .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
             .output()
@@ -374,9 +441,175 @@ fn stop_leftover() {
             let _ = Command::new("taskkill").args(["/PID", pid, "/F"]).status();
         }
     }
-    #[cfg(not(any(unix, windows)))]
-    let _ = pid;
-    let _ = std::fs::remove_file(pidfile);
+}
+
+/// The context, in tokens: the tools and a picture need about 16k. One
+/// conversation at a time (one slot), so the memory llama.cpp sets aside
+/// for it stays small and the GPU keeps room for the window.
+pub const CONTEXT: u32 = 16384;
+/// The GPU memory, in MiB, llama.cpp leaves free when it fits the model.
+pub const GPU_MARGIN_MIB: u32 = 1536;
+
+/// llama-server's arguments after the model files.
+fn server_args(port: u16) -> Vec<String> {
+    [
+        "--jinja",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        &port.to_string(),
+        // A fixed context and one slot: llama.cpp would otherwise size
+        // the context to what the GPU holds (the model's full window, for
+        // several slots), leaving the window without memory.
+        "--ctx-size",
+        &CONTEXT.to_string(),
+        "--parallel",
+        "1",
+        // The layers are fitted to the memory there is (other programs
+        // may hold the GPU), keeping this margin free.
+        "--fit-target",
+        &GPU_MARGIN_MIB.to_string(),
+        // No thinking: answers come in seconds, and tool use does not
+        // need it.
+        "--reasoning",
+        "off",
+    ]
+    .iter()
+    .map(|a| a.to_string())
+    .collect()
+}
+
+/// The running server's process id, for the signal handler (0: none).
+#[cfg(unix)]
+static CHILD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+
+/// SIGTERM, SIGINT or SIGHUP to Pixtorium: the server goes too, then the
+/// signal does what it would have done.
+#[cfg(unix)]
+extern "C" fn on_signal(sig: libc::c_int) {
+    let pid = CHILD.load(Ordering::Relaxed);
+    // SAFETY: kill, signal and raise are async-signal-safe.
+    unsafe {
+        if pid > 0 {
+            libc::kill(pid, libc::SIGTERM);
+        }
+        libc::signal(sig, libc::SIG_DFL);
+        libc::raise(sig);
+    }
+}
+
+/// Makes sure the server ends with Pixtorium however Pixtorium ends.
+#[cfg(unix)]
+fn tie_to_this_process(child: &Child) {
+    CHILD.store(child.id() as i32, Ordering::Relaxed);
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        for sig in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
+            // SAFETY: installs a handler that only makes signal-safe calls;
+            // a signal someone chose to ignore stays ignored.
+            unsafe {
+                let old = libc::signal(sig, on_signal as *const () as libc::sighandler_t);
+                if old == libc::SIG_IGN {
+                    libc::signal(sig, libc::SIG_IGN);
+                }
+            }
+        }
+    });
+}
+
+/// A job object that ends its processes when Pixtorium ends (its handle
+/// closes with the process, whatever the cause).
+#[cfg(windows)]
+fn tie_to_this_process(child: &Child) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+        SetInformationJobObject,
+    };
+    static JOB: OnceLock<usize> = OnceLock::new();
+    let job = *JOB.get_or_init(|| {
+        // SAFETY: plain Win32 calls on a job object this function owns; the
+        // handle is kept open for the life of the process on purpose.
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return 0;
+            }
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const core::ffi::c_void,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            job as usize
+        }
+    });
+    if job != 0 {
+        // SAFETY: both handles are valid: the job above, the child's own.
+        unsafe {
+            AssignProcessToJobObject(job as _, child.as_raw_handle() as _);
+        }
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+fn tie_to_this_process(_child: &Child) {}
+
+/// Spawns `cmd`. On Linux the child is told to end when its parent thread
+/// ends (PR_SET_PDEATHSIG), so it is spawned from a thread that lives as
+/// long as Pixtorium: the server then ends even when Pixtorium is killed or
+/// crashes.
+fn spawn_tied(mut cmd: Command) -> std::io::Result<Child> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        use std::sync::mpsc;
+        type Job = (Command, mpsc::Sender<std::io::Result<Child>>);
+        static SPAWNER: OnceLock<Mutex<mpsc::Sender<Job>>> = OnceLock::new();
+        // SAFETY: prctl and getppid are async-signal-safe, as pre_exec needs.
+        unsafe {
+            let parent = libc::getpid();
+            cmd.pre_exec(move || {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                // The parent may have ended before the line above.
+                if libc::getppid() != parent {
+                    libc::_exit(1);
+                }
+                Ok(())
+            });
+        }
+        let spawner = SPAWNER.get_or_init(|| {
+            let (tx, rx) = mpsc::channel::<Job>();
+            let _ = std::thread::Builder::new()
+                .name("model-server".into())
+                .spawn(move || {
+                    for (mut cmd, back) in rx {
+                        let _ = back.send(cmd.spawn());
+                    }
+                });
+            Mutex::new(tx)
+        });
+        let (back, answer) = mpsc::channel();
+        spawner
+            .lock()
+            .map_err(|_| std::io::Error::other("spawner lock"))?
+            .send((cmd, back))
+            .map_err(|_| std::io::Error::other("no spawner thread"))?;
+        let child = answer
+            .recv()
+            .map_err(|_| std::io::Error::other("no spawner thread"))??;
+        tie_to_this_process(&child);
+        Ok(child)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let child = cmd.spawn()?;
+        tie_to_this_process(&child);
+        Ok(child)
+    }
 }
 
 /// Starts llama-server with the model and waits until it answers.
@@ -389,31 +622,16 @@ pub fn start(server: &Path, models: &Path) -> Result<Server, String> {
         .and_then(|p| std::fs::File::create(p).ok())
         .map(Stdio::from)
         .unwrap_or_else(Stdio::null);
-    let child = Command::new(server)
-        .arg("-m")
+    let mut cmd = Command::new(server);
+    cmd.arg("-m")
         .arg(models.join(FILES[0].0))
         .arg("--mmproj")
         .arg(models.join(FILES[1].0))
-        // llama.cpp fits layers and context to the memory there is
-        // (other programs may hold the GPU); the tools and pictures need
-        // at least 16k tokens of context. No thinking: answers come in
-        // seconds, and tool use does not need it.
-        .args([
-            "--jinja",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            &port.to_string(),
-            "--fit-ctx",
-            "16384",
-            "--reasoning",
-            "off",
-        ])
+        .args(server_args(port))
         .stdout(Stdio::null())
-        .stderr(stderr)
-        .spawn()
-        .map_err(|e| format!("cannot start {}: {e}", server.display()))?;
-    if let Some(pidfile) = data_dir().map(|d| d.join("llama-server.pid")) {
+        .stderr(stderr);
+    let child = spawn_tied(cmd).map_err(|e| format!("cannot start {}: {e}", server.display()))?;
+    if let Some(pidfile) = pid_file() {
         let _ = std::fs::write(pidfile, child.id().to_string());
     }
     let mut s = Server { child, port };
@@ -573,6 +791,59 @@ mod hardware_tests {
         // The probe itself does not fail where it is known to work.
         #[cfg(target_os = "linux")]
         assert!(super::memory_bytes().is_some_and(|m| m > 256 * 1024 * 1024));
+    }
+}
+
+#[cfg(test)]
+mod server_tests {
+    use super::*;
+
+    /// AS-83: one conversation, a capped context, and room left on the GPU.
+    #[test]
+    fn the_server_is_started_small() {
+        let a = server_args(8080).join(" ");
+        assert!(a.contains("--ctx-size 16384"), "{a}");
+        assert!(a.contains("--parallel 1"), "{a}");
+        assert!(a.contains("--fit-target 1536"), "{a}");
+        assert!(a.contains("--host 127.0.0.1 --port 8080"), "{a}");
+    }
+
+    /// AS-83: a record is a leftover only when the Pixtorium that wrote
+    /// it is gone; another running Pixtorium keeps its server.
+    #[test]
+    fn only_a_gone_pixtoriums_server_is_a_leftover() {
+        let dir = tempfile::tempdir().unwrap();
+        let me = std::process::id();
+        std::fs::write(dir.path().join(format!("llama-server-{me}.pid")), "11").unwrap();
+        std::fs::write(dir.path().join("llama-server-777.pid"), "12").unwrap();
+        std::fs::write(dir.path().join("llama-server-778.pid"), "13").unwrap();
+        std::fs::write(dir.path().join("llama-server.pid"), "14").unwrap();
+        std::fs::write(dir.path().join("llama-server.log"), "x").unwrap();
+        let mut found: Vec<String> = leftovers(dir.path(), |p| p == 777)
+            .into_iter()
+            .map(|(_, pid)| pid)
+            .collect();
+        found.sort();
+        assert_eq!(found, ["13", "14"]);
+    }
+
+    /// The server outlives the thread that asked for it (on Linux it is
+    /// told to end with the thread that spawned it).
+    #[cfg(unix)]
+    #[test]
+    fn a_tied_child_outlives_the_thread_that_asked() {
+        let mut child = std::thread::spawn(|| {
+            let mut c = Command::new("sleep");
+            c.arg("30");
+            spawn_tied(c).unwrap()
+        })
+        .join()
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(matches!(child.try_wait(), Ok(None)), "still running");
+        CHILD.store(0, Ordering::Relaxed);
+        let _ = child.kill();
+        let _ = child.wait();
     }
 }
 
