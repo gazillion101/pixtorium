@@ -122,6 +122,10 @@ pub fn layer_step(cmd: &LayerCmd, after: &Stack) -> Option<Step> {
         LayerCmd::NewText(spec) => action("add_text", spec.to_json()),
         LayerCmd::SetText(spec) => action("set_text", spec.to_json()),
         LayerCmd::Offset(dx, dy) => action("move", json!({"dx": dx, "dy": dy})),
+        LayerCmd::Transform(t) => action(
+            "transform",
+            json!({"scale_x": t.sx, "scale_y": t.sy, "degrees": t.degrees, "dx": t.dx, "dy": t.dy}),
+        ),
         LayerCmd::Lock(k) => action(
             if l.lock.get(*k) { "lock" } else { "unlock" },
             json!({"lock": k.name()}),

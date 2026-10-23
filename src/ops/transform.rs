@@ -1200,6 +1200,301 @@ pub fn deform_fragment(
     wa_fragment(img, alpha, r, src.h)
 }
 
+// ---------------------------------------------------------------------------
+// A layer's transform (move-tool.md M-7 to M-14, layers.md L-61)
+// ---------------------------------------------------------------------------
+
+#[cfg(not(target_arch = "wasm32"))]
+use rayon::prelude::*;
+
+/// A layer scaled, turned and moved about a point: `sx`, `sy` scale it,
+/// `degrees` turn it (counter-clockwise, as Rotate), then it moves by
+/// `(dx, dy)` image pixels. Coordinates are the image's (top-down).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Affine {
+    pub sx: f64,
+    pub sy: f64,
+    pub degrees: f64,
+    pub dx: f64,
+    pub dy: f64,
+}
+
+/// spec/Layers.agda `Shape` (L-61): what a transform does to the shape of
+/// the content, which decides whether a text layer stays text (M-10) and
+/// what the image-pixels lock allows (M-13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    /// A move only.
+    Moved,
+    /// A proportional scale, with or without a move.
+    Scaled,
+    /// A turn, a free scale or a flip.
+    Turned,
+}
+
+impl Shape {
+    /// The oracle's word for it (spec/Oracle.agda).
+    pub fn name(self) -> &'static str {
+        match self {
+            Shape::Moved => "moved",
+            Shape::Scaled => "scaled",
+            Shape::Turned => "turned",
+        }
+    }
+}
+
+impl Default for Affine {
+    fn default() -> Self {
+        Affine::IDENTITY
+    }
+}
+
+impl Affine {
+    pub const IDENTITY: Affine = Affine {
+        sx: 1.0,
+        sy: 1.0,
+        degrees: 0.0,
+        dx: 0.0,
+        dy: 0.0,
+    };
+
+    /// A move alone.
+    pub fn moved(dx: f64, dy: f64) -> Affine {
+        Affine {
+            dx,
+            dy,
+            ..Affine::IDENTITY
+        }
+    }
+
+    /// The turn in (-180, 180].
+    fn turn(&self) -> f64 {
+        let d = self.degrees.rem_euclid(360.0);
+        if d > 180.0 { d - 360.0 } else { d }
+    }
+
+    /// Is every part a number that transforms something?
+    pub fn is_valid(&self) -> bool {
+        [self.sx, self.sy, self.degrees, self.dx, self.dy]
+            .iter()
+            .all(|v| v.is_finite())
+            && self.sx != 0.0
+            && self.sy != 0.0
+    }
+
+    /// Changes nothing (L-61: the identity does nothing).
+    pub fn is_identity(&self) -> bool {
+        self.sx == 1.0 && self.sy == 1.0 && self.turn() == 0.0 && self.dx == 0.0 && self.dy == 0.0
+    }
+
+    pub fn shape(&self) -> Shape {
+        if self.turn() != 0.0 || self.sx <= 0.0 || self.sy <= 0.0 {
+            Shape::Turned
+        } else if self.sx == 1.0 && self.sy == 1.0 {
+            Shape::Moved
+        } else if self.sx == self.sy {
+            Shape::Scaled
+        } else {
+            Shape::Turned
+        }
+    }
+
+    /// A move by whole pixels (which needs no resampling, L-60).
+    pub fn is_whole_move(&self) -> bool {
+        self.shape() == Shape::Moved && self.dx.fract() == 0.0 && self.dy.fract() == 0.0
+    }
+
+    fn rot(&self) -> (f64, f64) {
+        let r = self.turn().to_radians();
+        (r.cos(), r.sin())
+    }
+
+    /// Where the point `p` lands, about `c`.
+    pub fn apply(&self, c: (f64, f64), p: (f64, f64)) -> (f64, f64) {
+        let (x, y) = ((p.0 - c.0) * self.sx, (p.1 - c.1) * self.sy);
+        let (cs, sn) = self.rot();
+        // Counter-clockwise on a top-down picture.
+        (
+            x * cs + y * sn + c.0 + self.dx,
+            -x * sn + y * cs + c.1 + self.dy,
+        )
+    }
+
+    /// The point that lands on `q`, about `c` (the inverse of `apply`).
+    pub fn unapply(&self, c: (f64, f64), q: (f64, f64)) -> (f64, f64) {
+        let (x, y) = (q.0 - c.0 - self.dx, q.1 - c.1 - self.dy);
+        let (cs, sn) = self.rot();
+        let (u, v) = (x * cs - y * sn, x * sn + y * cs);
+        (u / self.sx + c.0, v / self.sy + c.1)
+    }
+
+    /// The corners of `r` (pixel edges) where they land.
+    pub fn corners(&self, c: (f64, f64), r: Rect) -> [(f64, f64); 4] {
+        let (x0, y0) = (r.x as f64, r.y as f64);
+        let (x1, y1) = ((r.x + r.w) as f64, (r.y + r.h) as f64);
+        [(x0, y0), (x1, y0), (x1, y1), (x0, y1)].map(|p| self.apply(c, p))
+    }
+}
+
+/// The center of `r` (where its pixel edges meet).
+pub fn center_of(r: Rect) -> (f64, f64) {
+    (r.x as f64 + r.w as f64 / 2.0, r.y as f64 + r.h as f64 / 2.0)
+}
+
+/// The inverse map of `t` about `c`, in 1/16 pixel fixed point as the warp
+/// engine takes it (top-down here, not WA). Pixels are sampled at their
+/// centers, so a shape's edges land where its pixel edges go.
+fn affine_map(t: &Affine, c: (f64, f64)) -> impl Fn(i64, i64) -> (i64, i64) {
+    let t = *t;
+    move |x16, y16| {
+        let q = (x16 as f64 / 16.0 + 0.5, y16 as f64 / 16.0 + 0.5);
+        let (sx, sy) = t.unapply(c, q);
+        (
+            ((sx - 0.5) * 16.0).round() as i64,
+            ((sy - 0.5) * 16.0).round() as i64,
+        )
+    }
+}
+
+/// The 1/15 bilinear weights and the top-left neighbor of a 1/16 source
+/// position (as `bilinear15`), for a sampler that weighs coverage too.
+#[inline]
+fn taps15(sx: i64, sy: i64) -> ((i64, i64), [u32; 4]) {
+    let (fx, fy) = ((sx & 15) as u32, (sy & 15) as u32);
+    (
+        (sx >> 4, sy >> 4),
+        [
+            (15 - fx) * (15 - fy),
+            fx * (15 - fy),
+            (15 - fx) * fy,
+            fx * fy,
+        ],
+    )
+}
+
+/// A row of destination pixels of a layer: the colors weighed by their
+/// coverage, so transparent neighbors lend no color to the edge; where
+/// nothing lands the pixel is white and clear.
+fn warp_layer_row(
+    img: &Image,
+    alpha: &Mask,
+    y: usize,
+    x0: usize,
+    x1: usize,
+    m: &dyn Map,
+) -> (Vec<Rgb>, Vec<u8>) {
+    let (w, h) = (img.w as i64, img.h as i64);
+    let mut px = vec![[255u8; 3]; x1 - x0];
+    let mut cov = vec![0u8; x1 - x0];
+    for x in x0..x1 {
+        let (sx, sy) = m.map((x as i64) << 4, (y as i64) << 4);
+        let ((ix, iy), wts) = taps15(sx, sy);
+        let mut sum = [0u32; 3];
+        let mut a_sum = 0u32;
+        for (k, (ox, oy)) in [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().enumerate() {
+            let (nx, ny) = (ix + ox, iy + oy);
+            if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                continue;
+            }
+            let i = (ny * w + nx) as usize;
+            let a = alpha.data[i] as u32 * wts[k];
+            if a == 0 {
+                continue;
+            }
+            a_sum += a;
+            let c = img.px[i];
+            for ch in 0..3 {
+                sum[ch] += c[ch] as u32 * a;
+            }
+        }
+        if a_sum > 0 {
+            px[x - x0] = [
+                (sum[0] / a_sum) as u8,
+                (sum[1] / a_sum) as u8,
+                (sum[2] / a_sum) as u8,
+            ];
+            cov[x - x0] = (a_sum / 225) as u8;
+        }
+    }
+    (px, cov)
+}
+
+/// A pixel layer under `t` about `c`, resampled bilinearly once: its
+/// picture and its coverage. What is transformed off the image is gone,
+/// what is uncovered is clear (M-12).
+pub fn affine_layer(img: &Image, alpha: &Mask, t: &Affine, c: (f64, f64)) -> (Image, Mask) {
+    let (w, h) = (img.w, img.h);
+    let mut out = Image::new(w, h, [255, 255, 255]);
+    let mut cov = Mask::empty(w, h);
+    let src = alpha.bounds();
+    if src.is_empty() || w == 0 || h == 0 {
+        return (out, cov);
+    }
+    // Only where the content can land.
+    let corners = t.corners(c, src);
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for (x, y) in corners {
+        x0 = x0.min(x);
+        y0 = y0.min(y);
+        x1 = x1.max(x);
+        y1 = y1.max(y);
+    }
+    let clampw = |v: f64, n: usize| v.clamp(0.0, n as f64) as usize;
+    let (x0, x1) = (clampw((x0 - 2.0).floor(), w), clampw((x1 + 2.0).ceil(), w));
+    let (y0, y1) = (clampw((y0 - 2.0).floor(), h), clampw((y1 + 2.0).ceil(), h));
+    if x0 >= x1 || y0 >= y1 {
+        return (out, cov);
+    }
+    let m = affine_map(t, c);
+    let row = |y: usize| warp_layer_row(img, alpha, y, x0, x1, &m);
+    #[cfg(not(target_arch = "wasm32"))]
+    let rows: Vec<(Vec<Rgb>, Vec<u8>)> = (y0..y1).into_par_iter().map(row).collect();
+    #[cfg(target_arch = "wasm32")]
+    let rows: Vec<(Vec<Rgb>, Vec<u8>)> = (y0..y1).map(row).collect();
+    for (y, (px, a)) in (y0..y1).zip(rows) {
+        out.row_mut(y)[x0..x1].copy_from_slice(&px);
+        cov.data[y * w + x0..y * w + x1].copy_from_slice(&a);
+    }
+    (out, cov)
+}
+
+/// A mask (a layer mask, a selection) under `t` about `c`, resampled
+/// bilinearly; `bg` is what lies outside it (255: a layer mask shows what
+/// is uncovered; 0: a selection does not reach there).
+pub fn affine_mask(mask: &Mask, t: &Affine, c: (f64, f64), bg: u8) -> Mask {
+    let (w, h) = (mask.w, mask.h);
+    let m = affine_map(t, c);
+    let (wi, hi) = (w as i64, h as i64);
+    let row = |y: usize| -> Vec<u8> {
+        (0..w)
+            .map(|x| {
+                let (sx, sy) = m.map((x as i64) << 4, (y as i64) << 4);
+                let ((ix, iy), wts) = taps15(sx, sy);
+                let mut sum = 0u32;
+                for (k, (ox, oy)) in [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().enumerate() {
+                    let (nx, ny) = (ix + ox, iy + oy);
+                    let v = if nx < 0 || ny < 0 || nx >= wi || ny >= hi {
+                        bg
+                    } else {
+                        mask.data[(ny * wi + nx) as usize]
+                    };
+                    sum += v as u32 * wts[k];
+                }
+                (sum / 225) as u8
+            })
+            .collect()
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let rows: Vec<Vec<u8>> = (0..h).into_par_iter().map(row).collect();
+    #[cfg(target_arch = "wasm32")]
+    let rows: Vec<Vec<u8>> = (0..h).map(row).collect();
+    Mask {
+        w,
+        h,
+        data: rows.concat(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

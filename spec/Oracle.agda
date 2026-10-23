@@ -17,9 +17,10 @@
 -- select:<k>, toggle:<k> (k a position from the bottom), rename:<b>,
 -- opacity:<n>, blend:<i> (0..17, Layers.blendIndex), adj:<s>, setadj:<b>,
 -- look:<n>:<s>, mask, delmask, invmask, refine:<b>, text, settext:<b>,
--- offset:<b>, paint:<b>, match:<b>, geometry:<b>, generate,
--- lock:alpha|pixels|position|all, clip, group, ungroup, fold:<k> (b: 1 when the
--- content differs afterwards, s: 1 with a selection; Layers.agda's Event).
+-- offset:<b>, transform:moved|scaled|turned:<b>, paint:<b>, match:<b>,
+-- geometry:<b>, generate, lock:alpha|pixels|position|all, clip, group,
+-- ungroup, fold:<k> (b: 1 when the content differs afterwards, s: 1 with a
+-- selection; Layers.agda's Event).
 --
 --   assistant <event> ...          → {"record":[..],"pending":b,"answered":b}
 --
@@ -140,7 +141,7 @@ data LTag : Set where
   l-new l-dup l-delete l-up l-down l-merge l-flatten l-select l-toggle : LTag
   l-rename l-opacity l-blend l-adj l-setadj l-look l-mask l-delmask : LTag
   l-invmask l-refine l-text l-settext l-offset l-paint l-match l-geometry : LTag
-  l-generate l-moveto l-lock l-clip l-group l-ungroup l-fold : LTag
+  l-generate l-moveto l-lock l-clip l-group l-ungroup l-fold l-transform : LTag
 
 lTagText : LTag → String
 lTagText l-new      = "new"
@@ -175,12 +176,13 @@ lTagText l-clip     = "clip"
 lTagText l-group    = "group"
 lTagText l-ungroup  = "ungroup"
 lTagText l-fold     = "fold:"
+lTagText l-transform = "transform:"
 
 allLTags : List LTag
 allLTags = l-new ∷ l-dup ∷ l-delete ∷ l-up ∷ l-down ∷ l-merge ∷ l-flatten ∷ l-select ∷ l-toggle ∷
   l-rename ∷ l-opacity ∷ l-blend ∷ l-adj ∷ l-setadj ∷ l-look ∷ l-mask ∷ l-delmask ∷
   l-invmask ∷ l-refine ∷ l-text ∷ l-settext ∷ l-offset ∷ l-paint ∷ l-match ∷ l-geometry ∷
-  l-generate ∷ l-moveto ∷ l-lock ∷ l-clip ∷ l-group ∷ l-ungroup ∷ l-fold ∷ []
+  l-generate ∷ l-moveto ∷ l-lock ∷ l-clip ∷ l-group ∷ l-ungroup ∷ l-fold ∷ l-transform ∷ []
 
 -- `there` n times, then `here`.
 private
@@ -220,6 +222,7 @@ allLTags-complete l-clip     = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t
 allLTags-complete l-group    = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl)))))))))))))))))))))))))))))
 allLTags-complete l-ungroup  = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl))))))))))))))))))))))))))))))
 allLTags-complete l-fold     = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl)))))))))))))))))))))))))))))))
+allLTags-complete l-transform = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl))))))))))))))))))))))))))))))))
 
 -- Every layer event has a tag (adding an Event constructor fails here).
 lTagOf : L.Event → LTag
@@ -255,6 +258,7 @@ lTagOf L.clip-toggle        = l-clip
 lTagOf L.group-layer        = l-group
 lTagOf L.ungroup            = l-ungroup
 lTagOf (L.fold _)           = l-fold
+lTagOf (L.transform _ _)    = l-transform
 
 -- Blend modes by index, with completeness and round trip.
 blendP : ℕ → Maybe L.Blend
@@ -447,6 +451,9 @@ lEventP ('t' ∷ 'e' ∷ 'x' ∷ 't' ∷ [])                           = just L.
 lEventP ('s' ∷ 'e' ∷ 't' ∷ 't' ∷ 'e' ∷ 'x' ∷ 't' ∷ ':' ∷ b)   = withBit L.set-text b
 lEventP ('o' ∷ 'f' ∷ 'f' ∷ 's' ∷ 'e' ∷ 't' ∷ ':' ∷ b)         = withBit L.offset b
 lEventP ('p' ∷ 'a' ∷ 'i' ∷ 'n' ∷ 't' ∷ ':' ∷ b)               = withBit L.edit-pixels b
+lEventP ('t' ∷ 'r' ∷ 'a' ∷ 'n' ∷ 's' ∷ 'f' ∷ 'o' ∷ 'r' ∷ 'm' ∷ ':' ∷ 'm' ∷ 'o' ∷ 'v' ∷ 'e' ∷ 'd' ∷ ':' ∷ b)  = withBit (L.transform L.moved) b
+lEventP ('t' ∷ 'r' ∷ 'a' ∷ 'n' ∷ 's' ∷ 'f' ∷ 'o' ∷ 'r' ∷ 'm' ∷ ':' ∷ 's' ∷ 'c' ∷ 'a' ∷ 'l' ∷ 'e' ∷ 'd' ∷ ':' ∷ b) = withBit (L.transform L.scaled) b
+lEventP ('t' ∷ 'r' ∷ 'a' ∷ 'n' ∷ 's' ∷ 'f' ∷ 'o' ∷ 'r' ∷ 'm' ∷ ':' ∷ 't' ∷ 'u' ∷ 'r' ∷ 'n' ∷ 'e' ∷ 'd' ∷ ':' ∷ b) = withBit (L.transform L.turned) b
 lEventP ('m' ∷ 'a' ∷ 't' ∷ 'c' ∷ 'h' ∷ ':' ∷ b)               = withBit L.match-below b
 lEventP ('g' ∷ 'e' ∷ 'o' ∷ 'm' ∷ 'e' ∷ 't' ∷ 'r' ∷ 'y' ∷ ':' ∷ b) = withBit L.geometry b
 lEventP ('g' ∷ 'e' ∷ 'n' ∷ 'e' ∷ 'r' ∷ 'a' ∷ 't' ∷ 'e' ∷ [])      = just L.generate

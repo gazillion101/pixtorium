@@ -93,6 +93,24 @@ open Layer public
 made : ℕ → Kind → Bool → Layer
 made n k m = layer n true k m 100 normal unlocked false 0 true
 
+-- L-61 (move-tool.md M-8 to M-13): what a transform does to the shape
+-- of the content. A move alone, or a proportional scale (with a move),
+-- keeps a text layer editable; a turn or a free scale (or a flip) does
+-- not. The image-pixels lock allows a move alone.
+data Shape : Set where
+  moved  : Shape   -- a move only
+  scaled : Shape   -- a proportional scale, with or without a move
+  turned : Shape   -- a turn, a free scale or a flip
+
+keepsText : Shape → Bool
+keepsText moved  = true
+keepsText scaled = true
+keepsText turned = false
+
+isMove : Shape → Bool
+isMove moved = true
+isMove _     = false
+
 -- `layers`: bottom to top, never empty. `active`: position from the
 -- bottom. `next`: the identity for the next new layer.
 record Stack : Set where
@@ -132,6 +150,7 @@ data Event : Set where
   new-text       : Event                 -- L-50
   set-text       : Bool → Event          -- L-51: the text differs
   offset         : Bool → Event          -- L-60: the move is not (0, 0)
+  transform      : Shape → Bool → Event  -- L-61: what kind of transform; anything differs
   edit-pixels    : Bool → Event          -- L-70: the pixels differ
   match-below    : Bool → Event          -- L-71: the pixels differ
   geometry       : Bool → Event          -- L-80: anything differs
@@ -581,6 +600,23 @@ step s (set-text d) = unlessLocked s allLocked (λ l → content s (isText (kind
 -- L-100: a group moves with its contents; it changes when anything in it
 -- can move.
 step s (offset m) = unlessLocked s positionLocked (λ _ → content s (m ∧ anyMovable (unitOf (active s) (layers s))))
+-- L-61: scale, turn and move together (move-tool.md M-7 to M-14). The
+-- identity does nothing. A pixel layer's pixels and mask change; a text
+-- layer stays text under a move or a proportional scale and becomes a
+-- pixel layer (L-52) under a turn or a free scale; an adjustment layer
+-- has only its mask to change. L-18: refused under the position lock; the
+-- image-pixels lock allows only a move. L-100: a group transforms with
+-- its contents; it changes when anything in it can, and every text layer
+-- in it rasterizes under a turn.
+step s (transform k d) = unlessLocked s positionLocked (λ _ →
+  unlessLocked s (λ l → pixelsLocked l ∧ not (isMove k)) (λ _ → transformed s))
+  where
+  transformed : Stack → Outcome
+  transformed (stack ls a n) =
+    if d ∧ anyMovable (unitOf a ls)
+    then (stack (if keepsText k then ls
+                 else take (start a ls) ls ++ map rasterize (unitOf a ls) ++ drop (suc a) ls) a n , true)
+    else same (stack ls a n)
 -- L-70, L-71: pixel edits; Match colors needs a layer below.
 step s (edit-pixels d) = editPixels s d
 step (stack ls zero    n) (match-below d) = same (stack ls zero n)
@@ -760,6 +796,47 @@ position-lock-refuses-move : ∀ n v k m o b a p n′ c d e →
   step (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′) (offset true)
     ≡ same (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′)
 position-lock-refuses-move n v k m o b a p n′ c d e = refl
+
+-- L-61: a proportional scale keeps a text layer editable.
+scale-keeps-text : ∀ n v m o b c d e n′ →
+  step (stack (layer n v text m o b unlocked c d e ∷ []) zero n′) (transform scaled true)
+    ≡ content (stack (layer n v text m o b unlocked c d e ∷ []) zero n′) true
+scale-keeps-text n v m o b c d e n′ = refl
+
+-- L-61, L-52: a turn makes a text layer a pixel layer.
+turn-rasterizes-text : ∀ n v m o b c d e n′ →
+  step (stack (layer n v text m o b unlocked c d e ∷ []) zero n′) (transform turned true)
+    ≡ (stack (layer n v pixels m o b unlocked c d e ∷ []) zero n′ , true)
+turn-rasterizes-text n v m o b c d e n′ = refl
+
+-- L-61: a transform that changes nothing is no step.
+transform-identity : ∀ n v k m o b c d e n′ s →
+  step (stack (layer n v k m o b unlocked c d e ∷ []) zero n′) (transform s false)
+    ≡ same (stack (layer n v k m o b unlocked c d e ∷ []) zero n′)
+transform-identity n v k m o b c d e n′ s = refl
+
+-- L-61: an adjustment layer without a mask has nothing to transform.
+adjustment-needs-mask : ∀ n v o b c d e n′ s →
+  step (stack (layer n v adjustment false o b unlocked c d e ∷ []) zero n′) (transform s true)
+    ≡ same (stack (layer n v adjustment false o b unlocked c d e ∷ []) zero n′)
+adjustment-needs-mask n v o b c d e n′ s = refl
+
+-- L-61, L-18: the position lock refuses every transform.
+position-lock-refuses-transform : ∀ n v k m o b a p n′ c d e s →
+  step (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′) (transform s true)
+    ≡ same (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′)
+position-lock-refuses-transform n v k m o b a p n′ c d e s = refl
+
+-- L-61, L-18 (M-13): the image-pixels lock allows a move alone, not a scale.
+pixels-lock-lets-transform-move : ∀ n v m o b a n′ c d e →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) (transform moved true)
+    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) true
+pixels-lock-lets-transform-move n v m o b a n′ c d e = refl
+
+pixels-lock-refuses-scale : ∀ n v m o b a n′ c d e →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) (transform scaled true)
+    ≡ same (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′)
+pixels-lock-refuses-scale n v m o b a n′ c d e = refl
 
 -- L-18 (owner, 2026-10-19): nothing is merged into a locked layer.
 merge-into-locked : ∀ n →

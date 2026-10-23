@@ -17,7 +17,7 @@ Requirement ids (`L-12`) are cited in the Agda modules and the tests.
 | [site.md](site.md) | pixtorium.com: landing page, the editor at /app/, AWS hosting and deploys | browser checks |
 | [agents-connect.md](agents-connect.md) | Connecting Claude Code, Codex, Claude Desktop (stdio bridge); ChatGPT not reachable locally | unit and e2e tests |
 | [brush.md](brush.md) | The brush's effect selector: common effects, recent ones, any operation | e2e tests |
-| [move-tool.md](move-tool.md) | The Move tool: dragging and nudging layers | `spec/Layers.agda` (`offset`) |
+| [move-tool.md](move-tool.md) | The Move tool: dragging, nudging and transforming layers | `spec/Layers.agda` (`offset`, `transform`) |
 | [shapes.md](shapes.md) | The Shape tool: rectangles, ellipses, lines and arrows drawn on a layer | unit and e2e tests (a shape is a pixel edit, L-70: no spec change) |
 | [psd-adjustments.md](psd-adjustments.md) | Photoshop adjustment layers on import | unit tests (numeric) |
 | [psd-complete.md](psd-complete.md) | Photoshop fill layers, layer styles and the remaining adjustments (six new operations) | unit tests (numeric) |

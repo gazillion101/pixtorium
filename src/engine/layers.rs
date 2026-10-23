@@ -12,6 +12,7 @@ use serde_json::{Map, Value};
 use super::blend::BlendMode;
 use super::catalog;
 use crate::core::{Image, Mask, Rect};
+use crate::ops::transform::{Affine, Shape};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Content {
@@ -117,6 +118,8 @@ pub const PIXELS_LOCKED: &str = "The layer's pixels are locked; turn off Lock im
 pub const POSITION_LOCKED: &str =
     "The layer's position is locked; turn off Lock position (or Lock all) in Layers to move it.";
 pub const ALL_LOCKED: &str = "The layer is locked; turn off Lock all in Layers to change it.";
+/// M-13: the image-pixels lock lets the layer move but not change shape.
+pub const PIXELS_LOCKED_TRANSFORM: &str = "The layer's pixels are locked: it can be moved but not scaled or turned; turn off Lock image pixels in Layers to transform it.";
 pub const BELOW_LOCKED: &str = "The layer below is locked; nothing can be merged into it.";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -868,6 +871,192 @@ fn offset_layer(l: &mut Layer, w: usize, h: usize, dx: i64, dy: i64) -> bool {
 }
 
 impl Stack {
+    /// M-7: the content of layer `k`: the opaque pixels of a pixel layer
+    /// (as its mask shows them), what an adjustment layer's mask shows;
+    /// a group has nothing of its own. `None` when there is nothing.
+    pub fn content_bounds(&self, k: usize) -> Option<Rect> {
+        let l = self.layers.get(k)?;
+        match &l.content {
+            Content::Pixels { alpha, .. } => match &l.mask {
+                Some(m) => {
+                    let shown = Mask {
+                        w: alpha.w,
+                        h: alpha.h,
+                        data: alpha
+                            .data
+                            .iter()
+                            .zip(&m.data)
+                            .map(|(a, m)| (*a).min(*m))
+                            .collect(),
+                    };
+                    catalog::mask_bounds(&shown)
+                }
+                None => catalog::mask_bounds(alpha),
+            },
+            Content::Adjustment { .. } => l.mask.as_ref().and_then(catalog::mask_bounds),
+            Content::Group => None,
+        }
+    }
+
+    /// The bounds of everything in the unit topped at `a` (L-100: a group
+    /// with its contents).
+    pub fn unit_bounds(&self, a: usize) -> Option<Rect> {
+        self.unit(a)
+            .filter_map(|k| self.content_bounds(k))
+            .reduce(|a, b| {
+                let (x0, y0) = (a.x.min(b.x), a.y.min(b.y));
+                let (x1, y1) = ((a.x + a.w).max(b.x + b.w), (a.y + a.h).max(b.y + b.h));
+                Rect {
+                    x: x0,
+                    y: y0,
+                    w: x1 - x0,
+                    h: y1 - y0,
+                }
+            })
+    }
+
+    /// M-11: a transform with `selection` moves the selected pixels only:
+    /// on a plain pixel layer (text and adjustment layers ignore it).
+    pub fn transform_lifts(&self, selection: Option<&Mask>) -> bool {
+        let l = self.active_layer();
+        selection.is_some_and(|m| (m.w, m.h) == (self.w, self.h))
+            && l.is_pixels()
+            && l.text.is_none()
+    }
+
+    /// M-7, M-14: what a transform of the active layer turns about, and
+    /// what its frame encloses: the selection on a plain pixel layer,
+    /// otherwise the content of the layer (or group with its contents).
+    pub fn transform_bounds(&self, selection: Option<&Mask>) -> Option<Rect> {
+        if self.transform_lifts(selection) {
+            return selection.and_then(catalog::mask_bounds);
+        }
+        self.unit_bounds(self.active)
+    }
+
+    /// L-61: the active layer (or group, with its contents) under `t`
+    /// about its content's center, as `LayerCmd::Transform`. Whether
+    /// anything changed, and the selection where it went when the selected
+    /// pixels were transformed (M-11).
+    pub fn transform_active(
+        &mut self,
+        t: &Affine,
+        selection: Option<&Mask>,
+    ) -> Result<(bool, Option<Mask>), String> {
+        if !t.is_valid() {
+            return Err("the transform's numbers must be finite, and its scale not 0".into());
+        }
+        if t.is_identity() {
+            return Ok((false, None));
+        }
+        let lifts = self.transform_lifts(selection);
+        // A move by whole pixels is the exact move (L-60).
+        if t.is_whole_move() && !lifts {
+            return Ok((self.offset_active(t.dx as i64, t.dy as i64), None));
+        }
+        let (w, h) = (self.w, self.h);
+        // A layer with nothing in it turns about the image's center (it
+        // still changes, as a move does: L-61, as L-60).
+        let bounds = self
+            .transform_bounds(selection)
+            .unwrap_or(Rect { x: 0, y: 0, w, h });
+        let c = crate::ops::transform::center_of(bounds);
+        if lifts {
+            let sel = selection.expect("a selection lifts");
+            let bottom = self.active == 0 || self.active_locks().alpha;
+            let l = &mut self.layers[self.active];
+            let Content::Pixels { img, alpha } = &mut l.content else {
+                unreachable!("a plain pixel layer");
+            };
+            // The selected pixels lifted out (soft edges as coverage,
+            // M-11), the hole they leave as Clear makes it (L-72).
+            let mut lifted = alpha.clone();
+            for (a, s) in lifted.data.iter_mut().zip(&sel.data) {
+                *a = (*a as u32 * *s as u32 / 255) as u8;
+            }
+            let (timg, talpha) = crate::ops::transform::affine_layer(img, &lifted, t, c);
+            for (i, s) in sel.data.iter().enumerate() {
+                let k = *s as u32;
+                if k == 0 {
+                    continue;
+                }
+                if bottom {
+                    for ch in img.px[i].iter_mut() {
+                        *ch = ((*ch as u32 * (255 - k) + 255 * k) / 255) as u8;
+                    }
+                } else {
+                    alpha.data[i] = (alpha.data[i] as u32 * (255 - k) / 255) as u8;
+                }
+            }
+            // Placed over what is left.
+            for i in 0..w * h {
+                let ta = talpha.data[i] as u32;
+                if ta == 0 {
+                    continue;
+                }
+                let ua = alpha.data[i] as u32 * (255 - ta) / 255;
+                let oa = ta + ua;
+                for ch in 0..3 {
+                    img.px[i][ch] =
+                        ((timg.px[i][ch] as u32 * ta + img.px[i][ch] as u32 * ua) / oa) as u8;
+                }
+                alpha.data[i] = oa as u8;
+            }
+            let moved = crate::ops::transform::affine_mask(sel, t, c, 0);
+            return Ok((true, Some(moved)));
+        }
+        let shape = t.shape();
+        let mut changed = false;
+        for k in self.unit(self.active) {
+            changed |= transform_layer(&mut self.layers[k], w, h, t, c, shape);
+        }
+        Ok((changed, None))
+    }
+}
+
+/// L-61: one layer under `t` about `c`: its pixels or text and its mask;
+/// a text layer stays text under a move or a proportional scale (M-10)
+/// and is pixels otherwise (L-52). Whether it had anything to transform.
+fn transform_layer(
+    l: &mut Layer,
+    w: usize,
+    h: usize,
+    t: &Affine,
+    c: (f64, f64),
+    shape: Shape,
+) -> bool {
+    if matches!(l.content, Content::Adjustment { .. } | Content::Group) && l.mask.is_none() {
+        return false;
+    }
+    if let Some(m) = &l.mask {
+        l.mask = Some(crate::ops::transform::affine_mask(m, t, c, 255));
+    }
+    if let Some(spec) = &mut l.text {
+        if shape != Shape::Turned {
+            // The text's place and size follow (its box's corner moves as
+            // every point does; its size scales).
+            let (nx, ny) = t.apply(c, (spec.x as f64, spec.y as f64));
+            spec.x = nx.round().clamp(-100_000.0, 100_000.0) as i32;
+            spec.y = ny.round().clamp(-100_000.0, 100_000.0) as i32;
+            spec.size = (spec.size as f64 * t.sx).clamp(1.0, 5000.0) as f32;
+            let (img, alpha) = crate::text::render(spec, w, h);
+            l.content = Content::Pixels { img, alpha };
+            return true;
+        }
+        l.text = None;
+    }
+    match &mut l.content {
+        Content::Pixels { img, alpha } => {
+            let (ni, na) = crate::ops::transform::affine_layer(img, alpha, t, c);
+            *img = ni;
+            *alpha = na;
+            true
+        }
+        Content::Adjustment { .. } | Content::Group => l.mask.is_some(),
+    }
+}
+
+impl Stack {
     /// One layer of the visible result (unavailable with one layer).
     pub fn flatten(&mut self) -> bool {
         // L-15: a single plain pixel layer is already flat.
@@ -1377,6 +1566,10 @@ pub enum LayerCmd {
     /// Moves the active layer (its pixels or text, and its mask) by
     /// (dx, dy) pixels.
     Offset(i64, i64),
+    /// L-61 (move-tool.md M-7 to M-14): the active layer scaled, turned
+    /// and moved about its content's center, resampled once; with a
+    /// selection on a pixel layer, the selected pixels only (M-11).
+    Transform(Affine),
     /// L-18: one lock of the active layer on or off (no History step).
     Lock(LockKind),
     /// L-19: Create / Release clipping mask on the active layer.
@@ -1441,6 +1634,8 @@ impl LayerCmd {
             LayerCmd::NewText(_) => "New text layer".into(),
             LayerCmd::SetText(_) => "Edit text".into(),
             LayerCmd::Offset(..) => "Move layer".into(),
+            LayerCmd::Transform(t) if t.shape() == Shape::Moved => "Move layer".into(),
+            LayerCmd::Transform(_) => "Transform layer".into(),
             LayerCmd::Place { prompt, .. } => format!("Generate: {}", short(prompt)),
             LayerCmd::Lock(k) => k.title().into(),
             LayerCmd::Clip => "Clipping mask".into(),
@@ -1482,7 +1677,11 @@ impl Stack {
                 Some(ALL_LOCKED)
             }
             LayerCmd::MatchBelow(_) if l.pixels() => Some(PIXELS_LOCKED),
-            LayerCmd::Offset(..) if l.place() => Some(POSITION_LOCKED),
+            LayerCmd::Offset(..) | LayerCmd::Transform(_) if l.place() => Some(POSITION_LOCKED),
+            // M-13: the image-pixels lock allows a move alone.
+            LayerCmd::Transform(t) if l.pixels() && t.shape() != Shape::Moved => {
+                Some(PIXELS_LOCKED_TRANSFORM)
+            }
             // (A group merges into itself, L-100.)
             LayerCmd::MergeDown
                 if !self.active_layer().is_group()
@@ -1498,10 +1697,30 @@ impl Stack {
     /// Runs a layer command; returns whether anything changed. `selection`
     /// is the image's selection (for masks).
     pub fn apply_cmd(&mut self, cmd: &LayerCmd, selection: Option<&Mask>) -> Result<bool, String> {
+        self.apply_cmd_sel(cmd, selection)
+            .map(|(changed, _)| changed)
+    }
+
+    /// [`apply_cmd`](Self::apply_cmd), and the selection as the command
+    /// leaves it when it moves it (M-11: a transform of selected pixels
+    /// takes the selection along); `None` when it is unchanged.
+    pub fn apply_cmd_sel(
+        &mut self,
+        cmd: &LayerCmd,
+        selection: Option<&Mask>,
+    ) -> Result<(bool, Option<Mask>), String> {
         if let Some(why) = self.refused(cmd) {
             return Err(why.into());
         }
+        if let LayerCmd::Transform(t) = cmd {
+            return self.transform_active(t, selection);
+        }
+        Ok((self.apply_plain(cmd, selection)?, None))
+    }
+
+    fn apply_plain(&mut self, cmd: &LayerCmd, selection: Option<&Mask>) -> Result<bool, String> {
         Ok(match cmd {
+            LayerCmd::Transform(_) => unreachable!("transforms run through apply_cmd_sel"),
             LayerCmd::Lock(k) => self.active_layer_mut().toggle_lock(*k),
             LayerCmd::Clip => self.toggle_clip(),
             LayerCmd::Group => {
@@ -2841,6 +3060,217 @@ mod tests {
         s.apply_cmd(&LayerCmd::Offset(4, 2), None).unwrap();
         let t = s.active_layer().text.as_ref().unwrap();
         assert_eq!((t.x, t.y), (4, 2));
+    }
+
+    /// A stack with a transparent layer above the background holding one
+    /// opaque `w` × `h` red block at (x, y).
+    fn block(x: usize, y: usize, w: usize, h: usize) -> Stack {
+        let mut s = Stack::new(Image::new(40, 30, [0, 0, 0]));
+        s.new_layer();
+        if let Content::Pixels { img, alpha } = &mut s.layers[1].content {
+            for yy in y..y + h {
+                for xx in x..x + w {
+                    img.set(xx, yy, [255, 0, 0]);
+                    alpha.set(xx, yy, 255);
+                }
+            }
+        }
+        s
+    }
+
+    /// The box of the pixels at least half covered.
+    fn half_box(alpha: &Mask) -> Rect {
+        let mut m = alpha.clone();
+        for v in &mut m.data {
+            *v = if *v >= 128 { 255 } else { 0 };
+        }
+        m.bounds()
+    }
+
+    fn tf(sx: f64, sy: f64, degrees: f64, dx: f64, dy: f64) -> LayerCmd {
+        LayerCmd::Transform(Affine {
+            sx,
+            sy,
+            degrees,
+            dx,
+            dy,
+        })
+    }
+
+    /// L-61: the identity changes nothing and is no step.
+    #[test]
+    fn transform_identity_is_a_no_op() {
+        let mut s = block(10, 10, 8, 4);
+        let before = s.clone();
+        assert!(!s.apply_cmd(&tf(1.0, 1.0, 0.0, 0.0, 0.0), None).unwrap());
+        assert!(!s.apply_cmd(&tf(1.0, 1.0, 360.0, 0.0, 0.0), None).unwrap());
+        assert_eq!(s, before);
+        assert_eq!(tf(1.0, 1.0, 0.0, 3.0, 0.0).label(), "Move layer");
+        assert_eq!(tf(2.0, 2.0, 0.0, 0.0, 0.0).label(), "Transform layer");
+    }
+
+    /// M-8, M-14: a 2× scale doubles the opaque box about its center; a
+    /// whole-pixel move is the exact move.
+    #[test]
+    fn transform_scales_about_the_center_and_moves_exactly() {
+        let mut s = block(10, 10, 8, 4);
+        assert!(s.apply_cmd(&tf(2.0, 2.0, 0.0, 0.0, 0.0), None).unwrap());
+        let Content::Pixels { img, alpha } = &s.layers[1].content else {
+            panic!()
+        };
+        // Bilinear edges are soft by half a pixel: the box at half coverage.
+        let b = half_box(alpha);
+        assert_eq!((b.x, b.y, b.w, b.h), (6, 8, 16, 8), "{b:?}");
+        assert_eq!((img.get(13, 11), alpha.get(13, 11)), ([255, 0, 0], 255));
+        assert_eq!(alpha.get(4, 11), 0, "nothing far outside");
+        let mut m = block(10, 10, 8, 4);
+        assert!(m.apply_cmd(&tf(1.0, 1.0, 0.0, 3.0, -2.0), None).unwrap());
+        let b = m.content_bounds(1).unwrap();
+        assert_eq!((b.x, b.y, b.w, b.h), (13, 8, 8, 4));
+        assert_eq!(m.content_bounds(1), {
+            let mut o = block(10, 10, 8, 4);
+            o.apply_cmd(&LayerCmd::Offset(3, -2), None).unwrap();
+            o.content_bounds(1)
+        });
+    }
+
+    /// A quarter turn of a wide block stands it up (counter-clockwise, as
+    /// Rotate), about the same center.
+    #[test]
+    fn transform_turns_counter_clockwise() {
+        let mut s = block(10, 10, 8, 4);
+        assert!(s.apply_cmd(&tf(1.0, 1.0, 90.0, 0.0, 0.0), None).unwrap());
+        let b = s.content_bounds(1).unwrap();
+        assert_eq!((b.x, b.y, b.w, b.h), (12, 8, 4, 8), "{b:?}");
+        let Content::Pixels { alpha, .. } = &s.layers[1].content else {
+            panic!()
+        };
+        assert_eq!(alpha.get(13, 9), 255, "a quarter turn is exact");
+        // A block missing its bottom-right pixel: that corner goes to the
+        // top right, (17.5, 13.5) about (14, 12) → (15.5, 8.5).
+        let mut l = block(10, 10, 8, 4);
+        if let Content::Pixels { alpha, .. } = &mut l.layers[1].content {
+            alpha.set(17, 13, 0);
+        }
+        assert!(l.apply_cmd(&tf(1.0, 1.0, 90.0, 0.0, 0.0), None).unwrap());
+        let Content::Pixels { alpha, .. } = &l.layers[1].content else {
+            panic!()
+        };
+        assert_eq!(alpha.get(15, 8), 0);
+        assert_eq!((alpha.get(12, 8), alpha.get(15, 15)), (255, 255));
+    }
+
+    /// M-10: text stays text under a proportional scale (its size and
+    /// place follow) and becomes pixels under a turn or a free scale.
+    #[test]
+    fn transform_keeps_text_when_proportional() {
+        let mut s = Stack::new(Image::new(200, 100, [0, 0, 0]));
+        let spec = crate::text::TextSpec {
+            text: "Hi".into(),
+            size: 20.0,
+            x: 10,
+            y: 10,
+            ..Default::default()
+        };
+        s.apply_cmd(&LayerCmd::NewText(spec), None).unwrap();
+        let c = crate::ops::transform::center_of(s.content_bounds(1).unwrap());
+        assert!(s.apply_cmd(&tf(2.0, 2.0, 0.0, 5.0, 0.0), None).unwrap());
+        let t = s.active_layer().text.clone().expect("still text");
+        assert_eq!(t.size, 40.0);
+        // Its corner moves as every point does, about the content's center.
+        let (x, y) = (
+            (c.0 + 2.0 * (10.0 - c.0) + 5.0).round() as i32,
+            (c.1 + 2.0 * (10.0 - c.1)).round() as i32,
+        );
+        assert_eq!((t.x, t.y), (x, y), "{t:?}");
+        assert!(s.apply_cmd(&tf(1.0, 1.0, 10.0, 0.0, 0.0), None).unwrap());
+        assert!(s.active_layer().text.is_none(), "a turn rasterizes");
+        let mut f = Stack::new(Image::new(200, 100, [0, 0, 0]));
+        f.apply_cmd(
+            &LayerCmd::NewText(crate::text::TextSpec {
+                text: "Hi".into(),
+                size: 20.0,
+                ..Default::default()
+            }),
+            None,
+        )
+        .unwrap();
+        assert!(f.apply_cmd(&tf(2.0, 1.0, 0.0, 0.0, 0.0), None).unwrap());
+        assert!(f.active_layer().text.is_none(), "a free scale rasterizes");
+    }
+
+    /// M-13, L-18: the position lock refuses every transform; the
+    /// image-pixels lock allows a move alone.
+    #[test]
+    fn transform_locks() {
+        let mut s = block(10, 10, 8, 4);
+        s.apply_cmd(&LayerCmd::Lock(LockKind::Position), None)
+            .unwrap();
+        assert_eq!(
+            s.apply_cmd(&tf(1.0, 1.0, 0.0, 1.0, 0.0), None),
+            Err(POSITION_LOCKED.into())
+        );
+        s.apply_cmd(&LayerCmd::Lock(LockKind::Position), None)
+            .unwrap();
+        s.apply_cmd(&LayerCmd::Lock(LockKind::Image), None).unwrap();
+        assert_eq!(
+            s.apply_cmd(&tf(2.0, 2.0, 0.0, 0.0, 0.0), None),
+            Err(PIXELS_LOCKED_TRANSFORM.into())
+        );
+        assert_eq!(
+            s.apply_cmd(&tf(1.0, 1.0, 45.0, 0.0, 0.0), None),
+            Err(PIXELS_LOCKED_TRANSFORM.into())
+        );
+        assert!(s.apply_cmd(&tf(1.0, 1.0, 0.0, 2.0, 0.0), None).unwrap());
+        assert_eq!(s.content_bounds(1).unwrap().x, 12);
+        // An adjustment layer without a mask has nothing to transform.
+        let mut a = Stack::new(Image::new(10, 6, [0, 0, 0]));
+        a.apply_cmd(
+            &LayerCmd::AddAdjustment {
+                op: "invert",
+                params: Map::new(),
+            },
+            None,
+        )
+        .unwrap();
+        assert!(!a.apply_cmd(&tf(2.0, 2.0, 0.0, 0.0, 0.0), None).unwrap());
+    }
+
+    /// M-11: with a selection the selected pixels are lifted (the hole is
+    /// transparent, white on the bottom layer), placed transformed, and
+    /// the selection follows them.
+    #[test]
+    fn transform_with_a_selection_lifts_the_selected_pixels() {
+        let mut s = block(10, 10, 8, 4);
+        let mut sel = Mask::empty(40, 30);
+        for y in 10..14 {
+            for x in 10..14 {
+                sel.set(x, y, 255);
+            }
+        }
+        let (changed, moved) = s
+            .transform_active(&Affine::moved(10.0, 0.0), Some(&sel))
+            .unwrap();
+        assert!(changed);
+        let Content::Pixels { alpha, img } = &s.layers[1].content else {
+            panic!()
+        };
+        assert_eq!(alpha.get(11, 11), 0, "the hole is transparent");
+        assert_eq!(alpha.get(15, 11), 255, "the rest stays");
+        assert_eq!((alpha.get(21, 11), img.get(21, 11)), (255, [255, 0, 0]));
+        let moved = moved.expect("the selection follows");
+        let b = moved.bounds();
+        assert_eq!((b.x, b.y, b.w, b.h), (20, 10, 4, 4));
+        // On the bottom layer the hole is white (L-72).
+        let mut bottom = Stack::new(Image::new(40, 30, [0, 0, 255]));
+        bottom
+            .transform_active(&Affine::moved(10.0, 0.0), Some(&sel))
+            .unwrap();
+        let Content::Pixels { alpha, img } = &bottom.layers[0].content else {
+            panic!()
+        };
+        assert_eq!((img.get(11, 11), alpha.get(11, 11)), ([255, 255, 255], 255));
+        assert_eq!(img.get(21, 11), [0, 0, 255]);
     }
 
     #[test]

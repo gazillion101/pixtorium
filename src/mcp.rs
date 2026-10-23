@@ -837,6 +837,22 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         |k: &str| a.get(k).and_then(Value::as_f64).unwrap_or(0.0).round() as i64;
                     C::Offset(n("dx"), n("dy"))
                 }
+                // M-14: scale, turn and move about the content's center.
+                "transform" => {
+                    let f = |k: &str, or: f64| a.get(k).and_then(Value::as_f64).unwrap_or(or);
+                    let s = f("scale", 1.0);
+                    let t = crate::ops::transform::Affine {
+                        sx: f("scale_x", s),
+                        sy: f("scale_y", s),
+                        degrees: f("degrees", 0.0),
+                        dx: f("dx", 0.0),
+                        dy: f("dy", 0.0),
+                    };
+                    if !t.is_valid() {
+                        return Err("transform: scale must not be 0".into());
+                    }
+                    C::Transform(t)
+                }
                 "add_text" | "set_text" => {
                     use crate::text::TextSpec;
                     let base = if action == "set_text" {
@@ -2170,10 +2186,10 @@ fn all_tools() -> Vec<Value> {
                    "name": {"type": "string", "description": "The look (apply, save, delete)"},
                    "strength": {"type": "integer", "minimum": 0, "maximum": 100, "description": "apply, built-in looks: how strongly, %"}},
                    "required": ["action"]}}),
-        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. These are history steps, except select/show/hide/lock/unlock/fold.",
+        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); transform (the active layer scaled by `scale`, or `scale_x` and `scale_y`, turned by `degrees` counter-clockwise and moved by `dx`, `dy`, about its content's center, resampled once; with a selection on a pixel layer only the selected pixels, leaving a hole, and the selection follows them; text stays editable under a move or a proportional scale and becomes pixels under a turn or a free scale; refused by the position lock, and by the pixels lock unless it only moves); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. These are history steps, except select/show/hide/lock/unlock/fold.",
                "inputSchema": {"type": "object", "properties": {
                    "image": image,
-                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "add_curves_file", "add_levels_file", "add_lightroom_file"]},
+                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "transform", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "add_curves_file", "add_levels_file", "add_lightroom_file"]},
                    "lock": {"type": "string", "enum": ["alpha", "pixels", "position", "all"], "description": "lock, unlock: which of the active layer's locks (default all)"},
                    "contents": {"type": "boolean", "description": "delete on a group: false keeps its layers (default true)"},
                    "index": {"type": "integer", "minimum": 0, "description": "Layer position from the bottom (select, show, hide)"},
@@ -2192,8 +2208,12 @@ fn all_tools() -> Vec<Value> {
                    "x": {"type": "number"},
                    "y": {"type": "number"},
                    "align": {"type": "string", "enum": ["left", "center", "right"]},
-                   "dx": {"type": "number", "description": "move: pixels right (negative: left)"},
-                   "dy": {"type": "number", "description": "move: pixels down (negative: up)"}},
+                   "dx": {"type": "number", "description": "move, transform: pixels right (negative: left)"},
+                   "dy": {"type": "number", "description": "move, transform: pixels down (negative: up)"},
+                   "scale": {"type": "number", "description": "transform: both axes (1 keeps the size)"},
+                   "scale_x": {"type": "number", "description": "transform: the horizontal scale (over `scale`)"},
+                   "scale_y": {"type": "number", "description": "transform: the vertical scale (over `scale`)"},
+                   "degrees": {"type": "number", "description": "transform: the turn, counter-clockwise"}},
                  "required": ["action"]}}),
         json!({"name": "show_panel", "description": "In the Pixtorium app: brings a panel to the front for the user (operation, gallery, layers, history). With `operation` (and optional `parameters`), opens that operation in the Operation panel with a live preview for the user to fine-tune and apply, instead of applying it yourself. With `tool`, selects a tool for the user (rectangle, ellipse, polygon, lasso, magic wand, text, brush, eyedropper, crop).",
                "inputSchema": {"type": "object", "properties": {
@@ -3004,6 +3024,7 @@ mod tests {
             json!({"action": "refine_mask", "radius": 3}),
             json!({"action": "invert_mask"}),
             json!({"action": "move", "dx": 3, "dy": -2}),
+            json!({"action": "transform", "scale": 1.5, "degrees": 10, "dx": 2}),
             json!({"action": "match_below", "strength": 50}),
             json!({"action": "delete_mask"}),
         ] {

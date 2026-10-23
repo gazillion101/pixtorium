@@ -195,6 +195,15 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   moving with the layer; on an adjustment layer only its mask moves, and
   without a mask nothing happens. The kind never changes.
 
+- **L-61 Transform** (scale, turn and move together, M-7 to M-14): the
+  identity does nothing. Otherwise a pixel layer's pixels and mask change;
+  a text layer stays text under a move and a proportional scale (its place
+  and size change) and becomes a pixel layer (L-52) under a turn or a
+  free scale; on an adjustment layer only its mask changes, and without a
+  mask nothing happens. Refused under the position lock; the image-pixels
+  lock allows only a move. A group transforms with its contents (as L-100
+  for moves).
+
 ### Pixel edits
 
 - **L-70 Edit pixels** (brush, eraser, fills, every filter, adjustment or

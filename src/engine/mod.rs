@@ -182,9 +182,13 @@ impl Document {
     pub fn layer(&mut self, cmd: &layers::LayerCmd) -> Result<Option<String>, String> {
         let label = cmd.label();
         let before = self.snapshot(&label);
-        let changed = self.stack.apply_cmd(cmd, self.selection.as_ref())?;
+        let (changed, moved) = self.stack.apply_cmd_sel(cmd, self.selection.as_ref())?;
         if !changed || !cmd.is_step() {
             return Ok(None);
+        }
+        // M-11: the selection covers where the transformed pixels landed.
+        if let Some(m) = moved {
+            self.selection = (!m.bounds().is_empty()).then_some(m);
         }
         self.record(before);
         self.history.push(label.clone());

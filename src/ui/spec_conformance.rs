@@ -109,7 +109,7 @@ fn strings(v: &Value) -> Vec<String> {
 }
 
 /// The layer events the harness drives (spec/Layers.agda).
-const LAYER_EVENTS: [&str; 32] = [
+const LAYER_EVENTS: [&str; 33] = [
     "new",
     "dup",
     "delete",
@@ -142,6 +142,7 @@ const LAYER_EVENTS: [&str; 32] = [
     "group",
     "ungroup",
     "fold:",
+    "transform:",
 ];
 
 /// The harness's drivers use exactly these event spellings.
@@ -624,6 +625,8 @@ fn spec_word(cmd: &crate::engine::layers::LayerCmd, d: bool, sel: bool) -> Strin
         C::NewText(_) => "text".into(),
         C::SetText(_) => format!("settext:{}", b(d)),
         C::Offset(dx, dy) => format!("offset:{}", b(*dx != 0 || *dy != 0)),
+        // L-61: as a move, what it does is told by the transform itself.
+        C::Transform(t) => format!("transform:{}:{}", t.shape().name(), b(!t.is_identity())),
         C::Place { .. } => "generate".into(),
         C::Lock(k) => format!("lock:{}", k.name()),
         C::Clip => "clip".into(),
@@ -746,6 +749,18 @@ fn arb_doc_events() -> impl Strategy<Value = Vec<DEv>> {
         2 => (0usize..2).prop_map(move |k| C::NewText(text(words[k]))),
         2 => (0usize..2).prop_map(move |k| C::SetText(text(words[k]))),
         2 => (-1i64..=1, -1i64..=1).prop_map(|(x, y)| C::Offset(x, y)),
+        // L-61: a move by a half pixel, a proportional scale, a turn, a
+        // free scale and the identity.
+        3 => (0usize..5).prop_map(|k| {
+            use crate::ops::transform::Affine;
+            C::Transform(match k {
+                0 => Affine::moved(0.5, 0.0),
+                1 => Affine { sx: 2.0, sy: 2.0, ..Affine::IDENTITY },
+                2 => Affine { degrees: 90.0, ..Affine::IDENTITY },
+                3 => Affine { sx: 1.0, sy: 0.5, ..Affine::IDENTITY },
+                _ => Affine::IDENTITY,
+            })
+        }),
         3 => (0usize..4).prop_map(|k| C::Lock(crate::engine::layers::LockKind::ALL[k])),
         4 => Just(C::Clip),
         4 => Just(C::Group),
