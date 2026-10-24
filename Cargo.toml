@@ -16,6 +16,8 @@ arboard = "3.6.1"
 ort = { version = "2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-rustls", "copy-dylibs", "api-27"] }
 rayon = "1.12.0"
 rfd = "0.17"
+# Downloaded models are checked against their SHA-256 (src/assistant/local.rs).
+sha2 = "0.10"
 ureq = "3.4.2"
 
 # The built-in model's server ends with Pixtorium (src/assistant/local.rs).

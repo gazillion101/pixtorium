@@ -12,17 +12,30 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+/// A file a model needs: its name in the models folder, where it is
+/// downloaded from (pinned to one revision), and its SHA-256, checked
+/// after the download so a file changed upstream is never run. For a zip,
+/// the URL is the zip's and the hash the file's inside it.
+#[derive(Clone, Copy, Debug)]
+pub struct ModelFile {
+    pub name: &'static str,
+    pub url: &'static str,
+    pub sha256: &'static str,
+}
+
 /// The default model (official GGUF conversions by ggml-org).
 pub const MODEL_NAME: &str = "Gemma 4 E4B";
-pub const FILES: [(&str, &str); 2] = [
-    (
-        "gemma-4-E4B-it-Q4_0.gguf",
-        "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
-    ),
-    (
-        "mmproj-gemma-4-E4B-it-Q8_0.gguf",
-        "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf",
-    ),
+pub const FILES: [ModelFile; 2] = [
+    ModelFile {
+        name: "gemma-4-E4B-it-Q4_0.gguf",
+        url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/gemma-4-E4B-it-Q4_0.gguf",
+        sha256: "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
+    },
+    ModelFile {
+        name: "mmproj-gemma-4-E4B-it-Q8_0.gguf",
+        url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/mmproj-gemma-4-E4B-it-Q8_0.gguf",
+        sha256: "197f49a93027f9843772bd24a6a9e0be2a32a788de5a3def330e9c585d86edd1",
+    },
 ];
 
 /// Where Pixtorium keeps downloaded models (and, in development, a
@@ -55,7 +68,7 @@ pub fn models_dir() -> Option<PathBuf> {
 
 /// Are the model files there?
 pub fn model_ready() -> bool {
-    models_dir().is_some_and(|d| FILES.iter().all(|(f, _)| d.join(f).is_file()))
+    models_dir().is_some_and(|d| FILES.iter().all(|f| d.join(f.name).is_file()))
 }
 
 /// AS-83: where the built-in model stands, for the Assistant panel.
@@ -164,10 +177,17 @@ pub fn download(progress: &Progress) -> Result<(), String> {
     download_files(&FILES, progress)
 }
 
-/// Downloads the `files` (name, URL) missing from the models folder (a
-/// partial file is fetched again). Blocking; run it on a worker thread.
-pub fn download_files(files: &[(&str, &str)], progress: &Progress) -> Result<(), String> {
+/// Downloads the `files` missing from the models folder (a partial file
+/// is fetched again), each checked against its SHA-256 before it is put
+/// in place. Blocking; run it on a worker thread.
+pub fn download_files(files: &[ModelFile], progress: &Progress) -> Result<(), String> {
     let dir = models_dir().ok_or("no place to keep models (HOME is not set)")?;
+    download_into(&dir, files, progress)
+}
+
+/// [`download_files`] into `dir`.
+fn download_into(dir: &Path, files: &[ModelFile], progress: &Progress) -> Result<(), String> {
+    let dir = dir.to_path_buf();
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(30)))
@@ -175,12 +195,17 @@ pub fn download_files(files: &[(&str, &str)], progress: &Progress) -> Result<(),
         .into();
     // Sizes first, for one progress bar.
     let mut total = 0u64;
-    let missing: Vec<_> = files
+    let missing: Vec<&ModelFile> = files
         .iter()
-        .filter(|(f, _)| !dir.join(f).is_file())
+        .filter(|f| !dir.join(f.name).is_file())
         .collect();
-    for (_, url) in &missing {
-        if let Ok(r) = agent.head(*url).call() {
+    let mut sized: Vec<&str> = Vec::new();
+    for f in &missing {
+        if sized.contains(&f.url) {
+            continue;
+        }
+        sized.push(f.url);
+        if let Ok(r) = agent.head(f.url).call() {
             total += r
                 .headers()
                 .get("content-length")
@@ -192,29 +217,58 @@ pub fn download_files(files: &[(&str, &str)], progress: &Progress) -> Result<(),
     progress.total.store(total, Ordering::Relaxed);
     // Files that come inside a zip are fetched once per zip.
     let mut zips_done: Vec<&str> = Vec::new();
-    for (file, url) in missing {
-        if url.ends_with(".zip") {
-            if zips_done.contains(url) {
+    for f in missing {
+        if f.url.ends_with(".zip") {
+            if zips_done.contains(&f.url) {
                 continue;
             }
-            zips_done.push(url);
-            let part = dir.join(format!("{file}.zip.part"));
-            fetch(&agent, url, &part, progress)?;
-            let wanted: Vec<&str> = files
-                .iter()
-                .filter(|(_, u)| u == url)
-                .map(|(f, _)| *f)
-                .collect();
+            zips_done.push(f.url);
+            let part = dir.join(format!("{}.zip.part", f.name));
+            fetch(&agent, f.url, &part, progress)?;
+            let wanted: Vec<&ModelFile> = files.iter().filter(|w| w.url == f.url).collect();
             let r = extract(&part, &dir, &wanted);
             let _ = std::fs::remove_file(&part);
             r?;
             continue;
         }
-        let part = dir.join(format!("{file}.part"));
-        fetch(&agent, url, &part, progress)?;
-        std::fs::rename(&part, dir.join(file)).map_err(|e| e.to_string())?;
+        let part = dir.join(format!("{}.part", f.name));
+        fetch(&agent, f.url, &part, progress)?;
+        if let Err(e) = verify(&part, f) {
+            let _ = std::fs::remove_file(&part);
+            return Err(e);
+        }
+        std::fs::rename(&part, dir.join(f.name)).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+/// The SHA-256 of a file, as lowercase hex.
+pub fn sha256_of(path: &Path) -> std::io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut f = std::fs::File::open(path)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// AS-96: the downloaded `path` is the file `f` names, byte for byte.
+fn verify(path: &Path, f: &ModelFile) -> Result<(), String> {
+    let got = sha256_of(path).map_err(|e| transfer_problem(&e, true))?;
+    if got == f.sha256 {
+        Ok(())
+    } else {
+        Err(format!(
+            "The downloaded {} is not the file Pixtorium expects (it may have been changed where it is published), so it was not kept. Try again later. (Details: SHA-256 {got}, expected {})",
+            f.name, f.sha256
+        ))
+    }
 }
 
 /// UX-70: why a download failed, in words, with the details after.
@@ -285,23 +339,28 @@ fn fetch(agent: &ureq::Agent, url: &str, part: &Path, progress: &Progress) -> Re
 }
 
 /// Takes the `wanted` files (by name, wherever they are in the zip) out of
-/// a downloaded zip into `dir`.
-fn extract(zip_path: &Path, dir: &Path, wanted: &[&str]) -> Result<(), String> {
+/// a downloaded zip into `dir`, each checked against its SHA-256.
+fn extract(zip_path: &Path, dir: &Path, wanted: &[&ModelFile]) -> Result<(), String> {
     let f = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
     let mut z = zip::ZipArchive::new(f).map_err(|e| format!("bad download: {e}"))?;
     for k in 0..z.len() {
         let mut e = z.by_index(k).map_err(|e| e.to_string())?;
         let Ok(full) = e.name() else { continue };
         let name = full.rsplit('/').next().unwrap_or("").to_string();
-        if wanted.contains(&name.as_str()) {
+        if let Some(w) = wanted.iter().find(|w| w.name == name) {
             let tmp = dir.join(format!("{name}.part"));
             let mut out = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
             std::io::copy(&mut e, &mut out).map_err(|e| e.to_string())?;
+            drop(out);
+            if let Err(e) = verify(&tmp, w) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e);
+            }
             std::fs::rename(&tmp, dir.join(&name)).map_err(|e| e.to_string())?;
         }
     }
-    match wanted.iter().find(|w| !dir.join(w).is_file()) {
-        Some(w) => Err(format!("the download did not contain {w}")),
+    match wanted.iter().find(|w| !dir.join(w.name).is_file()) {
+        Some(w) => Err(format!("the download did not contain {}", w.name)),
         None => Ok(()),
     }
 }
@@ -624,9 +683,9 @@ pub fn start(server: &Path, models: &Path) -> Result<Server, String> {
         .unwrap_or_else(Stdio::null);
     let mut cmd = Command::new(server);
     cmd.arg("-m")
-        .arg(models.join(FILES[0].0))
+        .arg(models.join(FILES[0].name))
         .arg("--mmproj")
-        .arg(models.join(FILES[1].0))
+        .arg(models.join(FILES[1].name))
         .args(server_args(port))
         .stdout(Stdio::null())
         .stderr(stderr);
@@ -797,6 +856,93 @@ mod hardware_tests {
 #[cfg(test)]
 mod server_tests {
     use super::*;
+
+    /// AS-96: every model file is fetched from a fixed revision and has
+    /// its SHA-256.
+    #[test]
+    fn every_model_file_is_pinned_and_hashed() {
+        let all = FILES
+            .iter()
+            .chain(crate::ai::ALL.iter().flat_map(|s| s.files.iter()));
+        for f in all {
+            assert!(!f.url.contains("/resolve/main/"), "{}", f.url);
+            assert!(
+                f.url.contains("/resolve/") || f.url.contains("/releases/v"),
+                "{}",
+                f.url
+            );
+            assert_eq!(f.sha256.len(), 64, "{}", f.name);
+            assert!(
+                f.sha256
+                    .chars()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+            );
+        }
+    }
+
+    /// AS-96: a download that is not the expected file is refused and not
+    /// kept; the expected one is put in place.
+    #[test]
+    fn a_download_with_the_wrong_hash_is_not_kept() {
+        use std::io::{BufRead, BufReader};
+        let body = b"model bytes".to_vec();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let sent = body.clone();
+        std::thread::spawn(move || {
+            for s in listener.incoming().flatten() {
+                let mut s = s;
+                let mut r = BufReader::new(s.try_clone().unwrap());
+                let mut head = String::new();
+                loop {
+                    let mut line = String::new();
+                    if r.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                        break;
+                    }
+                    head.push_str(&line);
+                }
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    sent.len()
+                );
+                if !head.starts_with("HEAD") {
+                    let _ = s.write_all(&sent);
+                }
+            }
+        });
+        let url: &'static str =
+            Box::leak(format!("http://127.0.0.1:{port}/m.onnx").into_boxed_str());
+        let dir = tempfile::tempdir().unwrap();
+        let bad = ModelFile {
+            name: "m.onnx",
+            url,
+            sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+        };
+        let e = download_into(dir.path(), &[bad], &Progress::default()).unwrap_err();
+        assert!(e.contains("is not the file Pixtorium expects"), "{e}");
+        assert!(!dir.path().join("m.onnx").exists());
+        assert!(!dir.path().join("m.onnx.part").exists());
+        let want = {
+            use sha2::{Digest, Sha256};
+            Sha256::digest(&body)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        };
+        let good = ModelFile {
+            sha256: Box::leak(want.into_boxed_str()),
+            ..bad
+        };
+        download_into(dir.path(), &[good], &Progress::default()).unwrap();
+        assert_eq!(std::fs::read(dir.path().join("m.onnx")).unwrap(), body);
+        // A known value.
+        std::fs::write(dir.path().join("abc"), "abc").unwrap();
+        assert_eq!(
+            sha256_of(&dir.path().join("abc")).unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
 
     /// AS-83: one conversation, a capped context, and room left on the GPU.
     #[test]

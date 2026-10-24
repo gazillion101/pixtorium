@@ -713,3 +713,14 @@ never looking at what it had done:
   lightens them", and the assistant's examples give a vignette as
   `vignette {amount: -30}` (a hosted model used +45 and said it darkened
   the edges).
+
+- **AS-96 Model downloads are pinned and checked.** Every on-device model
+  file (the built-in chat model and its vision part, BiRefNet, MobileSAM,
+  MI-GAN, LaMa, Depth Anything, Real-ESRGAN) is downloaded from one fixed
+  revision of where it is published (a commit, or a versioned release),
+  never from a branch that can move, and its SHA-256 is checked before the
+  file is put in place (for a zip, each file taken out of it). A file that
+  does not match is not kept, and the download says so in words: "The
+  downloaded X is not the file Pixtorium expects (it may have been changed
+  where it is published), so it was not kept. Try again later." A change
+  upstream, or a repository taken over, cannot change what runs.

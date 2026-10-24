@@ -9,6 +9,7 @@ use std::sync::{Mutex, OnceLock};
 use ort::session::Session;
 use ort::value::Tensor;
 
+use crate::assistant::local::ModelFile;
 use crate::core::{Image, Mask};
 
 /// A model and the files it needs.
@@ -18,7 +19,7 @@ pub struct ModelSpec {
     pub title: &'static str,
     /// What it is for, for the download prompt.
     pub purpose: &'static str,
-    pub files: &'static [(&'static str, &'static str)],
+    pub files: &'static [ModelFile],
     pub megabytes: u32,
 }
 
@@ -26,10 +27,11 @@ pub const SUBJECT: ModelSpec = ModelSpec {
     id: "birefnet",
     title: "BiRefNet (lite)",
     purpose: "selects the subject of a photo and removes backgrounds",
-    files: &[(
-        "birefnet-lite.onnx",
-        "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx",
-    )],
+    files: &[ModelFile {
+        name: "birefnet-lite.onnx",
+        url: "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx",
+        sha256: "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333",
+    }],
     megabytes: 224,
 };
 
@@ -38,14 +40,16 @@ pub const OBJECTS: ModelSpec = ModelSpec {
     title: "MobileSAM",
     purpose: "selects the object you click",
     files: &[
-        (
-            "mobilesam-encoder.onnx",
-            "https://huggingface.co/Acly/MobileSAM/resolve/main/mobile_sam_image_encoder.onnx",
-        ),
-        (
-            "mobilesam-decoder.onnx",
-            "https://huggingface.co/Acly/MobileSAM/resolve/main/sam_mask_decoder_single.onnx",
-        ),
+        ModelFile {
+            name: "mobilesam-encoder.onnx",
+            url: "https://huggingface.co/Acly/MobileSAM/resolve/0d3b403339b4674a82493d5e97964dd78089ddc8/mobile_sam_image_encoder.onnx",
+            sha256: "580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749",
+        },
+        ModelFile {
+            name: "mobilesam-decoder.onnx",
+            url: "https://huggingface.co/Acly/MobileSAM/resolve/0d3b403339b4674a82493d5e97964dd78089ddc8/sam_mask_decoder_single.onnx",
+            sha256: "93915fc7c993ab9d59ab8c9ccd3bce37f7509c81ab4150a74abd4d2abbd8570d",
+        },
     ],
     megabytes: 45,
 };
@@ -54,10 +58,11 @@ pub const INPAINT: ModelSpec = ModelSpec {
     id: "migan",
     title: "MI-GAN",
     purpose: "removes objects and fills in what was behind them",
-    files: &[(
-        "migan.onnx",
-        "https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx",
-    )],
+    files: &[ModelFile {
+        name: "migan.onnx",
+        url: "https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx",
+        sha256: "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b",
+    }],
     megabytes: 28,
 };
 
@@ -67,10 +72,11 @@ pub const LAMA: ModelSpec = ModelSpec {
     id: "lama",
     title: "LaMa",
     purpose: "removes objects, even large ones, and fills in what was behind them with natural texture",
-    files: &[(
-        "lama.onnx",
-        "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
-    )],
+    files: &[ModelFile {
+        name: "lama.onnx",
+        url: "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+        sha256: "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+    }],
     megabytes: 208,
 };
 
@@ -80,10 +86,11 @@ pub const DEPTH: ModelSpec = ModelSpec {
     id: "depth",
     title: "Depth Anything V2 (small)",
     purpose: "sees how near or far each part of a photo is, for lens blur",
-    files: &[(
-        "depth-anything-v2-small.onnx",
-        "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx",
-    )],
+    files: &[ModelFile {
+        name: "depth-anything-v2-small.onnx",
+        url: "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx",
+        sha256: "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d",
+    }],
     megabytes: 27,
 };
 
@@ -94,8 +101,16 @@ pub const UPSCALE: ModelSpec = ModelSpec {
     title: "Real-ESRGAN (compact)",
     purpose: "enlarges pictures with sharp, natural detail",
     files: &[
-        ("real_esrgan_general_x4v3.onnx", ESRGAN_ZIP),
-        ("real_esrgan_general_x4v3.data", ESRGAN_ZIP),
+        ModelFile {
+            name: "real_esrgan_general_x4v3.onnx",
+            url: ESRGAN_ZIP,
+            sha256: "09e6b675a0a18a97e1057c8dd7e984ef878a0a02ce104430da525b6241c858e7",
+        },
+        ModelFile {
+            name: "real_esrgan_general_x4v3.data",
+            url: ESRGAN_ZIP,
+            sha256: "512d0ec9940c2e9d85d27f2952f12a0b77b7841dc22df4ce9f3ea458bc98f37f",
+        },
     ],
     megabytes: 5,
 };
@@ -109,7 +124,7 @@ fn path(file: &str) -> Option<PathBuf> {
 pub fn ready(spec: &ModelSpec) -> bool {
     spec.files
         .iter()
-        .all(|(f, _)| path(f).is_some_and(|p| p.is_file()))
+        .all(|f| path(f.name).is_some_and(|p| p.is_file()))
 }
 
 /// Downloads what is missing of `spec`.
