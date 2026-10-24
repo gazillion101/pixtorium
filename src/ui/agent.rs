@@ -186,6 +186,28 @@ pub fn failure(body: &str, msg: &str) -> String {
         .to_string()
 }
 
+/// A tool call's failure (the call itself went through), in MCP's form.
+pub fn tool_failure(body: &str, msg: &str) -> String {
+    let id = serde_json::from_str::<Value>(body)
+        .map(|v| v["id"].clone())
+        .unwrap_or(Value::Null);
+    serde_json::json!({"jsonrpc": "2.0", "id": id, "result": {
+        "content": [{"type": "text", "text": msg}], "isError": true}})
+    .to_string()
+}
+
+/// The on-device model an `apply` call needs, if it needs one.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn model_needed(body: &str) -> Option<&'static crate::ai::ModelSpec> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    if v["method"] != "tools/call" || v["params"]["name"] != "apply" {
+        return None;
+    }
+    let a = &v["params"]["arguments"];
+    let params = a["parameters"].as_object().cloned().unwrap_or_default();
+    super::ai_ui::model_for(a["operation"].as_str()?, &params)
+}
+
 /// One tab, as an agent sees it.
 struct UiDoc<'a> {
     d: &'a mut Doc,

@@ -201,6 +201,81 @@ fn the_model_download_offer_is_modal() {
     );
 }
 
+/// UX-254: Apply with the model missing offers the download and says
+/// nothing was applied; once it is downloaded the command runs by itself.
+#[test]
+fn a_missing_model_is_offered_and_the_command_runs_after_the_download() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.palette("Enlarge (AI)");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Enlarge (AI)")
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Real-ESRGAN (compact)")
+    );
+    assert!(
+        !o.notice.as_deref().unwrap_or("").starts_with("Applied"),
+        "nothing was applied: {o:?}"
+    );
+    assert!(o.history.is_empty(), "{o:?}");
+    // Both buttons are reachable by assistive tools.
+    assert!(r.h.query_by_label("Download").is_some());
+    assert!(r.h.query_by_label("Not now").is_some());
+    r.h.state_mut().finish_model_download_for_test();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        !o.message.as_deref().unwrap_or("").contains("try again"),
+        "{o:?}"
+    );
+    assert_eq!(r.h.state().model_offered_for_test(), None);
+    if pixtorium::ai::ready(&pixtorium::ai::UPSCALE) {
+        assert_eq!(o.history, vec!["Enlarge (AI)".to_string()], "{o:?}");
+    }
+}
+
+/// UX-254: an agent's call that needs a missing model makes the window
+/// offer the download, and the agent is told that, not sent to a list.
+#[test]
+fn an_agents_call_that_needs_a_missing_model_offers_the_download() {
+    use serde_json::json;
+    let (port, seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "apply", "arguments": "{\"operation\": \"lens_blur\", \"parameters\": {\"focus\": [10, 10]}}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "It needs a download first."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("blur the background");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Depth Anything V2 (small)")
+    );
+    let told = seen.lock().unwrap()[1].to_string();
+    assert!(
+        told.contains("now offering the Depth Anything V2 (small) download"),
+        "{told}"
+    );
+    assert!(!told.contains("models list"), "{told}");
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-76: opening an operation leaves the Text tool.
 #[test]
 fn opening_an_operation_leaves_the_text_tool() {

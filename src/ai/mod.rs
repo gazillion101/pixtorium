@@ -120,11 +120,21 @@ pub fn download(
     crate::assistant::local::download_files(spec.files, progress)
 }
 
-fn missing(spec: &ModelSpec) -> String {
+/// How a missing model is got, said after what is missing (UX-254).
+pub const DOWNLOAD_HOW: &str = "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again.";
+
+/// What a call that needs `spec` says when it is not downloaded.
+pub fn missing(spec: &ModelSpec) -> String {
     format!(
-        "{} is not downloaded yet ({} MB; it {}). Download it from the Assistant panel's models, or ask again after downloading.",
+        "{} is not downloaded yet ({} MB; it {}). {DOWNLOAD_HOW}",
         spec.title, spec.megabytes, spec.purpose
     )
+}
+
+/// The model a failure says is missing, if it says so.
+pub fn missing_in(text: &str) -> Option<&'static ModelSpec> {
+    ALL.into_iter()
+        .find(|s| text.contains(&format!("{} is not downloaded yet", s.title)))
 }
 
 /// Loaded sessions, by file.

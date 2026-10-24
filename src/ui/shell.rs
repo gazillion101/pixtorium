@@ -1184,6 +1184,10 @@ impl App {
                 }
                 let label = if brush { "Use for brush" } else { "Apply" };
                 let (reset, mut result) = self.panel_footer(ui, previewing, runnable, label);
+                // UX-254: its model has just been downloaded.
+                if std::mem::take(&mut self.apply_now) && runnable && !brush {
+                    result = Some(true);
+                }
                 // UX-175: why the last Apply failed, until the settings
                 // change or the panel closes.
                 if let Some((name, p, e)) = &self.panel_error
@@ -1216,7 +1220,19 @@ impl App {
                         // (spec/Panel.agda, apply-failed) and shows why in
                         // it; "Applied" only when it did not fail.
                         let said = self.message.take();
+                        #[cfg(not(target_arch = "wasm32"))]
+                        let offered_before = self.model_download.is_some();
                         self.accept_catalog(op, params.clone());
+                        // UX-254: its model is being offered for download:
+                        // nothing was applied yet; the panel stays, and
+                        // Apply is pressed again once the model is here.
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if !offered_before && let Some(dl) = &mut self.model_download {
+                            dl.then = Some(super::ai_ui::AfterDownload::Panel(op, params.clone()));
+                            self.message = said;
+                            self.dialog = Some(Dialog::Catalog(op, params));
+                            return;
+                        }
                         let failed = self.message.take();
                         let event = if failed.is_some() {
                             PanelEvent::ApplyFailed

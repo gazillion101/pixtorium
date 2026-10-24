@@ -17,11 +17,27 @@ use crate::core::Image;
 /// A download under way: its progress and its outcome.
 type Running = (Arc<Progress>, Receiver<Result<(), String>>);
 
+/// What to do once the model is downloaded (UX-254): the command that
+/// needed it runs.
+pub enum AfterDownload {
+    /// Apply from the operation's panel: pressed again if the panel is
+    /// still open with these settings, else run.
+    Panel(
+        &'static crate::engine::catalog::Operation,
+        serde_json::Map<String, serde_json::Value>,
+    ),
+    /// Anything else (a menu command, a tool).
+    Run(Box<dyn FnOnce(&mut App)>),
+}
+
 /// A model being downloaded (from the dialog).
 pub struct ModelDownload {
     pub spec: &'static ModelSpec,
     progress: Option<Running>,
     error: Option<String>,
+    /// The command waiting for it; None when an agent asked (it is told
+    /// to ask again).
+    pub then: Option<AfterDownload>,
 }
 
 impl ModelDownload {
@@ -31,8 +47,21 @@ impl ModelDownload {
             spec,
             progress: None,
             error: None,
+            then: None,
         }
     }
+}
+
+/// UX-254: what an agent is told when a model it needs is missing and the
+/// window now offers the download.
+pub fn offered_to_agent(reply: &str, spec: &ModelSpec) -> String {
+    reply.replace(
+        ai::DOWNLOAD_HOW,
+        &format!(
+            "Pixtorium is now offering the {} download in its window; once the person has downloaded it, ask again.",
+            spec.title
+        ),
+    )
 }
 
 /// The model an operation needs, if any.
@@ -52,17 +81,38 @@ pub fn model_for(
 }
 
 impl App {
-    /// Is `spec` here? If not, offers to download it and says no.
-    pub(super) fn have_model(&mut self, spec: &'static ModelSpec) -> bool {
-        if ai::ready(spec) {
+    /// Is `spec` here (and not hidden by a test)?
+    pub(super) fn model_ready(&self, spec: &ModelSpec) -> bool {
+        !self.models_hidden_for_test && ai::ready(spec)
+    }
+
+    /// Is `spec` here? If not, offers to download it, with `then` to run
+    /// once it is, and says no.
+    pub(super) fn have_model(
+        &mut self,
+        spec: &'static ModelSpec,
+        then: Option<AfterDownload>,
+    ) -> bool {
+        if self.model_ready(spec) {
             return true;
         }
-        self.model_download = Some(ModelDownload {
-            spec,
-            progress: None,
-            error: None,
-        });
+        let mut offer = ModelDownload::offer(spec);
+        offer.then = then;
+        self.model_download = Some(offer);
         false
+    }
+
+    /// UX-254: an agent's call failed because a model is missing: the
+    /// window offers the download, and the agent is told so.
+    pub(super) fn offer_for_agent(&mut self, reply: Option<String>) -> Option<String> {
+        let r = reply?;
+        let Some(spec) = ai::missing_in(&r) else {
+            return Some(r);
+        };
+        if self.model_download.is_none() {
+            self.model_download = Some(ModelDownload::offer(spec));
+        }
+        Some(offered_to_agent(&r, spec))
     }
 
     /// Runs a model on the visible picture on a worker thread.
@@ -72,7 +122,14 @@ impl App {
         spec: &'static ModelSpec,
         f: impl FnOnce(Image) -> Result<Output, String> + Send + 'static,
     ) {
-        if self.job.is_some() || !self.have_model(spec) {
+        if self.job.is_some() {
+            return;
+        }
+        if !self.model_ready(spec) {
+            let again = AfterDownload::Run(Box::new(move |app: &mut App| {
+                app.run_model_job(title, spec, f)
+            }));
+            self.have_model(spec, Some(again));
             return;
         }
         self.run_picture_job(title, f);
@@ -210,7 +267,14 @@ impl App {
                                 dl.progress = Some((p, rx));
                                 dl.error = None;
                             }
-                            if ui.button("Not now").clicked() {
+                            // UX-254: named for assistive tools like
+                            // Download (a modal's buttons are otherwise
+                            // easy to miss).
+                            let later = ui.button("Not now");
+                            later.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Not now")
+                            });
+                            if later.clicked() {
                                 close = true;
                             }
                         });
@@ -224,12 +288,30 @@ impl App {
             if let Some((p, _)) = &dl.progress {
                 p.cancel.store(true, Ordering::Relaxed);
             }
-            let done = ai::ready(dl.spec);
-            let title = dl.spec.title;
+            let spec = dl.spec;
+            let then = dl.then.take();
             self.model_download = None;
-            if done {
-                self.message = Some(format!("{title} is ready; try again."));
+            if self.model_ready(spec) {
+                self.after_download(spec, then);
             }
+        }
+    }
+
+    /// UX-254: the model is here: the command that needed it runs.
+    pub(super) fn after_download(&mut self, spec: &ModelSpec, then: Option<AfterDownload>) {
+        match then {
+            Some(AfterDownload::Panel(op, params)) => {
+                let open_here = matches!(&self.dialog,
+                    Some(super::Dialog::Catalog(o, p)) if o.name == op.name && *p == params);
+                if open_here {
+                    self.apply_now = true;
+                } else {
+                    self.run_catalog(op, params);
+                    self.notify_applied(op.title);
+                }
+            }
+            Some(AfterDownload::Run(f)) => f(self),
+            None => self.message = Some(format!("{} is ready.", spec.title)),
         }
     }
 }

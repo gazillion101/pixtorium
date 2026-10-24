@@ -641,6 +641,21 @@ issues closed).
   the welcome and Export are: clicks behind it do nothing, Esc closes it
   (and stops a download under way), and it is only as tall as its text
   and buttons.
+- **UX-254 A missing model is offered wherever it is needed, and the
+  command then runs.** When a command needs an on-device model that is not
+  downloaded, from a menu, a tool, an operation's panel, the assistant or
+  an outside agent, the window offers the download (UX-73). Nothing is
+  said to be applied while only the download is offered ("Applied" shows
+  only once the command ran), and the panel stays open. Once the download
+  finishes, the command that needed it runs by itself (the panel's Apply
+  is pressed again), instead of asking to try again. An agent's call
+  answers that the model is not downloaded yet and that Pixtorium is now
+  offering the download in its window, to ask again once it is downloaded;
+  without a window (pixtorium-mcp) the answer says the window offers the
+  download the first time a command needs it. Both buttons, Download and
+  Not now, are named for assistive tools. Finding (QA): agents were sent to
+  "the Assistant panel's models", which does not exist, and Enlarge (AI)
+  said "Applied" with nothing applied.
 - **UX-76 An operation leaves the Text tool.** Opening an operation
   (from the Gallery, a menu, the search or the assistant) while the Text
   tool is chosen switches to the Rectangle selection tool, which

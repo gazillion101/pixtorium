@@ -548,6 +548,12 @@ pub struct App {
     /// A model download the user is being offered.
     #[cfg(not(target_arch = "wasm32"))]
     model_download: Option<ai_ui::ModelDownload>,
+    /// Tests: the on-device models count as not downloaded.
+    #[cfg(not(target_arch = "wasm32"))]
+    models_hidden_for_test: bool,
+    /// UX-254: the open panel's Apply is pressed on the next frame (its
+    /// model has just been downloaded).
+    apply_now: bool,
 }
 
 /// Identifies a catalog operation with its parameters (for the preview).
@@ -1000,6 +1006,9 @@ impl App {
             _model_guard: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             model_download: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            models_hidden_for_test: false,
+            apply_now: false,
             driver: None,
             #[cfg(target_arch = "wasm32")]
             a11y: None,
@@ -1190,6 +1199,15 @@ impl App {
             && self.agent_waiting.is_none()
             && let Some(req) = self.agent_queue.pop_front()
         {
+            // UX-254: a model that is not here is offered in the window,
+            // and the agent is told so.
+            if let Some(spec) = agent::model_needed(&req.body)
+                && !self.model_ready(spec)
+            {
+                let said = agent::tool_failure(&req.body, &crate::ai::missing(spec));
+                let _ = req.reply.send(self.offer_for_agent(Some(said)));
+                continue;
+            }
             // Heavy calls (operations, model selections) run on a copy of
             // the image on a worker thread, so the window stays responsive.
             if let Some(work) =
@@ -1199,6 +1217,7 @@ impl App {
                 break;
             }
             let reply = self.serve(&req.body, ctx);
+            let reply = self.offer_for_agent(reply);
             let _ = req.reply.send(reply);
         }
         // UX-133: the "Agent: …" label fades after 4 seconds; ask for the frame
@@ -2805,6 +2824,8 @@ impl App {
                                     if let Some(a) = after {
                                         agent::adopt(d, a);
                                     }
+                                    #[cfg(not(target_arch = "wasm32"))]
+                                    let reply = self.offer_for_agent(reply);
                                     if let Some((tx, _)) = self.agent_waiting.take() {
                                         let _ = tx.send(reply);
                                     }
@@ -4420,8 +4441,14 @@ impl App {
     ) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(spec) = ai_ui::model_for(op.name, &params)
-            && !self.have_model(spec)
+            && !self.model_ready(spec)
         {
+            // UX-254: it runs once the model is downloaded.
+            let again = ai_ui::AfterDownload::Run(Box::new(move |app: &mut App| {
+                app.run_catalog(op, params);
+                app.notify_applied(op.title);
+            }));
+            self.have_model(spec, Some(again));
             return;
         }
         // W-23: room for the edit; a resize or new canvas, for the picture
@@ -7330,6 +7357,33 @@ impl App {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn offer_model_download_for_test(&mut self) {
         self.model_download = Some(ai_ui::ModelDownload::offer(&crate::ai::SUBJECT));
+    }
+
+    /// The on-device models count as not downloaded (`true`), or as they
+    /// are (`false`).
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn hide_models_for_test(&mut self, hide: bool) {
+        self.models_hidden_for_test = hide;
+    }
+
+    /// The offered download finishes (as if the files had come): the offer
+    /// closes and what waited for the model goes ahead.
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn finish_model_download_for_test(&mut self) {
+        self.models_hidden_for_test = false;
+        if let Some(mut dl) = self.model_download.take() {
+            let then = dl.then.take();
+            self.after_download(dl.spec, then);
+        }
+    }
+
+    /// Is a model download offered now?
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn model_offered_for_test(&self) -> Option<&'static str> {
+        self.model_download.as_ref().map(|d| d.spec.title)
     }
 
     #[doc(hidden)]
