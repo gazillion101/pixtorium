@@ -186,6 +186,9 @@
           <tr><th scope="row">AI agents over MCP</th><td>—</td><td>✓</td></tr>
         </tbody>
       </table>
+      <p class="muted">In the browser, a model or picture server on your own
+        computer works only when the browser lets the page reach your local
+        network (Chrome and Edge ask first).</p>
     </section>
 
     <section id="pricing" class="wrap pricing">
@@ -253,7 +256,12 @@
           and others.</p>
         <p><b>In the browser</b> there is no built-in model: paste a
           provider's key, or point it at a model server running on your
-          computer (Ollama, LM Studio, llama.cpp).</p>
+          computer (Ollama, LM Studio, llama.cpp). For that the server must
+          accept requests from this site (for Ollama, set OLLAMA_ORIGINS), and
+          the browser must let the page reach your computer's local network:
+          Chrome and Edge ask first, or you allow "Local network access" in
+          the site's settings. Some browsers do not allow it at all; then use
+          the desktop app.</p>
         <p>To find things in a picture, the model has to be able to see
           pictures; in our tests DeepSeek and Gemma 4 did, and bigger models
           point more precisely than small ones.</p>

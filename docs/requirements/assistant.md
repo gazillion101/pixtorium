@@ -658,7 +658,12 @@ never looking at what it had done:
   this computer (Ollama, LM Studio), the chat says so with the hint the
   settings give: is it running, and does it allow requests from this page
   (Ollama: set OLLAMA_ORIGINS to this site's address; LM Studio: turn on
-  CORS). An unreachable provider elsewhere says to check the connection.
+  CORS), and that the browser must allow the page to reach this
+  computer's local network: in Chrome or Edge, Allow when it asks to let
+  the site access devices on the local network, or "Local network access"
+  turned on in the site's settings (Chrome's Local Network Access check
+  blocked the request in QA, and the hint only named CORS). An unreachable
+  provider elsewhere says to check the connection.
   The browser has no custom endpoint, so its messages never name one.
 
 - **AS-86 new_image refuses a size too large as asked.** An agent's

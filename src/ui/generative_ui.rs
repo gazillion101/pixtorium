@@ -196,6 +196,13 @@ impl App {
                     }
                     Err(e) => {
                         self.take_back(run.doc, &run.undo);
+                        // AS-85: in the browser, a picture server on this
+                        // computer that cannot be reached says why it may be.
+                        #[cfg(target_arch = "wasm32")]
+                        let e = crate::assistant::presets::explain_web(
+                            &e,
+                            self.tools.model.picture_provider == "local",
+                        );
                         f.error = Some(e);
                     }
                 }

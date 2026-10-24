@@ -259,7 +259,8 @@ impl Discovery {
         if let Some(why) = failed {
             let why = if s.provider == presets::LOCAL {
                 format!(
-                    "{why} Is the server running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address.)"
+                    "{why} Is the server running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address.) {}",
+                    presets::LOCAL_NETWORK
                 )
             } else {
                 why

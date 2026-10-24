@@ -282,11 +282,16 @@ pub fn explain_web(error: &str, local: bool) -> String {
     if !(e.contains("cannot reach") || e.contains("failed to fetch")) {
         explain(error)
     } else if local {
-        "Cannot reach the server on this computer: is it running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address; LM Studio: turn on CORS in its server settings.)".into()
+        format!(
+            "Cannot reach the server on this computer: is it running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address; LM Studio: turn on CORS in its server settings.) {LOCAL_NETWORK}"
+        )
     } else {
         "Cannot reach the provider: check the connection.".into()
     }
 }
+
+/// AS-85: the browser itself must let the page reach this computer.
+pub const LOCAL_NETWORK: &str = "The browser must also allow this page to reach this computer's local network: in Chrome or Edge, choose Allow when it asks to let the site access devices on your local network, or turn on \"Local network access\" for this site (the icon left of the address, then Site settings).";
 
 /// Is `root` a server on this computer?
 pub fn is_local_root(root: &str) -> bool {
@@ -349,6 +354,11 @@ mod tests {
         let local = explain_web(e, true);
         assert!(
             local.contains("OLLAMA_ORIGINS") && local.contains("LM Studio"),
+            "{local}"
+        );
+        // Chrome's Local Network Access check is named, with the way out.
+        assert!(
+            local.contains("local network") && local.contains("Site settings"),
             "{local}"
         );
         let remote = explain_web(e, false);
