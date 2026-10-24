@@ -2480,7 +2480,7 @@ fn all_tools() -> Vec<Value> {
                    "radius": {"type": "integer", "description": "Refine: how far from the edge to look, px (default 8)"},
                    "exclude": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, "description": "Object shape: points that are not part of it"},
                    "mode": {"type": "string", "enum": ["replace", "add", "subtract", "intersect"], "description": "How to combine with the current selection, default replace"},
-                   "feather": {"type": "integer", "description": "Soft edge width in pixels, default 0"},
+                   "feather": {"type": "integer", "minimum": 0, "maximum": 500, "description": "Soft edge width in pixels, default 0"},
                    "points": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}},
                    "tolerance": {"type": "integer", "description": "Color shape: 1..255, default 32"},
                    "contiguous": {"type": "boolean", "description": "Color shape: only the connected area, default true"}})),
