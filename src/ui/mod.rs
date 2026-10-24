@@ -601,7 +601,25 @@ struct TransformSession {
     /// The panel or dialog open when it opened (`dialog_key`): opening
     /// another one closes the transform first (M-9).
     panel: Option<String>,
+    /// M-9 (#453): on a big picture seen reduced, a drag is shown on a
+    /// reduced copy; the picture itself is resampled once, when the drag
+    /// ends.
+    quick: Option<QuickTransform>,
+    /// The picture does not show `affine` yet (the drag is shown quick).
+    behind: bool,
 }
+
+/// A transform's drag shown on a copy of the picture `f` times smaller.
+struct QuickTransform {
+    f: usize,
+    base: Stack,
+    cover: Option<Mask>,
+    tex: Option<egui::TextureHandle>,
+}
+
+/// M-9: a drag on a picture of at least this many pixels, seen at half
+/// size or less, is shown on a reduced copy while it is made.
+const QUICK_TRANSFORM_PIXELS: usize = 2_000_000;
 
 /// Which panel or dialog is open, to tell when another one opens.
 fn dialog_key(d: &Option<Dialog>) -> Option<String> {
@@ -4227,6 +4245,8 @@ impl App {
                 affine: a,
                 modified: d.modified,
                 panel: dialog_key(&self.dialog),
+                quick: None,
+                behind: false,
             });
             // A refusal said before (a lock, M-13) is no longer the news.
             self.message = None;
@@ -4236,6 +4256,55 @@ impl App {
         };
         s.affine = a;
         let d = &mut self.docs[self.active];
+        // A big picture seen reduced: while the drag goes on, only a copy
+        // at about the size it is seen is transformed.
+        let f = ((1.0 / d.zoom).floor() as usize).clamp(1, 16);
+        if self.interaction.framing()
+            && f >= 2
+            && d.img.w * d.img.h >= QUICK_TRANSFORM_PIXELS
+            && s.original.iter().all(|(_, l)| l.text.is_none())
+        {
+            if s.quick.as_ref().is_none_or(|q| q.f != f) {
+                let cover = s.cover.as_ref().map(|m| {
+                    let (w, h) = (m.w.div_ceil(f), m.h.div_ceil(f));
+                    crate::engine::layers::shrink_mask(m, f, w, h)
+                });
+                s.quick = Some(QuickTransform {
+                    f,
+                    base: d.transform_base(&s.original, f),
+                    cover,
+                    tex: None,
+                });
+            }
+            let q = s.quick.as_mut().expect("the quick copy");
+            let mut st = q.base.clone();
+            let t = crate::ops::transform::Affine {
+                dx: a.dx / f as f64,
+                dy: a.dy / f as f64,
+                ..a
+            };
+            if st.transform_active(&t, q.cover.as_ref()).is_ok() {
+                let img = st.display(None);
+                let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                let ci = egui::ColorImage::from_rgb([img.w, img.h], &raw);
+                match &mut q.tex {
+                    Some(t) => t.set(ci, egui::TextureOptions::LINEAR),
+                    None => {
+                        q.tex = Some(self.egui.load_texture(
+                            "transform-quick",
+                            ci,
+                            egui::TextureOptions::LINEAR,
+                        ))
+                    }
+                }
+                s.behind = true;
+                return;
+            }
+        }
+        s.behind = false;
+        if let Some(q) = &mut s.quick {
+            q.tex = None;
+        }
         if let Err(e) = d.transform_live(&s.original, &a, s.cover.as_ref(), s.selection.clone()) {
             self.message = Some(e);
             let s = self.transform.take().expect("the open transform");
@@ -4280,6 +4349,10 @@ impl App {
         };
         if d.undo_steps() != s.steps {
             self.transform = None;
+        } else if s.behind && !self.interaction.framing() {
+            // The drag ended: the picture is resampled once, at full size.
+            let a = s.affine;
+            self.transform_live(a);
         } else if self.tools.tool != Tool::Move
             || dialog_key(&self.dialog) != s.panel
             || self.docs.get(self.active).is_none_or(|a| a.id != s.doc)
@@ -7612,6 +7685,20 @@ impl eframe::App for App {
                 shell::preview_banner(ui, title, how, updating);
                 self.banner = Some(format!("{title} — {how}"));
             }
+            // M-9: a transform's drag on a big picture, shown quick.
+            let quick = self
+                .transform
+                .as_ref()
+                .filter(|s| s.behind && self.docs.get(self.active).is_some_and(|d| d.id == s.doc))
+                .and_then(|s| s.quick.as_ref()?.tex.as_ref())
+                .map(|t| t.id());
+            let (display, display_size) = match (display, quick) {
+                (None, Some(t)) => (
+                    Some(t),
+                    self.docs.get(self.active).map(|d| (d.img.w, d.img.h)),
+                ),
+                _ => (display, display_size),
+            };
             let (arrows, nodes) = self.drag_overlay();
             let path_op = self.drag_op().is_some_and(|op| drags::takes_path(op.name));
             let layer_bounds = self.move_bounds();

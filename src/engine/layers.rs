@@ -921,6 +921,27 @@ impl Stack {
             })
     }
 
+    /// A copy `f` times smaller on each side, every layer's pixels,
+    /// coverage and mask averaged over `f` × `f` blocks: for a quick look
+    /// at a transform while it is dragged on a big picture.
+    pub fn reduced(&self, f: usize) -> Stack {
+        let f = f.max(1);
+        let (w, h) = (self.w.div_ceil(f).max(1), self.h.div_ceil(f).max(1));
+        let mut s = self.clone();
+        s.w = w;
+        s.h = h;
+        for l in &mut s.layers {
+            if let Some(m) = &l.mask {
+                l.mask = Some(shrink_mask(m, f, w, h));
+            }
+            if let Content::Pixels { img, alpha } = &mut l.content {
+                *img = shrink_image(img, f, w, h);
+                *alpha = shrink_mask(alpha, f, w, h);
+            }
+        }
+        s
+    }
+
     /// M-11: a transform with `selection` moves the selected pixels only:
     /// on a plain pixel layer (text and adjustment layers ignore it).
     pub fn transform_lifts(&self, selection: Option<&Mask>) -> bool {
@@ -1018,6 +1039,49 @@ impl Stack {
         }
         Ok((changed, None))
     }
+}
+
+/// `m` averaged over `f` × `f` blocks into `w` × `h`.
+pub fn shrink_mask(m: &Mask, f: usize, w: usize, h: usize) -> Mask {
+    let mut out = Mask::empty(w, h);
+    for y in 0..h {
+        let (y0, y1) = (y * f, ((y + 1) * f).min(m.h));
+        for x in 0..w {
+            let (x0, x1) = (x * f, ((x + 1) * f).min(m.w));
+            let (mut sum, mut n) = (0u32, 0u32);
+            for yy in y0..y1 {
+                for v in &m.data[yy * m.w + x0..yy * m.w + x1] {
+                    sum += *v as u32;
+                    n += 1;
+                }
+            }
+            out.data[y * w + x] = (sum / n.max(1)) as u8;
+        }
+    }
+    out
+}
+
+/// `img` averaged over `f` × `f` blocks into `w` × `h`.
+pub fn shrink_image(img: &Image, f: usize, w: usize, h: usize) -> Image {
+    let mut out = Image::new(w, h, [0, 0, 0]);
+    for y in 0..h {
+        let (y0, y1) = (y * f, ((y + 1) * f).min(img.h));
+        for x in 0..w {
+            let (x0, x1) = (x * f, ((x + 1) * f).min(img.w));
+            let (mut sum, mut n) = ([0u32; 3], 0u32);
+            for yy in y0..y1 {
+                for p in &img.px[yy * img.w + x0..yy * img.w + x1] {
+                    for c in 0..3 {
+                        sum[c] += p[c] as u32;
+                    }
+                    n += 1;
+                }
+            }
+            let n = n.max(1);
+            out.px[y * w + x] = [(sum[0] / n) as u8, (sum[1] / n) as u8, (sum[2] / n) as u8];
+        }
+    }
+    out
 }
 
 /// L-61: one layer under `t` about `c`: its pixels or text and its mask;
@@ -3146,6 +3210,23 @@ mod tests {
             o.apply_cmd(&LayerCmd::Offset(3, -2), None).unwrap();
             o.content_bounds(1)
         });
+    }
+
+    /// A reduced copy averages blocks and keeps the layers' places.
+    #[test]
+    fn a_reduced_stack_averages_blocks() {
+        let mut s = block(10, 8, 8, 4);
+        let r = s.reduced(4);
+        assert_eq!((r.w, r.h), (10, 8));
+        let Content::Pixels { img, alpha } = &r.layers[1].content else {
+            panic!()
+        };
+        assert_eq!((alpha.get(3, 2), img.get(3, 2)), (255, [255, 0, 0]));
+        assert_eq!(alpha.get(2, 2), 127, "half of the block is covered");
+        assert_eq!(alpha.get(0, 0), 0);
+        assert_eq!(r.active, s.active);
+        s.layers[1].mask = Some(Mask::full(40, 30));
+        assert_eq!(s.reduced(3).layers[1].mask.as_ref().unwrap().w, 14);
     }
 
     /// M-12 (#448): an adjustment layer's mask under a transform hides

@@ -8695,3 +8695,45 @@ fn a_press_inside_small_text_moves_it() {
     let t = r.h.state().active_text_for_test().expect("still text");
     assert_eq!(t.size, 30.0, "{t:?}");
 }
+
+/// M-9 (#453): on a big picture seen reduced, a handle drag is shown on a
+/// reduced copy while it is made; the picture is resampled once, at full
+/// size, when the drag ends, and Enter keeps it as one step.
+#[test]
+fn a_drag_on_a_big_picture_resamples_once_at_the_end() {
+    let (w, h) = (3000.0, 2000.0);
+    let mut r = start(&[("a.png", 3000, 2000)], "");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / w;
+    assert!(scale <= 0.5, "seen reduced: {scale}");
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let before = r.h.state().pixel(2900, 1900).unwrap();
+    // The bottom-right corner, towards the middle.
+    r.h.hover_at(at(w, h));
+    r.h.run_steps(1);
+    r.h.drag_at(at(w, h));
+    r.h.run_steps(1);
+    for k in 1..=4 {
+        let t = k as f32 / 4.0;
+        r.h.hover_at(at(w - 600.0 * t, h - 400.0 * t));
+        r.h.run_steps(1);
+    }
+    assert_eq!(
+        r.h.state().pixel(2900, 1900).unwrap(),
+        before,
+        "not resampled while dragging"
+    );
+    r.h.drop_at(at(w - 600.0, h - 400.0));
+    r.h.run_steps(3);
+    assert_ne!(
+        r.h.state().pixel(2900, 1900).unwrap(),
+        before,
+        "resampled when the drag ended"
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Transform layer"], "{o:?}");
+}

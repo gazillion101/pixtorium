@@ -58,7 +58,11 @@ reference; ours commits by itself instead of waiting for Enter.
 - **M-9 One resampling.** The first handle drag opens a transform: from
   then on the layer shows the result, resampled (bilinear) from the content
   as it was when the transform opened, however many drags, scalings and
-  turns follow, so quality is lost once, not per drag. The transform
+  turns follow, so quality is lost once, not per drag. On a big picture
+  (2 megapixels or more) seen at half size or less, a drag is shown on a
+  copy reduced to about the size it is seen, and the picture is resampled
+  at full size once, when the drag ends (a 4000 × 3000 layer took 0.4 s
+  per pointer move). The transform
   closes as **one** History step, "Transform layer" (or "Move layer" when
   it only moved, L-60), when Enter is pressed, another tool is chosen,
   another layer becomes active, another image is shown, an operation's

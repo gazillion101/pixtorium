@@ -586,8 +586,15 @@ impl Doc {
         cover: Option<&Mask>,
         selection: Option<Selection>,
     ) -> Result<(), String> {
-        self.transform_restore(original, selection);
-        self.sync_out();
+        // The original layers go back in place of the last live result
+        // (the active one among them, so nothing is written back first),
+        // and the result is checked out once.
+        for (k, l) in original {
+            if let Some(slot) = self.stack.layers.get_mut(*k) {
+                *slot = l.clone();
+            }
+        }
+        self.selection = selection;
         let r = self.stack.transform_active(t, cover);
         self.sync_in();
         self.version += 1;
@@ -596,6 +603,22 @@ impl Doc {
             self.selection = Selection::from_soft(m);
         }
         Ok(())
+    }
+
+    /// The picture as it was when the transform opened, `f` times smaller:
+    /// what a drag on a big picture is previewed on.
+    pub fn transform_base(
+        &self,
+        original: &[(usize, crate::engine::layers::Layer)],
+        f: usize,
+    ) -> Stack {
+        let mut st = self.current_stack();
+        for (k, l) in original {
+            if let Some(slot) = st.layers.get_mut(*k) {
+                *slot = l.clone();
+            }
+        }
+        st.reduced(f)
     }
 
     /// M-9: the transform closed as one step: the original back, then the

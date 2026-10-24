@@ -413,6 +413,11 @@ impl Interaction {
     pub fn drawing(&self) -> bool {
         self.shape.is_some()
     }
+
+    /// A drag on the Move tool's frame is under way.
+    pub fn framing(&self) -> bool {
+        self.transform_drag.is_some()
+    }
 }
 
 /// What the canvas is doing.
