@@ -154,8 +154,10 @@ An image has a **stack** of layers, bottom to top, never empty, and one
 - **L-30 New adjustment layer**: an adjustment layer (L-2), visible, 100 %,
   Normal. With a selection, its mask is the selection (Photoshop);
   without, it has no mask. Operations that change the image's size cannot
-  be adjustment layers, and invalid parameters are refused (nothing
-  happens).
+  be adjustment layers, nor those that use another open image (Calculate,
+  Stitch; as Photoshop's Apply Image and Calculations, the other image is
+  used once, not kept in a layer): they are refused saying so, and invalid
+  parameters are refused (nothing happens).
 - **L-31 Change adjustment**: on an adjustment layer, changes iff the
   parameters differ; on any other kind nothing happens.
 - **L-32 Add a look of your own**: *n* ≥ 1 adjustment layers, one per

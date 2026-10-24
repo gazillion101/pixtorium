@@ -904,19 +904,19 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 ),
                 "move" => {
                     let n =
-                        |k: &str| a.get(k).and_then(Value::as_f64).unwrap_or(0.0).round() as i64;
-                    C::Offset(n("dx"), n("dy"))
+                        |k: &str| num_arg(a, k, 0.0, -FAR_MOVE, FAR_MOVE).map(|v| v.round() as i64);
+                    C::Offset(n("dx")?, n("dy")?)
                 }
                 // M-14: scale, turn and move about the content's center.
                 "transform" => {
-                    let f = |k: &str, or: f64| a.get(k).and_then(Value::as_f64).unwrap_or(or);
-                    let s = f("scale", 1.0);
+                    let scale = |k: &str, or: f64| num_arg(a, k, or, 0.01, 100.0);
+                    let s = scale("scale", 1.0)?;
                     let t = crate::ops::transform::Affine {
-                        sx: f("scale_x", s),
-                        sy: f("scale_y", s),
-                        degrees: f("degrees", 0.0),
-                        dx: f("dx", 0.0),
-                        dy: f("dy", 0.0),
+                        sx: scale("scale_x", s)?,
+                        sy: scale("scale_y", s)?,
+                        degrees: num_arg(a, "degrees", 0.0, -360.0, 360.0)?,
+                        dx: num_arg(a, "dx", 0.0, -FAR_MOVE, FAR_MOVE)?,
+                        dy: num_arg(a, "dy", 0.0, -FAR_MOVE, FAR_MOVE)?,
                     };
                     if !t.is_valid() {
                         return Err("transform: scale must not be 0".into());
@@ -971,7 +971,18 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 ),
                 other => return Err(format!("unknown action `{other}`")),
             };
+            let had_selection = d.selection().is_some();
             let done = d.layer(&cmd)?;
+            // M-11: the selection follows the pixels; gone with them off
+            // the picture, that is said.
+            if matches!(cmd, C::Transform(_) | C::Offset(..))
+                && had_selection
+                && d.selection().is_none()
+            {
+                text_at = Some(
+                    "The selected pixels went off the picture, so nothing is selected now: operations would apply to the whole image.".into(),
+                );
+            }
             let layers = d.layers();
             let active = layers.iter().position(|l| l.active).unwrap_or(0);
             let what = match done {
@@ -1341,11 +1352,18 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     workspace::invert(d.selection()),
                 ),
                 "rectangle" | "ellipse" => {
-                    let r = rect_arg(a)?.ok_or("give x, y, width and height")?;
+                    // Partly outside the picture is cut to it; wholly
+                    // outside selects nothing and is refused.
+                    let (x, y, rw, rh) = shape_rect(a)?;
+                    if x >= w as i64 || y >= h as i64 || x + rw <= 0 || y + rh <= 0 {
+                        return Err(format!(
+                            "the {shape} at x={x} y={y} {rw}x{rh} is outside the picture ({w} x {h}), so it would select nothing"
+                        ));
+                    }
                     let m = if shape == "rectangle" {
-                        workspace::rect_mask(w, h, r)
+                        workspace::rect_mask_at(w, h, x, y, rw, rh)
                     } else {
-                        workspace::ellipse_mask(w, h, r)
+                        workspace::ellipse_mask_at(w, h, x, y, rw, rh)
                     };
                     (
                         format!("Select {shape}"),
@@ -1500,14 +1518,31 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     // A box: [x, y, width, height] around the object.
                     let boxed = match a.get("box").and_then(Value::as_array) {
                         Some(b) if b.len() == 4 => {
-                            let n =
-                                |i: usize| b[i].as_f64().unwrap_or(0.0).round().max(0.0) as usize;
-                            let (x, y) = (n(0).min(w - 1), n(1).min(h - 1));
+                            let n = |i: usize| {
+                                b[i].as_f64()
+                                    .filter(|v| v.is_finite())
+                                    .ok_or("box: give [x, y, width, height] as numbers")
+                            };
+                            let (x, y, bw, bh) = (n(0)?, n(1)?, n(2)?, n(3)?);
+                            if bw < 1.0 || bh < 1.0 {
+                                return Err("box: width and height must be at least 1".into());
+                            }
+                            // Within the picture; one wholly outside is refused.
+                            let (x0, y0) = (x.max(0.0), y.max(0.0));
+                            let (x1, y1) = ((x + bw).min(w as f64), (y + bh).min(h as f64));
+                            if x1 - x0 < 1.0 || y1 - y0 < 1.0 {
+                                return Err(format!(
+                                    "box: [{x}, {y}, {bw}, {bh}] is outside the picture ({w} x {h})"
+                                ));
+                            }
+                            let (x0, y0) = (x0.round() as usize, y0.round() as usize);
                             Some(Rect {
-                                x,
-                                y,
-                                w: n(2).clamp(1, w - x),
-                                h: n(3).clamp(1, h - y),
+                                x: x0.min(w - 1),
+                                y: y0.min(h - 1),
+                                w: ((x1.round() as usize).saturating_sub(x0))
+                                    .clamp(1, w - x0.min(w - 1)),
+                                h: ((y1.round() as usize).saturating_sub(y0))
+                                    .clamp(1, h - y0.min(h - 1)),
                             })
                         }
                         Some(_) => return Err("box: give [x, y, width, height]".into()),
@@ -1560,6 +1595,14 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         r.w,
                         r.h,
                         cov as f64 / 10.0
+                    )
+                }
+                None if !matches!(shape, "all" | "none" | "invert") => {
+                    // The spec (spec/Selection.agda): a result with no pixel
+                    // selected deselects; said first, so an agent does not
+                    // apply to the whole image thinking it has an area.
+                    format!(
+                        "No pixels are selected, so there is no selection on \"{id}\" now: operations would apply to the whole image. Select an area again before an operation meant for one."
                     )
                 }
                 None => {
@@ -2031,10 +2074,9 @@ pub fn parse_cell(name: &str) -> Option<(usize, usize)> {
     if letters.is_empty() || digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
-    let col = letters
-        .bytes()
-        .fold(0usize, |acc, b| acc * 26 + (b - b'A') as usize + 1)
-        - 1;
+    let col = letters.bytes().try_fold(0usize, |acc, b| {
+        acc.checked_mul(26)?.checked_add((b - b'A') as usize + 1)
+    })? - 1;
     let row: usize = digits.parse().ok()?;
     (row >= 1).then(|| (col, row - 1))
 }
@@ -2043,8 +2085,16 @@ pub fn parse_cell(name: &str) -> Option<(usize, usize)> {
 /// side, within the image.
 pub fn cells_box(names: &[String], step: usize, w: usize, h: usize) -> Result<Rect, String> {
     let mut cells = Vec::new();
+    // The last cell the ruler names (AS-10).
+    let last = cell_name((w - 1) / step, (h - 1) / step);
     for n in names {
-        cells.push(parse_cell(n).ok_or(format!("cells: `{n}` is not a cell name like F2"))?);
+        let c = parse_cell(n).ok_or(format!("cells: `{n}` is not a cell name like F2"))?;
+        if c.0 > (w - 1) / step || c.1 > (h - 1) / step {
+            return Err(format!(
+                "cells: `{n}` is outside the picture; its cells run from A1 to {last}"
+            ));
+        }
+        cells.push(c);
     }
     if cells.is_empty() {
         return Err("cells: name at least one cell, like [\"F2\"]".into());
@@ -2107,6 +2157,60 @@ fn color_arg(a: &Map<String, Value>, k: &str) -> Result<Option<crate::core::Rgb>
 }
 
 /// `x`, `y`, `width`, `height` when all are present.
+/// How far `move` and `transform` may move a layer, in pixels.
+const FAR_MOVE: f64 = 1_000_000.0;
+
+/// A number argument: `or` when it is not given; a value that is not a
+/// finite number, or is outside `lo..=hi`, is refused in words.
+fn num_arg(a: &Map<String, Value>, k: &str, or: f64, lo: f64, hi: f64) -> Result<f64, String> {
+    let Some(v) = a.get(k) else { return Ok(or) };
+    let n = v
+        .as_f64()
+        .filter(|f| f.is_finite())
+        .ok_or(format!("`{k}` must be a number, not {v}"))?;
+    if !(lo..=hi).contains(&n) {
+        return Err(format!("`{k}` must be from {lo} to {hi}, not {n}"));
+    }
+    Ok(n)
+}
+
+/// `select`'s rectangle: x, y (any whole numbers; a size alone is at the
+/// corner), width and height (at least 1).
+fn shape_rect(a: &Map<String, Value>) -> Result<(i64, i64, i64, i64), String> {
+    let (x, y, w, h) = if !["x", "y", "width", "height"]
+        .iter()
+        .any(|k| a.contains_key(*k))
+    {
+        // AS-41: or a `box`.
+        let r = boxed(a)?.ok_or("give x, y, width and height")?;
+        let n = |v: usize| i64::try_from(v).unwrap_or(i64::MAX);
+        (n(r.x), n(r.y), n(r.w), n(r.h))
+    } else {
+        let sized = a.contains_key("width") && a.contains_key("height");
+        let at = |k: &str| {
+            if a.contains_key(k) || !sized {
+                int_arg(a, k)
+            } else {
+                Ok(0)
+            }
+        };
+        (
+            at("x")?,
+            at("y")?,
+            int_arg(a, "width")?,
+            int_arg(a, "height")?,
+        )
+    };
+    const FAR: i64 = 1 << 30;
+    if w < 1 || h < 1 {
+        return Err("width and height must be at least 1".into());
+    }
+    if x.abs() > FAR || y.abs() > FAR || w > FAR || h > FAR {
+        return Err("x, y, width and height must be within a billion pixels".into());
+    }
+    Ok((x, y, w, h))
+}
+
 /// A picture's size within what the editor makes: at most 30000 pixels a
 /// side and `MAX_PIXELS` in all.
 fn size_within_limits(w: i64, h: i64) -> Result<(), String> {
@@ -4261,6 +4365,80 @@ mod tests {
             json!({"action": "add_curves_file", "path": "/dev/urandom"}),
         );
         assert!(said(&r).contains("not an ordinary file"), "{}", said(&r));
+    }
+
+    /// Edge cases of the agent API: a twisted perspective, a selection
+    /// moved off the picture, a selection that comes to nothing, a
+    /// rectangle off the picture, an object box or cell off it, and
+    /// Calculate as an adjustment layer.
+    #[test]
+    fn edge_cases_are_refused_or_said() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        // A bow-tie is not a quadrilateral to straighten.
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "perspective", "parameters": {"corners": [[64, 48], [0, 0], [64, 0], [0, 48]]}}),
+        );
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(said(&r).contains("don't cross"), "{}", said(&r));
+        assert_eq!(image_size(&mut s), (64, 48));
+        // The selected pixels moved off the picture: said, not silent.
+        tool(&mut s, "layer", json!({"action": "duplicate"}));
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10}),
+        );
+        let r = tool(&mut s, "layer", json!({"action": "transform", "dx": 100}));
+        assert!(said(&r).contains("went off the picture"), "{}", said(&r));
+        // A rectangle wholly off the picture is refused, as one partly off
+        // on any side is cut to it.
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 10000, "y": 10000, "width": 10, "height": 10}),
+        );
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(said(&r).contains("outside the picture"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": -5, "y": -5, "width": 10, "height": 10}),
+        );
+        assert_ne!(r["isError"], true, "{r}");
+        assert!(said(&r).contains("bounds x=0 y=0 5x5"), "{}", said(&r));
+        // Subtracting it from itself leaves no pixel: said first.
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 0, "y": 0, "width": 5, "height": 5, "mode": "subtract"}),
+        );
+        assert!(
+            said(&r).starts_with("No pixels are selected"),
+            "{}",
+            said(&r)
+        );
+        // A cell or box off the picture is refused (it selected a corner).
+        for args in [
+            json!({"shape": "object", "cells": ["ZZ99"]}),
+            json!({"shape": "object", "box": [5000, 5000, 10, 10]}),
+        ] {
+            let r = tool(&mut s, "select", args.clone());
+            assert_eq!(r["isError"], true, "{args}: {r}");
+            assert!(said(&r).contains("outside the picture"), "{}", said(&r));
+        }
+        // Calculate uses another image once: not an adjustment layer.
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        let ids: Vec<String> = s.session.list().into_iter().map(|(id, _)| id).collect();
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"image": ids[1], "action": "add_adjustment", "operation": "calculate", "parameters": {"other": ids[0]}}),
+        );
+        assert_eq!(r["isError"], true, "{r}");
+        assert!(said(&r).contains("another open image"), "{}", said(&r));
     }
 
     /// AC-10: only JSON-RPC 2.0, and an id this side can give back exactly.

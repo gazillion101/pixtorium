@@ -649,6 +649,9 @@ pub fn run_geometry(op: &Operation, p: &Args, src: &Image) -> Option<Result<Imag
                 return Err("perspective: give exactly four corners".into());
             }
             let q: [[f64; 2]; 4] = std::array::from_fn(|k| [c[k][0], c[k][1]]);
+            if !crate::ops::develop::geometry::is_convex(q) {
+                return Err("perspective: the corners must go round a four-sided shape whose sides don't cross, in order top-left, top-right, bottom-right, bottom-left".into());
+            }
             let (w, h) = crate::ops::develop::geometry::quad_size(q);
             if crate::core::checked_area(w, h).is_none() {
                 return Err("perspective: the result would be too large".into());

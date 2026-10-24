@@ -1865,6 +1865,14 @@ impl Stack {
                         operation.title
                     ));
                 }
+                // As in Photoshop (Apply Image, Calculations): another
+                // image is used once, not kept in a layer.
+                if catalog::uses_other_images(operation) {
+                    return Err(format!(
+                        "{} works with another open image, so it cannot be an adjustment layer; apply it as an operation instead",
+                        operation.title
+                    ));
+                }
                 // Validate the parameters now rather than at every redraw.
                 catalog::run(
                     operation,

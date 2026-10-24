@@ -197,6 +197,26 @@ pub fn ellipse_mask(w: usize, h: usize, r: Rect) -> Mask {
     )
 }
 
+/// A `rw` x `rh` rectangle at (`x`, `y`), which may lie partly outside
+/// the `w` x `h` picture (that part is left out).
+pub fn rect_mask_at(w: usize, h: usize, x: i64, y: i64, rw: i64, rh: i64) -> Mask {
+    let c = |v: i64| v.clamp(-(i32::MAX as i64) / 4, i32::MAX as i64 / 4) as i32;
+    selection::rasterize_rect(w, h, (c(x), c(y)), (c(x + rw), c(y + rh)))
+}
+
+/// The ellipse in that rectangle.
+pub fn ellipse_mask_at(w: usize, h: usize, x: i64, y: i64, rw: i64, rh: i64) -> Mask {
+    let c = |v: i64| v.clamp(-(i32::MAX as i64) / 4, i32::MAX as i64 / 4) as i32;
+    selection::rasterize_ellipse(
+        w,
+        h,
+        c(x + rw / 2),
+        c(y + rh / 2),
+        c((rw / 2).max(1)),
+        c((rh / 2).max(1)),
+    )
+}
+
 pub fn polygon_mask(w: usize, h: usize, pts: &[(i32, i32)]) -> Mask {
     selection::rasterize_polygon(w, h, pts)
 }

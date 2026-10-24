@@ -734,3 +734,27 @@ never looking at what it had done:
   downloaded X is not the file Pixtorium expects (it may have been changed
   where it is published), so it was not kept. Try again later." A change
   upstream, or a repository taken over, cannot change what runs.
+  lesson}`.
+
+- **AS-93 Edge cases an agent can reach say what happened.** Found by the
+  headless stress test of 0.2.1:
+  - `perspective` takes corners that go round a four-sided shape whose
+    sides don't cross (top-left, top-right, bottom-right, bottom-left); a
+    twisted "bow-tie" is refused, as collapsed corners are (it made a
+    5000 x 5000 picture of a 5000 x 7 one).
+  - `layer transform` or `move` that carries the selected pixels wholly
+    off the picture says the selection went with them (M-11), so nothing
+    is selected and operations would apply to the whole image.
+  - A `select` whose result has no pixel selected deselects
+    (spec/Selection.agda), and the reply says so first: "No pixels are
+    selected, so there is no selection now: operations would apply to the
+    whole image. Select an area again before an operation meant for one."
+  - A `select` rectangle or ellipse partly outside the picture, on any
+    side, is cut to it; one wholly outside is refused, saying so (one at
+    negative x was refused while one wholly beyond the right edge was
+    accepted).
+  - `select object` with a cell the ruler does not have (`ZZ99`) or a box
+    wholly outside the picture is refused, naming the picture's cells or
+    size (it selected a patch in the corner).
+  - Calculate and the other operations that use another open image are
+    not adjustment layers (L-30).

@@ -267,6 +267,17 @@ pub fn warp_quad(src: &Image, quad: [[f64; 2]; 4], w: usize, h: usize, bg: Rgb) 
     Some(out)
 }
 
+/// Do the corners, in order, go round a convex four-sided shape (no sides
+/// crossing, none folded in)?
+pub fn is_convex(q: [[f64; 2]; 4]) -> bool {
+    let turn = |k: usize| {
+        let (a, b, c) = (q[k], q[(k + 1) % 4], q[(k + 2) % 4]);
+        (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    };
+    let t: [f64; 4] = std::array::from_fn(turn);
+    t.iter().all(|&v| v > 0.0) || t.iter().all(|&v| v < 0.0)
+}
+
 /// The output size for straightening `quad`: its average width and height.
 pub fn quad_size(q: [[f64; 2]; 4]) -> (usize, usize) {
     let d = |a: [f64; 2], b: [f64; 2]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt();

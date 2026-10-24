@@ -1350,6 +1350,11 @@ pub fn parse_color(s: &str) -> Option<Rgb> {
 pub type Images = BTreeMap<String, Image>;
 
 /// The ids of other images `params` refers to (for the caller to supply).
+/// Does `op` work with other open images (Calculate, Stitch, ...)?
+pub fn uses_other_images(op: &Operation) -> bool {
+    op.params.iter().any(|p| matches!(p.kind, Kind::Image))
+}
+
 pub fn image_refs(op: &Operation, params: &Map<String, Value>) -> Vec<String> {
     op.params
         .iter()
