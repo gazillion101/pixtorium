@@ -3,6 +3,17 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.2.2 — 2026-10-24
+
+- The Move tool's handles can be grabbed outside the picture, so a photo that fills the canvas can be turned by its corners; a big picture follows the drag smoothly.
+- Contrast in Brightness / contrast and Hue / saturation spreads tones around the middle instead of darkening everything.
+- On phones and tablets a pinch only zooms, and two fingers meeting no longer stop the editor; long messages wrap.
+- The assistant's Stop ends a request at once; after "make it warmer" the next edit works; lessons open their first step.
+- The built-in model leaves room for the window and closes with Pixtorium; models download from fixed, checked versions, and a missing one is offered wherever it is needed.
+- Generative expand continues the photo without a visible frame.
+- AI agents get plain answers for wrong input, and odd files, huge sizes and self-playing macros no longer stop the server.
+- The second view stays sharp, previews show transparency, the Eyedropper skips transparent pixels, TGA files open everywhere, and Save As in the browser says which formats it can write.
+
 ## 0.2.1 — 2026-10-23
 
 - The Move tool has handles: drag a corner to scale, just outside a corner to turn, Enter to apply. With a selection it moves and scales the selected part.
