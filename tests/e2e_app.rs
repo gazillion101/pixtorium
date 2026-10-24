@@ -708,7 +708,8 @@ fn the_shape_tool_draws_a_rectangle_in_one_step() {
         photo_pixel(100, 80, 5, 5),
         "outside is untouched"
     );
-    // Fill: the inside takes the fill color (white to start).
+    // Fill: the inside takes the fill color (a light tint of the stroke's
+    // to start, so it shows on white).
     r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Fill")
         .click();
     r.h.run_steps(2);
@@ -716,7 +717,7 @@ fn the_shape_tool_draws_a_rectangle_in_one_step() {
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.history.len(), 2, "{o:?}");
-    assert_eq!(r.h.state().pixel(50, 40).unwrap(), [255, 255, 255]);
+    assert_eq!(r.h.state().pixel(50, 40).unwrap(), [178, 228, 228]);
     assert_eq!(r.h.state().pixel(20, 40).unwrap(), [0, 166, 166]);
 }
 
@@ -8673,4 +8674,24 @@ fn a_press_that_closes_a_menu_draws_nothing() {
     drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
     r.settle();
     assert_eq!(r.h.state().observe().history, vec!["Rectangle"]);
+}
+
+/// M-8 (#468): on a short line of text a press inside, near the left
+/// side's handle, moves the text (it stays text) instead of stretching it.
+#[test]
+fn a_press_inside_small_text_moves_it() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    let (x0, y0, _, y1) = text_layer(&mut r);
+    let y = (y0 + y1) / 2.0;
+    drag_over(
+        &mut r,
+        200.0,
+        &[(x0 + 6.0, y), (x0 + 16.0, y + 5.0), (x0 + 26.0, y + 10.0)],
+    );
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["New text layer", "Move layer"], "{o:?}");
+    let t = r.h.state().active_text_for_test().expect("still text");
+    assert_eq!(t.size, 30.0, "{t:?}");
 }

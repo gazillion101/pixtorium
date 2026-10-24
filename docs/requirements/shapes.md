@@ -10,7 +10,8 @@ formal spec: a shape is a pixel edit (L-70); e2e tests.
   Arrow), **Width** of the stroke in pixels (1 to 100, default 4, 0 for
   no stroke on the closed kinds), the stroke's **color** (the current
   color), **Fill** on or off with its own color swatch (closed kinds
-  only), **Corners** radius in pixels for the rounded rectangle (default
+  only; a light tint of the starting stroke color to begin with, so a
+  fill shows on a new white picture), **Corners** radius in pixels for the rounded rectangle (default
   12), and for the arrow a head at the end of the drag whose size follows
   the width (about four widths long, at least 12 pixels). The options are
   kept in the settings like the other tools' options.

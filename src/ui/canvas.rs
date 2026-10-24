@@ -294,6 +294,23 @@ fn frame_points(f: &Frame) -> ([Pt; 4], [Pt; 4]) {
     (corners, mids)
 }
 
+/// The quadrilateral `q` (LT, RT, RB, LB on screen) moved `by` pixels
+/// outward along its own sides.
+fn outset(q: [Pos2; 4], by: f32) -> [Pos2; 4] {
+    let u = (q[1] - q[0]).normalized();
+    let v = (q[3] - q[0]).normalized();
+    let (u, v) = (
+        if u.is_finite() { u } else { vec2(1.0, 0.0) },
+        if v.is_finite() { v } else { vec2(0.0, 1.0) },
+    );
+    [
+        q[0] - (u + v) * by,
+        q[1] + (u - v) * by,
+        q[2] + (u + v) * by,
+        q[3] + (v - u) * by,
+    ]
+}
+
 const CORNER_HANDLES: [Handle; 4] = [Handle::LT, Handle::RT, Handle::RB, Handle::LB];
 const SIDE_HANDLES: [Handle; 4] = [Handle::T, Handle::R, Handle::B, Handle::L];
 
@@ -325,18 +342,27 @@ fn inside_quad(q: &[(f64, f64); 4], p: (f64, f64)) -> bool {
 /// M-8: the zone of the image point `p` over the frame `f` shown at
 /// `zoom`: a handle within 7 screen pixels, inside the frame, or the turn
 /// zone up to 24 screen pixels outside a corner; anywhere else moves, as
-/// the Move tool always did.
+/// the Move tool always did. On a small frame the inside wins: inside it a
+/// handle takes only a quarter of the frame's shorter side, so a press on
+/// a short line of text moves it.
 fn frame_zone(f: &Frame, p: Pos2, zoom: f32) -> Zone {
     let (corners, mids) = frame_points(f);
     let p = (p.x as f64, p.y as f64);
+    let side = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).hypot(a.1 - b.1) * zoom as f64;
+    let short = side(corners[0], corners[1]).min(side(corners[0], corners[3]));
+    let reach = if inside_quad(&corners, p) {
+        (short / 4.0).min(7.0)
+    } else {
+        7.0
+    };
     let near = |q: (f64, f64), px: f64| ((q.0 - p.0).hypot(q.1 - p.1)) * zoom as f64 <= px;
     for (q, h) in corners.iter().zip(CORNER_HANDLES) {
-        if near(*q, 7.0) {
+        if near(*q, reach) {
             return Zone::Scale(h);
         }
     }
     for (q, h) in mids.iter().zip(SIDE_HANDLES) {
-        if near(*q, 7.0) {
+        if near(*q, reach) {
             return Zone::Scale(h);
         }
     }
@@ -943,11 +969,19 @@ pub fn canvas(
                             if let Some(f) = view.frame {
                                 // M-7: the frame and its eight handles, where
                                 // the transform (and a plain drag) take them.
-                                let (corners, mids) = frame_points(&f);
+                                let (corners, _) = frame_points(&f);
                                 let at =
                                     |(x, y): (f64, f64)| to_scr(pos2(x as f32, y as f32) + off);
-                                let corners = corners.map(at);
-                                let mids = mids.map(at);
+                                // Drawn 2 screen pixels outside the content,
+                                // so the line does not hide its edge.
+                                let corners = outset(corners.map(at), 2.0);
+                                let mid = |a: Pos2, b: Pos2| a.lerp(b, 0.5);
+                                let mids = [
+                                    mid(corners[0], corners[1]),
+                                    mid(corners[1], corners[2]),
+                                    mid(corners[2], corners[3]),
+                                    mid(corners[3], corners[0]),
+                                ];
                                 for i in 0..4 {
                                     let seg = [corners[i], corners[(i + 1) % 4]];
                                     painter.line_segment(seg, Stroke::new(3.0, Color32::BLACK));
@@ -2113,6 +2147,68 @@ fn drag_rect(h: Handle, r: Rect, d: Vec2, proportional: bool, orig: Vec2) -> Rec
         out = Rect::from_min_size(out.min, orig * s);
     }
     out
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+
+    fn frame(w: usize, h: usize) -> Frame {
+        Frame {
+            bounds: crate::core::Rect { x: 10, y: 10, w, h },
+            affine: Affine::IDENTITY,
+            open: false,
+            lifts: false,
+        }
+    }
+
+    /// M-8 (#468): on a short frame a press inside, near a handle, moves;
+    /// the handles still work from just outside, and on a big frame as
+    /// before.
+    #[test]
+    fn inside_a_small_frame_moves() {
+        let f = frame(60, 18);
+        assert_eq!(frame_zone(&f, pos2(16.0, 19.0), 1.0), Zone::Move);
+        assert_eq!(frame_zone(&f, pos2(14.0, 14.0), 1.0), Zone::Move);
+        assert_eq!(
+            frame_zone(&f, pos2(7.0, 7.0), 1.0),
+            Zone::Scale(Handle::LT),
+            "from outside"
+        );
+        assert_eq!(
+            frame_zone(&f, pos2(11.0, 11.0), 1.0),
+            Zone::Scale(Handle::LT)
+        );
+        let big = frame(200, 100);
+        assert_eq!(
+            frame_zone(&big, pos2(14.0, 14.0), 1.0),
+            Zone::Scale(Handle::LT)
+        );
+        assert_eq!(
+            frame_zone(&big, pos2(15.0, 60.0), 1.0),
+            Zone::Scale(Handle::L)
+        );
+    }
+
+    /// The frame is drawn just outside the content, along its own sides.
+    #[test]
+    fn the_outset_follows_the_sides() {
+        let q = [
+            pos2(0.0, 0.0),
+            pos2(10.0, 0.0),
+            pos2(10.0, 4.0),
+            pos2(0.0, 4.0),
+        ];
+        assert_eq!(
+            outset(q, 2.0),
+            [
+                pos2(-2.0, -2.0),
+                pos2(12.0, -2.0),
+                pos2(12.0, 6.0),
+                pos2(-2.0, 6.0)
+            ]
+        );
+    }
 }
 
 #[cfg(test)]

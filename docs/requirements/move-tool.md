@@ -45,7 +45,11 @@ reference; ours commits by itself instead of waiting for Enter.
   keeping the proportions; with Shift, freely. Dragging a side scales that
   axis only. Dragging just outside a corner (the cursor shows a turn)
   rotates about the frame's center; with Shift, in steps of 15°. Dragging
-  inside the frame moves (M-2). The arrow keys nudge as before (M-3). The
+  inside the frame moves (M-2). On a small frame the inside wins: inside
+  it a handle reaches only a quarter of the frame's shorter side on screen
+  (at most 7 points), so a press on a short line of text moves it; from
+  just outside the handles reach as usual. The frame is drawn 2 points
+  outside the content so its line does not hide the content's edge. The arrow keys nudge as before (M-3). The
   frame, its handles and the result are drawn live while dragging.
   Handles and the turn zone work where they fall off the picture too (a
   layer as big as the picture, or one scaled past its edge): the area

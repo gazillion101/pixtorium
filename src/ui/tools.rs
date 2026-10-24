@@ -233,7 +233,9 @@ impl Default for Tools {
             shape_kind: crate::ops::shapes::Kind::Rectangle,
             shape_width: 4,
             shape_fill: false,
-            shape_fill_color: [255, 255, 255],
+            // A light tint of the stroke's color: it shows on a white
+            // picture, where white did not (S-1).
+            shape_fill_color: [178, 228, 228],
             shape_radius: 12,
             wand_tolerance: 51,
             wand_hsv: false,
