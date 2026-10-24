@@ -12,7 +12,8 @@ Works the same on Linux, macOS and Windows; nothing else is needed.
   adhoc.py click REF|LABEL|X Y [--double] [--right]
                                          click a widget (e12, or label text)
                                          or a point (window points)
-  adhoc.py drag X1 Y1 X2 Y2              drag between points
+  adhoc.py drag X1 Y1 X2 Y2 [--mods M]   drag between points, holding
+                                         modifiers (e.g. shift, ctrl+shift)
   adhoc.py key COMBO                     e.g. ctrl+k, Enter, ctrl+shift+n
   adhoc.py type TEXT                     type into the focused widget
   adhoc.py wait TEXT                     wait until TEXT appears
@@ -149,8 +150,16 @@ def main():
             a['button'] = 'right'
         tool('ui_click', a)
     elif cmd == 'drag':
+        mods = None
+        if '--mods' in args:
+            i = args.index('--mods')
+            mods = args[i + 1]
+            args = args[:i] + args[i + 2:]
         x1, y1, x2, y2 = map(float, args[:4])
-        tool('ui_drag', {'x': x1, 'y': y1, 'to_x': x2, 'to_y': y2})
+        a = {'x': x1, 'y': y1, 'to_x': x2, 'to_y': y2}
+        if mods:
+            a['modifiers'] = mods
+        tool('ui_drag', a)
     elif cmd == 'key':
         tool('ui_press', key(args[0]))
     elif cmd == 'type':
@@ -181,8 +190,14 @@ def main():
             print(f"{o['name']:22} {o['group']:10} {o['title']}")
     elif cmd == 'stop':
         s = load()
+        # The app runs in its own process group (start_new_session), and a
+        # restart it makes (software drawing after the GPU ran out of
+        # memory) stays in that group under a new pid: stop the group.
         try:
-            os.kill(s['pid'], 15)
+            if hasattr(os, 'killpg'):
+                os.killpg(s['pid'], 15)
+            else:
+                os.kill(s['pid'], 15)
         except ProcessLookupError:
             pass
         os.remove(STATE)

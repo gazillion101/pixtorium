@@ -38,8 +38,9 @@ pub struct Node {
 
 #[derive(Default)]
 struct Inner {
-    /// Input to feed, one batch per frame.
-    queue: VecDeque<Vec<Event>>,
+    /// Input to feed, one batch per frame, with the modifier keys held
+    /// down during that frame.
+    queue: VecDeque<(Vec<Event>, Modifiers)>,
     nodes: HashMap<u64, Node>,
     root: Option<u64>,
     /// Short refs (e1, e2, …) for egui's long widget ids, kept for the
@@ -70,8 +71,9 @@ pub(crate) enum Action {
     Snapshot,
     /// Answer with the app's state.
     State,
-    /// Feed input, a batch per frame, then answer with the text.
-    Input(Vec<Vec<Event>>, String),
+    /// Feed input, a batch per frame, with these modifier keys held down
+    /// throughout (as `RawInput::modifiers`), then answer with the text.
+    Input(Vec<Vec<Event>>, Modifiers, String),
 }
 
 impl Shared {
@@ -132,9 +134,9 @@ impl Shared {
         self.ctx.request_repaint();
     }
 
-    /// Queues input, a batch per frame.
-    pub(crate) fn enqueue(&self, batches: Vec<Vec<Event>>) {
-        self.with(|i| i.queue.extend(batches));
+    /// Queues input, a batch per frame, with `held` held down throughout.
+    pub(crate) fn enqueue(&self, batches: Vec<Vec<Event>>, held: Modifiers) {
+        self.with(|i| i.queue.extend(batches.into_iter().map(|b| (b, held))));
         self.ctx.request_repaint();
     }
 
@@ -185,8 +187,11 @@ impl egui::Plugin for DriverPlugin {
                 i.shot = Some((**image).clone());
             }
         }
-        if let Some(batch) = i.queue.pop_front() {
+        if let Some((batch, held)) = i.queue.pop_front() {
             input.events.extend(batch);
+            // The keys are down for the whole action, as egui reads them
+            // (`InputState::modifiers`), not only on its events.
+            input.modifiers |= held;
         }
         i.frame += 1;
         if !i.queue.is_empty() {
@@ -351,7 +356,7 @@ pub fn tools() -> Vec<Value> {
         json!({"name": "ui_click", "description": "Clicks a widget (by ref or label) or a point (x, y in window points).", "inputSchema": {"type": "object", "properties": with(json!({"double": {"type": "boolean"}, "button": {"type": "string", "enum": ["left", "right"]}, "modifiers": {"type": "string", "description": "e.g. shift, ctrl+shift"}}))}}),
         json!({"name": "ui_type", "description": "Types text into the focused widget (click a text field first).", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}}),
         json!({"name": "ui_press", "description": "Presses a key, e.g. Enter, Escape, A, F2, with modifiers (ctrl, shift, alt; ctrl is Cmd on a Mac).", "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}, "modifiers": {"type": "string"}}, "required": ["key"]}}),
-        json!({"name": "ui_drag", "description": "Drags from one point or widget to another (to_x, to_y or to_ref).", "inputSchema": {"type": "object", "properties": with(json!({"to_ref": {"type": "string"}, "to_x": {"type": "number"}, "to_y": {"type": "number"}, "steps": {"type": "integer"}}))}}),
+        json!({"name": "ui_drag", "description": "Drags from one point or widget to another (to_x, to_y or to_ref), holding modifiers (e.g. shift) down throughout.", "inputSchema": {"type": "object", "properties": with(json!({"to_ref": {"type": "string"}, "to_x": {"type": "number"}, "to_y": {"type": "number"}, "steps": {"type": "integer"}, "modifiers": {"type": "string", "description": "e.g. shift, ctrl+shift"}}))}}),
         json!({"name": "ui_scroll", "description": "Scrolls (or with ctrl, zooms) at a widget or point.", "inputSchema": {"type": "object", "properties": with(json!({"dx": {"type": "number"}, "dy": {"type": "number"}, "modifiers": {"type": "string"}}))}}),
         json!({"name": "ui_screenshot", "description": "A picture of the window as rendered (PNG). Optional crop to a widget (ref) or x, y, width, height; max_size scales it down.", "inputSchema": {"type": "object", "properties": {"ref": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "width": {"type": "number"}, "height": {"type": "number"}, "max_size": {"type": "integer"}}}}),
         json!({"name": "ui_wait_for", "description": "Waits until some text appears (text) or disappears (gone), or until the app is idle (nothing being computed). Timeout in seconds, default 10.", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}, "gone": {"type": "string"}, "idle": {"type": "boolean"}, "timeout": {"type": "number"}}}}),
@@ -561,6 +566,7 @@ impl Shared {
                 }
                 Ok(Action::Input(
                     batches,
+                    m,
                     format!("Clicked at ({:.0}, {:.0}).", p.x, p.y),
                 ))
             })(),
@@ -568,6 +574,7 @@ impl Shared {
                 let t = a.get("text").and_then(Value::as_str).ok_or("give text")?;
                 Ok(Action::Input(
                     vec![vec![Event::Text(t.to_string())]],
+                    Modifiers::NONE,
                     format!("Typed {} characters.", t.chars().count()),
                 ))
             })(),
@@ -584,6 +591,7 @@ impl Shared {
                 };
                 Ok(Action::Input(
                     vec![vec![ev(true)], vec![ev(false)]],
+                    m,
                     format!("Pressed {name}."),
                 ))
             })(),
@@ -604,11 +612,12 @@ impl Shared {
                     .and_then(Value::as_u64)
                     .unwrap_or(8)
                     .clamp(1, 100) as usize;
+                let m = modifiers(a.get("modifiers").and_then(Value::as_str));
                 let press = |pos, pressed| Event::PointerButton {
                     pos,
                     button: PointerButton::Primary,
                     pressed,
-                    modifiers: Modifiers::NONE,
+                    modifiers: m,
                 };
                 let mut batches = vec![vec![Event::PointerMoved(from)], vec![press(from, true)]];
                 for k in 1..=steps {
@@ -619,6 +628,7 @@ impl Shared {
                 batches.push(vec![press(to, false)]);
                 Ok(Action::Input(
                     batches,
+                    m,
                     format!(
                         "Dragged from ({:.0}, {:.0}) to ({:.0}, {:.0}).",
                         from.x, from.y, to.x, to.y
@@ -642,6 +652,7 @@ impl Shared {
                             phase: egui::TouchPhase::Move,
                         }],
                     ],
+                    m,
                     format!("Scrolled by ({}, {}).", d.x, d.y),
                 ))
             })(),
@@ -665,8 +676,8 @@ impl Shared {
     }
 
     /// Feeds input, a batch per frame, and waits until it is all taken.
-    fn feed(&self, batches: Vec<Vec<Event>>) {
-        self.enqueue(batches);
+    fn feed(&self, batches: Vec<Vec<Event>>, held: Modifiers) {
+        self.enqueue(batches, held);
         let t = Instant::now();
         while self.pending() && t.elapsed() < Duration::from_secs(10) {
             self.ctx.request_repaint();
@@ -804,8 +815,8 @@ impl Shared {
                 self.frames(1);
                 text(self.state())
             }
-            Action::Input(batches, done) => {
-                self.feed(batches);
+            Action::Input(batches, held, done) => {
+                self.feed(batches, held);
                 text(done)
             }
         }))
@@ -861,6 +872,41 @@ mod tests {
             Modifiers::COMMAND | Modifiers::SHIFT
         );
         assert_eq!(modifiers(None), Modifiers::NONE);
+    }
+
+    /// A drag or press with modifiers holds them down for its frames, as
+    /// egui's input state reads them (Shift-drags, Ctrl+I not being I).
+    #[test]
+    fn modifiers_are_held_through_an_action() {
+        let ctx = egui::Context::default();
+        let d = Shared::new(&ctx);
+        let held_per_frame = |batches: Vec<Vec<Event>>, held| {
+            d.enqueue(batches, held);
+            let mut seen = Vec::new();
+            for _ in 0..12 {
+                let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    seen.push(ui.input(|i| (i.modifiers, i.pointer.primary_down())));
+                });
+            }
+            seen
+        };
+        let a = json!({"x": 10.0, "y": 10.0, "to_x": 60.0, "to_y": 30.0, "steps": 4, "modifiers": "shift"});
+        let Some(Ok(Action::Input(batches, held, _))) = d.plan("ui_drag", &a) else {
+            panic!("a drag")
+        };
+        assert_eq!(held, Modifiers::SHIFT);
+        let seen = held_per_frame(batches, held);
+        let dragging: Vec<_> = seen.iter().filter(|(_, down)| *down).collect();
+        assert!(!dragging.is_empty());
+        assert!(dragging.iter().all(|(m, _)| m.shift), "{seen:?}");
+        assert!(!seen.last().unwrap().0.shift, "let go after");
+        let Some(Ok(Action::Input(batches, held, _))) =
+            d.plan("ui_press", &json!({"key": "Ctrl+I"}))
+        else {
+            panic!("a press")
+        };
+        let seen = held_per_frame(batches, held);
+        assert!(seen.iter().any(|(m, _)| m.command), "{seen:?}");
     }
 
     #[test]

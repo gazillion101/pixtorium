@@ -103,8 +103,8 @@ async fn call(d: &Shared, name: &str, a: &Value) -> Result<JsValue, String> {
             frames(d, 1).await;
             js_sys::JSON::parse(&d.state()).map_err(|_| "the state is not JSON".to_string())
         }
-        Some(Ok(Action::Input(batches, done))) => {
-            d.enqueue(batches);
+        Some(Ok(Action::Input(batches, held, done))) => {
+            d.enqueue(batches, held);
             idle(d).await?;
             Ok(JsValue::from_str(&done))
         }

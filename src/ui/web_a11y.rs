@@ -307,10 +307,10 @@ impl Mirror {
             self.order = order;
         }
         for p in centers {
-            if let Some(Ok(Action::Input(batches, _))) =
+            if let Some(Ok(Action::Input(batches, held, _))) =
                 d.plan("ui_click", &json!({"x": p.x, "y": p.y}))
             {
-                d.enqueue(batches);
+                d.enqueue(batches, held);
             }
         }
     }

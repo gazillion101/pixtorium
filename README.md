@@ -150,7 +150,9 @@ and the app serves, besides its editing tools, a GUI driver at
 with a ref per widget), `ui_click`, `ui_type`, `ui_press`, `ui_drag`,
 `ui_scroll`, `ui_screenshot` (the rendered frame), `ui_wait_for` and
 `ui_state`. Input goes straight into the app, so it works the same on
-Linux, macOS and Windows, and actions wait until the app is idle. The
+Linux, macOS and Windows, and actions wait until the app is idle.
+`ui_click`, `ui_press`, `ui_drag` and `ui_scroll` take `modifiers` (such as
+`shift` or `ctrl+shift`), held down for the whole action. The
 repo's `.mcp.json` connects Claude Code to it; ask it to try a flow, and
 turn what it finds into an end-to-end test. The driver is off unless the
 flag (or `PIXTORIUM_DRIVER=port`) is given.
