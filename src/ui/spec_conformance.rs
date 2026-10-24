@@ -6,7 +6,8 @@
 //!
 //! Build the oracle with `make oracle` (or `make spec-check`, which also
 //! runs these tests and fails if the oracle is missing). Plain `cargo test`
-//! skips these tests, with a note, when the oracle has not been built.
+//! skips these tests, with a note, when the oracle has not been built or
+//! was built before a `spec/*.agda` file last changed.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -31,13 +32,29 @@ struct Oracle {
 
 impl Oracle {
     fn start() -> Option<Oracle> {
-        let path = std::env::var_os("PIXTORIUM_ORACLE")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("spec/build/Main"));
+        let spec = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("spec");
+        let given = std::env::var_os("PIXTORIUM_ORACLE").map(PathBuf::from);
+        let path = given.clone().unwrap_or_else(|| spec.join("build/Main"));
+        let required = std::env::var_os("PIXTORIUM_REQUIRE_ORACLE").is_some();
         if !path.exists() {
             assert!(
-                std::env::var_os("PIXTORIUM_REQUIRE_ORACLE").is_none(),
+                !required,
                 "the spec oracle {} is missing: run `make oracle`",
+                path.display()
+            );
+            return None;
+        }
+        // An oracle built before the spec last changed answers for an older
+        // spec: skip (or, where it is required, fail) rather than report
+        // the code wrong.
+        if given.is_none() && older_than_spec(&path, &spec) {
+            assert!(
+                !required,
+                "the spec oracle {} is older than the spec: run `make oracle`",
+                path.display()
+            );
+            eprintln!(
+                "the spec oracle {} is older than spec/*.agda (make oracle): skipped",
                 path.display()
             );
             return None;
@@ -76,6 +93,47 @@ impl Drop for Oracle {
     fn drop(&mut self) {
         let _ = self.child.kill();
     }
+}
+
+/// Whether `oracle` was built before some `*.agda` file in `spec` last
+/// changed.
+fn older_than_spec(oracle: &std::path::Path, spec: &std::path::Path) -> bool {
+    let built = match std::fs::metadata(oracle).and_then(|m| m.modified()) {
+        Ok(t) => t,
+        Err(_) => return false,
+    };
+    std::fs::read_dir(spec)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "agda"))
+        .filter_map(|e| e.metadata().and_then(|m| m.modified()).ok())
+        .any(|t| t > built)
+}
+
+#[test]
+fn an_oracle_older_than_the_spec_is_stale() {
+    use std::time::{Duration, SystemTime};
+    let dir = tempfile::tempdir().expect("temp dir");
+    let at = |name: &str, secs: u64| {
+        let p = dir.path().join(name);
+        let f = std::fs::File::create(&p).expect("file");
+        f.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(secs))
+            .expect("time");
+        p
+    };
+    let oracle = at("Main", 2_000_000);
+    at("Layers.agda", 1_000_000);
+    at("notes.txt", 3_000_000);
+    assert!(
+        !older_than_spec(&oracle, dir.path()),
+        "built after the spec"
+    );
+    at("Panel.agda", 3_000_000);
+    assert!(
+        older_than_spec(&oracle, dir.path()),
+        "the spec changed since"
+    );
 }
 
 fn oracle() -> Option<&'static Mutex<Oracle>> {
