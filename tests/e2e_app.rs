@@ -149,7 +149,7 @@ fn a_long_status_message_wraps_on_a_phone() {
     r.palette("generative fill");
     r.settle();
     let m = r.h.state().observe().message.unwrap_or_default();
-    assert!(m.contains("Google key"), "{m}");
+    assert!(m.contains("set up a picture model"), "{m}");
     let line = r.h.get_by_label(m.as_str()).rect();
     assert!(line.height() > 24.0, "on more than one line: {line:?}");
     assert!(line.right() <= 390.0, "inside the window: {line:?}");
