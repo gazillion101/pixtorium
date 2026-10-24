@@ -8433,3 +8433,110 @@ fn with_a_selection_the_selected_pixels_move_and_leave_a_hole() {
     );
     assert_eq!(px(&r, 125, 50), [255, 0, 0]);
 }
+
+/// Two fingers on the canvas, as the browser reports them: touch events
+/// for both, and pointer events for the first. They start at `a` and `b`
+/// (picture pixels of a picture `w` wide) and move in `steps` to `end_a`
+/// and `end_b`, then lift.
+fn pinch(r: &mut Run, w: f32, a: (f32, f32), b: (f32, f32), ends: [(f32, f32); 2], steps: usize) {
+    use egui::{Event, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / w;
+    let at = |(x, y): (f32, f32)| canvas.min + egui::vec2(x, y) * scale;
+    let touch = |id: u64, phase, pos| Event::Touch {
+        device_id: TouchDeviceId(1),
+        id: TouchId(id),
+        phase,
+        pos,
+        force: None,
+    };
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let (pa, pb) = (at(a), at(b));
+    r.h.event(touch(0, TouchPhase::Start, pa));
+    r.h.event(Event::PointerMoved(pa));
+    r.h.event(button(pa, true));
+    r.h.run_steps(1);
+    // The first finger moves a little before the second lands, as a
+    // real pinch does: the tool's drag has begun.
+    let pa2 = pa + egui::vec2(6.0, 4.0);
+    r.h.event(touch(0, TouchPhase::Move, pa2));
+    r.h.event(Event::PointerMoved(pa2));
+    r.h.run_steps(1);
+    r.h.event(touch(1, TouchPhase::Start, pb));
+    r.h.run_steps(1);
+    let (ea, eb) = (at(ends[0]), at(ends[1]));
+    for k in 1..=steps {
+        let t = k as f32 / steps as f32;
+        let (qa, qb) = (pa2 + (ea - pa2) * t, pb + (eb - pb) * t);
+        r.h.event(touch(0, TouchPhase::Move, qa));
+        r.h.event(Event::PointerMoved(qa));
+        r.h.event(touch(1, TouchPhase::Move, qb));
+        r.h.run_steps(1);
+    }
+    // Held still where they met, then lifted.
+    r.h.event(touch(0, TouchPhase::Move, ea));
+    r.h.event(touch(1, TouchPhase::Move, eb));
+    r.h.run_steps(2);
+    r.h.event(touch(1, TouchPhase::End, eb));
+    r.h.run_steps(1);
+    r.h.event(touch(0, TouchPhase::End, ea));
+    r.h.event(button(ea, false));
+    r.h.run_steps(3);
+}
+
+/// #466: two fingers that meet at one point leave the zoom a number and
+/// the editor running, with the Rectangle and the Move tool.
+#[test]
+fn fingers_meeting_at_one_point_do_not_crash() {
+    for key in [egui::Key::M, egui::Key::V] {
+        let mut r = start(&[("a.png", 200, 100)], "");
+        r.h.key_press(key);
+        r.h.run_steps(2);
+        pinch(
+            &mut r,
+            200.0,
+            (60.0, 50.0),
+            (140.0, 50.0),
+            [(100.0, 50.0), (100.0, 50.0)],
+            4,
+        );
+        let o = r.h.state().observe();
+        assert!(o.zoom.is_finite() && o.zoom > 0.0, "{o:?}");
+        assert!(r.h.get_by_label("Canvas").rect().is_finite());
+    }
+}
+
+/// UX-254 (#467): a second finger cancels the drag the first one began:
+/// a pinch on the picture records nothing with the Rectangle or the Move
+/// tool, and a handle's scale is taken back.
+#[test]
+fn a_pinch_only_zooms() {
+    for (key, first) in [
+        (egui::Key::M, (60.0, 50.0)),
+        (egui::Key::V, (60.0, 50.0)),
+        (egui::Key::V, (199.0, 99.0)),
+    ] {
+        let mut r = start(&[("a.png", 200, 100)], "");
+        r.h.key_press(key);
+        r.h.run_steps(2);
+        pinch(
+            &mut r,
+            200.0,
+            first,
+            (first.0 - 40.0, first.1 - 40.0),
+            [(first.0 + 20.0, first.1 + 10.0), (first.0 - 60.0, first.1 - 50.0)],
+            4,
+        );
+        r.h.key_press(egui::Key::Enter);
+        r.h.run_steps(2);
+        let o = r.h.state().observe();
+        assert!(o.history.is_empty(), "{key:?} at {first:?}: {o:?}");
+        assert!(o.selection.is_none(), "{o:?}");
+        assert_eq!(px(&r, 150, 80), photo_px(150, 80), "{key:?} at {first:?}");
+    }
+}

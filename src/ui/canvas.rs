@@ -374,6 +374,9 @@ pub struct Interaction {
     transform_drag: Option<(Zone, Affine, Pos2)>,
     /// The zone under the pointer (or being dragged), for the status line.
     pub zone: Option<Zone>,
+    /// UX-254: a second finger came down: the tools ignore the pointer
+    /// until every finger is lifted.
+    pinched: bool,
 }
 
 impl Interaction {
@@ -470,6 +473,9 @@ pub enum Event {
     MoveLayer(i64, i64),
     /// M-8, M-9: a drag on the frame: the transform so far, shown live.
     Transform(Affine),
+    /// UX-254: a pinch began during a drag on the frame: the transform
+    /// goes back to what it was before that drag.
+    TransformBack(Affine),
     /// UX-177: the Ruler's line, while dragging and when let go.
     Measure(Pos2, Pos2),
     /// UX-180: a gradient dragged from the first point to the second.
@@ -756,6 +762,27 @@ pub fn canvas(
                 ants(&mut s.outline.iter().map(|[a, b]| (*a + off, *b + off)));
             }
 
+            // UX-254: a second finger makes it a pinch, which only zooms:
+            // the drag the first finger began is dropped, nothing recorded.
+            let (pinch, down) = ui.input(|i| {
+                (
+                    i.multi_touch().is_some(),
+                    i.pointer.any_down() || i.any_touches(),
+                )
+            });
+            if pinch && !it.pinched {
+                if let Some((_, a0, _)) = it.transform_drag {
+                    ev.push(Event::TransformBack(a0));
+                }
+                if matches!(mode, Mode::Tool(Tool::Brush)) {
+                    ev.push(Event::BrushUp);
+                }
+                it.clear();
+                it.pinched = true;
+            } else if !down {
+                it.pinched = false;
+            }
+
             match mode {
                 Mode::Tool(tool) => {
                     let pen = if tool == Tool::Heal {
@@ -763,20 +790,22 @@ pub fn canvas(
                     } else {
                         tools.pen_size
                     };
-                    tool_interaction(
-                        pen as f32,
-                        tools.shape_kind,
-                        &act,
-                        it,
-                        tool,
-                        ptr,
-                        press,
-                        mods,
-                        view.selection,
-                        view.frame,
-                        zoom,
-                        &mut ev,
-                    );
+                    if !it.pinched {
+                        tool_interaction(
+                            pen as f32,
+                            tools.shape_kind,
+                            &act,
+                            it,
+                            tool,
+                            ptr,
+                            press,
+                            mods,
+                            view.selection,
+                            view.frame,
+                            zoom,
+                            &mut ev,
+                        );
+                    }
                     if let Some(shape) = &it.shape {
                         let mut pts = shape.outline();
                         if it.building {

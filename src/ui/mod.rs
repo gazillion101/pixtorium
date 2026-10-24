@@ -2063,6 +2063,11 @@ impl App {
     }
 
     fn set_zoom(&mut self, z: f32) {
+        // Two fingers that meet make the pinch's ratio 0 / 0: no zoom is
+        // not a number (#466).
+        if !z.is_finite() || z <= 0.0 {
+            return;
+        }
         if let Some(d) = self.doc() {
             let crossed = (d.zoom >= 1.0) != (z >= 1.0);
             d.zoom = z.clamp(1.0 / 32.0, 32.0);
@@ -2967,6 +2972,8 @@ impl App {
                     _ => self.state = State::Idle,
                 },
                 Event::Transform(a) => self.transform_live(a),
+                Event::TransformBack(a) if a.is_identity() => self.transform_close(false),
+                Event::TransformBack(a) => self.transform_live(a),
                 Event::Picked(c) => self.tools.color = c,
                 Event::CropSet(b) => self.crop = Some(b),
                 Event::CropApply => self.apply_crop(),
@@ -6418,7 +6425,7 @@ impl App {
         }
         // Ctrl + wheel (and pinch) zoom smoothly.
         let zd = ctx.input(|i| i.zoom_delta());
-        if zd != 1.0 {
+        if zd != 1.0 && zd.is_finite() && zd > 0.0 {
             self.zoom_by(zd);
         }
         let dropped: Vec<egui::DroppedFile> = ctx.input(|i| i.raw.dropped_files.clone());

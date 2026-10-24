@@ -1811,6 +1811,14 @@ issues closed).
   value), keeping hue and saturation. Before, contrast multiplied
   brightness: lowering it darkened everything to black and raising it only
   brightened (issue #465).
+- **UX-254 A pinch only zooms.** On a touch screen two fingers on the
+  picture zoom (and the view pans); they never also run the tool. When a
+  second finger comes down during a drag the first one began, that drag
+  is dropped with nothing recorded: no selection, no "Move layer", no
+  shape, and a transform handle's change is taken back (a transform open
+  before that drag stays as it was). The tools listen again once every
+  finger is lifted. Fingers that meet at one point leave the zoom as it
+  was (a pinch's ratio of no distance is not a zoom).
 
 - **UX-253 Transform handles on the Move tool (move-tool.md M-7 to
   M-14).** With the Move tool the active layer's content sits in a frame
