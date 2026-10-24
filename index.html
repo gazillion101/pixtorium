@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pixtorium editor</title>
-  <!-- W-25: the editor itself has nothing to read; search engines are
+  <!-- W-31: the editor itself has nothing to read; search engines are
        sent to the landing page. -->
   <meta name="description" content="The Pixtorium image editor, free in your browser. About it: https://pixtorium.com/">
   <meta name="robots" content="noindex, follow">
@@ -22,7 +22,7 @@
        egui's pointer coordinates match what is drawn. */
     html { touch-action: manipulation; }
     html, body { overflow: hidden; margin: 0 !important; padding: 0 !important; height: 100%; width: 100%; background: #1b1b1b; }
-    canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; touch-action: none; }
     #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
                color: #bbb; font: 15px system-ui, sans-serif; pointer-events: none; }
   </style>

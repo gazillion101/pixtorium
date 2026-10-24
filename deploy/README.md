@@ -25,3 +25,35 @@ scripts/deploy.sh             # build and upload what is committed on main
 [upload.sh](upload.sh) uploads `build/site` (content-hashed files cached for a
 year, the rest revalidated) and leaves `downloads/` alone: the installers
 are uploaded by `scripts/publish_downloads.sh` (docs/requirements/distribution.md).
+
+## One-time setup: the page for missing addresses (W-33)
+
+The bucket is private (W-7), so S3 answers **403 AccessDenied** (XML) for a
+key it does not have. The distribution maps that, and 404, to the site's own
+page. In the CloudFront console, distribution `$CLOUDFRONT_DISTRIBUTION_ID`
+› **Error pages** › **Create custom error response**, twice:
+
+| HTTP error code | Customize error response | Response page path | HTTP response code | Error caching minimum TTL |
+|---|---|---|---|---|
+| 403: Forbidden | Yes | `/404.html` | 404: Not Found | 60 |
+| 404: Not Found | Yes | `/404.html` | 404: Not Found | 60 |
+
+Or with the CLI (the same change):
+
+```sh
+aws cloudfront get-distribution-config --id "$CLOUDFRONT_DISTRIBUTION_ID" > dist.json
+etag=$(python3 -c 'import json; print(json.load(open("dist.json"))["ETag"])')
+python3 - <<'PY'
+import json
+d = json.load(open("dist.json"))["DistributionConfig"]
+page = lambda code: {"ErrorCode": code, "ResponsePagePath": "/404.html",
+                     "ResponseCode": "404", "ErrorCachingMinTTL": 60}
+d["CustomErrorResponses"] = {"Quantity": 2, "Items": [page(403), page(404)]}
+json.dump(d, open("dist-config.json", "w"))
+PY
+aws cloudfront update-distribution --id "$CLOUDFRONT_DISTRIBUTION_ID" \
+  --if-match "$etag" --distribution-config file://dist-config.json
+```
+
+Check: `curl -sI https://pixtorium.com/nope/` answers `404` and
+`curl -s https://pixtorium.com/img/nope.png` is the "Page not found" page.

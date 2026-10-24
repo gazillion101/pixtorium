@@ -1,5 +1,6 @@
 """Static checks of the landing page (site/index.html): W-6 and W-20."""
 import os
+import re
 import unittest
 from html.parser import HTMLParser
 
@@ -27,7 +28,7 @@ class Page(HTMLParser):
             self.hrefs.append(a['href'][1:])
         for k in ('src', 'href'):
             v = a.get(k, '')
-            # A canonical address is not fetched (W-25).
+            # A canonical address is not fetched (W-31).
             if tag == 'link' and a.get('rel') == 'canonical':
                 continue
             if tag in ('script', 'link', 'img') and v.startswith(('http://', 'https://', '//')):
@@ -116,7 +117,7 @@ def built_sitemap(slugs):
 
 
 class SearchTests(unittest.TestCase):
-    """W-25 and W-26."""
+    """W-31 and W-32."""
 
     def check_page(self, text, url):
         t = tags(text)
@@ -149,6 +150,16 @@ class SearchTests(unittest.TestCase):
         t = tags(open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
         self.assertEqual(t['robots'], 'noindex, follow')
         self.assertTrue(t['description'])
+
+    def test_a_missing_page_has_its_own_page(self):
+        """W-33: the page served for an address with nothing there."""
+        text = open(os.path.join(ROOT, 'site', '404.html'), encoding='utf-8').read()
+        t = tags(text)
+        self.assertEqual(t['robots'], 'noindex, follow')
+        self.assertIn('not found', t['title'].lower())
+        # Served at any address: every link and file is from the root.
+        for ref in re.findall(r'(?:href|src)="([^"]+)"', text):
+            self.assertTrue(ref.startswith('/'), ref)
 
     def test_generated_pages_can_be_found_and_previewed(self):
         import sys

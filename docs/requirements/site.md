@@ -110,34 +110,34 @@ that reason.
   console.
   The fallback reloads to `?webgl` itself, not `?webgl=`.
 
-- **W-18 Downloads (owner's request, 2026-10-22).** The report counts the
+- **W-27 Downloads (owner's request, 2026-10-22).** The report counts the
   installers downloaded, from the same logs: a download counts once one
   visitor has received 95 % of the file that day (ranges add up), so
   stopped downloads and range retries do not inflate it. Per system
   (Windows x64, Windows ARM64, macOS, Linux .deb and .rpm), per file, per
   day, and where it was started: the download page, another page of the
   site, or the site (or ref tag) that linked to the file.
-- **W-19 Countries.** Visitors and downloads per country, looked up on the
+- **W-28 Countries.** Visitors and downloads per country, looked up on the
   computer that runs the report in DB-IP's free IP-to-country table
   (downloaded once a month to `~/.cache/pixtorium`; credited in the
   report, CC BY 4.0). No address leaves that computer or reaches the
   report.
 
-- **W-20 The dashboard.** `scripts/stats.py --json DIR` also writes the
+- **W-29 The dashboard.** `scripts/stats.py --json DIR` also writes the
   report as small tables (totals, per day, countries, where visitors came
   from, which link opened the editor, downloads by system and by where they
   started, visitors' systems): counts only, no addresses. They feed a
   private dashboard for the owner on claude.ai ("Pixtorium visitors");
   refreshing it is running the script and attaching the new tables.
 
-- **W-21 Search engines (owner's request, 2026-10-22).** The site is
+- **W-30 Search engines (owner's request, 2026-10-22).** The site is
   verified in Google Search Console by its file at the root
   (`google82f294a88e936e74.html`, as Google issued it). `robots.txt` lets
   every crawler in and names `sitemap.xml`, which the build makes
   (`scripts/sitemap.py`) from the pages it built: every page but the
-  editor (W-25), each with the date its source last changed.
+  editor (W-31), each with the date its source last changed.
 
-- **W-25 What search engines and link previews read (owner, 2026-10-22).**
+- **W-31 What search engines and link previews read (owner, 2026-10-22).**
   Every page has a title and a description written for searching (what
   the page answers, with the words people search with), keywords, a
   canonical address (so `?ref=` links count as the same page), and link
@@ -147,7 +147,7 @@ that reason.
   block: no script runs, W-8 holds). The editor (`/app/`) is kept out of
   search results (`noindex, follow`): it has nothing to read, and searches
   should land on the landing page.
-- **W-26 Pages for what people search for (owner, 2026-10-22).** One page
+- **W-32 Pages for what people search for (owner, 2026-10-22).** One page
   per search Pixtorium answers, built by `scripts/topic_pages.py`: a free
   Photoshop alternative, painting with any effect, an image editor an AI
   agent can drive (MCP), removing a background offline, an image editor
@@ -290,6 +290,18 @@ that reason.
   images kept in this browser will be offered back. The desktop is
   unchanged. Measured in headless Chrome: a new 12-megapixel picture holds
   468 MB, 35 megapixels 1.9 GB, each extra layer about 15 bytes a pixel.
+  An opened picture is judged by the size its file's header gives, before
+  it is decoded: decoding a refused 10000 × 10000 PNG first had taken the
+  page's memory to 973 MB, which a browser page never gives back.
+
+- **W-33 A missing page says so.** An address with nothing there (`/nope/`,
+  `/img/nope.png`) answers 404 with the site's own page, "Page not found",
+  linking the home page and the editor (`site/404.html`, kept out of
+  search), never the storage's error XML. The bucket is private (W-7), so
+  S3 answers 403 for a key it does not have; CloudFront's custom error
+  responses turn 403 and 404 into `/404.html` with status 404 (one-time
+  setup in the distribution, deploy/README.md). Finding (web QA of 0.2.1):
+  missing pages answered S3's AccessDenied XML with 403.
 
 ## Acceptance
 
@@ -324,6 +336,9 @@ that reason.
   page for 120–750 ms; the longest pause is now under 70 ms on a quiet
   machine, issue #477).
 
+  Each worker is started with one object, as wasm-bindgen asks (started
+  with the path alone it warned "using deprecated parameters for the
+  initialization function" in the console for each worker).
 - **W-25 The editor as one saved page.** `scripts/build-single-file.py`
   makes `build/pixtorium-single.html` from the site build: the page, its
   scripts and the editor's module (compressed, in the page), so the editor

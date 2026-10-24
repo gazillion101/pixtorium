@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W-26: pages for what people search for (build/site/<slug>/index.html),
+"""W-32: pages for what people search for (build/site/<slug>/index.html),
 each answering one search with what Pixtorium does, a screenshot and a way
 in; linked from each other and from the landing page's footer."""
 import html

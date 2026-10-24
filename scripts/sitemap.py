@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""W-21: build/site/sitemap.xml from the pages the build made: every
-<page>/index.html except the editor's (W-25 keeps it out of search), each
+"""W-30: build/site/sitemap.xml from the pages the build made: every
+<page>/index.html except the editor's (W-31 keeps it out of search), each
 with the date its source last changed in git."""
 import os
 import subprocess
@@ -8,7 +8,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, 'build', 'site')
-# Where each page comes from; topic pages (W-26) from scripts/topic_pages.py.
+# Where each page comes from; topic pages (W-32) from scripts/topic_pages.py.
 SOURCES = {
     '/': 'site/index.html',
     '/download/': 'deploy/downloads.json',

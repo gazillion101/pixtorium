@@ -54,14 +54,21 @@ js.rename(app / f"pixtorium-worker-{h}.js")
 wasm.rename(app / f"pixtorium-worker-{h}_bg.wasm")
 text = loader.read_text()
 assert "./pixtorium-worker.js" in text and "./pixtorium-worker_bg.wasm" in text, text
-loader.write_text(text.replace("./pixtorium-worker.js", f"./pixtorium-worker-{h}.js")
-                      .replace("./pixtorium-worker_bg.wasm", f"./pixtorium-worker-{h}_bg.wasm"))
+text = (text.replace("./pixtorium-worker.js", f"./pixtorium-worker-{h}.js")
+            .replace("./pixtorium-worker_bg.wasm", f"./pixtorium-worker-{h}_bg.wasm"))
+# Trunk's shim starts the worker with the path alone, which wasm-bindgen
+# warns about in the console each time a worker starts; it takes one object.
+import re
+text, n = re.subn(r'wasm_bindgen\("([^"]+_bg\.wasm)"\)',
+                  r'wasm_bindgen({ module_or_path: "\1" })', text)
+assert n == 1, text
+loader.write_text(text)
 PY
 # D-7: the download page, from deploy/downloads.json (when there are
 # installers).
 python3 scripts/download_page.py
-# W-26: pages for what people search for.
+# W-32: pages for what people search for.
 python3 scripts/topic_pages.py
-# W-21: the sitemap, from the pages just built.
+# W-30: the sitemap, from the pages just built.
 python3 scripts/sitemap.py
 echo "built $out"

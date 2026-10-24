@@ -136,7 +136,7 @@ def kind_of(r):
 
 
 def platform_of(name):
-    """W-18: the system an installer is for, from its file name."""
+    """W-27: the system an installer is for, from its file name."""
     n = name.lower()
     if "windows" in n:
         return "Windows ARM64" if "arm64" in n else "Windows x64"
@@ -150,7 +150,7 @@ def platform_of(name):
 
 
 def download_source(r):
-    """W-18: where a download was started: the download page, another page
+    """W-27: where a download was started: the download page, another page
     of the site, or the site (or ref tag) that linked to the file."""
     host = (urllib.parse.urlparse(r["referer"]).hostname or "").removeprefix("www.")
     if host in {h.removeprefix("www.") for h in OWN_HOSTS}:
@@ -160,7 +160,7 @@ def download_source(r):
 
 
 class Countries:
-    """W-19: an IP address's country, from DB-IP's free IP-to-country table
+    """W-28: an IP address's country, from DB-IP's free IP-to-country table
     (CSV of first address, last address, country code), held in memory."""
 
     def __init__(self, rows=()):
@@ -193,7 +193,7 @@ class Countries:
 
 
 def installer_sizes(path="deploy/downloads.json"):
-    """The installers' sizes by file name (W-18), if the list is there."""
+    """The installers' sizes by file name (W-27), if the list is there."""
     try:
         with open(path) as f:
             return {x["name"]: x["size"] for x in json.load(f)["files"]}
@@ -210,7 +210,7 @@ def analyze(records, exclude_ips=(), start=None, country=None, sizes=None):
     clicks = collections.defaultdict(set)  # which link opened the app
     funnel = collections.defaultdict(lambda: collections.defaultdict(set))
     countries = collections.defaultdict(set)
-    # W-18: bytes each visitor got of each installer (ranges add up).
+    # W-27: bytes each visitor got of each installer (ranges add up).
     got = collections.defaultdict(int)
     got_from = {}
     country = country or (lambda ip: "?")
@@ -375,7 +375,7 @@ def sync(path):
                    check=True)
 
 
-# W-20: country names for the dashboard (ISO 3166 codes not listed show
+# W-29: country names for the dashboard (ISO 3166 codes not listed show
 # as the code).
 COUNTRY_NAMES = {
     "US": "United States", "CA": "Canada", "MX": "Mexico", "BR": "Brazil", "AR": "Argentina",
@@ -397,7 +397,7 @@ COUNTRY_NAMES = {
 
 
 def tables(s):
-    """W-20: the report as small tables of rows, for the dashboard."""
+    """W-29: the report as small tables of rows, for the dashboard."""
     name = lambda c: COUNTRY_NAMES.get(c, c)
     countries = sorted(set(s["countries"]) | set(s["download_countries"]))
     rows = lambda d, k, v: [{k: a, v: b} for a, b in top(d, 50)]
@@ -425,7 +425,7 @@ GEO_DIR = os.path.expanduser("~/.cache/pixtorium")
 
 
 def geo_table():
-    """W-19: this month's DB-IP country table, downloaded once a month to
+    """W-28: this month's DB-IP country table, downloaded once a month to
     ~/.cache/pixtorium (the addresses never leave this computer)."""
     os.makedirs(GEO_DIR, exist_ok=True)
     today = dt.date.today()
@@ -458,7 +458,7 @@ def main(argv=None):
     ap.add_argument("--html", default="build/stats.html")
     ap.add_argument("--no-sync", action="store_true")
     ap.add_argument("--exclude-ip", action="append", default=[])
-    ap.add_argument("--json", metavar="DIR", help="also write the dashboard's tables (W-20) to DIR")
+    ap.add_argument("--json", metavar="DIR", help="also write the dashboard's tables (W-29) to DIR")
     a = ap.parse_args(argv)
     os.makedirs(a.dir, exist_ok=True)
     if not a.no_sync:

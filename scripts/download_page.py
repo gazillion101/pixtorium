@@ -114,13 +114,13 @@ FOOT = '''  <footer class="wrap foot">
 '''
 
 
-# W-25: words every page can be found by, besides its own.
+# W-31: words every page can be found by, besides its own.
 KEYWORDS = ('Pixtorium, image editor, photo editor, free image editor, AI image editor, '
             'Photoshop alternative, Windows, macOS, Linux')
 
 
 def head(title, description, source, path, keywords=''):
-    """A page's head: W-25's title, description, keywords, canonical address
+    """A page's head: W-31's title, description, keywords, canonical address
     and link previews."""
     words = f'{keywords}, {KEYWORDS}' if keywords else KEYWORDS
     return (HEAD.replace('TITLE', html.escape(title))

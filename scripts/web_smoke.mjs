@@ -535,6 +535,10 @@ async function main() {
   if (!base) {
     const dir = path.join(root, "build/site");
     if (!fs.existsSync(path.join(dir, "app/index.html"))) { console.error("build/site is missing: run scripts/build-site.sh"); return 2; }
+    // The workers start with one object, not the path wasm-bindgen warns
+    // about in the console for each worker.
+    const loader = fs.readFileSync(path.join(dir, "app/pixtorium-worker_loader.js"), "utf8");
+    check(/wasm_bindgen\(\{ module_or_path: /.test(loader), `the worker loader starts its module with one object (${loader.slice(0, 160)})`);
     server = await serve(dir);
     base = `http://127.0.0.1:${server.address().port}`;
   }

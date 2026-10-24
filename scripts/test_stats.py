@@ -86,7 +86,7 @@ class Stats(unittest.TestCase):
 
 
     def test_installer_downloads_count_once_complete(self):
-        # W-18: two ranges that add up to the file are one download; a
+        # W-27: two ranges that add up to the file are one download; a
         # download stopped half way is none.
         sizes = {"pixtorium-0.1.0-windows-x64-setup.exe": 1000, "pixtorium_0.1.0_amd64.deb": 2000}
         page = "https://pixtorium.com/download/"
@@ -108,7 +108,7 @@ class Stats(unittest.TestCase):
         self.assertEqual(s["visitors"], 0, "a download is not a landing-page visit")
 
     def test_countries_come_from_the_table(self):
-        # W-19: DB-IP's rows (first, last, code), IPv4 and IPv6.
+        # W-28: DB-IP's rows (first, last, code), IPv4 and IPv6.
         c = stats.Countries([("1.0.0.0", "1.255.255.255", "AU"), ("5.0.0.0", "5.0.0.255", "DE"),
                              ("2001:db8::", "2001:db8::ffff", "NL")])
         self.assertEqual((c("1.2.3.4"), c("5.0.0.9"), c("5.0.1.0"), c("2001:db8::12")), ("AU", "DE", "?", "NL"))
