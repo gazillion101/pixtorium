@@ -212,13 +212,8 @@ impl TextSpec {
         if let Some(s) = v.get("font").and_then(Value::as_str) {
             t.font = s.to_string();
         }
-        if let Some(n) = v.get("size") {
-            // AS-94: a size outside 4..2000 points is refused, not cut.
-            t.size = n
-                .as_f64()
-                .filter(|n| (4.0..=2000.0).contains(n))
-                .ok_or_else(|| format!("size: give 4 to 2000 points, not {n}"))?
-                as f32;
+        if let Some(n) = v.get("size").and_then(Value::as_f64) {
+            t.size = (n as f32).clamp(4.0, 2000.0);
         }
         if let Some(s) = v.get("color").and_then(Value::as_str) {
             t.color = parse_hex(s).ok_or_else(|| format!("color: `{s}` is not #rrggbb"))?;
@@ -596,12 +591,6 @@ mod tests {
         assert_eq!((moved.x, moved.text.as_str()), (40, "Sale"));
         assert!(TextSpec::from_json(&json!({"text": "  "}), &spec).is_err());
         assert!(TextSpec::from_json(&json!({"color": "red"}), &spec).is_err());
-        for size in [json!(0), json!(-5), json!(1e9), json!("big")] {
-            assert!(
-                TextSpec::from_json(&json!({"size": size}), &spec).is_err(),
-                "{size}"
-            );
-        }
         assert_eq!(
             TextSpec {
                 text: "\nA very long headline for the summer sale".into(),

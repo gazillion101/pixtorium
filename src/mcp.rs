@@ -975,7 +975,16 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 }
                 // M-14: scale, turn and move about the content's center.
                 "transform" => {
-                    let scale = |k: &str, or: f64| num_arg(a, k, or, 0.01, 100.0);
+                    // A negative scale mirrors; its size is 1 % to 100 times.
+                    let scale = |k: &str, or: f64| {
+                        let v = num_arg(a, k, or, -100.0, 100.0)?;
+                        if v.abs() < 0.01 {
+                            return Err(format!(
+                                "`{k}` must be from 0.01 to 100 (negative to mirror), not {v}"
+                            ));
+                        }
+                        Ok::<f64, String>(v)
+                    };
                     let s = scale("scale", 1.0)?;
                     let t = crate::ops::transform::Affine {
                         sx: scale("scale_x", s)?,
@@ -1005,6 +1014,12 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                             ..TextSpec::default()
                         }
                     };
+                    // AS-94: a size outside 4..2000 points is refused, not cut.
+                    if let Some(n) = a.get("size") {
+                        n.as_f64()
+                            .filter(|n| (4.0..=2000.0).contains(n))
+                            .ok_or(format!("size: give 4 to 2000 points, not {n}"))?;
+                    }
                     let spec = TextSpec::from_json(&Value::Object(a.clone()), &base)?;
                     let mut said = where_text(spec.x, spec.y, d.size());
                     // UX-90 for agents too: say it before the person sees boxes.
@@ -1736,7 +1751,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             ))])
         }
         "undo" | "redo" => {
-            let steps = opt_int(a, "steps", 1, 100)?.unwrap_or(1);
+            let steps = opt_int(a, "steps", 1, i64::MAX)?.unwrap_or(1).min(100);
             let (id, mut d) = ws.doc(doc_id)?;
             let mut done = Vec::new();
             for _ in 0..steps {
@@ -1776,7 +1791,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             }
             let stack = d.stack();
             let quality = opt_int(a, "quality", 1, 100)?.map(|q| q as u8);
-            let long_side = opt_int(a, "long_side", 1, 30000)?.unwrap_or(0) as usize;
+            let long_side = opt_int(a, "long_side", 1, i64::MAX)?.unwrap_or(0) as usize;
             let strip = a
                 .get("strip_metadata")
                 .and_then(Value::as_bool)
@@ -2225,9 +2240,11 @@ fn opt_int(a: &Map<String, Value>, k: &str, lo: i64, hi: i64) -> Result<Option<i
                 .map(|f| f as i64)
         })
         .filter(|n| (lo..=hi).contains(n))
-        .ok_or(format!(
-            "`{k}` must be a whole number from {lo} to {hi}, not {v}"
-        ))?;
+        .ok_or(if hi == i64::MAX {
+            format!("`{k}` must be a whole number, at least {lo}, not {v}")
+        } else {
+            format!("`{k}` must be a whole number from {lo} to {hi}, not {v}")
+        })?;
     Ok(Some(n))
 }
 
@@ -2246,7 +2263,7 @@ fn num_arg(a: &Map<String, Value>, k: &str, or: f64, lo: f64, hi: f64) -> Result
         .filter(|f| f.is_finite())
         .ok_or(format!("`{k}` must be a number, not {v}"))?;
     if !(lo..=hi).contains(&n) {
-        return Err(format!("`{k}` must be from {lo} to {hi}, not {n}"));
+        return Err(format!("`{k}` must be from {lo} to {hi}, not {v}"));
     }
     Ok(n)
 }
@@ -2282,10 +2299,11 @@ fn shape_rect(a: &Map<String, Value>) -> Result<(i64, i64, i64, i64), String> {
     if w < 1 || h < 1 {
         return Err("width and height must be at least 1".into());
     }
-    if x.abs() > FAR || y.abs() > FAR || w > FAR || h > FAR {
-        return Err("x, y, width and height must be within a billion pixels".into());
+    if x.abs() > FAR || y.abs() > FAR {
+        return Err("x and y must be within a billion pixels".into());
     }
-    Ok((x, y, w, h))
+    // A size past the picture is cut to it anyway.
+    Ok((x, y, w.min(FAR), h.min(FAR)))
 }
 
 /// A picture's size within what the editor makes: at most 30000 pixels a
@@ -4564,6 +4582,12 @@ mod tests {
                 "must be a number",
             );
         }
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "transform", "scale_x": -1}),
+        );
+        assert_ne!(r["isError"], true, "a mirror: {r}");
         for (k, v) in [
             ("degrees", 1e300),
             ("scale", 1e308),
@@ -4601,6 +4625,9 @@ mod tests {
         for n in [0, -1] {
             refused(&mut s, "undo", json!({"steps": n}), "`steps`");
         }
+        // As many as there are (it was so before).
+        let r = tool(&mut s, "undo", json!({"steps": 1_000_000}));
+        assert_ne!(r["isError"], true, "{r}");
         let out = dir.path().join("x.jpg");
         for q in [0, 101] {
             refused(
