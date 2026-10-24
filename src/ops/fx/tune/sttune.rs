@@ -179,13 +179,17 @@ impl TvParams {
     }
 }
 
+/// The value contrast pivots on (UX-254).
+const MID: i32 = 128;
+
 /// TV tables: the value table, the saturation table and the
 /// hue shift in 1/256 sextants.
 fn tv_tables(p: &TvParams) -> (Curve, Curve, i32) {
     let mut v = [0u8; 256];
     let mut s = [0u8; 256];
     for i in 0..256i32 {
-        v[i as usize] = (i * p.contrast / 50 + p.brightness).clamp(0, 255) as u8;
+        // UX-254: contrast pivots on mid-gray.
+        v[i as usize] = (MID + mul_div(i - MID, p.contrast, 50) + p.brightness).clamp(0, 255) as u8;
         let sv = if p.saturation < 0 {
             (p.saturation + 255) * i / 255
         } else {
@@ -253,7 +257,8 @@ pub fn hsv_to_rgb(h: i32, s: u32, v: u32) -> (u32, u32, u32) {
 /// **Tune → TV control**. Per pixel:
 ///
 /// 1. `(H, S, V) = rgb_to_hsv(R, G, B)`;
-/// 2. `V = Tv[V]`, where `Tv[i] = clamp(i*contrast/50 + brightness)`;
+/// 2. `V = Tv[V]`, where `Tv[i] = clamp(128 + (i-128)*contrast/50 + brightness)`
+///    (contrast pivots on mid-gray, UX-254);
 /// 3. `S = Ts[min(S,255)]`, where `Ts[i] = clamp(i*(sat+50)/50)` for
 ///    `sat >= 0` and `clamp(i*(sat+255)/255)` for `sat < 0`;
 /// 4. `H += MulDiv(hue_shift, 1536, 360)`, wrapped into 0..=0x600;
@@ -1076,7 +1081,8 @@ mod tests {
             contrast: 100,
             ..Default::default()
         };
-        assert_eq!(tv_control(&im, im.rect(), &p).px[0], [200; 3]);
+        // UX-254: double contrast pushes 100 away from the middle, to 72.
+        assert_eq!(tv_control(&im, im.rect(), &p).px[0], [72; 3]);
         // Saturation never colors a gray pixel.
         let p = TvParams {
             saturation: 255,

@@ -106,7 +106,8 @@ pub struct ColorMap {
 impl ColorMap {
     /// Map the three vertical sliders of the "Color/contrast" (RGB/TV)
     /// dialog:
-    /// * `contrast_pos` (range 0..=100, default 50): halftone k = 100 - pos
+    /// * `contrast_pos` (range 0..=100, default 50): halftone k = 100 - pos,
+    ///   pivoting on mid-gray (UX-254)
     /// * `brightness_pos` (range -255..=255, default 0): halftone offset = -pos
     /// * `color_pos` (under the "RGB" icon, -255..=255, default 0):
     ///   saturation offset = -pos (saturation slope stays 1.0)
@@ -114,9 +115,13 @@ impl ColorMap {
     /// The scrollbars are vertical, so dragging up (smaller pos) increases.
     pub fn from_tv(contrast_pos: i32, brightness_pos: i32, color_pos: i32) -> Self {
         ColorMap {
-            halftone: Linear {
-                k: 100 - contrast_pos,
-                offset: -brightness_pos,
+            halftone: {
+                // UX-254: the slope pivots on mid-gray (128 stays 128).
+                let k = 100 - contrast_pos.clamp(0, 100);
+                Linear {
+                    k,
+                    offset: (128 * (50 - k) + 25 * (50 - k).signum()) / 50 - brightness_pos,
+                }
             },
             color: Linear {
                 k: 50,
@@ -395,6 +400,35 @@ mod tests {
         let out = rgb_control(&src, src.rect(), &m);
         assert_eq!(out.px[0], [128, 128, 128]); // gray stays gray
         assert_eq!(out.px[1], [200, 100, 100]); // same hue and value, s 0.25 -> 0.5
+    }
+
+    #[test]
+    fn tv_contrast_pivots_on_mid_gray() {
+        // UX-254: the panel's contrast c (-50..50) arrives as 50 - c.
+        let run = |c: i32, v: u8| {
+            let m = ColorMap::from_tv(50 - c, 0, 0);
+            let src = img(&[[v, v, v]], 1);
+            rgb_control(&src, src.rect(), &m).px[0][0]
+        };
+        for c in [-50, -25, 0, 25, 50] {
+            assert_eq!(run(c, 128), 128, "mid-gray never moves (c {c})");
+        }
+        assert_eq!(run(0, 60), 60, "0 changes nothing");
+        assert!(
+            run(25, 60) < 60 && run(25, 200) > 200,
+            "more contrast spreads"
+        );
+        assert!(
+            run(-25, 60) > 60 && run(-25, 200) < 200,
+            "less contrast flattens"
+        );
+        assert_eq!(run(-50, 10), 128, "the lowest is flat gray");
+        assert_eq!(run(-50, 250), 128, "the lowest is flat gray");
+        assert_eq!(run(50, 100), 72, "the highest doubles the slope");
+        // Brightness still adds on top.
+        let m = ColorMap::from_tv(50, -20, 0);
+        let src = img(&[[100, 100, 100]], 1);
+        assert_eq!(rgb_control(&src, src.rect(), &m).px[0], [120; 3]);
     }
 
     #[test]

@@ -164,7 +164,7 @@ pub const OPERATIONS: &[Operation] = &[
         name: "brightness_contrast",
         title: "Brightness / contrast",
         group: "adjust",
-        description: "Simple brightness, contrast and saturation, the same over the whole picture; 0 leaves each unchanged. For photos prefer light, which also recovers highlights and shadows.",
+        description: "Simple brightness, contrast and saturation, the same over the whole picture; 0 leaves each unchanged. Contrast spreads tones away from mid-gray (positive) or pulls them toward it (negative; -50 is flat gray). For photos prefer light, which also recovers highlights and shadows.",
         reach: Reach::Pixels,
         params: &[
             int("contrast", -50, 50, 0, "Contrast"),
@@ -3775,6 +3775,43 @@ mod tests {
         )
         .unwrap();
         assert_eq!((out.w, out.h), (20, 10));
+    }
+
+    /// UX-254: contrast pivots on mid-gray in both operations that have it:
+    /// less contrast pulls dark and light toward 128 (it used to go black),
+    /// more pushes them apart, and mid-gray stays.
+    #[test]
+    fn contrast_pivots_on_mid_gray() {
+        let mut img = Image::new(3, 1, [0, 0, 0]);
+        img.px = vec![[40, 40, 40], [128, 128, 128], [220, 220, 220]];
+        let go = |op: &str, p: serde_json::Value| {
+            run(
+                find(op).unwrap(),
+                p.as_object().unwrap(),
+                &img,
+                None,
+                &Images::new(),
+            )
+            .unwrap()
+            .px
+            .iter()
+            .map(|q| q[0])
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            go("brightness_contrast", json!({"contrast": -50})),
+            [128, 128, 128]
+        );
+        let v = go("brightness_contrast", json!({"contrast": -25}));
+        assert!(v[0] > 40 && v[1] == 128 && v[2] < 220, "{v:?}");
+        let v = go("brightness_contrast", json!({"contrast": 25}));
+        assert!(v[0] < 40 && v[1] == 128 && v[2] > 220, "{v:?}");
+        assert_eq!(
+            go("hue_saturation", json!({"contrast": 0})),
+            [128, 128, 128]
+        );
+        let v = go("hue_saturation", json!({"contrast": 75}));
+        assert!(v[0] < 40 && v[1] == 128 && v[2] > 220, "{v:?}");
     }
 
     /// The live preview path (run_mixed) handles every operation: Remove

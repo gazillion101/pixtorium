@@ -1094,7 +1094,7 @@ pub const OPERATIONS: &[Operation] = &[
         "hue_saturation",
         "Hue / saturation",
         "adjust",
-        "Shifts hues around the color wheel and changes saturation, contrast and brightness. Defaults change nothing.",
+        "Shifts hues around the color wheel and changes saturation, contrast and brightness. Defaults change nothing. Contrast spreads tones away from mid-gray above 50 and pulls them toward it below 50 (0 is flat gray).",
         &[
             int("hue_shift", 0, 359, 0, "Hue rotation, degrees"),
             int(

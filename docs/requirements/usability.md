@@ -1800,6 +1800,18 @@ issues closed).
   repeated copies as the amplitude grows. A sample beyond the edge is reflected back into
   the area.
 
+- **UX-254 Contrast spreads tones around the middle.** In Brightness /
+  contrast (basic) (`brightness_contrast {contrast}`, −50..50, 0 unchanged)
+  and in Hue / saturation (`hue_saturation {contrast}`, 0..100, 50
+  unchanged), contrast pivots on mid-gray (128), as Photoshop's does: more
+  contrast makes tones above the middle lighter and tones below it darker,
+  less pulls them all toward mid-gray, and mid-gray itself never moves. At
+  the lowest setting the picture is flat mid-gray (before brightness); at
+  the highest the slope is 2. It acts on the color's brightness (HSV
+  value), keeping hue and saturation. Before, contrast multiplied
+  brightness: lowering it darkened everything to black and raising it only
+  brightened (issue #465).
+
 - **UX-253 Transform handles on the Move tool (move-tool.md M-7 to
   M-14).** With the Move tool the active layer's content sits in a frame
   with eight handles; corners scale (Shift: freely), sides stretch, just
