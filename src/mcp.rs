@@ -4099,6 +4099,19 @@ mod tests {
         assert!(!said(&r).contains("no font called"), "{}", said(&r));
     }
 
+    /// L-3, L-81: on a layer with nothing showing, a filter changes only
+    /// colors no one sees, so it is no step.
+    #[test]
+    fn a_filter_on_an_empty_layer_is_no_step() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        tool(&mut s, "layer", json!({"action": "new"}));
+        for op in ["vignette", "watercolor", "texture"] {
+            let r = tool(&mut s, "apply", json!({"operation": op}));
+            assert_eq!(r["structuredContent"]["steps"], json!([]), "{op}: {r}");
+        }
+    }
+
     /// L-81: a filter on a layer with transparency does not mix in the
     /// color under the transparent pixels (a white disc cut out on black
     /// blurred with a gray rim), and an identity filter changes nothing.

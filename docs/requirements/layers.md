@@ -247,7 +247,9 @@ open per psd-adjustments.md and the PSD reader's tests).
   a filter (blur, sharpen, glow, noise reduction…) works on a layer that has
   transparency, each fully transparent pixel counts, for the filter, as the
   nearest pixel that shows; the colors under transparent pixels are kept as
-  they were afterwards, so an identity filter still changes nothing (L-3).
+  they were afterwards, so an identity filter still changes nothing (L-3);
+  on a layer with nothing showing every color is kept, so a filter there
+  is no step (it recorded "Vignette" and the rest though nothing showed).
   Before, a white disc cut out on black blurred with a gray rim just inside
   its edge (131 where white was meant), and a dark brush stroke on a new
   layer blurred with a light one. Fills are not filters: they put color where

@@ -2374,16 +2374,20 @@ impl Stack {
 /// edges when a filter mixes neighbors (a white disc cut out on black blurs
 /// with a gray rim inside its edge). For filtering, each fully transparent
 /// pixel takes the color of the nearest pixel that shows; `None` when
-/// nothing is transparent or nothing shows. [`restore_hidden`] puts the
-/// original colors back under the transparent pixels afterwards.
+/// nothing is transparent. With nothing showing the picture is as it is,
+/// and [`restore_hidden`] puts every color back afterwards, so a filter
+/// on an empty layer changes nothing (L-3).
 pub fn bleed_hidden(img: &Image, alpha: &Mask) -> Option<Image> {
     let n = img.px.len();
     if alpha.data.len() != n || (alpha.w, alpha.h) != (img.w, img.h) {
         return None;
     }
     let shows = alpha.data.iter().filter(|&&a| a > 0).count();
-    if shows == 0 || shows == n {
+    if shows == n {
         return None;
+    }
+    if shows == 0 {
+        return Some(img.clone());
     }
     let (w, h) = (img.w, img.h);
     let mut out = img.clone();
@@ -2648,9 +2652,14 @@ mod tests {
         restore_hidden(&mut out, &img, &alpha);
         assert_eq!(out.px[0], [0, 0, 0]);
         assert_eq!(out.px[2], [200, 10, 10]);
-        // Nothing transparent, or nothing visible: nothing to do.
+        // Nothing transparent: nothing to do.
         assert!(bleed_hidden(&img, &Mask::full(w, h)).is_none());
-        assert!(bleed_hidden(&img, &Mask::empty(w, h)).is_none());
+        // Nothing visible: every color comes back, whatever the filter did.
+        let empty = Mask::empty(w, h);
+        let mut out = Image::new(w, h, [9, 9, 9]);
+        assert!(bleed_hidden(&img, &empty).is_some());
+        restore_hidden(&mut out, &img, &empty);
+        assert_eq!(out, img);
     }
 
     use super::*;
