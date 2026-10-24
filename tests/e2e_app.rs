@@ -5790,7 +5790,7 @@ fn levels_panel_loads_alv() {
     r.h.run_steps(3);
     let said = r.h.state().observe().message.unwrap_or_default();
     assert!(
-        said.contains("junk.alv") && said.contains("not a levels file"),
+        said.contains("junk.alv") && said.contains("isn't a Levels file"),
         "{said}"
     );
     r.h.get_by_label("Cancel").click();

@@ -27,11 +27,9 @@ pub fn parse_acv(bytes: &[u8]) -> Result<Vec<PresetCurve>, String> {
             .unwrap();
         Ok(u16::from_be_bytes(b))
     };
-    let version = u16_at(0).map_err(|_| "this is not a curves file (.acv)".to_string())?;
+    let version = u16_at(0).map_err(|_| "this isn't a Curves file (.acv)".to_string())?;
     if version != 1 && version != 4 {
-        return Err(format!(
-            "this is not a curves file (.acv): its version is {version}, not 1 or 4"
-        ));
+        return Err("this isn't a Curves file (.acv)".into());
     }
     let count = u16_at(2)? as usize;
     if count == 0 || count > 64 {
@@ -99,11 +97,9 @@ pub fn parse_alv(bytes: &[u8]) -> Result<Vec<PresetLevels>, String> {
     let u16_at = |o: usize| -> Option<u16> {
         Some(u16::from_be_bytes(bytes.get(o..o + 2)?.try_into().ok()?))
     };
-    let version = u16_at(0).ok_or("this is not a levels file (.alv)")?;
+    let version = u16_at(0).ok_or("this isn't a Levels file (.alv)")?;
     if version != 2 {
-        return Err(format!(
-            "this is not a levels file (.alv): its version is {version}, not 2"
-        ));
+        return Err("this isn't a Levels file (.alv)".into());
     }
     if bytes.len() < 2 + 29 * 10 {
         return Err("this levels file is cut short".into());
@@ -500,11 +496,10 @@ mod tests {
 
     #[test]
     fn bad_acv_files_say_why() {
-        assert!(parse_acv(b"").unwrap_err().contains("not a curves file"));
-        assert!(
-            parse_acv(&acv(2, &[&[(0, 0), (1, 1)]]))
-                .unwrap_err()
-                .contains("version is 2")
+        assert!(parse_acv(b"").unwrap_err().contains("isn't a Curves file"));
+        assert_eq!(
+            parse_acv(&acv(2, &[&[(0, 0), (1, 1)]])).unwrap_err(),
+            "this isn't a Curves file (.acv)"
         );
         let good = acv(1, &[&[(0, 0), (60, 90), (255, 255)]]);
         for cut in 0..good.len() - 1 {
@@ -589,11 +584,11 @@ mod tests {
 
     #[test]
     fn bad_alv_files_say_why() {
-        assert!(parse_alv(b"").unwrap_err().contains("not a levels file"));
-        assert!(
-            parse_alv(&alv(1, &[]))
-                .unwrap_err()
-                .contains("version is 1")
+        assert!(parse_alv(b"").unwrap_err().contains("isn't a Levels file"));
+        // A PNG's first bytes are no version (it said "version is 35152").
+        assert_eq!(
+            parse_alv(b"\x89PNG\r\n\x1a\n").unwrap_err(),
+            "this isn't a Levels file (.alv)"
         );
         let good = alv(2, &[(10, 240, 0, 255, 120)]);
         for cut in 0..good.len() - 1 {

@@ -179,7 +179,22 @@ fn with_session<T>(
 }
 
 fn err(e: impl std::fmt::Display) -> String {
-    format!("model: {e}")
+    model_error(&e.to_string())
+}
+
+/// AS-94: what to say when a model fails: in plain words when the
+/// computer ran out of memory for it, not the runtime's own text.
+pub fn model_error(e: &str) -> String {
+    let low = e.to_ascii_lowercase();
+    if low.contains("failed to allocate")
+        || low.contains("out of memory")
+        || low.contains("bad_alloc")
+        || low.contains("bfc_arena")
+    {
+        "the computer ran out of memory for the model; close other programs or try a smaller picture or area".into()
+    } else {
+        format!("model: {e}")
+    }
 }
 
 /// Bilinear resize of a float plane.
@@ -666,5 +681,18 @@ mod limit_tests {
             out.get(20, 6)
         );
         assert_eq!(out.get(5, 6), [195, 195, 195]);
+    }
+}
+
+#[cfg(test)]
+mod model_error_tests {
+    /// AS-94: running out of memory is said plainly.
+    #[test]
+    fn running_out_of_memory_is_said_plainly() {
+        let leak = "Non-zero status code returned while running Add node. Name:'/x/Add' Status Message: bfc_arena.cc:359 AllocateRawInternal Failed to allocate memory for requested buffer of size 1073741824";
+        let said = super::model_error(leak);
+        assert!(said.starts_with("the computer ran out of memory"), "{said}");
+        assert!(!said.contains("bfc_arena"));
+        assert_eq!(super::model_error("bad input"), "model: bad input");
     }
 }

@@ -758,3 +758,20 @@ never looking at what it had done:
     size (it selected a patch in the corner).
   - Calculate and the other operations that use another open image are
     not adjustment layers (L-30).
+
+- **AS-94 Arguments are checked, and errors read plainly.** An agent's
+  argument of the wrong kind or outside its range is refused, naming the
+  argument and what it takes, instead of being cut to the range, rounded,
+  or ignored: `layer transform` numbers (scales 0.01 to 100, degrees -360
+  to 360, a move within a million pixels), `move`, `apply`'s `opacity`
+  (0 to 100) and `parameters` (an object), an operation's whole-number
+  parameter given a fraction (`tile: 4.5`; 4.0 is fine), `undo`/`redo`
+  `steps` (1 to 100), `save_image` `quality` (1 to 100) and `long_side`,
+  an `image` that is not an id string, a text size outside 4 to 2000
+  points, an empty or over-long layer name (at most 255 characters), and
+  a negative `feather`. Errors say what is wrong in plain words: a model
+  that ran out of memory says so (not the runtime's text); a file that is
+  not a Levels or Curves preset says that (not "its version is 35152");
+  `lesson` without a lesson asks which; points missing say how many and
+  of what form; a selection of a few pixels gives their number (not
+  "0.0% of the image"). Found by the headless stress test of 0.2.1.

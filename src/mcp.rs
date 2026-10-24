@@ -263,7 +263,29 @@ fn ignored_note(name: &str, args: &Map<String, Value>) -> Option<String> {
 /// The share of the picture a selection covers, in percent.
 pub fn coverage(m: &crate::core::Mask) -> f64 {
     let n = m.data.iter().filter(|&&v| v >= 128).count();
-    (n as f64 * 1000.0 / m.data.len().max(1) as f64).round() / 10.0
+    let pct = n as f64 * 100.0 / m.data.len().max(1) as f64;
+    let rounded = (pct * 10.0).round() / 10.0;
+    // A few pixels are not "0.0 %" (AS-94): their share, unrounded.
+    if n > 0 && rounded == 0.0 {
+        pct
+    } else {
+        rounded
+    }
+}
+
+/// How much is selected, in words: a share of the image, or for a tiny
+/// selection the number of pixels.
+fn coverage_words(m: &crate::core::Mask) -> String {
+    let n = m.data.iter().filter(|&&v| v >= 128).count();
+    let pct = coverage(m);
+    if n > 0 && pct < 0.1 {
+        format!(
+            "{n} pixel{}, under 0.1% of the image",
+            if n == 1 { "" } else { "s" }
+        )
+    } else {
+        format!("{pct:.1}% of the image")
+    }
 }
 
 /// The History steps between two readings of it, by name: the new steps,
@@ -280,7 +302,15 @@ pub fn steps_made(before: &[String], after: &[String]) -> Vec<String> {
 }
 
 fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Vec<Value>, String> {
-    let doc_id = a.get("image").and_then(Value::as_str);
+    let doc_id = match a.get("image") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s.as_str()),
+        Some(v) => {
+            return Err(format!(
+                "`image` is an open image's id, a string like \"untitled-1\" (see list_images), not {v}"
+            ));
+        }
+    };
     match name {
         // UX-202: recorded macros.
         "macro" => {
@@ -450,7 +480,15 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
         "lesson" => {
             use crate::engine::lessons;
             let which = || {
-                let id = a.get("lesson").and_then(Value::as_str).unwrap_or("");
+                let id = a.get("lesson").and_then(Value::as_str).unwrap_or("").trim();
+                let ids = lessons::LESSONS
+                    .iter()
+                    .map(|l| l.id)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                if id.is_empty() {
+                    return Err(format!("lesson: say which lesson: one of {ids}"));
+                }
                 lessons::find(id).ok_or(format!(
                     "lesson: there is no lesson `{id}`; the lessons are {}",
                     lessons::LESSONS
@@ -822,7 +860,26 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     let k = crate::engine::layers::LockKind::parse(name).ok_or_else(|| {
                         format!("{action}: `lock` is alpha, pixels, position or all, not `{name}`")
                     })?;
-                    let on = d.stack().active_layer().lock.get(k);
+                    let locks = d.stack().active_layer().lock;
+                    // L-18: unlocking all turns off every lock that is on.
+                    if action == "unlock" && k == crate::engine::layers::LockKind::All {
+                        let on: Vec<_> = crate::engine::layers::LockKind::ALL
+                            .into_iter()
+                            .filter(|&k| locks.get(k))
+                            .collect();
+                        if on.is_empty() {
+                            return Ok(vec![text("No lock was on.")]);
+                        }
+                        for &k in &on {
+                            d.layer(&C::Lock(k))?;
+                        }
+                        let names: Vec<_> = on.iter().map(|k| k.title()).collect();
+                        return Ok(vec![text(&format!(
+                            "{id}: turned off {}.",
+                            names.join(", ")
+                        ))]);
+                    }
+                    let on = locks.get(k);
                     if on == (action == "lock") {
                         return Ok(vec![text(&format!(
                             "{} was already {}.",
@@ -848,12 +905,21 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     }
                     C::Toggle(k)
                 }
-                "rename" => C::Rename(
-                    a.get("name")
+                "rename" => {
+                    let n = a
+                        .get("name")
                         .and_then(Value::as_str)
-                        .ok_or("rename: give a name")?
-                        .to_string(),
-                ),
+                        .ok_or("rename: give a name")?;
+                    if n.trim().is_empty() {
+                        return Err("rename: the name is empty".into());
+                    }
+                    if n.chars().count() > MAX_NAME {
+                        return Err(format!(
+                            "rename: a layer's name is at most {MAX_NAME} characters"
+                        ));
+                    }
+                    C::Rename(n.to_string())
+                }
                 "set_opacity" => C::Opacity(
                     a.get("opacity")
                         .and_then(Value::as_u64)
@@ -1249,13 +1315,17 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
         }
         "apply" => {
             let empty = Map::new();
+            let parameters = match a.get("parameters") {
+                None | Some(Value::Null) => &empty,
+                Some(Value::Object(p)) => p,
+                Some(v) => {
+                    return Err(format!(
+                        "`parameters` is an object of names and values, like {{\"radius\": 4}}, not {v}"
+                    ));
+                }
+            };
             // Old names run their successors (commands-audit.md, C-7).
-            let (o, resolved, renamed) = catalog::resolve(
-                str_arg(a, "operation")?,
-                a.get("parameters")
-                    .and_then(Value::as_object)
-                    .unwrap_or(&empty),
-            )?;
+            let (o, resolved, renamed) = catalog::resolve(str_arg(a, "operation")?, parameters)?;
             let (op, params) = (o.name, &resolved);
             let mut images = catalog::Images::new();
             for r in catalog::image_refs(o, params) {
@@ -1291,10 +1361,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         .ok_or_else(|| format!("apply: unknown blend mode `{b}`"))?,
                     None => crate::engine::blend::BlendMode::Normal,
                 },
-                opacity: a
-                    .get("opacity")
-                    .and_then(Value::as_u64)
-                    .map_or(100, |o| o.min(100) as u8),
+                opacity: opt_int(a, "opacity", 0, 100)?.map_or(100, |o| o as u8),
             };
             let label = d.apply(op, params, &images, mix)?;
             let scope = if d.selection().is_some() {
@@ -1330,13 +1397,13 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     Combine::parse(s).ok_or("mode must be replace, add, subtract or intersect")?
                 }
             };
-            let feather = a
-                .get("feather")
-                .and_then(Value::as_u64)
-                .unwrap_or(0)
-                .min(500) as usize;
+            let feather = opt_int(a, "feather", 0, 500)?.unwrap_or(0) as usize;
             let (id, mut d) = ws.doc(doc_id)?;
             let (w, h) = d.size();
+            // Subtracting from or intersecting with no selection changes
+            // nothing (spec/Selection.agda); only a selection that comes to
+            // no pixel is warned of.
+            let meant = d.selection().is_some() || matches!(how, Combine::Replace | Combine::Add);
             let (label, new) = match shape {
                 "all" | "none" => (
                     if shape == "all" {
@@ -1585,19 +1652,15 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 .as_ref()
                 .and_then(|m| catalog::mask_bounds(m).map(|r| (m, r)))
             {
-                Some((m, r)) => {
-                    let cov =
-                        m.data.iter().filter(|&&v| v >= 128).count() * 1000 / m.data.len().max(1);
-                    format!(
-                        "Selection on \"{id}\": bounds x={} y={} {}x{}, {:.1}% of the image.",
-                        r.x,
-                        r.y,
-                        r.w,
-                        r.h,
-                        cov as f64 / 10.0
-                    )
-                }
-                None if !matches!(shape, "all" | "none" | "invert") => {
+                Some((m, r)) => format!(
+                    "Selection on \"{id}\": bounds x={} y={} {}x{}, {}.",
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    coverage_words(m)
+                ),
+                None if meant && !matches!(shape, "all" | "none" | "invert") => {
                     // The spec (spec/Selection.agda): a result with no pixel
                     // selected deselects; said first, so an agent does not
                     // apply to the whole image thinking it has an area.
@@ -1673,11 +1736,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             ))])
         }
         "undo" | "redo" => {
-            let steps = a
-                .get("steps")
-                .and_then(Value::as_u64)
-                .unwrap_or(1)
-                .clamp(1, 100);
+            let steps = opt_int(a, "steps", 1, 100)?.unwrap_or(1);
             let (id, mut d) = ws.doc(doc_id)?;
             let mut done = Vec::new();
             for _ in 0..steps {
@@ -1716,11 +1775,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 ));
             }
             let stack = d.stack();
-            let quality = a
-                .get("quality")
-                .and_then(Value::as_u64)
-                .map(|q| q.clamp(1, 100) as u8);
-            let long_side = a.get("long_side").and_then(Value::as_u64).unwrap_or(0) as usize;
+            let quality = opt_int(a, "quality", 1, 100)?.map(|q| q as u8);
+            let long_side = opt_int(a, "long_side", 1, 30000)?.unwrap_or(0) as usize;
             let strip = a
                 .get("strip_metadata")
                 .and_then(Value::as_bool)
@@ -2157,6 +2213,27 @@ fn color_arg(a: &Map<String, Value>, k: &str) -> Result<Option<crate::core::Rgb>
 }
 
 /// `x`, `y`, `width`, `height` when all are present.
+/// A whole-number argument, or None when it is not given; anything else,
+/// or one outside `lo..=hi`, is refused in words (AS-94).
+fn opt_int(a: &Map<String, Value>, k: &str, lo: i64, hi: i64) -> Result<Option<i64>, String> {
+    let Some(v) = a.get(k) else { return Ok(None) };
+    let n = v
+        .as_i64()
+        .or_else(|| {
+            v.as_f64()
+                .filter(|f| f.is_finite() && f.fract() == 0.0 && f.abs() < 9e15)
+                .map(|f| f as i64)
+        })
+        .filter(|n| (lo..=hi).contains(n))
+        .ok_or(format!(
+            "`{k}` must be a whole number from {lo} to {hi}, not {v}"
+        ))?;
+    Ok(Some(n))
+}
+
+/// The longest layer name an agent may give.
+const MAX_NAME: usize = 255;
+
 /// How far `move` and `transform` may move a layer, in pixels.
 const FAR_MOVE: f64 = 1_000_000.0;
 
@@ -3774,7 +3851,7 @@ mod tests {
             "layer",
             json!({"action": "add_curves_file", "path": bad}),
         );
-        assert!(said(&r).contains("not a curves file"), "{}", said(&r));
+        assert!(said(&r).contains("isn't a Curves file"), "{}", said(&r));
     }
 
     /// UX-156: add_levels_file reads a Photoshop .alv and adds a levels
@@ -3820,7 +3897,7 @@ mod tests {
             "layer",
             json!({"action": "add_levels_file", "path": bad}),
         );
-        assert!(said(&r).contains("not a levels file"), "{}", said(&r));
+        assert!(said(&r).contains("isn't a Levels file"), "{}", said(&r));
         let r = tool(
             &mut s,
             "layer",
@@ -4452,6 +4529,172 @@ mod tests {
         );
         assert_eq!(r["isError"], true, "{r}");
         assert!(said(&r).contains("another open image"), "{}", said(&r));
+    }
+
+    /// AS-94: arguments out of their range or of the wrong kind are
+    /// refused in words, not quietly cut, rounded or ignored.
+    #[test]
+    fn bad_arguments_are_refused_in_words() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        tool(&mut s, "layer", json!({"action": "duplicate"}));
+        let refused = |s: &mut Server, name: &str, args: Value, words: &str| {
+            let r = tool(s, name, args.clone());
+            assert_eq!(r["isError"], true, "{name} {args}: {r}");
+            assert!(said(&r).contains(words), "{name} {args}: {}", said(&r));
+        };
+        for bad in [
+            json!("NaN"),
+            json!("abc"),
+            json!(null),
+            json!([2]),
+            json!(true),
+        ] {
+            refused(
+                &mut s,
+                "layer",
+                json!({"action": "transform", "degrees": bad}),
+                "must be a number",
+            );
+            refused(
+                &mut s,
+                "layer",
+                json!({"action": "transform", "scale": bad}),
+                "must be a number",
+            );
+        }
+        for (k, v) in [
+            ("degrees", 1e300),
+            ("scale", 1e308),
+            ("scale", 1e-9),
+            ("scale_x", 1e6),
+        ] {
+            refused(
+                &mut s,
+                "layer",
+                json!({"action": "transform", k: v}),
+                "must be from",
+            );
+        }
+        for o in [500, -1] {
+            refused(
+                &mut s,
+                "apply",
+                json!({"operation": "invert", "opacity": o}),
+                "`opacity`",
+            );
+        }
+        refused(
+            &mut s,
+            "apply",
+            json!({"operation": "invert", "parameters": [1]}),
+            "`parameters`",
+        );
+        refused(
+            &mut s,
+            "apply",
+            json!({"operation": "mosaic", "parameters": {"tile": 4.5}}),
+            "whole number",
+        );
+        tool(&mut s, "apply", json!({"operation": "invert"}));
+        for n in [0, -1] {
+            refused(&mut s, "undo", json!({"steps": n}), "`steps`");
+        }
+        let out = dir.path().join("x.jpg");
+        for q in [0, 101] {
+            refused(
+                &mut s,
+                "save_image",
+                json!({"path": out, "quality": q}),
+                "`quality`",
+            );
+        }
+        refused(&mut s, "image_info", json!({"image": 5}), "`image`");
+        refused(
+            &mut s,
+            "layer",
+            json!({"action": "rename", "name": ""}),
+            "empty",
+        );
+        refused(
+            &mut s,
+            "layer",
+            json!({"action": "rename", "name": "x".repeat(100_000)}),
+            "at most",
+        );
+        refused(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 0, "y": 0, "width": 9, "height": 9, "feather": -5}),
+            "`feather`",
+        );
+        for size in [0.0, -5.0, 1e6, 1e9] {
+            refused(
+                &mut s,
+                "layer",
+                json!({"action": "add_text", "text": "Hi", "size": size}),
+                "4 to 2000",
+            );
+        }
+        tool(&mut s, "layer", json!({"action": "add_text", "text": "Hi"}));
+        refused(
+            &mut s,
+            "layer",
+            json!({"action": "set_text", "size": 0}),
+            "4 to 2000",
+        );
+        // Wording.
+        let png = dir.path().join("p.png");
+        crate::formats::save(&png, &Image::new(4, 4, [1, 2, 3]), None).unwrap();
+        refused(
+            &mut s,
+            "layer",
+            json!({"action": "add_levels_file", "path": png}),
+            "isn't a Levels file",
+        );
+        let r = tool(&mut s, "lesson", json!({"action": "check"}));
+        assert!(said(&r).contains("say which lesson"), "{}", said(&r));
+        let r = tool(&mut s, "apply", json!({"operation": "shape"}));
+        assert!(
+            said(&r).contains("give 2 points, each [x, y]"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 3, "y": 3, "width": 1, "height": 1}),
+        );
+        assert!(said(&r).contains("1 pixel, under 0.1%"), "{}", said(&r));
+        assert!(
+            r["structuredContent"]["selected"].as_f64().unwrap() > 0.0,
+            "{r}"
+        );
+    }
+
+    /// L-18: unlocking all turns off every lock that is on.
+    #[test]
+    fn unlock_all_turns_every_lock_off() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 8, "height": 6}));
+        tool(&mut s, "layer", json!({"action": "duplicate"}));
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "lock", "lock": "position"}),
+        );
+        tool(&mut s, "layer", json!({"action": "lock", "lock": "pixels"}));
+        let r = tool(&mut s, "layer", json!({"action": "unlock", "lock": "all"}));
+        assert!(
+            said(&r).contains("Lock image pixels, Lock position"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(&mut s, "layer", json!({"action": "move", "dx": 2}));
+        assert_ne!(r["isError"], true, "{r}");
+        let r = tool(&mut s, "layer", json!({"action": "unlock"}));
+        assert_eq!(said(&r), "No lock was on.");
     }
 
     /// AC-10: only JSON-RPC 2.0, and an id this side can give back exactly.

@@ -1503,14 +1503,15 @@ impl<'a> Args<'a> {
         match self.v.get(name) {
             None | Some(Value::Null) => Ok(default),
             Some(x) => {
+                // A whole number, also written as 4.0; not 4.5 (AS-94).
                 let n = x
                     .as_i64()
                     .or_else(|| {
                         x.as_f64()
-                            .filter(|f| f.is_finite())
-                            .map(|f| f.round() as i64)
+                            .filter(|f| f.is_finite() && f.fract() == 0.0)
+                            .map(|f| f as i64)
                     })
-                    .ok_or(format!("{name}: expected an integer"))?;
+                    .ok_or(format!("{name}: expected a whole number, not {x}"))?;
                 if n < min || n > max {
                     return Err(format!("{name}: {n} is outside {min}..={max}"));
                 }
@@ -1607,10 +1608,16 @@ impl<'a> Args<'a> {
             }
         };
         if list.len() < min || list.len() > max {
-            return Err(format!(
-                "{name}: give {min} to {max} points, got {}",
-                list.len()
-            ));
+            let how_many = if min == max {
+                format!("{min}")
+            } else {
+                format!("{min} to {max}")
+            };
+            let point = ["x", "y", "dx", "dy"][..arity.min(4)].join(", ");
+            return Err(match list.len() {
+                0 => format!("{name}: give {how_many} points, each [{point}]"),
+                n => format!("{name}: give {how_many} points, each [{point}]; {n} were given"),
+            });
         }
         list.iter()
             .map(|pt| {

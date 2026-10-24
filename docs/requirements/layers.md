@@ -93,7 +93,10 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   history step: Undo never unlocks a layer. A locked layer's row shows a
   lock. Locks are kept in the session and in .ora files; agents:
   `layer {action: lock | unlock, lock: alpha | pixels | position | all}`,
-  and the layers list names each layer's locks.
+  and the layers list names each layer's locks; `unlock` with `all` (or no
+  `lock`) turns off every lock that is on, as unlocking a layer in the
+  panel does (it said "Lock all was already off" and left the position
+  lock on).
 - **L-100 Groups** (Photoshop's; Layer › Group layer, Ctrl+G; a
   button in Layers): a **group** is a layer kind that holds the layers
   directly below it that are deeper than it (any depth of nesting, as
