@@ -226,11 +226,19 @@ never looking at what it had done:
   as AS-30. Two History steps: "Canvas size" (the new selection is part
   of it) and "Generate: <words>" ("expand" when there are none); two
   Undos give back the picture as it was.
-  What the model is shown (tried on a local FLUX.2 klein, 2026-10-22):
-  the new border as plain middle gray, named in an explicit outpainting
-  instruction ("this picture sits in the middle of a larger canvas; replace
-  the gray border with a natural continuation of the scene"); a white
-  border came back as a pale haze. The picture is sent whole, at sides in
+  What the model is shown (tried on a local FLUX.2 klein, 2026-10-22 and
+  2026-10-23): the new border as plain middle gray, with the instruction to
+  zoom out ("Zoom out the camera to show the wider scene around this
+  photo: replace the plain gray border with the scene that continues
+  beyond each edge, at the same scale, … as one seamless photograph with
+  no frame, border or seam. Keep the photo in the middle unchanged"). A
+  white border came back as a pale haze; asked instead to "replace the
+  gray border with a natural continuation of the scene", the model drew a
+  separate, zoomed-in picture around the photo, a visible frame with a
+  step in the sky where two of its pieces met; a blurred copy of the
+  photo's edges in the border came back blurred. The zoom-out words gave
+  one continuous photograph. `expand_live` (an ignored test) runs this
+  against a server on this computer. The picture is sent whole, at sides in
   multiples of 16 (models round to them; a mismatch stretched the result
   into a ghosted band). The selection fades into the picture over a tenth
   of its short side (at least 8 pixels), so the model's slightly different

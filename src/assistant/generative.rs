@@ -32,7 +32,7 @@ impl Kind {
 pub const FILL_NATURALLY: &str =
     "fill this area in naturally, matching and continuing its surroundings, adding nothing new";
 /// AS-90: what a new border is asked to become.
-pub const CONTINUE: &str = "Outpainting: this picture sits in the middle of a larger canvas. Replace everything outside the picture (the plain gray border) with a natural continuation of the scene beyond its edges: more of what is above, below and at the sides, with the same light, colors and perspective, and no frame or seam. Keep the picture itself unchanged";
+pub const CONTINUE: &str = "Zoom out the camera to show the wider scene around this photo: replace the plain gray border with the scene that continues beyond each edge, at the same scale, with the same light, colors and perspective, as one seamless photograph with no frame, border or seam. Keep the photo in the middle unchanged";
 /// AS-91: a picture from words alone, over the whole (blank) frame.
 pub const NEW_PICTURE: &str = "replace the whole blank picture with a new picture of";
 
@@ -367,6 +367,10 @@ mod tests {
         assert_eq!(layer_name(Kind::Fill, ""), "fill");
         assert_eq!(layer_name(Kind::Fill, "a boat"), "a boat");
         assert_eq!(model_prompt(Kind::Expand, ""), CONTINUE);
+        // AS-90: asked to zoom out at the same scale (asked only to
+        // continue the scene, the model drew a separate picture around it).
+        assert!(CONTINUE.starts_with("Zoom out") && CONTINUE.contains("same scale"));
+        assert!(CONTINUE.contains("gray border") && CONTINUE.contains("no frame"));
         assert!(model_prompt(Kind::Expand, "a beach").ends_with("the new area shows a beach"));
         assert_eq!(layer_name(Kind::Expand, ""), "expand");
         assert_eq!(
@@ -590,5 +594,56 @@ mod tests {
         assert_eq!(model_name(&s), "Google Gemini");
         s.picture_provider = "local".into();
         assert_eq!(model_name(&s), "a server on this computer");
+    }
+
+    /// AS-90 by hand, against a picture server on this computer:
+    /// `PIXTORIUM_EXPAND_OUT=dir cargo test --lib expand_live -- --ignored`
+    /// expands the sample photo and writes what the model returned and
+    /// the result there.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    #[ignore]
+    fn expand_live() {
+        use crate::assistant::picture::{Generator, MaskStyle};
+        let out = std::path::PathBuf::from(std::env::var("PIXTORIUM_EXPAND_OUT").unwrap());
+        let sample = crate::engine::lessons::sample();
+        let (w, h) = (sample.w, sample.h);
+        let mut s = Session::default();
+        s.add(Document::new(sample, None));
+        let amount = default_amount(w, h);
+        let mut mcp = |body: &str| crate::mcp::handle(&mut s, body);
+        let at = grow(&mut mcp, (w, h), amount, Sides::ALL).unwrap();
+        let (gw, gh) = (w + 2 * amount, h + 2 * amount);
+        let m = border_mask(gw, gh, at, Sides::ALL);
+        s.get(None)
+            .unwrap()
+            .1
+            .set_selection("Select the new area", Some(m));
+        let job = Job {
+            kind: Kind::Expand,
+            words: String::new(),
+        };
+        let mut mcp = |body: &str| crate::mcp::handle(&mut s, body);
+        let mat = job.material(&mut mcp).unwrap();
+        let g = crate::assistant::provider::EditsPictures {
+            root: crate::assistant::presets::api_root(crate::assistant::picture::LOCAL_URL),
+            key: None,
+            model: String::new(),
+            style: MaskStyle::White,
+            label: "local".into(),
+        };
+        // PIXTORIUM_EXPAND_PROMPT tries other words.
+        let prompt = std::env::var("PIXTORIUM_EXPAND_PROMPT").unwrap_or(mat.prompt.clone());
+        let sent = crate::assistant::picture::decode_base64(&mat.area).unwrap();
+        std::fs::write(out.join("sent.png"), &sent).unwrap();
+        let png = g.generate(&prompt, &mat.area, &mat.mask).unwrap();
+        std::fs::write(out.join("raw.png"), &png).unwrap();
+        job.place(&mut mcp, &mat, &png).unwrap();
+        let img = s.image(&s.list()[0].0).unwrap();
+        std::fs::write(
+            out.join("result.png"),
+            crate::formats::encode(&img, crate::formats::Format::Png).unwrap(),
+        )
+        .unwrap();
     }
 }
