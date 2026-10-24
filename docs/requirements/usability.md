@@ -987,9 +987,9 @@ issues closed).
 - **UX-126 The status bar's hint never runs under the pixel readout.** At
   832 points wide the hint ("Drag to select · … commands apply to the
   selection") was drawn over the readout "1052, 253  R255 G255 B255". The
-  hint is cut with an ellipsis to the room left of the right side (400
-  points where it shows the size and the pixel, as UX-112 left it on a
-  phone).
+  hint, and a status message too, is cut with an ellipsis to the room the
+  right side leaves, measured as it is drawn (a fixed 400 points was too
+  little once the agents' light said what an agent was doing).
 
 - **UX-127 The preview pill fits a narrow picture pane.** "Preview: Stroke
   selection — Apply or Cancel in the panel" was wider than the picture pane
@@ -1597,7 +1597,10 @@ issues closed).
   All, None, Invert) show only when the tool's own controls leave room for
   them; otherwise they are left out (Select has them too). Drawn into too
   little room they lay over the Brush's Save and Cancel and took their
-  clicks.
+  clicks. Short of room the selection's size goes first, the buttons
+  after; at the usual window width (about 1060 points) every tool's
+  options leave the buttons their room (the Shape tool's sliders are
+  short; the rounded rectangle's corners pushed them out).
 
 - **UX-182 Effects › Distort › Liquify.** As Photoshop's Liquify
   Forward Warp: with Liquify open, each drag on the picture pushes what is
@@ -1811,6 +1814,11 @@ issues closed).
   value), keeping hue and saturation. Before, contrast multiplied
   brightness: lowering it darkened everything to black and raising it only
   brightened (issue #465).
+- **UX-255 A press that closes a menu only closes it.** With a menu, a
+  list or a popup open, pressing on the picture closes it and the tools
+  ignore that press and the drag that follows: nothing is drawn, selected
+  or moved (a drag that closed the Kind list also drew a shape).
+
 - **UX-254 A pinch only zooms.** On a touch screen two fingers on the
   picture zoom (and the view pans); they never also run the tool. When a
   second finger comes down during a drag the first one began, that drag

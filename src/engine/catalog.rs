@@ -2268,11 +2268,17 @@ fn shape_of(a: &Args) -> Result<crate::ops::shapes::Shape, String> {
     } else {
         None
     };
+    let width = a.int("width")? as f64;
+    // L-3, S-1: no stroke and no fill draws nothing; say so instead of
+    // recording a step that changes nothing.
+    if width <= 0.0 && fill.is_none() && kind.closed() {
+        return Err("nothing to draw: the width is 0 and there is no fill".into());
+    }
     Ok(Shape {
         kind,
         a: (p[0][0], p[0][1]),
         b: (p[1][0], p[1][1]),
-        width: a.int("width")? as f64,
+        width,
         color: a.color("color")?,
         fill,
         radius: a.int("radius")? as f64,
@@ -3319,6 +3325,10 @@ mod tests {
         let out = run(op, p.as_object().unwrap(), &img, None, &Images::new()).unwrap();
         assert_eq!(out.get(30, 20), [0, 0, 255]);
         assert_eq!(out.get(10, 10), img.get(10, 10));
+        // No stroke and no fill: nothing to draw, said as an error.
+        let p = json!({"kind": "rectangle", "points": [[10, 10], [50, 30]], "width": 0});
+        let e = run(op, p.as_object().unwrap(), &img, None, &Images::new()).unwrap_err();
+        assert!(e.contains("nothing to draw"), "{e}");
         // History names the kind.
         let arrow = json!({"kind": "arrow"});
         assert_eq!(history_text(op, arrow.as_object().unwrap()), "Arrow");

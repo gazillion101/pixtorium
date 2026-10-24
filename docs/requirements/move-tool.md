@@ -80,7 +80,8 @@ reference; ours commits by itself instead of waiting for Enter.
   image itself does not change size.
 - **M-13 Locks (L-18).** The position lock refuses moving and
   transforming; the image-pixels lock refuses scaling and turning but
-  allows moving; both are said in the status line.
+  allows moving; both are said in the status line, until another layer
+  command or transform goes through.
 - **M-14 Agents:** `layer` action `transform` with `scale` (or `scale_x`
   and `scale_y`), `degrees`, `dx` and `dy`, about the content's center; one
   History step with the same rules (M-9 to M-13).

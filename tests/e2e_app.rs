@@ -8397,6 +8397,14 @@ fn the_position_lock_refuses_a_transform() {
     r.h.key_press(egui::Key::Enter);
     r.h.run_steps(2);
     assert_eq!(r.h.state().observe().history, vec!["Generate: block"]);
+    // #453: the word about the lock goes once another layer moves.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(0));
+    r.h.run_steps(2);
+    drag_over(&mut r, 200.0, &[(20.0, 20.0), (25.0, 20.0), (30.0, 20.0)]);
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Generate: block", "Move layer"], "{o:?}");
+    assert!(o.message.is_none(), "{o:?}");
 }
 
 /// M-11: with a selection on a pixel layer a drag inside the frame moves
@@ -8529,7 +8537,10 @@ fn a_pinch_only_zooms() {
             200.0,
             first,
             (first.0 - 40.0, first.1 - 40.0),
-            [(first.0 + 20.0, first.1 + 10.0), (first.0 - 60.0, first.1 - 50.0)],
+            [
+                (first.0 + 20.0, first.1 + 10.0),
+                (first.0 - 60.0, first.1 - 50.0),
+            ],
             4,
         );
         r.h.key_press(egui::Key::Enter);
@@ -8539,4 +8550,127 @@ fn a_pinch_only_zooms() {
         assert!(o.selection.is_none(), "{o:?}");
         assert_eq!(px(&r, 150, 80), photo_px(150, 80), "{key:?} at {first:?}");
     }
+}
+
+/// L-3, S-1 (#453): Width 0 with Fill off draws nothing: no step, and the
+/// status line says why.
+#[test]
+fn a_shape_with_nothing_to_draw_is_no_step() {
+    let mut r = start(
+        &[("a.png", 100, 80)],
+        "[ONBOARDING]\nDONE=1\n[SHAPE]\nKIND=rectangle\nWIDTH=0\nFILL=0\n",
+    );
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "{o:?}");
+    assert!(
+        o.message
+            .as_deref()
+            .is_some_and(|m| m.contains("Nothing to draw")),
+        "{o:?}"
+    );
+}
+
+/// UX-126 (#453): a long hint is cut before the pixel readout, never
+/// written over it.
+#[test]
+fn a_long_status_hint_stops_before_the_coordinates() {
+    // With agents on, the right side is wider than the room it was given.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut r = start(
+        &[("a.png", 3000, 2000)],
+        &format!("{ONBOARDED}[AGENTS]\nENABLED=1\nPORT={port}\n"),
+    );
+    press_lock(&mut r, "Lock position");
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(2);
+    // An agent at work: its words widen the right side further.
+    let (err, said) = agent_call(&mut r, port, "list_images", serde_json::json!({}));
+    assert!(!err, "{said}");
+    for (w, right) in [(580.0, "Agent"), (760.0, "   R")] {
+        r.h.set_size(egui::vec2(w, 600.0));
+        r.h.run_steps(3);
+        let canvas = r.h.get_by_label("Canvas").rect();
+        r.h.hover_at(canvas.max - egui::vec2(2.0, 2.0));
+        r.h.run_steps(3);
+        let hint = r.h.get_by_label_contains("position is locked").rect();
+        let readout = r.h.get_by_label_contains(right).rect();
+        assert!(
+            hint.max.x <= readout.min.x,
+            "{w}: the hint {hint:?} runs under {right:?} {readout:?}"
+        );
+    }
+}
+
+/// M-7 (#453): with no frame the status line says why: an adjustment
+/// layer without a mask, an empty layer.
+#[test]
+fn the_move_tool_says_why_there_is_no_frame() {
+    use pixtorium::engine::layers::LayerCmd;
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.state_mut()
+        .layer_command_for_test(LayerCmd::AddAdjustment {
+            op: "invert",
+            params: serde_json::Map::new(),
+        });
+    r.h.key_press(egui::Key::V);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("adjustment layer without a mask has nothing to move")
+            .is_some()
+    );
+    r.h.state_mut().layer_command_for_test(LayerCmd::New);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label_contains("The layer is empty").is_some());
+}
+
+/// UX-183 (#453): at the window's default width the rounded rectangle's
+/// options leave room for the selection buttons.
+#[test]
+fn the_rounded_rectangle_options_leave_the_selection_buttons() {
+    let mut r = start(
+        &[("a.png", 200, 100)],
+        "[ONBOARDING]\nDONE=1\n[SHAPE]\nKIND=rounded\nWIDTH=4\nFILL=1\n",
+    );
+    r.h.set_size(egui::vec2(1058.0, 700.0));
+    r.h.run_steps(3);
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Corner radius").is_some());
+    assert!(r.h.query_by_label("All").is_some(), "the selection buttons");
+    assert!(r.h.query_by_label("Invert").is_some());
+}
+
+/// #453: a drag on the picture while a menu is open only closes the menu.
+#[test]
+fn a_press_that_closes_a_menu_draws_nothing() {
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::U);
+    r.h.run_steps(2);
+    // A menu of the menu bar, and a list of the options bar.
+    for (open, item) in [("Edit", "Undo"), ("Kind", "Ellipse")] {
+        r.h.get_by_label(open).click();
+        r.h.run_steps(3);
+        assert!(
+            r.h.get_all_by_label_contains(item).next().is_some(),
+            "{open} is open"
+        );
+        drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+        r.settle();
+        let o = r.h.state().observe();
+        assert!(o.history.is_empty(), "{open}: {o:?}");
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(3);
+    }
+    // With nothing open, a drag draws.
+    drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (80.0, 60.0)]);
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Rectangle"]);
 }

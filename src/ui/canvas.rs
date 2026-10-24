@@ -374,9 +374,9 @@ pub struct Interaction {
     transform_drag: Option<(Zone, Affine, Pos2)>,
     /// The zone under the pointer (or being dragged), for the status line.
     pub zone: Option<Zone>,
-    /// UX-254: a second finger came down: the tools ignore the pointer
-    /// until every finger is lifted.
-    pinched: bool,
+    /// UX-254: a second finger came down (or the press closed a menu):
+    /// the tools ignore the pointer until every finger and button is up.
+    held_off: bool,
 }
 
 impl Interaction {
@@ -511,6 +511,8 @@ pub struct View<'a> {
     pub frame: Option<Frame>,
     /// UX-177: the Ruler's line (image pixels).
     pub ruler: Option<(Pos2, Pos2)>,
+    /// A menu or popup was open as the frame began.
+    pub popup: bool,
 }
 
 fn combine_of(m: egui::Modifiers) -> Combine {
@@ -770,7 +772,12 @@ pub fn canvas(
                     i.pointer.any_down() || i.any_touches(),
                 )
             });
-            if pinch && !it.pinched {
+            // A press that closes a menu or a popup only closes it (#453).
+            if view.popup && ui.input(|i| i.pointer.any_pressed()) && !it.held_off {
+                it.clear();
+                it.held_off = true;
+            }
+            if pinch && !it.held_off {
                 if let Some((_, a0, _)) = it.transform_drag {
                     ev.push(Event::TransformBack(a0));
                 }
@@ -778,9 +785,9 @@ pub fn canvas(
                     ev.push(Event::BrushUp);
                 }
                 it.clear();
-                it.pinched = true;
+                it.held_off = true;
             } else if !down {
-                it.pinched = false;
+                it.held_off = false;
             }
 
             match mode {
@@ -790,7 +797,7 @@ pub fn canvas(
                     } else {
                         tools.pen_size
                     };
-                    if !it.pinched {
+                    if !it.held_off {
                         tool_interaction(
                             pen as f32,
                             tools.shape_kind,

@@ -242,8 +242,12 @@ impl App {
         if let Some(d) = self.docs.get_mut(self.active) {
             match d.layer_command(&cmd, sel.as_ref()) {
                 Err(e) => self.message = Some(e),
-                // kept in a macro being recorded.
-                Ok(_) => kept = Some(super::macros_ui::layer_step(&cmd, &d.stack)),
+                // kept in a macro being recorded; a refusal said before
+                // (a lock, M-13) is no longer the news.
+                Ok(_) => {
+                    self.message = None;
+                    kept = Some(super::macros_ui::layer_step(&cmd, &d.stack));
+                }
             }
         }
         if let Some(step) = kept {

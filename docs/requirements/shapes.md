@@ -19,7 +19,9 @@ formal spec: a shape is a pixel edit (L-70); e2e tests.
   Shift keeps a rectangle square, an ellipse round, and a line or arrow at
   a multiple of 45°. Letting go draws the shape, antialiased, on the
   active layer as **one** History step named after the kind ("Rectangle",
-  "Arrow"…). A drag shorter than 2 pixels draws nothing. A drag may start
+  "Arrow"…). A drag shorter than 2 pixels draws nothing. Width 0 with
+  Fill off (a closed kind) draws nothing either: no step, and the status
+  line says to set a width or turn Fill on (L-3). A drag may start
   on the area around the picture (a shape that runs off the edge).
 - **S-3 Where it draws.** A pixel edit (L-70), as the Brush: on a pixel
   layer; a text layer becomes pixels (L-52); on an adjustment layer or a

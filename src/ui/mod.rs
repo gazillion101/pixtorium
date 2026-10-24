@@ -464,6 +464,8 @@ pub struct App {
     /// A menu or popup was open when the frame started (Esc closes it
     /// before the canvas sees the key).
     popup_was_open: bool,
+    /// A menu or popup was open as the last frame ended.
+    popup_last: bool,
     /// Last settings text written, to save only on change.
     saved_settings: String,
     /// UX-167: the gradients of the last .grd file loaded into Gradient map,
@@ -944,6 +946,7 @@ impl App {
             batch: None,
             brush: None,
             popup_was_open: false,
+            popup_last: false,
             saved_settings: String::new(),
             grd: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -3001,7 +3004,14 @@ impl App {
                 }
                 Event::Shape(a, b) => {
                     // S-2: one History step through the shape operation.
-                    if let Some(op) = catalog::find("shape") {
+                    let t = &self.tools;
+                    if t.shape_width == 0 && !(t.shape_fill && t.shape_kind.closed()) {
+                        // L-3: nothing to draw is no step; say why.
+                        self.message = Some(
+                            "Nothing to draw: Width is 0 and Fill is off. Set a width or turn Fill on."
+                                .into(),
+                        );
+                    } else if let Some(op) = catalog::find("shape") {
                         let t = &self.tools;
                         let mut p = serde_json::Map::new();
                         p.insert("kind".into(), serde_json::json!(t.shape_kind.name()));
@@ -4218,6 +4228,8 @@ impl App {
                 modified: d.modified,
                 panel: dialog_key(&self.dialog),
             });
+            // A refusal said before (a lock, M-13) is no longer the news.
+            self.message = None;
         }
         let Some(s) = self.transform.as_mut() else {
             return;
@@ -4306,6 +4318,18 @@ impl App {
         }
         if open {
             return "Transforming: drag the handles again to adjust, inside to move · Enter applies as one step, Esc cancels".into();
+        }
+        // M-7: no frame, and why.
+        if l.is_adjustment() && l.mask.is_none() {
+            return "An adjustment layer without a mask has nothing to move or transform (add one with Layer › Layer mask)".into();
+        }
+        if let Some((key, None)) = self.move_bounds_cache
+            && key == (d.id, d.version, d.stack.active)
+            && !d
+                .stack
+                .transform_lifts(d.selection.as_ref().map(|s| &s.mask))
+        {
+            return "The layer is empty: there is nothing to move or transform".into();
         }
         match zone {
             Some(canvas::Zone::Rotate) => "Drag to turn about the center · Shift turns in 15° steps".into(),
@@ -5516,10 +5540,13 @@ impl App {
                     }
                 }
                 Tool::Shape => {
-                    // S-1: kind, stroke width and color, fill, corners.
+                    // S-1: kind, stroke width and color, fill, corners;
+                    // short sliders, so the selection buttons keep their
+                    // room at the usual window width (UX-183).
                     use crate::ops::shapes::Kind;
+                    ui.spacing_mut().slider_width = 80.0;
                     let combo = egui::ComboBox::from_id_salt("shape-kind")
-                        .width(150.0)
+                        .width(140.0)
                         .selected_text(t.shape_kind.title())
                         .show_ui(ui, |ui| {
                             for k in Kind::ALL {
@@ -5662,8 +5689,9 @@ impl App {
             // controls and took their clicks (they are in Select as well).
             let room = ui.available_width();
             let wide = ui.ctx().content_rect().width() >= 600.0;
-            let needs = if wide { 280.0 } else { 160.0 };
-            if room >= needs {
+            // Short of room for the words, the buttons still show.
+            let words = wide && room >= 280.0;
+            if room >= 160.0 {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.add_enabled(has_sel, egui::Button::new("Invert")).clicked() {
                     cmd = Some(Cmd::InvertSelection);
@@ -5675,7 +5703,7 @@ impl App {
                     cmd = Some(Cmd::SelectAll);
                 }
                 // On a phone there is no room for the words.
-                if wide {
+                if words {
                     ui.label(RichText::new(info).weak());
                 }
             });
@@ -5799,109 +5827,108 @@ impl App {
         let mut stop = false;
         let wide = status_is_wide(ui.available_width());
         ui.horizontal(|ui| {
-            let full = ui.available_width();
-            // UX-112: on a phone the left part leaves the zoom its room.
-            ui.scope(|ui| {
-            // The right side needs room for the pixel under the pointer, the
-            // size, the zoom and the agent light; the hint is cut to what is
-            // left (UX-112, UX-126).
-            ui.set_max_width((full - status_reserved(wide)).max(60.0));
-            // recording a macro shows, as Photoshop's Actions do.
-            if let Some(r) = &self.recording {
-                ui.label(
-                    RichText::new(format!("\u{25cf} Recording a macro ({})", r.steps.len()))
-                        .color(Color32::from_rgb(220, 60, 60)),
-                );
-            }
-            if let Some(job) = &self.job {
-                ui.spinner();
-                ui.label(format!("{}…", job.title));
-                if ui.small_button("Stop").on_hover_text("Cancel this and keep the picture as it was").clicked() {
-                    stop = true;
-                }
-            } else if self.brush.as_ref().is_some_and(|s| s.preparing.is_some()) {
-                ui.spinner();
-                let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.title(), |(op, _)| op.title);
-                ui.label(format!("Preparing {what}…"));
-            } else if let Some(m) = &self.message {
-                ui.label(RichText::new(m).color(Color32::from_rgb(220, 90, 60)));
-            } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {
-                ui.label(m);
-                ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(
-                    (until - ui.input(|i| i.time)).max(0.0),
-                ));
-            } else if self.docs.is_empty() {
-                ui.label("Open an image to start (Ctrl+O), or drop files on the window");
-            } else {
-                let what = if self.selection().is_some() { "the selection" } else { "the whole image" };
-                let hint = match (&self.state, self.tools.tool) {
-                    (State::Place(_), _) => "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply".to_string(),
-                    (State::Rubber { .. }, _) => "Drag a point to where it should go, then Apply".to_string(),
-                    (_, Tool::Brush) => brush_hint(&self.brush_effect_name()).to_string(),
-                    (_, Tool::Gradient) => format!("Drag from where the gradient starts to where it ends · in {what}"),
-                    (_, Tool::Shape) if self.tools.shape_kind.closed() => format!("Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"),
-                    (_, Tool::Shape) => format!("Drag from where the {} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}", self.tools.shape_kind.title().to_lowercase()),
-                    (_, Tool::Ruler) => match self.ruler_line() {
-                        Some((a, b)) => tools::ruler_text(a, b),
-                        None => "Drag on the picture to measure a distance and an angle".to_string(),
-                    },
-                    (_, Tool::Eyedropper) => "Click the image to pick the current color".to_string(),
-                    (_, Tool::Move) => self.move_hint(),
-                    (_, Tool::Object) => "Click an object to select it · Shift-click adds · Alt-click subtracts".to_string(),
-                    (_, Tool::Heal) => "Click a blemish, or brush along a scratch; it heals from the texture around it".to_string(),
-                    (_, Tool::Crop) if self.dialog.is_some() => "Crop waits until the open panel is applied or cancelled".to_string(),
-                    (_, Tool::Crop) => "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops".to_string(),
-                    (_, t) => {
-                        let how = match t {
-                            Tool::Polygon => "Click the corners, double-click to close",
-                            Tool::Text => "Click where the text starts",
-                            Tool::Wand => "Click a color",
-                            _ => "Drag to select",
-                        };
-                        format!("{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}")
-                    }
-                };
-                ui.add(egui::Label::new(RichText::new(hint).weak()).truncate());
-            }
-            });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                #[cfg(not(target_arch = "wasm32"))]
-                if self.agent.is_some() {
-                    let now = ui.input(|i| i.time);
-                    let recent = self.agent_activity.as_ref().filter(|(_, t)| now - t < AGENT_LABEL_SECS);
-                    let (text, strong) = match recent {
-                        Some((what, _)) => (format!("Agent: {what}"), true),
-                        None => ("Agents on".to_string(), false),
-                    };
-                    let color = ui.visuals().hyperlink_color;
-                    let mut rt = RichText::new(text).color(color);
-                    if strong {
-                        rt = rt.strong();
-                    }
-                    let tip = format!("AI agents can edit the open images through MCP at {}", self.agent_url());
-                    ui.label(rt).on_hover_text(tip);
-                    // A status light: filled while an agent is working.
-                    let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), egui::Sense::hover());
-                    if strong {
-                        ui.painter().circle_filled(r.center(), 4.0, color);
-                    } else {
-                        ui.painter().circle_stroke(r.center(), 3.5, egui::Stroke::new(1.5, color));
-                    }
-                    ui.separator();
-                }
-                if let Some(d) = self.docs.get(self.active) {
-                    ui.label(format!("{:.0}%", d.zoom * 100.0));
-                    if !wide {
-                        return;
-                    }
-                    ui.separator();
-                    ui.label(format!("{} × {}", d.img.w, d.img.h));
-                    if let Some((x, y)) = self.hover.filter(|(x, y)| *x < d.img.w && *y < d.img.h) {
-                        let [r, g, b] = d.img.get(x, y);
+                // UX-112, UX-126: the right side first (the agent light, the zoom,
+                // the size, the pixel under the pointer), then the hint and
+                // the messages, cut to the room that is left.
+                ui.scope(|ui| {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if self.agent.is_some() {
+                        let now = ui.input(|i| i.time);
+                        let recent = self.agent_activity.as_ref().filter(|(_, t)| now - t < AGENT_LABEL_SECS);
+                        let (text, strong) = match recent {
+                            Some((what, _)) => (format!("Agent: {what}"), true),
+                            None => ("Agents on".to_string(), false),
+                        };
+                        let color = ui.visuals().hyperlink_color;
+                        let mut rt = RichText::new(text).color(color);
+                        if strong {
+                            rt = rt.strong();
+                        }
+                        let tip = format!("AI agents can edit the open images through MCP at {}", self.agent_url());
+                        ui.label(rt).on_hover_text(tip);
+                        // A status light: filled while an agent is working.
+                        let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), egui::Sense::hover());
+                        if strong {
+                            ui.painter().circle_filled(r.center(), 4.0, color);
+                        } else {
+                            ui.painter().circle_stroke(r.center(), 3.5, egui::Stroke::new(1.5, color));
+                        }
                         ui.separator();
-                        ui.label(format!("{x}, {y}   R{r} G{g} B{b}"));
                     }
+                    if let Some(d) = self.docs.get(self.active) {
+                        ui.label(format!("{:.0}%", d.zoom * 100.0));
+                        if !wide {
+                            return;
+                        }
+                        ui.separator();
+                        ui.label(format!("{} × {}", d.img.w, d.img.h));
+                        if let Some((x, y)) = self.hover.filter(|(x, y)| *x < d.img.w && *y < d.img.h) {
+                            let [r, g, b] = d.img.get(x, y);
+                            ui.separator();
+                            ui.label(format!("{x}, {y}   R{r} G{g} B{b}"));
+                        }
+                    }
+                });
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                // recording a macro shows, as Photoshop's Actions do.
+                if let Some(r) = &self.recording {
+                    ui.label(
+                        RichText::new(format!("\u{25cf} Recording a macro ({})", r.steps.len()))
+                            .color(Color32::from_rgb(220, 60, 60)),
+                    );
                 }
+                if let Some(job) = &self.job {
+                    ui.spinner();
+                    ui.label(format!("{}…", job.title));
+                    if ui.small_button("Stop").on_hover_text("Cancel this and keep the picture as it was").clicked() {
+                        stop = true;
+                    }
+                } else if self.brush.as_ref().is_some_and(|s| s.preparing.is_some()) {
+                    ui.spinner();
+                    let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.title(), |(op, _)| op.title);
+                    ui.label(format!("Preparing {what}…"));
+                } else if let Some(m) = &self.message {
+                    ui.add(egui::Label::new(RichText::new(m).color(Color32::from_rgb(220, 90, 60))).truncate());
+                } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {
+                    ui.label(m);
+                    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(
+                        (until - ui.input(|i| i.time)).max(0.0),
+                    ));
+                } else if self.docs.is_empty() {
+                    ui.label("Open an image to start (Ctrl+O), or drop files on the window");
+                } else {
+                    let what = if self.selection().is_some() { "the selection" } else { "the whole image" };
+                    let hint = match (&self.state, self.tools.tool) {
+                        (State::Place(_), _) => "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply".to_string(),
+                        (State::Rubber { .. }, _) => "Drag a point to where it should go, then Apply".to_string(),
+                        (_, Tool::Brush) => brush_hint(&self.brush_effect_name()).to_string(),
+                        (_, Tool::Gradient) => format!("Drag from where the gradient starts to where it ends · in {what}"),
+                        (_, Tool::Shape) if self.tools.shape_kind.closed() => format!("Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"),
+                        (_, Tool::Shape) => format!("Drag from where the {} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}", self.tools.shape_kind.title().to_lowercase()),
+                        (_, Tool::Ruler) => match self.ruler_line() {
+                            Some((a, b)) => tools::ruler_text(a, b),
+                            None => "Drag on the picture to measure a distance and an angle".to_string(),
+                        },
+                        (_, Tool::Eyedropper) => "Click the image to pick the current color".to_string(),
+                        (_, Tool::Move) => self.move_hint(),
+                        (_, Tool::Object) => "Click an object to select it · Shift-click adds · Alt-click subtracts".to_string(),
+                        (_, Tool::Heal) => "Click a blemish, or brush along a scratch; it heals from the texture around it".to_string(),
+                        (_, Tool::Crop) if self.dialog.is_some() => "Crop waits until the open panel is applied or cancelled".to_string(),
+                        (_, Tool::Crop) => "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops".to_string(),
+                        (_, t) => {
+                            let how = match t {
+                                Tool::Polygon => "Click the corners, double-click to close",
+                                Tool::Text => "Click where the text starts",
+                                Tool::Wand => "Click a color",
+                                _ => "Drag to select",
+                            };
+                            format!("{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}")
+                        }
+                    };
+                    ui.add(egui::Label::new(RichText::new(hint).weak()).truncate());
+                }
+                });
             });
         });
         if stop {
@@ -7613,6 +7640,7 @@ impl eframe::App for App {
                             layer_bounds,
                             frame,
                             ruler,
+                            popup: self.popup_last,
                         },
                     );
                     d.selection = selection;
@@ -7634,6 +7662,8 @@ impl eframe::App for App {
         }
         self.session_frame(&ctx);
         fit_interface(&ctx);
+        // For the next frame's canvas: a press then only closes the menu.
+        self.popup_last = ctx.any_popup_open() || egui::Popup::is_any_open(&ctx);
     }
 
     /// On closing the window or leaving the page: keep the session now.
