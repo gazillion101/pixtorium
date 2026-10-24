@@ -91,15 +91,21 @@ never looking at what it had done:
 - **AS-20 Every content edit is checked before the answer.** A content
   edit is `remove_object` or `generate`. After one succeeds, the editor
   shows the assistant the changed area (the selection's bounds grown by
-  half their size on every side, at most 768 pixels across) with a caption
-  asking it to judge the result, before the model may answer.
+  half their size on every side, within the picture, at most 768 pixels
+  across) with a caption asking it to judge the result, before the model
+  may answer. The area is reported as it is inside the picture (it once
+  read 1890×946 on a 1400×933 picture).
   `spec/Assistant.agda`: an answer while a check is pending is not
   accepted; the loop makes the check and asks again.
 - **AS-21 One more try.** When the check shows remains (parts of the
   object, a seam, a smear, content that does not fit), the assistant redoes
   the edit once: Remove object with `expand: 25` (the default of 6 leaves
   twigs and streaks), or generate with a corrected prompt. Then it
-  reports what it sees, good or not.
+  reports what it sees, good or not. Once only: a content edit made again
+  after it was undone and already redone once is refused, with words to
+  answer instead (a hosted model ran four generate-and-undo rounds for one
+  boat). Content edits of different things, without undoing, are not
+  redos.
 - **AS-22 Cost.** A check is one preview of at most 768 pixels across.
   Adjustments (AS-1) are not checked: the user sees them live.
 
@@ -673,4 +679,29 @@ never looking at what it had done:
   balance, the spread of brightness, how many dust spots are left. It
   tells them what was measured against the photo as taken. A tilt is
   judged by looking. Agents: `lesson {action: list | start | check,
-  lesson}`.
+  lesson}`; a lesson is named by its id or its title (case and punctuation
+  aside, or a request that contains the title). Starting a lesson opens
+  its first step itself (Light for a dark photo, White balance for a color
+  cast, Levels for haze, Straighten for a tilt, the Spot healing tool for
+  dust), so the step panel opens even when the model forgets to; the
+  model then explains it. The start's instructions write no tool call out
+  in the tool's own syntax, which the default model copied into its
+  answer.
+
+- **AS-94 After an adjustment layer, the photo is active again.** When
+  the assistant adds an adjustment layer (`layer add_adjustment`), it makes
+  the layer below it (the one that was active) active again and tells the
+  model so, with how to change the adjustment later (select it, then
+  `set_adjustment`). A pixel edit that follows then changes the photo
+  instead of failing with "the active layer is an adjustment layer" (the
+  default model made a White balance layer for "make it warmer", and the
+  vignette after it failed). The editor itself keeps Photoshop's rule: a
+  new adjustment layer is active, and a pixel edit on an adjustment layer
+  is refused; for agents, the refusal names the pixel layer below to
+  select (`layer {action: select, index: N}`).
+
+- **AS-95 The vignette's sign is said plainly.** The vignette's amount
+  says "Negative darkens the corners (a usual vignette is -30); positive
+  lightens them", and the assistant's examples give a vignette as
+  `vignette {amount: -30}` (a hosted model used +45 and said it darkened
+  the edges).

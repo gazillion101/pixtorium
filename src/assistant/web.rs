@@ -518,7 +518,20 @@ pub async fn run(
                     (call.name.clone(), call.arguments.clone())
                 };
                 report(Step::Calling(name.clone(), summary(&args)));
-                let o = call_tool(send, next_id, &name, args).await;
+                let mut o = call_tool(send, next_id, &name, args.clone()).await;
+                // AS-94, as in `assistant::run_with`.
+                if let Some(below) = super::reselect_below(&name, &args, &o)
+                    && !call_tool(
+                        send,
+                        next_id + 1,
+                        "layer",
+                        json!({"action": "select", "index": below}),
+                    )
+                    .await
+                    .error
+                {
+                    o.text.push_str(&super::reselected_note(below));
+                }
                 report(Step::Result(
                     call.name.clone(),
                     truncate(&o.text, 200),

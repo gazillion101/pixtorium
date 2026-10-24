@@ -414,7 +414,7 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     "lesson: there is no lesson `{id}`; the lessons are {}",
                     lessons::LESSONS
                         .iter()
-                        .map(|l| l.id)
+                        .map(|l| format!("{} ({})", l.id, l.title))
                         .collect::<Vec<_>>()
                         .join(", ")
                 ))
@@ -430,10 +430,36 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                 "start" => {
                     let l = which()?;
                     let id = ws.add_named(lessons::picture(l), &format!("Lesson: {}", l.title));
+                    // AS-87: the first step is opened for the person here,
+                    // so it does not depend on the model remembering to.
+                    let opened = match l.first {
+                        lessons::Step::Operation(name, params) => {
+                            let params: serde_json::Map<String, Value> =
+                                serde_json::from_str(params).unwrap_or_default();
+                            catalog::resolve(name, &params).ok().and_then(|(op, p, _)| {
+                                ws.show_panel(Some("operation"), Some((op, p)), None)
+                                    .ok()
+                                    .map(|_| {
+                                        format!(
+                                            "{} is open in the Operation panel for the first step",
+                                            op.title
+                                        )
+                                    })
+                            })
+                        }
+                        lessons::Step::Tool(t) => ws
+                            .show_panel(None, None, Some(t))
+                            .ok()
+                            .map(|_| format!("the {t} tool is chosen for the first step")),
+                    };
+                    let next = match opened {
+                        Some(o) => format!("{o}: now explain in two or three short sentences what it does and which control to try; the person applies it."),
+                        None => "Teach the first step: open its operation for the person with show_panel (with the settings you suggest) and explain in two or three short sentences what it does and which control to try; the person applies it.".into(),
+                    };
                     Ok(vec![text(&format!(
-                        "Opened the lesson picture as \"{id}\". The problem: {} What to teach: {} \
-Teach it in Guide me's way: one step at a time, open the operation with show_panel (with the settings you suggest) and explain in two or three short sentences what it does and which control to try; the person applies it. \
-Do not apply edits yourself unless the person asks you to. When they say they are done, or ask how it went, call lesson {{action: check, lesson: {}}} and tell them what it measured; then the next step, or praise and a one-line recap when it passes.",
+                        "Opened the lesson picture as \"{id}\"; {next} The problem: {} What to teach: {} \
+Teach one step at a time, in Guide me's way: open each next operation with show_panel. \
+Do not apply edits yourself unless the person asks you to. When they say they are done, or ask how it went, check their result with the lesson tool (action check, lesson {}) and tell them in words what it measured; then the next step, or praise and a one-line recap when it passes. Never write a tool call in your answer.",
                         l.problem, l.teach, l.id
                     ))])
                 }
@@ -1000,14 +1026,22 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             };
             let (w, h) = d.size();
             let mut note = String::new();
-            if let Some(r) = rect_arg(a)? {
-                img = crate::ops::transform::clip(&img, r)
-                    .ok_or("the region is outside the image")?;
+            // The region as far as it is inside the picture (AS-20's check
+            // asks for a grown area that may reach past the edges).
+            let region = match rect_arg(a)? {
+                Some(r) => Some(
+                    crate::ops::transform::clamp_rect(r, w, h)
+                        .ok_or("the region is outside the image")?,
+                ),
+                None => None,
+            };
+            if let Some(r) = region {
+                img = img.crop(r);
                 note = format!(" (region x={} y={} {}x{})", r.x, r.y, r.w, r.h);
             }
             let mut t = engine::thumbnail(&img, max);
             let scale = img.w as f64 / t.w as f64;
-            let origin = rect_arg(a)?.map_or((0, 0), |r| (r.x, r.y));
+            let origin = region.map_or((0, 0), |r| (r.x, r.y));
             // AS-10: a coordinate ruler, so the model can point in image
             // pixels.
             let mut ruled = String::new();
@@ -2478,7 +2512,19 @@ mod tests {
             "lesson",
             json!({"action": "start", "lesson": "juggling"}),
         );
-        assert!(said(&r).contains("the lessons are dark"), "{}", said(&r));
+        assert!(
+            said(&r).contains("the lessons are dark (Fix a dark photo)"),
+            "{}",
+            said(&r)
+        );
+        // AS-87: by title too; no call is written out for the model to copy.
+        let r = said(&tool(
+            &mut s,
+            "lesson",
+            json!({"action": "start", "lesson": "Straighten a crooked horizon"}),
+        ));
+        assert!(r.contains("Opened the lesson picture"), "{r}");
+        assert!(!r.contains("lesson {"), "{r}");
     }
 
     /// UX-206: the ready-made "Heavy black dust" macro is listed
@@ -3840,6 +3886,22 @@ mod tests {
         assert!(!said(&r).contains("NOTE"), "{}", said(&r));
     }
 
+    /// A region that reaches past the picture is shown, and reported, as
+    /// far as it is inside (the check's grown area once read 1890x946 on a
+    /// 1400x933 picture).
+    #[test]
+    fn a_region_past_the_edges_is_reported_inside_the_picture() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 140, "height": 93}));
+        let r = tool(
+            &mut s,
+            "view_image",
+            json!({"x": 40, "y": 10, "width": 189, "height": 94}),
+        )
+        .to_string();
+        assert!(r.contains("(region x=40 y=10 100x83)"), "{r:.300}");
+    }
+
     /// An agent told to change an adjustment layer is pointed at the real
     /// action (the message once named a tool that does not exist).
     #[test]
@@ -3855,6 +3917,12 @@ mod tests {
         assert_eq!(r["isError"], true, "{r}");
         assert!(
             said(&r).contains("layer {action: set_adjustment"),
+            "{}",
+            said(&r)
+        );
+        // AS-94: it names the pixel layer below to select.
+        assert!(
+            said(&r).contains("layer {action: select, index: 0}"),
             "{}",
             said(&r)
         );

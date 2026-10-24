@@ -2273,6 +2273,13 @@ impl Stack {
         }
     }
 
+    /// The nearest pixel layer below the active one.
+    pub fn pixel_layer_below(&self) -> Option<usize> {
+        (0..self.active)
+            .rev()
+            .find(|&i| matches!(self.layers[i].content, Content::Pixels { .. }))
+    }
+
     /// The active layer's pixels, when it is a pixel layer.
     pub fn active_pixels(&self) -> Option<&Image> {
         match &self.active_layer().content {

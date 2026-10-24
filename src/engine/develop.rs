@@ -335,7 +335,13 @@ pub const OPERATIONS: &[Operation] = &[
         "Vignette",
         "Darkens (amount < 0) or lightens (> 0) the picture toward its corners, drawing the eye to the middle; size sets how much of the middle stays untouched.",
         &[
-            int("amount", -100, 100, -30, "− darker corners, + lighter"),
+            int(
+                "amount",
+                -100,
+                100,
+                -30,
+                "Negative darkens the corners (a usual vignette is -30); positive lightens them",
+            ),
             int("size", 0, 100, 50, "Untouched middle, %"),
         ],
     ),

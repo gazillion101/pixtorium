@@ -1769,6 +1769,29 @@ fn a_lesson_is_taught_from_the_assistant_panel() {
     );
 }
 
+/// AS-87: starting a lesson opens its first step for the person even when
+/// the model forgets to, and a lesson named by its title is found.
+#[test]
+fn a_lesson_opens_its_first_step_by_itself() {
+    use serde_json::json;
+    let (port, _seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "lesson", "arguments": "{\"action\": \"start\", \"lesson\": \"Straighten a crooked horizon\"}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "Straighten levels the horizon: try Auto, then Apply."}}]}),
+    ]);
+    let ini = format!("[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n");
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.get_by_label_contains("Assistant").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Straighten a crooked horizon").click();
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs[1].0, "Lesson: Straighten a crooked horizon", "{o:?}");
+    assert_eq!(o.operation.as_deref(), Some("Straighten"), "{o:?}");
+    assert!(o.history.is_empty(), "the person applies it: {o:?}");
+}
+
 /// UX-110: in Guide me the assistant opens the operation and its words
 /// show above the panel, where the person is looking.
 #[test]

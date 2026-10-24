@@ -182,7 +182,7 @@ pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image edito
 You edit the user's open images by calling its tools; the user watches the result live.\n\
 How to decide:\n\
 - An adjustment (brighter, darker, warmer, cooler, more contrast, more colorful, sharper, a style, black and white, a vignette, a caption, a look): one call, then answer. Do not look at the picture first. Pick a reasonable amount; the user can undo or ask for more or less. \
-Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon or drawing look -> hand_drawing or posterize (there is no look called cartoon); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical}; mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
+Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon or drawing look -> hand_drawing or posterize (there is no look called cartoon); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; a vignette (darker edges) -> vignette {amount: -30} (negative darkens the corners; positive lightens them); tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical}; mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
 - Reply in the language the person wrote in (English for English, Russian for Russian, German for German; never switch); tool names and parameters stay as they are.\n\
 - A request that depends on what is in the picture (where something is, what is wrong with it, 'the sky', 'the man on the left'): look first. Never guess coordinates: call view_image {ruler: true, max_size: 800} and read the thing's position off the ruler's labels (they are image pixels).\n\
 - For an ordinary edit use apply (or the operation's own tool); it can be undone. Make an adjustment layer (layer add_adjustment) only when the person asks for an adjustment layer or for a non-destructive edit: each one is a new layer in their Layers panel, and a failed attempt leaves it behind.\n\
@@ -567,6 +567,19 @@ pub struct Repeats {
     tool: String,
     streak: usize,
     strikes: usize,
+    /// AS-21: the last change was a content edit (generate, remove_object)
+    /// and it was then undone; and how many redos there were.
+    content_last: bool,
+    undone: bool,
+    redos: usize,
+}
+
+/// AS-21: said when a content edit would be redone a second time.
+pub const ONE_REDO: &str = "This was already redone once (AS-21 allows one more try). Do not try again: answer now, and say plainly what you see in the picture, good or not.";
+
+/// A content edit: one AS-21 allows one redo of.
+fn content_edit(tool: &str, args: &Value) -> bool {
+    tool == "generate" || (tool == "apply" && args["operation"] == "remove_object")
 }
 
 /// Refusals tolerated before the run stops.
@@ -586,6 +599,24 @@ fn only_looks(tool: &str) -> bool {
 impl Repeats {
     /// The refusal for a call that goes round in circles.
     pub fn refuse(&mut self, tool: &str, args: &Value) -> Option<Outcome> {
+        if content_edit(tool, args) {
+            let redo = std::mem::take(&mut self.undone);
+            if redo && self.redos >= 1 {
+                return Some(Outcome {
+                    text: ONE_REDO.into(),
+                    error: true,
+                    ..Default::default()
+                });
+            }
+            self.redos += usize::from(redo);
+            self.content_last = true;
+        } else if tool == "undo" {
+            self.undone = self.content_last;
+            self.content_last = false;
+        } else if !only_looks(tool) {
+            self.content_last = false;
+            self.undone = false;
+        }
         let key = format!("{tool} {args}");
         let same = self.last.as_deref() == Some(key.as_str());
         if tool == self.tool {
@@ -736,6 +767,27 @@ pub fn finish(text: &str, policy: &Policy) -> String {
     } else {
         format!("{t}\n{line}")
     }
+}
+
+/// AS-94: after the assistant adds an adjustment layer, the layer that was
+/// active before (the one below it) is made active again, so the next edit
+/// changes the picture instead of failing on the adjustment layer. The
+/// layer to select, from the call and its result ("…; active: 3 (Light)").
+pub fn reselect_below(tool: &str, args: &Value, o: &Outcome) -> Option<usize> {
+    if o.error || tool != "layer" || args["action"] != "add_adjustment" {
+        return None;
+    }
+    let after = o.text.rsplit("active: ").next()?;
+    let k: usize = after.split(' ').next()?.parse().ok()?;
+    k.checked_sub(1)
+}
+
+/// AS-94: said to the model after the layer below was made active again.
+pub fn reselected_note(below: usize) -> String {
+    format!(
+        " Layer {below}, below the new adjustment layer, is active again, so later edits change it. To change the adjustment instead, select layer {} and use set_adjustment.",
+        below + 1
+    )
 }
 
 /// AS-57: whether an answer says a panel or window was opened for the person.
@@ -903,7 +955,7 @@ pub fn run_with(
                     (call.name.clone(), call.arguments.clone())
                 };
                 report(Step::Calling(name.clone(), summary(&args)));
-                let o = match rpc(
+                let mut o = match rpc(
                     mcp,
                     next_id,
                     "tools/call",
@@ -916,6 +968,17 @@ pub fn run_with(
                         ..Default::default()
                     },
                 };
+                if let Some(below) = reselect_below(&name, &args, &o)
+                    && rpc(
+                        mcp,
+                        next_id + 1,
+                        "tools/call",
+                        json!({"name": "layer", "arguments": {"action": "select", "index": below}}),
+                    )
+                    .is_ok_and(|r| !outcome(&r).error)
+                {
+                    o.text.push_str(&reselected_note(below));
+                }
                 report(Step::Result(
                     call.name.clone(),
                     truncate(&o.text, 200),
@@ -1657,6 +1720,116 @@ mod tests {
         assert!(!model.tools.iter().any(|t| t == "generate"));
         assert!(!model.tools.iter().any(|t| t == "generate_material"));
         assert!(matches!(&history[0], Turn::System(s) if s.contains(picture::NO_KEY)));
+    }
+
+    /// AS-94: after an adjustment layer is added, the next pixel edit
+    /// changes the photo instead of failing on the adjustment layer.
+    #[test]
+    fn an_edit_after_an_adjustment_layer_changes_the_photo() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![
+            call(
+                "layer",
+                json!({"action": "add_adjustment", "operation": "white_balance", "parameters": {"method": "manual", "temperature": 30}}),
+            ),
+            call("apply", json!({"operation": "invert"})),
+        ]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "make it warmer, then invert it",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert!(
+            !steps.iter().any(|s| matches!(s, Step::Result(_, _, true))),
+            "nothing failed: {steps:?}"
+        );
+        assert!(answer.contains("Invert"), "{answer}");
+        let told = history
+            .iter()
+            .find_map(|t| match t {
+                Turn::ToolResult { name, text, .. } if name == "layer" => Some(text.clone()),
+                _ => None,
+            })
+            .unwrap();
+        assert!(
+            told.contains("Layer 0, below the new adjustment layer, is active again"),
+            "{told}"
+        );
+        let (_, d) = session.get(None).unwrap();
+        assert_eq!(d.stack.layers.len(), 2);
+        assert_eq!(d.stack.active, 0, "the photo is active");
+    }
+
+    /// AS-21: one redo of a content edit; a third try after undoing is
+    /// refused with words to answer instead.
+    #[test]
+    fn a_content_edit_is_redone_once_only() {
+        let mut r = Repeats::default();
+        let g = |p: &str| json!({"prompt": p});
+        assert!(r.refuse("generate", &g("a boat")).is_none());
+        assert!(r.refuse("view_image", &json!({})).is_none());
+        assert!(r.refuse("undo", &json!({})).is_none());
+        assert!(
+            r.refuse("generate", &g("a small boat")).is_none(),
+            "one redo"
+        );
+        assert!(r.refuse("undo", &json!({"steps": 1})).is_none());
+        let o = r
+            .refuse("generate", &g("a white boat"))
+            .expect("a second redo");
+        assert_eq!(o.text, ONE_REDO);
+        // Two different things, without undoing, are not redos.
+        let mut r = Repeats::default();
+        assert!(r.refuse("generate", &g("a boat")).is_none());
+        assert!(r.refuse("select", &json!({"shape": "rectangle"})).is_none());
+        assert!(r.refuse("generate", &g("a bird")).is_none());
+        assert!(r.refuse("select", &json!({"shape": "ellipse"})).is_none());
+        assert!(r.refuse("generate", &g("a cloud")).is_none());
+        // The vignette's sign is told plainly.
+        assert!(SYSTEM.contains("vignette {amount: -30} (negative darkens"));
+        let v = crate::engine::catalog::find("vignette").unwrap();
+        assert!(
+            v.params[0].help.starts_with("Negative darkens"),
+            "{}",
+            v.params[0].help
+        );
+    }
+
+    #[test]
+    fn the_layer_below_is_found_from_the_result() {
+        let ok = |t: &str| Outcome {
+            text: t.into(),
+            ..Default::default()
+        };
+        let add = json!({"action": "add_adjustment", "operation": "light"});
+        assert_eq!(
+            reselect_below(
+                "layer",
+                &add,
+                &ok("a: New adjustment layer: Light. 3 layers; active: 2 (Light).")
+            ),
+            Some(1)
+        );
+        assert_eq!(
+            reselect_below("layer", &json!({"action": "new"}), &ok("active: 2 (x).")),
+            None
+        );
+        let failed = Outcome {
+            error: true,
+            ..ok("active: 2 (x).")
+        };
+        assert_eq!(reselect_below("layer", &add, &failed), None);
     }
 
     /// AS-20, AS-30, AS-6: generating places a masked layer, the check is

@@ -260,10 +260,18 @@ impl Document {
                 if clear.is_some() && !self.stack.can_clear() {
                     return Err(catalog::NO_TRANSPARENT_INTERIOR.into());
                 }
-                let img = self
-                    .stack
-                    .active_pixels()
-                    .ok_or("the active layer is an adjustment layer: select a pixel layer, or change the adjustment with layer {action: set_adjustment, parameters: {...}}")?;
+                let below = self.stack.pixel_layer_below();
+                let img = self.stack.active_pixels().ok_or_else(|| {
+                    let pick = match below {
+                        Some(k) => format!(
+                            "to change the picture, first select the pixel layer below it with layer {{action: select, index: {k}}}"
+                        ),
+                        None => "select a pixel layer".to_string(),
+                    };
+                    format!(
+                        "the active layer is an adjustment layer: {pick}; or change the adjustment with layer {{action: set_adjustment, parameters: {{...}}}}"
+                    )
+                })?;
                 // Filters must not mix in the color under transparent pixels.
                 let bled = self
                     .stack

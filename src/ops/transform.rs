@@ -84,7 +84,7 @@ fn rect_to_wa(r: Rect, img_h: usize) -> WaRect {
 }
 
 /// Clamp a rectangle to the image; returns `None` if empty.
-fn clamp_rect(r: Rect, w: usize, h: usize) -> Option<Rect> {
+pub fn clamp_rect(r: Rect, w: usize, h: usize) -> Option<Rect> {
     let x1 = (r.x + r.w).min(w);
     let y1 = (r.y + r.h).min(h);
     if r.x >= x1 || r.y >= y1 {

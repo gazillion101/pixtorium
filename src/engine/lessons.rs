@@ -17,6 +17,15 @@ pub struct Lesson {
     pub problem: &'static str,
     /// What to teach, for the assistant: the tools that fix it.
     pub teach: &'static str,
+    /// The first step, opened for the person when the lesson starts: an
+    /// operation and its suggested settings (JSON), or a tool by name.
+    pub first: Step,
+}
+
+/// A lesson's step, as it is opened for the person.
+pub enum Step {
+    Operation(&'static str, &'static str),
+    Tool(&'static str),
 }
 
 pub const LESSONS: &[Lesson] = &[
@@ -25,37 +34,78 @@ pub const LESSONS: &[Lesson] = &[
         title: "Fix a dark photo",
         problem: "The photo is underexposed: everything is about a third as bright as it should be.",
         teach: "Brighten it with light (exposure first, then shadows); auto_enhance is the one-click way, mention it.",
+        first: Step::Operation("light", r#"{"exposure": 1.5}"#),
     },
     Lesson {
         id: "color_cast",
         title: "Fix a color cast",
         problem: "The photo has a cold blue cast: reds are weak and blues too strong.",
         teach: "Neutralize it with white_balance (auto first, then manual temperature to taste).",
+        first: Step::Operation("white_balance", r#"{"method": "auto"}"#),
     },
     Lesson {
         id: "haze",
         title: "Bring back a hazy photo",
         problem: "The photo is flat and hazy: low contrast, a milky veil over everything.",
         teach: "Restore it with levels (pull the black point up to where the picture's darkest tones begin), then light contrast and clarity; vibrance for the washed-out color.",
+        first: Step::Operation("levels", "{}"),
     },
     Lesson {
         id: "tilt",
         title: "Straighten a crooked horizon",
         problem: "The photo is tilted 4 degrees clockwise: the mountains and trees lean.",
         teach: "Level it with straighten (auto measures the tilt; or drag along the horizon), which crops the corners.",
+        first: Step::Operation("straighten", r#"{"auto": true}"#),
     },
     Lesson {
         id: "dust",
         title: "Clean up dust spots",
         problem: "The photo has about forty small dark dust spots, most in the sky.",
         teach: "Remove them with heal (or the Spot Healing brush), a few at a time; dust_and_scratches is the quick way for many, with its cost (softness).",
+        first: Step::Tool("Spot healing"),
     },
 ];
 
+/// The lesson named by its id or its title, leniently: case and
+/// punctuation do not matter, and a request that contains the title
+/// ("Teach me: Fix a dark photo") or names the lesson ("the dark one")
+/// finds it.
 pub fn find(id: &str) -> Option<&'static Lesson> {
+    let plain = |s: &str| {
+        s.to_lowercase()
+            .chars()
+            .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let q = plain(id);
+    if q.is_empty() {
+        return None;
+    }
+    let words: Vec<&str> = q.split(' ').collect();
     LESSONS
         .iter()
-        .find(|l| l.id.eq_ignore_ascii_case(id.trim()) || l.title.eq_ignore_ascii_case(id.trim()))
+        .find(|l| plain(l.id) == q || plain(l.title) == q)
+        .or_else(|| LESSONS.iter().find(|l| q.contains(&plain(l.title))))
+        .or_else(|| {
+            LESSONS
+                .iter()
+                .find(|l| q.len() >= 6 && plain(l.title).contains(&q))
+        })
+        .or_else(|| {
+            let hits: Vec<_> = LESSONS
+                .iter()
+                .filter(|l| {
+                    let id = plain(l.id);
+                    words
+                        .windows(id.split(' ').count())
+                        .any(|w| w.join(" ") == id)
+                })
+                .collect();
+            (hits.len() == 1).then(|| hits[0])
+        })
 }
 
 /// The sample, as it is.
@@ -242,5 +292,31 @@ mod tests {
             );
         }
         assert_eq!(find("Fix a dark photo").map(|l| l.id), Some("dark"));
+    }
+
+    /// AS-87: a lesson is found by its id or its title as people and
+    /// models write them; an unknown one is not guessed.
+    #[test]
+    fn lessons_are_found_by_title_too() {
+        let id = |q: &str| find(q).map(|l| l.id);
+        assert_eq!(id("tilt"), Some("tilt"));
+        assert_eq!(id("Straighten a crooked horizon"), Some("tilt"));
+        assert_eq!(id("straighten a crooked horizon."), Some("tilt"));
+        assert_eq!(id("Teach me: Fix a dark photo"), Some("dark"));
+        assert_eq!(id("crooked horizon"), Some("tilt"));
+        assert_eq!(id("Fix a color cast"), Some("color_cast"));
+        assert_eq!(id("color cast"), Some("color_cast"));
+        assert_eq!(id("the dust lesson"), Some("dust"));
+        assert_eq!(id("juggling"), None);
+        assert_eq!(id(""), None);
+        for l in LESSONS {
+            assert_eq!(find(l.title).map(|f| f.id), Some(l.id));
+            assert_eq!(find(l.id).map(|f| f.id), Some(l.id));
+            if let Step::Operation(op, p) = l.first {
+                let p: serde_json::Map<String, serde_json::Value> =
+                    serde_json::from_str(p).unwrap();
+                crate::engine::catalog::resolve(op, &p).unwrap();
+            }
+        }
     }
 }
