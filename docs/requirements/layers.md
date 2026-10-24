@@ -125,6 +125,9 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   Delete with a group active asks, as Photoshop does (the owner,
   2026-10-19): **Group and contents**, **Group only** (= Ungroup, named
   "Delete group only"), or Cancel; agents say which with `contents`.
+  The question is modal (keys such as Ctrl+Z wait for it) and is about
+  that group: if another layer or picture becomes active while it is open,
+  it closes without deleting anything.
 - **L-102 Open and close** a group in Layers (the triangle on its row):
   a closed group's layers are not listed; not a history step.
 - **L-19 Clipping mask** (Photoshop's; Layer › Create / Release

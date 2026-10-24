@@ -15,9 +15,12 @@ the web build.
   their options, operation parameters, theme, the assistant's provider,
   address, model and key, the agents switch, recent files on the desktop)
   and your own looks.
-- **ST-2 Session**: the open images, each with its layers, name and which
-  one was active (not the undo history), so that a crash, a closed tab or
-  a reload loses nothing (ST-7).
+- **ST-2 Session**: the open images, each with its layers, name, file,
+  whether it had unsaved changes, and which one was active (not the undo
+  history), so that a crash, a closed tab or a reload loses nothing
+  (ST-7). Restored, an image is marked as changed only if it was; a file
+  that is already open unchanged (given again as Pixtorium starts) is not
+  opened a second time: the kept image replaces it when it had changes.
 
 ## Where
 
@@ -41,8 +44,12 @@ the web build.
 
 - **ST-6 Settings** are saved when they change (as now), and read at
   start-up; nothing is asked.
-- **ST-7 Session**: saved a few seconds after the last change to any open
-  image, and at once when the window is closed or the page is hidden. At
+- **ST-7 Session**: saved two seconds after the last change to any open
+  image, and no later than four seconds after the first change not yet
+  kept even while changes go on (continuous editing had kept nothing:
+  leaving then lost every image, not only the last edit), and at once when
+  the window is closed or the page is hidden (the web editor checks each
+  frame, which keeps running while the page is hidden). At
   the next start, if a session was kept, the editor offers it back:
   "Restore N images from your last session?" (Restore / Discard). Closing
   an image removes it from the session; a session nobody restores is

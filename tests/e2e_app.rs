@@ -99,6 +99,62 @@ impl Run {
     }
 }
 
+/// UX-254: the command search finds the Layer menu's commands by their
+/// names and by people's words, and runs them.
+#[test]
+fn the_command_search_finds_layer_commands() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.palette("new layer");
+    r.settle();
+    assert_eq!(r.h.state().observe().layers.len(), 2, "New layer ran");
+    r.palette("duplicate layer");
+    r.settle();
+    assert_eq!(r.h.state().observe().layers.len(), 3, "Duplicate layer ran");
+    r.palette("group");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Group layers"),
+        "{o:?}"
+    );
+    r.palette("flatten");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers, vec!["Background"], "{o:?}");
+    // "rotate layer" finds the Move tool, whose frame turns the layer.
+    r.palette("rotate layer");
+    r.settle();
+    assert_eq!(r.h.state().observe().tool, "Move");
+}
+
+/// UX-258: on a phone a long status message wraps onto more lines rather
+/// than being cut off.
+#[test]
+fn a_long_status_message_wraps_on_a_phone() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let file = photo(dir.path(), "a.png", 60, 40);
+    let mut r = {
+        let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: as in `start`.
+        unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(390.0, 844.0))
+            .build_eframe(move |cc| App::new(cc, vec![file], false));
+        h.run_steps(4);
+        Run { h, _dir: dir }
+    };
+    r.palette("generative fill");
+    r.settle();
+    let m = r.h.state().observe().message.unwrap_or_default();
+    assert!(m.contains("Google key"), "{m}");
+    let line = r.h.get_by_label(m.as_str()).rect();
+    assert!(line.height() > 24.0, "on more than one line: {line:?}");
+    assert!(line.right() <= 390.0, "inside the window: {line:?}");
+}
+
 /// UX-68: Enter in a number box commits the number and keeps the
 /// panel open; Enter again, with no box being typed in, applies.
 #[test]
@@ -2506,7 +2562,20 @@ fn the_welcome_comes_before_the_session_offer() {
         h
     };
     let mut h = launch(vec![photo(dir.path(), "a.png", 60, 40)], false);
-    h.state_mut().keep_session_for_test();
+    // (A save older than one a parallel test has written is dropped, as in
+    // `a_damaged_image_in_the_kept_session_is_reported`: change something
+    // and keep again until this one is on disk.)
+    for _ in 0..20 {
+        h.state_mut().keep_session_for_test();
+        if dir.path().join("session.bin").is_file() {
+            break;
+        }
+        h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::N,
+        );
+        h.run_steps(2);
+    }
     drop(h);
     let mut h = launch(Vec::new(), true);
     h.run_steps(2);
@@ -2643,6 +2712,7 @@ fn a_damaged_image_in_the_kept_session_is_reported() {
         name: "broken.png".into(),
         path: None,
         ora: b"not an OpenRaster file".to_vec(),
+        modified: true,
     });
     std::fs::write(&file, kept.encode()).unwrap();
     let mut h = launch_at(&settings, Vec::new());
@@ -2657,6 +2727,44 @@ fn a_damaged_image_in_the_kept_session_is_reported() {
         Some("1 image(s) of the last session could not be read."),
         "{o:?}"
     );
+}
+
+/// ST-2: a restart that is given the same file again (the restart after
+/// the graphics card ran out of memory does) shows it once, and an image
+/// kept unchanged comes back unchanged, not marked as having edits.
+#[test]
+fn a_restored_session_does_not_open_a_file_twice() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let a = photo(dir.path(), "a.png", 60, 40);
+    let b = photo(dir.path(), "b.png", 30, 20);
+    let kept = |path: &Path, modified| pixtorium::storage::Kept {
+        name: path.file_name().unwrap().to_string_lossy().into(),
+        path: Some(path.display().to_string()),
+        ora: pixtorium::formats::ora::encode(&pixtorium::engine::layers::Stack::new(
+            formats::load(path).unwrap(),
+        ))
+        .unwrap(),
+        modified,
+    };
+    let session = pixtorium::storage::Session {
+        images: vec![kept(&a, false), kept(&b, false)],
+        active: 1,
+    };
+    std::fs::write(dir.path().join("session.bin"), session.encode()).unwrap();
+    let mut h = launch_at(&settings, vec![a.clone()]);
+    h.run_steps(2);
+    h.get_by_label("Restore").click();
+    h.run_steps(3);
+    let o = h.state().observe();
+    assert_eq!(
+        o.tabs,
+        vec![("a.png".to_string(), 60, 40), ("b.png".to_string(), 30, 20)],
+        "{o:?}"
+    );
+    assert_eq!(o.active, 1, "the kept active image");
+    assert!(!o.modified, "b.png came back unchanged: {o:?}");
 }
 
 /// Ctrl+S writes the picture back where it came from and marks it clean; when
@@ -3634,6 +3742,36 @@ fn icon_only_controls_have_names() {
     ] {
         assert!(r.h.query_by_label(name).is_some(), "{name}");
     }
+}
+
+/// UX-99: the second view is drawn for its own zoom: with the main view
+/// zoomed far out, a second view at 50% and 200% shows the picture at full
+/// detail, not the main view's reduced copy.
+#[test]
+fn the_second_view_is_sharp_when_the_main_view_is_zoomed_out() {
+    let mut r = start(&[("wide.png", 1200, 630)], "");
+    for _ in 0..4 {
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Minus);
+        r.h.run_steps(2);
+    }
+    let zoom = r.h.state().observe().zoom;
+    assert!(zoom < 0.5, "zoomed out: {zoom}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Backslash);
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().second_texture_size_for_test(),
+        Some([1200, 630]),
+        "50%: the full picture"
+    );
+    r.h.get_by_label("Zoom in (second view)").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Zoom in (second view)").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().second_texture_size_for_test(),
+        Some([1200, 630]),
+        "200%: the full picture"
+    );
 }
 
 #[test]
@@ -5286,6 +5424,43 @@ fn split_view_shows_before_and_after_with_a_divider_to_drag() {
     assert!(r.h.state().split_for_test().is_some());
 }
 
+/// UX-61: the Before half of a split preview is drawn under the rulers
+/// (and the grid), not over them.
+#[test]
+fn split_view_leaves_the_rulers_on_top() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    menu(&mut r, "View", &["Show rulers"]);
+    r.palette("Posterize");
+    r.settle();
+    r.h.get_by_label_contains("Split").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().split_for_test(), Some(0.5));
+    // The ruler's band, in either theme.
+    let ruler = |c: egui::Color32| {
+        c == egui::Color32::from_rgba_unmultiplied(30, 30, 30, 215)
+            || c == egui::Color32::from_rgba_unmultiplied(235, 235, 235, 215)
+    };
+    let shapes = &r.h.output().shapes;
+    let mut picture_last = None;
+    let mut ruler_first = None;
+    for (i, s) in shapes.iter().enumerate() {
+        match &s.shape {
+            egui::Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => {
+                picture_last = Some(i)
+            }
+            egui::Shape::Rect(rs) if ruler(rs.fill) && ruler_first.is_none() => {
+                ruler_first = Some(i)
+            }
+            _ => {}
+        }
+    }
+    let (p, q) = (
+        picture_last.expect("pictures"),
+        ruler_first.expect("rulers"),
+    );
+    assert!(p < q, "a picture drawn over the rulers ({p} after {q})");
+}
+
 #[test]
 fn a_slow_preview_says_it_is_updating() {
     // docs/requirements/usability.md UX-62.
@@ -6805,7 +6980,20 @@ fn closing_the_welcome_with_a_key_leaves_the_offer_up() {
         h
     };
     let mut h = launch(vec![photo(dir.path(), "a.png", 60, 40)], false);
-    h.state_mut().keep_session_for_test();
+    // (A save older than one a parallel test has written is dropped, as in
+    // `a_damaged_image_in_the_kept_session_is_reported`: change something
+    // and keep again until this one is on disk.)
+    for _ in 0..20 {
+        h.state_mut().keep_session_for_test();
+        if dir.path().join("session.bin").is_file() {
+            break;
+        }
+        h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::N,
+        );
+        h.run_steps(2);
+    }
     drop(h);
     let mut h = launch(Vec::new(), true);
     h.run_steps(2);
@@ -7820,6 +8008,40 @@ fn deleting_a_group_asks_what_goes() {
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.layers, vec!["Background"], "{o:?}");
+}
+
+/// L-101: the delete-group question is about the group that was active:
+/// Ctrl+Z waits while it is open, and when another layer becomes active
+/// (an agent's undo, a selection) the question closes instead of deleting
+/// whatever layer is active now.
+#[test]
+fn delete_group_question_does_not_outlive_its_group() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(3);
+    menu(&mut r, "Layer", &["New layer"]);
+    r.settle();
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
+    r.settle();
+    let steps = r.h.state().observe().history.len();
+    r.h.get_by_label("Delete layer").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Group and contents").is_some());
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), steps, "no undo under the question: {o:?}");
+    assert!(r.h.query_by_label("Group and contents").is_some());
+    // Another layer becomes active: the question goes away.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(0));
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Group and contents").is_none(),
+        "the question closed"
+    );
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 3, "nothing deleted: {o:?}");
 }
 
 /// L-100: Merge group (Ctrl+E on a group) makes it one layer that looks

@@ -184,3 +184,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   if the file grows. In the browser the file's size is checked before its
   contents are read. Finding (QA of 0.2.1): `/dev/zero` was read until
   memory ran out.
+- **F-16 TARGA files every reader takes.** TARGA files are written
+  run-length compressed, 24-bit, top row first, with each packet inside
+  its scan line, as the format's specification advises (a packet running
+  into the next line is refused by some readers).

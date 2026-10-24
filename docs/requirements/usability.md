@@ -120,7 +120,9 @@ checked (e2e test unless said).
   one line of gray text; on the web, where Ctrl+O and dropping are less
   familiar, there was nothing to click.
 - **UX-12 The shortcuts are listed.** Help › Keyboard shortcuts… shows the
-  tool letters and the commands' shortcuts in one window (Esc closes it).
+  tool letters and the commands' shortcuts in one window (Esc closes it):
+  every tool's letter (the list follows the toolbox), Ctrl+\\ for the
+  second view, and combinations written one way, "Ctrl+Shift+…".
   Finding: Help held only About; the shortcuts could be learned only from
   tooltips and menus.
 
@@ -130,7 +132,8 @@ checked (e2e test unless said).
   has no memory left for drawing (egui-wgpu panics, leaving a window that
   is on screen but dead), Pixtorium restarts itself drawing in software
   (a CPU adapter), says so in the status bar, and offers the open images
-  back (they are kept every couple of seconds). `PIXTORIUM_SOFTWARE=1`
+  back (they are kept every couple of seconds), each once and marked as
+  changed only if it was (ST-2). `PIXTORIUM_SOFTWARE=1`
   starts in software on purpose. Finding: on a machine whose GPU was
   22 of 24 GiB used by local AI models, the window froze (no clicks) with
   "Failed to create staging buffer for index data".
@@ -361,7 +364,11 @@ issues closed).
 - **UX-33 Look.** The Look panel shows one strength (the Look's own);
   the Blend row is hidden for it.
 - **UX-34 Eyedropper.** The options bar has Sample: 1 pixel, 3 × 3
-  average, 5 × 5 average; the picked color is the average.
+  average, 5 × 5 average; the picked color is the average, each pixel
+  counted by how opaque it is. On a fully transparent spot the color stays
+  and the status bar says "That spot is transparent: it has no color to
+  pick." The status bar's pixel readout says "transparent" for such a
+  pixel, and adds its opacity (A50%) for a partly transparent one.
 - **UX-35 Cancel.** A long job shows Cancel beside its spinner; the
   result is thrown away and nothing is recorded in History.
 - **UX-36 Text.** The text shows on the picture while its window is
@@ -452,7 +459,8 @@ issues closed).
 
 - **UX-46 Previews match.** What a preview shows is what Apply
   produces, pixel for pixel, at any zoom: the preview is drawn with the
-  same filtering as the picture (smoothed when zoomed out).
+  same filtering as the picture (smoothed when zoomed out), and
+  transparent parts over the same checkerboard.
 - **UX-47 Phones, continued.** At 390 points wide nothing is cut off
   or overlapping: the start buttons (Open, New, Try a sample, Paste) wrap
   two by two; the options bar leaves out the "Whole image" words; the
@@ -570,7 +578,9 @@ issues closed).
   any area (a selection, a face) can be swept, and stays where it was
   left. Split is off to start and is remembered while Pixtorium runs.
   It does not apply to previews that change the picture's shape (UX-54);
-  holding \\ or Hold to compare still shows the whole original.
+  holding \\ or Hold to compare still shows the whole original. The Before
+  half is part of the picture: the grid, guides and rulers show over it as
+  over the After half.
   An adjustment layer's panel has Preview, Hold to compare and \\ too:
   they show the picture without that layer (no split: one picture). Its
   description uses the panel's words (UX-51).
@@ -809,7 +819,8 @@ issues closed).
 - **UX-99 The second view says what it is.** Under its title the pane
   reads "The same picture at its own zoom. Applied edits show in both."
   It opens on the middle of what the main view is showing, not at the
-  picture's top-left corner.
+  picture's top-left corner. It is drawn for its own zoom (UX-161), as
+  sharp as the main view would be at that zoom, whatever the main view's.
 
 - **UX-100 "Accidents" is "Explosions and collapses".** The Effects
   submenu holding Burst, Blot, Splash, Earthquake, Quicksands and Black hole
@@ -1855,6 +1866,51 @@ issues closed).
   or in a batch, and says why. Macros playing other macros stop at 8 deep,
   in words. Finding (QA of 0.2.1): such a macro overflowed the stack and
   ended the program, and stayed in macros.json as a trap.
+- **UX-258 Long status messages are whole on a phone.** In a window
+  narrower than 700 points the status bar's message, notice or tool hint
+  wraps onto as many lines as it needs, beside the zoom; wider, a long hint
+  is cut with "…" and shown whole on hover. Finding (web QA, 390 points):
+  "To add or change things in the picture, enter a Google key under
+  Pictures…" and the tool hints were cut off, with no hover on touch.
+
+- **UX-257 Swiping the options bar on a phone.** On a touch screen a
+  finger swiping the options bar sideways scrolls it (UX-193), wherever it
+  lands, a slider included: past a few points sideways it is a swipe, the
+  slider gets back the value it had, and the bar's controls take nothing
+  until the finger lifts. A tap still works the control under it. A
+  finger's moves are not cancelled on the page (the browser listens to
+  them passively), so the console stays quiet; the canvas keeps the
+  browser from panning or zooming the page itself. Finding (web QA, Shape
+  tool at 390 points): Width, color and Fill stayed off-screen, each swipe
+  moved the Width slider, only the 4-point scroll bar scrolled, and each
+  swipe logged "Unable to preventDefault inside passive event listener"
+  ten times.
+
+- **UX-256 Save As in the browser says what it cannot write.** A typed
+  name whose extension Pixtorium cannot write (x.psd, x.heic) is not
+  downloaded as "x.psd.png": the Save As window stays open and says
+  "Pixtorium can't write .psd files. Use .png, .jpg, .webp, .tif, .bmp,
+  .gif, .tga, .pcx, .eps, .svg, or .ora to keep the layers." A name with
+  no extension gets .png; a "/" or "\\" in the name becomes "_", in the
+  downloaded file and in the tab alike (it was "a_b.png" on disk and
+  "a/b.png" on the tab).
+
+- **UX-255 No keys the browser keeps.** On the web, menus, the command
+  search and Help › Keyboard shortcuts show no key for New (Ctrl+N), New
+  layer (Ctrl+Shift+N) or Close (Ctrl+W): the browser opens a window, a
+  private window or closes the tab before the page sees them (as UX-29
+  says for Ctrl+W). The commands stay in their menus.
+
+- **UX-254 The command search finds the Layer menu.** Ctrl+K finds every
+  Layer menu command by its name (New layer, Duplicate layer, Delete
+  layer, Layer mask › Add from selection, Invert, Delete, Refine edge,
+  Bring forward, Send backward, Group layer, Ungroup, Merge down, Flatten
+  image, Create or release clipping mask, Match colors to layers below)
+  and by people's words ("merge layers", "flatten", "add mask"), and runs
+  it as the menu does; "transform", "rotate layer" and "scale layer" find
+  the Move tool, whose frame does that (UX-253). Finding (web QA): "New
+  layer" found Frames and Canvas size; "Merge down", "Duplicate layer",
+  "Layer mask", "Group" found nothing; "Flatten" found only Oil paint.
 
 - **UX-253 Transform handles on the Move tool (move-tool.md M-7 to
   M-14).** With the Move tool the active layer's content sits in a frame

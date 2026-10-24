@@ -259,9 +259,47 @@ pub trait Generator {
     fn describe(&self) -> String;
 }
 
+/// A failed picture request in plain words (UX-45): an unreachable server
+/// is named by its address, without the network library's words.
+pub fn plain_error(error: &str) -> String {
+    let Some(rest) = error.strip_prefix("cannot reach ") else {
+        return super::presets::explain(error);
+    };
+    let url = rest.split_once(": ").map_or(rest, |(u, _)| u);
+    // The server's address: scheme, host and port, without the path.
+    let origin = match url.find("://") {
+        Some(i) => {
+            let host = &url[i + 3..];
+            &url[..i + 3 + host.find('/').unwrap_or(host.len())]
+        }
+        None => url,
+    };
+    if super::presets::is_local_root(origin) {
+        format!("The picture server at {origin} isn't answering. Is it running?")
+    } else {
+        format!("Cannot reach the picture service at {origin}: check the connection.")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// UX-45: an unreachable picture server is said in plain words.
+    #[test]
+    fn unreachable_servers_in_plain_words() {
+        assert_eq!(
+            plain_error(
+                "cannot reach http://127.0.0.1:1234/v1/images/edits: io: Connection refused (os error 111)"
+            ),
+            "The picture server at http://127.0.0.1:1234 isn't answering. Is it running?"
+        );
+        assert_eq!(
+            plain_error("cannot reach https://api.openai.com/v1/images/edits: dns failed"),
+            "Cannot reach the picture service at https://api.openai.com: check the connection."
+        );
+        assert!(plain_error("401 bad key").contains("did not accept this key"));
+    }
 
     #[test]
     fn the_request_carries_the_area_the_mask_and_the_words() {

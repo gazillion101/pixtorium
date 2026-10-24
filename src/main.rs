@@ -84,6 +84,14 @@ fn main() {
         let focus = canvas.clone();
         let mut options = eframe::WebOptions {
             dithering: false,
+            // UX-257: a finger's move is not cancelled: the page's touchmove
+            // listener is passive (the browser said so in the console on
+            // every move, "Unable to preventDefault inside passive event
+            // listener"); the canvas's `touch-action: none` keeps the
+            // browser from panning or zooming the page instead.
+            should_prevent_default: Box::new(|e| {
+                !matches!(e, eframe::egui::Event::PointerMoved(_))
+            }),
             ..Default::default()
         };
         // W-16: `?webgl` leaves WebGPU out (its start hangs or crashes in

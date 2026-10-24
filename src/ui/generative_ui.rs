@@ -189,7 +189,10 @@ impl App {
             };
             if let Some(answer) = answer {
                 let run = f.running.take().expect("running");
-                match answer.and_then(|png| self.place_generated(&run, &png)) {
+                match answer
+                    .map_err(|e| picture::plain_error(&e))
+                    .and_then(|png| self.place_generated(&run, &png))
+                {
                     Ok(()) => {
                         self.notify_applied(run.job.kind.title());
                         return;

@@ -91,6 +91,8 @@ pub struct Kept {
     pub name: String,
     pub path: Option<String>,
     pub ora: Vec<u8>,
+    /// It had changes not saved to its file.
+    pub modified: bool,
 }
 
 /// The open images, and which was active.
@@ -104,10 +106,12 @@ const MAGIC: &[u8; 4] = b"PXSN";
 
 impl Session {
     /// One block of bytes: magic, version, active, then each image's name,
-    /// path and OpenRaster data, each with its length.
+    /// path, OpenRaster data and whether it had unsaved changes (one
+    /// byte), each with its length. Version 1 had no changes part (every
+    /// image counts as changed).
     pub fn encode(&self) -> Vec<u8> {
         let mut v = MAGIC.to_vec();
-        v.extend(1u32.to_be_bytes());
+        v.extend(2u32.to_be_bytes());
         v.extend((self.active as u32).to_be_bytes());
         v.extend((self.images.len() as u32).to_be_bytes());
         for k in &self.images {
@@ -115,6 +119,7 @@ impl Session {
                 k.name.as_bytes(),
                 k.path.as_deref().unwrap_or("").as_bytes(),
                 &k.ora,
+                &[k.modified as u8],
             ] {
                 v.extend((part.len() as u32).to_be_bytes());
                 v.extend(part);
@@ -140,7 +145,11 @@ impl Session {
             }
         }
         let mut c = Cursor(b, 0);
-        if c.take(4)? != MAGIC || c.num()? != 1 {
+        if c.take(4)? != MAGIC {
+            return None;
+        }
+        let version = c.num()?;
+        if !(1..=2).contains(&version) {
             return None;
         }
         let active = c.num()?;
@@ -150,10 +159,12 @@ impl Session {
             let name = String::from_utf8(c.part()?.to_vec()).ok()?;
             let path = String::from_utf8(c.part()?.to_vec()).ok()?;
             let ora = c.part()?.to_vec();
+            let modified = version == 1 || c.part()? != [0];
             images.push(Kept {
                 name,
                 path: (!path.is_empty()).then_some(path),
                 ora,
+                modified,
             });
         }
         Some(Session { active, images })
@@ -544,11 +555,13 @@ mod tests {
                     name: "a.png".into(),
                     path: Some("/tmp/a.png".into()),
                     ora: vec![1, 2, 3],
+                    modified: false,
                 },
                 Kept {
                     name: "Untitled ü".into(),
                     path: None,
                     ora: vec![],
+                    modified: true,
                 },
             ],
             active: 1,
@@ -559,6 +572,16 @@ mod tests {
             assert!(Session::decode(&b[..cut]).is_none(), "cut at {cut}");
         }
         assert!(Session::decode(b"nonsense").is_none());
+        // A session kept by an earlier version: every image counts as
+        // changed.
+        let mut old = MAGIC.to_vec();
+        for n in [1u32, 0, 1, 1] {
+            old.extend(n.to_be_bytes());
+        }
+        old.push(b'x');
+        old.extend([0u32.to_be_bytes(), 0u32.to_be_bytes()].concat());
+        let s = Session::decode(&old).expect("version 1");
+        assert!(s.images[0].modified);
     }
 
     #[test]
@@ -585,6 +608,7 @@ mod tests {
                 name: "x".into(),
                 path: None,
                 ora: vec![9; 10],
+                modified: true,
             }],
             active: 0,
         };

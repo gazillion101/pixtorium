@@ -31,10 +31,12 @@ pub struct TextEdit {
 pub fn contrasting(img: &crate::core::Image, x: usize, y: usize, around: usize) -> [u8; 3] {
     let m = super::canvas::sample(
         img,
+        None,
         x.min(img.w.saturating_sub(1)),
         y.min(img.h.saturating_sub(1)),
         around.clamp(3, 61),
-    );
+    )
+    .unwrap_or([255; 3]);
     let lum = 0.2126 * m[0] as f32 + 0.7152 * m[1] as f32 + 0.0722 * m[2] as f32;
     if lum > 140.0 {
         [0, 0, 0]

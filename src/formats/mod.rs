@@ -416,6 +416,28 @@ fn decode_plain(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImag
     Ok(img)
 }
 
+/// W-23: a picture's size from its header alone, without decoding it, so
+/// a picture too large to hold is refused before its pixels take memory;
+/// `None` where the header does not say (then the picture is decoded).
+pub fn dimensions(bytes: &[u8], hint: Option<Format>) -> Option<(usize, usize)> {
+    if psd::is_psd(bytes) {
+        // Signature, version, 6 reserved bytes, channels; then height and
+        // width, big-endian.
+        let n = |at: usize| Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
+        return Some((n(18)? as usize, n(14)? as usize));
+    }
+    if ora::is_ora(bytes) || heic::is_heic(bytes) {
+        return None;
+    }
+    let fmt = image::guess_format(bytes)
+        .ok()
+        .or_else(|| hint.and_then(Format::image_format))?;
+    let (w, h) = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt)
+        .into_dimensions()
+        .ok()?;
+    Some((w as usize, h as usize))
+}
+
 /// Decode an image from memory as 24-bit RGB.
 pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
     if psd::is_psd(bytes) {
@@ -878,6 +900,54 @@ pub fn save_name(name: &str, layers: usize) -> String {
     format!("{stem}.{}", if layers > 1 { "ora" } else { "png" })
 }
 
+/// The browser's Save As (UX-256): the file name a download gets for what
+/// was typed. A folder separator becomes "_" (as the browser would make it,
+/// so the tab shows the name the file has); no extension means PNG; an
+/// extension Pixtorium cannot write is refused, naming the ones it can.
+pub fn download_name(typed: &str) -> std::result::Result<String, String> {
+    let name: String = typed
+        .trim()
+        .chars()
+        .map(|c| if matches!(c, '/' | '\\') { '_' } else { c })
+        .collect();
+    if name.is_empty() || name.starts_with('.') {
+        return Err("Type a file name.".into());
+    }
+    let path = Path::new(&name);
+    if can_save_to(path) {
+        return Ok(name);
+    }
+    match path.extension().and_then(|e| e.to_str()) {
+        Some(ext)
+            if (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphanumeric()) =>
+        {
+            // The usual ones first.
+            const ORDER: [Format; 10] = [
+                Format::Png,
+                Format::Jpeg,
+                Format::WebP,
+                Format::Tiff,
+                Format::Bmp,
+                Format::Gif,
+                Format::Targa,
+                Format::Pcx,
+                Format::Eps,
+                Format::Svg,
+            ];
+            let can: Vec<String> = ORDER
+                .iter()
+                .map(|f| format!(".{}", f.extensions()[0]))
+                .collect();
+            Err(format!(
+                "Pixtorium can't write .{} files. Use {}, or .ora to keep the layers.",
+                ext.to_ascii_lowercase(),
+                can.join(", ")
+            ))
+        }
+        _ => Ok(format!("{name}.png")),
+    }
+}
+
 /// Can a file of this name be written (Photoshop files are read only)?
 pub fn can_save_to(path: &Path) -> bool {
     is_layered_path(path) || Format::from_path(path).is_some()
@@ -1075,6 +1145,7 @@ pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
             png_bytes(rgb.as_raw(), img.w, img.h, image::ExtendedColorType::Rgb8)?
         }
         Format::Tiff => encode_tiff(img, None)?,
+        Format::Targa => encode_tga(img)?,
         other => {
             let mut out = std::io::Cursor::new(Vec::new());
             img.to_rgb_image()
@@ -1082,6 +1153,60 @@ pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
             out.into_inner()
         }
     })
+}
+
+/// A run-length TARGA file (type 10, 24-bit, top row first). Packets stay
+/// within a scan line, as the format's specification advises, so every
+/// reader takes the file.
+fn encode_tga(img: &Image) -> Result<Vec<u8>> {
+    let (w, h) = match (u16::try_from(img.w), u16::try_from(img.h)) {
+        (Ok(w), Ok(h)) => (w, h),
+        _ => {
+            return Err(Error::Unsupported(format!(
+                "{}x{} is too large for TARGA",
+                img.w, img.h
+            )));
+        }
+    };
+    let mut out = Vec::with_capacity(18 + img.px.len() * 3);
+    out.extend_from_slice(&[0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    out.extend_from_slice(&w.to_le_bytes());
+    out.extend_from_slice(&h.to_le_bytes());
+    // 24 bits a pixel; the first row is the top one.
+    out.extend_from_slice(&[24, 0x20]);
+    let bgr = |p: &crate::core::Rgb| [p[2], p[1], p[0]];
+    for y in 0..img.h {
+        let row = img.row(y);
+        let mut x = 0;
+        while x < row.len() {
+            // A run of the same color: one packet of up to 128.
+            let run = row[x..]
+                .iter()
+                .take(128)
+                .take_while(|p| **p == row[x])
+                .count();
+            if run >= 2 {
+                out.push(0x80 | (run - 1) as u8);
+                out.extend_from_slice(&bgr(&row[x]));
+                x += run;
+                continue;
+            }
+            // Otherwise raw pixels, up to where a run starts.
+            let mut n = 1;
+            while x + n < row.len() && n < 128 && row[x + n] != row[x + n - 1] {
+                n += 1;
+            }
+            if x + n < row.len() && n > 1 && row[x + n] == row[x + n - 1] {
+                n -= 1;
+            }
+            out.push((n - 1) as u8);
+            for p in &row[x..x + n] {
+                out.extend_from_slice(&bgr(p));
+            }
+            x += n;
+        }
+    }
+    Ok(out)
 }
 
 /// PNG bytes with the encoder's balanced setting and per-row filter choice:
@@ -1156,6 +1281,83 @@ mod tests {
         let small = dir.path().join("small.bin");
         std::fs::write(&small, b"abc").unwrap();
         assert_eq!(read_file(&small).unwrap(), b"abc");
+    }
+
+    /// UX-256: what a typed Save As name downloads as.
+    #[test]
+    fn download_names() {
+        assert_eq!(download_name("x.jpg").as_deref(), Ok("x.jpg"));
+        assert_eq!(download_name("layers.ORA").as_deref(), Ok("layers.ORA"));
+        assert_eq!(download_name("my picture").as_deref(), Ok("my picture.png"));
+        assert_eq!(download_name("a/b.png").as_deref(), Ok("a_b.png"));
+        assert_eq!(download_name(" a\\b.png ").as_deref(), Ok("a_b.png"));
+        for typed in ["x.psd", "x.HEIC"] {
+            let e = download_name(typed).unwrap_err();
+            assert!(e.starts_with("Pixtorium can't write ."), "{e}");
+            assert!(
+                e.contains(".png") && e.contains(".jpg") && e.contains(".ora"),
+                "{e}"
+            );
+        }
+        assert!(download_name("").is_err());
+        // Every format that can be written is named.
+        let e = download_name("x.psd").unwrap_err();
+        for f in Format::ALL {
+            assert!(
+                e.contains(&format!(".{},", f.extensions()[0])),
+                "{f:?}: {e}"
+            );
+        }
+    }
+
+    /// W-23: the size is read from the header, before any decoding.
+    #[test]
+    fn dimensions_come_from_the_header() {
+        let img = Image::new(37, 21, [1, 2, 3]);
+        for f in [Format::Png, Format::Jpeg, Format::Bmp, Format::Tiff] {
+            let bytes = encode(&img, f).unwrap();
+            assert_eq!(dimensions(&bytes, None), Some((37, 21)), "{f:?}");
+        }
+        // A PSD header: 8BPS, version 1, reserved, 3 channels, then
+        // height 4000 and width 10000.
+        let mut psd = b"8BPS\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03".to_vec();
+        psd.extend(4000u32.to_be_bytes());
+        psd.extend(10000u32.to_be_bytes());
+        psd.extend([0u8; 16]);
+        assert_eq!(dimensions(&psd, None), Some((10000, 4000)));
+        assert_eq!(dimensions(b"nonsense", None), None);
+    }
+
+    /// TARGA packets never run from one scan line into the next, and the
+    /// file reads back as written.
+    #[test]
+    fn tga_packets_stay_in_their_row() {
+        // Rows of one color (runs that would join across lines), a row of
+        // all different colors, and a mixed row.
+        let (w, h) = (300, 4);
+        let mut img = Image::new(w, h, [10, 20, 30]);
+        for x in 0..w {
+            img.set(x, 2, [x as u8, (x / 2) as u8, 7]);
+            if x % 5 < 2 {
+                img.set(x, 3, [200, 100, 50]);
+            }
+        }
+        let bytes = encode(&img, Format::Targa).unwrap();
+        assert_eq!(bytes[2], 10, "run-length");
+        let mut at = 18;
+        for _ in 0..h {
+            let mut left = w;
+            while left > 0 {
+                let head = bytes[at] as usize;
+                let n = (head & 0x7f) + 1;
+                assert!(n <= left, "a packet crosses into the next row");
+                at += 1 + if head & 0x80 != 0 { 3 } else { 3 * n };
+                left -= n;
+            }
+        }
+        assert_eq!(at, bytes.len());
+        let back = load_bytes(&bytes, Some(Format::Targa)).unwrap();
+        assert_eq!(back.px, img.px);
     }
 
     /// F-15: Netpbm pictures open, as in Photoshop: color (PPM,

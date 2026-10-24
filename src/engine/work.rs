@@ -28,7 +28,8 @@ pub enum Task {
     /// bytes (each as OpenRaster). Encoding a large photo froze the page
     /// for seconds.
     Session {
-        stacks: Vec<(String, Option<String>, Stack)>,
+        /// Name, file, layers and unsaved changes of each image.
+        stacks: Vec<(String, Option<String>, Stack, bool)>,
         active: usize,
     },
     /// A classic command (the UI's, by name) with its settings as data,
@@ -221,10 +222,15 @@ fn run_inner(input: Input) -> Result<Output, String> {
         Task::Session { stacks, active } => {
             let images = stacks
                 .into_iter()
-                .filter_map(|(name, path, st)| {
+                .filter_map(|(name, path, st, modified)| {
                     crate::formats::ora::encode(&st)
                         .ok()
-                        .map(|ora| crate::storage::Kept { name, path, ora })
+                        .map(|ora| crate::storage::Kept {
+                            name,
+                            path,
+                            ora,
+                            modified,
+                        })
                 })
                 .collect();
             Ok(Output::Bytes(
@@ -509,7 +515,7 @@ fn input_parts(input: &Input) -> (Value, Vec<&[u8]>) {
         Task::Session { stacks, active } => {
             let list: Vec<Value> = stacks
                 .iter()
-                .map(|(name, path, st)| json!({"name": name, "path": path, "stack": put_stack(st, &mut blobs)}))
+                .map(|(name, path, st, modified)| json!({"name": name, "path": path, "modified": modified, "stack": put_stack(st, &mut blobs)}))
                 .collect();
             json!({"session": list, "active": active})
         }
@@ -623,6 +629,7 @@ pub fn decode_input(bytes: &[u8]) -> Result<Input, String> {
                 s["name"].as_str().unwrap_or_default().to_string(),
                 s["path"].as_str().map(str::to_string),
                 get_stack(&s["stack"], &mut next)?,
+                s["modified"].as_bool().unwrap_or(true),
             ));
         }
         Task::Session {
@@ -830,7 +837,7 @@ mod tests {
         });
         let input = Input {
             task: Task::Session {
-                stacks: vec![("a.png".into(), Some("/x/a.png".into()), st.clone())],
+                stacks: vec![("a.png".into(), Some("/x/a.png".into()), st.clone(), false)],
                 active: 0,
             },
             img: Image::new(1, 1, [0; 3]),
@@ -854,6 +861,7 @@ mod tests {
             .unwrap();
         let s = crate::storage::Session::decode(&bytes).unwrap();
         assert_eq!(s.images[0].name, "a.png");
+        assert!(!s.images[0].modified, "unchanged, as it was");
         let kept = crate::formats::ora::decode(&s.images[0].ora).unwrap();
         assert_eq!(kept.layers.len(), st.layers.len());
     }

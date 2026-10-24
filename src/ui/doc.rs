@@ -204,6 +204,12 @@ pub struct Doc {
     /// Part of the image changed since the last upload (painting), so only
     /// that rectangle is sent to the GPU.
     dirty: Option<Rect>,
+    /// Counts changes to what is shown (UX-99: the second view's own
+    /// texture is redone when it moves on).
+    rev: u64,
+    /// UX-99: the second view's texture, reduced for its own zoom, with
+    /// the reduction and the `rev` it was made at.
+    tex2: Option<(TextureHandle, usize, bool, u64)>,
 }
 
 impl Doc {
@@ -250,6 +256,8 @@ impl Doc {
             tex_mip: 1,
             stale: true,
             dirty: None,
+            rev: 0,
+            tex2: None,
         }
     }
 
@@ -573,7 +581,7 @@ impl Doc {
         self.selection = selection;
         self.sync_in();
         self.version += 1;
-        self.stale = true;
+        self.mark_stale();
     }
 
     /// M-9: shows `t` of the original, resampled once from it, without a
@@ -658,7 +666,7 @@ impl Doc {
             && params != new
         {
             *params = new.clone();
-            self.stale = true;
+            self.mark_stale();
             self.version += 1;
         }
     }
@@ -678,7 +686,7 @@ impl Doc {
     pub fn hide_live(&mut self, layer: Option<u64>) {
         if self.hide_live != layer {
             self.hide_live = layer;
-            self.stale = true;
+            self.mark_stale();
         }
     }
 
@@ -688,7 +696,7 @@ impl Doc {
         let l = self.stack.active_layer_mut();
         if l.opacity != v {
             l.opacity = v;
-            self.stale = true;
+            self.mark_stale();
         }
     }
 
@@ -951,7 +959,7 @@ impl Doc {
 
     pub fn touch(&mut self) {
         self.modified = true;
-        self.stale = true;
+        self.mark_stale();
     }
 
     /// Chooses what painting changes: the layer's picture or its mask (and
@@ -962,17 +970,19 @@ impl Doc {
         if (edit, view) != (self.edit_mask, self.view_mask) {
             self.edit_mask = edit;
             self.view_mask = view;
-            self.stale = true;
+            self.mark_stale();
         }
     }
 
     pub fn mark_stale(&mut self) {
         self.stale = true;
+        self.rev = self.rev.wrapping_add(1);
     }
 
     /// Only `r` changed.
     pub fn touch_rect(&mut self, r: Rect) {
         self.modified = true;
+        self.rev = self.rev.wrapping_add(1);
         self.dirty = Some(match self.dirty {
             None => r,
             Some(d) => {
@@ -1011,40 +1021,7 @@ impl Doc {
             || self.tex_mip != mip
             || (reduced && self.dirty.is_some())
         {
-            let shown;
-            let img = if self.view_mask
-                && let Some(m) = &self.stack.active_layer().mask
-            {
-                // The mask alone: white shows, black hides.
-                shown = Image {
-                    w: m.w,
-                    h: m.h,
-                    px: m.data.iter().map(|&v| [v, v, v]).collect(),
-                };
-                &shown
-            } else if let Some(id) = self.hide_live {
-                let mut st = self.stack.clone();
-                if let Some(l) = st.layers.iter_mut().find(|l| l.id == id) {
-                    l.visible = false;
-                }
-                shown = st.display(Some(&self.img));
-                &shown
-            } else if simple() {
-                &self.img
-            } else {
-                shown = self.stack.display(Some(&self.img));
-                &shown
-            };
-            let mipped;
-            let img = if mip > 1 {
-                mipped = reduce_by(img, mip);
-                &mipped
-            } else {
-                img
-            };
-            let img = for_texture(img, max_side);
-            let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
-            let ci = ColorImage::from_rgb([img.w, img.h], &raw);
+            let ci = self.texture_image(mip, max_side);
             match &mut self.tex {
                 Some(t) => t.set(ci, opts),
                 None => self.tex = Some(ctx.load_texture(format!("doc{}", self.id), ci, opts)),
@@ -1108,6 +1085,88 @@ impl Doc {
             }
         }
         self.tex.as_ref().unwrap()
+    }
+
+    /// The whole picture as a texture shows it: reduced `mip` times (UX-161)
+    /// and no bigger than the GPU takes.
+    fn texture_image(&self, mip: usize, max_side: usize) -> ColorImage {
+        let simple = || self.stack.layers.len() == 1 && self.stack.is_simple();
+        let shown;
+        let img = if self.view_mask
+            && let Some(m) = &self.stack.active_layer().mask
+        {
+            // The mask alone: white shows, black hides.
+            shown = Image {
+                w: m.w,
+                h: m.h,
+                px: m.data.iter().map(|&v| [v, v, v]).collect(),
+            };
+            &shown
+        } else if let Some(id) = self.hide_live {
+            let mut st = self.stack.clone();
+            if let Some(l) = st.layers.iter_mut().find(|l| l.id == id) {
+                l.visible = false;
+            }
+            shown = st.display(Some(&self.img));
+            &shown
+        } else if simple() {
+            &self.img
+        } else {
+            shown = self.stack.display(Some(&self.img));
+            &shown
+        };
+        let mipped;
+        let img = if mip > 1 {
+            mipped = reduce_by(img, mip);
+            &mipped
+        } else {
+            img
+        };
+        let img = for_texture(img, max_side);
+        let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+        ColorImage::from_rgb([img.w, img.h], &raw)
+    }
+
+    /// UX-99: the texture for the second view at `zoom`: the main view's
+    /// when that one suits (same reduction and filtering), else its own,
+    /// reduced for this zoom, so it is as sharp as the main view would be.
+    pub fn second_texture(&mut self, ctx: &egui::Context, zoom: f32) -> egui::TextureId {
+        let max_side = ctx.input(|i| i.max_texture_side);
+        let reduced = self.stack.w.max(self.stack.h) > max_side;
+        let mip = if reduced { 1 } else { mip_factor(zoom) };
+        let near = zoom >= 1.0;
+        let main = self.texture(ctx).id();
+        if mip == self.tex_mip && near == (self.zoom >= 1.0) {
+            self.tex2 = None;
+            return main;
+        }
+        let opts = if near {
+            TextureOptions::NEAREST
+        } else {
+            TextureOptions::LINEAR
+        };
+        let fresh =
+            matches!(&self.tex2, Some((_, m, n, r)) if *m == mip && *n == near && *r == self.rev);
+        if !fresh {
+            let ci = self.texture_image(mip, max_side);
+            match &mut self.tex2 {
+                Some((t, ..)) => t.set(ci, opts),
+                None => {
+                    let t = ctx.load_texture(format!("doc{}-second", self.id), ci, opts);
+                    self.tex2 = Some((t, mip, near, self.rev));
+                }
+            }
+            if let Some(t) = &mut self.tex2 {
+                (t.1, t.2, t.3) = (mip, near, self.rev);
+            }
+        }
+        self.tex2.as_ref().map(|t| t.0.id()).unwrap_or(main)
+    }
+
+    /// The second view's reduction, for tests.
+    #[doc(hidden)]
+    pub fn second_texture_size(&self) -> Option<[usize; 2]> {
+        self.tex2.as_ref().map(|t| t.0.size())
     }
 
     pub fn title(&self) -> String {

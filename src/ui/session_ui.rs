@@ -19,18 +19,31 @@ const MAX_PIXELS: usize = 400_000_000;
 const MAX_PIXELS: usize = 50_000_000;
 /// Seconds after the last change before the session is kept.
 const QUIET: f64 = 2.0;
+/// ST-7: at most this long after the first change not yet kept, even
+/// while changes go on (continuous editing never lets it be quiet).
+const LONGEST: f64 = 4.0;
+
+/// ST-7: is it time to keep the session, at `now`, with the images as they
+/// are since `quiet_since` and not kept since `unkept_since`? At once when
+/// the page is `hidden` (the person may be leaving).
+pub fn keep_due(now: f64, quiet_since: f64, unkept_since: f64, hidden: bool) -> bool {
+    hidden || now - quiet_since >= QUIET || now - unkept_since >= LONGEST
+}
 
 /// The session's images as kept bytes.
 fn encode(
-    stacks: Vec<(String, Option<String>, crate::engine::layers::Stack)>,
+    stacks: Vec<(String, Option<String>, crate::engine::layers::Stack, bool)>,
     active: usize,
 ) -> Session {
     let images = stacks
         .into_iter()
-        .filter_map(|(name, path, st)| {
-            formats::ora::encode(&st)
-                .ok()
-                .map(|ora| Kept { name, path, ora })
+        .filter_map(|(name, path, st, modified)| {
+            formats::ora::encode(&st).ok().map(|ora| Kept {
+                name,
+                path,
+                ora,
+                modified,
+            })
         })
         .collect();
     Session { images, active }
@@ -45,6 +58,11 @@ pub struct Keeper {
     saved: Option<u64>,
     /// What the images show now, and since when.
     changed: Option<(u64, f64)>,
+    /// Since when they show something not kept.
+    unkept_since: Option<f64>,
+    /// Whether the page was hidden in the last frame (`None` before the
+    /// first): it is going hidden that keeps the session at once.
+    was_hidden: Option<bool>,
     /// Said once: storage failed, or an image was too large to keep.
     warned: bool,
     place: storage::Place,
@@ -77,17 +95,18 @@ impl App {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.active.hash(&mut h);
         for d in &self.docs {
-            (d.id, d.version, &d.name, &d.path).hash(&mut h);
+            (d.id, d.version, &d.name, &d.path, d.modified).hash(&mut h);
         }
         h.finish()
     }
 
     /// The open images' layers, with names and files (encoding is left to
     /// [`encode`], which may run on another thread).
+    #[allow(clippy::type_complexity)]
     fn session_stacks(
         &mut self,
     ) -> (
-        Vec<(String, Option<String>, crate::engine::layers::Stack)>,
+        Vec<(String, Option<String>, crate::engine::layers::Stack, bool)>,
         usize,
     ) {
         let mut out = Vec::new();
@@ -102,6 +121,7 @@ impl App {
                 d.name.clone(),
                 d.path.as_ref().map(|p| p.display().to_string()),
                 st,
+                d.modified,
             ));
         }
         if skipped && !self.session.warned {
@@ -276,8 +296,21 @@ impl App {
         if storage::writing() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
+        // The page hidden: eframe keeps running frames (on a timer), so
+        // the session is kept now, while the browser still lets it finish.
+        #[cfg(target_arch = "wasm32")]
+        let hidden = web_sys::window()
+            .and_then(|w| w.document())
+            .is_some_and(|d| d.hidden());
+        #[cfg(not(target_arch = "wasm32"))]
+        let hidden = false;
+        // Only as it goes hidden (a page that starts hidden, as a
+        // background tab does, keeps to the usual timing).
+        let went_hidden = hidden && self.session.was_hidden == Some(false);
+        self.session.was_hidden = Some(hidden);
         if saved {
             self.session.changed = None;
+            self.session.unkept_since = None;
             return;
         }
         let now = ctx.input(|i| i.time);
@@ -288,10 +321,15 @@ impl App {
                 now
             }
         };
-        if now - since >= QUIET && self.job.is_none() {
+        let first = *self.session.unkept_since.get_or_insert(now);
+        // Not while work runs (its result is about to change the images,
+        // and copying them now would pause the page, W-24).
+        let working = self.job.is_some() || self.agent_waiting.is_some();
+        if keep_due(now, since, first, went_hidden) && !working {
+            self.session.unkept_since = None;
             self.keep_session_with(false);
         } else {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64(QUIET));
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(0.5));
         }
     }
 
@@ -309,22 +347,56 @@ impl App {
     }
 
     fn restore_session(&mut self, s: Session) {
-        let first = self.docs.len();
         let mut lost = 0;
+        // Which open picture each kept one became, to make the right one
+        // active.
+        let mut became = Vec::new();
         for k in s.images {
+            // ST-2: a file opened as Pixtorium started (given to it, or
+            // given again by a restart) that the session kept too is one
+            // tab: the kept one when it had changes, else the opened one.
+            let opened = k.path.as_ref().and_then(|p| {
+                self.docs.iter().position(|d| {
+                    !d.modified
+                        && d.path
+                            .as_ref()
+                            .is_some_and(|q| q.display().to_string() == *p)
+                })
+            });
+            if let Some(i) = opened {
+                if !k.modified {
+                    became.push(Some(self.docs[i].id));
+                    continue;
+                }
+                self.close_doc(i);
+            }
             match formats::ora::decode(&k.ora) {
                 Ok(stack) => {
+                    let n = self.docs.len();
                     self.add_layered_doc(k.name, k.path.map(std::path::PathBuf::from), stack);
-                    // What was kept may not be in its file.
-                    if let Some(d) = self.docs.last_mut() {
+                    let added = self.docs.len() > n;
+                    let d = self.docs.last_mut().filter(|_| added);
+                    became.push(d.as_ref().map(|d| d.id));
+                    if let Some(d) = d
+                        && k.modified
+                    {
+                        // Changes kept that are not in its file.
                         d.mark_unsaved();
                     }
                 }
-                Err(_) => lost += 1,
+                Err(_) => {
+                    lost += 1;
+                    became.push(None);
+                }
             }
         }
-        if self.docs.len() > first {
-            self.active = (first + s.active).min(self.docs.len() - 1);
+        if let Some(i) = became
+            .get(s.active)
+            .copied()
+            .flatten()
+            .and_then(|id| self.docs.iter().position(|d| d.id == id))
+        {
+            self.switch_to(i);
         }
         if lost > 0 {
             self.message = Some(format!(
@@ -348,7 +420,20 @@ impl App {
 
 #[cfg(test)]
 mod unkept_tests {
-    use super::unkept;
+    use super::{keep_due, unkept};
+
+    /// ST-7: kept after a quiet moment, or a few seconds into continuous
+    /// editing, or at once when the page is hidden.
+    #[test]
+    fn the_session_is_kept_while_editing_goes_on() {
+        assert!(!keep_due(10.0, 9.5, 9.0, false), "too soon");
+        assert!(keep_due(10.0, 8.0, 8.0, false), "quiet for two seconds");
+        assert!(
+            keep_due(10.0, 9.9, 6.0, false),
+            "changes going on for four seconds"
+        );
+        assert!(keep_due(10.0, 10.0, 10.0, true), "the page hidden");
+    }
 
     /// ST-7: leaving asks only when open images have changes not yet
     /// saved or still being written.

@@ -196,6 +196,9 @@ never looking at what it had done:
   the picture as it was before the command (the steps the command made
   are undone; a new image it made is closed), and the panel stays open
   with the model's words, so the person can change them and try again.
+  Its failures are in plain words: a server that does not answer is named
+  by its address ("The picture server at http://127.0.0.1:1234 isn't
+  answering. Is it running?"), never with the network library's message.
   Without a picture model none of the three opens its panel: the status
   bar says the AS-31 sentence ("To add or change things in the picture,
   set up a picture model under Pictures in the Assistant panel: Google

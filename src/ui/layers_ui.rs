@@ -176,14 +176,21 @@ impl App {
     /// status bar.
     /// L-101: "Delete the group: with its contents, or the group only?"
     pub(super) fn delete_group_prompt_ui(&mut self, ctx: &egui::Context) {
-        if !self.delete_group_prompt {
+        let Some((doc, group)) = self.delete_group_prompt else {
             return;
-        }
-        let name = self
-            .docs
-            .get(self.active)
-            .map(|d| d.stack.active_layer().name.clone())
-            .unwrap_or_default();
+        };
+        // The question is about one group: if a history change (or anything
+        // else) made another layer or picture active, it no longer applies.
+        let asked = (doc == self.active)
+            .then(|| self.docs.get(doc))
+            .flatten()
+            .map(|d| d.stack.active_layer())
+            .filter(|l| l.id == group && l.is_group())
+            .map(|l| l.name.clone());
+        let Some(name) = asked else {
+            self.delete_group_prompt = None;
+            return;
+        };
         let mut choice: Option<Option<LayerCmd>> = None;
         egui::Modal::new(egui::Id::new("delete-group")).show(ctx, |ui| {
             ui.label(RichText::new(format!("Delete the group \u{201c}{name}\u{201d}?")).strong());
@@ -202,7 +209,7 @@ impl App {
             });
         });
         let Some(choice) = choice else { return };
-        self.delete_group_prompt = false;
+        self.delete_group_prompt = None;
         let Some(cmd) = choice else { return };
         let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
         if let Some(d) = self.docs.get_mut(self.active) {
@@ -225,12 +232,10 @@ impl App {
         // L-101 (the owner, 2026-10-19): deleting a group asks first, as
         // Photoshop does: the group and its contents, or the group only.
         if matches!(cmd, LayerCmd::Delete)
-            && self
-                .docs
-                .get(self.active)
-                .is_some_and(|d| d.stack.active_layer().is_group())
+            && let Some(d) = self.docs.get(self.active)
+            && d.stack.active_layer().is_group()
         {
-            self.delete_group_prompt = true;
+            self.delete_group_prompt = Some((self.active, d.stack.active_layer().id));
             return;
         }
         // W-23: a new or duplicated layer needs room in the browser.

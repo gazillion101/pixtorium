@@ -155,6 +155,174 @@ const BRUSH_PRESETS: [(&str, &str, &str); 8] = [
 pub const AGENTS_BLURB: &str = "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this.";
 
 /// said when Color Range finds nothing close enough.
+/// UX-257: a finger on the options bar, from where and with the bar
+/// scrolled how far, and what its sliders held when it touched down.
+#[derive(Clone, Copy)]
+struct BarSwipe {
+    origin: egui::Pos2,
+    offset: f32,
+    values: BarValues,
+    swiping: bool,
+}
+
+/// The options bar's numbers a swipe starting on a slider would change.
+#[derive(Clone, Copy)]
+struct BarValues {
+    pen_size: u32,
+    pen_user: bool,
+    heal_size: u32,
+    heal_user: bool,
+    brush_angle: f32,
+    angle_jitter: u8,
+    variation: [u8; 3],
+    shape_width: u32,
+    shape_radius: u32,
+    wand_tolerance: u8,
+    grid_size: u32,
+}
+
+impl BarValues {
+    fn of(t: &Tools) -> BarValues {
+        BarValues {
+            pen_size: t.pen_size,
+            pen_user: t.pen_user,
+            heal_size: t.heal_size,
+            heal_user: t.heal_user,
+            brush_angle: t.brush_angle,
+            angle_jitter: t.angle_jitter,
+            variation: t.variation,
+            shape_width: t.shape_width,
+            shape_radius: t.shape_radius,
+            wand_tolerance: t.wand_tolerance,
+            grid_size: t.grid_size,
+        }
+    }
+
+    fn put(self, t: &mut Tools) {
+        t.pen_size = self.pen_size;
+        t.pen_user = self.pen_user;
+        t.heal_size = self.heal_size;
+        t.heal_user = self.heal_user;
+        t.brush_angle = self.brush_angle;
+        t.angle_jitter = self.angle_jitter;
+        t.variation = self.variation;
+        t.shape_width = self.shape_width;
+        t.shape_radius = self.shape_radius;
+        t.wand_tolerance = self.wand_tolerance;
+        t.grid_size = self.grid_size;
+    }
+}
+
+/// UX-257: is a finger that went down at `origin` and is now at `at`
+/// swiping the bar (sideways, past a few points), and so where is the bar
+/// scrolled to (it was at `offset`)?
+fn bar_swipe_offset(origin: egui::Pos2, at: egui::Pos2, offset: f32, swiping: bool) -> Option<f32> {
+    let d = at - origin;
+    (swiping || (d.x.abs() > 10.0 && d.x.abs() > d.y.abs())).then(|| (offset - d.x).max(0.0))
+}
+
+#[cfg(test)]
+mod bar_swipe_tests {
+    use super::*;
+
+    #[test]
+    fn a_sideways_swipe_scrolls_the_bar() {
+        let o = egui::pos2(300.0, 40.0);
+        assert_eq!(
+            bar_swipe_offset(o, egui::pos2(296.0, 41.0), 0.0, false),
+            None,
+            "a tap"
+        );
+        assert_eq!(
+            bar_swipe_offset(o, egui::pos2(295.0, 70.0), 0.0, false),
+            None,
+            "downwards"
+        );
+        assert_eq!(
+            bar_swipe_offset(o, egui::pos2(200.0, 44.0), 20.0, false),
+            Some(120.0)
+        );
+        // Once swiping, it follows the finger back.
+        assert_eq!(
+            bar_swipe_offset(o, egui::pos2(305.0, 44.0), 20.0, true),
+            Some(15.0)
+        );
+        assert_eq!(
+            bar_swipe_offset(o, egui::pos2(400.0, 44.0), 20.0, true),
+            Some(0.0)
+        );
+    }
+}
+
+/// W-23: is there room to open this picture, judged by `room` (the
+/// browser's budget) from its header's size?
+fn room_to_open(
+    bytes: &[u8],
+    hint: Option<Format>,
+    room: impl Fn(u64) -> Result<(), String>,
+) -> Result<(), String> {
+    match formats::dimensions(bytes, hint) {
+        Some((w, h)) => room((w as u64 * h as u64).saturating_mul(crate::mem::OPEN_PER_PIXEL)),
+        None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod room_to_open_tests {
+    use super::*;
+
+    /// A picture whose header says it is too large is refused without
+    /// being decoded; a small one is let through.
+    #[test]
+    fn a_huge_picture_is_refused_from_its_header() {
+        let budget = |need| crate::mem::check_with(0, need, crate::mem::BUDGET);
+        let small = formats::encode(&Image::new(40, 30, [9; 3]), Format::Png).unwrap();
+        assert!(room_to_open(&small, None, budget).is_ok());
+        // A Photoshop header claiming 10000 x 10000 (no pixel data follows).
+        let mut big = b"8BPS\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03".to_vec();
+        big.extend(10000u32.to_be_bytes());
+        big.extend(10000u32.to_be_bytes());
+        big.extend([0u8; 16]);
+        let e = room_to_open(&big, None, budget).unwrap_err();
+        assert!(e.contains("enough memory"), "{e}");
+    }
+}
+
+/// The Eyedropper on a fully transparent spot (it keeps the color).
+const TRANSPARENT_PICK: &str = "That spot is transparent: it has no color to pick.";
+
+/// The status bar's pixel readout: where, and its color, or that it is
+/// transparent (its color channels mean nothing there).
+fn pixel_readout(x: usize, y: usize, [r, g, b]: crate::core::Rgb, alpha: u8) -> String {
+    match alpha {
+        0 => format!("{x}, {y}   transparent"),
+        255 => format!("{x}, {y}   R{r} G{g} B{b}"),
+        a => format!(
+            "{x}, {y}   R{r} G{g} B{b} A{}%",
+            (a as u32 * 100 + 127) / 255
+        ),
+    }
+}
+
+#[cfg(test)]
+mod readout_tests {
+    #[test]
+    fn transparent_pixels_say_so() {
+        assert_eq!(
+            super::pixel_readout(3, 4, [255; 3], 0),
+            "3, 4   transparent"
+        );
+        assert_eq!(
+            super::pixel_readout(3, 4, [1, 2, 3], 255),
+            "3, 4   R1 G2 B3"
+        );
+        assert_eq!(
+            super::pixel_readout(3, 4, [1, 2, 3], 128),
+            "3, 4   R1 G2 B3 A50%"
+        );
+    }
+}
+
 const COLOR_RANGE_EMPTY: &str = "No pixels are close to that color. Pick a color from the picture with the Eyedropper, or raise Fuzziness.";
 
 /// UX-86, B-9: the brush's status line, for the effect it paints
@@ -282,9 +450,10 @@ enum Dialog {
     AddGuide(bool, String),
     /// UX-150: Select › Color Range…: the color and the fuzziness.
     ColorRange(crate::core::Rgb, i32),
-    /// Save As in the browser: the download's file name.
+    /// Save As in the browser: the download's file name, and why the last
+    /// one typed could not be used (UX-256).
     #[cfg(target_arch = "wasm32")]
-    SaveName(String),
+    SaveName(String, Option<String>),
 }
 
 /// An operation running on a worker thread.
@@ -527,7 +696,13 @@ pub struct App {
     /// agents' requests that wait for it.
     agent_waiting: Option<(std::sync::mpsc::Sender<Option<String>>, String)>,
     /// L-101: Delete with a group active asks: its contents too, or not.
-    delete_group_prompt: bool,
+    /// Holds the picture and the group asked about; the question closes
+    /// when either is no longer the active one (an undo, say).
+    delete_group_prompt: Option<(usize, u64)>,
+    /// UX-257: the options bar as last drawn (where, scrolled how far,
+    /// whether it overflows), and a touch swipe on it.
+    bar: (egui::Rect, f32, bool),
+    bar_swipe: Option<BarSwipe>,
     /// a macro being recorded, one playing, and the name asked for
     /// when recording stops.
     recording: Option<macros_ui::Recording>,
@@ -1013,7 +1188,9 @@ impl App {
             #[cfg(target_arch = "wasm32")]
             a11y: None,
             agent_waiting: None,
-            delete_group_prompt: false,
+            delete_group_prompt: None,
+            bar: (egui::Rect::NOTHING, 0.0, false),
+            bar_swipe: None,
             recording: None,
             player: None,
             macro_name: None,
@@ -1697,6 +1874,12 @@ impl App {
             return;
         }
         let hint = Format::from_path(std::path::Path::new(&p.name));
+        // W-23: a picture too large to hold is refused from its header,
+        // before decoding it takes (and, in the browser, keeps) the memory.
+        if let Err(e) = room_to_open(&p.bytes, hint, crate::mem::room_for) {
+            self.message = Some(e);
+            return;
+        }
         let (stack, notes) = match formats::open_layers_noted(&p.bytes, hint) {
             Ok(s) => s,
             Err(e) => {
@@ -1765,7 +1948,7 @@ impl App {
         // asks for one, offered as .ora with layers, else .png.
         if ask || !formats::can_save_to(std::path::Path::new(&doc.name)) {
             let name = formats::save_name(&doc.name, doc.stack.layers.len());
-            self.dialog = Some(Dialog::SaveName(name));
+            self.dialog = Some(Dialog::SaveName(name, None));
         } else {
             let name = doc.name.clone();
             self.download(name);
@@ -1773,7 +1956,8 @@ impl App {
     }
 
     #[cfg(target_arch = "wasm32")]
-    fn download(&mut self, mut name: String) {
+    fn download(&mut self, name: String) {
+        let mut name = formats::download_name(&name).unwrap_or(name);
         let Some(doc) = self.docs.get_mut(self.active) else {
             return;
         };
@@ -3019,7 +3203,10 @@ impl App {
                 Event::Transform(a) => self.transform_live(a),
                 Event::TransformBack(a) if a.is_identity() => self.transform_close(false),
                 Event::TransformBack(a) => self.transform_live(a),
-                Event::Picked(c) => self.tools.color = c,
+                Event::Picked(Some(c)) => self.tools.color = c,
+                Event::Picked(None) => {
+                    self.message = Some(TRANSPARENT_PICK.into());
+                }
                 Event::CropSet(b) => self.crop = Some(b),
                 Event::CropApply => self.apply_crop(),
                 Event::Gradient(a, b) => {
@@ -3699,10 +3886,7 @@ impl App {
                         .docs
                         .get(self.active)
                         .filter(|_| !geometry)
-                        .filter(|d| {
-                            d.stack.layers.len() > 1 && (img.w, img.h) == (d.stack.w, d.stack.h)
-                        })
-                        .map(|d| d.stack.display(Some(&img)));
+                        .and_then(|d| preview_composite(&d.stack, &img));
                     let shown = layered.as_ref().unwrap_or(&img);
                     // W-24: reduced as the picture's texture is at
                     // this zoom (UX-161), not uploaded at full size.
@@ -5030,7 +5214,11 @@ impl App {
                         let mut item =
                             |ui: &mut egui::Ui, label: &str, key: &str, on: bool, c: LayerCmd| {
                                 if ui
-                                    .add_enabled(on, egui::Button::new(label).shortcut_text(key))
+                                    .add_enabled(
+                                        on,
+                                        egui::Button::new(label)
+                                            .shortcut_text(shell::key_hint(key).unwrap_or("")),
+                                    )
                                     .clicked()
                                 {
                                     layer_cmd = Some(c);
@@ -5072,7 +5260,7 @@ impl App {
                         ui.separator();
                         // L-100, L-101.
                         item(ui, "Group layer", "Ctrl+G", true, LayerCmd::Group);
-                        item(ui, "Ungroup", "Shift+Ctrl+G", group, LayerCmd::Ungroup);
+                        item(ui, "Ungroup", "Ctrl+Shift+G", group, LayerCmd::Ungroup);
                         ui.separator();
                         item(
                             ui,
@@ -5409,6 +5597,48 @@ impl App {
     }
 
     /// The tool options bar under the menus.
+    /// UX-257: on a touch screen, a finger swiping the options bar
+    /// sideways scrolls it, wherever it lands (on a slider too: the
+    /// slider gets back what it held). The scroll offset to show, while
+    /// swiping.
+    fn bar_swipe_frame(&mut self, ctx: &egui::Context) -> Option<f32> {
+        let (rect, offset, overflows) = self.bar;
+        let (touch, pressed, down, origin, at) = ctx.input(|i| {
+            (
+                i.has_touch_screen(),
+                i.pointer.primary_pressed(),
+                i.pointer.primary_down(),
+                i.pointer.press_origin(),
+                i.pointer.latest_pos(),
+            )
+        });
+        if !touch || !overflows {
+            self.bar_swipe = None;
+            return None;
+        }
+        if pressed && let Some(o) = origin.filter(|o| rect.contains(*o)) {
+            self.bar_swipe = Some(BarSwipe {
+                origin: o,
+                offset,
+                values: BarValues::of(&self.tools),
+                swiping: false,
+            });
+        }
+        let mut s = self.bar_swipe?;
+        if !down && !pressed {
+            self.bar_swipe = None;
+            return None;
+        }
+        let x = bar_swipe_offset(s.origin, at.unwrap_or(s.origin), s.offset, s.swiping)?;
+        if !s.swiping {
+            // What a slider under the finger took is given back.
+            s.values.put(&mut self.tools);
+            s.swiping = true;
+            self.bar_swipe = Some(s);
+        }
+        Some(x)
+    }
+
     fn options_bar(&mut self, ui: &mut egui::Ui) {
         let mut cmd = None;
         let mut cmd_crop = false;
@@ -5967,13 +6197,22 @@ impl App {
                         ui.separator();
                         ui.label(format!("{} × {}", d.img.w, d.img.h));
                         if let Some((x, y)) = self.hover.filter(|(x, y)| *x < d.img.w && *y < d.img.h) {
-                            let [r, g, b] = d.img.get(x, y);
+                            let alpha = d.stack.active_alpha().map_or(255, |m| {
+                                if (m.w, m.h) == (d.img.w, d.img.h) { m.get(x, y) } else { 255 }
+                            });
                             ui.separator();
-                            ui.label(format!("{x}, {y}   R{r} G{g} B{b}"));
+                            ui.label(pixel_readout(x, y, d.img.get(x, y), alpha));
                         }
                     }
                 });
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                // UX-258: on a narrow window (a phone) the words wrap onto more
+                // lines, all of them readable without hovering; on a wide one
+                // a long hint is cut, and shown whole on hover.
+                let say = |ui: &mut egui::Ui, text: RichText| {
+                    let l = egui::Label::new(text);
+                    ui.add(if wide { l.truncate() } else { l.wrap() });
+                };
                 // recording a macro shows, as Photoshop's Actions do.
                 if let Some(r) = &self.recording {
                     ui.label(
@@ -5992,9 +6231,9 @@ impl App {
                     let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.title(), |(op, _)| op.title);
                     ui.label(format!("Preparing {what}…"));
                 } else if let Some(m) = &self.message {
-                    ui.add(egui::Label::new(RichText::new(m).color(Color32::from_rgb(220, 90, 60))).truncate());
+                    say(ui, RichText::new(m).color(Color32::from_rgb(220, 90, 60)));
                 } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {
-                    ui.label(m);
+                    say(ui, RichText::new(m));
                     ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(
                         (until - ui.input(|i| i.time)).max(0.0),
                     ));
@@ -6029,7 +6268,7 @@ impl App {
                             format!("{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}")
                         }
                     };
-                    ui.add(egui::Label::new(RichText::new(hint).weak()).truncate());
+                    say(ui, RichText::new(hint).weak());
                 }
                 });
             });
@@ -6056,12 +6295,18 @@ impl App {
                 self.dialog = Some(d)
             }
             #[cfg(target_arch = "wasm32")]
-            Some(Dialog::SaveName(mut name)) => {
+            Some(Dialog::SaveName(mut name, mut problem)) => {
                 let mut result = None;
                 egui::Modal::new(egui::Id::new("save-name")).show(ctx, |ui| {
+                    ui.set_max_width(420.0);
                     ui.heading("Save As");
                     ui.label("File name (the extension picks the format)");
-                    ui.text_edit_singleline(&mut name);
+                    if ui.text_edit_singleline(&mut name).changed() {
+                        problem = None;
+                    }
+                    if let Some(p) = &problem {
+                        ui.label(RichText::new(p.as_str()).color(Color32::from_rgb(220, 80, 60)));
+                    }
                     ui.horizontal(|ui| {
                         if ui.button("Download").clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Enter))
@@ -6076,9 +6321,12 @@ impl App {
                     });
                 });
                 match result {
-                    Some(true) => self.download(name),
+                    Some(true) => match formats::download_name(&name) {
+                        Ok(name) => self.download(name),
+                        Err(why) => self.dialog = Some(Dialog::SaveName(name, Some(why))),
+                    },
                     Some(false) => {}
-                    None => self.dialog = Some(Dialog::SaveName(name)),
+                    None => self.dialog = Some(Dialog::SaveName(name, problem)),
                 }
             }
             Some(Dialog::TextLayer(e)) => self.text_layer_dialog(ctx, e),
@@ -6317,6 +6565,8 @@ impl App {
             self.dialog,
             None | Some(Dialog::Op(..)) | Some(Dialog::Catalog(..)) | Some(Dialog::Adjust { .. })
         ) || typing
+            // L-101: the delete-group question is modal; keys wait for it.
+            || self.delete_group_prompt.is_some()
         {
             return;
         }
@@ -6697,55 +6947,7 @@ impl App {
         if !self.show_shortcuts {
             return;
         }
-        const TOOLS: [(&str, &str); 13] = [
-            ("V", "Move"),
-            ("M", "Rectangle"),
-            ("E", "Ellipse"),
-            ("P", "Polygon"),
-            ("L", "Lasso"),
-            ("W", "Magic wand"),
-            ("O", "Object selection"),
-            ("T", "Text"),
-            ("B", "Brush"),
-            ("J", "Spot healing"),
-            ("I", "Eyedropper"),
-            ("U", "Shape"),
-            ("C", "Crop"),
-        ];
-        const KEYS: [(&str, &str); 29] = [
-            ("Ctrl+O", "Open"),
-            ("Ctrl+N", "New image"),
-            ("Ctrl+S", "Save"),
-            ("Ctrl+Shift+S", "Save as"),
-            ("Ctrl+Shift+E", "Export"),
-            ("Ctrl+Z", "Undo"),
-            ("Ctrl+Y", "Redo"),
-            ("Ctrl+X", "Cut: copy the selection, then clear it"),
-            ("Delete", "Clear the selected area"),
-            ("Ctrl+C", "Copy"),
-            ("Ctrl+V", "Paste"),
-            ("Ctrl+A", "Select all"),
-            ("Ctrl+D", "Deselect"),
-            ("Ctrl+Shift+I", "Invert selection"),
-            ("Ctrl+K", "Search commands"),
-            ("Ctrl+W", "Close the picture (desktop)"),
-            ("Ctrl+Shift+N", "New layer"),
-            ("Ctrl+J", "Duplicate layer"),
-            ("Ctrl+E", "Merge layer down"),
-            ("Ctrl+Alt+G", "Create or release clipping mask"),
-            ("Ctrl+G", "Group the layer"),
-            ("Shift+Ctrl+G", "Ungroup"),
-            ("Ctrl+0", "Fit in window"),
-            ("Ctrl+1", "Actual size"),
-            ("Ctrl+Plus / Minus", "Zoom"),
-            ("[ and ]", "Brush size"),
-            (
-                "Enter",
-                "Crop, accept a placed picture, or apply a transform",
-            ),
-            ("Esc", "Close the operation panel, or cancel a transform"),
-            ("\\ (hold)", "Compare a preview with the original"),
-        ];
+        let (tools, keys) = shortcut_lists(cfg!(target_arch = "wasm32"));
         let mut open = true;
         egui::Window::new("Keyboard shortcuts")
             .open(&mut open)
@@ -6759,17 +6961,17 @@ impl App {
                 ui.columns(2, |cols| {
                     cols[0].label(RichText::new("Tools").strong());
                     egui::Grid::new("tool-keys").show(&mut cols[0], |ui| {
-                        for (k, n) in TOOLS {
-                            ui.label(RichText::new(k).monospace());
-                            ui.label(n);
+                        for (k, n) in &tools {
+                            ui.label(RichText::new(k.to_string()).monospace());
+                            ui.label(*n);
                             ui.end_row();
                         }
                     });
                     cols[1].label(RichText::new("Commands").strong());
                     egui::Grid::new("command-keys").show(&mut cols[1], |ui| {
-                        for (k, n) in KEYS {
-                            ui.label(RichText::new(k).monospace());
-                            ui.label(n);
+                        for (k, n) in &keys {
+                            ui.label(RichText::new(k.to_string()).monospace());
+                            ui.label(*n);
                             ui.end_row();
                         }
                     });
@@ -7010,6 +7212,90 @@ mod edge_help_tests {
     }
 }
 
+/// Help › Keyboard shortcuts (UX-11): the tools' keys (every tool there
+/// is) and the commands' keys, with "Ctrl+Shift+…" written one way, and
+/// without the keys the browser keeps for itself (`web`).
+#[allow(clippy::type_complexity)]
+fn shortcut_lists(
+    web: bool,
+) -> (
+    Vec<(String, &'static str)>,
+    Vec<(&'static str, &'static str)>,
+) {
+    let tools = Tool::ALL
+        .into_iter()
+        .filter(|t| t.here_on(web))
+        .map(|t| (t.key().name().to_string(), t.name()))
+        .collect();
+    let keys = [
+        ("Ctrl+O", "Open"),
+        ("Ctrl+N", "New image"),
+        ("Ctrl+S", "Save"),
+        ("Ctrl+Shift+S", "Save as"),
+        ("Ctrl+Shift+E", "Export"),
+        ("Ctrl+Z", "Undo"),
+        ("Ctrl+Y", "Redo"),
+        ("Ctrl+X", "Cut: copy the selection, then clear it"),
+        ("Delete", "Clear the selected area"),
+        ("Ctrl+C", "Copy"),
+        ("Ctrl+V", "Paste"),
+        ("Ctrl+A", "Select all"),
+        ("Ctrl+D", "Deselect"),
+        ("Ctrl+Shift+I", "Invert selection"),
+        ("Ctrl+K", "Search commands"),
+        ("Ctrl+W", "Close the picture"),
+        ("Ctrl+Shift+N", "New layer"),
+        ("Ctrl+J", "Duplicate layer"),
+        ("Ctrl+E", "Merge layer down"),
+        ("Ctrl+Alt+G", "Create or release clipping mask"),
+        ("Ctrl+G", "Group the layer"),
+        ("Ctrl+Shift+G", "Ungroup"),
+        ("Ctrl+0", "Fit in window"),
+        ("Ctrl+1", "Actual size"),
+        ("Ctrl+Plus / Minus", "Zoom"),
+        ("Ctrl+\\", "Second view"),
+        ("[ and ]", "Brush size"),
+        (
+            "Enter",
+            "Crop, accept a placed picture, or apply a transform",
+        ),
+        ("Esc", "Close the operation panel, or cancel a transform"),
+        ("\\ (hold)", "Compare a preview with the original"),
+    ]
+    .into_iter()
+    .filter(|(k, _)| shell::key_hint_on(k, web).is_some())
+    .collect();
+    (tools, keys)
+}
+
+#[cfg(test)]
+mod shortcut_list_tests {
+    use super::*;
+
+    /// UX-11: every tool's key is listed, keys are written one way, and
+    /// the browser's own keys are not offered on the web.
+    #[test]
+    fn the_shortcut_list_is_whole() {
+        let (tools, keys) = shortcut_lists(false);
+        for t in Tool::ALL {
+            assert!(tools.iter().any(|(_, n)| *n == t.name()), "{}", t.name());
+        }
+        assert!(tools.iter().any(|(k, n)| k == "R" && *n == "Ruler"));
+        assert!(tools.iter().any(|(k, n)| k == "G" && *n == "Gradient"));
+        assert!(
+            keys.iter()
+                .any(|(k, n)| *k == "Ctrl+\\" && *n == "Second view")
+        );
+        assert!(keys.iter().all(|(k, _)| !k.starts_with("Shift+Ctrl")));
+        assert!(keys.iter().any(|(k, _)| *k == "Ctrl+N"));
+        let (tools, keys) = shortcut_lists(true);
+        assert!(tools.iter().all(|(_, n)| *n != "Object selection"));
+        for gone in ["Ctrl+N", "Ctrl+Shift+N", "Ctrl+W"] {
+            assert!(keys.iter().all(|(k, _)| *k != gone), "{gone}");
+        }
+    }
+}
+
 fn item(
     ui: &mut egui::Ui,
     label: &str,
@@ -7019,7 +7305,7 @@ fn item(
     chosen: &mut Option<Cmd>,
 ) {
     let mut b = egui::Button::new(label);
-    if let Some(s) = shortcut {
+    if let Some(s) = shortcut.and_then(shell::key_hint) {
         b = b.shortcut_text(s);
     }
     // What it does, as the operations' items say (UX-57).
@@ -7319,6 +7605,15 @@ impl App {
         self.panel.split.then_some(self.panel.split_at)
     }
 
+    /// The size of the second view's own texture (none while it shares the
+    /// main view's), for tests.
+    #[doc(hidden)]
+    pub fn second_texture_size_for_test(&self) -> Option<[usize; 2]> {
+        self.docs
+            .get(self.active)
+            .and_then(|d| d.second_texture_size())
+    }
+
     /// The unedited picture shows instead of the preview (Hold to compare),
     /// for tests.
     #[doc(hidden)]
@@ -7596,14 +7891,30 @@ impl eframe::App for App {
                 // UX-193: a bar wider than the window (a phone in
                 // landscape, the Brush's many settings) scrolls sideways
                 // rather than running off the screen.
-                egui::ScrollArea::horizontal()
+                let swipe = self.bar_swipe_frame(ui.ctx());
+                let mut area = egui::ScrollArea::horizontal()
                     .id_salt("options-bar")
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        ui.add_space(3.0);
-                        self.options_bar(ui);
-                        ui.add_space(3.0);
-                    });
+                    .auto_shrink([false, true]);
+                if let Some(x) = swipe {
+                    area = area.horizontal_scroll_offset(x);
+                }
+                let out = area.show(ui, |ui| {
+                    if swipe.is_some() {
+                        // UX-257: while a finger swipes the bar, its
+                        // controls under the finger do not take the swipe
+                        // (and look as they did).
+                        ui.visuals_mut().disabled_alpha = 1.0;
+                        ui.disable();
+                    }
+                    ui.add_space(3.0);
+                    self.options_bar(ui);
+                    ui.add_space(3.0);
+                });
+                self.bar = (
+                    out.inner_rect,
+                    out.state.offset.x,
+                    out.content_size.x > out.inner_rect.width() + 1.0,
+                );
             });
         }
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
@@ -8039,6 +8350,38 @@ mod preview_problem_tests {
 
 /// UX-133: how long until the agent activity label needs its next frame:
 /// while it is recent, every half second or when it fades; never once faded.
+/// What a live preview of the active layer's new pixels shows: the whole
+/// picture with them, transparent parts over the checkerboard as the
+/// canvas draws them. `None` when the preview shows as it is (one opaque
+/// layer, or a preview of another size).
+fn preview_composite(stack: &crate::engine::layers::Stack, img: &Image) -> Option<Image> {
+    ((img.w, img.h) == (stack.w, stack.h) && (stack.layers.len() > 1 || !stack.is_simple()))
+        .then(|| stack.display(Some(img)))
+}
+
+#[cfg(test)]
+mod preview_composite_tests {
+    use super::*;
+
+    /// A transparent part of a one-layer picture previews over the
+    /// checkerboard, not as the white its pixels hold.
+    #[test]
+    fn transparency_shows_in_the_preview() {
+        let mut stack = crate::engine::layers::Stack::new(Image::new(16, 16, [255, 255, 255]));
+        if let crate::engine::layers::Content::Pixels { alpha, .. } = &mut stack.layers[0].content {
+            alpha.data.fill(0);
+        }
+        let preview = Image::new(16, 16, [255, 255, 255]);
+        let shown = preview_composite(&stack, &preview).expect("composited");
+        // The checkerboard's darker squares.
+        assert_eq!(shown.get(0, 0), [204, 204, 204]);
+        assert_eq!(shown.get(8, 0), [255, 255, 255]);
+        // An opaque picture's preview shows as it is.
+        let opaque = crate::engine::layers::Stack::new(Image::new(16, 16, [0, 0, 0]));
+        assert!(preview_composite(&opaque, &preview).is_none());
+    }
+}
+
 pub fn agent_repaint_after(activity: Option<&(String, f64)>, now: f64) -> Option<f64> {
     let (_, at) = activity?;
     let left = AGENT_LABEL_SECS - (now - at);

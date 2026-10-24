@@ -14,6 +14,7 @@ use super::{App, Dialog, Preview, apply, catalog_ui, platform, widgets};
 use crate::core::Image;
 use crate::engine::blend::{BlendMode, Mix};
 use crate::engine::catalog::{self, Operation, Reach};
+use crate::engine::layers::LayerCmd;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DockTab {
@@ -175,6 +176,9 @@ enum Entry {
     Layers,
     /// Picks a tool (UX-58).
     Tool(Tool),
+    /// A Layer menu command (UX-254): its label, command, key and
+    /// people's words for it.
+    Layer(&'static str, LayerCmd, Option<&'static str>, &'static str),
     /// UX-164: interface size: larger (1), smaller (-1), normal (0).
     Interface(i8),
     /// Layer › Remove background (an on-device model; desktop).
@@ -205,6 +209,7 @@ impl Entry {
             Entry::History => "Panel › History".into(),
             Entry::Layers => "Panel › Layers".into(),
             Entry::Tool(t) => format!("Tools › {} tool", t.name()),
+            Entry::Layer(l, ..) => (*l).into(),
             Entry::Interface(1) => "View › Larger interface".into(),
             Entry::Interface(-1) => "View › Smaller interface".into(),
             Entry::Interface(_) => "View › Normal interface size".into(),
@@ -330,6 +335,11 @@ impl Entry {
                 _ => "",
             },
             Entry::Tool(Tool::Crop) => "crop trim cut",
+            Entry::Layer(.., w) => w,
+            // M-8: the Move tool's frame transforms the layer.
+            Entry::Tool(Tool::Move) => {
+                "move transform free transform rotate layer scale layer resize layer turn handles"
+            }
             Entry::Tool(Tool::Text) => "text type caption words title",
             Entry::Tool(Tool::Heal) => "blemish spot",
             Entry::Tool(Tool::Wand) => "select color",
@@ -480,6 +490,11 @@ fn entries() -> Vec<Entry> {
             }
         }
     }
+    v.extend(
+        layer_commands()
+            .into_iter()
+            .map(|(l, c, k, w)| Entry::Layer(l, c, k, w)),
+    );
     v.extend(Tool::ALL.into_iter().filter(|t| t.here()).map(Entry::Tool));
     // UX-164: last, so a word they share ("smaller") finds the
     // picture's commands first.
@@ -490,6 +505,116 @@ fn entries() -> Vec<Entry> {
     ]);
     v.push(Entry::RemoveBackground);
     v
+}
+
+/// UX-254: the Layer menu's commands as the command search finds them:
+/// label, command, key, and people's words for each.
+#[allow(clippy::type_complexity)]
+fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'static str)> {
+    vec![
+        (
+            "Layer › New layer",
+            LayerCmd::New,
+            Some("Ctrl+Shift+N"),
+            "add layer blank empty transparent",
+        ),
+        (
+            "Layer › Duplicate layer",
+            LayerCmd::Duplicate,
+            Some("Ctrl+J"),
+            "copy layer",
+        ),
+        (
+            "Layer › Delete layer",
+            LayerCmd::Delete,
+            None,
+            "remove layer",
+        ),
+        (
+            "Layer › Layer mask › Add from selection",
+            LayerCmd::MaskFromSelection,
+            None,
+            "add mask new mask",
+        ),
+        (
+            "Layer › Layer mask › Invert",
+            LayerCmd::InvertMask,
+            None,
+            "invert mask",
+        ),
+        (
+            "Layer › Layer mask › Delete",
+            LayerCmd::DeleteMask,
+            None,
+            "delete mask remove mask",
+        ),
+        (
+            "Layer › Layer mask › Refine edge",
+            LayerCmd::RefineMask(8),
+            None,
+            "refine mask edge hair",
+        ),
+        (
+            "Layer › Bring forward",
+            LayerCmd::MoveUp,
+            Some("Ctrl+]"),
+            "layer up raise order arrange",
+        ),
+        (
+            "Layer › Send backward",
+            LayerCmd::MoveDown,
+            Some("Ctrl+["),
+            "layer down lower order arrange",
+        ),
+        (
+            "Layer › Group layer",
+            LayerCmd::Group,
+            Some("Ctrl+G"),
+            "group layers folder",
+        ),
+        (
+            "Layer › Ungroup",
+            LayerCmd::Ungroup,
+            Some("Ctrl+Shift+G"),
+            "ungroup group",
+        ),
+        (
+            "Layer › Merge down",
+            LayerCmd::MergeDown,
+            Some("Ctrl+E"),
+            "merge layers merge group combine",
+        ),
+        (
+            "Layer › Flatten image",
+            LayerCmd::Flatten,
+            None,
+            "flatten merge all layers one layer",
+        ),
+        (
+            "Layer › Create or release clipping mask",
+            LayerCmd::Clip,
+            Some("Ctrl+Alt+G"),
+            "clipping mask clip",
+        ),
+        (
+            "Layer › Match colors to layers below",
+            LayerCmd::MatchBelow(80),
+            None,
+            "match colors harmonize blend in",
+        ),
+    ]
+}
+
+/// The key shown for a command: none, in the browser, for keys it keeps
+/// for itself (new window, new private window, close the tab), which the
+/// page never receives (UX-29, UX-255).
+pub fn key_hint(key: &str) -> Option<&str> {
+    key_hint_on(key, cfg!(target_arch = "wasm32"))
+}
+
+pub fn key_hint_on(key: &str, web: bool) -> Option<&str> {
+    const BROWSER_KEYS: [&str; 5] = ["Ctrl+N", "Ctrl+Shift+N", "Ctrl+W", "Ctrl+T", "Ctrl+Shift+T"];
+    (!(key.is_empty() || web && BROWSER_KEYS.contains(&key))).then_some(key)
 }
 
 fn search(all: &[Entry], query: &str) -> Vec<Entry> {
@@ -1474,7 +1599,8 @@ impl App {
             });
         });
         ui.label(RichText::new(SECOND_VIEW_HINT).weak().small());
-        let tex = d.texture(&ctx).id();
+        // Its own reduction for its own zoom, not the main view's.
+        let tex = d.second_texture(&ctx, z.max(1.0 / 32.0));
         let size = vec2(d.img.w as f32, d.img.h as f32) * z.max(1.0 / 32.0);
         let mut area = egui::ScrollArea::both()
             .id_salt("second-view")
@@ -1594,11 +1720,14 @@ impl App {
                                         if r.clicked() {
                                             run = Some(e.clone());
                                         }
-                                        if let Entry::Cmd(_, _, Some(k)) = e {
+                                        if let Entry::Cmd(_, _, Some(k))
+                                        | Entry::Layer(_, _, Some(k), _) = e
+                                            && let Some(k) = key_hint(k)
+                                        {
                                             ui.with_layout(
                                                 egui::Layout::right_to_left(egui::Align::Center),
                                                 |ui| {
-                                                    ui.label(RichText::new(*k).weak().small());
+                                                    ui.label(RichText::new(k).weak().small());
                                                 },
                                             );
                                         }
@@ -1650,6 +1779,13 @@ impl App {
                 self.panel.visible = true;
             }
             Some(Entry::Tool(t)) => self.tools.tool = t,
+            Some(Entry::Layer(_, c, ..)) => {
+                if !self.docs.is_empty() && self.job.is_none() {
+                    self.layer_cmd(c);
+                    self.panel.tab = DockTab::Layers;
+                    self.panel.visible = true;
+                }
+            }
             Some(Entry::Interface(step)) => super::change_interface(ctx, step),
             #[cfg(not(target_arch = "wasm32"))]
             Some(Entry::RemoveBackground) => {

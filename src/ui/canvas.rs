@@ -445,33 +445,43 @@ pub enum Mode {
 }
 
 /// The color at (x, y), or the average of the `n` × `n` pixels around it
-/// (the eyedropper's sample size, UX-34).
-pub fn sample(img: &crate::core::Image, x: usize, y: usize, n: usize) -> Rgb {
+/// (the eyedropper's sample size, UX-34), each weighed by how opaque it is
+/// in `alpha`; `None` where they are all transparent (no color to pick).
+pub fn sample(
+    img: &crate::core::Image,
+    alpha: Option<&crate::core::Mask>,
+    x: usize,
+    y: usize,
+    n: usize,
+) -> Option<Rgb> {
     let r = n.max(1) / 2;
+    let (x, y) = (
+        x.min(img.w.saturating_sub(1)),
+        y.min(img.h.saturating_sub(1)),
+    );
     let (x0, y0) = (x.saturating_sub(r), y.saturating_sub(r));
     let (x1, y1) = ((x + r + 1).min(img.w), (y + r + 1).min(img.h));
-    let mut sum = [0u32; 3];
-    let mut count = 0;
+    let mut sum = [0u64; 3];
+    let mut weight = 0u64;
     for yy in y0..y1 {
         for xx in x0..x1 {
+            let a = alpha
+                .filter(|m| (m.w, m.h) == (img.w, img.h))
+                .map_or(255, |m| m.get(xx, yy)) as u64;
             let p = img.get(xx, yy);
             for c in 0..3 {
-                sum[c] += p[c] as u32;
+                sum[c] += p[c] as u64 * a;
             }
-            count += 1;
+            weight += a;
         }
     }
-    if count == 0 {
-        return img.get(
-            x.min(img.w.saturating_sub(1)),
-            y.min(img.h.saturating_sub(1)),
-        );
-    }
-    [
-        (sum[0] / count) as u8,
-        (sum[1] / count) as u8,
-        (sum[2] / count) as u8,
-    ]
+    (weight > 0).then(|| {
+        [
+            (sum[0] / weight) as u8,
+            (sum[1] / weight) as u8,
+            (sum[2] / weight) as u8,
+        ]
+    })
 }
 
 pub enum Event {
@@ -480,7 +490,8 @@ pub enum Event {
     TextAt(Pos2, Combine),
     MoveSelection(i64, i64),
     Deselect,
-    Picked(Rgb),
+    /// The eyedropper's color; `None` on a transparent spot.
+    Picked(Option<Rgb>),
     BrushDown {
         erase: bool,
     },
@@ -637,6 +648,19 @@ pub fn canvas(
             painter.rect_filled(resp.rect.expand(1.0), 0.0, Color32::from_gray(20));
             let shown = resp.rect;
             painter.image(tex, shown, full_uv, Color32::WHITE);
+            // Before | after (UX-61): the unedited half is part of the
+            // picture, under the grid, guides and rulers drawn over it.
+            let before = view.split.zip(original).filter(|_| reshaped.is_none());
+            if let Some((at, orig)) = before {
+                let r = resp.rect;
+                let x = r.left() + r.width() * at;
+                painter.image(
+                    orig,
+                    Rect::from_min_max(r.min, pos2(x, r.max.y)),
+                    Rect::from_min_max(pos2(0.0, 0.0), pos2(at, 1.0)),
+                    Color32::WHITE,
+                );
+            }
             // UX-155: the grid, only where its cells are big enough to
             // tell apart, and only the lines in view.
             if tools.grid && reshaped.is_none() {
@@ -651,18 +675,10 @@ pub fn canvas(
                     pull_guides(ui, doc, resp.rect, clip, zoom, tools.snap);
                 }
             }
-            // Before | after, with a divider to drag (UX-61).
-            if let (Some(at), Some(orig)) = (view.split, original)
-                && reshaped.is_none()
-            {
+            // The divider to drag between before and after (UX-61).
+            if let Some((at, _)) = before {
                 let r = resp.rect;
                 let x = r.left() + r.width() * at;
-                painter.image(
-                    orig,
-                    Rect::from_min_max(r.min, pos2(x, r.max.y)),
-                    Rect::from_min_max(pos2(0.0, 0.0), pos2(at, 1.0)),
-                    Color32::WHITE,
-                );
                 let seen = r.intersect(clip);
                 painter.line_segment(
                     [pos2(x, seen.top()), pos2(x, seen.bottom())],
@@ -675,16 +691,18 @@ pub fn canvas(
                     Color32::from_gray(30),
                     egui::Stroke::new(2.0, Color32::WHITE),
                 );
+                // Below the top ruler when it shows.
+                let label_top = if tools.rulers { 24.0 } else { 8.0 };
                 let font = egui::FontId::proportional(12.0);
                 for (text, pos, align) in [
                     (
                         "Before",
-                        pos2(x - 8.0, seen.top() + 8.0),
+                        pos2(x - 8.0, seen.top() + label_top),
                         egui::Align2::RIGHT_TOP,
                     ),
                     (
                         "After",
-                        pos2(x + 8.0, seen.top() + 8.0),
+                        pos2(x + 8.0, seen.top() + label_top),
                         egui::Align2::LEFT_TOP,
                     ),
                 ] {
@@ -911,6 +929,7 @@ pub fn canvas(
                             {
                                 ev.push(Event::Picked(sample(
                                     &doc.img,
+                                    doc.stack.active_alpha(),
                                     p.x as usize,
                                     p.y as usize,
                                     tools.sample as usize,
@@ -2374,18 +2393,30 @@ mod grid_tests {
 #[cfg(test)]
 mod sample_tests {
     use super::sample;
-    use crate::core::Image;
+    use crate::core::{Image, Mask};
 
     #[test]
     fn the_eyedropper_can_average() {
         let mut img = Image::new(5, 5, [0; 3]);
         img.set(2, 2, [100, 100, 100]);
-        assert_eq!(sample(&img, 2, 2, 1), [100, 100, 100]);
+        assert_eq!(sample(&img, None, 2, 2, 1), Some([100, 100, 100]));
         // 3 x 3 around the middle: one bright pixel in nine.
-        assert_eq!(sample(&img, 2, 2, 3), [11, 11, 11]);
+        assert_eq!(sample(&img, None, 2, 2, 3), Some([11, 11, 11]));
         // At a corner the window is cut by the edge, not wrapped.
-        assert_eq!(sample(&img, 0, 0, 3), [0, 0, 0]);
-        assert_eq!(sample(&img, 4, 4, 5), [11, 11, 11]);
+        assert_eq!(sample(&img, None, 0, 0, 3), Some([0, 0, 0]));
+        assert_eq!(sample(&img, None, 4, 4, 5), Some([11, 11, 11]));
+    }
+
+    /// Transparent pixels hold no color: alone they give none, beside
+    /// opaque ones they do not count.
+    #[test]
+    fn the_eyedropper_skips_transparency() {
+        let mut img = Image::new(5, 5, [255; 3]);
+        img.set(2, 2, [100, 100, 100]);
+        let mut alpha = Mask::empty(5, 5);
+        assert_eq!(sample(&img, Some(&alpha), 2, 2, 1), None);
+        alpha.set(2, 2, 255);
+        assert_eq!(sample(&img, Some(&alpha), 2, 2, 3), Some([100, 100, 100]));
     }
 }
 
