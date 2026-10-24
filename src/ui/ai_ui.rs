@@ -17,7 +17,7 @@ use crate::core::Image;
 /// A download under way: its progress and its outcome.
 type Running = (Arc<Progress>, Receiver<Result<(), String>>);
 
-/// What to do once the model is downloaded (UX-254): the command that
+/// What to do once the model is downloaded (UX-259): the command that
 /// needed it runs.
 pub enum AfterDownload {
     /// Apply from the operation's panel: pressed again if the panel is
@@ -52,7 +52,7 @@ impl ModelDownload {
     }
 }
 
-/// UX-254: what an agent is told when a model it needs is missing and the
+/// UX-259: what an agent is told when a model it needs is missing and the
 /// window now offers the download.
 pub fn offered_to_agent(reply: &str, spec: &ModelSpec) -> String {
     reply.replace(
@@ -102,7 +102,7 @@ impl App {
         false
     }
 
-    /// UX-254: an agent's call failed because a model is missing: the
+    /// UX-259: an agent's call failed because a model is missing: the
     /// window offers the download, and the agent is told so.
     pub(super) fn offer_for_agent(&mut self, reply: Option<String>) -> Option<String> {
         let r = reply?;
@@ -267,7 +267,7 @@ impl App {
                                 dl.progress = Some((p, rx));
                                 dl.error = None;
                             }
-                            // UX-254: named for assistive tools like
+                            // UX-259: named for assistive tools like
                             // Download (a modal's buttons are otherwise
                             // easy to miss).
                             let later = ui.button("Not now");
@@ -297,7 +297,7 @@ impl App {
         }
     }
 
-    /// UX-254: the model is here: the command that needed it runs.
+    /// UX-259: the model is here: the command that needed it runs.
     pub(super) fn after_download(&mut self, spec: &ModelSpec, then: Option<AfterDownload>) {
         match then {
             Some(AfterDownload::Panel(op, params)) => {

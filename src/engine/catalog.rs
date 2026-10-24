@@ -1503,7 +1503,7 @@ impl<'a> Args<'a> {
         match self.v.get(name) {
             None | Some(Value::Null) => Ok(default),
             Some(x) => {
-                // A whole number, also written as 4.0; not 4.5 (AS-94).
+                // A whole number, also written as 4.0; not 4.5 (AS-98).
                 let n = x
                     .as_i64()
                     .or_else(|| {

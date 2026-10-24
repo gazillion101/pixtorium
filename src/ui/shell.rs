@@ -176,7 +176,7 @@ enum Entry {
     Layers,
     /// Picks a tool (UX-58).
     Tool(Tool),
-    /// A Layer menu command (UX-254): its label, command, key and
+    /// A Layer menu command (UX-262): its label, command, key and
     /// people's words for it.
     Layer(&'static str, LayerCmd, Option<&'static str>, &'static str),
     /// UX-164: interface size: larger (1), smaller (-1), normal (0).
@@ -507,7 +507,7 @@ fn entries() -> Vec<Entry> {
     v
 }
 
-/// UX-254: the Layer menu's commands as the command search finds them:
+/// UX-262: the Layer menu's commands as the command search finds them:
 /// label, command, key, and people's words for each.
 #[allow(clippy::type_complexity)]
 fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'static str)> {
@@ -607,7 +607,7 @@ fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'stat
 
 /// The key shown for a command: none, in the browser, for keys it keeps
 /// for itself (new window, new private window, close the tab), which the
-/// page never receives (UX-29, UX-255).
+/// page never receives (UX-29, UX-264).
 pub fn key_hint(key: &str) -> Option<&str> {
     key_hint_on(key, cfg!(target_arch = "wasm32"))
 }
@@ -1309,7 +1309,7 @@ impl App {
                 }
                 let label = if brush { "Use for brush" } else { "Apply" };
                 let (reset, mut result) = self.panel_footer(ui, previewing, runnable, label);
-                // UX-254: its model has just been downloaded.
+                // UX-259: its model has just been downloaded.
                 if std::mem::take(&mut self.apply_now) && runnable && !brush {
                     result = Some(true);
                 }
@@ -1348,7 +1348,7 @@ impl App {
                         #[cfg(not(target_arch = "wasm32"))]
                         let offered_before = self.model_download.is_some();
                         self.accept_catalog(op, params.clone());
-                        // UX-254: its model is being offered for download:
+                        // UX-259: its model is being offered for download:
                         // nothing was applied yet; the panel stays, and
                         // Apply is pressed again once the model is here.
                         #[cfg(not(target_arch = "wasm32"))]

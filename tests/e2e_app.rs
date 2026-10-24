@@ -99,7 +99,7 @@ impl Run {
     }
 }
 
-/// UX-254: the command search finds the Layer menu's commands by their
+/// UX-262: the command search finds the Layer menu's commands by their
 /// names and by people's words, and runs them.
 #[test]
 fn the_command_search_finds_layer_commands() {
@@ -257,7 +257,7 @@ fn the_model_download_offer_is_modal() {
     );
 }
 
-/// UX-254: Apply with the model missing offers the download and says
+/// UX-259: Apply with the model missing offers the download and says
 /// nothing was applied; once it is downloaded the command runs by itself.
 #[test]
 fn a_missing_model_is_offered_and_the_command_runs_after_the_download() {
@@ -298,7 +298,7 @@ fn a_missing_model_is_offered_and_the_command_runs_after_the_download() {
     }
 }
 
-/// UX-254: an agent's call that needs a missing model makes the window
+/// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]
 fn an_agents_call_that_needs_a_missing_model_offers_the_download() {
@@ -8117,7 +8117,7 @@ fn a_recorded_macro_replays_the_steps() {
     assert_eq!(look(&r), done, "played back");
 }
 
-/// UX-254: a macro kept before the check that plays itself through another
+/// UX-261: a macro kept before the check that plays itself through another
 /// is not played from Edit › Macros, and one that plays such a macro stops
 /// at that step, in words (playing them had overflowed the stack).
 #[test]
@@ -8969,7 +8969,7 @@ fn fingers_meeting_at_one_point_do_not_crash() {
     }
 }
 
-/// UX-254 (#467): a second finger cancels the drag the first one began:
+/// UX-260 (#467): a second finger cancels the drag the first one began:
 /// a pinch on the picture records nothing with the Rectangle or the Move
 /// tool, and a handle's scale is taken back.
 #[test]

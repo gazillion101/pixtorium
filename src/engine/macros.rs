@@ -172,7 +172,7 @@ pub fn find(name: &str) -> Option<Macro> {
         .find(|m| m.name.eq_ignore_ascii_case(name.trim()))
 }
 
-/// How deep macros may play other macros (UX-254).
+/// How deep macros may play other macros (UX-261).
 pub const MAX_DEPTH: usize = 8;
 
 /// The macro a step plays (`macro play` or `macro batch`), if it plays one.
@@ -188,7 +188,7 @@ pub fn played_by(step: &Step) -> Option<&str> {
     }
 }
 
-/// UX-254: the chain of names by which `m` comes to play itself, directly
+/// UX-261: the chain of names by which `m` comes to play itself, directly
 /// or through other macros in `kept` (`m` stands for one of the same
 /// name), or None when it never does.
 pub fn loop_in(m: &Macro, kept: &[Macro]) -> Option<Vec<String>> {
@@ -238,7 +238,7 @@ pub fn loop_message(path: &[String]) -> String {
 }
 
 /// Keeps `m`, replacing one of the same name; refuses one that would play
-/// itself (UX-254).
+/// itself (UX-261).
 pub fn keep(m: Macro) -> Result<(), String> {
     if let Some(path) = loop_in(&m, &all()) {
         return Err(loop_message(&path));
@@ -287,7 +287,7 @@ mod tests {
         assert_eq!(steps[2].request(3), None);
     }
 
-    /// UX-254: the chain by which a macro plays itself.
+    /// UX-261: the chain by which a macro plays itself.
     #[test]
     fn a_loop_is_found_with_its_chain() {
         let plays = |n: &str| Step::tool("macro", json!({"action": "play", "name": n}));

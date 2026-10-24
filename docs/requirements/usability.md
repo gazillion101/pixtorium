@@ -651,13 +651,13 @@ issues closed).
   the welcome and Export are: clicks behind it do nothing, Esc closes it
   (and stops a download under way), and it is only as tall as its text
   and buttons.
-- **UX-255 A hosted provider without a key says so.** Under the
+- **UX-263 A hosted provider without a key says so.** Under the
   Assistant's model choice, a hosted provider with no key entered reads
   "Paste an Anthropic (Claude) key below to use it; nothing is sent until
   then. With a key, your words and a small preview of the picture go to
   them." instead of "Uses Anthropic (Claude) with your key…" (the web
   app starts on Anthropic with no key, and said it used one).
-- **UX-254 A missing model is offered wherever it is needed, and the
+- **UX-259 A missing model is offered wherever it is needed, and the
   command then runs.** When a command needs an on-device model that is not
   downloaded, from a menu, a tool, an operation's panel, the assistant or
   an outside agent, the window offers the download (UX-73). Nothing is
@@ -1851,7 +1851,7 @@ issues closed).
   ignore that press and the drag that follows: nothing is drawn, selected
   or moved (a drag that closed the Kind list also drew a shape).
 
-- **UX-254 A pinch only zooms.** On a touch screen two fingers on the
+- **UX-260 A pinch only zooms.** On a touch screen two fingers on the
   picture zoom (and the view pans); they never also run the tool. When a
   second finger comes down during a drag the first one began, that drag
   is dropped with nothing recorded: no selection, no "Move layer", no
@@ -1859,7 +1859,7 @@ issues closed).
   before that drag stays as it was). The tools listen again once every
   finger is lifted. Fingers that meet at one point leave the zoom as it
   was (a pinch's ratio of no distance is not a zoom).
-- **UX-254 A macro never plays itself.** Keeping a macro that would play
+- **UX-261 A macro never plays itself.** Keeping a macro that would play
   itself (a `macro play` or `macro batch` step naming it, directly or
   through other macros) is refused, naming the chain ("A → B → A"); one
   kept before this check is not played, from Edit › Macros, by an agent
@@ -1895,13 +1895,13 @@ issues closed).
   downloaded file and in the tab alike (it was "a_b.png" on disk and
   "a/b.png" on the tab).
 
-- **UX-255 No keys the browser keeps.** On the web, menus, the command
+- **UX-264 No keys the browser keeps.** On the web, menus, the command
   search and Help › Keyboard shortcuts show no key for New (Ctrl+N), New
   layer (Ctrl+Shift+N) or Close (Ctrl+W): the browser opens a window, a
   private window or closes the tab before the page sees them (as UX-29
   says for Ctrl+W). The commands stay in their menus.
 
-- **UX-254 The command search finds the Layer menu.** Ctrl+K finds every
+- **UX-262 The command search finds the Layer menu.** Ctrl+K finds every
   Layer menu command by its name (New layer, Duplicate layer, Delete
   layer, Layer mask › Add from selection, Invert, Delete, Refine edge,
   Bring forward, Send backward, Group layer, Ungroup, Merge down, Flatten

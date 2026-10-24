@@ -726,7 +726,7 @@ pub struct App {
     /// Tests: the on-device models count as not downloaded.
     #[cfg(not(target_arch = "wasm32"))]
     models_hidden_for_test: bool,
-    /// UX-254: the open panel's Apply is pressed on the next frame (its
+    /// UX-259: the open panel's Apply is pressed on the next frame (its
     /// model has just been downloaded).
     apply_now: bool,
 }
@@ -1376,7 +1376,7 @@ impl App {
             && self.agent_waiting.is_none()
             && let Some(req) = self.agent_queue.pop_front()
         {
-            // UX-254: a model that is not here is offered in the window,
+            // UX-259: a model that is not here is offered in the window,
             // and the agent is told so.
             if let Some(spec) = agent::model_needed(&req.body)
                 && !self.model_ready(spec)
@@ -4630,7 +4630,7 @@ impl App {
         if let Some(spec) = ai_ui::model_for(op.name, &params)
             && !self.model_ready(spec)
         {
-            // UX-254: it runs once the model is downloaded.
+            // UX-259: it runs once the model is downloaded.
             let again = ai_ui::AfterDownload::Run(Box::new(move |app: &mut App| {
                 app.run_catalog(op, params);
                 app.notify_applied(op.title);

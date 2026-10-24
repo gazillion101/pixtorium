@@ -739,7 +739,7 @@ never looking at what it had done:
   upstream, or a repository taken over, cannot change what runs.
   lesson}`.
 
-- **AS-93 Edge cases an agent can reach say what happened.** Found by the
+- **AS-97 Edge cases an agent can reach say what happened.** Found by the
   headless stress test of 0.2.1:
   - `perspective` takes corners that go round a four-sided shape whose
     sides don't cross (top-left, top-right, bottom-right, bottom-left); a
@@ -762,7 +762,7 @@ never looking at what it had done:
   - Calculate and the other operations that use another open image are
     not adjustment layers (L-30).
 
-- **AS-94 Arguments are checked, and errors read plainly.** An agent's
+- **AS-98 Arguments are checked, and errors read plainly.** An agent's
   argument of the wrong kind or outside its range is refused, naming the
   argument and what it takes, instead of being cut to the range, rounded,
   or ignored: `layer transform` numbers (scales 0.01 to 100, negative to

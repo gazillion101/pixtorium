@@ -265,7 +265,7 @@ pub fn coverage(m: &crate::core::Mask) -> f64 {
     let n = m.data.iter().filter(|&&v| v >= 128).count();
     let pct = n as f64 * 100.0 / m.data.len().max(1) as f64;
     let rounded = (pct * 10.0).round() / 10.0;
-    // A few pixels are not "0.0 %" (AS-94): their share, unrounded.
+    // A few pixels are not "0.0 %" (AS-98): their share, unrounded.
     if n > 0 && rounded == 0.0 {
         pct
     } else {
@@ -1014,7 +1014,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                             ..TextSpec::default()
                         }
                     };
-                    // AS-94: a size outside 4..2000 points is refused, not cut.
+                    // AS-98: a size outside 4..2000 points is refused, not cut.
                     if let Some(n) = a.get("size") {
                         n.as_f64()
                             .filter(|n| (4.0..=2000.0).contains(n))
@@ -1936,7 +1936,7 @@ pub fn play_macro(
     thread_local! {
         static DEPTH: Cell<usize> = const { Cell::new(0) };
     }
-    // UX-254: a macro that plays itself is not played at all, and macros
+    // UX-261: a macro that plays itself is not played at all, and macros
     // playing macros stop at a depth limit.
     if let Some(path) = macros::loop_in(m, &macros::all()) {
         return Err(format!("macro {}: {}", m.name, macros::loop_message(&path)));
@@ -2229,7 +2229,7 @@ fn color_arg(a: &Map<String, Value>, k: &str) -> Result<Option<crate::core::Rgb>
 
 /// `x`, `y`, `width`, `height` when all are present.
 /// A whole-number argument, or None when it is not given; anything else,
-/// or one outside `lo..=hi`, is refused in words (AS-94).
+/// or one outside `lo..=hi`, is refused in words (AS-98).
 fn opt_int(a: &Map<String, Value>, k: &str, lo: i64, hi: i64) -> Result<Option<i64>, String> {
     let Some(v) = a.get(k) else { return Ok(None) };
     let n = v
@@ -2779,7 +2779,7 @@ mod tests {
         );
     }
 
-    /// UX-254: a macro that plays itself, directly or through others, is
+    /// UX-261: a macro that plays itself, directly or through others, is
     /// refused when kept and not played when one is already kept; a long
     /// chain of macros playing macros stops at the depth limit.
     #[test]
@@ -4549,7 +4549,7 @@ mod tests {
         assert!(said(&r).contains("another open image"), "{}", said(&r));
     }
 
-    /// AS-94: arguments out of their range or of the wrong kind are
+    /// AS-98: arguments out of their range or of the wrong kind are
     /// refused in words, not quietly cut, rounded or ignored.
     #[test]
     fn bad_arguments_are_refused_in_words() {

@@ -400,7 +400,7 @@ pub struct Interaction {
     transform_drag: Option<(Zone, Affine, Pos2)>,
     /// The zone under the pointer (or being dragged), for the status line.
     pub zone: Option<Zone>,
-    /// UX-254: a second finger came down (or the press closed a menu):
+    /// UX-260: a second finger came down (or the press closed a menu):
     /// the tools ignore the pointer until every finger and button is up.
     held_off: bool,
 }
@@ -515,7 +515,7 @@ pub enum Event {
     MoveLayer(i64, i64),
     /// M-8, M-9: a drag on the frame: the transform so far, shown live.
     Transform(Affine),
-    /// UX-254: a pinch began during a drag on the frame: the transform
+    /// UX-260: a pinch began during a drag on the frame: the transform
     /// goes back to what it was before that drag.
     TransformBack(Affine),
     /// UX-177: the Ruler's line, while dragging and when let go.
@@ -813,7 +813,7 @@ pub fn canvas(
                 ants(&mut s.outline.iter().map(|[a, b]| (*a + off, *b + off)));
             }
 
-            // UX-254: a second finger makes it a pinch, which only zooms:
+            // UX-260: a second finger makes it a pinch, which only zooms:
             // the drag the first finger began is dropped, nothing recorded.
             let (pinch, down) = ui.input(|i| {
                 (

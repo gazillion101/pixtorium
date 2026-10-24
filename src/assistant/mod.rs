@@ -152,7 +152,7 @@ pub fn where_it_runs(provider: &str, has_key: bool) -> String {
                 .into()
         }
         id => match presets::preset(id) {
-            // UX-255: nothing is used, or sent, before there is a key.
+            // UX-263: nothing is used, or sent, before there is a key.
             Some(p) if !has_key => format!(
                 "Paste {} {} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them.",
                 if p.name.starts_with(['A', 'E', 'I', 'O', 'U']) {
@@ -2194,7 +2194,7 @@ mod tests {
             d.starts_with("Uses DeepSeek with your key") && d.contains("go to them"),
             "{d}"
         );
-        // UX-255: without a key it does not say it uses one.
+        // UX-263: without a key it does not say it uses one.
         let d = where_it_runs("anthropic", false);
         assert!(
             d.starts_with("Paste an Anthropic (Claude) key below"),
