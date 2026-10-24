@@ -150,13 +150,24 @@ pub fn history_name(label: &str) -> String {
 
 /// Takes what an offloaded call did into the app's image, as History steps.
 pub fn adopt(d: &mut Doc, (stack, selection, labels): After) {
-    for label in &labels {
+    // W-24: the last picture step takes the result by moving it, and the
+    // layers it replaces move into Undo, so a large picture's layers are
+    // not copied on the page (two copies paused it for half a second).
+    let last = labels.iter().rposition(|l| !is_selection_step(l));
+    let mut stack = Some(stack);
+    for (i, label) in labels.iter().enumerate() {
         if is_selection_step(label) {
             d.change_selection(label, selection.clone().and_then(Selection::from_soft));
         } else {
             let short = history_name(label);
-            d.push_stack_undo(&short);
-            d.set_stack(stack.clone());
+            if Some(i) == last {
+                if let Some(s) = stack.take() {
+                    d.set_stack_recorded(&short, s);
+                }
+            } else if let Some(s) = &stack {
+                d.push_stack_undo(&short);
+                d.set_stack(s.clone());
+            }
             if selection.as_ref().map(|m| (m.w, m.h))
                 != d.selection.as_ref().map(|s| (s.mask.w, s.mask.h))
             {
@@ -726,6 +737,31 @@ mod history_tests {
         assert_eq!(doc_id(&d), "q50-4");
         assert!(is_doc(&d, "q50-4") && is_doc(&d, &before));
         assert!(!is_doc(&d, "sample-photo-5") && !is_doc(&d, "sample-photo") && !is_doc(&d, ""));
+    }
+
+    /// W-24: an offloaded call's result is adopted as one step per
+    /// picture label, and Undo brings each earlier picture back (the last
+    /// step moves the result in instead of copying it).
+    #[test]
+    fn an_offloaded_result_is_adopted_with_undo() {
+        let mut d = Doc::new(1, "a".into(), None, Image::new(2, 1, [10; 3]));
+        let before = d.composite().px.clone();
+        let mut done = d.current_stack();
+        done.set_active_pixels(Image::new(2, 1, [200; 3])).unwrap();
+        adopt(&mut d, (done.clone(), None, vec!["Invert".into()]));
+        assert_eq!(d.composite().px, vec![[200; 3]; 2]);
+        assert_eq!(d.history(), vec!["Invert".to_string()]);
+        d.undo();
+        assert_eq!(d.composite().px, before);
+        // Two picture steps in one call: two History entries, each undone.
+        adopt(
+            &mut d,
+            (done, None, vec!["Look: Matte".into(), "Vignette".into()]),
+        );
+        assert_eq!(d.history().len(), 2);
+        d.undo();
+        d.undo();
+        assert_eq!(d.composite().px, before);
     }
 
     #[test]

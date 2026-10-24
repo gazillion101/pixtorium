@@ -317,7 +317,12 @@ that reason.
   is given back. The workers start loading with the editor. Where none
   can start, the work runs on the page, as before. A preview's picture is
   reduced for the screen as the picture's is (UX-161), not uploaded at
-  full size. The desktop runs the same tasks on threads.
+  full size. The desktop runs the same tasks on threads. When an
+  assistant's or agent's operation comes back, its result is moved into
+  the picture and the layers it replaces are moved into Undo, never
+  copied on the page (two copies of a 24-megapixel picture paused the
+  page for 120–750 ms; the longest pause is now under 70 ms on a quiet
+  machine, issue #477).
 
 - **W-25 The editor as one saved page.** `scripts/build-single-file.py`
   makes `build/pixtorium-single.html` from the site build: the page, its
