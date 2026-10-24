@@ -44,7 +44,7 @@ pub const PRESETS: &[Preset] = &[
         protocol: Protocol::OpenAi,
         root: "https://api.openai.com/v1",
         key_page: "https://platform.openai.com/api-keys",
-        default_model: "gpt-4o-mini",
+        default_model: "gpt-5.4-mini",
         note: "GPT models.",
     },
     Preset {
@@ -62,7 +62,7 @@ pub const PRESETS: &[Preset] = &[
         protocol: Protocol::OpenAi,
         root: "https://openrouter.ai/api/v1",
         key_page: "https://openrouter.ai/keys",
-        default_model: "",
+        default_model: "openai/gpt-5.4-mini",
         note: "One key for hundreds of models, many of them inexpensive.",
     },
     Preset {

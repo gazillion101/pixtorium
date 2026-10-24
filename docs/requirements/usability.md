@@ -641,6 +641,12 @@ issues closed).
   the welcome and Export are: clicks behind it do nothing, Esc closes it
   (and stops a download under way), and it is only as tall as its text
   and buttons.
+- **UX-255 A hosted provider without a key says so.** Under the
+  Assistant's model choice, a hosted provider with no key entered reads
+  "Paste an Anthropic (Claude) key below to use it; nothing is sent until
+  then. With a key, your words and a small preview of the picture go to
+  them." instead of "Uses Anthropic (Claude) with your key…" (the web
+  app starts on Anthropic with no key, and said it used one).
 - **UX-254 A missing model is offered wherever it is needed, and the
   command then runs.** When a command needs an on-device model that is not
   downloaded, from a menu, a tool, an operation's panel, the assistant or

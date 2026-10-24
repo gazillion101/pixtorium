@@ -47,11 +47,16 @@ drive the editor through MCP.
   MobileSAM, LaMa or MI-GAN, Real-ESRGAN, Depth Anything).
 - **Ask in words**: the prompt bar under the picture. The assistant edits
   with the same tools you have; every step is in History and can be
-  undone. By default it is Gemma 4 E4B running on this computer (through a
-  bundled llama.cpp); or any OpenAI-compatible server (Ollama, LM Studio),
-  or Anthropic's API with your key.
+  undone. By default it is Ollama's Gemma when Ollama runs here, else Gemma
+  4 E4B running on this computer (through a bundled llama.cpp); or any
+  OpenAI-compatible server (Ollama, LM Studio, llama.cpp), or a hosted
+  model with your own key: Anthropic (Claude), OpenAI, Google Gemini,
+  OpenRouter, DeepSeek, Qwen, Kimi or GLM. Add or replace things with a
+  picture model: Google Gemini or OpenAI with your key, or a server on this
+  computer.
 - **For agents**: Pixtorium is an MCP server. `pixtorium-mcp` edits files
-  headless over stdio; the desktop app, with Agents › Allow AI agents,
+  headless over stdio; the desktop app, with Agents › Let AI agents edit
+  (MCP),
   serves the open images at `http://127.0.0.1:8737/mcp`, so an agent works
   on what you see.
 - **Selections**: rectangle, ellipse, polygon, freehand, magic wand, Select
@@ -73,7 +78,12 @@ cargo run --release -- [image files…]
 
 The web version builds with [trunk](https://trunkrs.dev)
 (`rustup target add wasm32-unknown-unknown`, `cargo install trunk`, then
-`trunk serve`). In the browser everything but the AI features runs.
+`trunk serve`). The browser runs the editor and the assistant (with your
+own key, or a model server on this computer if the browser lets the page
+reach it), Generative fill and the picture models; the on-device models
+(Select subject, Remove background, Object selection, Remove object, Lens
+blur, Enlarge (AI)), Select sky, Refine edge, batch processing and the MCP
+server for agents are desktop-only.
 
 ### The assistant's model
 
@@ -84,8 +94,9 @@ development build, unpack a [llama.cpp release](https://github.com/ggml-org/llam
 into the data folder's `llama/` (`~/.local/share/pixtorium/llama`,
 `~/Library/Application Support/Pixtorium/llama`,
 `%LOCALAPPDATA%\Pixtorium\llama`) or put it on the PATH. Or choose Ollama,
-any OpenAI-compatible server, or Anthropic (with your API key) in the
-panel's settings.
+any OpenAI-compatible server, or a hosted provider with your API key
+(Anthropic, OpenAI, Google Gemini, OpenRouter, DeepSeek, Qwen, Kimi, GLM)
+in the panel's settings.
 
 ### Agents (MCP)
 
@@ -95,14 +106,16 @@ Headless, for files:
 {"mcpServers": {"pixtorium": {"command": "pixtorium-mcp"}}}
 ```
 
-Live, in the app (Agents › Allow AI agents): point the agent at
+Live, in the app (Agents › Let AI agents edit (MCP)): point the agent at
 `http://127.0.0.1:8737/mcp` (Streamable HTTP; local connections only;
 requests from web pages are refused).
 
 Tools: list_operations, apply, select (shapes, color, sky, subject, object),
-layers and layer, open/new/save/close images, view_image, pick_color,
-image_info, undo/redo, split_channels and, in the app, show_panel (open an
-operation for the user to fine-tune, or pick a tool for them).
+layers and layer, looks, lesson, macro, open/new/save/close images,
+list_images, view_image, pick_color, image_info, undo/redo, split_channels,
+generate_material and generate_place (for an agent with its own picture
+model) and, in the app, show_panel (open an operation for the user to
+fine-tune, or pick a tool for them).
 
 ## Develop
 

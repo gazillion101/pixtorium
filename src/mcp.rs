@@ -26,6 +26,7 @@ To find something in the picture: view_image {ruler: true} draws labeled lines a
 cell (A1 top left); then select {shape: object, cells: [\"F2\", \"F3\"]} with the cells the thing \
 covers (or box: [x, y, width, height], or points on it); the result shows the selection, so \
 check it before acting. Remove it with apply remove_object {expand: 18} and look at the result; \
+if parts, smears or a seam remain, remove it once more with expand 25, then stop and say what you see; \
 a selection covering far more than one thing means the cells were off. Add or replace content \
 with your own picture model: generate_material gives the area and the mask, generate_place \
 puts the result back as a masked layer. Every call's structuredContent says which History \

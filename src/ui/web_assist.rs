@@ -288,7 +288,10 @@ impl App {
             // UX-85: where it runs first; the engine's name after.
             ui.vertical(|ui| {
                 if web_model(m).is_some() {
-                    ui.label(crate::assistant::where_it_runs(&m.provider));
+                    ui.label(crate::assistant::where_it_runs(
+                        &m.provider,
+                        !m.key.trim().is_empty(),
+                    ));
                 }
                 ui.label(RichText::new(label).weak().small());
             });

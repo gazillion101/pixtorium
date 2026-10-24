@@ -15,7 +15,7 @@ const NOT_RUNNING: &str = "Pixtorium is not running, or Agents › Let AI agents
 
 /// AC-2.
 pub fn claude_code_command(url: &str) -> String {
-    format!("claude mcp add --transport http {NAME} {url}")
+    format!("claude mcp add -s user --transport http {NAME} {url}")
 }
 
 /// AC-3.
@@ -172,7 +172,7 @@ mod tests {
     fn commands_name_the_address() {
         assert_eq!(
             claude_code_command(URL),
-            "claude mcp add --transport http pixtorium http://127.0.0.1:8765/mcp"
+            "claude mcp add -s user --transport http pixtorium http://127.0.0.1:8765/mcp"
         );
         assert_eq!(
             codex_command(URL),

@@ -23,7 +23,9 @@ differently (checked 2026-10-09):
 - **AC-1** The Agents menu has a **Connect** section with one entry per
   agent: Claude Code, Codex, Claude Desktop, ChatGPT.
 - **AC-2 Claude Code**: **Copy command** copies
-  `claude mcp add --transport http pixtorium URL` (as now).
+  `claude mcp add -s user --transport http pixtorium URL`: for the
+  person (user scope), so it works in every project, not only the folder
+  where the command was run (Claude Code's default scope).
 - **AC-3 Codex**: **Copy command** copies
   `codex mcp add pixtorium --url URL`; the hover text says it serves the
   CLI, the IDE extension and the app alike.

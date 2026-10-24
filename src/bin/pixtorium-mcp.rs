@@ -1,6 +1,6 @@
 //! `pixtorium-mcp`: the Pixtorium editor as an MCP server on stdio.
 //!
-//! Claude Code: `claude mcp add pixtorium -- /path/to/pixtorium-mcp`
+//! Claude Code: `claude mcp add -s user pixtorium -- /path/to/pixtorium-mcp`
 //!
 //! `pixtorium-mcp --connect URL` instead relays stdio to the running
 //! editor's address, for agents that start servers but can't reach a URL

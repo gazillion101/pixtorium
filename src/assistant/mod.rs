@@ -142,7 +142,7 @@ impl Default for ModelSettings {
 
 /// UX-85: where the assistant's model runs and what leaves the
 /// computer, in plain words, for the line above the engine's name.
-pub fn where_it_runs(provider: &str) -> String {
+pub fn where_it_runs(provider: &str, has_key: bool) -> String {
     match provider {
         "auto" | "local" | "ollama" | presets::LOCAL => {
             "Runs on this computer: your words and pictures stay here.".into()
@@ -152,6 +152,16 @@ pub fn where_it_runs(provider: &str) -> String {
                 .into()
         }
         id => match presets::preset(id) {
+            // UX-255: nothing is used, or sent, before there is a key.
+            Some(p) if !has_key => format!(
+                "Paste {} {} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them.",
+                if p.name.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                    "an"
+                } else {
+                    "a"
+                },
+                p.name
+            ),
             Some(p) => format!(
                 "Uses {} with your key: your words and a small preview of the picture go to them.",
                 p.name
@@ -2155,7 +2165,7 @@ mod tests {
         m.model = "claude-x".into();
         m.switch("openai");
         assert_eq!(m.key, "", "another provider starts without the key");
-        assert_eq!(m.model, "gpt-4o-mini");
+        assert_eq!(m.model, "gpt-5.4-mini");
         m.key = "oa-key".into();
         m.switch("deepseek");
         assert_eq!((m.key.as_str(), m.model.as_str()), ("", "deepseek-chat"));
@@ -2174,15 +2184,25 @@ mod tests {
     #[test]
     fn where_the_assistant_runs_is_said_plainly() {
         for p in ["auto", "local", "ollama", presets::LOCAL] {
-            assert!(where_it_runs(p).starts_with("Runs on this computer"), "{p}");
+            assert!(
+                where_it_runs(p, false).starts_with("Runs on this computer"),
+                "{p}"
+            );
         }
-        let d = where_it_runs("deepseek");
+        let d = where_it_runs("deepseek", true);
         assert!(
             d.starts_with("Uses DeepSeek with your key") && d.contains("go to them"),
             "{d}"
         );
+        // UX-255: without a key it does not say it uses one.
+        let d = where_it_runs("anthropic", false);
+        assert!(
+            d.starts_with("Paste an Anthropic (Claude) key below"),
+            "{d}"
+        );
+        assert!(d.contains("nothing is sent until then"), "{d}");
         for p in ["auto", "deepseek", "custom"] {
-            assert!(!where_it_runs(p).contains("Ollama"));
+            assert!(!where_it_runs(p, true).contains("Ollama"));
         }
     }
 

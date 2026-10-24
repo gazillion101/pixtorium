@@ -510,7 +510,10 @@ impl App {
         ui.horizontal(|ui| {
             // UX-85: where it runs first; the engine's name after.
             ui.vertical(|ui| {
-                ui.label(assistant::where_it_runs(&model.provider));
+                ui.label(assistant::where_it_runs(
+                    &model.provider,
+                    !model.key.trim().is_empty(),
+                ));
                 ui.label(
                     RichText::new(make_provider(model).describe())
                         .weak()

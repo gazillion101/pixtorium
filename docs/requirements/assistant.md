@@ -139,8 +139,10 @@ never looking at what it had done:
   rule). Each picture provider keeps its own key, as the chat providers
   do (UX-43). Without a key, `generate` is not offered to the model, and
   the assistant answers requests to add or change content with: "To add
-  or change things in the picture, enter a Google key under Pictures in
-  the Assistant panel."
+  or change things in the picture, set up a picture model under Pictures
+  in the Assistant panel: Google Gemini or OpenAI with your key, or a
+  server on this computer." (It named only Google, though OpenAI and a
+  server on this computer work too.)
 - **AS-36 A picture model on this computer.** The choice "A server on
   this computer" sends `images/edits` (multipart: the area, the mask with
   white where to generate, the words) to an address (default
@@ -196,7 +198,8 @@ never looking at what it had done:
   with the model's words, so the person can change them and try again.
   Without a picture model none of the three opens its panel: the status
   bar says the AS-31 sentence ("To add or change things in the picture,
-  enter a Google key under Pictures in the Assistant panel.").
+  set up a picture model under Pictures in the Assistant panel: Google
+  Gemini or OpenAI with your key, or a server on this computer.").
 - **AS-89 Generative fill** (Edit › Generative fill…). With a selection,
   a panel with one field, "What should be there?", and Generate. Empty
   words mean "fill the area in naturally, matching its surroundings,

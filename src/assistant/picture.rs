@@ -45,7 +45,7 @@ pub enum MaskStyle {
 
 /// AS-31: what the assistant says when asked to add or change content
 /// without a key.
-pub const NO_KEY: &str = "To add or change things in the picture, enter a Google key under Pictures in the Assistant panel.";
+pub const NO_KEY: &str = "To add or change things in the picture, set up a picture model under Pictures in the Assistant panel: Google Gemini or OpenAI with your key, or a server on this computer.";
 
 /// The words the model gets with the area and the mask.
 pub fn instructions(prompt: &str) -> String {
