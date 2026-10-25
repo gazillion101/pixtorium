@@ -18,7 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
-import { root, VIEW, findChrome, serve, decodePng, sleep, PAGE_SETUP, connect, openPage, started } from "./web_lib.mjs";
+import { root, ONBOARDED, VIEW, findChrome, serve, decodePng, sleep, PAGE_SETUP, connect, openPage, started } from "./web_lib.mjs";
 
 // A quiet app asks for a frame now and then (a blinking caret, a tooltip);
 // a loop asks for sixty a second. Far below the second, far above the first.
@@ -326,6 +326,43 @@ async function chooserCase(port, base) {
     const s = await page.run("window.pixtorium.state()");
     const said = s.value?.notice ?? s.value?.message ?? "";
     check(/only right after a real click/.test(said), `it says why no chooser opened (${said || s.error || "nothing"})`);
+  } finally {
+    await page.close();
+  }
+}
+// LC-12, LC-13: the Chinese, Japanese and Arabic fonts are fetched from the
+// site only when the person's language needs one, and when the fetch fails
+// the app says so.
+const LANGUAGE_SETUP = (tag) => `try { localStorage.setItem('pixtorium:settings', '${ONBOARDED}[VIEW]\\nLANGUAGE=${tag}\\n'); } catch (e) {}`;
+const FONT_FETCHES = "performance.getEntriesByType('resource').filter((e) => /\\/app\\/fonts\\/noto-/.test(e.name)).map((e) => e.name.split('/').pop() + ':' + e.responseStatus)";
+async function fontCase(port, base) {
+  for (const [tag, want] of [["en", null], ["ja", /^noto-jp-[0-9a-f]{16}\.otf:200$/], ["zh-Hans", /^noto-sc-[0-9a-f]{16}\.otf:200$/], ["ar", /^noto-ar-[0-9a-f]{16}\.ttf:200$/]]) {
+    const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP, LANGUAGE_SETUP(tag)]);
+    try {
+      const st = await started(page);
+      check(st.ok, `LC-12: the app starts in ${tag}${st.ok ? "" : `: ${st.note}`}`);
+      await sleep(1500);
+      const got = (await page.evaluate(FONT_FETCHES)) ?? [];
+      if (want === null) check(got.length === 0, `LC-12: English fetches no font (${JSON.stringify(got)})`);
+      else check(got.length === 1 && want.test(got[0]), `LC-12: ${tag} fetches its font from /app/fonts/ (${JSON.stringify(got)})`);
+      check(page.errors.length === 0, `LC-12: no errors logged in ${tag}${page.errors.length ? `: ${page.errors.slice(0, 3).join(" | ").slice(0, 300)}` : ""}`);
+    } finally {
+      await page.close();
+    }
+  }
+  // The font cannot be fetched: the status line says so.
+  const block = "{ const f = window.fetch; window.fetch = (u, ...a) => /fonts\\/noto-/.test(String(u?.url ?? u)) ? Promise.reject(new TypeError('blocked')) : f.call(window, u, ...a); }";
+  const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP, LANGUAGE_SETUP("ja"), block]);
+  try {
+    const st = await started(page);
+    check(st.ok, `LC-12: the app starts when the font cannot be fetched${st.ok ? "" : `: ${st.note}`}`);
+    let said = "";
+    for (let i = 0; i < 50 && !said; i++) {
+      await sleep(200);
+      const s = await page.run("window.pixtorium ? window.pixtorium.state() : {}");
+      said = s.value?.message ?? "";
+    }
+    check(/Could not load the font/.test(said), `LC-12: a failed font fetch is reported (message: ${said || "none"})`);
   } finally {
     await page.close();
   }
@@ -641,6 +678,7 @@ async function main() {
     await workerCase(port, base);
     await bigPhotoCase(port, base);
     await desktopOnlyCase(port, base);
+    await fontCase(port, base);
     await chooserCase(port, base);
     await stoppedCase(port, base);
     await blockedStorageCase(port, base);

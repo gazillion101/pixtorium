@@ -3,8 +3,10 @@
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=locales");
+    println!("cargo:rerun-if-changed=assets/fonts");
     println!("cargo:rerun-if-changed=assets/appicon/pixtorium.ico");
     compact_translations();
+    font_hashes();
     #[cfg(windows)]
     {
         let mut res = winresource::WindowsResource::new();
@@ -57,5 +59,25 @@ fn compact_translations() {
             }
         }
         std::fs::write(out.join(format!("{tag}.po")), kept).expect("write a compacted .po");
+    }
+}
+
+/// LC-12: the web app fetches a language's font from the site under a name
+/// with a hash of its content (so it is cached for good, W-9, and a new
+/// font is a new name); the program is told the hashes. The same 64-bit
+/// FNV-1a as scripts/build-site.sh uses.
+fn font_hashes() {
+    for (var, file) in [
+        ("PIXTORIUM_FONT_SC", "noto-sc.otf"),
+        ("PIXTORIUM_FONT_JP", "noto-jp.otf"),
+        ("PIXTORIUM_FONT_AR", "noto-ar.ttf"),
+    ] {
+        let bytes = std::fs::read(format!("assets/fonts/{file}")).unwrap_or_default();
+        let mut h: u64 = 0xcbf29ce484222325;
+        for b in bytes {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x100000001b3);
+        }
+        println!("cargo:rustc-env={var}={h:016x}");
     }
 }

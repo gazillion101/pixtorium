@@ -80,6 +80,12 @@ impl Lang {
         }
     }
 
+    /// [`native_name`](Lang::native_name) as it is drawn: Arabic joined and
+    /// in order (LC-13).
+    pub fn display_name(self) -> &'static str {
+        crate::arabic::shape_cached(self.native_name())
+    }
+
     /// Its name in English, for the assistant's instructions (LC-3).
     pub fn english_name(self) -> &'static str {
         match self {
@@ -244,11 +250,31 @@ fn lookup(ctx: Option<&str>, s: &'static str) -> &'static str {
     match current() {
         Lang::En => s,
         Lang::Pseudo => pseudo_static(s),
-        l => l
-            .catalog()
-            .and_then(|c| c.get(ctx, s))
-            .and_then(|f| f.first())
-            .map_or(s, String::as_str),
+        // LC-13: Arabic is joined and put in reading order where it
+        // leaves `tr` (kept, since `tr` is asked every frame).
+        Lang::Ar => match raw(Lang::Ar, ctx, s) {
+            Some(t) => crate::arabic::shape_cached(t),
+            None => s,
+        },
+        l => raw(l, ctx, s).unwrap_or(s),
+    }
+}
+
+/// The catalog's text for `s`, as written in the language file.
+fn raw(l: Lang, ctx: Option<&str>, s: &str) -> Option<&'static str> {
+    l.catalog()
+        .and_then(|c| c.get(ctx, s))
+        .and_then(|f| f.first())
+        .map(String::as_str)
+}
+
+/// A line made of translated and filled-in parts, ready to draw: in
+/// Arabic, joined and in reading order (LC-13, LC-14); otherwise as it is.
+fn finish(text: String) -> String {
+    if current() == Lang::Ar {
+        crate::arabic::shape(&text)
+    } else {
+        text
     }
 }
 
@@ -258,17 +284,25 @@ pub fn tr_str(s: &str) -> String {
     match current() {
         Lang::En => s.to_string(),
         Lang::Pseudo => pseudo(s),
-        l => l
-            .catalog()
-            .and_then(|c| c.get(None, s))
-            .and_then(|f| f.first())
-            .map_or_else(|| s.to_string(), String::clone),
+        Lang::Ar => raw(Lang::Ar, None, s).map_or_else(
+            || s.to_string(),
+            |t| crate::arabic::shape_cached(t).to_string(),
+        ),
+        l => raw(l, None, s).map_or_else(|| s.to_string(), str::to_string),
     }
 }
 
 /// A template's translation with its `{name}` placeholders filled.
 pub fn tr_args(template: &'static str, args: &[(&str, &dyn Display)]) -> String {
-    fill(tr(template), args)
+    match current() {
+        // The values are filled in before the line is put in order, so a
+        // file name or a number lands where it reads right (LC-14).
+        Lang::Ar => match raw(Lang::Ar, None, template) {
+            Some(text) => finish(fill(text, args)),
+            None => fill(template, args),
+        },
+        _ => fill(tr(template), args),
+    }
 }
 
 /// The form for a count `n`: `one` or `many` in English, the language's
@@ -281,6 +315,7 @@ pub fn tr_n(
     args: &[(&str, &dyn Display)],
 ) -> String {
     let english = if n == 1 { one } else { many };
+    let mut translated = false;
     let text: String = match current() {
         Lang::En => english.to_string(),
         Lang::Pseudo => pseudo(english),
@@ -290,13 +325,15 @@ pub fn tr_n(
                 let forms = c.get(None, one)?;
                 forms.get(c.plural.index(n)).cloned()
             })
+            .inspect(|_| translated = true)
             .unwrap_or_else(|| english.to_string()),
     };
     let mut all: Vec<(&str, &dyn Display)> = args.to_vec();
     if !args.iter().any(|(k, _)| *k == "n") {
         all.push(("n", &n));
     }
-    fill(&text, &all)
+    let filled = fill(&text, &all);
+    if translated { finish(filled) } else { filled }
 }
 
 /// Fills `{name}` placeholders from `args`; `{{` and `}}` are braces.

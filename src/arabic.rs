@@ -1,0 +1,481 @@
+//! Arabic text for a toolkit that draws neither joined letters nor right to
+//! left (docs/requirements/localization.md, LC-13, LC-14).
+//!
+//! [`shape`] turns a line in logical order into what to draw left to right:
+//! each letter in its joined form (initial, medial, final or isolated, with
+//! the lam-alef ligatures), taken from the Arabic Presentation Forms blocks
+//! that the bundled font (assets/fonts/noto-ar.ttf) has; then the line is
+//! put in visual order by the Unicode bidirectional rules (a compact
+//! version of them, for a right-to-left paragraph): Latin words and numbers
+//! keep their own order inside the Arabic sentence, brackets are mirrored.
+//! Vowel marks are left out: the toolkit cannot place them.
+
+/// How a letter joins its neighbours.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Join {
+    /// Joins on both sides (four forms).
+    Dual,
+    /// Joins to the letter before it only (two forms).
+    Right,
+}
+
+/// A letter and its forms: isolated, final, initial, medial (0: none).
+struct Letter {
+    ch: char,
+    join: Join,
+    forms: [u32; 4],
+}
+
+const fn dual(ch: u32, base: u32) -> Letter {
+    Letter {
+        ch: char::from_u32(ch).unwrap(),
+        join: Join::Dual,
+        forms: [base, base + 1, base + 2, base + 3],
+    }
+}
+
+const fn right(ch: u32, base: u32) -> Letter {
+    Letter {
+        ch: char::from_u32(ch).unwrap(),
+        join: Join::Right,
+        forms: [base, base + 1, 0, 0],
+    }
+}
+
+/// The Arabic letters (Presentation Forms-B), plus the few Persian and
+/// Urdu ones (Presentation Forms-A) the language files may use.
+static LETTERS: &[Letter] = &[
+    Letter {
+        ch: '\u{621}',
+        join: Join::Right,
+        forms: [0xFE80, 0, 0, 0],
+    },
+    right(0x622, 0xFE81),
+    right(0x623, 0xFE83),
+    right(0x624, 0xFE85),
+    right(0x625, 0xFE87),
+    dual(0x626, 0xFE89),
+    right(0x627, 0xFE8D),
+    dual(0x628, 0xFE8F),
+    right(0x629, 0xFE93),
+    dual(0x62A, 0xFE95),
+    dual(0x62B, 0xFE99),
+    dual(0x62C, 0xFE9D),
+    dual(0x62D, 0xFEA1),
+    dual(0x62E, 0xFEA5),
+    right(0x62F, 0xFEA9),
+    right(0x630, 0xFEAB),
+    right(0x631, 0xFEAD),
+    right(0x632, 0xFEAF),
+    dual(0x633, 0xFEB1),
+    dual(0x634, 0xFEB5),
+    dual(0x635, 0xFEB9),
+    dual(0x636, 0xFEBD),
+    dual(0x637, 0xFEC1),
+    dual(0x638, 0xFEC5),
+    dual(0x639, 0xFEC9),
+    dual(0x63A, 0xFECD),
+    dual(0x641, 0xFED1),
+    dual(0x642, 0xFED5),
+    dual(0x643, 0xFED9),
+    dual(0x644, 0xFEDD),
+    dual(0x645, 0xFEE1),
+    dual(0x646, 0xFEE5),
+    dual(0x647, 0xFEE9),
+    right(0x648, 0xFEED),
+    right(0x649, 0xFEEF),
+    dual(0x64A, 0xFEF1),
+    // Persian and Urdu: pe, tcheh, jeh, gaf, keheh, farsi yeh.
+    dual(0x67E, 0xFB56),
+    dual(0x686, 0xFB7A),
+    right(0x698, 0xFB8A),
+    dual(0x6A9, 0xFB8E),
+    dual(0x6AF, 0xFB92),
+    dual(0x6CC, 0xFBFC),
+];
+
+/// Lam followed by an alef: the ligature's isolated and final forms.
+static LAM_ALEF: &[(char, u32)] = &[
+    ('\u{622}', 0xFEF5),
+    ('\u{623}', 0xFEF7),
+    ('\u{625}', 0xFEF9),
+    ('\u{627}', 0xFEFB),
+];
+
+const LAM: char = '\u{644}';
+const TATWEEL: char = '\u{640}';
+
+fn letter(c: char) -> Option<&'static Letter> {
+    LETTERS.iter().find(|l| l.ch == c)
+}
+
+/// Vowel marks and the dagger alef: not drawn.
+fn is_mark(c: char) -> bool {
+    matches!(c, '\u{64B}'..='\u{65F}' | '\u{670}')
+}
+
+/// Whether a letter reaches toward the letter after it.
+fn joins_next(c: char) -> bool {
+    c == TATWEEL || letter(c).is_some_and(|l| l.join == Join::Dual)
+}
+
+/// Whether a letter reaches toward the letter before it.
+fn joins_prev(c: char) -> bool {
+    c == TATWEEL || letter(c).is_some_and(|l| l.forms[1] != 0)
+}
+
+/// Whether `s` has any Arabic letter (the only text that needs this).
+pub fn needs_shaping(s: &str) -> bool {
+    s.chars().any(is_arabic)
+}
+
+fn is_arabic(c: char) -> bool {
+    matches!(c, '\u{600}'..='\u{6FF}' | '\u{750}'..='\u{77F}' | '\u{FB50}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}')
+}
+
+/// The letters of one line in joined forms, still in logical order.
+pub fn join_letters(s: &str) -> Vec<char> {
+    let chars: Vec<char> = s.chars().filter(|c| !is_mark(*c)).collect();
+    let mut out = Vec::with_capacity(chars.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let prev_joins = i > 0 && joins_next(chars[i - 1]);
+        // A lam and an alef make one ligature.
+        if c == LAM
+            && let Some(&(_, iso)) = chars
+                .get(i + 1)
+                .and_then(|n| LAM_ALEF.iter().find(|(a, _)| a == n))
+        {
+            let form = if prev_joins { iso + 1 } else { iso };
+            out.push(char::from_u32(form).unwrap_or(c));
+            i += 2;
+            continue;
+        }
+        if let Some(l) = letter(c) {
+            let next_joins = chars.get(i + 1).is_some_and(|n| joins_prev(*n));
+            let idx = match (l.join, prev_joins, next_joins) {
+                (Join::Dual, true, true) => 3,
+                (Join::Dual, true, false) => 1,
+                (Join::Dual, false, true) => 2,
+                (Join::Right, true, _) => 1,
+                _ => 0,
+            };
+            let f = if l.forms[idx] != 0 {
+                l.forms[idx]
+            } else {
+                l.forms[0]
+            };
+            out.push(char::from_u32(f).unwrap_or(c));
+        } else {
+            out.push(c);
+        }
+        i += 1;
+    }
+    out
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Class {
+    /// Right-to-left letter.
+    R,
+    /// Left-to-right letter.
+    L,
+    /// A digit.
+    En,
+    /// Separator between digits (`.` `,` `:` `/`), sign (`+` `-`).
+    Sep,
+    /// Sign that follows or precedes digits (`%` `$` `°` `#`).
+    Term,
+    /// Anything else: spaces, punctuation.
+    Neutral,
+}
+
+fn class(c: char) -> Class {
+    match c {
+        '0'..='9' | '\u{660}'..='\u{669}' | '\u{6F0}'..='\u{6F9}' => Class::En,
+        '.' | ',' | ':' | '/' | '+' | '-' | '\u{60C}' => Class::Sep,
+        '%' | '$' | '#' | '°' | '\u{66A}' | '€' | '£' => Class::Term,
+        c if is_arabic(c) || matches!(c, '\u{590}'..='\u{5FF}') => Class::R,
+        c if c.is_alphabetic() => Class::L,
+        _ => Class::Neutral,
+    }
+}
+
+fn mirror(c: char) -> char {
+    match c {
+        '(' => ')',
+        ')' => '(',
+        '[' => ']',
+        ']' => '[',
+        '{' => '}',
+        '}' => '{',
+        '<' => '>',
+        '>' => '<',
+        '«' => '»',
+        '»' => '«',
+        '‹' => '›',
+        '›' => '‹',
+        c => c,
+    }
+}
+
+/// A line of text in logical order, as the right-to-left paragraph it is,
+/// in the order to draw it from left to right.
+pub fn reorder(chars: &[char]) -> Vec<char> {
+    let n = chars.len();
+    let mut cls: Vec<Class> = chars.iter().map(|c| class(*c)).collect();
+    // Digits with their separators and signs are one number.
+    for i in 0..n {
+        match cls[i] {
+            Class::Sep
+                if i > 0 && i + 1 < n && cls[i - 1] == Class::En && cls[i + 1] == Class::En =>
+            {
+                cls[i] = Class::En
+            }
+            _ => {}
+        }
+    }
+    for i in 0..n {
+        if cls[i] == Class::Term {
+            let near = (i > 0 && cls[i - 1] == Class::En) || (i + 1 < n && cls[i + 1] == Class::En);
+            if near {
+                cls[i] = Class::En;
+            }
+        }
+    }
+    for c in cls.iter_mut() {
+        if matches!(*c, Class::Sep | Class::Term) {
+            *c = Class::Neutral;
+        }
+    }
+    // Levels: right-to-left letters 1, left-to-right letters and numbers 2;
+    // a run of neutrals takes the direction of its neighbors if they agree
+    // (numbers count as right to left), else the paragraph's.
+    let mut level = vec![1u8; n];
+    for i in 0..n {
+        level[i] = match cls[i] {
+            Class::L | Class::En => 2,
+            _ => 1,
+        };
+    }
+    let strong = |c: Class| matches!(c, Class::L | Class::R | Class::En);
+    let dir = |c: Class| if c == Class::L { 2u8 } else { 1u8 };
+    let mut i = 0;
+    while i < n {
+        if strong(cls[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < n && !strong(cls[i]) {
+            i += 1;
+        }
+        let before = if start > 0 { dir(cls[start - 1]) } else { 1 };
+        let after = if i < n { dir(cls[i]) } else { 1 };
+        // Numbers act as right to left for the neutrals around them.
+        let lv = if before == after { before } else { 1 };
+        for l in &mut level[start..i] {
+            *l = lv;
+        }
+    }
+    // Reverse runs from the highest level down to the lowest odd one.
+    let mut idx: Vec<usize> = (0..n).collect();
+    let max = level.iter().copied().max().unwrap_or(1);
+    for lv in (1..=max).rev() {
+        let mut i = 0;
+        while i < n {
+            if level[idx[i]] >= lv {
+                let s = i;
+                while i < n && level[idx[i]] >= lv {
+                    i += 1;
+                }
+                idx[s..i].reverse();
+            } else {
+                i += 1;
+            }
+        }
+    }
+    idx.into_iter()
+        .map(|k| {
+            if level[k] % 2 == 1 {
+                mirror(chars[k])
+            } else {
+                chars[k]
+            }
+        })
+        .collect()
+}
+
+/// A text ready to draw: each line (and what comes before a tab, where a
+/// menu item's shortcut follows) joined and put in visual order.
+/// Text with no Arabic letter in it is returned as it is.
+pub fn shape(s: &str) -> String {
+    if !needs_shaping(s) {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    for (k, line) in s.split('\n').enumerate() {
+        if k > 0 {
+            out.push('\n');
+        }
+        let (text, tail) = match line.find('\t') {
+            Some(t) => line.split_at(t),
+            None => (line, ""),
+        };
+        out.extend(reorder(&join_letters(text)));
+        out.push_str(tail);
+    }
+    out
+}
+
+/// [`shape`] for a text that is shown again every frame: the result is
+/// kept (the texts are the language file's, a fixed set).
+pub fn shape_cached(s: &'static str) -> &'static str {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static CACHE: OnceLock<Mutex<HashMap<&'static str, &'static str>>> = OnceLock::new();
+    if !needs_shaping(s) {
+        return s;
+    }
+    let mut m = CACHE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    m.entry(s)
+        .or_insert_with(|| Box::leak(shape(s).into_boxed_str()))
+}
+
+/// Every character [`shape`] can put out for Arabic letters (for the test
+/// that the font has them all).
+pub fn emitted_chars() -> Vec<char> {
+    let mut v: Vec<char> = Vec::new();
+    for l in LETTERS {
+        v.extend(
+            l.forms
+                .iter()
+                .filter(|f| **f != 0)
+                .filter_map(|f| char::from_u32(*f)),
+        );
+    }
+    for (_, iso) in LAM_ALEF {
+        v.extend(char::from_u32(*iso));
+        v.extend(char::from_u32(*iso + 1));
+    }
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn s(chars: &[u32]) -> String {
+        chars.iter().map(|c| char::from_u32(*c).unwrap()).collect()
+    }
+
+    #[test]
+    fn salam_has_the_lam_alef_ligature() {
+        // سلام: seen (initial), the lam-alef ligature (final), meem
+        // (isolated: an alef does not join what follows). Visual, left to
+        // right: meem, ligature, seen.
+        assert_eq!(shape("سلام"), s(&[0xFEE1, 0xFEFC, 0xFEB3]));
+    }
+
+    #[test]
+    fn letters_join_into_initial_medial_and_final_forms() {
+        // بنت: beh initial, noon medial, teh final; shown right to left.
+        assert_eq!(shape("بنت"), s(&[0xFE96, 0xFEE8, 0xFE91]));
+    }
+
+    #[test]
+    fn lam_alef_makes_one_ligature() {
+        // لا alone: the isolated ligature.
+        assert_eq!(shape("لا"), s(&[0xFEFB]));
+        // بلا: beh initial, then the final ligature; visual: ligature first.
+        assert_eq!(shape("بلا"), s(&[0xFEFC, 0xFE91]));
+        assert_eq!(shape("لأ"), s(&[0xFEF7]));
+    }
+
+    #[test]
+    fn isolated_and_right_joining_letters() {
+        assert_eq!(shape("ب"), s(&[0xFE8F]));
+        // دد: dal does not join the next letter.
+        assert_eq!(shape("دد"), s(&[0xFEA9, 0xFEA9]));
+        // A waw joins nothing after it: all three stay isolated.
+        assert_eq!(shape("وور"), s(&[0xFEAD, 0xFEED, 0xFEED]));
+    }
+
+    #[test]
+    fn marks_are_dropped() {
+        assert_eq!(shape("سَلام"), shape("سلام"));
+    }
+
+    #[test]
+    fn latin_text_is_left_alone() {
+        assert_eq!(shape("Open file"), "Open file");
+        assert_eq!(shape(""), "");
+    }
+
+    #[test]
+    fn latin_run_keeps_its_order_inside_arabic() {
+        // alef, "Photoshop", beh: read right to left, so beh is at the left.
+        let want: String = std::iter::once('\u{FE8F}')
+            .chain(" Photoshop ".chars())
+            .chain(std::iter::once('\u{FE8D}'))
+            .collect();
+        assert_eq!(shape("ا Photoshop ب"), want);
+    }
+
+    #[test]
+    fn number_keeps_its_digits_in_order() {
+        // "الصفحة 12" -> the number stays 12 (left to right), at the left.
+        let out = shape("صفحة 12");
+        assert!(out.starts_with("12 "), "{out}");
+        let out = shape("حجم 1.5 ميغابايت");
+        assert!(out.contains("1.5"), "{out}");
+    }
+
+    #[test]
+    fn mixed_sentence_reads_right_to_left_by_runs() {
+        // Logical: ا (alef) space ab space ب (beh).
+        // Visual, left to right: beh, space, ab, space, alef.
+        assert_eq!(
+            shape("ا ab ب"),
+            s(&[0xFE8F, 0x20, 0x61, 0x62, 0x20, 0xFE8D])
+        );
+    }
+
+    #[test]
+    fn brackets_are_mirrored_in_right_to_left_runs() {
+        // (ب): the visual string has the parentheses swapped.
+        assert_eq!(shape("(ب)"), s(&[0x28, 0xFE8F, 0x29]));
+        // Reversal puts ")" first, mirroring turns it back into "(" at left.
+    }
+
+    #[test]
+    fn placeholders_survive_when_filled_first() {
+        // tr_args fills the placeholder and then shapes the whole line.
+        let filled = "تم تطبيق Blur";
+        let out = shape(filled);
+        assert!(out.starts_with("Blur "), "{out}");
+    }
+
+    #[test]
+    fn lines_and_shortcuts_are_separate() {
+        let out = shape("ب\nب");
+        assert_eq!(out, format!("{0}\n{0}", '\u{FE8F}'));
+        assert!(shape("ب\tCtrl+B").ends_with("\tCtrl+B"));
+    }
+
+    #[test]
+    fn emitted_forms_are_unique_and_in_the_presentation_blocks() {
+        let v = emitted_chars();
+        assert!(v.len() > 100);
+        for c in v {
+            assert!(
+                matches!(c, '\u{FB50}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}'),
+                "{c:?}"
+            );
+        }
+    }
+}

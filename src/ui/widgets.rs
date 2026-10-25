@@ -92,11 +92,9 @@ pub fn contrast(a: Color32, b: Color32) -> f32 {
 }
 
 pub fn apply_style(ctx: &egui::Context) {
-    // Phosphor icons as a fallback font: `egui_phosphor::regular::*` glyphs
-    // render inline with text.
-    let mut fonts = egui::FontDefinitions::default();
-    egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
-    ctx.set_fonts(fonts);
+    // The fonts: egui's, the Phosphor icons (`egui_phosphor::regular::*`
+    // glyphs render inline with text), and the language's own (LC-12).
+    crate::fonts::install(ctx);
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = vec2(8.0, 6.0);
         s.spacing.button_padding = vec2(8.0, 3.0);

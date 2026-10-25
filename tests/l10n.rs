@@ -104,7 +104,7 @@ const KEPT: &[&str] = &[
 fn english_in(s: &str) -> Option<String> {
     let mut s = s.to_string();
     for l in Lang::ALL {
-        s = s.replace(l.native_name(), "");
+        s = s.replace(l.native_name(), "").replace(l.display_name(), "");
     }
     let mut outside = String::new();
     let mut rest = s.as_str();
@@ -426,4 +426,59 @@ fn what_agents_read_stays_english() {
     for (e, p) in english.iter().zip(&pseudo) {
         assert_eq!(e, p);
     }
+}
+
+/// LC-12, LC-13: choosing Simplified Chinese, Japanese or Arabic in View ›
+/// Language puts that language's font in place at once and the app keeps
+/// drawing; choosing another language takes it away.
+#[test]
+fn choosing_a_language_that_needs_a_font_adds_the_font() {
+    use pixtorium::fonts::{Script, applied};
+    let _turn = one_at_a_time();
+    let mut r = start("[ONBOARDING]\nDONE=1\n", true);
+    assert_eq!(applied(&r.h.ctx), None, "English needs no extra font");
+    for (name, lang, script) in [
+        ("简体中文", Lang::ZhHans, Script::Sc),
+        ("日本語", Lang::Ja, Script::Jp),
+        (Lang::Ar.display_name(), Lang::Ar, Script::Ar),
+        ("English", Lang::En, Script::Ar),
+    ] {
+        r.h.get_by_label(tr("View")).click();
+        r.h.run_steps(2);
+        r.h.get_by_label(&format!("{} ⏵", tr("Language"))).hover();
+        r.h.run_steps(3);
+        r.h.get_by_label_contains(name).click();
+        r.h.run_steps(4);
+        assert_eq!(i18n::current(), lang);
+        if lang == Lang::En {
+            assert_eq!(applied(&r.h.ctx), None, "English drops the extra font");
+        } else {
+            assert_eq!(applied(&r.h.ctx), Some(script), "{name}");
+            // The window still draws and answers.
+            r.h.get_by_label(tr("View"));
+        }
+    }
+}
+
+/// LC-13: in Arabic, text with no translation yet stays English and is
+/// left alone by the shaper (the shaping itself: `arabic` unit tests).
+#[test]
+fn untranslated_text_stays_english_in_arabic() {
+    use pixtorium::i18n::{tr_args, tr_n};
+    let _turn = one_at_a_time();
+    i18n::set(Lang::Ar);
+    assert_eq!(
+        tr("A sentence no language file has"),
+        "A sentence no language file has",
+        "untranslated text stays English"
+    );
+    assert_eq!(
+        tr_args("Applied {name}", &[("name", &"Blur")]),
+        "Applied Blur"
+    );
+    assert_eq!(
+        tr_n("{n} unknown thing", "{n} unknown things", 2, &[]),
+        "2 unknown things"
+    );
+    i18n::set(Lang::En);
 }

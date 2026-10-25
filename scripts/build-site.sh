@@ -64,6 +64,20 @@ text, n = re.subn(r'wasm_bindgen\("([^"]+_bg\.wasm)"\)',
 assert n == 1, text
 loader.write_text(text)
 PY
+# LC-12, LC-13: the Chinese, Japanese and Arabic interface fonts, which the
+# web app fetches when one of those languages is chosen. The names carry a
+# hash of the content (the same 64-bit FNV-1a as build.rs), so they are
+# cached for a year like the other hashed files (W-9).
+python3 - "$out/app/fonts" <<'PY'
+import pathlib, shutil, sys
+dest = pathlib.Path(sys.argv[1])
+dest.mkdir(parents=True)
+for f in sorted(pathlib.Path("assets/fonts").glob("noto-*")):
+    h = 0xcbf29ce484222325
+    for b in f.read_bytes():
+        h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    shutil.copy(f, dest / f"{f.stem}-{h:016x}{f.suffix}")
+PY
 # D-7: the download page, from deploy/downloads.json (when there are
 # installers).
 python3 scripts/download_page.py

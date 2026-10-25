@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Regenerates the cut-down interface fonts in assets/fonts/ (LC-12, LC-13).
+
+    python3 scripts/make_fonts.py [--cache DIR]
+
+Downloads the upstream Noto fonts (SIL Open Font License 1.1) into DIR
+(default: a temporary directory; the originals are never kept in the
+repository), checks each against the SHA-256 recorded here, and cuts each
+down to the characters the interface needs with fontTools (`pip install
+fonttools`):
+
+  noto-sc.otf   Simplified Chinese: GB2312 level 1 (3,755 hanzi) and its
+                symbols, kana and Latin, fullwidth forms, general punctuation,
+                and every character of locales/zh-Hans.po.
+  noto-jp.otf   Japanese: JIS X 0208 level 1 kanji (2,965) and its symbols
+                and kana, fullwidth forms, punctuation, and every character
+                of locales/ja.po.
+  noto-ar.ttf   Arabic: the Arabic block, Presentation Forms A and B (what
+                src/arabic.rs emits), Arabic-Indic digits, punctuation.
+  names-sc.otf, names-ar.ttf
+                The few glyphs of the names View › Language lists these
+                languages by (简体中文, 日本語, العربية), always loaded, so the
+                list reads before any language's own font is.
+
+All three also carry ASCII. Layout tables are dropped: the toolkit draws
+glyph by glyph. The licenses are in assets/fonts/OFL-*.txt and NOTICE.
+"""
+import argparse, hashlib, pathlib, re, sys, tempfile, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "fonts"
+
+CJK = "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004"
+NOTO = "https://raw.githubusercontent.com/notofonts/noto-fonts/ffebf8c1ee449e544955a7e813c54f9b73848eac"
+AR_LIC = "https://raw.githubusercontent.com/notofonts/arabic/NotoSansArabic-v2.013/OFL.txt"
+
+# output: (source url, locale tag whose characters are added)
+SOURCES = {
+    "noto-sc.otf": (f"{CJK}/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf", "zh-Hans"),
+    "noto-jp.otf": (f"{CJK}/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf", "ja"),
+    "noto-ar.ttf": (f"{NOTO}/unhinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf", "ar"),
+    "names-sc.otf": (f"{CJK}/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf", None),
+    "names-ar.ttf": (f"{NOTO}/unhinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf", None),
+}
+LICENSES = {
+    "OFL-NotoSansCJK.txt": f"{CJK}/LICENSE",
+    "OFL-NotoSansArabic.txt": AR_LIC,
+}
+# The upstream files, pinned (`--print-hashes` shows the current ones).
+SHA256 = {
+    "NotoSansSC-Regular.otf": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
+    "NotoSansJP-Regular.otf": "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073",
+    "NotoSansArabic-Regular.ttf": "95952171cbc85c19cbb7b22684c595b521e780134d45ea508c34ba872681731d",
+}
+
+
+def fetch(url, cache):
+    p = cache / url.rsplit("/", 1)[1]
+    if not p.exists():
+        print("downloading", url)
+        urllib.request.urlretrieve(url, p)
+    return p
+
+
+def decode_range(codec, lo_hi_rows):
+    """Characters of a double-byte set: rows (first bytes) lo..hi, cells A1..FE."""
+    out = set()
+    for row in lo_hi_rows:
+        for cell in range(0xA1, 0xFF):
+            try:
+                out.add(bytes([row, cell]).decode(codec))
+            except UnicodeDecodeError:
+                pass
+    return out
+
+
+def po_chars(tag):
+    """The characters of a language file's translations (its msgstr text)."""
+    f = ROOT / "locales" / f"{tag}.po"
+    out = set()
+    if not f.exists():
+        return out
+    in_str = False
+    for line in f.read_text(encoding="utf-8").splitlines():
+        if line.startswith("msgstr"):
+            in_str = True
+        elif line.startswith("msg") or line.startswith("#") or not line.strip():
+            in_str = False
+        if in_str:
+            out |= set(line.split('"', 1)[1] if '"' in line else "")
+    return out
+
+
+COMMON = (
+    set(map(chr, range(0x20, 0x7F)))
+    | set(map(chr, range(0x2000, 0x2070)))  # general punctuation
+    | set(map(chr, range(0x3000, 0x3040)))  # CJK symbols and punctuation
+    | set(map(chr, range(0xFF00, 0xFFF0)))  # fullwidth forms
+    | set("·×÷±°©®™€§«»‹›…—–‘’“”•")
+)
+
+
+NAMES_SC = "简体中文日本語"
+NAMES_AR = "العربية"
+
+
+def arabic_forms_of(letters):
+    """The Presentation Forms-B characters that are forms of `letters`."""
+    import unicodedata
+
+    out = set(letters)
+    for cp in range(0xFE70, 0xFEFD):
+        d = unicodedata.decomposition(chr(cp)).split()
+        if d and d[0].startswith("<") and any(chr(int(x, 16)) in letters for x in d[1:]):
+            out.add(chr(cp))
+    return out
+
+
+def wanted(name):
+    if name == "names-sc.otf":
+        return set(NAMES_SC)
+    if name == "names-ar.ttf":
+        return arabic_forms_of(set(NAMES_AR))
+    if name == "noto-sc.otf":
+        # GB2312: rows A1-A9 symbols/kana/Latin/Greek/Cyrillic/pinyin, B0-D7 level 1.
+        s = decode_range("gb2312", range(0xA1, 0xAA)) | decode_range("gb2312", range(0xB0, 0xD8))
+        return COMMON | s | po_chars("zh-Hans")
+    if name == "noto-jp.otf":
+        # JIS X 0208 in EUC-JP: rows A1-A8 symbols/kana/Greek/Cyrillic, B0-CF level 1.
+        s = decode_range("euc_jp", range(0xA1, 0xA9)) | decode_range("euc_jp", range(0xB0, 0xD0))
+        return COMMON | s | po_chars("ja")
+    # Arabic
+    s = set(map(chr, range(0x0600, 0x0700)))
+    s |= set(map(chr, range(0xFB50, 0xFE00))) | set(map(chr, range(0xFE70, 0xFF00)))
+    s |= set(map(chr, range(0x0750, 0x0780)))
+    return COMMON | s | po_chars("ar")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cache", type=pathlib.Path)
+    ap.add_argument("--print-hashes", action="store_true")
+    a = ap.parse_args()
+    cache = a.cache or pathlib.Path(tempfile.mkdtemp(prefix="pixtorium-fonts-"))
+    cache.mkdir(parents=True, exist_ok=True)
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    for lic, url in LICENSES.items():
+        (OUT / lic).write_bytes(fetch(url, cache).read_bytes())
+    for out, (url, _tag) in SOURCES.items():
+        src = fetch(url, cache)
+        h = hashlib.sha256(src.read_bytes()).hexdigest()
+        want = SHA256[src.name]
+        if a.print_hashes:
+            print(src.name, h)
+        elif want and h != want:
+            sys.exit(f"{src.name}: sha256 {h} differs from the pinned {want}")
+        chars = wanted(out)
+        opts = subset.Options()
+        opts.layout_features = []
+        opts.hinting = False
+        opts.desubroutinize = True
+        opts.notdef_outline = True
+        opts.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+        opts.drop_tables += ["GPOS", "GSUB", "GDEF", "STAT", "DSIG", "vhea", "vmtx", "VORG"]
+        font = subset.load_font(str(src), opts)
+        s = subset.Subsetter(opts)
+        s.populate(text="".join(sorted(chars)))
+        s.subset(font)
+        subset.save_font(font, str(OUT / out), opts)
+        n = len(TTFont(OUT / out).getBestCmap())
+        print(f"{out}: {(OUT / out).stat().st_size} bytes, {n} characters")
+
+
+if __name__ == "__main__":
+    main()

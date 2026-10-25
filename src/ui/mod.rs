@@ -5448,7 +5448,7 @@ impl App {
                         let system = crate::i18n::system();
                         let now = crate::i18n::current();
                         for l in crate::i18n::Lang::listed() {
-                            let mut text = l.native_name().to_string();
+                            let mut text = l.display_name().to_string();
                             if l == system {
                                 text = format!("{text} {}", tr("(system)"));
                             }
@@ -5457,6 +5457,7 @@ impl App {
                             }
                             if ui.radio(now == l, text).clicked() {
                                 crate::i18n::set(l);
+                                crate::fonts::retry_failed();
                                 self.tools.language = Some(l);
                                 ui.ctx().request_repaint();
                                 ui.close();
@@ -7856,6 +7857,10 @@ fn clipboard_image() -> Option<(Image, Mask)> {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        // LC-12, LC-13: the language's font, after a change of language.
+        if let Some(problem) = crate::fonts::sync(&ctx) {
+            self.message = Some(problem.to_string());
+        }
         self.popup_was_open = ctx.any_popup_open();
         if !self.phone_checked {
             self.phone_checked = true;
