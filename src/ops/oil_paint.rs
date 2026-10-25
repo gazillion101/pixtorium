@@ -39,7 +39,7 @@ impl Default for Params {
 }
 
 /// Rows `0..h` computed by `f`, in parallel off the web.
-fn rows<T: Send>(h: usize, f: impl Fn(usize) -> Vec<T> + Sync + Send) -> Vec<T> {
+pub(crate) fn rows<T: Send>(h: usize, f: impl Fn(usize) -> Vec<T> + Sync + Send) -> Vec<T> {
     #[cfg(not(target_arch = "wasm32"))]
     let v: Vec<Vec<T>> = {
         use rayon::prelude::*;

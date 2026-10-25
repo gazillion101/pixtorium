@@ -2038,6 +2038,36 @@ issues closed).
   Size (0 from the picture's size), Wetness, Edges, Granulation and Paper
   (0 to 100, 50 each), a seed. The search finds it first by "watercolor".
 
+- **UX-266 Effects › Artistic › Pastel.** The picture drawn in soft chalk:
+  strokes that follow its shapes (their direction from where its edges run,
+  a slowly wandering field where it has none), each averaging the colors
+  along it without crossing the picture's edges, so the chalk blends softly
+  and the edges hold; the chalk lighter and softer than the picture, each
+  stroke a little lighter or darker than the next; how much of it sticks
+  varies along the stroke and with the paper's tooth, so the paper shows
+  through in broken grains, over a soft smudge of the same colors. The grain
+  is a seeded hash of the pixel's place: the same picture and settings give
+  the same pixels. Settings: Size (stroke width, pixels, 0 from the
+  picture's size; scaled in a quick preview like Oil paint's), Detail (how
+  much of the picture's detail the chalk keeps), Paper (how much the tooth
+  shows through), Strength (how much of the result replaces the picture; 0
+  leaves it as it was), each 0 to 100 (50, 50, 100), a seed. Selections and
+  the Brush work as with any effect. The search finds it by "pastel" and
+  "chalk".
+- **UX-267 Effects › Artistic › Crayons.** The picture drawn with wax
+  crayons on paper: parallel strokes in one direction (Angle, -90 to 90
+  degrees from horizontal, 45), gently wandering, each one flat color across
+  its width (the picture's color at the stroke's middle, made more
+  saturated), in broken lengths with tapering ends; the more ink there is
+  (dark or colorful), the more strokes, and dark colorful areas are gone
+  over again at other angles (cross-hatching); how much wax sticks follows
+  Pressure and the paper's tooth, which breaks the wax into grains, and the
+  white paper shows between the strokes and through light areas. Settings:
+  Size (stroke width, pixels, 0 from the picture's size), Length (1 to 100,
+  40), Pressure (0 to 100, 60), Paper (0 to 100, 50), Angle, Strength (0 to
+  100, 100), a seed; the same picture and settings give the same pixels. The
+  search finds it by "crayons" and "wax".
+
 - **UX-240 Effects › Distort › Pond ripples.** Rings spreading on still
   water from the middle of the picture (or of the selection), the picture
   seen as its reflection on them. The water's height is a sine of the
