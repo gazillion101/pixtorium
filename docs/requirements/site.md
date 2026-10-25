@@ -371,8 +371,8 @@ Japanese.
   choice, so it wins over the browser's language and over a language kept
   from before, and is kept like a choice made in View › Language. An unknown
   or Traditional-Chinese value is ignored. (`from` and `lang` change nothing
-  else, W-14.) The web smoke test opens `/app/?lang=es` and checks the File
-  menu is "Archivo", and `?lang=ja` over a kept German.
+  else, W-14.) The web smoke test opens `/app/?lang=es` and checks the Move tool
+  is "Mover (V)", and `?lang=ja` over a kept German.
 
 ## Acceptance
 

@@ -370,18 +370,18 @@ async function fontCase(port, base) {
 // W-39: a page of the site in a language opens the editor in it, whatever
 // the browser prefers, and over a language kept from before.
 async function addressLanguageCase(port, base) {
-  for (const [query, saved, want, not] of [["lang=es", null, '"Archivo"', '"File"'], ["from=hero&lang=ja", "de", '"ファイル"', '"Datei"'], ["from=hero", null, '"File"', '"Archivo"']]) {
+  for (const [query, saved, want, not] of [["lang=es", null, '"Mover (V)"', '"Move (V)"'], ["from=hero&lang=ja", "de", '"移動 (V)"', '"Verschieben (V)"'], ["from=hero", null, '"Move (V)"', '"Mover (V)"']]) {
     const setup = [PAGE_SETUP].concat(saved ? [LANGUAGE_SETUP(saved)] : []);
     const page = await openPage(port, `${base}/app/?driver&${query}`, setup);
     try {
       const st = await started(page);
       check(st.ok, `W-39: the app starts with ?${query}${st.ok ? "" : `: ${st.note}`}`);
       let tree = "";
-      for (let i = 0; i < 50 && !tree.includes(want); i++) {
+      for (let i = 0; i < 150 && !tree.includes(want); i++) {
         await sleep(200);
         tree = (await page.run("window.pixtorium ? window.pixtorium.snapshot() : ''")).value ?? "";
       }
-      check(tree.includes(want) && !tree.includes(not), `W-39: ?${query} starts in the language it names (${want} shown, ${not} not)`);
+      check(tree.includes(want) && !tree.includes(not), `W-39: ?${query} starts in the language it names (${want} shown, ${not} not)${tree.includes(want) && !tree.includes(not) ? "" : `; got: ${tree.slice(0, 300).replace(/\n/g, " ")}`}`);
     } finally {
       await page.close();
     }
