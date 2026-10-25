@@ -1,38 +1,85 @@
-"""Static checks of the landing page (site/index.html): W-6 and W-20."""
+"""Static checks of the site: W-6, W-20, W-31 to W-38, built into a temporary
+folder by the page builders, in every language."""
+import json
 import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from html.parser import HTMLParser
 
-PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site', 'index.html')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+import download_page  # noqa: E402
+import landing_page  # noqa: E402
+import site_i18n  # noqa: E402
+import site_lang as L  # noqa: E402
+import sitemap  # noqa: E402
+import topic_pages  # noqa: E402
+
+SITE = None
+LANDING_SLUGS = list(L.TOPICS)
+
+
+def setUpModule():
+    """Builds the pages (the static files they link are copied too)."""
+    global SITE
+    SITE = tempfile.mkdtemp(prefix='pixtorium-site-test-')
+    shutil.copytree(os.path.join(ROOT, 'site'), SITE, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns('_src', 'i18n', '404.html'))
+    os.makedirs(os.path.join(SITE, 'app'))
+    open(os.path.join(SITE, 'app', 'index.html'), 'w').close()
+    L.clear_cache()
+    landing_page.main(SITE)
+    topic_pages.main(SITE)
+    download_page.main(SITE)
+
+
+def tearDownModule():
+    shutil.rmtree(SITE, ignore_errors=True)
+
+
+def read(tag, page=''):
+    base = SITE if tag == 'en' else os.path.join(SITE, tag)
+    with open(os.path.join(base, page, 'index.html'), encoding='utf-8') as f:
+        return f.read()
 
 
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.ids, self.hrefs, self.external = set(), [], []
-        self.tables = []   # per table: list of rows (cells per row)
+        self.ids, self.hrefs, self.external, self.links = set(), [], [], []
+        self.tables = []   # per table: (inside the comparison section, rows' cell counts)
         self._rows = None
         self._cells = None
         self.th_without_scope = 0
-        self.compare_depth = 0
         self.in_compare = False
+        self.inline_scripts = 0
+        self.h1 = 0
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if 'id' in a:
             self.ids.add(a['id'])
+        if tag == 'h1':
+            self.h1 += 1
         if tag == 'section' and a.get('id') == 'compare':
             self.in_compare = True
         if tag == 'a' and a.get('href', '').startswith('#'):
             self.hrefs.append(a['href'][1:])
+        if tag == 'a' and 'href' in a:
+            self.links.append(a['href'])
         for k in ('src', 'href'):
             v = a.get(k, '')
-            # A canonical address is not fetched (W-31).
-            if tag == 'link' and a.get('rel') == 'canonical':
+            # A canonical or alternate address is not fetched (W-31).
+            if tag == 'link' and a.get('rel') in ('canonical', 'alternate'):
                 continue
             if tag in ('script', 'link', 'img') and v.startswith(('http://', 'https://', '//')):
                 self.external.append(v)
+        if tag == 'script' and 'src' not in a and a.get('type') != 'application/ld+json':
+            self.inline_scripts += 1
         if tag == 'table':
             self._rows = []
         if tag == 'tr' and self._rows is not None:
@@ -53,94 +100,162 @@ class Page(HTMLParser):
             self.in_compare = False
 
 
-def parse():
+def parse(text):
     p = Page()
-    p.feed(open(PAGE, encoding='utf-8').read())
+    p.feed(text)
     return p
-
-
-class SiteTests(unittest.TestCase):
-    def test_every_anchor_link_has_its_section(self):
-        p = parse()
-        self.assertEqual([h for h in p.hrefs if h and h not in p.ids], [])
-
-    def test_the_page_makes_no_third_party_requests(self):
-        self.assertEqual(parse().external, [])
-
-    def test_comparison_section_and_table(self):
-        p = parse()
-        self.assertIn('compare', p.ids)
-        self.assertIn('compare', p.hrefs, 'a Compare link in the navigation')
-        rows = [r for inside, r in p.tables if inside]
-        self.assertEqual(len(rows), 1, 'one table in the comparison section')
-        self.assertEqual(len(set(rows[0])), 1, f'every row has the same cells: {rows[0]}')
-        self.assertGreaterEqual(rows[0][0], 5, 'Pixtorium and three others, with the row label')
-        self.assertEqual(p.th_without_scope, 0, 'every header cell has a scope')
-
-    def test_the_page_names_no_predecessor(self):
-        # scripts/check_clean.py holds the names (encoded) and checks the
-        # whole repository, this page included.
-        import subprocess
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-        r = subprocess.run(['python3', 'scripts/check_clean.py'], capture_output=True, text=True, cwd=root)
-        self.assertNotIn('site/index.html:', r.stdout)
-
 
 
 def tags(text):
     """A page's <title>, meta tags (by name or property) and links (by rel)."""
-    import re
     out = {'title': re.search(r'<title>([^<]*)</title>', text).group(1)}
     for m in re.finditer(r'<meta (?:name|property)="([^"]+)" content="([^"]*)"', text):
         out[m.group(1)] = m.group(2)
-    for m in re.finditer(r'<link rel="([^"]+)" href="([^"]*)"', text):
+    for m in re.finditer(r'<link rel="(canonical|icon|stylesheet)" href="([^"]*)"', text):
         out[m.group(1)] = m.group(2)
     return out
 
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+def alternates(text):
+    return dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]*)"', text))
 
 
-def built_sitemap(slugs):
-    """The sitemap scripts/sitemap.py makes for a site with these topic
-    pages, the download page, the release notes and the editor."""
-    import sys
-    import tempfile
-    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-    import sitemap
-    with tempfile.TemporaryDirectory() as d:
-        for name in slugs + ['download', 'release-notes', 'app']:
-            os.makedirs(os.path.join(d, name))
-            open(os.path.join(d, name, 'index.html'), 'w').close()
-        os.makedirs(os.path.join(d, 'img'))
-        return sitemap.sitemap(d)
+def all_pages():
+    """(language, page) of every page the build made."""
+    out = []
+    for tag in L.TAGS:
+        for page in [''] + LANDING_SLUGS + ['download']:
+            base = SITE if tag == 'en' else os.path.join(SITE, tag)
+            if os.path.isfile(os.path.join(base, page, 'index.html')):
+                out.append((tag, page))
+    return out
+
+
+class LandingTests(unittest.TestCase):
+    """W-6, W-20 for every language's landing page."""
+
+    def test_every_anchor_link_has_its_section(self):
+        for tag in L.TAGS:
+            p = parse(read(tag))
+            self.assertEqual([h for h in p.hrefs if h and h not in p.ids], [], tag)
+
+    def test_the_pages_make_no_third_party_requests_and_run_no_inline_script(self):
+        for tag, page in all_pages():
+            p = parse(read(tag, page))
+            self.assertEqual(p.external, [], (tag, page))
+            self.assertEqual(p.inline_scripts, 0, (tag, page))
+            self.assertEqual(p.h1, 1, (tag, page))
+
+    def test_comparison_section_and_table(self):
+        for tag in L.TAGS:
+            p = parse(read(tag))
+            self.assertIn('compare', p.ids, tag)
+            self.assertIn('compare', p.hrefs, f'{tag}: a Compare link in the navigation')
+            rows = [r for inside, r in p.tables if inside]
+            self.assertEqual(len(rows), 1, f'{tag}: one table in the comparison section')
+            self.assertEqual(len(set(rows[0])), 1, f'{tag}: every row has the same cells: {rows[0]}')
+            self.assertGreaterEqual(rows[0][0], 5, 'Pixtorium and three others, with the row label')
+            self.assertEqual(p.th_without_scope, 0, f'{tag}: every header cell has a scope')
+
+    def test_the_pages_name_no_predecessor(self):
+        # scripts/check_clean.py holds the names (encoded) and checks the
+        # whole repository, the messages' files included.
+        r = subprocess.run(['python3', 'scripts/check_clean.py'], capture_output=True, text=True, cwd=ROOT)
+        self.assertNotIn('site/', r.stdout)
+
+    def test_the_lineage_is_said_once_on_the_landing_page(self):
+        # W-5: one sentence, in the About section, with the link (its
+        # address kept in two parts: scripts/check_clean.py looks for the name).
+        link = 'github.com/gazillion101/' + 'pic' + 'tureman'
+        for tag in L.TAGS:
+            self.assertEqual(read(tag).count(link), 1, tag)
+            for page in LANDING_SLUGS + ['download']:
+                self.assertNotIn(link, read(tag, page), (tag, page))
+
+
+class MessageTests(unittest.TestCase):
+    """W-34, W-38: the messages."""
+
+    def test_every_language_has_every_message_and_keeps_its_markup(self):
+        self.assertEqual(site_i18n.check(), [])
+
+    def test_the_template_uses_only_messages_that_exist(self):
+        t = open(os.path.join(L.SRC, 'index.html'), encoding='utf-8').read()
+        en = L.load('en')
+        self.assertEqual(sorted(k for k in L.keys_used(t) if k not in en), [])
+
+    def test_a_translation_is_a_translation(self):
+        """Most messages differ from the English (names and commands are the
+        few that may not); the titles and descriptions always do."""
+        en = L.load('en')
+        for tag in L.TAGS[1:]:
+            mine = L.load(tag)
+            same = [k for k in en if mine.get(k) == en[k]]
+            self.assertLess(len(same), len(en) * 0.08, f'{tag}: {same[:8]}')
+            for k in ('site.title', 'site.description', 'site.keywords', 'og.title', 'hero.h1', 'hero.lead',
+                      'topic.free-photoshop-alternative.title', 'dl.title', 'nf.title'):
+                self.assertNotEqual(mine.get(k), en[k], f'{tag}: {k}')
+
+    def test_the_languages_names_are_never_translated(self):
+        names = {t: n for t, _, n, _, _ in L.LANGS}
+        self.assertEqual(names['de'], 'Deutsch')
+        self.assertEqual(names['zh'], '简体中文')
+        for tag, page in all_pages():
+            text = read(tag, page)
+            for t, n in names.items():
+                self.assertIn(f'>{n}</a>', text, (tag, page, t))
+
+    def test_the_html_language_and_direction(self):
+        for tag, page in all_pages():
+            m = re.search(r'<html lang="([^"]+)" dir="([^"]+)">', read(tag, page))
+            self.assertEqual(m.group(1), L.BY_TAG[tag][1])
+            self.assertEqual(m.group(2), 'rtl' if tag == 'ar' else 'ltr', (tag, page))
 
 
 class SearchTests(unittest.TestCase):
-    """W-31 and W-32."""
+    """W-31, W-32, W-35."""
 
-    def check_page(self, text, url):
+    def check_page(self, tag, page):
+        text = read(tag, page)
         t = tags(text)
-        self.assertGreaterEqual(len(t['title']), 25, t['title'])
-        self.assertLessEqual(len(t['title']), 95, t['title'])
-        self.assertGreaterEqual(len(t['description']), 120, 'a description long enough to search on')
-        self.assertGreaterEqual(t['keywords'].count(','), 5, 'keywords')
-        self.assertEqual(t['canonical'], url)
-        self.assertEqual(t['og:url'], url)
-        self.assertEqual(t['og:image'], 'https://pixtorium.com/img/og.jpg')
-        self.assertEqual(t['twitter:card'], 'summary_large_image')
-        self.assertIn('Pixtorium', t['title'] + t['description'])
+        url = L.url(tag, page)
+        cjk = tag in ('zh', 'ja')
+        where = (tag, page)
+        self.assertGreaterEqual(len(t['title']), 12 if cjk else 25, (where, t['title']))
+        self.assertLessEqual(len(t['title']), 100, (where, t['title']))
+        self.assertGreaterEqual(len(t['description']), 50 if cjk else 120, (where, 'a description long enough to search on'))
+        self.assertLessEqual(len(t['description']), 330, where)
+        self.assertGreaterEqual(len(re.split(r'[,，、]', t['keywords'])), 6, (where, 'keywords'))
+        self.assertEqual(t['canonical'], url, where)
+        self.assertEqual(t['og:url'], url, where)
+        self.assertEqual(t['og:image'], 'https://pixtorium.com/img/og.jpg', where)
+        self.assertEqual(t['twitter:card'], 'summary_large_image', where)
+        self.assertEqual(t['og:locale'], L.BY_TAG[tag][4], where)
+        self.assertIn('Pixtorium', t['title'] + t['description'], where)
+        # W-35: every language of the page, the page itself included, and
+        # the default.
+        alt = alternates(text)
+        want = {L.BY_TAG[x][1]: L.url(x, page) for x in L.TAGS}
+        want['x-default'] = L.url('en', page)
+        self.assertEqual(alt, want, where)
 
-    def test_the_landing_page_can_be_found_and_previewed(self):
-        import json
-        import re
-        text = open(PAGE, encoding='utf-8').read()
-        self.check_page(text, 'https://pixtorium.com/')
-        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S).group(1))
-        self.assertEqual(data['@type'], 'SoftwareApplication')
-        self.assertEqual(data['offers']['price'], '0')
-        for word in ('Windows', 'macOS', 'Linux'):
-            self.assertIn(word, data['operatingSystem'])
+    def test_every_page_can_be_found_and_previewed_in_every_language(self):
+        pages = all_pages()
+        self.assertGreaterEqual(len(pages), len(L.TAGS) * 6)
+        for tag, page in pages:
+            self.check_page(tag, page)
+
+    def test_the_landing_page_describes_the_app_in_its_language(self):
+        for tag in L.TAGS:
+            text = read(tag)
+            data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S).group(1))
+            self.assertEqual(data['@type'], 'SoftwareApplication')
+            self.assertEqual(data['offers']['price'], '0')
+            self.assertEqual(data['inLanguage'], L.BY_TAG[tag][1])
+            self.assertEqual(data['url'], L.url(tag))
+            for word in ('Windows', 'macOS', 'Linux'):
+                self.assertIn(word, data['operatingSystem'])
+            self.assertEqual(data['description'], L.msg(tag, 'ld.description'))
 
     def test_the_preview_image_is_1200_by_630(self):
         from PIL import Image
@@ -151,52 +266,101 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(t['robots'], 'noindex, follow')
         self.assertTrue(t['description'])
 
-    def test_a_missing_page_has_its_own_page(self):
-        """W-33: the page served for an address with nothing there."""
-        text = open(os.path.join(ROOT, 'site', '404.html'), encoding='utf-8').read()
+    def test_a_missing_page_has_its_own_page_in_every_language(self):
+        """W-33."""
+        text = open(os.path.join(SITE, '404.html'), encoding='utf-8').read()
         t = tags(text)
         self.assertEqual(t['robots'], 'noindex, follow')
         self.assertIn('not found', t['title'].lower())
         # Served at any address: every link and file is from the root.
         for ref in re.findall(r'(?:href|src)="([^"]+)"', text):
             self.assertTrue(ref.startswith('/'), ref)
-
-    def test_generated_pages_can_be_found_and_previewed(self):
-        import sys
-        sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-        import download_page
-        self.check_page(download_page.head('Download Pixtorium for Windows, macOS and Linux',
-                                           'x' * 130, 'download', '/download/', 'a, b'),
-                        'https://pixtorium.com/download/')
+        for tag in L.TAGS:
+            self.assertIn(f'<h1>{L.msg(tag, "nf.title")}</h1>', text, tag)
+        self.assertIn(f'<section class="hero wrap" lang="ar" dir="rtl">', text)
 
     def test_every_topic_page_answers_its_search_and_is_linked(self):
-        import sys
-        sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-        import topic_pages
-        landing = open(PAGE, encoding='utf-8').read()
-        slugs = [p[0] for p in topic_pages.PAGES]
-        sitemap = built_sitemap(slugs)
-        self.assertGreaterEqual(len(slugs), 5)
-        for p in topic_pages.PAGES:
-            slug = p[0]
-            text = topic_pages.page(*p)
-            self.check_page(text, f'https://pixtorium.com/{slug}/')
-            self.assertEqual(text.count('<h1>'), 1, slug)
-            self.assertIn(f'/app/?from=topic-{slug}', text)
-            for other in slugs:
-                if other != slug:
-                    self.assertIn(f'href="/{other}/"', text, f'{slug} links {other}')
-            self.assertIn(f'href="/{slug}/"', landing, f'the landing page links {slug}')
-            self.assertIn(f'https://pixtorium.com/{slug}/', sitemap, f'the sitemap lists {slug}')
-            self.assertNotIn('one-time purchase', text, 'the desktop app is not sold yet')
+        landing = read('en')
+        sm = sitemap.sitemap(SITE)
+        self.assertGreaterEqual(len(LANDING_SLUGS), 5)
+        for tag in L.TAGS:
+            for slug in LANDING_SLUGS:
+                text = read(tag, slug)
+                self.assertIn(f'/app/?from=topic-{slug}', text)
+                for other in LANDING_SLUGS:
+                    if other != slug:
+                        self.assertIn(f'href="{L.path(tag, other)}"', text, f'{tag}/{slug} links {other}')
+                self.assertIn(f'href="{L.path(tag, slug)}"', read(tag), f'the landing page links {slug}')
+                self.assertIn(f'<loc>{L.url(tag, slug)}</loc>', sm, f'the sitemap lists {tag}/{slug}')
+                self.assertNotIn('one-time purchase', text, 'the desktop app is not sold yet')
+        self.assertIn(f'href="/{LANDING_SLUGS[0]}/"', landing)
 
-    def test_the_sitemap_lists_every_page_but_the_editor(self):
-        import re
-        text = built_sitemap(['some-topic'])
+    def test_the_sitemap_lists_every_page_in_every_language_but_the_editor(self):
+        text = sitemap.sitemap(SITE)
         locs = re.findall(r'<loc>([^<]*)</loc>', text)
-        self.assertEqual(locs, ['https://pixtorium.com/', 'https://pixtorium.com/download/',
-                                'https://pixtorium.com/release-notes/', 'https://pixtorium.com/some-topic/'])
-        self.assertEqual(text.count('<lastmod>'), 4, 'each with the date its source changed')
+        have_download = os.path.exists(os.path.join(ROOT, 'deploy', 'downloads.json'))
+        pages = 1 + len(LANDING_SLUGS) + (1 if have_download else 0)
+        self.assertEqual(len(locs), pages * len(L.TAGS) + 1, 'every page in every language, and the release notes')
+        self.assertIn('https://pixtorium.com/release-notes/', locs)
+        self.assertNotIn('https://pixtorium.com/es/release-notes/', locs)
+        self.assertFalse([x for x in locs if '/app/' in x])
+        self.assertEqual(len(set(locs)), len(locs))
+        # Each URL names its alternates: every language and the default.
+        for page in [''] + LANDING_SLUGS:
+            block = re.search(rf'<loc>{re.escape(L.url("ja", page))}</loc>(.*?)</url>', text, re.S).group(1)
+            self.assertEqual(block.count('rel="alternate"'), len(L.TAGS) + 1, page)
+            self.assertIn(f'hreflang="zh-Hans" href="{L.url("zh", page)}"', block)
+            self.assertIn(f'hreflang="x-default" href="{L.url("en", page)}"', block)
+        self.assertEqual(text.count('<lastmod>'), len(locs), 'each with the date its source changed')
+
+    def test_every_internal_link_goes_somewhere(self):
+        for tag, page in all_pages():
+            for href in parse(read(tag, page)).links:
+                if not href.startswith('/') or href.startswith(('/app/', '/downloads/')):
+                    continue
+                target = href.split('?')[0].split('#')[0]
+                f = os.path.join(SITE, target.lstrip('/'))
+                ok = os.path.isfile(f) or os.path.isfile(os.path.join(f, 'index.html'))
+                self.assertTrue(ok, f'{tag}/{page}: {href}')
+
+    def test_every_page_lists_every_language(self):
+        """W-36: the menu and the footer have all nine, in their own names."""
+        for tag, page in all_pages():
+            text = read(tag, page)
+            self.assertIn('<details class="lang">', text)
+            self.assertIn('class="langs"', text)
+            for t in L.TAGS:
+                self.assertEqual(text.count(f'href="{L.path(t, page)}" lang="{L.BY_TAG[t][1]}"'), 2, (tag, page, t))
+
+    def test_the_release_notes_are_english_and_linked_from_every_language(self):
+        text = read('en', 'release-notes')
+        self.assertIn('<html lang="en"', text)
+        self.assertEqual(alternates(text), {'en': 'https://pixtorium.com/release-notes/',
+                                            'x-default': 'https://pixtorium.com/release-notes/'})
+        for tag in L.TAGS:
+            self.assertIn('href="/release-notes/"', read(tag))
+
+
+class OfferTests(unittest.TestCase):
+    """W-36: which language the bar offers (site/lang.js, run by node)."""
+
+    def run_pick(self, languages, current):
+        alt = {'en': '/', 'es': '/es/', 'ru': '/ru/', 'zh-Hans': '/zh/', 'ja': '/ja/', 'x-default': '/'}
+        code = (f"const {{pick}}=require({json.dumps(os.path.join(ROOT, 'site', 'lang.js'))});"
+                f"console.log(JSON.stringify(pick({json.dumps(languages)},{json.dumps(alt)},{json.dumps(current)})))")
+        r = subprocess.run(['node', '-e', code], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    @unittest.skipUnless(shutil.which('node'), 'node is needed')
+    def test_the_offer(self):
+        self.assertEqual(self.run_pick(['es-MX', 'en'], 'en'), 'es')
+        self.assertIsNone(self.run_pick(['en-US', 'es'], 'en'))
+        self.assertEqual(self.run_pick(['zh-CN'], 'en'), 'zh-Hans')
+        self.assertIsNone(self.run_pick(['zh-TW'], 'en'), 'Traditional is not offered Simplified')
+        self.assertIsNone(self.run_pick(['ru'], 'ru'), 'already there')
+        self.assertIsNone(self.run_pick(['pt-BR'], 'en'), 'a language the site does not have')
+        self.assertEqual(self.run_pick(['fr', 'es'], 'en'), 'es', 'the first one the site has')
 
 
 if __name__ == '__main__':

@@ -295,13 +295,73 @@ that reason.
   page's memory to 973 MB, which a browser page never gives back.
 
 - **W-33 A missing page says so.** An address with nothing there (`/nope/`,
-  `/img/nope.png`) answers 404 with the site's own page, "Page not found",
-  linking the home page and the editor (`site/404.html`, kept out of
+  `/img/nope.png`) answers 404 with the site's own page, "Page not found"
+  (in every language of the site, W-34),
+  linking the home page and the editor (made by `scripts/landing_page.py`, kept out of
   search), never the storage's error XML. The bucket is private (W-7), so
   S3 answers 403 for a key it does not have; CloudFront's custom error
   responses turn 403 and 404 into `/404.html` with status 404 (one-time
   setup in the distribution, deploy/README.md). Finding (web QA of 0.2.1):
   missing pages answered S3's AccessDenied XML with 403.
+
+## Languages (owner's request, 2026-10-25)
+
+Owner: "make it multilingual, and make it searchable in different
+languages". The same nine languages as the app (localization.md): English,
+Spanish, Russian, French, German, Italian, Arabic, Simplified Chinese and
+Japanese.
+
+- **W-34 One page per language.** The landing page, the download page and
+  the five search pages (W-32) exist in every language, at
+  `/<lang>/<page>/`: `/es/`, `/ru/`, `/fr/`, `/de/`, `/it/`, `/ar/`, `/zh/`
+  (Simplified Chinese), `/ja/`; English stays where it was (`/`,
+  `/download/`, `/free-photoshop-alternative/`…). Each is a page of its own
+  (not a script that swaps the text), with `<html lang>` and `dir` set. The
+  words are in one file per language, `site/i18n/<lang>.json`, a flat
+  dictionary of messages (English is the source); the layout is in the
+  template `site/_src/index.html` and the page builders
+  (`scripts/site_lang.py`, `landing_page.py`, `topic_pages.py`,
+  `download_page.py`). A test fails when a language lacks a message, has a
+  different placeholder, tag or link than the English one, or leaves HTML in
+  a plain-text message, and every page is checked in every language. The
+  release notes stay in English (they are written once per release) and are
+  linked from every language, which says so by marking them `lang="en"`.
+  The editor (`/app/`) already follows the browser's language (LC-5). The
+  missing-page page (W-33) answers in every language at once.
+- **W-35 Searchable in each language.** What a search engine reads is
+  written for that language, not translated word for word: every page's
+  title, description and keywords use the phrases people of that language
+  search with (a free Photoshop alternative, removing a background without
+  uploading, an image editor for Linux), chosen by the translator and
+  noted in `site/i18n/notes/<lang>.md`. Each page has a canonical address
+  in its own language, `<link rel="alternate" hreflang>` for every language
+  it exists in (and `x-default`, English), `og:locale` and its alternates,
+  and the structured data (W-31) in the page's language with `inLanguage`.
+  `sitemap.xml` lists every page in every language with its alternates
+  (`xhtml:link`). Every page's footer links the page in every language, so
+  a crawler finds them all from any of them. People are not redirected by
+  their browser's language (a shared link must open the same page for
+  everybody, and crawlers do not send one).
+- **W-36 Choosing the language.** The top bar has a language menu (a
+  `<details>` element: no script) listing each language in its own name,
+  never translated, with a globe in front, so a person who cannot read the
+  current page can find it; choosing one opens the same page in that
+  language (or that language's landing page where the page has no
+  translation). On a page that is not in the language the browser prefers
+  (and the site has), a thin bar offers that language by its own name, once
+  (`site/lang.js`, scripts from the site only, W-8; dismissing it, or
+  following it, is remembered in the browser, never in a cookie). Traditional
+  Chinese is not offered Simplified.
+- **W-37 Right to left.** Arabic pages are right to left (`dir="rtl"`): the
+  layout mirrors (the style sheet uses start and end, not left and right),
+  the language menu opens toward the page's inside, and Latin names and
+  numbers inside Arabic text keep their order.
+- **W-38 The translations.** Made with a language model by the guide in
+  `site/i18n/notes/`, using the app's glossary for each language
+  (`locales/glossary/`) so the site and the app use the same words, and
+  reviewed by native speakers before a language is said to be finished (as
+  LC-10). English product names, file formats, commands and prices stay as
+  written; the lineage sentence (W-5) is translated whole.
 
 ## Acceptance
 

@@ -1,0 +1,190 @@
+<main>
+    <section class="hero wrap">
+      <p class="badge">{{hero.badge}}</p>
+      <h1>{{hero.h1}}</h1>
+      <p class="lead">{{hero.lead}}</p>
+      <div class="cta">
+        <a class="btn" href="/app/?from=hero">{{cta.open}}</a>
+        {{$downloads}}
+      </div>
+      <p class="phone-note">{{hero.phone}}</p>
+      <figure class="shot hero-shot">
+        <img src="/img/looks-2000.webp"
+             srcset="/img/looks-1000.webp 1000w, /img/looks-2000.webp 2000w"
+             sizes="(max-width: 1180px) 100vw, 1140px"
+             width="2000" height="1134"
+             alt="{{@hero.alt}}">
+      </figure>
+    </section>
+
+    <section id="features" class="wrap">
+      <h2>{{feat.h2}}</h2>
+      <div class="grid">
+        <article class="lead-feature">
+          <h3>{{f1.h}}</h3>
+          <p>{{f1.p}}</p>
+        </article>
+        <article>
+          <h3>{{f2.h}}</h3>
+          <p>{{f2.p}}</p>
+        </article>
+        <article>
+          <h3>{{f3.h}}</h3>
+          <p>{{f3.p}}</p>
+        </article>
+        <article>
+          <h3>{{f4.h}}</h3>
+          <p>{{f4.p}}</p>
+        </article>
+        <article>
+          <h3>{{f5.h}}</h3>
+          <p>{{f5.p}}</p>
+        </article>
+        <article>
+          <h3>{{f6.h}}</h3>
+          <p>{{f6.p}}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap feature">
+      <div class="text">
+        <h2>{{cut.h}}</h2>
+        <p>{{cut.p}}</p>
+      </div>
+      <figure class="shot">
+        <img src="/img/background-2000.webp"
+             srcset="/img/background-1000.webp 1000w, /img/background-2000.webp 2000w"
+             sizes="(max-width: 900px) 100vw, 640px" loading="lazy"
+             width="2000" height="1134"
+             alt="{{@cut.alt}}">
+      </figure>
+    </section>
+
+    <section class="wrap feature flip">
+      <div class="text">
+        <h2>{{see.h}}</h2>
+        <p>{{see.p}}</p>
+      </div>
+      <figure class="shot">
+        <img src="/img/grading-2000.webp"
+             srcset="/img/grading-1000.webp 1000w, /img/grading-2000.webp 2000w"
+             sizes="(max-width: 900px) 100vw, 640px" loading="lazy"
+             width="2000" height="1134"
+             alt="{{@see.alt}}">
+      </figure>
+    </section>
+
+    <section id="agents" class="wrap agents">
+      <h2>{{agents.h}}</h2>
+      <p class="lead">{{agents.lead}}</p>
+      <div class="clients">
+        <div><h3>Claude Code</h3><code>claude mcp add -s user --transport http pixtorium http://127.0.0.1:8737/mcp</code></div>
+        <div><h3>Codex</h3><code>codex mcp add pixtorium --url http://127.0.0.1:8737/mcp</code></div>
+        <div><h3>Claude Desktop</h3>{{agents.desktop}}</div>
+      </div>
+      <p class="muted">{{agents.note}}</p>
+    </section>
+
+    <section class="wrap where">
+      <h2>{{where.h}}</h2>
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">{{where.browser}}</th><th scope="col">{{where.desktop}}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">{{where.r1}}</th><td>✓</td><td>✓</td></tr>
+          <tr><th scope="row">{{where.r2}}</th><td>✓</td><td>✓</td></tr>
+          <tr><th scope="row">{{where.r3}}</th><td>—</td><td>✓</td></tr>
+          <tr><th scope="row">{{where.r4}}</th><td>✓</td><td>✓</td></tr>
+          <tr><th scope="row">{{where.r5}}</th><td>✓</td><td>✓</td></tr>
+          <tr><th scope="row">{{where.r6}}</th><td>—</td><td>✓</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">{{where.note}}</p>
+    </section>
+
+    <section id="pricing" class="wrap pricing">
+      <h2>{{price.h}}</h2>
+      <p class="lead">{{price.lead}}</p>
+      <a class="btn" href="/app/?from=pricing">{{cta.open}}</a>
+    </section>
+    <section id="compare" class="wrap compare">
+      <h2>{{cmp.h}}</h2>
+      <p class="lead">{{cmp.lead}}</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Pixtorium</th><th scope="col">Photoshop</th><th scope="col">Affinity</th><th scope="col">Pixelmator Pro</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">{{cmp.r1}}</th><td>{{cmp.r1.px}}</td><td>{{cmp.r1.ps}}</td><td>{{cmp.r1.af}}</td><td>{{cmp.r1.pm}}</td></tr>
+            <tr><th scope="row">{{cmp.r2}}</th><td>{{cmp.r2.px}}</td><td>{{cmp.r2.ps}}</td><td>{{cmp.r2.af}}</td><td>{{cmp.r2.pm}}</td></tr>
+            <tr><th scope="row">{{cmp.r3}}</th><td>✓</td><td>—</td><td>—</td><td>✓</td></tr>
+            <tr><th scope="row">{{cmp.r4}}</th><td>✓</td><td>✓</td><td>—</td><td>—</td></tr>
+            <tr><th scope="row">{{cmp.r5}}</th><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><th scope="row">{{cmp.r6}}</th><td>{{cmp.r6.px}}</td><td>{{cmp.r6.ps}}</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">{{cmp.note}}</p>
+    </section>
+    <section id="faq" class="wrap faq">
+      <h2>{{faq.h}}</h2>
+      <details open>
+        <summary>{{q1.s}}</summary>
+        <p>{{q1.p1}}</p>
+        <p>{{q1.p2}}</p>
+      </details>
+      <details>
+        <summary>{{q2.s}}</summary>
+        <p>{{q2.p1}}</p>
+      </details>
+      <details>
+        <summary>{{q3.s}}</summary>
+        <p>{{q3.p1}}</p>
+        <p>{{q3.p2}}</p>
+        <p>{{q3.p3}}</p>
+      </details>
+      <details>
+        <summary>{{q4.s}}</summary>
+        <p>{{q4.p1}}</p>
+        <p>{{q4.p2}}</p>
+        <code>sd-server --diffusion-model flux-2-klein-4b-Q4_0.gguf --llm qwen3-4b-Q4_K_M.gguf --vae flux2-vae.safetensors --cfg-scale 1.0 --steps 4 --sampling-method euler --listen-port 1234</code>
+        <p class="muted">{{q4.p3}}</p>
+      </details>
+      <details>
+        <summary>{{q5.s}}</summary>
+        <p>{{q5.p1}}</p>
+        <ul>
+          <li>{{q5.i1}}</li>
+          <li>{{q5.i2}}</li>
+          <li>{{q5.i3}}</li>
+          <li>{{q5.i4}}</li>
+          <li>{{q5.i5}}</li>
+          <li>{{q5.i6}}</li>
+        </ul>
+        <p>{{q5.p2}}</p>
+      </details>
+      <details>
+        <summary>{{q6.s}}</summary>
+        <p>{{q6.p1}}</p>
+      </details>
+      <details>
+        <summary>{{q7.s}}</summary>
+        <p>{{q7.p1}}</p>
+      </details>
+    </section>
+
+    <section id="about" class="wrap about">
+      <h2>{{about.h}}</h2>
+      <div class="cols">
+        <div>
+          <p>{{about.p1}}</p>
+          <p>{{about.p2}}</p>
+          <p>{{about.lineage}}</p>
+        </div>
+        <div>
+          <h3>{{privacy.h}}</h3>
+          <p>{{privacy.p}}</p>
+          <p class="muted">{{privacy.contact}}</p>
+        </div>
+      </div>
+    </section>
+  </main>

@@ -45,7 +45,7 @@ SKIP = {'scripts/check_clean.py'}
 # The lineage, said once (owner, 2026-10-22): a line with this phrase may
 # name the predecessor, in these files only.
 LINEAGE = 'is ideologically rooted in'
-LINEAGE_FILES = {'src/ui/mod.rs', 'site/index.html'}
+LINEAGE_FILES = {'src/ui/mod.rs', 'site/_src/index.html'}
 # The About box's two messages, in the translations' files: the sentence
 # and the link's text, with whatever each language makes of them.
 
@@ -53,6 +53,9 @@ LINEAGE_FILES = {'src/ui/mod.rs', 'site/index.html'}
 def lineage_lines(f, lines):
     """Line numbers of a translations file (locales/*.po, .pot) that belong
     to the About box's lineage sentence or its link."""
+    # The site's messages (W-34): the sentence is one message, in every language.
+    if f.startswith('site/i18n/') and f.endswith('.json'):
+        return {n for n, line in enumerate(lines, 1) if line.strip().startswith('"about.lineage"')}
     if not (f.startswith('locales/') and f.endswith(('.po', '.pot'))):
         return set()
     out, block = set(), []

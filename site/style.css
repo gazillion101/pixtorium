@@ -63,7 +63,7 @@ nav a { color: var(--text); text-decoration: none; font-size: 0.95rem; }
 nav a:hover { color: var(--accent); }
 nav a.btn { color: var(--accent-ink); }
 @media (max-width: 640px) {
-  nav a:not(.btn) { display: none; }
+  nav > a:not(.btn) { display: none; }
 }
 @media (max-width: 380px) {
   }
@@ -105,7 +105,7 @@ table.dl td.sha code { font-size: 0.72rem; word-break: break-all; opacity: 0.7; 
 
 section { padding: 96px 0 0; }
 @media (max-width: 640px) { section { padding-top: 72px; } }
-section h2 { text-align: left; }
+section h2 { text-align: start; }
 
 /* Feature grid */
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 28px; }
@@ -137,7 +137,7 @@ code {
 
 /* Browser / desktop */
 table { width: 100%; border-collapse: collapse; margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-th, td { padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; }
+th, td { padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: start; }
 thead th { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
 td { text-align: center; width: 6.5rem; color: var(--accent); font-weight: 650; }
 tbody th { font-weight: 500; }
@@ -157,7 +157,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .faq summary { cursor: pointer; font-weight: 650; padding: 16px 0; list-style-position: inside; }
 .faq summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .faq details p, .faq details li { color: var(--muted); }
-.faq ul { padding-left: 1.2em; margin: 0 0 1em; }
+.faq ul { padding-inline-start: 1.2em; margin: 0 0 1em; }
 .faq details > *:not(summary) { margin-bottom: 1em; }
 .faq code { margin: 0 0 1em; }
 .faq code.inline { display: inline; padding: 1px 6px; font-size: 0.9em; }
@@ -176,3 +176,24 @@ tbody tr:last-child > * { border-bottom: 0; }
 .table-scroll { overflow-x: auto; }
 .table-scroll table { min-width: 640px; }
 .compare td:nth-child(2), .compare th:nth-child(2) { background: color-mix(in srgb, var(--panel) 90%, var(--accent, #3b82f6) 10%); }
+
+/* W-34: the language menu (a details element: no script) and the language links. */
+.lang { position: relative; display: inline-block; }
+.lang summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 8px; color: inherit; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary:hover, .lang[open] summary { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.lang ul { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 20; margin: 0; padding: 6px;
+  list-style: none; min-width: 11rem; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.lang li a { display: block; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: inherit; }
+.lang li a:hover, .lang li a[aria-current] { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.langs { margin-top: 10px; font-size: .92em; }
+.langs a { margin-inline-end: .4em; }
+.globe { flex: none; }
+
+/* W-36: the offer of the visitor's language (scripts/lang.js). */
+.offer { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-bottom: 1px solid var(--line); font-size: .95rem; }
+.offer a { font-weight: 650; }
+.offer button { border: 0; background: transparent; color: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 2px 8px; }

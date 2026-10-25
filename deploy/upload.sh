@@ -39,7 +39,5 @@ aws s3api list-objects-v2 --bucket "${bucket#s3://}" --prefix app/ \
   aws s3 rm "$bucket/$key" >/dev/null
 done
 aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
-  --paths "/" "/index.html" "/style.css" "/app/" "/app/index.html" "/app/start.js" \
-  "/download/" "/download/index.html" "/release-notes/" "/release-notes/index.html" \
-  "/404.html" >/dev/null
+  --paths "/*" >/dev/null
 echo "uploaded"

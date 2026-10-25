@@ -7,6 +7,9 @@ out=build/site
 rm -rf "$out"
 mkdir -p "$out"
 cp -r site/. "$out/"
+# The pages are made from the template and the messages (W-34): they are
+# not part of what is published.
+rm -rf "$out/_src" "$out/i18n" "$out/404.html"
 cp assets/appicon/icon_32.png "$out/icon-32.png"
 cp assets/appicon/icon_64.png "$out/icon-64.png"
 python3 - <<'PY'
@@ -78,6 +81,8 @@ for f in sorted(pathlib.Path("assets/fonts").glob("noto-*")):
         h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
     shutil.copy(f, dest / f"{f.stem}-{h:016x}{f.suffix}")
 PY
+# W-34: the landing page in every language, and the page for a missing address.
+python3 scripts/landing_page.py
 # D-7: the download page, from deploy/downloads.json (when there are
 # installers).
 python3 scripts/download_page.py
