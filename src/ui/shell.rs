@@ -17,6 +17,10 @@ use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::LayerCmd;
 use crate::i18n::{n_, nc_, p_, tr, tr_args};
 
+/// The docked panel's widest width and the room its frame takes at each side.
+pub(super) const DOCK_MAX_WIDTH: f32 = 520.0;
+const DOCK_MARGIN: f32 = 8.0;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DockTab {
     #[default]
@@ -960,30 +964,48 @@ impl App {
     pub(super) fn dock(&mut self, ui: &mut egui::Ui) {
         ui.add_space(6.0);
         let narrow = ui.ctx().content_rect().width() < 700.0;
+        let tabs = [
+            (
+                DockTab::Operation,
+                icon::SLIDERS_HORIZONTAL,
+                tr(n_("Operation")),
+            ),
+            (DockTab::Gallery, icon::SQUARES_FOUR, tr(n_("Gallery"))),
+            (DockTab::Layers, icon::STACK, tr(n_("Layers"))),
+            (
+                DockTab::History,
+                icon::CLOCK_COUNTER_CLOCKWISE,
+                tr(n_("History")),
+            ),
+            (DockTab::Assistant, icon::SPARKLE, tr(n_("Assistant"))),
+        ];
+        // UX-265: the names are shown while they all fit in the widest the
+        // panel can be; else only the open tab's (the others as icons, with
+        // their names on hover), so a longer language never pushes tabs
+        // out of the panel.
+        let full_names = !narrow && {
+            let pad = ui.spacing().button_padding.x * 2.0 + ui.spacing().item_spacing.x;
+            let need: f32 = tabs
+                .iter()
+                .map(|(_, glyph, name)| widgets::text_width(ui, &format!("{glyph} {name}")) + pad)
+                .sum();
+            need <= DOCK_MAX_WIDTH - 2.0 * DOCK_MARGIN
+        };
+        // The panel is as wide as its widest row asks (up to the widest it
+        // can be): the names, were they all shown, would ask for that, and
+        // the rows below with their longer words need it.
+        if !narrow && !full_names {
+            ui.set_min_width(DOCK_MAX_WIDTH - 2.0 * DOCK_MARGIN);
+        }
         ui.horizontal(|ui| {
-            for (tab, glyph, name) in [
-                (
-                    DockTab::Operation,
-                    icon::SLIDERS_HORIZONTAL,
-                    n_("Operation"),
-                ),
-                (DockTab::Gallery, icon::SQUARES_FOUR, n_("Gallery")),
-                (DockTab::Layers, icon::STACK, n_("Layers")),
-                (
-                    DockTab::History,
-                    icon::CLOCK_COUNTER_CLOCKWISE,
-                    n_("History"),
-                ),
-                (DockTab::Assistant, icon::SPARKLE, n_("Assistant")),
-            ] {
-                let name = tr(name);
-                // On a phone the names would push the last tabs off the screen.
-                let resp = if narrow {
-                    let r = ui.selectable_label(self.panel.tab == tab, RichText::new(glyph));
-                    r.on_hover_text(name)
+            for (tab, glyph, name) in tabs {
+                let open = self.panel.tab == tab;
+                let resp = if narrow || (!full_names && !open) {
+                    let r = ui.selectable_label(open, RichText::new(glyph));
+                    widgets::named(r, name).on_hover_text(name)
                 } else {
                     let label = RichText::new(format!("{glyph} {name}"));
-                    ui.selectable_label(self.panel.tab == tab, label)
+                    ui.selectable_label(open, label)
                 };
                 if resp.clicked() {
                     self.panel.tab = tab;
@@ -1216,42 +1238,64 @@ impl App {
             });
         }
         ui.separator();
-        ui.horizontal(|ui| {
-            if ui
-                .button(tr("Reset"))
-                .on_hover_text(tr("Back to the defaults"))
-                .clicked()
+        let mut apply_and_cancel = |ui: &mut egui::Ui| {
+            let primary =
+                egui::Button::new(RichText::new(apply_label).strong().color(Color32::WHITE))
+                    .fill(widgets::ACCENT);
+            // UX-68: Enter in a number box commits the number; it
+            // applies only when no box was being typed in. A box that
+            // takes Enter gives up the focus in the same frame, so the
+            // last frame's state says whether one was.
+            let typing_now = ui.ctx().egui_wants_keyboard_input();
+            let id = egui::Id::new("panel-footer-typing");
+            let typed_before = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
+            ui.data_mut(|d| d.insert_temp(id, typing_now));
+            let keys_free = !typing_now && !typed_before;
+            if ui.add_enabled(runnable, primary).clicked()
+                || (runnable && keys_free && ui.input(|i| i.key_pressed(egui::Key::Enter)))
             {
-                reset = true;
+                result = Some(true);
             }
-            let layout = if phone {
-                egui::Layout::left_to_right(egui::Align::Center)
-            } else {
-                egui::Layout::right_to_left(egui::Align::Center)
-            };
-            ui.with_layout(layout, |ui| {
-                let primary =
-                    egui::Button::new(RichText::new(apply_label).strong().color(Color32::WHITE))
-                        .fill(widgets::ACCENT);
-                // UX-68: Enter in a number box commits the number; it
-                // applies only when no box was being typed in. A box that
-                // takes Enter gives up the focus in the same frame, so the
-                // last frame's state says whether one was.
-                let typing_now = ui.ctx().egui_wants_keyboard_input();
-                let id = egui::Id::new("panel-footer-typing");
-                let typed_before = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
-                ui.data_mut(|d| d.insert_temp(id, typing_now));
-                let keys_free = !typing_now && !typed_before;
-                if ui.add_enabled(runnable, primary).clicked()
-                    || (runnable && keys_free && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+            if ui.button(tr("Cancel")).clicked() {
+                result = Some(false);
+            }
+        };
+        // UX-265: when the three buttons do not fit in one row (a longer
+        // language), they wrap, Apply first, so it stays in view.
+        let pad = ui.spacing().button_padding.x * 2.0 + ui.spacing().item_spacing.x;
+        let need = widgets::text_width(ui, tr("Reset"))
+            + widgets::text_width(ui, tr("Cancel"))
+            + widgets::text_width(ui, apply_label) * 1.1
+            + 3.0 * pad;
+        let one_row = need <= ui.available_width();
+        if one_row {
+            ui.horizontal(|ui| {
+                if ui
+                    .button(tr("Reset"))
+                    .on_hover_text(tr("Back to the defaults"))
+                    .clicked()
                 {
-                    result = Some(true);
+                    reset = true;
                 }
-                if ui.button(tr("Cancel")).clicked() {
-                    result = Some(false);
+                let layout = if phone {
+                    egui::Layout::left_to_right(egui::Align::Center)
+                } else {
+                    egui::Layout::right_to_left(egui::Align::Center)
+                };
+                ui.with_layout(layout, |ui| apply_and_cancel(ui));
+            });
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                apply_and_cancel(ui);
+                if ui
+                    .button(tr("Reset"))
+                    .on_hover_text(tr("Back to the defaults"))
+                    .clicked()
+                {
+                    reset = true;
                 }
             });
-        });
+        }
         (reset, result)
     }
 

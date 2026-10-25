@@ -10,6 +10,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -33,8 +34,25 @@ struct Run {
 const W: f32 = 1400.0;
 const H: f32 = 900.0;
 
+/// The window's size in points, of the latest `start`: what text must stay
+/// inside (LC-9).
+static WINDOW: (AtomicU32, AtomicU32) = (AtomicU32::new(W as u32), AtomicU32::new(H as u32));
+
+fn window() -> (f64, f64) {
+    (
+        WINDOW.0.load(Ordering::Relaxed) as f64,
+        WINDOW.1.load(Ordering::Relaxed) as f64,
+    )
+}
+
 /// The app with a 160 × 100 photo and `ini` as its settings.
 fn start(ini: &str, with_photo: bool) -> Run {
+    start_sized(ini, with_photo, W, H)
+}
+
+fn start_sized(ini: &str, with_photo: bool, w: f32, h: f32) -> Run {
+    WINDOW.0.store(w as u32, Ordering::Relaxed);
+    WINDOW.1.store(h as u32, Ordering::Relaxed);
     let dir = tempfile::tempdir().expect("temp dir");
     let settings = dir.path().join("pixtorium.ini");
     std::fs::write(&settings, ini).expect("settings");
@@ -50,7 +68,7 @@ fn start(ini: &str, with_photo: bool) -> Run {
         vec![]
     };
     let mut h = Harness::builder()
-        .with_size(egui::vec2(W, H))
+        .with_size(egui::vec2(w, h))
         .build_eframe(move |cc| App::new(cc, paths, false));
     h.run_steps(4);
     Run { h, _dir: dir }
@@ -209,21 +227,56 @@ fn stale_gaps() -> Vec<&'static str> {
         .collect()
 }
 
+/// The texts of a screen that run off the window (LC-9).
+fn runs_off(screen: &str, shown: &Seen) -> Vec<String> {
+    let (w, h) = window();
+    shown
+        .iter()
+        .filter_map(|(_, t, b)| {
+            let b = (*b)?;
+            (b.x0 < -0.5 || b.y0 < -0.5 || b.x1 > w + 0.5 || b.y1 > h + 0.5)
+                .then(|| format!("{screen}: {t:?} runs off the window ({b:?})"))
+        })
+        .collect()
+}
+
+/// The texts of a row (the menu bar, the status line) that run into each
+/// other: two words in one row whose places overlap.
+fn overlapping(screen: &str, row: &Seen) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, (_, ta, a)) in row.iter().enumerate() {
+        for (_, tb, b) in &row[i + 1..] {
+            let (Some(a), Some(b)) = (a, b) else { continue };
+            let across = a.x1.min(b.x1) - a.x0.max(b.x0);
+            let down = a.y1.min(b.y1) - a.y0.max(b.y0);
+            // One text inside another is a container with its label.
+            let inside = (a.x0 >= b.x0 - 0.5
+                && a.x1 <= b.x1 + 0.5
+                && a.y0 >= b.y0 - 0.5
+                && a.y1 <= b.y1 + 0.5)
+                || (b.x0 >= a.x0 - 0.5
+                    && b.x1 <= a.x1 + 0.5
+                    && b.y0 >= a.y0 - 0.5
+                    && b.y1 <= a.y1 + 0.5);
+            if across > 1.0 && down > 1.0 && !inside {
+                out.push(format!("{screen}: {ta:?} and {tb:?} overlap"));
+            }
+        }
+    }
+    out
+}
+
 /// What a screen shows that is still English or runs off the window.
 fn problems(screen: &str, shown: &Seen) -> Vec<String> {
     let mut out = Vec::new();
-    for (_, t, b) in shown {
+    for (_, t, _) in shown {
         if let Some(w) = english_in(t)
             && !known_gap(t)
         {
             out.push(format!("{screen}: English \"{w}\" in {t:?}"));
         }
-        if let Some(b) = b
-            && (b.x0 < -0.5 || b.y0 < -0.5 || b.x1 > W as f64 + 0.5 || b.y1 > H as f64 + 0.5)
-        {
-            out.push(format!("{screen}: {t:?} runs off the window ({b:?})"));
-        }
     }
+    out.extend(runs_off(screen, shown));
     out
 }
 
@@ -381,6 +434,30 @@ fn window_words(r: &Run) -> Seen {
     seen(r).into_iter().map(|(i, t, _)| (i, t, None)).collect()
 }
 
+/// The panels' words and their places, sideways only: the panels scroll up
+/// and down, so what is below the fold is not out of place, but nothing
+/// may run past the window's side (LC-9).
+fn panel_nodes(r: &Run) -> Seen {
+    let (w, h) = window();
+    seen(r)
+        .into_iter()
+        .map(|(i, t, b)| {
+            let b = b.map(|b| {
+                // The panel's frame keeps 8 points of room at its edge:
+                // text in it that reaches the window's edge is cut by it.
+                let in_dock = b.y0 > 60.0 && b.y1 < h - 80.0 && b.x0 > w / 2.0;
+                egui::accesskit::Rect {
+                    y0: 0.0,
+                    y1: 1.0,
+                    x1: if in_dock { b.x1 + 8.0 } else { b.x1 },
+                    ..b
+                }
+            });
+            (i, t, b)
+        })
+        .collect()
+}
+
 fn click_menu(r: &mut Run, path: &[&str]) {
     for (i, name) in path.iter().enumerate() {
         let label = i18n::pseudo(name);
@@ -411,7 +488,7 @@ fn panels(r: &mut Run) -> Vec<String> {
         // The editors on a histogram and the lists, with their Load rows.
     ] {
         click_menu(r, path);
-        found.extend(problems(&format!("panel {path:?}"), &window_words(r)));
+        found.extend(problems(&format!("panel {path:?}"), &panel_nodes(r)));
     }
     // The long Adjust menu runs off a short window: by the palette (an
     // English query finds it in any language).
@@ -433,7 +510,7 @@ fn panels(r: &mut Run) -> Vec<String> {
             seen(r).iter().any(|(_, t, _)| *t == heading),
             "{title} is open in its panel"
         );
-        found.extend(problems(&format!("panel {query}"), &window_words(r)));
+        found.extend(problems(&format!("panel {query}"), &panel_nodes(r)));
     }
     for tab in ["Gallery", "Layers", "History", "Assistant"] {
         match r.h.query_by_label_contains(&i18n::pseudo(tab)) {
@@ -464,7 +541,7 @@ fn panels(r: &mut Run) -> Vec<String> {
                 r.h.run_steps(1);
             }
         }
-        found.extend(problems(&format!("{tab} panel"), &window_words(r)));
+        found.extend(problems(&format!("{tab} panel"), &panel_nodes(r)));
     }
     found.extend(panel_states(r));
     // The command palette.
@@ -492,7 +569,7 @@ fn press(r: &mut Run, english: &str) {
 /// Assistant's model settings.
 fn panel_states(r: &mut Run) -> Vec<String> {
     let mut found = Vec::new();
-    let mut check = |r: &mut Run, name: &str| found.extend(problems(name, &window_words(r)));
+    let mut check = |r: &mut Run, name: &str| found.extend(problems(name, &panel_nodes(r)));
     // A built-in look opens in the Operation panel, with Blend and Preview.
     press(r, "Gallery");
     press(r, "Vivid");
@@ -1087,4 +1164,158 @@ fn untranslated_text_stays_english_in_arabic() {
         "2 unknown things"
     );
     i18n::set(Lang::En);
+}
+
+/// Runs the command a palette query finds first (an English query finds it
+/// in any language).
+fn palette(r: &mut Run, query: &str) {
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    r.h.run_steps(2);
+    r.h.event(egui::Event::Text(query.to_string()));
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(4);
+}
+
+/// The window's rows that are not in the dock: the menu bar and the status
+/// line (and the prompt bar above it), as words with their places.
+fn bar_rows(r: &Run) -> (Seen, Seen) {
+    let (_, h) = window();
+    let all = seen(r);
+    let top = all
+        .iter()
+        .filter(|(_, _, b)| b.is_some_and(|b| b.y1 < 30.0))
+        .cloned()
+        .collect();
+    let bottom = all
+        .into_iter()
+        .filter(|(_, _, b)| b.is_some_and(|b| b.y0 > h - 30.0))
+        .collect();
+    (top, bottom)
+}
+
+/// LC-9, at one window width: with every string about 40% longer, the menu
+/// bar and the status line keep their words apart and inside the window,
+/// and the dock (its tabs, an open operation with its footer buttons, the
+/// Layers, Gallery, History and Assistant panels) and the dialogs keep
+/// everything inside it.
+fn sweep(w: f32, h: f32) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut r = start_sized(
+        "[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n",
+        true,
+        w,
+        h,
+    );
+    let at = |name: &str| format!("{name} at {w} points");
+    let (top, bottom) = bar_rows(&r);
+    found.extend(runs_off(&at("menu bar"), &top));
+    found.extend(overlapping(&at("menu bar"), &top));
+    found.extend(runs_off(&at("status line"), &bottom));
+    found.extend(overlapping(&at("status line"), &bottom));
+    // Operations: sliders, choices, a histogram editor, and a table.
+    for (query, title) in [
+        ("light", "Light"),
+        ("gaussian blur", "Gaussian"),
+        ("curves", "Curves"),
+        ("levels", "Levels"),
+        ("selective color", "Selective color"),
+        ("color lookup", "Color lookup"),
+    ] {
+        palette(&mut r, query);
+        let name = at(&format!("operation {title}"));
+        found.extend(runs_off(&name, &panel_nodes(&r)));
+        // Apply is in reach.
+        match r.h.query_by_label_contains(&i18n::pseudo("Apply")) {
+            Some(b) => {
+                let rect = b
+                    .accesskit_node()
+                    .bounding_box()
+                    .expect("Apply has a place");
+                if rect.x1 > w as f64 {
+                    found.push(format!("{name}: Apply runs off the window"));
+                }
+            }
+            None => found.push(format!("{name}: no Apply button")),
+        }
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(3);
+    }
+    for tab in ["Gallery", "Layers", "History", "Assistant"] {
+        press(&mut r, tab);
+        r.h.run_steps(3);
+        found.extend(runs_off(&at(&format!("{tab} panel")), &panel_nodes(&r)));
+    }
+    // Layers with a locked layer, and an adjustment layer being edited.
+    press(&mut r, "Layers");
+    press(&mut r, "Lock all");
+    found.extend(runs_off(&at("a locked layer"), &panel_nodes(&r)));
+    press(&mut r, "Lock all");
+    press(&mut r, "Adjustment");
+    press(&mut r, "Light");
+    found.extend(runs_off(&at("an adjustment layer open"), &panel_nodes(&r)));
+    press(&mut r, "Apply");
+    // The Assistant's settings.
+    press(&mut r, "Assistant");
+    press(&mut r, "Model settings");
+    found.extend(runs_off(&at("the model settings"), &panel_nodes(&r)));
+    // Dialogs and windows.
+    for (query, what) in [
+        ("new", "New"),
+        ("export", "Export"),
+        ("image size", "Size"),
+        ("canvas size", "Canvas size"),
+        ("batch", "Batch"),
+        ("keyboard shortcuts", "Shortcuts"),
+        ("about", "About"),
+        ("welcome", "Welcome"),
+    ] {
+        let before = seen(&r);
+        palette(&mut r, query);
+        let now = new_since(&before, seen(&r));
+        if now.is_empty() {
+            found.push(at(&format!("{what} opened nothing")));
+        }
+        let now = now
+            .into_iter()
+            .map(|(i, t, b)| {
+                // The dock holds some of them: sideways only.
+                let b = b.map(|b| egui::accesskit::Rect {
+                    y0: b.y0.max(0.0),
+                    y1: b.y1.min(h as f64),
+                    ..b
+                });
+                (i, t, b)
+            })
+            .collect();
+        found.extend(runs_off(&at(&format!("dialog {what}")), &now));
+        close_all(&mut r);
+    }
+    found
+}
+
+/// LC-9: the main screens in the pseudo-language at several window widths
+/// (a phone's, a narrow window's, the usual, and wide ones): no text runs
+/// off the window or into its neighbor, Apply stays in reach, and the
+/// menu bar folds into one menu before its names no longer fit.
+#[test]
+fn long_text_fits_the_window_at_every_width() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    for (w, h) in [
+        (640.0, 900.0),
+        (760.0, 800.0),
+        (900.0, 800.0),
+        (1058.0, 800.0),
+        (1400.0, 900.0),
+        (1920.0, 1080.0),
+    ] {
+        found.extend(sweep(w, h));
+    }
+    assert!(
+        found.is_empty(),
+        "{} problems:\n{}",
+        found.len(),
+        found.join("\n")
+    );
 }

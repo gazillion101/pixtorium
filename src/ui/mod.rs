@@ -4996,7 +4996,22 @@ impl App {
         egui::MenuBar::new().ui(ui, |ui| {
             // On a phone the menus fold into one, so none is cut off
             // (docs/requirements/usability.md, UX-21).
-            let narrow = ui.available_width() < 700.0;
+            // UX-265: and when the names, in a longer language, would no
+            // longer fit in the bar.
+            let bar_needs = {
+                let pad = ui.spacing().button_padding.x * 2.0 + ui.spacing().item_spacing.x;
+                [
+                    "File", "Edit", "Select", "Image", "Adjust", "Fill", "Filters", "Layer",
+                    "Enhance", "Effects", "View", "Agents", "Help",
+                ]
+                .iter()
+                .map(|n| widgets::text_width(ui, tr(n)) + pad)
+                .sum::<f32>()
+                    // The Agents menu's icon, and room before the window's edge.
+                    + 30.0
+                    + 24.0
+            };
+            let narrow = ui.available_width() < 700.0f32.max(bar_needs);
             let mut menus = |ui: &mut egui::Ui| {
                 ui.menu_button(tr("File"), |ui| {
                     item(ui, tr("New…"), Some("Ctrl+N"), Cmd::New, true, &mut chosen);
@@ -8139,7 +8154,7 @@ impl eframe::App for App {
                 egui::Panel::right("dock")
                     .resizable(true)
                     .default_size(320.0)
-                    .size_range(260.0..=520.0)
+                    .size_range(260.0..=shell::DOCK_MAX_WIDTH)
                     .show(ui, |ui| self.dock(ui));
             }
         }

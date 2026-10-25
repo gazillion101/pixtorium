@@ -5000,25 +5000,20 @@ fn on_a_phone_every_panel_tab_is_reachable_and_the_options_bar_is_clear() {
     assert!(h.query_by_label_contains("Whole image").is_none());
     h.get_by_label_contains("Panel").click();
     h.run_steps(4);
-    // All five tabs, as icons in one row, inside the screen.
+    // All five tabs, as icons in one row, inside the screen; each is named
+    // for screen readers (its icon is the name's picture, not the name).
     let canvas = h.get_by_label("Canvas").rect();
     let row = h
-        .get_all_by_label(egui_phosphor::regular::SLIDERS_HORIZONTAL)
+        .get_all_by_label("Operation")
         .map(|n| n.rect())
         .find(|r| r.min.y > canvas.max.y)
         .expect("the tab strip under the picture");
-    for glyph in [
-        egui_phosphor::regular::SLIDERS_HORIZONTAL,
-        egui_phosphor::regular::SQUARES_FOUR,
-        egui_phosphor::regular::STACK,
-        egui_phosphor::regular::CLOCK_COUNTER_CLOCKWISE,
-        egui_phosphor::regular::SPARKLE,
-    ] {
+    for name in ["Operation", "Gallery", "Layers", "History", "Assistant"] {
         let found = h
-            .get_all_by_label(glyph)
+            .get_all_by_label(name)
             .map(|n| n.rect())
             .any(|r| (r.min.y - row.min.y).abs() < 3.0 && r.min.x >= 0.0 && r.max.x <= 390.0);
-        assert!(found, "{glyph} is in the strip, on screen");
+        assert!(found, "{name} is in the strip, on screen");
     }
 }
 

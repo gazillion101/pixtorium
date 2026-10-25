@@ -363,6 +363,14 @@ pub fn color_picker(ui: &mut egui::Ui, c: &mut Rgb) -> bool {
 }
 
 /// A labeled section inside a dialog.
+/// The width of `text` on one line in the button font.
+pub fn text_width(ui: &egui::Ui, text: &str) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font, Color32::WHITE))
+        .size()
+        .x
+}
+
 pub fn section(ui: &mut egui::Ui, title: &str) {
     ui.add_space(4.0);
     ui.label(
