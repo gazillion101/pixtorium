@@ -475,7 +475,22 @@ impl App {
             );
             let ask = format!("{} {}", icon::PAPER_PLANE_RIGHT, tr("Ask"));
             let stop = format!("{} {}", icon::STOP, tr("Stop"));
-            let reserve = super::widgets::prompt_buttons_width(ui, &guide, &ask, &stop, 200.0);
+            let guide_en = format!(
+                "{} {}",
+                icon::GRADUATION_CAP,
+                assistant::guide_label(self.assist.guided)
+            );
+            let (ask_en, stop_en) = (
+                format!("{} Ask", icon::PAPER_PLANE_RIGHT),
+                format!("{} Stop", icon::STOP),
+            );
+            let reserve = super::widgets::prompt_buttons_width(
+                ui,
+                (&guide, &guide_en),
+                (&ask, &ask_en),
+                (&stop, &stop_en),
+                200.0,
+            );
             let w = (ui.available_width() - reserve).max(120.0);
             let input = &mut self.assist.input;
             let edit = super::widgets::with_placeholder(ui, |ui| {
