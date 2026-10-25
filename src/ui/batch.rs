@@ -9,6 +9,7 @@ use eframe::egui;
 
 use crate::engine::macros::{self, Macro};
 use crate::formats::{self, Export};
+use crate::i18n::{tr, tr_args, tr_n};
 
 /// How far a run is, shared with the panel: files done, files in all, and
 /// a stop request (honored between files).
@@ -30,16 +31,20 @@ pub struct Report {
 impl Report {
     /// The panel's line at the end.
     pub fn summary(&self) -> String {
-        let mut s = format!(
-            "Converted {} picture{}",
-            self.written.len(),
-            if self.written.len() == 1 { "" } else { "s" }
+        let mut s = tr_n(
+            "Converted {n} picture",
+            "Converted {n} pictures",
+            self.written.len() as u64,
+            &[],
         );
         if self.stopped {
-            s.push_str(" (stopped)");
+            s.push_str(tr(" (stopped)"));
         }
         if !self.failed.is_empty() {
-            s.push_str(&format!("; {} could not be:", self.failed.len()));
+            s.push_str(&tr_args(
+                "; {n} could not be:",
+                &[("n", &self.failed.len())],
+            ));
             for (p, why) in &self.failed {
                 let name = p
                     .file_name()
@@ -192,24 +197,24 @@ impl super::App {
         }
         let mut open = true;
         egui::Modal::new(egui::Id::new("batch")).show(ctx, |ui| {
-            ui.heading("Batch convert");
+            ui.heading(tr("Batch convert"));
             ui.label(
-                egui::RichText::new(
+                egui::RichText::new(tr(
                     "Converted copies of every picture in a folder. The originals stay as they are.",
-                )
+                ))
                 .weak(),
             );
             ui.add_space(6.0);
             let idle = d.run.is_none();
             egui::Grid::new("batch").num_columns(3).spacing([10.0, 8.0]).show(ui, |ui| {
                 for (label, path, title) in [
-                    ("Source folder", &mut d.src, "Pictures to convert"),
-                    ("Destination folder", &mut d.dst, "Where the copies go"),
+                    (tr("Source folder"), &mut d.src, tr("Pictures to convert")),
+                    (tr("Destination folder"), &mut d.dst, tr("Where the copies go")),
                 ] {
                     ui.label(label);
                     let r = ui.add_enabled(idle, egui::TextEdit::singleline(path).desired_width(260.0));
                     r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, label));
-                    if ui.add_enabled(idle, egui::Button::new("Choose…")).clicked()
+                    if ui.add_enabled(idle, egui::Button::new(tr("Choose…"))).clicked()
                         && let Some(p) = choose_folder(title)
                     {
                         *path = p.display().to_string();
@@ -218,52 +223,52 @@ impl super::App {
                 }
                 // a macro played on each picture first, as the
                 // Image Processor's Run Action.
-                ui.label("Macro");
+                ui.label(tr("Macro"));
                 let all = macros::all();
                 let combo = egui::ComboBox::from_id_salt("batch-macro")
-                    .selected_text(d.play.clone().unwrap_or_else(|| "None".into()))
+                    .selected_text(d.play.clone().unwrap_or_else(|| tr("None").into()))
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut d.play, None, "None");
+                        ui.selectable_value(&mut d.play, None, tr("None"));
                         for m in &all {
                             ui.selectable_value(&mut d.play, Some(m.name.clone()), &m.name);
                         }
                     });
-                super::widgets::named_combo(combo.response, "Batch macro");
+                super::widgets::named_combo(combo.response, tr("Batch macro"));
                 ui.end_row();
-                ui.label("Setting");
+                ui.label(tr("Setting"));
                 let combo = egui::ComboBox::from_id_salt("batch-preset")
-                    .selected_text("Ready-made…")
+                    .selected_text(tr("Ready-made…"))
                     .show_ui(ui, |ui| {
                         for (name, e) in Export::PRESETS {
-                            if ui.selectable_label(d.export == e, name).clicked() {
+                            if ui.selectable_label(d.export == e, tr(name)).clicked() {
                                 d.export = e;
                             }
                         }
                     });
                 // UX-132: named for assistive tools and the driver.
-                super::widgets::named_combo(combo.response, "Batch setting");
+                super::widgets::named_combo(combo.response, tr("Batch setting"));
                 ui.end_row();
-                ui.label("Format");
+                ui.label(tr("Format"));
                 let combo = egui::ComboBox::from_id_salt("batch-format")
-                    .selected_text(d.export.format.description())
+                    .selected_text(d.export.format.ui_description())
                     .show_ui(ui, |ui| {
                         for f in FORMATS {
-                            ui.selectable_value(&mut d.export.format, f, f.description());
+                            ui.selectable_value(&mut d.export.format, f, f.ui_description());
                         }
                     });
-                super::widgets::named_combo(combo.response, "Batch format");
+                super::widgets::named_combo(combo.response, tr("Batch format"));
                 ui.end_row();
                 if matches!(d.export.format, formats::Format::Jpeg | formats::Format::WebP) {
                     // UX-132: named by its label.
-                    let l = ui.label("Quality");
+                    let l = ui.label(tr("Quality"));
                     ui.add(egui::Slider::new(&mut d.export.quality, 1..=100))
                         .labelled_by(l.id);
                     ui.end_row();
                 }
-                ui.label("Longest side");
+                ui.label(tr("Longest side"));
                 ui.horizontal(|ui| {
                     ui.add(egui::DragValue::new(&mut d.export.long_side).range(0..=30000).suffix(" px"));
-                    ui.label(egui::RichText::new("0 keeps the size; never enlarged").weak());
+                    ui.label(egui::RichText::new(tr("0 keeps the size; never enlarged")).weak());
                 });
                 ui.end_row();
             });
@@ -272,7 +277,7 @@ impl super::App {
                 let (done, total) = (p.done.load(Ordering::Relaxed), p.total.load(Ordering::Relaxed));
                 ui.add(
                     egui::ProgressBar::new(if total > 0 { done as f32 / total as f32 } else { 0.0 })
-                        .text(format!("{done} of {total}")),
+                        .text(tr_args("{done} of {total}", &[("done", &done), ("total", &total)])),
                 );
             }
             if let Some(r) = &d.result {
@@ -281,7 +286,7 @@ impl super::App {
             ui.horizontal(|ui| {
                 if idle {
                     let ready = !d.src.trim().is_empty() && !d.dst.trim().is_empty();
-                    if ui.add_enabled(ready, egui::Button::new("Convert")).clicked() {
+                    if ui.add_enabled(ready, egui::Button::new(tr("Convert"))).clicked() {
                         let p = Arc::new(Progress::default());
                         let (src, dst, e, q) =
                             (PathBuf::from(d.src.trim()), PathBuf::from(d.dst.trim()), d.export, p.clone());
@@ -290,10 +295,10 @@ impl super::App {
                         d.run = Some((p, rx));
                         d.result = None;
                     }
-                    if ui.button("Close").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    if ui.button(tr("Close")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                         open = false;
                     }
-                } else if ui.button("Stop").clicked()
+                } else if ui.button(tr("Stop")).clicked()
                     && let Some((p, _)) = &d.run
                 {
                     p.stop.store(true, Ordering::Relaxed);

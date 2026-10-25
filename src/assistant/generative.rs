@@ -21,10 +21,15 @@ impl Kind {
     /// The command's name, as in its menu.
     pub fn title(self) -> &'static str {
         match self {
-            Kind::Fill => "Generative fill",
-            Kind::Expand => "Generative expand",
-            Kind::Text => "New from a description",
+            Kind::Fill => crate::i18n::n_("Generative fill"),
+            Kind::Expand => crate::i18n::n_("Generative expand"),
+            Kind::Text => crate::i18n::n_("New from a description"),
         }
+    }
+
+    /// [`Self::title`] in the interface's language.
+    pub fn ui_title(self) -> &'static str {
+        crate::i18n::tr(self.title())
     }
 }
 
@@ -37,7 +42,9 @@ pub const CONTINUE: &str = "Zoom out the camera to show the wider scene around t
 pub const NEW_PICTURE: &str = "replace the whole blank picture with a new picture of";
 
 /// AS-89: said when Generative fill is chosen with nothing selected.
-pub const SELECT_FIRST: &str = "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill.";
+pub const SELECT_FIRST: &str = crate::i18n::n_(
+    "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill.",
+);
 
 /// What the picture model is asked, from the person's words.
 pub fn model_prompt(kind: Kind, words: &str) -> String {
@@ -274,10 +281,10 @@ pub fn prefill_border(area: &Image, mask: &Image) -> Image {
 
 /// AS-91: the sizes offered, the first the default.
 pub const SIZES: [(&str, usize, usize); 4] = [
-    ("Square", 1024, 1024),
-    ("Landscape", 1536, 1024),
-    ("Portrait", 1024, 1536),
-    ("Wide", 1920, 1080),
+    (crate::i18n::n_("Square"), 1024, 1024),
+    (crate::i18n::n_("Landscape"), 1536, 1024),
+    (crate::i18n::n_("Portrait"), 1024, 1536),
+    (crate::i18n::n_("Wide"), 1920, 1080),
 ];
 
 /// AS-91: the largest side of a new picture.

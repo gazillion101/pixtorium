@@ -15,6 +15,7 @@ use super::App;
 use crate::assistant::provider::Turn;
 use crate::assistant::web::{self, WebModel, WebPictures};
 use crate::assistant::{ModelSettings, Step};
+use crate::i18n::{shown, tr, tr_args};
 
 /// A line of the transcript.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,7 +56,7 @@ pub fn model_of(s: &ModelSettings) -> Option<WebModel> {
         return Some(WebModel {
             protocol: Protocol::OpenAi,
             root: local_root(local_port(&s.url).unwrap_or(11434)),
-            name: "a server on this computer".into(),
+            name: crate::assistant::web::LOCAL_SERVER.into(),
             model: s.model.clone(),
             key: s.key.clone(),
         });
@@ -222,7 +223,7 @@ impl App {
                 self.web_assist.show_settings = true;
                 self.panel.visible = true;
                 self.panel.tab = super::shell::DockTab::Assistant;
-                self.message = Some("Choose a provider and paste your API key first.".into());
+                self.message = Some(tr("Choose a provider and paste your API key first.").into());
             }
         }
     }
@@ -233,14 +234,14 @@ impl App {
         ui.horizontal(|ui| {
             let sparkle = super::widgets::named_label(
                 ui.label(RichText::new(icon::SPARKLE).color(ui.visuals().hyperlink_color)),
-                "Ask the assistant",
+                tr("Ask the assistant"),
             );
             let busy = self.web_assist.busy();
             let w = (ui.available_width() - 190.0).max(120.0);
             let hint = if self.web_assist.guided {
-                crate::assistant::GUIDE_HINT
+                tr(crate::assistant::GUIDE_HINT)
             } else {
-                "Ask Pixtorium: \"make it warmer\", \"crop to a square\"…"
+                tr("Ask Pixtorium: \"make it warmer\", \"crop to a square\"…")
             };
             let input = &mut self.web_assist.input;
             let edit = super::widgets::with_placeholder(ui, |ui| {
@@ -255,20 +256,23 @@ impl App {
             let edit = edit.labelled_by(sparkle.id);
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             // UX-87: says when it is on.
-            let label = crate::assistant::guide_label(self.web_assist.guided);
+            let label = tr(crate::assistant::guide_label(self.web_assist.guided));
             ui.toggle_value(
                 &mut self.web_assist.guided,
                 format!("{} {label}", icon::GRADUATION_CAP),
             )
-            .on_hover_text(crate::assistant::GUIDE_TIP);
+            .on_hover_text(tr(crate::assistant::GUIDE_TIP));
             if busy {
                 ui.spinner();
-                if ui.button(format!("{} Stop", icon::STOP)).clicked() {
+                if ui
+                    .button(format!("{} {}", icon::STOP, tr("Stop")))
+                    .clicked()
+                {
                     self.web_assist.stop();
                 }
             } else if (ui
-                .button(format!("{} Ask", icon::PAPER_PLANE_RIGHT))
-                .on_hover_text(crate::assistant::ASK_TIP)
+                .button(format!("{} {}", icon::PAPER_PLANE_RIGHT, tr("Ask")))
+                .on_hover_text(tr(crate::assistant::ASK_TIP))
                 .clicked()
                 || enter)
                 && !self.web_assist.input.trim().is_empty()
@@ -284,11 +288,13 @@ impl App {
     pub(super) fn web_assistant_panel(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let m = &self.tools.model;
-            let label = web_model(m).map_or("Choose a provider".to_string(), |w| w.describe());
+            let label = web_model(m).map_or(tr("Choose a provider").to_string(), |w| {
+                shown(&w.describe())
+            });
             // UX-85: where it runs first; the engine's name after.
             ui.vertical(|ui| {
                 if web_model(m).is_some() {
-                    ui.label(crate::assistant::where_it_runs(
+                    ui.label(crate::assistant::where_it_runs_shown(
                         &m.provider,
                         !m.key.trim().is_empty(),
                     ));
@@ -297,15 +303,15 @@ impl App {
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let bin = ui.add_enabled(!self.web_assist.busy(), egui::Button::new(icon::TRASH));
-                if super::widgets::named(bin, "New conversation")
-                    .on_hover_text("New conversation")
+                if super::widgets::named(bin, tr("New conversation"))
+                    .on_hover_text(tr("New conversation"))
                     .clicked()
                 {
                     self.web_assist.clear();
                 }
                 let gear = ui.selectable_label(self.web_assist.show_settings, icon::GEAR);
-                if super::widgets::named(gear, "Model settings")
-                    .on_hover_text("Provider and key")
+                if super::widgets::named(gear, tr("Model settings"))
+                    .on_hover_text(tr("Provider and key"))
                     .clicked()
                 {
                     self.web_assist.show_settings = !self.web_assist.show_settings;
@@ -329,11 +335,11 @@ impl App {
             if self.web_assist.lines.is_empty() {
                 ui.add_space(12.0);
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new("Ask in your own words").strong());
+                    ui.label(RichText::new(tr("Ask in your own words")).strong());
                     ui.label(
-                        RichText::new(
+                        RichText::new(tr(
                             "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone.",
-                        )
+                        ))
                         .weak(),
                     );
                 });
@@ -345,24 +351,27 @@ impl App {
             for l in &self.web_assist.lines {
                 match l {
                     Line::You(t) => {
-                        ui.label(RichText::new(format!("You: {t}")).strong());
+                        ui.label(RichText::new(tr_args("You: {text}", &[("text", t)])).strong());
                     }
                     Line::Step(Step::Calling(n, a)) => {
-                        ui.label(RichText::new(format!("{} {}", icon::WRENCH, crate::assistant::step_words(n, a))).weak().small())
+                        ui.label(RichText::new(format!("{} {}", icon::WRENCH, crate::assistant::step_words_shown(n, a))).weak().small())
                             .on_hover_text(format!("{n} {a}"));
                     }
                     Line::Step(Step::Result(n, t, err)) => {
                         // UX-108, UX-111: as on the desktop.
                         if let Some(words) = crate::assistant::result_line(*err) {
-                            ui.label(RichText::new(format!("   {words}")).color(Color32::from_rgb(220, 90, 60)).small())
+                            ui.label(RichText::new(format!("   {}", tr(words))).color(Color32::from_rgb(220, 90, 60)).small())
                                 .on_hover_text(format!("{n}: {t}"));
                         }
                     }
-                    Line::Step(Step::Said(t)) | Line::Answer(t) => {
-                        ui.label(t);
+                    Line::Step(Step::Said(t)) => {
+                        ui.label(shown(t));
+                    }
+                    Line::Answer(t) => {
+                        ui.label(if t == "Done." { tr("Done.").to_string() } else { t.clone() });
                     }
                     Line::Problem(t) => {
-                        ui.label(RichText::new(t).color(Color32::from_rgb(220, 90, 60)));
+                        ui.label(RichText::new(shown(t)).color(Color32::from_rgb(220, 90, 60)));
                     }
                 }
             }

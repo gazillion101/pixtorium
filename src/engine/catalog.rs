@@ -1203,7 +1203,12 @@ pub fn resolve(name: &str, params: &Map<String, Value>) -> Result<Resolved, Stri
             let channel = match chans.len() {
                 3 => "rgb",
                 1 => chans[0],
-                _ => return Err("gamma on two channels was retired; use Levels or Curves".into()),
+                _ => {
+                    return Err(crate::i18n::en_args(
+                        "gamma on two channels was retired; use Levels or Curves",
+                        &[],
+                    ));
+                }
             };
             let g = params.get("gamma").and_then(Value::as_f64).unwrap_or(1.0);
             put("channel", Some(json!(channel)));
@@ -2072,7 +2077,12 @@ pub fn run_mixed(
             "resize" => {
                 let (w, h) = (a.int("width")? as usize, a.int("height")? as usize);
                 let (w, h) = match (w, h) {
-                    (0, 0) => return Err("resize: give width, height or both".into()),
+                    (0, 0) => {
+                        return Err(crate::i18n::en_args(
+                            "resize: give width, height or both",
+                            &[],
+                        ));
+                    }
                     (0, h) => (
                         ((img.w * h) as f64 / img.h as f64).round().max(1.0) as usize,
                         h,
@@ -2084,7 +2094,10 @@ pub fn run_mixed(
                     wh => wh,
                 };
                 if crate::core::checked_area(w, h).is_none() {
-                    return Err(format!("resize: {w}x{h} is too large"));
+                    return Err(crate::i18n::en_args(
+                        "resize: {w}x{h} is too large",
+                        &[("w", &w), ("h", &h)],
+                    ));
                 }
                 Ok(transform::resize(img, w, h))
             }
@@ -2101,11 +2114,17 @@ pub fn run_mixed(
                 };
                 let (w, h) = (side(a.int("width")?, img.w), side(a.int("height")?, img.h));
                 if w < 1 || h < 1 {
-                    return Err(format!("canvas_size: {w}x{h} leaves no canvas"));
+                    return Err(crate::i18n::en_args(
+                        "canvas_size: {w}x{h} leaves no canvas",
+                        &[("w", &w), ("h", &h)],
+                    ));
                 }
                 let (w, h) = (w as usize, h as usize);
                 if crate::core::checked_area(w, h).is_none() || w > 30000 || h > 30000 {
-                    return Err(format!("canvas_size: {w}x{h} is too large"));
+                    return Err(crate::i18n::en_args(
+                        "canvas_size: {w}x{h} is too large",
+                        &[("w", &w), ("h", &h)],
+                    ));
                 }
                 // Where the old picture's corner lands: 0, half or all of
                 // the change, by the anchor's column and row.
@@ -2153,7 +2172,10 @@ pub fn run_mixed(
                 let n = a.int("size")? as usize;
                 let (w, h) = (img.w + 2 * n, img.h + 2 * n);
                 if crate::core::checked_area(w, h).is_none() || w > 30000 || h > 30000 {
-                    return Err(format!("border: {w}x{h} is too large"));
+                    return Err(crate::i18n::en_args(
+                        "border: {w}x{h} is too large",
+                        &[("w", &w), ("h", &h)],
+                    ));
                 }
                 // The picture's rows are copied whole into a field of the
                 // color (resampling every pixel took 4 s on 24 MP).
@@ -2165,7 +2187,7 @@ pub fn run_mixed(
                 Ok(out)
             }
             "rotate" => transform::rotate(img, a.float("degrees")?, a.color("background")?)
-                .ok_or_else(|| "rotate: the result would be too large".into()),
+                .ok_or_else(|| crate::i18n::en_args("rotate: the result would be too large", &[])),
             "crop" => {
                 let (x, y, w, h) = (a.int("x")?, a.int("y")?, a.int("width")?, a.int("height")?);
                 let (x, y, w, h) = if w > 0 && h > 0 {
@@ -2194,11 +2216,14 @@ pub fn run_mixed(
                         h,
                     };
                     return transform::clip(img, r).ok_or_else(|| {
-                        format!("crop: {r:?} is outside the {}x{} image", img.w, img.h)
+                        crate::i18n::en_args(
+                            "crop: {rect} is outside the {w}x{h} image",
+                            &[("rect", &format!("{r:?}")), ("w", &img.w), ("h", &img.h)],
+                        )
                     });
                 }
                 if crate::core::checked_area(w, h).is_none() {
-                    return Err("crop: too large".into());
+                    return Err(crate::i18n::en_args("crop: too large", &[]));
                 }
                 // Turned, or reaching past the picture (gaps get the
                 // background).
@@ -2284,7 +2309,10 @@ fn shape_of(a: &Args) -> Result<crate::ops::shapes::Shape, String> {
     // L-3, S-1: no stroke and no fill draws nothing; say so instead of
     // recording a step that changes nothing.
     if width <= 0.0 && fill.is_none() && kind.closed() {
-        return Err("nothing to draw: the width is 0 and there is no fill".into());
+        return Err(crate::i18n::en_args(
+            "nothing to draw: the width is 0 and there is no fill",
+            &[],
+        ));
     }
     Ok(Shape {
         kind,
@@ -2345,7 +2373,9 @@ fn hose_parts(
 }
 
 /// UX-205: the message when the layer cannot hold transparency.
-pub const NO_TRANSPARENT_INTERIOR: &str = "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it.";
+pub const NO_TRANSPARENT_INTERIOR: &str = crate::i18n::n_(
+    "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it.",
+);
 
 /// UX-205: how much of the active layer an operation makes transparent
 /// (image-sized), for Cutout's transparent interior; None for the rest.
@@ -2401,11 +2431,17 @@ pub fn frame_layer(a: &Args, w: usize, h: usize) -> Result<(usize, Image, Mask),
     let mat_size = pick(a.choice("mat_size")?, &["none", "small", "medium", "large"]);
     let (f, m) = frames::widths(w, h, frame_size, mat_size);
     if f + m == 0 {
-        return Err("frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)".into());
+        return Err(crate::i18n::en_args(
+            "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)",
+            &[],
+        ));
     }
     let (ww, hh) = (w + 2 * (f + m), h + 2 * (f + m));
     if crate::core::checked_area(ww, hh).is_none() || ww > 30000 || hh > 30000 {
-        return Err(format!("frame: {ww}x{hh} is too large"));
+        return Err(crate::i18n::en_args(
+            "frame: {w}x{h} is too large",
+            &[("w", &ww), ("h", &hh)],
+        ));
     }
     let look = frames::Look {
         shape: pick(a.choice("shape")?, &["flat", "notched", "round"]),
@@ -2569,7 +2605,10 @@ fn remove_object(
     let expand = a.int("expand")? as usize;
     let sel = selection.ok_or("remove object: select what to remove first")?;
     if sel.data.iter().all(|&v| v < 128) {
-        return Err("remove object: the selection is empty".into());
+        return Err(crate::i18n::en_args(
+            "remove object: the selection is empty",
+            &[],
+        ));
     }
     // Grow: blur the hard selection and take everything it reaches.
     let hard = Mask {
@@ -2603,7 +2642,10 @@ fn remove_object(
     #[cfg(target_arch = "wasm32")]
     {
         let _ = (img, hole);
-        Err("Remove object needs the desktop app (it runs a model on this computer).".into())
+        Err(crate::i18n::en_args(
+            "Remove object needs the desktop app (it runs a model on this computer).",
+            &[],
+        ))
     }
 }
 

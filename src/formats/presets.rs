@@ -270,20 +270,20 @@ pub fn parse_lightroom_xmp(text: &str) -> Result<LightroomPreset, String> {
     };
     let mut left_out = Vec::new();
     if attrs.iter().any(|(n, _)| n.starts_with("ToneCurvePV2012")) {
-        left_out.push("the tone curve");
+        left_out.push(crate::i18n::n_("the tone curve"));
     }
     if has(&[
         "HueAdjustment",
         "SaturationAdjustment",
         "LuminanceAdjustment",
     ]) {
-        left_out.push("the HSL colors");
+        left_out.push(crate::i18n::n_("the HSL colors"));
     }
     if has(&["Temperature", "Tint"]) {
-        left_out.push("the white balance");
+        left_out.push(crate::i18n::n_("the white balance"));
     }
     if has(&["SplitToning", "ColorGrade"]) {
-        left_out.push("the color grading");
+        left_out.push(crate::i18n::n_("the color grading"));
     }
     if has(&[
         "Sharpness",
@@ -291,13 +291,13 @@ pub fn parse_lightroom_xmp(text: &str) -> Result<LightroomPreset, String> {
         "SharpenDetail",
         "SharpenEdgeMasking",
     ]) {
-        left_out.push("the sharpening");
+        left_out.push(crate::i18n::n_("the sharpening"));
     }
     if has(&["LuminanceSmoothing", "ColorNoiseReduction"]) {
-        left_out.push("the noise reduction");
+        left_out.push(crate::i18n::n_("the noise reduction"));
     }
     if get("LookTable").is_some() || get("CameraProfile").is_some() {
-        left_out.push("the camera profile or look table");
+        left_out.push(crate::i18n::n_("the camera profile or look table"));
     }
     Ok(LightroomPreset {
         name: get("Name").map(str::to_string),
@@ -357,8 +357,9 @@ fn gradient_stop_color(
             ]
         }
         _ => {
-            let note =
-                "a color stop in a color model that is not read (Lab, book colors) is mid gray";
+            let note = crate::i18n::n_(
+                "a color stop in a color model that is not read (Lab, book colors) is mid gray",
+            );
             if !notes.contains(&note) {
                 notes.push(note);
             }
@@ -399,11 +400,11 @@ pub fn parse_grd(b: &[u8]) -> Result<Vec<PresetGradient>, String> {
             let pos = (c.num("Lctn").unwrap_or(0.0) / 4096.0 * 100.0).clamp(0.0, 100.0);
             let rgb = match c.enumerated("Type") {
                 Some("BckC") => {
-                    notes.push("a background color stop is white");
+                    notes.push(crate::i18n::n_("a background color stop is white"));
                     [255.0; 3]
                 }
                 Some("FrgC") => {
-                    notes.push("a foreground color stop is black");
+                    notes.push(crate::i18n::n_("a foreground color stop is black"));
                     [0.0; 3]
                 }
                 _ => match c.obj("Clr ") {
@@ -424,7 +425,7 @@ pub fn parse_grd(b: &[u8]) -> Result<Vec<PresetGradient>, String> {
         stops.sort_by(|a, b| a[0].total_cmp(&b[0]));
         if stops.len() > MAX_STOPS {
             stops.truncate(MAX_STOPS);
-            notes.push("only the first 64 color stops are kept");
+            notes.push(crate::i18n::n_("only the first 64 color stops are kept"));
         }
         let transparent = g
             .list("Trns")
@@ -433,7 +434,7 @@ pub fn parse_grd(b: &[u8]) -> Result<Vec<PresetGradient>, String> {
             .filter_map(|t| t.as_obj())
             .any(|t| t.num("Opct").is_some_and(|o| o < 99.5));
         if transparent {
-            notes.push("transparency stops are not kept");
+            notes.push(crate::i18n::n_("transparency stops are not kept"));
         }
         notes.dedup();
         out.push(PresetGradient {

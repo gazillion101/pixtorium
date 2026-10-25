@@ -153,6 +153,18 @@ their own; the numbered rules above are).
   which finds the template again and renders it in the current language;
   a text made any other way is translated as a whole if the code lists it
   with `n_`, else shown as it is. Agents never call `shown`.
+  Where the UI is shown a text the engine made before the person's language
+  was known to the engine (a worker's result, a stored note, a session's
+  step), the text is translated by the whole when the code lists it with
+  `n_` (static engine texts, such as the lock refusals), else it stays
+  English: the remembered parts live in the process that made the text, so a
+  text made in the web worker reaches the page as English.
+- **Status line and notices** are made in the language of the moment
+  (`tr`, `tr_args`) where the UI sets `message` or `notice`; the engine's
+  text goes through `shown` at that point, never later, so a text is not
+  translated twice. Logic never reads a translated text back (an open
+  failure remembers what it said instead of searching the message for
+  "Can't open").
 - **Search words** of the command palette are `nc_("search words", …)`:
   translators give the words people of that language would type; the
   English words are searched too.
@@ -161,3 +173,13 @@ their own; the numbered rules above are).
   screen is allowed only if it is a line of `tests/l10n_gaps.txt`; a line
   that no screen shows in English any more fails the test, so the list only
   shrinks, and it is empty when step 2 is done.
+- **Default names** (LC-4): the engine makes them with
+  `default_name("Layer {n}", args)` (and `default_text` for an operation's
+  title as an adjustment layer's name). They are English unless made inside
+  `i18n::as_person(|| …)`, which the interface's own actions use (a layer
+  command, opening a file, a new picture); what agents do over MCP is not
+  run that way, so agents get "Layer 1" in any language (LC-2).
+- **One sentence for agents and for people** (the assistant transcript's
+  step words, "where it runs", the hardware advice) is written once with
+  `tl(show, "…")`, `tl_args(show, "…", args)` and `tl_n(show, …)`: English
+  for `step_words(..)`, translated for `step_words_shown(..)`.

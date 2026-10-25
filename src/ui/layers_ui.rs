@@ -11,7 +11,7 @@ use super::{App, Dialog, catalog_ui, edge, widgets};
 use crate::engine::blend::BlendMode;
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::{Content, LayerCmd};
-use crate::i18n::{n_, tr};
+use crate::i18n::{n_, shown, tr, tr_args};
 
 /// Operations offered as adjustment layers: the color and tone
 /// adjustments that work on pixels.
@@ -194,17 +194,21 @@ impl App {
         };
         let mut choice: Option<Option<LayerCmd>> = None;
         egui::Modal::new(egui::Id::new("delete-group")).show(ctx, |ui| {
-            ui.label(RichText::new(format!("Delete the group \u{201c}{name}\u{201d}?")).strong());
-            ui.label("Its layers can go with it, or stay where they are.");
+            ui.label(
+                RichText::new(tr_args("Delete the group “{name}”?", &[("name", &name)])).strong(),
+            );
+            ui.label(tr("Its layers can go with it, or stay where they are."));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Group and contents").clicked() {
+                if ui.button(tr("Group and contents")).clicked() {
                     choice = Some(Some(LayerCmd::Delete));
                 }
-                if ui.button("Group only").clicked() {
+                if ui.button(tr("Group only")).clicked() {
                     choice = Some(Some(LayerCmd::Ungroup));
                 }
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.button(tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                {
                     choice = Some(None);
                 }
             });
@@ -214,10 +218,11 @@ impl App {
         let Some(cmd) = choice else { return };
         let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
         if let Some(d) = self.docs.get_mut(self.active) {
-            let label = matches!(cmd, LayerCmd::Delete).then_some("Delete group");
-            let r = d.layer_command_named(&cmd, sel.as_ref(), label.or(Some("Delete group only")));
+            let label = matches!(cmd, LayerCmd::Delete).then_some(n_("Delete group"));
+            let r =
+                d.layer_command_named(&cmd, sel.as_ref(), label.or(Some(n_("Delete group only"))));
             match r {
-                Err(e) => self.message = Some(e),
+                Err(e) => self.message = Some(shown(&e)),
                 Ok(_) => {
                     let step = super::macros_ui::layer_step(&cmd, &d.stack);
                     self.record_step(step);
@@ -246,8 +251,9 @@ impl App {
         let sel = self.selection().map(|s| s.coverage(edge(self.tools.edge)));
         let mut kept = None;
         if let Some(d) = self.docs.get_mut(self.active) {
-            match d.layer_command(&cmd, sel.as_ref()) {
-                Err(e) => self.message = Some(e),
+            // A person's action: the names it gives are in their language.
+            match crate::i18n::as_person(|| d.layer_command(&cmd, sel.as_ref())) {
+                Err(e) => self.message = Some(shown(&e)),
                 // kept in a macro being recorded; a refusal said before
                 // (a lock, M-13) is no longer the news.
                 Ok(_) => {
@@ -320,7 +326,7 @@ impl App {
         let runnable = catalog_ui::dialog_ui(ui, op, &mut params, &images, hist.as_deref());
         // Compare with the picture without this layer (UX-61): Preview,
         // Hold to compare and \ show it; no split (one picture).
-        let (reset, mut result) = self.panel_footer_with(ui, true, false, runnable, "Apply");
+        let (reset, mut result) = self.panel_footer_with(ui, true, false, runnable, tr("Apply"));
         if reset {
             params = catalog_ui::defaults(op);
         }
@@ -347,7 +353,7 @@ impl App {
                 select_layer(d, layer);
                 match d.layer_command(&LayerCmd::SetAdjustment(params.clone()), None) {
                     Ok(_) => {}
-                    Err(e) => self.message = Some(e),
+                    Err(e) => self.message = Some(crate::i18n::shown(&e)),
                 }
             }
             Some(false) => d.set_adjustment_live(layer, &original),
@@ -369,7 +375,7 @@ impl App {
     pub(super) fn layers_panel(&mut self, ui: &mut egui::Ui) {
         let thumbs = self.layer_thumbnails(ui.ctx());
         let Some(d) = self.docs.get_mut(self.active) else {
-            ui.label(RichText::new("No image open.").weak());
+            ui.label(RichText::new(tr("No image open.")).weak());
             return;
         };
         let mut cmd: Option<LayerCmd> = None;
@@ -386,23 +392,23 @@ impl App {
         };
         ui.horizontal(|ui| {
             let blend_combo = egui::ComboBox::from_id_salt("layer_blend")
-                .selected_text(blend.name())
+                .selected_text(tr(blend.name()))
                 .width(110.0)
                 .show_ui(ui, |ui| {
                     for m in BlendMode::ALL {
-                        if ui.selectable_label(m == blend, m.name()).clicked() && m != blend {
+                        if ui.selectable_label(m == blend, tr(m.name())).clicked() && m != blend {
                             cmd = Some(LayerCmd::Blend(m));
                         }
                     }
                 })
                 .response
-                .on_hover_text("Blend mode: how this layer mixes with those below");
-            widgets::named_combo(blend_combo, "Layer blend mode");
+                .on_hover_text(tr("Blend mode: how this layer mixes with those below"));
+            widgets::named_combo(blend_combo, tr("Layer blend mode"));
             let mut v = self.layer_opacity.unwrap_or(opacity);
             let r = ui
                 .add(egui::Slider::new(&mut v, 0..=100).suffix("%"))
-                .on_hover_text("Opacity");
-            let r = widgets::named_slider(r, "Layer opacity", v as f64);
+                .on_hover_text(tr("Opacity"));
+            let r = widgets::named_slider(r, tr("Layer opacity"), v as f64);
             if r.dragged() {
                 self.layer_opacity = Some(v);
             } else if r.drag_stopped() || (r.changed() && !r.dragged()) {
@@ -420,7 +426,7 @@ impl App {
             let plain = l.is_pixels() && l.text.is_none();
             let locks = l.lock;
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Lock").weak().small());
+                ui.label(RichText::new(tr("Lock")).weak().small());
                 for (k, glyph) in [
                     (LockKind::Alpha, icon::CHECKERBOARD),
                     (LockKind::Image, icon::PAINT_BRUSH),
@@ -430,15 +436,18 @@ impl App {
                     let offered = plain || matches!(k, LockKind::Position | LockKind::All);
                     let r = ui
                         .add_enabled(offered, egui::Button::selectable(locks.get(k), glyph))
-                        .on_hover_text(k.title())
-                        .on_disabled_hover_text(format!("{}: for pixel layers", k.title()));
+                        .on_hover_text(tr(k.title()))
+                        .on_disabled_hover_text(tr_args(
+                            "{lock}: for pixel layers",
+                            &[("lock", &tr(k.title()))],
+                        ));
                     let on = locks.get(k);
                     r.widget_info(|| {
                         egui::WidgetInfo::selected(
                             egui::WidgetType::Checkbox,
                             offered,
                             on,
-                            k.title(),
+                            tr(k.title()),
                         )
                     });
                     if r.clicked() {
@@ -479,9 +488,9 @@ impl App {
                     icon::EYE_SLASH
                 };
                 let name = if l.visible {
-                    "Hide layer"
+                    tr("Hide layer")
                 } else {
-                    "Show layer"
+                    tr("Show layer")
                 };
                 if widgets::named(
                     ui.add(egui::Button::new(eye).frame(false))
@@ -497,9 +506,9 @@ impl App {
                 ui.add_space(l.depth as f32 * 14.0);
                 if l.is_group() {
                     let (glyph, tip) = if l.expanded {
-                        (icon::CARET_DOWN, "Close group")
+                        (icon::CARET_DOWN, tr("Close group"))
                     } else {
-                        (icon::CARET_RIGHT, "Open group")
+                        (icon::CARET_RIGHT, tr("Open group"))
                     };
                     if widgets::named(
                         ui.add(egui::Button::new(glyph).frame(false))
@@ -523,7 +532,7 @@ impl App {
                                     .corner_radius(2.0)
                                     .sense(egui::Sense::click()),
                             )
-                            .on_hover_text("Paint on the picture");
+                            .on_hover_text(tr("Paint on the picture"));
                         let on_picture = k == active && !d.edit_mask;
                         if l.mask.is_some() && on_picture {
                             ui.painter().rect_stroke(
@@ -584,8 +593,8 @@ impl App {
                         );
                     }
                     let resp = resp
-                        .on_hover_text("Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone.");
-                    widgets::named(resp.clone(), "Layer mask");
+                        .on_hover_text(tr("Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."));
+                    widgets::named(resp.clone(), tr("Layer mask"));
                     if resp.clicked() {
                         let alt = ui.input(|i| i.modifiers.alt);
                         mask_pick = Some((k, !alt, alt && !(k == active && d.view_mask)));
@@ -615,7 +624,7 @@ impl App {
                     extra.push(format!("{}%", l.opacity));
                 }
                 if l.blend != BlendMode::Normal {
-                    extra.push(l.blend.name().to_string());
+                    extra.push(tr(l.blend.name()).to_string());
                 }
                 if !extra.is_empty() {
                     ui.label(RichText::new(extra.join(" · ")).weak().small());
@@ -642,9 +651,9 @@ impl App {
                     edit_text = Some(k);
                 }
                 if matches!(l.content, Content::Adjustment { .. }) {
-                    r.on_hover_text("Double-click to change the adjustment");
+                    r.on_hover_text(tr("Double-click to change the adjustment"));
                 } else if l.text.is_some() {
-                    r.on_hover_text("Double-click to edit the text");
+                    r.on_hover_text(tr("Double-click to edit the text"));
                 }
             });
             rows.push((k, row.response.rect));
@@ -692,53 +701,67 @@ impl App {
         ui.separator();
         let has_mask = d.stack.active_layer().mask.is_some();
         ui.horizontal_wrapped(|ui| {
-            let mut b = |ui: &mut egui::Ui, glyph: &str, tip: &str, enabled: bool, c: LayerCmd| {
-                if widgets::named(
-                    ui.add_enabled(enabled, egui::Button::new(glyph))
-                        .on_hover_text(tip),
-                    tip,
-                )
-                .clicked()
-                {
-                    cmd = Some(c);
-                }
-            };
-            b(ui, icon::PLUS, "New layer", true, LayerCmd::New);
+            let mut b =
+                |ui: &mut egui::Ui, glyph: &str, tip: &'static str, enabled: bool, c: LayerCmd| {
+                    let tip = tr(tip);
+                    if widgets::named(
+                        ui.add_enabled(enabled, egui::Button::new(glyph))
+                            .on_hover_text(tip),
+                        tip,
+                    )
+                    .clicked()
+                    {
+                        cmd = Some(c);
+                    }
+                };
+            b(ui, icon::PLUS, n_("New layer"), true, LayerCmd::New);
             // L-100 (Ctrl+G).
-            b(ui, icon::FOLDER_PLUS, "Group layer", true, LayerCmd::Group);
-            b(ui, icon::COPY, "Duplicate layer", true, LayerCmd::Duplicate);
+            b(
+                ui,
+                icon::FOLDER_PLUS,
+                n_("Group layer"),
+                true,
+                LayerCmd::Group,
+            );
+            b(
+                ui,
+                icon::COPY,
+                n_("Duplicate layer"),
+                true,
+                LayerCmd::Duplicate,
+            );
             b(
                 ui,
                 icon::ARROW_UP,
-                "Move up",
+                n_("Move up"),
                 active + 1 < n,
                 LayerCmd::MoveUp,
             );
             b(
                 ui,
                 icon::ARROW_DOWN,
-                "Move down",
+                n_("Move down"),
                 active > 0,
                 LayerCmd::MoveDown,
             );
             b(
                 ui,
                 icon::STACK_SIMPLE,
-                "Merge down",
+                n_("Merge down"),
                 active > 0,
                 LayerCmd::MergeDown,
             );
             b(
                 ui,
                 icon::SQUARE_HALF,
-                "Flatten image",
+                n_("Flatten image"),
                 n > 1,
                 LayerCmd::Flatten,
             );
-            b(ui, icon::TRASH, "Delete layer", n > 1, LayerCmd::Delete);
+            b(ui, icon::TRASH, n_("Delete layer"), n > 1, LayerCmd::Delete);
         });
         ui.horizontal_wrapped(|ui| {
-            ui.menu_button(format!("{} Adjustment", icon::SLIDERS), |ui| {
+            ui.menu_button(format!("{} {}", icon::SLIDERS, tr("Adjustment")), |ui| {
                 for op in adjustment_ops() {
                     if ui.button(catalog_ui::ui_title(op)).clicked() {
                         adjust = Some(op);
@@ -747,28 +770,28 @@ impl App {
                 }
             })
             .response
-            .on_hover_text("A non-destructive adjustment of the layers below, changeable any time");
-            ui.menu_button(format!("{} Filter", icon::MAGIC_WAND), |ui| {
+            .on_hover_text(tr("A non-destructive adjustment of the layers below, changeable any time"));
+            ui.menu_button(format!("{} {}", icon::MAGIC_WAND, tr("Filter")), |ui| {
                 if let Some(op) = filter_menu(ui) {
                     adjust = Some(op);
                 }
             })
             .response
-            .on_hover_text("A live filter: an effect on the layers below that you can change or remove any time");
-            ui.menu_button(format!("{} Mask", icon::CIRCLE_HALF), |ui| {
-                if ui.button("Add mask from selection").clicked() {
+            .on_hover_text(tr("A live filter: an effect on the layers below that you can change or remove any time"));
+            ui.menu_button(format!("{} {}", icon::CIRCLE_HALF, tr("Mask")), |ui| {
+                if ui.button(tr("Add mask from selection")).clicked() {
                     cmd = Some(LayerCmd::MaskFromSelection);
                     ui.close();
                 }
                 if ui
-                    .add_enabled(has_mask, egui::Button::new("Invert mask"))
+                    .add_enabled(has_mask, egui::Button::new(tr("Invert mask")))
                     .clicked()
                 {
                     cmd = Some(LayerCmd::InvertMask);
                     ui.close();
                 }
                 if ui
-                    .add_enabled(has_mask, egui::Button::new("Delete mask"))
+                    .add_enabled(has_mask, egui::Button::new(tr("Delete mask")))
                     .clicked()
                 {
                     cmd = Some(LayerCmd::DeleteMask);
@@ -783,7 +806,7 @@ impl App {
         ui.horizontal(|ui| {
             // UX-132: named "Layer name" through the label beside it (egui
             // keeps its own node for a text field).
-            let label = widgets::named_label(ui.label("Name"), "Layer name");
+            let label = widgets::named_label(ui.label(tr("Name")), tr("Layer name"));
             let mut s = self.layer_name.clone().unwrap_or(name.clone());
             let r = ui.text_edit_singleline(&mut s).labelled_by(label.id);
             if r.changed() {
@@ -797,7 +820,7 @@ impl App {
             }
         });
         if is_adj {
-            ui.label(RichText::new("Double-click an adjustment layer to change it.").weak());
+            ui.label(RichText::new(tr("Double-click an adjustment layer to change it.")).weak());
         }
         if let Some(c) = cmd {
             let selects = matches!(c, LayerCmd::Select(_));

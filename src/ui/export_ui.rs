@@ -5,6 +5,7 @@ use eframe::egui::{self, RichText};
 
 use super::{App, widgets};
 use crate::formats::{self, Export, Format};
+use crate::i18n::{tr, tr_args};
 
 /// UX-236: SVG too, the picture as Triangulate's triangles.
 const FORMATS: [Format; 4] = [Format::Jpeg, Format::Png, Format::WebP, Format::Svg];
@@ -49,11 +50,11 @@ impl App {
             result = Some(true);
         }
         egui::Modal::new(egui::Id::new("export")).show(ctx, |ui| {
-            ui.heading("Export");
+            ui.heading(tr("Export"));
             ui.label(
-                RichText::new(
+                RichText::new(tr(
                     "A copy of what you see, for sharing. The image and its file stay as they are.",
-                )
+                ))
                 .weak(),
             );
             ui.add_space(6.0);
@@ -61,94 +62,97 @@ impl App {
                 .num_columns(2)
                 .spacing([10.0, 8.0])
                 .show(ui, |ui| {
-                    ui.label("Preset");
+                    ui.label(tr("Preset"));
                     let current = Export::PRESETS
                         .iter()
                         .find(|(_, p)| p == e)
-                        .map_or("Custom", |(n, _)| n);
+                        .map_or(tr("Custom"), |(n, _)| tr(n));
                     let combo = egui::ComboBox::from_id_salt("export-preset")
                         .selected_text(current)
                         .show_ui(ui, |ui| {
                             for (name, p) in Export::PRESETS {
-                                if ui.selectable_label(*e == p, name).clicked() {
+                                if ui.selectable_label(*e == p, tr(name)).clicked() {
                                     *e = p;
                                 }
                             }
                         });
                     // UX-132: named for assistive tools and the driver.
-                    widgets::named_combo(combo.response, "Export preset");
+                    widgets::named_combo(combo.response, tr("Export preset"));
                     ui.end_row();
-                    ui.label("Format");
+                    ui.label(tr("Format"));
                     ui.horizontal(|ui| {
                         for f in FORMATS {
-                            ui.selectable_value(&mut e.format, f, f.description());
+                            ui.selectable_value(&mut e.format, f, f.ui_description());
                         }
                     });
                     ui.end_row();
                     if e.format == Format::Svg {
                         ui.label("");
                         ui.label(
-                            RichText::new(
+                            RichText::new(tr(
                                 "Vectors: the picture as triangles that follow its edges (Effects › Stylize › Triangulate)",
-                            )
+                            ))
                             .weak(),
                         );
                         ui.end_row();
                     }
                     if matches!(e.format, Format::Jpeg | Format::WebP) {
                         // UX-132: named by their labels.
-                        let l = ui.label("Quality");
+                        let l = ui.label(tr("Quality"));
                         ui.add(egui::Slider::new(&mut e.quality, 10..=100).suffix("%"))
                             .labelled_by(l.id);
                         if e.format == Format::WebP {
-                            ui.label(RichText::new("100 = lossless").weak());
+                            ui.label(RichText::new(tr("100 = lossless")).weak());
                         }
                         ui.end_row();
                     }
                     if has_details {
-                        ui.label("Photo details");
+                        ui.label(tr("Photo details"));
                         let mut keep = !e.strip_metadata;
-                        ui.checkbox(&mut keep, "Keep camera, copyright, location");
+                        ui.checkbox(&mut keep, tr("Keep camera, copyright, location"));
                         e.strip_metadata = !keep;
                         ui.end_row();
                     }
-                    let l = ui.label("Longest side");
+                    let l = ui.label(tr("Longest side"));
                     ui.horizontal(|ui| {
                         let mut v = e.long_side as u32;
                         ui.add(egui::DragValue::new(&mut v).range(0..=30000).suffix(" px"))
                             .labelled_by(l.id);
                         e.long_side = v as usize;
-                        ui.label(RichText::new("(0 = as is)").weak());
+                        ui.label(RichText::new(tr("(0 = as is)")).weak());
                     });
                     ui.end_row();
                     let (ow, oh) = formats::export_size(w, h, e.long_side);
-                    ui.label("Result");
+                    ui.label(tr("Result"));
                     let kept = if formats::keeps_transparency(e.format) {
-                        ", transparency kept"
+                        tr(", transparency kept")
                     } else {
                         ""
                     };
                     if (ow, oh) != (w, h) {
                         // UX-149: a copy scaled down says so, plainly.
                         ui.label(
-                            RichText::new(format!("{ow} × {oh}, scaled down from {w} × {h}{kept}"))
+                            RichText::new(tr_args(
+                                "{ow} × {oh}, scaled down from {w} × {h}{kept}",
+                                &[("ow", &ow), ("oh", &oh), ("w", &w), ("h", &h), ("kept", &kept)],
+                            ))
                                 .color(ui.visuals().warn_fg_color),
                         );
                     } else {
                         ui.label(format!("{ow} × {oh}{kept}"));
                     }
                     ui.end_row();
-                    ui.label("File size");
+                    ui.label(tr("File size"));
                     ui.label(match size {
-                        Some(n) => format!("about {}", file_size(n)),
-                        None => "working it out…".into(),
+                        Some(n) => tr_args("about {size}", &[("size", &file_size(n))]),
+                        None => tr("working it out…").into(),
                     });
                     ui.end_row();
                 });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let primary = egui::Button::new(
-                    RichText::new("Export…")
+                    RichText::new(tr("Export…"))
                         .strong()
                         .color(egui::Color32::WHITE),
                 )
@@ -156,7 +160,7 @@ impl App {
                 if ui.add(primary).clicked() {
                     result = Some(true);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     result = Some(false);
                 }
             });
@@ -220,7 +224,7 @@ impl App {
         let bytes = match formats::export(&d.current_stack(), &e) {
             Ok(b) => b,
             Err(err) => {
-                self.message = Some(format!("Can't export: {err}"));
+                self.message = Some(tr_args("Can't export: {err}", &[("err", &err)]));
                 return;
             }
         };
@@ -230,9 +234,9 @@ impl App {
                 return; // tests: as if canceled
             }
             let Some(path) = rfd::FileDialog::new()
-                .set_title("Export")
+                .set_title(tr("Export"))
                 .set_file_name(&name)
-                .add_filter(e.format.description(), e.format.extensions())
+                .add_filter(e.format.ui_description(), e.format.extensions())
                 .save_file()
             else {
                 return;
@@ -242,25 +246,28 @@ impl App {
                     // UX-149: a copy scaled down says so.
                     let (ow, oh) = formats::export_size(d.img.w, d.img.h, e.long_side);
                     let scaled = if (ow, oh) != (d.img.w, d.img.h) {
-                        format!(
-                            " at {ow} × {oh} px, scaled down from {} × {}",
-                            d.img.w, d.img.h
+                        tr_args(
+                            " at {ow} × {oh} px, scaled down from {w} × {h}",
+                            &[("ow", &ow), ("oh", &oh), ("w", &d.img.w), ("h", &d.img.h)],
                         )
                     } else {
                         String::new()
                     };
-                    self.message = Some(format!(
-                        "Exported {} ({} KB){scaled}.",
-                        path.display(),
-                        bytes.len() / 1024
+                    self.message = Some(tr_args(
+                        "Exported {path} ({kb} KB){scaled}.",
+                        &[
+                            ("path", &path.display()),
+                            ("kb", &(bytes.len() / 1024)),
+                            ("scaled", &scaled),
+                        ],
                     ))
                 }
-                Err(err) => self.message = Some(format!("Can't export: {err}")),
+                Err(err) => self.message = Some(tr_args("Can't export: {err}", &[("err", &err)])),
             }
         }
         #[cfg(target_arch = "wasm32")]
         if let Err(err) = super::platform::download(&name, &bytes) {
-            self.message = Some(format!("Can't export: {err}"));
+            self.message = Some(tr_args("Can't export: {err}", &[("err", &err)]));
         }
     }
 }

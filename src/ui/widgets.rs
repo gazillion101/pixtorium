@@ -8,15 +8,16 @@ pub fn lessons_list(
 ) -> Option<&'static crate::engine::lessons::Lesson> {
     let mut chosen = None;
     ui.add_space(14.0);
-    ui.label(egui::RichText::new("Learn").strong());
+    ui.label(egui::RichText::new(crate::i18n::tr("Learn")).strong());
     ui.label(
-        egui::RichText::new("A practice picture with a problem; the assistant teaches you to fix it, a step at a time.")
+        egui::RichText::new(crate::i18n::tr("A practice picture with a problem; the assistant teaches you to fix it, a step at a time."))
             .weak()
             .small(),
     );
     ui.horizontal_wrapped(|ui| {
         for l in crate::engine::lessons::LESSONS {
-            let b = egui::Button::new(egui::RichText::new(l.title).small()).corner_radius(10.0);
+            let b = egui::Button::new(egui::RichText::new(crate::i18n::tr(l.title)).small())
+                .corner_radius(10.0);
             if ui.add_enabled(enabled, b).clicked() {
                 chosen = Some(l);
             }
@@ -327,7 +328,7 @@ pub fn color_picker(ui: &mut egui::Ui, c: &mut Rgb) -> bool {
     }
     // The code and the three values.
     ui.horizontal(|ui| {
-        ui.label("Hex");
+        ui.label(crate::i18n::tr("Hex"));
         let tid = id.with("hex");
         let mut text = ui
             .data(|d| d.get_temp::<(String, Rgb)>(tid))

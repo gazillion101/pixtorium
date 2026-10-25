@@ -95,8 +95,24 @@ fn seen(r: &Run) -> Seen {
 /// Words people can read that are allowed to stay as they are: shortcut
 /// keys, product names, the languages' own names (LC-5).
 const KEPT: &[&str] = &[
-    "Ctrl", "Shift", "Alt", "Esc", "Enter", "Delete", "Claude", "Code", "Codex", "Desktop",
-    "ChatGPT", "English", "png",
+    "Ctrl",
+    "Shift",
+    "Alt",
+    "Esc",
+    "Enter",
+    "Delete",
+    "Claude",
+    "Code",
+    "Codex",
+    "Desktop",
+    "ChatGPT",
+    "English",
+    "png",
+    "Ollama",
+    "KB",
+    "MB",
+    "px",
+    "Pixtorium",
 ];
 
 /// English left in a text shown in the pseudo-language: a word of two or
@@ -106,19 +122,33 @@ fn english_in(s: &str) -> Option<String> {
     for l in Lang::ALL {
         s = s.replace(l.native_name(), "");
     }
+    // What is outside the brackets, which nest when a pseudo-text fills
+    // a placeholder of another.
     let mut outside = String::new();
-    let mut rest = s.as_str();
-    while let Some(i) = rest.find('[') {
-        outside.push_str(&rest[..i]);
-        match rest[i..].find("·]") {
-            Some(end) => rest = &rest[i + end + "·]".len()..],
-            None => {
-                outside.push_str(&rest[i..]);
-                rest = "";
+    let (mut depth, mut open_at) = (0usize, 0usize);
+    let mut at = 0;
+    while at < s.len() {
+        let rest = &s[at..];
+        if depth > 0 && rest.starts_with("·]") {
+            depth -= 1;
+            at += "·]".len();
+        } else if rest.starts_with('[') {
+            if depth == 0 {
+                open_at = at;
             }
+            depth += 1;
+            at += 1;
+        } else {
+            let c = rest.chars().next().unwrap_or(' ');
+            if depth == 0 {
+                outside.push(c);
+            }
+            at += c.len_utf8();
         }
     }
-    outside.push_str(rest);
+    if depth > 0 {
+        outside.push_str(&s[open_at..]);
+    }
     outside
         .split(|c: char| !c.is_ascii_alphabetic())
         .find(|w| w.len() >= 2 && !KEPT.contains(w))
@@ -144,8 +174,26 @@ fn plain(text: &str) -> String {
 
 static GAP_USED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
+/// The release notes are the changelog, which stays in English (a record
+/// of what each version did, not interface text).
+const CHANGELOG: &str = include_str!("../CHANGELOG.md");
+
+/// Words the toolkit itself puts on screen (a window's close button).
+const TOOLKIT: &[&str] = &["Close window"];
+
 fn known_gap(text: &str) -> bool {
     let t = plain(text);
+    if TOOLKIT.contains(&t.as_str())
+        || CHANGELOG.lines().any(|l| {
+            l.trim()
+                .trim_start_matches("- ")
+                .trim_start_matches("# ")
+                .trim_start_matches("## ")
+                == t
+        })
+    {
+        return true;
+    }
     let hit = GAPS.lines().any(|l| l == t);
     if hit {
         GAP_USED.lock().unwrap_or_else(|e| e.into_inner()).push(t);
@@ -337,12 +385,15 @@ fn click_menu(r: &mut Run, path: &[&str]) {
     for (i, name) in path.iter().enumerate() {
         let label = i18n::pseudo(name);
         if i == 0 {
-            r.h.get_by_label_contains(&label).click();
+            r.h.get_by_label(&label).click();
         } else if i + 1 < path.len() {
             let want = format!("{label} ⏵");
             r.h.get_by_label(&want).hover();
         } else {
-            r.h.get_by_label_contains(&label).click();
+            r.h.get_all_by_label_contains(&label)
+                .next()
+                .unwrap_or_else(|| panic!("{path:?}"))
+                .click();
         }
         r.h.run_steps(3);
     }
@@ -357,9 +408,32 @@ fn panels(r: &mut Run) -> Vec<String> {
     for path in [
         &["Adjust", "Light"][..],
         &["Filters", "Blur", "Gaussian"][..],
+        // The editors on a histogram and the lists, with their Load rows.
     ] {
         click_menu(r, path);
         found.extend(problems(&format!("panel {path:?}"), &window_words(r)));
+    }
+    // The long Adjust menu runs off a short window: by the palette (an
+    // English query finds it in any language).
+    for (query, title) in [
+        ("curves", "Curves"),
+        ("levels", "Levels"),
+        ("selective color", "Selective color"),
+        ("gradient map", "Gradient map"),
+        ("color lookup", "Color lookup"),
+    ] {
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        r.h.run_steps(2);
+        r.h.event(egui::Event::Text(query.to_string()));
+        r.h.run_steps(2);
+        r.h.key_press(egui::Key::Enter);
+        r.h.run_steps(3);
+        let heading = i18n::pseudo(title);
+        assert!(
+            seen(r).iter().any(|(_, t, _)| *t == heading),
+            "{title} is open in its panel"
+        );
+        found.extend(problems(&format!("panel {query}"), &window_words(r)));
     }
     for tab in ["Gallery", "Layers", "History", "Assistant"] {
         match r.h.query_by_label_contains(&i18n::pseudo(tab)) {
@@ -392,6 +466,7 @@ fn panels(r: &mut Run) -> Vec<String> {
         }
         found.extend(problems(&format!("{tab} panel"), &window_words(r)));
     }
+    found.extend(panel_states(r));
     // The command palette.
     r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
     r.h.run_steps(3);
@@ -399,19 +474,302 @@ fn panels(r: &mut Run) -> Vec<String> {
     found
 }
 
+/// Clicks the first button or label that holds `english` (as the
+/// pseudo-language shows it, else as it is, which `problems` reports).
+fn press(r: &mut Run, english: &str) {
+    let want = i18n::pseudo(english);
+    let node = r.h.query_all_by_label_contains(&want).next();
+    match node {
+        Some(n) => n.click(),
+        None => r.h.get_by_label_contains(english).click(),
+    }
+    r.h.run_steps(3);
+}
+
+/// The panels in their other states: a look open in the Operation panel,
+/// Layers with a locked layer, a group, an adjustment layer being edited
+/// and the question about deleting a group, History with steps, and the
+/// Assistant's model settings.
+fn panel_states(r: &mut Run) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut check = |r: &mut Run, name: &str| found.extend(problems(name, &window_words(r)));
+    // A built-in look opens in the Operation panel, with Blend and Preview.
+    press(r, "Gallery");
+    press(r, "Vivid");
+    check(r, "a look open");
+    press(r, "Cancel");
+    // Layers: a new layer, locked; a group; an adjustment layer.
+    press(r, "Layers");
+    press(r, "New layer");
+    press(r, "Lock all");
+    check(r, "a locked layer");
+    press(r, "Lock all");
+    press(r, "Group layer");
+    check(r, "a group");
+    press(r, "Delete layer");
+    check(r, "delete the group?");
+    press(r, "Group and contents");
+    press(r, "Adjustment");
+    press(r, "Light");
+    check(r, "an adjustment layer open");
+    press(r, "Apply");
+    press(r, "Layers");
+    check(r, "Layers with an adjustment");
+    press(r, "Mask");
+    check(r, "the Mask menu");
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    press(r, "History");
+    check(r, "History with steps");
+    press(r, "Assistant");
+    press(r, "Model settings");
+    check(r, "the model settings");
+    found
+}
+
 /// The status line: hints for each tool, messages, notices and errors
 /// (step 2, part 3).
-fn status_line(r: &mut Run) -> Vec<String> {
-    let _ = r;
-    Vec::new()
+fn status_line(_shared: &mut Run) -> Vec<String> {
+    /// The words in the status bar, along the window's bottom edge.
+    fn bar(r: &Run) -> Seen {
+        seen(r)
+            .into_iter()
+            .filter(|(_, _, b)| b.is_some_and(|b| b.y0 > H as f64 - 40.0))
+            .map(|(i, t, _)| (i, t, None))
+            .collect()
+    }
+    // Its own window, so that the other screens start from the usual state.
+    let mut own = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
+    let r = &mut own;
+    let mut found = Vec::new();
+    // No image yet: how to start.
+    {
+        let empty = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", false);
+        let words = bar(&empty);
+        assert!(!words.is_empty(), "the status bar says how to start");
+        found.extend(problems("status line (no image)", &words));
+    }
+    // The hint for each tool, over the whole image and over a selection.
+    for name in TOOLS {
+        let label = tr(name);
+        r.h.get_all_by_label_contains(label)
+            .find(|n| {
+                n.accesskit_node()
+                    .bounding_box()
+                    .is_some_and(|b| b.x1 < 60.0)
+            })
+            .unwrap_or_else(|| panic!("toolbox button for {name}"))
+            .click();
+        r.h.run_steps(3);
+        found.extend(problems(&format!("status line ({name})"), &bar(r)));
+    }
+    // A message about a command that cannot run yet, and the notice that
+    // follows an applied operation.
+    click_menu(r, &["Image", "Crop to selection"]);
+    let words = bar(r);
+    assert!(!words.is_empty(), "a message is said");
+    found.extend(problems("status line (message)", &words));
+    click_menu(r, &["Adjust", "Light"]);
+    // The Crop tool waits while a panel is open.
+    r.h.key_press(egui::Key::C);
+    r.h.run_steps(3);
+    found.extend(problems("status line (Crop, panel open)", &bar(r)));
+    r.h.get_by_label_contains(tr("Apply")).click();
+    r.h.run_steps(4);
+    found.extend(problems("status line (applied)", &bar(r)));
+    found
 }
 
 /// The dialogs and windows: New, Save As, Export, Batch, Resize, Canvas
 /// size, text, macros, confirmations, Welcome, Help, About, Feedback,
 /// Settings (step 2, part 4).
 fn dialogs(r: &mut Run) -> Vec<String> {
-    let _ = r;
-    Vec::new()
+    let mut found = Vec::new();
+    // Whatever the screens before left open (the palette).
+    close_all(r);
+    // The Text dialog.
+    r.h.key_press(egui::Key::T);
+    r.h.run_steps(2);
+    let at = canvas_rect(r).min + egui::vec2(40.0, 40.0);
+    let base = seen(r);
+    drag(r, at, at);
+    let text = new_since(&base, seen(r));
+    if !seen(r)
+        .iter()
+        .any(|(_, t, _)| *t == i18n::pseudo("Make a text-shaped selection instead"))
+    {
+        found.push("the Text dialog did not open".into());
+    }
+    found.extend(problems("dialog Text", &text));
+    close_all(r);
+    // Select › Modify and Save selection need a selection: a rectangle.
+    r.h.key_press(egui::Key::M);
+    r.h.run_steps(2);
+    let canvas = canvas_rect(r);
+    drag(
+        r,
+        canvas.min + egui::vec2(20.0, 20.0),
+        canvas.min + egui::vec2(80.0, 60.0),
+    );
+    // Opened from the menus; Escape closes each.
+    let paths: &[&[&str]] = &[
+        &["Select", "Modify", "Expand"],
+        &["Select", "Save selection…"],
+        &["File", "New…"],
+        &["File", "Export…"],
+        &["File", "Batch convert…"],
+        &["Image", "Size…"],
+        &["Image", "Canvas size"],
+        &["Select", "Color Range…"],
+        &["View", "Add guide…"],
+        &["Help", "Keyboard shortcuts…"],
+        &["Help", "Release notes…"],
+        &["Help", "About Pixtorium…"],
+    ];
+    for path in paths {
+        let before = seen(r);
+        click_leaf(r, path);
+        let now = new_since(&before, seen(r));
+        if now.is_empty() {
+            found.push(format!("{path:?} opened nothing"));
+        }
+        // The panel-hosted operations and the scrolling windows are checked
+        // for words, not places (the panels have their own check).
+        let words_only = matches!(
+            path[1],
+            "New…" | "Size…" | "Canvas size" | "Keyboard shortcuts…" | "Release notes…"
+        );
+        let now: Seen = if words_only {
+            now.into_iter().map(|(i, t, _)| (i, t, None)).collect()
+        } else {
+            now
+        };
+        found.extend(problems(&format!("dialog {}", path.join(" › ")), &now));
+        close_all(r);
+    }
+    // Record a macro, then name it.
+    let base = seen(r);
+    click_leaf(r, &["Edit", "Macros", "Record a macro"]);
+    let stop = i18n::tr_n(
+        "Stop recording ({n} step)…",
+        "Stop recording ({n} steps)…",
+        0,
+        &[],
+    );
+    click_leaf_text(r, &["Edit", "Macros"], &stop);
+    found.extend(problems(
+        "dialog Keep the macro",
+        &new_since(&base, seen(r)),
+    ));
+    r.h.get_by_label(&i18n::pseudo("Cancel")).click();
+    r.h.run_steps(3);
+    // The recording goes on: cancel it.
+    click_leaf(r, &["Edit", "Macros", "Cancel recording"]);
+    // The welcome, page by page.
+    let base = seen(r);
+    click_leaf(r, &["Help", "Welcome and setup…"]);
+    for page in 0..3 {
+        found.extend(problems(
+            &format!("welcome page {page}"),
+            &new_since(&base, seen(r)),
+        ));
+        if page < 2 {
+            r.h.get_by_label(&i18n::pseudo("Next")).click();
+            r.h.run_steps(3);
+        }
+    }
+    close_all(r);
+    // Close with unsaved changes.
+    click_leaf(r, &["Layer", "New layer"]);
+    let base = seen(r);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
+    r.h.run_steps(3);
+    found.extend(problems("dialog Save changes", &new_since(&base, seen(r))));
+    r.h.get_by_label(&i18n::pseudo("Cancel")).click();
+    r.h.run_steps(3);
+    // The generative window, with a picture model set up.
+    let mut g = start(
+        "[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n[PICTURES]\nKEY=pk\n",
+        true,
+    );
+    for path in [
+        &["Image", "Generative expand…"][..],
+        &["File", "New from a description…"][..],
+    ] {
+        let base = seen(&g);
+        click_leaf(&mut g, path);
+        let now = new_since(&base, seen(&g));
+        if now.is_empty() {
+            found.push(format!("{path:?} opened nothing"));
+        }
+        found.extend(problems(&format!("dialog {}", path.join(" › ")), &now));
+        close_all(&mut g);
+    }
+    found
+}
+
+fn canvas_rect(r: &Run) -> egui::Rect {
+    r.h.query_by_label(&i18n::pseudo("Canvas"))
+        .or_else(|| r.h.query_by_label("Canvas"))
+        .expect("the canvas")
+        .rect()
+}
+
+/// A drag on the picture from `a` to `b` (a click when they are the same).
+fn drag(r: &mut Run, a: egui::Pos2, b: egui::Pos2) {
+    r.h.hover_at(a);
+    r.h.run_steps(1);
+    r.h.drag_at(a);
+    r.h.run_steps(1);
+    if a != b {
+        for k in 1..=6 {
+            r.h.hover_at(a + (b - a) * (k as f32 / 6.0));
+            r.h.run_steps(1);
+        }
+    }
+    r.h.drop_at(b);
+    r.h.run_steps(3);
+}
+
+/// Closes the dialog or panel that is open (one Escape; more would also
+/// drop the selection).
+fn close_all(r: &mut Run) {
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
+}
+
+/// Opens the menu path; the last item is clicked (the last match, since the
+/// panels can carry the same words).
+fn click_leaf(r: &mut Run, path: &[&str]) {
+    let (last, menus) = path.split_last().expect("a path");
+    click_leaf_text(r, menus, &i18n::pseudo(last));
+}
+
+fn click_leaf_text(r: &mut Run, menus: &[&str], leaf: &str) {
+    for (i, name) in menus.iter().enumerate() {
+        let label = i18n::pseudo(name);
+        if i == 0 {
+            r.h.get_by_label_contains(&label).click();
+        } else {
+            let want = format!("{label} ⏵");
+            r.h.get_by_label(&want).hover();
+            r.h.run_steps(3);
+            // A submenu that did not open on the pointer opens on a click.
+            let opened = r.h.query_all_by_label_contains(leaf).next().is_some();
+            if !opened {
+                r.h.get_by_label(&want).click();
+            }
+        }
+        r.h.run_steps(3);
+    }
+    r.h.query_all_by_label_contains(leaf)
+        .last()
+        .unwrap_or_else(|| {
+            let all: Vec<String> = seen(r).into_iter().map(|(_, t, _)| t).collect();
+            panic!("no menu item {leaf}; on screen: {all:?}")
+        })
+        .click();
+    r.h.run_steps(3);
 }
 
 /// LC-9: in the pseudo-language the menus, the toolbox, the tool options
@@ -426,11 +784,32 @@ fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
     let _turn = one_at_a_time();
     let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
     assert_eq!(i18n::current(), Lang::Pseudo, "the setting is read");
-    let mut found = menus_and_tools(&mut r);
-    found.extend(panels(&mut r));
-    found.extend(status_line(&mut r));
-    found.extend(dialogs(&mut r));
-    let stale = stale_gaps();
+    // While working on one part: L10N_ONLY=panels (or status, dialogs)
+    // runs only it and skips the check for lines no longer needed.
+    let only = std::env::var("L10N_ONLY").ok();
+    let part = |name: &str| only.as_deref().is_none_or(|o| o == name);
+    let mut found = Vec::new();
+    if part("menus") {
+        found.extend(menus_and_tools(&mut r));
+    }
+    if part("panels") {
+        found.extend(panels(&mut r));
+    }
+    if part("status") {
+        found.extend(status_line(&mut r));
+    }
+    if part("dialogs") {
+        found.extend(dialogs(&mut r));
+    }
+    let stale = if only.is_some() {
+        // Not every screen was visited: say what this part left unused.
+        for l in stale_gaps() {
+            eprintln!("UNUSED GAP: {l}");
+        }
+        Vec::new()
+    } else {
+        stale_gaps()
+    };
     assert!(
         found.is_empty() && stale.is_empty(),
         "{} problems:\n{}\nthese lines of l10n_gaps.txt are no longer English on any screen, remove them:\n{}",
@@ -545,4 +924,112 @@ fn what_agents_read_stays_english() {
     for (e, p) in english.iter().zip(&pseudo) {
         assert_eq!(e, p);
     }
+}
+
+/// LC-4, LC-2: the names Pixtorium gives are in the person's language when
+/// a person's action makes them, and English when an agent does; History
+/// keeps its step names in English (the panel shows them translated).
+#[test]
+fn default_names_follow_who_asked() {
+    use pixtorium::engine::layers::{LayerCmd, Stack};
+    let _turn = one_at_a_time();
+    i18n::set(Lang::Pseudo);
+    let img = Image::new(8, 8, [10, 20, 30]);
+    // An agent (MCP) makes English names.
+    let mut agent = Stack::new(img.clone());
+    agent.apply_cmd(&LayerCmd::New, None).expect("new layer");
+    let names: Vec<String> = agent.layers.iter().map(|l| l.name.clone()).collect();
+    assert_eq!(names, ["Background", "Layer 1"]);
+    // A person's action makes them in the interface's language.
+    let mut person = i18n::as_person(|| Stack::new(img));
+    i18n::as_person(|| person.apply_cmd(&LayerCmd::New, None)).expect("new layer");
+    i18n::as_person(|| person.apply_cmd(&LayerCmd::Group, None)).expect("group");
+    let names: Vec<String> = person.layers.iter().map(|l| l.name.clone()).collect();
+    assert_eq!(names[0], i18n::pseudo("Background"));
+    assert_eq!(names[1], i18n::pseudo("Layer {n}").replace("{n}", "1"));
+    assert_eq!(names[2], i18n::pseudo("Group {n}").replace("{n}", "1"));
+    // The step names stay English and are shown translated.
+    assert_eq!(LayerCmd::New.label(), "New layer");
+    assert_eq!(i18n::shown("New layer"), i18n::pseudo("New layer"));
+    i18n::set(Lang::En);
+}
+
+/// LC-2, LC-1: what the engine says to a person is English text (agents
+/// read it as it is), and the interface shows it in the person's language
+/// from the template it was made from.
+#[test]
+fn what_the_engine_says_is_english_and_shown_translated() {
+    let _turn = one_at_a_time();
+    let template = "There isn't enough memory left in the browser for this (about {mb} MB more is needed). Close other images or layers you don't need, or use the desktop app for very large pictures.";
+    let english = pixtorium::mem::check_with(0, 5_000_000_000, 1).unwrap_err();
+    assert!(
+        english.contains("about 5000 MB more is needed"),
+        "{english}"
+    );
+    i18n::set(Lang::Pseudo);
+    // The text itself does not change with the language.
+    let again = pixtorium::mem::check_with(0, 5_000_000_000, 1).unwrap_err();
+    assert_eq!(again, english);
+    // The interface shows it in the language, with the numbers filled.
+    let want = i18n::fill(&i18n::pseudo(template), &[("mb", &5000)]);
+    assert_eq!(i18n::shown(&again), want);
+    // A count picks its form; a text that was not made this way is
+    // translated as it stands, else shown as it is.
+    let one = i18n::en_n("{n} clipped layer", "{n} clipped layers", 1, &[]);
+    let two = i18n::en_n("{n} clipped layer", "{n} clipped layers", 2, &[]);
+    assert_eq!(
+        (one.as_str(), two.as_str()),
+        ("1 clipped layer", "2 clipped layers")
+    );
+    assert_eq!(
+        i18n::shown(&two),
+        i18n::tr_n("{n} clipped layer", "{n} clipped layers", 2, &[])
+    );
+    assert_eq!(i18n::shown("Not a message"), i18n::pseudo("Not a message"));
+    i18n::set(Lang::En);
+    assert_eq!(i18n::shown(&again), english);
+}
+
+/// LC-1, LC-2: the assistant's transcript lines, its "where it runs" line
+/// and the hardware advice are shown in the interface's language; the
+/// English forms (tests, agents) are unchanged.
+#[test]
+fn the_assistant_panel_texts_are_shown_translated() {
+    use pixtorium::assistant::local::{hardware_advice, hardware_advice_shown};
+    use pixtorium::assistant::{step_words, step_words_shown, where_it_runs, where_it_runs_shown};
+    let _turn = one_at_a_time();
+    i18n::set(Lang::Pseudo);
+    let args = r#"{"shape":"all"}"#;
+    assert_eq!(step_words("select", args), "Selecting everything");
+    assert_eq!(
+        step_words_shown("select", args),
+        i18n::pseudo("Selecting everything")
+    );
+    assert_eq!(
+        step_words_shown("apply", r#"{"operation":"invert"}"#),
+        i18n::pseudo("Applying {title}").replace("{title}", &i18n::pseudo("Invert"))
+    );
+    assert_eq!(
+        where_it_runs("auto", false),
+        "Runs on this computer: your words and pictures stay here."
+    );
+    assert_eq!(
+        where_it_runs_shown("auto", false),
+        i18n::pseudo("Runs on this computer: your words and pictures stay here.")
+    );
+    // A count in the advice takes its plural form.
+    let gb = 1024 * 1024 * 1024;
+    let one = hardware_advice(Some(8 * gb), 1).expect("advice");
+    assert!(one.contains("With 1 processor core,"), "{one}");
+    let two = hardware_advice(Some(8 * gb), 2).expect("advice");
+    assert!(two.contains("With 2 processor cores,"), "{two}");
+    let shown = hardware_advice_shown(Some(8 * gb), 1).expect("advice");
+    assert!(
+        shown.contains(
+            &i18n::pseudo("With {n} processor core, expect replies to take minutes.")
+                .replace("{n}", "1")
+        ),
+        "{shown}"
+    );
+    i18n::set(Lang::En);
 }

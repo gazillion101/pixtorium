@@ -2727,7 +2727,7 @@ fn a_damaged_image_in_the_kept_session_is_reported() {
     assert_eq!(o.tabs, vec![("a.png".to_string(), 60, 40)], "{o:?}");
     assert_eq!(
         o.message.as_deref(),
-        Some("1 image(s) of the last session could not be read."),
+        Some("1 image of the last session could not be read."),
         "{o:?}"
     );
 }

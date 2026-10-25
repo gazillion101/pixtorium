@@ -402,7 +402,10 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
                     Some((op, params))
                 }
                 Err(e) => {
-                    notes.push(format!("An adjustment layer was left empty: {e}."));
+                    notes.push(crate::i18n::en_args(
+                        "An adjustment layer was left empty: {e}.",
+                        &[("e", &e)],
+                    ));
                     None
                 }
             }

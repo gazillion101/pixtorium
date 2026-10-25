@@ -534,14 +534,21 @@ fn history_with(step: &str, t: &dyn Fn(&str, &str) -> String) -> String {
             .collect();
         return format!("{} ({})", t("operation", op.title), parts.join(", "));
     }
-    if let Some((head, tail)) = step.split_once(": ")
-        && let Some(op) = catalog::all().find(|o| o.title == head)
-    {
-        let value = match crate::engine::looks::LOOKS.iter().find(|l| l.title == tail) {
-            Some(l) => t("look", l.title),
-            None => t("choice", &label(&tail.replace(' ', "_").to_lowercase())),
+    if let Some((head, tail)) = step.split_once(": ") {
+        let head_shown = match catalog::all().find(|o| o.title == head) {
+            Some(op) => t("operation", op.title),
+            None => t("", head),
         };
-        return format!("{}: {value}", t("operation", op.title));
+        // What follows: a look, an operation (an adjustment layer), or
+        // text kept as typed (a prompt).
+        let value = if let Some(l) = crate::engine::looks::LOOKS.iter().find(|l| l.title == tail) {
+            t("look", l.title)
+        } else if let Some(op) = catalog::all().find(|o| o.title == tail) {
+            t("operation", op.title)
+        } else {
+            tail.to_string()
+        };
+        return format!("{head_shown}: {value}");
     }
     step.to_string()
 }

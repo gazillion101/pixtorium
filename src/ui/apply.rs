@@ -1,7 +1,7 @@
 //! Bridge between commands and the classic operations
 //! (`crate::ops`): parameters, the parameter dialogs, and execution.
 
-use crate::i18n::n_;
+use crate::i18n::{n_, tr, tr_args};
 use std::sync::Arc;
 
 use eframe::egui::{self, Color32};
@@ -288,8 +288,8 @@ fn linear_rows(ui: &mut egui::Ui, rows: [(&str, &mut Linear, Color32); 5]) {
         .spacing([10.0, 6.0])
         .show(ui, |ui| {
             ui.label("");
-            ui.label(egui::RichText::new("Slope").small().weak());
-            ui.label(egui::RichText::new("Offset").small().weak());
+            ui.label(egui::RichText::new(tr("Slope")).small().weak());
+            ui.label(egui::RichText::new(tr("Offset")).small().weak());
             ui.end_row();
             for (label, l, col) in rows {
                 ui.horizontal(|ui| {
@@ -364,21 +364,21 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
             } else {
                 (FilterSize::MAX, FilterSize::MAX)
             };
-            widgets::section(ui, if tiles { "Tile size" } else { "Window" });
+            widgets::section(ui, if tiles { tr("Tile size") } else { tr("Window") });
             ui.horizontal(|ui| {
                 grid("fsize").show(ui, |ui| {
-                    ui.label("Width");
+                    ui.label(tr("Width"));
                     let cw = ui
                         .add(egui::Slider::new(&mut p.filter.w, FilterSize::MIN..=mx).suffix(" px"))
                         .changed();
                     ui.end_row();
-                    ui.label("Height");
+                    ui.label(tr("Height"));
                     let ch = ui
                         .add(egui::Slider::new(&mut p.filter.h, FilterSize::MIN..=my).suffix(" px"))
                         .changed();
                     ui.end_row();
                     ui.label("");
-                    ui.checkbox(&mut p.square_filter, "Square");
+                    ui.checkbox(&mut p.square_filter, tr("Square"));
                     ui.end_row();
                     if p.square_filter {
                         if cw {
@@ -404,15 +404,15 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                     110.0,
                 );
                 grid("tv").show(ui, |ui| {
-                    let l = ui.label("Contrast");
+                    let l = ui.label(tr("Contrast"));
                     ui.add(egui::Slider::new(&mut p.tv.0, -50..=50))
                         .labelled_by(l.id);
                     ui.end_row();
-                    let l = ui.label("Brightness");
+                    let l = ui.label(tr("Brightness"));
                     ui.add(egui::Slider::new(&mut p.tv.1, -255..=255))
                         .labelled_by(l.id);
                     ui.end_row();
-                    let l = ui.label("Color");
+                    let l = ui.label(tr("Color"));
                     ui.add(egui::Slider::new(&mut p.tv.2, -255..=255))
                         .labelled_by(l.id);
                     ui.end_row();
@@ -437,11 +437,11 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                     linear_rows(
                         ui,
                         [
-                            ("Brightness", &mut l.halftone, h),
-                            ("Saturation", &mut l.color, c),
-                            ("Red", &mut l.red, r),
-                            ("Green", &mut l.green, g),
-                            ("Blue", &mut l.blue, b),
+                            (tr("Brightness"), &mut l.halftone, h),
+                            (tr("Saturation"), &mut l.color, c),
+                            (tr("Red"), &mut l.red, r),
+                            (tr("Green"), &mut l.green, g),
+                            (tr("Blue"), &mut l.blue, b),
                         ],
                     );
                 });
@@ -453,7 +453,7 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
             ui.horizontal(|ui| {
                 widgets::curve_plot(ui, &[(&lut, col)], 110.0);
                 ui.vertical(|ui| {
-                    widgets::section(ui, "Gamma");
+                    widgets::section(ui, tr("Gamma"));
                     ui.add(
                         egui::Slider::new(&mut p.gamma, 0.25..=4.0)
                             .logarithmic(true)
@@ -474,21 +474,21 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                                 .color(Color32::from_rgb(c.0, c.1, c.2));
                             ui.checkbox(&mut p.gamma_rgb[i], text);
                         }
-                        ui.label(egui::RichText::new("channels").weak());
+                        ui.label(egui::RichText::new(tr("channels")).weak());
                     });
                 });
             });
         }
         FillFluctuated => {
             grid("fluct").show(ui, |ui| {
-                ui.label("Color");
+                ui.label(tr("Color"));
                 widgets::swatch(ui, &mut p.color, 28.0, false);
                 ui.end_row();
-                let l = ui.label("Grain size");
+                let l = ui.label(tr("Grain size"));
                 ui.add(egui::Slider::new(&mut p.fluct.grain, 1..=16).suffix(" px"))
                     .labelled_by(l.id);
                 ui.end_row();
-                let l = ui.label("Depth");
+                let l = ui.label(tr("Depth"));
                 ui.add(egui::Slider::new(&mut p.fluct.depth, 1..=100).suffix(" %"))
                     .labelled_by(l.id);
                 ui.end_row();
@@ -496,9 +496,9 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
         }
         GradientV | GradientH | GradientRadial => {
             let (a, b) = match cmd {
-                GradientV => ("Bottom", "Top"),
-                GradientH => ("Left", "Right"),
-                _ => ("Center", "Border"),
+                GradientV => (tr("Bottom"), tr("Top")),
+                GradientH => (tr("Left"), tr("Right")),
+                _ => (tr("Center"), tr("Border")),
             };
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
@@ -520,28 +520,33 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                     widgets::swatch(ui, &mut p.grad.1, 32.0, false);
                 });
             });
-            if ui.small_button("⇄ Swap colors").clicked() {
+            if ui.small_button(tr("⇄ Swap colors")).clicked() {
                 p.grad = (p.grad.1, p.grad.0);
             }
         }
         PatternTiled | PatternScaled | PatternFitted => {
-            widgets::section(ui, "Pattern");
+            widgets::section(ui, tr("Pattern"));
             ui.horizontal(|ui| {
                 match &p.pattern {
                     Some(img) => ui.label(format!("{}  ({} × {})", p.pattern_name, img.w, img.h)),
-                    None => ui.label(egui::RichText::new("No pattern chosen").weak()),
+                    None => ui.label(egui::RichText::new(tr("No pattern chosen")).weak()),
                 };
-                if ui.button("Choose image…").clicked() {
+                if ui.button(tr("Choose image…")).clicked() {
                     env.choose_pattern = true;
                 }
             });
             // Another open picture is the usual pattern.
             if !env.others.is_empty() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(egui::RichText::new("Or use an open picture:").weak());
+                    ui.label(egui::RichText::new(tr("Or use an open picture:")).weak());
                     for (i, name) in &env.others {
                         let b = ui.button(name);
-                        if widgets::named(b, &format!("Use {name} as the pattern")).clicked() {
+                        if widgets::named(
+                            b,
+                            &tr_args("Use {name} as the pattern", &[("name", name)]),
+                        )
+                        .clicked()
+                        {
                             env.use_open = Some(*i);
                         }
                     }
@@ -552,27 +557,27 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
             let kinds = |ui: &mut egui::Ui, p: &mut OpParams| {
                 ui.vertical(|ui| {
                     for (title, kinds) in [
-                        ("Mirrors", &MirrorKind::ALL[0..6]),
-                        ("Waves", &MirrorKind::ALL[6..9]),
-                        ("Whirlpools", &MirrorKind::ALL[9..11]),
+                        (tr("Mirrors"), &MirrorKind::ALL[0..6]),
+                        (tr("Waves"), &MirrorKind::ALL[6..9]),
+                        (tr("Whirlpools"), &MirrorKind::ALL[9..11]),
                     ] {
                         widgets::section(ui, title);
                         for k in kinds {
-                            ui.selectable_value(&mut p.mirror, *k, k.name());
+                            ui.selectable_value(&mut p.mirror, *k, tr(k.name()));
                         }
                     }
                 });
             };
             let strength = |ui: &mut egui::Ui, p: &mut OpParams| {
                 ui.vertical(|ui| {
-                    widgets::section(ui, "Strength");
+                    widgets::section(ui, tr("Strength"));
                     ui.add(
                         egui::Slider::new(&mut p.distortion, 0..=DEFORM_PARAM_MAX)
-                            .text("distortion"),
+                            .text(tr("distortion")),
                     );
                     ui.add_enabled(
                         p.mirror.uses_size(),
-                        egui::Slider::new(&mut p.dsize, 0..=DEFORM_PARAM_MAX).text("waves"),
+                        egui::Slider::new(&mut p.dsize, 0..=DEFORM_PARAM_MAX).text(tr("waves")),
                     );
                 });
             };
@@ -607,7 +612,8 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                         }
                     });
                     ui.label(
-                        egui::RichText::new("Counter-clockwise; negative turns clockwise").weak(),
+                        egui::RichText::new(tr("Counter-clockwise; negative turns clockwise"))
+                            .weak(),
                     );
                 });
             });
@@ -621,7 +627,7 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                         (640, 480, "640×480"),
                         (1024, 768, "1024×768"),
                         (1920, 1080, "1920×1080"),
-                        (1000, 1000, "Square"),
+                        (1000, 1000, tr("Square")),
                     ] {
                         if ui.selectable_label((w, h) == (pw, ph), label).clicked() {
                             (w, h) = (pw, ph);
@@ -630,19 +636,19 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                 });
             }
             grid("size").show(ui, |ui| {
-                ui.label("Width");
+                ui.label(tr("Width"));
                 let cw = ui
                     .add(egui::DragValue::new(&mut w).range(1..=30000).suffix(" px"))
                     .changed();
                 ui.end_row();
-                ui.label("Height");
+                ui.label(tr("Height"));
                 let ch = ui
                     .add(egui::DragValue::new(&mut h).range(1..=30000).suffix(" px"))
                     .changed();
                 ui.end_row();
                 if cmd == Size {
                     ui.label("");
-                    ui.checkbox(&mut p.keep_aspect, "Keep proportions");
+                    ui.checkbox(&mut p.keep_aspect, tr("Keep proportions"));
                     ui.end_row();
                     if p.keep_aspect && w0 > 0 && h0 > 0 {
                         if cw {
@@ -661,27 +667,38 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                             h = (h0 * pct / 100).max(1);
                         }
                     }
-                    ui.label(egui::RichText::new(format!("now {w0} × {h0}")).weak());
+                    ui.label(
+                        egui::RichText::new(tr_args("now {w} × {h}", &[("w", &w0), ("h", &h0)]))
+                            .weak(),
+                    );
                 });
             }
             p.new_size = (w, h);
             if w.saturating_mul(h) > crate::core::MAX_PIXELS {
                 ui.colored_label(
                     Color32::from_rgb(220, 80, 60),
-                    "Too large (100 megapixels at most)",
+                    tr("Too large (100 megapixels at most)"),
                 );
             }
         }
         Paste | PasteFrom => {
-            widgets::section(ui, "Transparent");
+            widgets::section(ui, tr("Transparent"));
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut p.paste_logic, PasteLogic::Replace, "Nothing");
-                ui.selectable_value(&mut p.paste_logic, PasteLogic::BlackTransparent, "Black");
-                ui.selectable_value(&mut p.paste_logic, PasteLogic::WhiteTransparent, "White");
+                ui.selectable_value(&mut p.paste_logic, PasteLogic::Replace, tr("Nothing"));
+                ui.selectable_value(
+                    &mut p.paste_logic,
+                    PasteLogic::BlackTransparent,
+                    tr("Black"),
+                );
+                ui.selectable_value(
+                    &mut p.paste_logic,
+                    PasteLogic::WhiteTransparent,
+                    tr("White"),
+                );
             });
             ui.add_enabled(
                 p.paste_logic != PasteLogic::Replace,
-                egui::Slider::new(&mut p.paste_level, 0..=255).text("tolerance"),
+                egui::Slider::new(&mut p.paste_level, 0..=255).text(tr("tolerance")),
             );
         }
         _ => {}

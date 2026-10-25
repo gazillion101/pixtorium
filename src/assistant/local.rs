@@ -90,11 +90,11 @@ impl Status {
     /// The panel's line for the states that have no controls of their own.
     pub fn line(self) -> Option<&'static str> {
         match self {
-            Status::Ready => Some(
+            Status::Ready => Some(crate::i18n::n_(
                 "Ready on this computer; it starts when you ask (a few seconds the first time)",
-            ),
-            Status::Starting => Some("Starting the model…"),
-            Status::Running => Some("Running on this computer"),
+            )),
+            Status::Starting => Some(crate::i18n::n_("Starting the model…")),
+            Status::Running => Some(crate::i18n::n_("Running on this computer")),
             Status::Missing | Status::NoServer => None,
         }
     }
@@ -803,22 +803,40 @@ pub const COMFORTABLE_MEMORY: u64 = 12 * 1024 * 1024 * 1024;
 /// AS-81: what to tell the person before the download, if anything, for a
 /// computer with `memory` bytes (None: unknown, nothing said) and `cores`.
 pub fn hardware_advice(memory: Option<u64>, cores: usize) -> Option<String> {
+    hardware_advice_in(false, memory, cores)
+}
+
+/// [`hardware_advice`] in the interface's language.
+pub fn hardware_advice_shown(memory: Option<u64>, cores: usize) -> Option<String> {
+    hardware_advice_in(true, memory, cores)
+}
+
+fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<String> {
+    use crate::i18n::{tl, tl_args, tl_n};
     let gb = memory? as f64 / (1024.0 * 1024.0 * 1024.0);
     if memory? >= COMFORTABLE_MEMORY {
         return None;
     }
-    let mut s = format!(
-        "This computer has {gb:.0} GB of memory; {MODEL_NAME} needs about 8 GB free to run well, so it will be slow here."
+    let mut s = tl_args(
+        show,
+        "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here.",
+        &[("gb", &format!("{gb:.0}")), ("model", &MODEL_NAME)],
     );
     if cores < 4 {
-        s.push_str(&format!(
-            " With {cores} processor core{}, expect replies to take minutes.",
-            if cores == 1 { "" } else { "s" }
+        s.push(' ');
+        s.push_str(&tl_n(
+            show,
+            "With {n} processor core, expect replies to take minutes.",
+            "With {n} processor cores, expect replies to take minutes.",
+            cores as u64,
+            &[],
         ));
     }
-    s.push_str(
-        " Use Ollama on a stronger computer, or your own key with a hosted model, under Settings.",
-    );
+    s.push(' ');
+    s.push_str(tl(
+        show,
+        "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings.",
+    ));
     Some(s)
 }
 

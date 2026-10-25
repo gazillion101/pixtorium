@@ -13,6 +13,7 @@ use super::{App, Job, Output, platform};
 use crate::ai::{self, ModelSpec};
 use crate::assistant::local::Progress;
 use crate::core::Image;
+use crate::i18n::{tr, tr_args};
 
 /// A download under way: its progress and its outcome.
 type Running = (Arc<Progress>, Receiver<Result<(), String>>);
@@ -151,7 +152,7 @@ impl App {
         let rng = self.rng.clone();
         let rx = platform::spawn(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(img)))
-                .unwrap_or_else(|_| Err("Unknown error.".to_string()))
+                .unwrap_or_else(|_| Err(crate::i18n::en_args("Unknown error.", &[])))
                 .map(|o| (o, rng))
         });
         self.job = Some(Job {
@@ -174,12 +175,14 @@ impl App {
             .map(|s| s.coverage(crate::selection::Edge::Sharp))
         else {
             self.message = Some(
-                "Make a selection first (Select > Subject works well), then refine its edge."
-                    .into(),
+                crate::i18n::tr(
+                    "Make a selection first (Select > Subject works well), then refine its edge.",
+                )
+                .into(),
             );
             return;
         };
-        self.run_picture_job("Refine edge", move |img| {
+        self.run_picture_job(crate::i18n::n_("Refine edge"), move |img| {
             Ok(Output::Selection(
                 crate::ops::develop::guided::refine_mask(&img, &sel, 8),
                 crate::engine::Combine::Replace,
@@ -188,14 +191,16 @@ impl App {
     }
 
     pub(super) fn select_subject(&mut self, how: crate::engine::Combine) {
-        self.run_model_job("Select subject", &ai::SUBJECT, move |img| {
-            Ok(Output::Selection(ai::subject_mask(&img)?, how))
-        });
+        self.run_model_job(
+            crate::i18n::n_("Select subject"),
+            &ai::SUBJECT,
+            move |img| Ok(Output::Selection(ai::subject_mask(&img)?, how)),
+        );
     }
 
     /// UX-135: the open sky, found without a model.
     pub(super) fn select_sky(&mut self, how: crate::engine::Combine) {
-        self.run_picture_job("Select sky", move |img| {
+        self.run_picture_job(crate::i18n::n_("Select sky"), move |img| {
             Ok(Output::Selection(
                 crate::ops::develop::sky::sky_mask(&img)?,
                 how,
@@ -204,7 +209,7 @@ impl App {
     }
 
     pub(super) fn select_object_at(&mut self, p: egui::Pos2, how: crate::engine::Combine) {
-        self.run_model_job("Select object", &ai::OBJECTS, move |img| {
+        self.run_model_job(crate::i18n::n_("Select object"), &ai::OBJECTS, move |img| {
             Ok(Output::Selection(
                 ai::object_mask(&img, &[(p.x, p.y, true)], None)?,
                 how,
@@ -215,7 +220,7 @@ impl App {
     /// The subject stays, the rest is hidden by a layer mask (nothing is
     /// deleted; the mask can be edited or removed).
     pub(super) fn remove_background(&mut self) {
-        self.run_model_job("Remove background", &ai::SUBJECT, |img| {
+        self.run_model_job(crate::i18n::n_("Remove background"), &ai::SUBJECT, |img| {
             Ok(Output::LayerMask(ai::subject_mask(&img)?))
         });
     }
@@ -232,18 +237,25 @@ impl App {
         egui::Modal::new(egui::Id::new("model-download"))
             .show(ctx, |ui| {
                 ui.set_max_width(380.0);
-                ui.heading(format!("Download {}", dl.spec.title));
-                ui.label(format!(
-                    "This needs {}, a model that {}. It runs on this computer: your pictures stay here. One-time download: about {} MB.",
-                    dl.spec.title, dl.spec.purpose, dl.spec.megabytes
+                ui.heading(tr_args("Download {title}", &[("title", &dl.spec.title)]));
+                ui.label(tr_args(
+                    "This needs {title}, a model that {purpose}. It runs on this computer: your pictures stay here. One-time download: about {mb} MB.",
+                    &[
+                        ("title", &dl.spec.title),
+                        ("purpose", &tr(dl.spec.purpose)),
+                        ("mb", &dl.spec.megabytes),
+                    ],
                 ));
                 ui.add_space(8.0);
                 match &dl.progress {
                     Some((p, rx)) => {
                         let (done, total) = (p.done.load(Ordering::Relaxed), p.total.load(Ordering::Relaxed));
                         let frac = if total > 0 { done as f32 / total as f32 } else { 0.0 };
-                        ui.add(egui::ProgressBar::new(frac).text(format!("{} of {} MB", done / 1_000_000, total / 1_000_000)));
-                        if ui.button("Cancel").clicked() {
+                        ui.add(egui::ProgressBar::new(frac).text(tr_args(
+                            "{done} of {total} MB",
+                            &[("done", &(done / 1_000_000)), ("total", &(total / 1_000_000))],
+                        )));
+                        if ui.button(tr("Cancel")).clicked() {
                             p.cancel.store(true, Ordering::Relaxed);
                         }
                         ctx.request_repaint_after(Duration::from_millis(200));
@@ -257,7 +269,7 @@ impl App {
                     }
                     None => {
                         ui.horizontal(|ui| {
-                            if ui.button(RichText::new("Download").strong()).clicked() {
+                            if ui.button(RichText::new(tr("Download")).strong()).clicked() {
                                 let p = Arc::new(Progress::default());
                                 let (tx, rx) = mpsc::channel();
                                 let (q, spec) = (p.clone(), dl.spec);
@@ -270,9 +282,9 @@ impl App {
                             // UX-259: named for assistive tools like
                             // Download (a modal's buttons are otherwise
                             // easy to miss).
-                            let later = ui.button("Not now");
+                            let later = ui.button(tr("Not now"));
                             later.widget_info(|| {
-                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Not now")
+                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tr("Not now"))
                             });
                             if later.clicked() {
                                 close = true;
@@ -281,7 +293,7 @@ impl App {
                     }
                 }
                 if let Some(e) = &dl.error {
-                    ui.colored_label(egui::Color32::from_rgb(220, 90, 60), e);
+                    ui.colored_label(egui::Color32::from_rgb(220, 90, 60), crate::i18n::shown(e));
                 }
             });
         if close || !open {
@@ -311,7 +323,7 @@ impl App {
                 }
             }
             Some(AfterDownload::Run(f)) => f(self),
-            None => self.message = Some(format!("{} is ready.", spec.title)),
+            None => self.message = Some(tr_args("{title} is ready.", &[("title", &spec.title)])),
         }
     }
 }

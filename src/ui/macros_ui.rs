@@ -188,7 +188,7 @@ impl App {
     pub(super) fn start_recording(&mut self) {
         self.recording = Some(Recording::default());
         self.notice = Some((
-            "Recording a macro: what you do now is kept".into(),
+            tr("Recording a macro: what you do now is kept").into(),
             self.egui.input(|i| i.time) + 3.0,
         ));
     }
@@ -196,15 +196,21 @@ impl App {
     /// Plays macro `name` on the active image.
     pub(super) fn play_macro(&mut self, name: &str) {
         let Some(m) = macros::find(name) else {
-            self.message = Some(format!("There is no macro \u{201c}{name}\u{201d}."));
+            self.message = Some(tr_args(
+                "There is no macro \u{201c}{name}\u{201d}.",
+                &[("name", &name)],
+            ));
             return;
         };
         if self.docs.get(self.active).is_none() {
-            self.message = Some("Open a picture to play a macro on.".into());
+            self.message = Some(tr("Open a picture to play a macro on.").into());
             return;
         }
         if let Some(path) = macros::loop_in(&m, &macros::all()) {
-            self.message = Some(format!("Not played: {}.", macros::loop_message(&path)));
+            self.message = Some(tr_args(
+                "Not played: {why}.",
+                &[("why", &crate::i18n::shown(&macros::loop_message(&path)))],
+            ));
             return;
         }
         self.player = Some(Player {
@@ -242,9 +248,11 @@ impl App {
             let (name, n) = (p.name.clone(), p.steps.len());
             self.player = None;
             self.notice = Some((
-                format!(
-                    "Played macro \u{201c}{name}\u{201d} ({n} step{})",
-                    if n == 1 { "" } else { "s" }
+                tr_n(
+                    "Played macro \u{201c}{name}\u{201d} ({n} step)",
+                    "Played macro \u{201c}{name}\u{201d} ({n} steps)",
+                    n as u64,
+                    &[("name", &name)],
                 ),
                 ctx.input(|i| i.time) + 4.0,
             ));
@@ -282,7 +290,10 @@ impl App {
                     .copied()
                     .find(|c| format!("{c:?}") == *command)
                 else {
-                    return self.stop_macro(Some(format!("{command} is not a command here")));
+                    return self.stop_macro(Some(tr_args(
+                        "{command} is not a command here",
+                        &[("command", command)],
+                    )));
                 };
                 let pattern = self.params.pattern.as_deref().cloned();
                 let params = apply::params_from_json(params, pattern);
@@ -304,11 +315,16 @@ impl App {
             let step = p
                 .steps
                 .get(p.next.saturating_sub(1))
-                .map(Step::describe)
+                .map(Step::describe_shown)
                 .unwrap_or_default();
-            self.message = Some(format!(
-                "Macro \u{201c}{}\u{201d} stopped at step {} ({step}): {e}",
-                p.name, p.next
+            self.message = Some(tr_args(
+                "Macro \u{201c}{name}\u{201d} stopped at step {n} ({step}): {e}",
+                &[
+                    ("name", &p.name),
+                    ("n", &p.next),
+                    ("step", &step),
+                    ("e", &e),
+                ],
             ));
         }
     }
@@ -328,7 +344,8 @@ impl App {
                         ))
                         .clicked()
                     {
-                        self.macro_name = Some(format!("Macro {}", macros::load().len() + 1));
+                        self.macro_name =
+                            Some(tr_args("Macro {n}", &[("n", &(macros::load().len() + 1))]));
                         ui.close();
                     }
                     if ui.button(tr("Cancel recording")).clicked() {
@@ -351,13 +368,16 @@ impl App {
                     let tip = m
                         .steps
                         .iter()
-                        .map(Step::describe)
+                        .map(Step::describe_shown)
                         .collect::<Vec<_>>()
                         .join(", ");
                     if ui
                         .add_enabled(
                             can,
-                            egui::Button::new(tr_args("Play {name}", &[("name", &m.name)])),
+                            egui::Button::new(tr_args(
+                                "Play {name}",
+                                &[("name", &macro_shown(&m.name))],
+                            )),
                         )
                         .on_hover_text(tip)
                         .clicked()
@@ -368,9 +388,9 @@ impl App {
                 }
                 ui.menu_button(tr("Delete"), |ui| {
                     for m in all.iter().filter(|m| !macros::is_ready_made(&m.name)) {
-                        if ui.button(&m.name).clicked() {
+                        if ui.button(macro_shown(&m.name)).clicked() {
                             if let Err(e) = macros::delete(&m.name) {
-                                self.message = Some(e);
+                                self.message = Some(crate::i18n::shown(&e));
                             }
                             ui.close();
                         }
@@ -387,35 +407,36 @@ impl App {
         };
         let mut done: Option<bool> = None;
         egui::Modal::new(egui::Id::new("macro-name")).show(ctx, |ui| {
-            ui.label(RichText::new("Keep the macro").strong());
+            ui.label(RichText::new(tr("Keep the macro")).strong());
             if let Some(r) = &self.recording {
                 ui.label(
                     r.steps
                         .iter()
-                        .map(Step::describe)
+                        .map(Step::describe_shown)
                         .collect::<Vec<_>>()
                         .join(", "),
                 );
                 if r.skipped > 0 {
                     ui.label(
-                        RichText::new(format!(
-                            "{} step{} could not be kept (brush strokes, pastes and drags are not replayed).",
-                            r.skipped,
-                            if r.skipped == 1 { "" } else { "s" }
+                        RichText::new(tr_n(
+                            "{n} step could not be kept (brush strokes, pastes and drags are not replayed).",
+                            "{n} steps could not be kept (brush strokes, pastes and drags are not replayed).",
+                            r.skipped as u64,
+                            &[],
                         ))
                         .weak(),
                     );
                 }
             }
-            let edit = ui.add(egui::TextEdit::singleline(&mut name).hint_text("Name"));
+            let edit = ui.add(egui::TextEdit::singleline(&mut name).hint_text(tr("Name")));
             widgets_name(&edit);
             ui.horizontal(|ui| {
-                if ui.button("Keep").clicked()
+                if ui.button(tr("Keep")).clicked()
                     || (edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
                 {
                     done = Some(true);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     done = Some(false);
                 }
             });
@@ -426,20 +447,33 @@ impl App {
             Some(true) => {
                 let steps = self.recording.take().map(|r| r.steps).unwrap_or_default();
                 if steps.is_empty() {
-                    self.message = Some("Nothing was recorded to keep.".into());
+                    self.message = Some(tr("Nothing was recorded to keep.").into());
                 } else if let Err(e) = macros::keep(Macro {
                     name: name.trim().to_string(),
                     steps,
                 }) {
-                    self.message = Some(format!("Can't keep the macro: {e}"));
+                    self.message = Some(tr_args(
+                        "Can't keep the macro: {e}",
+                        &[("e", &crate::i18n::shown(&e))],
+                    ));
                 }
             }
         }
     }
 }
 
+/// A macro's name as shown: the ready-made ones are translated, the
+/// person's own stay as they typed them (LC-4).
+fn macro_shown(name: &str) -> String {
+    if macros::is_ready_made(name) {
+        crate::i18n::tr_str(name)
+    } else {
+        name.to_string()
+    }
+}
+
 fn widgets_name(r: &egui::Response) {
-    super::widgets::named(r.clone(), "Macro name");
+    super::widgets::named(r.clone(), tr("Macro name"));
 }
 
 /// The error a tool reply carries, if any.

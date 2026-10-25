@@ -434,8 +434,9 @@ pub fn remove_scratches(
         h: roi.h.min(src.h.saturating_sub(roi.y)),
     };
     if roi.w < MIN_SIZE || roi.h < MIN_SIZE {
-        return Err(format!(
-            "Scratch removal needs an area at least {MIN_SIZE} pixels each way."
+        return Err(crate::i18n::en_args(
+            "Scratch removal needs an area at least {min} pixels each way.",
+            &[("min", &MIN_SIZE)],
         ));
     }
     let (w, h) = (roi.w, roi.h);

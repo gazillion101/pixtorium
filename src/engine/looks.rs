@@ -18,8 +18,8 @@ pub struct Look {
 pub const LOOKS: &[Look] = &[
     Look {
         name: "vivid",
-        title: "Vivid",
-        description: "Richer, brighter color; contrast stays natural.",
+        title: crate::i18n::nc_("look", "Vivid"),
+        description: crate::i18n::n_("Richer, brighter color; contrast stays natural."),
         steps: &[
             ("light", r#"{"contrast": 8, "shadows": 10}"#),
             ("clarity", r#"{"amount": 10}"#),
@@ -28,8 +28,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "golden_hour",
-        title: "Golden hour",
-        description: "Warm, low evening light: golden highlights, soft shadows.",
+        title: crate::i18n::nc_("look", "Golden hour"),
+        description: crate::i18n::n_("Warm, low evening light: golden highlights, soft shadows."),
         steps: &[
             (
                 "white_balance",
@@ -45,8 +45,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "cool_morning",
-        title: "Cool morning",
-        description: "Crisp, cool and airy, like early light on a clear day.",
+        title: crate::i18n::nc_("look", "Cool morning"),
+        description: crate::i18n::n_("Crisp, cool and airy, like early light on a clear day."),
         steps: &[
             (
                 "white_balance",
@@ -64,8 +64,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "cinematic",
-        title: "Cinematic",
-        description: "The film-poster teal and orange: cool shadows, warm skin and highlights, a dark frame.",
+        title: crate::i18n::nc_("look", "Cinematic"),
+        description: crate::i18n::n_(
+            "The film-poster teal and orange: cool shadows, warm skin and highlights, a dark frame.",
+        ),
         steps: &[
             ("light", r#"{"contrast": 15, "blacks": -10}"#),
             (
@@ -78,8 +80,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "faded_film",
-        title: "Faded film",
-        description: "An old print: matte blacks, muted color, a cream cast.",
+        title: crate::i18n::nc_("look", "Faded film"),
+        description: crate::i18n::n_("An old print: matte blacks, muted color, a cream cast."),
         steps: &[
             ("light", r#"{"contrast": -10}"#),
             (
@@ -91,8 +93,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "matte",
-        title: "Matte",
-        description: "Soft, flat contrast with lifted blacks; calm and modern.",
+        title: crate::i18n::nc_("look", "Matte"),
+        description: crate::i18n::n_("Soft, flat contrast with lifted blacks; calm and modern."),
         steps: &[
             ("light", r#"{"contrast": -15, "highlights": -10}"#),
             ("color_grade", r#"{"fade": 40}"#),
@@ -101,8 +103,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "punchy",
-        title: "Punchy",
-        description: "Strong contrast and texture, color left as it is; for landscapes and city scenes.",
+        title: crate::i18n::nc_("look", "Punchy"),
+        description: crate::i18n::n_(
+            "Strong contrast and texture, color left as it is; for landscapes and city scenes.",
+        ),
         steps: &[
             ("light", r#"{"contrast": 42, "whites": 12, "blacks": -20}"#),
             ("clarity", r#"{"amount": 55}"#),
@@ -111,8 +115,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "dreamy",
-        title: "Dreamy",
-        description: "Soft and bright, with gentle glow and pastel color.",
+        title: crate::i18n::nc_("look", "Dreamy"),
+        description: crate::i18n::n_("Soft and bright, with gentle glow and pastel color."),
         steps: &[
             (
                 "light",
@@ -128,8 +132,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "autumn",
-        title: "Autumn",
-        description: "Deep amber and orange: golden leaves, a warm cast over everything.",
+        title: crate::i18n::nc_("look", "Autumn"),
+        description: crate::i18n::n_(
+            "Deep amber and orange: golden leaves, a warm cast over everything.",
+        ),
         steps: &[
             (
                 "white_balance",
@@ -148,8 +154,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "noir",
-        title: "Noir",
-        description: "Hard black and white with deep shadows and a dark frame.",
+        title: crate::i18n::nc_("look", "Noir"),
+        description: crate::i18n::n_("Hard black and white with deep shadows and a dark frame."),
         steps: &[
             ("black_and_white", r#"{"preset": "high contrast"}"#),
             ("light", r#"{"contrast": 30, "blacks": -20}"#),
@@ -158,8 +164,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "silver",
-        title: "Silver",
-        description: "A soft, classic black and white with open shadows.",
+        title: crate::i18n::nc_("look", "Silver"),
+        description: crate::i18n::n_("A soft, classic black and white with open shadows."),
         steps: &[
             ("black_and_white", r#"{"preset": "yellow filter"}"#),
             ("light", r#"{"contrast": 10, "shadows": 15}"#),
@@ -168,8 +174,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "sepia",
-        title: "Sepia",
-        description: "A toned old photograph: warm brown, faded, darker corners.",
+        title: crate::i18n::nc_("look", "Sepia"),
+        description: crate::i18n::n_("A toned old photograph: warm brown, faded, darker corners."),
         steps: &[
             ("black_and_white", r#"{"tint": true, "tint_amount": 70}"#),
             ("color_grade", r#"{"fade": 20}"#),
@@ -178,8 +184,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "portra",
-        title: "Portra",
-        description: "Warm, forgiving film: creamy skin, soft highlights, gentle teal in the shadows.",
+        title: crate::i18n::nc_("look", "Portra"),
+        description: crate::i18n::n_(
+            "Warm, forgiving film: creamy skin, soft highlights, gentle teal in the shadows.",
+        ),
         steps: &[
             (
                 "white_balance",
@@ -199,8 +207,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "airy",
-        title: "Bright & airy",
-        description: "Light, clean and fresh: lifted shadows, soft contrast, a hint of warmth.",
+        title: crate::i18n::nc_("look", "Bright & airy"),
+        description: crate::i18n::n_(
+            "Light, clean and fresh: lifted shadows, soft contrast, a hint of warmth.",
+        ),
         steps: &[
             (
                 "light",
@@ -216,8 +226,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "moody",
-        title: "Moody",
-        description: "Dark, desaturated and cool, with deep teal shadows and a heavy frame.",
+        title: crate::i18n::nc_("look", "Moody"),
+        description: crate::i18n::n_(
+            "Dark, desaturated and cool, with deep teal shadows and a heavy frame.",
+        ),
         steps: &[
             (
                 "light",
@@ -233,8 +245,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "pastel",
-        title: "Pastel",
-        description: "Soft candy colors: pink highlights, powder-blue shadows, a milky lift.",
+        title: crate::i18n::nc_("look", "Pastel"),
+        description: crate::i18n::n_(
+            "Soft candy colors: pink highlights, powder-blue shadows, a milky lift.",
+        ),
         steps: &[
             (
                 "light",
@@ -249,8 +263,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "neon",
-        title: "Neon night",
-        description: "Cyberpunk: violet shadows, hot-pink highlights, glowing color.",
+        title: crate::i18n::nc_("look", "Neon night"),
+        description: crate::i18n::n_(
+            "Cyberpunk: violet shadows, hot-pink highlights, glowing color.",
+        ),
         steps: &[
             ("light", r##"{"contrast": 20, "blacks": -10}"##),
             (
@@ -264,8 +280,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "bleach_bypass",
-        title: "Bleach bypass",
-        description: "Gritty and drained: strong contrast, silvery color, hard texture.",
+        title: crate::i18n::nc_("look", "Bleach bypass"),
+        description: crate::i18n::n_(
+            "Gritty and drained: strong contrast, silvery color, hard texture.",
+        ),
         steps: &[
             ("vibrance", r##"{"saturation": -40}"##),
             ("light", r##"{"contrast": 35, "blacks": -10}"##),
@@ -274,8 +292,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "polaroid",
-        title: "Polaroid",
-        description: "An instant print: warm cast, green-teal blacks, soft contrast, gentle vignette.",
+        title: crate::i18n::nc_("look", "Polaroid"),
+        description: crate::i18n::n_(
+            "An instant print: warm cast, green-teal blacks, soft contrast, gentle vignette.",
+        ),
         steps: &[
             (
                 "white_balance",
@@ -296,8 +316,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "summer",
-        title: "Summer",
-        description: "Bright, clean and saturated: blue skies, fresh green, light warmth.",
+        title: crate::i18n::nc_("look", "Summer"),
+        description: crate::i18n::n_(
+            "Bright, clean and saturated: blue skies, fresh green, light warmth.",
+        ),
         steps: &[
             (
                 "white_balance",
@@ -316,8 +338,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "fresh",
-        title: "Fresh",
-        description: "Cool greens and clean whites; good for plants, food and interiors.",
+        title: crate::i18n::nc_("look", "Fresh"),
+        description: crate::i18n::n_(
+            "Cool greens and clean whites; good for plants, food and interiors.",
+        ),
         steps: &[
             (
                 "white_balance",
@@ -332,8 +356,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "rose_gold",
-        title: "Rose gold",
-        description: "Blush skin tones and a peachy glow.",
+        title: crate::i18n::nc_("look", "Rose gold"),
+        description: crate::i18n::n_("Blush skin tones and a peachy glow."),
         steps: &[
             (
                 "white_balance",
@@ -348,8 +372,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "dramatic",
-        title: "Dramatic",
-        description: "Deep, detailed and punchy; tames bright skies and opens the shadows.",
+        title: crate::i18n::nc_("look", "Dramatic"),
+        description: crate::i18n::n_(
+            "Deep, detailed and punchy; tames bright skies and opens the shadows.",
+        ),
         steps: &[
             (
                 "light",
@@ -361,8 +387,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "dramatic_cool",
-        title: "Dramatic cool",
-        description: "Dramatic, with a steel-blue cast.",
+        title: crate::i18n::nc_("look", "Dramatic cool"),
+        description: crate::i18n::n_("Dramatic, with a steel-blue cast."),
         steps: &[
             (
                 "white_balance",
@@ -378,8 +404,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "mono",
-        title: "Mono",
-        description: "Clean, neutral black and white with gentle contrast.",
+        title: crate::i18n::nc_("look", "Mono"),
+        description: crate::i18n::n_("Clean, neutral black and white with gentle contrast."),
         steps: &[
             ("black_and_white", r##"{"preset": "default"}"##),
             ("light", r##"{"contrast": 8}"##),
@@ -387,8 +413,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "chrome",
-        title: "Chrome",
-        description: "Crisp slide-film color: firm contrast, cool shadows, clean highlights.",
+        title: crate::i18n::nc_("look", "Chrome"),
+        description: crate::i18n::n_(
+            "Crisp slide-film color: firm contrast, cool shadows, clean highlights.",
+        ),
         steps: &[
             ("light", r##"{"contrast": 20}"##),
             (
@@ -401,8 +429,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "blue_hour",
-        title: "Blue hour",
-        description: "Deep twilight blues with a cool glow in the highlights.",
+        title: crate::i18n::nc_("look", "Blue hour"),
+        description: crate::i18n::n_("Deep twilight blues with a cool glow in the highlights."),
         steps: &[
             (
                 "white_balance",
@@ -418,8 +446,8 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "sunset",
-        title: "Sunset glow",
-        description: "Hot orange and magenta light with plum shadows.",
+        title: crate::i18n::nc_("look", "Sunset glow"),
+        description: crate::i18n::n_("Hot orange and magenta light with plum shadows."),
         steps: &[
             (
                 "white_balance",
@@ -435,8 +463,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "cinestill",
-        title: "Cinestill",
-        description: "Tungsten film at night: teal shadows, a red halation halo around bright lights, grain.",
+        title: crate::i18n::nc_("look", "Cinestill"),
+        description: crate::i18n::n_(
+            "Tungsten film at night: teal shadows, a red halation halo around bright lights, grain.",
+        ),
         steps: &[
             (
                 "white_balance",
@@ -457,8 +487,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "disposable",
-        title: "Disposable",
-        description: "A cheap flash camera: harsh light, warm cast, dark corners, coarse grain.",
+        title: crate::i18n::nc_("look", "Disposable"),
+        description: crate::i18n::n_(
+            "A cheap flash camera: harsh light, warm cast, dark corners, coarse grain.",
+        ),
         steps: &[
             (
                 "light",
@@ -482,8 +514,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "y2k_flash",
-        title: "Y2K flash",
-        description: "Early-digital party photo: bright flash, cool highlights, violet shadows, a little bloom.",
+        title: crate::i18n::nc_("look", "Y2K flash"),
+        description: crate::i18n::n_(
+            "Early-digital party photo: bright flash, cool highlights, violet shadows, a little bloom.",
+        ),
         steps: &[
             (
                 "light",
@@ -500,8 +534,10 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "dream_glow",
-        title: "Dream glow",
-        description: "A strong bloom over pink light and violet shadows, like a fairy-tale film.",
+        title: crate::i18n::nc_("look", "Dream glow"),
+        description: crate::i18n::n_(
+            "A strong bloom over pink light and violet shadows, like a fairy-tale film.",
+        ),
         steps: &[
             (
                 "light",
@@ -633,13 +669,19 @@ impl UserLook {
             let (op, params, _) =
                 catalog::resolve(op, &s["params"].as_object().cloned().unwrap_or_default())?;
             if !suits_a_look(op) {
-                return Err(format!("{} can't be part of a look", op.title));
+                return Err(crate::i18n::en_args(
+                    "{title} can't be part of a look",
+                    &[("title", &op.title)],
+                ));
             }
             catalog::check(op, &params)?;
             steps.push(Step { op, params });
         }
         if steps.is_empty() {
-            return Err("a look needs at least one adjustment".into());
+            return Err(crate::i18n::en_args(
+                "a look needs at least one adjustment",
+                &[],
+            ));
         }
         Ok(UserLook { name, steps })
     }
@@ -699,9 +741,9 @@ pub fn has_user(name: &str) -> bool {
 /// Saves (or replaces, by name) one of your looks.
 pub fn save_user(look: UserLook) -> Result<(), String> {
     if is_builtin_name(&look.name) {
-        return Err(format!(
-            "`{}` is one of the built-in looks, and the built-in is the one found by that name; give yours another name",
-            look.name.trim()
+        return Err(crate::i18n::en_args(
+            "`{name}` is one of the built-in looks, and the built-in is the one found by that name; give yours another name",
+            &[("name", &look.name.trim())],
         ));
     }
     let mut all = load_user();

@@ -21,7 +21,7 @@ pub const LOCAL_URL: &str = "http://127.0.0.1:1234";
 pub const PROVIDERS: [(&str, &str); 3] = [
     ("gemini", "Google Gemini"),
     ("openai", "OpenAI"),
-    ("local", "A server on this computer"),
+    ("local", crate::i18n::n_("A server on this computer")),
 ];
 
 /// The model a picture provider uses unless told otherwise.
@@ -45,7 +45,9 @@ pub enum MaskStyle {
 
 /// AS-31: what the assistant says when asked to add or change content
 /// without a key.
-pub const NO_KEY: &str = "To add or change things in the picture, set up a picture model under Pictures in the Assistant panel: Google Gemini or OpenAI with your key, or a server on this computer.";
+pub const NO_KEY: &str = crate::i18n::n_(
+    "To add or change things in the picture, set up a picture model under Pictures in the Assistant panel: Google Gemini or OpenAI with your key, or a server on this computer.",
+);
 
 /// The words the model gets with the area and the mask.
 pub fn instructions(prompt: &str) -> String {
@@ -275,9 +277,15 @@ pub fn plain_error(error: &str) -> String {
         None => url,
     };
     if super::presets::is_local_root(origin) {
-        format!("The picture server at {origin} isn't answering. Is it running?")
+        crate::i18n::en_args(
+            "The picture server at {origin} isn't answering. Is it running?",
+            &[("origin", &origin)],
+        )
     } else {
-        format!("Cannot reach the picture service at {origin}: check the connection.")
+        crate::i18n::en_args(
+            "Cannot reach the picture service at {origin}: check the connection.",
+            &[("origin", &origin)],
+        )
     }
 }
 

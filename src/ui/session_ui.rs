@@ -8,6 +8,7 @@ use eframe::egui;
 
 use super::App;
 use crate::formats;
+use crate::i18n::{tr, tr_args, tr_n};
 use crate::storage::{self, Kept, Session};
 
 /// Images whose layers together exceed this are not kept (ST-7); in the
@@ -126,7 +127,7 @@ impl App {
         }
         if skipped && !self.session.warned {
             self.session.warned = true;
-            self.message = Some("Very large images are not kept for the next session.".into());
+            self.message = Some(tr("Very large images are not kept for the next session.").into());
         }
         let active = self.active.min(out.len().saturating_sub(1));
         (out, active)
@@ -208,7 +209,7 @@ impl App {
             && !self.session.warned
         {
             self.session.warned = true;
-            self.message = Some(format!("Open images can't be kept here: {e}"));
+            self.message = Some(tr_args("Open images can't be kept here: {e}", &[("e", &e)]));
         }
     }
 
@@ -244,14 +245,16 @@ impl App {
                 }))
             .then_some(true);
             egui::Modal::new(egui::Id::new("restore-session")).show(ctx, |ui| {
-                ui.heading("Welcome back");
-                ui.label(format!(
-                    "Restore {n} image{} from your last session?",
-                    if n == 1 { "" } else { "s" }
+                ui.heading(tr("Welcome back"));
+                ui.label(tr_n(
+                    "Restore {n} image from your last session?",
+                    "Restore {n} images from your last session?",
+                    n as u64,
+                    &[],
                 ));
                 ui.horizontal(|ui| {
                     let restore = egui::Button::new(
-                        egui::RichText::new("Restore")
+                        egui::RichText::new(tr("Restore"))
                             .strong()
                             .color(egui::Color32::WHITE),
                     )
@@ -259,7 +262,7 @@ impl App {
                     if ui.add(restore).clicked() {
                         choice = Some(true);
                     }
-                    if ui.button("Discard").clicked() {
+                    if ui.button(tr("Discard")).clicked() {
                         choice = Some(false);
                     }
                 });
@@ -288,7 +291,10 @@ impl App {
             && let Some(why) = storage::session_problem()
         {
             self.session.warned = true;
-            self.message = Some(format!("Open images can't be kept here: {why}."));
+            self.message = Some(tr_args(
+                "Open images can't be kept here: {why}.",
+                &[("why", &why)],
+            ));
         }
         let sig = self.session_sig();
         let saved = self.session.saved == Some(sig);
@@ -399,8 +405,11 @@ impl App {
             self.switch_to(i);
         }
         if lost > 0 {
-            self.message = Some(format!(
-                "{lost} image(s) of the last session could not be read."
+            self.message = Some(crate::i18n::tr_n(
+                "{n} image of the last session could not be read.",
+                "{n} images of the last session could not be read.",
+                lost as u64,
+                &[],
             ));
         }
     }

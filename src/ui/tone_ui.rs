@@ -88,7 +88,13 @@ pub fn curve_editor(
 ) -> bool {
     let side = ui.available_width().clamp(180.0, 300.0);
     let (resp, p, r) = frame(ui, vec2(side, side), Sense::click_and_drag());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Curve editor"));
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::WidgetType::Other,
+            true,
+            crate::i18n::tr("Curve editor"),
+        )
+    });
     let to_screen = |v: [f64; 2]| {
         pos2(
             r.left() + r.width() * v[0] as f32 / 255.0,
@@ -232,7 +238,9 @@ pub fn curve_editor(
             weak,
         );
     }
-    resp.on_hover_text("Drag points; click to add one; double-click or drag out to remove");
+    resp.on_hover_text(crate::i18n::tr(
+        "Drag points; click to add one; double-click or drag out to remove",
+    ));
     changed
 }
 
@@ -267,7 +275,11 @@ pub fn levels_editor(
     let w = ui.available_width().clamp(180.0, 300.0);
     let (resp, p, r) = frame(ui, vec2(w, 110.0), Sense::click_and_drag());
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Levels histogram")
+        egui::WidgetInfo::labeled(
+            egui::WidgetType::Other,
+            true,
+            crate::i18n::tr("Levels histogram"),
+        )
     });
     let plot = Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - 14.0));
     draw_histogram(
@@ -331,7 +343,7 @@ pub fn levels_editor(
         which = None;
     }
     ui.data_mut(|d| d.insert_temp(id, which));
-    resp.on_hover_text("Drag the black, midtone and white markers");
+    resp.on_hover_text(crate::i18n::tr("Drag the black, midtone and white markers"));
     changed
 }
 

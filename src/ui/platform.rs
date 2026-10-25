@@ -3,6 +3,9 @@
 //! download), and running operations (a worker thread vs. inline).
 
 use std::path::PathBuf;
+
+#[allow(unused_imports)]
+use crate::i18n::{n_, tr, tr_args, tr_str};
 use std::sync::mpsc::{self, Receiver, Sender};
 
 /// Why a file is being picked.
@@ -83,19 +86,19 @@ pub(crate) const IMAGE_EXTS: &[&str] = &[
 /// images", which also shows what Pixtorium reads.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub const OPEN_FILTERS: &[(&str, &[&str])] = &[
-    ("JPEG", &["jpg", "jpeg"]),
-    ("PNG", &["png"]),
-    ("WebP", &["webp"]),
-    ("HEIC (iPhone)", &["heic", "heif"]),
-    ("TIFF", &["tif", "tiff"]),
-    ("GIF", &["gif"]),
-    ("BMP", &["bmp", "dib"]),
-    ("Targa (TGA)", &["tga"]),
-    ("PCX", &["pcx"]),
-    ("Photoshop (PSD, PSB)", &["psd", "psb"]),
-    ("OpenRaster (ORA)", &["ora"]),
-    ("Camera RAW (DNG)", &["dng"]),
-    ("Netpbm (PBM, PGM, PPM)", &["pbm", "pgm", "ppm", "pnm"]),
+    (n_("JPEG"), &["jpg", "jpeg"]),
+    (n_("PNG"), &["png"]),
+    (n_("WebP"), &["webp"]),
+    (n_("HEIC (iPhone)"), &["heic", "heif"]),
+    (n_("TIFF"), &["tif", "tiff"]),
+    (n_("GIF"), &["gif"]),
+    (n_("BMP"), &["bmp", "dib"]),
+    (n_("Targa (TGA)"), &["tga"]),
+    (n_("PCX"), &["pcx"]),
+    (n_("Photoshop (PSD, PSB)"), &["psd", "psb"]),
+    (n_("OpenRaster (ORA)"), &["ora"]),
+    (n_("Camera RAW (DNG)"), &["dng"]),
+    (n_("Netpbm (PBM, PGM, PPM)"), &["pbm", "pgm", "ppm", "pnm"]),
 ];
 
 impl Files {
@@ -110,24 +113,23 @@ impl Files {
             if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
                 return;
             }
-            let d = rfd::FileDialog::new().set_title(title);
+            let d = rfd::FileDialog::new().set_title(tr_str(title));
             let d = if purpose == Purpose::Cube {
-                d.add_filter("Color lookup tables", CUBE_EXTS)
+                d.add_filter(tr("Color lookup tables"), CUBE_EXTS)
             } else if purpose == Purpose::Acv {
-                d.add_filter("Photoshop curves", ACV_EXTS)
+                d.add_filter(tr("Photoshop curves"), ACV_EXTS)
             } else if purpose == Purpose::Alv {
-                d.add_filter("Photoshop levels", ALV_EXTS)
+                d.add_filter(tr("Photoshop levels"), ALV_EXTS)
             } else if purpose == Purpose::Grd {
-                d.add_filter("Photoshop gradients", GRD_EXTS)
+                d.add_filter(tr("Photoshop gradients"), GRD_EXTS)
             } else if purpose == Purpose::Preset {
-                d.add_filter("Lightroom presets", PRESET_EXTS)
+                d.add_filter(tr("Lightroom presets"), PRESET_EXTS)
             } else {
                 // All images first (the one shown), then one entry per type.
-                OPEN_FILTERS
-                    .iter()
-                    .fold(d.add_filter("All images", IMAGE_EXTS), |d, (name, exts)| {
-                        d.add_filter(*name, exts)
-                    })
+                OPEN_FILTERS.iter().fold(
+                    d.add_filter(tr("All images"), IMAGE_EXTS),
+                    |d, (name, exts)| d.add_filter(tr(name), exts),
+                )
             };
             let paths = if purpose == Purpose::Open {
                 d.pick_files().unwrap_or_default()
@@ -187,7 +189,7 @@ impl Files {
         wasm_bindgen_futures::spawn_local(async move {
             let said = match web_clipboard::write_png(&png).await {
                 Ok(()) => what,
-                Err(e) => format!("The browser would not copy the picture: {e}"),
+                Err(e) => tr_args("The browser would not copy the picture: {e}", &[("e", &e)]),
             };
             let _ = note.send(said);
             ctx.request_repaint();
@@ -211,11 +213,12 @@ impl Files {
                     });
                 }
                 Ok(None) => {
-                    let _ = note.send("The clipboard holds no picture.".into());
+                    let _ = note.send(tr("The clipboard holds no picture.").into());
                 }
                 Err(e) => {
-                    let _ = note.send(format!(
-                        "The browser would not let Pixtorium read the clipboard: {e}"
+                    let _ = note.send(tr_args(
+                        "The browser would not let Pixtorium read the clipboard: {e}",
+                        &[("e", &e)],
                     ));
                 }
             }
@@ -259,11 +262,11 @@ pub fn picker_types(purpose: Purpose) -> Vec<(&'static str, &'static str, Vec<St
     let dotted = |exts: &[&str]| exts.iter().map(|e| format!(".{e}")).collect::<Vec<_>>();
     let one = |name, exts: &[&str]| vec![(name, "application/octet-stream", dotted(exts))];
     match purpose {
-        Purpose::Cube => one("Color lookup tables (.cube)", CUBE_EXTS),
-        Purpose::Acv => one("Photoshop curves", ACV_EXTS),
-        Purpose::Alv => one("Photoshop levels", ALV_EXTS),
-        Purpose::Grd => one("Photoshop gradients", GRD_EXTS),
-        Purpose::Preset => one("Lightroom presets", PRESET_EXTS),
+        Purpose::Cube => one(tr("Color lookup tables (.cube)"), CUBE_EXTS),
+        Purpose::Acv => one(tr("Photoshop curves"), ACV_EXTS),
+        Purpose::Alv => one(tr("Photoshop levels"), ALV_EXTS),
+        Purpose::Grd => one(tr("Photoshop gradients"), GRD_EXTS),
+        Purpose::Preset => one(tr("Lightroom presets"), PRESET_EXTS),
         Purpose::Open
         | Purpose::Pattern
         | Purpose::PasteFrom
@@ -284,8 +287,12 @@ pub fn picker_types(purpose: Purpose) -> Vec<(&'static str, &'static str, Vec<St
                 "dng" => "image/x-adobe-dng",
                 _ => "application/octet-stream",
             };
-            std::iter::once(("All images", "image/*", dotted(IMAGE_EXTS)))
-                .chain(OPEN_FILTERS.iter().map(|(n, e)| (*n, mime(e), dotted(e))))
+            std::iter::once((tr("All images"), "image/*", dotted(IMAGE_EXTS)))
+                .chain(
+                    OPEN_FILTERS
+                        .iter()
+                        .map(|(n, e)| (tr(n), mime(e), dotted(e))),
+                )
                 .collect()
         }
     }

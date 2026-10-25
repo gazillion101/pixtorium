@@ -26,7 +26,7 @@ pub struct ModelSpec {
 pub const SUBJECT: ModelSpec = ModelSpec {
     id: "birefnet",
     title: "BiRefNet (lite)",
-    purpose: "selects the subject of a photo and removes backgrounds",
+    purpose: crate::i18n::n_("selects the subject of a photo and removes backgrounds"),
     files: &[ModelFile {
         name: "birefnet-lite.onnx",
         url: "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx",
@@ -38,7 +38,7 @@ pub const SUBJECT: ModelSpec = ModelSpec {
 pub const OBJECTS: ModelSpec = ModelSpec {
     id: "mobilesam",
     title: "MobileSAM",
-    purpose: "selects the object you click",
+    purpose: crate::i18n::n_("selects the object you click"),
     files: &[
         ModelFile {
             name: "mobilesam-encoder.onnx",
@@ -57,7 +57,7 @@ pub const OBJECTS: ModelSpec = ModelSpec {
 pub const INPAINT: ModelSpec = ModelSpec {
     id: "migan",
     title: "MI-GAN",
-    purpose: "removes objects and fills in what was behind them",
+    purpose: crate::i18n::n_("removes objects and fills in what was behind them"),
     files: &[ModelFile {
         name: "migan.onnx",
         url: "https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx",
@@ -71,7 +71,9 @@ pub const INPAINT: ModelSpec = ModelSpec {
 pub const LAMA: ModelSpec = ModelSpec {
     id: "lama",
     title: "LaMa",
-    purpose: "removes objects, even large ones, and fills in what was behind them with natural texture",
+    purpose: crate::i18n::n_(
+        "removes objects, even large ones, and fills in what was behind them with natural texture",
+    ),
     files: &[ModelFile {
         name: "lama.onnx",
         url: "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
@@ -85,7 +87,7 @@ pub const LAMA: ModelSpec = ModelSpec {
 pub const DEPTH: ModelSpec = ModelSpec {
     id: "depth",
     title: "Depth Anything V2 (small)",
-    purpose: "sees how near or far each part of a photo is, for lens blur",
+    purpose: crate::i18n::n_("sees how near or far each part of a photo is, for lens blur"),
     files: &[ModelFile {
         name: "depth-anything-v2-small.onnx",
         url: "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx",
@@ -99,7 +101,7 @@ const ESRGAN_ZIP: &str = "https://qaihub-public-assets.s3.us-west-2.amazonaws.co
 pub const UPSCALE: ModelSpec = ModelSpec {
     id: "realesrgan",
     title: "Real-ESRGAN (compact)",
-    purpose: "enlarges pictures with sharp, natural detail",
+    purpose: crate::i18n::n_("enlarges pictures with sharp, natural detail"),
     files: &[
         ModelFile {
             name: "real_esrgan_general_x4v3.onnx",
@@ -136,13 +138,19 @@ pub fn download(
 }
 
 /// How a missing model is got, said after what is missing (UX-259).
-pub const DOWNLOAD_HOW: &str = "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again.";
+pub const DOWNLOAD_HOW: &str = crate::i18n::n_(
+    "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again.",
+);
 
 /// What a call that needs `spec` says when it is not downloaded.
 pub fn missing(spec: &ModelSpec) -> String {
-    format!(
-        "{} is not downloaded yet ({} MB; it {}). {DOWNLOAD_HOW}",
-        spec.title, spec.megabytes, spec.purpose
+    crate::i18n::en_args(
+        "{title} is not downloaded yet ({mb} MB; it {purpose}). Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again.",
+        &[
+            ("title", &spec.title),
+            ("mb", &spec.megabytes),
+            ("purpose", &spec.purpose),
+        ],
     )
 }
 
@@ -256,7 +264,7 @@ pub fn object_mask(
     boxed: Option<crate::core::Rect>,
 ) -> Result<Mask, String> {
     if points.is_empty() && boxed.is_none() {
-        return Err("click on the object".into());
+        return Err(crate::i18n::en_args("click on the object", &[]));
     }
     const L: usize = 1024;
     let k = L as f32 / img.w.max(img.h) as f32;
@@ -334,8 +342,9 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
     let (w, h) = (img.w, img.h);
     let (bw, bh) = (w * 4, h * 4);
     if crate::core::checked_area(bw, bh).is_none() || bw * bh > 200_000_000 {
-        return Err(format!(
-            "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
+        return Err(crate::i18n::en_args(
+            "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first",
+            &[("w", &w), ("h", &h)],
         ));
     }
     let px = |x: i64, y: i64| -> [u8; 3] {

@@ -28,9 +28,9 @@ pub fn keeps(format: Format) -> bool {
 
 /// The note for a save that drops them.
 pub fn dropped_note(format: Format) -> String {
-    format!(
-        "Photo details (camera, copyright) are not kept in a {} file.",
-        format.description()
+    crate::i18n::en_args(
+        "Photo details (camera, copyright) are not kept in a {format} file.",
+        &[("format", &format.description())],
     )
 }
 

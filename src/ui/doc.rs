@@ -21,10 +21,11 @@ const UNDO_BYTES: usize = 384 << 20;
 /// Why a pixel operation cannot run.
 /// L-100: what a pixel edit with a group active says.
 pub const GROUP_NOT_PIXELS: &str =
-    "The active layer is a group; select a layer in it to edit pixels.";
+    crate::i18n::n_("The active layer is a group; select a layer in it to edit pixels.");
 
-pub const NOT_PIXELS: &str =
-    "The active layer is an adjustment layer; select a pixel layer to edit pixels.";
+pub const NOT_PIXELS: &str = crate::i18n::n_(
+    "The active layer is an adjustment layer; select a pixel layer to edit pixels.",
+);
 
 /// What an undo step restores: one layer's pixels and transparency, the
 /// selection (selection changes are history steps, as in Photoshop), or

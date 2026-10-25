@@ -125,8 +125,12 @@ pub fn claude_desktop_snippet(bridge: &Path, url: &str) -> String {
 /// else kept; `None` for a missing file.
 pub fn merge_claude_desktop(text: Option<&str>, entry: Value) -> Result<String, String> {
     let mut v: Value = match text {
-        Some(t) if !t.trim().is_empty() => serde_json::from_str(t)
-            .map_err(|e| format!("Claude Desktop's settings are not valid JSON ({e})"))?,
+        Some(t) if !t.trim().is_empty() => serde_json::from_str(t).map_err(|e| {
+            crate::i18n::en_args(
+                "Claude Desktop's settings are not valid JSON ({e})",
+                &[("e", &e)],
+            )
+        })?,
         _ => json!({}),
     };
     let root = v
@@ -146,10 +150,20 @@ pub fn add_to_claude_desktop(path: &Path, bridge: &Path, url: &str) -> Result<()
     let old = match std::fs::read_to_string(path) {
         Ok(t) => Some(t),
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-        Err(e) => return Err(format!("Can't read {}: {e}", path.display())),
+        Err(e) => {
+            return Err(crate::i18n::en_args(
+                "Can't read {path}: {e}",
+                &[("path", &path.display()), ("e", &e)],
+            ));
+        }
     };
     let new = merge_claude_desktop(old.as_deref(), claude_desktop_entry(bridge, url))?;
-    let fail = |e: io::Error| format!("Can't write {}: {e}", path.display());
+    let fail = |e: io::Error| {
+        crate::i18n::en_args(
+            "Can't write {path}: {e}",
+            &[("path", &path.display()), ("e", &e)],
+        )
+    };
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(fail)?;
     }

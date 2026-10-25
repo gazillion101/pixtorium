@@ -57,12 +57,25 @@ impl Step {
 
     /// What it does, in a few words (for the menu and the replies).
     pub fn describe(&self) -> String {
+        self.describe_in(false)
+    }
+
+    /// [`Self::describe`] for a person: its fixed words in the interface's
+    /// language (the names inside are the tools' own).
+    pub fn describe_shown(&self) -> String {
+        self.describe_in(true)
+    }
+
+    fn describe_in(&self, show: bool) -> String {
+        use crate::i18n::tr_args;
         match self {
             Step::Tool { tool, arguments } => {
                 let a = |k: &str| arguments[k].as_str().unwrap_or("").replace('_', " ");
                 match tool.as_str() {
                     "apply" => a("operation"),
+                    "select" if show => tr_args("select {shape}", &[("shape", &a("shape"))]),
                     "select" => format!("select {}", a("shape")),
+                    "layer" if show => tr_args("layer: {action}", &[("action", &a("action"))]),
                     "layer" => format!("layer: {}", a("action")),
                     t => t.replace('_', " "),
                 }
@@ -133,17 +146,20 @@ pub fn ready_made() -> Vec<Macro> {
             json!({"operation": "dust_cleaner", "parameters": {"dust": if dark { "dark" } else { "light" }, "gap": gap, "strength": strength}}),
         )
     };
-    [("Heavy black dust", true), ("Heavy white dust", false)]
-        .into_iter()
-        .map(|(name, dark)| Macro {
-            name: name.into(),
-            steps: vec![
-                Step::tool("select", json!({"shape": "none"})),
-                pass(dark, 20, 5),
-                pass(dark, 12, 2),
-            ],
-        })
-        .collect()
+    [
+        (crate::i18n::n_("Heavy black dust"), true),
+        (crate::i18n::n_("Heavy white dust"), false),
+    ]
+    .into_iter()
+    .map(|(name, dark)| Macro {
+        name: name.into(),
+        steps: vec![
+            Step::tool("select", json!({"shape": "none"})),
+            pass(dark, 20, 5),
+            pass(dark, 12, 2),
+        ],
+    })
+    .collect()
 }
 
 /// Is `name` one of the ready-made macros?
@@ -230,10 +246,9 @@ pub fn loop_in(m: &Macro, kept: &[Macro]) -> Option<Vec<String>> {
 
 /// What to say about a macro that plays itself along `path`.
 pub fn loop_message(path: &[String]) -> String {
-    format!(
-        "a macro can't play itself, and \u{201c}{}\u{201d} would ({})",
-        path[0],
-        path.join(" \u{2192} ")
+    crate::i18n::en_args(
+        "a macro can't play itself, and \u{201c}{name}\u{201d} would ({path})",
+        &[("name", &path[0]), ("path", &path.join(" \u{2192} "))],
     )
 }
 

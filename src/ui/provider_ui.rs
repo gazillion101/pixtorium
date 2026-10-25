@@ -8,6 +8,7 @@ use egui_phosphor::regular as icon;
 use crate::assistant::ModelSettings;
 use crate::assistant::discover::{self, List, Shared};
 use crate::assistant::presets::{self, PRESETS, Protocol, api_root, pick};
+use crate::i18n::{tr, tr_args};
 
 /// The model list of the provider shown, and what it was fetched for.
 #[derive(Default)]
@@ -41,17 +42,17 @@ impl Discovery {
         }
         let name = |id: &str| -> String {
             match id {
-                "auto" => "Automatic".into(),
-                "local" => "Built in (Gemma 4)".into(),
-                "ollama" => "Ollama (on this computer)".into(),
-                "custom" => "Custom endpoint".into(),
-                presets::LOCAL => "Local server (this computer)".into(),
+                "auto" => tr("Automatic").into(),
+                "local" => tr("Built in (Gemma 4)").into(),
+                "ollama" => tr("Ollama (on this computer)").into(),
+                "custom" => tr("Custom endpoint").into(),
+                presets::LOCAL => tr("Local server (this computer)").into(),
                 id => presets::preset(id).map_or(id.into(), |p| p.name.into()),
             }
         };
         let mut chosen = s.provider.clone();
         ui.horizontal(|ui| {
-            ui.label("Provider");
+            ui.label(tr("Provider"));
             egui::ComboBox::from_id_salt("provider")
                 .selected_text(name(&s.provider))
                 .width(200.0)
@@ -87,16 +88,16 @@ impl Discovery {
     pub fn hosted(&mut self, ui: &mut egui::Ui, s: &mut ModelSettings) {
         let preset = presets::preset(&s.provider);
         if let Some(p) = preset {
-            ui.label(RichText::new(p.note).weak().small());
+            ui.label(RichText::new(tr(p.note)).weak().small());
         } else if s.provider == presets::LOCAL {
             ui.label(
-                RichText::new("A model server running on this computer (Ollama, LM Studio, llama.cpp). Nothing leaves your machine. The server must allow requests from this page.")
+                RichText::new(tr("A model server running on this computer (Ollama, LM Studio, llama.cpp). Nothing leaves your machine. The server must allow requests from this page."))
                     .weak()
                     .small(),
             );
         } else {
             ui.label(
-                RichText::new("Any server that speaks the OpenAI protocol: a cheap hosted model, or your own.")
+                RichText::new(tr("Any server that speaks the OpenAI protocol: a cheap hosted model, or your own."))
                     .weak()
                     .small(),
             );
@@ -106,7 +107,7 @@ impl Discovery {
         if local {
             let mut port = presets::local_port(&s.url).unwrap_or(11434);
             ui.horizontal(|ui| {
-                ui.label("Port");
+                ui.label(tr("Port"));
                 let r = ui.add(egui::DragValue::new(&mut port).range(1..=65535));
                 changed_server = r.changed() && !r.dragged();
                 for (name, p) in presets::LOCAL_SERVERS {
@@ -119,7 +120,7 @@ impl Discovery {
             s.url = format!("http://127.0.0.1:{port}");
         } else if preset.is_none() {
             ui.horizontal(|ui| {
-                ui.label("Server");
+                ui.label(tr("Server"));
                 let r = ui.add(
                     egui::TextEdit::singleline(&mut s.url)
                         .hint_text("https://api.example.com/v1")
@@ -130,7 +131,7 @@ impl Discovery {
         }
         let mut key_done = false;
         ui.horizontal(|ui| {
-            let label = ui.label("API key");
+            let label = ui.label(tr("API key"));
             // UX-132: named by its label (its value is never told).
             let r = ui
                 .add(
@@ -141,8 +142,8 @@ impl Discovery {
                 .labelled_by(label.id);
             key_done = r.lost_focus();
             if ui
-                .add_enabled(!s.key.is_empty(), egui::Button::new("Forget key"))
-                .on_hover_text("Remove the key from this browser or computer")
+                .add_enabled(!s.key.is_empty(), egui::Button::new(tr("Forget key")))
+                .on_hover_text(tr("Remove the key from this browser or computer"))
                 .clicked()
             {
                 s.key.clear();
@@ -150,13 +151,13 @@ impl Discovery {
             }
         });
         if let Some(p) = preset {
-            ui.hyperlink_to("Get an API key", p.key_page);
+            ui.hyperlink_to(tr("Get an API key"), p.key_page);
         }
         if !local {
             ui.label(
-            RichText::new(
+            RichText::new(tr(
                 "The key stays on this device and is sent only to this provider. Requests are billed to your account there.",
-            )
+            ))
             .weak()
             .small(),
         );
@@ -192,21 +193,21 @@ impl Discovery {
     fn model_row(&mut self, ui: &mut egui::Ui, s: &mut ModelSettings, default: &str, can: bool) {
         let mut failed = None;
         ui.horizontal(|ui| {
-            ui.label("Model");
+            ui.label(tr("Model"));
             match self.list() {
                 List::Idle => {
                     ui.label(
                         RichText::new(if can {
                             s.model.clone()
                         } else {
-                            "Enter your key to list the models".into()
+                            tr("Enter your key to list the models").into()
                         })
                         .weak(),
                     );
                 }
                 List::Loading => {
                     ui.spinner();
-                    ui.label(RichText::new("Loading the models…").weak());
+                    ui.label(RichText::new(tr("Loading the models…")).weak());
                 }
                 List::Ready(list) => {
                     if !self.applied {
@@ -219,10 +220,9 @@ impl Discovery {
                         .width(220.0)
                         .show_ui(ui, |ui| {
                             if list.len() > 12 {
-                                ui.add(egui::TextEdit::singleline(filter).hint_text(format!(
-                                    "{} {} models…",
-                                    icon::MAGNIFYING_GLASS,
-                                    list.len()
+                                ui.add(egui::TextEdit::singleline(filter).hint_text(tr_args(
+                                    "{icon} {n} models…",
+                                    &[("icon", &icon::MAGNIFYING_GLASS), ("n", &list.len())],
                                 )));
                             }
                             let f = filter.to_ascii_lowercase();
@@ -249,7 +249,7 @@ impl Discovery {
             if can
                 && ui
                     .button(icon::ARROWS_CLOCKWISE)
-                    .on_hover_text("Fetch the model list again")
+                    .on_hover_text(tr("Fetch the model list again"))
                     .clicked()
             {
                 self.fetched_for = None;
@@ -258,12 +258,15 @@ impl Discovery {
         // The list failed: typing is the way out.
         if let Some(why) = failed {
             let why = if s.provider == presets::LOCAL {
-                format!(
-                    "{why} Is the server running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address.) {}",
-                    presets::LOCAL_NETWORK
+                tr_args(
+                    "{why} Is the server running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address.) {network}",
+                    &[
+                        ("why", &crate::i18n::shown(&why)),
+                        ("network", &tr(presets::LOCAL_NETWORK)),
+                    ],
                 )
             } else {
-                why
+                crate::i18n::shown(&why)
             };
             ui.add(
                 egui::Label::new(
@@ -274,7 +277,7 @@ impl Discovery {
                 .wrap(),
             );
             ui.horizontal(|ui| {
-                ui.label("Type one");
+                ui.label(tr("Type one"));
                 ui.add(egui::TextEdit::singleline(&mut s.model).desired_width(200.0));
             });
         }
@@ -286,26 +289,26 @@ impl Discovery {
 pub fn pictures_row(ui: &mut egui::Ui, s: &mut ModelSettings) {
     use crate::assistant::picture;
     ui.separator();
-    ui.label(RichText::new("Pictures").strong());
+    ui.label(RichText::new(tr("Pictures")).strong());
     ui.label(
-        RichText::new(
+        RichText::new(tr(
             "To add, replace or change things in a picture, the assistant needs a picture model: a hosted one with your key (pay as you go, no subscription), or one running on this computer.",
-        )
+        ))
         .weak()
         .small(),
     );
     ui.horizontal(|ui| {
-        ui.label("Picture model");
+        ui.label(tr("Picture model"));
         let name = picture::PROVIDERS
             .iter()
             .find(|(id, _)| *id == s.picture_provider)
-            .map_or("Google Gemini", |(_, n)| *n);
+            .map_or("Google Gemini", |(_, n)| tr(n));
         let mut chosen = s.picture_provider.clone();
         egui::ComboBox::from_id_salt("picture-provider")
             .selected_text(name)
             .show_ui(ui, |ui| {
                 for (id, n) in picture::PROVIDERS {
-                    ui.selectable_value(&mut chosen, id.to_string(), n);
+                    ui.selectable_value(&mut chosen, id.to_string(), tr(n));
                 }
             });
         if chosen != s.picture_provider {
@@ -314,18 +317,18 @@ pub fn pictures_row(ui: &mut egui::Ui, s: &mut ModelSettings) {
     });
     if s.picture_provider == "local" {
         ui.horizontal(|ui| {
-            ui.label("Server");
+            ui.label(tr("Server"));
             let r = ui.add(
                 egui::TextEdit::singleline(&mut s.picture_url)
                     .hint_text(picture::LOCAL_URL)
                     .desired_width(220.0),
             );
-            super::widgets::named(r, "Picture server address");
+            super::widgets::named(r, tr("Picture server address"));
         });
         ui.label(
-            RichText::new(
+            RichText::new(tr(
                 "stable-diffusion.cpp's sd-server with an editing model such as FLUX.2 klein (free, Apache-2.0), on this computer or your network. Nothing leaves your machine.",
-            )
+            ))
             .weak()
             .small(),
         );
@@ -337,27 +340,35 @@ pub fn pictures_row(ui: &mut egui::Ui, s: &mut ModelSettings) {
         ("Google", picture::KEY_PAGE)
     };
     ui.horizontal(|ui| {
-        ui.label(format!("{who} key"));
+        ui.label(tr_args("{who} key", &[("who", &who)]));
         let inherited = s.picture_key.is_empty() && !s.picture_key().is_empty();
         let r = ui.add(
             egui::TextEdit::singleline(&mut s.picture_key)
                 .password(true)
-                .hint_text(if inherited { "using your chat key" } else { "" })
+                .hint_text(if inherited {
+                    tr("using your chat key")
+                } else {
+                    ""
+                })
                 .desired_width(200.0),
         );
-        super::widgets::named(r, "Key for pictures");
+        super::widgets::named(r, tr("Key for pictures"));
         if ui
-            .add_enabled(!s.picture_key.is_empty(), egui::Button::new("Forget key"))
-            .on_hover_text("Remove the pictures key from this browser or computer")
+            .add_enabled(
+                !s.picture_key.is_empty(),
+                egui::Button::new(tr("Forget key")),
+            )
+            .on_hover_text(tr("Remove the pictures key from this browser or computer"))
             .clicked()
         {
             s.picture_key.clear();
         }
     });
-    ui.hyperlink_to("Get an API key", page);
+    ui.hyperlink_to(tr("Get an API key"), page);
     ui.label(
-        RichText::new(format!(
-            "The key stays on this device and is sent only to {who}. Pictures are billed to your account there, a few cents each."
+        RichText::new(tr_args(
+            "The key stays on this device and is sent only to {who}. Pictures are billed to your account there, a few cents each.",
+            &[("who", &who)],
         ))
         .weak()
         .small(),

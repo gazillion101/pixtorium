@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The interface's translatable strings (docs/requirements/localization.md, LC-8).
 
-Collects every string literal passed to tr(), tr_ctx(), tr_args(), tr_n(),
+Collects every string literal passed to tr(), tr_ctx(), tr_args(), tr_n(), tl(), tl_args(),
 en_args(), en_n() and n_() in src/, and the operation catalog's text
 (scripts/i18n_catalog.py), into locales/pixtorium.pot, with where each is used, and
 merges the messages into each locales/<tag>.po: new ones are added
@@ -102,10 +102,12 @@ LIT = r'(?:"(?:[^"\\]|\\.)*"|r#*".*?"#*)'
 CALLS = [
     ("tr", re.compile(r"\btr\s*\(\s*(" + LIT + r")\s*,?\s*\)", re.S)),
     ("tr", re.compile(r"\bn_\s*\(\s*(" + LIT + r")\s*,?\s*\)", re.S)),
-    ("tr", re.compile(r"\b(?:tr_args|en_args)\s*\(\s*(" + LIT + r")\s*,", re.S)),
+    ("tr", re.compile(r"\b(?:tr_args|en_args|default_name)\s*\(\s*(" + LIT + r")\s*,", re.S)),
+    ("tr", re.compile(r"\btl(?:_args)?\s*\(\s*\w+\s*,\s*(" + LIT + r")\s*[,)]", re.S)),
     ("ctx", re.compile(r"\b(?:tr_ctx|nc_)\s*\(\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,?\s*\)", re.S)),
     ("path", re.compile(r"(?<![.\w])(?:i18n::)?(?:p_|path)\s*\(\s*(" + LIT + r")\s*,?\s*\)", re.S)),
     ("plural", re.compile(r"\b(?:tr_n|en_n)\s*\(\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,", re.S)),
+    ("plural", re.compile(r"\btl_n\s*\(\s*\w+\s*,\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,", re.S)),
 ]
 
 

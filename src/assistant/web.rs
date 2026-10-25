@@ -34,9 +34,21 @@ pub struct WebModel {
     pub key: String,
 }
 
+/// The name of the web model for a server on this computer.
+pub const LOCAL_SERVER: &str = "a server on this computer";
+
 impl WebModel {
     pub fn describe(&self) -> String {
-        format!("{} via {}", self.model, self.name)
+        if self.name == LOCAL_SERVER {
+            return crate::i18n::en_args(
+                "{model} via a server on this computer",
+                &[("model", &self.model)],
+            );
+        }
+        crate::i18n::en_args(
+            "{model} via {name}",
+            &[("model", &self.model), ("name", &self.name)],
+        )
     }
 
     async fn chat(&self, turns: &[Turn], tools: &[ToolDef]) -> Result<Reply, String> {

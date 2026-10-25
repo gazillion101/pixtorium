@@ -404,7 +404,15 @@ mod shape_constraint_tests {
 /// UX-177: the status line for a ruler line.
 pub fn ruler_text(a: egui::Pos2, b: egui::Pos2) -> String {
     let (len, angle, w, h) = measure(a, b);
-    format!("Length {len:.1} px · Angle {angle:.1}° · W {w:.0} px · H {h:.0} px")
+    crate::i18n::tr_args(
+        "Length {len} px · Angle {angle}° · W {w} px · H {h} px",
+        &[
+            ("len", &format!("{len:.1}")),
+            ("angle", &format!("{angle:.1}")),
+            ("w", &format!("{w:.0}")),
+            ("h", &format!("{h:.0}")),
+        ],
+    )
 }
 
 #[cfg(test)]

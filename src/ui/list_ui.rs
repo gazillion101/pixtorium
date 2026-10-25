@@ -6,12 +6,21 @@ use serde_json::{Map, Value, json};
 
 use super::widgets;
 use crate::core::Rgb;
+use crate::i18n::{n_, tr, tr_args};
 
 /// Selective color's color ranges, in the engine's order.
 pub const RANGES: [&str; 9] = [
-    "Reds", "Yellows", "Greens", "Cyans", "Blues", "Magentas", "Whites", "Neutrals", "Blacks",
+    n_("Reds"),
+    n_("Yellows"),
+    n_("Greens"),
+    n_("Cyans"),
+    n_("Blues"),
+    n_("Magentas"),
+    n_("Whites"),
+    n_("Neutrals"),
+    n_("Blacks"),
 ];
-const INKS: [&str; 4] = ["Cyan", "Magenta", "Yellow", "Black"];
+const INKS: [&str; 4] = [n_("Cyan"), n_("Magenta"), n_("Yellow"), n_("Black")];
 
 fn rows(p: &Map<String, Value>, key: &str) -> Vec<Vec<f64>> {
     p.get(key)
@@ -62,12 +71,12 @@ pub fn selective_color(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
         .num_columns(2)
         .spacing([12.0, 8.0])
         .show(ui, |ui| {
-            ui.label("Colors");
+            ui.label(tr("Colors"));
             egui::ComboBox::from_id_salt("selective_color_colors")
-                .selected_text(RANGES[range])
+                .selected_text(tr(RANGES[range]))
                 .show_ui(ui, |ui| {
                     for (k, name) in RANGES.iter().enumerate() {
-                        ui.selectable_value(&mut range, k, *name);
+                        ui.selectable_value(&mut range, k, tr(name));
                     }
                 });
             ui.end_row();
@@ -77,7 +86,7 @@ pub fn selective_color(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
             }
             for (ink, name) in v.iter_mut().zip(INKS) {
                 // UX-132: each ink's slider is named by its label.
-                let l = ui.label(name);
+                let l = ui.label(tr(name));
                 changed |= ui
                     .add(
                         egui::Slider::new(ink, -100.0..=100.0)
@@ -175,12 +184,16 @@ pub fn gradient_map(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
                 );
                 let at = *pos;
                 r.widget_info(|| {
-                    egui::WidgetInfo::slider(true, at, format!("Color {} position", k + 1))
+                    egui::WidgetInfo::slider(
+                        true,
+                        at,
+                        tr_args("Color {n} position", &[("n", &(k + 1))]),
+                    )
                 });
                 changed |= r.changed();
                 let x = ui.add_enabled(many, egui::Button::new(egui_phosphor::regular::X));
-                if widgets::named(x, "Remove this color")
-                    .on_hover_text("Remove this color")
+                if widgets::named(x, tr("Remove this color"))
+                    .on_hover_text(tr("Remove this color"))
                     .clicked()
                 {
                     remove = Some(k);
@@ -192,7 +205,7 @@ pub fn gradient_map(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
         st.remove(k);
         changed = true;
     }
-    if ui.button("Add color").clicked() {
+    if ui.button(tr("Add color")).clicked() {
         // Midway along the widest gap, in the gradient's color there.
         let mut pos: Vec<f64> = st.iter().map(|s| s.0).collect();
         pos.sort_by(f64::total_cmp);

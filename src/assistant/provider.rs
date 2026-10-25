@@ -152,7 +152,9 @@ impl Provider for Auto {
     fn describe(&self) -> String {
         match &self.chosen {
             Some(p) => p.describe(),
-            None => "Automatic: Ollama's Gemma if it runs here, else built in".into(),
+            None => {
+                crate::i18n::n_("Automatic: Ollama's Gemma if it runs here, else built in").into()
+            }
         }
     }
 }
@@ -410,7 +412,10 @@ impl Provider for OpenAiCompatible {
     }
 
     fn describe(&self) -> String {
-        format!("{} via {}", self.model, self.label)
+        crate::i18n::en_args(
+            "{model} via {label}",
+            &[("model", &self.model), ("label", &self.label)],
+        )
     }
 }
 
@@ -434,7 +439,10 @@ impl Provider for Builtin {
     }
 
     fn describe(&self) -> String {
-        format!("{} (built in)", super::local::MODEL_NAME)
+        crate::i18n::en_args(
+            "{model} (built in)",
+            &[("model", &super::local::MODEL_NAME)],
+        )
     }
 }
 
@@ -535,7 +543,7 @@ impl Provider for Anthropic {
     }
 
     fn describe(&self) -> String {
-        format!("{} via Anthropic", self.model)
+        crate::i18n::en_args("{model} via Anthropic", &[("model", &self.model)])
     }
 }
 
@@ -555,7 +563,7 @@ impl super::picture::Generator for GeminiPictures {
     }
 
     fn describe(&self) -> String {
-        format!("{} via Google", self.model)
+        crate::i18n::en_args("{model} via Google", &[("model", &self.model)])
     }
 }
 
@@ -592,7 +600,10 @@ impl super::picture::Generator for EditsPictures {
         if self.model.is_empty() {
             self.label.clone()
         } else {
-            format!("{} via {}", self.model, self.label)
+            crate::i18n::en_args(
+                "{model} via {label}",
+                &[("model", &self.model), ("label", &self.label)],
+            )
         }
     }
 }

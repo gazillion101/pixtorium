@@ -152,7 +152,7 @@ pub fn set_classic_runner(f: ClassicRunner) {
 /// operation is an error, not the end of the program.
 pub fn run(input: Input) -> Result<Output, String> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_inner(input)))
-        .unwrap_or_else(|_| Err("Unknown error.".to_string()))
+        .unwrap_or_else(|_| Err(crate::i18n::n_("Unknown error.").to_string()))
 }
 
 fn run_inner(input: Input) -> Result<Output, String> {
@@ -269,7 +269,7 @@ fn run_inner(input: Input) -> Result<Output, String> {
                 }
                 Shape::Rotate { angle, background } => st.map_geometry(&|img, over| {
                     crate::ops::transform::rotate(img, angle, over.unwrap_or(background))
-                        .ok_or_else(|| "Incorrect parameters.".to_string())
+                        .ok_or_else(|| crate::i18n::n_("Incorrect parameters.").to_string())
                 })?,
             }
             Ok(Output::Stack(st))

@@ -13,32 +13,38 @@ pub struct Sample {
 pub const SAMPLES: &[Sample] = &[
     Sample {
         title: crate::i18n::n_("Mountain lake"),
-        credit: "A public-domain photo of a mountain lake (Jevonin1, Wikimedia Commons)",
+        credit: crate::i18n::n_(
+            "A public-domain photo of a mountain lake (Jevonin1, Wikimedia Commons)",
+        ),
         bytes: include_bytes!("../../assets/sample.jpg"),
     },
     Sample {
         title: crate::i18n::n_("Portrait with a headband"),
-        credit: "A studio portrait (© Igor Plotnikov)",
+        credit: crate::i18n::n_("A studio portrait (© Igor Plotnikov)"),
         bytes: include_bytes!("../../assets/samples/portrait_1.jpg"),
     },
     Sample {
         title: crate::i18n::n_("Portrait in a hat"),
-        credit: "A studio portrait (© Igor Plotnikov)",
+        credit: crate::i18n::n_("A studio portrait (© Igor Plotnikov)"),
         bytes: include_bytes!("../../assets/samples/portrait_2.jpg"),
     },
     Sample {
         title: crate::i18n::n_("Friends around a fire"),
-        credit: "A group of people in the desert (Phil Coffman, Unsplash via Wikimedia Commons, CC0)",
+        credit: crate::i18n::n_(
+            "A group of people in the desert (Phil Coffman, Unsplash via Wikimedia Commons, CC0)",
+        ),
         bytes: include_bytes!("../../assets/samples/campfire.jpg"),
     },
     Sample {
         title: crate::i18n::n_("Painted house in Bavaria"),
-        credit: "Dorfstrasse 20, Oberammergau (Jebulon, Wikimedia Commons, CC0)",
+        credit: crate::i18n::n_("Dorfstrasse 20, Oberammergau (Jebulon, Wikimedia Commons, CC0)"),
         bytes: include_bytes!("../../assets/samples/bavarian_house.jpg"),
     },
     Sample {
         title: crate::i18n::n_("Notre-Dame at night"),
-        credit: "Notre-Dame de Paris after dark (Real Dreaming Reality, Wikimedia Commons, CC0)",
+        credit: crate::i18n::n_(
+            "Notre-Dame de Paris after dark (Real Dreaming Reality, Wikimedia Commons, CC0)",
+        ),
         bytes: include_bytes!("../../assets/samples/notre_dame_night.jpg"),
     },
 ];

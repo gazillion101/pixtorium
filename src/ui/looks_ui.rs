@@ -16,6 +16,7 @@ use crate::core::Image;
 use crate::engine::catalog::{self, Operation};
 use crate::engine::layers::LayerCmd;
 use crate::engine::looks::{self, LOOKS, Step, UserLook};
+use crate::i18n::{shown, tr, tr_args, tr_str_ctx};
 
 const THUMB: usize = 176;
 
@@ -127,28 +128,28 @@ impl App {
         let savable = looks::look_steps(&d.stack);
 
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Looks").strong());
+            ui.label(RichText::new(tr("Looks")).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let b = ui
                     .add_enabled(
                         !savable.is_empty() && self.looks.naming.is_none(),
-                        egui::Button::new(format!("{} Save as look", icon::PLUS)).small(),
+                        egui::Button::new(format!("{} {}", icon::PLUS, tr("Save as look"))).small(),
                     )
-                    .on_hover_text("Save this picture's adjustment layers as a look of your own")
-                    .on_disabled_hover_text(
+                    .on_hover_text(tr("Save this picture's adjustment layers as a look of your own"))
+                    .on_disabled_hover_text(tr(
                         "Add adjustment layers (Layers › New adjustment layer) to save them as a look",
-                    );
+                    ));
                 if b.clicked() {
                     self.looks.naming = Some(String::new());
                 }
                 // UX-158: a Lightroom preset becomes a look.
                 if ui
-                    .add(egui::Button::new(format!("{} Import", icon::DOWNLOAD_SIMPLE)).small())
-                    .on_hover_text("Import a Lightroom preset (.xmp) as a look of your own")
+                    .add(egui::Button::new(format!("{} {}", icon::DOWNLOAD_SIMPLE, tr("Import"))).small())
+                    .on_hover_text(tr("Import a Lightroom preset (.xmp) as a look of your own"))
                     .clicked()
                 {
                     self.files
-                        .request(super::platform::Purpose::Preset, "Lightroom preset");
+                        .request(super::platform::Purpose::Preset, crate::i18n::n_("Lightroom preset"));
                 }
             });
         });
@@ -158,10 +159,18 @@ impl App {
 
         let names: Vec<(String, String)> = LOOKS
             .iter()
-            .map(|l| (l.title.to_string(), l.description.to_string()))
+            .map(|l| {
+                (
+                    tr_str_ctx("look", l.title),
+                    crate::i18n::tr_str(l.description),
+                )
+            })
             .chain(user.iter().map(|u| {
-                let titles: Vec<_> = u.steps.iter().map(|s| s.op.title).collect();
-                (u.name.clone(), format!("Your look: {}", titles.join(", ")))
+                let titles: Vec<_> = u.steps.iter().map(|s| catalog_ui::ui_title(s.op)).collect();
+                (
+                    u.name.clone(),
+                    tr_args("Your look: {steps}", &[("steps", &titles.join(", "))]),
+                )
             }))
             .collect();
         let mut chosen = None;
@@ -182,9 +191,9 @@ impl App {
                                 let size = tile_size(t.size_vec2(), w);
                                 ui.add(
                                     egui::Button::image(
-                                        egui::Image::new(t)
-                                            .fit_to_exact_size(size)
-                                            .alt_text(format!("{title} look preview")),
+                                        egui::Image::new(t).fit_to_exact_size(size).alt_text(
+                                            tr_args("{title} look preview", &[("title", title)]),
+                                        ),
                                     )
                                     .frame(false),
                                 )
@@ -217,7 +226,7 @@ impl App {
                         }
                         if mine {
                             let menu = |ui: &mut egui::Ui| {
-                                if ui.button("Delete look").clicked() {
+                                if ui.button(tr("Delete look")).clicked() {
                                     chosen = Some(Chosen::Delete(i - LOOKS.len()));
                                 }
                             };
@@ -245,8 +254,13 @@ impl App {
             }
             Some(Chosen::Delete(k)) => {
                 match looks::delete_user(&user[k].name) {
-                    Ok(_) => self.message = Some(format!("Deleted the look {}", user[k].name)),
-                    Err(e) => self.message = Some(e),
+                    Ok(_) => {
+                        self.message = Some(tr_args(
+                            "Deleted the look {name}",
+                            &[("name", &user[k].name)],
+                        ))
+                    }
+                    Err(e) => self.message = Some(shown(&e)),
                 }
                 self.reload_looks();
             }
@@ -261,7 +275,7 @@ impl App {
             let name = self.looks.naming.as_mut().expect("naming");
             let field = ui.add(
                 egui::TextEdit::singleline(name)
-                    .hint_text("Name of the look")
+                    .hint_text(tr("Name of the look"))
                     .desired_width(ui.available_width() - 110.0),
             );
             let enter = (field.has_focus() || field.lost_focus())
@@ -270,19 +284,21 @@ impl App {
                 field.request_focus();
             }
             let ok = !name.trim().is_empty();
-            if (ui.add_enabled(ok, egui::Button::new("Save")).clicked() || enter) && ok {
+            if (ui.add_enabled(ok, egui::Button::new(tr("Save"))).clicked() || enter) && ok {
                 let look = UserLook {
                     name: name.trim().to_string(),
                     steps: steps.clone(),
                 };
                 let title = look.name.clone();
                 match looks::save_user(look) {
-                    Ok(()) => self.message = Some(format!("Saved the look {title}")),
-                    Err(e) => self.message = Some(e),
+                    Ok(()) => {
+                        self.message = Some(tr_args("Saved the look {title}", &[("title", &title)]))
+                    }
+                    Err(e) => self.message = Some(shown(&e)),
                 }
                 done = true;
             }
-            if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if ui.button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 done = true;
             }
         });
@@ -300,7 +316,7 @@ impl App {
             match crate::formats::presets::parse_lightroom_xmp(&String::from_utf8_lossy(bytes)) {
                 Ok(p) => p,
                 Err(e) => {
-                    self.message = Some(format!("{file}: {e}"));
+                    self.message = Some(format!("{file}: {}", shown(&e)));
                     return;
                 }
             };
@@ -311,13 +327,14 @@ impl App {
             .unwrap_or_else(|| {
                 std::path::Path::new(file)
                     .file_stem()
-                    .map_or("Imported preset".to_string(), |s| {
+                    .map_or(tr("Imported preset").to_string(), |s| {
                         s.to_string_lossy().into_owned()
                     })
             });
         if preset.layers.is_empty() {
-            self.message = Some(format!(
-                "{file} changes nothing Pixtorium applies, so no look was made."
+            self.message = Some(tr_args(
+                "{file} changes nothing Pixtorium applies, so no look was made.",
+                &[("file", &file)],
             ));
             return;
         }
@@ -329,25 +346,32 @@ impl App {
         let left = if preset.left_out.is_empty() {
             String::new()
         } else {
-            format!(" Not applied: {}.", preset.left_out.join(", "))
+            format!(
+                " {}",
+                tr_args(
+                    "Not applied: {list}.",
+                    &[("list", &preset.left_out.join(", "))]
+                )
+            )
         };
         let look =
             match UserLook::from_json(&serde_json::json!({"name": name.trim(), "steps": steps})) {
                 Ok(l) => l,
                 Err(e) => {
-                    self.message = Some(format!("{file}: {e}"));
+                    self.message = Some(format!("{file}: {}", shown(&e)));
                     return;
                 }
             };
         let title = look.name.clone();
         match looks::save_user(look) {
             Ok(()) => {
-                self.message = Some(format!(
-                    "Imported the Lightroom preset as the look {title}.{left}"
+                self.message = Some(tr_args(
+                    "Imported the Lightroom preset as the look {title}.{left}",
+                    &[("title", &title), ("left", &left)],
                 ));
                 self.reload_looks();
             }
-            Err(e) => self.message = Some(e),
+            Err(e) => self.message = Some(shown(&e)),
         }
     }
 

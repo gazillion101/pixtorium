@@ -14,6 +14,7 @@ use super::App;
 use super::agent::Request;
 use crate::assistant::provider::{Anthropic, OpenAiCompatible, Provider, Turn};
 use crate::assistant::{self, ModelSettings, Step};
+use crate::i18n::{n_, shown, tr, tr_args};
 use crate::ops::develop::suggest::Suggestion;
 
 /// The model the settings name.
@@ -65,7 +66,7 @@ struct Running {
 
 /// AS-84: said when Stop ends a request.
 pub const STOPPED: &str =
-    "Stopped. What it already did stays: undo it in the History tab if you do not want it.";
+    n_("Stopped. What it already did stays: undo it in the History tab if you do not want it.");
 
 /// What a local Ollama has: (installed, loaded now).
 type OllamaModels = (Vec<String>, Vec<String>);
@@ -95,7 +96,7 @@ pub struct Assist {
     download: Option<Download>,
     download_error: Option<String>,
     /// AS-81: what this computer can run, looked up once.
-    hardware_advice: Option<Option<String>>,
+    hardware_advice: Option<(Option<u64>, usize)>,
     /// What a local Ollama offers (installed, loaded), looked up in the
     /// background: None until known, Some(None) when no Ollama answered.
     ollama: Option<Option<OllamaModels>>,
@@ -156,14 +157,16 @@ impl Assist {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::ProgressBar::new(frac)
-                        .text(format!(
-                            "{:.1} of {:.1} GB",
-                            done as f64 / 1e9,
-                            total as f64 / 1e9
+                        .text(tr_args(
+                            "{done} of {total} GB",
+                            &[
+                                ("done", &format!("{:.1}", done as f64 / 1e9)),
+                                ("total", &format!("{:.1}", total as f64 / 1e9)),
+                            ],
                         ))
                         .desired_width(200.0),
                 );
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     p.cancel.store(true, Ordering::Relaxed);
                 }
             });
@@ -176,28 +179,28 @@ impl Assist {
         }
         if !local::model_ready() {
             ui.label(
-                RichText::new(format!(
-                    "{} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB.",
-                    local::MODEL_NAME
+                RichText::new(tr_args(
+                    "{model} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB.",
+                    &[("model", &local::MODEL_NAME)],
                 ))
                 .weak(),
             );
             // AS-81: a computer the model will crawl on is told so
             // before the download; the choice stays the person's.
-            let advice = self.hardware_advice.get_or_insert_with(|| {
-                local::hardware_advice(
+            let (memory, cores) = *self.hardware_advice.get_or_insert_with(|| {
+                (
                     local::memory_bytes(),
                     std::thread::available_parallelism().map_or(1, |n| n.get()),
                 )
             });
-            if let Some(a) = advice {
-                ui.label(RichText::new(a.as_str()).color(Color32::from_rgb(220, 120, 60)));
+            if let Some(a) = local::hardware_advice_shown(memory, cores) {
+                ui.label(RichText::new(a).color(Color32::from_rgb(220, 120, 60)));
             }
             if ui
                 .button(format!(
-                    "{} Download {}",
+                    "{} {}",
                     icon::DOWNLOAD_SIMPLE,
-                    local::MODEL_NAME
+                    tr_args("Download {model}", &[("model", &local::MODEL_NAME)])
                 ))
                 .clicked()
             {
@@ -215,20 +218,20 @@ impl Assist {
             let status = local::status();
             if status == local::Status::NoServer {
                 ui.label(
-                    RichText::new(
+                    RichText::new(tr(
                         "The model is here, but llama-server (which runs it) was not found.",
-                    )
+                    ))
                     .color(Color32::from_rgb(220, 120, 60)),
                 );
             } else if let Some(line) = status.line() {
-                ui.label(RichText::new(format!("{} {line}", icon::CHECK_CIRCLE)).weak());
+                ui.label(RichText::new(format!("{} {}", icon::CHECK_CIRCLE, shown(line))).weak());
             }
             if status == local::Status::Starting {
                 ui.ctx().request_repaint_after(Duration::from_millis(500));
             }
         }
         if let Some(e) = &self.download_error {
-            ui.label(RichText::new(e).color(Color32::from_rgb(220, 90, 60)));
+            ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
         }
     }
 
@@ -433,8 +436,13 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(30.0);
                 for s in &chips {
-                    let b = egui::Button::new(RichText::new(s.label).small()).corner_radius(10.0);
-                    if ui.add_enabled(!working, b).on_hover_text(&s.why).clicked() {
+                    let b =
+                        egui::Button::new(RichText::new(tr(s.label)).small()).corner_radius(10.0);
+                    if ui
+                        .add_enabled(!working, b)
+                        .on_hover_text(shown(&s.why))
+                        .clicked()
+                    {
                         take = Some(s.clone());
                     }
                 }
@@ -451,14 +459,14 @@ impl App {
                         .size(18.0)
                         .color(ui.visuals().hyperlink_color),
                 ),
-                "Ask the assistant",
+                tr("Ask the assistant"),
             );
             let hint = if busy {
-                "Working…"
+                tr("Working…")
             } else if self.assist.guided {
-                assistant::GUIDE_HINT
+                tr(assistant::GUIDE_HINT)
             } else {
-                "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
+                tr("Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…")
             };
             let w = (ui.available_width() - 200.0).max(120.0);
             let input = &mut self.assist.input;
@@ -476,20 +484,23 @@ impl App {
             let edit = edit.labelled_by(sparkle.id);
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             // UX-87: says when it is on.
-            let label = assistant::guide_label(self.assist.guided);
+            let label = tr(assistant::guide_label(self.assist.guided));
             ui.toggle_value(
                 &mut self.assist.guided,
                 format!("{} {label}", icon::GRADUATION_CAP),
             )
-            .on_hover_text(assistant::GUIDE_TIP);
+            .on_hover_text(tr(assistant::GUIDE_TIP));
             if busy {
                 ui.spinner();
-                if ui.button(format!("{} Stop", icon::STOP)).clicked() {
+                if ui
+                    .button(format!("{} {}", icon::STOP, tr("Stop")))
+                    .clicked()
+                {
                     self.assist.stop();
                 }
             } else if (ui
-                .button(format!("{} Ask", icon::PAPER_PLANE_RIGHT))
-                .on_hover_text(assistant::ASK_TIP)
+                .button(format!("{} {}", icon::PAPER_PLANE_RIGHT, tr("Ask")))
+                .on_hover_text(tr(assistant::ASK_TIP))
                 .clicked()
                 || enter)
                 && !self.assist.input.trim().is_empty()
@@ -510,27 +521,27 @@ impl App {
         ui.horizontal(|ui| {
             // UX-85: where it runs first; the engine's name after.
             ui.vertical(|ui| {
-                ui.label(assistant::where_it_runs(
+                ui.label(assistant::where_it_runs_shown(
                     &model.provider,
                     !model.key.trim().is_empty(),
                 ));
                 ui.label(
-                    RichText::new(make_provider(model).describe())
+                    RichText::new(shown(&make_provider(model).describe()))
                         .weak()
                         .small(),
                 );
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let bin = ui.add_enabled(!a.busy(), egui::Button::new(icon::TRASH));
-                if super::widgets::named(bin, "New conversation")
-                    .on_hover_text("New conversation")
+                if super::widgets::named(bin, tr("New conversation"))
+                    .on_hover_text(tr("New conversation"))
                     .clicked()
                 {
                     a.clear();
                 }
                 let gear = ui.selectable_label(a.show_settings, icon::GEAR);
-                if super::widgets::named(gear, "Model settings")
-                    .on_hover_text("Model settings")
+                if super::widgets::named(gear, tr("Model settings"))
+                    .on_hover_text(tr("Model settings"))
                     .clicked()
                 {
                     a.show_settings = !a.show_settings;
@@ -563,7 +574,7 @@ impl App {
                                 }
                                 if ui
                                     .button(icon::ARROWS_CLOCKWISE)
-                                    .on_hover_text("Look again")
+                                    .on_hover_text(tr("Look again"))
                                     .clicked()
                                 {
                                     refresh = true;
@@ -573,7 +584,7 @@ impl App {
                             if s.provider == "auto" {
                                 return;
                             }
-                            ui.label("Model");
+                            ui.label(tr("Model"));
                             match &ollama {
                                 Some(Some((installed, loaded))) if !installed.is_empty() => {
                                     egui::ComboBox::from_id_salt("ollama-model")
@@ -581,7 +592,7 @@ impl App {
                                         .show_ui(ui, |ui| {
                                             for m in installed {
                                                 let label = if loaded.contains(m) {
-                                                    format!("{m} (loaded)")
+                                                    tr_args("{model} (loaded)", &[("model", m)])
                                                 } else {
                                                     m.clone()
                                                 };
@@ -611,33 +622,41 @@ impl App {
             let warn = Color32::from_rgb(220, 120, 60);
             match (model.provider.as_str(), &pick, &ollama) {
                 (_, None, _) => {
-                    ui.label(RichText::new("Looking for Ollama…").weak());
+                    ui.label(RichText::new(tr("Looking for Ollama…")).weak());
                 }
                 ("auto", Some(Some(m)), Some(Some((_, loaded)))) => {
-                    let how = if loaded.contains(m) {
-                        ", already loaded"
+                    let text = if loaded.contains(m) {
+                        tr_args("Uses {model} in Ollama, already loaded.", &[("model", m)])
                     } else {
-                        ""
+                        tr_args("Uses {model} in Ollama.", &[("model", m)])
                     };
-                    ui.label(RichText::new(format!("Uses {m} in Ollama{how}.")).weak());
+                    ui.label(RichText::new(text).weak());
                 }
                 ("auto", Some(None), Some(found)) => {
-                    let why = if found.is_some() {
-                        "Ollama has no Gemma model"
+                    let text = if found.is_some() {
+                        tr("Ollama has no Gemma model: uses the built-in model.")
                     } else {
-                        "Ollama is not running here"
+                        tr("Ollama is not running here: uses the built-in model.")
                     };
-                    ui.label(RichText::new(format!("{why}: uses the built-in model.")).weak());
+                    ui.label(RichText::new(text).weak());
                     a.local_status(ui);
                 }
                 ("ollama", _, Some(None)) => {
                     ui.label(
-                        RichText::new(format!("No Ollama answers at {}.", model.url)).color(warn),
+                        RichText::new(tr_args(
+                            "No Ollama answers at {url}.",
+                            &[("url", &model.url)],
+                        ))
+                        .color(warn),
                     );
                 }
                 ("ollama", _, Some(Some((installed, _)))) if !installed.contains(&model.model) => {
                     ui.label(
-                        RichText::new(format!("Ollama has no model {}.", model.model)).color(warn),
+                        RichText::new(tr_args(
+                            "Ollama has no model {model}.",
+                            &[("model", &model.model)],
+                        ))
+                        .color(warn),
                     );
                 }
                 _ => {}
@@ -651,9 +670,9 @@ impl App {
             ui.add_space(12.0);
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new(icon::SPARKLE).size(32.0).weak());
-                ui.label(RichText::new("Ask in your own words").strong());
+                ui.label(RichText::new(tr("Ask in your own words")).strong());
                 ui.label(
-                    RichText::new("Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone.")
+                    RichText::new(tr("Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."))
                         .weak(),
                 );
             });
@@ -673,7 +692,7 @@ impl App {
                     ui.label(RichText::new(t).strong());
                 }
                 Line::Step(Step::Said(t)) => {
-                    ui.label(RichText::new(t).italics().color(weak));
+                    ui.label(RichText::new(shown(t)).italics().color(weak));
                 }
                 Line::Step(Step::Calling(name, args)) => {
                     // UX-72: in words; the call itself on hover.
@@ -681,7 +700,7 @@ impl App {
                         RichText::new(format!(
                             "{} {}",
                             icon::WRENCH,
-                            assistant::step_words(name, args)
+                            assistant::step_words_shown(name, args)
                         ))
                         .small()
                         .color(weak),
@@ -692,7 +711,7 @@ impl App {
                     if let Some(words) = assistant::result_line(*error) {
                         // UX-108: in words; the editor's message on hover.
                         ui.label(
-                            RichText::new(format!("  {words}"))
+                            RichText::new(format!("  {}", tr(words)))
                                 .small()
                                 .color(Color32::from_rgb(220, 120, 60)),
                         )
@@ -700,17 +719,21 @@ impl App {
                     }
                 }
                 Line::Answer(t) => {
-                    ui.label(t);
+                    ui.label(if t == "Done." {
+                        tr("Done.").to_string()
+                    } else {
+                        t.clone()
+                    });
                 }
                 Line::Problem(t) => {
-                    ui.label(RichText::new(t).color(Color32::from_rgb(220, 90, 60)));
+                    ui.label(RichText::new(shown(t)).color(Color32::from_rgb(220, 90, 60)));
                 }
             }
         }
         if a.busy() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(RichText::new("Working…").weak());
+                ui.label(RichText::new(tr("Working…")).weak());
             });
         }
     }

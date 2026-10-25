@@ -46,6 +46,25 @@ SKIP = {'scripts/check_clean.py'}
 # name the predecessor, in these files only.
 LINEAGE = 'is ideologically rooted in'
 LINEAGE_FILES = {'src/ui/mod.rs', 'site/index.html'}
+# The About box's two messages, in the translations' files: the sentence
+# and the link's text, with whatever each language makes of them.
+
+
+def lineage_lines(f, lines):
+    """Line numbers of a translations file (locales/*.po, .pot) that belong
+    to the About box's lineage sentence or its link."""
+    if not (f.startswith('locales/') and f.endswith(('.po', '.pot'))):
+        return set()
+    out, block = set(), []
+    for n, line in enumerate(lines + [''], 1):
+        if line.strip():
+            block.append((n, line))
+            continue
+        text = ' '.join(l for _, l in block)
+        if LINEAGE in text or 'msgid "Picture Man on GitHub"' in text:
+            out.update(n for n, _ in block)
+        block = []
+    return out
 
 
 def main():
@@ -60,8 +79,11 @@ def main():
         except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
             continue
         prose_file = f.endswith(('.md', '.txt'))
+        lineage_ok = lineage_lines(f, lines)
         for n, line in enumerate(lines, 1):
             why = next((w for p, w in PATTERNS if p.search(line)), None)
+            if why == 'a name' and n in lineage_ok:
+                why = None
             if why == 'a name' and f in LINEAGE_FILES and (LINEAGE in line or 'gazillion101/pictureman' in line):
                 why = None
             if why is None and VERSION.search(line):

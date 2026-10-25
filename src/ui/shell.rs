@@ -15,7 +15,7 @@ use crate::core::Image;
 use crate::engine::blend::{BlendMode, Mix};
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::LayerCmd;
-use crate::i18n::{nc_, p_, tr};
+use crate::i18n::{n_, nc_, p_, tr, tr_args};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DockTab {
@@ -534,9 +534,9 @@ impl Entry {
 /// should go", which is Rubber's).
 pub fn drag_hint(op: &str) -> &'static str {
     match op {
-        "warp" => "Drag on the picture: each drag moves the nearest grid point.",
-        "lens_blur" => "Click on the picture where it should stay sharp.",
-        _ => "Drag on the picture from a point to where it should go.",
+        "warp" => n_("Drag on the picture: each drag moves the nearest grid point."),
+        "lens_blur" => n_("Click on the picture where it should stay sharp."),
+        _ => n_("Drag on the picture from a point to where it should go."),
     }
 }
 
@@ -545,7 +545,7 @@ pub fn drag_hint(op: &str) -> &'static str {
 pub fn upscale_note(factor: Option<i64>) -> Option<&'static str> {
     factor
         .filter(|f| *f >= 3)
-        .map(|_| "From 3 times up the model invents much of the detail, so bark and leaves can look painted and thin branches can get a light edge. 2 times looks most natural; check the preview before applying.")
+        .map(|_| n_("From 3 times up the model invents much of the detail, so bark and leaves can look painted and thin branches can get a light edge. 2 times looks most natural; check the preview before applying."))
 }
 
 pub fn second_view_offset(center: egui::Pos2, zoom: f32, room: egui::Vec2) -> egui::Vec2 {
@@ -556,7 +556,8 @@ pub fn second_view_offset(center: egui::Pos2, zoom: f32, room: egui::Vec2) -> eg
 }
 
 /// UX-99: what the second view is for.
-pub const SECOND_VIEW_HINT: &str = "The same picture at its own zoom. Applied edits show in both.";
+pub const SECOND_VIEW_HINT: &str =
+    n_("The same picture at its own zoom. Applied edits show in both.");
 
 fn group_title(g: &str) -> &'static str {
     match g {
@@ -805,42 +806,49 @@ fn search(all: &[Entry], query: &str) -> Vec<Entry> {
                 return None;
             }
             let q = q.replace('&', "and");
-            let label = e.title();
-            // UX-211: an effect is named with its operation ("texture
-            // canvas"), so a command named exactly so comes first.
-            let leaf = match e {
-                Entry::Variant(o, v) => {
-                    format!("{} {}", catalog_ui::ui_title(o), catalog_ui::ui_choice(v))
-                        .to_lowercase()
+            // Ranked by its name in the interface's language and by its
+            // English name (typed English finds it in any language).
+            let rank_by = |label: String, english: bool| -> u8 {
+                // UX-211: an effect is named with its operation ("texture
+                // canvas"), so a command named exactly so comes first.
+                let leaf = match e {
+                    Entry::Variant(o, v) if english => {
+                        format!("{} {}", o.title, catalog_ui::label(v)).to_lowercase()
+                    }
+                    Entry::Variant(o, v) => {
+                        format!("{} {}", catalog_ui::ui_title(o), catalog_ui::ui_choice(v))
+                            .to_lowercase()
+                    }
+                    _ => label.rsplit(" › ").next().unwrap_or(&label).to_string(),
+                };
+                // Whole words of the title or people's words first, then the
+                // start of a title word, then anywhere (UX-58).
+                // A title holding every word typed ("black white" for Black &
+                // white) counts as a whole-word match too.
+                let leaf_words: Vec<&str> = leaf.split_whitespace().collect();
+                let all_in_title = words.iter().all(|w| leaf_words.contains(w));
+                // the command named exactly what was typed comes first
+                // ("levels" opens Levels, not the one-click Auto levels).
+                if leaf.trim_end_matches('…') == q {
+                    0
+                } else if leaf.starts_with(&format!("{q} "))
+                    || all_in_title
+                    || e.words().split(' ').any(|w| w == q)
+                    || e.words_shown().split(' ').any(|w| w == q)
+                    // A phrase of people's words ("pop art").
+                    || (q.contains(' ') && e.words().contains(q.as_str()))
+                    || (q.contains(' ') && e.words_shown().contains(q.as_str()))
+                {
+                    1
+                } else if leaf.starts_with(&q) {
+                    2
+                } else if label.contains(&q) {
+                    3
+                } else {
+                    4
                 }
-                _ => label.rsplit(" › ").next().unwrap_or(&label).to_string(),
             };
-            // Whole words of the title or people's words first, then the
-            // start of a title word, then anywhere (UX-58).
-            // A title holding every word typed ("black white" for Black &
-            // white) counts as a whole-word match too.
-            let leaf_words: Vec<&str> = leaf.split_whitespace().collect();
-            let all_in_title = words.iter().all(|w| leaf_words.contains(w));
-            // the command named exactly what was typed comes first
-            // ("levels" opens Levels, not the one-click Auto levels).
-            let rank = if leaf.trim_end_matches('…') == q {
-                0
-            } else if leaf.starts_with(&format!("{q} "))
-                || all_in_title
-                || e.words().split(' ').any(|w| w == q)
-                || e.words_shown().split(' ').any(|w| w == q)
-                // A phrase of people's words ("pop art").
-                || (q.contains(' ') && e.words().contains(q.as_str()))
-                || (q.contains(' ') && e.words_shown().contains(q.as_str()))
-            {
-                1
-            } else if leaf.starts_with(&q) {
-                2
-            } else if label.contains(&q) {
-                3
-            } else {
-                4
-            };
+            let rank = rank_by(e.title(), false).min(rank_by(e.title_en(), true));
             Some((rank, e.clone()))
         })
         .collect();
@@ -954,12 +962,21 @@ impl App {
         let narrow = ui.ctx().content_rect().width() < 700.0;
         ui.horizontal(|ui| {
             for (tab, glyph, name) in [
-                (DockTab::Operation, icon::SLIDERS_HORIZONTAL, "Operation"),
-                (DockTab::Gallery, icon::SQUARES_FOUR, "Gallery"),
-                (DockTab::Layers, icon::STACK, "Layers"),
-                (DockTab::History, icon::CLOCK_COUNTER_CLOCKWISE, "History"),
-                (DockTab::Assistant, icon::SPARKLE, "Assistant"),
+                (
+                    DockTab::Operation,
+                    icon::SLIDERS_HORIZONTAL,
+                    n_("Operation"),
+                ),
+                (DockTab::Gallery, icon::SQUARES_FOUR, n_("Gallery")),
+                (DockTab::Layers, icon::STACK, n_("Layers")),
+                (
+                    DockTab::History,
+                    icon::CLOCK_COUNTER_CLOCKWISE,
+                    n_("History"),
+                ),
+                (DockTab::Assistant, icon::SPARKLE, n_("Assistant")),
             ] {
+                let name = tr(name);
                 // On a phone the names would push the last tabs off the screen.
                 let resp = if narrow {
                     let r = ui.selectable_label(self.panel.tab == tab, RichText::new(glyph));
@@ -1048,8 +1065,8 @@ impl App {
             ui.label(RichText::new(title).heading().strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if widgets::named(
-                    ui.button(icon::X).on_hover_text("Close (Esc)"),
-                    "Close panel",
+                    ui.button(icon::X).on_hover_text(tr("Close (Esc)")),
+                    tr("Close panel"),
                 )
                 .clicked()
                 {
@@ -1061,9 +1078,9 @@ impl App {
                     icon::PUSH_PIN_SIMPLE
                 };
                 let tip = if self.panel.pinned {
-                    "Pinned: stays open after Apply"
+                    tr("Pinned: stays open after Apply")
                 } else {
-                    "Closes after Apply"
+                    tr("Closes after Apply")
                 };
                 if widgets::named(
                     ui.add(egui::Button::new(pin).selected(self.panel.pinned))
@@ -1084,12 +1101,13 @@ impl App {
         if uses_selection {
             let area = match self.selection() {
                 Some(s) => format!(
-                    "{} Selection  {} × {}",
+                    "{} {}  {} × {}",
                     icon::SELECTION,
+                    tr("Selection"),
                     s.bounds.w,
                     s.bounds.h
                 ),
-                None => format!("{} Whole image", icon::IMAGES),
+                None => format!("{} {}", icon::IMAGES, tr("Whole image")),
             };
             ui.add_space(4.0);
             ui.label(RichText::new(area).color(ui.visuals().hyperlink_color));
@@ -1101,19 +1119,19 @@ impl App {
     /// Blend mode and opacity ("Insert result").
     fn mix_row(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label("Blend");
+            ui.label(tr("Blend"));
             let combo = egui::ComboBox::from_id_salt("blend-mode")
-                .selected_text(self.panel.mix.mode.name())
+                .selected_text(tr(self.panel.mix.mode.name()))
                 .width(110.0)
                 .show_ui(ui, |ui| {
                     for m in BlendMode::ALL {
-                        ui.selectable_value(&mut self.panel.mix.mode, m, m.name());
+                        ui.selectable_value(&mut self.panel.mix.mode, m, tr(m.name()));
                     }
                 });
-            widgets::named_combo(combo.response, "Blend mode");
+            widgets::named_combo(combo.response, tr("Blend mode"));
             let mut o = self.panel.mix.opacity as u32;
             let r = ui.add(egui::Slider::new(&mut o, 0..=100).suffix("%"));
-            if widgets::named_slider(r, "Blend amount", o as f64).changed() {
+            if widgets::named_slider(r, tr("Blend amount"), o as f64).changed() {
                 self.panel.mix.opacity = o as u8;
             }
         });
@@ -1165,13 +1183,17 @@ impl App {
         let phone = ui.ctx().content_rect().width() < 700.0;
         if previewing {
             ui.horizontal_wrapped(|ui| {
-                ui.checkbox(&mut self.show_preview, "Preview");
+                ui.checkbox(&mut self.show_preview, tr("Preview"));
                 if self.preview.computing.is_some() && self.show_preview {
                     ui.spinner();
                 }
                 let cmp = ui
-                    .add(egui::Button::new(format!("{} Hold to compare", icon::EYE)))
-                    .on_hover_text("Shows the original while held; or hold the \\ key");
+                    .add(egui::Button::new(format!(
+                        "{} {}",
+                        icon::EYE,
+                        tr("Hold to compare")
+                    )))
+                    .on_hover_text(tr("Shows the original while held; or hold the \\ key"));
                 let key = !ui.ctx().egui_wants_keyboard_input()
                     && ui.input(|i| i.key_down(egui::Key::Backslash) && !i.modifiers.command);
                 self.panel.comparing = cmp.is_pointer_button_down_on() || key;
@@ -1179,10 +1201,14 @@ impl App {
                 if split
                     && ui
                         .add(
-                            egui::Button::new(format!("{} Split", icon::SQUARE_SPLIT_HORIZONTAL))
-                                .selected(self.panel.split),
+                            egui::Button::new(format!(
+                                "{} {}",
+                                icon::SQUARE_SPLIT_HORIZONTAL,
+                                tr("Split")
+                            ))
+                            .selected(self.panel.split),
                         )
-                        .on_hover_text("Before and after side by side; drag the divider")
+                        .on_hover_text(tr("Before and after side by side; drag the divider"))
                         .clicked()
                 {
                     self.panel.split = !self.panel.split;
@@ -1192,8 +1218,8 @@ impl App {
         ui.separator();
         ui.horizontal(|ui| {
             if ui
-                .button("Reset")
-                .on_hover_text("Back to the defaults")
+                .button(tr("Reset"))
+                .on_hover_text(tr("Back to the defaults"))
                 .clicked()
             {
                 reset = true;
@@ -1221,7 +1247,7 @@ impl App {
                 {
                     result = Some(true);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     result = Some(false);
                 }
             });
@@ -1267,7 +1293,7 @@ impl App {
                 .corner_radius(6.0)
                 .inner_margin(8.0)
                 .show(ui, |ui| {
-                    ui.label(RichText::new("From the assistant").small().weak());
+                    ui.label(RichText::new(tr("From the assistant")).small().weak());
                     ui.label(note);
                 });
             ui.add_space(6.0);
@@ -1280,9 +1306,9 @@ impl App {
             ui.add_space(20.0);
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new(icon::SLIDERS_HORIZONTAL).size(36.0).weak());
-                ui.label(RichText::new("No operation open").strong());
+                ui.label(RichText::new(tr("No operation open")).strong());
                 ui.label(
-                    RichText::new("Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview.")
+                    RichText::new(tr("Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."))
                         .weak(),
                 );
             });
@@ -1328,9 +1354,13 @@ impl App {
                     params.pattern_name = d.name.clone();
                 }
                 if brush {
-                    ui.label(RichText::new("Sets the brush's effect").weak());
+                    ui.label(RichText::new(tr("Sets the brush's effect")).weak());
                 }
-                let label = if brush { "Use for brush" } else { "Apply" };
+                let label = if brush {
+                    tr("Use for brush")
+                } else {
+                    tr("Apply")
+                };
                 let (reset, mut result) = self.panel_footer(ui, previewing, true, label);
                 if reset {
                     apply::reset(cmd, &mut params, img_size);
@@ -1344,7 +1374,7 @@ impl App {
                 ) && params.pattern.is_none();
                 match result {
                     Some(true) if pattern_missing => {
-                        self.message = Some("Choose a pattern image first.".into());
+                        self.message = Some(tr("Choose a pattern image first.").into());
                         self.dialog = Some(Dialog::Op(cmd, params));
                     }
                     Some(true) => {
@@ -1370,7 +1400,8 @@ impl App {
                     None => self.dialog = Some(Dialog::Op(cmd, params)),
                 }
                 if env.choose_pattern {
-                    self.files.request(platform::Purpose::Pattern, "Pattern");
+                    self.files
+                        .request(platform::Purpose::Pattern, crate::i18n::n_("Pattern"));
                 }
             }
             Some(Dialog::Catalog(op, mut params)) => {
@@ -1393,35 +1424,42 @@ impl App {
                 // UX-154: a Photoshop curves file fills the curve.
                 if op.name == "curves" {
                     ui.horizontal(|ui| {
-                        if ui.button("Load .acv…").clicked() {
-                            self.files
-                                .request(platform::Purpose::Acv, "Photoshop curves file");
+                        if ui.button(tr("Load .acv…")).clicked() {
+                            self.files.request(
+                                platform::Purpose::Acv,
+                                crate::i18n::n_("Photoshop curves file"),
+                            );
                         }
-                        ui.label(RichText::new("a curves preset from Photoshop").weak());
+                        ui.label(RichText::new(tr("a curves preset from Photoshop")).weak());
                     });
                 }
                 // UX-167: a Photoshop gradients file fills the gradient.
                 if op.name == "gradient_map" {
                     ui.horizontal(|ui| {
-                        if ui.button("Load .grd…").clicked() {
-                            self.files
-                                .request(platform::Purpose::Grd, "Photoshop gradients file");
+                        if ui.button(tr("Load .grd…")).clicked() {
+                            self.files.request(
+                                platform::Purpose::Grd,
+                                crate::i18n::n_("Photoshop gradients file"),
+                            );
                         }
-                        ui.label(RichText::new("gradients from Photoshop").weak());
+                        ui.label(RichText::new(tr("gradients from Photoshop")).weak());
                     });
                     if let Some((file, list)) = &self.grd
                         && list.len() > 1
                     {
                         let mut pick = None;
-                        egui::ComboBox::from_label(format!("Gradients in {file}"))
-                            .selected_text("Choose a gradient")
-                            .show_ui(ui, |ui| {
-                                for (i, g) in list.iter().enumerate() {
-                                    if ui.selectable_label(false, &g.name).clicked() {
-                                        pick = Some(i);
-                                    }
+                        egui::ComboBox::from_label(tr_args(
+                            "Gradients in {file}",
+                            &[("file", file)],
+                        ))
+                        .selected_text(tr("Choose a gradient"))
+                        .show_ui(ui, |ui| {
+                            for (i, g) in list.iter().enumerate() {
+                                if ui.selectable_label(false, &g.name).clicked() {
+                                    pick = Some(i);
                                 }
-                            });
+                            }
+                        });
                         if let Some(i) = pick {
                             super::set_gradient(&mut params, &list[i]);
                         }
@@ -1430,11 +1468,13 @@ impl App {
                 // UX-156: a Photoshop levels file fills the levels.
                 if op.name == "levels" {
                     ui.horizontal(|ui| {
-                        if ui.button("Load .alv…").clicked() {
-                            self.files
-                                .request(platform::Purpose::Alv, "Photoshop levels file");
+                        if ui.button(tr("Load .alv…")).clicked() {
+                            self.files.request(
+                                platform::Purpose::Alv,
+                                crate::i18n::n_("Photoshop levels file"),
+                            );
                         }
-                        ui.label(RichText::new("a levels preset from Photoshop").weak());
+                        ui.label(RichText::new(tr("a levels preset from Photoshop")).weak());
                     });
                 }
                 if op.name == "color_lookup" {
@@ -1444,13 +1484,18 @@ impl App {
                         .and_then(Value::as_array)
                         .is_some_and(|t| !t.is_empty());
                     ui.horizontal(|ui| {
-                        if ui.button("Load .cube…").clicked() {
-                            self.files
-                                .request(platform::Purpose::Cube, "Color lookup table");
+                        if ui.button(tr("Load .cube…")).clicked() {
+                            self.files.request(
+                                platform::Purpose::Cube,
+                                crate::i18n::n_("Color lookup table"),
+                            );
                         }
                         let said = match n {
-                            Some(n) if loaded => format!("{} ({n}³ colors)", self.cube_name),
-                            _ => "No table loaded: nothing changes".into(),
+                            Some(n) if loaded => tr_args(
+                                "{name} ({n}³ colors)",
+                                &[("name", &self.cube_name), ("n", &n)],
+                            ),
+                            _ => tr("No table loaded: nothing changes").into(),
                         };
                         ui.label(RichText::new(said).weak());
                     });
@@ -1460,16 +1505,16 @@ impl App {
                     && let Some(note) = upscale_note(params.get("factor").and_then(Value::as_i64))
                 {
                     ui.add_space(4.0);
-                    ui.label(RichText::new(note).weak());
+                    ui.label(RichText::new(tr(note)).weak());
                 }
                 if super::drags::on_canvas(op.name) {
                     ui.add_space(4.0);
-                    ui.label(RichText::new(drag_hint(op.name)).weak());
+                    ui.label(RichText::new(tr(drag_hint(op.name))).weak());
                     ui.horizontal(|ui| {
-                        if ui.button("Undo last").clicked() {
+                        if ui.button(tr("Undo last")).clicked() {
                             super::drags::undo_drag(op.name, &mut params);
                         }
-                        if ui.button("Clear").clicked() {
+                        if ui.button(tr("Clear")).clicked() {
                             params = catalog_ui::defaults(op);
                         }
                     });
@@ -1478,9 +1523,13 @@ impl App {
                 // other image becomes the brush's effect.
                 let brush = self.brushable(op, &params);
                 if brush {
-                    ui.label(RichText::new("Sets the brush's effect").weak());
+                    ui.label(RichText::new(tr("Sets the brush's effect")).weak());
                 }
-                let label = if brush { "Use for brush" } else { "Apply" };
+                let label = if brush {
+                    tr("Use for brush")
+                } else {
+                    tr("Apply")
+                };
                 let (reset, mut result) = self.panel_footer(ui, previewing, runnable, label);
                 // UX-259: its model has just been downloaded.
                 if std::mem::take(&mut self.apply_now) && runnable && !brush {
@@ -1577,7 +1626,7 @@ impl App {
     fn gallery_panel(&mut self, ui: &mut egui::Ui) {
         let ops = gallery_ops();
         let Some(d) = self.docs.get(self.active) else {
-            ui.label(RichText::new("Open an image to see the effects on it.").weak());
+            ui.label(RichText::new(tr("Open an image to see the effects on it.")).weak());
             return;
         };
         if self.gallery.doc != d.id
@@ -1610,11 +1659,11 @@ impl App {
             }
         }
         self.looks_section(ui);
-        ui.label(RichText::new("Effects").strong());
+        ui.label(RichText::new(tr("Effects")).strong());
         ui.label(
-            RichText::new(
+            RichText::new(tr(
                 "Every effect on your image, with its defaults. Click one to adjust and apply it.",
-            )
+            ))
             .weak(),
         );
         ui.add_space(6.0);
@@ -1678,13 +1727,16 @@ impl App {
 
     fn history_panel(&mut self, ui: &mut egui::Ui) {
         let Some(d) = self.docs.get_mut(self.active) else {
-            ui.label(RichText::new("No image open.").weak());
+            ui.label(RichText::new(tr("No image open.")).weak());
             return;
         };
         let done = d.history();
         let undone = d.redo_history();
         ui.label(
-            RichText::new("Click a step to go back to it; steps after it can be redone.").weak(),
+            RichText::new(tr(
+                "Click a step to go back to it; steps after it can be redone.",
+            ))
+            .weak(),
         );
         ui.add_space(6.0);
         let mut target: Option<isize> = None; // steps to move: negative = undo
@@ -1700,7 +1752,7 @@ impl App {
         };
         if row(
             ui,
-            &format!("{} Original", icon::IMAGES),
+            &format!("{} {}", icon::IMAGES, tr("Original")),
             done.is_empty(),
             false,
         ) {
@@ -1748,20 +1800,20 @@ impl App {
         };
         let mut z = zoom;
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Second view").strong());
+            ui.label(RichText::new(tr("Second view")).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 // UX-5: icon-only buttons carry their names.
-                if widgets::named(ui.button(icon::X), "Close the second view")
-                    .on_hover_text("Close the second view")
+                if widgets::named(ui.button(icon::X), tr("Close the second view"))
+                    .on_hover_text(tr("Close the second view"))
                     .clicked()
                 {
                     z = 0.0;
                 }
                 if widgets::named(
                     ui.button(icon::MAGNIFYING_GLASS_PLUS),
-                    "Zoom in (second view)",
+                    tr("Zoom in (second view)"),
                 )
-                .on_hover_text("Zoom in")
+                .on_hover_text(tr("Zoom in"))
                 .clicked()
                 {
                     z = (z * 2.0).min(32.0);
@@ -1769,16 +1821,16 @@ impl App {
                 ui.label(format!("{:.0}%", z * 100.0));
                 if widgets::named(
                     ui.button(icon::MAGNIFYING_GLASS_MINUS),
-                    "Zoom out (second view)",
+                    tr("Zoom out (second view)"),
                 )
-                .on_hover_text("Zoom out")
+                .on_hover_text(tr("Zoom out"))
                 .clicked()
                 {
                     z = (z / 2.0).max(1.0 / 32.0);
                 }
             });
         });
-        ui.label(RichText::new(SECOND_VIEW_HINT).weak().small());
+        ui.label(RichText::new(tr(SECOND_VIEW_HINT)).weak().small());
         // Its own reduction for its own zoom, not the main view's.
         let tex = d.second_texture(&ctx, z.max(1.0 / 32.0));
         let size = vec2(d.img.w as f32, d.img.h as f32) * z.max(1.0 / 32.0);
@@ -1914,7 +1966,7 @@ impl App {
                                     });
                                 }
                                 if hits.is_empty() {
-                                    ui.label(RichText::new("Nothing matches.").weak());
+                                    ui.label(RichText::new(tr("Nothing matches.")).weak());
                                 }
                             });
                     });
@@ -1977,7 +2029,7 @@ impl App {
             #[cfg(target_arch = "wasm32")]
             Some(Entry::RemoveBackground) => {
                 self.message = Some(
-                    "Remove background needs the desktop app (it runs a model on this computer)."
+                    tr("Remove background needs the desktop app (it runs a model on this computer).")
                         .into(),
                 );
             }
@@ -1992,10 +2044,17 @@ impl App {
 /// points the instruction is left out, so the pill does not run over the
 /// toolbar and the panel beside it.
 pub fn banner_text(glyph: &str, title: &str, how: &str, pane_width: f32) -> String {
-    if pane_width < 520.0 && how != "updating…" {
-        format!("{glyph} Preview: {title}")
+    use crate::i18n::tr_args;
+    if pane_width < 520.0 && how != tr("updating…") {
+        tr_args(
+            "{glyph} Preview: {title}",
+            &[("glyph", &glyph), ("title", &title)],
+        )
     } else {
-        format!("{glyph} Preview: {title} — {how}")
+        tr_args(
+            "{glyph} Preview: {title} — {how}",
+            &[("glyph", &glyph), ("title", &title), ("how", &how)],
+        )
     }
 }
 

@@ -143,45 +143,74 @@ impl Default for ModelSettings {
 /// UX-85: where the assistant's model runs and what leaves the
 /// computer, in plain words, for the line above the engine's name.
 pub fn where_it_runs(provider: &str, has_key: bool) -> String {
+    where_it_runs_in(false, provider, has_key)
+}
+
+/// [`where_it_runs`] in the interface's language.
+pub fn where_it_runs_shown(provider: &str, has_key: bool) -> String {
+    where_it_runs_in(true, provider, has_key)
+}
+
+fn where_it_runs_in(show: bool, provider: &str, has_key: bool) -> String {
+    use crate::i18n::{tl, tl_args};
     match provider {
-        "auto" | "local" | "ollama" | presets::LOCAL => {
-            "Runs on this computer: your words and pictures stay here.".into()
-        }
-        "custom" => {
-            "Uses the server you entered: your words and a small preview of the picture go there."
-                .into()
-        }
+        "auto" | "local" | "ollama" | presets::LOCAL => tl(
+            show,
+            "Runs on this computer: your words and pictures stay here.",
+        )
+        .into(),
+        "custom" => tl(
+            show,
+            "Uses the server you entered: your words and a small preview of the picture go there.",
+        )
+        .into(),
         id => match presets::preset(id) {
             // UX-263: nothing is used, or sent, before there is a key.
-            Some(p) if !has_key => format!(
-                "Paste {} {} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them.",
+            Some(p) if !has_key => {
                 if p.name.starts_with(['A', 'E', 'I', 'O', 'U']) {
-                    "an"
+                    tl_args(
+                        show,
+                        "Paste an {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them.",
+                        &[("name", &p.name)],
+                    )
                 } else {
-                    "a"
-                },
-                p.name
+                    tl_args(
+                        show,
+                        "Paste a {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them.",
+                        &[("name", &p.name)],
+                    )
+                }
+            }
+            Some(p) => tl_args(
+                show,
+                "Uses {name} with your key: your words and a small preview of the picture go to them.",
+                &[("name", &p.name)],
             ),
-            Some(p) => format!(
-                "Uses {} with your key: your words and a small preview of the picture go to them.",
-                p.name
-            ),
-            None => "Choose where the assistant's model runs.".into(),
+            None => tl(show, "Choose where the assistant's model runs.").into(),
         },
     }
 }
 
 /// UX-87: the Guide me button's words, on and off, and its tip.
 pub fn guide_label(on: bool) -> &'static str {
-    if on { "Guide me: on" } else { "Guide me" }
+    if on {
+        crate::i18n::n_("Guide me: on")
+    } else {
+        crate::i18n::n_("Guide me")
+    }
 }
 /// UX-117: what Ask does (Guide me had a tip, Ask had none and read as a
 /// label with no meaning: owner, 2026-10-14).
-pub const ASK_TIP: &str = "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me.";
+pub const ASK_TIP: &str = crate::i18n::n_(
+    "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me.",
+);
 
-pub const GUIDE_TIP: &str = "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you.";
+pub const GUIDE_TIP: &str = crate::i18n::n_(
+    "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you.",
+);
 /// The prompt bar's hint while Guide me is on.
-pub const GUIDE_HINT: &str = "Guide me is on: ask, and each step opens for you to adjust and apply";
+pub const GUIDE_HINT: &str =
+    crate::i18n::n_("Guide me is on: ask, and each step opens for you to adjust and apply");
 
 /// Most model turns per request (each may call several tools).
 pub const MAX_STEPS: usize = 30;
@@ -307,35 +336,57 @@ pub fn interface_language(lang: crate::i18n::Lang) -> String {
 /// arguments (`args`, JSON as `summary` gives it, possibly cut short) as a
 /// person would say what is being done.
 pub fn step_words(tool: &str, args: &str) -> String {
+    step_words_in(false, tool, args)
+}
+
+/// [`step_words`] in the interface's language (the transcript shows it).
+pub fn step_words_shown(tool: &str, args: &str) -> String {
+    step_words_in(true, tool, args)
+}
+
+fn step_words_in(show: bool, tool: &str, args: &str) -> String {
+    use crate::i18n::{tl, tl_args, tr_str_ctx};
     let v: Value = serde_json::from_str(args).unwrap_or(Value::Null);
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
     let title = |op: &str| {
-        crate::engine::catalog::find(op)
-            .map_or_else(|| op.replace('_', " "), |o| o.title.to_string())
+        crate::engine::catalog::find(op).map_or_else(
+            || op.replace('_', " "),
+            |o| {
+                if show {
+                    tr_str_ctx("operation", o.title)
+                } else {
+                    o.title.to_string()
+                }
+            },
+        )
     };
     match tool {
-        "apply" if !s("operation").is_empty() => format!("Applying {}", title(s("operation"))),
-        "apply" => "Applying an operation".into(),
+        "apply" if !s("operation").is_empty() => tl_args(
+            show,
+            "Applying {title}",
+            &[("title", &title(s("operation")))],
+        ),
+        "apply" => tl(show, "Applying an operation").into(),
         "select" => match s("shape") {
-            "none" => "Clearing the selection".into(),
-            "all" => "Selecting everything".into(),
-            "invert" => "Inverting the selection".into(),
-            "subject" => "Finding the subject".into(),
+            "none" => tl(show, "Clearing the selection").into(),
+            "all" => tl(show, "Selecting everything").into(),
+            "invert" => tl(show, "Inverting the selection").into(),
+            "subject" => tl(show, "Finding the subject").into(),
             "object" | ""
                 if v.get("cells").is_some()
                     || v.get("box").is_some()
                     || v.get("points").is_some() =>
             {
-                "Finding the object".into()
+                tl(show, "Finding the object").into()
             }
-            "color" => "Selecting similar colors".into(),
-            "refine" => "Refining the selection's edge".into(),
-            "" => "Selecting".into(),
-            shape => format!("Selecting a {shape}"),
+            "color" => tl(show, "Selecting similar colors").into(),
+            "refine" => tl(show, "Refining the selection's edge").into(),
+            "" => tl(show, "Selecting").into(),
+            shape => tl_args(show, "Selecting a {shape}", &[("shape", &shape)]),
         },
-        "view_image" if v.get("x").is_some() => "Looking closer".into(),
-        "view_image" => "Looking at the picture".into(),
-        "check" => "Checking the result".into(),
+        "view_image" if v.get("x").is_some() => tl(show, "Looking closer").into(),
+        "view_image" => tl(show, "Looking at the picture").into(),
+        "check" => tl(show, "Checking the result").into(),
         "generate" => {
             let p = if args.starts_with('{') {
                 s("prompt")
@@ -343,24 +394,32 @@ pub fn step_words(tool: &str, args: &str) -> String {
                 args
             };
             if p.is_empty() {
-                "Generating".into()
+                tl(show, "Generating").into()
             } else {
-                format!("Generating: {p}")
+                tl_args(show, "Generating: {prompt}", &[("prompt", &p)])
             }
         }
-        "looks" if !s("name").is_empty() => format!("Applying the look {}", s("name")),
-        "layer" if !s("action").is_empty() => format!("Layers: {}", s("action").replace('_', " ")),
-        "layers" => "Looking at the layers".into(),
-        "undo" => "Undoing".into(),
-        "redo" => "Redoing".into(),
-        "image_info" => "Measuring the picture".into(),
-        "pick_color" => "Checking a color".into(),
-        "list_operations" => "Looking up the operations".into(),
-        "list_images" => "Looking at the open pictures".into(),
-        "show_panel" if !s("operation").is_empty() => {
-            format!("Opening {} for you", title(s("operation")))
+        "looks" if !s("name").is_empty() => {
+            tl_args(show, "Applying the look {name}", &[("name", &s("name"))])
         }
-        "show_panel" => "Opening a panel for you".into(),
+        "layer" if !s("action").is_empty() => tl_args(
+            show,
+            "Layers: {action}",
+            &[("action", &s("action").replace('_', " "))],
+        ),
+        "layers" => tl(show, "Looking at the layers").into(),
+        "undo" => tl(show, "Undoing").into(),
+        "redo" => tl(show, "Redoing").into(),
+        "image_info" => tl(show, "Measuring the picture").into(),
+        "pick_color" => tl(show, "Checking a color").into(),
+        "list_operations" => tl(show, "Looking up the operations").into(),
+        "list_images" => tl(show, "Looking at the open pictures").into(),
+        "show_panel" if !s("operation").is_empty() => tl_args(
+            show,
+            "Opening {title} for you",
+            &[("title", &title(s("operation")))],
+        ),
+        "show_panel" => tl(show, "Opening a panel for you").into(),
         other => {
             let t = other.replace('_', " ");
             let mut c = t.chars();
@@ -771,7 +830,7 @@ pub fn result_line(error: bool) -> Option<&'static str> {
 
 /// UX-108: what the transcript says for a tool call that failed (the
 /// editor's message is on hover): the model reads it and tries again.
-pub const FAILED_STEP: &str = "That didn't work; trying another way.";
+pub const FAILED_STEP: &str = crate::i18n::n_("That didn't work; trying another way.");
 
 /// AS-6: the answer with the record the editor adds.
 pub fn finish(text: &str, policy: &Policy) -> String {

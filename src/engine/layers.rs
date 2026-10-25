@@ -75,10 +75,10 @@ impl LockKind {
     /// As the Layers panel names it.
     pub fn title(self) -> &'static str {
         match self {
-            LockKind::Alpha => "Lock transparent pixels",
-            LockKind::Image => "Lock image pixels",
-            LockKind::Position => "Lock position",
-            LockKind::All => "Lock all",
+            LockKind::Alpha => crate::i18n::n_("Lock transparent pixels"),
+            LockKind::Image => crate::i18n::n_("Lock image pixels"),
+            LockKind::Position => crate::i18n::n_("Lock position"),
+            LockKind::All => crate::i18n::n_("Lock all"),
         }
     }
 }
@@ -114,13 +114,20 @@ impl Locks {
 }
 
 /// L-18: what an edit refused by a lock says.
-pub const PIXELS_LOCKED: &str = "The layer's pixels are locked; turn off Lock image pixels (or Lock all) in Layers to edit them.";
-pub const POSITION_LOCKED: &str =
-    "The layer's position is locked; turn off Lock position (or Lock all) in Layers to move it.";
-pub const ALL_LOCKED: &str = "The layer is locked; turn off Lock all in Layers to change it.";
+pub const PIXELS_LOCKED: &str = crate::i18n::n_(
+    "The layer's pixels are locked; turn off Lock image pixels (or Lock all) in Layers to edit them.",
+);
+pub const POSITION_LOCKED: &str = crate::i18n::n_(
+    "The layer's position is locked; turn off Lock position (or Lock all) in Layers to move it.",
+);
+pub const ALL_LOCKED: &str =
+    crate::i18n::n_("The layer is locked; turn off Lock all in Layers to change it.");
 /// M-13: the image-pixels lock lets the layer move but not change shape.
-pub const PIXELS_LOCKED_TRANSFORM: &str = "The layer's pixels are locked: it can be moved but not scaled or turned; turn off Lock image pixels in Layers to transform it.";
-pub const BELOW_LOCKED: &str = "The layer below is locked; nothing can be merged into it.";
+pub const PIXELS_LOCKED_TRANSFORM: &str = crate::i18n::n_(
+    "The layer's pixels are locked: it can be moved but not scaled or turned; turn off Lock image pixels in Layers to transform it.",
+);
+pub const BELOW_LOCKED: &str =
+    crate::i18n::n_("The layer below is locked; nothing can be merged into it.");
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layer {
@@ -247,7 +254,7 @@ impl Stack {
             h,
             layers: vec![Layer {
                 id: 0,
-                name: "Background".into(),
+                name: crate::i18n::default_name("Background", &[]),
                 visible: true,
                 opacity: 100,
                 blend: BlendMode::Normal,
@@ -311,7 +318,7 @@ impl Stack {
     }
 
     fn fresh_name(&self) -> String {
-        format!("Layer {}", self.next)
+        crate::i18n::default_name("Layer {n}", &[("n", &self.next)])
     }
 
     // ------------------------------------------------- structure (spec)
@@ -531,7 +538,7 @@ impl Stack {
             self.next += 1;
         }
         if let Some(top) = copy.last_mut() {
-            top.name = format!("{} copy", top.name);
+            top.name = crate::i18n::default_name("{name} copy", &[("name", &top.name)]);
         }
         let n = copy.len();
         self.layers.splice(a + 1..a + 1, copy);
@@ -1684,42 +1691,49 @@ impl LayerCmd {
 
     pub fn label(&self) -> String {
         match self {
-            LayerCmd::New => "New layer".into(),
-            LayerCmd::Paste { .. } => "Paste".into(),
-            LayerCmd::Duplicate => "Duplicate layer".into(),
-            LayerCmd::Delete => "Delete layer".into(),
-            LayerCmd::MoveUp | LayerCmd::MoveDown | LayerCmd::MoveTo(_) => "Layer order".into(),
-            LayerCmd::MergeDown => "Merge down".into(),
-            LayerCmd::Flatten => "Flatten image".into(),
-            LayerCmd::Select(_) => "Select layer".into(),
-            LayerCmd::Toggle(_) => "Layer visibility".into(),
-            LayerCmd::Rename(_) => "Rename layer".into(),
-            LayerCmd::Opacity(_) => "Layer opacity".into(),
-            LayerCmd::Blend(_) => "Blend mode".into(),
+            LayerCmd::New => crate::i18n::n_("New layer").into(),
+            LayerCmd::Paste { .. } => crate::i18n::n_("Paste").into(),
+            LayerCmd::Duplicate => crate::i18n::n_("Duplicate layer").into(),
+            LayerCmd::Delete => crate::i18n::n_("Delete layer").into(),
+            LayerCmd::MoveUp | LayerCmd::MoveDown | LayerCmd::MoveTo(_) => {
+                crate::i18n::n_("Layer order").into()
+            }
+            LayerCmd::MergeDown => crate::i18n::n_("Merge down").into(),
+            LayerCmd::Flatten => crate::i18n::n_("Flatten image").into(),
+            LayerCmd::Select(_) => crate::i18n::n_("Select layer").into(),
+            LayerCmd::Toggle(_) => crate::i18n::n_("Layer visibility").into(),
+            LayerCmd::Rename(_) => crate::i18n::n_("Rename layer").into(),
+            LayerCmd::Opacity(_) => crate::i18n::n_("Layer opacity").into(),
+            LayerCmd::Blend(_) => crate::i18n::n_("Blend mode").into(),
             LayerCmd::AddAdjustment { op, .. } => {
                 format!(
-                    "New adjustment layer: {}",
+                    "{}: {}",
+                    crate::i18n::n_("New adjustment layer"),
                     catalog::find(op).map_or(*op, |o| o.title)
                 )
             }
-            LayerCmd::SetAdjustment(_) => "Adjustment".into(),
-            LayerCmd::MaskFromSelection => "Add layer mask".into(),
-            LayerCmd::DeleteMask => "Delete layer mask".into(),
-            LayerCmd::InvertMask => "Invert layer mask".into(),
-            LayerCmd::MatchBelow(_) => "Match colors".into(),
-            LayerCmd::RefineMask(_) => "Refine mask edge".into(),
-            LayerCmd::AddLook { name, .. } => format!("Look: {name}"),
-            LayerCmd::NewText(_) => "New text layer".into(),
-            LayerCmd::SetText(_) => "Edit text".into(),
-            LayerCmd::Offset(..) => "Move layer".into(),
-            LayerCmd::Transform(t) if t.shape() == Shape::Moved => "Move layer".into(),
-            LayerCmd::Transform(_) => "Transform layer".into(),
-            LayerCmd::Place { prompt, .. } => format!("Generate: {}", short(prompt)),
+            LayerCmd::SetAdjustment(_) => crate::i18n::n_("Adjustment").into(),
+            LayerCmd::MaskFromSelection => crate::i18n::n_("Add layer mask").into(),
+            LayerCmd::DeleteMask => crate::i18n::n_("Delete layer mask").into(),
+            LayerCmd::InvertMask => crate::i18n::n_("Invert layer mask").into(),
+            LayerCmd::MatchBelow(_) => crate::i18n::n_("Match colors").into(),
+            LayerCmd::RefineMask(_) => crate::i18n::n_("Refine mask edge").into(),
+            LayerCmd::AddLook { name, .. } => format!("{}: {name}", crate::i18n::n_("Look")),
+            LayerCmd::NewText(_) => crate::i18n::n_("New text layer").into(),
+            LayerCmd::SetText(_) => crate::i18n::n_("Edit text").into(),
+            LayerCmd::Offset(..) => crate::i18n::n_("Move layer").into(),
+            LayerCmd::Transform(t) if t.shape() == Shape::Moved => {
+                crate::i18n::n_("Move layer").into()
+            }
+            LayerCmd::Transform(_) => crate::i18n::n_("Transform layer").into(),
+            LayerCmd::Place { prompt, .. } => {
+                format!("{}: {}", crate::i18n::n_("Generate"), short(prompt))
+            }
             LayerCmd::Lock(k) => k.title().into(),
-            LayerCmd::Clip => "Clipping mask".into(),
-            LayerCmd::Group => "Group layers".into(),
-            LayerCmd::Ungroup => "Ungroup layers".into(),
-            LayerCmd::Fold(_) => "Open or close group".into(),
+            LayerCmd::Clip => crate::i18n::n_("Clipping mask").into(),
+            LayerCmd::Group => crate::i18n::n_("Group layers").into(),
+            LayerCmd::Ungroup => crate::i18n::n_("Ungroup layers").into(),
+            LayerCmd::Fold(_) => crate::i18n::n_("Open or close group").into(),
         }
     }
 }
@@ -1806,7 +1820,7 @@ impl Stack {
             LayerCmd::Clip => self.toggle_clip(),
             LayerCmd::Group => {
                 let n = self.layers.iter().filter(|l| l.is_group()).count() + 1;
-                self.group(format!("Group {n}"))
+                self.group(crate::i18n::default_name("Group {n}", &[("n", &n)]))
             }
             LayerCmd::Ungroup => self.ungroup(),
             LayerCmd::Fold(k) => self.fold(*k),
@@ -1885,7 +1899,11 @@ impl Stack {
                     &catalog::Images::new(),
                 )?;
                 {
-                    self.new_adjustment(operation.name, operation.title, params.clone());
+                    self.new_adjustment(
+                        operation.name,
+                        &crate::i18n::default_text("operation", operation.title),
+                        params.clone(),
+                    );
                     // As in Photoshop: with a selection, the new adjustment
                     // applies inside it (its mask is the selection).
                     if let Some(m) = selection.filter(|m| (m.w, m.h) == (self.w, self.h)) {
@@ -1896,7 +1914,7 @@ impl Stack {
             }
             LayerCmd::NewText(spec) => {
                 if spec.text.trim().is_empty() {
-                    return Err("give some text".into());
+                    return Err(crate::i18n::en_args("give some text", &[]));
                 }
                 self.new_text(spec.clone())
             }
@@ -1904,10 +1922,13 @@ impl Stack {
                 let (w, h) = (self.w, self.h);
                 let l = self.active_layer_mut();
                 let Some(old) = l.text.clone() else {
-                    return Err("the active layer is not a text layer".into());
+                    return Err(crate::i18n::en_args(
+                        "the active layer is not a text layer",
+                        &[],
+                    ));
                 };
                 if spec.text.trim().is_empty() {
-                    return Err("give some text".into());
+                    return Err(crate::i18n::en_args("give some text", &[]));
                 }
                 if old == *spec {
                     return Ok(false);
@@ -1932,7 +1953,10 @@ impl Stack {
                     return Err("the picture and its coverage differ in size".into());
                 }
                 if at.0 >= self.w || at.1 >= self.h {
-                    return Err("the picture would be placed outside the image".into());
+                    return Err(crate::i18n::en_args(
+                        "the picture would be placed outside the image",
+                        &[],
+                    ));
                 }
                 let (w, h) = (self.w, self.h);
                 let mut px = Image::new(w, h, [255, 255, 255]);
@@ -1950,7 +1974,10 @@ impl Stack {
                 };
                 let layer = Layer {
                     id: self.next,
-                    name: format!("Generated: {}", short(prompt)),
+                    name: crate::i18n::default_name(
+                        "Generated: {prompt}",
+                        &[("prompt", &short(prompt))],
+                    ),
                     visible: true,
                     opacity: 100,
                     blend: BlendMode::Normal,
@@ -1973,7 +2000,10 @@ impl Stack {
                 for (op, params) in steps {
                     let operation = catalog::find(op).ok_or(format!("unknown operation `{op}`"))?;
                     if !crate::engine::looks::suits_a_look(operation) {
-                        return Err(format!("{} can't be part of a look", operation.title));
+                        return Err(crate::i18n::en_args(
+                            "{title} can't be part of a look",
+                            &[("title", &operation.title)],
+                        ));
                     }
                     catalog::check(operation, params)?;
                     added.push((operation, params));
@@ -1982,7 +2012,10 @@ impl Stack {
                     return Ok(false);
                 }
                 for (operation, params) in added {
-                    let title = format!("{name} · {}", operation.title);
+                    let title = format!(
+                        "{name} · {}",
+                        crate::i18n::default_text("operation", operation.title)
+                    );
                     self.new_adjustment(operation.name, &title, params.clone());
                     if let Some(m) = selection.filter(|m| (m.w, m.h) == (self.w, self.h)) {
                         self.active_layer_mut().mask = Some(m.clone());
@@ -2005,13 +2038,16 @@ impl Stack {
                     changed
                 }
                 Content::Pixels { .. } | Content::Group => {
-                    return Err("the active layer is not an adjustment layer".into());
+                    return Err(crate::i18n::en_args(
+                        "the active layer is not an adjustment layer",
+                        &[],
+                    ));
                 }
             },
             LayerCmd::MaskFromSelection => {
                 // L-40: a layer has one mask (Photoshop: unavailable then).
                 if self.active_layer().mask.is_some() {
-                    return Err("this layer has a mask already".into());
+                    return Err(crate::i18n::en_args("this layer has a mask already", &[]));
                 }
                 let m = selection.cloned().unwrap_or_else(|| opaque(self.w, self.h));
                 self.active_layer_mut().mask = Some(m);
@@ -2030,7 +2066,10 @@ impl Stack {
             LayerCmd::MatchBelow(strength) => self.match_below(*strength as f32 / 100.0)?,
             LayerCmd::RefineMask(radius) => {
                 let Some(mask) = self.active_layer().mask.clone() else {
-                    return Err("refine mask: this layer has no mask".into());
+                    return Err(crate::i18n::en_args(
+                        "refine mask: this layer has no mask",
+                        &[],
+                    ));
                 };
                 let picture = self.flattened();
                 let refined =
@@ -2047,10 +2086,16 @@ impl Stack {
     fn match_below(&mut self, strength: f32) -> Result<bool, String> {
         use crate::ops::develop::matching;
         if self.active == 0 {
-            return Err("match colors: there are no layers below this one".into());
+            return Err(crate::i18n::en_args(
+                "match colors: there are no layers below this one",
+                &[],
+            ));
         }
         let Content::Pixels { img, alpha } = &self.layers[self.active].content else {
-            return Err("match colors works on a pixel layer".into());
+            return Err(crate::i18n::en_args(
+                "match colors works on a pixel layer",
+                &[],
+            ));
         };
         // The layer's own colors, by its coverage (and mask).
         let mut weight = alpha.clone();
@@ -2060,9 +2105,13 @@ impl Stack {
             }
         }
         let Some(bounds) = catalog::mask_bounds(&weight) else {
-            return Err("match colors: the layer is empty".into());
+            return Err(crate::i18n::en_args(
+                "match colors: the layer is empty",
+                &[],
+            ));
         };
-        let from = matching::stats(img, Some(&weight)).ok_or("match colors: the layer is empty")?;
+        let from = matching::stats(img, Some(&weight))
+            .ok_or_else(|| crate::i18n::en_args("match colors: the layer is empty", &[]))?;
         // The scene below, around the layer's content (half its size more
         // on each side).
         let below = Stack {
@@ -2090,7 +2139,7 @@ impl Stack {
             }
         }
         let to = matching::stats(&scene, Some(&around))
-            .ok_or("match colors: nothing below this layer")?;
+            .ok_or_else(|| crate::i18n::en_args("match colors: nothing below this layer", &[]))?;
         let out = matching::transfer(img, &from, &to, strength, true);
         let l = &mut self.layers[self.active];
         let mut changed = false;
@@ -2149,7 +2198,7 @@ impl Stack {
             return Err("frame: the layers did not grow as expected".into());
         }
         let k = self.active;
-        self.layers[k].name = "Frame".into();
+        self.layers[k].name = crate::i18n::default_name("Frame", &[]);
         Ok(())
     }
 
@@ -2238,7 +2287,10 @@ impl Stack {
         // (Photoshop fills with the background color).
         let bottom = self.active == 0 || locks.alpha;
         let Content::Pixels { img, alpha } = &mut l.content else {
-            return Err("the active layer is an adjustment layer; select a pixel layer".into());
+            return Err(crate::i18n::en_args(
+                "the active layer is an adjustment layer; select a pixel layer",
+                &[],
+            ));
         };
         let was = (img.clone(), alpha.clone());
         for (i, a) in alpha.data.iter_mut().enumerate() {
@@ -2365,10 +2417,14 @@ impl Stack {
                 Ok(())
             }
             Content::Pixels { .. } => Err("the new pixels have another size".into()),
-            Content::Adjustment { .. } => {
-                Err("the active layer is an adjustment layer; select a pixel layer".into())
-            }
-            Content::Group => Err("the active layer is a group; select a layer in it".into()),
+            Content::Adjustment { .. } => Err(crate::i18n::en_args(
+                "the active layer is an adjustment layer; select a pixel layer",
+                &[],
+            )),
+            Content::Group => Err(crate::i18n::en_args(
+                "the active layer is a group; select a layer in it",
+                &[],
+            )),
         }
     }
 }

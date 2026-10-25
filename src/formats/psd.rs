@@ -1313,56 +1313,60 @@ fn read_layers(
         }
     }
     if clipped_loose > 0 {
-        notes.push(format!(
-            "{clipped_loose} clipped layer{} now show over everything below.",
-            if clipped_loose == 1 { "" } else { "s" }
+        notes.push(crate::i18n::en_n(
+            "{n} clipped layer now shows over everything below.",
+            "{n} clipped layers now show over everything below.",
+            clipped_loose as u64,
+            &[],
         ));
     }
     if effects > 0 {
-        notes.push(format!(
-            "Layer styles on {effects} layer{} could not be read.",
-            if effects == 1 { "" } else { "s" }
+        notes.push(crate::i18n::en_n(
+            "Layer styles on {n} layer could not be read.",
+            "Layer styles on {n} layers could not be read.",
+            effects as u64,
+            &[],
         ));
     }
     if !fills.is_empty() {
         fills.sort();
         fills.dedup();
         let what = fills.join(" and ");
-        notes.push(format!(
-            "{}{} fill layers aren't drawn.",
-            what[..1].to_uppercase(),
-            &what[1..]
+        let what = format!("{}{}", what[..1].to_uppercase(), &what[1..]);
+        notes.push(crate::i18n::en_args(
+            "{what} fill layers aren't drawn.",
+            &[("what", &what)],
         ));
     }
     if !styled_approx.is_empty() {
         styled_approx.sort();
         styled_approx.dedup();
-        notes.push(format!(
-            "Approximated layer style effects: {}.",
-            styled_approx.join(", ")
+        notes.push(crate::i18n::en_args(
+            "Approximated layer style effects: {list}.",
+            &[("list", &styled_approx.join(", "))],
         ));
     }
     if !approximated.is_empty() {
         approximated.sort();
         approximated.dedup();
-        notes.push(format!(
-            "Approximated adjustment layers: {}.",
-            approximated.join(", ")
+        notes.push(crate::i18n::en_args(
+            "Approximated adjustment layers: {list}.",
+            &[("list", &approximated.join(", "))],
         ));
     }
     if !skipped.is_empty() {
         skipped.dedup();
-        notes.push(format!(
-            "Left out adjustment layers Pixtorium can't read yet: {}.",
-            skipped.join(", ")
+        notes.push(crate::i18n::en_args(
+            "Left out adjustment layers Pixtorium can't read yet: {list}.",
+            &[("list", &skipped.join(", "))],
         ));
     }
     if !odd_blend.is_empty() {
         odd_blend.sort();
         odd_blend.dedup();
-        notes.push(format!(
-            "Blend modes shown as Normal: {}.",
-            odd_blend.join(", ")
+        notes.push(crate::i18n::en_args(
+            "Blend modes shown as Normal: {list}.",
+            &[("list", &odd_blend.join(", "))],
         ));
     }
     Ok(out)

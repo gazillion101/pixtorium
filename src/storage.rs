@@ -262,11 +262,11 @@ mod idb {
             .map(|d| d.name())
             .unwrap_or_default();
         if name == "QuotaExceededError" {
-            "the browser's storage for this site is full".into()
+            crate::i18n::n_("the browser's storage for this site is full").into()
         } else if name.is_empty() {
-            "the browser did not store it".into()
+            crate::i18n::n_("the browser did not store it").into()
         } else {
-            format!("the browser did not store it ({name})")
+            crate::i18n::en_args("the browser did not store it ({name})", &[("name", &name)])
         }
     }
 
@@ -320,10 +320,10 @@ mod idb {
             let Ok(tx) =
                 db.transaction_with_str_and_mode("session", web_sys::IdbTransactionMode::Readwrite)
             else {
-                return finish(Some("the browser did not store it".into()));
+                return finish(Some(crate::i18n::n_("the browser did not store it").into()));
             };
             let Ok(s) = tx.object_store("session") else {
-                return finish(Some("the browser did not store it".into()));
+                return finish(Some(crate::i18n::n_("the browser did not store it").into()));
             };
             let _ = match &data {
                 Some(d) => s.put_with_key(d, &"current".into()),

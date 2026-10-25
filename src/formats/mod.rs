@@ -50,18 +50,23 @@ impl Format {
     ];
 
     /// The format's description for file dialogs.
+    /// The description as the interface shows it.
+    pub fn ui_description(self) -> &'static str {
+        crate::i18n::tr(self.description())
+    }
+
     pub fn description(self) -> &'static str {
         match self {
-            Format::Bmp => "Windows Bitmap",
-            Format::Gif => "CompuServe GIF",
-            Format::Tiff => "TIFF",
-            Format::Jpeg => "JPEG",
-            Format::Targa => "TARGA",
-            Format::Pcx => "ZSoft PaintBrush PCX",
-            Format::Png => "PNG",
-            Format::Eps => "PostScript EPI",
-            Format::WebP => "WebP",
-            Format::Svg => "SVG, as triangles",
+            Format::Bmp => crate::i18n::n_("Windows Bitmap"),
+            Format::Gif => crate::i18n::n_("CompuServe GIF"),
+            Format::Tiff => crate::i18n::n_("TIFF"),
+            Format::Jpeg => crate::i18n::n_("JPEG"),
+            Format::Targa => crate::i18n::n_("TARGA"),
+            Format::Pcx => crate::i18n::n_("ZSoft PaintBrush PCX"),
+            Format::Png => crate::i18n::n_("PNG"),
+            Format::Eps => crate::i18n::n_("PostScript EPI"),
+            Format::WebP => crate::i18n::n_("WebP"),
+            Format::Svg => crate::i18n::n_("SVG, as triangles"),
         }
     }
 
@@ -149,7 +154,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub const MAX_FILE_BYTES: u64 = 2 << 30;
 
 /// F-16: what is said of a path that is not an ordinary file.
-pub const NOT_A_FILE: &str = "it is not an ordinary file (a folder, a device or a pipe)";
+pub const NOT_A_FILE: &str =
+    crate::i18n::n_("it is not an ordinary file (a folder, a device or a pipe)");
 
 /// F-16: the end of what is said of a file too big to read.
 pub const FILE_TOO_BIG: &str = "more than Pixtorium opens";
@@ -158,10 +164,12 @@ fn file_too_big(len: u64) -> std::io::Error {
     let gb = |n: u64| n as f64 / (1u64 << 30) as f64;
     std::io::Error::new(
         std::io::ErrorKind::InvalidInput,
-        format!(
-            "the file is {:.1} GB, {FILE_TOO_BIG} ({} GB at most)",
-            gb(len),
-            gb(MAX_FILE_BYTES)
+        crate::i18n::en_args(
+            "the file is {size} GB, more than Pixtorium opens ({max} GB at most)",
+            &[
+                ("size", &format!("{:.1}", gb(len))),
+                ("max", &format!("{}", gb(MAX_FILE_BYTES))),
+            ],
         ),
     )
 }
@@ -216,14 +224,14 @@ pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
         // HEIC (the iPhone's) opens, see `heic`; what is left of the HEIF
         // family is a picture in a coding that is not read.
         Some(b"mif1" | b"msf1") => {
-            return Some(
+            return Some(crate::i18n::n_(
                 "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that.",
-            );
+            ));
         }
         Some(b"avif" | b"avis") => {
-            return Some(
+            return Some(crate::i18n::n_(
                 "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that.",
-            );
+            ));
         }
         _ => {}
     }
@@ -238,25 +246,25 @@ pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
         || bytes.starts_with(b"MMOR")
         || bytes.starts_with(b"IIU\0");
     if raw {
-        return Some(
+        return Some(crate::i18n::n_(
             "Camera RAW files can't be opened yet, except DNG. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
-        );
+        ));
     }
     if bytes.starts_with(b"%PDF") {
-        return Some(
+        return Some(crate::i18n::n_(
             "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that.",
-        );
+        ));
     }
     if bytes.starts_with(&[0xFF, 0x0A]) || bytes.starts_with(b"\0\0\0\x0cJXL ") {
-        return Some(
+        return Some(crate::i18n::n_(
             "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that.",
-        );
+        ));
     }
     let head = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
     if head.contains("<svg") {
-        return Some(
+        return Some(crate::i18n::n_(
             "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that.",
-        );
+        ));
     }
     None
 }
@@ -700,27 +708,31 @@ pub fn open_layers_noted(
     if let Some(kind) = cut_short(bytes) {
         // The decoder shows what it could read; say that it is only part
         // (docs/requirements/usability.md, UX-18).
-        notes.push(format!(
-            "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
+        notes.push(crate::i18n::en_args(
+            "This {kind} file is incomplete (it was cut short): the part that could be read is shown.",
+            &[("kind", &kind)],
         ));
     }
     let pages = icc::tiff_pages(bytes);
     if pages > 1 {
         // F-3: only the first page is read.
-        notes.push(format!(
-            "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
+        notes.push(crate::i18n::en_args(
+            "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others.",
+            &[("pages", &pages)],
         ));
     }
     if let Some((kind, frames)) = animation(bytes) {
         // F-3.
-        notes.push(format!(
-            "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
+        notes.push(crate::i18n::en_args(
+            "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation.",
+            &[("kind", &kind), ("frames", &frames)],
         ));
     }
     if let Some(bits) = deep_color(bytes, hint) {
         // F-7.
-        notes.push(format!(
-            "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
+        notes.push(crate::i18n::en_args(
+            "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it.",
+            &[("bits", &bits)],
         ));
     }
     Ok((stack, notes))
@@ -938,10 +950,12 @@ pub fn download_name(typed: &str) -> std::result::Result<String, String> {
                 .iter()
                 .map(|f| format!(".{}", f.extensions()[0]))
                 .collect();
-            Err(format!(
-                "Pixtorium can't write .{} files. Use {}, or .ora to keep the layers.",
-                ext.to_ascii_lowercase(),
-                can.join(", ")
+            Err(crate::i18n::en_args(
+                "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers.",
+                &[
+                    ("ext", &ext.to_ascii_lowercase()),
+                    ("formats", &can.join(", ")),
+                ],
             ))
         }
         _ => Ok(format!("{name}.png")),
@@ -985,7 +999,7 @@ impl Export {
     /// Ready-made settings: (name, settings).
     pub const PRESETS: [(&'static str, Export); 5] = [
         (
-            "Web (JPEG, 2048 px)",
+            crate::i18n::n_("Web (JPEG, 2048 px)"),
             Export {
                 format: Format::Jpeg,
                 quality: 85,
@@ -994,7 +1008,7 @@ impl Export {
             },
         ),
         (
-            "Full quality (PNG)",
+            crate::i18n::n_("Full quality (PNG)"),
             Export {
                 format: Format::Png,
                 quality: 100,
@@ -1003,7 +1017,7 @@ impl Export {
             },
         ),
         (
-            "Small (JPEG, 1080 px)",
+            crate::i18n::n_("Small (JPEG, 1080 px)"),
             Export {
                 format: Format::Jpeg,
                 quality: 80,
@@ -1012,7 +1026,7 @@ impl Export {
             },
         ),
         (
-            "Print (JPEG, best)",
+            crate::i18n::n_("Print (JPEG, best)"),
             Export {
                 format: Format::Jpeg,
                 quality: 95,
@@ -1021,7 +1035,7 @@ impl Export {
             },
         ),
         (
-            "Web, transparent (WebP)",
+            crate::i18n::n_("Web, transparent (WebP)"),
             Export {
                 format: Format::WebP,
                 quality: 85,

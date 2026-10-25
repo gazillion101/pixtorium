@@ -631,7 +631,9 @@ pub fn canvas(
         ui.horizontal(|ui| {
             ui.add_space(pad.x);
             let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Canvas"));
+            resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::WidgetType::Other, true, crate::i18n::tr("Canvas"))
+            });
             // What the tools sense: the picture and, for the Move and Shape
             // tools, the area around it.
             let act = match (&outside, mode) {

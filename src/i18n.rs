@@ -323,6 +323,74 @@ pub fn en_n(
     text
 }
 
+thread_local! {
+    static PERSON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` as a person's action in the interface: the default names the
+/// engine gives meanwhile ("Layer 2", "Background", see [`default_name`])
+/// are in the interface's language (LC-4). What agents do (MCP) is not run
+/// this way, so the names they get stay English (LC-2).
+pub fn as_person<T>(f: impl FnOnce() -> T) -> T {
+    let before = PERSON.with(|p| p.replace(true));
+    let out = f();
+    PERSON.with(|p| p.set(before));
+    out
+}
+
+/// A name Pixtorium gives (a layer, a group): the `template` filled with
+/// `args`, translated when made inside [`as_person`], else English.
+pub fn default_name(template: &'static str, args: &[(&str, &dyn Display)]) -> String {
+    if PERSON.with(|p| p.get()) {
+        tr_args(template, args)
+    } else {
+        fill(template, args)
+    }
+}
+
+/// [`default_name`] for a text that is only translated: an operation's
+/// title as the name of its adjustment layer.
+pub fn default_text(ctx: &str, s: &str) -> String {
+    if PERSON.with(|p| p.get()) {
+        tr_str_ctx(ctx, s)
+    } else {
+        s.to_string()
+    }
+}
+
+/// `tr` or, with `show` false, the English text itself: for code that
+/// makes the same sentence for agents (English) and for the interface.
+pub fn tl(show: bool, s: &'static str) -> &'static str {
+    if show { tr(s) } else { s }
+}
+
+/// [`tr_args`] or, with `show` false, the English template filled.
+pub fn tl_args(show: bool, template: &'static str, args: &[(&str, &dyn Display)]) -> String {
+    if show {
+        tr_args(template, args)
+    } else {
+        fill(template, args)
+    }
+}
+
+/// [`tr_n`] or, with `show` false, the English form.
+pub fn tl_n(
+    show: bool,
+    one: &'static str,
+    many: &'static str,
+    n: u64,
+    args: &[(&str, &dyn Display)],
+) -> String {
+    if show {
+        return tr_n(one, many, n, args);
+    }
+    let mut all: Vec<(&str, &dyn Display)> = args.to_vec();
+    if !args.iter().any(|(k, _)| *k == "n") {
+        all.push(("n", &n));
+    }
+    fill(if n == 1 { one } else { many }, &all)
+}
+
 /// How a remembered English text was made.
 #[derive(Clone)]
 struct Made {
@@ -405,8 +473,21 @@ pub fn shown(text: &str) -> String {
         .map(|(_, m)| m.clone());
     match found {
         Some(m) => {
-            let args: Vec<(&str, &dyn Display)> = m
+            // An argument named `…_en` is itself an English message of the
+            // code: shown translated.
+            let args: Vec<(String, String)> = m
                 .args
+                .iter()
+                .map(|(k, v)| {
+                    let v = if k.ends_with("_en") {
+                        tr_str(v)
+                    } else {
+                        v.clone()
+                    };
+                    (k.clone(), v)
+                })
+                .collect();
+            let args: Vec<(&str, &dyn Display)> = args
                 .iter()
                 .map(|(k, v)| (k.as_str(), v as &dyn Display))
                 .collect();

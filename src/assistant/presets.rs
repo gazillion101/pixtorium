@@ -36,7 +36,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://api.anthropic.com/v1",
         key_page: "https://console.anthropic.com/settings/keys",
         default_model: "claude-sonnet-5-5",
-        note: "Claude: the most careful with tools.",
+        note: crate::i18n::n_("Claude: the most careful with tools."),
     },
     Preset {
         id: "openai",
@@ -45,7 +45,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://api.openai.com/v1",
         key_page: "https://platform.openai.com/api-keys",
         default_model: "gpt-5.4-mini",
-        note: "GPT models.",
+        note: crate::i18n::n_("GPT models."),
     },
     Preset {
         id: "gemini",
@@ -54,7 +54,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://generativelanguage.googleapis.com/v1beta/openai",
         key_page: "https://aistudio.google.com/apikey",
         default_model: "gemini-2.5-flash",
-        note: "Fast and inexpensive; a free tier in Google AI Studio.",
+        note: crate::i18n::n_("Fast and inexpensive; a free tier in Google AI Studio."),
     },
     Preset {
         id: "openrouter",
@@ -63,7 +63,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://openrouter.ai/api/v1",
         key_page: "https://openrouter.ai/keys",
         default_model: "openai/gpt-5.4-mini",
-        note: "One key for hundreds of models, many of them inexpensive.",
+        note: crate::i18n::n_("One key for hundreds of models, many of them inexpensive."),
     },
     Preset {
         id: "deepseek",
@@ -72,7 +72,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://api.deepseek.com",
         key_page: "https://platform.deepseek.com/api_keys",
         default_model: "deepseek-chat",
-        note: "Very low prices. Servers in China.",
+        note: crate::i18n::n_("Very low prices. Servers in China."),
     },
     Preset {
         id: "qwen",
@@ -81,7 +81,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         key_page: "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
         default_model: "qwen-plus",
-        note: "Alibaba's models, international endpoint.",
+        note: crate::i18n::n_("Alibaba's models, international endpoint."),
     },
     Preset {
         id: "moonshot",
@@ -90,7 +90,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://api.moonshot.ai/v1",
         key_page: "https://platform.moonshot.ai/console/api-keys",
         default_model: "kimi-k2-turbo-preview",
-        note: "Kimi models, strong with tools.",
+        note: crate::i18n::n_("Kimi models, strong with tools."),
     },
     Preset {
         id: "zhipu",
@@ -99,7 +99,7 @@ pub const PRESETS: &[Preset] = &[
         root: "https://api.z.ai/api/paas/v4",
         key_page: "https://z.ai/manage-apikey/apikey-list",
         default_model: "glm-4.6",
-        note: "Zhipu's GLM models.",
+        note: crate::i18n::n_("Zhipu's GLM models."),
     },
 ];
 
@@ -282,16 +282,19 @@ pub fn explain_web(error: &str, local: bool) -> String {
     if !(e.contains("cannot reach") || e.contains("failed to fetch")) {
         explain(error)
     } else if local {
-        format!(
-            "Cannot reach the server on this computer: is it running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address; LM Studio: turn on CORS in its server settings.) {LOCAL_NETWORK}"
+        crate::i18n::en_args(
+            "Cannot reach the server on this computer: is it running, and does it allow requests from this page? (Ollama: set OLLAMA_ORIGINS to this site's address; LM Studio: turn on CORS in its server settings.) {network_en}",
+            &[("network_en", &LOCAL_NETWORK)],
         )
     } else {
-        "Cannot reach the provider: check the connection.".into()
+        crate::i18n::en_args("Cannot reach the provider: check the connection.", &[])
     }
 }
 
 /// AS-85: the browser itself must let the page reach this computer.
-pub const LOCAL_NETWORK: &str = "The browser must also allow this page to reach this computer's local network: in Chrome or Edge, choose Allow when it asks to let the site access devices on your local network, or turn on \"Local network access\" for this site (the icon left of the address, then Site settings).";
+pub const LOCAL_NETWORK: &str = crate::i18n::n_(
+    "The browser must also allow this page to reach this computer's local network: in Chrome or Edge, choose Allow when it asks to let the site access devices on your local network, or turn on \"Local network access\" for this site (the icon left of the address, then Site settings).",
+);
 
 /// Is `root` a server on this computer?
 pub fn is_local_root(root: &str) -> bool {
@@ -304,21 +307,36 @@ pub fn is_local_root(root: &str) -> bool {
 /// What went wrong with a request, for the person (UX-45): plain words,
 /// with the provider's own message after them.
 pub fn explain(error: &str) -> String {
+    use crate::i18n::en_args;
     let e = error.to_ascii_lowercase();
     let said = provider_message(error)
         .map(|m| format!(" ({m})"))
         .unwrap_or_default();
     if e.starts_with("401") || e.starts_with("403") || e.contains("invalid api key") {
-        format!("The provider did not accept this key. Check it was copied whole.{said}")
+        en_args(
+            "The provider did not accept this key. Check it was copied whole.{said}",
+            &[("said", &said)],
+        )
     } else if e.contains("credit") || e.contains("billing") || e.contains("quota") {
-        format!("The account has no credit left, or has hit its limit.{said}")
+        en_args(
+            "The account has no credit left, or has hit its limit.{said}",
+            &[("said", &said)],
+        )
     } else if e.starts_with("429") {
-        format!("The provider says too many requests right now. Wait a moment and try again.{said}")
+        en_args(
+            "The provider says too many requests right now. Wait a moment and try again.{said}",
+            &[("said", &said)],
+        )
     } else if e.starts_with("404") {
-        format!("The provider does not know this model. Choose another.{said}")
+        en_args(
+            "The provider does not know this model. Choose another.{said}",
+            &[("said", &said)],
+        )
     } else if e.contains("cannot reach") || e.contains("failed to fetch") {
-        "Cannot reach the provider: check the connection (or the address, for a custom endpoint)."
-            .into()
+        en_args(
+            "Cannot reach the provider: check the connection (or the address, for a custom endpoint).",
+            &[],
+        )
     } else if e.contains("repeat limit")
         || e.contains("prediction aborted")
         || e.contains("context length")
@@ -330,8 +348,9 @@ pub fn explain(error: &str) -> String {
         // conversation outgrew it).
         let detail = provider_message(error)
             .unwrap_or_else(|| error.trim_start_matches("model: ").trim().to_string());
-        format!(
-            "The assistant got stuck. Try asking for one thing at a time, or start a new conversation (the bin icon). ({detail})"
+        en_args(
+            "The assistant got stuck. Try asking for one thing at a time, or start a new conversation (the bin icon). ({detail})",
+            &[("detail", &detail)],
         )
     } else if !said.is_empty() {
         said.trim()

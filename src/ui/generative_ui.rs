@@ -12,6 +12,7 @@ use super::marquee::Selection;
 use crate::assistant::generative::{self, Job, Kind, Sides};
 use crate::assistant::{Material, picture};
 use crate::core::Image;
+use crate::i18n::{shown, tr, tr_args};
 
 /// What the picture model sends back: the picture's bytes, or why not.
 type Answer = Result<Vec<u8>, String>;
@@ -92,18 +93,21 @@ impl Form {
     fn fields(&mut self, ui: &mut egui::Ui) {
         let (label, hint) = match self.kind {
             Kind::Fill => (
-                "What should be there?",
-                "Empty: fill in naturally, matching the surroundings",
+                tr("What should be there?"),
+                tr("Empty: fill in naturally, matching the surroundings"),
             ),
             Kind::Expand => (
-                "What should the new area show? (optional)",
-                "Empty: continue the picture",
+                tr("What should the new area show? (optional)"),
+                tr("Empty: continue the picture"),
             ),
-            Kind::Text => ("Describe the picture", "A red fox in fresh snow at dawn"),
+            Kind::Text => (
+                tr("Describe the picture"),
+                tr("A red fox in fresh snow at dawn"),
+            ),
         };
         if self.kind == Kind::Expand {
             ui.horizontal(|ui| {
-                let l = ui.label("Pixels to add");
+                let l = ui.label(tr("Pixels to add"));
                 ui.add(
                     egui::DragValue::new(&mut self.amount)
                         .range(1..=generative::MAX_AMOUNT)
@@ -112,27 +116,34 @@ impl Form {
                 .labelled_by(l.id);
             });
             ui.horizontal(|ui| {
-                ui.label("On");
-                ui.checkbox(&mut self.sides.left, "Left");
-                ui.checkbox(&mut self.sides.top, "Top");
-                ui.checkbox(&mut self.sides.right, "Right");
-                ui.checkbox(&mut self.sides.bottom, "Bottom");
+                ui.label(tr("On"));
+                ui.checkbox(&mut self.sides.left, tr("Left"));
+                ui.checkbox(&mut self.sides.top, tr("Top"));
+                ui.checkbox(&mut self.sides.right, tr("Right"));
+                ui.checkbox(&mut self.sides.bottom, tr("Bottom"));
             });
         }
         if self.kind == Kind::Text {
-            ui.label("Size");
+            ui.label(tr("Size"));
             for (i, (name, w, h)) in generative::SIZES.iter().enumerate() {
-                ui.radio_value(&mut self.size, i, format!("{name} {w} × {h}"));
+                ui.radio_value(
+                    &mut self.size,
+                    i,
+                    tr_args(
+                        "{name} {w} × {h}",
+                        &[("name", &tr(name)), ("w", w), ("h", h)],
+                    ),
+                );
             }
             ui.horizontal(|ui| {
-                ui.radio_value(&mut self.size, generative::SIZES.len(), "Custom");
+                ui.radio_value(&mut self.size, generative::SIZES.len(), tr("Custom"));
                 ui.add_enabled_ui(self.size == generative::SIZES.len(), |ui| {
-                    let l = ui.label("Width");
+                    let l = ui.label(tr("Width"));
                     ui.add(
                         egui::DragValue::new(&mut self.custom.0).range(1..=generative::MAX_SIDE),
                     )
                     .labelled_by(l.id);
-                    let l = ui.label("Height");
+                    let l = ui.label(tr("Height"));
                     ui.add(
                         egui::DragValue::new(&mut self.custom.1).range(1..=generative::MAX_SIDE),
                     )
@@ -159,7 +170,7 @@ impl App {
     /// it cannot run (AS-88, AS-89).
     pub(super) fn open_generative(&mut self, kind: Kind) {
         if !self.tools.model.can_generate() {
-            self.message = Some(picture::NO_KEY.into());
+            self.message = Some(tr(picture::NO_KEY).into());
             return;
         }
         let size = self.docs.get(self.active).map(|d| (d.img.w, d.img.h));
@@ -167,7 +178,7 @@ impl App {
             return;
         }
         if kind == Kind::Fill && self.selection().is_none() {
-            self.message = Some(generative::SELECT_FIRST.into());
+            self.message = Some(tr(generative::SELECT_FIRST).into());
             return;
         }
         self.message = None;
@@ -183,9 +194,10 @@ impl App {
             let answer = match run.rx.try_recv() {
                 Ok(a) => Some(a),
                 Err(TryRecvError::Empty) => None,
-                Err(TryRecvError::Disconnected) => {
-                    Some(Err("The picture model stopped without a picture.".into()))
-                }
+                Err(TryRecvError::Disconnected) => Some(Err(crate::i18n::en_args(
+                    "The picture model stopped without a picture.",
+                    &[],
+                ))),
             };
             if let Some(answer) = answer {
                 let run = f.running.take().expect("running");
@@ -216,27 +228,29 @@ impl App {
         let mut action = None;
         egui::Modal::new(egui::Id::new("generative")).show(ctx, |ui| {
             ui.set_max_width(420.0);
-            ui.heading(f.kind.title());
+            ui.heading(f.kind.ui_title());
             ui.add_enabled_ui(!busy, |ui| f.fields(ui));
             if let Some(e) = &f.error {
-                ui.label(RichText::new(e.as_str()).color(Color32::from_rgb(220, 80, 60)));
+                ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 80, 60)));
             }
             if busy {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(format!("Generating with {model}…"));
+                    ui.label(tr_args("Generating with {model}…", &[("model", &model)]));
                 });
             }
             ui.horizontal(|ui| {
                 let ready = !busy && f.ready();
                 if ui
-                    .add_enabled(ready, egui::Button::new("Generate"))
+                    .add_enabled(ready, egui::Button::new(tr("Generate")))
                     .clicked()
                     || (ready && ui.input(|i| i.key_pressed(egui::Key::Enter)))
                 {
                     action = Some(true);
                 }
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.button(tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                {
                     action = Some(false);
                 }
             });
@@ -266,7 +280,7 @@ impl App {
     /// material from the editor, and the picture model started.
     fn start_generation(&mut self, f: &Form, ctx: &egui::Context) -> Result<Running, String> {
         if !self.tools.model.can_generate() {
-            return Err(picture::NO_KEY.into());
+            return Err(tr(picture::NO_KEY).into());
         }
         let job = Job {
             kind: f.kind,
@@ -275,12 +289,15 @@ impl App {
         let undo = match f.kind {
             Kind::Fill => {
                 if self.selection().is_none() {
-                    return Err(generative::SELECT_FIRST.into());
+                    return Err(tr(generative::SELECT_FIRST).into());
                 }
                 Undo::To(self.docs.get(self.active).map_or(0, |d| d.undo_steps()))
             }
             Kind::Expand => {
-                let d = self.docs.get(self.active).ok_or("No picture is open.")?;
+                let d = self
+                    .docs
+                    .get(self.active)
+                    .ok_or(tr("No picture is open."))?;
                 let (size, before) = ((d.img.w, d.img.h), d.undo_steps());
                 let mut mcp = |b: &str| self.serve_editor(b);
                 let at = generative::grow(&mut mcp, size, f.amount, f.sides)?;
@@ -288,7 +305,10 @@ impl App {
                 // size step.
                 if let Some(d) = self.docs.get_mut(self.active) {
                     let m = generative::border_mask(d.img.w, d.img.h, at, f.sides);
-                    d.change_selection("Select the new area", Selection::from_soft(m));
+                    d.change_selection(
+                        crate::i18n::n_("Select the new area"),
+                        Selection::from_soft(m),
+                    );
                     d.merge_last_step_into_previous();
                 }
                 Undo::To(before)
@@ -296,22 +316,21 @@ impl App {
             Kind::Text => {
                 let (w, h) = f.new_size();
                 if !generative::valid_size(w, h) {
-                    return Err(format!(
-                        "Choose a size from 1 to {} pixels a side.",
-                        generative::MAX_SIDE
+                    return Err(tr_args(
+                        "Choose a size from 1 to {max} pixels a side.",
+                        &[("max", &generative::MAX_SIDE)],
                     ));
                 }
                 let n = self.docs.len();
                 self.add_doc(
-                    format!("Untitled{}", self.next_id),
+                    tr_args("Untitled{n}", &[("n", &self.next_id)]),
                     None,
                     Image::new(w, h, [255; 3]),
                 );
                 if self.docs.len() == n {
-                    return Err(self
-                        .message
-                        .take()
-                        .unwrap_or_else(|| "There is no room for a picture that size.".into()));
+                    return Err(self.message.take().unwrap_or_else(|| {
+                        tr("There is no room for a picture that size.").into()
+                    }));
                 }
                 // AS-91: a new image has no History; selecting it all is
                 // not a step.
@@ -389,7 +408,7 @@ impl App {
             .docs
             .iter()
             .position(|d| d.id == run.doc)
-            .ok_or("The picture was closed.")?;
+            .ok_or(tr("The picture was closed."))?;
         if i != self.active {
             self.switch_to(i);
         }

@@ -898,17 +898,25 @@ impl MirrorKind {
     /// The list entry's text.
     pub fn name(self) -> &'static str {
         match self {
-            MirrorKind::EllipticConvex => "Elliptic convex mirror",
-            MirrorKind::EllipticConcave => "Elliptic concave mirror",
-            MirrorKind::CylindricConcaveVertical => "Cylindric concave mirror, vertical",
-            MirrorKind::CylindricConvexVertical => "Cylindric convexe mirror, vertical",
-            MirrorKind::CylindricConcaveHorizontal => "Cylindric concave mirror, horizontal",
-            MirrorKind::CylindricConvexHorizontal => "Cylindric convex mirror, horizontal",
-            MirrorKind::HorizontalWave => "Horizontal wave",
-            MirrorKind::VerticalWave => "Vertical wave",
-            MirrorKind::CircularWave => "Circular wave",
-            MirrorKind::WhirlpoolClockwise => "Whirlpool, clockwise",
-            MirrorKind::WhirlpoolCounterclockwise => "Whirlpool, counterclockwise",
+            MirrorKind::EllipticConvex => crate::i18n::n_("Elliptic convex mirror"),
+            MirrorKind::EllipticConcave => crate::i18n::n_("Elliptic concave mirror"),
+            MirrorKind::CylindricConcaveVertical => {
+                crate::i18n::n_("Cylindric concave mirror, vertical")
+            }
+            MirrorKind::CylindricConvexVertical => {
+                crate::i18n::n_("Cylindric convexe mirror, vertical")
+            }
+            MirrorKind::CylindricConcaveHorizontal => {
+                crate::i18n::n_("Cylindric concave mirror, horizontal")
+            }
+            MirrorKind::CylindricConvexHorizontal => {
+                crate::i18n::n_("Cylindric convex mirror, horizontal")
+            }
+            MirrorKind::HorizontalWave => crate::i18n::n_("Horizontal wave"),
+            MirrorKind::VerticalWave => crate::i18n::n_("Vertical wave"),
+            MirrorKind::CircularWave => crate::i18n::n_("Circular wave"),
+            MirrorKind::WhirlpoolClockwise => crate::i18n::n_("Whirlpool, clockwise"),
+            MirrorKind::WhirlpoolCounterclockwise => crate::i18n::n_("Whirlpool, counterclockwise"),
         }
     }
 

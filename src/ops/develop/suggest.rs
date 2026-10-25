@@ -50,16 +50,22 @@ pub fn suggest(img: &Image) -> Vec<Suggestion> {
     let e = estimate_illuminant(&p);
     let cast = e.iter().map(|v| (v - 1.0 / 3.0).abs()).fold(0.0, f32::max);
     if mean_chroma > 0.01 && cast > 0.045 {
-        let tint = if e[2] > e[0] {
-            "bluish"
+        let why = if e[2] > e[0] {
+            crate::i18n::en_args(
+                "The light looks bluish; white balance makes grays gray.",
+                &[],
+            )
         } else if e[1] > e[0].max(e[2]) {
-            "greenish"
+            crate::i18n::en_args(
+                "The light looks greenish; white balance makes grays gray.",
+                &[],
+            )
         } else {
-            "warm"
+            crate::i18n::en_args("The light looks warm; white balance makes grays gray.", &[])
         };
         out.push(Suggestion {
-            label: "Fix color cast",
-            why: format!("The light looks {tint}; white balance makes grays gray."),
+            label: crate::i18n::n_("Fix color cast"),
+            why,
             op: "white_balance",
             params: json!({"method": "auto"}),
         });
@@ -72,23 +78,23 @@ pub fn suggest(img: &Image) -> Vec<Suggestion> {
     if logavg < 0.07 {
         let ev = ((0.18 / logavg.max(1e-3)).log2() * 0.6).clamp(0.3, 1.5);
         out.push(Suggestion {
-            label: "Brighten",
-            why: "The picture is dark overall.".into(),
+            label: crate::i18n::n_("Brighten"),
+            why: crate::i18n::n_("The picture is dark overall.").into(),
             op: "light",
             params: json!({"exposure": (ev * 10.0).round() / 10.0, "highlights": -20}),
         });
     } else if crushed > 0.12 {
         out.push(Suggestion {
-            label: "Lift shadows",
-            why: "Much of the picture is lost in the shadows.".into(),
+            label: crate::i18n::n_("Lift shadows"),
+            why: crate::i18n::n_("Much of the picture is lost in the shadows.").into(),
             op: "light",
             params: json!({"shadows": 50}),
         });
     }
     if clipped > 0.04 {
         out.push(Suggestion {
-            label: "Recover highlights",
-            why: "Bright areas are close to pure white.".into(),
+            label: crate::i18n::n_("Recover highlights"),
+            why: crate::i18n::n_("Bright areas are close to pure white.").into(),
             op: "light",
             params: json!({"highlights": -60}),
         });
@@ -102,8 +108,8 @@ pub fn suggest(img: &Image) -> Vec<Suggestion> {
     let span = percentile(&mut enc, 0.98) - percentile(&mut enc, 0.02);
     if span < 0.55 {
         out.push(Suggestion {
-            label: "Add contrast",
-            why: "The tones sit in a narrow range; the picture looks flat.".into(),
+            label: crate::i18n::n_("Add contrast"),
+            why: crate::i18n::n_("The tones sit in a narrow range; the picture looks flat.").into(),
             op: "light",
             params: json!({"contrast": 30, "whites": 20, "blacks": -20}),
         });
@@ -112,8 +118,8 @@ pub fn suggest(img: &Image) -> Vec<Suggestion> {
     // Dull color (but not a black and white picture).
     if (0.01..0.035).contains(&mean_chroma) {
         out.push(Suggestion {
-            label: "More color",
-            why: "The colors are muted.".into(),
+            label: crate::i18n::n_("More color"),
+            why: crate::i18n::n_("The colors are muted.").into(),
             op: "vibrance",
             params: json!({"vibrance": 40}),
         });
@@ -121,8 +127,11 @@ pub fn suggest(img: &Image) -> Vec<Suggestion> {
 
     if out.len() < 4 {
         out.push(Suggestion {
-            label: "Make it better",
-            why: "One step: color, range, exposure, a little clarity and vibrance.".into(),
+            label: crate::i18n::n_("Make it better"),
+            why: crate::i18n::n_(
+                "One step: color, range, exposure, a little clarity and vibrance.",
+            )
+            .into(),
             op: "auto_enhance",
             params: json!({}),
         });

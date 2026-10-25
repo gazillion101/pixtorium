@@ -427,7 +427,14 @@ impl Modify {
 
     /// The History label.
     pub fn label(self, amount: usize) -> String {
-        format!("{} selection by {amount} px", self.name())
+        use crate::i18n::en_args;
+        let a: &[(&str, &dyn std::fmt::Display)] = &[("amount", &amount)];
+        match self {
+            Modify::Expand => en_args("Expand selection by {amount} px", a),
+            Modify::Contract => en_args("Contract selection by {amount} px", a),
+            Modify::Smooth => en_args("Smooth selection by {amount} px", a),
+            Modify::Border => en_args("Border selection by {amount} px", a),
+        }
     }
 
     pub fn help(self) -> &'static str {

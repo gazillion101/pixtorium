@@ -30,9 +30,10 @@ pub fn fetch(
     let finish = move |r: Result<serde_json::Value, String>| {
         let next = match r {
             Ok(v) => match parse_models(protocol, &v) {
-                m if m.is_empty() => {
-                    List::Failed("The provider lists no models for this key.".into())
-                }
+                m if m.is_empty() => List::Failed(crate::i18n::en_args(
+                    "The provider lists no models for this key.",
+                    &[],
+                )),
                 m => List::Ready(m),
             },
             Err(e) => List::Failed(explain(&e)),

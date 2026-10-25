@@ -74,7 +74,7 @@ use crate::engine::blend::Mix;
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::{LayerCmd, Stack};
 use crate::formats::{self, Format};
-use crate::i18n::{n_, tr, tr_args, tr_str};
+use crate::i18n::{n_, shown, tr, tr_args, tr_n, tr_str};
 use crate::ops::transform::{self, Fragment};
 use crate::selection::{self as sel, AreaKind};
 use crate::text::FontEntry;
@@ -89,12 +89,14 @@ pub fn background_note(mask: &crate::core::Mask) -> Option<String> {
     let kept = mask.data.iter().filter(|&&v| v >= 128).count();
     let share = kept as f64 * 100.0 / mask.data.len().max(1) as f64;
     if share < 10.0 {
-        Some(format!(
-            "Only {share:.0}% of the picture looks like a subject, so most of it is now hidden: this photo may have no single clear subject. Undo (Ctrl+Z) to get it all back, or Invert mask in the Layers tab to keep the rest instead."
+        Some(tr_args(
+            "Only {share}% of the picture looks like a subject, so most of it is now hidden: this photo may have no single clear subject. Undo (Ctrl+Z) to get it all back, or Invert mask in the Layers tab to keep the rest instead.",
+            &[("share", &format!("{share:.0}"))],
         ))
     } else if share > 92.0 {
-        Some(format!(
-            "Nearly all of the picture ({share:.0}%) looks like the subject, so almost nothing was hidden: this photo may have no separate background. Undo (Ctrl+Z) to remove the mask."
+        Some(tr_args(
+            "Nearly all of the picture ({share}%) looks like the subject, so almost nothing was hidden: this photo may have no separate background. Undo (Ctrl+Z) to remove the mask.",
+            &[("share", &format!("{share:.0}"))],
         ))
     } else {
         None
@@ -300,13 +302,13 @@ mod room_to_open_tests {
 }
 
 /// The Eyedropper on a fully transparent spot (it keeps the color).
-const TRANSPARENT_PICK: &str = "That spot is transparent: it has no color to pick.";
+const TRANSPARENT_PICK: &str = n_("That spot is transparent: it has no color to pick.");
 
 /// The status bar's pixel readout: where, and its color, or that it is
 /// transparent (its color channels mean nothing there).
 fn pixel_readout(x: usize, y: usize, [r, g, b]: crate::core::Rgb, alpha: u8) -> String {
     match alpha {
-        0 => format!("{x}, {y}   transparent"),
+        0 => format!("{x}, {y}   {}", tr("transparent")),
         255 => format!("{x}, {y}   R{r} G{g} B{b}"),
         a => format!(
             "{x}, {y}   R{r} G{g} B{b} A{}%",
@@ -334,17 +336,25 @@ mod readout_tests {
     }
 }
 
-const COLOR_RANGE_EMPTY: &str = "No pixels are close to that color. Pick a color from the picture with the Eyedropper, or raise Fuzziness.";
+const COLOR_RANGE_EMPTY: &str = n_(
+    "No pixels are close to that color. Pick a color from the picture with the Eyedropper, or raise Fuzziness.",
+);
 
 /// UX-86, B-9: the brush's status line, for the effect it paints
 /// with: Clone and Push say what they do and how to start.
 fn brush_hint(effect: &str) -> &'static str {
     if effect == "Push" {
-        "Push drags the pixels under the brush along the stroke: size sets how much, a soft edge blends it back in · right-drag restores the original"
+        tr(
+            "Push drags the pixels under the brush along the stroke: size sets how much, a soft edge blends it back in · right-drag restores the original",
+        )
     } else if effect == "Clone" {
-        "Clone copies one spot of the picture onto another: Shift-click the spot to copy from, then paint where it should go · right-drag restores the original"
+        tr(
+            "Clone copies one spot of the picture onto another: Shift-click the spot to copy from, then paint where it should go · right-drag restores the original",
+        )
     } else {
-        "Paint with the effect · right-drag restores the original · choose Clone in Effect to copy one spot onto another"
+        tr(
+            "Paint with the effect · right-drag restores the original · choose Clone in Effect to copy one spot onto another",
+        )
     }
 }
 
@@ -579,6 +589,8 @@ pub struct App {
     /// UX-18: the note of a picture just opened (incomplete, …),
     /// kept in front of a failure that follows it.
     open_note: Option<String>,
+    /// What the last failure to open said, to tell when the message still is it.
+    open_said: Option<String>,
     /// The operation the panel showed last frame (UX-8).
     shown_op: Option<String>,
     /// Whether a V key press is awaiting its release (UX-1).
@@ -762,9 +774,9 @@ fn catalog_key(op: &Operation, params: &serde_json::Map<String, serde_json::Valu
 fn job_title(cmd: Cmd) -> &'static str {
     // History says what happened, not just the brush effect's name.
     if cmd == Cmd::FillPlain {
-        "Fill with color"
+        n_("Fill with color")
     } else if cmd.title().is_empty() {
-        "Processing"
+        n_("Processing")
     } else {
         cmd.title()
     }
@@ -1143,6 +1155,7 @@ impl App {
             text_preview: None,
             failed_to_open: Vec::new(),
             open_note: None,
+            open_said: None,
             shown_op: None,
             v_down: false,
             effect_gen: 0,
@@ -1236,7 +1249,10 @@ impl App {
             match agent::AgentServer::start(port, cc.egui_ctx.clone(), Some(d)) {
                 Ok(s) => app.agent = Some(s),
                 Err(e) => {
-                    app.message = Some(format!("Can't start the GUI driver on port {port}: {e}"))
+                    app.message = Some(tr_args(
+                        "Can't start the GUI driver on port {port}: {e}",
+                        &[("port", &port), ("e", &e)],
+                    ))
                 }
             }
         }
@@ -1275,9 +1291,9 @@ impl App {
                 Ok(s) => self.agent = Some(s),
                 Err(e) => {
                     self.tools.agents = false;
-                    self.message = Some(format!(
-                        "Can't listen on port {} for agents: {e}",
-                        self.tools.agent_port
+                    self.message = Some(tr_args(
+                        "Can't listen on port {port} for agents: {e}",
+                        &[("port", &self.tools.agent_port), ("e", &e)],
                     ));
                 }
             }
@@ -1303,7 +1319,10 @@ impl App {
             ui.label("Claude Code");
             let cmd = connect::claude_code_command(url);
             if ui.button(tr("Copy command")).on_hover_text(&cmd).clicked() {
-                copy = Some((cmd, "Claude Code command copied: paste it in a terminal"));
+                copy = Some((
+                    cmd,
+                    tr("Claude Code command copied: paste it in a terminal"),
+                ));
             }
         });
         ui.horizontal(|ui| {
@@ -1317,7 +1336,7 @@ impl App {
                 ))
                 .clicked()
             {
-                copy = Some((cmd, "Codex command copied: paste it in a terminal"));
+                copy = Some((cmd, tr("Codex command copied: paste it in a terminal")));
             }
         });
         ui.horizontal(|ui| {
@@ -1338,8 +1357,8 @@ impl App {
                     {
                         self.message = Some(
                             match connect::add_to_claude_desktop(&config, &bridge, url) {
-                                Ok(()) => "Added. Restart Claude Desktop to connect.".into(),
-                                Err(e) => e,
+                                Ok(()) => tr("Added. Restart Claude Desktop to connect.").into(),
+                                Err(e) => shown(&e),
                             },
                         );
                         ui.close();
@@ -1347,7 +1366,7 @@ impl App {
                     if ui.button(tr("Copy settings")).clicked() {
                         copy = Some((
                             connect::claude_desktop_snippet(&bridge, url),
-                            "Settings copied: add them to claude_desktop_config.json",
+                            tr("Settings copied: add them to claude_desktop_config.json"),
                         ));
                     }
                 }
@@ -1374,7 +1393,7 @@ impl App {
             self.message = Some(
                 match arboard::Clipboard::new().and_then(|mut c| c.set_text(text)) {
                     Ok(()) => done.to_string(),
-                    Err(e) => format!("Can't copy to the clipboard: {e}"),
+                    Err(e) => tr_args("Can't copy to the clipboard: {e}", &[("e", &e)]),
                 },
             );
             ui.close();
@@ -1547,10 +1566,10 @@ impl App {
             .then(|| Selection::from_soft(mask))
             .flatten();
         let empty = next.is_none();
-        self.set_selection("Select color range", next);
+        self.set_selection(n_("Select color range"), next);
         // an empty result says why, rather than closing silently.
         if empty {
-            self.message = Some(COLOR_RANGE_EMPTY.to_string());
+            self.message = Some(tr(COLOR_RANGE_EMPTY).to_string());
         }
     }
 
@@ -1568,8 +1587,9 @@ impl App {
         };
         d.saved_selections.retain(|(n, _)| n != name);
         d.saved_selections.push((name.to_string(), s));
-        self.message = Some(format!(
-            "Saved the selection as \"{name}\" (Select › Load selection)."
+        self.message = Some(tr_args(
+            "Saved the selection as \"{name}\" (Select › Load selection).",
+            &[("name", &name)],
         ));
     }
 
@@ -1583,7 +1603,7 @@ impl App {
         else {
             return;
         };
-        self.set_selection(&format!("Load selection {name}"), Some(s));
+        self.set_selection(&format!("{} {name}", n_("Load selection")), Some(s));
     }
 
     /// Change the selection as a history step (unless nothing changes).
@@ -1596,7 +1616,7 @@ impl App {
     }
 
     fn add_doc(&mut self, name: String, path: Option<PathBuf>, img: Image) {
-        self.add_layered_doc(name, path, Stack::new(img));
+        self.add_layered_doc(name, path, crate::i18n::as_person(|| Stack::new(img)));
     }
 
     fn add_layered_doc(&mut self, name: String, path: Option<PathBuf>, stack: Stack) {
@@ -1620,7 +1640,7 @@ impl App {
         match crate::mem::room_for(need) {
             Ok(()) => true,
             Err(e) => {
-                self.message = Some(e);
+                self.message = Some(shown(&e));
                 false
             }
         }
@@ -1663,7 +1683,7 @@ impl App {
     }
 
     fn open_path(&mut self, path: PathBuf) {
-        match formats::open_layers_path_noted(&path) {
+        match crate::i18n::as_person(|| formats::open_layers_path_noted(&path)) {
             Ok((stack, notes)) => {
                 let name = path
                     .file_name()
@@ -1671,7 +1691,8 @@ impl App {
                 self.remember(&path);
                 self.add_layered_doc(name, Some(path), stack);
                 if !notes.is_empty() {
-                    self.message = Some(notes.join(" "));
+                    self.message =
+                        Some(notes.iter().map(|n| shown(n)).collect::<Vec<_>>().join(" "));
                     self.open_note = self.message.clone();
                 }
             }
@@ -1689,16 +1710,21 @@ impl App {
     /// Says which files could not be opened, in plain words, all of them
     /// (UX-18).
     fn open_failed(&mut self, name: &str, empty: bool, detail: &str) {
-        let shown = self.message.as_deref().unwrap_or("");
+        let current = self.message.as_deref().unwrap_or("");
         let note = self
             .open_note
             .clone()
-            .filter(|n| shown.starts_with(n.as_str()));
-        if !shown.contains("Can't open") {
+            .filter(|n| current.starts_with(n.as_str()));
+        if !self
+            .open_said
+            .as_deref()
+            .is_some_and(|said| current.ends_with(said))
+        {
             self.failed_to_open.clear();
         }
         self.failed_to_open.push((name.to_string(), empty));
         let said = open_failure(&self.failed_to_open, detail);
+        self.open_said = Some(said.clone());
         self.message = Some(match note {
             Some(n) => format!("{n} {said}"),
             None => said,
@@ -1725,7 +1751,7 @@ impl App {
                 && !self.settings_warned
             {
                 self.settings_warned = true;
-                self.message = Some(format!("Settings can't be kept here: {e}"));
+                self.message = Some(tr_args("Settings can't be kept here: {e}", &[("e", &e)]));
             }
             self.saved_settings = text;
         }
@@ -1743,8 +1769,9 @@ impl App {
         }
         match formats::presets::parse_acv(bytes) {
             Ok(curves) if curves.is_empty() => {
-                self.message = Some(format!(
-                    "{name} holds only identity curves: nothing to load."
+                self.message = Some(tr_args(
+                    "{name} holds only identity curves: nothing to load.",
+                    &[("name", &name)],
                 ))
             }
             Ok(curves) => {
@@ -1756,15 +1783,24 @@ impl App {
                 params.insert("channel".into(), serde_json::json!(c.channel));
                 if curves.len() > 1 {
                     let left: Vec<&str> = curves[1..].iter().map(|c| c.channel).collect();
-                    self.message = Some(format!(
-                        "Loaded the {} curve of {name}. Its {} curve{} can be loaded one at a time from an agent (add_curves_file adds them all as layers).",
-                        c.channel,
-                        left.join(" and "),
-                        if left.len() == 1 { "" } else { "s" }
+                    self.message = Some(tr_n(
+                        "Loaded the {channel} curve of {name}. Its {left} curve can be loaded one at a time from an agent (add_curves_file adds them all as layers).",
+                        "Loaded the {channel} curve of {name}. Its {left} curves can be loaded one at a time from an agent (add_curves_file adds them all as layers).",
+                        left.len() as u64,
+                        &[
+                            ("channel", &c.channel),
+                            ("name", &name),
+                            ("left", &left.join(" and ")),
+                        ],
                     ));
                 }
             }
-            Err(e) => self.message = Some(format!("{name}: {e}")),
+            Err(e) => {
+                self.message = Some(tr_args(
+                    "{name}: {e}",
+                    &[("name", &name), ("e", &shown(&e.to_string()))],
+                ))
+            }
         }
     }
 
@@ -1782,23 +1818,35 @@ impl App {
             Ok(list) => {
                 set_gradient(params, &list[0]);
                 let n = list.len();
-                self.message = Some(format!(
-                    "Loaded {}{}{}",
-                    list[0].name,
-                    if n > 1 {
-                        format!(" (1 of {n} in {name}; pick another from the list)")
-                    } else {
-                        format!(" from {name}")
-                    },
-                    if list[0].notes.is_empty() {
-                        String::new()
-                    } else {
-                        format!(". Not kept: {}.", list[0].notes.join("; "))
-                    }
-                ));
+                let title = &list[0].name;
+                let said = if n > 1 {
+                    tr_args(
+                        "Loaded {title} (1 of {n} in {name}; pick another from the list)",
+                        &[("title", title), ("n", &n), ("name", &name)],
+                    )
+                } else {
+                    tr_args(
+                        "Loaded {title} from {name}",
+                        &[("title", title), ("name", &name)],
+                    )
+                };
+                self.message = Some(if list[0].notes.is_empty() {
+                    said
+                } else {
+                    let kept: Vec<String> = list[0].notes.iter().map(|n| tr_str(n)).collect();
+                    tr_args(
+                        "{said}. Not kept: {kept}.",
+                        &[("said", &said), ("kept", &kept.join("; "))],
+                    )
+                });
                 self.grd = Some((name.to_string(), list));
             }
-            Err(e) => self.message = Some(format!("{name}: {e}")),
+            Err(e) => {
+                self.message = Some(tr_args(
+                    "{name}: {e}",
+                    &[("name", &name), ("e", &shown(&e.to_string()))],
+                ))
+            }
         }
     }
 
@@ -1814,8 +1862,9 @@ impl App {
         }
         match formats::presets::parse_alv(bytes) {
             Ok(sets) if sets.is_empty() => {
-                self.message = Some(format!(
-                    "{name} holds only default levels: nothing to load."
+                self.message = Some(tr_args(
+                    "{name} holds only default levels: nothing to load.",
+                    &[("name", &name)],
                 ))
             }
             Ok(sets) => {
@@ -1828,15 +1877,24 @@ impl App {
                 params.insert("out_white".into(), serde_json::json!(l.out_white));
                 if sets.len() > 1 {
                     let left: Vec<&str> = sets[1..].iter().map(|l| l.channel).collect();
-                    self.message = Some(format!(
-                        "Loaded the {} set of {name}. Its {} set{} can be loaded one at a time from an agent (add_levels_file adds them all as layers).",
-                        l.channel,
-                        left.join(" and "),
-                        if left.len() == 1 { "" } else { "s" }
+                    self.message = Some(tr_n(
+                        "Loaded the {channel} set of {name}. Its {left} set can be loaded one at a time from an agent (add_levels_file adds them all as layers).",
+                        "Loaded the {channel} set of {name}. Its {left} sets can be loaded one at a time from an agent (add_levels_file adds them all as layers).",
+                        left.len() as u64,
+                        &[
+                            ("channel", &l.channel),
+                            ("name", &name),
+                            ("left", &left.join(" and ")),
+                        ],
                     ));
                 }
             }
-            Err(e) => self.message = Some(format!("{name}: {e}")),
+            Err(e) => {
+                self.message = Some(tr_args(
+                    "{name}: {e}",
+                    &[("name", &name), ("e", &shown(&e.to_string()))],
+                ))
+            }
         }
     }
 
@@ -1855,8 +1913,9 @@ impl App {
                 self.cube_name = name.to_string();
             }
             None => {
-                self.message = Some(format!(
-                    "{name} is not a 3D color lookup table (.cube) that Pixtorium can read."
+                self.message = Some(tr_args(
+                    "{name} is not a 3D color lookup table (.cube) that Pixtorium can read.",
+                    &[("name", &name)],
                 ))
             }
         }
@@ -1896,7 +1955,7 @@ impl App {
         // W-23: a picture too large to hold is refused from its header,
         // before decoding it takes (and, in the browser, keeps) the memory.
         if let Err(e) = room_to_open(&p.bytes, hint, crate::mem::room_for) {
-            self.message = Some(e);
+            self.message = Some(shown(&e));
             return;
         }
         let (stack, notes) = match formats::open_layers_noted(&p.bytes, hint) {
@@ -1921,7 +1980,8 @@ impl App {
                 }
                 self.add_layered_doc(p.name, p.path, stack);
                 if !notes.is_empty() {
-                    self.message = Some(notes.join(" "));
+                    self.message =
+                        Some(notes.iter().map(|n| shown(n)).collect::<Vec<_>>().join(" "));
                     self.open_note = self.message.clone();
                 }
             }
@@ -1945,7 +2005,7 @@ impl App {
             platform::Purpose::ClipboardNew => self.new_from_picture(img, alpha),
             platform::Purpose::Clipboard => {
                 if self.docs.is_empty() {
-                    self.add_doc(format!("Pasted{}", self.next_id), None, img);
+                    self.add_doc(tr_args("Pasted{n}", &[("n", &self.next_id)]), None, img);
                     if let Some(d) = self.docs.last_mut() {
                         d.mark_unsaved();
                     }
@@ -2001,7 +2061,7 @@ impl App {
                 // UX-27: as on the desktop, flattening says so.
                 if !layered && doc.stack.layers.len() > 1 {
                     self.message = Some(
-                        "Saved the visible result, flattened; save as .ora to keep the layers."
+                        tr("Saved the visible result, flattened; save as .ora to keep the layers.")
                             .into(),
                     );
                 }
@@ -2027,13 +2087,13 @@ impl App {
                     return; // tests: as if canceled
                 }
                 let mut d = rfd::FileDialog::new()
-                    .set_title("Save As")
+                    .set_title(tr("Save As"))
                     .set_file_name(&name);
                 if doc.stack.layers.len() > 1 {
-                    d = d.add_filter("OpenRaster (keeps layers)", &["ora"]);
+                    d = d.add_filter(tr("OpenRaster (keeps layers)"), &["ora"]);
                 }
                 for f in Format::ALL {
-                    d = d.add_filter(f.description(), f.extensions());
+                    d = d.add_filter(f.ui_description(), f.extensions());
                 }
                 d.save_file()
             }
@@ -2045,7 +2105,7 @@ impl App {
             Ok(()) => {
                 if flattened {
                     self.message = Some(
-                        "Saved the visible result, flattened; save as .ora to keep the layers."
+                        tr("Saved the visible result, flattened; save as .ora to keep the layers.")
                             .into(),
                     );
                 }
@@ -2054,10 +2114,9 @@ impl App {
                     let fmt = Format::from_path(&path).filter(|_| !formats::is_layered_path(&path));
                     match fmt {
                         Some(f) if formats::metadata::keeps(f) => {}
-                        Some(f) => self.message = Some(formats::metadata::dropped_note(f)),
+                        Some(f) => self.message = Some(shown(&formats::metadata::dropped_note(f))),
                         None => self.message = Some(
-                            "Photo details (camera, copyright) are not kept in an OpenRaster file."
-                                .into(),
+                            tr("Photo details (camera, copyright) are not kept in an OpenRaster file.").into(),
                         ),
                     }
                 }
@@ -2090,13 +2149,13 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         match self.test_clipboard.clone().or_else(clipboard_image) {
             Some((img, alpha)) => self.new_from_picture(img, Some(alpha)),
-            None => self.message = Some("The clipboard holds no picture.".into()),
+            None => self.message = Some(tr("The clipboard holds no picture.").into()),
         }
     }
 
     /// UX-197: a new image of `img`, named "Pasted N", not yet saved.
     fn new_from_picture(&mut self, img: Image, alpha: Option<Mask>) {
-        let mut stack = crate::engine::layers::Stack::new(img);
+        let mut stack = crate::i18n::as_person(|| crate::engine::layers::Stack::new(img));
         if let Some(a) = alpha.filter(|a| a.data.iter().any(|&v| v < 255))
             && let crate::engine::layers::Content::Pixels { alpha, .. } =
                 &mut stack.layers[0].content
@@ -2104,7 +2163,7 @@ impl App {
         {
             *alpha = a;
         }
-        self.add_layered_doc(format!("Pasted{}", self.next_id), None, stack);
+        self.add_layered_doc(tr_args("Pasted{n}", &[("n", &self.next_id)]), None, stack);
         if let Some(d) = self.docs.last_mut() {
             d.mark_unsaved();
         }
@@ -2164,12 +2223,12 @@ impl App {
             self.message = None;
             match clipboard_image() {
                 Some((img, _)) => {
-                    self.add_doc(format!("Pasted{}", self.next_id), None, img);
+                    self.add_doc(tr_args("Pasted{n}", &[("n", &self.next_id)]), None, img);
                     if let Some(d) = self.docs.last_mut() {
                         d.mark_unsaved();
                     }
                 }
-                None => self.message = Some("The clipboard holds no picture.".into()),
+                None => self.message = Some(tr("The clipboard holds no picture.").into()),
             }
             return;
         }
@@ -2187,7 +2246,7 @@ impl App {
                 self.execute(Cmd::Paste, p);
             }
             Cmd::PasteOptions => self.open_op_dialog(Cmd::Paste),
-            Cmd::Open => self.files.request(platform::Purpose::Open, "Open"),
+            Cmd::Open => self.files.request(platform::Purpose::Open, n_("Open")),
             Cmd::Save => self.save(false),
             Cmd::SaveAs => self.save(true),
             Cmd::Export => {
@@ -2205,10 +2264,10 @@ impl App {
                         .path
                         .as_deref()
                         .and_then(|p| formats::open_layers(p).ok())
-                        .unwrap_or_else(|| Stack::new(img));
+                        .unwrap_or_else(|| crate::i18n::as_person(|| Stack::new(img)));
                     #[cfg(target_arch = "wasm32")]
-                    let stack = Stack::new(img);
-                    d.push_stack_undo("Reload");
+                    let stack = crate::i18n::as_person(|| Stack::new(img));
+                    d.push_stack_undo(n_("Reload"));
                     d.set_stack(stack);
                     d.mark_clean();
                 }
@@ -2244,14 +2303,14 @@ impl App {
                     .docs
                     .get(self.active)
                     .and_then(|d| Selection::all(d.img.w, d.img.h));
-                self.set_selection("Select all", s);
+                self.set_selection(n_("Select all"), s);
                 self.record_step(Some(crate::engine::macros::Step::tool(
                     "select",
                     serde_json::json!({"shape": "all"}),
                 )));
             }
             Cmd::SelectNone => {
-                self.set_selection("Deselect", None);
+                self.set_selection(n_("Deselect"), None);
                 self.record_step(Some(crate::engine::macros::Step::tool(
                     "select",
                     serde_json::json!({"shape": "none"}),
@@ -2265,7 +2324,7 @@ impl App {
                         .get(self.active)
                         .and_then(|d| Selection::all(d.img.w, d.img.h)),
                 };
-                self.set_selection("Invert selection", s);
+                self.set_selection(n_("Invert selection"), s);
                 self.record_step(Some(crate::engine::macros::Step::tool(
                     "select",
                     serde_json::json!({"shape": "invert"}),
@@ -2296,9 +2355,9 @@ impl App {
                 if self.selection().is_some() {
                     self.invoke(Cmd::Copy, ctx);
                 }
-                self.clear_area("Cut");
+                self.clear_area(n_("Cut"));
             }
-            Cmd::Clear => self.clear_area("Clear"),
+            Cmd::Clear => self.clear_area(n_("Clear")),
             Cmd::GenerativeFill => self.open_generative(crate::assistant::generative::Kind::Fill),
             Cmd::GenerativeExpand => {
                 self.open_generative(crate::assistant::generative::Kind::Expand)
@@ -2380,7 +2439,7 @@ impl App {
             Cmd::Size => {
                 let (nw, nh) = params.new_size;
                 if nw == 0 || nh == 0 || nw.saturating_mul(nh) > MAX_PIXELS {
-                    self.message = Some("Incorrect parameters.".into());
+                    self.message = Some(tr("Incorrect parameters.").into());
                     return;
                 }
                 return self.run_geometry_task(
@@ -2403,14 +2462,14 @@ impl App {
                     Some((img, alpha)) => {
                         self.start_paste(apply::paste_fragment_with(img, Some(alpha), &params))
                     }
-                    None => self.message = Some("The clipboard holds no picture.".into()),
+                    None => self.message = Some(tr("The clipboard holds no picture.").into()),
                 }
                 return;
             }
             Cmd::PasteFrom => {
                 self.paste_params = Some(params);
                 self.files
-                    .request(platform::Purpose::PasteFrom, "Paste from");
+                    .request(platform::Purpose::PasteFrom, n_("Paste from"));
                 return;
             }
             _ => {}
@@ -2421,11 +2480,11 @@ impl App {
     fn new_image(&mut self, p: &OpParams) {
         let (w, h) = p.new_size;
         if w == 0 || h == 0 || w.saturating_mul(h) > MAX_PIXELS {
-            self.message = Some("Incorrect parameters.".into());
+            self.message = Some(tr("Incorrect parameters.").into());
             return;
         }
         self.add_doc(
-            format!("Untitled{}", self.next_id),
+            tr_args("Untitled{n}", &[("n", &self.next_id)]),
             None,
             Image::new(w, h, [255; 3]),
         );
@@ -2470,9 +2529,12 @@ impl App {
                 match formats::encode_rgba(&img, &alpha, Format::Png) {
                     Ok(png) => self.files.copy_png(
                         png,
-                        format!("Copied {} × {} to the clipboard", img.w, img.h),
+                        tr_args(
+                            "Copied {w} × {h} to the clipboard",
+                            &[("w", &img.w), ("h", &img.h)],
+                        ),
                     ),
-                    Err(e) => self.message = Some(format!("Can't copy: {e}")),
+                    Err(e) => self.message = Some(tr_args("Can't copy: {e}", &[("e", &e)])),
                 }
             }
             #[cfg(not(target_arch = "wasm32"))]
@@ -2496,15 +2558,21 @@ impl App {
                     Ok(()) => {
                         let until = self.egui.input(|i| i.time) + 4.0;
                         self.notice = Some((
-                            format!("Copied {} × {} to the clipboard", img.w, img.h),
+                            tr_args(
+                                "Copied {w} × {h} to the clipboard",
+                                &[("w", &img.w), ("h", &img.h)],
+                            ),
                             until,
                         ));
                     }
-                    Err(e) => self.message = Some(format!("Can't copy to the clipboard: {e}")),
+                    Err(e) => {
+                        self.message =
+                            Some(tr_args("Can't copy to the clipboard: {e}", &[("e", &e)]))
+                    }
                 }
             }
             Cmd::Clip if selected.is_none() => {
-                self.message = Some("Select the area to crop to first.".into())
+                self.message = Some(tr("Select the area to crop to first.").into())
             }
             Cmd::Clip => self.run_geometry_task(
                 job_title(cmd),
@@ -2529,7 +2597,7 @@ impl App {
                 );
             }
             Cmd::Move if selected.is_none() => {
-                self.message = Some("Select the area to duplicate first.".into())
+                self.message = Some(tr("Select the area to duplicate first.").into())
             }
             Cmd::Rubber => {
                 self.state = State::Rubber {
@@ -2624,7 +2692,8 @@ impl App {
         };
         if b.is_whole(vec2(d.img.w as f32, d.img.h as f32)) {
             self.message = Some(
-                "Drag the frame's edges or corners to crop, or outside it to straighten.".into(),
+                tr("Drag the frame's edges or corners to crop, or outside it to straighten.")
+                    .into(),
             );
             return;
         }
@@ -2754,7 +2823,7 @@ impl App {
             return;
         };
         if let Some(why) = d.pixel_refusal() {
-            self.message = Some(why.into());
+            self.message = Some(shown(why));
             return;
         }
         // Filters must not mix in the color under transparent pixels (not
@@ -2821,7 +2890,7 @@ impl App {
             return;
         };
         if let Some(why) = d.pixel_refusal() {
-            self.message = Some(why.into());
+            self.message = Some(shown(why));
             return;
         }
         if backup {
@@ -2947,7 +3016,7 @@ impl App {
         let Some(d) = self.docs.get_mut(self.active) else {
             return;
         };
-        d.push_undo("Slow");
+        d.push_undo(n_("Slow"));
         let (tx, rx) = mpsc::channel();
         let img = Image::new(d.img.w, d.img.h, [0; 3]);
         std::thread::spawn(move || {
@@ -2978,7 +3047,7 @@ impl App {
         if let Some((tx, body)) = self.agent_waiting.take() {
             let _ = tx.send(Some(agent::failure(&body, "canceled")));
         }
-        self.notice = Some(("Stopped".into(), self.egui.input(|i| i.time) + 3.0));
+        self.notice = Some((tr("Stopped").into(), self.egui.input(|i| i.time) + 3.0));
     }
 
     fn poll_job(&mut self, ctx: &egui::Context) {
@@ -3020,7 +3089,7 @@ impl App {
                                         Some(&m),
                                         Some(job_label),
                                     ) {
-                                        self.message = Some(e);
+                                        self.message = Some(shown(&e));
                                     } else if note.is_some() {
                                         // UX-93: say what it found, plainly.
                                         self.message = note;
@@ -3059,12 +3128,12 @@ impl App {
                                 self.notice = None;
                                 // The real reason replaces "could not be made".
                                 self.message = None;
-                                self.panel_error = Some((op.name, p.clone(), e));
+                                self.panel_error = Some((op.name, p.clone(), shown(&e)));
                                 self.dialog = Some(Dialog::Catalog(op, p));
                                 self.panel.visible = true;
                                 self.panel.tab = shell::DockTab::Operation;
                             }
-                            None => self.message = Some(e),
+                            None => self.message = Some(shown(&e)),
                         }
                     }
                 }
@@ -3074,7 +3143,7 @@ impl App {
             }
             Err(mpsc::TryRecvError::Disconnected) => {
                 self.job = None;
-                self.message = Some("Operation failed.".into());
+                self.message = Some(tr("Operation failed.").into());
             }
         }
     }
@@ -3122,7 +3191,7 @@ impl App {
     }
 
     fn accept_place(&mut self) {
-        self.accept_place_as("Place");
+        self.accept_place_as(n_("Place"));
     }
 
     /// Places the floating piece, named `label` in History.
@@ -3140,7 +3209,7 @@ impl App {
             r.height().round().max(1.0) as usize,
         );
         if w.saturating_mul(h) > MAX_PIXELS {
-            self.message = Some("Fragment too large.".into());
+            self.message = Some(tr("Fragment too large.").into());
             return;
         }
         if pl.to_layer {
@@ -3216,7 +3285,7 @@ impl App {
                 // M-9: Escape cancels an open transform first.
                 Event::Escape if self.transform.is_some() => self.transform_close(false),
                 Event::Escape => match self.state {
-                    State::Idle => self.set_selection("Deselect", None),
+                    State::Idle => self.set_selection(n_("Deselect"), None),
                     _ => self.state = State::Idle,
                 },
                 Event::Transform(a) => self.transform_live(a),
@@ -3224,7 +3293,7 @@ impl App {
                 Event::TransformBack(a) => self.transform_live(a),
                 Event::Picked(Some(c)) => self.tools.color = c,
                 Event::Picked(None) => {
-                    self.message = Some(TRANSPARENT_PICK.into());
+                    self.message = Some(tr(TRANSPARENT_PICK).into());
                 }
                 Event::CropSet(b) => self.crop = Some(b),
                 Event::CropApply => self.apply_crop(),
@@ -3256,8 +3325,7 @@ impl App {
                     if t.shape_width == 0 && !(t.shape_fill && t.shape_kind.closed()) {
                         // L-3: nothing to draw is no step; say why.
                         self.message = Some(
-                            "Nothing to draw: Width is 0 and Fill is off. Set a width or turn Fill on."
-                                .into(),
+                            tr("Nothing to draw: Width is 0 and Fill is off. Set a width or turn Fill on.").into(),
                         );
                     } else if let Some(op) = catalog::find("shape") {
                         let t = &self.tools;
@@ -3295,8 +3363,7 @@ impl App {
                 Event::ObjectAt(p, how) => self.select_object_at(p, how.engine()),
                 #[cfg(target_arch = "wasm32")]
                 Event::ObjectAt(..) => self.message = Some(
-                    "Object selection needs the desktop app (it runs a model on this computer)."
-                        .into(),
+                    tr("Object selection needs the desktop app (it runs a model on this computer).").into(),
                 ),
                 Event::Heal(points) => {
                     let r = (self.tools.heal_size as f64 / 2.0).max(1.0);
@@ -3325,10 +3392,10 @@ impl App {
                         canvas::Shape::Lasso(_) => (AreaKind::Freehand, false),
                     };
                     let label = match kind {
-                        AreaKind::Ellipse => "Ellipse selection",
-                        AreaKind::Polygon => "Polygon selection",
-                        AreaKind::Freehand => "Lasso selection",
-                        _ => "Rectangle selection",
+                        AreaKind::Ellipse => n_("Ellipse selection"),
+                        AreaKind::Polygon => n_("Polygon selection"),
+                        AreaKind::Freehand => n_("Lasso selection"),
+                        _ => n_("Rectangle selection"),
                     };
                     let s = Selection::combine(d.selection.as_ref(), mask, kind, elliptic, op);
                     self.set_selection(label, s);
@@ -3355,14 +3422,14 @@ impl App {
                     );
                     let s =
                         Selection::combine(d.selection.as_ref(), m, AreaKind::MagicWand, false, op);
-                    self.set_selection("Magic wand", s);
+                    self.set_selection(n_("Magic wand"), s);
                 }
                 Event::TextAt(p, op) => self.text_at(p, op),
                 Event::MoveSelection(dx, dy) => {
                     let s = self.selection().and_then(|s| s.translated(dx, dy));
-                    self.set_selection("Move selection", s);
+                    self.set_selection(n_("Move selection"), s);
                 }
-                Event::Deselect => self.set_selection("Deselect", None),
+                Event::Deselect => self.set_selection(n_("Deselect"), None),
                 Event::BrushDown { erase } => self.brush_down(erase),
                 Event::BrushDab(p) if self.docs.get(self.active).is_some_and(|d| d.edit_mask) => {
                     self.mask_dab(p)
@@ -3538,14 +3605,14 @@ impl App {
         self.ensure_brush();
         let backup = self.tools.backup;
         if let Some(why) = self.docs.get(self.active).and_then(|d| d.pixel_refusal()) {
-            self.message = Some(why.into());
+            self.message = Some(shown(why));
             return;
         }
         if let (Some(s), Some(d)) = (&mut self.brush, self.docs.get_mut(self.active)) {
             s.opaque = d.active_is_opaque();
             // One undo step per stroke.
             if backup {
-                d.push_undo("Brush stroke");
+                d.push_undo(n_("Brush stroke"));
             }
             s.stroke = Some(sel::Stroke::begin(3));
             s.last = None;
@@ -3565,7 +3632,7 @@ impl App {
             return;
         }
         if self.mask_stroke.is_none() {
-            d.push_stack_undo("Paint mask");
+            d.push_stack_undo(n_("Paint mask"));
             self.mask_stroke = Some(None);
         }
         let last = self.mask_stroke.flatten();
@@ -3649,7 +3716,7 @@ impl App {
         let push = cmd == Cmd::Move && fx.params.push;
         if cmd == Cmd::Move && !push && !s.erase && s.clone_offset.is_none() {
             let Some(r) = s.clone_ref else {
-                self.message = Some("Shift-click the spot to clone from first".into());
+                self.message = Some(tr("Shift-click the spot to clone from first").into());
                 return;
             };
             s.clone_offset = Some(((r.x - p.x).round() as i64, (r.y - p.y).round() as i64));
@@ -4215,7 +4282,7 @@ impl App {
                     },
                 };
                 self.effect_gen += 1;
-                self.message = Some("Shift-click the spot to clone from, then paint".into());
+                self.message = Some(tr("Shift-click the spot to clone from, then paint").into());
             }
             BrushPick::Preset(k) => {
                 let p = &BRUSH_PRESETS[k];
@@ -4275,7 +4342,7 @@ impl App {
             Some(q) => *q = p,
             None => t.brush_presets.push(p),
         }
-        self.message = Some(format!("Saved the brush as \"{name}\""));
+        self.message = Some(tr_args("Saved the brush as \"{name}\"", &[("name", &name)]));
     }
 
     /// UX-179: brings saved brush `i` back.
@@ -4373,9 +4440,9 @@ impl App {
                     }
                 }
                 let s = Selection::combine(d.selection.as_ref(), full, AreaKind::Text, false, op);
-                self.set_selection("Text selection", s);
+                self.set_selection(n_("Text selection"), s);
             }
-            _ => self.message = Some("Can't render this text.".into()),
+            _ => self.message = Some(tr("Can't render this text.").into()),
         }
     }
 
@@ -4449,7 +4516,7 @@ impl App {
             }
             // M-13: a lock says so and opens nothing.
             if let Some(why) = d.stack.refused(&LayerCmd::Transform(a)) {
-                self.message = Some(why.into());
+                self.message = Some(shown(why));
                 return;
             }
             let Some(bounds) = self.frame_view().map(|f| f.bounds) else {
@@ -4533,7 +4600,7 @@ impl App {
             q.tex = None;
         }
         if let Err(e) = d.transform_live(&s.original, &a, s.cover.as_ref(), s.selection.clone()) {
-            self.message = Some(e);
+            self.message = Some(shown(&e));
             let s = self.transform.take().expect("the open transform");
             self.docs[self.active].transform_cancel(&s.original, s.selection, s.modified);
         }
@@ -4555,7 +4622,7 @@ impl App {
             if let Err(e) =
                 d.transform_commit(&s.original, &s.affine, s.cover.as_ref(), s.selection)
             {
-                self.message = Some(e);
+                self.message = Some(shown(&e));
             }
         } else {
             d.transform_cancel(&s.original, s.selection, s.modified);
@@ -4597,16 +4664,16 @@ impl App {
         };
         let locks = d.stack.active_locks();
         if locks.place() {
-            return "The layer's position is locked: it cannot be moved or transformed (Lock position in Layers)".into();
+            return tr("The layer's position is locked: it cannot be moved or transformed (Lock position in Layers)").into();
         }
         let l = d.stack.active_layer();
         let zone = self.interaction.zone;
         let open = self.transform.as_ref().is_some_and(|s| s.doc == d.id);
         if locks.pixels() {
-            return "The layer's pixels are locked: it can be moved but not scaled or turned (Lock image pixels in Layers)".into();
+            return tr("The layer's pixels are locked: it can be moved but not scaled or turned (Lock image pixels in Layers)").into();
         }
         if l.is_group() {
-            return "Drag to move the group with its contents · arrow keys nudge it (a group has no transform handles)".into();
+            return tr("Drag to move the group with its contents · arrow keys nudge it (a group has no transform handles)").into();
         }
         if l.text.is_some()
             && zone.is_some_and(|z| {
@@ -4614,14 +4681,14 @@ impl App {
                     == crate::ops::transform::Shape::Turned
             })
         {
-            return "Turning or scaling one way makes the text a pixel layer; moving and corner-dragging keep it editable".into();
+            return tr("Turning or scaling one way makes the text a pixel layer; moving and corner-dragging keep it editable").into();
         }
         if open {
-            return "Transforming: drag the handles again to adjust, inside to move · Enter applies as one step, Esc cancels".into();
+            return tr("Transforming: drag the handles again to adjust, inside to move · Enter applies as one step, Esc cancels").into();
         }
         // M-7: no frame, and why.
         if l.is_adjustment() && l.mask.is_none() {
-            return "An adjustment layer without a mask has nothing to move or transform (add one with Layer › Layer mask)".into();
+            return tr("An adjustment layer without a mask has nothing to move or transform (add one with Layer › Layer mask)").into();
         }
         if let Some((key, None)) = self.move_bounds_cache
             && key == (d.id, d.version, d.stack.active)
@@ -4629,13 +4696,13 @@ impl App {
                 .stack
                 .transform_lifts(d.selection.as_ref().map(|s| &s.mask))
         {
-            return "The layer is empty: there is nothing to move or transform".into();
+            return tr("The layer is empty: there is nothing to move or transform").into();
         }
         match zone {
-            Some(canvas::Zone::Rotate) => "Drag to turn about the center · Shift turns in 15° steps".into(),
-            Some(canvas::Zone::Scale(canvas::Handle::L | canvas::Handle::R | canvas::Handle::T | canvas::Handle::B)) => "Drag to scale this way only".into(),
-            Some(canvas::Zone::Scale(_)) => "Drag to scale, keeping the proportions · Shift scales freely".into(),
-            _ => "Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10".into(),
+            Some(canvas::Zone::Rotate) => tr("Drag to turn about the center · Shift turns in 15° steps").into(),
+            Some(canvas::Zone::Scale(canvas::Handle::L | canvas::Handle::R | canvas::Handle::T | canvas::Handle::B)) => tr("Drag to scale this way only").into(),
+            Some(canvas::Zone::Scale(_)) => tr("Drag to scale, keeping the proportions · Shift scales freely").into(),
+            _ => tr("Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10").into(),
         }
     }
 
@@ -4687,7 +4754,7 @@ impl App {
                 Some(flat) => match catalog::resolve_auto(op, &params, &flat) {
                     Ok(p) => p,
                     Err(e) => {
-                        self.message = Some(e);
+                        self.message = Some(shown(&e));
                         return;
                     }
                 },
@@ -4722,7 +4789,7 @@ impl App {
                     }
                     d.set_stack(Stack::new(img));
                 }
-                Err(e) => self.message = Some(e),
+                Err(e) => self.message = Some(shown(&e)),
             }
             return;
         }
@@ -4734,7 +4801,7 @@ impl App {
         let clear = match self.clearing_for(op, &params) {
             Ok(c) => c,
             Err(e) => {
-                self.message = Some(e);
+                self.message = Some(shown(&e));
                 return;
             }
         };
@@ -4786,7 +4853,7 @@ impl App {
             return;
         };
         if let Some(why) = d.pixel_refusal() {
-            self.message = Some(why.into());
+            self.message = Some(shown(why));
             return;
         }
         if backup {
@@ -4847,9 +4914,9 @@ impl App {
             let clear = self.clearing_for(op, &params);
             if let Some(d) = self.doc() {
                 if let Some(why) = d.pixel_refusal() {
-                    self.message = Some(why.into());
+                    self.message = Some(shown(why));
                 } else if let Err(why) = &clear {
-                    self.message = Some(why.clone());
+                    self.message = Some(shown(why));
                 } else {
                     if backup {
                         d.push_undo(&history_title(op, &params));
@@ -4889,7 +4956,7 @@ impl App {
             let fill = apply::is_fill(cmd).then(|| self.fill_cover()).flatten();
             if let Some(d) = self.doc() {
                 if let Some(why) = d.pixel_refusal() {
-                    self.message = Some(why.into());
+                    self.message = Some(shown(why));
                 } else {
                     if backup {
                         d.push_undo(job_title(cmd));
@@ -6149,15 +6216,16 @@ impl App {
     /// selection nothing is cleared, and it says so.
     fn clear_area(&mut self, label: &str) {
         let Some(w) = self.selection().map(|s| s.coverage(edge(self.tools.edge))) else {
-            self.message = Some(format!(
-                "{label}: select an area first; it works inside the selection."
+            self.message = Some(tr_args(
+                "{label}: select an area first; it works inside the selection.",
+                &[("label", &tr_str(label))],
             ));
             return;
         };
         if let Some(d) = self.docs.get_mut(self.active)
             && let Err(e) = d.clear_area(label, &w)
         {
-            self.message = Some(e);
+            self.message = Some(shown(&e));
         }
         self.preview = Default::default();
     }
@@ -6210,15 +6278,15 @@ impl App {
                         let now = ui.input(|i| i.time);
                         let recent = self.agent_activity.as_ref().filter(|(_, t)| now - t < AGENT_LABEL_SECS);
                         let (text, strong) = match recent {
-                            Some((what, _)) => (format!("Agent: {what}"), true),
-                            None => ("Agents on".to_string(), false),
+                            Some((what, _)) => (tr_args("Agent: {what}", &[("what", &what)]), true),
+                            None => (tr("Agents on").to_string(), false),
                         };
                         let color = ui.visuals().hyperlink_color;
                         let mut rt = RichText::new(text).color(color);
                         if strong {
                             rt = rt.strong();
                         }
-                        let tip = format!("AI agents can edit the open images through MCP at {}", self.agent_url());
+                        let tip = tr_args("AI agents can edit the open images through MCP at {url}", &[("url", &self.agent_url())]);
                         ui.label(rt).on_hover_text(tip);
                         // A status light: filled while an agent is working.
                         let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), egui::Sense::hover());
@@ -6256,14 +6324,14 @@ impl App {
                 // recording a macro shows, as Photoshop's Actions do.
                 if let Some(r) = &self.recording {
                     ui.label(
-                        RichText::new(format!("\u{25cf} Recording a macro ({})", r.steps.len()))
+                        RichText::new(tr_args("\u{25cf} Recording a macro ({n})", &[("n", &r.steps.len())]))
                             .color(Color32::from_rgb(220, 60, 60)),
                     );
                 }
                 if let Some(job) = &self.job {
                     ui.spinner();
                     ui.label(format!("{}…", catalog_ui::title_shown(job.title)));
-                    if ui.small_button("Stop").on_hover_text("Cancel this and keep the picture as it was").clicked() {
+                    if ui.small_button(tr("Stop")).on_hover_text(tr("Cancel this and keep the picture as it was")).clicked() {
                         stop = true;
                     }
                 } else if self.brush.as_ref().is_some_and(|s| s.preparing.is_some()) {
@@ -6278,34 +6346,34 @@ impl App {
                         (until - ui.input(|i| i.time)).max(0.0),
                     ));
                 } else if self.docs.is_empty() {
-                    ui.label("Open an image to start (Ctrl+O), or drop files on the window");
+                    ui.label(tr("Open an image to start (Ctrl+O), or drop files on the window"));
                 } else {
-                    let what = if self.selection().is_some() { "the selection" } else { "the whole image" };
+                    let what = if self.selection().is_some() { tr("the selection") } else { tr("the whole image") };
                     let hint = match (&self.state, self.tools.tool) {
-                        (State::Place(_), _) => "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply".to_string(),
-                        (State::Rubber { .. }, _) => "Drag a point to where it should go, then Apply".to_string(),
+                        (State::Place(_), _) => tr("Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply").to_string(),
+                        (State::Rubber { .. }, _) => tr("Drag a point to where it should go, then Apply").to_string(),
                         (_, Tool::Brush) => brush_hint(&self.brush_effect_name()).to_string(),
-                        (_, Tool::Gradient) => format!("Drag from where the gradient starts to where it ends · in {what}"),
-                        (_, Tool::Shape) if self.tools.shape_kind.closed() => format!("Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"),
-                        (_, Tool::Shape) => format!("Drag from where the {} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}", self.tools.shape_kind.title().to_lowercase()),
+                        (_, Tool::Gradient) => tr_args("Drag from where the gradient starts to where it ends · in {what}", &[("what", &what)]),
+                        (_, Tool::Shape) if self.tools.shape_kind.closed() => tr_args("Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}", &[("what", &what)]),
+                        (_, Tool::Shape) => tr_args("Drag from where the {shape} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}", &[("shape", &tr(self.tools.shape_kind.title()).to_lowercase()), ("what", &what)]),
                         (_, Tool::Ruler) => match self.ruler_line() {
                             Some((a, b)) => tools::ruler_text(a, b),
-                            None => "Drag on the picture to measure a distance and an angle".to_string(),
+                            None => tr("Drag on the picture to measure a distance and an angle").to_string(),
                         },
-                        (_, Tool::Eyedropper) => "Click the image to pick the current color".to_string(),
+                        (_, Tool::Eyedropper) => tr("Click the image to pick the current color").to_string(),
                         (_, Tool::Move) => self.move_hint(),
-                        (_, Tool::Object) => "Click an object to select it · Shift-click adds · Alt-click subtracts".to_string(),
-                        (_, Tool::Heal) => "Click a blemish, or brush along a scratch; it heals from the texture around it".to_string(),
-                        (_, Tool::Crop) if self.dialog.is_some() => "Crop waits until the open panel is applied or cancelled".to_string(),
-                        (_, Tool::Crop) => "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops".to_string(),
+                        (_, Tool::Object) => tr("Click an object to select it · Shift-click adds · Alt-click subtracts").to_string(),
+                        (_, Tool::Heal) => tr("Click a blemish, or brush along a scratch; it heals from the texture around it").to_string(),
+                        (_, Tool::Crop) if self.dialog.is_some() => tr("Crop waits until the open panel is applied or cancelled").to_string(),
+                        (_, Tool::Crop) => tr("Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops").to_string(),
                         (_, t) => {
                             let how = match t {
-                                Tool::Polygon => "Click the corners, double-click to close",
-                                Tool::Text => "Click where the text starts",
-                                Tool::Wand => "Click a color",
-                                _ => "Drag to select",
+                                Tool::Polygon => tr("Click the corners, double-click to close"),
+                                Tool::Text => tr("Click where the text starts"),
+                                Tool::Wand => tr("Click a color"),
+                                _ => tr("Drag to select"),
                             };
-                            format!("{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}")
+                            tr_args("{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}", &[("how", &how), ("what", &what)])
                         }
                     };
                     say(ui, RichText::new(hint).weak());
@@ -6339,8 +6407,8 @@ impl App {
                 let mut result = None;
                 egui::Modal::new(egui::Id::new("save-name")).show(ctx, |ui| {
                     ui.set_max_width(420.0);
-                    ui.heading("Save As");
-                    ui.label("File name (the extension picks the format)");
+                    ui.heading(tr("Save As"));
+                    ui.label(tr("File name (the extension picks the format)"));
                     if ui.text_edit_singleline(&mut name).changed() {
                         problem = None;
                     }
@@ -6348,12 +6416,12 @@ impl App {
                         ui.label(RichText::new(p.as_str()).color(Color32::from_rgb(220, 80, 60)));
                     }
                     ui.horizontal(|ui| {
-                        if ui.button("Download").clicked()
+                        if ui.button(tr("Download")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Enter))
                         {
                             result = Some(true);
                         }
-                        if ui.button("Cancel").clicked()
+                        if ui.button(tr("Cancel")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Escape))
                         {
                             result = Some(false);
@@ -6363,7 +6431,7 @@ impl App {
                 match result {
                     Some(true) => match formats::download_name(&name) {
                         Ok(name) => self.download(name),
-                        Err(why) => self.dialog = Some(Dialog::SaveName(name, Some(why))),
+                        Err(why) => self.dialog = Some(Dialog::SaveName(name, Some(shown(&why)))),
                     },
                     Some(false) => {}
                     None => self.dialog = Some(Dialog::SaveName(name, problem)),
@@ -6375,26 +6443,26 @@ impl App {
                 // OK or Cancel (Enter, Esc).
                 let mut done = None;
                 egui::Modal::new(egui::Id::new("color-range")).show(ctx, |ui| {
-                    ui.heading("Color Range");
+                    ui.heading(tr("Color Range"));
                     ui.label(
-                        RichText::new(
+                        RichText::new(tr(
                             "Selects every pixel close to the color, all over the picture, softly by how close it is.",
-                        )
+                        ))
                         .weak(),
                     );
                     ui.horizontal(|ui| {
-                        ui.label("Color");
+                        ui.label(tr("Color"));
                         ui.color_edit_button_srgb(&mut color);
-                        ui.label(RichText::new("(pick one with the Eyedropper first)").weak());
+                        ui.label(RichText::new(tr("(pick one with the Eyedropper first)")).weak());
                     });
-                    ui.add(egui::Slider::new(&mut fuzz, 1..=255).text("Fuzziness"))
-                        .on_hover_text("How far a color may be from it and still count");
+                    ui.add(egui::Slider::new(&mut fuzz, 1..=255).text(tr("Fuzziness")))
+                        .on_hover_text(tr("How far a color may be from it and still count"));
                     ui.horizontal(|ui| {
-                        if ui.button("OK").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        if ui.button(tr("OK")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter))
                         {
                             done = Some(true);
                         }
-                        if ui.button("Cancel").clicked()
+                        if ui.button(tr("Cancel")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Escape))
                         {
                             done = Some(false);
@@ -6414,23 +6482,23 @@ impl App {
                 // UX-159: a guide at a position in pixels; OK or Cancel.
                 let mut result = None;
                 egui::Modal::new(egui::Id::new("add-guide")).show(ctx, |ui| {
-                    ui.heading("Add guide");
+                    ui.heading(tr("Add guide"));
                     ui.horizontal(|ui| {
-                        ui.radio_value(&mut vertical, true, "Vertical");
-                        ui.radio_value(&mut vertical, false, "Horizontal");
+                        ui.radio_value(&mut vertical, true, tr("Vertical"));
+                        ui.radio_value(&mut vertical, false, tr("Horizontal"));
                     });
                     ui.horizontal(|ui| {
-                        ui.label("Position");
+                        ui.label(tr("Position"));
                         ui.add(egui::TextEdit::singleline(&mut at).desired_width(80.0));
-                        ui.label("px");
+                        ui.label(tr("px"));
                     });
                     let ok = at.trim().parse::<f32>().is_ok();
                     ui.horizontal(|ui| {
-                        let clicked = ui.add_enabled(ok, egui::Button::new("OK")).clicked();
+                        let clicked = ui.add_enabled(ok, egui::Button::new(tr("OK"))).clicked();
                         if ok && (clicked || ui.input(|i| i.key_pressed(egui::Key::Enter))) {
                             result = Some(true);
                         }
-                        if ui.button("Cancel").clicked()
+                        if ui.button(tr("Cancel")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Escape))
                         {
                             result = Some(false);
@@ -6453,16 +6521,16 @@ impl App {
                 // UX-151: a name, OK or Cancel (Enter, Esc).
                 let mut result = None;
                 egui::Modal::new(egui::Id::new("save-selection")).show(ctx, |ui| {
-                    ui.heading("Save selection");
-                    ui.label("Name (one already kept under it is replaced)");
+                    ui.heading(tr("Save selection"));
+                    ui.label(tr("Name (one already kept under it is replaced)"));
                     ui.text_edit_singleline(&mut name);
                     ui.horizontal(|ui| {
-                        if ui.button("OK").clicked()
+                        if ui.button(tr("OK")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Enter))
                         {
                             result = Some(true);
                         }
-                        if ui.button("Cancel").clicked()
+                        if ui.button(tr("Cancel")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Escape))
                         {
                             result = Some(false);
@@ -6479,20 +6547,20 @@ impl App {
                 // UX-148: one amount, OK or Cancel (Enter, Esc).
                 let mut done = None;
                 egui::Modal::new(egui::Id::new("modify-selection")).show(ctx, |ui| {
-                    ui.heading(format!("{} selection", how.name()));
-                    ui.label(RichText::new(how.help()).weak());
+                    ui.heading(tr_args("{how} selection", &[("how", &tr(how.name()))]));
+                    ui.label(RichText::new(tr(how.help())).weak());
                     ui.add(
                         egui::Slider::new(&mut amount, 1..=100)
                             .suffix(" px")
-                            .text("Amount"),
+                            .text(tr("Amount")),
                     );
                     ui.horizontal(|ui| {
-                        if ui.button("OK").clicked()
+                        if ui.button(tr("OK")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Enter))
                         {
                             done = Some(true);
                         }
-                        if ui.button("Cancel").clicked()
+                        if ui.button(tr("Cancel")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Escape))
                         {
                             done = Some(false);
@@ -6511,22 +6579,22 @@ impl App {
             Some(Dialog::WandOptions) => {
                 let mut close = false;
                 egui::Modal::new(egui::Id::new("wand")).show(ctx, |ui| {
-                    ui.heading("Magic wand options");
+                    ui.heading(tr("Magic wand options"));
                     let mut tol = self.tools.wand_tolerance as i32;
-                    ui.add(egui::Slider::new(&mut tol, 1..=100).text("Tolerance"))
+                    ui.add(egui::Slider::new(&mut tol, 1..=100).text(tr("Tolerance")))
                         .on_hover_text(tr(WAND_TOLERANCE_HELP));
                     self.tools.wand_tolerance = tol as u8;
                     ui.horizontal(|ui| {
-                        ui.label("Matching");
+                        ui.label(tr("Matching"));
                         ui.radio_value(&mut self.tools.wand_hsv, false, "RGB")
                             .on_hover_text(tr(WAND_RGB_HELP));
                         ui.radio_value(&mut self.tools.wand_hsv, true, "HSV")
                             .on_hover_text(tr(WAND_HSV_HELP));
                     });
-                    ui.checkbox(&mut self.tools.wand_unifold, "Contiguous")
+                    ui.checkbox(&mut self.tools.wand_unifold, tr("Contiguous"))
                         .on_hover_text(tr(WAND_CONTIGUOUS_HELP));
-                    close =
-                        ui.button("OK").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    close = ui.button(tr("OK")).clicked()
+                        || ui.input(|i| i.key_pressed(egui::Key::Enter));
                 });
                 if !close {
                     self.dialog = Some(Dialog::WandOptions);
@@ -6538,7 +6606,7 @@ impl App {
         // D-13.
         if self.release_notes {
             let mut open = true;
-            egui::Window::new("Release notes")
+            egui::Window::new(tr("Release notes"))
                 .open(&mut open)
                 .collapsible(false)
                 .default_size(vec2(520.0, 480.0))
@@ -6560,29 +6628,29 @@ impl App {
                         ui.add_space(8.0);
                         ui.vertical(|ui| {
                             ui.heading(RichText::new("Pixtorium").strong());
-                            ui.label("An approachable, AI-native image editor");
+                            ui.label(tr("An approachable, AI-native image editor"));
                             ui.label(
-                                RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION")))
+                                RichText::new(tr_args("Version {version}", &[("version", &env!("CARGO_PKG_VERSION"))]))
                                     .weak(),
                             );
                             // D-6.
                             ui.label(
-                                RichText::new(
+                                RichText::new(tr(
                                     "Open beta: expect rough edges, and keep copies of pictures that matter",
-                                )
+                                ))
                                 .color(Color32::from_rgb(220, 140, 40)),
                             );
                             ui.set_max_width(380.0);
                             // UX-245: what sets it apart, and its lineage
                             // (the one place the predecessor is named).
                             ui.add_space(6.0);
-                            ui.label("Paint with just about any effect, filter or transformation: choose the Brush, then any command.");
+                            ui.label(tr("Paint with just about any effect, filter or transformation: choose the Brush, then any command."));
                             ui.add_space(6.0);
-                            ui.label("Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career.");
-                            ui.hyperlink_to("Picture Man on GitHub", "https://github.com/gazillion101/pictureman");
+                            ui.label(tr("Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."));
+                            ui.hyperlink_to(tr("Picture Man on GitHub"), "https://github.com/gazillion101/pictureman");
                             ui.add_space(8.0);
-                            ui.label(RichText::new("© 2026 Igor Plotnikov").weak());
-                            if self.about && ui.button("OK").clicked() {
+                            ui.label(RichText::new(tr("© 2026 Igor Plotnikov")).weak());
+                            if self.about && ui.button(tr("OK")).clicked() {
                                 self.about = false;
                             }
                         });
@@ -6871,7 +6939,12 @@ impl App {
                             bytes,
                             error: None,
                         }),
-                        Err(e) => self.message = Some(format!("Can't read {name}: {e}")),
+                        Err(e) => {
+                            self.message = Some(tr_args(
+                                "Can't read {name}: {e}",
+                                &[("name", &name), ("e", &e)],
+                            ))
+                        }
                     }
                 }
                 (Some(p), _) => self.open_path(p),
@@ -6937,7 +7010,7 @@ impl App {
                                 if ui.selectable_label(active, d.title()).clicked() && !active {
                                     switch = Some(i);
                                 }
-                                if ui.small_button("×").on_hover_text("Close").clicked() {
+                                if ui.small_button("×").on_hover_text(tr("Close")).clicked() {
                                     close = Some(i);
                                 }
                             });
@@ -6989,29 +7062,29 @@ impl App {
         }
         let (tools, keys) = shortcut_lists(cfg!(target_arch = "wasm32"));
         let mut open = true;
-        egui::Window::new("Keyboard shortcuts")
+        egui::Window::new(tr("Keyboard shortcuts"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
             .vscroll(true)
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
             .show(ctx, |ui| {
-                ui.label("On a Mac, use ⌘ for Ctrl.");
+                ui.label(tr("On a Mac, use ⌘ for Ctrl."));
                 ui.add_space(6.0);
                 ui.columns(2, |cols| {
-                    cols[0].label(RichText::new("Tools").strong());
+                    cols[0].label(RichText::new(tr("Tools")).strong());
                     egui::Grid::new("tool-keys").show(&mut cols[0], |ui| {
                         for (k, n) in &tools {
                             ui.label(RichText::new(k.to_string()).monospace());
-                            ui.label(*n);
+                            ui.label(tr(n));
                             ui.end_row();
                         }
                     });
-                    cols[1].label(RichText::new("Commands").strong());
+                    cols[1].label(RichText::new(tr("Commands")).strong());
                     egui::Grid::new("command-keys").show(&mut cols[1], |ui| {
                         for (k, n) in &keys {
-                            ui.label(RichText::new(k.to_string()).monospace());
-                            ui.label(*n);
+                            ui.label(RichText::new(key_shown(k)).monospace());
+                            ui.label(tr(n));
                             ui.end_row();
                         }
                     });
@@ -7035,10 +7108,14 @@ impl App {
         match formats::open_layers_noted(s.bytes, Some(Format::Jpeg)) {
             // The first keeps its old name, "Sample photo".
             Ok((stack, _)) => {
-                let name = if i == 0 { "Sample photo" } else { s.title };
+                let name = if i == 0 {
+                    tr("Sample photo")
+                } else {
+                    tr(s.title)
+                };
                 self.add_layered_doc(name.into(), None, stack)
             }
-            Err(e) => self.message = Some(format!("Can't open the sample: {e}")),
+            Err(e) => self.message = Some(tr_args("Can't open the sample: {e}", &[("e", &e)])),
         }
     }
 
@@ -7046,7 +7123,7 @@ impl App {
     fn sample_items(ui: &mut egui::Ui) -> Option<usize> {
         let mut pick = None;
         for (i, s) in crate::engine::samples::SAMPLES.iter().enumerate() {
-            if ui.button(tr(s.title)).on_hover_text(s.credit).clicked() {
+            if ui.button(tr(s.title)).on_hover_text(tr(s.credit)).clicked() {
                 pick = Some(i);
                 ui.close();
             }
@@ -7060,10 +7137,14 @@ impl App {
         let mut recent_open = None;
         ui.vertical_centered(|ui| {
             ui.add_space((ui.available_height() * 0.28).max(20.0));
-            ui.label(RichText::new("Open a picture to start").size(22.0).strong());
+            ui.label(
+                RichText::new(tr("Open a picture to start"))
+                    .size(22.0)
+                    .strong(),
+            );
             ui.add_space(4.0);
             ui.label(
-                RichText::new("or drop a file anywhere on this window")
+                RichText::new(tr("or drop a file anywhere on this window"))
                     .weak()
                     .size(15.0),
             );
@@ -7078,15 +7159,17 @@ impl App {
                 (4, w)
             };
             let items = [
-                ("Open a picture…", None),
-                ("New image…", None),
+                (n_("Open a picture…"), None),
+                (n_("New image…"), None),
                 (
-                    "Try a sample",
-                    Some("A public-domain photo of a mountain lake; more in File › Open a sample"),
+                    n_("Try a sample"),
+                    Some(n_(
+                        "A public-domain photo of a mountain lake; more in File › Open a sample",
+                    )),
                 ),
                 (
-                    "Paste",
-                    Some("Make a new image of the picture on the clipboard"),
+                    n_("Paste"),
+                    Some(n_("Make a new image of the picture on the clipboard")),
                 ),
             ];
             let mut pick = None;
@@ -7095,7 +7178,7 @@ impl App {
                     let used = row.len() as f32 * bw + (row.len() as f32 - 1.0) * 8.0;
                     ui.add_space(((avail - used) / 2.0).max(0.0));
                     for (k, (text, tip)) in row.iter().enumerate() {
-                        let mut b = egui::Button::new(RichText::new(*text).size(16.0))
+                        let mut b = egui::Button::new(RichText::new(tr(text)).size(16.0))
                             .min_size(vec2(bw, 40.0));
                         let index = r * per_row + k;
                         if index == 0 {
@@ -7103,7 +7186,7 @@ impl App {
                         }
                         let mut resp = ui.add(b);
                         if let Some(t) = tip {
-                            resp = resp.on_hover_text(*t);
+                            resp = resp.on_hover_text(tr(t));
                         }
                         if resp.clicked() {
                             pick = Some(index);
@@ -7120,7 +7203,7 @@ impl App {
             }
             if !self.recent.is_empty() {
                 ui.add_space(24.0);
-                ui.label(RichText::new("Recent").weak());
+                ui.label(RichText::new(tr("Recent")).weak());
                 for p in self.recent.iter().take(5) {
                     let name = p.file_name().map_or_else(
                         || p.display().to_string(),
@@ -7153,16 +7236,21 @@ impl App {
         // 0 = keep open, 1 = save, 2 = don't save
         let mut choice = None;
         egui::Modal::new(egui::Id::new("close-image")).show(ctx, |ui| {
-            ui.heading(format!("Save changes to {}?", self.docs[i].name));
-            ui.label("Your changes will be lost if you don't save them.");
+            ui.heading(tr_args(
+                "Save changes to {name}?",
+                &[("name", &self.docs[i].name)],
+            ));
+            ui.label(tr("Your changes will be lost if you don't save them."));
             ui.horizontal(|ui| {
-                if ui.button("Save").clicked() {
+                if ui.button(tr("Save")).clicked() {
                     choice = Some(1);
                 }
-                if ui.button("Don't save").clicked() {
+                if ui.button(tr("Don't save")).clicked() {
                     choice = Some(2);
                 }
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.button(tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                {
                     choice = Some(0);
                 }
             });
@@ -7265,6 +7353,15 @@ mod edge_help_tests {
     }
 }
 
+/// A shortcut's key as shown: the keys are the keyboard's own words, except
+/// the few written with words of the interface.
+fn key_shown(key: &str) -> String {
+    match key {
+        "Ctrl+Plus / Minus" | "[ and ]" | "\\ (hold)" => tr_str(key),
+        _ => key.to_string(),
+    }
+}
+
 /// Help › Keyboard shortcuts (UX-11): the tools' keys (every tool there
 /// is) and the commands' keys, with "Ctrl+Shift+…" written one way, and
 /// without the keys the browser keeps for itself (`web`).
@@ -7281,39 +7378,42 @@ fn shortcut_lists(
         .map(|t| (t.key().name().to_string(), t.name()))
         .collect();
     let keys = [
-        ("Ctrl+O", "Open"),
-        ("Ctrl+N", "New image"),
-        ("Ctrl+S", "Save"),
-        ("Ctrl+Shift+S", "Save as"),
-        ("Ctrl+Shift+E", "Export"),
-        ("Ctrl+Z", "Undo"),
-        ("Ctrl+Y", "Redo"),
-        ("Ctrl+X", "Cut: copy the selection, then clear it"),
-        ("Delete", "Clear the selected area"),
-        ("Ctrl+C", "Copy"),
-        ("Ctrl+V", "Paste"),
-        ("Ctrl+A", "Select all"),
-        ("Ctrl+D", "Deselect"),
-        ("Ctrl+Shift+I", "Invert selection"),
-        ("Ctrl+K", "Search commands"),
-        ("Ctrl+W", "Close the picture"),
-        ("Ctrl+Shift+N", "New layer"),
-        ("Ctrl+J", "Duplicate layer"),
-        ("Ctrl+E", "Merge layer down"),
-        ("Ctrl+Alt+G", "Create or release clipping mask"),
-        ("Ctrl+G", "Group the layer"),
-        ("Ctrl+Shift+G", "Ungroup"),
-        ("Ctrl+0", "Fit in window"),
-        ("Ctrl+1", "Actual size"),
-        ("Ctrl+Plus / Minus", "Zoom"),
-        ("Ctrl+\\", "Second view"),
-        ("[ and ]", "Brush size"),
+        ("Ctrl+O", n_("Open")),
+        ("Ctrl+N", n_("New image")),
+        ("Ctrl+S", n_("Save")),
+        ("Ctrl+Shift+S", n_("Save as")),
+        ("Ctrl+Shift+E", n_("Export")),
+        ("Ctrl+Z", n_("Undo")),
+        ("Ctrl+Y", n_("Redo")),
+        ("Ctrl+X", n_("Cut: copy the selection, then clear it")),
+        ("Delete", n_("Clear the selected area")),
+        ("Ctrl+C", n_("Copy")),
+        ("Ctrl+V", n_("Paste")),
+        ("Ctrl+A", n_("Select all")),
+        ("Ctrl+D", n_("Deselect")),
+        ("Ctrl+Shift+I", n_("Invert selection")),
+        ("Ctrl+K", n_("Search commands")),
+        ("Ctrl+W", n_("Close the picture")),
+        ("Ctrl+Shift+N", n_("New layer")),
+        ("Ctrl+J", n_("Duplicate layer")),
+        ("Ctrl+E", n_("Merge layer down")),
+        ("Ctrl+Alt+G", n_("Create or release clipping mask")),
+        ("Ctrl+G", n_("Group the layer")),
+        ("Ctrl+Shift+G", n_("Ungroup")),
+        ("Ctrl+0", n_("Fit in window")),
+        ("Ctrl+1", n_("Actual size")),
+        (n_("Ctrl+Plus / Minus"), n_("Zoom")),
+        ("Ctrl+\\", n_("Second view")),
+        (n_("[ and ]"), n_("Brush size")),
         (
             "Enter",
-            "Crop, accept a placed picture, or apply a transform",
+            n_("Crop, accept a placed picture, or apply a transform"),
         ),
-        ("Esc", "Close the operation panel, or cancel a transform"),
-        ("\\ (hold)", "Compare a preview with the original"),
+        (
+            "Esc",
+            n_("Close the operation panel, or cancel a transform"),
+        ),
+        (n_("\\ (hold)"), n_("Compare a preview with the original")),
     ]
     .into_iter()
     .filter(|(k, _)| shell::key_hint_on(k, web).is_some())
@@ -7644,11 +7744,11 @@ impl App {
     }
 
     /// The open operation's title.
-    fn dialog_title(&self) -> &'static str {
+    fn dialog_title(&self) -> String {
         match &self.dialog {
-            Some(Dialog::Op(cmd, _)) => cmd.title(),
-            Some(Dialog::Catalog(op, _)) => op.title,
-            _ => "",
+            Some(Dialog::Op(cmd, _)) => cmd.ui_title().to_string(),
+            Some(Dialog::Catalog(op, _)) => catalog_ui::ui_title(op),
+            _ => String::new(),
         }
     }
 
@@ -8111,13 +8211,20 @@ impl eframe::App for App {
             self.banner = None;
             if display.is_some() || updating {
                 let (title, how) = match &self.dialog {
-                    _ if updating => (self.dialog_title(), "updating…"),
-                    Some(Dialog::Op(cmd, _)) => (cmd.title(), "Apply or Cancel in the panel"),
-                    Some(Dialog::Catalog(op, _)) => (op.title, "Apply or Cancel in the panel"),
-                    Some(Dialog::TextLayer(_)) => ("Text", "OK or Cancel in the window"),
-                    _ => ("", "Apply or Cancel"),
+                    _ if updating => (self.dialog_title(), tr("updating…")),
+                    Some(Dialog::Op(cmd, _)) => (
+                        cmd.ui_title().to_string(),
+                        tr("Apply or Cancel in the panel"),
+                    ),
+                    Some(Dialog::Catalog(op, _)) => {
+                        (catalog_ui::ui_title(op), tr("Apply or Cancel in the panel"))
+                    }
+                    Some(Dialog::TextLayer(_)) => {
+                        (tr("Text").to_string(), tr("OK or Cancel in the window"))
+                    }
+                    _ => (String::new(), tr("Apply or Cancel")),
                 };
-                shell::preview_banner(ui, title, how, updating);
+                shell::preview_banner(ui, &title, how, updating);
                 self.banner = Some(format!("{title} — {how}"));
             }
             // M-9: a transform's drag on a big picture, shown quick.
@@ -8258,34 +8365,52 @@ pub fn open_failure(failed: &[(String, bool)], detail: &str) -> String {
     if detail.contains(crate::formats::NOT_A_FILE) || detail.contains(crate::formats::FILE_TOO_BIG)
     {
         // F-16.
-        format!("Can't open {name}: {detail}.")
+        tr_args(
+            "Can't open {name}: {detail}.",
+            &[("name", name), ("detail", &shown(detail))],
+        )
     } else if detail.contains("too large") {
-        format!(
-            "Can't open {name}: it is bigger than {} megapixels, the most Pixtorium can edit.",
-            crate::core::MAX_PIXELS / 1_000_000
+        tr_args(
+            "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit.",
+            &[
+                ("name", name),
+                ("mp", &(crate::core::MAX_PIXELS / 1_000_000)),
+            ],
         )
     } else if detail.contains(crate::formats::NOT_YET) {
         // F-2: a known format we cannot open yet: say which, and what to do.
-        format!("Can't open {name}: {detail}")
+        tr_args(
+            "Can't open {name}: {detail}",
+            &[("name", name), ("detail", &shown(detail))],
+        )
     } else if failed.len() == 1 && detail.contains("HEIC picture") {
-        format!("Can't open {name}: it is a HEIC picture, but damaged or cut short.")
+        tr_args(
+            "Can't open {name}: it is a HEIC picture, but damaged or cut short.",
+            &[("name", name)],
+        )
     } else if failed.len() == 1 && *empty {
-        format!("Can't open {name}: the file is empty.")
+        tr_args("Can't open {name}: the file is empty.", &[("name", name)])
     } else if failed.len() == 1 {
-        format!("Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged.")
+        tr_args(
+            "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged.",
+            &[("name", name)],
+        )
     } else {
         let list = failed
             .iter()
             .map(|(n, e)| {
                 if *e {
-                    format!("{n} (empty)")
+                    tr_args("{name} (empty)", &[("name", n)])
                 } else {
                     n.clone()
                 }
             })
             .collect::<Vec<_>>()
             .join(", ");
-        format!("Can't open {list}: not pictures Pixtorium can read, or damaged.")
+        tr_args(
+            "Can't open {list}: not pictures Pixtorium can read, or damaged.",
+            &[("list", &list)],
+        )
     }
 }
 
@@ -8326,21 +8451,25 @@ pub fn save_problem(name: &str, e: &str) -> String {
         || low.contains("read-only")
         || low.contains("access is denied")
     {
-        "the file or its folder is read-only. Use File › Save As… to save it elsewhere.".to_string()
+        tr("the file or its folder is read-only. Use File › Save As… to save it elsewhere.")
+            .to_string()
     } else if low.contains("no space") || low.contains("disk full") || low.contains("quota") {
-        "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
+        tr("the disk is full. Free some space, or use File › Save As… to save it elsewhere.")
             .to_string()
     } else if low.contains("no such file") || low.contains("cannot find the path") {
-        "its folder is no longer there. Use File › Save As… to choose another.".to_string()
+        tr("its folder is no longer there. Use File › Save As… to choose another.").to_string()
     } else {
         // The system's words without its error number.
         let plain = match e.find(" (os error") {
             Some(k) => &e[..k],
             None => e,
         };
-        format!("{plain}.")
+        tr_args("{plain}.", &[("plain", &shown(plain))])
     };
-    format!("Can't save {name}: {why}")
+    tr_args(
+        "Can't save {name}: {why}",
+        &[("name", &name), ("why", &why)],
+    )
 }
 
 #[cfg(test)]
@@ -8377,9 +8506,9 @@ pub fn preview_problem(e: &str) -> String {
     let for_people = e.chars().next().is_some_and(char::is_uppercase)
         && !e.split_whitespace().next().unwrap_or("").ends_with(':');
     if for_people {
-        e.to_string()
+        shown(e)
     } else {
-        "The preview could not be made; Apply may say why.".into()
+        tr("The preview could not be made; Apply may say why.").into()
     }
 }
 

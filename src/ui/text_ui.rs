@@ -5,8 +5,12 @@
 
 use eframe::egui;
 
+use crate::i18n::{n_, tr, tr_args};
+
 /// UX-84: the text-shaped selection, in words.
-pub const AS_SELECTION_HELP: &str = "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it.";
+pub const AS_SELECTION_HELP: &str = n_(
+    "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it.",
+);
 
 use super::marquee::Combine;
 use super::{App, Dialog};
@@ -185,14 +189,14 @@ impl App {
             .backdrop_color(egui::Color32::from_black_alpha(40))
             .show(ctx, |ui| {
                 super::widgets::tall(ui, |ui| {
-                    ui.heading(if e.editing { "Edit text" } else { "Text" });
+                    ui.heading(if e.editing { tr("Edit text") } else { tr("Text") });
                     egui::Grid::new("text-layer-grid")
                         .num_columns(2)
                         .spacing([12.0, 8.0])
                         .show(ui, |ui| {
-                            ui.label("Font");
+                            ui.label(tr("Font"));
                             let shown = if e.spec.font.is_empty() {
-                                fonts.first().map_or("Sans", |f| f.name.as_str())
+                                fonts.first().map_or(tr("Sans"), |f| f.name.as_str())
                             } else {
                                 e.spec.font.as_str()
                             };
@@ -210,7 +214,7 @@ impl App {
                                     }
                                 });
                             ui.end_row();
-                            ui.label("Size");
+                            ui.label(tr("Size"));
                             ui.add(
                                 egui::Slider::new(&mut e.spec.size, 8.0..=400.0)
                                     .logarithmic(true)
@@ -219,22 +223,22 @@ impl App {
                             );
                             ui.end_row();
                             if !e.as_selection {
-                                ui.label("Color");
+                                ui.label(tr("Color"));
                                 ui.color_edit_button_srgb(&mut e.spec.color);
                                 ui.end_row();
-                                ui.label("Align");
+                                ui.label(tr("Align"));
                                 ui.horizontal(|ui| {
                                     for a in Align::ALL {
                                         let label = match a {
-                                            Align::Left => "Left",
-                                            Align::Center => "Center",
-                                            Align::Right => "Right",
+                                            Align::Left => tr("Left"),
+                                            Align::Center => tr("Center"),
+                                            Align::Right => tr("Right"),
                                         };
                                         ui.radio_value(&mut e.spec.align, a, label);
                                     }
                                 });
                                 ui.end_row();
-                                ui.label("Position");
+                                ui.label(tr("Position"));
                                 ui.horizontal(|ui| {
                                     ui.add(egui::DragValue::new(&mut e.spec.x).prefix("x "));
                                     ui.add(egui::DragValue::new(&mut e.spec.y).prefix("y "));
@@ -250,8 +254,9 @@ impl App {
                             ui.set_max_width(340.0);
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(format!(
-                                        "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
+                                    egui::RichText::new(tr_args(
+                                        "This font has no letters for {some}: they would show as empty boxes. Choose another font for them.",
+                                        &[("some", &some)],
                                     ))
                                     .color(egui::Color32::from_rgb(220, 120, 60)),
                                 )
@@ -262,7 +267,7 @@ impl App {
                     let mut field = egui::TextEdit::multiline(&mut e.spec.text)
                         .desired_rows(3)
                         .desired_width(340.0)
-                        .hint_text("Text")
+                        .hint_text(tr("Text"))
                         .show(ui);
                     // The words are ready to be typed over (UX-15).
                     if !e.focused {
@@ -279,14 +284,14 @@ impl App {
                         field.state.store(ui.ctx(), field.response.id);
                     }
                     if !e.editing {
-                        ui.checkbox(&mut e.as_selection, "Make a text-shaped selection instead");
+                        ui.checkbox(&mut e.as_selection, tr("Make a text-shaped selection instead"));
                         // UX-84: what it changes.
                         // As wide as the field, so the window keeps its size.
                         ui.scope(|ui| {
                             ui.set_max_width(340.0);
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(AS_SELECTION_HELP).small().weak(),
+                                    egui::RichText::new(tr(AS_SELECTION_HELP)).small().weak(),
                                 )
                                 .wrap(),
                             );
@@ -294,10 +299,10 @@ impl App {
                     }
                     ui.horizontal(|ui| {
                         let ok = !e.spec.text.trim().is_empty();
-                        if ui.add_enabled(ok, egui::Button::new("OK")).clicked() {
+                        if ui.add_enabled(ok, egui::Button::new(tr("OK"))).clicked() {
                             result = Some(true);
                         }
-                        if ui.button("Cancel").clicked()
+                        if ui.button(tr("Cancel")).clicked()
                             || ui.input(|i| i.key_pressed(egui::Key::Escape))
                         {
                             result = Some(false);

@@ -31,7 +31,10 @@ const LEAST: f32 = 0.02;
 pub fn sky_mask(img: &Image) -> Result<Mask, String> {
     let (w, h) = (img.w, img.h);
     if w < 8 || h < 8 {
-        return Err("This picture is too small to find a sky in.".into());
+        return Err(crate::i18n::en_args(
+            "This picture is too small to find a sky in.",
+            &[],
+        ));
     }
     let scale = (WORK as f32 / w.max(h) as f32).min(1.0);
     let (sw, sh) = (
@@ -49,7 +52,10 @@ pub fn sky_mask(img: &Image) -> Result<Mask, String> {
     })?;
     let share = sky.iter().filter(|&&v| v).count() as f32 / (sw * sh) as f32;
     if share < LEAST {
-        return Err("No open sky found: only a sliver of the picture looks like sky. Select it by hand (Polygon or Lasso) or with Select object.".into());
+        return Err(crate::i18n::en_args(
+            "No open sky found: only a sliver of the picture looks like sky. Select it by hand (Polygon or Lasso) or with Select object.",
+            &[],
+        ));
     }
     // Back to the picture's size, soft at the edge.
     let plane: Vec<f32> = sky.iter().map(|&v| if v { 1.0 } else { 0.0 }).collect();

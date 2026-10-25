@@ -35,8 +35,9 @@ pub fn dust_cleaner(
         h: roi.h.min(src.h.saturating_sub(roi.y)),
     };
     if roi.w < MIN_SIZE || roi.h < MIN_SIZE {
-        return Err(format!(
-            "Dust cleaner needs an area at least {MIN_SIZE} pixels each way."
+        return Err(crate::i18n::en_args(
+            "Dust cleaner needs an area at least {min} pixels each way.",
+            &[("min", &MIN_SIZE)],
         ));
     }
     let (gap, strength) = (gap.clamp(1, 50), strength.clamp(1, 10));

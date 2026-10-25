@@ -90,9 +90,9 @@ pub fn check_with(used: u64, need: u64, budget: u64) -> Result<(), String> {
     if used.saturating_add(need) <= budget {
         return Ok(());
     }
-    Err(format!(
-        "There isn't enough memory left in the browser for this (about {} MB more is needed). Close other images or layers you don't need, or use the desktop app for very large pictures.",
-        need.div_ceil(1_000_000)
+    Err(crate::i18n::en_args(
+        "There isn't enough memory left in the browser for this (about {mb} MB more is needed). Close other images or layers you don't need, or use the desktop app for very large pictures.",
+        &[("mb", &need.div_ceil(1_000_000))],
     ))
 }
 
