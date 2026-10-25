@@ -6655,7 +6655,7 @@ impl App {
                                 ))
                                 .color(Color32::from_rgb(220, 140, 40)),
                             );
-                            ui.set_max_width(440.0_f32.min(ctx.content_rect().width() - 220.0));
+                            ui.set_max_width((ctx.content_rect().width() - 220.0).clamp(160.0, 440.0));
                             // UX-245: what sets it apart, and its lineage
                             // (the one place the predecessor is named).
                             ui.add_space(6.0);
