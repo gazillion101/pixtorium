@@ -138,6 +138,9 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(v) = num("ONBOARDING", "DONE") {
         tools.onboarded = v != 0;
     }
+    if let Some(v) = num("ONBOARDING", "SAMPLE") {
+        tools.sample_next = v as usize % crate::engine::samples::SAMPLES.len();
+    }
     if let Some(v) = num("AGENTS", "ENABLED") {
         tools.agents = v != 0;
     }
@@ -451,7 +454,12 @@ pub fn serialize(
             let _ = writeln!(s, "B{}={}", i + 1, p.to_json());
         }
     }
-    let _ = writeln!(s, "\n[ONBOARDING]\nDONE={}", b(tools.onboarded));
+    let _ = writeln!(
+        s,
+        "\n[ONBOARDING]\nDONE={}\nSAMPLE={}",
+        b(tools.onboarded),
+        tools.sample_next
+    );
     let _ = writeln!(
         s,
         "\n[AGENTS]\nENABLED={}\nPORT={}",

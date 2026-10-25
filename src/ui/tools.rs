@@ -281,6 +281,9 @@ pub struct Tools {
     pub agents: bool,
     /// The first-run welcome has been seen (UX-44).
     pub onboarded: bool,
+    /// UX-269: the sample the next "Try a sample" opens (the samples take
+    /// turns, and the turn is kept between runs).
+    pub sample_next: usize,
     pub agent_port: u16,
     /// Spot healing diameter, pixels.
     pub heal_size: u32,
@@ -334,6 +337,7 @@ impl Default for Tools {
             language: None,
             agents: false,
             onboarded: false,
+            sample_next: 0,
             agent_port: 8737,
         }
     }

@@ -314,6 +314,16 @@ checked (e2e test unless said).
   Each item's tooltip says where the photo is from (CC0 from Wikimedia
   Commons, or the author's own); a sample opens unmodified under its
   title.
+- **UX-269 The sample button takes turns (owner, 2026-10-25: "can we
+  rotate samples for the welcome screen button?").** The start screen's
+  "Try a sample" (and the welcome's "Open the sample photo") opens the
+  samples of UX-229 one after another, round to the first, so a person who
+  tries it again sees a different photo; the first time is the mountain
+  lake, still named "Sample photo". Which comes next is kept between runs
+  (`[ONBOARDING] SAMPLE`), so a new launch goes on from where it was. The
+  button's tooltip says which photo is next. File › Open a sample still
+  opens the one picked, and does not move the turn.
+
 - **UX-26 A fitted picture stays fitted.** Until the user zooms, the picture
   is fitted to the room it has: when that changes (the second view or the
   panel opens or closes, the window is resized) it is fitted again. View ›

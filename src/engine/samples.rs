@@ -49,8 +49,28 @@ pub const SAMPLES: &[Sample] = &[
     },
 ];
 
+/// The sample after `i`, round to the first (UX-269).
+pub fn after(i: usize) -> usize {
+    (i + 1) % SAMPLES.len()
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_samples_take_turns_and_come_round() {
+        let n = super::SAMPLES.len();
+        assert_eq!(super::after(0), 1);
+        assert_eq!(super::after(n - 1), 0);
+        let mut seen = std::collections::BTreeSet::new();
+        let mut i = 0;
+        for _ in 0..n {
+            seen.insert(i);
+            i = super::after(i);
+        }
+        assert_eq!(seen.len(), n, "every sample comes up");
+        assert_eq!(i, 0);
+    }
+
     #[test]
     fn every_sample_opens() {
         for s in super::SAMPLES {

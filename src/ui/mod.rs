@@ -7123,7 +7123,11 @@ impl App {
 
     /// A picture to try the editor on (UX-25): the first sample.
     fn open_sample(&mut self) {
-        self.open_sample_at(0);
+        // UX-269: the samples take turns, so the button shows something
+        // new each time; the turn is kept between runs.
+        let i = self.tools.sample_next % crate::engine::samples::SAMPLES.len();
+        self.tools.sample_next = crate::engine::samples::after(i);
+        self.open_sample_at(i);
     }
 
     /// UX-229: sample `i` of [`crate::engine::samples::SAMPLES`].
@@ -7187,17 +7191,19 @@ impl App {
             let items = [
                 (n_("Open a picture…"), None),
                 (n_("New image…"), None),
-                (
-                    n_("Try a sample"),
-                    Some(n_(
-                        "A public-domain photo of a mountain lake; more in File › Open a sample",
-                    )),
-                ),
+                (n_("Try a sample"), None),
                 (
                     n_("Paste"),
                     Some(n_("Make a new image of the picture on the clipboard")),
                 ),
             ];
+            // UX-269: the sample button says which photo is next.
+            let next = &crate::engine::samples::SAMPLES
+                [self.tools.sample_next % crate::engine::samples::SAMPLES.len()];
+            let sample_tip = tr_args(
+                "Opens a different sample photo each time. Next: {title}. More in File › Open a sample",
+                &[("title", &tr(next.title))],
+            );
             let mut pick = None;
             for (r, row) in items.chunks(per_row).enumerate() {
                 ui.horizontal(|ui| {
@@ -7213,6 +7219,8 @@ impl App {
                         let mut resp = ui.add(b);
                         if let Some(t) = tip {
                             resp = resp.on_hover_text(tr(t));
+                        } else if index == 2 {
+                            resp = resp.on_hover_text(&sample_tip);
                         }
                         if resp.clicked() {
                             pick = Some(index);

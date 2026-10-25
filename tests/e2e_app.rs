@@ -4640,6 +4640,29 @@ fn a_sample_picture_is_one_click_away() {
     assert!(!o.modified);
 }
 
+/// UX-269: the start screen's sample button takes the samples in turn
+/// (the first is still "Sample photo"), says which is next, and comes round.
+#[test]
+fn the_sample_button_takes_the_samples_in_turn() {
+    let mut r = start(&[], "");
+    r.h.run_steps(2);
+    let names = [
+        "Sample photo",
+        "Portrait with a headband",
+        "Portrait in a hat",
+    ];
+    for (i, want) in names.iter().enumerate().take(3) {
+        r.h.get_by_label("Try a sample").click();
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.tabs.len(), 1, "{i}: {o:?}");
+        assert_eq!(&o.tabs[0].0, want, "{i}");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
+        r.settle();
+        assert!(r.h.state().observe().tabs.is_empty(), "{i}: closed");
+    }
+}
+
 #[test]
 fn a_fitted_picture_stays_fitted_when_the_room_changes() {
     // docs/requirements/usability.md UX-26.
