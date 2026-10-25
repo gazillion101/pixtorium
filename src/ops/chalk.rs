@@ -228,91 +228,107 @@ pub fn pastel(src: &Image, roi: Rect, p: &PastelParams) -> Image {
     out
 }
 
+/// One layer of crayon strokes at (x, y): `angle` radians, `width` across,
+/// about `len` along. Returns how much wax this layer lays down there, 0..1:
+/// whole strokes (some left out, some pressed harder, each in lengths with
+/// crisp edges and ragged ends), and the stroke's middle line.
+fn crayon_layer(x: f32, y: f32, angle: f32, width: f32, len: f32, fill: f32, s: u32) -> f32 {
+    let (ca, sa) = (angle.cos(), angle.sin());
+    let u = x * ca + y * sa;
+    let v0 = -x * sa + y * ca;
+    // A stroke wavers as the hand does.
+    let v = v0 + width * 0.7 * noise(u / (width * 12.0), v0 / (width * 40.0), s ^ 0x3c);
+    let line = (v / width).floor();
+    let f = v / width - line;
+    let li = line as i64;
+    let off = unit(hash(li, 5, s ^ 0x41)) * 97.0;
+    let seg_len = len * (0.6 + 0.8 * unit(hash(li, 9, s ^ 0x42)));
+    let q = u / seg_len + off;
+    let seg = q.floor();
+    let t = q - seg;
+    let sr = unit(hash(li * 7919 + seg as i64, 3, s ^ 0x43));
+    if sr >= fill {
+        return 0.0;
+    }
+    let press = 0.6 + 0.4 * unit(hash(li * 7919 + seg as i64, 4, s ^ 0x44));
+    // Crisp sides, a little rounded; the ends fade out in the tooth.
+    let across = smooth(0.0, 0.14, f) * smooth(1.0, 0.86, f);
+    let ends = smooth(0.0, 0.12, t) * smooth(1.0, 0.8, t);
+    across * ends * press
+}
+
 /// Wax crayon strokes of `roi` of `src`; pixels outside it are unchanged.
+/// The same colors and the same lit paper as Pastel, but laid down as
+/// separate, firm strokes: flat, saturated, with crisp sides and the paper
+/// showing between them, gone over at another angle where the picture is
+/// dark or colorful.
 pub fn crayons(src: &Image, roi: Rect, p: &CrayonParams) -> Image {
     let mut out = src.clone();
-    let Some((roi, w, h, c, r)) = prepared(src, roi, p.size, 220.0) else {
+    let Some((roi, w, h, c, r)) = prepared(src, roi, p.size, 200.0) else {
         return out;
     };
     let pressure = p.pressure.min(100) as f32 / 100.0;
     let paper = p.paper.min(100) as f32 / 100.0;
     let strength = p.strength.min(100) as f32 / 100.0;
-    let len = 2.0 + p.length.clamp(1, 100) as f32 / 100.0 * 16.0;
+    let width = (r * 0.5).max(1.8);
+    // Strokes of 5 to 20 widths.
+    let len = width * (5.0 + p.length.clamp(1, 100) as f32 / 100.0 * 15.0);
     let s = p.seed;
-    let sp = (r * 1.45).max(2.0);
-    let colors = blur_color(&c, w, h, sp * 0.55);
-    let paper_color: Rgbf = [0.975, 0.962, 0.93];
-    let g = (r * 0.4).max(1.3);
+    let colors = blur_color(&c, w, h, (r * 0.3).max(0.7));
+    let fine = blur_color(&c, w, h, 0.6);
     let base = (p.angle.clamp(-90, 90) as f32).to_radians();
-    let layers = [(0.0f32, 0u32), (0.55, 1), (-0.45, 2)];
+    let g = (r * 0.36).max(1.2);
+    let paper_color: Rgbf = [0.965, 0.95, 0.915];
     let px: Vec<Rgbf> = rows(h, |y| {
         (0..w)
             .map(|x| {
                 let (fx, fy) = (x as f32, y as f32);
-                // The paper's relief: wax sticks to its peaks, and the light
-                // on it shows through everything laid on it.
-                let (t, light) = paper_relief(fx, fy, g, s);
-                let mut v = paper_color;
-                for (da, li) in layers {
-                    let a = base + da;
-                    let (ca, sa) = (a.cos(), a.sin());
-                    let wob = sp
-                        * 1.6
-                        * noise(
-                            (fx * ca + fy * sa) / (sp * 14.0),
-                            (-fx * sa + fy * ca) / (sp * 14.0),
-                            s ^ (0x300 + li),
-                        );
-                    let u = -fx * sa + fy * ca + wob;
-                    let along = fx * ca + fy * sa;
-                    let line = (u / sp).floor();
-                    let f = u / sp - line;
-                    // Flat color across the stroke: the picture at the
-                    // stroke's middle.
-                    let shift = (line + 0.5) * sp - u;
-                    let (cx, cy) = (fx - sa * shift, fy + ca * shift);
-                    let col = at(&colors, w, h, cx, cy);
-                    let lm = luma(col);
-                    // The picture's ink: dark or colorful.
-                    let mx = col[0].max(col[1]).max(col[2]);
-                    let mn = col[0].min(col[1]).min(col[2]);
-                    let ink = (1.0 - lm).max((mx - mn) * 1.2).clamp(0.0, 1.0);
-                    let l = line as i64;
-                    let off = unit(hash(l, li as i64, s ^ 0x41)) * 97.0;
-                    let seg_len = sp * len * (0.7 + 0.6 * unit(hash(l, 7 + li as i64, s ^ 0x42)));
-                    let v_ = along / seg_len + off;
-                    let seg = v_.floor();
-                    let fs = v_ - seg;
-                    let sr = unit(hash(l * 7919 + seg as i64, li as i64, s ^ 0x43));
-                    let pr = 0.65 + 0.35 * unit(hash(l * 7919 + seg as i64, li as i64, s ^ 0x44));
-                    // How much of the picture is gone over, layer by layer.
-                    let want = match li {
-                        0 => 0.15 + pressure * (0.3 + 0.95 * ink),
-                        1 => (ink - 0.2) * 2.0 * (0.4 + pressure),
-                        _ => (ink - 0.5) * 2.0 * (0.3 + pressure),
-                    };
-                    if sr >= want {
-                        continue;
-                    }
-                    // The stroke's section: round-ish, with a ragged edge
-                    // that the tooth bites into.
-                    let across = 1.0 - (2.0 * f - 1.0).abs();
-                    let ends = smooth(0.0, 0.1, fs) * smooth(0.0, 0.1, 1.0 - fs);
-                    let wax = pr * (0.6 + 0.9 * pressure) * across.sqrt().min(1.0) * ends
-                        + paper * 1.1 * (t - 0.5)
-                        - 0.25 * (1.0 - across).powi(2);
-                    let cover = smooth(0.1, 0.45, wax) * 0.97;
-                    // Saturated wax, a little darker where laid again.
-                    let sat = 1.1 + 0.7 * pressure;
-                    let wc: Rgbf = std::array::from_fn(|k| {
-                        let q = (lm + (col[k] - lm) * sat).clamp(0.0, 1.0);
-                        let dark = if li > 0 { 0.9 } else { 1.0 };
-                        (q * dark * (0.97 + 0.06 * t)).clamp(0.0, 1.0)
-                    });
-                    v = lerp3(v, wc, cover);
-                }
-                let shade = 1.0 + (light - 1.0) * (0.1 + 0.9 * paper);
-                v.map(|q| (q * shade).clamp(0.0, 1.0))
+                let i = y * w + x;
+                let col = colors[i];
+                // Flat, saturated wax; a little of the picture's detail.
+                let det = luma(fine[i]) - luma(col);
+                let lm = luma(col) + det * 0.8;
+                let sat = 1.3 + 0.5 * pressure;
+                let wax: Rgbf = std::array::from_fn(|j| {
+                    (lm + (col[j] - luma(col)) * sat).clamp(0.0, 1.0) * 0.97 + 0.02
+                });
+                let mx = wax[0].max(wax[1]).max(wax[2]);
+                let mn = wax[0].min(wax[1]).min(wax[2]);
+                let ink = ((1.0 - lm).max((mx - mn) * 1.2)).clamp(0.0, 1.0);
+                // How much of the picture is gone over: most of the base,
+                // and the dark and colorful parts again and again.
+                let fill = 0.6 + 0.3 * pressure + 0.2 * ink;
+                let l0 = crayon_layer(fx, fy, base, width, len, fill, s);
+                let l1 = crayon_layer(
+                    fx,
+                    fy,
+                    base + 0.7,
+                    width,
+                    len,
+                    ((ink - 0.25) * 1.8).clamp(0.0, 1.0) * (0.4 + pressure),
+                    s ^ 0x1111,
+                );
+                let l2 = crayon_layer(
+                    fx,
+                    fy,
+                    base - 0.6,
+                    width * 0.8,
+                    len,
+                    ((ink - 0.55) * 2.0).clamp(0.0, 1.0) * (0.4 + pressure),
+                    s ^ 0x2222,
+                );
+                let cover = l0.max(l1 * 0.95).max(l2 * 0.9);
+                let (hgt, light) = paper_relief(fx, fy, g, s);
+                // Wax sticks to the peaks of the paper, in small chunks.
+                let hold = cover * (0.85 + 0.5 * pressure) + paper * 1.3 * (hgt - 0.5) - 0.12;
+                let m = smooth(0.34, 0.5, hold);
+                // Layers laid again are a little darker.
+                let dark = 1.0 - 0.08 * (l1 + l2).min(1.0);
+                let wax = wax.map(|a| a * dark);
+                let under = lerp3(paper_color, wax, 0.4);
+                let v = lerp3(under, wax, m);
+                let shade = 1.0 + (light - 1.0) * (0.1 + 0.9 * paper) * (1.0 - 0.3 * m);
+                v.map(|a| (a * shade).clamp(0.0, 1.0))
             })
             .collect()
     });
@@ -518,7 +534,8 @@ mod tests {
     /// across it they differ.
     #[test]
     fn crayons_hatch_in_their_direction() {
-        let img = Image::new(200, 200, [60, 90, 200]);
+        // A light picture: one pass of strokes, none gone over crosswise.
+        let img = Image::new(200, 200, [200, 215, 235]);
         let at = |angle| {
             let out = crayons(
                 &img,
