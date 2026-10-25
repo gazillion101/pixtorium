@@ -3,6 +3,14 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.3.0 — 2026-10-24
+
+- Pixtorium speaks Spanish, Russian, French, German, Italian, Arabic, Simplified Chinese and Japanese (beta: native speakers are still reviewing them). Choose the language on the first screen, or later in View › Language (the globe); it follows your system's language until you do. English stays the language of the assistant's tools and of saved files, so agents and macros are unaffected.
+- The assistant answers in the language you chose.
+- Tabs, buttons and menus adapt to longer words, so German and Russian fit; the prompt bar makes room for its buttons.
+- Arabic is joined and ordered right to left; the layout itself is not mirrored yet.
+- Clearer English in many places: operation names, descriptions and model download messages.
+
 ## 0.2.2 — 2026-10-24
 
 - The Move tool's handles can be grabbed outside the picture, so a photo that fills the canvas can be turned by its corners; a big picture follows the drag smoothly.
