@@ -9,7 +9,7 @@ use egui_phosphor::regular as icon;
 use serde_json::{Map, Value};
 
 use super::commands::{self, Cmd, MenuItem};
-use super::tools::Tool;
+use super::tools::{self, Tool};
 use super::{App, Dialog, Preview, apply, catalog_ui, platform, widgets};
 use crate::core::Image;
 use crate::engine::blend::{BlendMode, Mix};
@@ -879,6 +879,13 @@ const TOOLS: [(Tool, &str); 15] = [
     (Tool::Crop, icon::CROP),
 ];
 
+fn tool_glyph(tool: Tool) -> &'static str {
+    TOOLS
+        .iter()
+        .find(|(t, _)| *t == tool)
+        .map_or(icon::SELECTION, |(_, g)| g)
+}
+
 fn icon_button(ui: &mut egui::Ui, glyph: &str, on: bool, tip: &str) -> egui::Response {
     let text = RichText::new(glyph).size(20.0);
     let b = egui::Button::new(text)
@@ -913,6 +920,53 @@ impl App {
         ));
     }
 
+    /// UX-266: the open flyout of toolbox slot `g`, beside the slot.
+    fn tool_flyout(
+        &mut self,
+        ctx: &egui::Context,
+        g: usize,
+        slot: egui::Rect,
+        corner: egui::Rect,
+        members: &[Tool],
+    ) {
+        let mut picked = None;
+        let area = egui::Area::new(egui::Id::new(("tool-flyout", g)))
+            .order(egui::Order::Foreground)
+            .fixed_pos(slot.right_top() + vec2(4.0, 0.0))
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.label(tr(tools::GROUPS[g].name));
+                    for &t in members {
+                        let tip = format!("{} ({})", tr(t.name()), t.key().name());
+                        let text = format!("{}  {}", tool_glyph(t), tip);
+                        let r = ui.selectable_label(self.tools.tool == t, text);
+                        if widgets::named(r, &tip).clicked() {
+                            picked = Some(t);
+                        }
+                    }
+                });
+            });
+        if let Some(t) = picked {
+            self.tools.tool = t;
+            self.slot_tool[g] = t;
+            self.flyout = None;
+            return;
+        }
+        let (esc, press) = ctx.input(|i| {
+            (
+                i.key_pressed(egui::Key::Escape),
+                i.pointer
+                    .any_pressed()
+                    .then(|| i.pointer.interact_pos())
+                    .flatten(),
+            )
+        });
+        let outside = press.is_some_and(|p| !area.response.rect.contains(p) && !corner.contains(p));
+        if esc || outside {
+            self.flyout = None;
+        }
+    }
+
     /// The tool bar on the left.
     pub(super) fn left_toolbar(&mut self, ui: &mut egui::Ui) {
         // A short window scrolls the tools instead of cutting them off; the
@@ -923,17 +977,67 @@ impl App {
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(2.0, 3.0);
                 ui.add_space(6.0);
-                for (tool, glyph) in TOOLS {
-                    // Object selection runs a model on this computer: desktop only.
-                    if !tool.here() {
+                let web = cfg!(target_arch = "wasm32");
+                // UX-266: a slot per group, showing the group's last used
+                // tool; the rest are in its flyout.
+                for g in 0..tools::GROUPS.len() {
+                    if self.tools.tool.group() == g {
+                        self.slot_tool[g] = self.tools.tool;
+                    }
+                    let members = Tool::group_tools(g, web);
+                    if members.is_empty() {
                         continue;
                     }
+                    let tool = if members.contains(&self.slot_tool[g]) {
+                        self.slot_tool[g]
+                    } else {
+                        members[0]
+                    };
                     let tip = format!("{} ({})", tr(tool.name()), tool.key().name());
-                    if icon_button(ui, glyph, self.tools.tool == tool, &tip).clicked() {
+                    let resp = icon_button(ui, tool_glyph(tool), self.tools.tool == tool, &tip);
+                    if resp.clicked() {
                         self.tools.tool = tool;
                     }
-                    if tool == Tool::Object {
-                        ui.add_space(6.0);
+                    if members.len() < 2 {
+                        continue;
+                    }
+                    // The corner marker: a click opens the flyout, as do a
+                    // right click and a long touch on the button.
+                    let corner = egui::Rect::from_min_size(
+                        resp.rect.right_bottom() - vec2(12.0, 12.0),
+                        vec2(12.0, 12.0),
+                    );
+                    let name = tr_args(
+                        "More tools: {group}",
+                        &[("group", &tr(tools::GROUPS[g].name))],
+                    );
+                    let marker = widgets::named(
+                        ui.interact(corner, resp.id.with("more"), egui::Sense::click())
+                            .on_hover_text(&name),
+                        &name,
+                    );
+                    let tip_color = ui.visuals().widgets.noninteractive.fg_stroke.color;
+                    let (c, r) = (resp.rect.right_bottom(), 4.0);
+                    ui.painter().add(egui::Shape::convex_polygon(
+                        vec![
+                            c - vec2(r + 2.0, 2.0),
+                            c - vec2(2.0, 2.0),
+                            c - vec2(2.0, r + 2.0),
+                        ],
+                        tip_color,
+                        egui::Stroke::NONE,
+                    ));
+                    if marker.clicked() {
+                        self.flyout = if self.flyout == Some(g) {
+                            None
+                        } else {
+                            Some(g)
+                        };
+                    } else if resp.secondary_clicked() {
+                        self.flyout = Some(g);
+                    }
+                    if self.flyout == Some(g) {
+                        self.tool_flyout(ui.ctx(), g, resp.rect, corner, &members);
                     }
                 }
                 ui.add_space(6.0);

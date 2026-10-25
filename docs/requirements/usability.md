@@ -2410,3 +2410,23 @@ issues closed).
   picture open; each frame read every pixel's transparency (24 million
   for a 24-megapixel photo) to decide how to redraw, though nothing was
   redrawn.
+
+- **UX-266 The toolbox groups its tools.** The toolbox has one slot per
+  group of related tools, so it fits a window 545 points tall (down to the
+  color swatch) without scrolling. The groups: Move; **Selection tools**
+  (Rectangle, Ellipse, Polygon, Lasso, Magic wand, Object selection);
+  Text; **Painting tools** (Brush, Spot healing); **Drawing tools**
+  (Shape, Gradient); **Picking tools** (Eyedropper, Ruler); Crop. A slot
+  shows the group's last used tool (the first until one is used, whichever
+  way the tool was chosen: a click, a key, search). A group with more than
+  one tool has a small corner marker on its slot; clicking the marker, a
+  right click on the slot or a long touch opens a flyout beside it naming
+  the group and listing its tools by name and key, and picking one uses it,
+  shows it in the slot and shuts the flyout (so does Esc or a click
+  elsewhere). The marker is named "More tools: {group}" for assistive
+  tools. Every tool keeps its own key; pressing the key of the tool in use
+  goes on to the next tool of its group (round to the first), so a repeated
+  key cycles the group (Object selection is skipped on the web). Every tool
+  stays in the command search and the Tools menu. The owner: "sidebar is
+  way too tall. You need to start grouping" (the web build at 832 x 545
+  cut the column after about 13 tools).

@@ -245,7 +245,7 @@ fn the_model_download_offer_is_modal() {
         "the offer is shown"
     );
     let tool = r.h.state().observe().tool;
-    r.h.get_by_label("Ellipse (E)").click();
+    r.h.get_by_label("Brush (B)").click();
     r.h.run_steps(2);
     assert_eq!(
         r.h.state().observe().tool,
@@ -5051,7 +5051,7 @@ fn the_welcome_is_modal_and_keyboard_driven() {
     assert_eq!(r.h.state().observe().welcome, Some(0));
     let tool = r.h.state().observe().tool;
     // A click on the toolbox behind it does nothing.
-    r.h.get_by_label("Ellipse (E)").click();
+    r.h.get_by_label("Brush (B)").click();
     r.h.run_steps(2);
     assert_eq!(
         r.h.state().observe().tool,
@@ -5350,7 +5350,7 @@ fn export_is_modal_closes_on_esc_and_tells_the_file_size() {
     }
     assert!(r.h.query_by_label_contains(" KB").is_some());
     // Clicks outside do nothing.
-    r.h.get_by_label("Ellipse (E)").click();
+    r.h.get_by_label("Brush (B)").click();
     r.h.run_steps(2);
     assert_eq!(r.h.state().observe().tool, "Rectangle");
     r.h.key_press(egui::Key::Escape);
@@ -9195,4 +9195,149 @@ fn a_drag_on_a_big_picture_resamples_once_at_the_end() {
     r.h.run_steps(2);
     let o = r.h.state().observe();
     assert_eq!(o.history, vec!["Transform layer"], "{o:?}");
+}
+
+/// Every tool: its name, its key, the slot's flyout name.
+const TOOL_SLOTS: [(&str, &str, &str); 15] = [
+    ("Move", "V", "Move"),
+    ("Rectangle", "M", "Selection tools"),
+    ("Ellipse", "E", "Selection tools"),
+    ("Polygon", "P", "Selection tools"),
+    ("Lasso", "L", "Selection tools"),
+    ("Magic wand", "W", "Selection tools"),
+    ("Object selection", "O", "Selection tools"),
+    ("Text", "T", "Text"),
+    ("Brush", "B", "Painting tools"),
+    ("Spot healing", "J", "Painting tools"),
+    ("Shape", "U", "Drawing tools"),
+    ("Gradient", "G", "Drawing tools"),
+    ("Eyedropper", "I", "Picking tools"),
+    ("Ruler", "R", "Picking tools"),
+    ("Crop", "C", "Crop"),
+];
+
+fn small_window(height: f32) -> Run {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let img = photo(dir.path(), "a.png", 60, 40);
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(832.0, height))
+        .build_eframe(move |cc| App::new(cc, vec![img], false));
+    h.run_steps(4);
+    Run { h, _dir: dir }
+}
+
+/// UX-266: in a window 545 points tall the whole toolbox fits, down to
+/// the color swatch, with no scrolling.
+#[test]
+fn the_toolbox_fits_a_short_window() {
+    let r = small_window(545.0);
+    let panel = egui::containers::panel::PanelState::load(&r.h.ctx, egui::Id::new("toolbox"))
+        .expect("the toolbox")
+        .outer_rect;
+    for label in [
+        "Move (V)",
+        "Rectangle (M)",
+        "Text (T)",
+        "Brush (B)",
+        "Shape (U)",
+        "Eyedropper (I)",
+        "Crop (C)",
+        "Current color",
+    ] {
+        let b = r.h.get_by_label(label).rect();
+        assert!(
+            b.min.y >= panel.min.y && b.max.y <= panel.max.y,
+            "{label} at {b:?}, the toolbox {panel:?}"
+        );
+    }
+    // The same on a phone-sized height.
+    let r = small_window(480.0);
+    let b = r.h.get_by_label("Current color").rect();
+    assert!(b.max.y <= 480.0, "{b:?}");
+}
+
+/// UX-266: every tool can be picked with the mouse (its slot, or the slot's
+/// flyout), and the slot then shows it.
+#[test]
+fn every_tool_is_reachable_from_the_toolbox() {
+    let mut r = small_window(545.0);
+    for (name, key, group) in TOOL_SLOTS {
+        let label = format!("{name} ({key})");
+        if r.h.query_by_label(&label).is_none() {
+            r.h.get_by_label(&format!("More tools: {group}")).click();
+            r.h.run_steps(3);
+            r.h.get_by_label(&label).click();
+            r.h.run_steps(3);
+            assert!(
+                r.h.query_by_label(&format!("More tools: {group}"))
+                    .is_some(),
+                "{group}"
+            );
+        } else {
+            r.h.get_by_label(&label).click();
+            r.h.run_steps(2);
+        }
+        assert_eq!(r.h.state().observe().tool, name);
+        // The flyout is shut and the slot shows the tool.
+        assert!(r.h.query_by_label(&label).is_some(), "{label} in its slot");
+        // Object selection opens an offer that covers the toolbox: back to
+        // Move before the next.
+        r.h.key_press(egui::Key::V);
+        r.h.run_steps(2);
+    }
+}
+
+/// UX-266: a right click opens the flyout; Esc and a click elsewhere shut it.
+#[test]
+fn a_flyout_opens_by_right_click_and_shuts() {
+    let mut r = small_window(545.0);
+    assert!(r.h.query_by_label("Lasso (L)").is_none());
+    r.h.get_by_label("Rectangle (M)").click_secondary();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Lasso (L)").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Lasso (L)").is_none());
+    // The marker toggles it; a click elsewhere shuts it.
+    r.h.get_by_label("More tools: Selection tools").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Lasso (L)").is_some());
+    r.h.get_by_label("Current color").hover();
+    r.h.get_by_label("Text (T)").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Lasso (L)").is_none());
+    assert_eq!(r.h.state().observe().tool, "Text");
+}
+
+/// UX-266: keys keep working (the slot then shows the tool), and a repeated
+/// key goes round its group.
+#[test]
+fn a_repeated_key_cycles_a_toolbox_group() {
+    let mut r = small_window(545.0);
+    r.h.key_press(egui::Key::W);
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tool, "Magic wand");
+    assert!(
+        r.h.query_by_label("Magic wand (W)").is_some(),
+        "slot shows it"
+    );
+    assert!(r.h.query_by_label("Rectangle (M)").is_none());
+    r.h.key_press(egui::Key::W);
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tool, "Object selection");
+    r.h.key_press(egui::Key::W);
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tool, "Magic wand");
+    // Another group's key only picks its tool; the first group keeps its
+    // last used tool in its slot.
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tool, "Brush");
+    assert!(r.h.query_by_label("Magic wand (W)").is_some());
 }
