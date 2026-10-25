@@ -421,7 +421,7 @@ impl Entry {
                 ),
                 "crayons" => nc_(
                     "search words",
-                    "crayons crayon wax pencil hatching hatch children drawing coloring",
+                    "crayons crayon pencil hatching hatch children drawing coloring",
                 ),
                 "gravity" => nc_(
                     "search words",
