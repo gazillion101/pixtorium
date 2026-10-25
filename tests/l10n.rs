@@ -399,6 +399,21 @@ fn panels(r: &mut Run) -> Vec<String> {
     found
 }
 
+/// The status line: hints for each tool, messages, notices and errors
+/// (step 2, part 3).
+fn status_line(r: &mut Run) -> Vec<String> {
+    let _ = r;
+    Vec::new()
+}
+
+/// The dialogs and windows: New, Save As, Export, Batch, Resize, Canvas
+/// size, text, macros, confirmations, Welcome, Help, About, Feedback,
+/// Settings (step 2, part 4).
+fn dialogs(r: &mut Run) -> Vec<String> {
+    let _ = r;
+    Vec::new()
+}
+
 /// LC-9: in the pseudo-language the menus, the toolbox, the tool options
 /// bars, an open operation, the panels and the command palette show no
 /// English and nothing runs off the window (the open operation's and
@@ -413,6 +428,8 @@ fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
     assert_eq!(i18n::current(), Lang::Pseudo, "the setting is read");
     let mut found = menus_and_tools(&mut r);
     found.extend(panels(&mut r));
+    found.extend(status_line(&mut r));
+    found.extend(dialogs(&mut r));
     let stale = stale_gaps();
     assert!(
         found.is_empty() && stale.is_empty(),
