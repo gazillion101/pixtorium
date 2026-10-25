@@ -1736,8 +1736,9 @@ pub fn short(prompt: &str) -> String {
 
 impl Stack {
     /// L-18 (spec/Layers.agda): why the active layer's locks refuse `cmd`,
-    /// if they do. Deleting, duplicating, reordering, renaming, hiding,
-    /// flattening and new layers are never refused.
+    /// if they do. Lock all protects the whole layer, so deleting it and
+    /// merging it down are refused too; duplicating, reordering, renaming,
+    /// hiding, grouping, clipping, flattening and new layers never are.
     pub fn refused(&self, cmd: &LayerCmd) -> Option<&'static str> {
         // L-100: a group's locks hold for everything inside it.
         let l = self.active_locks();
@@ -1750,6 +1751,8 @@ impl Stack {
             | LayerCmd::InvertMask
             | LayerCmd::RefineMask(_)
             | LayerCmd::SetText(_)
+            | LayerCmd::Delete
+            | LayerCmd::MergeDown
                 if l.all =>
             {
                 Some(ALL_LOCKED)
@@ -3348,6 +3351,30 @@ mod tests {
 
     /// M-13, L-18: the position lock refuses every transform; the
     /// image-pixels lock allows a move alone.
+    #[test]
+    /// L-18 (the owner, 2026-10-24): Lock all protects the whole layer:
+    /// it is not deleted or merged down; it can still be grouped and
+    /// clipped, and the image flattened.
+    fn lock_all_protects_the_whole_layer() {
+        let mut s = block(10, 10, 8, 4);
+        s.apply_cmd(&LayerCmd::Lock(LockKind::All), None).unwrap();
+        let before = s.layers.len();
+        assert_eq!(s.apply_cmd(&LayerCmd::Delete, None), Err(ALL_LOCKED.into()));
+        assert_eq!(
+            s.apply_cmd(&LayerCmd::MergeDown, None),
+            Err(ALL_LOCKED.into())
+        );
+        assert_eq!(s.layers.len(), before);
+        assert!(s.refused(&LayerCmd::Group).is_none());
+        assert!(s.refused(&LayerCmd::Clip).is_none());
+        assert!(s.refused(&LayerCmd::Flatten).is_none());
+        // Another lock alone does not keep it from being deleted.
+        s.apply_cmd(&LayerCmd::Lock(LockKind::All), None).unwrap();
+        s.apply_cmd(&LayerCmd::Lock(LockKind::Position), None)
+            .unwrap();
+        assert!(s.apply_cmd(&LayerCmd::Delete, None).unwrap());
+    }
+
     #[test]
     fn transform_locks() {
         let mut s = block(10, 10, 8, 4);

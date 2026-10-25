@@ -458,7 +458,9 @@ step (stack ls a n) duplicate =
 -- or the new bottom one when the bottom layer was deleted. L-100: a group
 -- goes with its contents (Delete › group and contents).
 -- L-19 (owner, 2026-10-19): deleting a base releases the layers clipped to it.
-step (stack ls a n) delete = same (del (start a ls))
+-- L-18 (owner, 2026-10-24, as Adobe defines Lock all: no edits): a layer
+-- under Lock all, its own or its group's, is not deleted.
+step (stack ls a n) delete = unlessLocked (stack ls a n) allLocked (λ _ → same (del (start a ls)))
   where
   freed : List Layer
   freed = if clippedAt a ls then ls else releaseAbove a ls
@@ -536,9 +538,10 @@ step (stack ls a n) (move-to k) = same (stack (tidy (take p rest ++ moveDepth d 
 -- bottom layer, below a group, or at a group's bottom. (ours) the merged
 -- layer is shown. L-18: nothing is merged into a layer with any lock.
 -- L-100: on a group, Merge group: the group and its contents become one
--- pixel layer in its place.
-step (stack ls a n) merge-down =
-  if groupAt a ls then same mergeGroup else same mergeLayer
+-- pixel layer in its place. L-18 (owner, 2026-10-24): a layer or group
+-- under Lock all is not merged down either.
+step (stack ls a n) merge-down = unlessLocked (stack ls a n) allLocked (λ _ →
+  if groupAt a ls then same mergeGroup else same mergeLayer)
   where
   mergeGroup : Stack
   mergeGroup with at a ls
@@ -710,17 +713,27 @@ replay s (e ∷ es) = replay (proj₁ (step s e)) es
 fresh-one : length (layers fresh) ≡ 1
 fresh-one = refl
 
--- L-12: the only layer is never deleted.
+-- L-12: the only layer is never deleted (L-18: under Lock all nothing
+-- is deleted either).
 delete-keeps-only : ∀ l n → step (stack (l ∷ []) zero n) delete ≡ same (stack (l ∷ []) zero n)
-delete-keeps-only l n = refl
+delete-keeps-only l n with Locks.all (lock l)
+... | true  = refl
+... | false = refl
 
 -- L-15: flattening two or more layers leaves one.
 flatten-one : ∀ x y ls a n → length (layers (proj₁ (step (stack (x ∷ y ∷ ls) a n) flatten))) ≡ 1
 flatten-one x y ls a n = refl
 
--- L-14: merging on the bottom layer changes nothing.
+-- Both branches the same: the condition does not matter.
+if-same : ∀ {A : Set} b (x : A) → (if b then x else x) ≡ x
+if-same true  x = refl
+if-same false x = refl
+
+-- L-14: merging on the bottom layer changes nothing (L-18: under Lock
+-- all nothing is merged either).
 merge-bottom : ∀ ls n → groupAt 0 ls ≡ false → step (stack ls zero n) merge-down ≡ same (stack ls zero n)
-merge-bottom ls n p rewrite p = refl
+merge-bottom []       n p = refl
+merge-bottom (l ∷ ls) n p rewrite p = if-same _ _
 
 -- L-71: Match colors on the bottom layer changes nothing.
 match-bottom : ∀ ls n d → step (stack ls zero n) (match-below d) ≡ same (stack ls zero n)
@@ -843,6 +856,18 @@ merge-into-locked : ∀ n →
   step (stack (record (made 0 pixels false) { lock = locks false false false true } ∷ made 1 pixels false ∷ []) 1 n) merge-down
     ≡ same (stack (record (made 0 pixels false) { lock = locks false false false true } ∷ made 1 pixels false ∷ []) 1 n)
 merge-into-locked n = refl
+
+-- L-18 (owner, 2026-10-24): Lock all refuses deleting and merging down
+-- the locked layer; grouping and clipping it stay allowed.
+delete-all-locked : ∀ n →
+  step (stack (made 0 pixels false ∷ record (made 1 pixels false) { lock = locks false false false true } ∷ []) 1 n) delete
+    ≡ same (stack (made 0 pixels false ∷ record (made 1 pixels false) { lock = locks false false false true } ∷ []) 1 n)
+delete-all-locked n = refl
+
+merge-all-locked : ∀ n →
+  step (stack (made 0 pixels false ∷ record (made 1 pixels false) { lock = locks false false false true } ∷ []) 1 n) merge-down
+    ≡ same (stack (made 0 pixels false ∷ record (made 1 pixels false) { lock = locks false false false true } ∷ []) 1 n)
+merge-all-locked n = refl
 
 -- L-18: transparency and image pixels are not offered on a text layer.
 text-has-no-pixel-lock : ∀ n v m o b k c d e →

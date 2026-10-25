@@ -4,9 +4,11 @@ How features are made (product owner, 2026-10-09): **requirements first,
 then the Agda specification, then the implementation.** A requirement says
 what the user sees, for every case; where the rule is one a silent mistake
 would hurt, the Agda modules in [`spec/`](../../spec/README.md) state it
-formally and the conformance tests hold the code to it. "Copy Photoshop"
-(2026-10-08) decides open questions; readings that are ours are marked
-**(ours)**.
+formally and the conformance tests hold the code to it. Open questions are decided by
+consistency with the rest of Pixtorium and by what makes sense for the
+feature; Photoshop is a tiebreak and the source of names (owner,
+2026-10-24; before that "copy Photoshop", 2026-10-08). Readings that are
+ours are marked **(ours)**.
 
 Requirement ids (`L-12`) are cited in the Agda modules and the tests.
 

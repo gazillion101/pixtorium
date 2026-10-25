@@ -7845,8 +7845,9 @@ fn the_transparency_lock_keeps_coverage() {
     assert_eq!(r.h.state().doc_alpha_for_test(30, 20), Some(255));
 }
 
-/// L-18 (the owner, 2026-10-19): nothing merges into a locked layer; a
-/// locked layer can still be deleted.
+/// L-18 (the owner, 2026-10-19 and 2026-10-24): nothing merges into a
+/// locked layer; under Lock all a layer is not deleted, under its other
+/// locks it is.
 #[test]
 fn nothing_merges_into_a_locked_layer() {
     let mut r = start(&[("a.png", 60, 40)], "");
@@ -7864,10 +7865,21 @@ fn nothing_merges_into_a_locked_layer() {
             .is_some_and(|m| m.contains("below is locked")),
         "{o:?}"
     );
-    // The locked bottom layer can be deleted.
+    // L-18 (the owner, 2026-10-24): Lock all protects the whole layer, so
+    // it is not deleted either; with only its position locked it is.
     r.h.state_mut()
         .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Select(0));
     r.h.run_steps(2);
+    menu(&mut r, "Layer", &["Delete layer"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "{o:?}");
+    assert!(
+        o.message.as_deref().is_some_and(|m| m.contains("Lock all")),
+        "{o:?}"
+    );
+    press_lock(&mut r, "Lock all");
+    press_lock(&mut r, "Lock position");
     menu(&mut r, "Layer", &["Delete layer"]);
     r.settle();
     assert_eq!(r.h.state().observe().layers.len(), 1);

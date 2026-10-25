@@ -15,8 +15,11 @@ gazillion101/pixtorium.
   settings keys or offsets, no notes on how it used to work.
   Describe what the code does, plainly. `scripts/check_clean.py` checks this
   in the gate.
-- The Agda spec in `spec/` is the product owner's: rules are "copy
-  Photoshop"; don't invent rules; the spec wins over code.
+- The Agda spec in `spec/` is the product owner's: where a rule is open,
+  choose what is consistent with the rest of Pixtorium and makes sense for
+  the feature, and use Photoshop only as a tiebreak and for names (owner,
+  2026-10-24, before that "copy Photoshop"); don't invent rules; the spec
+  wins over code.
 - Every change comes with tests: unit tests for logic, end-to-end tests
   (`tests/e2e_app.rs`, egui_kittest, by label and role) for UI behaviour.
 - Keep the build clean: `cargo fmt`, `cargo clippy --all-targets -- -D

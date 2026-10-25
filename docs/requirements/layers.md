@@ -84,8 +84,17 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   position, opacity, blend, mask, text, adjustment parameters).
   Transparent pixels and image pixels are offered on pixel layers only
   (Photoshop offers only position and all on type and adjustment layers).
-  Nothing is merged into a layer with any lock (the owner, 2026-10-19). A
-  locked layer can be deleted, duplicated (the copy keeps the locks),
+  Nothing is merged into a layer with any lock (the owner, 2026-10-19).
+  A lock protects the layer, and Lock all all of it (the owner,
+  2026-10-24: consistency over likeness to other products): under Lock all
+  (its own, or its group's, L-100) a command aimed at the layer that would
+  change or remove it is refused, so it is also not deleted and not merged
+  down. Changes to the stack, not the layer, stay allowed under any lock:
+  renaming, showing or hiding, reordering, grouping and clipping (clipping
+  changes how it shows, as hiding does). Commands on the whole image
+  (size, rotation, crop, flatten) apply to every layer, locked or not. The
+  other locks protect only what they name: a layer with them can be
+  deleted and merged down. A locked layer can be duplicated (the copy keeps the locks),
   reordered, renamed, hidden and flattened, and changes to the whole image
   (size, rotation, crop) apply to it. The mask stays editable except under
   Lock all (the owner, 2026-10-19). A refused command changes nothing and
