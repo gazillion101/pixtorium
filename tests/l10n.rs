@@ -1403,6 +1403,47 @@ fn the_real_languages_fit_the_main_screen() {
     );
 }
 
+/// The About box is as tall as its text, with no scroll bar, in every
+/// language in a window of ordinary height.
+#[test]
+fn the_about_box_needs_no_scroll_bar() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    for tag in ["en", "es", "fr", "de", "it", "ru", "zh-Hans", "ja", "ar"] {
+        let (w, h) = (1058.0_f32, 420.0_f32);
+        let mut r = start_sized(
+            &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+            true,
+            w,
+            h,
+        );
+        r.h.get_by_label_contains(i18n::tr("Help")).click();
+        r.h.run_steps(3);
+        r.h.get_by_label_contains(i18n::tr("About Pixtorium…"))
+            .click();
+        r.h.run_steps(4);
+        let top =
+            r.h.get_by_label("Pixtorium")
+                .accesskit_node()
+                .bounding_box();
+        let ok =
+            r.h.get_by_label(i18n::tr("OK"))
+                .accesskit_node()
+                .bounding_box();
+        if let (Some(a), Some(b)) = (top, ok) {
+            // Everything between the frame's margins: no scrolling.
+            if b.y1 - a.y0 > (h - 48.0 - 16.0) as f64 {
+                found.push(format!(
+                    "{tag}: the About box is {} points tall",
+                    b.y1 - a.y0
+                ));
+            }
+        }
+    }
+    i18n::set(Lang::En);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
 #[test]
 fn long_text_fits_the_window_at_every_width() {
     let _turn = one_at_a_time();

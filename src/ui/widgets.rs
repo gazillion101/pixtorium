@@ -526,7 +526,13 @@ pub fn angle_dial(ui: &mut egui::Ui, degrees: f64, size: f32) {
 /// Content that may be taller than the window: it scrolls (with a visible
 /// bar) instead of being cut off at the bottom.
 pub fn tall<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) {
-    let h = (ui.ctx().content_rect().height() - 140.0).max(160.0);
+    tall_leaving(ui, 140.0, add)
+}
+
+/// [`tall`] for a window with little around its content (the About box):
+/// `margin` points of the window's height stay free for the frame.
+pub fn tall_leaving<R>(ui: &mut egui::Ui, margin: f32, add: impl FnOnce(&mut egui::Ui) -> R) {
+    let h = (ui.ctx().content_rect().height() - margin).max(160.0);
     egui::ScrollArea::vertical()
         .max_height(h)
         .auto_shrink([true, true])

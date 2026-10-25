@@ -6632,7 +6632,9 @@ impl App {
         let splash = ctx.input(|i| i.time) < self.splash_until;
         if self.about || splash {
             let r = egui::Modal::new(egui::Id::new("about")).show(ctx, |ui| {
-                widgets::tall(ui, |ui| {
+                // Nothing but the frame around it: it scrolls only in a
+                // window too short for the text itself.
+                widgets::tall_leaving(ui, 48.0, |ui| {
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::Image::new(self.assets.get("app_icon"))
@@ -6653,7 +6655,7 @@ impl App {
                                 ))
                                 .color(Color32::from_rgb(220, 140, 40)),
                             );
-                            ui.set_max_width(380.0);
+                            ui.set_max_width(440.0_f32.min(ctx.content_rect().width() - 220.0));
                             // UX-245: what sets it apart, and its lineage
                             // (the one place the predecessor is named).
                             ui.add_space(6.0);
