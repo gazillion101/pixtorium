@@ -3,7 +3,7 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
-## 0.3.0 — 2026-10-24
+## 0.3.0 — 2026-10-25
 
 - Pixtorium speaks Spanish, Russian, French, German, Italian, Arabic, Simplified Chinese and Japanese (beta: native speakers are still reviewing them). Choose the language on the first screen, or later in View › Language (the globe); it follows your system's language until you do. English stays the language of the assistant's tools and of saved files, so agents and macros are unaffected.
 - The assistant answers in the language you chose.
