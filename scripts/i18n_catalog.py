@@ -29,6 +29,12 @@ def label(name):
         return "Van Gogh"
     if name == "cezanne":
         return "Cézanne"
+    spelled = {
+        "ceramc": "Ceramic", "leaves1": "Leaves 1", "leaves3": "Leaves 3",
+        "trees1": "Trees 1", "trees3": "Trees 3", "y2k_flash": "Y2K flash",
+    }
+    if name in spelled:
+        return spelled[name]
     if name in ("rgb", "hsv", "cmy", "cmyk"):
         return name.upper()
     s = name.replace("_", " ")

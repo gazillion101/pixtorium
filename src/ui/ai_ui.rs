@@ -239,7 +239,7 @@ impl App {
                 ui.set_max_width(380.0);
                 ui.heading(tr_args("Download {title}", &[("title", &dl.spec.title)]));
                 ui.label(tr_args(
-                    "This needs {title}, a model that {purpose}. It runs on this computer: your pictures stay here. One-time download: about {mb} MB.",
+                    "This needs {title}. {purpose} It runs on this computer: your pictures stay here. One-time download: about {mb} MB.",
                     &[
                         ("title", &dl.spec.title),
                         ("purpose", &tr(dl.spec.purpose)),

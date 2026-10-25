@@ -74,6 +74,11 @@ def decode_range(codec, lo_hi_rows):
     return out
 
 
+# Symbols the toolkit's own fonts draw (the check mark of "✔ Apply"); the
+# subsets need not carry them.
+BASE_FONT_SYMBOLS = "\u2714"
+
+
 def po_chars(tag):
     """The characters of a language file's translations (its msgstr text)."""
     f = ROOT / "locales" / f"{tag}.po"
@@ -88,7 +93,7 @@ def po_chars(tag):
             in_str = False
         if in_str:
             out |= set(line.split('"', 1)[1] if '"' in line else "")
-    return out
+    return out - set(BASE_FONT_SYMBOLS)
 
 
 COMMON = (

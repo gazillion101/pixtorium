@@ -904,7 +904,7 @@ impl MirrorKind {
                 crate::i18n::n_("Cylindric concave mirror, vertical")
             }
             MirrorKind::CylindricConvexVertical => {
-                crate::i18n::n_("Cylindric convexe mirror, vertical")
+                crate::i18n::n_("Cylindric convex mirror, vertical")
             }
             MirrorKind::CylindricConcaveHorizontal => {
                 crate::i18n::n_("Cylindric concave mirror, horizontal")

@@ -317,13 +317,13 @@ impl App {
                 let (w, h) = f.new_size();
                 if !generative::valid_size(w, h) {
                     return Err(tr_args(
-                        "Choose a size from 1 to {max} pixels a side.",
+                        "Choose a size of 1 to {max} pixels on each side.",
                         &[("max", &generative::MAX_SIDE)],
                     ));
                 }
                 let n = self.docs.len();
                 self.add_doc(
-                    tr_args("Untitled{n}", &[("n", &self.next_id)]),
+                    tr_args("Untitled {n}", &[("n", &self.next_id)]),
                     None,
                     Image::new(w, h, [255; 3]),
                 );

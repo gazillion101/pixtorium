@@ -715,7 +715,7 @@ pub const OPERATIONS: &[Operation] = &[
                     "warhol",
                 ],
                 "matisse",
-                "Whose way",
+                "In the style of",
             ),
             int("colors", 0, 24, 0, "How many colors (0: the style's own)"),
             int("simplify", 1, 10, 4, "How much the shapes are simplified"),
@@ -744,7 +744,7 @@ pub const OPERATIONS: &[Operation] = &[
                     "turner",
                 ],
                 "impressionist",
-                "Whose way of painting",
+                "Painter whose way of painting is followed",
             ),
             int(
                 "brush",

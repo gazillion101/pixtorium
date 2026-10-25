@@ -303,7 +303,8 @@ mod tests {
                 in_str = false;
             }
             if in_str && let Some((_, rest)) = l.split_once('"') {
-                out.push_str(rest);
+                // The toolkit's own fonts draw the check mark of "✔ Apply".
+                out.push_str(&rest.replace('\u{2714}', ""));
             }
         }
         out

@@ -2005,7 +2005,7 @@ impl App {
             platform::Purpose::ClipboardNew => self.new_from_picture(img, alpha),
             platform::Purpose::Clipboard => {
                 if self.docs.is_empty() {
-                    self.add_doc(tr_args("Pasted{n}", &[("n", &self.next_id)]), None, img);
+                    self.add_doc(tr_args("Pasted {n}", &[("n", &self.next_id)]), None, img);
                     if let Some(d) = self.docs.last_mut() {
                         d.mark_unsaved();
                     }
@@ -2163,7 +2163,7 @@ impl App {
         {
             *alpha = a;
         }
-        self.add_layered_doc(tr_args("Pasted{n}", &[("n", &self.next_id)]), None, stack);
+        self.add_layered_doc(tr_args("Pasted {n}", &[("n", &self.next_id)]), None, stack);
         if let Some(d) = self.docs.last_mut() {
             d.mark_unsaved();
         }
@@ -2223,7 +2223,7 @@ impl App {
             self.message = None;
             match clipboard_image() {
                 Some((img, _)) => {
-                    self.add_doc(tr_args("Pasted{n}", &[("n", &self.next_id)]), None, img);
+                    self.add_doc(tr_args("Pasted {n}", &[("n", &self.next_id)]), None, img);
                     if let Some(d) = self.docs.last_mut() {
                         d.mark_unsaved();
                     }
@@ -2484,7 +2484,7 @@ impl App {
             return;
         }
         self.add_doc(
-            tr_args("Untitled{n}", &[("n", &self.next_id)]),
+            tr_args("Untitled {n}", &[("n", &self.next_id)]),
             None,
             Image::new(w, h, [255; 3]),
         );

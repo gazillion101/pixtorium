@@ -458,6 +458,16 @@ pub fn label(name: &str) -> String {
     if name == "cezanne" {
         return "Cézanne".into();
     }
+    // Names the id spells badly or without a space.
+    match name {
+        "ceramc" => return "Ceramic".into(),
+        "leaves1" => return "Leaves 1".into(),
+        "leaves3" => return "Leaves 3".into(),
+        "trees1" => return "Trees 1".into(),
+        "trees3" => return "Trees 3".into(),
+        "y2k_flash" => return "Y2K flash".into(),
+        _ => {}
+    }
     // Color models are acronyms.
     if matches!(name, "rgb" | "hsv" | "cmy" | "cmyk") {
         return name.to_ascii_uppercase();

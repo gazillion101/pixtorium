@@ -26,7 +26,7 @@ pub struct ModelSpec {
 pub const SUBJECT: ModelSpec = ModelSpec {
     id: "birefnet",
     title: "BiRefNet (lite)",
-    purpose: crate::i18n::n_("selects the subject of a photo and removes backgrounds"),
+    purpose: crate::i18n::n_("Selects the subject of a photo and removes backgrounds."),
     files: &[ModelFile {
         name: "birefnet-lite.onnx",
         url: "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx",
@@ -38,7 +38,7 @@ pub const SUBJECT: ModelSpec = ModelSpec {
 pub const OBJECTS: ModelSpec = ModelSpec {
     id: "mobilesam",
     title: "MobileSAM",
-    purpose: crate::i18n::n_("selects the object you click"),
+    purpose: crate::i18n::n_("Selects the object you click."),
     files: &[
         ModelFile {
             name: "mobilesam-encoder.onnx",
@@ -57,7 +57,7 @@ pub const OBJECTS: ModelSpec = ModelSpec {
 pub const INPAINT: ModelSpec = ModelSpec {
     id: "migan",
     title: "MI-GAN",
-    purpose: crate::i18n::n_("removes objects and fills in what was behind them"),
+    purpose: crate::i18n::n_("Removes objects and fills in what was behind them."),
     files: &[ModelFile {
         name: "migan.onnx",
         url: "https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx",
@@ -72,7 +72,7 @@ pub const LAMA: ModelSpec = ModelSpec {
     id: "lama",
     title: "LaMa",
     purpose: crate::i18n::n_(
-        "removes objects, even large ones, and fills in what was behind them with natural texture",
+        "Removes objects, even large ones, and fills in what was behind them with natural texture.",
     ),
     files: &[ModelFile {
         name: "lama.onnx",
@@ -87,7 +87,7 @@ pub const LAMA: ModelSpec = ModelSpec {
 pub const DEPTH: ModelSpec = ModelSpec {
     id: "depth",
     title: "Depth Anything V2 (small)",
-    purpose: crate::i18n::n_("sees how near or far each part of a photo is, for lens blur"),
+    purpose: crate::i18n::n_("Sees how near or far each part of a photo is, for lens blur."),
     files: &[ModelFile {
         name: "depth-anything-v2-small.onnx",
         url: "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx",
@@ -101,7 +101,7 @@ const ESRGAN_ZIP: &str = "https://qaihub-public-assets.s3.us-west-2.amazonaws.co
 pub const UPSCALE: ModelSpec = ModelSpec {
     id: "realesrgan",
     title: "Real-ESRGAN (compact)",
-    purpose: crate::i18n::n_("enlarges pictures with sharp, natural detail"),
+    purpose: crate::i18n::n_("Enlarges pictures with sharp, natural detail."),
     files: &[
         ModelFile {
             name: "real_esrgan_general_x4v3.onnx",
@@ -145,11 +145,11 @@ pub const DOWNLOAD_HOW: &str = crate::i18n::n_(
 /// What a call that needs `spec` says when it is not downloaded.
 pub fn missing(spec: &ModelSpec) -> String {
     crate::i18n::en_args(
-        "{title} is not downloaded yet ({mb} MB; it {purpose}). Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again.",
+        "{title} is not downloaded yet ({mb} MB). {purpose_en} Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again.",
         &[
             ("title", &spec.title),
             ("mb", &spec.megabytes),
-            ("purpose", &spec.purpose),
+            ("purpose_en", &spec.purpose),
         ],
     )
 }

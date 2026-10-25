@@ -301,7 +301,7 @@ pub const OPERATIONS: &[Operation] = &[
         name: "faceted_glass",
         title: "Faceted glass",
         group: "effects",
-        description: "Looks through faceted glass.",
+        description: "Looks as if seen through faceted glass.",
         reach: Reach::Pixels,
         params: &[TILE],
     },
