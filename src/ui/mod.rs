@@ -1086,7 +1086,11 @@ impl App {
         settings::pin_path();
         let loaded = settings::load(&mut tools, &mut params);
         cc.egui_ctx.set_theme(tools.theme);
-        // LC-5: the chosen language, else the system's.
+        // LC-5: the chosen language, else the system's; a page of the site
+        // in a language opens the editor in it (W-39).
+        if let Some(l) = crate::i18n::requested() {
+            tools.language = Some(l);
+        }
         crate::i18n::set(tools.language.unwrap_or_else(crate::i18n::system));
         // UX-164: egui's own Ctrl+plus, Ctrl+minus and Ctrl+0 scale the whole
         // interface at the end of every frame, on the same keys this program

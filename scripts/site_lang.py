@@ -86,6 +86,12 @@ def url(tag, page=''):
     return ORIGIN + path(tag, page)
 
 
+def app(tag, source):
+    """The editor's address from a page (W-14), with the page's language
+    (W-39): the editor opens in it, whatever the browser's language is."""
+    return f'/app/?from={source}' + ('' if tag == 'en' else f'&amp;lang={tag}')
+
+
 def msg(tag, key, **kw):
     """A message, with {name} placeholders filled."""
     s = messages(tag)[key]
@@ -164,7 +170,7 @@ def header(tag, page, have, nav, source):
           {switcher(tag, page, have)}
           </ul>
         </details>
-        <a class="btn small" href="/app/?from={source}">{msg(tag, 'cta.open')}</a>
+        <a class="btn small" href="{app(tag, source)}">{msg(tag, 'cta.open')}</a>
       </nav>
     </div>
   </header>

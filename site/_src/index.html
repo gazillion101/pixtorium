@@ -4,7 +4,7 @@
       <h1>{{hero.h1}}</h1>
       <p class="lead">{{hero.lead}}</p>
       <div class="cta">
-        <a class="btn" href="/app/?from=hero">{{cta.open}}</a>
+        <a class="btn" href="{{$app_hero}}">{{cta.open}}</a>
         {{$downloads}}
       </div>
       <p class="phone-note">{{hero.phone}}</p>
@@ -105,7 +105,7 @@
     <section id="pricing" class="wrap pricing">
       <h2>{{price.h}}</h2>
       <p class="lead">{{price.lead}}</p>
-      <a class="btn" href="/app/?from=pricing">{{cta.open}}</a>
+      <a class="btn" href="{{$app_pricing}}">{{cta.open}}</a>
     </section>
     <section id="compare" class="wrap compare">
       <h2>{{cmp.h}}</h2>

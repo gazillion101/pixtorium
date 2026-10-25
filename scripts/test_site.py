@@ -286,7 +286,7 @@ class SearchTests(unittest.TestCase):
         for tag in L.TAGS:
             for slug in LANDING_SLUGS:
                 text = read(tag, slug)
-                self.assertIn(f'/app/?from=topic-{slug}', text)
+                self.assertIn(f'/app/?from=topic-{slug}' + ('' if tag == 'en' else f'&amp;lang={tag}'), text)
                 for other in LANDING_SLUGS:
                     if other != slug:
                         self.assertIn(f'href="{L.path(tag, other)}"', text, f'{tag}/{slug} links {other}')
@@ -339,6 +339,21 @@ class SearchTests(unittest.TestCase):
                                             'x-default': 'https://pixtorium.com/release-notes/'})
         for tag in L.TAGS:
             self.assertIn('href="/release-notes/"', read(tag))
+
+
+class EditorLinkTests(unittest.TestCase):
+    """W-39: a page in a language opens the editor in it."""
+
+    def test_every_link_into_the_editor_names_the_pages_language(self):
+        for tag, page in all_pages():
+            links = [h for h in parse(read(tag, page)).links if h.startswith('/app/')]
+            self.assertTrue(links, (tag, page))
+            for h in links:
+                self.assertIn('from=', h)
+                if tag == 'en':
+                    self.assertNotIn('lang=', h, (tag, page))
+                else:
+                    self.assertTrue(h.endswith(f'&lang={tag}'), (tag, page, h))
 
 
 class OfferTests(unittest.TestCase):

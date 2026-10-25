@@ -64,7 +64,7 @@ def page(tag, slug):
       <p class="badge">{m('topic.badge')}</p>
       <h1>{t(k + 'h1')}</h1>
       <p class="lead">{t(k + 'lead')}</p>
-      <p><a class="btn" href="/app/?from=topic-{slug}">{m('cta.open')}</a>
+      <p><a class="btn" href="{L.app(tag, f'topic-{slug}')}">{m('cta.open')}</a>
         <a class="btn ghost" href="{L.path(tag, 'download')}">{m('cta.download')}</a></p>
       <figure class="shot">
         <img src="/img/{shot}-2000.webp"

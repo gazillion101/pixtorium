@@ -363,6 +363,17 @@ Japanese.
   LC-10). English product names, file formats, commands and prices stay as
   written; the lineage sentence (W-5) is translated whole.
 
+- **W-39 The editor opens in the page's language (owner, 2026-10-25: "we
+  want the editor in web starting from a spanish page be already in
+  spanish").** Every link from a page in a language into the editor carries
+  it, `/app/?from=hero&lang=es` (English pages carry none: the editor
+  follows the browser, LC-5). The web editor reads `?lang=` at start; it is a
+  choice, so it wins over the browser's language and over a language kept
+  from before, and is kept like a choice made in View › Language. An unknown
+  or Traditional-Chinese value is ignored. (`from` and `lang` change nothing
+  else, W-14.) The web smoke test opens `/app/?lang=es` and checks the File
+  menu is "Archivo", and `?lang=ja` over a kept German.
+
 ## Acceptance
 
 - **W-11** After a deploy: `/` and `/app/` answer 200 over HTTPS with the

@@ -367,6 +367,26 @@ async function fontCase(port, base) {
     await page.close();
   }
 }
+// W-39: a page of the site in a language opens the editor in it, whatever
+// the browser prefers, and over a language kept from before.
+async function addressLanguageCase(port, base) {
+  for (const [query, saved, want, not] of [["lang=es", null, '"Archivo"', '"File"'], ["from=hero&lang=ja", "de", '"ファイル"', '"Datei"'], ["from=hero", null, '"File"', '"Archivo"']]) {
+    const setup = [PAGE_SETUP].concat(saved ? [LANGUAGE_SETUP(saved)] : []);
+    const page = await openPage(port, `${base}/app/?driver&${query}`, setup);
+    try {
+      const st = await started(page);
+      check(st.ok, `W-39: the app starts with ?${query}${st.ok ? "" : `: ${st.note}`}`);
+      let tree = "";
+      for (let i = 0; i < 50 && !tree.includes(want); i++) {
+        await sleep(200);
+        tree = (await page.run("window.pixtorium ? window.pixtorium.snapshot() : ''")).value ?? "";
+      }
+      check(tree.includes(want) && !tree.includes(not), `W-39: ?${query} starts in the language it names (${want} shown, ${not} not)`);
+    } finally {
+      await page.close();
+    }
+  }
+}
 // UX-188: Ctrl+K finds Remove background in the browser too, and
 // choosing it says it needs the desktop app.
 async function desktopOnlyCase(port, base) {
@@ -679,6 +699,7 @@ async function main() {
     await bigPhotoCase(port, base);
     await desktopOnlyCase(port, base);
     await fontCase(port, base);
+    await addressLanguageCase(port, base);
     await chooserCase(port, base);
     await stoppedCase(port, base);
     await blockedStorageCase(port, base);

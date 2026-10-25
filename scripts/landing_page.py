@@ -43,7 +43,8 @@ def landing(tag, downloads):
         dl = f'<a class="btn ghost" href="{L.path(tag, "download")}">{L.msg(tag, "cta.download")}</a>'
     else:
         dl = f'<span class="muted">{L.msg(tag, "hero.soon")}</span>'
-    main = L.fill(template, tag, {'downloads': dl})
+    main = L.fill(template, tag, {'downloads': dl, 'app_hero': L.app(tag, 'hero'),
+                                 'app_pricing': L.app(tag, 'pricing')})
     m = lambda k: L.msg(tag, k)
     head = L.head(tag, '', have, m('site.title'), m('site.description'), m('site.keywords'),
                   og_title=m('og.title'), og_description=m('og.description'),
@@ -65,7 +66,7 @@ def not_found():
       <p class="lead">{L.msg(t, 'nf.lead')}</p>
       <div class="cta">
         <a class="btn" href="{L.path(t)}">{L.msg(t, 'nf.home')}</a>
-        <a class="btn" href="/app/?from=404">{L.msg(t, 'cta.open')}</a>
+        <a class="btn" href="{L.app(t, '404')}">{L.msg(t, 'cta.open')}</a>
       </div>
     </section>
 ''')

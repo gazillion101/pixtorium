@@ -212,6 +212,33 @@ pub fn system() -> Lang {
         .unwrap_or(Lang::En)
 }
 
+/// The language the web page was opened for: `?lang=es` in the address
+/// (the site's pages for a language link to the editor that way, W-39),
+/// which is a choice, so it wins over the browser's language and is kept
+/// like one made in View › Language. A tag (`es`, `zh-Hans`) or a locale
+/// (`pt-BR` is not one of ours: nothing).
+pub fn requested() -> Option<Lang> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let search = web_sys::window()?.location().search().ok()?;
+        lang_from_query(&search)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        None
+    }
+}
+
+/// The `lang` of a query string (`?from=hero&lang=es`), if it names one of
+/// the languages.
+pub fn lang_from_query(query: &str) -> Option<Lang> {
+    query
+        .trim_start_matches('?')
+        .split('&')
+        .find_map(|kv| kv.strip_prefix("lang="))
+        .and_then(|v| Lang::from_tag(v).or_else(|| Lang::from_locale(v)))
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn system_locales() -> Vec<String> {
     if let Some(v) = std::env::var("PIXTORIUM_LANG")
@@ -1329,6 +1356,20 @@ msgstr ""
         let grown = pseudo(s).chars().count() as f32 / s.chars().count() as f32;
         assert!((1.35..=1.6).contains(&grown), "{grown}");
         assert!(!pseudo("Layer").contains("Layer"));
+    }
+
+    #[test]
+    fn the_address_can_ask_for_a_language() {
+        assert_eq!(lang_from_query("?lang=es"), Some(Lang::Es));
+        assert_eq!(lang_from_query("?from=hero&lang=ja"), Some(Lang::Ja));
+        assert_eq!(lang_from_query("?lang=zh"), Some(Lang::ZhHans));
+        assert_eq!(lang_from_query("?lang=zh-Hans"), Some(Lang::ZhHans));
+        assert_eq!(lang_from_query("?lang=ar&webgl"), Some(Lang::Ar));
+        assert_eq!(lang_from_query("?lang=en"), Some(Lang::En));
+        assert_eq!(lang_from_query("?lang=pt"), None);
+        assert_eq!(lang_from_query("?lang=zh-TW"), None);
+        assert_eq!(lang_from_query("?from=hero"), None);
+        assert_eq!(lang_from_query(""), None);
     }
 
     #[test]
