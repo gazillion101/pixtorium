@@ -1941,6 +1941,8 @@ const PIXEL_SIZED: &[(&str, &[&str])] = &[
     ("oil_paint", &["size"]),
     ("rain", &["size"]),
     ("watercolor", &["size"]),
+    ("pastel", &["size"]),
+    ("crayons", &["size"]),
     ("patches", &["size", "step"]),
     ("gouache", &["size"]),
     ("mosaic", &["tile"]),
@@ -2872,6 +2874,8 @@ mod tests {
         for name in [
             "blur",
             "oil_paint",
+            "pastel",
+            "crayons",
             "patches",
             "gouache",
             "mosaic",
@@ -2900,6 +2904,62 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    /// UX-267, UX-268: Pastel and Crayons are artistic effects an agent
+    /// sees, with ranges and help on every setting, that keep the picture's
+    /// size, honor a selection and (as the brush does) a mask.
+    #[test]
+    fn pastel_and_crayons_are_artistic_effects() {
+        let none = Images::new();
+        for (name, params) in [
+            (
+                "pastel",
+                &["size", "detail", "paper", "strength", "seed"][..],
+            ),
+            (
+                "crayons",
+                &[
+                    "size", "length", "pressure", "paper", "angle", "strength", "seed",
+                ][..],
+            ),
+        ] {
+            let op = find(name).unwrap();
+            assert_eq!(op.group, "artistic");
+            let names: Vec<_> = op.params.iter().map(|p| p.name).collect();
+            assert_eq!(names, params, "{name}");
+            for p in op.params {
+                assert!(!p.help.is_empty(), "{name}.{}", p.name);
+            }
+            assert!(pixel_sized(op));
+            let mut img = Image::new(64, 48, [200, 60, 60]);
+            for x in 0..32 {
+                for y in 0..48 {
+                    img.set(x, y, [40, 90, 200]);
+                }
+            }
+            let mut sel = Mask {
+                w: 64,
+                h: 48,
+                data: vec![0; 64 * 48],
+            };
+            for y in 0..48 {
+                for x in 32..64 {
+                    sel.data[y * 64 + x] = 255;
+                }
+            }
+            let out = run(op, &catalog_defaults(op), &img, Some(&sel), &none).unwrap();
+            assert_eq!((out.w, out.h), (64, 48));
+            for y in 0..48 {
+                for x in 0..32 {
+                    assert_eq!(out.get(x, y), img.get(x, y), "{name} outside the selection");
+                }
+            }
+            assert!(out != img, "{name} did nothing");
+            // Out of range is refused.
+            let bad = json!({"strength": 101});
+            assert!(run(op, bad.as_object().unwrap(), &img, None, &none).is_err());
         }
     }
 

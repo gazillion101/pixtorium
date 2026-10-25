@@ -4604,6 +4604,27 @@ fn running_paint_is_one_submenu_and_watercolor_paints() {
 }
 
 #[test]
+fn pastel_and_crayons_are_found_and_paint() {
+    // docs/requirements/usability.md UX-267, UX-268.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Artistic"]);
+    r.h.run_steps(3);
+    for item in ["Pastel…", "Crayons…"] {
+        assert!(r.h.query_by_label(item).is_some(), "{item}");
+    }
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    for (query, title) in [("pastel", "Pastel"), ("crayons", "Crayons")] {
+        r.palette(query);
+        r.settle();
+        assert_eq!(r.h.state().observe().operation.as_deref(), Some(title));
+        r.h.get_by_label("Apply").click();
+        r.settle();
+    }
+    assert_eq!(r.h.state().observe().history.len(), 2);
+}
+
+#[test]
 fn a_sample_picture_is_one_click_away() {
     // docs/requirements/usability.md UX-25.
     let mut r = start(&[], "");

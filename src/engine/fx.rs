@@ -522,6 +522,84 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-267.
+    op(
+        "pastel",
+        "Pastel",
+        "artistic",
+        "Draws the picture in soft chalk pastel: broken, grainy strokes that follow its shapes, soft blended color, the paper's tooth showing through.",
+        &[
+            int(
+                "size",
+                0,
+                40,
+                0,
+                "Width of the strokes, pixels (0: from the picture's size)",
+            ),
+            int(
+                "detail",
+                0,
+                100,
+                50,
+                "How much of the picture's detail the chalk keeps",
+            ),
+            int(
+                "paper",
+                0,
+                100,
+                50,
+                "How much the paper's tooth shows through the chalk",
+            ),
+            int(
+                "strength",
+                0,
+                100,
+                100,
+                "How much of the result replaces the picture",
+            ),
+            SEED,
+        ],
+    ),
+    // UX-268.
+    op(
+        "crayons",
+        "Crayons",
+        "artistic",
+        "Draws the picture with wax crayons: strokes in one direction with visible hatching, flat saturated color across each stroke, dark areas gone over again at other angles, the paper showing through.",
+        &[
+            int(
+                "size",
+                0,
+                40,
+                0,
+                "Width of the strokes, pixels (0: from the picture's size)",
+            ),
+            int("length", 1, 100, 40, "How long the strokes are"),
+            int(
+                "pressure",
+                0,
+                100,
+                60,
+                "How hard the crayon is pressed: how much wax",
+            ),
+            int(
+                "paper",
+                0,
+                100,
+                50,
+                "How much the paper's tooth breaks up the wax",
+            ),
+            int("angle", -90, 90, 45, "Direction of the strokes, degrees"),
+            int(
+                "strength",
+                0,
+                100,
+                100,
+                "How much of the result replaces the picture",
+            ),
+            SEED,
+        ],
+    ),
     op(
         "gravity",
         "Running paint: drips",
@@ -2076,6 +2154,32 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     edges: p.int("edges")? as u32,
                     granulation: p.int("granulation")? as u32,
                     paper: p.int("paper")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            // UX-267.
+            "pastel" => crate::ops::chalk::pastel(
+                src,
+                roi,
+                &crate::ops::chalk::PastelParams {
+                    size: p.int("size")? as u32,
+                    detail: p.int("detail")? as u32,
+                    paper: p.int("paper")? as u32,
+                    strength: p.int("strength")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            // UX-268.
+            "crayons" => crate::ops::chalk::crayons(
+                src,
+                roi,
+                &crate::ops::chalk::CrayonParams {
+                    size: p.int("size")? as u32,
+                    length: p.int("length")? as u32,
+                    pressure: p.int("pressure")? as u32,
+                    paper: p.int("paper")? as u32,
+                    angle: p.int("angle")? as i32,
+                    strength: p.int("strength")? as u32,
                     seed: p.int("seed")? as u32,
                 },
             ),

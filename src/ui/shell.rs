@@ -415,6 +415,14 @@ impl Entry {
                     "search words",
                     "watercolor watercolour aquarelle wash washes painting paint paper",
                 ),
+                "pastel" => nc_(
+                    "search words",
+                    "pastel chalk chalky soft pastels drawing artist paper grain",
+                ),
+                "crayons" => nc_(
+                    "search words",
+                    "crayons crayon wax pencil hatching hatch children drawing coloring",
+                ),
                 "gravity" => nc_(
                     "search words",
                     "running paint drips drip water paint wet runs dripping",
