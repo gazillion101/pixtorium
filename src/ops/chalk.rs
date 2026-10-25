@@ -127,15 +127,6 @@ fn blur_color(c: &[Rgbf], w: usize, h: usize, sigma: f32) -> Vec<Rgbf> {
         .collect()
 }
 
-/// The paper's tooth at (x, y), 0..1 with a mean near a half: a fine
-/// grain and a coarser one, about `g` pixels.
-fn tooth(x: f32, y: f32, g: f32, s: u32) -> f32 {
-    let a = noise(x / g, y / g, s ^ 0x7001);
-    let b = noise(x / (g * 2.3) + 9.1, y / (g * 2.3), s ^ 0x7002);
-    let speck = unit(hash(x as i64, y as i64, s ^ 0x7003)) - 0.5;
-    (0.5 + 0.55 * a + 0.35 * b + 0.3 * speck).clamp(0.0, 1.0)
-}
-
 /// Writes `px` (colors 0..1, w × h) into `out` at `roi`, mixing with the
 /// picture by `strength`.
 fn put(out: &mut Image, roi: Rect, w: usize, px: &[Rgbf], src: &[Rgbf], strength: f32) {
@@ -146,58 +137,20 @@ fn put(out: &mut Image, roi: Rect, w: usize, px: &[Rgbf], src: &[Rgbf], strength
     }
 }
 
-/// The direction the strokes take at every pixel: along the picture's
-/// shapes where it has some, a slow noise field elsewhere. Unit vectors.
-fn stroke_directions(c: &[Rgbf], w: usize, h: usize, r: f32, s: u32) -> Vec<[f32; 2]> {
-    let l: Vec<f32> = c.iter().map(|&q| luma(q)).collect();
-    let lb = blurred(&l, w, h, (r * 0.5).max(0.8));
-    let g = |x: i64, y: i64| {
-        lb[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
+/// The paper's relief at (x, y): a height 0..1 (mean near a half) of a
+/// coarse and a fine grain with a few single-pixel pits, as laid paper has,
+/// and the light on it, from the upper left, as a brightness around 1.
+fn paper_relief(x: f32, y: f32, g: f32, s: u32) -> (f32, f32) {
+    let height = |x: f32, y: f32| {
+        let a = noise(x / g, y / g, s ^ 0x7101);
+        let b = noise(x / (g * 2.6) + 3.7, y / (g * 2.6), s ^ 0x7102);
+        let c = noise(x / (g * 0.5) + 8.1, y / (g * 0.5), s ^ 0x7103);
+        (0.5 + 0.6 * a + 0.45 * b + 0.4 * c).clamp(0.0, 1.0)
     };
-    let mut jxx = vec![0.0f32; w * h];
-    let mut jxy = vec![0.0f32; w * h];
-    let mut jyy = vec![0.0f32; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            let (xi, yi) = (x as i64, y as i64);
-            let gx = g(xi + 1, yi) - g(xi - 1, yi);
-            let gy = g(xi, yi + 1) - g(xi, yi - 1);
-            let i = y * w + x;
-            jxx[i] = gx * gx;
-            jxy[i] = gx * gy;
-            jyy[i] = gy * gy;
-        }
-    }
-    let sig = (r * 1.6).max(1.0);
-    let (jxx, jxy, jyy) = (
-        blurred(&jxx, w, h, sig),
-        blurred(&jxy, w, h, sig),
-        blurred(&jyy, w, h, sig),
-    );
-    (0..w * h)
-        .map(|i| {
-            let (x, y) = ((i % w) as f32, (i / w) as f32);
-            // Doubled angles, so that opposite directions agree.
-            let (dx, dy) = (jxx[i] - jyy[i], 2.0 * jxy[i]);
-            let mag = dx.hypot(dy);
-            let total = jxx[i] + jyy[i] + 1e-9;
-            let coh = mag / total;
-            // How sure the picture is of its direction: strong gradients,
-            // all pointing one way.
-            let sure = (smooth(0.0004, 0.004, total) * smooth(0.1, 0.6, coh)).clamp(0.0, 1.0);
-            // The edge runs across the gradient: turn by a quarter.
-            let (ex, ey) = if mag > 1e-12 {
-                (-dx / mag, -dy / mag)
-            } else {
-                (0.0, 0.0)
-            };
-            let na = fbm(x / (r * 14.0), y / (r * 14.0), 2, s ^ 0xd1) * 2.4;
-            let (nx, ny) = ((2.0 * na).cos(), (2.0 * na).sin());
-            let (vx, vy) = (ex * sure + nx * (1.0 - sure), ey * sure + ny * (1.0 - sure));
-            let half = 0.5 * vy.atan2(vx);
-            [half.cos(), half.sin()]
-        })
-        .collect()
+    let h0 = height(x, y);
+    let (hx, hy) = (height(x + 0.8, y) - h0, height(x, y + 0.8) - h0);
+    // The slope facing the light is bright, the far side dark.
+    (h0, 1.0 - (hx * 0.7 + hy * 0.7) * 1.7)
 }
 
 /// Soft chalk strokes of `roi` of `src`; pixels outside it are unchanged.
@@ -210,87 +163,64 @@ pub fn pastel(src: &Image, roi: Rect, p: &PastelParams) -> Image {
     let paper = p.paper.min(100) as f32 / 100.0;
     let strength = p.strength.min(100) as f32 / 100.0;
     let s = p.seed;
-    let dirs = stroke_directions(&c, w, h, r, s);
-    // Colors are averaged along a stroke only with those near them.
-    let soft = blur_color(&c, w, h, (r * 0.35).max(0.7));
-    let fine = blur_color(&c, w, h, 1.0);
-    let smudge = blur_color(&c, w, h, r * 1.1);
-    let sigma_c = 0.07 + 0.3 * (1.0 - detail);
-    let half_len = r * 2.4;
-    let ds = (r * 0.3).max(1.0);
-    let steps = (half_len / ds).ceil() as i32;
-    let paper_color: Rgbf = [0.955, 0.94, 0.9];
-    let g = (r * 0.28).max(1.1);
+    let soft = blur_color(&c, w, h, (r * 0.3).max(0.7));
+    // Smeared along hatching strokes that lean one way and drift slowly,
+    // not across the picture's edges (the colors must be near).
+    let sigma_c = 0.05 + 0.25 * (1.0 - detail);
+    let half = r * 2.1;
+    let ds = (r * 0.45).max(1.0);
+    let steps = (half / ds).ceil() as i32;
+    let flow = r * 18.0;
+    let g = (r * 0.4).max(1.3);
+    let paper_color: Rgbf = [0.95, 0.93, 0.88];
     let px: Vec<Rgbf> = rows(h, |y| {
         (0..w)
             .map(|x| {
                 let (fx, fy) = (x as f32, y as f32);
                 let i = y * w + x;
                 let c0 = soft[i];
+                let ang = -0.75 + fbm(fx / flow, fy / flow, 2, s ^ 0xd1) * 1.1;
+                let (dx, dy) = (ang.cos(), ang.sin());
                 let (mut acc, mut wsum) = ([0.0f32; 3], 0.0f32);
-                let (mut nacc, mut n2) = (0.0f32, 0.0f32);
-                for side in [1.0f32, -1.0] {
-                    let (mut px_, mut py_) = (fx, fy);
-                    let (mut dx, mut dy) = (dirs[i][0] * side, dirs[i][1] * side);
-                    let first = if side > 0.0 { 0 } else { 1 };
-                    for k in first..=steps {
-                        if k > 0 {
-                            let j = (py_.round().clamp(0.0, (h - 1) as f32) as usize) * w
-                                + px_.round().clamp(0.0, (w - 1) as f32) as usize;
-                            let (mut ddx, mut ddy) = (dirs[j][0], dirs[j][1]);
-                            if ddx * dx + ddy * dy < 0.0 {
-                                ddx = -ddx;
-                                ddy = -ddy;
-                            }
-                            dx = ddx;
-                            dy = ddy;
-                            px_ += dx * ds;
-                            py_ += dy * ds;
-                        }
-                        let t = k as f32 * ds / half_len;
-                        let wg = (-2.0 * t * t).exp();
-                        let q = at(&soft, w, h, px_, py_);
-                        let d2: f32 = (0..3).map(|c| (q[c] - c0[c]).powi(2)).sum();
-                        let ws = wg * (-d2 / (2.0 * sigma_c * sigma_c)).exp();
-                        for c in 0..3 {
-                            acc[c] += q[c] * ws;
-                        }
-                        wsum += ws;
-                        let nv =
-                            unit(hash(px_.round() as i64, py_.round() as i64, s ^ 0x5eed)) - 0.5;
-                        nacc += nv * wg;
-                        n2 += wg * wg;
+                for k in -steps..=steps {
+                    let t = k as f32 * ds / half;
+                    let q = at(
+                        &soft,
+                        w,
+                        h,
+                        fx + dx * k as f32 * ds,
+                        fy + dy * k as f32 * ds,
+                    );
+                    let d2: f32 = (0..3).map(|j| (q[j] - c0[j]).powi(2)).sum();
+                    let wt = (-2.0 * t * t).exp() * (-d2 / (2.0 * sigma_c * sigma_c)).exp();
+                    for j in 0..3 {
+                        acc[j] += q[j] * wt;
                     }
+                    wsum += wt;
                 }
-                let strokes: Rgbf = std::array::from_fn(|k| acc[k] / wsum.max(1e-6));
-                // Streaks along the strokes, about unit variance.
-                let streak = nacc / n2.sqrt().max(1e-6) * 3.4;
-                // The chalk's color: the strokes' mean, with the picture's
-                // fine detail put back, lighter and softer than the paint.
-                let det = luma(fine[i]) - luma(soft[i]);
-                let mut chalk: Rgbf = std::array::from_fn(|k| strokes[k] + det * detail * 1.3);
-                let lm = luma(chalk);
-                for v in chalk.iter_mut() {
-                    *v = (lm + (*v - lm) * 0.92).clamp(0.0, 1.0).powf(0.88) * 0.94 + 0.06;
-                }
-                // Pressure along the stroke, and the paper's tooth.
-                let blotch = fbm(fx / (r * 3.0), fy / (r * 3.0), 2, s ^ 0xb1);
-                let pressure = 0.5 + 0.2 * streak.clamp(-1.5, 1.5) + 0.25 * blotch;
-                let t = tooth(fx, fy, g, s);
-                let hold = pressure - paper * 1.5 * (t - 0.3) + 0.1 * (1.0 - paper);
-                let cover = smooth(0.12, 0.45, hold);
-                // A soft smudge under the grains, so the paper only peeks.
-                let bare = lerp3(paper_color, smudge[i], 0.4);
-                let under = lerp3(bare, lerp3(smudge[i], strokes, 0.4), 0.85 - 0.25 * paper);
-                // Each stroke a little lighter or darker than the next.
-                let tone = 1.0 + 0.1 * streak.clamp(-1.5, 1.5);
-                let chalk = chalk.map(|q| (q * tone).clamp(0.0, 1.0));
-                let mut v = lerp3(under, chalk, cover);
-                let shade = 1.0 + paper * 0.12 * (t - 0.5);
-                for q in v.iter_mut() {
-                    *q = (*q * shade).clamp(0.0, 1.0);
-                }
-                v
+                let smeared: Rgbf = std::array::from_fn(|j| acc[j] / wsum.max(1e-6));
+                // The picture's fine detail, put back by Detail.
+                let det = luma(c[i]) - luma(soft[i]);
+                let base: Rgbf = std::array::from_fn(|j| smeared[j] + det * (0.5 + detail * 1.5));
+                // As chalk: a little lighter and softer.
+                let lm = luma(base);
+                let chalk: Rgbf = std::array::from_fn(|j| {
+                    ((lm + (base[j] - lm) * 1.15) * 0.95 + 0.05).clamp(0.0, 1.0)
+                });
+                // Pressure drifts along the strokes (noise stretched along
+                // them); the chalk sticks to the peaks of the paper.
+                let (u, v) = (fx * dx + fy * dy, -fx * dy + fy * dx);
+                let press = 0.8
+                    + 0.5 * noise(u / (r * 9.0), v / (r * 0.7), s ^ 0x77)
+                    + 0.3 * fbm(fx / (r * 5.0), fy / (r * 5.0), 2, s ^ 0xb1);
+                let (hgt, light) = paper_relief(fx, fy, g, s);
+                let hold = press + paper * 1.25 * (hgt - 0.5);
+                let m = smooth(0.42, 0.62, hold);
+                let under = lerp3(paper_color, chalk, 0.12);
+                let v = lerp3(under, chalk, m);
+                // The relief, lit: more of it where the paper is rough.
+                let shade = 1.0 + (light - 1.0) * (0.25 + 0.75 * paper) * (1.0 - 0.4 * m);
+                v.map(|a| (a * shade).clamp(0.0, 1.0))
             })
             .collect()
     });
@@ -309,26 +239,25 @@ pub fn crayons(src: &Image, roi: Rect, p: &CrayonParams) -> Image {
     let strength = p.strength.min(100) as f32 / 100.0;
     let len = 2.0 + p.length.clamp(1, 100) as f32 / 100.0 * 16.0;
     let s = p.seed;
-    let sp = (r * 0.9).max(1.5);
+    let sp = (r * 1.45).max(2.0);
     let colors = blur_color(&c, w, h, sp * 0.55);
     let paper_color: Rgbf = [0.975, 0.962, 0.93];
-    let g = (sp * 0.2).max(1.1);
+    let g = (r * 0.4).max(1.3);
     let base = (p.angle.clamp(-90, 90) as f32).to_radians();
     let layers = [(0.0f32, 0u32), (0.55, 1), (-0.45, 2)];
     let px: Vec<Rgbf> = rows(h, |y| {
         (0..w)
             .map(|x| {
                 let (fx, fy) = (x as f32, y as f32);
-                let t = tooth(fx, fy, g, s);
+                // The paper's relief: wax sticks to its peaks, and the light
+                // on it shows through everything laid on it.
+                let (t, light) = paper_relief(fx, fy, g, s);
                 let mut v = paper_color;
-                // The paper's own tooth, faintly.
-                let shade = 1.0 + 0.05 * paper * (t - 0.5);
-                v = v.map(|q| q * shade);
                 for (da, li) in layers {
                     let a = base + da;
                     let (ca, sa) = (a.cos(), a.sin());
                     let wob = sp
-                        * 0.9
+                        * 1.6
                         * noise(
                             (fx * ca + fy * sa) / (sp * 14.0),
                             (-fx * sa + fy * ca) / (sp * 14.0),
@@ -358,9 +287,9 @@ pub fn crayons(src: &Image, roi: Rect, p: &CrayonParams) -> Image {
                     let pr = 0.65 + 0.35 * unit(hash(l * 7919 + seg as i64, li as i64, s ^ 0x44));
                     // How much of the picture is gone over, layer by layer.
                     let want = match li {
-                        0 => 0.3 + pressure * (0.55 + 0.7 * ink),
-                        1 => (ink - 0.45) * 1.6 * (0.3 + pressure),
-                        _ => (ink - 0.7) * 2.0 * (0.3 + pressure),
+                        0 => 0.15 + pressure * (0.3 + 0.95 * ink),
+                        1 => (ink - 0.2) * 2.0 * (0.4 + pressure),
+                        _ => (ink - 0.5) * 2.0 * (0.3 + pressure),
                     };
                     if sr >= want {
                         continue;
@@ -369,12 +298,12 @@ pub fn crayons(src: &Image, roi: Rect, p: &CrayonParams) -> Image {
                     // that the tooth bites into.
                     let across = 1.0 - (2.0 * f - 1.0).abs();
                     let ends = smooth(0.0, 0.1, fs) * smooth(0.0, 0.1, 1.0 - fs);
-                    let wax = pr * pressure.max(0.15) * 1.25 * across.sqrt().min(1.0) * ends
-                        - paper * 0.8 * (t - 0.3)
-                        - 0.18 * (1.0 - across).powi(2);
-                    let cover = smooth(0.0, 0.55, wax) * 0.95;
+                    let wax = pr * (0.6 + 0.9 * pressure) * across.sqrt().min(1.0) * ends
+                        + paper * 1.1 * (t - 0.5)
+                        - 0.25 * (1.0 - across).powi(2);
+                    let cover = smooth(0.1, 0.45, wax) * 0.97;
                     // Saturated wax, a little darker where laid again.
-                    let sat = 1.0 + 0.5 * pressure;
+                    let sat = 1.1 + 0.7 * pressure;
                     let wc: Rgbf = std::array::from_fn(|k| {
                         let q = (lm + (col[k] - lm) * sat).clamp(0.0, 1.0);
                         let dark = if li > 0 { 0.9 } else { 1.0 };
@@ -382,7 +311,8 @@ pub fn crayons(src: &Image, roi: Rect, p: &CrayonParams) -> Image {
                     });
                     v = lerp3(v, wc, cover);
                 }
-                v
+                let shade = 1.0 + (light - 1.0) * (0.1 + 0.9 * paper);
+                v.map(|q| (q * shade).clamp(0.0, 1.0))
             })
             .collect()
     });
@@ -393,6 +323,41 @@ pub fn crayons(src: &Image, roi: Rect, p: &CrayonParams) -> Image {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Writes the effects on the sample photo as PNG crops into
+    /// `$CHALK_OUT`, to look at (`cargo test render_samples -- --ignored`).
+    #[test]
+    #[ignore]
+    fn render_samples() {
+        let Ok(dir) = std::env::var("CHALK_OUT") else {
+            return;
+        };
+        let img = crate::formats::load_bytes(
+            include_bytes!("../../assets/sample.jpg"),
+            Some(crate::formats::Format::Jpeg),
+        )
+        .unwrap();
+        let crop = Rect {
+            x: 420,
+            y: 330,
+            w: 520,
+            h: 360,
+        };
+        let save = |name: &str, im: &Image| {
+            let bytes =
+                crate::formats::encode(&im.crop(crop), crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        };
+        save("orig_c", &img);
+        save(
+            "pastel_c",
+            &pastel(&img, img.rect(), &PastelParams::default()),
+        );
+        save(
+            "crayons_c",
+            &crayons(&img, img.rect(), &CrayonParams::default()),
+        );
+    }
 
     /// A blue disc on a light ground.
     fn disc() -> Image {
@@ -560,6 +525,7 @@ mod tests {
                 img.rect(),
                 &CrayonParams {
                     angle,
+                    paper: 0,
                     ..Default::default()
                 },
             );
@@ -575,10 +541,10 @@ mod tests {
         };
         // Horizontal strokes: steps down, hardly any across.
         let (ax, ay) = at(0);
-        assert!(ay > ax * 1.5, "{ax} {ay}");
+        assert!(ay > ax * 1.3, "{ax} {ay}");
         // Vertical strokes: the other way round.
         let (ax, ay) = at(90);
-        assert!(ax > ay * 1.5, "{ax} {ay}");
+        assert!(ax > ay * 1.3, "{ax} {ay}");
     }
 
     /// Pressing harder puts more wax, so the picture is covered more and

@@ -1495,6 +1495,37 @@ fn the_about_box_needs_no_scroll_bar() {
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 
+/// Where the window is too short for the text, the text scrolls but OK stays
+/// in view, below it: nobody scrolls to reach the button.
+#[test]
+fn the_about_boxs_ok_is_always_in_reach() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    for tag in ["en", "de", "ru", "ja", "ar"] {
+        for (w, h) in [(1058.0_f32, 300.0_f32), (700.0, 240.0), (420.0, 360.0)] {
+            let mut r = start_sized(
+                &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+                true,
+                w,
+                h,
+            );
+            // The menus fold in a narrow window: open it directly.
+            r.h.state_mut().open_about_for_test();
+            r.h.run_steps(4);
+            let Some(ok) = r.h.query_by_label(i18n::tr("OK")) else {
+                found.push(format!("{tag} at {w} x {h}: no OK button"));
+                continue;
+            };
+            let b = ok.accesskit_node().bounding_box().unwrap();
+            if b.y0 < 0.0 || b.y1 > h as f64 || b.x0 < 0.0 || b.x1 > w as f64 {
+                found.push(format!("{tag} at {w} x {h}: OK is at {b:?}"));
+            }
+        }
+    }
+    i18n::set(Lang::En);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
 #[test]
 fn long_text_fits_the_window_at_every_width() {
     let _turn = one_at_a_time();

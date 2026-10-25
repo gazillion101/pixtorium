@@ -3,6 +3,14 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.4.0 — 2026-10-25
+
+- The toolbox fits a short window: related tools share a slot (selection, painting, drawing, picking), the slot shows the one you used last, and a corner mark or a right click opens the rest. Pressing a tool's key again moves to the next tool of its group.
+- Two new artistic effects you can paint with the Brush, Pastel (soft chalk on grainy paper) and Crayons (waxy hatching), in Effects › Artistic.
+- The sample button on the start screen shows a different photo each time.
+- The About box keeps OK in reach, in any window size.
+- pixtorium.com is now in Spanish, Russian, French, German, Italian, Arabic, Simplified Chinese and Japanese, each page written for how people search in that language, and the editor opens in the language of the page you came from.
+
 ## 0.3.0 — 2026-10-25
 
 - Pixtorium speaks Spanish, Russian, French, German, Italian, Arabic, Simplified Chinese and Japanese (beta: native speakers are still reviewing them). Choose the language on the first screen, or later in View › Language (the globe); it follows your system's language until you do. English stays the language of the assistant's tools and of saved files, so agents and macros are unaffected.

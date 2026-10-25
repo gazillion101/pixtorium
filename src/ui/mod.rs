@@ -6642,13 +6642,17 @@ impl App {
         let splash = ctx.input(|i| i.time) < self.splash_until;
         if self.about || splash {
             let r = egui::Modal::new(egui::Id::new("about")).show(ctx, |ui| {
-                // Nothing but the frame around it: it scrolls only in a
-                // window too short for the text itself.
-                widgets::tall_leaving(ui, 48.0, |ui| {
+                // Nothing but the frame around it: the text scrolls only in a
+                // window too short for it (a larger interface, a tablet),
+                // and OK is below it, always in reach.
+                let screen = ctx.content_rect();
+                let icon = if screen.height() < 520.0 { 72.0 } else { 128.0 };
+                let ok_room = if self.about { 44.0 } else { 0.0 };
+                widgets::tall_leaving(ui, 48.0 + ok_room, |ui| {
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::Image::new(self.assets.get("app_icon"))
-                                .fit_to_exact_size(vec2(128.0, 128.0)),
+                                .fit_to_exact_size(vec2(icon, icon)),
                         );
                         ui.add_space(8.0);
                         ui.vertical(|ui| {
@@ -6665,7 +6669,7 @@ impl App {
                                 ))
                                 .color(Color32::from_rgb(220, 140, 40)),
                             );
-                            ui.set_max_width((ctx.content_rect().width() - 220.0).clamp(160.0, 440.0));
+                            ui.set_max_width((screen.width() - icon - 90.0).clamp(160.0, 560.0));
                             // UX-245: what sets it apart, and its lineage
                             // (the one place the predecessor is named).
                             ui.add_space(6.0);
@@ -6675,12 +6679,15 @@ impl App {
                             ui.hyperlink_to(tr("Picture Man on GitHub"), "https://github.com/gazillion101/pictureman");
                             ui.add_space(8.0);
                             ui.label(RichText::new(tr("© 2026 Igor Plotnikov")).weak());
-                            if self.about && ui.button(tr("OK")).clicked() {
-                                self.about = false;
-                            }
                         });
                     });
                 });
+                if self.about {
+                    ui.add_space(6.0);
+                    if ui.button(tr("OK")).clicked() {
+                        self.about = false;
+                    }
+                }
             });
             if r.should_close() || (splash && ctx.input(|i| i.pointer.any_click())) {
                 self.about = false;
@@ -7836,6 +7843,12 @@ impl App {
     #[doc(hidden)]
     pub fn open_welcome_for_test(&mut self) {
         self.onboarding.show();
+    }
+
+    /// Help › About, for tests (a narrow window folds the menus).
+    #[doc(hidden)]
+    pub fn open_about_for_test(&mut self) {
+        self.about = true;
     }
 
     /// Layer › Remove background, for tests (menus are hard to reach).
