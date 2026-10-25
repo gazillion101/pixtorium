@@ -74,6 +74,7 @@ use crate::engine::blend::Mix;
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::{LayerCmd, Stack};
 use crate::formats::{self, Format};
+use crate::i18n::{n_, tr, tr_args, tr_str};
 use crate::ops::transform::{self, Fragment};
 use crate::selection::{self as sel, AreaKind};
 use crate::text::FontEntry;
@@ -136,15 +137,23 @@ mod background_note_tests {
 
 /// The brush's common effects (B-2): label, operation, parameters.
 const BRUSH_PRESETS: [(&str, &str, &str); 8] = [
-    ("Color", "", ""),
-    ("Clone", "", ""),
-    ("Push", "", ""),
-    ("Blur", "blur", r#"{"method": "gaussian", "radius": 3.0}"#),
-    ("Sharpen", "unsharp_mask", r#"{"amount": 60, "size": 3}"#),
-    ("Lighten (dodge)", "light", r#"{"exposure": 0.5}"#),
-    ("Darken (burn)", "light", r#"{"exposure": -0.5}"#),
+    (n_("Color"), "", ""),
+    (n_("Clone"), "", ""),
+    (n_("Push"), "", ""),
     (
-        "Reduce noise",
+        n_("Blur"),
+        "blur",
+        r#"{"method": "gaussian", "radius": 3.0}"#,
+    ),
+    (
+        n_("Sharpen"),
+        "unsharp_mask",
+        r#"{"amount": 60, "size": 3}"#,
+    ),
+    (n_("Lighten (dodge)"), "light", r#"{"exposure": 0.5}"#),
+    (n_("Darken (burn)"), "light", r#"{"exposure": -0.5}"#),
+    (
+        n_("Reduce noise"),
         "reduce_noise",
         r#"{"method": "median", "size": 3}"#,
     ),
@@ -152,7 +161,9 @@ const BRUSH_PRESETS: [(&str, &str, &str); 8] = [
 
 /// UX-98: what the Agents menu is for, and that the Assistant tab
 /// does not need it.
-pub const AGENTS_BLURB: &str = "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this.";
+pub const AGENTS_BLURB: &str = n_(
+    "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this.",
+);
 
 /// said when Color Range finds nothing close enough.
 /// UX-257: a finger on the options bar, from where and with the bar
@@ -1063,6 +1074,8 @@ impl App {
         settings::pin_path();
         let loaded = settings::load(&mut tools, &mut params);
         cc.egui_ctx.set_theme(tools.theme);
+        // LC-5: the chosen language, else the system's.
+        crate::i18n::set(tools.language.unwrap_or_else(crate::i18n::system));
         // UX-164: egui's own Ctrl+plus, Ctrl+minus and Ctrl+0 scale the whole
         // interface at the end of every frame, on the same keys this program
         // uses to zoom the picture, and the scale was saved between runs. Off,
@@ -1285,11 +1298,11 @@ impl App {
     fn connect_menu(&mut self, ui: &mut egui::Ui, url: &str) {
         use crate::connect;
         let mut copy = None;
-        ui.label(RichText::new("Connect").strong());
+        ui.label(RichText::new(tr("Connect")).strong());
         ui.horizontal(|ui| {
             ui.label("Claude Code");
             let cmd = connect::claude_code_command(url);
-            if ui.button("Copy command").on_hover_text(&cmd).clicked() {
+            if ui.button(tr("Copy command")).on_hover_text(&cmd).clicked() {
                 copy = Some((cmd, "Claude Code command copied: paste it in a terminal"));
             }
         });
@@ -1297,9 +1310,10 @@ impl App {
             ui.label("Codex");
             let cmd = connect::codex_command(url);
             if ui
-                .button("Copy command")
+                .button(tr("Copy command"))
                 .on_hover_text(format!(
-                    "{cmd}\nFor the Codex app, CLI and IDE extension alike"
+                    "{cmd}\n{}",
+                    tr("For the Codex app, CLI and IDE extension alike")
                 ))
                 .clicked()
             {
@@ -1312,9 +1326,12 @@ impl App {
                 Some(bridge) => {
                     let config = connect::claude_desktop_config();
                     if ui
-                        .add_enabled(config.is_some(), egui::Button::new("Add to Claude Desktop"))
+                        .add_enabled(
+                            config.is_some(),
+                            egui::Button::new(tr("Add to Claude Desktop")),
+                        )
                         .on_hover_text(config.as_ref().map_or(String::new(), |p| {
-                            format!("Adds Pixtorium to {}", p.display())
+                            tr_args("Adds Pixtorium to {path}", &[("path", &p.display())])
                         }))
                         .clicked()
                         && let Some(config) = config
@@ -1327,7 +1344,7 @@ impl App {
                         );
                         ui.close();
                     }
-                    if ui.button("Copy settings").clicked() {
+                    if ui.button(tr("Copy settings")).clicked() {
                         copy = Some((
                             connect::claude_desktop_snippet(&bridge, url),
                             "Settings copied: add them to claude_desktop_config.json",
@@ -1336,7 +1353,7 @@ impl App {
                 }
                 None => {
                     ui.label(
-                        RichText::new("needs pixtorium-mcp beside Pixtorium")
+                        RichText::new(tr("needs pixtorium-mcp beside Pixtorium"))
                             .weak()
                             .small(),
                     );
@@ -1346,9 +1363,11 @@ impl App {
         ui.horizontal(|ui| {
             ui.label("ChatGPT");
             ui.label(
-                RichText::new("connects only to servers on the internet, not to this computer")
-                    .weak()
-                    .small(),
+                RichText::new(tr(
+                    "connects only to servers on the internet, not to this computer",
+                ))
+                .weak()
+                .small(),
             );
         });
         if let Some((text, done)) = copy {
@@ -4912,11 +4931,11 @@ impl App {
             // (docs/requirements/usability.md, UX-21).
             let narrow = ui.available_width() < 700.0;
             let mut menus = |ui: &mut egui::Ui| {
-                ui.menu_button("File", |ui| {
-                    item(ui, "New…", Some("Ctrl+N"), Cmd::New, true, &mut chosen);
+                ui.menu_button(tr("File"), |ui| {
+                    item(ui, tr("New…"), Some("Ctrl+N"), Cmd::New, true, &mut chosen);
                     item(
                         ui,
-                        "New from clipboard",
+                        tr("New from clipboard"),
                         None,
                         Cmd::NewFromClipboard,
                         true,
@@ -4925,21 +4944,21 @@ impl App {
                     // UX-250, AS-91.
                     item(
                         ui,
-                        "New from a description…",
+                        tr("New from a description…"),
                         None,
                         Cmd::NewFromDescription,
                         true,
                         &mut chosen,
                     );
-                    item(ui, "Open…", Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
+                    item(ui, tr("Open…"), Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
                     // UX-229.
-                    ui.menu_button("Open a sample", |ui| {
+                    ui.menu_button(tr("Open a sample"), |ui| {
                         if let Some(i) = Self::sample_items(ui) {
                             sample_pick = Some(i);
                         }
                     });
                     ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
-                        ui.menu_button("Open recent", |ui| {
+                        ui.menu_button(tr("Open recent"), |ui| {
                             for p in &self.recent {
                                 let name = p.file_name().map_or_else(
                                     || p.display().to_string(),
@@ -4958,7 +4977,7 @@ impl App {
                     });
                     item(
                         ui,
-                        "Close",
+                        tr("Close"),
                         if cfg!(target_arch = "wasm32") {
                             None
                         } else {
@@ -4968,11 +4987,11 @@ impl App {
                         has_doc,
                         &mut chosen,
                     );
-                    item(ui, "Reload", None, Cmd::Reload, has_doc, &mut chosen);
+                    item(ui, tr("Reload"), None, Cmd::Reload, has_doc, &mut chosen);
                     if ui
                         .add_enabled(
                             has_doc,
-                            egui::Button::new("Export…").shortcut_text("Ctrl+Shift+E"),
+                            egui::Button::new(tr("Export…")).shortcut_text("Ctrl+Shift+E"),
                         )
                         .clicked()
                     {
@@ -4981,15 +5000,15 @@ impl App {
                     }
                     // UX-178: a folder of pictures, converted (desktop).
                     #[cfg(not(target_arch = "wasm32"))]
-                    if ui.button("Batch convert…").clicked() {
+                    if ui.button(tr("Batch convert…")).clicked() {
                         self.batch = Some(batch::Dialog::default());
                         ui.close();
                     }
                     ui.separator();
-                    item(ui, "Save", Some("Ctrl+S"), Cmd::Save, has_doc, &mut chosen);
+                    item(ui, tr("Save"), Some("Ctrl+S"), Cmd::Save, has_doc, &mut chosen);
                     item(
                         ui,
-                        "Save As…",
+                        tr("Save As…"),
                         Some("Ctrl+Shift+S"),
                         Cmd::SaveAs,
                         has_doc,
@@ -4998,11 +5017,11 @@ impl App {
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         ui.separator();
-                        item(ui, "Exit", None, Cmd::Exit, true, &mut chosen);
+                        item(ui, tr("Exit"), None, Cmd::Exit, true, &mut chosen);
                     }
                 });
                 for (title, items) in commands::image_menus() {
-                    ui.menu_button(title, |ui| {
+                    ui.menu_button(tr(title), |ui| {
                         ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
                             let extra: &[&str] = match title {
                                 "Adjust" => &["adjust"],
@@ -5035,7 +5054,7 @@ impl App {
                                     &pick(ADJUST_TOP),
                                 ));
                                 ui.separator();
-                                ui.menu_button("Tone", |ui| {
+                                ui.menu_button(tr("Tone"), |ui| {
                                     for m in &items {
                                         menu_item(ui, m, &enabled, &mut chosen);
                                     }
@@ -5043,11 +5062,11 @@ impl App {
                                     chosen_op = chosen_op
                                         .or(catalog_ui::menu_items(ui, &pick(ADJUST_TONE)));
                                 });
-                                ui.menu_button("Color", |ui| {
+                                ui.menu_button(tr("Color"), |ui| {
                                     chosen_op = chosen_op
                                         .or(catalog_ui::menu_items(ui, &pick(ADJUST_COLOR)));
                                 });
-                                ui.menu_button("Creative", |ui| {
+                                ui.menu_button(tr("Creative"), |ui| {
                                     chosen_op = chosen_op
                                         .or(catalog_ui::menu_items(ui, &pick(ADJUST_CREATIVE)));
                                 });
@@ -5099,7 +5118,7 @@ impl App {
                             }
                             if title == "Image" {
                                 ui.separator();
-                                ui.menu_button("Combine with another image", |ui| {
+                                ui.menu_button(tr("Combine with another image"), |ui| {
                                     chosen_op = chosen_op.or(catalog_ui::menu_items(
                                         ui,
                                         &catalog_ui::ops_in(&["combine"]),
@@ -5110,11 +5129,11 @@ impl App {
                                 // UX-148: Select › Modify.
                                 ui.separator();
                                 ui.add_enabled_ui(has_sel, |ui| {
-                                    ui.menu_button("Modify", |ui| {
+                                    ui.menu_button(tr("Modify"), |ui| {
                                         for how in crate::engine::Modify::ALL {
                                             if ui
-                                                .button(format!("{}…", how.name()))
-                                                .on_hover_text(how.help())
+                                                .button(format!("{}…", tr(how.name())))
+                                                .on_hover_text(tr(how.help()))
                                                 .clicked()
                                             {
                                                 modify_sel = Some(how);
@@ -5126,9 +5145,9 @@ impl App {
                             }
                             if title == "Select"
                                 && ui
-                                    .button("Color Range…")
+                                    .button(tr("Color Range…"))
                                     .on_hover_text(
-                                        "Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)",
+                                        tr("Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)"),
                                     )
                                     .clicked()
                             {
@@ -5139,8 +5158,8 @@ impl App {
                             if title == "Select" {
                                 // UX-151: Save selection…, Load selection ›.
                                 if ui
-                                    .add_enabled(has_sel, egui::Button::new("Save selection…"))
-                                    .on_hover_text("Keeps the selection under a name, to load again later")
+                                    .add_enabled(has_sel, egui::Button::new(tr("Save selection…")))
+                                    .on_hover_text(tr("Keeps the selection under a name, to load again later"))
                                     .clicked()
                                 {
                                     save_selection = true;
@@ -5152,7 +5171,7 @@ impl App {
                                     .map(|d| d.saved_selections.iter().map(|(n, _)| n.clone()).collect())
                                     .unwrap_or_default();
                                 ui.add_enabled_ui(!kept.is_empty(), |ui| {
-                                    ui.menu_button("Load selection", |ui| {
+                                    ui.menu_button(tr("Load selection"), |ui| {
                                         for n in &kept {
                                             if ui.button(n).clicked() {
                                                 load_selection = Some(n.clone());
@@ -5166,9 +5185,9 @@ impl App {
                             if title == "Select" {
                                 ui.separator();
                                 if ui
-                                    .button("Select subject")
+                                    .button(tr("Select subject"))
                                     .on_hover_text(
-                                        "Selects the main subject of the photo (on-device model)",
+                                        tr("Selects the main subject of the photo (on-device model)"),
                                     )
                                     .clicked()
                                 {
@@ -5176,9 +5195,9 @@ impl App {
                                     ui.close();
                                 }
                                 if ui
-                                    .button("Select sky")
+                                    .button(tr("Select sky"))
                                     .on_hover_text(
-                                        "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out.",
+                                        tr("Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."),
                                     )
                                     .clicked()
                                 {
@@ -5186,9 +5205,9 @@ impl App {
                                     ui.close();
                                 }
                                 if ui
-                                .add_enabled(has_sel, egui::Button::new("Refine edge"))
+                                .add_enabled(has_sel, egui::Button::new(tr("Refine edge")))
                                 .on_hover_text(
-                                    "The selection's edges follow the picture: hair, fur, leaves",
+                                    tr("The selection's edges follow the picture: hair, fur, leaves"),
                                 )
                                 .clicked()
                             {
@@ -5203,7 +5222,7 @@ impl App {
                 #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
                 let mut remove_bg = false;
                 let mut adjust_op: Option<&'static Operation> = None;
-                ui.menu_button("Layer", |ui| {
+                ui.menu_button(tr("Layer"), |ui| {
                     ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
                         let d = self.docs.get(self.active);
                         let n = d.map_or(1, |d| d.stack.layers.len());
@@ -5225,11 +5244,11 @@ impl App {
                                     ui.close();
                                 }
                             };
-                        item(ui, "New layer", "Ctrl+Shift+N", true, LayerCmd::New);
-                        item(ui, "Duplicate layer", "Ctrl+J", true, LayerCmd::Duplicate);
-                        item(ui, "Delete layer", "", n > 1, LayerCmd::Delete);
+                        item(ui, tr("New layer"), "Ctrl+Shift+N", true, LayerCmd::New);
+                        item(ui, tr("Duplicate layer"), "Ctrl+J", true, LayerCmd::Duplicate);
+                        item(ui, tr("Delete layer"), "", n > 1, LayerCmd::Delete);
                         ui.separator();
-                        ui.menu_button("New adjustment layer", |ui| {
+                        ui.menu_button(tr("New adjustment layer"), |ui| {
                             for op in layers_ui::adjustment_ops() {
                                 if ui.button(op.title).clicked() {
                                     adjust_op = Some(op);
@@ -5237,46 +5256,46 @@ impl App {
                                 }
                             }
                         });
-                        ui.menu_button("New filter layer", |ui| {
+                        ui.menu_button(tr("New filter layer"), |ui| {
                             if let Some(op) = layers_ui::filter_menu(ui) {
                                 adjust_op = Some(op);
                             }
                         });
-                        ui.menu_button("Layer mask", |ui| {
+                        ui.menu_button(tr("Layer mask"), |ui| {
                             item(
                                 ui,
-                                "Add from selection",
+                                tr("Add from selection"),
                                 "",
                                 true,
                                 LayerCmd::MaskFromSelection,
                             );
-                            item(ui, "Invert", "", has_mask, LayerCmd::InvertMask);
-                            item(ui, "Delete", "", has_mask, LayerCmd::DeleteMask);
-                            item(ui, "Refine edge", "", has_mask, LayerCmd::RefineMask(8));
+                            item(ui, tr("Invert"), "", has_mask, LayerCmd::InvertMask);
+                            item(ui, tr("Delete"), "", has_mask, LayerCmd::DeleteMask);
+                            item(ui, tr("Refine edge"), "", has_mask, LayerCmd::RefineMask(8));
                         });
                         ui.separator();
-                        item(ui, "Bring forward", "Ctrl+]", a + 1 < n, LayerCmd::MoveUp);
-                        item(ui, "Send backward", "Ctrl+[", a > 0, LayerCmd::MoveDown);
+                        item(ui, tr("Bring forward"), "Ctrl+]", a + 1 < n, LayerCmd::MoveUp);
+                        item(ui, tr("Send backward"), "Ctrl+[", a > 0, LayerCmd::MoveDown);
                         ui.separator();
                         // L-100, L-101.
-                        item(ui, "Group layer", "Ctrl+G", true, LayerCmd::Group);
-                        item(ui, "Ungroup", "Ctrl+Shift+G", group, LayerCmd::Ungroup);
+                        item(ui, tr("Group layer"), "Ctrl+G", true, LayerCmd::Group);
+                        item(ui, tr("Ungroup"), "Ctrl+Shift+G", group, LayerCmd::Ungroup);
                         ui.separator();
                         item(
                             ui,
-                            if group { "Merge group" } else { "Merge down" },
+                            if group { tr("Merge group") } else { tr("Merge down") },
                             "Ctrl+E",
                             a > 0 || group,
                             LayerCmd::MergeDown,
                         );
-                        item(ui, "Flatten image", "", n > 1, LayerCmd::Flatten);
+                        item(ui, tr("Flatten image"), "", n > 1, LayerCmd::Flatten);
                         // L-19 (Photoshop's Alt+Ctrl+G).
                         item(
                             ui,
                             if clipped {
-                                "Release clipping mask"
+                                tr("Release clipping mask")
                             } else {
-                                "Create clipping mask"
+                                tr("Create clipping mask")
                             },
                             "Ctrl+Alt+G",
                             a > 0,
@@ -5285,16 +5304,16 @@ impl App {
                         ui.separator();
                         item(
                             ui,
-                            "Match colors to layers below",
+                            tr("Match colors to layers below"),
                             "",
                             a > 0,
                             LayerCmd::MatchBelow(80),
                         );
                         #[cfg(not(target_arch = "wasm32"))]
                     if ui
-                        .button("Remove background")
+                        .button(tr("Remove background"))
                         .on_hover_text(
-                            "Hides everything but the subject with a layer mask (on-device model)",
+                            tr("Hides everything but the subject with a layer mask (on-device model)"),
                         )
                         .clicked()
                     {
@@ -5302,7 +5321,7 @@ impl App {
                         ui.close();
                     }
                         ui.separator();
-                        if ui.button("Layers panel").clicked() {
+                        if ui.button(tr("Layers panel")).clicked() {
                             self.panel.tab = shell::DockTab::Layers;
                             self.panel.visible = true;
                             ui.close();
@@ -5323,7 +5342,7 @@ impl App {
                 }
                 #[cfg(target_arch = "wasm32")]
                 let _ = remove_bg;
-                ui.menu_button("Enhance", |ui| {
+                ui.menu_button(tr("Enhance"), |ui| {
                     ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
                         // Sharpening is in Filters (Unsharp mask); Smartsharp
                         // stays in the search (UX-31).
@@ -5334,16 +5353,16 @@ impl App {
                         chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &ops));
                     });
                 });
-                ui.menu_button("Effects", |ui| {
+                ui.menu_button(tr("Effects"), |ui| {
                     ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
                         for (name, groups) in [
-                            ("Artistic", &["artistic"][..]),
-                            ("Stylize", &["effects"][..]),
-                            ("Distort", &["distort"][..]),
-                            ("Explosions and collapses", &["accidents"][..]),
-                            ("Texture", &["texture"][..]),
+                            (n_("Artistic"), &["artistic"][..]),
+                            (n_("Stylize"), &["effects"][..]),
+                            (n_("Distort"), &["distort"][..]),
+                            (n_("Explosions and collapses"), &["accidents"][..]),
+                            (n_("Texture"), &["texture"][..]),
                         ] {
-                            ui.menu_button(name, |ui| {
+                            ui.menu_button(tr(name), |ui| {
                                 let mut ops = catalog_ui::ops_in(groups);
                                 // UX-220, UX-230: the classic commands that
                                 // belong here, first.
@@ -5361,11 +5380,11 @@ impl App {
                         }
                     });
                 });
-                ui.menu_button("View", |ui| {
+                ui.menu_button(tr("View"), |ui| {
                     ui.add_enabled_ui(has_doc, |ui| {
                         item(
                             ui,
-                            "Zoom in",
+                            tr("Zoom in"),
                             Some("Ctrl++"),
                             Cmd::ZoomIn,
                             true,
@@ -5373,7 +5392,7 @@ impl App {
                         );
                         item(
                             ui,
-                            "Zoom out",
+                            tr("Zoom out"),
                             Some("Ctrl+-"),
                             Cmd::ZoomOut,
                             true,
@@ -5381,7 +5400,7 @@ impl App {
                         );
                         item(
                             ui,
-                            "Fit in window",
+                            tr("Fit in window"),
                             Some("Ctrl+0"),
                             Cmd::ZoomFit,
                             true,
@@ -5389,13 +5408,13 @@ impl App {
                         );
                         item(
                             ui,
-                            "Original size [1:1]",
+                            tr("Original size [1:1]"),
                             Some("Ctrl+1"),
                             Cmd::Zoom(4),
                             true,
                             &mut chosen,
                         );
-                        ui.menu_button("Zoom", |ui| {
+                        ui.menu_button(tr("Zoom"), |ui| {
                             for (i, l) in [
                                 (0, "1:8"),
                                 (1, "1:6"),
@@ -5411,51 +5430,72 @@ impl App {
                         });
                     });
                     ui.separator();
-                    ui.menu_button("Theme", |ui| {
+                    ui.menu_button(tr("Theme"), |ui| {
                         use egui::ThemePreference as T;
                         for (t, l) in [
-                            (T::Dark, "Dark"),
-                            (T::Light, "Light"),
-                            (T::System, "Follow system"),
+                            (T::Dark, tr("Dark")),
+                            (T::Light, tr("Light")),
+                            (T::System, tr("Follow system")),
                         ] {
                             if ui.radio_value(&mut self.tools.theme, t, l).clicked() {
                                 ui.ctx().set_theme(t);
                             }
                         }
                     });
+                    // LC-5: the interface's language, each in its own name;
+                    // the system's is marked, and a choice shows at once.
+                    ui.menu_button(tr("Language"), |ui| {
+                        let system = crate::i18n::system();
+                        let now = crate::i18n::current();
+                        for l in crate::i18n::Lang::listed() {
+                            let mut text = l.native_name().to_string();
+                            if l == system {
+                                text = format!("{text} {}", tr("(system)"));
+                            }
+                            if l.beta() {
+                                text = format!("{text} {}", tr("(beta)"));
+                            }
+                            if ui.radio(now == l, text).clicked() {
+                                crate::i18n::set(l);
+                                self.tools.language = Some(l);
+                                ui.ctx().request_repaint();
+                                ui.close();
+                            }
+                        }
+                    });
                     // UX-164: the whole interface's size (fonts and all), for
                     // this session; the keys Ctrl+plus, minus and 0 zoom the
                     // picture, not this.
-                    ui.menu_button("Interface size", |ui| {
+                    ui.menu_button(tr("Interface size"), |ui| {
                         let z = ui.ctx().zoom_factor();
-                        ui.label(format!("Now {:.0}%", z * 100.0));
-                        if ui.button("Larger interface").clicked() {
+                        ui.label(tr_args("Now {n}%", &[("n", &format!("{:.0}", z * 100.0))]));
+                        if ui.button(tr("Larger interface")).clicked() {
                             change_interface(ui.ctx(), 1);
                         }
-                        if ui.button("Smaller interface").clicked() {
+                        if ui.button(tr("Smaller interface")).clicked() {
                             change_interface(ui.ctx(), -1);
                         }
-                        if ui.button("Normal interface size").clicked() {
+                        if ui.button(tr("Normal interface size")).clicked() {
                             change_interface(ui.ctx(), 0);
                             ui.close();
                         }
                     });
                     check(
                         ui,
-                        "Animate selection",
+                        tr("Animate selection"),
                         self.tools.animate,
                         Cmd::AnimateSelection,
                         &mut chosen,
                     );
                     // UX-155: a grid over the picture, and snapping to it.
-                    ui.checkbox(&mut self.tools.rulers, "Show rulers");
-                    if ui.button("Add guide…").clicked() {
+                    ui.checkbox(&mut self.tools.rulers, tr("Show rulers"));
+                    if ui.button(tr("Add guide…")).clicked() {
                         self.dialog = Some(Dialog::AddGuide(true, String::new()));
                         ui.close();
                     }
                     let any_guides = self.docs.get(self.active).is_some_and(|d| !d.guides.is_empty());
                     if ui
-                        .add_enabled(any_guides, egui::Button::new("Clear guides"))
+                        .add_enabled(any_guides, egui::Button::new(tr("Clear guides")))
                         .clicked()
                     {
                         if let Some(d) = self.docs.get_mut(self.active) {
@@ -5463,80 +5503,80 @@ impl App {
                         }
                         ui.close();
                     }
-                    ui.checkbox(&mut self.tools.grid, "Show grid");
-                    ui.checkbox(&mut self.tools.snap, "Snap to grid and guides");
-                    ui.menu_button("Grid spacing", |ui| {
+                    ui.checkbox(&mut self.tools.grid, tr("Show grid"));
+                    ui.checkbox(&mut self.tools.snap, tr("Snap to grid and guides"));
+                    ui.menu_button(tr("Grid spacing"), |ui| {
                         for n in [8u32, 16, 32, 64, 128, 256] {
                             if ui
-                                .radio_value(&mut self.tools.grid_size, n, format!("{n} px"))
+                                .radio_value(&mut self.tools.grid_size, n, tr_args("{n} px", &[("n", &n)]))
                                 .clicked()
                             {
                                 ui.close();
                             }
                         }
                     });
-                    check(ui, "Toolbox", self.show_toolbox, Cmd::Toolbox, &mut chosen);
-                    ui.checkbox(&mut self.panel.visible, "Operation panel");
+                    check(ui, tr("Toolbox"), self.show_toolbox, Cmd::Toolbox, &mut chosen);
+                    ui.checkbox(&mut self.panel.visible, tr("Operation panel"));
                     let mut second = self.split.is_some();
-                    if ui.checkbox(&mut second, "Second view\tCtrl+\\").changed() {
+                    if ui.checkbox(&mut second, format!("{}\tCtrl+\\", tr("Second view"))).changed() {
                         self.split = second.then_some(0.5);
                         self.second_fresh = second;
                     }
                     ui.separator();
-                    if ui.button("Command palette…\tCtrl+K").clicked() {
+                    if ui.button(format!("{}\tCtrl+K", tr("Command palette…"))).clicked() {
                         self.palette = Some(shell::Palette::default());
                         ui.close();
                     }
                 });
                 #[cfg(not(target_arch = "wasm32"))]
-                ui.menu_button(format!("{} Agents", egui_phosphor::regular::ROBOT), |ui| {
-                    ui.label(RichText::new(AGENTS_BLURB).weak().small());
+                ui.menu_button(format!("{} {}", egui_phosphor::regular::ROBOT, tr("Agents")), |ui| {
+                    ui.label(RichText::new(tr(AGENTS_BLURB)).weak().small());
                     ui.separator();
                     let mut on = self.agent.is_some();
-                    if ui.checkbox(&mut on, "Let AI agents edit (MCP)").changed() {
+                    if ui.checkbox(&mut on, tr("Let AI agents edit (MCP)")).changed() {
                         self.set_agents(on);
                     }
                     let url = self.agent_url();
-                    ui.label(RichText::new(format!("Endpoint: {url}")).weak());
+                    ui.label(RichText::new(tr_args("Endpoint: {url}", &[("url", &url)])).weak());
                     ui.label(
-                        RichText::new("Local connections only; agents can open and save files.")
+                        RichText::new(tr("Local connections only; agents can open and save files."))
                             .weak()
                             .small(),
                     );
                     ui.separator();
                     self.connect_menu(ui, &url);
                 });
-                ui.menu_button("Help", |ui| {
+                ui.menu_button(tr("Help"), |ui| {
                     item(
                         ui,
-                        "Welcome and setup…",
+                        tr("Welcome and setup…"),
                         None,
                         Cmd::Welcome,
                         true,
                         &mut chosen,
                     );
-                    item(ui, "Send feedback…", None, Cmd::Feedback, true, &mut chosen);
+                    item(ui, tr("Send feedback…"), None, Cmd::Feedback, true, &mut chosen);
                     item(
                         ui,
-                        "Keyboard shortcuts…",
+                        tr("Keyboard shortcuts…"),
                         None,
                         Cmd::Shortcuts,
                         true,
                         &mut chosen,
                     );
-                    item(ui, "Release notes…", None, Cmd::ReleaseNotes, true, &mut chosen);
+                    item(ui, tr("Release notes…"), None, Cmd::ReleaseNotes, true, &mut chosen);
                     ui.separator();
-                    item(ui, "About Pixtorium…", None, Cmd::About, true, &mut chosen);
+                    item(ui, tr("About Pixtorium…"), None, Cmd::About, true, &mut chosen);
                 });
             };
             if narrow {
-                ui.menu_button(format!("{} Menu", egui_phosphor::regular::LIST), |ui| {
+                ui.menu_button(format!("{} {}", egui_phosphor::regular::LIST, tr("Menu")), |ui| {
                     menus(ui)
                 });
                 if ui
                     .selectable_label(
                         self.panel.visible,
-                        format!("{} Panel", egui_phosphor::regular::SIDEBAR_SIMPLE),
+                        format!("{} {}", egui_phosphor::regular::SIDEBAR_SIMPLE, tr("Panel")),
                     )
                     .clicked()
                 {
@@ -5660,24 +5700,24 @@ impl App {
             ui.spacing_mut().item_spacing.x = 8.0;
             match &mut self.state {
                 State::Place(_) => {
-                    ui.label(RichText::new("Place").strong());
-                    ui.label("Drag to move, drag the corners to resize (Ctrl keeps proportions, Shift-click = original size)");
-                    if ui.button("✔ Apply").clicked() {
+                    ui.label(RichText::new(tr("Place")).strong());
+                    ui.label(tr("Drag to move, drag the corners to resize (Ctrl keeps proportions, Shift-click = original size)"));
+                    if ui.button(tr("✔ Apply")).clicked() {
                         self.accept_place();
                     }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(tr("Cancel")).clicked() {
                         self.state = State::Idle;
                     }
                     return;
                 }
                 State::Rubber { from, .. } => {
                     let ready = from.is_some();
-                    ui.label(RichText::new("Rubber").strong());
-                    ui.label("Drag a point to where it should go");
-                    if ui.add_enabled(ready, egui::Button::new("✔ Apply")).clicked() {
+                    ui.label(RichText::new(tr("Rubber")).strong());
+                    ui.label(tr("Drag a point to where it should go"));
+                    if ui.add_enabled(ready, egui::Button::new(tr("✔ Apply"))).clicked() {
                         self.apply_rubber();
                     }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(tr("Cancel")).clicked() {
                         self.state = State::Idle;
                     }
                     return;
@@ -5685,31 +5725,31 @@ impl App {
                 State::Idle => {}
             }
             let t = &mut self.tools;
-            ui.label(RichText::new(t.tool.name()).strong());
+            ui.label(RichText::new(tr(t.tool.name())).strong());
             ui.separator();
             match t.tool {
                 // the crop frame waits while an operation previews.
                 Tool::Crop if self.dialog.is_some() => {
-                    ui.label(RichText::new("Crop waits until the open panel is applied or cancelled").weak());
+                    ui.label(RichText::new(tr("Crop waits until the open panel is applied or cancelled")).weak());
                 }
                 Tool::Brush => {
                     // Painting a mask: black hides, white shows (UX-37).
                     let mask_target = self.docs.get(self.active).is_some_and(|d| d.edit_mask);
                     if mask_target {
-                        ui.label("Painting the mask:");
-                        ui.selectable_value(&mut t.mask_reveal, false, "Hide");
-                        ui.selectable_value(&mut t.mask_reveal, true, "Reveal");
+                        ui.label(tr("Painting the mask:"));
+                        ui.selectable_value(&mut t.mask_reveal, false, tr("Hide"));
+                        ui.selectable_value(&mut t.mask_reveal, true, tr("Reveal"));
                     } else {
                     let fx_cmd = self.brush_effect.cmd;
-                    ui.label("Paints with");
+                    ui.label(tr("Paints with"));
                     // B-1: the effect selector.
                     egui::ComboBox::from_id_salt("brush-effect")
                         .width(150.0)
                         .height(480.0)
-                        .selected_text(self.brush_name.clone())
+                        .selected_text(tr_str(&self.brush_name))
                         .show_ui(ui, |ui| {
                             for (k, p) in BRUSH_PRESETS.iter().enumerate() {
-                                if ui.selectable_label(self.brush_name == p.0, p.0).clicked() {
+                                if ui.selectable_label(self.brush_name == p.0, tr(p.0)).clicked() {
                                     brush_pick = Some(BrushPick::Preset(k));
                                 }
                             }
@@ -5722,15 +5762,15 @@ impl App {
                                 }
                             }
                             ui.separator();
-                            if ui.selectable_label(false, "Any operation…").clicked() {
+                            if ui.selectable_label(false, tr("Any operation…")).clicked() {
                                 brush_pick = Some(BrushPick::Any);
                             }
                         });
                     if fx_cmd == Cmd::FillPlain
                         && self.brush_op.is_none()
                         && {
-                            let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text("Brush color");
-                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Brush color"));
+                            let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text(tr("Brush color"));
+                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, tr("Brush color")));
                             r.changed()
                         } {
                             self.brush_effect.params.color = t.color;
@@ -5742,49 +5782,49 @@ impl App {
                         None => !matches!(fx_cmd, Cmd::FillPlain | Cmd::Move) && apply::needs_dialog(fx_cmd),
                     };
                     if has_settings
-                        && ui.small_button("Settings…").on_hover_text("Change the effect's settings").clicked()
+                        && ui.small_button(tr("Settings…")).on_hover_text(tr("Change the effect's settings")).clicked()
                     {
                         brush_pick = Some(BrushPick::Settings);
                     }
                     }
                     ui.separator();
                     // UX-132: named by its label.
-                    let size_label = ui.label("Size");
+                    let size_label = ui.label(tr("Size"));
                     let before = t.pen_size;
-                    ui.add(egui::Slider::new(&mut t.pen_size, tools::PEN_RANGE).logarithmic(true).suffix(" px"))
+                    ui.add(egui::Slider::new(&mut t.pen_size, tools::PEN_RANGE).logarithmic(true).suffix(tr(" px")))
                         .labelled_by(size_label.id)
-                        .on_hover_text("Brush size ([ and ] change it)");
+                        .on_hover_text(tr("Brush size ([ and ] change it)"));
                     t.pen_user |= t.pen_size != before;
-                    ui.selectable_value(&mut t.brush, tools::Brush::Circle, "Round");
-                    ui.selectable_value(&mut t.brush, tools::Brush::Square, "Square");
-                    edge_combo(ui, &mut t.brush_edge, "Softness");
+                    ui.selectable_value(&mut t.brush, tools::Brush::Circle, tr("Round"));
+                    ui.selectable_value(&mut t.brush, tools::Brush::Square, tr("Square"));
+                    edge_combo(ui, &mut t.brush_edge, n_("Softness"));
                     // UX-176: the brush's blend mode; a change re-makes the
                     // effect it paints with.
                     let before = t.brush_mode;
                     let combo = egui::ComboBox::from_id_salt("brush-mode")
-                        .selected_text(t.brush_mode.name())
+                        .selected_text(tr(t.brush_mode.name()))
                         .width(100.0)
                         .show_ui(ui, |ui| {
                             for m in crate::engine::blend::BlendMode::ALL {
-                                ui.selectable_value(&mut t.brush_mode, m, m.name());
+                                ui.selectable_value(&mut t.brush_mode, m, tr(m.name()));
                             }
                         });
-                    widgets::named_combo(combo.response, "Brush mode");
+                    widgets::named_combo(combo.response, tr("Brush mode"));
                     if t.brush_mode != before {
                         self.effect_gen += 1;
                     }
                     // UX-181: color variation per dab (the Color brush).
                     // A popup that stays open while its sliders are dragged
                     // (a menu button here took the clicks of the bar after it).
-                    let r = widgets::named(ui.button("Variation"), "Variation");
+                    let r = widgets::named(ui.button(tr("Variation")), tr("Variation"));
                     egui::Popup::from_toggle_button_response(&r)
                         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                         .show(|ui| {
-                            ui.label(RichText::new("How far each dab's color may vary").weak());
-                            for (i, name) in ["Hue", "Saturation", "Brightness"].into_iter().enumerate() {
+                            ui.label(RichText::new(tr("How far each dab's color may vary")).weak());
+                            for (i, (name, label)) in [(tr("Hue"), tr("Hue variation")), (tr("Saturation"), tr("Saturation variation")), (tr("Brightness"), tr("Brightness variation"))].into_iter().enumerate() {
                                 let mut v = t.variation[i] as u32;
                                 let r = ui.add(egui::Slider::new(&mut v, 0..=100).suffix(" %").text(name));
-                                if widgets::named_slider(r, &format!("{name} variation"), v as f64).changed() {
+                                if widgets::named_slider(r, label, v as f64).changed() {
                                     t.variation[i] = v as u8;
                                 }
                             }
@@ -5793,7 +5833,7 @@ impl App {
                     // brush tip angle and Shape Dynamics (a round dab looks
                     // the same at any angle).
                     if t.brush == tools::Brush::Square {
-                        let r = widgets::named(ui.button("Angle"), "Brush angle");
+                        let r = widgets::named(ui.button(tr("Angle")), tr("Brush angle"));
                         egui::Popup::from_toggle_button_response(&r)
                             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                             .show(|ui| {
@@ -5801,28 +5841,28 @@ impl App {
                                     let r = ui.add(
                                         egui::Slider::new(&mut t.brush_angle, 0.0..=90.0)
                                             .suffix("°")
-                                            .text("Angle"),
+                                            .text(tr("Angle")),
                                     );
-                                    widgets::named_slider(r, "Angle", t.brush_angle as f64);
+                                    widgets::named_slider(r, tr("Angle"), t.brush_angle as f64);
                                 });
                                 let mut j = t.angle_jitter as u32;
                                 let r = ui.add(
                                     egui::Slider::new(&mut j, 0..=100)
                                         .suffix(" %")
-                                        .text("Jitter"),
+                                        .text(tr("Jitter")),
                                 );
-                                if widgets::named_slider(r, "Angle jitter", j as f64).changed() {
+                                if widgets::named_slider(r, tr("Angle jitter"), j as f64).changed() {
                                     t.angle_jitter = j as u8;
                                 }
-                                ui.checkbox(&mut t.angle_follow, "Along the stroke")
-                                    .on_hover_text("Each dab turns to the stroke's direction");
+                                ui.checkbox(&mut t.angle_follow, tr("Along the stroke"))
+                                    .on_hover_text(tr("Each dab turns to the stroke's direction"));
                             });
                     }
                     // UX-179: saved brushes.
                     ui.separator();
                     if !t.brush_presets.is_empty() {
                         let combo = egui::ComboBox::from_id_salt("brush-saved")
-                            .selected_text("Saved")
+                            .selected_text(tr("Saved"))
                             .width(90.0)
                             .show_ui(ui, |ui| {
                                 for (i, p) in t.brush_presets.iter().enumerate() {
@@ -5830,29 +5870,29 @@ impl App {
                                         if ui.selectable_label(false, &p.name).clicked() {
                                             preset_pick = Some(i);
                                         }
-                                        let x = ui.small_button("×").on_hover_text("Delete this brush");
-                                        if widgets::named(x, &format!("Delete {}", p.name)).clicked() {
+                                        let x = ui.small_button("×").on_hover_text(tr("Delete this brush"));
+                                        if widgets::named(x, &tr_args("Delete {name}", &[("name", &p.name)])).clicked() {
                                             preset_delete = Some(i);
                                         }
                                     });
                                 }
                             });
-                        widgets::named_combo(combo.response, "Saved brushes");
+                        widgets::named_combo(combo.response, tr("Saved brushes"));
                     }
                     match &mut save_name {
                         Some(name) => {
                             // A fixed id: the field keeps the focus while the bar around it changes.
-                            let r = ui.add(egui::TextEdit::singleline(name).id_salt("brush-save-name").desired_width(110.0).hint_text("Name"));
-                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, "Brush name"));
+                            let r = ui.add(egui::TextEdit::singleline(name).id_salt("brush-save-name").desired_width(110.0).hint_text(tr("Name")));
+                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, tr("Brush name")));
                             let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                            if (ui.button("Save").clicked() || enter) && !name.trim().is_empty() {
+                            if (ui.button(tr("Save")).clicked() || enter) && !name.trim().is_empty() {
                                 preset_save = Some(name.trim().to_string());
-                            } else if ui.button("Cancel").clicked() {
+                            } else if ui.button(tr("Cancel")).clicked() {
                                 preset_save = Some(String::new());
                             }
                         }
                         None => {
-                            if ui.button("Save brush…").on_hover_text("Keep this brush under a name").clicked() {
+                            if ui.button(tr("Save brush…")).on_hover_text(tr("Keep this brush under a name")).clicked() {
                                 save_name = Some(String::new());
                             }
                         }
@@ -5860,15 +5900,15 @@ impl App {
                 }
                 Tool::Gradient => {
                     // UX-180: start and end colors, and the shape.
-                    let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text("Start color");
-                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Start color"));
-                    if ui.small_button("⇄").on_hover_text("Swap the colors").clicked() {
+                    let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text(tr("Start color"));
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, tr("Start color")));
+                    if ui.small_button("⇄").on_hover_text(tr("Swap the colors")).clicked() {
                         std::mem::swap(&mut t.color, &mut t.color2);
                     }
-                    let r = widgets::swatch(ui, &mut t.color2, 20.0, false).on_hover_text("End color");
-                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "End color"));
+                    let r = widgets::swatch(ui, &mut t.color2, 20.0, false).on_hover_text(tr("End color"));
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, tr("End color")));
                     use crate::ops::fill::Shape;
-                    for (s, name) in [(Shape::Linear, "Linear"), (Shape::Radial, "Radial"), (Shape::Reflected, "Reflected")] {
+                    for (s, name) in [(Shape::Linear, tr("Linear")), (Shape::Radial, tr("Radial")), (Shape::Reflected, tr("Reflected"))] {
                         ui.selectable_value(&mut t.gradient, s, name);
                     }
                 }
@@ -5880,75 +5920,75 @@ impl App {
                     ui.spacing_mut().slider_width = 80.0;
                     let combo = egui::ComboBox::from_id_salt("shape-kind")
                         .width(140.0)
-                        .selected_text(t.shape_kind.title())
+                        .selected_text(tr(t.shape_kind.title()))
                         .show_ui(ui, |ui| {
                             for k in Kind::ALL {
-                                ui.selectable_value(&mut t.shape_kind, k, k.title());
+                                ui.selectable_value(&mut t.shape_kind, k, tr(k.title()));
                             }
                         });
-                    widgets::named_combo(combo.response, "Kind").on_hover_text("What to draw");
+                    widgets::named_combo(combo.response, tr("Kind")).on_hover_text(tr("What to draw"));
                     let closed = t.shape_kind.closed();
                     let least = if closed { 0 } else { 1 };
                     t.shape_width = t.shape_width.max(least);
-                    let r = ui.add(egui::Slider::new(&mut t.shape_width, least..=100).suffix(" px").text("Width"));
-                    widgets::named_slider(r, "Stroke width", t.shape_width as f64)
-                        .on_hover_text(if closed { "Stroke width; 0 draws no stroke" } else { "Line width" });
-                    let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text("Stroke color");
-                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Stroke color"));
+                    let r = ui.add(egui::Slider::new(&mut t.shape_width, least..=100).suffix(tr(" px")).text(tr("Width")));
+                    widgets::named_slider(r, tr("Stroke width"), t.shape_width as f64)
+                        .on_hover_text(if closed { tr("Stroke width; 0 draws no stroke") } else { tr("Line width") });
+                    let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text(tr("Stroke color"));
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, tr("Stroke color")));
                     if closed {
-                        ui.checkbox(&mut t.shape_fill, "Fill").on_hover_text("Fill the inside");
+                        ui.checkbox(&mut t.shape_fill, tr("Fill")).on_hover_text(tr("Fill the inside"));
                         if t.shape_fill {
-                            let r = widgets::swatch(ui, &mut t.shape_fill_color, 20.0, false).on_hover_text("Fill color");
-                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, "Fill color"));
+                            let r = widgets::swatch(ui, &mut t.shape_fill_color, 20.0, false).on_hover_text(tr("Fill color"));
+                            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::ColorButton, true, tr("Fill color")));
                         }
                     }
                     if t.shape_kind == Kind::Rounded {
-                        let r = ui.add(egui::Slider::new(&mut t.shape_radius, 0..=200).suffix(" px").text("Corners"));
-                        widgets::named_slider(r, "Corner radius", t.shape_radius as f64)
-                            .on_hover_text("Radius of the rounded corners");
+                        let r = ui.add(egui::Slider::new(&mut t.shape_radius, 0..=200).suffix(tr(" px")).text(tr("Corners")));
+                        widgets::named_slider(r, tr("Corner radius"), t.shape_radius as f64)
+                            .on_hover_text(tr("Radius of the rounded corners"));
                     }
                     if t.shape_kind == Kind::Arrow {
-                        ui.label(RichText::new(format!(
-                            "Head {} px",
-                            crate::ops::shapes::head_length(t.shape_width as f64)
+                        ui.label(RichText::new(tr_args(
+                            "Head {n} px",
+                            &[("n", &crate::ops::shapes::head_length(t.shape_width as f64))]
                         )).weak())
-                        .on_hover_text("The head at the end of the drag follows the width");
+                        .on_hover_text(tr("The head at the end of the drag follows the width"));
                     }
                 }
                 Tool::Ruler => {
                     if let Some((a, b)) = ruler_now {
                         ui.label(tools::ruler_text(a, b));
                         ruler_straighten = ui
-                            .button("Straighten")
-                            .on_hover_text("Turn the picture so the line is level or upright")
+                            .button(tr("Straighten"))
+                            .on_hover_text(tr("Turn the picture so the line is level or upright"))
                             .clicked();
-                        ruler_clear = ui.button("Clear").clicked();
+                        ruler_clear = ui.button(tr("Clear")).clicked();
                     } else {
-                        ui.label(RichText::new("Drag on the picture to measure").weak());
+                        ui.label(RichText::new(tr("Drag on the picture to measure")).weak());
                     }
                 }
                 Tool::Heal => {
                     let before = t.heal_size;
-                    ui.add(egui::Slider::new(&mut t.heal_size, 2..=400).logarithmic(true).suffix(" px").text("Size"));
+                    ui.add(egui::Slider::new(&mut t.heal_size, 2..=400).logarithmic(true).suffix(tr(" px")).text(tr("Size")));
                     t.heal_user |= t.heal_size != before;
-                    ui.label(RichText::new("[ and ] change the size").weak());
+                    ui.label(RichText::new(tr("[ and ] change the size")).weak());
                 }
                 Tool::Crop => {
                     let doc = self.docs.get(self.active).map(|d| vec2(d.img.w as f32, d.img.h as f32));
                     let mut aspect = self.crop_aspect;
                     egui::ComboBox::from_id_salt("crop-aspect")
                         .width(90.0)
-                        .selected_text(aspect.name())
+                        .selected_text(tr_str(&aspect.name()))
                         .show_ui(ui, |ui| {
                             for (name, a) in crop::Aspect::CHOICES {
-                                ui.selectable_value(&mut aspect, a, name);
+                                ui.selectable_value(&mut aspect, a, tr(name));
                             }
                         })
                         .response
-                        .on_hover_text("Proportions");
+                        .on_hover_text(tr("Proportions"));
                     if ui
                         .add_enabled(matches!(aspect, crop::Aspect::Ratio(..)), egui::Button::new(egui_phosphor::regular::ARROWS_CLOCKWISE))
-                        .on_hover_text("Portrait / landscape")
+                        .on_hover_text(tr("Portrait / landscape"))
                         .clicked()
                     {
                         aspect = aspect.swapped();
@@ -5965,8 +6005,8 @@ impl App {
                     if let (Some(bx), Some(img)) = (&mut b, doc) {
                         let mut angle = bx.angle;
                         if ui
-                            .add(egui::Slider::new(&mut angle, -45.0..=45.0).step_by(0.1).suffix("°").text("Straighten"))
-                            .on_hover_text("Or drag outside the frame")
+                            .add(egui::Slider::new(&mut angle, -45.0..=45.0).step_by(0.1).suffix("°").text(tr("Straighten")))
+                            .on_hover_text(tr("Or drag outside the frame"))
                             .changed()
                         {
                             bx.angle = angle;
@@ -5975,10 +6015,10 @@ impl App {
                         ui.label(RichText::new(format!("{:.0} × {:.0}", bx.size.x, bx.size.y)).weak());
                         ui.separator();
                         let whole = bx.is_whole(img);
-                        if ui.add_enabled(!whole, egui::Button::new("✔ Crop")).on_hover_text("Enter or double-click").clicked() {
+                        if ui.add_enabled(!whole, egui::Button::new(tr("✔ Crop"))).on_hover_text(tr("Enter or double-click")).clicked() {
                             cmd_crop = true;
                         }
-                        if ui.add_enabled(!whole, egui::Button::new("Reset")).clicked() {
+                        if ui.add_enabled(!whole, egui::Button::new(tr("Reset"))).clicked() {
                             *bx = crop::CropBox::whole(bx.doc, bx.version, img, aspect);
                         }
                     }
@@ -5988,34 +6028,34 @@ impl App {
                     let [r, g, b] = t.color;
                     let (resp, p) = ui.allocate_painter(vec2(20.0, 20.0), egui::Sense::hover());
                     p.rect_filled(resp.rect, 5.0, Color32::from_rgb(r, g, b));
-                    ui.label(format!("R {r}  G {g}  B {b}"));
+                    ui.label(tr_args("R {r}  G {g}  B {b}", &[("r", &r), ("g", &g), ("b", &b)]));
                     ui.separator();
-                    ui.label("Sample");
-                    for (n, name) in [(1u8, "1 pixel"), (3, "3 × 3"), (5, "5 × 5")] {
+                    ui.label(tr("Sample"));
+                    for (n, name) in [(1u8, tr("1 pixel")), (3, "3 × 3"), (5, "5 × 5")] {
                         ui.selectable_value(&mut t.sample, n, name);
                     }
                 }
                 _ => {
-                    edge_combo(ui, &mut t.edge, "Edge");
+                    edge_combo(ui, &mut t.edge, n_("Edge"));
                     if t.tool == Tool::Wand {
                         ui.separator();
                         // UX-83: each option says what it does.
                         let mut tol = t.wand_tolerance as i32;
-                        ui.add(egui::Slider::new(&mut tol, 1..=100).text("Tolerance"))
-                            .on_hover_text(WAND_TOLERANCE_HELP);
+                        ui.add(egui::Slider::new(&mut tol, 1..=100).text(tr("Tolerance")))
+                            .on_hover_text(tr(WAND_TOLERANCE_HELP));
                         t.wand_tolerance = tol as u8;
-                        ui.selectable_value(&mut t.wand_hsv, false, "RGB")
-                            .on_hover_text(WAND_RGB_HELP);
-                        ui.selectable_value(&mut t.wand_hsv, true, "HSV")
-                            .on_hover_text(WAND_HSV_HELP);
-                        ui.checkbox(&mut t.wand_unifold, "Contiguous")
-                            .on_hover_text(WAND_CONTIGUOUS_HELP);
+                        ui.selectable_value(&mut t.wand_hsv, false, tr("RGB"))
+                            .on_hover_text(tr(WAND_RGB_HELP));
+                        ui.selectable_value(&mut t.wand_hsv, true, tr("HSV"))
+                            .on_hover_text(tr(WAND_HSV_HELP));
+                        ui.checkbox(&mut t.wand_unifold, tr("Contiguous"))
+                            .on_hover_text(tr(WAND_CONTIGUOUS_HELP));
                     }
                 }
             }
             let (has_sel, info) = match self.docs.get(self.active).and_then(|d| d.selection.as_ref()) {
-                Some(s) => (true, format!("Selection {} × {}", s.bounds.w, s.bounds.h)),
-                None => (false, "Whole image".to_string()),
+                Some(s) => (true, tr_args("Selection {w} × {h}", &[("w", &s.bounds.w), ("h", &s.bounds.h)])),
+                None => (false, tr("Whole image").to_string()),
             };
             // UX-183: the selection buttons only where there is room for
             // them; drawn into too little room they lay over the tool's own
@@ -6026,13 +6066,13 @@ impl App {
             let words = wide && room >= 280.0;
             if room >= 160.0 {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add_enabled(has_sel, egui::Button::new("Invert")).clicked() {
+                if ui.add_enabled(has_sel, egui::Button::new(tr("Invert"))).clicked() {
                     cmd = Some(Cmd::InvertSelection);
                 }
-                if ui.add_enabled(has_sel, egui::Button::new("None")).clicked() {
+                if ui.add_enabled(has_sel, egui::Button::new(tr("None"))).clicked() {
                     cmd = Some(Cmd::SelectNone);
                 }
-                if ui.button("All").clicked() {
+                if ui.button(tr("All")).clicked() {
                     cmd = Some(Cmd::SelectAll);
                 }
                 // On a phone there is no room for the words.
@@ -6474,17 +6514,17 @@ impl App {
                     ui.heading("Magic wand options");
                     let mut tol = self.tools.wand_tolerance as i32;
                     ui.add(egui::Slider::new(&mut tol, 1..=100).text("Tolerance"))
-                        .on_hover_text(WAND_TOLERANCE_HELP);
+                        .on_hover_text(tr(WAND_TOLERANCE_HELP));
                     self.tools.wand_tolerance = tol as u8;
                     ui.horizontal(|ui| {
                         ui.label("Matching");
                         ui.radio_value(&mut self.tools.wand_hsv, false, "RGB")
-                            .on_hover_text(WAND_RGB_HELP);
+                            .on_hover_text(tr(WAND_RGB_HELP));
                         ui.radio_value(&mut self.tools.wand_hsv, true, "HSV")
-                            .on_hover_text(WAND_HSV_HELP);
+                            .on_hover_text(tr(WAND_HSV_HELP));
                     });
                     ui.checkbox(&mut self.tools.wand_unifold, "Contiguous")
-                        .on_hover_text(WAND_CONTIGUOUS_HELP);
+                        .on_hover_text(tr(WAND_CONTIGUOUS_HELP));
                     close =
                         ui.button("OK").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter));
                 });
@@ -7006,7 +7046,7 @@ impl App {
     fn sample_items(ui: &mut egui::Ui) -> Option<usize> {
         let mut pick = None;
         for (i, s) in crate::engine::samples::SAMPLES.iter().enumerate() {
-            if ui.button(s.title).on_hover_text(s.credit).clicked() {
+            if ui.button(tr(s.title)).on_hover_text(s.credit).clicked() {
                 pick = Some(i);
                 ui.close();
             }
@@ -7150,25 +7190,38 @@ impl App {
 }
 
 /// UX-83: what the magic wand's options do.
-const WAND_TOLERANCE_HELP: &str = "How different a color may be and still be selected: low picks only very close colors, high takes in more shades.";
-const WAND_RGB_HELP: &str = "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different.";
-const WAND_HSV_HELP: &str = "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together.";
-const WAND_CONTIGUOUS_HELP: &str = "On: only the area connected to where you click. Off: every matching color anywhere in the picture.";
+const WAND_TOLERANCE_HELP: &str = n_(
+    "How different a color may be and still be selected: low picks only very close colors, high takes in more shades.",
+);
+const WAND_RGB_HELP: &str = n_(
+    "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different.",
+);
+const WAND_HSV_HELP: &str = n_(
+    "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together.",
+);
+const WAND_CONTIGUOUS_HELP: &str = n_(
+    "On: only the area connected to where you click. Off: every matching color anywhere in the picture.",
+);
 
 /// UX-82: what the selection's Edge and the brush's Softness do.
-const EDGE_HELP: &str = "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture.";
-const SOFTNESS_HELP: &str = "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more.";
+const EDGE_HELP: &str = n_(
+    "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture.",
+);
+const SOFTNESS_HELP: &str = n_(
+    "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more.",
+);
 
-fn edge_combo(ui: &mut egui::Ui, e: &mut tools::Edge, label: &str) {
-    let help = if label == "Edge" {
+/// `label` is English (marked with `n_`); it is shown translated.
+fn edge_combo(ui: &mut egui::Ui, e: &mut tools::Edge, label: &'static str) {
+    let help = tr(if label == "Edge" {
         EDGE_HELP
     } else {
         SOFTNESS_HELP
-    };
-    ui.label(label).on_hover_text(help);
+    });
+    ui.label(tr(label)).on_hover_text(help);
     let r = egui::ComboBox::from_id_salt(label)
         .width(80.0)
-        .selected_text(e.name())
+        .selected_text(tr(e.name()))
         .show_ui(ui, |ui| {
             for v in [
                 tools::Edge::Sharp,
@@ -7176,12 +7229,12 @@ fn edge_combo(ui: &mut egui::Ui, e: &mut tools::Edge, label: &str) {
                 tools::Edge::Medium,
                 tools::Edge::High,
             ] {
-                ui.selectable_value(e, v, v.name());
+                ui.selectable_value(e, v, tr(v.name()));
             }
         })
         .response
         .on_hover_text(help);
-    widgets::named_combo(r, label);
+    widgets::named_combo(r, tr(label));
 }
 
 #[cfg(test)]
@@ -7309,7 +7362,7 @@ fn item(
         b = b.shortcut_text(s);
     }
     // What it does, as the operations' items say (UX-57).
-    let about = apply::description(cmd);
+    let about = tr(apply::description(cmd));
     let r = ui.add_enabled(enabled, b);
     let r = if about.is_empty() {
         r
@@ -7354,9 +7407,9 @@ fn menu_item(
     chosen: &mut Option<Cmd>,
 ) {
     match m {
-        MenuItem::Cmd(l, c, k) => item(ui, l, *k, *c, enabled(*c), chosen),
+        MenuItem::Cmd(l, c, k) => item(ui, tr(l), *k, *c, enabled(*c), chosen),
         MenuItem::Sub(l, items) => {
-            ui.menu_button(*l, |ui| {
+            ui.menu_button(tr(l), |ui| {
                 for i in items {
                     menu_item(ui, i, enabled, chosen);
                 }

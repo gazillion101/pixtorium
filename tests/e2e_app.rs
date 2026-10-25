@@ -57,6 +57,9 @@ fn start(files: &[(&str, usize, usize)], ini: &str) -> Run {
     // SAFETY: tests in this file set the same variable before any app
     // starts; nothing reads it concurrently with the write.
     unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    // The labels these tests look for are English, whatever the
+    // computer's language (LC-5; tests/l10n.rs tests the others).
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
     let paths: Vec<PathBuf> = files
         .iter()
         .map(|(n, w, h)| photo(dir.path(), n, *w, *h))

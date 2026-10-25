@@ -301,7 +301,10 @@ pub fn parent_of(name: &str) -> Option<&'static Operation> {
 /// UX-243: operations shown together in a submenu of this name; inside it
 /// each is named by its title after "NAME: " ("Running paint: drips" is
 /// "Drips").
-pub const SUBMENUS: &[(&str, &[&str])] = &[("Running paint", &["gravity", "wind", "wash_out"])];
+pub const SUBMENUS: &[(&str, &[&str])] = &[(
+    crate::i18n::n_("Running paint"),
+    &["gravity", "wind", "wash_out"],
+)];
 
 /// The submenu `name` is shown in, if any (UX-243).
 fn submenu_of(name: &str) -> Option<(&'static str, &'static [&'static str])> {
@@ -326,7 +329,7 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
             {
                 continue;
             }
-            ui.menu_button(group, |ui| {
+            ui.menu_button(crate::i18n::tr(group), |ui| {
                 for o in ops.iter().filter(|o| members.contains(&o.name)) {
                     let short = o
                         .title

@@ -418,10 +418,10 @@ impl Modify {
 
     pub fn name(self) -> &'static str {
         match self {
-            Modify::Expand => "Expand",
-            Modify::Contract => "Contract",
-            Modify::Smooth => "Smooth",
-            Modify::Border => "Border",
+            Modify::Expand => crate::i18n::n_("Expand"),
+            Modify::Contract => crate::i18n::n_("Contract"),
+            Modify::Smooth => crate::i18n::n_("Smooth"),
+            Modify::Border => crate::i18n::n_("Border"),
         }
     }
 
@@ -432,10 +432,18 @@ impl Modify {
 
     pub fn help(self) -> &'static str {
         match self {
-            Modify::Expand => "Grows the selection by this many pixels in every direction",
-            Modify::Contract => "Shrinks the selection by this many pixels from its edge",
-            Modify::Smooth => "Rounds the selection's jaggies: lone pixels go, small holes fill",
-            Modify::Border => "Selects a band this wide along the selection's edge",
+            Modify::Expand => {
+                crate::i18n::n_("Grows the selection by this many pixels in every direction")
+            }
+            Modify::Contract => {
+                crate::i18n::n_("Shrinks the selection by this many pixels from its edge")
+            }
+            Modify::Smooth => {
+                crate::i18n::n_("Rounds the selection's jaggies: lone pixels go, small holes fill")
+            }
+            Modify::Border => {
+                crate::i18n::n_("Selects a band this wide along the selection's edge")
+            }
         }
     }
 }

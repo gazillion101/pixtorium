@@ -228,6 +228,7 @@ pub enum MenuItem {
     Sep,
 }
 
+use crate::i18n::n_;
 use MenuItem::{Sep, Sub};
 
 fn c(label: &'static str, cmd: Cmd) -> MenuItem {
@@ -244,88 +245,88 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
     use Cmd::*;
     vec![
         (
-            "Edit",
+            n_("Edit"),
             vec![
-                k("Undo", Undo, "Ctrl+Z"),
-                k("Redo", Redo, "Ctrl+Y"),
+                k(n_("Undo"), Undo, "Ctrl+Z"),
+                k(n_("Redo"), Redo, "Ctrl+Y"),
                 Sep,
-                k("Cut", Cut, "Ctrl+X"),
-                k("Copy", Copy, "Ctrl+C"),
-                k("Paste", Paste, "Ctrl+V"),
-                c("Paste with options…", PasteOptions),
-                c("Paste from…", PasteFrom),
+                k(n_("Cut"), Cut, "Ctrl+X"),
+                k(n_("Copy"), Copy, "Ctrl+C"),
+                k(n_("Paste"), Paste, "Ctrl+V"),
+                c(n_("Paste with options…"), PasteOptions),
+                c(n_("Paste from…"), PasteFrom),
                 Sep,
-                k("Clear", Clear, "Delete"),
-                c("Revert area", Erase),
+                k(n_("Clear"), Clear, "Delete"),
+                c(n_("Revert area"), Erase),
                 // UX-250.
                 Sep,
-                c("Generative fill…", GenerativeFill),
+                c(n_("Generative fill…"), GenerativeFill),
             ],
         ),
         (
-            "Select",
+            n_("Select"),
             vec![
-                k("All", SelectAll, "Ctrl+A"),
-                k("None", SelectNone, "Ctrl+D"),
-                k("Invert", InvertSelection, "Ctrl+Shift+I"),
+                k(n_("All"), SelectAll, "Ctrl+A"),
+                k(n_("None"), SelectNone, "Ctrl+D"),
+                k(n_("Invert"), InvertSelection, "Ctrl+Shift+I"),
             ],
         ),
         (
-            "Image",
+            n_("Image"),
             vec![
-                c("Size…", Size),
-                c("Crop to selection", Clip),
+                c(n_("Size…"), Size),
+                c(n_("Crop to selection"), Clip),
                 Sep,
-                c("Rotate…", Rotate),
-                c("Flip horizontal", FlipH),
-                c("Flip vertical", FlipV),
-                c("Duplicate area", Move),
+                c(n_("Rotate…"), Rotate),
+                c(n_("Flip horizontal"), FlipH),
+                c(n_("Flip vertical"), FlipV),
+                c(n_("Duplicate area"), Move),
                 // UX-250: above Add border and Canvas size.
                 Sep,
-                c("Generative expand…", GenerativeExpand),
+                c(n_("Generative expand…"), GenerativeExpand),
             ],
         ),
         (
-            "Adjust",
+            n_("Adjust"),
             vec![
-                c("Brightness / contrast (basic)…", RgbTv),
+                c(n_("Brightness / contrast (basic)…"), RgbTv),
                 Sep,
-                c("Auto levels", Expand),
-                c("Equalization", Equalization),
+                c(n_("Auto levels"), Expand),
+                c(n_("Equalization"), Equalization),
             ],
         ),
         (
-            "Fill",
+            n_("Fill"),
             vec![
-                c("Color", FillPlain),
-                c("Fluctuated color…", FillFluctuated),
+                c(n_("Color"), FillPlain),
+                c(n_("Fluctuated color…"), FillFluctuated),
                 Sub(
-                    "Gradient",
+                    n_("Gradient"),
                     vec![
-                        c("Vertical…", GradientV),
-                        c("Horizontal…", GradientH),
-                        c("Radial…", GradientRadial),
+                        c(n_("Vertical…"), GradientV),
+                        c(n_("Horizontal…"), GradientH),
+                        c(n_("Radial…"), GradientRadial),
                     ],
                 ),
                 Sub(
-                    "Pattern",
+                    n_("Pattern"),
                     vec![
-                        c("Tiled…", PatternTiled),
-                        c("Scaled…", PatternScaled),
-                        c("Fitted…", PatternFitted),
+                        c(n_("Tiled…"), PatternTiled),
+                        c(n_("Scaled…"), PatternScaled),
+                        c(n_("Fitted…"), PatternFitted),
                     ],
                 ),
             ],
         ),
         (
-            "Filters",
+            n_("Filters"),
             vec![
-                c("Minimum…", Minimum),
-                c("Maximum…", Maximum),
+                c(n_("Minimum…"), Minimum),
+                c(n_("Maximum…"), Maximum),
                 Sep,
-                c("Cleaning background…", CleaningBackground),
-                c("Contour outlining", ContourOutlining),
-                c("Emboss", Emboss),
+                c(n_("Cleaning background…"), CleaningBackground),
+                c(n_("Contour outlining"), ContourOutlining),
+                c(n_("Emboss"), Emboss),
             ],
         ),
     ]
@@ -339,17 +340,17 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
     use Cmd::*;
     vec![
         (
-            "Stylize",
+            n_("Stylize"),
             vec![
-                c("Hand drawing…", HandDrawing),
-                c("Pixelate…", Mosaic),
-                c("Faceted glass…", FacetedGlass),
-                c("Scatter…", Scatter),
+                c(n_("Hand drawing…"), HandDrawing),
+                c(n_("Pixelate…"), Mosaic),
+                c(n_("Faceted glass…"), FacetedGlass),
+                c(n_("Scatter…"), Scatter),
             ],
         ),
         (
-            "Distort",
-            vec![c("Reflections…", Deformations), c("Rubber", Rubber)],
+            n_("Distort"),
+            vec![c(n_("Reflections…"), Deformations), c(n_("Rubber"), Rubber)],
         ),
     ]
 }

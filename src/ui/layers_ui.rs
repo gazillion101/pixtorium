@@ -11,6 +11,7 @@ use super::{App, Dialog, catalog_ui, edge, widgets};
 use crate::engine::blend::BlendMode;
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::{Content, LayerCmd};
+use crate::i18n::{n_, tr};
 
 /// Operations offered as adjustment layers: the color and tone
 /// adjustments that work on pixels.
@@ -19,13 +20,13 @@ use crate::engine::layers::{Content, LayerCmd};
 /// no other image and no points, and run no downloaded model.
 pub fn filter_ops() -> Vec<(&'static str, Vec<&'static Operation>)> {
     const GROUPS: [(&str, &str); 7] = [
-        ("enhance", "Enhance"),
-        ("filters", "Filters"),
-        ("effects", "Stylize"),
-        ("artistic", "Artistic"),
-        ("distort", "Distort"),
-        ("accidents", "Explosions and collapses"),
-        ("texture", "Texture"),
+        ("enhance", n_("Enhance")),
+        ("filters", n_("Filters")),
+        ("effects", n_("Stylize")),
+        ("artistic", n_("Artistic")),
+        ("distort", n_("Distort")),
+        ("accidents", n_("Explosions and collapses")),
+        ("texture", n_("Texture")),
     ];
     GROUPS
         .iter()
@@ -52,7 +53,7 @@ pub fn filter_menu(ui: &mut egui::Ui) -> Option<&'static Operation> {
         if ops.is_empty() {
             continue;
         }
-        ui.menu_button(title, |ui| {
+        ui.menu_button(tr(title), |ui| {
             for op in ops {
                 if ui.button(op.title).clicked() {
                     chosen = Some(op);

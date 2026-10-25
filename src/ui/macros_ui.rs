@@ -3,6 +3,7 @@
 //! for (engine::macros::Step); a macro plays its steps one after another on
 //! the active image, the heavy ones away from the page as an agent's are.
 
+use crate::i18n::{tr, tr_args, tr_n};
 use std::sync::mpsc;
 
 use eframe::egui::{self, RichText};
@@ -314,27 +315,29 @@ impl App {
 
     /// Edit › Macros.
     pub(super) fn macros_menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button("Macros", |ui| {
+        ui.menu_button(tr("Macros"), |ui| {
             match &self.recording {
                 Some(r) => {
                     let n = r.steps.len();
                     if ui
-                        .button(format!(
-                            "Stop recording ({n} step{})…",
-                            if n == 1 { "" } else { "s" }
+                        .button(tr_n(
+                            "Stop recording ({n} step)…",
+                            "Stop recording ({n} steps)…",
+                            n as u64,
+                            &[],
                         ))
                         .clicked()
                     {
                         self.macro_name = Some(format!("Macro {}", macros::load().len() + 1));
                         ui.close();
                     }
-                    if ui.button("Cancel recording").clicked() {
+                    if ui.button(tr("Cancel recording")).clicked() {
                         self.recording = None;
                         ui.close();
                     }
                 }
                 None => {
-                    if ui.button("Record a macro").clicked() {
+                    if ui.button(tr("Record a macro")).clicked() {
                         self.start_recording();
                         ui.close();
                     }
@@ -352,7 +355,10 @@ impl App {
                         .collect::<Vec<_>>()
                         .join(", ");
                     if ui
-                        .add_enabled(can, egui::Button::new(format!("Play {}", m.name)))
+                        .add_enabled(
+                            can,
+                            egui::Button::new(tr_args("Play {name}", &[("name", &m.name)])),
+                        )
                         .on_hover_text(tip)
                         .clicked()
                     {
@@ -360,7 +366,7 @@ impl App {
                         ui.close();
                     }
                 }
-                ui.menu_button("Delete", |ui| {
+                ui.menu_button(tr("Delete"), |ui| {
                     for m in all.iter().filter(|m| !macros::is_ready_made(&m.name)) {
                         if ui.button(&m.name).clicked() {
                             if let Err(e) = macros::delete(&m.name) {

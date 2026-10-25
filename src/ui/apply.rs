@@ -1,6 +1,7 @@
 //! Bridge between commands and the classic operations
 //! (`crate::ops`): parameters, the parameter dialogs, and execution.
 
+use crate::i18n::n_;
 use std::sync::Arc;
 
 use eframe::egui::{self, Color32};
@@ -219,60 +220,62 @@ pub fn prepare(cmd: Cmd, p: &mut OpParams, img: Option<&Image>) {
 pub fn description(cmd: Cmd) -> &'static str {
     use Cmd::*;
     match cmd {
-        Smoothing => "Averages each pixel with its neighbors.",
-        SpotRemoving => "Median filter: removes specks and scratches, keeps edges.",
-        Minimum => "Spreads the dark parts of the image.",
-        Maximum => "Spreads the bright parts of the image.",
-        HandDrawing => "Turns the picture into a pencil-like drawing.",
-        CleaningBackground => "Smooths flat areas while keeping contrasty details.",
-        Mosaic => "Divides the picture into flat tiles.",
-        FacetedGlass => "Looks at the picture through faceted glass.",
-        Scatter => "Scatters pixels randomly within the window.",
-        RgbTv => {
-            "Three simple sliders for brightness, contrast and saturation, the same over the whole picture. For photos, Light usually looks better."
-        }
-        RgbLinear => "Linear transfer curves for brightness, saturation and each channel.",
-        Gamma => "Lightens or darkens the midtones.",
-        FillFluctuated => "Fills with a natural, fluctuating color.",
+        Smoothing => n_("Averages each pixel with its neighbors."),
+        SpotRemoving => n_("Median filter: removes specks and scratches, keeps edges."),
+        Minimum => n_("Spreads the dark parts of the image."),
+        Maximum => n_("Spreads the bright parts of the image."),
+        HandDrawing => n_("Turns the picture into a pencil-like drawing."),
+        CleaningBackground => n_("Smooths flat areas while keeping contrasty details."),
+        Mosaic => n_("Divides the picture into flat tiles."),
+        FacetedGlass => n_("Looks at the picture through faceted glass."),
+        Scatter => n_("Scatters pixels randomly within the window."),
+        RgbTv => n_(
+            "Three simple sliders for brightness, contrast and saturation, the same over the whole picture. For photos, Light usually looks better.",
+        ),
+        RgbLinear => n_("Linear transfer curves for brightness, saturation and each channel."),
+        Gamma => n_("Lightens or darkens the midtones."),
+        FillFluctuated => n_("Fills with a natural, fluctuating color."),
         GradientV | GradientH | GradientRadial => {
-            "Fills with a smooth transition between two colors."
+            n_("Fills with a smooth transition between two colors.")
         }
-        PatternTiled | PatternScaled | PatternFitted => "Fills with a picture used as a pattern.",
-        Deformations => "Reflections in curved mirrors, waves and whirlpools.",
-        Rotate => "Rotates the selection or the whole image.",
-        Size => "Changes the size of the whole image.",
-        New => "Creates an empty image.",
-        Paste | PasteFrom => "How the pasted picture is combined with the image.",
-        Undo => "Takes back the last step.",
-        Redo => "Does again the step just taken back.",
-        Copy => "Copies the selection (or the picture) to the clipboard.",
-        PasteOptions => "Pastes with a choice of which color turns transparent.",
-        Cut => "Copies the selected area, then clears it.",
-        Clear => "Makes the selected area transparent (white on the bottom layer).",
-        Erase => "Puts the selected area back as it was before the last step.",
-        GenerativeFill => {
-            "Paints the selection with the picture model: what you describe, or what matches the surroundings."
+        PatternTiled | PatternScaled | PatternFitted => {
+            n_("Fills with a picture used as a pattern.")
         }
-        GenerativeExpand => {
-            "Grows the canvas and lets the picture model continue the picture into the new border."
-        }
-        NewFromDescription => "A new image painted by the picture model from your description.",
-        SelectAll => "Selects the whole picture.",
-        SelectNone => "Drops the selection: commands work on the whole picture.",
-        InvertSelection => "Selects everything that was not selected.",
-        Clip => "Crops the picture to the selection's bounds.",
-        FlipH => "Mirrors the picture (or selection) left to right.",
-        FlipV => "Mirrors the picture (or selection) top to bottom.",
-        Move => "Copies the selected area so you can drag the copy elsewhere.",
-        Rubber => {
-            "Drag a point of the selection to where it should go; the area stretches like rubber."
-        }
-        Expand => {
-            "Stretches the tonal range so the darkest pixel becomes black and the brightest white."
-        }
-        Equalization => "Spreads the tones evenly; strong, often harsh.",
-        FillPlain => "Fills the selection (or the picture) with the current color.",
-        ContourOutlining => "Keeps only the edges, as dark lines on white.",
+        Deformations => n_("Reflections in curved mirrors, waves and whirlpools."),
+        Rotate => n_("Rotates the selection or the whole image."),
+        Size => n_("Changes the size of the whole image."),
+        New => n_("Creates an empty image."),
+        Paste | PasteFrom => n_("How the pasted picture is combined with the image."),
+        Undo => n_("Takes back the last step."),
+        Redo => n_("Does again the step just taken back."),
+        Copy => n_("Copies the selection (or the picture) to the clipboard."),
+        PasteOptions => n_("Pastes with a choice of which color turns transparent."),
+        Cut => n_("Copies the selected area, then clears it."),
+        Clear => n_("Makes the selected area transparent (white on the bottom layer)."),
+        Erase => n_("Puts the selected area back as it was before the last step."),
+        GenerativeFill => n_(
+            "Paints the selection with the picture model: what you describe, or what matches the surroundings.",
+        ),
+        GenerativeExpand => n_(
+            "Grows the canvas and lets the picture model continue the picture into the new border.",
+        ),
+        NewFromDescription => n_("A new image painted by the picture model from your description."),
+        SelectAll => n_("Selects the whole picture."),
+        SelectNone => n_("Drops the selection: commands work on the whole picture."),
+        InvertSelection => n_("Selects everything that was not selected."),
+        Clip => n_("Crops the picture to the selection's bounds."),
+        FlipH => n_("Mirrors the picture (or selection) left to right."),
+        FlipV => n_("Mirrors the picture (or selection) top to bottom."),
+        Move => n_("Copies the selected area so you can drag the copy elsewhere."),
+        Rubber => n_(
+            "Drag a point of the selection to where it should go; the area stretches like rubber.",
+        ),
+        Expand => n_(
+            "Stretches the tonal range so the darkest pixel becomes black and the brightest white.",
+        ),
+        Equalization => n_("Spreads the tones evenly; strong, often harsh."),
+        FillPlain => n_("Fills the selection (or the picture) with the current color."),
+        ContourOutlining => n_("Keeps only the edges, as dark lines on white."),
         Emboss => "A relief look, lit from a direction, on a flat color.",
         _ => "",
     }

@@ -282,11 +282,25 @@ pub fn model_tools(defs: &[ToolDef], can_generate: bool) -> Vec<ToolDef> {
 /// The system prompt for a request: the policy, and what to say when
 /// generating is not set up.
 pub fn system_prompt(can_generate: bool) -> String {
-    if can_generate {
+    let policy = if can_generate {
         SYSTEM.to_string()
     } else {
         format!("{SYSTEM}{NO_GENERATE}\"{}\"", picture::NO_KEY)
+    };
+    policy + &interface_language(crate::i18n::current())
+}
+
+/// LC-3: the interface's language, when it is not English, and that
+/// the answer is in it unless the person writes in another. The
+/// instructions themselves and the tools stay English (LC-2).
+pub fn interface_language(lang: crate::i18n::Lang) -> String {
+    let name = lang.english_name();
+    if name == "English" {
+        return String::new();
     }
+    format!(
+        "\n- The person's interface is in {name}: answer in {name}, unless they write in another language (then answer in theirs). Tool names and parameters stay as they are."
+    )
 }
 
 /// UX-72: a step of the transcript in words: the tool and its
@@ -1429,6 +1443,22 @@ mod tests {
                 .unwrap()
                 .contains("last call failed")
         );
+    }
+
+    /// LC-3: in another interface language the prompt says which, and to
+    /// answer in it; in English it is unchanged.
+    #[test]
+    fn the_prompt_names_the_interface_language() {
+        use crate::i18n::Lang;
+        assert_eq!(interface_language(Lang::En), "");
+        assert_eq!(interface_language(Lang::Pseudo), "");
+        let ru = interface_language(Lang::Ru);
+        assert!(
+            ru.contains("interface is in Russian: answer in Russian"),
+            "{ru}"
+        );
+        assert!(ru.contains("unless they write in another language"), "{ru}");
+        assert!(interface_language(Lang::ZhHans).contains("Simplified Chinese"));
     }
 
     /// AS-48: the prompt says how to change all but a thing.

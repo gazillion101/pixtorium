@@ -40,11 +40,11 @@ impl Kind {
     /// What the options bar and History call it.
     pub fn title(self) -> &'static str {
         match self {
-            Kind::Rectangle => "Rectangle",
-            Kind::Rounded => "Rounded rectangle",
-            Kind::Ellipse => "Ellipse",
-            Kind::Line => "Line",
-            Kind::Arrow => "Arrow",
+            Kind::Rectangle => crate::i18n::n_("Rectangle"),
+            Kind::Rounded => crate::i18n::n_("Rounded rectangle"),
+            Kind::Ellipse => crate::i18n::n_("Ellipse"),
+            Kind::Line => crate::i18n::n_("Line"),
+            Kind::Arrow => crate::i18n::n_("Arrow"),
         }
     }
 

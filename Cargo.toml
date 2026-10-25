@@ -13,6 +13,8 @@ categories = ["multimedia::images", "graphics"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 arboard = "3.6.1"
+# LC-5: the system's language (Windows, macOS, Linux).
+sys-locale = "0.3"
 ort = { version = "2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-rustls", "copy-dylibs", "api-27"] }
 rayon = "1.12.0"
 rfd = "0.17"

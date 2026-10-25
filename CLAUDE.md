@@ -37,6 +37,7 @@ scripts/gate.sh --web                         # also builds the site and smoke-t
 node scripts/pixel_check.mjs [--update NAME]  # web screens against tests/screens baselines (in gate --web)
 cargo run --release -- --driver 8790 [image]  # the app with the GUI driver
 python3 scripts/adhoc.py start [image]        # app with driver on a free port, scratch settings
+python3 scripts/i18n_extract.py               # after adding or changing tr() text: locales/*.pot, *.po
 ```
 
 ## Testing the real window (GUI driver)

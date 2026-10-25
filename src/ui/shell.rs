@@ -15,6 +15,7 @@ use crate::core::Image;
 use crate::engine::blend::{BlendMode, Mix};
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::LayerCmd;
+use crate::i18n::tr;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DockTab {
@@ -747,7 +748,7 @@ impl App {
                     if !tool.here() {
                         continue;
                     }
-                    let tip = format!("{} ({})", tool.name(), tool.key().name());
+                    let tip = format!("{} ({})", tr(tool.name()), tool.key().name());
                     if icon_button(ui, glyph, self.tools.tool == tool, &tip).clicked() {
                         self.tools.tool = tool;
                     }
@@ -761,7 +762,7 @@ impl App {
                     ui,
                     icon::SELECTION_SLASH,
                     false,
-                    "Deselect: work on the whole image (Ctrl+D)",
+                    tr("Deselect: work on the whole image (Ctrl+D)"),
                 )
                 .clicked()
                     && has_sel
@@ -772,8 +773,8 @@ impl App {
                 ui.vertical_centered(|ui| {
                     widgets::named(
                         widgets::swatch(ui, &mut self.tools.color, 28.0, false)
-                            .on_hover_text("Current color"),
-                        "Current color",
+                            .on_hover_text(tr("Current color")),
+                        tr("Current color"),
                     );
                 });
             });

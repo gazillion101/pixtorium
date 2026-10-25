@@ -1,5 +1,6 @@
 //! Tools and their settings (the tool bar is drawn in shell.rs).
 
+use crate::i18n::n_;
 use eframe::egui;
 
 use crate::core::Rgb;
@@ -45,21 +46,21 @@ impl Tool {
 
     pub fn name(self) -> &'static str {
         match self {
-            Tool::Rect => "Rectangle",
-            Tool::Ellipse => "Ellipse",
-            Tool::Polygon => "Polygon",
-            Tool::Lasso => "Lasso",
-            Tool::Wand => "Magic wand",
-            Tool::Text => "Text",
-            Tool::Brush => "Brush",
-            Tool::Eyedropper => "Eyedropper",
-            Tool::Crop => "Crop",
-            Tool::Heal => "Spot healing",
-            Tool::Object => "Object selection",
-            Tool::Move => "Move",
-            Tool::Gradient => "Gradient",
-            Tool::Ruler => "Ruler",
-            Tool::Shape => "Shape",
+            Tool::Rect => n_("Rectangle"),
+            Tool::Ellipse => n_("Ellipse"),
+            Tool::Polygon => n_("Polygon"),
+            Tool::Lasso => n_("Lasso"),
+            Tool::Wand => n_("Magic wand"),
+            Tool::Text => n_("Text"),
+            Tool::Brush => n_("Brush"),
+            Tool::Eyedropper => n_("Eyedropper"),
+            Tool::Crop => n_("Crop"),
+            Tool::Heal => n_("Spot healing"),
+            Tool::Object => n_("Object selection"),
+            Tool::Move => n_("Move"),
+            Tool::Gradient => n_("Gradient"),
+            Tool::Ruler => n_("Ruler"),
+            Tool::Shape => n_("Shape"),
         }
     }
 
@@ -126,10 +127,10 @@ pub enum Edge {
 impl Edge {
     pub fn name(self) -> &'static str {
         match self {
-            Edge::Sharp => "Sharp",
-            Edge::Low => "Soft",
-            Edge::Medium => "Softer",
-            Edge::High => "Softest",
+            Edge::Sharp => n_("Sharp"),
+            Edge::Low => n_("Soft"),
+            Edge::Medium => n_("Softer"),
+            Edge::High => n_("Softest"),
         }
     }
 }
@@ -194,6 +195,9 @@ pub struct Tools {
     pub rulers: bool,
     pub backup: bool,
     pub theme: egui::ThemePreference,
+    /// LC-5: the interface's language, once chosen in View › Language;
+    /// until then the system's.
+    pub language: Option<crate::i18n::Lang>,
     /// Serve MCP so AI agents can edit the open images.
     pub agents: bool,
     /// The first-run welcome has been seen (UX-44).
@@ -248,6 +252,7 @@ impl Default for Tools {
             rulers: false,
             backup: true,
             theme: egui::ThemePreference::Dark,
+            language: None,
             agents: false,
             onboarded: false,
             agent_port: 8737,

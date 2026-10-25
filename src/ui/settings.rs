@@ -208,6 +208,10 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             _ => eframe::egui::ThemePreference::Dark,
         };
     }
+    // LC-5: a language chosen in View › Language.
+    if let Some(l) = get("VIEW", "LANGUAGE").and_then(|v| crate::i18n::Lang::from_tag(v)) {
+        tools.language = Some(l);
+    }
     if let Some(v) = num("MODE", "BRUSHEDGE") {
         tools.brush_edge = match v {
             1 => Edge::Low,
@@ -437,6 +441,9 @@ pub fn serialize(
         eframe::egui::ThemePreference::System => 2,
     };
     let _ = writeln!(s, "\n[VIEW]\nTHEME={theme}");
+    if let Some(l) = tools.language {
+        let _ = writeln!(s, "LANGUAGE={}", l.tag());
+    }
     // UX-179: saved brushes, one JSON line each.
     if !tools.brush_presets.is_empty() {
         let _ = writeln!(s, "\n[BRUSHES]");
@@ -538,6 +545,14 @@ mod tests {
             ),
             ("1", "16", "1")
         );
+        // LC-5: the system's language until one is chosen, then that one.
+        assert!(!ini["VIEW"].contains_key("LANGUAGE"));
+        let l = Tools {
+            language: Some(crate::i18n::Lang::Ru),
+            ..Default::default()
+        };
+        let ini = parse(&serialize(&l, &p, false, &[]));
+        assert_eq!(ini["VIEW"]["LANGUAGE"], "ru");
         // Garbage is ignored rather than trusted.
         let bad =
             parse("[MODE]\nPENSIZE=999999999999999999999\nEDGE=x\nno equals sign\n[COLOR\nRED=-5");

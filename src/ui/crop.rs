@@ -16,8 +16,8 @@ pub enum Aspect {
 
 impl Aspect {
     pub const CHOICES: [(&'static str, Aspect); 8] = [
-        ("Free", Aspect::Free),
-        ("Original", Aspect::Original),
+        (crate::i18n::n_("Free"), Aspect::Free),
+        (crate::i18n::n_("Original"), Aspect::Original),
         ("1 : 1", Aspect::Ratio(1.0, 1.0)),
         ("4 : 5", Aspect::Ratio(4.0, 5.0)),
         ("3 : 2", Aspect::Ratio(3.0, 2.0)),
