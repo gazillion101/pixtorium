@@ -40,9 +40,13 @@ Pixtorium.
   (the browser's on the web) if it is one of the languages it has, else
   English. View › Language lists each language in its own name
   (English, Español, Русский, Français, Deutsch, Italiano, العربية, 简体中文,
-  日本語) with the system's choice marked "(system)"; choosing one changes
+  日本語) with the system's choice marked "(system)" and the unreviewed ones "(beta)" (those two marks are the same in every interface language, not translated, so the list reads alike everywhere); choosing one changes
   the interface at once, without a restart, and is kept in the settings.
   Until one is chosen, it follows the system.
+  The first-run welcome (UX-44) has the same choice, a drop-down of the
+  languages in their own names at the top of every step, so a person who
+  cannot read English can change the language before reading anything
+  else; the welcome changes at once.
 - **LC-6** Numbers, sizes and percentages keep the digits and decimal
   point people type in the number boxes (a period, as now); only the words
   around them are translated. **(ours: Photoshop formats numbers by

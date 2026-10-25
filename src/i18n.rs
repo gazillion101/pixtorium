@@ -86,6 +86,22 @@ impl Lang {
         crate::arabic::shape_cached(self.native_name())
     }
 
+    /// The line View › Language and the welcome list it by: its own name,
+    /// then "(system)" when it is the system's and "(beta)" when it is not
+    /// yet reviewed. All of it is the same in every interface language (a
+    /// list of languages is read by people who may not read the current
+    /// one), so none of it goes through `tr`.
+    pub fn list_text(self, system: Lang) -> String {
+        let mut text = self.display_name().to_string();
+        if self == system {
+            text.push_str(" (system)");
+        }
+        if self.beta() {
+            text.push_str(" (beta)");
+        }
+        text
+    }
+
     /// Its name in English, for the assistant's instructions (LC-3).
     pub fn english_name(self) -> &'static str {
         match self {
@@ -1120,6 +1136,27 @@ mod tests {
 
     fn rule(lang: Lang) -> Catalog {
         Catalog::parse(lang.po().expect("po"))
+    }
+
+    /// The language list reads the same whatever the interface's language:
+    /// the marks are fixed English words, never translated.
+    #[test]
+    fn the_language_list_is_the_same_in_every_language() {
+        let before = current();
+        let mut seen = Vec::new();
+        for ui in [Lang::En, Lang::Ar, Lang::Ja] {
+            set(ui);
+            seen.push(
+                Lang::listed()
+                    .map(|l| l.list_text(Lang::De))
+                    .collect::<Vec<_>>(),
+            );
+        }
+        set(before);
+        assert_eq!(seen[0], seen[1]);
+        assert_eq!(seen[0], seen[2]);
+        assert!(seen[0].contains(&"Deutsch (system) (beta)".to_string()));
+        assert!(seen[0].contains(&"English".to_string()));
     }
 
     /// The nine languages' Plural-Forms, as their PO files carry them,

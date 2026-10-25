@@ -5526,18 +5526,14 @@ impl App {
                     });
                     // LC-5: the interface's language, each in its own name;
                     // the system's is marked, and a choice shows at once.
-                    ui.menu_button(tr("Language"), |ui| {
+                    // A globe leads the entry: it is found in any language.
+                    ui.menu_button(
+                        format!("{} {}", egui_phosphor::regular::GLOBE, tr("Language")),
+                        |ui| {
                         let system = crate::i18n::system();
                         let now = crate::i18n::current();
                         for l in crate::i18n::Lang::listed() {
-                            let mut text = l.display_name().to_string();
-                            if l == system {
-                                text = format!("{text} {}", tr("(system)"));
-                            }
-                            if l.beta() {
-                                text = format!("{text} {}", tr("(beta)"));
-                            }
-                            if ui.radio(now == l, text).clicked() {
+                            if ui.radio(now == l, l.list_text(system)).clicked() {
                                 crate::i18n::set(l);
                                 crate::fonts::retry_failed();
                                 self.tools.language = Some(l);
@@ -5545,7 +5541,8 @@ impl App {
                                 ui.close();
                             }
                         }
-                    });
+                        },
+                    );
                     // UX-164: the whole interface's size (fonts and all), for
                     // this session; the keys Ctrl+plus, minus and 0 zoom the
                     // picture, not this.

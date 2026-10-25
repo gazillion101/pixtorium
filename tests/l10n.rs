@@ -140,6 +140,8 @@ fn english_in(s: &str) -> Option<String> {
     for l in Lang::ALL {
         s = s.replace(l.native_name(), "").replace(l.display_name(), "");
     }
+    // The language list's marks are the same in every language (LC-5).
+    s = s.replace("(system)", "").replace("(beta)", "");
     // What is outside the brackets, which nest when a pseudo-text fills
     // a placeholder of another.
     let mut outside = String::new();
@@ -343,7 +345,13 @@ fn open_menu(r: &mut Run, path: &[&'static str]) -> Seen {
             r.h.get_by_label_contains(label).click();
         } else {
             // A submenu's button ends with an arrow.
-            let want = format!("{label} ⏵");
+            // (The Language entry has a globe in front.)
+            let globe = if *name == "Language" {
+                format!("{} ", egui_phosphor::regular::GLOBE)
+            } else {
+                String::new()
+            };
+            let want = format!("{globe}{label} ⏵");
             r.h.get_by_label(&want).hover();
         }
         r.h.run_steps(3);
@@ -906,7 +914,8 @@ fn view_language_switches_at_once_and_is_kept() {
     assert_eq!(i18n::current(), Lang::En);
     r.h.get_by_label("View").click();
     r.h.run_steps(2);
-    r.h.get_by_label("Language ⏵").hover();
+    r.h.get_by_label(&format!("{} Language ⏵", egui_phosphor::regular::GLOBE))
+        .hover();
     r.h.run_steps(3);
     r.h.get_by_label("English (system)");
     r.h.get_by_label("Deutsch (beta)");
@@ -923,8 +932,12 @@ fn view_language_switches_at_once_and_is_kept() {
     // And back, through the menus in the pseudo-language.
     r.h.get_by_label(&i18n::pseudo("View")).click();
     r.h.run_steps(2);
-    r.h.get_by_label(&format!("{} ⏵", i18n::pseudo("Language")))
-        .hover();
+    r.h.get_by_label(&format!(
+        "{} {} ⏵",
+        egui_phosphor::regular::GLOBE,
+        i18n::pseudo("Language")
+    ))
+    .hover();
     r.h.run_steps(3);
     r.h.get_by_label_contains("English").click();
     r.h.run_steps(3);
@@ -932,6 +945,38 @@ fn view_language_switches_at_once_and_is_kept() {
     r.h.get_by_label("View");
     let ini = std::fs::read_to_string(r._dir.path().join("pixtorium.ini")).unwrap_or_default();
     assert!(ini.contains("LANGUAGE=en"), "{ini}");
+}
+
+/// LC-5: the first-run welcome has the language drop-down, each language in
+/// its own name; a choice changes the welcome at once and is kept.
+#[test]
+fn the_welcome_lets_you_choose_the_language() {
+    let _turn = one_at_a_time();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").expect("settings");
+    // SAFETY: one test at a time (ONE); the app reads these as it starts.
+    unsafe {
+        std::env::set_var("PIXTORIUM_SETTINGS", &settings);
+        std::env::set_var("PIXTORIUM_LANG", "en");
+    }
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(W, H))
+        .build_eframe(|cc| App::new(cc, vec![], false).welcome_if_new());
+    h.run_steps(4);
+    h.get_by_label("Welcome to Pixtorium");
+    h.get_by_role(egui::accesskit::Role::ComboBox).click();
+    h.run_steps(3);
+    h.get_by_label_contains("Deutsch (beta)");
+    h.get_by_label_contains("日本語 (beta)");
+    h.get_by_label_contains("Español (beta)").click();
+    h.run_steps(4);
+    assert_eq!(i18n::current(), Lang::Es);
+    assert!(h.query_by_label("Welcome to Pixtorium").is_none());
+    h.get_by_label(tr("Welcome to Pixtorium"));
+    let ini = std::fs::read_to_string(&settings).unwrap_or_default();
+    assert!(ini.contains("LANGUAGE=es"), "{ini}");
+    i18n::set(Lang::En);
 }
 
 /// LC-5: with nothing chosen, the system's language, if Pixtorium has it.
@@ -1128,7 +1173,12 @@ fn choosing_a_language_that_needs_a_font_adds_the_font() {
     ] {
         r.h.get_by_label(tr("View")).click();
         r.h.run_steps(2);
-        r.h.get_by_label(&format!("{} ⏵", tr("Language"))).hover();
+        r.h.get_by_label(&format!(
+            "{} {} ⏵",
+            egui_phosphor::regular::GLOBE,
+            tr("Language")
+        ))
+        .hover();
         r.h.run_steps(3);
         r.h.get_by_label_contains(name).click();
         r.h.run_steps(4);

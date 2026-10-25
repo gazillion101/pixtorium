@@ -51,10 +51,11 @@ impl App {
         let esc = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         let mut sample = false;
         let step = self.onboarding.step;
-        let (ob, disc, model) = (
+        let (ob, disc, model, language) = (
             &mut self.onboarding,
             &mut self.discovery,
             &mut self.tools.model,
+            &mut self.tools.language,
         );
         // Modal (UX-50): the rest is dimmed and takes no clicks; a click
         // outside does not close it.
@@ -63,14 +64,21 @@ impl App {
             // As wide as it asks, or the screen allows.
             let w = 460.0_f32.min(ctx.content_rect().width() - 24.0);
             ui.set_width(w);
-            ui.label(
-                RichText::new(tr_args(
-                    "Step {n} of {total}",
-                    &[("n", &(step + 1)), ("total", &STEPS)],
-                ))
-                .weak()
-                .small(),
-            );
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(tr_args(
+                        "Step {n} of {total}",
+                        &[("n", &(step + 1)), ("total", &STEPS)],
+                    ))
+                    .weak()
+                    .small(),
+                );
+                // LC-5: the language is chosen first, in its own name, so
+                // it can be found without reading the current one.
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    language_choice(ui, language);
+                });
+            });
             ui.add_space(4.0);
             // The page scrolls if the window is short; Skip and Next stay put.
             super::widgets::tall(ui, |ui| match step {
@@ -113,6 +121,32 @@ impl App {
             self.tools.onboarded = true;
         }
     }
+}
+
+/// A drop-down of the languages, each in its own name, with a globe in
+/// front (the same choice as View › Language). A choice shows at once.
+fn language_choice(ui: &mut egui::Ui, language: &mut Option<crate::i18n::Lang>) {
+    use crate::i18n::{self, Lang};
+    let now = i18n::current();
+    let system = i18n::system();
+    egui::ComboBox::from_id_salt("welcome_language")
+        .selected_text(format!(
+            "{} {}",
+            egui_phosphor::regular::GLOBE,
+            now.display_name()
+        ))
+        .show_ui(ui, |ui| {
+            for l in Lang::listed() {
+                if ui.selectable_label(now == l, l.list_text(system)).clicked() {
+                    i18n::set(l);
+                    crate::fonts::retry_failed();
+                    *language = Some(l);
+                    ui.ctx().request_repaint();
+                }
+            }
+        })
+        .response
+        .on_hover_text(tr("Language"));
 }
 
 fn welcome_page(ui: &mut egui::Ui) {

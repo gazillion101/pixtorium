@@ -98,7 +98,7 @@ msgid "Select the area to fill first (a rectangle, the lasso, Select subject…)
 msgstr "请先选好要填充的区域（矩形、套索或“选择主体…”），再选择“生成式填充”。"
 
 #: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
-#: src/ui/mod.rs:5882
+#: src/ui/mod.rs:5875
 msgid "Square"
 msgstr "正方形"
 
@@ -435,17 +435,17 @@ msgstr "相加"
 msgid "Subtract"
 msgstr "相减"
 
-#: src/engine/blend.rs:77 src/ui/mod.rs:5907
+#: src/engine/blend.rs:77 src/ui/mod.rs:5900
 msgid "Hue"
 msgstr "色相"
 
-#: src/engine/blend.rs:78 src/ui/apply.rs:441 src/ui/mod.rs:5907
+#: src/engine/blend.rs:78 src/ui/apply.rs:441 src/ui/mod.rs:5900
 msgid "Saturation"
 msgstr "饱和度"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:415 src/ui/apply.rs:484
 #: src/ui/commands.rs:191 src/ui/commands.rs:307 src/ui/mod.rs:142
-#: src/ui/mod.rs:5147 src/ui/mod.rs:6470 src/ui/text_ui.rs:226
+#: src/ui/mod.rs:5147 src/ui/mod.rs:6463 src/ui/text_ui.rs:226
 msgid "Color"
 msgstr "颜色"
 
@@ -594,17 +594,17 @@ msgid "{name} copy"
 msgstr "{name} 副本"
 
 #: src/engine/layers.rs:1694 src/ui/layers_ui.rs:717 src/ui/mod.rs:5329
-#: src/ui/mod.rs:7413 src/ui/shell.rs:681
+#: src/ui/mod.rs:7406 src/ui/shell.rs:681
 msgid "New layer"
 msgstr "新建图层"
 
 #: src/engine/layers.rs:1695 src/ui/commands.rs:217 src/ui/commands.rs:261
-#: src/ui/mod.rs:7187 src/ui/mod.rs:7407
+#: src/ui/mod.rs:7180 src/ui/mod.rs:7400
 msgid "Paste"
 msgstr "粘贴"
 
 #: src/engine/layers.rs:1696 src/ui/layers_ui.rs:729 src/ui/mod.rs:5330
-#: src/ui/mod.rs:7414 src/ui/shell.rs:687
+#: src/ui/mod.rs:7407 src/ui/shell.rs:687
 msgid "Duplicate layer"
 msgstr "复制图层"
 
@@ -1596,14 +1596,14 @@ msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:258 src/ui/assistant_ui.rs:169 src/ui/export_ui.rs:163
 #: src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:209 src/ui/looks_ui.rs:301
-#: src/ui/macros_ui.rs:439 src/ui/mod.rs:5791 src/ui/mod.rs:5803
-#: src/ui/mod.rs:5973 src/ui/mod.rs:6440 src/ui/mod.rs:6481 src/ui/mod.rs:6517
-#: src/ui/mod.rs:6549 src/ui/mod.rs:6579 src/ui/mod.rs:7267
+#: src/ui/macros_ui.rs:439 src/ui/mod.rs:5784 src/ui/mod.rs:5796
+#: src/ui/mod.rs:5966 src/ui/mod.rs:6433 src/ui/mod.rs:6474 src/ui/mod.rs:6510
+#: src/ui/mod.rs:6542 src/ui/mod.rs:6572 src/ui/mod.rs:7260
 #: src/ui/shell.rs:1259 src/ui/shell.rs:1267 src/ui/text_ui.rs:305
 msgid "Cancel"
 msgstr "取消"
 
-#: src/ui/ai_ui.rs:272 src/ui/mod.rs:6435
+#: src/ui/ai_ui.rs:272 src/ui/mod.rs:6428
 msgid "Download"
 msgstr "下载"
 
@@ -1804,7 +1804,7 @@ msgid "Window"
 msgstr "窗口"
 
 #: src/ui/apply.rs:370 src/ui/apply.rs:639 src/ui/catalog_ui.rs:627
-#: src/ui/generative_ui.rs:141 src/ui/mod.rs:6016
+#: src/ui/generative_ui.rs:141 src/ui/mod.rs:6009
 msgid "Width"
 msgstr "宽度"
 
@@ -1817,7 +1817,7 @@ msgstr "高度"
 msgid "Contrast"
 msgstr "对比度"
 
-#: src/ui/apply.rs:411 src/ui/apply.rs:440 src/ui/mod.rs:5907
+#: src/ui/apply.rs:411 src/ui/apply.rs:440 src/ui/mod.rs:5900
 msgid "Brightness"
 msgstr "亮度"
 
@@ -1977,7 +1977,7 @@ msgstr "模型已就绪，但找不到运行它的 llama-server。"
 msgid "Ask the assistant"
 msgstr "询问助手"
 
-#: src/ui/assistant_ui.rs:465 src/ui/assistant_ui.rs:736
+#: src/ui/assistant_ui.rs:465 src/ui/assistant_ui.rs:759
 msgid "Working…"
 msgstr "处理中…"
 
@@ -1985,74 +1985,75 @@ msgstr "处理中…"
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "问问 Pixtorium：“调暖一点”“去除红眼”“裁剪成正方形”…"
 
-#: src/ui/assistant_ui.rs:496 src/ui/batch.rs:301 src/ui/mod.rs:6350
-#: src/ui/web_assist.rs:268
-msgid "Stop"
-msgstr "停止"
-
-#: src/ui/assistant_ui.rs:502 src/ui/web_assist.rs:274
+#: src/ui/assistant_ui.rs:476 src/ui/assistant_ui.rs:525
+#: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "提问"
 
-#: src/ui/assistant_ui.rs:536 src/ui/assistant_ui.rs:537
-#: src/ui/web_assist.rs:306 src/ui/web_assist.rs:307
+#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:301
+#: src/ui/mod.rs:6343 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
+msgid "Stop"
+msgstr "停止"
+
+#: src/ui/assistant_ui.rs:559 src/ui/assistant_ui.rs:560
+#: src/ui/web_assist.rs:329 src/ui/web_assist.rs:330
 msgid "New conversation"
 msgstr "新对话"
 
-#: src/ui/assistant_ui.rs:543 src/ui/assistant_ui.rs:544
-#: src/ui/web_assist.rs:313
+#: src/ui/assistant_ui.rs:566 src/ui/assistant_ui.rs:567
+#: src/ui/web_assist.rs:336
 msgid "Model settings"
 msgstr "模型设置"
 
-#: src/ui/assistant_ui.rs:577
+#: src/ui/assistant_ui.rs:600
 msgid "Look again"
 msgstr "再看一次"
 
-#: src/ui/assistant_ui.rs:587 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:610 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "模型"
 
-#: src/ui/assistant_ui.rs:595
+#: src/ui/assistant_ui.rs:618
 msgid "{model} (loaded)"
 msgstr "{model}（已加载）"
 
-#: src/ui/assistant_ui.rs:625
+#: src/ui/assistant_ui.rs:648
 msgid "Looking for Ollama…"
 msgstr "正在查找 Ollama…"
 
-#: src/ui/assistant_ui.rs:629
+#: src/ui/assistant_ui.rs:652
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "使用 Ollama 中的 {model}，已加载。"
 
-#: src/ui/assistant_ui.rs:631
+#: src/ui/assistant_ui.rs:654
 msgid "Uses {model} in Ollama."
 msgstr "使用 Ollama 中的 {model}。"
 
-#: src/ui/assistant_ui.rs:637
+#: src/ui/assistant_ui.rs:660
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama 中没有 Gemma 模型：使用内置模型。"
 
-#: src/ui/assistant_ui.rs:639
+#: src/ui/assistant_ui.rs:662
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama 没有在本机运行：使用内置模型。"
 
-#: src/ui/assistant_ui.rs:646
+#: src/ui/assistant_ui.rs:669
 msgid "No Ollama answers at {url}."
 msgstr "{url} 没有 Ollama 响应。"
 
-#: src/ui/assistant_ui.rs:655
+#: src/ui/assistant_ui.rs:678
 msgid "Ollama has no model {model}."
 msgstr "Ollama 中没有模型 {model}。"
 
-#: src/ui/assistant_ui.rs:673 src/ui/web_assist.rs:338
+#: src/ui/assistant_ui.rs:696 src/ui/web_assist.rs:361
 msgid "Ask in your own words"
 msgstr "用您自己的话提问"
 
-#: src/ui/assistant_ui.rs:675 src/ui/web_assist.rs:340
+#: src/ui/assistant_ui.rs:698 src/ui/web_assist.rs:363
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "在图片下方输入。助手使用与您相同的工具来编辑；每一步都在历史记录中，可以撤销。"
 
-#: src/ui/assistant_ui.rs:723 src/ui/web_assist.rs:371
+#: src/ui/assistant_ui.rs:746 src/ui/web_assist.rs:394
 msgid "Done."
 msgstr "完成。"
 
@@ -2102,7 +2103,7 @@ msgid "Macro"
 msgstr "宏"
 
 #: src/ui/batch.rs:229 src/ui/batch.rs:231 src/ui/commands.rs:276
-#: src/ui/mod.rs:6155
+#: src/ui/mod.rs:6148
 msgid "None"
 msgstr "无"
 
@@ -2150,7 +2151,7 @@ msgstr "{done} / {total}"
 msgid "Convert"
 msgstr "转换"
 
-#: src/ui/batch.rs:298 src/ui/mod.rs:5062 src/ui/mod.rs:7029
+#: src/ui/batch.rs:298 src/ui/mod.rs:5062 src/ui/mod.rs:7022
 msgid "Close"
 msgstr "关闭"
 
@@ -2262,8 +2263,8 @@ msgstr "请先打开另一张图片"
 msgid "Expected {hint}"
 msgstr "应为 {hint}"
 
-#: src/ui/commands.rs:178 src/ui/generative_ui.rs:127 src/ui/mod.rs:5875
-#: src/ui/mod.rs:6055 src/ui/text_ui.rs:217
+#: src/ui/commands.rs:178 src/ui/generative_ui.rs:127 src/ui/mod.rs:5868
+#: src/ui/mod.rs:6048 src/ui/text_ui.rs:217
 msgid "Size"
 msgstr "大小"
 
@@ -2283,7 +2284,7 @@ msgstr "水平翻转"
 msgid "Flip vertical"
 msgstr "垂直翻转"
 
-#: src/ui/commands.rs:183 src/ui/commands.rs:359 src/ui/mod.rs:5798
+#: src/ui/commands.rs:183 src/ui/commands.rs:359 src/ui/mod.rs:5791
 msgid "Rubber"
 msgstr "橡皮拉伸"
 
@@ -2404,11 +2405,11 @@ msgid "Cut"
 msgstr "剪切"
 
 #: src/ui/commands.rs:215 src/ui/commands.rs:265 src/ui/mod.rs:2360
-#: src/ui/mod.rs:6048 src/ui/shell.rs:1561
+#: src/ui/mod.rs:6041 src/ui/shell.rs:1561
 msgid "Clear"
 msgstr "清除"
 
-#: src/ui/commands.rs:216 src/ui/commands.rs:260 src/ui/mod.rs:7406
+#: src/ui/commands.rs:216 src/ui/commands.rs:260 src/ui/mod.rs:7399
 msgid "Copy"
 msgstr "复制"
 
@@ -2420,7 +2421,7 @@ msgstr "从文件粘贴"
 msgid "Paste with options"
 msgstr "选项粘贴"
 
-#: src/ui/commands.rs:220 src/ui/mod.rs:7398
+#: src/ui/commands.rs:220 src/ui/mod.rs:7391
 msgid "New image"
 msgstr "新建图像"
 
@@ -2428,7 +2429,7 @@ msgstr "新建图像"
 msgid "New from clipboard"
 msgstr "从剪贴板新建"
 
-#: src/ui/commands.rs:222 src/ui/mod.rs:6598
+#: src/ui/commands.rs:222 src/ui/mod.rs:6591
 msgid "Magic wand options"
 msgstr "魔棒选项"
 
@@ -2436,11 +2437,11 @@ msgstr "魔棒选项"
 msgid "Edit"
 msgstr "编辑"
 
-#: src/ui/commands.rs:256 src/ui/mod.rs:7402
+#: src/ui/commands.rs:256 src/ui/mod.rs:7395
 msgid "Undo"
 msgstr "撤销"
 
-#: src/ui/commands.rs:257 src/ui/mod.rs:7403
+#: src/ui/commands.rs:257 src/ui/mod.rs:7396
 msgid "Redo"
 msgstr "重做"
 
@@ -2460,11 +2461,11 @@ msgstr "生成式填充…"
 msgid "Select"
 msgstr "选择"
 
-#: src/ui/commands.rs:275 src/ui/mod.rs:6158
+#: src/ui/commands.rs:275 src/ui/mod.rs:6151
 msgid "All"
 msgstr "全部"
 
-#: src/ui/commands.rs:277 src/ui/mod.rs:5354 src/ui/mod.rs:6152
+#: src/ui/commands.rs:277 src/ui/mod.rs:5354 src/ui/mod.rs:6145
 #: src/ui/shell.rs:705
 msgid "Invert"
 msgstr "反选"
@@ -2493,7 +2494,7 @@ msgstr "调整"
 msgid "Brightness / contrast (basic)…"
 msgstr "亮度 / 对比度（基本）…"
 
-#: src/ui/commands.rs:305 src/ui/mod.rs:6022 src/ui/shell.rs:576
+#: src/ui/commands.rs:305 src/ui/mod.rs:6015 src/ui/shell.rs:576
 msgid "Fill"
 msgstr "填充"
 
@@ -2591,7 +2592,7 @@ msgstr "当前图层是组；请选择组内的图层来编辑像素。"
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr "当前图层是调整图层；请选择像素图层来编辑像素。"
 
-#: src/ui/export_ui.rs:53 src/ui/export_ui.rs:237 src/ui/mod.rs:7401
+#: src/ui/export_ui.rs:53 src/ui/export_ui.rs:237 src/ui/mod.rs:7394
 msgid "Export"
 msgstr "导出"
 
@@ -2888,7 +2889,7 @@ msgstr "反相蒙版"
 msgid "Delete mask"
 msgstr "删除蒙版"
 
-#: src/ui/layers_ui.rs:809 src/ui/macros_ui.rs:431 src/ui/mod.rs:5968
+#: src/ui/layers_ui.rs:809 src/ui/macros_ui.rs:431 src/ui/mod.rs:5961
 msgid "Name"
 msgstr "名称"
 
@@ -3012,8 +3013,8 @@ msgstr "已删除风格 {name}"
 msgid "Name of the look"
 msgstr "风格名称"
 
-#: src/ui/looks_ui.rs:287 src/ui/mod.rs:5090 src/ui/mod.rs:5971
-#: src/ui/mod.rs:7261 src/ui/mod.rs:7399 src/ui/shell.rs:597
+#: src/ui/looks_ui.rs:287 src/ui/mod.rs:5090 src/ui/mod.rs:5964
+#: src/ui/mod.rs:7254 src/ui/mod.rs:7392 src/ui/shell.rs:597
 msgid "Save"
 msgstr "存储"
 
@@ -3314,7 +3315,7 @@ msgstr "粘贴 {n}"
 msgid "Saved the visible result, flattened; save as .ora to keep the layers."
 msgstr "已保存可见的结果（已拼合）；要保留图层请另存为 .ora。"
 
-#: src/ui/mod.rs:2090 src/ui/mod.rs:6426
+#: src/ui/mod.rs:2090 src/ui/mod.rs:6419
 msgid "Save As"
 msgstr "另存为"
 
@@ -3331,7 +3332,7 @@ msgstr "OpenRaster 文件不保存照片信息（相机、版权）。"
 msgid "The clipboard holds no picture."
 msgstr "剪贴板中没有图片。"
 
-#: src/ui/mod.rs:2249 src/ui/mod.rs:7397
+#: src/ui/mod.rs:2249 src/ui/mod.rs:7390
 msgid "Open"
 msgstr "打开"
 
@@ -3339,15 +3340,15 @@ msgstr "打开"
 msgid "Reload"
 msgstr "重新载入"
 
-#: src/ui/mod.rs:2306 src/ui/mod.rs:7408
+#: src/ui/mod.rs:2306 src/ui/mod.rs:7401
 msgid "Select all"
 msgstr "全选"
 
-#: src/ui/mod.rs:2313 src/ui/mod.rs:3288 src/ui/mod.rs:3432 src/ui/mod.rs:7409
+#: src/ui/mod.rs:2313 src/ui/mod.rs:3288 src/ui/mod.rs:3432 src/ui/mod.rs:7402
 msgid "Deselect"
 msgstr "取消选择"
 
-#: src/ui/mod.rs:2327 src/ui/mod.rs:7410
+#: src/ui/mod.rs:2327 src/ui/mod.rs:7403
 msgid "Invert selection"
 msgstr "反选"
 
@@ -3387,7 +3388,7 @@ msgstr "已停止"
 msgid "Operation failed."
 msgstr "操作失败。"
 
-#: src/ui/mod.rs:3194 src/ui/mod.rs:5786
+#: src/ui/mod.rs:3194 src/ui/mod.rs:5779
 msgid "Place"
 msgstr "放置"
 
@@ -3606,7 +3607,7 @@ msgstr "上移一层"
 msgid "Send backward"
 msgstr "下移一层"
 
-#: src/ui/mod.rs:5364 src/ui/mod.rs:7418 src/ui/shell.rs:741
+#: src/ui/mod.rs:5364 src/ui/mod.rs:7411 src/ui/shell.rs:741
 msgid "Ungroup"
 msgstr "取消编组"
 
@@ -3654,7 +3655,7 @@ msgstr "放大"
 msgid "Zoom out"
 msgstr "缩小"
 
-#: src/ui/mod.rs:5485 src/ui/mod.rs:7419 src/ui/shell.rs:611
+#: src/ui/mod.rs:5485 src/ui/mod.rs:7412 src/ui/shell.rs:611
 msgid "Fit in window"
 msgstr "适合窗口"
 
@@ -3662,7 +3663,7 @@ msgstr "适合窗口"
 msgid "Original size [1:1]"
 msgstr "原始大小 [1:1]"
 
-#: src/ui/mod.rs:5499 src/ui/mod.rs:7421
+#: src/ui/mod.rs:5499 src/ui/mod.rs:7414
 msgid "Zoom"
 msgstr "缩放"
 
@@ -3682,1000 +3683,992 @@ msgstr "浅色"
 msgid "Follow system"
 msgstr "跟随系统"
 
-#: src/ui/mod.rs:5529
+#: src/ui/mod.rs:5529 src/ui/onboarding.rs:149
 msgid "Language"
 msgstr "语言"
 
-#: src/ui/mod.rs:5535
-msgid "(system)"
-msgstr "（系统）"
-
-#: src/ui/mod.rs:5538
-msgid "(beta)"
-msgstr "（测试版）"
-
-#: src/ui/mod.rs:5552
+#: src/ui/mod.rs:5545
 msgid "Interface size"
 msgstr "界面大小"
 
-#: src/ui/mod.rs:5554
+#: src/ui/mod.rs:5547
 msgid "Now {n}%"
 msgstr "当前 {n}%"
 
-#: src/ui/mod.rs:5555 src/ui/shell.rs:237
+#: src/ui/mod.rs:5548 src/ui/shell.rs:237
 msgid "Larger interface"
 msgstr "放大界面"
 
-#: src/ui/mod.rs:5558 src/ui/shell.rs:238
+#: src/ui/mod.rs:5551 src/ui/shell.rs:238
 msgid "Smaller interface"
 msgstr "缩小界面"
 
-#: src/ui/mod.rs:5561 src/ui/shell.rs:239
+#: src/ui/mod.rs:5554 src/ui/shell.rs:239
 msgid "Normal interface size"
 msgstr "正常界面大小"
 
-#: src/ui/mod.rs:5568
+#: src/ui/mod.rs:5561
 msgid "Animate selection"
 msgstr "选区动画"
 
-#: src/ui/mod.rs:5574
+#: src/ui/mod.rs:5567
 msgid "Show rulers"
 msgstr "显示标尺"
 
-#: src/ui/mod.rs:5575
+#: src/ui/mod.rs:5568
 msgid "Add guide…"
 msgstr "添加参考线…"
 
-#: src/ui/mod.rs:5581
+#: src/ui/mod.rs:5574
 msgid "Clear guides"
 msgstr "清除参考线"
 
-#: src/ui/mod.rs:5589
+#: src/ui/mod.rs:5582
 msgid "Show grid"
 msgstr "显示网格"
 
-#: src/ui/mod.rs:5590
+#: src/ui/mod.rs:5583
 msgid "Snap to grid and guides"
 msgstr "对齐网格和参考线"
 
-#: src/ui/mod.rs:5591
+#: src/ui/mod.rs:5584
 msgid "Grid spacing"
 msgstr "网格间距"
 
-#: src/ui/mod.rs:5594
+#: src/ui/mod.rs:5587
 msgid "{n} px"
 msgstr "{n} px"
 
-#: src/ui/mod.rs:5601
+#: src/ui/mod.rs:5594
 msgid "Toolbox"
 msgstr "工具箱"
 
-#: src/ui/mod.rs:5602
+#: src/ui/mod.rs:5595
 msgid "Operation panel"
 msgstr "操作面板"
 
-#: src/ui/mod.rs:5604 src/ui/mod.rs:7422 src/ui/shell.rs:230
+#: src/ui/mod.rs:5597 src/ui/mod.rs:7415 src/ui/shell.rs:230
 #: src/ui/shell.rs:1847
 msgid "Second view"
 msgstr "第二视图"
 
-#: src/ui/mod.rs:5609
+#: src/ui/mod.rs:5602
 msgid "Command palette…"
 msgstr "命令面板…"
 
-#: src/ui/mod.rs:5615
+#: src/ui/mod.rs:5608
 msgid "Agents"
 msgstr "智能体"
 
-#: src/ui/mod.rs:5619
+#: src/ui/mod.rs:5612
 msgid "Let AI agents edit (MCP)"
 msgstr "允许 AI 智能体编辑（MCP）"
 
-#: src/ui/mod.rs:5623
+#: src/ui/mod.rs:5616
 msgid "Endpoint: {url}"
 msgstr "端点：{url}"
 
-#: src/ui/mod.rs:5625
+#: src/ui/mod.rs:5618
 msgid "Local connections only; agents can open and save files."
 msgstr "仅限本机连接；智能体可以打开和保存文件。"
 
-#: src/ui/mod.rs:5632
+#: src/ui/mod.rs:5625
 msgid "Help"
 msgstr "帮助"
 
-#: src/ui/mod.rs:5635
+#: src/ui/mod.rs:5628
 msgid "Welcome and setup…"
 msgstr "欢迎与设置…"
 
-#: src/ui/mod.rs:5641
+#: src/ui/mod.rs:5634
 msgid "Send feedback…"
 msgstr "发送反馈…"
 
-#: src/ui/mod.rs:5644
+#: src/ui/mod.rs:5637
 msgid "Keyboard shortcuts…"
 msgstr "键盘快捷键…"
 
-#: src/ui/mod.rs:5650
+#: src/ui/mod.rs:5643
 msgid "Release notes…"
 msgstr "发行说明…"
 
-#: src/ui/mod.rs:5652
+#: src/ui/mod.rs:5645
 msgid "About Pixtorium…"
 msgstr "关于 Pixtorium…"
 
-#: src/ui/mod.rs:5656
+#: src/ui/mod.rs:5649
 msgid "Menu"
 msgstr "菜单"
 
-#: src/ui/mod.rs:5662 src/ui/shell.rs:231 src/ui/shell.rs:232
+#: src/ui/mod.rs:5655 src/ui/shell.rs:231 src/ui/shell.rs:232
 #: src/ui/shell.rs:233
 msgid "Panel"
 msgstr "面板"
 
-#: src/ui/mod.rs:5787
+#: src/ui/mod.rs:5780
 msgid "Drag to move, drag the corners to resize (Ctrl keeps proportions, Shift-click = original size)"
 msgstr "拖动可移动，拖动角点可调整大小（按住 Ctrl 保持比例，按住 Shift 点击恢复原始大小）"
 
-#: src/ui/mod.rs:5788 src/ui/mod.rs:5800
+#: src/ui/mod.rs:5781 src/ui/mod.rs:5793
 msgid "✔ Apply"
 msgstr "✔ 应用"
 
-#: src/ui/mod.rs:5799
+#: src/ui/mod.rs:5792
 msgid "Drag a point to where it should go"
 msgstr "把点拖到目标位置"
 
-#: src/ui/mod.rs:5816 src/ui/mod.rs:6383
+#: src/ui/mod.rs:5809 src/ui/mod.rs:6376
 msgid "Crop waits until the open panel is applied or cancelled"
 msgstr "在打开的面板应用或取消之前，裁剪需等待"
 
-#: src/ui/mod.rs:5822
+#: src/ui/mod.rs:5815
 msgid "Painting the mask:"
 msgstr "正在绘制蒙版："
 
-#: src/ui/mod.rs:5823
+#: src/ui/mod.rs:5816
 msgid "Hide"
 msgstr "隐藏"
 
-#: src/ui/mod.rs:5824
+#: src/ui/mod.rs:5817
 msgid "Reveal"
 msgstr "显示"
 
-#: src/ui/mod.rs:5827
+#: src/ui/mod.rs:5820
 msgid "Paints with"
 msgstr "绘制所用"
 
-#: src/ui/mod.rs:5848
+#: src/ui/mod.rs:5841
 msgid "Any operation…"
 msgstr "任意操作…"
 
-#: src/ui/mod.rs:5855 src/ui/mod.rs:5856
+#: src/ui/mod.rs:5848 src/ui/mod.rs:5849
 msgid "Brush color"
 msgstr "画笔颜色"
 
-#: src/ui/mod.rs:5868
+#: src/ui/mod.rs:5861
 msgid "Settings…"
 msgstr "设置…"
 
-#: src/ui/mod.rs:5868
+#: src/ui/mod.rs:5861
 msgid "Change the effect's settings"
 msgstr "更改效果的设置"
 
-#: src/ui/mod.rs:5877 src/ui/mod.rs:6016 src/ui/mod.rs:6029 src/ui/mod.rs:6055
+#: src/ui/mod.rs:5870 src/ui/mod.rs:6009 src/ui/mod.rs:6022 src/ui/mod.rs:6048
 msgid " px"
 msgstr " px"
 
-#: src/ui/mod.rs:5879
+#: src/ui/mod.rs:5872
 msgid "Brush size ([ and ] change it)"
 msgstr "画笔大小（[ 和 ] 可调整）"
 
-#: src/ui/mod.rs:5881
+#: src/ui/mod.rs:5874
 msgid "Round"
 msgstr "圆形"
 
-#: src/ui/mod.rs:5883
+#: src/ui/mod.rs:5876
 msgid "Softness"
 msgstr "柔和度"
 
-#: src/ui/mod.rs:5895
+#: src/ui/mod.rs:5888
 msgid "Brush mode"
 msgstr "画笔模式"
 
-#: src/ui/mod.rs:5902 src/ui/mod.rs:5902
+#: src/ui/mod.rs:5895 src/ui/mod.rs:5895
 msgid "Variation"
 msgstr "变化"
 
-#: src/ui/mod.rs:5906
+#: src/ui/mod.rs:5899
 msgid "How far each dab's color may vary"
 msgstr "每一笔的颜色可以有多大变化"
 
-#: src/ui/mod.rs:5907
+#: src/ui/mod.rs:5900
 msgid "Hue variation"
 msgstr "色相变化"
 
-#: src/ui/mod.rs:5907
+#: src/ui/mod.rs:5900
 msgid "Saturation variation"
 msgstr "饱和度变化"
 
-#: src/ui/mod.rs:5907
+#: src/ui/mod.rs:5900
 msgid "Brightness variation"
 msgstr "亮度变化"
 
-#: src/ui/mod.rs:5919 src/ui/mod.rs:5927 src/ui/mod.rs:5929
+#: src/ui/mod.rs:5912 src/ui/mod.rs:5920 src/ui/mod.rs:5922
 msgid "Angle"
 msgstr "角度"
 
-#: src/ui/mod.rs:5919
+#: src/ui/mod.rs:5912
 msgid "Brush angle"
 msgstr "画笔角度"
 
-#: src/ui/mod.rs:5935
+#: src/ui/mod.rs:5928
 msgid "Jitter"
 msgstr "抖动"
 
-#: src/ui/mod.rs:5937
+#: src/ui/mod.rs:5930
 msgid "Angle jitter"
 msgstr "角度抖动"
 
-#: src/ui/mod.rs:5940
+#: src/ui/mod.rs:5933
 msgid "Along the stroke"
 msgstr "沿笔触方向"
 
-#: src/ui/mod.rs:5941
+#: src/ui/mod.rs:5934
 msgid "Each dab turns to the stroke's direction"
 msgstr "每一笔都转向笔触的方向"
 
-#: src/ui/mod.rs:5948
+#: src/ui/mod.rs:5941
 msgid "Saved"
 msgstr "已存储"
 
-#: src/ui/mod.rs:5956
+#: src/ui/mod.rs:5949
 msgid "Delete this brush"
 msgstr "删除此画笔"
 
-#: src/ui/mod.rs:5957
+#: src/ui/mod.rs:5950
 msgid "Delete {name}"
 msgstr "删除 {name}"
 
-#: src/ui/mod.rs:5963
+#: src/ui/mod.rs:5956
 msgid "Saved brushes"
 msgstr "已存储的画笔"
 
-#: src/ui/mod.rs:5969
+#: src/ui/mod.rs:5962
 msgid "Brush name"
 msgstr "画笔名称"
 
-#: src/ui/mod.rs:5978
+#: src/ui/mod.rs:5971
 msgid "Save brush…"
 msgstr "存储画笔…"
 
-#: src/ui/mod.rs:5978
+#: src/ui/mod.rs:5971
 msgid "Keep this brush under a name"
 msgstr "用名称保存这支画笔"
 
-#: src/ui/mod.rs:5986 src/ui/mod.rs:5987
+#: src/ui/mod.rs:5979 src/ui/mod.rs:5980
 msgid "Start color"
 msgstr "起始颜色"
 
-#: src/ui/mod.rs:5988
+#: src/ui/mod.rs:5981
 msgid "Swap the colors"
 msgstr "交换颜色"
 
-#: src/ui/mod.rs:5991 src/ui/mod.rs:5992
+#: src/ui/mod.rs:5984 src/ui/mod.rs:5985
 msgid "End color"
 msgstr "结束颜色"
 
-#: src/ui/mod.rs:5994
+#: src/ui/mod.rs:5987
 msgid "Linear"
 msgstr "线性"
 
-#: src/ui/mod.rs:5994
+#: src/ui/mod.rs:5987
 msgid "Radial"
 msgstr "径向"
 
-#: src/ui/mod.rs:5994
+#: src/ui/mod.rs:5987
 msgid "Reflected"
 msgstr "对称"
 
-#: src/ui/mod.rs:6012
+#: src/ui/mod.rs:6005
 msgid "Kind"
 msgstr "类型"
 
-#: src/ui/mod.rs:6012
+#: src/ui/mod.rs:6005
 msgid "What to draw"
 msgstr "要绘制的内容"
 
-#: src/ui/mod.rs:6017
+#: src/ui/mod.rs:6010
 msgid "Stroke width"
 msgstr "描边宽度"
 
-#: src/ui/mod.rs:6018
+#: src/ui/mod.rs:6011
 msgid "Stroke width; 0 draws no stroke"
 msgstr "描边宽度；0 表示不描边"
 
-#: src/ui/mod.rs:6018
+#: src/ui/mod.rs:6011
 msgid "Line width"
 msgstr "线宽"
 
-#: src/ui/mod.rs:6019 src/ui/mod.rs:6020
+#: src/ui/mod.rs:6012 src/ui/mod.rs:6013
 msgid "Stroke color"
 msgstr "描边颜色"
 
-#: src/ui/mod.rs:6022
+#: src/ui/mod.rs:6015
 msgid "Fill the inside"
 msgstr "填充内部"
 
-#: src/ui/mod.rs:6024 src/ui/mod.rs:6025
+#: src/ui/mod.rs:6017 src/ui/mod.rs:6018
 msgid "Fill color"
 msgstr "填充颜色"
 
-#: src/ui/mod.rs:6029
+#: src/ui/mod.rs:6022
 msgid "Corners"
 msgstr "角"
 
-#: src/ui/mod.rs:6030
+#: src/ui/mod.rs:6023
 msgid "Corner radius"
 msgstr "圆角半径"
 
-#: src/ui/mod.rs:6031
+#: src/ui/mod.rs:6024
 msgid "Radius of the rounded corners"
 msgstr "圆角的半径"
 
-#: src/ui/mod.rs:6034
+#: src/ui/mod.rs:6027
 msgid "Head {n} px"
 msgstr "箭头 {n} px"
 
-#: src/ui/mod.rs:6038
+#: src/ui/mod.rs:6031
 msgid "The head at the end of the drag follows the width"
 msgstr "拖动终点处的箭头随宽度变化"
 
-#: src/ui/mod.rs:6045 src/ui/mod.rs:6091
+#: src/ui/mod.rs:6038 src/ui/mod.rs:6084
 msgid "Straighten"
 msgstr "拉直"
 
-#: src/ui/mod.rs:6046
+#: src/ui/mod.rs:6039
 msgid "Turn the picture so the line is level or upright"
 msgstr "旋转图片，使这条线保持水平或竖直"
 
-#: src/ui/mod.rs:6050
+#: src/ui/mod.rs:6043
 msgid "Drag on the picture to measure"
 msgstr "在图片上拖动进行测量"
 
-#: src/ui/mod.rs:6057
+#: src/ui/mod.rs:6050
 msgid "[ and ] change the size"
 msgstr "[ 和 ] 可调整大小"
 
-#: src/ui/mod.rs:6071
+#: src/ui/mod.rs:6064
 msgid "Proportions"
 msgstr "比例"
 
-#: src/ui/mod.rs:6074
+#: src/ui/mod.rs:6067
 msgid "Portrait / landscape"
 msgstr "纵向 / 横向"
 
-#: src/ui/mod.rs:6092
+#: src/ui/mod.rs:6085
 msgid "Or drag outside the frame"
 msgstr "或拖到框外"
 
-#: src/ui/mod.rs:6101
+#: src/ui/mod.rs:6094
 msgid "✔ Crop"
 msgstr "✔ 裁剪"
 
-#: src/ui/mod.rs:6101
+#: src/ui/mod.rs:6094
 msgid "Enter or double-click"
 msgstr "按 Enter 或双击"
 
-#: src/ui/mod.rs:6104 src/ui/shell.rs:1266 src/ui/shell.rs:1274
+#: src/ui/mod.rs:6097 src/ui/shell.rs:1266 src/ui/shell.rs:1274
 #: src/ui/shell.rs:1291
 msgid "Reset"
 msgstr "重置"
 
-#: src/ui/mod.rs:6114
+#: src/ui/mod.rs:6107
 msgid "R {r}  G {g}  B {b}"
 msgstr "R {r}  G {g}  B {b}"
 
-#: src/ui/mod.rs:6116
+#: src/ui/mod.rs:6109
 msgid "Sample"
 msgstr "取样"
 
-#: src/ui/mod.rs:6117
+#: src/ui/mod.rs:6110
 msgid "1 pixel"
 msgstr "1 像素"
 
-#: src/ui/mod.rs:6122
+#: src/ui/mod.rs:6115
 msgid "Edge"
 msgstr "边缘"
 
-#: src/ui/mod.rs:6127 src/ui/mod.rs:6600
+#: src/ui/mod.rs:6120 src/ui/mod.rs:6593
 msgid "Tolerance"
 msgstr "容差"
 
-#: src/ui/mod.rs:6130
+#: src/ui/mod.rs:6123
 msgid "RGB"
 msgstr "RGB"
 
-#: src/ui/mod.rs:6132
+#: src/ui/mod.rs:6125
 msgid "HSV"
 msgstr "HSV"
 
-#: src/ui/mod.rs:6134 src/ui/mod.rs:6610
+#: src/ui/mod.rs:6127 src/ui/mod.rs:6603
 msgid "Contiguous"
 msgstr "连续"
 
-#: src/ui/mod.rs:6140
+#: src/ui/mod.rs:6133
 msgid "Selection {w} × {h}"
 msgstr "选区 {w} × {h}"
 
-#: src/ui/mod.rs:6141 src/ui/shell.rs:1132
+#: src/ui/mod.rs:6134 src/ui/shell.rs:1132
 msgid "Whole image"
 msgstr "整张图像"
 
-#: src/ui/mod.rs:6235
+#: src/ui/mod.rs:6228
 msgid "{label}: select an area first; it works inside the selection."
 msgstr "{label}：请先选好区域；它只在选区内起作用。"
 
-#: src/ui/mod.rs:6297
+#: src/ui/mod.rs:6290
 msgid "Agent: {what}"
 msgstr "智能体：{what}"
 
-#: src/ui/mod.rs:6298
+#: src/ui/mod.rs:6291
 msgid "Agents on"
 msgstr "智能体已开启"
 
-#: src/ui/mod.rs:6305
+#: src/ui/mod.rs:6298
 msgid "AI agents can edit the open images through MCP at {url}"
 msgstr "AI 智能体可通过 {url} 上的 MCP 编辑已打开的图像"
 
-#: src/ui/mod.rs:6343
+#: src/ui/mod.rs:6336
 msgid "● Recording a macro ({n})"
 msgstr "● 正在录制宏（{n}）"
 
-#: src/ui/mod.rs:6350
+#: src/ui/mod.rs:6343
 msgid "Cancel this and keep the picture as it was"
 msgstr "取消此操作，让图片保持原样"
 
-#: src/ui/mod.rs:6356
+#: src/ui/mod.rs:6349
 msgid "Preparing {what}…"
 msgstr "正在准备{what}…"
 
-#: src/ui/mod.rs:6365
+#: src/ui/mod.rs:6358
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
 msgstr "打开图像即可开始（Ctrl+O），或把文件拖到窗口上"
 
-#: src/ui/mod.rs:6367
+#: src/ui/mod.rs:6360
 msgid "the selection"
 msgstr "选区"
 
-#: src/ui/mod.rs:6367
+#: src/ui/mod.rs:6360
 msgid "the whole image"
 msgstr "整张图像"
 
-#: src/ui/mod.rs:6369
+#: src/ui/mod.rs:6362
 msgid "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply"
 msgstr "拖动可移动，拖动角点可调整大小（按住 Ctrl 保持比例）；双击或点“应用”"
 
-#: src/ui/mod.rs:6370
+#: src/ui/mod.rs:6363
 msgid "Drag a point to where it should go, then Apply"
 msgstr "把点拖到目标位置，然后点“应用”"
 
-#: src/ui/mod.rs:6372
+#: src/ui/mod.rs:6365
 msgid "Drag from where the gradient starts to where it ends · in {what}"
 msgstr "从渐变起点拖到终点 · 作用于{what}"
 
-#: src/ui/mod.rs:6373
+#: src/ui/mod.rs:6366
 msgid "Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"
 msgstr "从一个角拖到对角 · 按住 Shift 保持正方形（圆形）· 作用于{what}"
 
-#: src/ui/mod.rs:6374
+#: src/ui/mod.rs:6367
 msgid "Drag from where the {shape} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}"
 msgstr "从{shape}的起点拖到终点 · 按住 Shift 以 45° 的倍数为限 · 作用于{what}"
 
-#: src/ui/mod.rs:6377
+#: src/ui/mod.rs:6370
 msgid "Drag on the picture to measure a distance and an angle"
 msgstr "在图片上拖动，测量距离和角度"
 
-#: src/ui/mod.rs:6379
+#: src/ui/mod.rs:6372
 msgid "Click the image to pick the current color"
 msgstr "点击图像拾取当前颜色"
 
-#: src/ui/mod.rs:6381
+#: src/ui/mod.rs:6374
 msgid "Click an object to select it · Shift-click adds · Alt-click subtracts"
 msgstr "点击对象即可选中 · 按住 Shift 点击为添加 · 按住 Alt 点击为减去"
 
-#: src/ui/mod.rs:6382
+#: src/ui/mod.rs:6375
 msgid "Click a blemish, or brush along a scratch; it heals from the texture around it"
 msgstr "点击污点，或沿划痕涂抹；它会根据周围的纹理修复"
 
-#: src/ui/mod.rs:6384
+#: src/ui/mod.rs:6377
 msgid "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops"
 msgstr "拖动边或角来裁剪 · 在框内拖动可移动 · 拖到框外可拉直 · 按 Enter 或双击完成裁剪"
 
-#: src/ui/mod.rs:6387
+#: src/ui/mod.rs:6380
 msgid "Click the corners, double-click to close"
 msgstr "点击各个角点，双击闭合"
 
-#: src/ui/mod.rs:6388
+#: src/ui/mod.rs:6381
 msgid "Click where the text starts"
 msgstr "点击文字开始的位置"
 
-#: src/ui/mod.rs:6389
+#: src/ui/mod.rs:6382
 msgid "Click a color"
 msgstr "点击一种颜色"
 
-#: src/ui/mod.rs:6390
+#: src/ui/mod.rs:6383
 msgid "Drag to select"
 msgstr "拖动即可选择"
 
-#: src/ui/mod.rs:6392
+#: src/ui/mod.rs:6385
 msgid "{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}"
 msgstr "{how} · 按住 Shift 为添加 · 按住 Alt 为减去 · 在内部拖动可移动 · 命令作用于{what}"
 
-#: src/ui/mod.rs:6427
+#: src/ui/mod.rs:6420
 msgid "File name (the extension picks the format)"
 msgstr "文件名（扩展名决定格式）"
 
-#: src/ui/mod.rs:6462
+#: src/ui/mod.rs:6455
 msgid "Color Range"
 msgstr "色彩范围"
 
-#: src/ui/mod.rs:6464
+#: src/ui/mod.rs:6457
 msgid "Selects every pixel close to the color, all over the picture, softly by how close it is."
 msgstr "选择图片中所有与该颜色接近的像素，按接近程度柔和选取。"
 
-#: src/ui/mod.rs:6472
+#: src/ui/mod.rs:6465
 msgid "(pick one with the Eyedropper first)"
 msgstr "（请先用吸管选一种颜色）"
 
-#: src/ui/mod.rs:6474
+#: src/ui/mod.rs:6467
 msgid "Fuzziness"
 msgstr "颜色容差"
 
-#: src/ui/mod.rs:6475
+#: src/ui/mod.rs:6468
 msgid "How far a color may be from it and still count"
 msgstr "颜色与它相差多远仍算在内"
 
-#: src/ui/mod.rs:6477 src/ui/mod.rs:6513 src/ui/mod.rs:6544 src/ui/mod.rs:6574
-#: src/ui/mod.rs:6612 src/ui/mod.rs:6669 src/ui/text_ui.rs:302
+#: src/ui/mod.rs:6470 src/ui/mod.rs:6506 src/ui/mod.rs:6537 src/ui/mod.rs:6567
+#: src/ui/mod.rs:6605 src/ui/mod.rs:6662 src/ui/text_ui.rs:302
 msgid "OK"
 msgstr "确定"
 
-#: src/ui/mod.rs:6501
+#: src/ui/mod.rs:6494
 msgid "Add guide"
 msgstr "添加参考线"
 
-#: src/ui/mod.rs:6503
+#: src/ui/mod.rs:6496
 msgid "Vertical"
 msgstr "垂直"
 
-#: src/ui/mod.rs:6504
+#: src/ui/mod.rs:6497
 msgid "Horizontal"
 msgstr "水平"
 
-#: src/ui/mod.rs:6507 src/ui/text_ui.rs:241
+#: src/ui/mod.rs:6500 src/ui/text_ui.rs:241
 msgid "Position"
 msgstr "位置"
 
-#: src/ui/mod.rs:6509
+#: src/ui/mod.rs:6502
 msgid "px"
 msgstr "px"
 
-#: src/ui/mod.rs:6540
+#: src/ui/mod.rs:6533
 msgid "Save selection"
 msgstr "存储选区"
 
-#: src/ui/mod.rs:6541
+#: src/ui/mod.rs:6534
 msgid "Name (one already kept under it is replaced)"
 msgstr "名称（同名的已有选区将被替换）"
 
-#: src/ui/mod.rs:6566
+#: src/ui/mod.rs:6559
 msgid "{how} selection"
 msgstr "{how}选区"
 
-#: src/ui/mod.rs:6571
+#: src/ui/mod.rs:6564
 msgid "Amount"
 msgstr "数量"
 
-#: src/ui/mod.rs:6604
+#: src/ui/mod.rs:6597
 msgid "Matching"
 msgstr "匹配"
 
-#: src/ui/mod.rs:6625
+#: src/ui/mod.rs:6618
 msgid "Release notes"
 msgstr "发行说明"
 
-#: src/ui/mod.rs:6647
+#: src/ui/mod.rs:6640
 msgid "An approachable, AI-native image editor"
 msgstr "亲切易用、AI 原生的图像编辑器"
 
-#: src/ui/mod.rs:6649
+#: src/ui/mod.rs:6642
 msgid "Version {version}"
 msgstr "版本 {version}"
 
-#: src/ui/mod.rs:6654
+#: src/ui/mod.rs:6647
 msgid "Open beta: expect rough edges, and keep copies of pictures that matter"
 msgstr "公开测试版：难免有粗糙之处，请为重要的图片保留副本"
 
-#: src/ui/mod.rs:6663
+#: src/ui/mod.rs:6656
 msgid "Paint with just about any effect, filter or transformation: choose the Brush, then any command."
 msgstr "几乎可以用任何效果、滤镜或变换来绘制：先选“画笔”，再选任意命令。"
 
-#: src/ui/mod.rs:6665
+#: src/ui/mod.rs:6658
 msgid "Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."
 msgstr "Pixtorium 在理念上植根于 Picture Man——90 年代一款广受欢迎的图像编辑器，Pixtorium 的作者 Igor Plotnikov 在职业生涯早期曾参与其开发。"
 
-#: src/ui/mod.rs:6666
+#: src/ui/mod.rs:6659
 msgid "Picture Man on GitHub"
 msgstr "GitHub 上的 Picture Man"
 
-#: src/ui/mod.rs:6668
+#: src/ui/mod.rs:6661
 msgid "© 2026 Igor Plotnikov"
 msgstr "© 2026 Igor Plotnikov"
 
-#: src/ui/mod.rs:6959
+#: src/ui/mod.rs:6952
 msgid "Can't read {name}: {e}"
 msgstr "无法读取 {name}：{e}"
 
-#: src/ui/mod.rs:7081
+#: src/ui/mod.rs:7074
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
-#: src/ui/mod.rs:7088
+#: src/ui/mod.rs:7081
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "在 Mac 上，用 ⌘ 代替 Ctrl。"
 
-#: src/ui/mod.rs:7091
+#: src/ui/mod.rs:7084
 msgid "Tools"
 msgstr "工具"
 
-#: src/ui/mod.rs:7099
+#: src/ui/mod.rs:7092
 msgid "Commands"
 msgstr "命令"
 
-#: src/ui/mod.rs:7128
+#: src/ui/mod.rs:7121
 msgid "Sample photo"
 msgstr "示例照片"
 
-#: src/ui/mod.rs:7134
+#: src/ui/mod.rs:7127
 msgid "Can't open the sample: {e}"
 msgstr "无法打开示例：{e}"
 
-#: src/ui/mod.rs:7157
+#: src/ui/mod.rs:7150
 msgid "Open a picture to start"
 msgstr "打开图片即可开始"
 
-#: src/ui/mod.rs:7163
+#: src/ui/mod.rs:7156
 msgid "or drop a file anywhere on this window"
 msgstr "或把文件拖到此窗口的任意位置"
 
-#: src/ui/mod.rs:7178
+#: src/ui/mod.rs:7171
 msgid "Open a picture…"
 msgstr "打开图片…"
 
-#: src/ui/mod.rs:7179
+#: src/ui/mod.rs:7172
 msgid "New image…"
 msgstr "新建图像…"
 
-#: src/ui/mod.rs:7181
+#: src/ui/mod.rs:7174
 msgid "Try a sample"
 msgstr "试试示例"
 
-#: src/ui/mod.rs:7182
+#: src/ui/mod.rs:7175
 msgid "A public-domain photo of a mountain lake; more in File › Open a sample"
 msgstr "一张山间湖泊的公有领域照片；更多示例见“文件 › 打开示例”"
 
-#: src/ui/mod.rs:7188
+#: src/ui/mod.rs:7181
 msgid "Make a new image of the picture on the clipboard"
 msgstr "用剪贴板中的图片新建图像"
 
-#: src/ui/mod.rs:7222
+#: src/ui/mod.rs:7215
 msgid "Recent"
 msgstr "最近"
 
-#: src/ui/mod.rs:7255
+#: src/ui/mod.rs:7248
 msgid "Save changes to {name}?"
 msgstr "要将更改保存到 {name} 吗？"
 
-#: src/ui/mod.rs:7259
+#: src/ui/mod.rs:7252
 msgid "Your changes will be lost if you don't save them."
 msgstr "不保存的话，您的更改将会丢失。"
 
-#: src/ui/mod.rs:7264
+#: src/ui/mod.rs:7257
 msgid "Don't save"
 msgstr "不保存"
 
-#: src/ui/mod.rs:7297
+#: src/ui/mod.rs:7290
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr "颜色相差多少仍会被选中：低值只选很接近的颜色，高值会包含更多色调。"
 
-#: src/ui/mod.rs:7300
+#: src/ui/mod.rs:7293
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr "按红、绿、蓝比较颜色：颜色更深或更浅的版本算作不同。"
 
-#: src/ui/mod.rs:7303
+#: src/ui/mod.rs:7296
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr "先按色相比较颜色：明暗影响较小，所以阳光下和阴影里的天空会一起被选中。"
 
-#: src/ui/mod.rs:7306
+#: src/ui/mod.rs:7299
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr "开：只选与点击处相连的区域。关：选取图片中任何位置所有匹配的颜色。"
 
-#: src/ui/mod.rs:7311
+#: src/ui/mod.rs:7304
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr "选区边缘如何融合：“锐利”只改变所选像素；“柔和”“更柔和”“最柔和”会把改变在边缘周围更宽的范围内渐隐，使之融入图片。"
 
-#: src/ui/mod.rs:7314
+#: src/ui/mod.rs:7307
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr "画笔边缘如何渐隐：“锐利”绘出硬边；“柔和”“更柔和”“最柔和”依次渐隐得更多。"
 
-#: src/ui/mod.rs:7400
+#: src/ui/mod.rs:7393
 msgid "Save as"
 msgstr "另存为"
 
-#: src/ui/mod.rs:7404
+#: src/ui/mod.rs:7397
 msgid "Cut: copy the selection, then clear it"
 msgstr "剪切：复制选区，然后清除"
 
-#: src/ui/mod.rs:7405
+#: src/ui/mod.rs:7398
 msgid "Clear the selected area"
 msgstr "清除所选区域"
 
-#: src/ui/mod.rs:7411
+#: src/ui/mod.rs:7404
 msgid "Search commands"
 msgstr "搜索命令"
 
-#: src/ui/mod.rs:7412
+#: src/ui/mod.rs:7405
 msgid "Close the picture"
 msgstr "关闭图片"
 
-#: src/ui/mod.rs:7415
+#: src/ui/mod.rs:7408
 msgid "Merge layer down"
 msgstr "向下合并图层"
 
-#: src/ui/mod.rs:7416 src/ui/shell.rs:759
+#: src/ui/mod.rs:7409 src/ui/shell.rs:759
 msgid "Create or release clipping mask"
 msgstr "创建或释放剪贴蒙版"
 
-#: src/ui/mod.rs:7417
+#: src/ui/mod.rs:7410
 msgid "Group the layer"
 msgstr "将图层编组"
 
-#: src/ui/mod.rs:7420
+#: src/ui/mod.rs:7413
 msgid "Actual size"
 msgstr "实际大小"
 
-#: src/ui/mod.rs:7421
+#: src/ui/mod.rs:7414
 msgid "Ctrl+Plus / Minus"
 msgstr "Ctrl+加号 / 减号"
 
-#: src/ui/mod.rs:7423
+#: src/ui/mod.rs:7416
 msgid "[ and ]"
 msgstr "[ 和 ]"
 
-#: src/ui/mod.rs:7423
+#: src/ui/mod.rs:7416
 msgid "Brush size"
 msgstr "画笔大小"
 
-#: src/ui/mod.rs:7426
+#: src/ui/mod.rs:7419
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr "裁剪、接受放置的图片，或应用变换"
 
-#: src/ui/mod.rs:7430
+#: src/ui/mod.rs:7423
 msgid "Close the operation panel, or cancel a transform"
 msgstr "关闭操作面板，或取消变换"
 
-#: src/ui/mod.rs:7432
+#: src/ui/mod.rs:7425
 msgid "\\ (hold)"
 msgstr "\\（按住）"
 
-#: src/ui/mod.rs:7432
+#: src/ui/mod.rs:7425
 msgid "Compare a preview with the original"
 msgstr "把预览与原图对比"
 
-#: src/ui/mod.rs:8234 src/ui/shell.rs:2092
+#: src/ui/mod.rs:8227 src/ui/shell.rs:2092
 msgid "updating…"
 msgstr "正在更新…"
 
-#: src/ui/mod.rs:8237 src/ui/mod.rs:8240
+#: src/ui/mod.rs:8230 src/ui/mod.rs:8233
 msgid "Apply or Cancel in the panel"
 msgstr "在面板中点“应用”或“取消”"
 
-#: src/ui/mod.rs:8243 src/ui/text_ui.rs:192 src/ui/text_ui.rs:270
+#: src/ui/mod.rs:8236 src/ui/text_ui.rs:192 src/ui/text_ui.rs:270
 #: src/ui/tools.rs:54
 msgid "Text"
 msgstr "文字"
 
-#: src/ui/mod.rs:8243
+#: src/ui/mod.rs:8236
 msgid "OK or Cancel in the window"
 msgstr "在窗口中点“确定”或“取消”"
 
-#: src/ui/mod.rs:8245
+#: src/ui/mod.rs:8238
 msgid "Apply or Cancel"
 msgstr "应用或取消"
 
-#: src/ui/mod.rs:8388
+#: src/ui/mod.rs:8381
 msgid "Can't open {name}: {detail}."
 msgstr "无法打开 {name}：{detail}。"
 
-#: src/ui/mod.rs:8393
+#: src/ui/mod.rs:8386
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "无法打开 {name}：它超过 {mp} 百万像素，这是 Pixtorium 能编辑的上限。"
 
-#: src/ui/mod.rs:8402
+#: src/ui/mod.rs:8395
 msgid "Can't open {name}: {detail}"
 msgstr "无法打开 {name}：{detail}"
 
-#: src/ui/mod.rs:8407
+#: src/ui/mod.rs:8400
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "无法打开 {name}：这是一张 HEIC 图片，但已损坏或被截断。"
 
-#: src/ui/mod.rs:8412
+#: src/ui/mod.rs:8405
 msgid "Can't open {name}: the file is empty."
 msgstr "无法打开 {name}：文件是空的。"
 
-#: src/ui/mod.rs:8414
+#: src/ui/mod.rs:8407
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "无法打开 {name}：它不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:8423
+#: src/ui/mod.rs:8416
 msgid "{name} (empty)"
 msgstr "{name}（空）"
 
-#: src/ui/mod.rs:8430
+#: src/ui/mod.rs:8423
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "无法打开 {list}：不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:8474
+#: src/ui/mod.rs:8467
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "文件或其所在文件夹是只读的。请用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:8477
+#: src/ui/mod.rs:8470
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "磁盘已满。请腾出一些空间，或用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:8480
+#: src/ui/mod.rs:8473
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "它所在的文件夹已不存在。请用“文件 › 另存为…”另选位置。"
 
-#: src/ui/mod.rs:8487
+#: src/ui/mod.rs:8480
 msgid "{plain}."
 msgstr "{plain}。"
 
-#: src/ui/mod.rs:8489
+#: src/ui/mod.rs:8482
 msgid "Can't save {name}: {why}"
 msgstr "无法保存 {name}：{why}"
 
-#: src/ui/mod.rs:8531
+#: src/ui/mod.rs:8524
 msgid "The preview could not be made; Apply may say why."
 msgstr "无法生成预览；点“应用”或许能看到原因。"
 
-#: src/ui/onboarding.rs:62
+#: src/ui/onboarding.rs:63
 msgid "Welcome to Pixtorium"
 msgstr "欢迎使用 Pixtorium"
 
-#: src/ui/onboarding.rs:67
+#: src/ui/onboarding.rs:69
 msgid "Step {n} of {total}"
 msgstr "第 {n} 步，共 {total} 步"
 
-#: src/ui/onboarding.rs:85
+#: src/ui/onboarding.rs:93
 msgid "Skip setup"
 msgstr "跳过设置"
 
-#: src/ui/onboarding.rs:95
+#: src/ui/onboarding.rs:103
 msgid "Next"
 msgstr "下一步"
 
-#: src/ui/onboarding.rs:98
+#: src/ui/onboarding.rs:106
 msgid "Start editing"
 msgstr "开始编辑"
 
-#: src/ui/onboarding.rs:101
+#: src/ui/onboarding.rs:109
 msgid "Back"
 msgstr "上一步"
 
-#: src/ui/onboarding.rs:119
+#: src/ui/onboarding.rs:153
 msgid "An image editor you can talk to"
 msgstr "可以对话的图像编辑器"
 
-#: src/ui/onboarding.rs:121
+#: src/ui/onboarding.rs:155
 msgid "Layers, real photo adjustments and retouching, with every step undoable. A few things worth knowing:"
 msgstr "图层、专业的照片调整和修饰，每一步都可以撤销。有几点值得了解："
 
-#: src/ui/onboarding.rs:127
+#: src/ui/onboarding.rs:161
 msgid "Find anything"
 msgstr "随心搜索"
 
-#: src/ui/onboarding.rs:128
+#: src/ui/onboarding.rs:162
 msgid "Ctrl+K searches every command and operation."
 msgstr "Ctrl+K 可搜索所有命令和操作。"
 
-#: src/ui/onboarding.rs:131
+#: src/ui/onboarding.rs:165
 msgid "One-click looks"
 msgstr "一键风格"
 
-#: src/ui/onboarding.rs:132
+#: src/ui/onboarding.rs:166
 msgid "The Gallery tab has styles for your photo: film, moody, pastel and more, each with a strength."
 msgstr "“图库”标签页中有适合您照片的风格：胶片、忧郁、粉彩等，每种都可调整强度。"
 
-#: src/ui/onboarding.rs:137
+#: src/ui/onboarding.rs:171
 msgid "Ask in words"
 msgstr "用文字提问"
 
-#: src/ui/onboarding.rs:138
+#: src/ui/onboarding.rs:172
 msgid "Type under the picture, for example \"make it warmer\". The assistant uses the same tools you have."
 msgstr "在图片下方输入，例如“调暖一点”。助手使用与您相同的工具。"
 
-#: src/ui/onboarding.rs:143
+#: src/ui/onboarding.rs:177
 msgid "Nothing is final"
 msgstr "没有不可挽回"
 
-#: src/ui/onboarding.rs:144
+#: src/ui/onboarding.rs:178
 msgid "Ctrl+Z undoes; the History tab goes back to any step."
 msgstr "Ctrl+Z 撤销；在“历史记录”标签页中可回到任何一步。"
 
-#: src/ui/onboarding.rs:147
+#: src/ui/onboarding.rs:181
 msgid "Bring pictures in"
 msgstr "导入图片"
 
-#: src/ui/onboarding.rs:148
+#: src/ui/onboarding.rs:182
 msgid "Drop a file on the window, or paste with Ctrl+V."
 msgstr "把文件拖到窗口上，或用 Ctrl+V 粘贴。"
 
-#: src/ui/onboarding.rs:164
+#: src/ui/onboarding.rs:198
 msgid "Set up the assistant (optional)"
 msgstr "设置助手（可选）"
 
-#: src/ui/onboarding.rs:166
+#: src/ui/onboarding.rs:200
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr "助手需要语言模型。Pixtorium 的其他功能无需模型即可使用，您也可以稍后在“助手”标签页中设置。"
 
-#: src/ui/onboarding.rs:172
+#: src/ui/onboarding.rs:206
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr "“自动”已开启：如果这台电脑上运行着 Ollama 的 Gemma，就使用它，否则使用内置模型（需一次性下载，之后可离线运行）。若想改用自己的密钥访问某个服务商，请在这里选择。"
 
-#: src/ui/onboarding.rs:177
+#: src/ui/onboarding.rs:211
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr "在浏览器中，请选择服务商并粘贴您自己的密钥，或使用这台电脑上的模型服务器。"
 
-#: src/ui/onboarding.rs:191
+#: src/ui/onboarding.rs:225
 msgid "{icon} Connected: {n} models available."
 msgstr "{icon} 已连接：有 {n} 个模型可用。"
 
-#: src/ui/onboarding.rs:202
+#: src/ui/onboarding.rs:236
 msgid "Checking the connection…"
 msgstr "正在检查连接…"
 
-#: src/ui/onboarding.rs:206
+#: src/ui/onboarding.rs:240
 msgid "Paste your key, then click away: it is checked at once."
 msgstr "粘贴密钥后点一下别处：会立即检查。"
 
-#: src/ui/onboarding.rs:218
+#: src/ui/onboarding.rs:252
 msgid "You're set"
 msgstr "设置完成"
 
-#: src/ui/onboarding.rs:220
+#: src/ui/onboarding.rs:254
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr "用“文件 › 打开”打开图片，把图片拖到窗口上，或试试示例照片。"
 
-#: src/ui/onboarding.rs:224
+#: src/ui/onboarding.rs:258
 msgid "The assistant will use Ollama or the built-in model."
 msgstr "助手将使用 Ollama 或内置模型。"
 
-#: src/ui/onboarding.rs:225
+#: src/ui/onboarding.rs:259
 msgid "The assistant will use the built-in model."
 msgstr "助手将使用内置模型。"
 
-#: src/ui/onboarding.rs:231
+#: src/ui/onboarding.rs:265
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr "助手正在等待密钥（“助手”标签页）。"
 
-#: src/ui/onboarding.rs:233
+#: src/ui/onboarding.rs:267
 msgid "The assistant will use {model}."
 msgstr "助手将使用 {model}。"
 
-#: src/ui/onboarding.rs:240
+#: src/ui/onboarding.rs:274
 msgid "Open the sample photo"
 msgstr "打开示例照片"
 
-#: src/ui/onboarding.rs:245
+#: src/ui/onboarding.rs:279
 msgid "Welcome and setup is always in the Help menu."
 msgstr "“欢迎与设置”始终在“帮助”菜单中。"
 
@@ -5649,19 +5642,19 @@ msgstr "长度 {len} px · 角度 {angle}° · 宽 {w} px · 高 {h} px"
 msgid "Choose a provider and paste your API key first."
 msgstr "请先选择服务商并粘贴您的 API 密钥。"
 
-#: src/ui/web_assist.rs:244
+#: src/ui/web_assist.rs:267
 msgid "Ask Pixtorium: \"make it warmer\", \"crop to a square\"…"
 msgstr "问问 Pixtorium：“调暖一点”“裁剪成正方形”…"
 
-#: src/ui/web_assist.rs:291
+#: src/ui/web_assist.rs:314
 msgid "Choose a provider"
 msgstr "选择服务商"
 
-#: src/ui/web_assist.rs:314
+#: src/ui/web_assist.rs:337
 msgid "Provider and key"
 msgstr "服务商和密钥"
 
-#: src/ui/web_assist.rs:354
+#: src/ui/web_assist.rs:377
 msgid "You: {text}"
 msgstr "您：{text}"
 
@@ -11421,3 +11414,9 @@ msgstr "拉直"
 #: src/engine/develop.rs:610
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "(system)"
+#~ msgstr "（系统）"
+
+#~ msgid "(beta)"
+#~ msgstr "（测试版）"
