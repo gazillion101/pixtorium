@@ -2,6 +2,7 @@
 //! operations that have no hand-made dialog: one control per declared
 //! parameter.
 
+use crate::i18n::{n_, tr, tr_str, tr_str_ctx};
 use eframe::egui::{self, RichText};
 use serde_json::{Map, Value, json};
 
@@ -54,6 +55,14 @@ pub fn is_new(op: &Operation) -> bool {
     !CLASSIC.contains(&op.name)
 }
 
+/// The English title of an operation or a classic command, as shown.
+pub fn title_shown(title: &str) -> String {
+    match catalog::all().find(|o| o.title == title) {
+        Some(op) => ui_title(op),
+        None => tr_str(title),
+    }
+}
+
 /// An operation's description as the panel shows it to a person: the
 /// agent-oriented text, with each sentence starting in a capital, and a
 /// short line instead of the long list of looks (the Look list is right
@@ -90,66 +99,66 @@ pub fn for_people(name: &str, description: &str) -> String {
 /// list formats or parameter names (UX-51).
 fn people_text(name: &str) -> Option<&'static str> {
     Some(match name {
-        "look" => {
-            "A one-click style at the strength you choose. The same styles are in the Gallery tab."
-        }
-        "light" => {
-            "Make the whole picture lighter or darker, and recover very bright or dark areas. Drag Exposure right to brighten. Unlike Brightness / contrast, it works like a camera and keeps highlights and shadows. Exposure is in stops (each stop doubles the light); highlights and shadows lift or recover areas locally without halos; whites and blacks move the end points. All 0 changes nothing."
-        }
-        "brightness_contrast" => {
-            "Three simple sliders, brightness, contrast and saturation, that change the whole picture evenly. For photos, Light usually looks better: it also recovers bright and dark areas. 0 leaves each unchanged."
-        }
-        "blur" => {
-            "Softens the picture. Gaussian: a smooth blur of the given radius in pixels. Box: averages each square of the given size. Focus: negative values sharpen, positive values blur."
-        }
-        "reduce_noise" => {
-            "Removes noise, specks and grain. Edge preserving (the default) averages only similar neighbors: the choice for the grain of a dark or high-ISO photo; its contrast variant adds a contrast boost. Median removes specks, dust and scratches, keeping edges; Specks replaces only isolated odd pixels; Harmonic removes bright specks, keeping dark detail."
-        }
-        "curves" => {
-            "Remaps tones through a curve: drag points on it to lighten or darken tones (an S shape adds contrast). The smooth curve never overshoots its points. Luminosity changes lightness only, keeping colors."
-        }
-        "remove_object" => {
-            "Removes what you have selected (a person, a sign, a wire) and fills in what was probably behind it, using a model that runs on this computer. Select the object first (the Object selection tool works well); Expand grows the selection to catch edges and shadows."
-        }
-        "warp" => {
-            "Bends the selection with a grid: drag on the picture to pull the nearest grid point."
-        }
-        "rubber" => {
-            "Grabs a point and stretches the selection like rubber so it lands where you drag it."
-        }
+        "look" => n_(
+            "A one-click style at the strength you choose. The same styles are in the Gallery tab.",
+        ),
+        "light" => n_(
+            "Make the whole picture lighter or darker, and recover very bright or dark areas. Drag Exposure right to brighten. Unlike Brightness / contrast, it works like a camera and keeps highlights and shadows. Exposure is in stops (each stop doubles the light); highlights and shadows lift or recover areas locally without halos; whites and blacks move the end points. All 0 changes nothing.",
+        ),
+        "brightness_contrast" => n_(
+            "Three simple sliders, brightness, contrast and saturation, that change the whole picture evenly. For photos, Light usually looks better: it also recovers bright and dark areas. 0 leaves each unchanged.",
+        ),
+        "blur" => n_(
+            "Softens the picture. Gaussian: a smooth blur of the given radius in pixels. Box: averages each square of the given size. Focus: negative values sharpen, positive values blur.",
+        ),
+        "reduce_noise" => n_(
+            "Removes noise, specks and grain. Edge preserving (the default) averages only similar neighbors: the choice for the grain of a dark or high-ISO photo; its contrast variant adds a contrast boost. Median removes specks, dust and scratches, keeping edges; Specks replaces only isolated odd pixels; Harmonic removes bright specks, keeping dark detail.",
+        ),
+        "curves" => n_(
+            "Remaps tones through a curve: drag points on it to lighten or darken tones (an S shape adds contrast). The smooth curve never overshoots its points. Luminosity changes lightness only, keeping colors.",
+        ),
+        "remove_object" => n_(
+            "Removes what you have selected (a person, a sign, a wire) and fills in what was probably behind it, using a model that runs on this computer. Select the object first (the Object selection tool works well); Expand grows the selection to catch edges and shadows.",
+        ),
+        "warp" => n_(
+            "Bends the selection with a grid: drag on the picture to pull the nearest grid point.",
+        ),
+        "rubber" => n_(
+            "Grabs a point and stretches the selection like rubber so it lands where you drag it.",
+        ),
         "custom_deform" => {
-            "Displaces pixels by a profile you draw, smoothly in between its points."
+            n_("Displaces pixels by a profile you draw, smoothly in between its points.")
         }
-        "splash" => {
-            "Scatters pixels outward from the center in random streaks; Involve sets how many pixels move."
-        }
-        "levels" => {
-            "Sets the black point, white point and midtone brightness (gamma), then the output range: tones at or below In black become Out black, at or above In white become Out white. Luminosity changes lightness only."
-        }
-        "heal" => {
-            "Removes blemishes, dust and small distractions: each spot is filled from the best-matching texture nearby, blended seamlessly into its surroundings."
-        }
-        "match_colors" => {
-            "Gives the picture (or the selection) the color and brightness of another open image: its average and spread of lightness and color."
-        }
-        "lens_blur" => {
-            "Blurs the background (or foreground) by how far it is from the focus, like a wide-aperture lens, using the depth of the scene seen by an on-device model. Click on the picture to choose the point to keep sharp (none: the middle). Range: how much depth around it stays sharp. Bokeh: bright points become bright discs."
-        }
-        "color_balance" => {
-            "Shifts the colors of the shadows, midtones and highlights separately, as in Photoshop: each between cyan and red, magenta and green, yellow and blue. Preserve luminosity keeps each pixel's lightness."
-        }
-        "selective_color" => {
-            "Changes the cyan, magenta, yellow and black in one color range at a time (reds, yellows, greens, cyans, blues, magentas, whites, neutrals or blacks), as in Photoshop. Relative scales by the ink already there; absolute adds."
-        }
-        "gradient_map" => {
-            "Replaces each pixel's lightness by a color from a gradient, darkest to lightest; Reverse runs it backwards."
-        }
-        "color_lookup" => {
-            "Applies a 3D color lookup table, such as a film emulation or a grade from a .cube file. With no table, nothing changes."
-        }
-        "perspective" => {
-            "Straightens a quadrilateral into a rectangle, for example a document, painting or screen photographed at an angle, given its four corners clockwise from the top left. The result is that region, flat."
-        }
+        "splash" => n_(
+            "Scatters pixels outward from the center in random streaks; Involve sets how many pixels move.",
+        ),
+        "levels" => n_(
+            "Sets the black point, white point and midtone brightness (gamma), then the output range: tones at or below In black become Out black, at or above In white become Out white. Luminosity changes lightness only.",
+        ),
+        "heal" => n_(
+            "Removes blemishes, dust and small distractions: each spot is filled from the best-matching texture nearby, blended seamlessly into its surroundings.",
+        ),
+        "match_colors" => n_(
+            "Gives the picture (or the selection) the color and brightness of another open image: its average and spread of lightness and color.",
+        ),
+        "lens_blur" => n_(
+            "Blurs the background (or foreground) by how far it is from the focus, like a wide-aperture lens, using the depth of the scene seen by an on-device model. Click on the picture to choose the point to keep sharp (none: the middle). Range: how much depth around it stays sharp. Bokeh: bright points become bright discs.",
+        ),
+        "color_balance" => n_(
+            "Shifts the colors of the shadows, midtones and highlights separately, as in Photoshop: each between cyan and red, magenta and green, yellow and blue. Preserve luminosity keeps each pixel's lightness.",
+        ),
+        "selective_color" => n_(
+            "Changes the cyan, magenta, yellow and black in one color range at a time (reds, yellows, greens, cyans, blues, magentas, whites, neutrals or blacks), as in Photoshop. Relative scales by the ink already there; absolute adds.",
+        ),
+        "gradient_map" => n_(
+            "Replaces each pixel's lightness by a color from a gradient, darkest to lightest; Reverse runs it backwards.",
+        ),
+        "color_lookup" => n_(
+            "Applies a 3D color lookup table, such as a film emulation or a grade from a .cube file. With no table, nothing changes.",
+        ),
+        "perspective" => n_(
+            "Straightens a quadrilateral into a rectangle, for example a document, painting or screen photographed at an angle, given its four corners clockwise from the top left. The result is that region, flat.",
+        ),
         _ => return None,
     })
 }
@@ -331,10 +340,10 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
             }
             ui.menu_button(crate::i18n::tr(group), |ui| {
                 for o in ops.iter().filter(|o| members.contains(&o.name)) {
-                    let short = o
-                        .title
-                        .strip_prefix(&format!("{group}: "))
-                        .unwrap_or(o.title);
+                    let title = ui_title(o);
+                    let short = title
+                        .strip_prefix(&format!("{}: ", tr(group)))
+                        .unwrap_or(&title);
                     let mut c = short.chars();
                     let short: String = c
                         .next()
@@ -345,11 +354,7 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
                     } else {
                         format!("{short}…")
                     };
-                    if ui
-                        .button(text)
-                        .on_hover_text(for_people(o.name, o.description))
-                        .clicked()
-                    {
+                    if ui.button(text).on_hover_text(ui_description(o)).clicked() {
                         chosen = Some(*o);
                         ui.close();
                     }
@@ -363,8 +368,8 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
             let mut items = |ui: &mut egui::Ui| {
                 for o in options.iter().filter(|o| catalog::listed(op, o)) {
                     if ui
-                        .button(format!("{}…", label(o)))
-                        .on_hover_text(for_people(op.name, op.description))
+                        .button(format!("{}…", ui_choice(o)))
+                        .on_hover_text(ui_description(op))
                         .clicked()
                     {
                         pick_variant(ui.ctx(), op, o);
@@ -386,20 +391,16 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
             if op.name == op.group {
                 items(ui);
             } else {
-                ui.menu_button(op.title, items);
+                ui.menu_button(ui_title(op), items);
             }
             continue;
         }
         let label = if op.params.is_empty() {
-            op.title.to_string()
+            ui_title(op)
         } else {
-            format!("{}…", op.title)
+            format!("{}…", ui_title(op))
         };
-        if ui
-            .button(label)
-            .on_hover_text(for_people(op.name, op.description))
-            .clicked()
-        {
+        if ui.button(label).on_hover_text(ui_description(op)).clicked() {
             chosen = Some(*op);
             ui.close();
         }
@@ -442,10 +443,10 @@ pub fn take_variant(ctx: &egui::Context, op: &Operation) -> Option<&'static str>
 pub fn titled(op: &Operation, p: &Map<String, Value>) -> String {
     match catalog::variants(op) {
         Some((name, _)) => match p.get(name).and_then(Value::as_str) {
-            Some(v) => format!("{}: {}", op.title, label(v)),
-            None => op.title.to_string(),
+            Some(v) => format!("{}: {}", ui_title(op), ui_choice(v)),
+            None => ui_title(op),
         },
-        None => op.title.to_string(),
+        None => ui_title(op),
     }
 }
 
@@ -466,6 +467,107 @@ pub fn label(name: &str) -> String {
         f.make_ascii_uppercase();
     }
     s
+}
+
+/// An operation's title as the interface shows it (LC-1). The catalog's own
+/// text stays English for agents (LC-2).
+pub fn ui_title(op: &Operation) -> String {
+    tr_str_ctx("operation", op.title)
+}
+
+/// An operation's description as the panel shows it, in the person's
+/// language.
+pub fn ui_description(op: &Operation) -> String {
+    tr_str(&for_people(op.name, op.description))
+}
+
+/// A parameter's label as the panel shows it.
+pub fn ui_label(name: &str) -> String {
+    tr_str_ctx("parameter", &label(name))
+}
+
+/// A parameter's explanation, shown when pointing at its label.
+pub fn ui_help(par: &catalog::Param) -> String {
+    tr_str_ctx("parameter help", par.help)
+}
+
+/// A choice's label (an effect, a method, a direction).
+pub fn ui_choice(option: &str) -> String {
+    tr_str_ctx("choice", &label(option))
+}
+
+/// What a History step says, as shown: the operation's title and the
+/// settings after it translated, the stored words staying English (LC-2).
+/// A step is "Title", "Title (name value, name value)" (see
+/// [`catalog::history_text`]) or "Title: Effect" ("Look: Matte"); any other
+/// text is shown as it is unless it is a message of its own.
+pub fn history_shown(step: &str) -> String {
+    use crate::i18n::{Lang, current, shown};
+    if current() == Lang::En {
+        return step.to_string();
+    }
+    let whole = shown(step);
+    if whole != step || current() == Lang::Pseudo {
+        return whole;
+    }
+    history_with(step, &|ctx, s| {
+        if ctx.is_empty() {
+            tr_str(s)
+        } else {
+            tr_str_ctx(ctx, s)
+        }
+    })
+}
+
+/// [`history_shown`] with `t(context, text)` as the translation.
+fn history_with(step: &str, t: &dyn Fn(&str, &str) -> String) -> String {
+    if let Some(op) = catalog::all().find(|o| o.title == step) {
+        return t("operation", op.title);
+    }
+    if let Some((head, rest)) = step.split_once(" (")
+        && let Some(settings) = rest.strip_suffix(')')
+        && let Some(op) = catalog::all().find(|o| o.title == head)
+    {
+        let parts: Vec<String> = settings
+            .split(", ")
+            .map(|p| setting_with(op, p, t))
+            .collect();
+        return format!("{} ({})", t("operation", op.title), parts.join(", "));
+    }
+    if let Some((head, tail)) = step.split_once(": ")
+        && let Some(op) = catalog::all().find(|o| o.title == head)
+    {
+        let value = match crate::engine::looks::LOOKS.iter().find(|l| l.title == tail) {
+            Some(l) => t("look", l.title),
+            None => t("choice", &label(&tail.replace(' ', "_").to_lowercase())),
+        };
+        return format!("{}: {value}", t("operation", op.title));
+    }
+    step.to_string()
+}
+
+/// One setting of a History step, "contrast 10" or "kind horizontal wave",
+/// whose parameter is one of `op`'s.
+fn setting_with(op: &Operation, setting: &str, t: &dyn Fn(&str, &str) -> String) -> String {
+    for par in op.params {
+        let name = par.name.replace('_', " ");
+        let Some(value) = setting.strip_prefix(&format!("{name} ")) else {
+            continue;
+        };
+        let value: String = match (value, par.kind) {
+            ("on" | "off", _) => t("", value),
+            (v, Kind::Choice { options, .. }) => options
+                .iter()
+                .find(|o| o.replace('_', " ") == v)
+                .map_or_else(|| v.to_string(), |o| t("choice", &label(o)).to_lowercase()),
+            (v, _) => v.to_string(),
+        };
+        return format!(
+            "{} {value}",
+            t("parameter", &label(par.name)).to_lowercase()
+        );
+    }
+    setting.to_string()
 }
 
 /// UX-195: an image the operation needs (another open picture) is not
@@ -505,14 +607,14 @@ fn resize_ui(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
         .num_columns(2)
         .spacing([12.0, 8.0])
         .show(ui, |ui| {
-            ui.label("Width");
+            ui.label(tr("Width"));
             ui.add(egui::DragValue::new(&mut nw).range(1..=30000).suffix(" px"));
             ui.end_row();
-            ui.label("Height");
+            ui.label(tr("Height"));
             ui.add(egui::DragValue::new(&mut nh).range(1..=30000).suffix(" px"));
             ui.end_row();
             ui.label("");
-            ui.checkbox(&mut keep, "Keep proportions");
+            ui.checkbox(&mut keep, tr("Keep proportions"));
             ui.end_row();
         });
     ui.data_mut(|d| d.insert_temp(keep_id, keep));
@@ -569,8 +671,10 @@ pub fn dialog_ui(
             let mut w = p.get("in_white").and_then(Value::as_i64).unwrap_or(255);
             let mut g = p.get("gamma").and_then(Value::as_f64).unwrap_or(1.0);
             let auto = ui
-                .button("Auto")
-                .on_hover_text("Black and white points at the darkest and brightest values")
+                .button(tr("Auto"))
+                .on_hover_text(tr(
+                    "Black and white points at the darkest and brightest values",
+                ))
                 .clicked();
             let mut moved = tone_ui::levels_editor(ui, hist, &channel, &mut b, &mut w, &mut g);
             if auto && let Some((lo, hi)) = hist.and_then(|h| tone_ui::auto_points(h, &channel)) {
@@ -617,12 +721,12 @@ pub fn dialog_ui(
                 {
                     continue;
                 }
-                let name_label = ui.label(label(par.name)).on_hover_text(par.help);
+                let name_label = ui.label(ui_label(par.name)).on_hover_text(ui_help(par));
                 // UX-131: the control is named for a screen reader and for the
                 // driver by its label (the visible label beside it is a
                 // separate node).
                 let _ = &name_label;
-                let pname = label(par.name);
+                let pname = ui_label(par.name);
                 let v = p.get(par.name).cloned();
                 match par.kind {
                     Kind::Int { min, max, .. } => {
@@ -664,10 +768,10 @@ pub fn dialog_ui(
                             .unwrap_or(default.into());
                         let mut pick = cur.clone();
                         let combo = egui::ComboBox::from_id_salt((op.name, par.name))
-                            .selected_text(label(&cur))
+                            .selected_text(ui_choice(&cur))
                             .show_ui(ui, |ui| {
                                 for o in options {
-                                    ui.selectable_value(&mut pick, o.to_string(), label(o));
+                                    ui.selectable_value(&mut pick, o.to_string(), ui_choice(o));
                                 }
                             });
                         combo.response.widget_info(|| {
@@ -692,7 +796,9 @@ pub fn dialog_ui(
                         let shown = cur
                             .as_ref()
                             .and_then(|id| images.iter().find(|(i, _)| i == id))
-                            .map_or("Choose an open image…".to_string(), |(_, t)| t.clone());
+                            .map_or(tr("Choose an open image…").to_string(), |(_, t)| {
+                                t.clone()
+                            });
                         let mut pick = cur.clone();
                         ui.add_enabled_ui(!images.is_empty(), |ui| {
                             let combo = egui::ComboBox::from_id_salt((op.name, par.name))
@@ -710,7 +816,7 @@ pub fn dialog_ui(
                         if images.is_empty() {
                             ui.end_row();
                             ui.label("");
-                            ui.label(RichText::new("Open another image first").weak());
+                            ui.label(RichText::new(tr("Open another image first")).weak());
                         }
                         match pick {
                             Some(id) => {
@@ -761,8 +867,11 @@ pub fn dialog_ui(
                                 ui.end_row();
                                 ui.label("");
                                 ui.label(
-                                    RichText::new(format!("Expected {hint}"))
-                                        .color(egui::Color32::from_rgb(220, 90, 60)),
+                                    RichText::new(crate::i18n::tr_args(
+                                        "Expected {hint}",
+                                        &[("hint", &hint)],
+                                    ))
+                                    .color(egui::Color32::from_rgb(220, 90, 60)),
                                 );
                             }
                         }
@@ -876,5 +985,71 @@ mod people_tests {
             "[[input, output], …]"
         );
         assert_eq!(list_hint("Points", 2), "[[x, y], …]");
+    }
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+
+    /// LC-2: a History step is stored in English and shown with its title,
+    /// settings and choices translated.
+    #[test]
+    fn a_history_step_is_shown_in_parts() {
+        let t = |ctx: &str, s: &str| format!("<{ctx}:{s}>");
+        assert_eq!(history_with("Straighten", &t), "<operation:Straighten>");
+        assert_eq!(
+            history_with("Match colors (strength 50, brightness off)", &t),
+            "<operation:Match colors> (<parameter:strength> 50, <parameter:brightness> <:off>)"
+        );
+        assert_eq!(
+            history_with("Look: Matte", &t),
+            "<operation:Look>: <look:Matte>"
+        );
+        assert_eq!(history_with("Brush stroke", &t), "Brush stroke");
+    }
+}
+
+#[cfg(test)]
+mod extraction_tests {
+    use super::*;
+    use crate::engine::catalog::Kind;
+
+    /// LC-1, LC-8: every operation text the interface asks to translate
+    /// is a message in locales/pixtorium.pot (scripts/i18n_catalog.py
+    /// reads the catalog's source for them), so none is left in English
+    /// for lack of being listed.
+    #[test]
+    fn every_catalog_text_is_extracted() {
+        let pot: std::collections::HashSet<(Option<String>, String)> =
+            crate::i18n::parse_po(include_str!("../../locales/pixtorium.pot"))
+                .into_iter()
+                .map(|e| (e.ctx, e.id))
+                .collect();
+        let mut missing = Vec::new();
+        let mut want = |ctx: Option<&str>, id: &str| {
+            if !pot.contains(&(ctx.map(String::from), id.to_string())) {
+                missing.push(format!("{ctx:?} {id:?}"));
+            }
+        };
+        for op in catalog::all() {
+            want(Some("operation"), op.title);
+            want(None, &for_people(op.name, op.description));
+            for par in op.params {
+                want(Some("parameter"), &label(par.name));
+                want(Some("parameter help"), par.help);
+                if let Kind::Choice { options, .. } = par.kind {
+                    for o in options {
+                        want(Some("choice"), &label(o));
+                    }
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "{} not extracted:\n{}",
+            missing.len(),
+            missing.join("\n")
+        );
     }
 }

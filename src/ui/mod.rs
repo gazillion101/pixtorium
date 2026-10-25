@@ -4317,7 +4317,7 @@ impl App {
             Some((op, p)) => BRUSH_PRESETS
                 .iter()
                 .find(|b| b.1 == op.name && preset_params(b) == *p)
-                .map_or(op.title.to_string(), |b| b.0.to_string()),
+                .map_or(catalog_ui::ui_title(op), |b| b.0.to_string()),
             None if self.brush_effect.cmd == Cmd::Move && self.brush_effect.params.push => {
                 "Push".into()
             }
@@ -5250,7 +5250,7 @@ impl App {
                         ui.separator();
                         ui.menu_button(tr("New adjustment layer"), |ui| {
                             for op in layers_ui::adjustment_ops() {
-                                if ui.button(op.title).clicked() {
+                                if ui.button(catalog_ui::ui_title(op)).clicked() {
                                     adjust_op = Some(op);
                                     ui.close();
                                 }
@@ -5756,7 +5756,7 @@ impl App {
                             if !self.brush_recent.is_empty() {
                                 ui.separator();
                                 for (k, (op, _)) in self.brush_recent.iter().enumerate() {
-                                    if ui.selectable_label(false, op.title).clicked() {
+                                    if ui.selectable_label(false, catalog_ui::ui_title(op)).clicked() {
                                         brush_pick = Some(BrushPick::Recent(k));
                                     }
                                 }
@@ -6262,14 +6262,14 @@ impl App {
                 }
                 if let Some(job) = &self.job {
                     ui.spinner();
-                    ui.label(format!("{}…", job.title));
+                    ui.label(format!("{}…", catalog_ui::title_shown(job.title)));
                     if ui.small_button("Stop").on_hover_text("Cancel this and keep the picture as it was").clicked() {
                         stop = true;
                     }
                 } else if self.brush.as_ref().is_some_and(|s| s.preparing.is_some()) {
                     ui.spinner();
-                    let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.title(), |(op, _)| op.title);
-                    ui.label(format!("Preparing {what}…"));
+                    let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.ui_title().to_string(), |(op, _)| catalog_ui::ui_title(op));
+                    ui.label(tr_args("Preparing {what}…", &[("what", &what)]));
                 } else if let Some(m) = &self.message {
                     say(ui, RichText::new(m).color(Color32::from_rgb(220, 90, 60)));
                 } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {

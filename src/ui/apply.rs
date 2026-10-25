@@ -276,7 +276,7 @@ pub fn description(cmd: Cmd) -> &'static str {
         Equalization => n_("Spreads the tones evenly; strong, often harsh."),
         FillPlain => n_("Fills the selection (or the picture) with the current color."),
         ContourOutlining => n_("Keeps only the edges, as dark lines on white."),
-        Emboss => "A relief look, lit from a direction, on a flat color.",
+        Emboss => n_("A relief look, lit from a direction, on a flat color."),
         _ => "",
     }
 }

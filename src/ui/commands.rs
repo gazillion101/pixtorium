@@ -1,6 +1,8 @@
 //! The command set and the menus. Discriminants are stable command IDs
 //! (the classic commands below 300; 300+ are newer).
 
+use crate::i18n::n_;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum Cmd {
@@ -165,57 +167,62 @@ impl Cmd {
         self.is_image_op() && !matches!(self, Cmd::Size | Cmd::Clip | Cmd::Rotate)
     }
 
+    /// The title as shown, in the person's language.
+    pub fn ui_title(self) -> &'static str {
+        crate::i18n::tr(self.title())
+    }
+
     pub fn title(self) -> &'static str {
         use Cmd::*;
         match self {
-            Size => "Size",
-            Clip => "Crop to selection",
-            Move => "Duplicate area",
-            FlipH => "Flip horizontal",
-            FlipV => "Flip vertical",
-            Rubber => "Rubber",
-            Deformations => "Reflections",
-            Rotate => "Rotate",
-            RgbTv => "Brightness / contrast (basic)",
-            RgbLinear => "Linear gray/color map",
-            Gamma => "Gamma correction",
-            Expand => "Auto levels",
-            Equalization => "Equalization",
-            FillPlain => "Color",
-            FillFluctuated => "Fluctuated color",
-            GradientV => "Vertical gradient",
-            GradientH => "Horizontal gradient",
-            GradientRadial => "Radial gradient",
-            PatternTiled => "Tiled pattern",
-            PatternScaled => "Scaled pattern",
-            PatternFitted => "Fitted pattern",
-            Smoothing => "Smoothing",
-            Sharpening => "Sharpening",
-            HeavySharpening => "Heavy sharpening",
-            SpotRemoving => "Spot removing",
-            Minimum => "Minimum",
-            Maximum => "Maximum",
-            HandDrawing => "Hand drawing",
-            CleaningBackground => "Cleaning background",
-            ContourOutlining => "Contour outlining",
-            Emboss => "Emboss",
+            Size => n_("Size"),
+            Clip => n_("Crop to selection"),
+            Move => n_("Duplicate area"),
+            FlipH => n_("Flip horizontal"),
+            FlipV => n_("Flip vertical"),
+            Rubber => n_("Rubber"),
+            Deformations => n_("Reflections"),
+            Rotate => n_("Rotate"),
+            RgbTv => n_("Brightness / contrast (basic)"),
+            RgbLinear => n_("Linear gray/color map"),
+            Gamma => n_("Gamma correction"),
+            Expand => n_("Auto levels"),
+            Equalization => n_("Equalization"),
+            FillPlain => n_("Color"),
+            FillFluctuated => n_("Fluctuated color"),
+            GradientV => n_("Vertical gradient"),
+            GradientH => n_("Horizontal gradient"),
+            GradientRadial => n_("Radial gradient"),
+            PatternTiled => n_("Tiled pattern"),
+            PatternScaled => n_("Scaled pattern"),
+            PatternFitted => n_("Fitted pattern"),
+            Smoothing => n_("Smoothing"),
+            Sharpening => n_("Sharpening"),
+            HeavySharpening => n_("Heavy sharpening"),
+            SpotRemoving => n_("Spot removing"),
+            Minimum => n_("Minimum"),
+            Maximum => n_("Maximum"),
+            HandDrawing => n_("Hand drawing"),
+            CleaningBackground => n_("Cleaning background"),
+            ContourOutlining => n_("Contour outlining"),
+            Emboss => n_("Emboss"),
             // Photoshop's Filter › Pixelate › Mosaic; not Mosaic tiles.
-            Mosaic => "Pixelate",
-            FacetedGlass => "Faceted glass",
-            Scatter => "Scatter",
-            Erase => "Revert area",
-            Cut => "Cut",
-            Clear => "Clear",
-            Copy => "Copy",
-            Paste => "Paste",
-            PasteFrom => "Paste from file",
-            PasteOptions => "Paste with options",
-            New => "New image",
-            NewFromClipboard => "New from clipboard",
-            MagicWandOptions => "Magic wand options",
-            GenerativeFill => "Generative fill",
-            GenerativeExpand => "Generative expand",
-            NewFromDescription => "New from a description",
+            Mosaic => n_("Pixelate"),
+            FacetedGlass => n_("Faceted glass"),
+            Scatter => n_("Scatter"),
+            Erase => n_("Revert area"),
+            Cut => n_("Cut"),
+            Clear => n_("Clear"),
+            Copy => n_("Copy"),
+            Paste => n_("Paste"),
+            PasteFrom => n_("Paste from file"),
+            PasteOptions => n_("Paste with options"),
+            New => n_("New image"),
+            NewFromClipboard => n_("New from clipboard"),
+            MagicWandOptions => n_("Magic wand options"),
+            GenerativeFill => n_("Generative fill"),
+            GenerativeExpand => n_("Generative expand"),
+            NewFromDescription => n_("New from a description"),
             _ => "",
         }
     }
@@ -228,7 +235,6 @@ pub enum MenuItem {
     Sep,
 }
 
-use crate::i18n::n_;
 use MenuItem::{Sep, Sub};
 
 fn c(label: &'static str, cmd: Cmd) -> MenuItem {

@@ -55,7 +55,7 @@ pub fn filter_menu(ui: &mut egui::Ui) -> Option<&'static Operation> {
         }
         ui.menu_button(tr(title), |ui| {
             for op in ops {
-                if ui.button(op.title).clicked() {
+                if ui.button(catalog_ui::ui_title(op)).clicked() {
                     chosen = Some(op);
                     ui.close();
                 }
@@ -309,13 +309,11 @@ impl App {
         original: Map<String, Value>,
         escape: bool,
     ) {
-        let title = format!("{} (adjustment layer)", op.title);
-        let close = self.panel_header(
-            ui,
-            &title,
-            &catalog_ui::for_people(op.name, op.description),
-            true,
+        let title = crate::i18n::tr_args(
+            "{title} (adjustment layer)",
+            &[("title", &catalog_ui::ui_title(op))],
         );
+        let close = self.panel_header(ui, &title, &catalog_ui::ui_description(op), true);
         ui.separator();
         let images = self.image_choices();
         let hist = self.histogram(Some(layer));
@@ -742,7 +740,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.menu_button(format!("{} Adjustment", icon::SLIDERS), |ui| {
                 for op in adjustment_ops() {
-                    if ui.button(op.title).clicked() {
+                    if ui.button(catalog_ui::ui_title(op)).clicked() {
                         adjust = Some(op);
                         ui.close();
                     }

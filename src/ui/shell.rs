@@ -15,7 +15,7 @@ use crate::core::Image;
 use crate::engine::blend::{BlendMode, Mix};
 use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::LayerCmd;
-use crate::i18n::tr;
+use crate::i18n::{nc_, p_, tr};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DockTab {
@@ -188,38 +188,57 @@ enum Entry {
 }
 
 impl Entry {
+    /// The entry's menu path as shown, in the person's language.
     fn label(&self) -> String {
+        self.label_in(true)
+    }
+
+    /// The path in English or, with `show`, in the current language.
+    fn label_in(&self, show: bool) -> String {
+        use crate::i18n::{p_, path, tr_args};
+        let path = |x: &str| if show { path(x) } else { x.to_string() };
+        let title = |o: &Operation| {
+            if show {
+                catalog_ui::ui_title(o)
+            } else {
+                o.title.to_string()
+            }
+        };
+        let choice = |v: &str| {
+            if show {
+                catalog_ui::ui_choice(v)
+            } else {
+                catalog_ui::label(v)
+            }
+        };
+        let group = |g: &str| path(group_title(g));
         match self {
-            Entry::Cmd(l, ..) => l.clone(),
+            Entry::Cmd(l, ..) => path(l),
             // UX-230: inside its parent's submenu.
             Entry::Op(o) => match catalog_ui::parent_of(o.name) {
-                Some(p) => format!("{} › {} › {}", group_title(p.group), p.title, o.title),
-                None => format!("{} › {}", group_title(o.group), o.title),
+                Some(p) => format!("{} › {} › {}", group(p.group), title(p), title(o)),
+                None => format!("{} › {}", group(o.group), title(o)),
             },
             Entry::Variant(o, v) if o.name == o.group => {
-                format!("{} › {}", group_title(o.group), catalog_ui::label(v))
+                format!("{} › {}", group(o.group), choice(v))
             }
-            Entry::Variant(o, v) => format!(
-                "{} › {} › {}",
-                group_title(o.group),
-                o.title,
-                catalog_ui::label(v)
-            ),
-            Entry::SecondView => "View › Second view".into(),
-            Entry::Gallery => "Panel › Effects gallery".into(),
-            Entry::History => "Panel › History".into(),
-            Entry::Layers => "Panel › Layers".into(),
+            Entry::Variant(o, v) => format!("{} › {} › {}", group(o.group), title(o), choice(v)),
+            Entry::SecondView => path(p_("View › Second view")),
+            Entry::Gallery => path(p_("Panel › Effects gallery")),
+            Entry::History => path(p_("Panel › History")),
+            Entry::Layers => path(p_("Panel › Layers")),
+            Entry::Tool(t) if show => tr_args("Tools › {tool} tool", &[("tool", &tr(t.name()))]),
             Entry::Tool(t) => format!("Tools › {} tool", t.name()),
-            Entry::Layer(l, ..) => (*l).into(),
-            Entry::Interface(1) => "View › Larger interface".into(),
-            Entry::Interface(-1) => "View › Smaller interface".into(),
-            Entry::Interface(_) => "View › Normal interface size".into(),
+            Entry::Layer(l, ..) => path(l),
+            Entry::Interface(1) => path(p_("View › Larger interface")),
+            Entry::Interface(-1) => path(p_("View › Smaller interface")),
+            Entry::Interface(_) => path(p_("View › Normal interface size")),
             // UX-188: found in the browser too, saying it needs the
             // desktop app.
             Entry::RemoveBackground if cfg!(target_arch = "wasm32") => {
-                "Layer › Remove background (needs the desktop app)".into()
+                path(p_("Layer › Remove background (needs the desktop app)"))
             }
-            Entry::RemoveBackground => "Layer › Remove background".into(),
+            Entry::RemoveBackground => path(p_("Layer › Remove background")),
         }
     }
 
@@ -228,130 +247,246 @@ impl Entry {
         self.label().to_lowercase().replace('&', "and")
     }
 
+    /// The English label as searched, so that English words find an entry
+    /// in any language.
+    fn title_en(&self) -> String {
+        self.label_in(false).to_lowercase().replace('&', "and")
+    }
+
+    /// People's words for it, in the person's language (translators add
+    /// their own); the English ones are searched too.
+    fn words_shown(&self) -> String {
+        crate::i18n::tr_str_ctx("search words", self.words())
+    }
+
     /// People's words for it (UX-58).
     fn words(&self) -> &'static str {
         match self {
-            Entry::Cmd(_, Cmd::Size, _) => "resize scale dimensions shrink smaller bigger",
-            Entry::Cmd(_, Cmd::Rotate, _) => "turn 90 180 sideways",
-            Entry::Cmd(_, Cmd::Export, _) => {
-                "save jpg jpeg png webp download share email web print"
+            Entry::Cmd(_, Cmd::Size, _) => nc_(
+                "search words",
+                "resize scale dimensions shrink smaller bigger",
+            ),
+            Entry::Cmd(_, Cmd::Rotate, _) => nc_("search words", "turn 90 180 sideways"),
+            Entry::Cmd(_, Cmd::Export, _) => nc_(
+                "search words",
+                "save jpg jpeg png webp download share email web print",
+            ),
+            Entry::Cmd(_, Cmd::SaveAs, _) => {
+                nc_("search words", "jpg jpeg png webp tiff format copy")
             }
-            Entry::Cmd(_, Cmd::SaveAs, _) => "jpg jpeg png webp tiff format copy",
-            Entry::Cmd(_, Cmd::FlipH, _) => "mirror",
+            Entry::Cmd(_, Cmd::FlipH, _) => nc_("search words", "mirror"),
             // UX-251.
-            Entry::Cmd(_, Cmd::GenerativeFill, _) => {
-                "generative fill with ai replace inpaint generate content"
-            }
-            Entry::Cmd(_, Cmd::GenerativeExpand, _) => {
-                "generative expand outpaint uncrop generate ai"
-            }
-            Entry::Cmd(_, Cmd::NewFromDescription, _) => {
-                "text-to-image txt2img describe description imagine generate a picture ai prompt"
-            }
+            Entry::Cmd(_, Cmd::GenerativeFill, _) => nc_(
+                "search words",
+                "generative fill with ai replace inpaint generate content",
+            ),
+            Entry::Cmd(_, Cmd::GenerativeExpand, _) => nc_(
+                "search words",
+                "generative expand outpaint uncrop generate ai",
+            ),
+            Entry::Cmd(_, Cmd::NewFromDescription, _) => nc_(
+                "search words",
+                "text-to-image txt2img describe description imagine generate a picture ai prompt",
+            ),
             // UX-241: Reflections was called Deformations.
-            Entry::Cmd(_, Cmd::Deformations, _) => {
-                "deformations deform curved mirror funhouse wave whirlpool convex concave"
+            Entry::Cmd(_, Cmd::Deformations, _) => nc_(
+                "search words",
+                "deformations deform curved mirror funhouse wave whirlpool convex concave",
+            ),
+            Entry::Cmd(_, Cmd::FlipV, _) => nc_("search words", "upside down"),
+            Entry::Cmd(_, Cmd::Mosaic, _) => {
+                nc_("search words", "mosaic pixelate pixelated pixels blocks")
             }
-            Entry::Cmd(_, Cmd::FlipV, _) => "upside down",
-            Entry::Cmd(_, Cmd::Mosaic, _) => "mosaic pixelate pixelated pixels blocks",
-            Entry::Cmd(_, Cmd::HandDrawing, _) => "sketch drawing pencil cartoon",
+            Entry::Cmd(_, Cmd::HandDrawing, _) => {
+                nc_("search words", "sketch drawing pencil cartoon")
+            }
             // UX-219: each by its painter.
             Entry::Variant(o, v) if o.name == "flat_color" => match *v {
-                "matisse" => "flat color fauvism fauvist fauve matisse cut-outs cutouts bold",
-                "warhol" => "flat color warhol pop art silkscreen screen print marilyn",
-                "mondrian" => {
-                    "flat color mondrian de stijl neoplasticism grid rectangles primaries"
-                }
-                "lichtenstein" => {
-                    "flat color lichtenstein pop art comic ben-day benday dots halftone"
-                }
-                "hokusai" => {
-                    "flat color hokusai hiroshige ukiyo-e ukiyoe japanese woodblock woodcut print wave"
-                }
-                _ => "flat color tarkay outlines contours decorative jewel",
+                "matisse" => nc_(
+                    "search words",
+                    "flat color fauvism fauvist fauve matisse cut-outs cutouts bold",
+                ),
+                "warhol" => nc_(
+                    "search words",
+                    "flat color warhol pop art silkscreen screen print marilyn",
+                ),
+                "mondrian" => nc_(
+                    "search words",
+                    "flat color mondrian de stijl neoplasticism grid rectangles primaries",
+                ),
+                "lichtenstein" => nc_(
+                    "search words",
+                    "flat color lichtenstein pop art comic ben-day benday dots halftone",
+                ),
+                "hokusai" => nc_(
+                    "search words",
+                    "flat color hokusai hiroshige ukiyo-e ukiyoe japanese woodblock woodcut print wave",
+                ),
+                _ => nc_(
+                    "search words",
+                    "flat color tarkay outlines contours decorative jewel",
+                ),
             },
             // UX-218: each style by its painter.
             Entry::Variant(o, v) if o.name == "painting" => match *v {
-                "impressionist" => "painting painter impressionism monet renoir brush strokes",
-                "pointillist" => "painting painter pointillism seurat dots",
-                "turner" => {
-                    "painting painter turner watercolor watercolour aquarelle wash washes sargent"
-                }
-                "munch" => "painting painter munch expressionism expressionist scream waves",
-                "signac" => "painting painter signac divisionism neo-impressionism mosaic dabs",
-                "cezanne" => {
-                    "painting painter cezanne cézanne post-impressionism constructive strokes still life"
-                }
-                _ => "painting painter van gogh starry night swirls impasto brush strokes",
+                "impressionist" => nc_(
+                    "search words",
+                    "painting painter impressionism monet renoir brush strokes",
+                ),
+                "pointillist" => nc_("search words", "painting painter pointillism seurat dots"),
+                "turner" => nc_(
+                    "search words",
+                    "painting painter turner watercolor watercolour aquarelle wash washes sargent",
+                ),
+                "munch" => nc_(
+                    "search words",
+                    "painting painter munch expressionism expressionist scream waves",
+                ),
+                "signac" => nc_(
+                    "search words",
+                    "painting painter signac divisionism neo-impressionism mosaic dabs",
+                ),
+                "cezanne" => nc_(
+                    "search words",
+                    "painting painter cezanne cézanne post-impressionism constructive strokes still life",
+                ),
+                _ => nc_(
+                    "search words",
+                    "painting painter van gogh starry night swirls impasto brush strokes",
+                ),
             },
             Entry::Op(o) | Entry::Variant(o, _) => match o.name {
-                "reduce_noise" => "denoise noise grain",
-                "motion_blur" => "motion movement panning speed moving",
-                "black_and_white" => "grayscale greyscale monochrome mono desaturate",
-                "unsharp_mask" | "smartsharp" => "sharpen sharpness sharper blurry blur",
-                "skin_makeup" => "skin portrait face smooth retouch blemish complexion",
-                "brightness_contrast" => "brighter darker brightness",
-                "light" => "exposure brighten darken brighter lighter darker dim",
-                "look" => "vintage retro old photo film style",
-                "reel_scratches" => "scratch scratches film reel lines scan",
-                "dust_cleaner" => "dust specks spots clean scan negative slide",
-                "scratch_removal" => "scratch scratches scan print slide negative lines restore",
-                "colorize" => "old photo vintage sepia tint",
-                "white_balance" => "warm warmer cool cooler temperature",
-                "straighten" => "level horizon tilt",
-                "lens_distortion" => "lens barrel pincushion fisheye distortion wide angle",
-                "upscale" => "resize upscale enlarge super resolution",
-                "vibrance" => "saturation colorful",
-                "mosaic" => "pixelate pixelated pixels blocks",
-                "frame" => "frame frames mat passe-partout picture frame wood border",
-                "buttonize" => "button bevel 3d raised emboss edge",
-                "glass" => "glass frosted glass blocks lens refraction bathroom window",
-                "pond_ripples" => {
-                    "pond ripples rings circles water reflection stone drop lake wave"
+                "reduce_noise" => nc_("search words", "denoise noise grain"),
+                "motion_blur" => nc_("search words", "motion movement panning speed moving"),
+                "black_and_white" => nc_(
+                    "search words",
+                    "grayscale greyscale monochrome mono desaturate",
+                ),
+                "unsharp_mask" | "smartsharp" => {
+                    nc_("search words", "sharpen sharpness sharper blurry blur")
                 }
-                "watercolor" => "watercolor watercolour aquarelle wash washes painting paint paper",
-                "gravity" => "running paint drips drip water paint wet runs dripping",
-                "wind" => "running paint wind blown water paint wet",
-                "wash_out" => "running paint wash out washed rinse water paint wet",
-                "rain" => "rain raindrops drops water wet window glass storm weather drizzle",
-                "mosaic_tiles" => "mosaic tiles tesserae tile smalti byzantine roman glass",
-                "craquelure" => "craquelure cracks crackle cracked old paint painting varnish aged",
-                "picture_hose" => {
-                    "picture hose stamp stamps tube nozzle flowers leaves grass trees"
+                "skin_makeup" => nc_(
+                    "search words",
+                    "skin portrait face smooth retouch blemish complexion",
+                ),
+                "brightness_contrast" => nc_("search words", "brighter darker brightness"),
+                "light" => nc_(
+                    "search words",
+                    "exposure brighten darken brighter lighter darker dim",
+                ),
+                "look" => nc_("search words", "vintage retro old photo film style"),
+                "reel_scratches" => nc_("search words", "scratch scratches film reel lines scan"),
+                "dust_cleaner" => nc_(
+                    "search words",
+                    "dust specks spots clean scan negative slide",
+                ),
+                "scratch_removal" => nc_(
+                    "search words",
+                    "scratch scratches scan print slide negative lines restore",
+                ),
+                "colorize" => nc_("search words", "old photo vintage sepia tint"),
+                "white_balance" => nc_("search words", "warm warmer cool cooler temperature"),
+                "straighten" => nc_("search words", "level horizon tilt"),
+                "lens_distortion" => nc_(
+                    "search words",
+                    "lens barrel pincushion fisheye distortion wide angle",
+                ),
+                "upscale" => nc_("search words", "resize upscale enlarge super resolution"),
+                "vibrance" => nc_("search words", "saturation colorful"),
+                "mosaic" => nc_("search words", "pixelate pixelated pixels blocks"),
+                "frame" => nc_(
+                    "search words",
+                    "frame frames mat passe-partout picture frame wood border",
+                ),
+                "buttonize" => nc_("search words", "button bevel 3d raised emboss edge"),
+                "glass" => nc_(
+                    "search words",
+                    "glass frosted glass blocks lens refraction bathroom window",
+                ),
+                "pond_ripples" => nc_(
+                    "search words",
+                    "pond ripples rings circles water reflection stone drop lake wave",
+                ),
+                "watercolor" => nc_(
+                    "search words",
+                    "watercolor watercolour aquarelle wash washes painting paint paper",
+                ),
+                "gravity" => nc_(
+                    "search words",
+                    "running paint drips drip water paint wet runs dripping",
+                ),
+                "wind" => nc_("search words", "running paint wind blown water paint wet"),
+                "wash_out" => nc_(
+                    "search words",
+                    "running paint wash out washed rinse water paint wet",
+                ),
+                "rain" => nc_(
+                    "search words",
+                    "rain raindrops drops water wet window glass storm weather drizzle",
+                ),
+                "mosaic_tiles" => nc_(
+                    "search words",
+                    "mosaic tiles tesserae tile smalti byzantine roman glass",
+                ),
+                "craquelure" => nc_(
+                    "search words",
+                    "craquelure cracks crackle cracked old paint painting varnish aged",
+                ),
+                "picture_hose" => nc_(
+                    "search words",
+                    "picture hose stamp stamps tube nozzle flowers leaves grass trees",
+                ),
+                "cutout" => nc_("search words", "cutout hole inner shadow sunken recessed"),
+                "crystallize" => nc_(
+                    "search words",
+                    "crystal cells stained glass polygons pixelate",
+                ),
+                "hand_drawing" | "graphic_pen" => {
+                    nc_("search words", "sketch drawing pencil cartoon")
                 }
-                "cutout" => "cutout hole inner shadow sunken recessed",
-                "crystallize" => "crystal cells stained glass polygons pixelate",
-                "hand_drawing" | "graphic_pen" => "sketch drawing pencil cartoon",
-                "posterize" => "cartoon poster flat",
-                "hot_wax" => "wax hot wax coat coating crayon",
-                "jpeg_artifacts" => "jpeg jpg blocks blocky compression artifacts",
-                "border" => "frame edge margin passepartout",
-                "canvas_size" => "canvas extend expand trim widen margin",
-                "liquify" => {
-                    "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct"
+                "posterize" => nc_("search words", "cartoon poster flat"),
+                "hot_wax" => nc_("search words", "wax hot wax coat coating crayon"),
+                "jpeg_artifacts" => nc_(
+                    "search words",
+                    "jpeg jpg blocks blocky compression artifacts",
+                ),
+                "border" => nc_("search words", "frame edge margin passepartout"),
+                "canvas_size" => nc_("search words", "canvas extend expand trim widen margin"),
+                "liquify" => nc_(
+                    "search words",
+                    "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct",
+                ),
+                "stroke" => nc_(
+                    "search words",
+                    "outline circle ring box underline draw line edge outline",
+                ),
+                "remove_object" => nc_("search words", "erase delete remove object"),
+                "dust_and_scratches" => {
+                    nc_("search words", "dust scratches scratch specks scan film")
                 }
-                "stroke" => "outline circle ring box underline draw line edge outline",
-                "remove_object" => "erase delete remove object",
-                "dust_and_scratches" => "dust scratches scratch specks scan film",
                 _ => "",
             },
-            Entry::Tool(Tool::Crop) => "crop trim cut",
+            Entry::Tool(Tool::Crop) => nc_("search words", "crop trim cut"),
             Entry::Layer(.., w) => w,
             // M-8: the Move tool's frame transforms the layer.
-            Entry::Tool(Tool::Move) => {
-                "move transform free transform rotate layer scale layer resize layer turn handles"
-            }
-            Entry::Tool(Tool::Text) => "text type caption words title",
-            Entry::Tool(Tool::Heal) => "blemish spot",
-            Entry::Tool(Tool::Wand) => "select color",
-            Entry::Interface(_) => "interface size font text scale ui",
-            Entry::Tool(Tool::Gradient) => "gradient fade ramp blend",
-            Entry::Tool(Tool::Ruler) => "ruler measure distance angle length",
+            Entry::Tool(Tool::Move) => nc_(
+                "search words",
+                "move transform free transform rotate layer scale layer resize layer turn handles",
+            ),
+            Entry::Tool(Tool::Text) => nc_("search words", "text type caption words title"),
+            Entry::Tool(Tool::Heal) => nc_("search words", "blemish spot"),
+            Entry::Tool(Tool::Wand) => nc_("search words", "select color"),
+            Entry::Interface(_) => nc_("search words", "interface size font text scale ui"),
+            Entry::Tool(Tool::Gradient) => nc_("search words", "gradient fade ramp blend"),
+            Entry::Tool(Tool::Ruler) => nc_("search words", "ruler measure distance angle length"),
             // S-4: the Shape tool by what people draw with it.
-            Entry::Tool(Tool::Shape) => {
-                "shape arrow line box rectangle ellipse circle annotate mark up markup draw"
+            Entry::Tool(Tool::Shape) => nc_(
+                "search words",
+                "shape arrow line box rectangle ellipse circle annotate mark up markup draw",
+            ),
+            Entry::RemoveBackground => {
+                nc_("search words", "cutout cut out isolate subject transparent")
             }
-            Entry::RemoveBackground => "cutout cut out isolate subject transparent",
             _ => "",
         }
     }
@@ -359,23 +494,35 @@ impl Entry {
     fn haystack(&self) -> String {
         match self {
             Entry::Op(o) => format!(
-                "{} {} {} {}",
+                "{} {} {} {} {} {} {}",
                 self.title(),
+                self.title_en(),
+                self.words_shown(),
                 self.words(),
                 o.name,
-                o.description
+                o.description,
+                catalog_ui::ui_description(o)
             )
             .to_lowercase(),
             Entry::Variant(o, v) => format!(
-                "{} {} {} {} {}",
+                "{} {} {} {} {} {} {} {}",
                 self.title(),
+                self.title_en(),
+                self.words_shown(),
                 self.words(),
                 o.name,
                 v.replace('_', " "),
-                o.description
+                o.description,
+                catalog_ui::ui_description(o)
             )
             .to_lowercase(),
-            _ => format!("{} {}", self.title(), self.words()),
+            _ => format!(
+                "{} {} {} {}",
+                self.title(),
+                self.title_en(),
+                self.words_shown(),
+                self.words()
+            ),
         }
     }
 }
@@ -413,41 +560,53 @@ pub const SECOND_VIEW_HINT: &str = "The same picture at its own zoom. Applied ed
 
 fn group_title(g: &str) -> &'static str {
     match g {
-        "adjust" => "Adjust",
-        "enhance" => "Enhance",
-        "filters" => "Filters",
-        "effects" => "Effects › Stylize",
-        "artistic" => "Effects › Artistic",
-        "distort" => "Effects › Distort",
-        "accidents" => "Effects › Explosions and collapses",
-        "texture" => "Effects › Texture",
-        "fill" => "Fill",
-        "combine" => "Image › Combine",
-        "image" => "Image",
-        _ => "Operations",
+        "adjust" => p_("Adjust"),
+        "enhance" => p_("Enhance"),
+        "filters" => p_("Filters"),
+        "effects" => p_("Effects › Stylize"),
+        "artistic" => p_("Effects › Artistic"),
+        "distort" => p_("Effects › Distort"),
+        "accidents" => p_("Effects › Explosions and collapses"),
+        "texture" => p_("Effects › Texture"),
+        "fill" => p_("Fill"),
+        "combine" => p_("Image › Combine"),
+        "image" => p_("Image"),
+        _ => p_("Operations"),
     }
 }
 
 fn entries() -> Vec<Entry> {
     let mut v = vec![
-        Entry::Cmd("File › New…".into(), Cmd::New, Some("Ctrl+N")),
+        Entry::Cmd(p_("File › New…").into(), Cmd::New, Some("Ctrl+N")),
         Entry::Cmd(
-            "File › New from clipboard".into(),
+            p_("File › New from clipboard").into(),
             Cmd::NewFromClipboard,
             None,
         ),
         Entry::Cmd(
-            "File › New from a description…".into(),
+            p_("File › New from a description…").into(),
             Cmd::NewFromDescription,
             None,
         ),
-        Entry::Cmd("File › Open…".into(), Cmd::Open, Some("Ctrl+O")),
-        Entry::Cmd("File › Save".into(), Cmd::Save, Some("Ctrl+S")),
-        Entry::Cmd("File › Save As…".into(), Cmd::SaveAs, Some("Ctrl+Shift+S")),
-        Entry::Cmd("File › Export…".into(), Cmd::Export, Some("Ctrl+Shift+E")),
-        Entry::Cmd("View › Zoom in".into(), Cmd::ZoomIn, Some("Ctrl++")),
-        Entry::Cmd("View › Zoom out".into(), Cmd::ZoomOut, Some("Ctrl+-")),
-        Entry::Cmd("View › Fit in window".into(), Cmd::ZoomFit, Some("Ctrl+0")),
+        Entry::Cmd(p_("File › Open…").into(), Cmd::Open, Some("Ctrl+O")),
+        Entry::Cmd(p_("File › Save").into(), Cmd::Save, Some("Ctrl+S")),
+        Entry::Cmd(
+            p_("File › Save As…").into(),
+            Cmd::SaveAs,
+            Some("Ctrl+Shift+S"),
+        ),
+        Entry::Cmd(
+            p_("File › Export…").into(),
+            Cmd::Export,
+            Some("Ctrl+Shift+E"),
+        ),
+        Entry::Cmd(p_("View › Zoom in").into(), Cmd::ZoomIn, Some("Ctrl++")),
+        Entry::Cmd(p_("View › Zoom out").into(), Cmd::ZoomOut, Some("Ctrl+-")),
+        Entry::Cmd(
+            p_("View › Fit in window").into(),
+            Cmd::ZoomFit,
+            Some("Ctrl+0"),
+        ),
         Entry::SecondView,
         Entry::Gallery,
         Entry::History,
@@ -514,91 +673,91 @@ fn entries() -> Vec<Entry> {
 fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'static str)> {
     vec![
         (
-            "Layer › New layer",
+            p_("Layer › New layer"),
             LayerCmd::New,
             Some("Ctrl+Shift+N"),
             "add layer blank empty transparent",
         ),
         (
-            "Layer › Duplicate layer",
+            p_("Layer › Duplicate layer"),
             LayerCmd::Duplicate,
             Some("Ctrl+J"),
             "copy layer",
         ),
         (
-            "Layer › Delete layer",
+            p_("Layer › Delete layer"),
             LayerCmd::Delete,
             None,
             "remove layer",
         ),
         (
-            "Layer › Layer mask › Add from selection",
+            p_("Layer › Layer mask › Add from selection"),
             LayerCmd::MaskFromSelection,
             None,
             "add mask new mask",
         ),
         (
-            "Layer › Layer mask › Invert",
+            p_("Layer › Layer mask › Invert"),
             LayerCmd::InvertMask,
             None,
             "invert mask",
         ),
         (
-            "Layer › Layer mask › Delete",
+            p_("Layer › Layer mask › Delete"),
             LayerCmd::DeleteMask,
             None,
             "delete mask remove mask",
         ),
         (
-            "Layer › Layer mask › Refine edge",
+            p_("Layer › Layer mask › Refine edge"),
             LayerCmd::RefineMask(8),
             None,
             "refine mask edge hair",
         ),
         (
-            "Layer › Bring forward",
+            p_("Layer › Bring forward"),
             LayerCmd::MoveUp,
             Some("Ctrl+]"),
             "layer up raise order arrange",
         ),
         (
-            "Layer › Send backward",
+            p_("Layer › Send backward"),
             LayerCmd::MoveDown,
             Some("Ctrl+["),
             "layer down lower order arrange",
         ),
         (
-            "Layer › Group layer",
+            p_("Layer › Group layer"),
             LayerCmd::Group,
             Some("Ctrl+G"),
             "group layers folder",
         ),
         (
-            "Layer › Ungroup",
+            p_("Layer › Ungroup"),
             LayerCmd::Ungroup,
             Some("Ctrl+Shift+G"),
             "ungroup group",
         ),
         (
-            "Layer › Merge down",
+            p_("Layer › Merge down"),
             LayerCmd::MergeDown,
             Some("Ctrl+E"),
             "merge layers merge group combine",
         ),
         (
-            "Layer › Flatten image",
+            p_("Layer › Flatten image"),
             LayerCmd::Flatten,
             None,
             "flatten merge all layers one layer",
         ),
         (
-            "Layer › Create or release clipping mask",
+            p_("Layer › Create or release clipping mask"),
             LayerCmd::Clip,
             Some("Ctrl+Alt+G"),
             "clipping mask clip",
         ),
         (
-            "Layer › Match colors to layers below",
+            p_("Layer › Match colors to layers below"),
             LayerCmd::MatchBelow(80),
             None,
             "match colors harmonize blend in",
@@ -651,7 +810,8 @@ fn search(all: &[Entry], query: &str) -> Vec<Entry> {
             // canvas"), so a command named exactly so comes first.
             let leaf = match e {
                 Entry::Variant(o, v) => {
-                    format!("{} {}", o.title, v.replace('_', " ")).to_lowercase()
+                    format!("{} {}", catalog_ui::ui_title(o), catalog_ui::ui_choice(v))
+                        .to_lowercase()
                 }
                 _ => label.rsplit(" › ").next().unwrap_or(&label).to_string(),
             };
@@ -668,8 +828,10 @@ fn search(all: &[Entry], query: &str) -> Vec<Entry> {
             } else if leaf.starts_with(&format!("{q} "))
                 || all_in_title
                 || e.words().split(' ').any(|w| w == q)
+                || e.words_shown().split(' ').any(|w| w == q)
                 // A phrase of people's words ("pop art").
                 || (q.contains(' ') && e.words().contains(q.as_str()))
+                || (q.contains(' ') && e.words_shown().contains(q.as_str()))
             {
                 1
             } else if leaf.starts_with(&q) {
@@ -730,7 +892,13 @@ impl App {
     /// have done nothing (UX-9).
     pub(super) fn notify_applied(&mut self, title: &str) {
         let until = self.egui.input(|i| i.time) + 4.0;
-        self.notice = Some((format!("Applied {title}"), until));
+        self.notice = Some((
+            crate::i18n::tr_args(
+                "Applied {title}",
+                &[("title", &catalog_ui::title_shown(title))],
+            ),
+            until,
+        ));
     }
 
     /// The tool bar on the left.
@@ -1143,8 +1311,12 @@ impl App {
                 let previewing = (apply::has_preview(cmd)
                     || apply::geometry_preview(cmd, self.selection().is_some()))
                     && !brush;
-                let close =
-                    self.panel_header(ui, cmd.title(), apply::description(cmd), cmd.needs_image());
+                let close = self.panel_header(
+                    ui,
+                    cmd.ui_title(),
+                    tr(apply::description(cmd)),
+                    cmd.needs_image(),
+                );
                 // Blending is for pixel results, not a new size (UX-54).
                 if previewing && apply::has_preview(cmd) {
                     self.mix_row(ui);
@@ -1204,7 +1376,7 @@ impl App {
             Some(Dialog::Catalog(op, mut params)) => {
                 let images = self.image_choices();
                 let previewing = super::previews(op);
-                let about = super::catalog_ui::for_people(op.name, op.description);
+                let about = catalog_ui::ui_description(op);
                 let title = catalog_ui::titled(op, &params);
                 let close = self.panel_header(ui, &title, &about, true);
                 // A Look has its own strength; a second slider would overlap
@@ -1464,9 +1636,12 @@ impl App {
                                 let size = s * (w / s.x).min(100.0 / s.y);
                                 ui.add(
                                     egui::Button::image(
-                                        egui::Image::new(t)
-                                            .fit_to_exact_size(size)
-                                            .alt_text(format!("{} preview", op.title)),
+                                        egui::Image::new(t).fit_to_exact_size(size).alt_text(
+                                            crate::i18n::tr_args(
+                                                "{title} preview",
+                                                &[("title", &catalog_ui::ui_title(op))],
+                                            ),
+                                        ),
                                     )
                                     .frame(false),
                                 )
@@ -1480,11 +1655,10 @@ impl App {
                                 resp
                             }
                         };
-                        let resp =
-                            resp.on_hover_text(catalog_ui::for_people(op.name, op.description));
+                        let resp = resp.on_hover_text(catalog_ui::ui_description(op));
                         // The name is part of the tile: clicking it opens too.
                         let name = ui.add(
-                            egui::Label::new(RichText::new(op.title).small())
+                            egui::Label::new(RichText::new(catalog_ui::ui_title(op)).small())
                                 .sense(egui::Sense::click()),
                         );
                         if resp.clicked() || name.clicked() {
@@ -1533,12 +1707,17 @@ impl App {
             target = Some(-n);
         }
         for (i, l) in done.iter().enumerate() {
-            if row(ui, l, i as isize == n - 1, false) {
+            if row(
+                ui,
+                &catalog_ui::history_shown(l),
+                i as isize == n - 1,
+                false,
+            ) {
                 target = Some(i as isize + 1 - n);
             }
         }
         for (j, l) in undone.iter().enumerate() {
-            if row(ui, l, false, true) {
+            if row(ui, &catalog_ui::history_shown(l), false, true) {
                 target = Some(j as isize + 1);
             }
         }

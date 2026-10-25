@@ -229,6 +229,24 @@ pub const fn n_(s: &'static str) -> &'static str {
     s
 }
 
+/// [`n_`] for a text that needs a context (see [`tr_ctx`]).
+pub const fn nc_(_ctx: &'static str, s: &'static str) -> &'static str {
+    s
+}
+
+/// Marks a menu path, "Layer › Layer mask › Invert", for translation where
+/// it is written; [`path`] translates it where it is shown. Each part
+/// between the arrows is a message of its own (the menus' words).
+pub const fn p_(s: &'static str) -> &'static str {
+    s
+}
+
+/// A menu path in the current language: each part translated, the arrows
+/// kept.
+pub fn path(s: &str) -> String {
+    s.split(" › ").map(tr_str).collect::<Vec<_>>().join(" › ")
+}
+
 /// The current language's text for the English `s` (LC-7).
 pub fn tr(s: &'static str) -> &'static str {
     lookup(None, s)
@@ -263,6 +281,141 @@ pub fn tr_str(s: &str) -> String {
             .and_then(|c| c.get(None, s))
             .and_then(|f| f.first())
             .map_or_else(|| s.to_string(), String::clone),
+    }
+}
+
+/// [`tr_str`] for a text that needs a context (the PO file's `msgctxt`).
+pub fn tr_str_ctx(ctx: &str, s: &str) -> String {
+    match current() {
+        Lang::En => s.to_string(),
+        Lang::Pseudo => pseudo(s),
+        l => l
+            .catalog()
+            .and_then(|c| c.get(Some(ctx), s))
+            .and_then(|f| f.first())
+            .map_or_else(|| s.to_string(), String::clone),
+    }
+}
+
+/// What the engine says when a person may read it too (an error, a note):
+/// always the English text, which agents read (LC-2), made from the
+/// `template`; its parts are remembered so that the interface can show it
+/// in the person's language with [`shown`].
+pub fn en_args(template: &'static str, args: &[(&str, &dyn Display)]) -> String {
+    let text = fill(template, args);
+    remember(&text, template, args);
+    text
+}
+
+/// [`en_args`] for a text that says a count (the forms as in [`tr_n`]).
+pub fn en_n(
+    one: &'static str,
+    many: &'static str,
+    n: u64,
+    args: &[(&str, &dyn Display)],
+) -> String {
+    let mut all: Vec<(&str, &dyn Display)> = args.to_vec();
+    if !args.iter().any(|(k, _)| *k == "n") {
+        all.push(("n", &n));
+    }
+    let text = fill(if n == 1 { one } else { many }, &all);
+    remember_n(&text, one, many, n, args);
+    text
+}
+
+/// How a remembered English text was made.
+#[derive(Clone)]
+struct Made {
+    template: &'static str,
+    /// `Some(many)` for a plural message (`template` is the singular).
+    many: Option<&'static str>,
+    n: u64,
+    args: Vec<(String, String)>,
+}
+
+/// The most recent texts made by [`en_args`] and [`en_n`]; older ones are
+/// forgotten, since a message is shown soon after it is made.
+const REMEMBERED: usize = 256;
+
+fn made() -> std::sync::MutexGuard<'static, std::collections::VecDeque<(String, Made)>> {
+    static MADE: OnceLock<Mutex<std::collections::VecDeque<(String, Made)>>> = OnceLock::new();
+    MADE.get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+fn keep(text: &str, m: Made) {
+    let mut q = made();
+    if let Some(i) = q.iter().position(|(t, _)| t == text) {
+        q.remove(i);
+    }
+    if q.len() >= REMEMBERED {
+        q.pop_front();
+    }
+    q.push_back((text.to_string(), m));
+}
+
+fn remember(text: &str, template: &'static str, args: &[(&str, &dyn Display)]) {
+    keep(
+        text,
+        Made {
+            template,
+            many: None,
+            n: 0,
+            args: args
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        },
+    );
+}
+
+fn remember_n(
+    text: &str,
+    one: &'static str,
+    many: &'static str,
+    n: u64,
+    args: &[(&str, &dyn Display)],
+) {
+    keep(
+        text,
+        Made {
+            template: one,
+            many: Some(many),
+            n,
+            args: args
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        },
+    );
+}
+
+/// An English text from the engine (or a stored one) as the interface
+/// shows it: made by [`en_args`] or [`en_n`], in the current language with
+/// its parts; else a message of its own, translated as it stands; else as
+/// it is.
+pub fn shown(text: &str) -> String {
+    if current() == Lang::En {
+        return text.to_string();
+    }
+    let found = made()
+        .iter()
+        .find(|(t, _)| t == text)
+        .map(|(_, m)| m.clone());
+    match found {
+        Some(m) => {
+            let args: Vec<(&str, &dyn Display)> = m
+                .args
+                .iter()
+                .map(|(k, v)| (k.as_str(), v as &dyn Display))
+                .collect();
+            match m.many {
+                None => tr_args(m.template, &args),
+                Some(many) => tr_n(m.template, many, m.n, &args),
+            }
+        }
+        None => tr_str(text),
     }
 }
 

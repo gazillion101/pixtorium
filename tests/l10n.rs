@@ -96,7 +96,7 @@ fn seen(r: &Run) -> Seen {
 /// keys, product names, the languages' own names (LC-5).
 const KEPT: &[&str] = &[
     "Ctrl", "Shift", "Alt", "Esc", "Enter", "Delete", "Claude", "Code", "Codex", "Desktop",
-    "ChatGPT", "English",
+    "ChatGPT", "English", "png",
 ];
 
 /// English left in a text shown in the pseudo-language: a word of two or
@@ -126,25 +126,39 @@ fn english_in(s: &str) -> Option<String> {
 }
 
 /// Labels still in English that the check expects for now: the parts of
-/// the interface not yet passed through `tr` (LC-7). Each is removed as
-/// its part is translated (docs/requirements/localization.md, Order of
-/// work, step 2):
-/// - operations' titles and descriptions where menus list them (Adjust,
-///   Filters, Enhance, Effects, Layer › New adjustment/filter layer):
-///   the catalog's titles, translated with the operations' part;
-/// - the classic commands' titles in the brush's effect list (`Cmd::title`);
-/// - user names (LC-4): file and macro names, saved brushes and selections.
+/// the interface not yet passed through `tr` (LC-7), one per line in
+/// `tests/l10n_gaps.txt` (an icon's glyph and the spaces around are
+/// ignored). Each line is removed as its part is translated
+/// (docs/requirements/localization.md, Order of work, step 2); the test
+/// fails on a line that no screen shows in English any more, so the list
+/// only shrinks.
+const GAPS: &str = include_str!("l10n_gaps.txt");
+
+fn plain(text: &str) -> String {
+    text.chars()
+        .filter(|c| !('\u{e000}'..='\u{f8ff}').contains(c))
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+static GAP_USED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 fn known_gap(text: &str) -> bool {
-    use pixtorium::engine::catalog;
-    let t = text.trim_end_matches(" ⏵").trim_end_matches('…');
-    catalog::all().any(|o| {
-        o.title == t
-            || o.title.eq_ignore_ascii_case(t)
-            || o.description == text
-            || o.title.strip_suffix(t).is_some_and(|p| p.ends_with(": "))
-    }) || pixtorium::engine::samples::SAMPLES
-        .iter()
-        .any(|s| s.credit == text)
+    let t = plain(text);
+    let hit = GAPS.lines().any(|l| l == t);
+    if hit {
+        GAP_USED.lock().unwrap_or_else(|e| e.into_inner()).push(t);
+    }
+    hit
+}
+
+/// Lines of the gaps list that no screen showed in English.
+fn stale_gaps() -> Vec<&'static str> {
+    let used = GAP_USED.lock().unwrap_or_else(|e| e.into_inner());
+    GAPS.lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#') && !used.iter().any(|u| u == l))
+        .collect()
 }
 
 /// What a screen shows that is still English or runs off the window.
@@ -251,27 +265,23 @@ fn close_menus(r: &mut Run) {
 /// the Operation panel (an operation open), the Gallery, Layers, History and
 /// Assistant panels, the welcome, the status line's hints and messages,
 /// the dialogs, Help › Keyboard shortcuts and About.
-#[test]
-fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
-    let _turn = one_at_a_time();
-    let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
-    assert_eq!(i18n::current(), Lang::Pseudo, "the setting is read");
+fn menus_and_tools(r: &mut Run) -> Vec<String> {
     let mut found = Vec::new();
     for path in MENUS {
-        let shown = open_menu(&mut r, path);
+        let shown = open_menu(r, path);
         assert!(!shown.is_empty(), "{path:?} opened");
         found.extend(problems(&format!("menu {}", path.join(" › ")), &shown));
-        close_menus(&mut r);
+        close_menus(r);
     }
     // The menu bar itself.
-    let bar: Seen = seen(&r)
+    let bar: Seen = seen(r)
         .into_iter()
         .filter(|(_, _, b)| b.is_some_and(|b| b.y1 < 30.0))
         .collect();
     found.extend(problems("menu bar", &bar));
     // The toolbox (under the options bar): each tool's name and key, as
     // its tooltip and accessible name say.
-    let toolbox: Seen = seen(&r)
+    let toolbox: Seen = seen(r)
         .into_iter()
         .filter(|(_, _, b)| b.is_some_and(|b| b.x1 < 60.0 && b.y0 > 70.0 && b.y1 < H as f64 - 80.0))
         .collect();
@@ -290,7 +300,7 @@ fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
                 .unwrap_or_else(|| panic!("toolbox button for {name}"));
         button.click();
         r.h.run_steps(3);
-        let all = seen(&r);
+        let all = seen(r);
         let Some(row) = all
             .iter()
             .filter(|(_, t, b)| t == label && b.is_some_and(|b| b.y0 > 20.0 && b.y1 < 70.0))
@@ -313,11 +323,103 @@ fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
         let words: Seen = bar.into_iter().map(|(i, t, _)| (i, t, None)).collect();
         found.extend(problems(&format!("{name} options"), &words));
     }
+    found
+}
+
+/// The parts of the window below the menu bar and above the status line,
+/// as words: for the panels, the dialogs and the palette (the canvas has
+/// none).
+fn window_words(r: &Run) -> Seen {
+    seen(r).into_iter().map(|(i, t, _)| (i, t, None)).collect()
+}
+
+fn click_menu(r: &mut Run, path: &[&str]) {
+    for (i, name) in path.iter().enumerate() {
+        let label = i18n::pseudo(name);
+        if i == 0 {
+            r.h.get_by_label_contains(&label).click();
+        } else if i + 1 < path.len() {
+            let want = format!("{label} ⏵");
+            r.h.get_by_label(&want).hover();
+        } else {
+            r.h.get_by_label_contains(&label).click();
+        }
+        r.h.run_steps(3);
+    }
+}
+
+/// LC-9, step 2 of the order of work: an open operation (its title,
+/// description, parameter labels and choices), the Gallery and the other
+/// panels, and the command palette show no English.
+fn panels(r: &mut Run) -> Vec<String> {
+    let mut found = Vec::new();
+    // An operation with sliders, and one with choices (Blur: method).
+    for path in [
+        &["Adjust", "Light"][..],
+        &["Filters", "Blur", "Gaussian"][..],
+    ] {
+        click_menu(r, path);
+        found.extend(problems(&format!("panel {path:?}"), &window_words(r)));
+    }
+    for tab in ["Gallery", "Layers", "History", "Assistant"] {
+        match r.h.query_by_label_contains(&i18n::pseudo(tab)) {
+            Some(b) => b.click(),
+            // Still in English: reported as English with the rest.
+            None => r.h.get_by_label_contains(tab).click(),
+        }
+        r.h.run_steps(3);
+        if tab == "Gallery" {
+            // The thumbnails are made in the background: wait until no
+            // more arrive.
+            let (mut last, mut quiet) = (0, 0);
+            for _ in 0..800 {
+                let now = seen(r)
+                    .iter()
+                    .filter(|(_, t, _)| t.contains("preview"))
+                    .count();
+                if now > 0 && now == last {
+                    quiet += 1;
+                    if quiet >= 12 {
+                        break;
+                    }
+                } else {
+                    quiet = 0;
+                    last = now;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+                r.h.run_steps(1);
+            }
+        }
+        found.extend(problems(&format!("{tab} panel"), &window_words(r)));
+    }
+    // The command palette.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    r.h.run_steps(3);
+    found.extend(problems("palette", &window_words(r)));
+    found
+}
+
+/// LC-9: in the pseudo-language the menus, the toolbox, the tool options
+/// bars, an open operation, the panels and the command palette show no
+/// English and nothing runs off the window (the open operation's and
+/// panels' words are checked, not their places).
+///
+/// Known gaps, as the interface is translated part by part (localization.md,
+/// Order of work, step 2), are in `l10n_gaps.txt`.
+#[test]
+fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
+    let _turn = one_at_a_time();
+    let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
+    assert_eq!(i18n::current(), Lang::Pseudo, "the setting is read");
+    let mut found = menus_and_tools(&mut r);
+    found.extend(panels(&mut r));
+    let stale = stale_gaps();
     assert!(
-        found.is_empty(),
-        "{} problems:\n{}",
+        found.is_empty() && stale.is_empty(),
+        "{} problems:\n{}\nthese lines of l10n_gaps.txt are no longer English on any screen, remove them:\n{}",
         found.len(),
-        found.join("\n")
+        found.join("\n"),
+        stale.join("\n")
     );
 }
 

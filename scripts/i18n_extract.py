@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The interface's translatable strings (docs/requirements/localization.md, LC-8).
 
-Collects every string literal passed to tr(), tr_ctx(), tr_args(), tr_n()
-and n_() in src/ into locales/pixtorium.pot, with where each is used, and
+Collects every string literal passed to tr(), tr_ctx(), tr_args(), tr_n(),
+en_args(), en_n() and n_() in src/, and the operation catalog's text
+(scripts/i18n_catalog.py), into locales/pixtorium.pot, with where each is used, and
 merges the messages into each locales/<tag>.po: new ones are added
 untranslated, translations already made are kept, and messages the code no
 longer uses are kept at the end as obsolete (#~) entries, which nothing
@@ -15,6 +16,8 @@ reads.
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -99,9 +102,10 @@ LIT = r'(?:"(?:[^"\\]|\\.)*"|r#*".*?"#*)'
 CALLS = [
     ("tr", re.compile(r"\btr\s*\(\s*(" + LIT + r")\s*,?\s*\)", re.S)),
     ("tr", re.compile(r"\bn_\s*\(\s*(" + LIT + r")\s*,?\s*\)", re.S)),
-    ("tr", re.compile(r"\btr_args\s*\(\s*(" + LIT + r")\s*,", re.S)),
-    ("ctx", re.compile(r"\btr_ctx\s*\(\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,?\s*\)", re.S)),
-    ("plural", re.compile(r"\btr_n\s*\(\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,", re.S)),
+    ("tr", re.compile(r"\b(?:tr_args|en_args)\s*\(\s*(" + LIT + r")\s*,", re.S)),
+    ("ctx", re.compile(r"\b(?:tr_ctx|nc_)\s*\(\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,?\s*\)", re.S)),
+    ("path", re.compile(r"(?<![.\w])(?:i18n::)?(?:p_|path)\s*\(\s*(" + LIT + r")\s*,?\s*\)", re.S)),
+    ("plural", re.compile(r"\b(?:tr_n|en_n)\s*\(\s*(" + LIT + r")\s*,\s*(" + LIT + r")\s*,", re.S)),
 ]
 
 
@@ -159,6 +163,10 @@ def collect():
         for kind, rx in CALLS:
             for m in rx.finditer(text):
                 line = text.count("\n", 0, m.start()) + 1
+                if kind == "path":
+                    for part in rust_string(m.group(1)).split(" › "):
+                        hits.append((m.start(), (None, part, None), f"{rel}:{line}"))
+                    continue
                 if kind == "tr":
                     key = (None, rust_string(m.group(1)), None)
                 elif kind == "ctx":
@@ -168,6 +176,11 @@ def collect():
                 hits.append((m.start(), key, f"{rel}:{line}"))
         for _, key, ref in sorted(hits):
             found.setdefault(key, []).append(ref)
+    # The catalog's text, which the interface translates where it shows it.
+    import i18n_catalog
+
+    for ctx, msgid, ref in i18n_catalog.messages(strip_comments):
+        found.setdefault((ctx, msgid, None), []).append(ref)
     return found
 
 

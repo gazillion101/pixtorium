@@ -116,3 +116,48 @@ Pixtorium.
 4. Chinese and Japanese with their font (LC-12).
 5. Arabic with joining and reordering (LC-13, LC-14).
 6. The site (pixtorium.com), separately.
+
+## How the code does it
+
+Conventions for step 2, so that the parts fit together (not requirements of
+their own; the numbered rules above are).
+
+- **Text made where it is shown:** `tr("Open…")`, `tr_args`, `tr_n` in the
+  UI code. A message made once and kept (the status line's text, a notice)
+  is made in the language of the moment, so it does not change when the
+  language does.
+- **Text stored in a table or constant:** written with `n_("…")` (or
+  `nc_("context", "…")`), translated with `tr` where it is shown, so what
+  is stored stays English (LC-2). A menu path such as
+  `Layer › Layer mask › Invert` is written `p_("…")` and shown with
+  `path(…)`: each part between the arrows is a message of its own.
+- **The operation catalog** (`engine/catalog.rs`, `fx.rs`, `develop.rs`)
+  stays English for agents (LC-2) and is translated only where the UI
+  shows it, through `ui/catalog_ui.rs`: `ui_title(op)`, `ui_description(op)`
+  (the text the panel shows, which is not the agent's description),
+  `ui_label(param)`, `ui_help(param)`, `ui_choice(option)`. The extraction
+  script reads the catalog's literals itself (`scripts/i18n_catalog.py`)
+  with contexts `operation`, `parameter`, `parameter help` and `choice`;
+  a unit test checks that everything the UI asks for is in the `.pot`.
+  The classic commands' titles are `n_` in `Cmd::title()` and shown with
+  `Cmd::ui_title()`.
+- **History** keeps its steps in English (they are in macros, sessions and
+  what agents read); the panel shows them through
+  `catalog_ui::history_shown(step)`, which translates the operation's
+  title, its settings and a look's name part by part.
+- **What the engine says to a person** (errors, notes) is English text,
+  which is also what agents read over MCP (LC-2). Where the text is made
+  from parts, the engine makes it with `en_args(template, args)` (or
+  `en_n` for a count): it returns the English text and remembers the
+  template and its arguments. The UI shows it with `i18n::shown(text)`,
+  which finds the template again and renders it in the current language;
+  a text made any other way is translated as a whole if the code lists it
+  with `n_`, else shown as it is. Agents never call `shown`.
+- **Search words** of the command palette are `nc_("search words", …)`:
+  translators give the words people of that language would type; the
+  English words are searched too.
+- **The pseudo-language test** (`tests/l10n.rs`) walks the menus, the tool
+  bars, an open operation, the panels and the palette. English still on a
+  screen is allowed only if it is a line of `tests/l10n_gaps.txt`; a line
+  that no screen shows in English any more fails the test, so the list only
+  shrinks, and it is empty when step 2 is done.
