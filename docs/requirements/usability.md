@@ -1901,6 +1901,28 @@ issues closed).
   private window or closes the tab before the page sees them (as UX-29
   says for Ctrl+W). The commands stay in their menus.
 
+- **UX-265 A longer language still fits.** Text is never cut off by the
+  window's edge or by its panel, and never runs into its neighbor, however
+  long the language makes it (German, Russian and French run 20 to 40%
+  longer than English, and the pseudo-language 40%; LC-9). The layout
+  gives way, not the words: the menu bar folds into one menu when its
+  names no longer fit (not only under 700 points); the dock's tabs show
+  only the open tab's name, the others as icons with their names on hover
+  and for screen readers, when the names do not all fit, and the dock is
+  then as wide as it can be (520 points), so its rows have room; the footer's Reset, Cancel and Apply wrap, Apply first, when they
+  do not fit in one row, and Preview, Hold to compare and Split wrap as
+  before; long descriptions and hints wrap; the tool options bars scroll
+  sideways (UX-257), as does the phone's sheet (UX-39). Where English
+  already fits, nothing moves. An e2e test (tests/l10n.rs) runs the menu
+  bar, the status line, the dock with an open operation (sliders, choices,
+  a histogram, a table), Layers, Gallery, History, Assistant and its
+  settings, and the dialogs, in the pseudo-language at 640, 760, 900,
+  1058, 1400 and 1920 points, and fails on any text outside the window
+  (or, for the dock, within its frame's 8-point margin of the edge), on
+  words of the menu bar or the status line that overlap, and on an Apply
+  button out of reach. Finding (the migration): at 1400 points the
+  Operation panel's Apply and the Assistant tab ran past the window.
+
 - **UX-262 The command search finds the Layer menu.** Ctrl+K finds every
   Layer menu command by its name (New layer, Duplicate layer, Delete
   layer, Layer mask › Add from selection, Invert, Delete, Refine edge,

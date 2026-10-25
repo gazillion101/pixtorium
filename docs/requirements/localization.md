@@ -72,8 +72,11 @@ Pixtorium.
   e2e test runs the main screens in it and fails on any visible English
   text (a string not passed through `tr`) and on text running off the
   window (the tool options bar, which scrolls sideways when it is too long
-  (UX-257), is checked for words only). This is how German's and Russian's
-  longer words are found before they ship.
+  (UX-257), is checked for words only). A second test runs the menu bar,
+  the status line, the dock's panels and the dialogs at six window widths
+  from 640 to 1920 points and fails on text outside the window, words that
+  overlap and an Apply out of reach (UX-265). This is how German's and
+  Russian's longer words are found before they ship.
 - **LC-10 Translations are made with a language model and reviewed by
   native speakers before a language is listed as finished.** Until then a
   language is marked "(beta)" in View › Language. A glossary per language
