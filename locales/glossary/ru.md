@@ -96,7 +96,7 @@ Reviewer notes:
 - Lock is "Закрепить" (Adobe), including "Закрепить все".
 - Technical parameter names in backticks or code form (`angle`, key_color,
   add_curves_file, resize:, crop:) are kept in English, as agents see them.
-- The About-box link text "Picture Man on GitHub" became "Picture Man на GitHub".
+- The About-box link text keeps its Latin name and translates only "on GitHub" ("на GitHub").
 - Unsure: "Look" -> "Стиль" (collides with layer styles); "Whose way"
   -> "Чья манера"; "Hot wax" -> "Горячий воск"; the texture names (Bondery,
   Ceramc, Clash, Mohave, Rainform...) are guesses at what the originals mean.
