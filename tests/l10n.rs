@@ -337,6 +337,55 @@ const TOOLS: &[&str] = &[
     "Crop",
 ];
 
+/// UX-266: brings the named tool's button into its toolbox slot, by its
+/// group's flyout when the slot shows another tool (checking the flyout).
+fn reach_tool(r: &mut Run, name: &'static str, found: &mut Vec<String>) {
+    let label = tr(name);
+    let in_slot = |r: &Run| {
+        r.h.query_all_by_label_contains(label)
+            .find(|n| {
+                n.accesskit_node()
+                    .bounding_box()
+                    .is_some_and(|b| b.x1 < 60.0)
+            })
+            .is_some()
+    };
+    // UX-266: a tool the slot does not show is in its group's flyout.
+    if !in_slot(r) {
+        let group = match name {
+            "Magic wand" => "Selection tools",
+            "Spot healing" => "Painting tools",
+            "Eyedropper" | "Ruler" => "Picking tools",
+            _ => "Drawing tools",
+        };
+        let marker =
+            r.h.query_all_by_label_contains(tr(group))
+                .find(|n| {
+                    n.accesskit_node()
+                        .bounding_box()
+                        .is_some_and(|b| b.x1 < 60.0)
+                })
+                .unwrap_or_else(|| panic!("the flyout marker for {group}"));
+        marker.click();
+        r.h.run_steps(3);
+        let flyout: Seen = seen(r)
+            .into_iter()
+            .filter(|(_, _, b)| b.is_some_and(|b| b.x0 > 50.0 && b.x1 < 320.0 && b.y0 > 70.0))
+            .collect();
+        found.extend(problems(&format!("flyout {group}"), &flyout));
+        let item =
+            r.h.query_all_by_label_contains(label)
+                .find(|n| {
+                    n.accesskit_node()
+                        .bounding_box()
+                        .is_some_and(|b| b.x0 > 50.0 && b.x1 < 320.0)
+                })
+                .unwrap_or_else(|| panic!("flyout item for {name}"));
+        item.click();
+        r.h.run_steps(3);
+    }
+}
+
 fn open_menu(r: &mut Run, path: &[&'static str]) -> Seen {
     let before = seen(r);
     for (i, name) in path.iter().enumerate() {
@@ -394,11 +443,12 @@ fn menus_and_tools(r: &mut Run) -> Vec<String> {
         .into_iter()
         .filter(|(_, _, b)| b.is_some_and(|b| b.x1 < 60.0 && b.y0 > 70.0 && b.y1 < H as f64 - 80.0))
         .collect();
-    assert!(toolbox.len() >= 12, "{toolbox:?}");
+    assert!(toolbox.len() >= 8, "{toolbox:?}");
     found.extend(problems("toolbox", &toolbox));
     // Each tool's options bar: the row that starts with the tool's name.
     for name in TOOLS {
         let label = tr(name);
+        reach_tool(r, name, &mut found);
         let button =
             r.h.get_all_by_label_contains(label)
                 .find(|n| {
@@ -637,6 +687,7 @@ fn status_line(_shared: &mut Run) -> Vec<String> {
     // The hint for each tool, over the whole image and over a selection.
     for name in TOOLS {
         let label = tr(name);
+        reach_tool(r, name, &mut found);
         r.h.get_all_by_label_contains(label)
             .find(|n| {
                 n.accesskit_node()

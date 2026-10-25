@@ -557,6 +557,10 @@ pub struct App {
     active: usize,
     next_id: u64,
     tools: Tools,
+    /// UX-266: the tool each toolbox slot shows (the group's last used),
+    /// and the slot whose flyout is open.
+    slot_tool: [Tool; tools::GROUPS.len()],
+    flyout: Option<usize>,
     params: OpParams,
     show_toolbox: bool,
     state: State,
@@ -1113,6 +1117,8 @@ impl App {
             next_id: 1,
             tools,
             params,
+            slot_tool: std::array::from_fn(|i| tools::GROUPS[i].tools[0]),
+            flyout: None,
             show_toolbox: loaded.show_toolbox,
             state: State::Idle,
             dialog: None,
@@ -6897,7 +6903,8 @@ impl App {
                     .find(|t| t.here() && i.key_pressed(t.key()))
             });
             if let Some(t) = tool {
-                self.tools.tool = t;
+                // UX-266: the key of the tool in use goes on round its group.
+                self.tools.tool = t.after_key(self.tools.tool, cfg!(target_arch = "wasm32"));
             }
         }
         self.transform_guard();

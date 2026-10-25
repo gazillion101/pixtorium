@@ -115,6 +115,85 @@ impl Tool {
     ];
 }
 
+/// UX-266: the toolbox shows one slot per group of related tools.
+pub struct Group {
+    pub name: &'static str,
+    pub tools: &'static [Tool],
+}
+
+/// The toolbox's slots, top to bottom. Every tool is in exactly one.
+pub const GROUPS: [Group; 7] = [
+    Group {
+        name: n_("Move"),
+        tools: &[Tool::Move],
+    },
+    Group {
+        name: n_("Selection tools"),
+        tools: &[
+            Tool::Rect,
+            Tool::Ellipse,
+            Tool::Polygon,
+            Tool::Lasso,
+            Tool::Wand,
+            Tool::Object,
+        ],
+    },
+    Group {
+        name: n_("Text"),
+        tools: &[Tool::Text],
+    },
+    Group {
+        name: n_("Painting tools"),
+        tools: &[Tool::Brush, Tool::Heal],
+    },
+    Group {
+        name: n_("Drawing tools"),
+        tools: &[Tool::Shape, Tool::Gradient],
+    },
+    Group {
+        name: n_("Picking tools"),
+        tools: &[Tool::Eyedropper, Tool::Ruler],
+    },
+    Group {
+        name: n_("Crop"),
+        tools: &[Tool::Crop],
+    },
+];
+
+impl Tool {
+    /// The index in `GROUPS` of the slot this tool lives in.
+    pub fn group(self) -> usize {
+        GROUPS
+            .iter()
+            .position(|g| g.tools.contains(&self))
+            .expect("every tool is in a group")
+    }
+
+    /// The tools of a slot this build has.
+    pub fn group_tools(group: usize, web: bool) -> Vec<Tool> {
+        GROUPS[group]
+            .tools
+            .iter()
+            .copied()
+            .filter(|t| t.here_on(web))
+            .collect()
+    }
+
+    /// The key of `self` was pressed with `current` active: the tool to
+    /// switch to. Pressing the key of the tool in use goes on to the next
+    /// tool of its group (and round), so a repeated key cycles the group.
+    pub fn after_key(self, current: Tool, web: bool) -> Tool {
+        if self != current {
+            return self;
+        }
+        let tools = Tool::group_tools(self.group(), web);
+        match tools.iter().position(|&t| t == self) {
+            Some(i) => tools[(i + 1) % tools.len()],
+            None => self,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Edge {
@@ -564,5 +643,36 @@ mod vary_tests {
         assert!((only_hue[1] - s).abs() < 0.02 && (only_hue[2] - v).abs() < 0.02);
         let darker = crate::ui::widgets::to_hsv(vary(c, [0, 0, 50], [0.0, 0.0, -1.0]));
         assert!((darker[2] - (v - 0.5)).abs() < 0.02, "{darker:?}");
+    }
+}
+
+#[cfg(test)]
+mod group_tests {
+    use super::*;
+
+    /// UX-266: every tool is in exactly one slot, the slots are few, and a
+    /// repeated key cycles the slot.
+    #[test]
+    fn the_groups_hold_every_tool_once() {
+        for t in Tool::ALL {
+            let n = GROUPS.iter().filter(|g| g.tools.contains(&t)).count();
+            assert_eq!(n, 1, "{}", t.name());
+        }
+        let total: usize = GROUPS.iter().map(|g| g.tools.len()).sum();
+        assert_eq!(total, Tool::ALL.len());
+        assert!(GROUPS.len() <= 8);
+    }
+
+    #[test]
+    fn a_repeated_key_cycles_its_group() {
+        // A key of another tool just picks that tool.
+        assert_eq!(Tool::Brush.after_key(Tool::Rect, false), Tool::Brush);
+        assert_eq!(Tool::Rect.after_key(Tool::Rect, false), Tool::Ellipse);
+        assert_eq!(Tool::Object.after_key(Tool::Object, false), Tool::Rect);
+        // The web has no Object selection: the cycle skips it.
+        assert_eq!(Tool::Wand.after_key(Tool::Wand, true), Tool::Rect);
+        assert_eq!(Tool::Wand.after_key(Tool::Wand, false), Tool::Object);
+        // A tool alone in its group stays.
+        assert_eq!(Tool::Text.after_key(Tool::Text, false), Tool::Text);
     }
 }
