@@ -468,7 +468,15 @@ impl App {
             } else {
                 tr("Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…")
             };
-            let w = (ui.available_width() - 200.0).max(120.0);
+            let guide = format!(
+                "{} {}",
+                icon::GRADUATION_CAP,
+                tr(assistant::guide_label(self.assist.guided))
+            );
+            let ask = format!("{} {}", icon::PAPER_PLANE_RIGHT, tr("Ask"));
+            let stop = format!("{} {}", icon::STOP, tr("Stop"));
+            let reserve = super::widgets::prompt_buttons_width(ui, &guide, &ask, &stop, 200.0);
+            let w = (ui.available_width() - reserve).max(120.0);
             let input = &mut self.assist.input;
             let edit = super::widgets::with_placeholder(ui, |ui| {
                 ui.add_enabled(

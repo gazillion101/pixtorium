@@ -371,6 +371,23 @@ pub fn text_width(ui: &egui::Ui, text: &str) -> f32 {
         .x
 }
 
+/// UX-265: what the prompt bar's buttons need to the right of the text
+/// field: the Guide me toggle and the Ask (or Stop) button as they read in
+/// this language, with their padding and spacing; never less than `least`
+/// (the room English needs, kept so its layout does not change).
+pub fn prompt_buttons_width(ui: &egui::Ui, guide: &str, ask: &str, stop: &str, least: f32) -> f32 {
+    let pad = 2.0 * ui.spacing().button_padding.x;
+    let gap = ui.spacing().item_spacing.x;
+    let measured = text_width(ui, guide)
+        + pad
+        + gap
+        + text_width(ui, ask).max(text_width(ui, stop))
+        + pad
+        + gap
+        + 40.0;
+    measured.max(least)
+}
+
 pub fn section(ui: &mut egui::Ui, title: &str) {
     ui.add_space(4.0);
     ui.label(

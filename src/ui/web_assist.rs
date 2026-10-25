@@ -237,7 +237,15 @@ impl App {
                 tr("Ask the assistant"),
             );
             let busy = self.web_assist.busy();
-            let w = (ui.available_width() - 190.0).max(120.0);
+            let guide = format!(
+                "{} {}",
+                icon::GRADUATION_CAP,
+                tr(crate::assistant::guide_label(self.web_assist.guided))
+            );
+            let ask = format!("{} {}", icon::PAPER_PLANE_RIGHT, tr("Ask"));
+            let stop = format!("{} {}", icon::STOP, tr("Stop"));
+            let reserve = super::widgets::prompt_buttons_width(ui, &guide, &ask, &stop, 190.0);
+            let w = (ui.available_width() - reserve).max(120.0);
             let hint = if self.web_assist.guided {
                 tr(crate::assistant::GUIDE_HINT)
             } else {

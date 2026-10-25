@@ -1213,6 +1213,18 @@ fn sweep(w: f32, h: f32) -> Vec<String> {
     found.extend(overlapping(&at("menu bar"), &top));
     found.extend(runs_off(&at("status line"), &bottom));
     found.extend(overlapping(&at("status line"), &bottom));
+    // The prompt bar's buttons (the bar is made for the longest of them).
+    for word in ["Ask", "Guide me"] {
+        for b in r.h.query_all_by_label_contains(&i18n::pseudo(word)) {
+            if let Some(rect) = b.accesskit_node().bounding_box()
+                && rect.x1 > w as f64
+            {
+                found.push(format!(
+                    "the prompt bar's {word} runs off the window at {w} points"
+                ));
+            }
+        }
+    }
     // Operations: sliders, choices, a histogram editor, and a table.
     for (query, title) in [
         ("light", "Light"),
@@ -1298,6 +1310,49 @@ fn sweep(w: f32, h: f32) -> Vec<String> {
 /// (a phone's, a narrow window's, the usual, and wide ones): no text runs
 /// off the window or into its neighbor, Apply stays in reach, and the
 /// menu bar folds into one menu before its names no longer fit.
+/// UX-265: the real languages, not only the pseudo-language: in each of
+/// them the main screen (the menu bar, the status line, the dock, the prompt
+/// bar's buttons) stays inside the window at common widths. German, French,
+/// Russian and the other Latin or Cyrillic languages are the longest.
+#[test]
+fn the_real_languages_fit_the_main_screen() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    for tag in ["es", "fr", "de", "it", "ru", "zh-Hans", "ja", "ar"] {
+        for (w, h) in [(900.0, 800.0), (1058.0, 800.0), (1400.0, 900.0)] {
+            let r = start_sized(
+                &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+                true,
+                w,
+                h,
+            );
+            let at = |name: &str| format!("{name} in {tag} at {w} points");
+            let (top, bottom) = bar_rows(&r);
+            found.extend(runs_off(&at("menu bar"), &top));
+            found.extend(overlapping(&at("menu bar"), &top));
+            found.extend(runs_off(&at("status line"), &bottom));
+            found.extend(overlapping(&at("status line"), &bottom));
+            found.extend(runs_off(&at("the dock"), &panel_nodes(&r)));
+            for word in ["Ask", "Guide me"] {
+                for b in r.h.query_all_by_label_contains(i18n::tr(word)) {
+                    if let Some(rect) = b.accesskit_node().bounding_box()
+                        && rect.x1 > w as f64
+                    {
+                        found.push(at(&format!("the prompt bar's {word} runs off the window")));
+                    }
+                }
+            }
+        }
+    }
+    i18n::set(Lang::En);
+    assert!(
+        found.is_empty(),
+        "{} problems:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
 #[test]
 fn long_text_fits_the_window_at_every_width() {
     let _turn = one_at_a_time();
