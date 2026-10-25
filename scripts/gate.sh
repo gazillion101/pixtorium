@@ -31,7 +31,7 @@ fi
 cargo test >"$log/test" 2>&1 \
   || { echo "TESTS FAILED"; grep -E "FAILED|panicked" -A4 "$log/test" | head -30; fail=1; }
 grep -E "^test result" "$log/test" | sort | uniq -c
-python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py >"$log/stats" 2>&1 \
+python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py >"$log/stats" 2>&1 \
   || { echo "STATS TESTS FAILED"; tail -5 "$log/stats"; fail=1; }
 if [ "${1:-}" = "--web" ] || [ "${2:-}" = "--web" ]; then
   scripts/build-site.sh >"$log/site" 2>&1 \

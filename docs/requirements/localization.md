@@ -86,23 +86,53 @@ Pixtorium.
 
 - **LC-11 Latin and Cyrillic** (Spanish, French, German, Italian,
   Russian) need nothing new: the interface font has them.
-- **LC-12 Chinese and Japanese** need a font with their characters. A
-  Noto Sans CJK font, cut down to the characters the translations use plus
-  the common ones (about 3,500 per language), is added when the language
-  is chosen: in the desktop app it is bundled; on the web it is fetched
-  then, so people using other languages never download it. The text
-  people type (layer names, text layers) uses the system's fonts as now.
+- **LC-12 Chinese and Japanese** need a font with their characters. Noto
+  Sans SC and Noto Sans JP (SIL Open Font License), cut down by
+  `scripts/make_fonts.py` to GB2312 level 1 (3,755 hanzi) or JIS X 0208
+  level 1 (2,965 kanji), their symbols and kana, fullwidth forms,
+  punctuation, ASCII, and every character of the language's translations
+  (about 4,700 and 3,800 characters; 0.87 MB and 0.92 MB), live in
+  `assets/fonts/`. A test fails when a translation uses a character the
+  font lacks (regenerate the fonts after translating). The font is added
+  after the interface font when the language is chosen, at once, and
+  dropped when another language is chosen. Desktop: all the fonts are in
+  the program (about 1.9 MB; reading one costs microseconds, so
+  nothing is measurable at start-up). Web: the font is fetched when the
+  language needs it, from `/app/fonts/<name>-<hash>.otf` (a name with a
+  hash of the content, cached for a year like the other hashed files), so
+  people using other languages never download it; if the fetch fails the
+  status line says the text may show as boxes and choosing the language
+  again tries again. The text people type (layer names, text layers) is
+  drawn with the system's fonts as before. The names View › Language
+  lists the three languages by (简体中文, 日本語, العربية) are always
+  drawable: a few glyphs of each are in the program in every language
+  (8 KB). The fonts' licenses are in `assets/fonts/` and NOTICE.
 - **LC-13 Arabic** is written right to left with letters joined. The
   interface toolkit draws neither, so Pixtorium joins the letters and puts
-  each line in reading order before drawing it: labels, messages and
-  descriptions read correctly. The layout itself stays left to right
-  (menus on the left, sliders growing to the right) **(ours: a mirrored
+  each line in reading order before drawing it, where a translation leaves
+  `tr` (`src/arabic.rs`; cached by text, so it costs nothing per frame):
+  each letter in its initial, medial, final or isolated form from the
+  Presentation Forms blocks, with the lam-alef ligatures, then the line
+  in visual order by the Unicode bidirectional rules for a right-to-left
+  paragraph (a compact version: letters, numbers, separators, mirrored
+  brackets). It is about 400 lines, with no dependencies, and adds a
+  few KB to the program. Noto Sans Arabic (OFL), cut down to the Arabic
+  block and Presentation Forms (71 KB), is added like the Chinese and
+  Japanese fonts. Vowel marks are not drawn (the toolkit cannot place
+  them). **Not done:** the layout stays left to right (menus on the left,
+  sliders growing to the right, labels left-aligned) **(ours: a mirrored
   layout needs right-to-left support in the toolkit itself; it is
-  revisited when the toolkit has it)**. Arabic is listed as "(beta)" until
-  a native speaker has reviewed it with this layout.
+  revisited when the toolkit has it)**; and a paragraph that wraps onto
+  several lines is put in order as one line, so its wrapped lines read in
+  the wrong order (short labels, messages and one-line descriptions are
+  right; long wrapped paragraphs need the toolkit's layout to be
+  right-to-left too). Arabic is listed as "(beta)" until a native speaker
+  has reviewed it with this layout.
 - **LC-14** Text that mixes scripts (an English operation name inside an
   Arabic sentence, a file name) keeps each part readable in its own
-  direction.
+  direction: Latin words and numbers keep their order inside the Arabic
+  line, and the line is put in order after the names and numbers are
+  filled in, so each lands where it reads right.
 
 ## Order of work
 

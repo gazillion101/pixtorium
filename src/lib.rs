@@ -2,6 +2,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ai;
+pub mod arabic;
 pub mod assistant;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
@@ -9,6 +10,7 @@ pub mod cli;
 pub mod connect;
 pub mod core;
 pub mod engine;
+pub mod fonts;
 pub mod formats;
 pub mod gpu;
 pub mod i18n;
