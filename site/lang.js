@@ -11,10 +11,15 @@
   // first) that the page has an alternate for, if it is not this page's own.
   // `alternates` maps hreflang values (en, es, zh-Hans …) to addresses.
   function pick(languages, alternates, current) {
+    var traditional = false;
     for (var i = 0; i < languages.length; i++) {
       var tag = String(languages[i] || '').toLowerCase();
-      // Traditional Chinese is not Simplified: nothing is offered for it.
-      if (/^zh-(hant|tw|hk|mo)/.test(tag)) continue;
+      // Traditional Chinese is not Simplified: nothing is offered for it,
+      // and the bare "zh" browsers list after it (zh-TW, zh, en) is the
+      // same preference, not Simplified; only an explicit zh-CN, zh-SG or
+      // zh-Hans after it asks for Simplified.
+      if (/^zh-(hant|tw|hk|mo)/.test(tag)) { traditional = true; continue; }
+      if (traditional && tag === 'zh') continue;
       var found = null;
       Object.keys(alternates).forEach(function (h) {
         var l = h.toLowerCase();

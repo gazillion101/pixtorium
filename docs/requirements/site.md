@@ -351,7 +351,9 @@ Japanese.
   (and the site has), a thin bar offers that language by its own name, once
   (`site/lang.js`, scripts from the site only, W-8; dismissing it, or
   following it, is remembered in the browser, never in a cookie). Traditional
-  Chinese is not offered Simplified.
+  Chinese is not offered Simplified, including through the bare `zh` that
+  browsers list after zh-TW (zh-TW, zh, en); only an explicit zh-CN, zh-SG or
+  zh-Hans asks for it.
 - **W-37 Right to left.** Arabic pages are right to left (`dir="rtl"`): the
   layout mirrors (the style sheet uses start and end, not left and right),
   the language menu opens toward the page's inside, and Latin names and
