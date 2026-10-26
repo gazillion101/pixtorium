@@ -10,7 +10,7 @@
 
 use crate::core::{Image, Rect};
 use crate::ops::fx::texture_fill::craquelure::{fbm, hash, noise, unit};
-use crate::ops::rain::sample;
+use crate::ops::rain::{blur_field, sample};
 
 /// Frosted window's settings.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -86,6 +86,189 @@ fn wiped(w: usize, h: usize, n: usize, seed: u32) -> Vec<f32> {
     mask
 }
 
+/// A small, fast random source: the same seed, the same ice.
+struct Rng(u32);
+
+impl Rng {
+    fn new(seed: u32) -> Self {
+        Rng(seed.wrapping_mul(2_654_435_761) | 1)
+    }
+    fn next(&mut self) -> f32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        (self.0 >> 8) as f32 / 16_777_216.0
+    }
+}
+
+/// One growing frond: a stem or a branch of one.
+struct Tip {
+    x: f32,
+    y: f32,
+    angle: f32,
+    /// The direction of what it grows from, which it curves toward.
+    parent: f32,
+    len: f32,
+    width: f32,
+    depth: u32,
+    id: u16,
+}
+
+/// How deep the branching goes: the stem, its branches, theirs, and twigs.
+const DEPTH: u32 = 3;
+
+/// Ice as ferns, 0..1: stems start at the border and grow inward where
+/// there is frost (`thick` > 0), put out branches that sweep forward, which
+/// put out their own, down to twigs; every frond is fullest in the middle
+/// of its length. A tip that runs into the ice of another stem stops, so
+/// the fronds fill the glass without crossing, with clear glass between.
+fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -> Vec<f32> {
+    let mut ice = vec![0.0f32; w * h];
+    let mut owner = vec![0u16; w * h];
+    let mut rng = Rng::new(seed ^ 0xfe12);
+    let m = w.min(h) as f32;
+    let seg = (size * 0.55).max(1.0);
+    let (wf, hf) = (w as f32, h as f32);
+    let mut stack: Vec<Tip> = Vec::new();
+    let mut id = 0u16;
+    // Where stems start: along the border, and a few inside the frost.
+    let step = (size * 10.0).max(7.0);
+    let mut starts: Vec<(f32, f32, f32)> = Vec::new();
+    let mut at = 0.0;
+    while at < wf {
+        starts.push((at, 0.0, std::f32::consts::FRAC_PI_2));
+        starts.push((wf - at, hf - 1.0, -std::f32::consts::FRAC_PI_2));
+        at += step * (0.5 + rng.next());
+    }
+    at = 0.0;
+    while at < hf {
+        starts.push((0.0, hf - at, 0.0));
+        starts.push((wf - 1.0, at, std::f32::consts::PI));
+        at += step * (0.5 + rng.next());
+    }
+    for _ in 0..((w * h) as f32 / (size * size * 2500.0) * amount) as usize {
+        let (x, y) = (rng.next() * wf, rng.next() * hf);
+        if thick[(y as usize).min(h - 1) * w + (x as usize).min(w - 1)] > 0.5 {
+            starts.push((x, y, rng.next() * std::f32::consts::TAU));
+        }
+    }
+    let mut budget = 14_000_000usize;
+    for (x, y, inward) in starts {
+        id = id.wrapping_add(1).max(1);
+        stack.push(Tip {
+            x,
+            y,
+            angle: inward + (rng.next() - 0.5) * 1.7,
+            parent: inward,
+            len: m * (0.2 + 0.4 * rng.next()) * (0.6 + amount),
+            width: size * 0.75,
+            depth: 0,
+            id,
+        });
+        while let Some(t) = stack.pop() {
+            let (mut x, mut y, mut a) = (t.x, t.y, t.angle);
+            let gap = size * (1.4 - 0.1 * t.depth as f32);
+            // Each frond bends its own way, slowly.
+            let bend = (rng.next() - 0.5) * if t.depth == 0 { 0.03 } else { 0.02 };
+            let (mut run, mut since) = (0.0f32, 0.0f32);
+            while run < t.len && budget > 0 {
+                budget -= 1;
+                a += (rng.next() - 0.5) * 0.1 + bend;
+                if t.depth > 0 {
+                    a += (t.parent - a) * 0.05;
+                }
+                let (nx, ny) = (x + a.cos() * seg, y + a.sin() * seg);
+                // Ice only where there is frost.
+                if nx < 0.0
+                    || ny < 0.0
+                    || nx >= wf
+                    || ny >= hf
+                    || thick[ny as usize * w + nx as usize] < 0.03
+                {
+                    break;
+                }
+                let frac = run / t.len;
+                let (w0, w1) = (
+                    t.width * (1.0 - 0.65 * frac),
+                    t.width * (1.0 - 0.65 * (frac + seg / t.len)),
+                );
+                stamp(
+                    &mut ice,
+                    &mut owner,
+                    (w, h),
+                    (x, y),
+                    (nx, ny),
+                    (w0, w1),
+                    t.id,
+                );
+                x = nx;
+                y = ny;
+                run += seg;
+                since += seg;
+                let i = y as usize * w + x as usize;
+                if t.depth > 0 && run > 2.0 * seg && owner[i] != 0 && owner[i] != t.id {
+                    break;
+                }
+                if t.depth < DEPTH && since >= gap && t.len - run > 2.5 * seg {
+                    since = 0.0;
+                    // Fullest in the middle of the frond's length.
+                    let fullness = 0.15 + (std::f32::consts::PI * run / t.len).sin().powf(0.6);
+                    for side in [1.0f32, -1.0] {
+                        let blen = t.len * 0.36 * fullness * (0.8 + 0.4 * rng.next());
+                        if rng.next() < 0.78 && blen > 2.2 * seg {
+                            stack.push(Tip {
+                                x,
+                                y,
+                                angle: a + side * (0.62 + 0.3 * rng.next()),
+                                parent: a,
+                                len: blen.min(t.len - run),
+                                width: t.width * 0.5,
+                                depth: t.depth + 1,
+                                id: t.id,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ice
+}
+
+/// Draws a tapering line from `a` to `b` (widths `wd` at each end) into
+/// `ice`, soft at the edge, and claims its pixels for `id`.
+fn stamp(
+    ice: &mut [f32],
+    owner: &mut [u16],
+    (w, h): (usize, usize),
+    (x0, y0): (f32, f32),
+    (x1, y1): (f32, f32),
+    (wa, wb): (f32, f32),
+    id: u16,
+) {
+    let reach = wa.max(wb) * 0.5 + 1.5;
+    let (lo_x, hi_x) = (x0.min(x1) - reach, x0.max(x1) + reach);
+    let (lo_y, hi_y) = (y0.min(y1) - reach, y0.max(y1) + reach);
+    let (dx, dy) = (x1 - x0, y1 - y0);
+    let len2 = (dx * dx + dy * dy).max(1e-6);
+    for py in (lo_y.floor().max(0.0) as usize)..(hi_y.ceil().max(0.0) as usize).min(h) {
+        for px in (lo_x.floor().max(0.0) as usize)..(hi_x.ceil().max(0.0) as usize).min(w) {
+            let (fx, fy) = (px as f32 + 0.5 - x0, py as f32 + 0.5 - y0);
+            let t = ((fx * dx + fy * dy) / len2).clamp(0.0, 1.0);
+            let d = ((fx - t * dx).powi(2) + (fy - t * dy).powi(2)).sqrt();
+            let r = ((wa + (wb - wa) * t) * 0.5).max(0.4);
+            let cover = (r + 0.5 - d).clamp(0.0, 1.0);
+            if cover > 0.0 {
+                let i = py * w + px;
+                ice[i] = ice[i].max(cover);
+                if cover > 0.5 && owner[i] == 0 {
+                    owner[i] = id;
+                }
+            }
+        }
+    }
+}
+
 /// Frosted window over `roi` of `src`; pixels outside it are unchanged.
 pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
     let mut out = src.clone();
@@ -127,7 +310,6 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
     // How thick the frost is, and the crystals' height.
     let mut thick = vec![0.0f32; w * h];
     let mut crystal = vec![0.0f32; w * h];
-    let (cx, cy) = (w as f32 * 0.5, h as f32 * 0.5);
     for y in 0..h {
         for x in 0..w {
             let i = y * w + x;
@@ -146,49 +328,21 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
             let raw = amount * base * patchy * (1.0 - wp);
             let t = (smooth(0.08, 0.7, raw) + 0.35 * amount * heap).clamp(0.0, 1.0);
             thick[i] = t;
-            if t <= 0.0 {
-                continue;
-            }
-            // Crystals grow inward along the lines to the middle, with
-            // barbs at an angle, like a fern: coordinates are the distance
-            // from the middle and the arc across (so the pattern turns
-            // smoothly), a cross-fade hides the seam of the angle.
-            let (vx, vy) = (fx - cx, fy - cy);
-            let r = (vx * vx + vy * vy).sqrt();
-            let th = vy.atan2(vx);
-            let feather = |q: f32, da: f32| {
-                let (sa, ca) = da.sin_cos();
-                let u = r * ca + q * sa;
-                let v = -r * sa + q * ca;
-                let n = noise(u / (size * 6.0), v / (size * 1.5), s ^ 0xc57)
-                    + 0.35 * noise(u / (size * 2.5), v / (size * 0.7), s ^ 0x2d3);
-                let ridge = 1.0 - (n * 2.0).abs().min(1.0);
-                ridge * ridge
-            };
-            let arc = 0.5 * m;
-            // One barb direction in a patch, the other in the next.
-            let both = |q: f32| {
-                let pick = smooth(
-                    -0.1,
-                    0.1,
-                    noise(r / (size * 45.0), q / (size * 30.0), s ^ 0x55e),
-                );
-                feather(q, 0.55) * pick + feather(q, -0.55) * (1.0 - pick)
-            };
-            let seam = smooth(2.8, std::f32::consts::PI, th.abs());
-            let q = th * arc;
-            let other = (th - std::f32::consts::TAU * th.signum()) * arc;
-            let c = if seam <= 0.0 {
-                both(q)
-            } else if seam >= 1.0 {
-                both(other)
-            } else {
-                both(q) * (1.0 - seam) + both(other) * seam
-            };
-            let c = c * 0.9 + 0.22 * (0.5 + noise(fx / (size * 0.5), fy / (size * 0.5), s ^ 0x1a2));
-            crystal[i] = c.clamp(0.0, 1.0);
         }
     }
+    // The crystals: ferns of ice grown inward from the border where there is
+    // frost, over a fine grain.
+    let ice = ferns(w, h, &thick, size, amount, s);
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            if thick[i] > 0.0 {
+                let grain = noise(x as f32 / (size * 0.5), y as f32 / (size * 0.5), s ^ 0x1a2);
+                crystal[i] = (ice[i] * 0.96 + 0.07 * (0.5 + grain)).clamp(0.0, 1.0);
+            }
+        }
+    }
+    let fuzz = blur_field(&ice, w, h, ((size * 1.3) as usize).max(1));
     // Behind the frost: the picture bent a little by the crystals, then
     // blurred more where the frost is thicker.
     let jitter = 2.4 * size;
@@ -226,17 +380,23 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
                 area.get(x, y).map(|v| v as f32)
             } else {
                 let (a, b, c) = (bent.get(x, y), soft1.get(x, y), soft2.get(x, y));
-                let (lo, hi) = if t < 0.5 { (a, b) } else { (b, c) };
-                let f = if t < 0.5 { t * 2.0 } else { (t - 0.5) * 2.0 };
+                // Sharp between the fronds, a little soft where the frost is
+                // thick.
+                let f1 = (t * 1.4).min(1.0);
+                let f2 = 0.4 * t * t;
                 let through: [f32; 3] = std::array::from_fn(|k| {
-                    let v = lo[k] as f32 * (1.0 - f) + hi[k] as f32 * f;
-                    // The picture itself goes cold behind the frost.
-                    v * (1.0 - 0.12 * chill * t) + 255.0 * 0.12 * chill * t * [0.78, 0.9, 1.0][k]
+                    let v = (a[k] as f32 * (1.0 - f1) + b[k] as f32 * f1) * (1.0 - f2)
+                        + c[k] as f32 * f2;
+                    // Between the fronds the glass is darker and colder, so the
+                    // ice stands out against it.
+                    let d = 0.3 * t * (0.5 + 0.5 * chill);
+                    v * (1.0 - d) + [70.0, 100.0, 140.0][k] * d
                 });
                 // Crystals catch the light from the upper left.
                 let cr = crystal[i];
-                let shade = (at(xi - 1, yi - 1) - at(xi + 1, yi + 1)) * 1.6;
-                let white_amt = (t * (0.38 + 0.45 * cr) + 0.12 * shade * t).clamp(0.0, 0.95);
+                let shade = (at(xi - 1, yi - 1) - at(xi + 1, yi + 1)) * 2.4;
+                let white_amt =
+                    (t * (0.04 + 0.9 * cr + 0.06 * fuzz[i]) + 0.14 * shade * t).clamp(0.0, 0.96);
                 std::array::from_fn(|k| {
                     let lit = tint[k] + 28.0 * shade.max(0.0) * t;
                     through[k] * (1.0 - white_amt) + lit * white_amt
@@ -265,6 +425,62 @@ mod tests {
             }
         }
         img
+    }
+
+    /// The ice is ferns: it covers part of the frosted glass, not all of it
+    /// or none, is thicker near the border where the stems start, has
+    /// detail at every scale (a fine-grained pattern, not blobs) and is the
+    /// same for the same seed.
+    #[test]
+    fn ice_is_ferns_with_gaps_that_start_at_the_border() {
+        let (w, h) = (400usize, 300usize);
+        // Frost thick at the border, gone 60 pixels in.
+        let mut thick = vec![0.0f32; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                let d = x.min(w - 1 - x).min(y).min(h - 1 - y) as f32;
+                thick[y * w + x] = (1.0 - d / 60.0).clamp(0.0, 1.0);
+            }
+        }
+        let ice = ferns(w, h, &thick, 3.0, 0.8, 5);
+        assert_eq!(ice, ferns(w, h, &thick, 3.0, 0.8, 5));
+        assert_ne!(ice, ferns(w, h, &thick, 3.0, 0.8, 6));
+        let covered = ice.iter().filter(|&&v| v > 0.5).count() as f32 / (w * h) as f32;
+        assert!(
+            (0.04..0.6).contains(&covered),
+            "ferns cover {covered} of the glass"
+        );
+        let band = |lo: usize, hi: usize| {
+            let mut n = 0;
+            for y in 0..h {
+                for x in 0..w {
+                    let d = x.min(w - 1 - x).min(y).min(h - 1 - y);
+                    if (lo..hi).contains(&d) && ice[y * w + x] > 0.5 {
+                        n += 1;
+                    }
+                }
+            }
+            n as f32 / ((hi - lo) as f32)
+        };
+        assert!(
+            band(0, 40) > band(100, 140),
+            "the ice grows in from the border"
+        );
+        // Branches within branches: neighbors along a row alternate between
+        // ice and glass often (many edges), as a fine pattern does.
+        let edges = (0..h)
+            .flat_map(|y| (1..w).map(move |x| (x, y)))
+            .filter(|&(x, y)| (ice[y * w + x] > 0.5) != (ice[y * w + x - 1] > 0.5))
+            .count();
+        assert!(edges > w * h / 40, "only {edges} edges: the ice is blobs");
+    }
+
+    /// No ice grows where there is no frost.
+    #[test]
+    fn no_ice_where_there_is_no_frost() {
+        let (w, h) = (200usize, 150usize);
+        let ice = ferns(w, h, &vec![0.0; w * h], 3.0, 1.0, 1);
+        assert!(ice.iter().all(|&v| v == 0.0));
     }
 
     /// No frost leaves the picture as it was; the same seed gives the same

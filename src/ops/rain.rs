@@ -211,7 +211,7 @@ pub(crate) fn sample(img: &Image, x: f32, y: f32) -> [f32; 3] {
 }
 
 /// `f` (w × h) blurred about `r` pixels (three box passes).
-fn blur_field(f: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
+pub(crate) fn blur_field(f: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     let mut cur = f.to_vec();
     let mut tmp = vec![0.0f32; w * h];
     let r = r.max(1);

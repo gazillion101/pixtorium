@@ -2091,9 +2091,16 @@ issues closed).
   Glass effect's Frosted texture, which is the same everywhere). Frost
   grows from the edges and corners of the picture (or of the selection)
   and thins toward the middle; where it is thick the picture is blurred
-  and bent a little by the crystals, whitened and tinted cold, with
-  feathery crystals growing inward and catching the light (a highlight
-  from the upper left); where it is thin or wiped the picture is sharp.
+  and bent a little by the crystals, whitened and tinted cold, with ice
+  growing inward as ferns and catching the light (a highlight from the
+  upper left); where it is thin or wiped the picture is sharp. The ice is
+  fractal (owner, 2026-10-26: "real icing looks fractal", with a photo of
+  a frosted window): stems start at the border and grow inward, each puts
+  out branches that sweep forward at about 40 to 50 degrees, those put out
+  twigs and the twigs finer ones, every frond fullest in the middle of its
+  length; a branch that runs into another stem's ice stops, so fronds
+  interleave with clear glass between them, and the glass between is
+  darker and colder than the ice.
   Settings: Frost (how much frost, 0 to 100, 60; 0 leaves the picture as
   it was), Clear (how far the middle is clear of frost, 0 to 100, 35; 0 is
   frost all over), Wipes (how many strokes of a finger have wiped the
