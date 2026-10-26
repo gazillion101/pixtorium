@@ -232,7 +232,7 @@ impl Doc {
             name,
             saved: path.as_ref().map(|_| img.clone()),
             path,
-            stack: Stack::new(img.clone()),
+            stack: crate::i18n::as_person(|| Stack::new(img.clone())),
             img,
             undo: Vec::new(),
             redo: Vec::new(),
@@ -934,7 +934,7 @@ impl Doc {
 
     pub fn set_image(&mut self, img: Image) {
         if (img.w, img.h) != (self.stack.w, self.stack.h) {
-            self.stack = Stack::new(img.clone());
+            self.stack = crate::i18n::as_person(|| Stack::new(img.clone()));
             self.fit_pending = true;
         }
         if img != self.img {

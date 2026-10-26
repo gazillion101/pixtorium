@@ -1770,8 +1770,12 @@ fn run_pixels(
         return r;
     }
     if op.name == "jpeg_artifacts" {
-        let grid = crate::ops::filters::jpeg_grid(src)
-            .ok_or("This picture shows no JPEG block grid, so there are no blocks to remove.")?;
+        let grid = crate::ops::filters::jpeg_grid(src).ok_or_else(|| {
+            crate::i18n::en_args(
+                "This picture shows no JPEG block grid, so there are no blocks to remove.",
+                &[],
+            )
+        })?;
         return Ok(crate::ops::filters::jpeg_deblock(
             src,
             roi,

@@ -1600,3 +1600,40 @@ fn the_assistant_record_lines_are_in_the_interface_language() {
     }
     i18n::set(Lang::En);
 }
+
+/// LC-4: the first layer of a picture opened at start-up is named in the
+/// interface's language ("Background"), as one opened later is.
+#[test]
+fn the_first_layer_of_an_opened_picture_is_named_in_the_interface_language() {
+    let _turn = one_at_a_time();
+    let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
+    press(&mut r, "Layers");
+    let names: Vec<String> = seen(&r).into_iter().map(|(_, t, _)| t).collect();
+    let want = i18n::pseudo("Background");
+    assert!(names.iter().any(|t| t.contains(&want)), "{names:?}");
+    assert!(!names.iter().any(|t| t == "Background"), "{names:?}");
+    i18n::set(Lang::En);
+}
+
+/// LC-1, LC-2: a filter that does not suit the picture says so in the
+/// interface's language to a person (the engine's text, English for
+/// agents, is shown translated).
+#[test]
+fn a_filter_that_does_not_suit_the_picture_is_explained_in_the_language() {
+    use pixtorium::engine::catalog;
+    let _turn = one_at_a_time();
+    let flat = Image::new(64, 64, [120, 130, 140]);
+    let op = catalog::find("jpeg_artifacts").expect("the filter");
+    let err = catalog::run(
+        op,
+        &serde_json::Map::new(),
+        &flat,
+        None,
+        &catalog::Images::new(),
+    )
+    .expect_err("a picture with no block grid");
+    assert!(err.contains("no JPEG block grid"), "{err}");
+    i18n::set(Lang::Pseudo);
+    assert_eq!(i18n::shown(&err), i18n::pseudo(&err), "{err}");
+    i18n::set(Lang::En);
+}
