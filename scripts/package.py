@@ -10,12 +10,14 @@ with llama.cpp's llama-server for the built-in model.
   package.py macos ARCH             dist/pixtorium-VERSION-macos-ARCH.dmg
                                     (ARCH arm64 or x64; run on a Mac)
   package.py linux                  dist/pixtorium-VERSION-linux-x64.tar.gz
+  package.py appimage [--bins DIR]  dist/pixtorium-VERSION-x86_64.AppImage
 
 --bins is where the built pixtorium and pixtorium-mcp are (default: a
 release build here, target/release). Models are not included: the app
 downloads them when first used. Nothing is signed (D-5); the Mac app gets
 an ad-hoc signature (D-4).
 """
+import hashlib
 import io
 import os
 import platform
@@ -37,6 +39,11 @@ ASSETS = {
     'windows-x64': f'llama-{LLAMA}-bin-win-vulkan-x64.zip',
     'windows-arm64': f'llama-{LLAMA}-bin-win-vulkan-arm64.zip',
 }
+# D-16: the tool that makes an AppImage, pinned (the continuous build of
+# appimagetool is a moving name: the file is checked against this hash).
+APPIMAGETOOL = ('https://github.com/AppImage/appimagetool/releases/download/continuous/'
+                'appimagetool-x86_64.AppImage')
+APPIMAGETOOL_SHA256 = 'APPIMAGETOOL_HASH'
 SUMMARY = 'An approachable, AI-native image editor'
 DESCRIPTION = ('Pixtorium edits photos and pictures: layers and PSD, adjustments '
                'and looks, retouching, artistic effects, on-device AI and asking '
@@ -318,6 +325,43 @@ def linux(args):
     return archive
 
 
+def appimage(args):
+    """D-16: one file that runs on any x86-64 Linux with glibc 2.28 or newer:
+    the files of the .deb under usr/lib/pixtorium (llama/ beside the editor,
+    where it looks), the menu entry and icons for the desktop integration."""
+    root = linux_tree(bins_dir(args))
+    app = fresh(os.path.join(DIST, 'AppDir'))
+    lib = os.path.join(app, 'usr', 'lib')
+    os.makedirs(lib)
+    shutil.move(os.path.join(root, 'opt', 'pixtorium'), os.path.join(lib, 'pixtorium'))
+    shutil.copytree(os.path.join(root, 'usr', 'share'), os.path.join(app, 'usr', 'share'))
+    desktop = os.path.join(app, 'usr', 'share', 'applications', 'pixtorium.desktop')
+    shutil.copy2(desktop, app)
+    shutil.copy2(os.path.join(ROOT, 'assets', 'appicon', 'icon_256.png'),
+                 os.path.join(app, 'pixtorium.png'))
+    os.symlink('pixtorium.png', os.path.join(app, '.DirIcon'))
+    with open(os.path.join(app, 'AppRun'), 'w') as f:
+        f.write('#!/bin/sh\nhere=$(dirname "$(readlink -f "$0")")\n'
+                'exec "$here/usr/lib/pixtorium/pixtorium" "$@"\n')
+    os.chmod(os.path.join(app, 'AppRun'), 0o755)
+    tool = os.path.join(DIST, 'cache', 'appimagetool-x86_64.AppImage')
+    if not os.path.exists(tool):
+        print('fetching', APPIMAGETOOL)
+        os.makedirs(os.path.dirname(tool), exist_ok=True)
+        with open(tool, 'wb') as f:
+            f.write(urllib.request.urlopen(APPIMAGETOOL, timeout=600).read())
+    with open(tool, 'rb') as f:
+        got = hashlib.sha256(f.read()).hexdigest()
+    if got != APPIMAGETOOL_SHA256:
+        sys.exit(f'{tool}: sha256 {got} is not the pinned {APPIMAGETOOL_SHA256}')
+    os.chmod(tool, 0o755)
+    out = os.path.join(DIST, f'pixtorium-{version()}-x86_64.AppImage')
+    run(tool, '--appimage-extract-and-run', '--no-appstream', app, out,
+        env=dict(os.environ, ARCH='x86_64'))
+    print(out)
+    return out
+
+
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else {'Linux': 'deb', 'Darwin': 'macos', 'Windows': 'windows'}[platform.system()]
-    {'deb': deb, 'rpm': rpm, 'windows': windows, 'macos': macos, 'linux': linux}[target](sys.argv[2:])
+    {'deb': deb, 'rpm': rpm, 'windows': windows, 'macos': macos, 'linux': linux, 'appimage': appimage}[target](sys.argv[2:])

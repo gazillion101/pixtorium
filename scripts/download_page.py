@@ -27,6 +27,18 @@ GROUPS = [('windows', 'Windows', 'dl.windows.note'),
           ('linux', 'Linux', 'dl.linux.note')]
 
 
+# D-16 to D-18: the commands of the package channels (the same in every
+# language).
+APT = '''sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://pixtorium.com/downloads/apt/pixtorium.gpg | sudo tee /etc/apt/keyrings/pixtorium.gpg >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/pixtorium.gpg] https://pixtorium.com/downloads/apt stable main" | sudo tee /etc/apt/sources.list.d/pixtorium.list
+sudo apt update && sudo apt install pixtorium'''
+DNF = '''sudo curl -fsSL https://pixtorium.com/downloads/rpm/pixtorium.repo -o /etc/yum.repos.d/pixtorium.repo
+sudo dnf install pixtorium'''
+AUR = 'yay -S pixtorium-bin'
+BREW = 'brew install --cask gazillion101/tap/pixtorium'
+
+
 def entry_html(body):
     """A changelog entry's lead lines and its bullet points, as HTML."""
     lead, items = [], []
@@ -114,6 +126,19 @@ def download(tag, d):
       <p class="muted">{m('dl.first.note')}</p>
     </section>
 '''
+    cli = f'''    <section class="wrap">
+      <h2>{m('dl.cli.h')}</h2>
+      <p>{m('dl.cli.p')}</p>
+      <h3>Ubuntu, Debian</h3>
+      <pre dir="ltr"><code>{html.escape(APT)}</code></pre>
+      <h3>Fedora, RHEL</h3>
+      <pre dir="ltr"><code>{html.escape(DNF)}</code></pre>
+      <h3>Arch Linux</h3>
+      <pre dir="ltr"><code>{html.escape(AUR)}</code></pre>
+      <h3>macOS</h3>
+      <pre dir="ltr"><code>{html.escape(BREW)}</code></pre>
+    </section>
+'''
     have = L.have_all()
     head = L.head(tag, 'download', have, m('dl.title'), m('dl.description', version=d['version']), m('dl.keywords'))
     main = f'''  <main>
@@ -124,7 +149,7 @@ def download(tag, d):
     </section>
     <section class="wrap">
 {"".join(rows)}    </section>
-{whats_new(tag, d['version'])}{first}  </main>
+{whats_new(tag, d['version'])}{cli}{first}  </main>
 '''
     nav = [(L.path(tag), 'nav.home'), ('/release-notes/', 'nav.notes')]
     return L.document(tag, head, L.header(tag, 'download', have, nav, 'download') + main

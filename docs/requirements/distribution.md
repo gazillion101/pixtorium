@@ -87,3 +87,39 @@ formal spec.
   machine having the on-device models downloaded or on one platform's
   decoder, and the spec job (an oracle build too big for a hosted runner,
   #480) runs only when started by hand while `make spec-check` runs locally.
+
+## Package channels
+
+Owner, 2026-10-26: "let's focus on linux and package channels". Every
+channel installs the release the download page lists (D-7) and says so by
+the same checksums; none costs money (no paid listing, no hosting beyond the
+site's bucket).
+
+- **D-16** Linux repositories at `https://pixtorium.com/downloads/apt/`
+  (`deb [signed-by=/etc/apt/keyrings/pixtorium.gpg] https://pixtorium.com/downloads/apt stable main`)
+  and `https://pixtorium.com/downloads/rpm/` (`pixtorium.repo`), so
+  `apt install pixtorium` and `dnf install pixtorium` install and later
+  update the editor. Both are signed with a key made for this only
+  (the repository metadata, and in the rpm repository the package too),
+  whose public half is `pixtorium.gpg` / `pixtorium.asc` beside them. They
+  hold the current version; older installers stay under `downloads/` (D-12).
+  `scripts/repos.py apt|rpm` makes them, `scripts/publish_repos.sh`
+  uploads them; a test checks the apt metadata against the key.
+- **D-17** Arch Linux: the AUR package `pixtorium-bin` unpacks the `.deb`
+  (same files, same checks as D-2) after checking its SHA-256 from the
+  download list; `scripts/repos.py aur` writes `PKGBUILD` and `.SRCINFO`.
+- **D-18** macOS: a Homebrew tap, `brew install --cask gazillion101/tap/pixtorium`
+  (repository `gazillion101/homebrew-tap`, `Casks/pixtorium.rb` written by
+  `scripts/repos.py cask` from the download list). The cask installs the
+  app, puts `pixtorium-mcp` on the PATH and clears the quarantine mark, as
+  the app is ad-hoc signed (D-4). The official cask list wants a notarized
+  app (D-5), so the tap is the way until then.
+- **D-19** Linux, any distribution: an AppImage,
+  `pixtorium-VERSION-x86_64.AppImage` (`scripts/package.py appimage`),
+  built from the same files as the `.deb` with the editor and `llama/`
+  side by side; the tool that makes it is pinned by checksum. (Written, not
+  yet run: the first build waits for the owner's go-ahead to run the
+  downloaded tool.)
+- **D-20** A release updates every channel: `scripts/release.sh` runs
+  `scripts/publish_repos.sh`, after the downloads are published, so a tag
+  never leaves a repository on the old version.

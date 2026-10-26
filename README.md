@@ -82,6 +82,12 @@ drive the editor through MCP.
   (camera, copyright) kept in JPEG, PNG and WebP; File › Export with presets
   for the web, email and print.
 
+## Install it
+
+Installers for Windows, macOS and Linux, and the commands for apt, dnf,
+Arch (AUR) and Homebrew, are at https://pixtorium.com/download/. On macOS
+with Homebrew: `brew install --cask gazillion101/tap/pixtorium`.
+
 ## Run it
 
 Build with [Rust](https://rustup.rs) 1.94 or newer:

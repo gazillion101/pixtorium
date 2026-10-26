@@ -10,7 +10,7 @@
 # Cargo.toml, a commit and the tag vX.Y.Z (pushed: CI runs on it), the
 # release workflow for Windows and macOS, scripts/publish_downloads.sh
 # (Linux, the Windows installers, the upload), the downloads list
-# committed, and the site deployed.
+# committed, the site deployed, and the package channels (scripts/publish_repos.sh, D-20).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
@@ -64,4 +64,7 @@ git add deploy/downloads.json
 git commit -q -m "Downloads for $new"
 git push -q origin main
 scripts/deploy.sh
+# D-20: the package channels, from what is now published. A channel that
+# cannot be reached does not undo the release: run the script again.
+scripts/publish_repos.sh || echo "some package channel was not updated: run scripts/publish_repos.sh" >&2
 echo "released $new"
