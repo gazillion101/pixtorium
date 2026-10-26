@@ -23,7 +23,19 @@ drive the editor through MCP.
   (click it again, or double-click it in Layers): font, size, color,
   alignment; painting on it turns it into pixels, as in Photoshop.
 - **Move tool** (V): drag the active layer, or nudge it with the arrow
-  keys (Shift: 10 pixels); text layers stay editable.
+  keys (Shift: 10 pixels); text layers stay editable. Its handles scale
+  (drag a corner) and turn (drag just outside a corner), Enter applies; with
+  a selection it moves and scales the selected part.
+- **Shape tool** (U): rectangles, rounded rectangles, ellipses, lines and
+  arrows, with or without a fill.
+- **A toolbox that fits**: related tools share a slot (selection, painting,
+  drawing, picking); a slot shows the tool you used last, and the corner
+  mark or a right click opens the rest. Pressing a tool's key again moves to
+  the next tool of its group.
+- **Eight languages**: the interface is in English, Spanish, Russian,
+  French, German, Italian, Arabic (right to left), Simplified Chinese and
+  Japanese. Choose one in the welcome or View › Language; the web editor
+  opens in the language of the page you came from.
 - **Photo adjustments** in a floating-point, linear-light pipeline: Light
   (exposure, contrast, highlights, shadows, whites, blacks, with guided
   filter tone mapping), Levels and Curves on the histogram, Clarity, White
@@ -36,9 +48,11 @@ drive the editor through MCP.
 - **Fix and retouch**: Crop and straighten (C; Straighten can find the tilt
   from the horizon and straight edges itself), Spot healing (J), Red eye,
   Perspective (keystone sliders or four corners).
-- **Effects**: filters, painterly effects,
-  distortions, textures, "accidents" and more, each with a live preview, a
-  blend mode and opacity, through the selection's soft edge.
+- **Effects**: filters, painterly effects (Pastel and Crayons among them,
+  which you can also paint with the Brush), distortions (Rain, with
+  streams running down a flooded pane, and Frosted window), textures,
+  "accidents" and more, each with a live preview, a blend mode and
+  opacity, through the selection's soft edge.
 - **On this computer, no account**: Select subject, Select sky (by its smooth
   blue or bright look, no model), the Object selection
   tool (O), Remove background (as a layer mask), Remove object, Lens
@@ -163,6 +177,16 @@ from the shell;
 `examples/ask.rs` runs a prompt against a real model, headless;
 `examples/develop_sheet.rs`, `try_ai.rs`, `try_upscale.rs` and the bench
 examples render and time things.
+
+## Translating
+
+The interface text is in `locales/` (gettext `.po` files, one per language).
+After adding or changing text in the code, run `python3
+scripts/i18n_extract.py` to refresh them; `python3 scripts/i18n_batch.py
+status` shows what is untranslated, and `locales/glossary/` holds each
+language's terms. Set `PIXTORIUM_LANG=es` (a tag) to start the desktop app
+in a language. The site's text is in `site/i18n/` (one JSON file per
+language, checked by `python3 scripts/site_i18n.py check`).
 
 ## License
 

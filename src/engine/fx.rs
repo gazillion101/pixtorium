@@ -527,7 +527,7 @@ pub const OPERATIONS: &[Operation] = &[
         "pastel",
         "Pastel",
         "artistic",
-        "Draws the picture in soft chalk pastel: broken, grainy strokes that follow its shapes, soft blended color, the paper's tooth showing through.",
+        "Draws the picture in soft chalk pastel: blended diagonal strokes that keep the edges, lighter softer color, the paper's grain showing through.",
         &[
             int(
                 "size",

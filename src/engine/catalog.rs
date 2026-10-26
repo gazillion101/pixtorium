@@ -2908,6 +2908,15 @@ mod tests {
         }
     }
 
+    /// UX-267: Pastel's description says what the effect does now (blended
+    /// diagonal strokes that keep the edges), not shapes it no longer follows.
+    #[test]
+    fn pastel_describes_what_it_does() {
+        let d = find("pastel").unwrap().description;
+        assert!(d.contains("diagonal") && d.contains("edges"), "{d}");
+        assert!(!d.contains("follow"), "{d}");
+    }
+
     /// UX-267, UX-268: Pastel and Crayons are artistic effects an agent
     /// sees, with ranges and help on every setting, that keep the picture's
     /// size, honor a selection and (as the brush does) a mask.

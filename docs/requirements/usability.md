@@ -2077,6 +2077,9 @@ issues closed).
   40), Pressure (0 to 100, 60), Paper (0 to 100, 50), Angle, Strength (0 to
   100, 100), a seed; the same picture and settings give the same pixels. The
   search finds it by "crayons" and "wax".
+  The description the panel shows and agents read says what it does:
+  blended diagonal strokes that keep the edges, lighter softer color, the
+  paper's grain showing through.
 
 - **UX-271 Effects › Distort › Frosted window.** The picture seen through a
   window with frost on it (owner, 2026-10-25: "frosted window"; not the
