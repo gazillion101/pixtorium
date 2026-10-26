@@ -724,7 +724,7 @@ pub const OPERATIONS: &[Operation] = &[
         "rain",
         "Rain",
         "distort",
-        "The picture as seen through a window with rain on it: drops of many sizes, each a small lens showing the sharp picture behind it turned over, some trickled down leaving wavy trails of clear glass, the rest of the glass misted.",
+        "The picture as seen through a window with rain on it: drops of many sizes, each a small lens showing the sharp picture behind it turned over, some trickled down leaving wavy trails of clear glass, the rest of the glass misted. Streams make the glass flooded: long rivulets run down it as thin clear lenses, a sheet of water smears the picture downward, and the streams bend the picture's geometry around them.",
         &[
             int("drops", 0, 100, 50, "How many drops"),
             int(
@@ -741,6 +741,28 @@ pub const OPERATIONS: &[Operation] = &[
                 100,
                 50,
                 "How misted the glass is between the drops",
+            ),
+            // UX-270.
+            int(
+                "streams",
+                0,
+                100,
+                55,
+                "How many long rivulets run down the glass",
+            ),
+            int(
+                "flood",
+                0,
+                100,
+                50,
+                "How flooded the glass is: a sheet of water that smears the picture downward",
+            ),
+            int(
+                "warp",
+                0,
+                100,
+                50,
+                "How much the streams bend the picture's geometry around them",
             ),
             SEED,
         ],
@@ -2192,6 +2214,9 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     size: p.int("size")? as u32,
                     trickles: p.int("trickles")? as u32,
                     mist: p.int("mist")? as u32,
+                    streams: p.int("streams")? as u32,
+                    flood: p.int("flood")? as u32,
+                    warp: p.int("warp")? as u32,
                     seed: p.int("seed")? as u32,
                 },
             ),

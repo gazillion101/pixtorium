@@ -2132,9 +2132,28 @@ issues closed).
   drop's size, so a drop is a small lens showing what is behind it turned
   over; darker toward a drop's rim, with a highlight from the upper left.
   Settings: Drops, Trickles and Mist (0 to 100: 50, 40, 50), Size (the
-  large drops' radius in pixels, 0 from the picture's size), a seed. No
-  drops and no mist leave the picture as it was. The search finds it by
-  "rain", "raindrops" and "wet window".
+  large drops' radius in pixels, 0 from the picture's size), a seed.
+  **Flooded (UX-270, owner, 2026-10-25: "even more flooded, so the rivulets
+  distort the image geometry a bit"):** Streams, Flood and Warp (0 to 100:
+  55, 50, 50) make it a flooded pane. Streams are long rivulets running
+  most of the picture's height, wavy, narrow where they start, swelling
+  and thinning as they go (heavier where water has gathered), many ending
+  in a heavier head of water; each is a channel of clear glass whose
+  rounded section is a long thin lens (the sharp picture bent sideways and
+  turned over, darker at its sides, a highlight from the upper left).
+  Flood is the sheet of water over the whole glass: the picture between
+  the drops and streams is smeared downward as well as misted, a little
+  hazy, with slow streaks of light and dark. Where water runs the glass is
+  washed clear (owner, 2026-10-25: "when you have rivulets, you have less
+  fog; the picture is visible, just distorted by the rivulets"): the more
+  streams, the less Mist and the less smear, down to a fifth of the Mist at
+  100 streams. Warp bends the picture's
+  geometry around the streams (straight lines near a stream bow toward or
+  away from it, by an amount that fades with distance), from the water's
+  height smoothed over several stream widths; 0 leaves the geometry
+  alone. No drops, no mist, no streams, no flood and no warp leave the
+  picture as it was. The search finds it by "rain", "raindrops", "wet
+  window", "rivulets", "streams", "flooded" and "downpour".
 
 - **UX-216 Effects › Distort › Glass.** As Photoshop's Filter › Distort ›
   Glass: Distortion (0 to 20, 5), Smoothness (1 to 15, 3), Surface (the

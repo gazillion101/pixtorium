@@ -4521,6 +4521,24 @@ fn rain_is_in_distort_and_applies() {
 }
 
 #[test]
+fn rain_has_streams_flood_and_warp_and_is_found_by_rivulets() {
+    // docs/requirements/usability.md UX-270.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    for query in ["rivulets", "flooded", "downpour"] {
+        r.palette(query);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some("Rain"), "{query}: {o:?}");
+        let params = o.parameters.clone().unwrap_or_default();
+        for key in ["\"streams\"", "\"flood\"", "\"warp\""] {
+            assert!(params.contains(key), "{key} in {params}");
+        }
+        r.h.key_press(egui::Key::Escape);
+        r.settle();
+    }
+}
+
+#[test]
 fn black_hole_and_splash_have_their_new_settings() {
     // docs/requirements/usability.md UX-239.
     let mut r = start(&[("a.png", 160, 120)], "");

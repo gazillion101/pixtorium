@@ -434,7 +434,7 @@ impl Entry {
                 ),
                 "rain" => nc_(
                     "search words",
-                    "rain raindrops drops water wet window glass storm weather drizzle",
+                    "rain raindrops drops water wet window glass storm weather drizzle rivulets streams streaks flooded flood downpour running",
                 ),
                 "mosaic_tiles" => nc_(
                     "search words",

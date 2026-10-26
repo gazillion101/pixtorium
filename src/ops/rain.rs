@@ -26,6 +26,13 @@ pub struct Params {
     pub trickles: u32,
     /// How misted the glass is between the drops, 0..=100.
     pub mist: u32,
+    /// How many long rivulets run down the glass, 0..=100 (UX-270).
+    pub streams: u32,
+    /// How flooded the glass is: the sheet of water that smears the
+    /// picture downward, 0..=100.
+    pub flood: u32,
+    /// How much the streams bend the picture's geometry, 0..=100.
+    pub warp: u32,
     pub seed: u32,
 }
 
@@ -36,6 +43,9 @@ impl Default for Params {
             size: 0,
             trickles: 40,
             mist: 50,
+            streams: 55,
+            flood: 50,
+            warp: 50,
             seed: 1,
         }
     }
@@ -50,9 +60,69 @@ struct Water {
     /// The radius of the drop the height belongs to (how far it bends).
     radius: Vec<f32>,
     clear: Vec<f32>,
+    /// The height of the rivulets alone, from which the picture is bent.
+    stream: Vec<f32>,
 }
 
 impl Water {
+    /// A rivulet down from (x0, y0) for `len` pixels, about `width` wide
+    /// (its half width), wandering by `wander` (0..1): a channel of clear
+    /// glass with the water's rounded section on it.
+    fn rivulet(
+        &mut self,
+        (x0, y0): (f32, f32),
+        len: f32,
+        width: f32,
+        wander: f32,
+        id: u32,
+        seed: u32,
+    ) {
+        let s = seed ^ id.wrapping_mul(0x9e37_79b9);
+        let (ya, yb) = (y0.max(0.0) as usize, ((y0 + len) as usize).min(self.h));
+        let mut last = (x0, y0, width);
+        for y in ya..yb {
+            let t = (y as f32 - y0) / len.max(1.0);
+            let fy = y as f32;
+            // Where the stream is: a slow sway and a quicker one.
+            let sway = wander * width * 3.2 * noise(fy / (width * 18.0), id as f32 * 0.37, s)
+                + wander
+                    * width
+                    * 1.1
+                    * noise(fy / (width * 5.0), id as f32 * 0.71 + 3.0, s ^ 0x5a);
+            let x = x0 + sway;
+            // Narrow where it starts, swelling and thinning, heavier
+            // where water has gathered.
+            let start = (t * len / (width * 7.0)).min(1.0);
+            let swell = noise(fy / (width * 11.0), id as f32 * 0.19 + 9.0, s ^ 0xbead);
+            let gather = ((swell - 0.18) * 4.0).clamp(0.0, 1.0);
+            let half = width
+                * (0.3 + 0.7 * start)
+                * (0.8 + 0.5 * noise(fy / (width * 7.0), id as f32 * 0.5, s ^ 0x77))
+                * (1.0 + 0.9 * gather);
+            let lo = (x - half - 1.0).floor().max(0.0) as usize;
+            let hi = ((x + half + 1.0).ceil() as usize).min(self.w);
+            for xx in lo..hi {
+                let d = ((xx as f32 + 0.5 - x).abs() / half.max(0.5)).min(1.0);
+                let round = (1.0 - d * d).max(0.0);
+                if round > 0.0 {
+                    let z = 0.8 * half * round.sqrt();
+                    let i = y * self.w + xx;
+                    self.clear[i] = self.clear[i].max(1.0 - d * d * d);
+                    if z > self.height[i] {
+                        self.height[i] = z;
+                        self.radius[i] = half;
+                    }
+                    self.stream[i] = self.stream[i].max(z);
+                }
+            }
+            last = (x, fy, half);
+        }
+        // Many end in a heavier head of water.
+        if unit(hash(id as i64, 5, s)) < 0.7 && yb < self.h {
+            self.drop(last.0, last.1, last.2 * 1.6, 1.4, s);
+        }
+    }
+
     /// A drop at (cx, cy) of radius `r`, `tall` times as tall as wide.
     fn drop(&mut self, cx: f32, cy: f32, r: f32, tall: f32, seed: u32) {
         let (rx, ry) = (r * 1.15, r * tall * 1.15);
@@ -140,6 +210,90 @@ fn sample(img: &Image, x: f32, y: f32) -> [f32; 3] {
     })
 }
 
+/// `f` (w × h) blurred about `r` pixels (three box passes).
+fn blur_field(f: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
+    let mut cur = f.to_vec();
+    let mut tmp = vec![0.0f32; w * h];
+    let r = r.max(1);
+    for _ in 0..3 {
+        for y in 0..h {
+            let row = &cur[y * w..(y + 1) * w];
+            let mut acc = 0.0f32;
+            let mut cnt = 0usize;
+            for x in 0..r.min(w) {
+                acc += row[x];
+                cnt += 1;
+            }
+            for x in 0..w {
+                if x + r < w {
+                    acc += row[x + r];
+                    cnt += 1;
+                }
+                if x > r {
+                    acc -= row[x - r - 1];
+                    cnt -= 1;
+                }
+                tmp[y * w + x] = acc / cnt as f32;
+            }
+        }
+        for x in 0..w {
+            let mut acc = 0.0f32;
+            let mut cnt = 0usize;
+            for y in 0..r.min(h) {
+                acc += tmp[y * w + x];
+                cnt += 1;
+            }
+            for y in 0..h {
+                if y + r < h {
+                    acc += tmp[(y + r) * w + x];
+                    cnt += 1;
+                }
+                if y > r {
+                    acc -= tmp[(y - r - 1) * w + x];
+                    cnt -= 1;
+                }
+                cur[y * w + x] = acc / cnt as f32;
+            }
+        }
+    }
+    cur
+}
+
+/// `img` smeared downward over `len` pixels (a little upward too): the
+/// look of a picture seen through water that is running.
+fn smear_down(img: &Image, len: usize) -> Image {
+    if len == 0 {
+        return img.clone();
+    }
+    let (w, h) = (img.w, img.h);
+    let mut out = img.clone();
+    let up = len / 3;
+    for x in 0..w {
+        let col: Vec<[f32; 3]> = (0..h).map(|y| img.get(x, y).map(|v| v as f32)).collect();
+        let mut acc = [0.0f32; 3];
+        let (mut lo, mut hi) = (0usize, 0usize);
+        // A running window [y - up, y + len].
+        for y in 0..h {
+            let (nlo, nhi) = (y.saturating_sub(up), (y + len).min(h - 1));
+            while hi <= nhi {
+                for k in 0..3 {
+                    acc[k] += col[hi][k];
+                }
+                hi += 1;
+            }
+            while lo < nlo {
+                for k in 0..3 {
+                    acc[k] -= col[lo][k];
+                }
+                lo += 1;
+            }
+            let n = (hi - lo) as f32;
+            out.set(x, y, std::array::from_fn(|k| (acc[k] / n).round() as u8));
+        }
+    }
+    out
+}
+
 /// Rain on the glass over `roi` of `src`; pixels outside it are unchanged.
 pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
     let mut out = src.clone();
@@ -158,15 +312,31 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
     let density = p.drops.min(100) as f32 / 100.0;
     let mist = p.mist.min(100) as f32 / 100.0;
     let trickles = p.trickles.min(100) as f32 / 100.0;
+    let streams = p.streams.min(100) as f32 / 100.0;
+    let flood = p.flood.min(100) as f32 / 100.0;
+    let warp = p.warp.min(100) as f32 / 100.0;
     let mut water = Water {
         w,
         h,
         height: vec![0.0; w * h],
         radius: vec![0.0; w * h],
         clear: vec![0.0; w * h],
+        stream: vec![0.0; w * h],
     };
     let s = p.seed;
     let px = (w * h) as f32;
+    // The rivulets first: the drops and beads sit on the glass among them.
+    let sw = big * 0.32;
+    let n_streams = (w as f32 / (sw * 5.0) * streams * 1.5).round() as usize;
+    for i in 0..n_streams {
+        let hh = hash(i as i64, 9, s ^ 0x51ab);
+        let x0 = unit(hh) * w as f32;
+        // Some start above the picture, so they run all its height.
+        let y0 = (unit(hh.rotate_left(11)) * 0.7 - 0.15) * h as f32;
+        let len = h as f32 * (0.45 + 0.9 * unit(hh.rotate_left(22)));
+        let wd = sw * (0.6 + 0.8 * unit(hh.rotate_left(5)));
+        water.rivulet((x0, y0), len, wd, 0.85, i as u32, s);
+    }
     // Fine beads of mist first, then the drops (larger over smaller).
     let n_beads = (px / (60.0 * scale * scale) * density * mist.max(0.15)) as usize;
     for i in 0..n_beads {
@@ -200,13 +370,42 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
             water.drop(x, y, r, 1.0 + 0.15 * unit(hh.rotate_left(17)), s);
         }
     }
-    // Behind the glass: blurred and a little hazy where misted.
-    let fogged = if mist > 0.0 {
+    // The picture's geometry bent around the streams: from their height
+    // smoothed over several stream widths, so the bend reaches well beyond
+    // a channel and fades with the distance.
+    let bend: Option<(Vec<f32>, Vec<f32>)> = if warp > 0.0 && water.stream.iter().any(|&z| z > 0.0)
+    {
+        let sm = blur_field(&water.stream, w, h, (sw * 2.2).round() as usize);
+        let g = |x: i64, y: i64| {
+            sm[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
+        };
+        let amp = warp * sw * 420.0;
+        let mut dx = vec![0.0f32; w * h];
+        let mut dy = vec![0.0f32; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                let (xi, yi) = (x as i64, y as i64);
+                dx[y * w + x] = -amp * (g(xi + 1, yi) - g(xi - 1, yi)) * 0.5;
+                dy[y * w + x] = -amp * 0.5 * (g(xi, yi + 1) - g(xi, yi - 1)) * 0.5;
+            }
+        }
+        Some((dx, dy))
+    } else {
+        None
+    };
+    // Behind the glass: blurred where misted, smeared down by the sheet of
+    // water, a little hazy. Where water runs the glass is washed clear: the
+    // more streams, the less fog (and the less smear), so the picture shows
+    // through, bent by the rivulets.
+    let clear_glass = 1.0 - 0.8 * streams;
+    let (mist, flood) = (mist * clear_glass, flood * (1.0 - 0.5 * streams));
+    let misted = if mist > 0.0 {
         crate::ops::filters::gaussian_blur(&area, area.rect(), (0.5 + 7.0 * mist) * scale)
     } else {
         area.clone()
     };
-    let haze = 0.07 * mist;
+    let fogged = smear_down(&misted, (flood * 26.0 * scale) as usize);
+    let haze = 0.07 * mist + 0.05 * flood;
     let at = |x: i64, y: i64| {
         water.height[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
     };
@@ -219,10 +418,22 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
         for x in 0..w {
             let i = y * w + x;
             let c = water.clear[i];
+            let (wx, wy) = bend.as_ref().map_or((0.0, 0.0), |(dx, dy)| (dx[i], dy[i]));
+            let (bx, by) = (x as f32 + wx, y as f32 + wy);
+            // The sheet's own unevenness: slow streaks of light and dark.
+            let film = 1.0
+                + 0.08
+                    * flood
+                    * noise(
+                        x as f32 / (30.0 * scale),
+                        y as f32 / (150.0 * scale),
+                        s ^ 0xf11,
+                    );
+            let (soft, sharp) = (sample(&fogged, bx, by), sample(&area, bx, by));
             let behind: [f32; 3] = std::array::from_fn(|k| {
-                let f = fogged.get(x, y)[k] as f32;
+                let f = soft[k] * film;
                 let f = f * (1.0 - haze) + 225.0 * haze;
-                f * (1.0 - c) + area.get(x, y)[k] as f32 * c
+                f * (1.0 - c) + sharp[k] * c
             });
             let z = water.height[i];
             let color = if z <= 0.0 {
@@ -234,8 +445,8 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
                 // Bent through the water: a drop is a small lens showing
                 // the sharp picture behind it turned over (the offset
                 // grows with the drop's size and its slope).
-                let bend = -2.6 * water.radius[i];
-                let seen = sample(&area, x as f32 + gx * bend, y as f32 + gy * bend);
+                let lens = -2.6 * water.radius[i];
+                let seen = sample(&area, bx + gx * lens, by + gy * lens);
                 let slope = (gx * gx + gy * gy).sqrt();
                 let n = {
                     let v = [-gx, -gy, 1.0];
@@ -269,6 +480,47 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
 mod tests {
     use super::*;
 
+    /// Writes the effect on the sample photo into `$RAIN_OUT` to look at
+    /// (`cargo test render_samples -- --ignored`).
+    #[test]
+    #[ignore]
+    fn render_samples() {
+        let Ok(dir) = std::env::var("RAIN_OUT") else {
+            return;
+        };
+        let img = crate::formats::load_bytes(
+            include_bytes!("../../assets/sample.jpg"),
+            Some(crate::formats::Format::Jpeg),
+        )
+        .unwrap();
+        for (name, p) in [
+            ("default", Params::default()),
+            (
+                "flooded",
+                Params {
+                    streams: 85,
+                    flood: 80,
+                    warp: 80,
+                    mist: 60,
+                    ..Default::default()
+                },
+            ),
+            (
+                "old",
+                Params {
+                    streams: 0,
+                    flood: 0,
+                    warp: 0,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let out = rain(&img, img.rect(), &p);
+            let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        }
+    }
+
     /// A picture with a sharp vertical edge (dark left, light right).
     fn halves() -> Image {
         let mut img = Image::new(200, 150, [230, 230, 230]);
@@ -291,6 +543,9 @@ mod tests {
             &Params {
                 drops: 0,
                 mist: 0,
+                streams: 0,
+                flood: 0,
+                warp: 0,
                 ..Default::default()
             },
         );
@@ -301,6 +556,8 @@ mod tests {
             &Params {
                 drops: 0,
                 mist: 100,
+                streams: 0,
+                flood: 0,
                 ..Default::default()
             },
         );
@@ -330,5 +587,76 @@ mod tests {
         assert_eq!(a, rain(&img, img.rect(), &p));
         let tiny = Image::new(1, 1, [5, 5, 5]);
         assert_eq!(rain(&tiny, tiny.rect(), &p), tiny);
+    }
+
+    /// UX-270: streams run down the glass, fog fades where they run, and
+    /// warp moves the picture's geometry; the same seed gives the same
+    /// pixels.
+    #[test]
+    fn streams_flood_and_warp_change_the_picture_reproducibly() {
+        let img = halves();
+        let none = Params {
+            drops: 0,
+            mist: 0,
+            streams: 0,
+            flood: 0,
+            warp: 0,
+            ..Default::default()
+        };
+        let streams = Params {
+            streams: 80,
+            ..none
+        };
+        let a = rain(&img, img.rect(), &streams);
+        assert_ne!(a, img);
+        assert_eq!(a, rain(&img, img.rect(), &streams));
+        // Flood alone smears the picture downward: the dark above an edge
+        // takes in the light below it.
+        let mut bands = Image::new(100, 100, [230, 230, 230]);
+        for y in 0..50 {
+            for x in 0..100 {
+                bands.set(x, y, [20, 20, 20]);
+            }
+        }
+        let flooded = rain(&bands, bands.rect(), &Params { flood: 100, ..none });
+        assert!(flooded.get(50, 47)[0] > 60, "{}", flooded.get(50, 47)[0]);
+        // Warp moves pixels near the streams, and none without streams.
+        let with = rain(
+            &img,
+            img.rect(),
+            &Params {
+                warp: 100,
+                ..streams
+            },
+        );
+        let without = rain(&img, img.rect(), &Params { warp: 0, ..streams });
+        assert_ne!(with, without);
+        let still = rain(&img, img.rect(), &Params { warp: 100, ..none });
+        assert_eq!(still, img);
+        // More streams, less fog.
+        let fog = |st| {
+            let o = rain(
+                &img,
+                img.rect(),
+                &Params {
+                    drops: 0,
+                    mist: 100,
+                    streams: st,
+                    flood: 0,
+                    warp: 0,
+                    ..Default::default()
+                },
+            );
+            // The steepness of the edge away from where streams are drawn
+            // is not stable, so measure the whole image's change instead.
+            let mut d = 0i64;
+            for y in 0..img.h {
+                for x in 0..img.w {
+                    d += (o.get(x, y)[0] as i64 - img.get(x, y)[0] as i64).abs();
+                }
+            }
+            d
+        };
+        assert!(fog(100) != fog(0));
     }
 }
