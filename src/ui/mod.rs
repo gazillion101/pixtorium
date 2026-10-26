@@ -45,12 +45,14 @@ mod spec_conformance;
 mod text_ui;
 mod tone_ui;
 mod tools;
+mod trackpad;
 #[cfg(target_arch = "wasm32")]
 mod web_a11y;
 #[cfg(target_arch = "wasm32")]
 mod web_assist;
 #[cfg(target_arch = "wasm32")]
 mod web_driver;
+mod web_pen;
 mod widgets;
 #[cfg(target_arch = "wasm32")]
 mod worker;
@@ -1083,6 +1085,8 @@ impl App {
     /// `agents`: allow AI agents from the start (the `--agents` flag), as
     /// if switched on in the Agents menu.
     pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>, agents: bool) -> Self {
+        trackpad::install();
+        web_pen::install();
         // W-24: the workers start loading now, not at the first
         // operation.
         #[cfg(target_arch = "wasm32")]
