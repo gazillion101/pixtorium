@@ -97,20 +97,28 @@ msgstr "جديد من وصف"
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "حدد المنطقة المراد ملؤها أولا (مستطيل أو لاسو أو تحديد الموضوع…)، ثم اختر ملء توليدي."
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr "صِف الصورة أولا."
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr "اختر جانبا واحدا على الأقل."
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr "مربع"
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr "أفقي"
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr "عمودي"
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr "عريض"
 
@@ -125,6 +133,10 @@ msgstr "جار تشغيل النموذج…"
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
 msgstr "يعمل على هذا الكمبيوتر"
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
+msgstr "أُلغي التنزيل."
 
 #: src/assistant/local.rs:820
 msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
@@ -299,6 +311,10 @@ msgstr "جار فتح لوحة لك"
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
 msgstr "لم تنجح المحاولة؛ تجرى محاولة بطريقة أخرى."
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+msgstr "توقف بعد {steps} خطوات؛ اطلب مرة أخرى للمتابعة. ما أنجزه يبقى: تراجع عنه في تبويب السجل إن لم ترده."
 
 #: src/assistant/picture.rs:24
 msgid "A server on this computer"
@@ -573,6 +589,14 @@ msgstr "إزالة كائن: التحديد فارغ"
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "إزالة الكائن تحتاج إلى تطبيق سطح المكتب (فهو يشغل نموذجا على هذا الكمبيوتر)."
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr "تكبير (ذكاء اصطناعي) يحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
+msgstr "طمس العدسة يحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
 
 #: src/engine/layers.rs:78
 msgid "Lock transparent pixels"
@@ -1336,6 +1360,10 @@ msgstr "هذا {kind} رسم متحرك من {frames} إطارا؛ يفتح Pixt
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "لهذا الملف {bits} بت لكل قناة لون؛ يحرر Pixtorium بدقة 8 بت، لذا سيقلل الحفظ دقته."
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr "اكتب اسم ملف."
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "لا يستطيع Pixtorium كتابة ملفات .{ext}. استخدم {formats}، أو .ora للإبقاء على الطبقات."
@@ -1591,6 +1619,10 @@ msgstr "خطوة واحدة: اللون والمدى والتعريض وقليل
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
 msgstr "منظف الغبار يحتاج إلى منطقة لا يقل كل بعد فيها عن {min} بكسل."
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
+msgstr "إزالة خدوش الشريط تحتاج إلى منطقة لا تقل عن {n} بكسل في كل اتجاه."
 
 #: src/ops/fx/enhance_b/scratches.rs:437
 msgid "Scratch removal needs an area at least {min} pixels each way."
@@ -5797,6 +5829,10 @@ msgstr "صورة تدريب فيها مشكلة؛ يعلمك المساعد إص
 #: src/ui/widgets.rs:329
 msgid "Hex"
 msgstr "Hex"
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
+msgstr "توقفت العملية: نفدت ذاكرة المتصفح لها أو فشلت."
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:855

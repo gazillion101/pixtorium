@@ -97,20 +97,28 @@ msgstr "Новое по описанию"
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "Сначала выделите область для заливки (прямоугольником, лассо, «Выделить объект…»), затем выберите «Генеративная заливка»."
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr "Сначала опишите изображение."
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr "Выберите хотя бы одну сторону."
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr "Квадрат"
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr "Альбомная"
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr "Портретная"
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr "Широкая"
 
@@ -125,6 +133,10 @@ msgstr "Запуск модели…"
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
 msgstr "Работает на этом компьютере"
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
+msgstr "Загрузка отменена."
 
 #: src/assistant/local.rs:820
 msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
@@ -296,6 +308,10 @@ msgstr "Открываю для вас панель"
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
 msgstr "Не получилось; пробую иначе."
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+msgstr "Остановлено после {steps} шагов; спросите снова, чтобы продолжить. Сделанное остаётся: отмените его на вкладке «История», если оно не нужно."
 
 #: src/assistant/picture.rs:24
 msgid "A server on this computer"
@@ -570,6 +586,14 @@ msgstr "remove object: выделение пусто"
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Для удаления предмета нужно настольное приложение (оно запускает модель на этом компьютере)."
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr "Увеличить (ИИ) требует настольного приложения (оно запускает модель на этом компьютере)."
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
+msgstr "Размытие объектива требует настольного приложения (оно запускает модель на этом компьютере)."
 
 #: src/engine/layers.rs:78
 msgid "Lock transparent pixels"
@@ -1333,6 +1357,10 @@ msgstr "Этот файл {kind} — анимация из кадров: {frames
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "В этом файле {bits} бит на цветовой канал; Pixtorium работает с 8 битами, поэтому при сохранении глубина уменьшится."
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr "Введите имя файла."
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium не умеет записывать файлы .{ext}. Выберите {formats} или .ora, чтобы сохранить слои."
@@ -1582,6 +1610,10 @@ msgstr "Один шаг: цвет, диапазон, экспозиция, не�
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
 msgstr "Для удаления пыли нужна область не менее {min} пикселей в каждую сторону."
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
+msgstr "Для «Убрать царапины от катушки» нужна область не менее {n} пикселей по каждой стороне."
 
 #: src/ops/fx/enhance_b/scratches.rs:437
 msgid "Scratch removal needs an area at least {min} pixels each way."
@@ -5761,6 +5793,10 @@ msgstr "Учебное изображение с проблемой; помощ�
 #: src/ui/widgets.rs:329
 msgid "Hex"
 msgstr "Hex"
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
+msgstr "Операция остановлена: браузеру не хватило памяти или она не удалась."
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:855

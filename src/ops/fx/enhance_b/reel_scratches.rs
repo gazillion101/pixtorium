@@ -165,7 +165,10 @@ pub fn reel_scratches(
 ) -> Result<Image, String> {
     let roi = clip_roi(src, roi);
     if roi.w < MIN_SIZE || roi.h < MIN_SIZE {
-        return Err("Remove reel scratches needs an area at least 64 pixels each way.".into());
+        return Err(crate::i18n::en_args(
+            "Remove reel scratches needs an area at least {n} pixels each way.",
+            &[("n", &MIN_SIZE)],
+        ));
     }
     let inv = |c: Rgb| -> Rgb {
         if negative {

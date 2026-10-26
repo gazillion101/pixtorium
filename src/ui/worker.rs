@@ -139,10 +139,10 @@ fn start(lane: Lane, ctx: &egui::Context) -> Option<Worker> {
                 }
             }
             for (_, done) in waiting {
-                done(Err(
-                    "The operation stopped: the browser ran out of memory for it, or it failed."
-                        .into(),
-                ));
+                done(Err(crate::i18n::en_args(
+                    "The operation stopped: the browser ran out of memory for it, or it failed.",
+                    &[],
+                )));
             }
         }
         ctx_err.request_repaint();

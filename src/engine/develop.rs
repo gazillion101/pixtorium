@@ -638,7 +638,10 @@ fn upscale(p: &Args, src: &Image) -> Result<Image, String> {
 
 #[cfg(target_arch = "wasm32")]
 fn upscale(_: &Args, _: &Image) -> Result<Image, String> {
-    Err("Enlarging with AI needs the desktop app (it runs a model on this computer).".into())
+    Err(crate::i18n::en_args(
+        "Enlarging with AI needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
 }
 
 pub fn run_geometry(op: &Operation, p: &Args, src: &Image) -> Option<Result<Image, String>> {
@@ -688,7 +691,10 @@ fn depth_of(src: &Image) -> Result<Vec<f32>, String> {
 
 #[cfg(target_arch = "wasm32")]
 fn depth_of(_: &Image) -> Result<Vec<f32>, String> {
-    Err("Lens blur needs the desktop app (it runs a model on this computer).".into())
+    Err(crate::i18n::en_args(
+        "Lens blur needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
 }
 
 /// Runs a develop operation; `None` if `op` isn't one.

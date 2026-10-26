@@ -95,20 +95,28 @@ msgstr ""
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr ""
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr ""
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr ""
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr ""
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr ""
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr ""
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr ""
 
@@ -122,6 +130,10 @@ msgstr ""
 
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
+msgstr ""
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
 msgstr ""
 
 #: src/assistant/local.rs:820
@@ -292,6 +304,10 @@ msgstr ""
 
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
+msgstr ""
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr ""
 
 #: src/assistant/picture.rs:24
@@ -566,6 +582,14 @@ msgstr ""
 
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
+msgstr ""
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr ""
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
 #: src/engine/layers.rs:78
@@ -1330,6 +1354,10 @@ msgstr ""
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr ""
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr ""
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr ""
@@ -1576,6 +1604,10 @@ msgstr ""
 
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
+msgstr ""
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
 msgstr ""
 
 #: src/ops/fx/enhance_b/scratches.rs:437
@@ -5746,6 +5778,10 @@ msgstr ""
 
 #: src/ui/widgets.rs:329
 msgid "Hex"
+msgstr ""
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
 msgstr ""
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498

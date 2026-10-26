@@ -1645,3 +1645,29 @@ fn a_filter_that_does_not_suit_the_picture_is_explained_in_the_language() {
     assert_eq!(i18n::shown(&err), i18n::pseudo(&err), "{err}");
     i18n::set(Lang::En);
 }
+
+/// LC-1, LC-2: errors the engine words in English for agents are shown to a
+/// person in the interface's language (the three that were plain strings: an
+/// area too small, a file name missing, the assistant's step limit).
+#[test]
+fn engine_errors_that_were_plain_text_are_shown_translated() {
+    use pixtorium::engine::catalog;
+    let _turn = one_at_a_time();
+    let tiny = Image::new(20, 20, [100, 110, 120]);
+    let op = catalog::find("reel_scratches").expect("the filter");
+    let err = catalog::run(
+        op,
+        &serde_json::Map::new(),
+        &tiny,
+        None,
+        &catalog::Images::new(),
+    )
+    .expect_err("an area too small");
+    assert!(err.contains("at least 64 pixels"), "{err}");
+    i18n::set(Lang::Pseudo);
+    let shown = i18n::shown(&err);
+    i18n::set(Lang::En);
+    assert_ne!(shown, err, "{err}");
+    assert!(!shown.contains("needs an area"), "{shown}");
+    assert!(shown.contains("64"), "{shown}");
+}

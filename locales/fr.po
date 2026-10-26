@@ -97,20 +97,28 @@ msgstr "Nouvelle image à partir d’une description"
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "Sélectionnez d’abord la zone à remplir (un rectangle, le lasso, Sélectionner le sujet…), puis choisissez Remplissage génératif."
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr "Décrivez d’abord l’image."
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr "Choisissez au moins un côté."
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr "Carré"
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr "Paysage"
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr "Portrait"
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr "Large"
 
@@ -125,6 +133,10 @@ msgstr "Démarrage du modèle…"
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
 msgstr "Fonctionne sur cet ordinateur"
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
+msgstr "Téléchargement annulé."
 
 #: src/assistant/local.rs:820
 msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
@@ -295,6 +307,10 @@ msgstr "Ouverture d’un panneau pour vous"
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
 msgstr "Cela n’a pas fonctionné ; essai d’une autre méthode."
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+msgstr "Arrêté après {steps} étapes ; redemandez pour continuer. Ce qui a déjà été fait reste : annulez-le dans l’onglet Historique si vous n’en voulez pas."
 
 #: src/assistant/picture.rs:24
 msgid "A server on this computer"
@@ -569,6 +585,14 @@ msgstr "supprimer l’objet : la sélection est vide"
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Supprimer l’objet nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr "Agrandir (IA) nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
+msgstr "Flou de l’objectif nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
 #: src/engine/layers.rs:78
 msgid "Lock transparent pixels"
@@ -1332,6 +1356,10 @@ msgstr "Ce {kind} est une animation de {frames} images ; Pixtorium ouvre la pre
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "Ce fichier a {bits} bits par canal de couleur ; Pixtorium modifie en 8 bits, l’enregistrement le réduit donc."
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr "Saisissez un nom de fichier."
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium ne peut pas écrire de fichiers .{ext}. Utilisez {formats}, ou .ora pour conserver les calques."
@@ -1579,6 +1607,10 @@ msgstr "En une étape : couleur, plage, exposition, un peu de clarté et de vib
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
 msgstr "Le nettoyeur de poussières nécessite une zone d’au moins {min} pixels dans chaque sens."
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
+msgstr "Supprimer les rayures de bobine nécessite une zone d’au moins {n} pixels de chaque côté."
 
 #: src/ops/fx/enhance_b/scratches.rs:437
 msgid "Scratch removal needs an area at least {min} pixels each way."
@@ -5749,6 +5781,10 @@ msgstr "Une image d’entraînement avec un problème ; l’assistant vous appr
 #: src/ui/widgets.rs:329
 msgid "Hex"
 msgstr "Hex"
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
+msgstr "L’opération s’est arrêtée : le navigateur a manqué de mémoire pour elle, ou elle a échoué."
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:855

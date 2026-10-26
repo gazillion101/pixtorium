@@ -97,20 +97,28 @@ msgstr "根据描述新建"
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "请先选好要填充的区域（矩形、套索或“选择主体…”），再选择“生成式填充”。"
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr "请先描述图片。"
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr "请至少选择一边。"
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr "正方形"
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr "横向"
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr "纵向"
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr "宽幅"
 
@@ -125,6 +133,10 @@ msgstr "正在启动模型…"
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
 msgstr "正在此电脑上运行"
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
+msgstr "下载已取消。"
 
 #: src/assistant/local.rs:820
 msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
@@ -294,6 +306,10 @@ msgstr "正在为您打开面板"
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
 msgstr "没有成功，正在换种方式。"
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+msgstr "执行 {steps} 步后停止；再次提问即可继续。已完成的操作会保留：如果不需要，请在“历史记录”标签页中撤销。"
 
 #: src/assistant/picture.rs:24
 msgid "A server on this computer"
@@ -568,6 +584,14 @@ msgstr "移除对象：选区为空"
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "“移除对象”需要桌面版（它在这台电脑上运行模型）。"
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr "放大（AI）需要桌面版应用（它会在这台电脑上运行模型）。"
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
+msgstr "镜头模糊需要桌面版应用（它会在这台电脑上运行模型）。"
 
 #: src/engine/layers.rs:78
 msgid "Lock transparent pixels"
@@ -1331,6 +1355,10 @@ msgstr "这个 {kind} 是 {frames} 帧的动画；Pixtorium 打开第一帧。�
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "此文件每个颜色通道有 {bits} 位；Pixtorium 以 8 位编辑，保存时会降低位数。"
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr "请输入文件名。"
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium 无法写入 .{ext} 文件。请使用 {formats}，或使用 .ora 保留图层。"
@@ -1576,6 +1604,10 @@ msgstr "一步完成：颜色、范围、曝光，再加一点清晰度和自然
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
 msgstr "除尘需要每个方向至少 {min} 像素的区域。"
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
+msgstr "去除胶卷划痕需要每边至少 {n} 像素的区域。"
 
 #: src/ops/fx/enhance_b/scratches.rs:437
 msgid "Scratch removal needs an area at least {min} pixels each way."
@@ -5737,6 +5769,10 @@ msgstr "一张有问题的练习图片；助手会一步步教您修复它。"
 #: src/ui/widgets.rs:329
 msgid "Hex"
 msgstr "十六进制"
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
+msgstr "操作已停止：浏览器的内存不足，或操作失败。"
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:855

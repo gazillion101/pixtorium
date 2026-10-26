@@ -97,20 +97,28 @@ msgstr "Nuova da una descrizione"
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "Seleziona prima l'area da riempire (un rettangolo, il lazo, Seleziona soggetto…), poi scegli Riempimento generativo."
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr "Descrivi prima l’immagine."
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr "Scegli almeno un lato."
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr "Quadrato"
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr "Orizzontale"
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr "Verticale"
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr "Panoramico"
 
@@ -125,6 +133,10 @@ msgstr "Avvio del modello…"
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
 msgstr "In esecuzione su questo computer"
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
+msgstr "Download annullato."
 
 #: src/assistant/local.rs:820
 msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
@@ -295,6 +307,10 @@ msgstr "Apertura di un pannello per te"
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
 msgstr "Non ha funzionato; provo in un altro modo."
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+msgstr "Interrotto dopo {steps} passaggi; chiedi di nuovo per continuare. Quello che ha già fatto resta: annullalo nella scheda Cronologia se non lo vuoi."
 
 #: src/assistant/picture.rs:24
 msgid "A server on this computer"
@@ -569,6 +585,14 @@ msgstr "remove object: la selezione è vuota"
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi oggetto richiede l'app per computer (esegue un modello su questo computer)."
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr "Ingrandisci (IA) richiede l’app per computer (esegue un modello su questo computer)."
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
+msgstr "Sfocatura obiettivo richiede l’app per computer (esegue un modello su questo computer)."
 
 #: src/engine/layers.rs:78
 msgid "Lock transparent pixels"
@@ -1332,6 +1356,10 @@ msgstr "Questo {kind} è un'animazione di {frames} fotogrammi; Pixtorium apre il
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "Questo file ha {bits} bit per canale colore; Pixtorium modifica a 8 bit, quindi salvando viene ridotto."
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr "Digita un nome di file."
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium non può scrivere file .{ext}. Usa {formats}, oppure .ora per conservare i livelli."
@@ -1579,6 +1607,10 @@ msgstr "Un solo passaggio: colore, gamma, esposizione, un po' di chiarezza e viv
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
 msgstr "Il filtro polvere richiede un'area di almeno {min} pixel per lato."
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
+msgstr "Rimuovi graffi di bobina richiede un’area di almeno {n} pixel per lato."
 
 #: src/ops/fx/enhance_b/scratches.rs:437
 msgid "Scratch removal needs an area at least {min} pixels each way."
@@ -5749,6 +5781,10 @@ msgstr "Un'immagine di esercizio con un problema; l'assistente ti insegna a riso
 #: src/ui/widgets.rs:329
 msgid "Hex"
 msgstr "Hex"
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
+msgstr "L’operazione si è interrotta: il browser ha esaurito la memoria per eseguirla, oppure è fallita."
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:855

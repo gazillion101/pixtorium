@@ -84,7 +84,7 @@ impl Job {
     /// picture (AS-90, AS-91).
     pub fn material(&self, mcp: &mut Mcp) -> Result<Material, String> {
         if self.kind == Kind::Text && self.words.trim().is_empty() {
-            return Err("Describe the picture first.".into());
+            return Err(crate::i18n::en_args("Describe the picture first.", &[]));
         }
         let args = json!({
             "prompt": model_prompt(self.kind, &self.words),
@@ -202,7 +202,8 @@ pub fn grow(
     amount: usize,
     sides: Sides,
 ) -> Result<Rect, String> {
-    let (params, at) = expand_canvas(w, h, amount, sides).ok_or("Choose at least one side.")?;
+    let (params, at) = expand_canvas(w, h, amount, sides)
+        .ok_or_else(|| crate::i18n::en_args("Choose at least one side.", &[]))?;
     let r = rpc(
         mcp,
         3,

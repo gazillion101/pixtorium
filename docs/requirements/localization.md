@@ -221,6 +221,11 @@ their own; the numbered rules above are).
   picture; a test opens a sample in the pseudo-language and looks at the
   Layers panel); what agents do over MCP is not
   run that way, so agents get "Layer 1" in any language (LC-2).
+- **Engine errors are words too**: an error a person may read is made with
+  `en_args("…", args)` (English for agents, shown translated by `shown`), not
+  a plain string; a sweep of the source for `Err("…")` and `ok_or("…")` with
+  English sentences outside tests finds none that reach a person (the rest
+  are for agents or developers).
 - **One sentence for agents and for people** (the assistant transcript's
   step words, "where it runs", the hardware advice) is written once with
   `tl(show, "…")`, `tl_args(show, "…", args)` and `tl_n(show, …)`: English

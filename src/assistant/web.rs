@@ -588,7 +588,8 @@ pub async fn run(
             });
         }
     }
-    Err(format!(
-        "Stopped after {MAX_STEPS} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+    Err(crate::i18n::en_args(
+        "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it.",
+        &[("steps", &MAX_STEPS)],
     ))
 }

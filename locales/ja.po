@@ -97,20 +97,28 @@ msgstr "説明から新規作成"
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "先に塗りつぶす範囲を選択してください (長方形、投げ縄、被写体を選択…)。そのあと生成塗りつぶしを選びます。"
 
-#: src/assistant/generative.rs:284 src/ui/apply.rs:381 src/ui/apply.rs:630
+#: src/assistant/generative.rs:87
+msgid "Describe the picture first."
+msgstr "先に画像の説明を入力してください。"
+
+#: src/assistant/generative.rs:206
+msgid "Choose at least one side."
+msgstr "少なくとも1辺を選んでください。"
+
+#: src/assistant/generative.rs:285 src/ui/apply.rs:381 src/ui/apply.rs:630
 #: src/ui/mod.rs:5891
 msgid "Square"
 msgstr "正方形"
 
-#: src/assistant/generative.rs:285
+#: src/assistant/generative.rs:286
 msgid "Landscape"
 msgstr "横長"
 
-#: src/assistant/generative.rs:286
+#: src/assistant/generative.rs:287
 msgid "Portrait"
 msgstr "縦長"
 
-#: src/assistant/generative.rs:287
+#: src/assistant/generative.rs:288
 msgid "Wide"
 msgstr "ワイド"
 
@@ -125,6 +133,10 @@ msgstr "モデルを起動しています…"
 #: src/assistant/local.rs:97
 msgid "Running on this computer"
 msgstr "このコンピューターで実行中"
+
+#: src/assistant/local.rs:326
+msgid "Download canceled."
+msgstr "ダウンロードをキャンセルしました。"
 
 #: src/assistant/local.rs:820
 msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
@@ -294,6 +306,10 @@ msgstr "パネルを開いています"
 #: src/assistant/mod.rs:833
 msgid "That didn't work; trying another way."
 msgstr "うまくいかなかったため、別の方法を試しています。"
+
+#: src/assistant/mod.rs:1112 src/assistant/web.rs:591
+msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
+msgstr "{steps} 手順で停止しました。続けるにはもう一度頼んでください。すでに行った操作は残ります。不要なら「ヒストリー」タブで元に戻してください。"
 
 #: src/assistant/picture.rs:24
 msgid "A server on this computer"
@@ -568,6 +584,14 @@ msgstr "オブジェクトの削除: 選択範囲が空です"
 #: src/engine/catalog.rs:2652
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "オブジェクトの削除にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
+
+#: src/engine/develop.rs:641
+msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
+msgstr "拡大 (AI) にはデスクトップアプリが必要です（このコンピュータでモデルを実行します）。"
+
+#: src/engine/develop.rs:694
+msgid "Lens blur needs the desktop app (it runs a model on this computer)."
+msgstr "レンズぼかしにはデスクトップアプリが必要です（このコンピュータでモデルを実行します）。"
 
 #: src/engine/layers.rs:78
 msgid "Lock transparent pixels"
@@ -1331,6 +1355,10 @@ msgstr "この {kind} は {frames} フレームのアニメーションで、Pix
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "このファイルはカラーチャンネルあたり {bits} ビットです。Pixtorium は 8 ビットで編集するため、保存すると階調が減ります。"
 
+#: src/formats/mod.rs:926
+msgid "Type a file name."
+msgstr "ファイル名を入力してください。"
+
 #: src/formats/mod.rs:953
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium は .{ext} ファイルを書き出せません。{formats} を使うか、レイヤーを残すには .ora を使ってください。"
@@ -1576,6 +1604,10 @@ msgstr "1 ステップで、色、階調範囲、露出を整え、明瞭度と�
 #: src/ops/fx/enhance_b/dust.rs:38
 msgid "Dust cleaner needs an area at least {min} pixels each way."
 msgstr "ほこり除去には、縦横とも {min} ピクセル以上の範囲が必要です。"
+
+#: src/ops/fx/enhance_b/reel_scratches.rs:168
+msgid "Remove reel scratches needs an area at least {n} pixels each way."
+msgstr "リールの傷の除去には、各辺 {n} ピクセル以上の領域が必要です。"
 
 #: src/ops/fx/enhance_b/scratches.rs:437
 msgid "Scratch removal needs an area at least {min} pixels each way."
@@ -5737,6 +5769,10 @@ msgstr "問題のある練習用の画像です。アシスタントが、直し
 #: src/ui/widgets.rs:329
 msgid "Hex"
 msgstr "16 進"
+
+#: src/ui/worker.rs:142
+msgid "The operation stopped: the browser ran out of memory for it, or it failed."
+msgstr "操作が停止しました。ブラウザのメモリが足りなかったか、操作に失敗しました。"
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:855
