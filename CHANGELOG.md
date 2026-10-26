@@ -3,6 +3,13 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.2 — 2026-10-26
+
+- Brush pressure: Pressure in the Brush options (Off, Speed, or Pen or trackpad) makes each dab smaller with a lighter touch. Speed thins fast strokes and works with any mouse or finger; Pen or trackpad reads a Force Touch trackpad's click force on a Mac, a pen's force on Windows, and a pen's pressure in the browser. Least sets how small a dab gets.
+- A new effect, Rippled glass (Effects › Distort): the picture seen through hammered, rippled glass, bent and smeared along the ripples with glints along the crests; Stretch draws the ripples into long streaks running down the glass.
+- Frosted window has new ice: star-shaped crystals of ferns, each its own size and shape, growing in from beyond the edge, with clear glass between them so the picture shows through.
+- On Linux, Pixtorium can be installed and updated with apt and dnf from pixtorium.com; the download page lists the commands (and Arch's and Homebrew's, which are being set up).
+
 ## 0.5.1 — 2026-10-26
 
 - Random deformation's Erosion is 2.5 times stronger: at the top of the range thin branches dissolve, and the default is plainly visible.
