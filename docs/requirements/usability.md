@@ -2514,3 +2514,7 @@ issues closed).
   stays in the command search and the Tools menu. The owner: "sidebar is
   way too tall. You need to start grouping" (the web build at 832 x 545
   cut the column after about 13 tools).
+
+  Help › Keyboard shortcuts says it ("Press the key of the tool in use again
+  to try the next tool in its group."), and so does the tip of a slot's corner
+  mark, whose accessible name stays "More tools: …".

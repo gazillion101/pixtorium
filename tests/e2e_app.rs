@@ -4015,6 +4015,20 @@ fn menus_open_with_nothing_open() {
 }
 
 #[test]
+fn the_shortcuts_window_says_that_a_repeated_key_walks_the_group() {
+    // docs/requirements/usability.md UX-266.
+    let mut r = start(&[], "");
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Keyboard shortcuts").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Press the key of the tool in use again")
+            .is_some()
+    );
+}
+
+#[test]
 fn new_text_suits_the_image_and_is_ready_to_type() {
     // docs/requirements/usability.md UX-14, UX-15.
     let mut r = start(&[("big.png", 1600, 1000)], "");

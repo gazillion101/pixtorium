@@ -7105,6 +7105,10 @@ impl App {
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
             .show(ctx, |ui| {
                 ui.label(tr("On a Mac, use ⌘ for Ctrl."));
+                // UX-266: the toolbox's slots hold groups of tools.
+                ui.label(tr(
+                    "Press the key of the tool in use again to try the next tool in its group.",
+                ));
                 ui.add_space(6.0);
                 ui.columns(2, |cols| {
                     cols[0].label(RichText::new(tr("Tools")).strong());

@@ -1023,9 +1023,14 @@ impl App {
                         "More tools: {group}",
                         &[("group", &tr(tools::GROUPS[g].name))],
                     );
+                    // The tip also says how to walk the group with the key.
+                    let tip = format!(
+                        "{name}\n{}",
+                        tr("Press the key of the tool in use again to try the next tool in its group.")
+                    );
                     let marker = widgets::named(
                         ui.interact(corner, resp.id.with("more"), egui::Sense::click())
-                            .on_hover_text(&name),
+                            .on_hover_text(&tip),
                         &name,
                     );
                     let tip_color = ui.visuals().widgets.noninteractive.fg_stroke.color;
