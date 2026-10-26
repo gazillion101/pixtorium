@@ -35,7 +35,7 @@ impl Default for Params {
             clear: 30,
             wipes: 30,
             size: 0,
-            chill: 40,
+            chill: 60,
             seed: 1,
         }
     }
@@ -131,40 +131,49 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
     let (wf, hf) = (w as f32, h as f32);
     let mut stack: Vec<Tip> = Vec::new();
     let mut id = 0u16;
-    // Where stems start: along the border, and a few inside the frost.
-    let step = (size * 8.0).max(6.0);
+    // Where crystals start: scattered over the frosted glass and beyond its
+    // edge (so nothing starts at the border: crystals simply come in from
+    // outside), most where it is thickest. Each is a star of a few arms, in
+    // a direction of its own.
+    let out = 0.12 * m;
+    let wanted = ((w * h) as f32 * amount / (size * size * 120.0)) as usize;
+    let at = |x: f32, y: f32| {
+        thick[(y.clamp(0.0, hf - 1.0) as usize) * w + x.clamp(0.0, wf - 1.0) as usize]
+    };
     let mut starts: Vec<(f32, f32, f32)> = Vec::new();
-    let mut at = 0.0;
-    while at < wf {
-        starts.push((at, 0.0, std::f32::consts::FRAC_PI_2));
-        starts.push((wf - at, hf - 1.0, -std::f32::consts::FRAC_PI_2));
-        at += step * (0.5 + rng.next());
-    }
-    at = 0.0;
-    while at < hf {
-        starts.push((0.0, hf - at, 0.0));
-        starts.push((wf - 1.0, at, std::f32::consts::PI));
-        at += step * (0.5 + rng.next());
-    }
-    for _ in 0..((w * h) as f32 / (size * size * 2500.0) * amount) as usize {
-        let (x, y) = (rng.next() * wf, rng.next() * hf);
-        if thick[(y as usize).min(h - 1) * w + (x as usize).min(w - 1)] > 0.5 {
-            starts.push((x, y, rng.next() * std::f32::consts::TAU));
+    let mut tries = 0;
+    while starts.len() < wanted && tries < wanted * 40 {
+        tries += 1;
+        let (x, y) = (
+            rng.next() * (wf + 2.0 * out) - out,
+            rng.next() * (hf + 2.0 * out) - out,
+        );
+        let k = at(x, y);
+        if rng.next() < k.powf(1.5) {
+            starts.push((x, y, k));
         }
     }
     let mut budget = 14_000_000usize;
-    for (x, y, inward) in starts {
+    for (x, y, k) in starts {
         id = id.wrapping_add(1).max(1);
-        stack.push(Tip {
-            x,
-            y,
-            angle: inward + (rng.next() - 0.5) * 1.7,
-            parent: inward,
-            len: m * (0.2 + 0.4 * rng.next()) * (0.6 + amount),
-            width: size * 0.95,
-            depth: 0,
-            id,
-        });
+        let arms = 3 + (rng.next() * 4.0) as usize;
+        let turn = rng.next() * std::f32::consts::TAU;
+        // Smaller crystals where the frost is thin.
+        let reach = m * (0.025 + 0.07 * rng.next()) * (0.6 + amount) * (0.5 + 0.5 * k);
+        for arm in 0..arms {
+            let heading =
+                turn + arm as f32 * std::f32::consts::TAU / arms as f32 + (rng.next() - 0.5) * 0.4;
+            stack.push(Tip {
+                x,
+                y,
+                angle: heading,
+                parent: heading,
+                len: reach * (0.6 + 0.8 * rng.next()),
+                width: size * 0.9,
+                depth: 0,
+                id,
+            });
+        }
         while let Some(t) = stack.pop() {
             let (mut x, mut y, mut a) = (t.x, t.y, t.angle);
             let gap = size * (1.15 - 0.1 * t.depth as f32);
@@ -178,13 +187,8 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
                     a += (t.parent - a) * 0.05;
                 }
                 let (nx, ny) = (x + a.cos() * seg, y + a.sin() * seg);
-                // Ice only where there is frost.
-                if nx < 0.0
-                    || ny < 0.0
-                    || nx >= wf
-                    || ny >= hf
-                    || thick[ny as usize * w + nx as usize] < 0.03
-                {
+                // Ice only where there is frost, and not far from the glass.
+                if nx < -out || ny < -out || nx >= wf + out || ny >= hf + out || at(nx, ny) < 0.03 {
                     break;
                 }
                 let frac = run / t.len;
@@ -205,21 +209,21 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
                 y = ny;
                 run += seg;
                 since += seg;
-                let i = y as usize * w + x as usize;
+                let i = (y.clamp(0.0, hf - 1.0) as usize) * w + x.clamp(0.0, wf - 1.0) as usize;
                 if t.depth > 0 && run > 2.0 * seg && owner[i] != 0 && owner[i] != t.id {
                     break;
                 }
                 if t.depth < DEPTH && since >= gap && t.len - run > 2.5 * seg {
                     since = 0.0;
                     // Fullest in the middle of the frond's length.
-                    let fullness = 0.15 + (std::f32::consts::PI * run / t.len).sin().powf(0.6);
+                    let fullness = 0.4 + 0.6 * (std::f32::consts::PI * run / t.len).sin().powf(0.5);
                     for side in [1.0f32, -1.0] {
-                        let blen = t.len * 0.36 * fullness * (0.8 + 0.4 * rng.next());
+                        let blen = t.len * 0.45 * fullness * (0.8 + 0.4 * rng.next());
                         if rng.next() < 0.85 && blen > 2.2 * seg {
                             stack.push(Tip {
                                 x,
                                 y,
-                                angle: a + side * (0.62 + 0.3 * rng.next()),
+                                angle: a + side * (0.45 + 0.3 * rng.next()),
                                 parent: a,
                                 len: blen.min(t.len - run),
                                 width: t.width * 0.5,
@@ -256,7 +260,7 @@ fn stamp(
             let (fx, fy) = (px as f32 + 0.5 - x0, py as f32 + 0.5 - y0);
             let t = ((fx * dx + fy * dy) / len2).clamp(0.0, 1.0);
             let d = ((fx - t * dx).powi(2) + (fy - t * dy).powi(2)).sqrt();
-            let r = ((wa + (wb - wa) * t) * 0.5).max(0.4);
+            let r = ((wa + (wb - wa) * t) * 0.5).max(0.55);
             let cover = (r + 0.5 - d).clamp(0.0, 1.0);
             if cover > 0.0 {
                 let i = py * w + px;
@@ -337,8 +341,13 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
         for x in 0..w {
             let i = y * w + x;
             if thick[i] > 0.0 {
-                let grain = noise(x as f32 / (size * 0.5), y as f32 / (size * 0.5), s ^ 0x1a2);
-                crystal[i] = (ice[i] * 0.96 + 0.07 * (0.5 + grain)).clamp(0.0, 1.0);
+                // Mealy frost between the ferns: a mottled film with holes,
+                // more of it where the frost is thick.
+                let (fx, fy) = (x as f32, y as f32);
+                let n = fbm(fx / (size * 3.0), fy / (size * 3.0), 3, s ^ 0x6a1)
+                    + 0.4 * noise(fx / (size * 0.7), fy / (size * 0.7), s ^ 0x1a2);
+                let mealy = smooth(0.1, 0.5, n) * thick[i].powf(1.5);
+                crystal[i] = ice[i].max(0.6 * mealy).clamp(0.0, 1.0);
             }
         }
     }
@@ -351,11 +360,16 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
         for y in 0..h {
             for x in 0..w {
                 let t = thick[y * w + x];
+                let local = (fuzz[y * w + x] * 2.5).min(1.0);
                 if t > 0.0 {
                     let (fx, fy) = (x as f32, y as f32);
                     let dx = noise(fx / (size * 0.9), fy / (size * 0.9), s ^ 0xa1);
                     let dy = noise(fx / (size * 0.9), fy / (size * 0.9), s ^ 0xb2);
-                    let q = sample(&area, fx + dx * jitter * t, fy + dy * jitter * t);
+                    let q = sample(
+                        &area,
+                        fx + dx * jitter * t * local,
+                        fy + dy * jitter * t * local,
+                    );
                     im.set(x, y, q.map(|v| v.round().clamp(0.0, 255.0) as u8));
                 }
             }
@@ -367,6 +381,7 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
     let soft2 = crate::ops::filters::gaussian_blur(&bent, full, 5.5 * scale + 1.2 * size);
     let cold = [196.0f32, 224.0, 255.0];
     let white = [244.0f32, 244.0, 244.0];
+    let blue = [130.0f32, 175.0, 235.0];
     let tint: [f32; 3] = std::array::from_fn(|k| white[k] + (cold[k] - white[k]) * chill);
     let at = |x: i64, y: i64| {
         crystal[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
@@ -382,23 +397,30 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
                 let (a, b, c) = (bent.get(x, y), soft1.get(x, y), soft2.get(x, y));
                 // Sharp between the fronds, a little soft where the frost is
                 // thick.
-                let f1 = (t * 1.4).min(1.0);
-                let f2 = 0.2 * t * t;
+                // Clear glass between the ice: the picture is blurred and
+                // bent only where the ice is dense.
+                let local = (fuzz[i] * 2.5).min(1.0);
+                let f1 = (t * 1.4).min(1.0) * local;
+                let f2 = 0.25 * t * t * local;
                 let through: [f32; 3] = std::array::from_fn(|k| {
                     let v = (a[k] as f32 * (1.0 - f1) + b[k] as f32 * f1) * (1.0 - f2)
                         + c[k] as f32 * f2;
                     // Between the fronds the glass is darker and colder, so the
                     // ice stands out against it.
-                    let d = 0.45 * t * (0.5 + 0.5 * chill);
+                    let d = 0.25 * t * (0.5 + 0.5 * chill);
                     v * (1.0 - d) + [70.0, 100.0, 140.0][k] * d
                 });
                 // Crystals catch the light from the upper left.
                 let cr = crystal[i];
                 let shade = (at(xi - 1, yi - 1) - at(xi + 1, yi + 1)) * 2.4;
                 let white_amt =
-                    (t * (0.02 + 1.0 * cr + 0.04 * fuzz[i]) + 0.16 * shade * t).clamp(0.0, 0.96);
+                    (t * (0.8 * cr + 0.05 * fuzz[i]) + 0.16 * shade * t).clamp(0.0, 0.96);
                 std::array::from_fn(|k| {
-                    let lit = tint[k] + 28.0 * shade.max(0.0) * t;
+                    // Ice is blue in its body and white where it catches the
+                    // light.
+                    let body = tint[k] * (1.0 - 0.9 * chill) + blue[k] * 0.9 * chill;
+                    let lit =
+                        body * (1.0 - 0.6 * cr) + tint[k] * 0.6 * cr + 28.0 * shade.max(0.0) * t;
                     through[k] * (1.0 - white_amt) + lit * white_amt
                 })
             };

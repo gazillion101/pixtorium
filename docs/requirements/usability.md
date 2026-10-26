@@ -2093,20 +2093,26 @@ issues closed).
   and thins toward the middle; where it is thick the picture is blurred
   and bent a little by the crystals, whitened and tinted cold, with ice
   growing inward as ferns and catching the light (a highlight from the
-  upper left); where it is thin or wiped the picture is sharp. The ice is
-  fractal (owner, 2026-10-26: "real icing looks fractal", with a photo of
-  a frosted window): stems start at the border and grow inward, each puts
-  out branches that sweep forward at about 40 to 50 degrees, those put out
-  twigs and the twigs finer ones, every frond fullest in the middle of its
-  length; a branch that runs into another stem's ice stops, so fronds
-  interleave with clear glass between them, and the glass between is
-  darker and colder than the ice.
+  upper left); where it is thin or wiped the picture is sharp. The glass
+  between the ice is clear (owner, 2026-10-26: "we wanted to have some
+  see-through"): the picture is blurred and bent only where the ice is
+  dense. The ice is fractal (owner, 2026-10-26: "real icing looks
+  fractal", with photographs of frosted windows): crystals are stars of
+  three to six arms, each arm a fern whose branches sweep forward at about
+  25 to 45 degrees and carry twigs and finer twigs; they start scattered
+  over the frosted glass and beyond its edge ("perhaps you should start
+  outside the window"), so nothing lines the border and there are no rows
+  of stems, most where the frost is thickest and smaller where it is thin,
+  growing into a dense carpet where it is thick and standing apart where it
+  thins. A branch that runs into another crystal's ice stops. Between the
+  ferns a mottled, mealy film with holes, more of it where the frost is
+  thick. The ice is blue in its body and white where it catches the light.
   Settings: Frost (how much frost, 0 to 100, 64; 0 leaves the picture as
   it was), Clear (how far the middle is clear of frost, 0 to 100, 30; 0 is
   frost all over), Wipes (how many strokes of a finger have wiped the
   glass clear, with frost heaped along their edges, 0 to 100, 30), Size
   (the crystals' width in pixels, 0 from the picture's size), Chill (how
-  cold, blue-white the frost is, 0 to 100, 40), a seed; the same picture
+  cold, blue-white the frost is, 0 to 100, 60), a seed; the same picture
   and settings give the same pixels. The search finds it by "frost",
   "frosted", "ice", "icy", "winter" and "cold window".
 

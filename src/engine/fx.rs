@@ -748,7 +748,7 @@ pub const OPERATIONS: &[Operation] = &[
                 0,
                 "Width of the crystals, pixels (0: from the picture's size)",
             ),
-            int("chill", 0, 100, 40, "How cold and blue the frost is"),
+            int("chill", 0, 100, 60, "How cold and blue the frost is"),
             SEED,
         ],
     ),
