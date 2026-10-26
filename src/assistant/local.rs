@@ -323,7 +323,7 @@ fn fetch(agent: &ureq::Agent, url: &str, part: &Path, progress: &Progress) -> Re
         if progress.cancel.load(Ordering::Relaxed) {
             drop(out);
             let _ = std::fs::remove_file(part);
-            return Err(crate::i18n::en_args("Download canceled.", &[]).into());
+            return Err(crate::i18n::en_args("Download canceled.", &[]));
         }
         let n = body
             .read(&mut buf)

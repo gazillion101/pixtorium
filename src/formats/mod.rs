@@ -923,7 +923,7 @@ pub fn download_name(typed: &str) -> std::result::Result<String, String> {
         .map(|c| if matches!(c, '/' | '\\') { '_' } else { c })
         .collect();
     if name.is_empty() || name.starts_with('.') {
-        return Err(crate::i18n::en_args("Type a file name.", &[]).into());
+        return Err(crate::i18n::en_args("Type a file name.", &[]));
     }
     let path = Path::new(&name);
     if can_save_to(path) {
