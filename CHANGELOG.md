@@ -3,6 +3,15 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.1 — 2026-10-26
+
+- Random deformation's Erosion is 2.5 times stronger: at the top of the range thin branches dissolve, and the default is plainly visible.
+- The assistant's history lines, the first layer's name and the last plain English error messages follow the interface language.
+- Batch convert names the pictures that opened cut short.
+- In Arabic, a number after Latin letters (an address, a version) keeps its order.
+- The licenses of the bundled fonts and icons come with every download.
+- pixtorium.com: the language menu closes on Escape or a click outside it.
+
 ## 0.5.0 — 2026-10-25
 
 - Rain became a flooded pane when you want it: Streams run long rivulets down the glass, Flood adds a sheet of water that smears the picture downward, and Warp bends the picture's geometry around the streams. The more streams, the clearer the glass between them. Set all three to 0 for the old Rain.
