@@ -2103,6 +2103,16 @@ issues closed).
   and settings give the same pixels. The search finds it by "frost",
   "frosted", "ice", "icy", "winter" and "cold window".
 
+- **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
+  the picture's detail away: each pixel is taken from a few pixels away in
+  a random direction that changes slowly along rows and columns (Grain, the
+  size of the ragged pieces, 1 to 64, 7), so edges and fine detail break up
+  into ragged pieces. Strength (1 to 100, 50) sets the distance: below 4 it
+  is none, about 3 pixels on average at 50 and about 6 at 100, where thin
+  branches dissolve into dust (owner, 2026-10-25: "the effect is quite weak
+  even on maximum"; before, the distance at 100 was under 3 pixels). A flat
+  area has nothing to erode. Excitation and Ripples are unchanged.
+
 - **UX-240 Effects › Distort › Pond ripples.** Rings spreading on still
   water from the middle of the picture (or of the selection), the picture
   seen as its reflection on them. The water's height is a sine of the

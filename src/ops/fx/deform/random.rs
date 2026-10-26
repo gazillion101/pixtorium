@@ -377,8 +377,10 @@ pub fn random_field_wa(w: usize, h: usize, params: &RandomParams) -> Vec<(i32, i
             let (ddx, ddy) = (dx[x] as i32, dy[x] as i32);
             let (ox, oy) = match params.kind {
                 RandomType::Excitation => (ddx, ddy),
-                // depth/4 truncated: depth 1..3 gives no displacement.
-                RandomType::Erosion => (ddx * (depth / 4) / 200, ddy * (depth / 4) / 200),
+                // depth/4 truncated: depth 1..3 gives no displacement. The
+                // divisor is 80 so that the effect is plain to see at the top
+                // of the range (2.5 times the displacement a divisor of 200 gave).
+                RandomType::Erosion => (ddx * (depth / 4) / 80, ddy * (depth / 4) / 80),
                 RandomType::Ripples => (ddx * gx / 8, ddy * gy / 8),
             };
             let sx = x16.saturating_add(ox).clamp(0, xmax);
@@ -493,6 +495,29 @@ mod tests {
             }
         }
         v
+    }
+
+    /// UX-272: erosion is plain to see at the top of the range: the pixels
+    /// are taken from some pixels away on average, more at 100 than at 50,
+    /// and still nothing at the bottom of the range.
+    #[test]
+    fn erosion_displaces_by_pixels_at_full_strength() {
+        let mean = |depth: i32| {
+            let mut p = RandomParams::defaults_for(RandomType::Erosion);
+            p.depth = depth;
+            let f = random_field_wa(160, 120, &p);
+            let mut sum = 0.0f64;
+            for (i, &(sx, sy)) in f.iter().enumerate() {
+                let (x, y) = ((i % 160) as i32 * 16, (i / 160) as i32 * 16);
+                sum += (((sx - x).pow(2) + (sy - y).pow(2)) as f64).sqrt() / 16.0;
+            }
+            sum / f.len() as f64
+        };
+        let (m3, m50, m100) = (mean(3), mean(50), mean(100));
+        assert_eq!(m3, 0.0);
+        assert!(m50 > 2.0, "{m50}");
+        assert!(m100 > 1.2 * m50, "{m100} vs {m50}");
+        assert!(m100 > 4.0, "{m100}");
     }
 
     #[test]
