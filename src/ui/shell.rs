@@ -440,6 +440,10 @@ impl Entry {
                     "search words",
                     "frost frosted frosty ice icy winter cold window glass freezing crystals privacy",
                 ),
+                "rippled_glass" => nc_(
+                    "search words",
+                    "rippled ripple glass hammered textured cathedral wavy liquid water refraction distorted shower bathroom reeded streaks",
+                ),
                 "mosaic_tiles" => nc_(
                     "search words",
                     "mosaic tiles tesserae tile smalti byzantine roman glass",

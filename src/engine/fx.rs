@@ -752,6 +752,38 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-273.
+    op(
+        "rippled_glass",
+        "Rippled glass",
+        "distort",
+        "The picture as seen through hammered, rippled glass: the glass is a field of lenses, so the picture is bent and smeared along the ripples, liquid-looking, while the surface catches the light with glints along the crests; the ripples can be drawn out into long streaks running down the glass.",
+        &[
+            int(
+                "size",
+                0,
+                200,
+                0,
+                "Size of the ripples, pixels (0: from the picture's size)",
+            ),
+            int(
+                "strength",
+                0,
+                100,
+                50,
+                "How far the glass bends the picture",
+            ),
+            int(
+                "stretch",
+                0,
+                100,
+                30,
+                "How much the ripples are drawn out into streaks running down the glass (0: round)",
+            ),
+            int("shine", 0, 100, 40, "How much the glass catches the light"),
+            SEED,
+        ],
+    ),
     // UX-238.
     op(
         "rain",
@@ -2248,6 +2280,18 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     wipes: p.int("wipes")? as u32,
                     size: p.int("size")? as u32,
                     chill: p.int("chill")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            // UX-273.
+            "rippled_glass" => crate::ops::rippled_glass::rippled_glass(
+                src,
+                roi,
+                &crate::ops::rippled_glass::Params {
+                    size: p.int("size")? as u32,
+                    strength: p.int("strength")? as u32,
+                    stretch: p.int("stretch")? as u32,
+                    shine: p.int("shine")? as u32,
                     seed: p.int("seed")? as u32,
                 },
             ),

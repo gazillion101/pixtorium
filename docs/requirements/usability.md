@@ -2116,6 +2116,24 @@ issues closed).
   and settings give the same pixels. The search finds it by "frost",
   "frosted", "ice", "icy", "winter" and "cold window".
 
+- **UX-273 Effects › Distort › Rippled glass.** The picture seen through
+  hammered, rippled glass (owner, 2026-10-26, with two photographs of still
+  lifes shot through textured glass: "I like the effect"). The glass is a
+  field of height, rippled at a size of its own and warped so the ripples
+  flow and fold; it acts as a field of lenses, so each pixel is taken from
+  where the slope points, which bends and smears the picture along the
+  ripples (liquid-looking edges, the picture still readable), and the
+  surface catches the light from the upper left: slopes facing it lighter,
+  slopes away darker, white glints along the crests. Settings: Size (the
+  ripples' size in pixels, 0 from the picture's size), Strength (how far
+  the glass bends the picture, 0 to 100, 50; 0 does not move it), Stretch
+  (how much the ripples are drawn out into streaks running down the glass, 0
+  to 100, 30; 0 is round, hammered glass), Shine (how much the surface
+  catches the light, 0 to 100, 40), a seed; the same picture and settings
+  give the same pixels. A new effect, not a change of Glass. The search
+  finds it by "rippled", "hammered", "textured glass", "cathedral",
+  "refraction", "shower" and "bathroom".
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

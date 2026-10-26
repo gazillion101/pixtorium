@@ -4580,6 +4580,30 @@ fn frosted_window_is_in_distort_and_applies() {
 }
 
 #[test]
+fn rippled_glass_is_in_distort_and_applies() {
+    // docs/requirements/usability.md UX-273.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Distort", "Rippled glass…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Rippled glass"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    for key in ["\"strength\"", "\"stretch\"", "\"shine\""] {
+        assert!(params.contains(key), "{key} in {params}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.h.key_press(egui::Key::Escape);
+    r.palette("hammered");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Rippled glass")
+    );
+}
+
+#[test]
 fn black_hole_and_splash_have_their_new_settings() {
     // docs/requirements/usability.md UX-239.
     let mut r = start(&[("a.png", 160, 120)], "");

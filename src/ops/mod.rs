@@ -17,6 +17,7 @@ pub mod hose;
 pub mod oil_paint;
 pub mod painting;
 pub mod rain;
+pub mod rippled_glass;
 pub mod ripples;
 pub mod shapes;
 pub mod transform;

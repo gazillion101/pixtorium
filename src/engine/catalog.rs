@@ -1945,6 +1945,7 @@ const PIXEL_SIZED: &[(&str, &[&str])] = &[
     ("oil_paint", &["size"]),
     ("rain", &["size"]),
     ("frost", &["size"]),
+    ("rippled_glass", &["size"]),
     ("watercolor", &["size"]),
     ("pastel", &["size"]),
     ("crayons", &["size"]),
