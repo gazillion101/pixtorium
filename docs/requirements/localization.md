@@ -140,6 +140,9 @@ Pixtorium.
   direction: Latin words and numbers keep their order inside the Arabic
   line, and the line is put in order after the names and numbers are
   filled in, so each lands where it reads right.
+  A number that follows Latin letters belongs to their run (UAX #9 W7), so an
+  address (`http://127.0.0.1:8737/mcp`), a command or "Pixtorium 0.5.0" keeps
+  its order inside an Arabic line.
 
 ## Order of work
 

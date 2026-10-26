@@ -249,6 +249,17 @@ pub fn reorder(chars: &[char]) -> Vec<char> {
             *c = Class::Neutral;
         }
     }
+    // A number that follows left-to-right letters is part of that run
+    // ("http://127.0.0.1:8737/mcp", "Pixtorium 0.5.0"): UAX #9's W7, with
+    // the paragraph itself right to left.
+    let mut last = Class::R;
+    for c in cls.iter_mut() {
+        match *c {
+            Class::L | Class::R => last = *c,
+            Class::En if last == Class::L => *c = Class::L,
+            _ => {}
+        }
+    }
     // Levels: right-to-left letters 1, left-to-right letters and numbers 2;
     // a run of neutrals takes the direction of its neighbors if they agree
     // (numbers count as right to left), else the paragraph's.
@@ -371,6 +382,30 @@ mod tests {
 
     fn s(chars: &[u32]) -> String {
         chars.iter().map(|c| char::from_u32(*c).unwrap()).collect()
+    }
+
+    /// LC-14: Latin words, addresses and numbers after them keep their
+    /// order inside an Arabic line (UAX #9 W7).
+    #[test]
+    fn an_address_and_a_version_keep_their_order() {
+        let line = |t: &str| -> String {
+            reorder(&t.chars().collect::<Vec<_>>())
+                .into_iter()
+                .collect()
+        };
+        let a = line("نقطة الوصول: http://127.0.0.1:8737/mcp");
+        assert!(a.contains("http://127.0.0.1:8737/mcp"), "{a}");
+        let b = line("نسخة Pixtorium 0.5.0 جاهزة");
+        assert!(b.contains("Pixtorium 0.5.0"), "{b}");
+        let c = line("الأمر claude mcp add pixtorium http://127.0.0.1:8737/mcp");
+        assert!(
+            c.contains("claude mcp add pixtorium http://127.0.0.1:8737/mcp"),
+            "{c}"
+        );
+        // A number after Arabic letters stays a number of its own, and its
+        // order too.
+        let d = line("الإصدار 0.5.0 جاهز");
+        assert!(d.contains("0.5.0"), "{d}");
     }
 
     #[test]
