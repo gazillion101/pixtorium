@@ -75,7 +75,7 @@ def main():
     found = 0
     for f in files:
         # Licence texts are other people's words, as written.
-        if not f or f in SKIP or '/LICENSE' in f or f.startswith('LICENSE') or '/OFL-' in f:
+        if not f or f in SKIP or '/LICENSE' in f or f.startswith('LICENSE') or '/OFL-' in f or f.startswith('assets/licenses/'):
             continue
         try:
             lines = open(f, encoding='utf-8').read().split('\n')
