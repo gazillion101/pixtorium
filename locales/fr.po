@@ -2017,7 +2017,7 @@ msgstr "Demandez à Pixtorium : « réchauffez l’image », « supprimez le
 msgid "Ask"
 msgstr "Demander"
 
-#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:301
+#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:325
 #: src/ui/mod.rs:6357 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Arrêter"
@@ -2084,102 +2084,108 @@ msgstr "Saisissez sous l’image. L’assistant modifie avec les mêmes outils q
 msgid "Done."
 msgstr "Terminé."
 
-#: src/ui/batch.rs:34
+#: src/ui/batch.rs:37
 msgid "Converted {n} picture"
 msgid_plural "Converted {n} pictures"
 msgstr[0] "{n} image convertie"
 msgstr[1] "{n} images converties"
 
-#: src/ui/batch.rs:41
+#: src/ui/batch.rs:44
 msgid " (stopped)"
 msgstr " (arrêté)"
 
-#: src/ui/batch.rs:44
+#: src/ui/batch.rs:47
 msgid "; {n} could not be:"
 msgstr " ; {n} n’ont pas pu l’être :"
 
-#: src/ui/batch.rs:200
+#: src/ui/batch.rs:59
+msgid "; {n} picture opened with a note:"
+msgid_plural "; {n} pictures opened with a note:"
+msgstr[0] "; {n} image ouverte avec une remarque :"
+msgstr[1] "; {n} images ouvertes avec une remarque :"
+
+#: src/ui/batch.rs:224
 msgid "Batch convert"
 msgstr "Conversion par lot"
 
-#: src/ui/batch.rs:202
+#: src/ui/batch.rs:226
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Des copies converties de chaque image d’un dossier. Les originaux restent inchangés."
 
-#: src/ui/batch.rs:211
+#: src/ui/batch.rs:235
 msgid "Source folder"
 msgstr "Dossier source"
 
-#: src/ui/batch.rs:211
+#: src/ui/batch.rs:235
 msgid "Pictures to convert"
 msgstr "Images à convertir"
 
-#: src/ui/batch.rs:212
+#: src/ui/batch.rs:236
 msgid "Destination folder"
 msgstr "Dossier de destination"
 
-#: src/ui/batch.rs:212
+#: src/ui/batch.rs:236
 msgid "Where the copies go"
 msgstr "Où vont les copies"
 
-#: src/ui/batch.rs:217
+#: src/ui/batch.rs:241
 msgid "Choose…"
 msgstr "Choisir…"
 
-#: src/ui/batch.rs:226
+#: src/ui/batch.rs:250
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:229 src/ui/batch.rs:231 src/ui/commands.rs:276
+#: src/ui/batch.rs:253 src/ui/batch.rs:255 src/ui/commands.rs:276
 #: src/ui/mod.rs:6162
 msgid "None"
 msgstr "Aucune"
 
-#: src/ui/batch.rs:236
+#: src/ui/batch.rs:260
 msgid "Batch macro"
 msgstr "Macro du lot"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:262
 msgid "Setting"
 msgstr "Réglage"
 
-#: src/ui/batch.rs:240
+#: src/ui/batch.rs:264
 msgid "Ready-made…"
 msgstr "Prêt à l’emploi…"
 
-#: src/ui/batch.rs:249
+#: src/ui/batch.rs:273
 msgid "Batch setting"
 msgstr "Réglage du lot"
 
-#: src/ui/batch.rs:251 src/ui/export_ui.rs:82
+#: src/ui/batch.rs:275 src/ui/export_ui.rs:82
 msgid "Format"
 msgstr "Format"
 
-#: src/ui/batch.rs:259
+#: src/ui/batch.rs:283
 msgid "Batch format"
 msgstr "Format du lot"
 
-#: src/ui/batch.rs:263 src/ui/export_ui.rs:101
+#: src/ui/batch.rs:287 src/ui/export_ui.rs:101
 msgid "Quality"
 msgstr "Qualité"
 
-#: src/ui/batch.rs:268 src/ui/export_ui.rs:116
+#: src/ui/batch.rs:292 src/ui/export_ui.rs:116
 msgid "Longest side"
 msgstr "Plus grand côté"
 
-#: src/ui/batch.rs:271
+#: src/ui/batch.rs:295
 msgid "0 keeps the size; never enlarged"
 msgstr "0 conserve la taille ; jamais agrandie"
 
-#: src/ui/batch.rs:280
+#: src/ui/batch.rs:304
 msgid "{done} of {total}"
 msgstr "{done} sur {total}"
 
-#: src/ui/batch.rs:289
+#: src/ui/batch.rs:313
 msgid "Convert"
 msgstr "Convertir"
 
-#: src/ui/batch.rs:298 src/ui/mod.rs:5072 src/ui/mod.rs:7046
+#: src/ui/batch.rs:322 src/ui/mod.rs:5072 src/ui/mod.rs:7046
 msgid "Close"
 msgstr "Fermer"
 

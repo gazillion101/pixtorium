@@ -1599,6 +1599,11 @@ issues closed).
   Agents: `macro {action: "batch", name, from, to, format, quality,
   long_side}`. Not in the browser (it has no folders).
 
+  A picture that opens with a note (cut short, a TIFF of many pages, an
+  animation) is converted all the same, and the summary names it with the
+  note opening it gives ("…; 1 picture opened with a note:\nbroken.jpg: This
+  JPEG file is incomplete…"), so a partial copy is never silent; the agents'
+  `macro batch` reply is the same text.
 - **UX-179 Saved brushes.** As Photoshop's tool presets: with the
   Brush tool, Save brush… keeps the brush as it is under a name: its effect
   (Color, Clone, Push, or any operation with its settings), size, shape,

@@ -2017,7 +2017,7 @@ msgstr "Pregunta a Pixtorium: «hazla más cálida», «quita los ojos rojos», 
 msgid "Ask"
 msgstr "Preguntar"
 
-#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:301
+#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:325
 #: src/ui/mod.rs:6357 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Detener"
@@ -2084,102 +2084,108 @@ msgstr "Escribe debajo de la imagen. El asistente edita con las mismas herramien
 msgid "Done."
 msgstr "Listo."
 
-#: src/ui/batch.rs:34
+#: src/ui/batch.rs:37
 msgid "Converted {n} picture"
 msgid_plural "Converted {n} pictures"
 msgstr[0] "{n} imagen convertida"
 msgstr[1] "{n} imágenes convertidas"
 
-#: src/ui/batch.rs:41
+#: src/ui/batch.rs:44
 msgid " (stopped)"
 msgstr " (detenido)"
 
-#: src/ui/batch.rs:44
+#: src/ui/batch.rs:47
 msgid "; {n} could not be:"
 msgstr "; no se pudieron convertir {n}:"
 
-#: src/ui/batch.rs:200
+#: src/ui/batch.rs:59
+msgid "; {n} picture opened with a note:"
+msgid_plural "; {n} pictures opened with a note:"
+msgstr[0] "; {n} imagen se abrió con una nota:"
+msgstr[1] "; {n} imágenes se abrieron con una nota:"
+
+#: src/ui/batch.rs:224
 msgid "Batch convert"
 msgstr "Conversión por lotes"
 
-#: src/ui/batch.rs:202
+#: src/ui/batch.rs:226
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Copias convertidas de todas las imágenes de una carpeta. Los originales no se tocan."
 
-#: src/ui/batch.rs:211
+#: src/ui/batch.rs:235
 msgid "Source folder"
 msgstr "Carpeta de origen"
 
-#: src/ui/batch.rs:211
+#: src/ui/batch.rs:235
 msgid "Pictures to convert"
 msgstr "Imágenes que convertir"
 
-#: src/ui/batch.rs:212
+#: src/ui/batch.rs:236
 msgid "Destination folder"
 msgstr "Carpeta de destino"
 
-#: src/ui/batch.rs:212
+#: src/ui/batch.rs:236
 msgid "Where the copies go"
 msgstr "Dónde se guardan las copias"
 
-#: src/ui/batch.rs:217
+#: src/ui/batch.rs:241
 msgid "Choose…"
 msgstr "Elegir…"
 
-#: src/ui/batch.rs:226
+#: src/ui/batch.rs:250
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:229 src/ui/batch.rs:231 src/ui/commands.rs:276
+#: src/ui/batch.rs:253 src/ui/batch.rs:255 src/ui/commands.rs:276
 #: src/ui/mod.rs:6162
 msgid "None"
 msgstr "Ninguno"
 
-#: src/ui/batch.rs:236
+#: src/ui/batch.rs:260
 msgid "Batch macro"
 msgstr "Macro del lote"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:262
 msgid "Setting"
 msgstr "Ajuste"
 
-#: src/ui/batch.rs:240
+#: src/ui/batch.rs:264
 msgid "Ready-made…"
 msgstr "Predefinido…"
 
-#: src/ui/batch.rs:249
+#: src/ui/batch.rs:273
 msgid "Batch setting"
 msgstr "Ajuste del lote"
 
-#: src/ui/batch.rs:251 src/ui/export_ui.rs:82
+#: src/ui/batch.rs:275 src/ui/export_ui.rs:82
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/batch.rs:259
+#: src/ui/batch.rs:283
 msgid "Batch format"
 msgstr "Formato del lote"
 
-#: src/ui/batch.rs:263 src/ui/export_ui.rs:101
+#: src/ui/batch.rs:287 src/ui/export_ui.rs:101
 msgid "Quality"
 msgstr "Calidad"
 
-#: src/ui/batch.rs:268 src/ui/export_ui.rs:116
+#: src/ui/batch.rs:292 src/ui/export_ui.rs:116
 msgid "Longest side"
 msgstr "Lado más largo"
 
-#: src/ui/batch.rs:271
+#: src/ui/batch.rs:295
 msgid "0 keeps the size; never enlarged"
 msgstr "0 conserva el tamaño; nunca se amplía"
 
-#: src/ui/batch.rs:280
+#: src/ui/batch.rs:304
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
-#: src/ui/batch.rs:289
+#: src/ui/batch.rs:313
 msgid "Convert"
 msgstr "Convertir"
 
-#: src/ui/batch.rs:298 src/ui/mod.rs:5072 src/ui/mod.rs:7046
+#: src/ui/batch.rs:322 src/ui/mod.rs:5072 src/ui/mod.rs:7046
 msgid "Close"
 msgstr "Cerrar"
 

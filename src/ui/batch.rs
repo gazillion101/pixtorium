@@ -25,6 +25,9 @@ pub struct Progress {
 pub struct Report {
     pub written: Vec<PathBuf>,
     pub failed: Vec<(PathBuf, String)>,
+    /// Pictures that were converted but opened with a note: cut short, a
+    /// TIFF of many pages, an animation (the note is the English text).
+    pub noted: Vec<(PathBuf, String)>,
     pub stopped: bool,
 }
 
@@ -50,6 +53,20 @@ impl Report {
                     .file_name()
                     .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
                 s.push_str(&format!("\n{name}: {why}"));
+            }
+        }
+        if !self.noted.is_empty() {
+            s.push_str(&tr_n(
+                "; {n} picture opened with a note:",
+                "; {n} pictures opened with a note:",
+                self.noted.len() as u64,
+                &[],
+            ));
+            for (p, note) in &self.noted {
+                let name = p
+                    .file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                s.push_str(&format!("\n{name}: {}", crate::i18n::shown(note)));
             }
         }
         s
@@ -107,18 +124,25 @@ pub fn convert_folder(
             report.stopped = true;
             break;
         }
-        let one = || -> Result<PathBuf, String> {
-            let mut stack = formats::open_layers(&f).map_err(|err| err.to_string())?;
+        let one = || -> Result<(PathBuf, Vec<String>), String> {
+            // What opening it says (cut short, many pages …) is said here too.
+            let (mut stack, notes) =
+                formats::open_layers_path_noted(&f).map_err(|err| err.to_string())?;
             if let Some(m) = m {
                 stack = crate::mcp::macro_on(stack, m)?;
             }
             let bytes = formats::export(&stack, e).map_err(|err| err.to_string())?;
             let out = target(&f, dst, ext);
             std::fs::write(&out, bytes).map_err(|err| err.to_string())?;
-            Ok(out)
+            Ok((out, notes))
         };
         match one() {
-            Ok(out) => report.written.push(out),
+            Ok((out, notes)) => {
+                for note in notes {
+                    report.noted.push((f.clone(), note));
+                }
+                report.written.push(out);
+            }
             Err(why) => report.failed.push((f, why)),
         }
         progress.done.fetch_add(1, Ordering::Relaxed);
@@ -373,6 +397,45 @@ mod tests {
         assert!(
             r.summary()
                 .starts_with("Converted 2 pictures; 1 could not be:\nbroken.png: ")
+        );
+    }
+
+    /// UX-178, UX-18: a picture that opens with a note (cut short) is
+    /// converted and the summary says so, as opening it does.
+    #[test]
+    fn a_cut_short_picture_is_named_in_the_summary() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        let mut img = Image::new(120, 90, [0; 3]);
+        for y in 0..90 {
+            for x in 0..120 {
+                img.set(x, y, [(x * 2) as u8, (y * 2) as u8, ((x * y) % 256) as u8]);
+            }
+        }
+        let jpeg = formats::export(
+            &crate::engine::layers::Stack::new(img.clone()),
+            &Export::PRESETS[0].1,
+        )
+        .unwrap();
+        std::fs::write(src.join("broken.jpg"), &jpeg[..jpeg.len() * 6 / 10]).unwrap();
+        formats::save(&src.join("whole.png"), &img, None).unwrap();
+        let mut e = Export::PRESETS[0].1;
+        e.format = formats::Format::Png;
+        let r = convert_folder(
+            &src,
+            &dir.path().join("out"),
+            &e,
+            None,
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        assert_eq!(r.written.len(), 2, "{r:?}");
+        assert_eq!(r.noted.len(), 1, "{r:?}");
+        let s = r.summary();
+        assert!(
+            s.starts_with("Converted 2 pictures; 1 picture opened with a note:\nbroken.jpg: This JPEG file is incomplete"),
+            "{s}"
         );
     }
 

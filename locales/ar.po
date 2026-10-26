@@ -2029,7 +2029,7 @@ msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين ال
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:301
+#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:325
 #: src/ui/mod.rs:6357 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "إيقاف"
@@ -2096,7 +2096,7 @@ msgstr "اكتب أسفل الصورة. يعدل المساعد بالأدوات
 msgid "Done."
 msgstr "تم."
 
-#: src/ui/batch.rs:34
+#: src/ui/batch.rs:37
 msgid "Converted {n} picture"
 msgid_plural "Converted {n} pictures"
 msgstr[0] "تم تحويل {n} صورة"
@@ -2106,96 +2106,106 @@ msgstr[3] "تم تحويل صورتين"
 msgstr[4] "تم تحويل {n} صور"
 msgstr[5] "تم تحويل {n} صورة"
 
-#: src/ui/batch.rs:41
+#: src/ui/batch.rs:44
 msgid " (stopped)"
 msgstr " (تم الإيقاف)"
 
-#: src/ui/batch.rs:44
+#: src/ui/batch.rs:47
 msgid "; {n} could not be:"
 msgstr "؛ وتعذر تحويل {n}:"
 
-#: src/ui/batch.rs:200
+#: src/ui/batch.rs:59
+msgid "; {n} picture opened with a note:"
+msgid_plural "; {n} pictures opened with a note:"
+msgstr[0] "؛ لا صور فُتحت مع ملاحظة:"
+msgstr[1] "؛ صورة واحدة فُتحت مع ملاحظة:"
+msgstr[2] "؛ صورتان فُتحتا مع ملاحظة:"
+msgstr[3] "؛ {n} صور فُتحت مع ملاحظة:"
+msgstr[4] "؛ {n} صورة فُتحت مع ملاحظة:"
+msgstr[5] "؛ {n} صورة فُتحت مع ملاحظة:"
+
+#: src/ui/batch.rs:224
 msgid "Batch convert"
 msgstr "تحويل دفعي"
 
-#: src/ui/batch.rs:202
+#: src/ui/batch.rs:226
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "نسخ محولة من كل صورة في مجلد. تبقى الأصول كما هي."
 
-#: src/ui/batch.rs:211
+#: src/ui/batch.rs:235
 msgid "Source folder"
 msgstr "مجلد المصدر"
 
-#: src/ui/batch.rs:211
+#: src/ui/batch.rs:235
 msgid "Pictures to convert"
 msgstr "الصور المراد تحويلها"
 
-#: src/ui/batch.rs:212
+#: src/ui/batch.rs:236
 msgid "Destination folder"
 msgstr "مجلد الوجهة"
 
-#: src/ui/batch.rs:212
+#: src/ui/batch.rs:236
 msgid "Where the copies go"
 msgstr "أين تذهب النسخ"
 
-#: src/ui/batch.rs:217
+#: src/ui/batch.rs:241
 msgid "Choose…"
 msgstr "اختيار…"
 
-#: src/ui/batch.rs:226
+#: src/ui/batch.rs:250
 msgid "Macro"
 msgstr "ماكرو"
 
-#: src/ui/batch.rs:229 src/ui/batch.rs:231 src/ui/commands.rs:276
+#: src/ui/batch.rs:253 src/ui/batch.rs:255 src/ui/commands.rs:276
 #: src/ui/mod.rs:6162
 msgid "None"
 msgstr "بلا"
 
-#: src/ui/batch.rs:236
+#: src/ui/batch.rs:260
 msgid "Batch macro"
 msgstr "ماكرو دفعي"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:262
 msgid "Setting"
 msgstr "إعداد"
 
-#: src/ui/batch.rs:240
+#: src/ui/batch.rs:264
 msgid "Ready-made…"
 msgstr "جاهز…"
 
-#: src/ui/batch.rs:249
+#: src/ui/batch.rs:273
 msgid "Batch setting"
 msgstr "إعداد دفعي"
 
-#: src/ui/batch.rs:251 src/ui/export_ui.rs:82
+#: src/ui/batch.rs:275 src/ui/export_ui.rs:82
 msgid "Format"
 msgstr "الصيغة"
 
-#: src/ui/batch.rs:259
+#: src/ui/batch.rs:283
 msgid "Batch format"
 msgstr "صيغة دفعية"
 
-#: src/ui/batch.rs:263 src/ui/export_ui.rs:101
+#: src/ui/batch.rs:287 src/ui/export_ui.rs:101
 msgid "Quality"
 msgstr "الجودة"
 
-#: src/ui/batch.rs:268 src/ui/export_ui.rs:116
+#: src/ui/batch.rs:292 src/ui/export_ui.rs:116
 msgid "Longest side"
 msgstr "أطول ضلع"
 
-#: src/ui/batch.rs:271
+#: src/ui/batch.rs:295
 msgid "0 keeps the size; never enlarged"
 msgstr "0 يبقي الحجم؛ ولا يكبر أبدا"
 
-#: src/ui/batch.rs:280
+#: src/ui/batch.rs:304
 msgid "{done} of {total}"
 msgstr "{done} من {total}"
 
-#: src/ui/batch.rs:289
+#: src/ui/batch.rs:313
 msgid "Convert"
 msgstr "تحويل"
 
-#: src/ui/batch.rs:298 src/ui/mod.rs:5072 src/ui/mod.rs:7046
+#: src/ui/batch.rs:322 src/ui/mod.rs:5072 src/ui/mod.rs:7046
 msgid "Close"
 msgstr "إغلاق"
 
