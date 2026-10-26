@@ -46,6 +46,10 @@ never looking at what it had done:
   it made none. A false claim in the model's words is then visible next
   to the truth. `spec/Assistant.agda`: the record lists exactly the
   successful edits, in order.
+  The record's own words ("Done: …", "Nothing was changed.", the notes
+  about a selection left or a failed last step) are in the interface's
+  language, the steps named as History shows them (LC-1); the model is
+  still told in English (LC-2).
 - **AS-7 Guide me** is unchanged: edits are opened for the user instead
   of applied; generating is not offered in Guide me.
 

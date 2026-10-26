@@ -77,9 +77,8 @@ impl Policy {
         // AS-57: a run that ended on a failed step, after something was
         // done (with nothing done, the line already says so).
         if self.last_failed && self.record.iter().any(|l| !is_selection_step(l)) {
-            line.push_str(
-                "\nThe last step it tried failed, so what is said above may not have happened.",
-            );
+            line.push('\n');
+            line.push_str(&failed_last());
         }
         // AS-46: a selection the assistant made is still there.
         let last = self
@@ -88,35 +87,49 @@ impl Policy {
             .rfind(|l| is_selection_step(l) && l.as_str() != "Select all");
         match last {
             Some(l) if l.as_str() != "Deselect" => {
-                format!(
-                    "{line}\nThe selection is still active, so the next edit applies only inside it. Select › None clears it."
-                )
+                format!("{line}\n{}", selection_stays())
             }
             _ => line,
         }
     }
 
     fn done_line(&self) -> String {
+        use crate::i18n::{tr, tr_args};
+        // The steps are shown in the person's language, as History shows them.
+        let steps = || {
+            self.record
+                .iter()
+                .map(|l| crate::ui::catalog_ui::history_shown(l))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         if self.record.is_empty() {
-            "Nothing was changed.".into()
+            tr("Nothing was changed.").into()
         } else if self.record.iter().all(|l| is_selection_step(l)) {
             // AS-43: a selection is not an edit; the picture is as it was.
-            format!(
-                "Nothing was changed in the picture, only selected: {}.",
-                self.record.join(", ")
+            tr_args(
+                "Nothing was changed in the picture, only selected: {steps}.",
+                &[("steps", &steps())],
             )
         } else {
-            format!("Done: {}.", self.record.join(", "))
+            tr_args("Done: {steps}.", &[("steps", &steps())])
         }
     }
 }
 
 /// AS-57: said under the answer when the run ended on a failed step.
-pub const FAILED_LAST: &str =
-    "The last step it tried failed, so what is said above may not have happened.";
+pub fn failed_last() -> String {
+    crate::i18n::tr("The last step it tried failed, so what is said above may not have happened.")
+        .into()
+}
 
 /// AS-46: said under the answer when the assistant leaves a selection.
-pub const SELECTION_STAYS: &str = "The selection is still active, so the next edit applies only inside it. Select › None clears it.";
+pub fn selection_stays() -> String {
+    crate::i18n::tr(
+        "The selection is still active, so the next edit applies only inside it. Select › None clears it.",
+    )
+    .into()
+}
 
 /// AS-12: a removal covering more than this share of the picture is
 /// refused: one thing is rarely that much, so the points were off.
@@ -229,7 +242,8 @@ mod tests {
         assert_eq!(
             p.record_line(),
             format!(
-                "Nothing was changed in the picture, only selected: Select subject, Select similar color.\n{SELECTION_STAYS}"
+                "Nothing was changed in the picture, only selected: Select subject, Select similar color.\n{}",
+                selection_stays()
             )
         );
         p.step(Event::Adjust(vec!["Hue/Saturation".into()]));
@@ -249,7 +263,11 @@ mod tests {
         assert!(p.answered && !p.pending);
         assert_eq!(
             p.record_line(),
-            format!("Done: Select object, Remove object.\n{FAILED_LAST}\n{SELECTION_STAYS}")
+            format!(
+                "Done: Select object, Remove object.\n{}\n{}",
+                failed_last(),
+                selection_stays()
+            )
         );
         assert_eq!(Policy::default().record_line(), "Nothing was changed.");
     }

@@ -839,11 +839,11 @@ pub fn finish(text: &str, policy: &Policy) -> String {
     // AS-57: nothing was done and the last call failed, yet the answer says
     // something was (a change made, a panel opened): say it may not be so.
     if policy.last_failed
-        && !line.contains(policy::FAILED_LAST)
+        && !line.contains(policy::failed_last().as_str())
         && (claims_change(t) || claims_opened(t))
     {
         line.push('\n');
-        line.push_str(policy::FAILED_LAST);
+        line.push_str(&policy::failed_last());
     }
     if t.is_empty() {
         line
@@ -1588,9 +1588,9 @@ mod tests {
         let mut p = Policy::default();
         p.step(policy::Event::Fail);
         let a = finish("I have opened the panel for a drop shadow.", &p);
-        assert!(a.ends_with(policy::FAILED_LAST), "{a}");
+        assert!(a.ends_with(&policy::failed_last()), "{a}");
         let b = finish("I applied the look.", &p);
-        assert!(b.ends_with(policy::FAILED_LAST), "{b}");
+        assert!(b.ends_with(&policy::failed_last()), "{b}");
         let c = finish("I could not do that.", &p);
         assert_eq!(c, "I could not do that.\nNothing was changed.");
         let ok = Policy::default();
@@ -1792,7 +1792,7 @@ mod tests {
         // AS-6: the record lists the steps made.
         assert_eq!(
             answer,
-            format!("Done.\nDone: Invert.\n{}", policy::FAILED_LAST),
+            format!("Done.\nDone: Invert.\n{}", &policy::failed_last()),
             "the last call (no_such_thing) failed"
         );
         // The picture was shown to the model as an image.
@@ -1969,7 +1969,7 @@ mod tests {
             answer,
             format!(
                 "Added a lawn.\nDone: Select rectangle, Generate: a lawn.\n{}",
-                policy::SELECTION_STAYS
+                policy::selection_stays()
             )
         );
         assert!(model.tools.iter().any(|t| t == "generate"));

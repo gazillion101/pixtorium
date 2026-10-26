@@ -1547,3 +1547,56 @@ fn long_text_fits_the_window_at_every_width() {
         found.join("\n")
     );
 }
+
+/// LC-1, AS-6: the line the editor adds under an assistant's answer (what
+/// was done, that nothing was, a selection left, a failed last step) is in
+/// the interface's language, its steps as History shows them.
+#[test]
+fn the_assistant_record_lines_are_in_the_interface_language() {
+    use pixtorium::assistant::policy::{Event, Policy};
+    let _turn = one_at_a_time();
+    let line = |steps: &[&str], fail: bool| {
+        let mut p = Policy::default();
+        if !steps.is_empty() {
+            p.step(Event::Adjust(steps.iter().map(|s| s.to_string()).collect()));
+        }
+        if fail {
+            p.step(Event::Fail);
+        }
+        p.record_line()
+    };
+    i18n::set(Lang::En);
+    assert_eq!(line(&[], false), "Nothing was changed.");
+    assert_eq!(line(&["Invert"], false), "Done: Invert.");
+    for lang in Lang::ALL {
+        if lang == Lang::En || lang == Lang::Pseudo {
+            continue;
+        }
+        i18n::set(lang);
+        let tag = lang.tag();
+        let none = line(&[], false);
+        let done = line(&["Invert"], false);
+        let selected = line(&["Select subject"], false);
+        let failed = line(&["Invert"], true);
+        i18n::set(Lang::En);
+        for (what, text) in [
+            ("nothing", &none),
+            ("done", &done),
+            ("selected", &selected),
+            ("failed", &failed),
+        ] {
+            for english in [
+                "Nothing was changed",
+                "Done:",
+                "selection is still active",
+                "last step",
+            ] {
+                assert!(!text.contains(english), "{tag} {what}: {text}");
+            }
+        }
+        assert_ne!(none, "Nothing was changed.", "{tag}");
+        assert!(selected.lines().count() == 2, "{tag}: {selected}");
+        assert!(failed.lines().count() == 2, "{tag}: {failed}");
+    }
+    i18n::set(Lang::En);
+}
