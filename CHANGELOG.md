@@ -3,6 +3,11 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.0 — 2026-10-25
+
+- Rain became a flooded pane when you want it: Streams run long rivulets down the glass, Flood adds a sheet of water that smears the picture downward, and Warp bends the picture's geometry around the streams. The more streams, the clearer the glass between them. Set all three to 0 for the old Rain.
+- A new effect, Frosted window (Effects › Distort): frost grows in from the edges and corners with feathery crystals, the middle and strokes of a finger stay clear, and the frost can be anywhere from a light film to a deep freeze, in cold or neutral white.
+
 ## 0.4.0 — 2026-10-25
 
 - The toolbox fits a short window: related tools share a slot (selection, painting, drawing, picking), the slot shows the one you used last, and a corner mark or a right click opens the rest. Pressing a tool's key again moves to the next tool of its group.

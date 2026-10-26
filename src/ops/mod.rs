@@ -11,6 +11,7 @@ pub mod filters;
 pub mod flat_color;
 pub mod frame_materials;
 pub mod frames;
+pub mod frost;
 pub mod fx;
 pub mod hose;
 pub mod oil_paint;

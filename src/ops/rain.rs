@@ -197,7 +197,7 @@ impl Water {
 }
 
 /// The picture at (x, y), bilinear, edges repeated.
-fn sample(img: &Image, x: f32, y: f32) -> [f32; 3] {
+pub(crate) fn sample(img: &Image, x: f32, y: f32) -> [f32; 3] {
     let x = x.clamp(0.0, (img.w - 1) as f32);
     let y = y.clamp(0.0, (img.h - 1) as f32);
     let (x0, y0) = (x.floor() as usize, y.floor() as usize);

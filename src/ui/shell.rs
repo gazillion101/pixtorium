@@ -436,6 +436,10 @@ impl Entry {
                     "search words",
                     "rain raindrops drops water wet window glass storm weather drizzle rivulets streams streaks flooded flood downpour running",
                 ),
+                "frost" => nc_(
+                    "search words",
+                    "frost frosted frosty ice icy winter cold window glass freezing crystals privacy",
+                ),
                 "mosaic_tiles" => nc_(
                     "search words",
                     "mosaic tiles tesserae tile smalti byzantine roman glass",

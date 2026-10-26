@@ -2078,6 +2078,23 @@ issues closed).
   100, 100), a seed; the same picture and settings give the same pixels. The
   search finds it by "crayons" and "wax".
 
+- **UX-271 Effects › Distort › Frosted window.** The picture seen through a
+  window with frost on it (owner, 2026-10-25: "frosted window"; not the
+  Glass effect's Frosted texture, which is the same everywhere). Frost
+  grows from the edges and corners of the picture (or of the selection)
+  and thins toward the middle; where it is thick the picture is blurred
+  and bent a little by the crystals, whitened and tinted cold, with
+  feathery crystals growing inward and catching the light (a highlight
+  from the upper left); where it is thin or wiped the picture is sharp.
+  Settings: Frost (how much frost, 0 to 100, 60; 0 leaves the picture as
+  it was), Clear (how far the middle is clear of frost, 0 to 100, 35; 0 is
+  frost all over), Wipes (how many strokes of a finger have wiped the
+  glass clear, with frost heaped along their edges, 0 to 100, 30), Size
+  (the crystals' width in pixels, 0 from the picture's size), Chill (how
+  cold, blue-white the frost is, 0 to 100, 40), a seed; the same picture
+  and settings give the same pixels. The search finds it by "frost",
+  "frosted", "ice", "icy", "winter" and "cold window".
+
 - **UX-240 Effects › Distort › Pond ripples.** Rings spreading on still
   water from the middle of the picture (or of the selection), the picture
   seen as its reflection on them. The water's height is a sine of the
