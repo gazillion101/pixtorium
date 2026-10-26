@@ -343,7 +343,9 @@ Japanese.
   their browser's language (a shared link must open the same page for
   everybody, and crawlers do not send one).
 - **W-36 Choosing the language.** The top bar has a language menu (a
-  `<details>` element: no script) listing each language in its own name,
+  `<details>` element: it works without script, and `site/lang.js` also closes it
+  on Escape, returning focus to its summary, on a click outside it and when
+  focus leaves it) listing each language in its own name,
   never translated, with a globe in front, so a person who cannot read the
   current page can find it; choosing one opens the same page in that
   language (or that language's landing page where the page has no

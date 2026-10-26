@@ -36,6 +36,24 @@
   if (typeof module !== 'undefined') module.exports = { pick: pick };
   if (typeof document === 'undefined') return;
 
+  // The language menu (a <details>, which works without script) also closes
+  // on Escape (focus returns to its summary), on a click outside it, and
+  // when focus leaves it.
+  Array.prototype.forEach.call(document.querySelectorAll('details.lang'), function (menu) {
+    menu.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      var s = menu.querySelector('summary');
+      if (s) s.focus();
+    });
+    menu.addEventListener('focusout', function (e) {
+      if (menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
+    });
+    document.addEventListener('click', function (e) {
+      if (menu.open && !menu.contains(e.target)) menu.open = false;
+    });
+  });
+
   var dismissed = false;
   try { dismissed = !!localStorage.getItem(KEY); } catch (e) { /* private mode */ }
   if (dismissed) return;

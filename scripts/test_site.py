@@ -381,5 +381,67 @@ class OfferTests(unittest.TestCase):
         self.assertEqual(self.run_pick(['fr', 'es'], 'en'), 'es', 'the first one the site has')
 
 
+class LanguageMenuTests(unittest.TestCase):
+    """W-36: the language menu closes on Escape, outside clicks and when focus
+    leaves it (site/lang.js, run by node against a minimal stand-in page)."""
+
+    @unittest.skipUnless(shutil.which('node'), 'node is needed')
+    def test_it_closes(self):
+        code = r"""
+const handlers = {}, docHandlers = {};
+let focused = false;
+const inside = {}, outside = {};
+const summary = { focus() { focused = true; } };
+const menu = {
+  open: true,
+  addEventListener(t, f) { handlers[t] = f; },
+  contains(n) { return n === inside; },
+  querySelector() { return summary; },
+};
+global.document = {
+  querySelectorAll(sel) { return sel === 'details.lang' ? [menu] : []; },
+  addEventListener(t, f) { docHandlers[t] = f; },
+  documentElement: { lang: 'en' },
+};
+global.navigator = { languages: ['en'] };
+global.localStorage = { getItem() { return null; } };
+require(process.argv[1]);
+const out = [];
+handlers.keydown({ key: 'a' }); out.push(menu.open);
+handlers.keydown({ key: 'Escape' }); out.push(menu.open, focused);
+menu.open = true; docHandlers.click({ target: inside }); out.push(menu.open);
+docHandlers.click({ target: outside }); out.push(menu.open);
+menu.open = true; handlers.focusout({ relatedTarget: inside }); out.push(menu.open);
+handlers.focusout({ relatedTarget: outside }); out.push(menu.open);
+menu.open = true; handlers.focusout({ relatedTarget: null }); out.push(menu.open);
+console.log(JSON.stringify(out));
+"""
+        r = subprocess.run(['node', '-e', code, os.path.join(ROOT, 'site', 'lang.js')],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        # a key other than Escape: open; Escape: closed, focus back on the
+        # summary; click inside: open; outside: closed; focus moving within:
+        # open; moving outside: closed; leaving the window (no target): open.
+        self.assertEqual(json.loads(r.stdout), [True, False, True, True, False, True, False, True])
+
+
+class ColorTests(unittest.TestCase):
+    """W-6: the light theme's accent is readable on the page background."""
+
+    @staticmethod
+    def luminance(h):
+        c = [int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    def test_the_accent_has_aa_contrast_on_the_background(self):
+        css = open(os.path.join(ROOT, 'site', 'style.css')).read()
+        root = css[:css.index('@media')]
+        accent = re.search(r'--accent:\s*(#[0-9a-fA-F]{6})', root).group(1)
+        bg = re.search(r'--bg:\s*(#[0-9a-fA-F]{6})', root).group(1)
+        a, b = sorted([self.luminance(accent), self.luminance(bg)], reverse=True)
+        self.assertGreaterEqual((a + 0.05) / (b + 0.05), 4.5, (accent, bg))
+
+
 if __name__ == '__main__':
     unittest.main()
