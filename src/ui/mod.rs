@@ -35,6 +35,7 @@ mod macros_ui;
 mod marquee;
 mod onboarding;
 mod platform;
+pub mod pressure;
 mod provider_ui;
 mod session_ui;
 pub(crate) mod settings;
@@ -416,6 +417,8 @@ struct BrushSession {
     preparing: Option<Receiver<Image>>,
     stroke: Option<sel::Stroke>,
     last: Option<egui::Pos2>,
+    /// The pressure at `last` (UX-274).
+    last_pressure: f32,
     erase: bool,
     clone_ref: Option<egui::Pos2>,
     clone_offset: Option<(i64, i64)>,
@@ -3443,10 +3446,12 @@ impl App {
                 }
                 Event::Deselect => self.set_selection(n_("Deselect"), None),
                 Event::BrushDown { erase } => self.brush_down(erase),
-                Event::BrushDab(p) if self.docs.get(self.active).is_some_and(|d| d.edit_mask) => {
-                    self.mask_dab(p)
+                Event::BrushDab(p, pressure)
+                    if self.docs.get(self.active).is_some_and(|d| d.edit_mask) =>
+                {
+                    self.mask_dab(p, pressure)
                 }
-                Event::BrushDab(p) => self.brush_dab(p),
+                Event::BrushDab(p, pressure) => self.brush_dab(p, pressure),
                 Event::BrushUp => {
                     self.mask_stroke = None;
                     if let Some(s) = &mut self.brush {
@@ -3531,6 +3536,7 @@ impl App {
                 preparing,
                 stroke: None,
                 last: None,
+                last_pressure: 1.0,
                 erase: false,
                 clone_ref: None,
                 clone_offset: None,
@@ -3584,6 +3590,7 @@ impl App {
             preparing,
             stroke: None,
             last: None,
+            last_pressure: 1.0,
             erase: false,
             clone_ref: None,
             clone_offset: None,
@@ -3636,7 +3643,7 @@ impl App {
     /// A dab of the brush on the active layer's mask: black hides, white
     /// shows, softened by the brush's softness (UX-37). One History step
     /// per stroke.
-    fn mask_dab(&mut self, p: egui::Pos2) {
+    fn mask_dab(&mut self, p: egui::Pos2, pressure: f32) {
         let Some(d) = self.docs.get_mut(self.active) else {
             return;
         };
@@ -3648,7 +3655,8 @@ impl App {
             self.mask_stroke = Some(None);
         }
         let last = self.mask_stroke.flatten();
-        let size = self.tools.pen_size as f32;
+        let size =
+            pressure::dab_size(self.tools.pen_size, pressure, self.tools.pressure_least) as f32;
         let (value, soft) = (
             if self.tools.mask_reveal { 255.0 } else { 0.0 },
             self.tools.brush_edge != tools::Edge::Sharp,
@@ -3699,7 +3707,7 @@ impl App {
         self.mask_stroke = Some(Some(p));
     }
 
-    fn brush_dab(&mut self, p: egui::Pos2) {
+    fn brush_dab(&mut self, p: egui::Pos2, pressure: f32) {
         let (Some(s), Some(d)) = (&mut self.brush, self.docs.get_mut(self.active)) else {
             return;
         };
@@ -3713,7 +3721,11 @@ impl App {
         if (catalog_fx || apply::pen_once(cmd)) && !s.erase && s.processed.is_none() {
             return; // still preparing; the status bar says so
         }
-        let size = self.tools.pen_size as usize;
+        // UX-274: a dab's size follows the pressure along the stroke.
+        let full = self.tools.pen_size;
+        let least = self.tools.pressure_least;
+        let dab = |pr: f32| pressure::dab_size(full, pr, least) as usize;
+        let size = dab(pressure);
         let kind = if self.tools.brush == tools::Brush::Circle {
             sel::BrushKind::Circle
         } else {
@@ -3738,6 +3750,11 @@ impl App {
         let from = s.last.unwrap_or(p);
         let spacing = (size as f32 / 2.0).max(1.0);
         let n = ((from.distance(p) / spacing).ceil() as usize).max(1);
+        let from_pressure = if s.last.is_none() {
+            pressure
+        } else {
+            s.last_pressure
+        };
         for i in 1..=n {
             let c = if s.last.is_none() {
                 p
@@ -3745,6 +3762,8 @@ impl App {
                 from.lerp(p, i as f32 / n as f32)
             };
             let ci = (c.x.floor() as i32, c.y.floor() as i32);
+            let size = dab(from_pressure + (pressure - from_pressure) * i as f32 / n as f32);
+            pen.brush.size = size;
             // UX-203: the square dab's angle: along the stroke or as set,
             // turned at random by up to the jitter's share of a full turn.
             if kind == sel::BrushKind::Square {
@@ -3898,6 +3917,7 @@ impl App {
             }
         }
         s.last = Some(p);
+        s.last_pressure = pressure;
     }
 
     /// Keep the open dialog's live preview up to date (computed off the UI
@@ -5890,6 +5910,28 @@ impl App {
                     ui.selectable_value(&mut t.brush, tools::Brush::Circle, tr("Round"));
                     ui.selectable_value(&mut t.brush, tools::Brush::Square, tr("Square"));
                     edge_combo(ui, &mut t.brush_edge, n_("Softness"));
+                    // UX-274: what decides how hard the brush presses.
+                    let help = tr("What makes the brush thinner: nothing, a fast stroke, or a pen's or trackpad's light touch");
+                    ui.label(tr("Pressure")).on_hover_text(help);
+                    let r = egui::ComboBox::from_id_salt("brush-pressure")
+                        .width(110.0)
+                        .selected_text(tr(t.pressure.name()))
+                        .show_ui(ui, |ui| {
+                            for m in pressure::Pressure::ALL {
+                                ui.selectable_value(&mut t.pressure, m, tr(m.name()));
+                            }
+                        })
+                        .response
+                        .on_hover_text(help);
+                    widgets::named_combo(r, tr("Pressure"));
+                    if t.pressure != pressure::Pressure::Off {
+                        let least = ui.label(tr("Least"));
+                        let mut v = t.pressure_least as u32;
+                        ui.add(egui::Slider::new(&mut v, 0..=100).suffix("%"))
+                            .labelled_by(least.id)
+                            .on_hover_text(tr("How small a dab gets with no pressure, as a share of the brush"));
+                        t.pressure_least = v as u8;
+                    }
                     // UX-176: the brush's blend mode; a change re-makes the
                     // effect it paints with.
                     let before = t.brush_mode;

@@ -2134,6 +2134,25 @@ issues closed).
   finds it by "rippled", "hammered", "textured glass", "cathedral",
   "refraction", "shower" and "bathroom".
 
+- **UX-274 Brush pressure.** The brush can be pressed harder or lighter
+  (owner, 2026-10-26: "how difficult for us to support pressure pen?", then
+  "do both, sequentially" and "I can try the trackpad first"). Where the
+  pressure comes from is a setting in the Brush options row, **Pressure**:
+  *Off* (the default: every dab is as big as the brush), *Speed* (the
+  stroke's speed: slower than 3 brush widths a second is full pressure,
+  faster than 40 none, followed smoothly; for a mouse or a finger, on every
+  platform) or *Pen or trackpad* (the hardware's: a pen's force, a
+  trackpad's click force, a browser's pointer pressure; full pressure when
+  there is none). **Least** (0 to 100 percent, 20; shown when Pressure is
+  on) is how small a dab gets at no pressure, as a share of the brush; the
+  pressure sets each dab's size and runs smoothly along the stroke between
+  the dabs, never under one pixel. It works for the Brush tool (every
+  effect it paints with) and mask painting. A click is a stroke too. The
+  setting is kept. Every hardware source reports into one place
+  (`ui/pressure.rs`), so the brush does not care which it is. Sources:
+  pen force from the system's touch events (Windows pens), the click force
+  of a Force Touch trackpad (macOS), pointer pressure in the browser.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

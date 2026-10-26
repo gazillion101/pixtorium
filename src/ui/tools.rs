@@ -232,6 +232,10 @@ pub struct Tools {
     /// it follows the image: a tenth of a percent of nothing is no brush
     /// on a 12-megapixel photo (docs/requirements/usability.md, UX-7).
     pub pen_user: bool,
+    /// UX-274: what decides how hard the brush presses, and how small a
+    /// dab gets at no pressure (percent of the brush).
+    pub pressure: super::pressure::Pressure,
+    pub pressure_least: u8,
     /// The eyedropper averages this many pixels square (1, 3 or 5).
     pub sample: u8,
     /// Painting a mask shows the layer (white) rather than hides it (black).
@@ -302,6 +306,8 @@ impl Default for Tools {
             brush_edge: Edge::Sharp,
             pen_size: 24,
             pen_user: false,
+            pressure: super::pressure::Pressure::Off,
+            pressure_least: 20,
             sample: 1,
             mask_reveal: false,
             heal_size: 24,

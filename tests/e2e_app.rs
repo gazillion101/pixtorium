@@ -675,6 +675,44 @@ fn wand_and_square_brush_work_on_the_canvas() {
     );
 }
 
+/// UX-274: with the pressure from the hardware, a light touch makes a
+/// small dab and a full one the whole brush; Off leaves every dab whole.
+#[test]
+fn pressure_makes_the_brush_thinner() {
+    use pixtorium::ui::pressure::set_hardware;
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.h.state_mut().set_brush_for_test(41, true, 0.0);
+    r.h.run_steps(1);
+    let changed = |r: &mut Run, x: usize| {
+        let before = r.h.state().pixel(x, 40).unwrap();
+        drag_over(r, 100.0, &[(50.0, 40.0), (50.0, 40.0)]);
+        r.settle();
+        let after = r.h.state().pixel(x, 40).unwrap();
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+        after != before
+    };
+    // Off: a full dab, whatever the hardware says.
+    set_hardware(Some(0.0));
+    assert!(changed(&mut r, 66), "off: the whole brush");
+    // Pressure from the hardware.
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Pressure")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Pen or trackpad").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Least");
+    set_hardware(Some(1.0));
+    assert!(changed(&mut r, 66), "full pressure: the whole brush");
+    set_hardware(Some(0.0));
+    assert!(!changed(&mut r, 66), "no pressure: a small dab");
+    assert!(changed(&mut r, 52), "no pressure: still a dab");
+    set_hardware(None);
+    assert!(changed(&mut r, 66), "no hardware: the whole brush");
+}
+
 /// UX-176: in Darken mode the brush never brightens: painting the
 /// teal color over the photo keeps every channel at or below what it was,
 /// where Normal would raise green to teal's.

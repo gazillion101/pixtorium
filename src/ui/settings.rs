@@ -215,6 +215,17 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(l) = get("VIEW", "LANGUAGE").and_then(|v| crate::i18n::Lang::from_tag(v)) {
         tools.language = Some(l);
     }
+    // UX-274.
+    if let Some(v) = num("MODE", "PRESSURE") {
+        tools.pressure = match v {
+            1 => super::pressure::Pressure::Speed,
+            2 => super::pressure::Pressure::Hardware,
+            _ => super::pressure::Pressure::Off,
+        };
+    }
+    if let Some(v) = num("MODE", "PRESSURELEAST").filter(|v| (0..=100).contains(v)) {
+        tools.pressure_least = v as u8;
+    }
     if let Some(v) = num("MODE", "BRUSHEDGE") {
         tools.brush_edge = match v {
             1 => Edge::Low,
@@ -366,8 +377,8 @@ pub fn serialize(
     let b = |v: bool| v as u8;
     let _ = writeln!(
         s,
-        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}",
-        tools.brush_edge as u8
+        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}",
+        tools.brush_edge as u8, tools.pressure as u8, tools.pressure_least
     );
     if tools.heal_user {
         let _ = writeln!(s, "HEALSIZE={}", tools.heal_size);
@@ -658,6 +669,25 @@ mod tests {
         load(&mut real, &mut OpParams::default());
         assert_eq!(real.model.provider, "openai");
         assert!(real.onboarded);
+    }
+
+    /// UX-274: the pressure source and its least size are kept; off by
+    /// default, and the key is written so a later change of the default
+    /// does not move anybody.
+    #[test]
+    fn the_pressure_setting_is_kept() {
+        let p = OpParams::default();
+        let ini = parse(&serialize(&Tools::default(), &p, true, &[]));
+        assert_eq!(ini["MODE"]["PRESSURE"], "0");
+        assert_eq!(ini["MODE"]["PRESSURELEAST"], "20");
+        let t = Tools {
+            pressure: super::super::pressure::Pressure::Hardware,
+            pressure_least: 35,
+            ..Default::default()
+        };
+        let ini = parse(&serialize(&t, &p, true, &[]));
+        assert_eq!(ini["MODE"]["PRESSURE"], "2");
+        assert_eq!(ini["MODE"]["PRESSURELEAST"], "35");
     }
 
     #[test]

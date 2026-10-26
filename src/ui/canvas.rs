@@ -403,6 +403,8 @@ pub struct Interaction {
     /// UX-260: a second finger came down (or the press closed a menu):
     /// the tools ignore the pointer until every finger and button is up.
     held_off: bool,
+    /// UX-274: follows the brush stroke for its pressure.
+    pen: super::pressure::Pen,
 }
 
 impl Interaction {
@@ -495,7 +497,8 @@ pub enum Event {
     BrushDown {
         erase: bool,
     },
-    BrushDab(Pos2),
+    /// A dab at a point, pressed this hard (0 to 1; 1 without pressure).
+    BrushDab(Pos2, f32),
     BrushUp,
     /// Shift-click with the brush: the clone reference point (Move/"Clone").
     CloneRef(Pos2),
@@ -848,8 +851,34 @@ pub fn canvas(
                     } else {
                         tools.pen_size
                     };
+                    // UX-274: a pen's force arrives as touch events.
+                    for e in ui.input(|i| i.events.clone()) {
+                        if let egui::Event::Touch { phase, force, .. } = e {
+                            match (phase, force) {
+                                (egui::TouchPhase::End | egui::TouchPhase::Cancel, _) => {
+                                    super::pressure::set_hardware(None)
+                                }
+                                (_, Some(f)) => super::pressure::set_hardware(Some(f)),
+                                _ => {}
+                            }
+                        }
+                    }
+                    let pressure = if tool == Tool::Brush {
+                        // A click is a stroke too (its press and release are one frame
+                        // apart).
+                        let down = act.is_pointer_button_down_on()
+                            || act.dragged()
+                            || act.drag_started()
+                            || act.clicked()
+                            || act.secondary_clicked();
+                        it.pen
+                            .sample(tools.pressure, down, ptr, ui.input(|i| i.time), pen as f32)
+                    } else {
+                        1.0
+                    };
                     if !it.held_off {
                         tool_interaction(
+                            pressure,
                             pen as f32,
                             tools.shape_kind,
                             &act,
@@ -1426,6 +1455,7 @@ pub fn canvas(
 
 #[allow(clippy::too_many_arguments)]
 fn tool_interaction(
+    pressure: f32,
     tools_pen: f32,
     shape_kind: crate::ops::shapes::Kind,
     resp: &egui::Response,
@@ -1578,7 +1608,7 @@ fn tool_interaction(
             if (resp.dragged() || resp.drag_started() || resp.clicked() || resp.secondary_clicked())
                 && let Some(p) = ptr
             {
-                ev.push(Event::BrushDab(p));
+                ev.push(Event::BrushDab(p, pressure));
             }
             if resp.drag_stopped() || resp.clicked() || resp.secondary_clicked() {
                 ev.push(Event::BrushUp);
