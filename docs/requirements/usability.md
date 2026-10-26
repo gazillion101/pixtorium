@@ -2101,8 +2101,8 @@ issues closed).
   length; a branch that runs into another stem's ice stops, so fronds
   interleave with clear glass between them, and the glass between is
   darker and colder than the ice.
-  Settings: Frost (how much frost, 0 to 100, 60; 0 leaves the picture as
-  it was), Clear (how far the middle is clear of frost, 0 to 100, 35; 0 is
+  Settings: Frost (how much frost, 0 to 100, 64; 0 leaves the picture as
+  it was), Clear (how far the middle is clear of frost, 0 to 100, 30; 0 is
   frost all over), Wipes (how many strokes of a finger have wiped the
   glass clear, with frost heaped along their edges, 0 to 100, 30), Size
   (the crystals' width in pixels, 0 from the picture's size), Chill (how

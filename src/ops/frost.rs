@@ -31,8 +31,8 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            frost: 60,
-            clear: 35,
+            frost: 64,
+            clear: 30,
             wipes: 30,
             size: 0,
             chill: 40,
@@ -132,7 +132,7 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
     let mut stack: Vec<Tip> = Vec::new();
     let mut id = 0u16;
     // Where stems start: along the border, and a few inside the frost.
-    let step = (size * 10.0).max(7.0);
+    let step = (size * 8.0).max(6.0);
     let mut starts: Vec<(f32, f32, f32)> = Vec::new();
     let mut at = 0.0;
     while at < wf {
@@ -161,13 +161,13 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
             angle: inward + (rng.next() - 0.5) * 1.7,
             parent: inward,
             len: m * (0.2 + 0.4 * rng.next()) * (0.6 + amount),
-            width: size * 0.75,
+            width: size * 0.95,
             depth: 0,
             id,
         });
         while let Some(t) = stack.pop() {
             let (mut x, mut y, mut a) = (t.x, t.y, t.angle);
-            let gap = size * (1.4 - 0.1 * t.depth as f32);
+            let gap = size * (1.15 - 0.1 * t.depth as f32);
             // Each frond bends its own way, slowly.
             let bend = (rng.next() - 0.5) * if t.depth == 0 { 0.03 } else { 0.02 };
             let (mut run, mut since) = (0.0f32, 0.0f32);
@@ -215,7 +215,7 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
                     let fullness = 0.15 + (std::f32::consts::PI * run / t.len).sin().powf(0.6);
                     for side in [1.0f32, -1.0] {
                         let blen = t.len * 0.36 * fullness * (0.8 + 0.4 * rng.next());
-                        if rng.next() < 0.78 && blen > 2.2 * seg {
+                        if rng.next() < 0.85 && blen > 2.2 * seg {
                             stack.push(Tip {
                                 x,
                                 y,
@@ -383,20 +383,20 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
                 // Sharp between the fronds, a little soft where the frost is
                 // thick.
                 let f1 = (t * 1.4).min(1.0);
-                let f2 = 0.4 * t * t;
+                let f2 = 0.2 * t * t;
                 let through: [f32; 3] = std::array::from_fn(|k| {
                     let v = (a[k] as f32 * (1.0 - f1) + b[k] as f32 * f1) * (1.0 - f2)
                         + c[k] as f32 * f2;
                     // Between the fronds the glass is darker and colder, so the
                     // ice stands out against it.
-                    let d = 0.3 * t * (0.5 + 0.5 * chill);
+                    let d = 0.45 * t * (0.5 + 0.5 * chill);
                     v * (1.0 - d) + [70.0, 100.0, 140.0][k] * d
                 });
                 // Crystals catch the light from the upper left.
                 let cr = crystal[i];
                 let shade = (at(xi - 1, yi - 1) - at(xi + 1, yi + 1)) * 2.4;
                 let white_amt =
-                    (t * (0.04 + 0.9 * cr + 0.06 * fuzz[i]) + 0.14 * shade * t).clamp(0.0, 0.96);
+                    (t * (0.02 + 1.0 * cr + 0.04 * fuzz[i]) + 0.16 * shade * t).clamp(0.0, 0.96);
                 std::array::from_fn(|k| {
                     let lit = tint[k] + 28.0 * shade.max(0.0) * t;
                     through[k] * (1.0 - white_amt) + lit * white_amt

@@ -726,12 +726,12 @@ pub const OPERATIONS: &[Operation] = &[
         "distort",
         "The picture as seen through a window with frost on it: frost grows from the edges and corners and thins toward the middle, blurring and bending the picture and whitening it cold with feathery crystals, while the middle and strokes of a finger stay clear.",
         &[
-            int("frost", 0, 100, 60, "How much frost"),
+            int("frost", 0, 100, 64, "How much frost"),
             int(
                 "clear",
                 0,
                 100,
-                35,
+                30,
                 "How far the middle is clear of frost (0: frost all over)",
             ),
             int(
