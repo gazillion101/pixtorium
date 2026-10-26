@@ -99,7 +99,7 @@ impl Policy {
         let steps = || {
             self.record
                 .iter()
-                .map(|l| crate::ui::catalog_ui::history_shown(l))
+                .map(|l| crate::ui::history_shown(l))
                 .collect::<Vec<_>>()
                 .join(", ")
         };

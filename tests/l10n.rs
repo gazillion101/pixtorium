@@ -1612,6 +1612,14 @@ fn the_first_layer_of_an_opened_picture_is_named_in_the_interface_language() {
     let want = i18n::pseudo("Background");
     assert!(names.iter().any(|t| t.contains(&want)), "{names:?}");
     assert!(!names.iter().any(|t| t == "Background"), "{names:?}");
+    // The same for the sample photo, opened from the welcome.
+    let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", false);
+    press(&mut r, "Try a sample");
+    r.h.run_steps(10);
+    press(&mut r, "Layers");
+    let names: Vec<String> = seen(&r).into_iter().map(|(_, t, _)| t).collect();
+    assert!(names.iter().any(|t| t.contains(&want)), "{names:?}");
+    assert!(!names.iter().any(|t| t == "Background"), "{names:?}");
     i18n::set(Lang::En);
 }
 

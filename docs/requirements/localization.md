@@ -214,7 +214,9 @@ their own; the numbered rules above are).
   `default_name("Layer {n}", args)` (and `default_text` for an operation's
   title as an adjustment layer's name). They are English unless made inside
   `i18n::as_person(|| …)`, which the interface's own actions use (a layer
-  command, opening a file, a new picture); what agents do over MCP is not
+  command, opening a file, a pasted or dropped picture, a sample, a new
+  picture; a test opens a sample in the pseudo-language and looks at the
+  Layers panel); what agents do over MCP is not
   run that way, so agents get "Layer 1" in any language (LC-2).
 - **One sentence for agents and for people** (the assistant transcript's
   step words, "where it runs", the hardware advice) is written once with

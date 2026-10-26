@@ -20,6 +20,7 @@ mod assistant_ui;
 pub(crate) mod batch;
 mod canvas;
 mod catalog_ui;
+pub use catalog_ui::history_shown;
 pub mod commands;
 mod crop;
 mod doc;
@@ -1968,13 +1969,14 @@ impl App {
             self.message = Some(shown(&e));
             return;
         }
-        let (stack, notes) = match formats::open_layers_noted(&p.bytes, hint) {
-            Ok(s) => s,
-            Err(e) => {
-                self.open_failed(&p.name, false, &e.to_string());
-                return;
-            }
-        };
+        let (stack, notes) =
+            match crate::i18n::as_person(|| formats::open_layers_noted(&p.bytes, hint)) {
+                Ok(s) => s,
+                Err(e) => {
+                    self.open_failed(&p.name, false, &e.to_string());
+                    return;
+                }
+            };
         // Patterns and pasted pictures use the visible result; a paste
         // keeps its transparency (UX-75).
         let (img, alpha) = if p.purpose == platform::Purpose::Open {
@@ -2273,7 +2275,7 @@ impl App {
                     let stack = d
                         .path
                         .as_deref()
-                        .and_then(|p| formats::open_layers(p).ok())
+                        .and_then(|p| crate::i18n::as_person(|| formats::open_layers(p).ok()))
                         .unwrap_or_else(|| crate::i18n::as_person(|| Stack::new(img)));
                     #[cfg(target_arch = "wasm32")]
                     let stack = crate::i18n::as_person(|| Stack::new(img));
@@ -7142,7 +7144,7 @@ impl App {
         let Some(s) = crate::engine::samples::SAMPLES.get(i) else {
             return;
         };
-        match formats::open_layers_noted(s.bytes, Some(Format::Jpeg)) {
+        match crate::i18n::as_person(|| formats::open_layers_noted(s.bytes, Some(Format::Jpeg))) {
             // The first keeps its old name, "Sample photo".
             Ok((stack, _)) => {
                 let name = if i == 0 {
