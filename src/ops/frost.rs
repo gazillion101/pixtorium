@@ -145,6 +145,10 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
             let heap = 4.0 * wp * (1.0 - wp);
             let raw = amount * base * patchy * (1.0 - wp);
             let t = (smooth(0.08, 0.7, raw) + 0.35 * amount * heap).clamp(0.0, 1.0);
+            thick[i] = t;
+            if t <= 0.0 {
+                continue;
+            }
             // Crystals grow inward along the lines to the middle, with
             // barbs at an angle, like a fern: coordinates are the distance
             // from the middle and the arc across (so the pattern turns
@@ -174,9 +178,14 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
             let seam = smooth(2.8, std::f32::consts::PI, th.abs());
             let q = th * arc;
             let other = (th - std::f32::consts::TAU * th.signum()) * arc;
-            let c = both(q) * (1.0 - seam) + both(other) * seam;
+            let c = if seam <= 0.0 {
+                both(q)
+            } else if seam >= 1.0 {
+                both(other)
+            } else {
+                both(q) * (1.0 - seam) + both(other) * seam
+            };
             let c = c * 0.9 + 0.22 * (0.5 + noise(fx / (size * 0.5), fy / (size * 0.5), s ^ 0x1a2));
-            thick[i] = t;
             crystal[i] = c.clamp(0.0, 1.0);
         }
     }
@@ -315,6 +324,73 @@ mod tests {
         // With Clear at 0 the middle is frosted too.
         let all = frost(&img, img.rect(), &Params { clear: 0, ..p });
         assert!(change(&all, 100, 140, 60, 100) > 3.0 * middle.max(1.0));
+    }
+
+    /// Any settings, picture size and selection: no panic, the size is kept,
+    /// nothing outside the selection changes, and the same call gives the
+    /// same pixels (Frosted window and Rain, UX-270, UX-271).
+    #[test]
+    fn random_settings_and_selections_behave() {
+        let mut rng = 0x2545_f491_4f6c_dd1du64;
+        let mut next = |n: u64| {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng % n
+        };
+        for _ in 0..40 {
+            let (w, h) = (1 + next(90) as usize, 1 + next(70) as usize);
+            let mut img = Image::new(w, h, [0, 0, 0]);
+            for y in 0..h {
+                for x in 0..w {
+                    img.set(
+                        x,
+                        y,
+                        [(x * 3 % 256) as u8, (y * 5 % 256) as u8, next(256) as u8],
+                    );
+                }
+            }
+            let roi = Rect {
+                x: next(w as u64 + 5) as usize,
+                y: next(h as u64 + 5) as usize,
+                w: next(100) as usize,
+                h: next(100) as usize,
+            };
+            let f = Params {
+                frost: next(101) as u32,
+                clear: next(101) as u32,
+                wipes: next(101) as u32,
+                size: next(81) as u32,
+                chill: next(101) as u32,
+                seed: next(1000) as u32,
+            };
+            let r = crate::ops::rain::Params {
+                drops: next(101) as u32,
+                size: next(81) as u32,
+                trickles: next(101) as u32,
+                mist: next(101) as u32,
+                streams: next(101) as u32,
+                flood: next(101) as u32,
+                warp: next(101) as u32,
+                seed: next(1000) as u32,
+            };
+            let outs = [frost(&img, roi, &f), crate::ops::rain::rain(&img, roi, &r)];
+            let again = [frost(&img, roi, &f), crate::ops::rain::rain(&img, roi, &r)];
+            let inside = |x: usize, y: usize| {
+                x >= roi.x && y >= roi.y && x < roi.x + roi.w && y < roi.y + roi.h
+            };
+            for (o, a) in outs.iter().zip(&again) {
+                assert_eq!((o.w, o.h), (w, h));
+                assert_eq!(o, a, "not repeatable: {w}x{h} {roi:?}");
+                for y in 0..h {
+                    for x in 0..w {
+                        if !inside(x, y) {
+                            assert_eq!(o.get(x, y), img.get(x, y), "{x},{y} outside {roi:?}");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Chill tints the frost blue.
