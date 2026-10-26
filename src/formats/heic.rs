@@ -198,10 +198,16 @@ mod tests {
         );
     }
 
-    /// A 10-bit HEIC (some cameras' HDR mode) says what it is, not "damaged".
+    /// A 10-bit HEIC (some cameras' HDR mode) says what it is, not "damaged"
+    /// (macOS's own decoder reads it, so there it opens).
     #[test]
     fn a_ten_bit_heic_says_it_cannot_be_opened_yet() {
-        let e = decode(include_bytes!("../../tests/data/deep.heic")).unwrap_err();
+        let r = decode(include_bytes!("../../tests/data/deep.heic"));
+        if cfg!(target_os = "macos") {
+            assert!(r.is_ok(), "the system's decoder reads 10-bit files");
+            return;
+        }
+        let e = r.map(|_| ()).unwrap_err();
         let e = e.to_string();
         assert!(
             e.starts_with("HEIC pictures with more than 8 bits per color"),

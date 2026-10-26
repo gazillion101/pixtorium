@@ -81,3 +81,9 @@ formal spec.
 - **D-9** Built by hand, not on every push (CI minutes cost money): Linux
   here (`scripts/package.py deb`, `rpm`), Windows and macOS by the
   `release` workflow, started by hand (Actions › release › Run workflow).
+- **D-15** CI is meant to be green, so that red means a regression: the
+  tools it installs are pinned (the Rust toolchain, `trunk` at the version
+  used here, the `ubuntu-24.04` runner image), tests do not depend on a
+  machine having the on-device models downloaded or on one platform's
+  decoder, and the spec job (an oracle build too big for a hosted runner,
+  #480) runs only when started by hand while `make spec-check` runs locally.
