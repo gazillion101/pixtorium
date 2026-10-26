@@ -17,6 +17,11 @@ function handler(event) {
         };
     }
     var uri = request.uri;
+    // D-16: the installers and the package repositories (apt's InRelease and
+    // Packages have no extension) are files, never pages.
+    if (uri.indexOf("/downloads/") === 0) {
+        return request;
+    }
     if (uri.match(/\.[a-zA-Z0-9]+$/)) {
         return request;
     }

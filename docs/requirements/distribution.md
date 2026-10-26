@@ -104,7 +104,10 @@ site's bucket).
   whose public half is `pixtorium.gpg` / `pixtorium.asc` beside them. They
   hold the current version; older installers stay under `downloads/` (D-12).
   `scripts/repos.py apt|rpm` makes them, `scripts/publish_repos.sh`
-  uploads them; a test checks the apt metadata against the key.
+  uploads them; a test checks the apt metadata against the key. The
+  site's routing function (`deploy/router.js`) serves everything under
+  `/downloads/` as it is: apt asks for `InRelease` and `Packages`, which
+  have no extension and would be taken for pages.
 - **D-17** Arch Linux: the AUR package `pixtorium-bin` unpacks the `.deb`
   (same files, same checks as D-2) after checking its SHA-256 from the
   download list; `scripts/repos.py aur` writes `PKGBUILD` and `.SRCINFO`.

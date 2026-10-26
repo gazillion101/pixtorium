@@ -135,5 +135,27 @@ class Channels(unittest.TestCase):
         self.assertIn('b' * 64, open(os.path.join(tap, 'Casks', 'pixtorium.rb')).read())
 
 
+class Router(unittest.TestCase):
+    """deploy/router.js leaves the package repositories' files alone (D-16):
+    apt asks for `InRelease` and `Packages`, which have no extension."""
+
+    def route(self, uri, host='pixtorium.com'):
+        js = os.path.join(repos.ROOT, 'deploy', 'router.js')
+        script = (f'eval(require("fs").readFileSync({json.dumps(js)}, "utf8"));'
+                  f'console.log(JSON.stringify(handler({{request: {{uri: {json.dumps(uri)}, '
+                  f'querystring: {{}}, headers: {{host: {{value: {json.dumps(host)}}}}}}}}})));')
+        return json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True,
+                                         text=True).stdout)
+
+    def test_repository_files_are_served_as_they_are(self):
+        for uri in ['/downloads/apt/dists/stable/InRelease', '/downloads/apt/dists/stable/Release',
+                    '/downloads/rpm/repodata/repomd.xml', '/downloads/apt/pool/main/x.deb']:
+            self.assertEqual(self.route(uri)['uri'], uri, uri)
+
+    def test_pages_still_get_their_slash_and_index(self):
+        self.assertEqual(self.route('/download')['statusCode'], 301)
+        self.assertEqual(self.route('/download/')['uri'], '/download/index.html')
+
+
 if __name__ == '__main__':
     unittest.main()
