@@ -101,8 +101,28 @@ impl Rng {
     }
 }
 
+/// What makes one crystal unlike the next.
+#[derive(Clone, Copy)]
+struct Style {
+    /// How far its branches spread from the stem, in radians.
+    spread: f32,
+    /// Branch spacing, in widths of the crystal.
+    gap: f32,
+    /// A branch's length as a share of its frond's.
+    ratio: f32,
+    /// The chance of a branch at each node, per side.
+    fill: f32,
+    /// 0 for branches on both sides, else the one side that has them.
+    side: f32,
+    /// How much its fronds curl.
+    curl: f32,
+    /// How many levels of branches it has.
+    depth: u32,
+}
+
 /// One growing frond: a stem or a branch of one.
 struct Tip {
+    style: Style,
     x: f32,
     y: f32,
     angle: f32,
@@ -113,9 +133,6 @@ struct Tip {
     depth: u32,
     id: u16,
 }
-
-/// How deep the branching goes: the stem, its branches, theirs, and twigs.
-const DEPTH: u32 = 3;
 
 /// Ice as ferns, 0..1: stems start at the border and grow inward where
 /// there is frost (`thick` > 0), put out branches that sweep forward, which
@@ -156,19 +173,39 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
     let mut budget = 14_000_000usize;
     for (x, y, k) in starts {
         id = id.wrapping_add(1).max(1);
-        let arms = 3 + (rng.next() * 4.0) as usize;
+        let arms = 3 + (rng.next() * 6.0) as usize;
         let turn = rng.next() * std::f32::consts::TAU;
-        // Smaller crystals where the frost is thin.
-        let reach = m * (0.025 + 0.07 * rng.next()) * (0.6 + amount) * (0.5 + 0.5 * k);
+        let regular = rng.next() < 0.6;
+        let spread = 0.3 + 0.6 * rng.next().powi(2);
+        let style = Style {
+            spread,
+            gap: 0.8 + 1.0 * rng.next(),
+            ratio: 0.3 + 0.25 * rng.next(),
+            fill: 0.6 + 0.35 * rng.next(),
+            side: if rng.next() < 0.15 {
+                if rng.next() < 0.5 { 1.0 } else { -1.0 }
+            } else {
+                0.0
+            },
+            curl: (rng.next() - 0.5) * 0.06,
+            depth: 2 + (rng.next() * 2.0) as u32,
+        };
+        // Smaller crystals where the frost is thin; mostly small, a few big.
+        let big = 0.5 + 1.6 * rng.next().powi(3);
+        let reach = m * (0.025 + 0.07 * rng.next()) * (0.6 + amount) * (0.5 + 0.5 * k) * big;
         for arm in 0..arms {
-            let heading =
-                turn + arm as f32 * std::f32::consts::TAU / arms as f32 + (rng.next() - 0.5) * 0.4;
+            let heading = if regular {
+                turn + arm as f32 * std::f32::consts::TAU / arms as f32 + (rng.next() - 0.5) * 0.3
+            } else {
+                turn + rng.next() * std::f32::consts::TAU
+            };
             stack.push(Tip {
+                style,
                 x,
                 y,
                 angle: heading,
                 parent: heading,
-                len: reach * (0.6 + 0.8 * rng.next()),
+                len: reach * (0.5 + 1.0 * rng.next()),
                 width: size * 0.9,
                 depth: 0,
                 id,
@@ -176,9 +213,10 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
         }
         while let Some(t) = stack.pop() {
             let (mut x, mut y, mut a) = (t.x, t.y, t.angle);
-            let gap = size * (1.15 - 0.1 * t.depth as f32);
+            let st = t.style;
+            let gap = size * st.gap * (1.0 - 0.1 * t.depth as f32);
             // Each frond bends its own way, slowly.
-            let bend = (rng.next() - 0.5) * if t.depth == 0 { 0.03 } else { 0.02 };
+            let bend = (rng.next() - 0.5) * 0.02 + st.curl * if t.depth == 0 { 1.0 } else { 0.5 };
             let (mut run, mut since) = (0.0f32, 0.0f32);
             while run < t.len && budget > 0 {
                 budget -= 1;
@@ -213,17 +251,21 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
                 if t.depth > 0 && run > 2.0 * seg && owner[i] != 0 && owner[i] != t.id {
                     break;
                 }
-                if t.depth < DEPTH && since >= gap && t.len - run > 2.5 * seg {
+                if t.depth < st.depth && since >= gap && t.len - run > 2.5 * seg {
                     since = 0.0;
                     // Fullest in the middle of the frond's length.
                     let fullness = 0.4 + 0.6 * (std::f32::consts::PI * run / t.len).sin().powf(0.5);
                     for side in [1.0f32, -1.0] {
-                        let blen = t.len * 0.45 * fullness * (0.8 + 0.4 * rng.next());
-                        if rng.next() < 0.85 && blen > 2.2 * seg {
+                        let blen = t.len * st.ratio * fullness * (0.8 + 0.4 * rng.next());
+                        if (st.side == 0.0 || st.side == side)
+                            && rng.next() < st.fill
+                            && blen > 2.2 * seg
+                        {
                             stack.push(Tip {
+                                style: st,
                                 x,
                                 y,
-                                angle: a + side * (0.45 + 0.3 * rng.next()),
+                                angle: a + side * (st.spread + 0.25 * (rng.next() - 0.5)),
                                 parent: a,
                                 len: blen.min(t.len - run),
                                 width: t.width * 0.5,
