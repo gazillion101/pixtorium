@@ -12,6 +12,10 @@ cp -r site/. "$out/"
 rm -rf "$out/_src" "$out/i18n" "$out/404.html"
 cp assets/appicon/icon_32.png "$out/icon-32.png"
 cp assets/appicon/icon_64.png "$out/icon-64.png"
+# D-14: the texts of the licenses of the fonts and icons inside the web app.
+mkdir -p "$out/licenses"
+cp NOTICE "$out/licenses/NOTICE.txt"
+cp assets/licenses/*.txt assets/fonts/OFL-*.txt "$out/licenses/"
 python3 - <<'PY'
 from PIL import Image
 Image.open("assets/appicon/icon_256.png").resize((180, 180), Image.LANCZOS).save("build/site/icon-180.png")

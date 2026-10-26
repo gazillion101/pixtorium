@@ -110,8 +110,17 @@ def fresh(path):
 
 
 def docs_into(dest):
+    """The documents every package carries, with the texts of the licenses
+    of the fonts and icons inside the program (in `licenses/`)."""
     for f in ['README.md', 'LICENSE', 'NOTICE']:
         shutil.copy2(os.path.join(ROOT, f), dest)
+    lic = os.path.join(dest, 'licenses')
+    os.makedirs(lic, exist_ok=True)
+    for d, keep in [('assets/licenses', lambda n: True),
+                    ('assets/fonts', lambda n: n.startswith('OFL-'))]:
+        for n in sorted(os.listdir(os.path.join(ROOT, d))):
+            if keep(n):
+                shutil.copy2(os.path.join(ROOT, d, n), lic)
 
 
 def linux_tree(bins):

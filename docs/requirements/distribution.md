@@ -37,6 +37,15 @@ formal spec.
   to do. Windows: SmartScreen's "Windows protected your PC", then *More
   info › Run anyway*. macOS: open it once, then System Settings › Privacy &
   Security › *Open Anyway*. Linux: nothing.
+- **D-14** The licenses of what is inside the program ask that their texts
+  travel with it: every package (the `.deb` and `.rpm` under
+  `/opt/pixtorium`, the Windows installer's folder, the macOS bundle's
+  Resources) has a `licenses/` folder with the texts of the Noto Sans (SIL
+  Open Font License 1.1), Noto Emoji, Ubuntu (Ubuntu Font Licence 1.0),
+  Hack, emoji-icon-font and Phosphor Icons licenses, beside `LICENSE` and
+  `NOTICE`; the web editor's are under `https://pixtorium.com/licenses/`.
+  A test checks that every file `NOTICE` points to is in the source and is
+  put in a package.
 - **D-6** The About box says it is in open beta (renamed from pre-alpha,
   owner, 2026-10-22): "Open beta: expect rough
   edges, and keep copies of pictures that matter".

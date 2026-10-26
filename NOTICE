@@ -1,12 +1,17 @@
-Bundled or used by the program, under their own licenses:
-- the Ubuntu and Hack fonts (epaint_default_fonts);
-- Phosphor Icons (MIT), as a font (egui-phosphor);
+Bundled or used by the program, under their own licenses (the texts of the
+font and icon licenses are in assets/licenses/ and assets/fonts/OFL-*.txt in
+the source, in the licenses/ folder of every release package, and at
+https://pixtorium.com/licenses/ for the web editor):
+- the Ubuntu (Ubuntu Font Licence 1.0), Hack (MIT, with the Bitstream Vera
+  license), Noto Emoji (SIL Open Font License 1.1) and emoji-icon-font (MIT)
+  fonts (epaint_default_fonts);
+- Phosphor Icons (MIT, © 2020 Phosphor Icons), as a font (egui-phosphor);
 - Noto Sans SC and Noto Sans JP (SIL Open Font License 1.1, © 2014-2021
   Adobe, https://github.com/notofonts/noto-cjk, release Sans2.004) and
   Noto Sans Arabic (SIL Open Font License 1.1, © 2015-2021 Google LLC,
   https://github.com/notofonts/arabic, version 2.009), cut down to
   the characters the interface needs by scripts/make_fonts.py
-  (assets/fonts/; the license texts are beside them);
+  (assets/fonts/);
 - ONNX Runtime (MIT), through the ort crate, for the on-device models;
 - llama.cpp's llama-server (MIT), shipped beside the program in release
   packages, to run the built-in language model.

@@ -49,3 +49,33 @@ class TheFontsHaveWhatTheyAreCutFor(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheLicenseTextsTravelWithTheProgram(unittest.TestCase):
+    """D-14: every package carries the texts of the font and icon licenses."""
+
+    NAMES = ["Hack.txt", "UbuntuFontLicence-1.0.txt", "NotoEmoji-OFL.txt",
+             "emoji-icon-font-MIT.txt", "Phosphor-Icons-MIT.txt",
+             "OFL-NotoSansArabic.txt", "OFL-NotoSansCJK.txt"]
+
+    def test_docs_into_puts_them_in_a_licenses_folder(self):
+        import tempfile
+        import package
+        with tempfile.TemporaryDirectory() as d:
+            package.docs_into(d)
+            for name in ["README.md", "LICENSE", "NOTICE"]:
+                self.assertTrue(os.path.isfile(os.path.join(d, name)), name)
+            for name in self.NAMES:
+                path = os.path.join(d, "licenses", name)
+                self.assertTrue(os.path.getsize(path) > 500, name)
+
+    def test_the_site_build_publishes_them(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        script = open(os.path.join(root, "scripts", "build-site.sh")).read()
+        self.assertIn('assets/licenses/*.txt assets/fonts/OFL-*.txt "$out/licenses/"', script)
+
+    def test_notice_says_where_they_are(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        notice = open(os.path.join(root, "NOTICE")).read()
+        self.assertIn("licenses/ folder of every release package", notice)
+        self.assertNotIn("the license texts are beside them", notice)

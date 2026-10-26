@@ -67,6 +67,7 @@ Section "Uninstall"
   Delete "$DESKTOP\Pixtorium.lnk"
   ; Only what was installed; settings and downloaded models are kept.
   RMDir /r "$INSTDIR\llama"
+  RMDir /r "$INSTDIR\licenses"
   Delete "$INSTDIR\pixtorium.exe"
   Delete "$INSTDIR\pixtorium-mcp.exe"
   Delete "$INSTDIR\README.md"
