@@ -2,7 +2,7 @@
 # D-16 to D-18: puts the current release (dist/ and deploy/downloads.json,
 # after scripts/publish_downloads.sh) into the package channels:
 #
-#   - the apt and rpm repositories on pixtorium.com/downloads/ (signed)
+#   - the apt, rpm and pacman repositories on pixtorium.com/downloads/ (signed)
 #   - the AUR package pixtorium-bin (if ~/.config/pixtorium/aur is a clone
 #     of ssh://aur@aur.archlinux.org/pixtorium-bin.git)
 #   - the Homebrew tap gazillion101/homebrew-tap
@@ -30,11 +30,18 @@ for r in apt rpm; do
   aws s3 sync "$stage/$r" "$bucket/downloads/$r" --delete \
     --cache-control "public, max-age=300" || { echo "$r repository: upload failed" >&2; failed=1; }
 done
+# pacman (built in an Arch container).
+if python3 scripts/repos.py arch "$stage/arch" >/dev/null; then
+  aws s3 sync "$stage/arch" "$bucket/downloads/arch" --delete \
+    --cache-control "public, max-age=300" || { echo "pacman repository: upload failed" >&2; failed=1; }
+else
+  echo "pacman repository: not built" >&2; failed=1
+fi
 if [ -n "${CLOUDFRONT_DISTRIBUTION_ID:-}" ]; then
   aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
-    --paths "/downloads/apt/*" "/downloads/rpm/*" >/dev/null
+    --paths "/downloads/apt/*" "/downloads/rpm/*" "/downloads/arch/*" >/dev/null
 fi
-echo "apt and rpm repositories: $version"
+echo "apt, rpm and pacman repositories: $version"
 
 # Arch User Repository.
 aur="$HOME/.config/pixtorium/aur"

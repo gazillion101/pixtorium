@@ -11,6 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repos as repos_text  # noqa: E402
 import site_lang as L  # noqa: E402
 
 ROOT = L.ROOT
@@ -35,7 +36,7 @@ echo "deb [signed-by=/etc/apt/keyrings/pixtorium.gpg] https://pixtorium.com/down
 sudo apt update && sudo apt install pixtorium'''
 DNF = '''sudo curl -fsSL https://pixtorium.com/downloads/rpm/pixtorium.repo -o /etc/yum.repos.d/pixtorium.repo
 sudo dnf install pixtorium'''
-AUR = 'yay -S pixtorium-bin'
+PACMAN = repos_text.pacman_setup()
 BREW = 'brew install --cask gazillion101/tap/pixtorium'
 
 
@@ -134,7 +135,7 @@ def download(tag, d):
       <h3>Fedora, RHEL</h3>
       <pre dir="ltr"><code>{html.escape(DNF)}</code></pre>
       <h3>Arch Linux</h3>
-      <pre dir="ltr"><code>{html.escape(AUR)}</code></pre>
+      <pre dir="ltr"><code>{html.escape(PACMAN)}</code></pre>
       <h3>macOS</h3>
       <pre dir="ltr"><code>{html.escape(BREW)}</code></pre>
     </section>

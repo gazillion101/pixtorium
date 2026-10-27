@@ -115,6 +115,24 @@ class Channels(unittest.TestCase):
             if line.startswith(('optdepends=', '            ')):
                 self.assertEqual(line.count("'") % 2, 0, line)
 
+    def test_the_pacman_package_stands_for_itself(self):
+        # D-21: our repository's package is `pixtorium`; the AUR's is
+        # `pixtorium-bin`, which provides and conflicts with it.
+        ours = repos.pkgbuild('1.2.3', 'a' * 64, name='pixtorium')
+        self.assertIn('pkgname=pixtorium\n', ours)
+        self.assertNotIn('provides', ours)
+        self.assertIn('provides=', repos.pkgbuild('1.2.3', 'a' * 64))
+        self.assertIn('chmod 755', ours)
+
+    def test_the_pacman_setup_trusts_the_published_key(self):
+        fpr = repos.fingerprint()
+        self.assertRegex(fpr, r'^[0-9A-F]{40}$')
+        setup = repos.pacman_setup()
+        self.assertIn(f'pacman-key --lsign-key {fpr}', setup)
+        self.assertIn('downloads/arch/pixtorium.asc', setup)
+        self.assertIn('$arch', setup)
+        self.assertIn('pacman -Sy pixtorium', setup)
+
     def test_cask_names_the_dmg_checksum_and_the_commands(self):
         text = repos.cask_text('1.2.3', 'b' * 64)
         self.assertIn('version "1.2.3"', text)

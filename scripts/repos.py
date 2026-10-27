@@ -6,6 +6,8 @@ dist/ and the list in deploy/downloads.json.
   repos.py rpm  OUT       a signed dnf/zypper repository (the .rpm) under OUT
   repos.py aur  OUT       the Arch User Repository's pixtorium-bin
                           (PKGBUILD and .SRCINFO)
+  repos.py arch OUT       a signed pacman repository (built in an Arch
+                          container, so it needs docker)
   repos.py cask OUT       the Homebrew tap's Casks/pixtorium.rb
   repos.py keyring OUT    the public signing key, armored and binary
 
@@ -217,11 +219,13 @@ def rpm(out):
 
 # --- Arch User Repository ------------------------------------------------------
 
-def pkgbuild(ver, deb_sha):
+def pkgbuild(ver, deb_sha, name='pixtorium-bin'):
     """D-17: pixtorium-bin unpacks the .deb: the same files as the .deb and
-    .rpm, in /opt/pixtorium, with the two commands on the PATH."""
+    .rpm, in /opt/pixtorium, with the two commands on the PATH. (D-21: our
+    own repository's package is plain `pixtorium`, which stands for itself.)"""
+    alias = "provides=('pixtorium')\nconflicts=('pixtorium')\n" if name.endswith('-bin') else ''
     return f'''# Maintainer: Pixtorium <support@example.com>
-pkgname=pixtorium-bin
+pkgname={name}
 _name=pixtorium
 pkgver={ver}
 pkgrel=1
@@ -232,14 +236,13 @@ license=('LicenseRef-Pixtorium')
 depends=('glibc' 'gcc-libs' 'vulkan-icd-loader' 'openmp')
 optdepends=('openssl: for the server of the built-in model'
             'xdg-desktop-portal: file dialogs')
-provides=('pixtorium')
-conflicts=('pixtorium')
-options=('!strip' '!debug')
+{alias}options=('!strip' '!debug')
 source=("${{_name}}_${{pkgver}}_amd64.deb::{SITE}/downloads/${{_name}}_${{pkgver}}_amd64.deb")
 sha256sums=('{deb_sha}')
 
 package() {{
   bsdtar -xf data.tar.xz -C "$pkgdir"
+  find "$pkgdir" -type d -exec chmod 755 {{}} +
   install -d "$pkgdir/usr/share/licenses/$pkgname"
   install -m644 "$pkgdir/opt/pixtorium/LICENSE" "$pkgdir/opt/pixtorium/NOTICE" \\
     "$pkgdir/usr/share/licenses/$pkgname/"
@@ -280,6 +283,63 @@ def aur(out):
         f.write(pkgbuild(ver, sha))
     with open(os.path.join(out, '.SRCINFO'), 'w') as f:
         f.write(srcinfo(ver, sha))
+    return out
+
+
+# --- pacman ----------------------------------------------------------------------
+
+def fingerprint():
+    """The signing key's fingerprint, as published (deploy/signing-key.txt)."""
+    with open(os.path.join(ROOT, 'deploy', 'signing-key.txt')) as f:
+        return f.read().strip()
+
+
+def pacman_setup():
+    """D-21: what a person runs to add the repository (the download page
+    shows it): trust the key, add the repository, install."""
+    return f'''curl -fsSL {SITE}/downloads/arch/pixtorium.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key {fingerprint()}
+printf '\\n[pixtorium]\\nServer = {SITE}/downloads/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy pixtorium'''
+
+
+def arch(out):
+    """D-21: `pixtorium-VERSION-1-x86_64.pkg.tar.zst` made from the PKGBUILD
+    (the same one as the AUR's) in an Arch container, signed here, with the
+    repository's database beside it; copies, not links (the bucket has no
+    links)."""
+    ver, files = listing()
+    sha = files[f'pixtorium_{ver}_amd64.deb']['sha256']
+    fresh(out)
+    work = os.path.join(out, '_build')
+    os.makedirs(work)
+    with open(os.path.join(work, 'PKGBUILD'), 'w') as f:
+        f.write(pkgbuild(ver, sha, name='pixtorium'))
+    arch_dir = os.path.join(out, 'x86_64')
+    os.makedirs(arch_dir)
+    # makepkg refuses to run as root; the dependencies are put in first.
+    run('docker', 'run', '--rm', '-e', f'HOST_UID={os.getuid()}', '-v', f'{work}:/pkg',
+        '-v', f'{arch_dir}:/repo', 'archlinux:latest', 'bash', '-ec', """
+pacman -Sy --noconfirm --needed base-devel vulkan-icd-loader openmp >/dev/null
+useradd -m b
+cp -r /pkg /home/b/pkg
+chown -R b /home/b/pkg
+su b -c "cd /home/b/pkg && makepkg -f --noconfirm"
+cp /home/b/pkg/*.pkg.tar.zst /repo/
+cd /repo
+repo-add pixtorium.db.tar.zst *.pkg.tar.zst
+chown -R $HOST_UID /repo
+""")
+    shutil.rmtree(work)
+    for name in os.listdir(arch_dir):
+        path = os.path.join(arch_dir, name)
+        if name.endswith('.pkg.tar.zst'):
+            gpg('--local-user', key_id(), '--detach-sign', '--output', path + '.sig', path)
+        elif os.path.islink(path):
+            target = os.path.realpath(path)
+            os.remove(path)
+            shutil.copy2(target, path)
+    keyring(out)
     return out
 
 
@@ -334,5 +394,5 @@ def cask(out):
 
 if __name__ == '__main__':
     what, out = sys.argv[1], os.path.abspath(sys.argv[2])
-    {'apt': apt, 'rpm': rpm, 'aur': aur, 'cask': cask, 'keyring': keyring}[what](out)
+    {'apt': apt, 'rpm': rpm, 'aur': aur, 'arch': arch, 'cask': cask, 'keyring': keyring}[what](out)
     print(out)

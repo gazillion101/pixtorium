@@ -111,6 +111,15 @@ site's bucket).
 - **D-17** Arch Linux: the AUR package `pixtorium-bin` unpacks the `.deb`
   (same files, same checks as D-2) after checking its SHA-256 from the
   download list; `scripts/repos.py aur` writes `PKGBUILD` and `.SRCINFO`.
+- **D-21** Arch Linux, our own repository (owner, 2026-10-26, when the AUR
+  was not taking new accounts): `https://pixtorium.com/downloads/arch/$arch`,
+  signed like the others (each package has a `.sig`; the key is
+  `pixtorium.asc` beside it and its fingerprint is in
+  `deploy/signing-key.txt`). A person trusts the key, adds the repository
+  and runs `pacman -Sy pixtorium`, which the download page shows; the
+  package is `pixtorium`, the same files as D-17's, made by
+  `scripts/repos.py arch` in an Arch container and published by
+  `scripts/publish_repos.sh` with the others.
 - **D-18** macOS: a Homebrew tap, `brew install --cask gazillion101/tap/pixtorium`
   (repository `gazillion101/homebrew-tap`, `Casks/pixtorium.rb` written by
   `scripts/repos.py cask` from the download list). The cask installs the
