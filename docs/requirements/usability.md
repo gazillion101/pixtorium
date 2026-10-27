@@ -2209,6 +2209,17 @@ issues closed).
   long name has a tab that stays inside the window and does not overlap the
   next tab (a test opens one with a 200-character name).
 
+- **UX-287 The command search finds the Help windows.** Ctrl+K lists
+  Help › Welcome and setup, Send feedback, Keyboard shortcuts, Release notes
+  and About, as it lists every other command (found in QA: searching
+  "keyboard shortcuts" said "Nothing matches.").
+
+- **UX-288 The shortcuts window fits a small window.** Help › Keyboard
+  shortcuts is never wider or taller than the window: below 1000 points
+  its two lists (Tools, Commands) stack, and what still does not fit
+  scrolls (found when the command search began to open it: in a 640-point
+  window with long words it ran 250 points off the screen).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

@@ -7839,6 +7839,21 @@ fn the_help_windows_close_with_a_named_button() {
     }
 }
 
+/// UX-287: the command search finds the Help windows too.
+#[test]
+fn the_search_finds_the_help_windows() {
+    for (words, inside) in [
+        ("keyboard shortcuts", "Commands"),
+        ("release notes", "Release notes"),
+        ("about pixtorium", "OK"),
+    ] {
+        let mut r = start(&[("a.png", 40, 30)], "");
+        r.palette(words);
+        r.settle();
+        assert!(r.h.query_all_by_label(inside).count() > 0, "{words}");
+    }
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.

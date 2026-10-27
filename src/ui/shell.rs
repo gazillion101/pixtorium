@@ -632,6 +632,13 @@ fn entries() -> Vec<Entry> {
         Entry::Gallery,
         Entry::History,
         Entry::Layers,
+        // UX-287: the Help menu's windows (each part of the path is
+        // already translated, from the menu).
+        Entry::Cmd("Help › Welcome and setup…".into(), Cmd::Welcome, None),
+        Entry::Cmd("Help › Send feedback…".into(), Cmd::Feedback, None),
+        Entry::Cmd("Help › Keyboard shortcuts…".into(), Cmd::Shortcuts, None),
+        Entry::Cmd("Help › Release notes…".into(), Cmd::ReleaseNotes, None),
+        Entry::Cmd("Help › About Pixtorium…".into(), Cmd::About, None),
     ];
     fn walk(prefix: &str, items: &[MenuItem], v: &mut Vec<Entry>) {
         for m in items {

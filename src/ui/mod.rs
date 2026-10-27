@@ -7160,11 +7160,37 @@ impl App {
         }
         let (tools, keys) = shortcut_lists(cfg!(target_arch = "wasm32"));
         let mut open = true;
+        // UX-288: in a narrow window the two lists stack, and the window
+        // never grows past the screen (it scrolls instead).
+        let screen = ctx.content_rect();
+        let narrow = screen.width() < 1000.0;
+        let tools_ui = |ui: &mut egui::Ui| {
+            ui.label(RichText::new(tr("Tools")).strong());
+            egui::Grid::new("tool-keys").show(ui, |ui| {
+                for (k, n) in &tools {
+                    ui.label(RichText::new(k.to_string()).monospace());
+                    ui.label(tr(n));
+                    ui.end_row();
+                }
+            });
+        };
+        let keys_ui = |ui: &mut egui::Ui| {
+            ui.label(RichText::new(tr("Commands")).strong());
+            egui::Grid::new("command-keys").show(ui, |ui| {
+                for (k, n) in &keys {
+                    ui.label(RichText::new(key_shown(k)).monospace());
+                    ui.label(tr(n));
+                    ui.end_row();
+                }
+            });
+        };
         egui::Window::new(tr("Keyboard shortcuts"))
             .title_bar(false)
             .collapsible(false)
             .resizable(false)
-            .vscroll(true)
+            .scroll([true, true])
+            .max_width((screen.width() - 16.0).max(120.0))
+            .max_height((screen.height() - 16.0).max(120.0))
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
             .show(ctx, |ui| {
                 if widgets::window_header(ui, tr("Keyboard shortcuts")) {
@@ -7176,24 +7202,16 @@ impl App {
                     "Press the key of the tool in use again to try the next tool in its group.",
                 ));
                 ui.add_space(6.0);
-                ui.columns(2, |cols| {
-                    cols[0].label(RichText::new(tr("Tools")).strong());
-                    egui::Grid::new("tool-keys").show(&mut cols[0], |ui| {
-                        for (k, n) in &tools {
-                            ui.label(RichText::new(k.to_string()).monospace());
-                            ui.label(tr(n));
-                            ui.end_row();
-                        }
+                if narrow {
+                    tools_ui(ui);
+                    ui.add_space(6.0);
+                    keys_ui(ui);
+                } else {
+                    ui.columns(2, |cols| {
+                        tools_ui(&mut cols[0]);
+                        keys_ui(&mut cols[1]);
                     });
-                    cols[1].label(RichText::new(tr("Commands")).strong());
-                    egui::Grid::new("command-keys").show(&mut cols[1], |ui| {
-                        for (k, n) in &keys {
-                            ui.label(RichText::new(key_shown(k)).monospace());
-                            ui.label(tr(n));
-                            ui.end_row();
-                        }
-                    });
-                });
+                }
             });
         if !open || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.show_shortcuts = false;

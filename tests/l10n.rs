@@ -1399,6 +1399,8 @@ fn sweep(w: f32, h: f32) -> Vec<String> {
                     y1: b.y1.min(h as f64),
                     ..b
                 });
+                // The shortcuts window scrolls (UX-288): words, not places.
+                let b = if what == "Shortcuts" { None } else { b };
                 (i, t, b)
             })
             .collect();
@@ -1596,6 +1598,32 @@ fn the_dock_keeps_its_words_apart_in_every_language() {
         found.len(),
         found.join("\n")
     );
+}
+
+/// UX-288: in a narrow window with long words, the shortcuts window stays on
+/// the screen: its close button is in reach.
+#[test]
+fn the_shortcuts_window_keeps_its_close_button_on_screen() {
+    let _turn = one_at_a_time();
+    for w in [390.0, 640.0, 900.0] {
+        let mut r = start_sized(
+            "[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n",
+            true,
+            w,
+            800.0,
+        );
+        palette(&mut r, "keyboard shortcuts");
+        let close =
+            r.h.query_all_by_label(&i18n::pseudo("Close"))
+                .filter_map(|n| n.accesskit_node().bounding_box())
+                .find(|b| b.y0 > 50.0 && b.x0 > 20.0)
+                .unwrap_or_else(|| panic!("the close button at {w} points"));
+        assert!(
+            close.x0 >= 0.0 && close.x1 <= w as f64,
+            "at {w} points the close button is at {close:?}"
+        );
+    }
+    i18n::set(Lang::En);
 }
 
 /// The About box is as tall as its text, with no scroll bar, in every
