@@ -7634,6 +7634,103 @@ fn panel_controls_all_have_names() {
     assert!(only_prompt(&v), "Brush: {v:?}");
 }
 
+/// UX-132, UX-282: every operation in the catalog opens a panel whose
+/// controls are all named (the prompt bar is the one known unnamed field).
+#[test]
+fn every_operation_panel_has_named_controls() {
+    use egui::accesskit::Role;
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let mut bad = Vec::new();
+    let mut seen = 0;
+    for op in pixtorium::engine::catalog::all() {
+        r.h.state_mut().open_operation_for_test(op.name);
+        r.h.run_steps(2);
+        seen += r.h.query_all_by(|n| n.role() == Role::Slider).count();
+        let unnamed: Vec<String> =
+            r.h.query_all_by(|n| {
+                matches!(
+                    n.role(),
+                    Role::Button
+                        | Role::Slider
+                        | Role::ComboBox
+                        | Role::CheckBox
+                        | Role::TextInput
+                        | Role::SpinButton
+                )
+            })
+            .filter(|n| {
+                let a = n.accesskit_node();
+                a.label().unwrap_or_default().trim().is_empty()
+                    && a.value().unwrap_or_default().is_empty()
+            })
+            .map(|n| format!("{:?}", n.accesskit_node().role()))
+            .filter(|role| role != "TextInput")
+            .collect();
+        if !unnamed.is_empty() {
+            bad.push(format!("{}: {unnamed:?}", op.name));
+        }
+        if let Some(c) = r.h.query_by_label("Cancel") {
+            c.click();
+            r.h.run_steps(2);
+        }
+    }
+    assert!(
+        seen > 100,
+        "only {seen} sliders met: the audit looked at nothing"
+    );
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+/// UX-282: each tool's options strip has only named controls.
+#[test]
+fn every_tool_strip_has_named_controls() {
+    use egui::accesskit::Role;
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let mut bad = Vec::new();
+    for key in [
+        egui::Key::M,
+        egui::Key::E,
+        egui::Key::P,
+        egui::Key::L,
+        egui::Key::W,
+        egui::Key::T,
+        egui::Key::B,
+        egui::Key::I,
+        egui::Key::C,
+        egui::Key::J,
+        egui::Key::V,
+        egui::Key::R,
+        egui::Key::G,
+        egui::Key::S,
+    ] {
+        r.h.key_press(key);
+        r.h.run_steps(3);
+        // The text and shape tools may open a window: close it.
+        if let Some(c) = r.h.query_by_label("Cancel") {
+            c.click();
+            r.h.run_steps(2);
+        }
+        let unnamed: Vec<String> =
+            r.h.query_all_by(|n| {
+                matches!(
+                    n.role(),
+                    Role::Button | Role::Slider | Role::ComboBox | Role::CheckBox
+                )
+            })
+            .filter(|n| {
+                let a = n.accesskit_node();
+                a.label().unwrap_or_default().trim().is_empty()
+                    && a.value().unwrap_or_default().is_empty()
+            })
+            .map(|n| format!("{:?}", n.accesskit_node().role()))
+            .collect();
+        if !unnamed.is_empty() {
+            bad.push(format!("{key:?}: {unnamed:?}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.

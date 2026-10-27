@@ -2195,6 +2195,11 @@ issues closed).
   auditing for consistency; Paste, Paste with options and the generative
   commands, which open windows of their own, are the listed exceptions).
 
+- **UX-282 Every control is named.** Every catalog operation's panel and
+  every tool's options strip has only named controls (buttons, sliders,
+  combos, check boxes), so assistive tools and the driver can find them; two
+  tests walk them all (the prompt bar's field is the one known exception).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the
