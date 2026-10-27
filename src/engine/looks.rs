@@ -9,15 +9,28 @@ use super::catalog::{self, Operation};
 
 pub struct Look {
     pub name: &'static str,
+    /// Which part of the gallery it is shown in: one of [`GROUPS`].
+    pub group: &'static str,
     pub title: &'static str,
     pub description: &'static str,
     /// Operation and its parameters (JSON), applied in order.
     pub steps: &'static [(&'static str, &'static str)],
 }
 
+/// The gallery's groups: key and title. A look is in one; they follow each
+/// other in this order.
+pub const GROUPS: &[(&str, &str)] = &[
+    ("color", crate::i18n::nc_("look group", "Color")),
+    ("warm", crate::i18n::nc_("look group", "Warm & cool")),
+    ("film", crate::i18n::nc_("look group", "Film")),
+    ("mood", crate::i18n::nc_("look group", "Mood")),
+    ("mono", crate::i18n::nc_("look group", "Mono")),
+];
+
 pub const LOOKS: &[Look] = &[
     Look {
         name: "vivid",
+        group: "color",
         title: crate::i18n::nc_("look", "Vivid"),
         description: crate::i18n::n_("Richer, brighter color; contrast stays natural."),
         steps: &[
@@ -27,7 +40,170 @@ pub const LOOKS: &[Look] = &[
         ],
     },
     Look {
+        name: "punchy",
+        group: "color",
+        title: crate::i18n::nc_("look", "Punchy"),
+        description: crate::i18n::n_(
+            "Strong contrast and texture, color left as it is; for landscapes and city scenes.",
+        ),
+        steps: &[
+            ("light", r#"{"contrast": 42, "whites": 12, "blacks": -20}"#),
+            ("clarity", r#"{"amount": 55}"#),
+            ("vibrance", r#"{"vibrance": 8}"#),
+        ],
+    },
+    Look {
+        name: "pastel",
+        group: "color",
+        title: crate::i18n::nc_("look", "Pastel"),
+        description: crate::i18n::n_(
+            "Soft candy colors: pink highlights, powder-blue shadows, a milky lift.",
+        ),
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.25, "contrast": -18, "shadows": 15}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffd1e8", "highlights_amount": 28, "shadows": "#a8c8ff", "shadows_amount": 28, "fade": 30}"##,
+            ),
+            ("vibrance", r##"{"vibrance": -5, "saturation": -8}"##),
+        ],
+    },
+    Look {
+        name: "neon",
+        group: "color",
+        title: crate::i18n::nc_("look", "Neon night"),
+        description: crate::i18n::n_(
+            "Cyberpunk: violet shadows, hot-pink highlights, glowing color.",
+        ),
+        steps: &[
+            ("light", r##"{"contrast": 20, "blacks": -10}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#5b2bd6", "shadows_amount": 70, "highlights": "#ff2d95", "highlights_amount": 55}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 30}"##),
+            ("vignette", r##"{"amount": -20}"##),
+            ("glow", r##"{"amount": 40, "spread": 25, "threshold": 55}"##),
+        ],
+    },
+    Look {
+        name: "summer",
+        group: "color",
+        title: crate::i18n::nc_("look", "Summer"),
+        description: crate::i18n::n_(
+            "Bright, clean and saturated: blue skies, fresh green, light warmth.",
+        ),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 4}"##,
+            ),
+            (
+                "light",
+                r##"{"exposure": 0.25, "contrast": 8, "highlights": -10}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffe6a0", "highlights_amount": 18}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 45, "saturation": 10}"##),
+        ],
+    },
+    Look {
+        name: "fresh",
+        group: "color",
+        title: crate::i18n::nc_("look", "Fresh"),
+        description: crate::i18n::n_(
+            "Cool greens and clean whites; good for plants, food and interiors.",
+        ),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -18, "tint": -16}"##,
+            ),
+            (
+                "light",
+                r##"{"exposure": 0.2, "shadows": 18, "whites": 12}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 30}"##),
+        ],
+    },
+    Look {
+        name: "chrome",
+        group: "color",
+        title: crate::i18n::nc_("look", "Chrome"),
+        description: crate::i18n::n_(
+            "Crisp slide-film color: firm contrast, cool shadows, clean highlights.",
+        ),
+        steps: &[
+            ("light", r##"{"contrast": 20}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1f4f80", "shadows_amount": 45, "highlights": "#f5e2b0", "highlights_amount": 38}"##,
+            ),
+            ("clarity", r##"{"amount": 15}"##),
+            ("vibrance", r##"{"saturation": -8}"##),
+        ],
+    },
+    Look {
+        name: "bright_pop",
+        group: "color",
+        title: crate::i18n::nc_("look", "Bright pop"),
+        description: crate::i18n::n_(
+            "Clean contrast with cool shadows and lively color; skies and water stand out.",
+        ),
+        steps: &[
+            (
+                "light",
+                r##"{"contrast": 22, "highlights": -8, "shadows": 8}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"shadows": "#2b6a9a", "shadows_amount": 22}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 35, "saturation": 12}"##),
+            ("clarity", r##"{"amount": 12}"##),
+        ],
+    },
+    Look {
+        name: "lo_fi",
+        group: "color",
+        title: crate::i18n::nc_("look", "Lo-fi"),
+        description: crate::i18n::n_(
+            "Saturated and contrasty with a warm cast and darker corners, like a quick phone shot with a filter.",
+        ),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 8}"##,
+            ),
+            ("light", r##"{"contrast": 30, "blacks": -10}"##),
+            ("vibrance", r##"{"vibrance": 30, "saturation": 25}"##),
+            ("vignette", r##"{"amount": -35, "size": 40}"##),
+        ],
+    },
+    Look {
+        name: "pink_dusk",
+        group: "color",
+        title: crate::i18n::nc_("look", "Pink dusk"),
+        description: crate::i18n::n_(
+            "Warm rose highlights over soft, cool shadows; gentle and a little romantic.",
+        ),
+        steps: &[
+            ("light", r##"{"contrast": -8, "shadows": 12}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#ff9db8", "highlights_amount": 42, "shadows": "#5a6fa0", "shadows_amount": 20, "fade": 12}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 12}"##),
+        ],
+    },
+    Look {
         name: "golden_hour",
+        group: "warm",
         title: crate::i18n::nc_("look", "Golden hour"),
         description: crate::i18n::n_("Warm, low evening light: golden highlights, soft shadows."),
         steps: &[
@@ -45,6 +221,7 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "cool_morning",
+        group: "warm",
         title: crate::i18n::nc_("look", "Cool morning"),
         description: crate::i18n::n_("Crisp, cool and airy, like early light on a clear day."),
         steps: &[
@@ -63,75 +240,8 @@ pub const LOOKS: &[Look] = &[
         ],
     },
     Look {
-        name: "cinematic",
-        title: crate::i18n::nc_("look", "Cinematic"),
-        description: crate::i18n::n_(
-            "The film-poster teal and orange: cool shadows, warm skin and highlights, a dark frame.",
-        ),
-        steps: &[
-            ("light", r#"{"contrast": 15, "blacks": -10}"#),
-            (
-                "color_grade",
-                r##"{"shadows": "#1f7a80", "shadows_amount": 85, "highlights": "#ff9a4d", "highlights_amount": 50}"##,
-            ),
-            ("vibrance", r#"{"vibrance": 10, "saturation": -5}"#),
-            ("vignette", r#"{"amount": -25}"#),
-        ],
-    },
-    Look {
-        name: "faded_film",
-        title: crate::i18n::nc_("look", "Faded film"),
-        description: crate::i18n::n_("An old print: matte blacks, muted color, a cream cast."),
-        steps: &[
-            ("light", r#"{"contrast": -10}"#),
-            (
-                "color_grade",
-                r##"{"shadows": "#2f5f6a", "shadows_amount": 25, "highlights": "#f2d9a6", "highlights_amount": 30, "fade": 35}"##,
-            ),
-            ("vibrance", r#"{"vibrance": -10, "saturation": -15}"#),
-        ],
-    },
-    Look {
-        name: "matte",
-        title: crate::i18n::nc_("look", "Matte"),
-        description: crate::i18n::n_("Soft, flat contrast with lifted blacks; calm and modern."),
-        steps: &[
-            ("light", r#"{"contrast": -15, "highlights": -10}"#),
-            ("color_grade", r#"{"fade": 40}"#),
-            ("vibrance", r#"{"saturation": -10}"#),
-        ],
-    },
-    Look {
-        name: "punchy",
-        title: crate::i18n::nc_("look", "Punchy"),
-        description: crate::i18n::n_(
-            "Strong contrast and texture, color left as it is; for landscapes and city scenes.",
-        ),
-        steps: &[
-            ("light", r#"{"contrast": 42, "whites": 12, "blacks": -20}"#),
-            ("clarity", r#"{"amount": 55}"#),
-            ("vibrance", r#"{"vibrance": 8}"#),
-        ],
-    },
-    Look {
-        name: "dreamy",
-        title: crate::i18n::nc_("look", "Dreamy"),
-        description: crate::i18n::n_("Soft and bright, with gentle glow and pastel color."),
-        steps: &[
-            (
-                "light",
-                r#"{"exposure": 0.25, "contrast": -15, "shadows": 20}"#,
-            ),
-            ("clarity", r#"{"amount": -45}"#),
-            (
-                "color_grade",
-                r##"{"highlights": "#ffd6e0", "highlights_amount": 25, "fade": 15}"##,
-            ),
-            ("glow", r##"{"amount": 45, "spread": 35, "threshold": 55}"##),
-        ],
-    },
-    Look {
         name: "autumn",
+        group: "warm",
         title: crate::i18n::nc_("look", "Autumn"),
         description: crate::i18n::n_(
             "Deep amber and orange: golden leaves, a warm cast over everything.",
@@ -153,37 +263,115 @@ pub const LOOKS: &[Look] = &[
         ],
     },
     Look {
-        name: "noir",
-        title: crate::i18n::nc_("look", "Noir"),
-        description: crate::i18n::n_("Hard black and white with deep shadows and a dark frame."),
+        name: "rose_gold",
+        group: "warm",
+        title: crate::i18n::nc_("look", "Rose gold"),
+        description: crate::i18n::n_("Blush skin tones and a peachy glow."),
         steps: &[
-            ("black_and_white", r#"{"preset": "high contrast"}"#),
-            ("light", r#"{"contrast": 30, "blacks": -20}"#),
-            ("vignette", r#"{"amount": -35}"#),
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 12, "tint": 14}"##,
+            ),
+            ("light", r##"{"contrast": -8, "shadows": 10}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffb6a0", "highlights_amount": 40, "fade": 15}"##,
+            ),
         ],
     },
     Look {
-        name: "silver",
-        title: crate::i18n::nc_("look", "Silver"),
-        description: crate::i18n::n_("A soft, classic black and white with open shadows."),
+        name: "blue_hour",
+        group: "warm",
+        title: crate::i18n::nc_("look", "Blue hour"),
+        description: crate::i18n::n_("Deep twilight blues with a cool glow in the highlights."),
         steps: &[
-            ("black_and_white", r#"{"preset": "yellow filter"}"#),
-            ("light", r#"{"contrast": 10, "shadows": 15}"#),
-            ("clarity", r#"{"amount": 15}"#),
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -35}"##,
+            ),
+            ("light", r##"{"exposure": -0.15}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1a3a8c", "shadows_amount": 40, "highlights": "#9cc3ff", "highlights_amount": 20}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 10}"##),
         ],
     },
     Look {
-        name: "sepia",
-        title: crate::i18n::nc_("look", "Sepia"),
-        description: crate::i18n::n_("A toned old photograph: warm brown, faded, darker corners."),
+        name: "sunset",
+        group: "warm",
+        title: crate::i18n::nc_("look", "Sunset glow"),
+        description: crate::i18n::n_("Hot orange and magenta light with plum shadows."),
         steps: &[
-            ("black_and_white", r#"{"tint": true, "tint_amount": 70}"#),
-            ("color_grade", r#"{"fade": 20}"#),
-            ("vignette", r#"{"amount": -20}"#),
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 35, "tint": 12}"##,
+            ),
+            ("light", r##"{"contrast": 12}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#ff7a59", "highlights_amount": 50, "shadows": "#5a2a6a", "shadows_amount": 30}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 15}"##),
+        ],
+    },
+    Look {
+        name: "warm_glow",
+        group: "warm",
+        title: crate::i18n::nc_("look", "Warm glow"),
+        description: crate::i18n::n_(
+            "Warm, soft and slightly faded, with a golden lift in the highlights.",
+        ),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 18, "tint": 4}"##,
+            ),
+            (
+                "light",
+                r##"{"exposure": 0.15, "contrast": -8, "highlights": -10, "shadows": 14}"##,
+            ),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffcf80", "highlights_amount": 36, "fade": 10}"##,
+            ),
+        ],
+    },
+    Look {
+        name: "forest",
+        group: "warm",
+        title: crate::i18n::nc_("look", "Forest"),
+        description: crate::i18n::n_("Deep greens and cool shadows, a quiet woodland feel."),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -8, "tint": -10}"##,
+            ),
+            ("light", r##"{"contrast": 10, "shadows": 10}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1f5a4a", "shadows_amount": 35, "highlights": "#d8e8b0", "highlights_amount": 25}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 10}"##),
+        ],
+    },
+    Look {
+        name: "faded_film",
+        group: "film",
+        title: crate::i18n::nc_("look", "Faded film"),
+        description: crate::i18n::n_("An old print: matte blacks, muted color, a cream cast."),
+        steps: &[
+            ("light", r#"{"contrast": -10}"#),
+            (
+                "color_grade",
+                r##"{"shadows": "#2f5f6a", "shadows_amount": 25, "highlights": "#f2d9a6", "highlights_amount": 30, "fade": 35}"##,
+            ),
+            ("vibrance", r#"{"vibrance": -10, "saturation": -15}"#),
         ],
     },
     Look {
         name: "portra",
+        group: "film",
         title: crate::i18n::nc_("look", "Portra"),
         description: crate::i18n::n_(
             "Warm, forgiving film: creamy skin, soft highlights, gentle teal in the shadows.",
@@ -206,80 +394,8 @@ pub const LOOKS: &[Look] = &[
         ],
     },
     Look {
-        name: "airy",
-        title: crate::i18n::nc_("look", "Bright & airy"),
-        description: crate::i18n::n_(
-            "Light, clean and fresh: lifted shadows, soft contrast, a hint of warmth.",
-        ),
-        steps: &[
-            (
-                "light",
-                r##"{"exposure": 0.35, "contrast": -8, "shadows": 25, "highlights": -10}"##,
-            ),
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": 6}"##,
-            ),
-            ("color_grade", r##"{"fade": 10}"##),
-            ("vibrance", r##"{"vibrance": 10}"##),
-        ],
-    },
-    Look {
-        name: "moody",
-        title: crate::i18n::nc_("look", "Moody"),
-        description: crate::i18n::n_(
-            "Dark, desaturated and cool, with deep teal shadows and a heavy frame.",
-        ),
-        steps: &[
-            (
-                "light",
-                r##"{"exposure": -0.3, "contrast": 20, "blacks": -15}"##,
-            ),
-            ("vibrance", r##"{"saturation": -18}"##),
-            (
-                "color_grade",
-                r##"{"shadows": "#1d3a4a", "shadows_amount": 45, "highlights": "#c9b79c", "highlights_amount": 15}"##,
-            ),
-            ("vignette", r##"{"amount": -30}"##),
-        ],
-    },
-    Look {
-        name: "pastel",
-        title: crate::i18n::nc_("look", "Pastel"),
-        description: crate::i18n::n_(
-            "Soft candy colors: pink highlights, powder-blue shadows, a milky lift.",
-        ),
-        steps: &[
-            (
-                "light",
-                r##"{"exposure": 0.25, "contrast": -18, "shadows": 15}"##,
-            ),
-            (
-                "color_grade",
-                r##"{"highlights": "#ffd1e8", "highlights_amount": 28, "shadows": "#a8c8ff", "shadows_amount": 28, "fade": 30}"##,
-            ),
-            ("vibrance", r##"{"vibrance": -5, "saturation": -8}"##),
-        ],
-    },
-    Look {
-        name: "neon",
-        title: crate::i18n::nc_("look", "Neon night"),
-        description: crate::i18n::n_(
-            "Cyberpunk: violet shadows, hot-pink highlights, glowing color.",
-        ),
-        steps: &[
-            ("light", r##"{"contrast": 20, "blacks": -10}"##),
-            (
-                "color_grade",
-                r##"{"shadows": "#5b2bd6", "shadows_amount": 70, "highlights": "#ff2d95", "highlights_amount": 55}"##,
-            ),
-            ("vibrance", r##"{"vibrance": 30}"##),
-            ("vignette", r##"{"amount": -20}"##),
-            ("glow", r##"{"amount": 40, "spread": 25, "threshold": 55}"##),
-        ],
-    },
-    Look {
         name: "bleach_bypass",
+        group: "film",
         title: crate::i18n::nc_("look", "Bleach bypass"),
         description: crate::i18n::n_(
             "Gritty and drained: strong contrast, silvery color, hard texture.",
@@ -292,6 +408,7 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "polaroid",
+        group: "film",
         title: crate::i18n::nc_("look", "Polaroid"),
         description: crate::i18n::n_(
             "An instant print: warm cast, green-teal blacks, soft contrast, gentle vignette.",
@@ -315,154 +432,8 @@ pub const LOOKS: &[Look] = &[
         ],
     },
     Look {
-        name: "summer",
-        title: crate::i18n::nc_("look", "Summer"),
-        description: crate::i18n::n_(
-            "Bright, clean and saturated: blue skies, fresh green, light warmth.",
-        ),
-        steps: &[
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": 4}"##,
-            ),
-            (
-                "light",
-                r##"{"exposure": 0.25, "contrast": 8, "highlights": -10}"##,
-            ),
-            (
-                "color_grade",
-                r##"{"highlights": "#ffe6a0", "highlights_amount": 18}"##,
-            ),
-            ("vibrance", r##"{"vibrance": 45, "saturation": 10}"##),
-        ],
-    },
-    Look {
-        name: "fresh",
-        title: crate::i18n::nc_("look", "Fresh"),
-        description: crate::i18n::n_(
-            "Cool greens and clean whites; good for plants, food and interiors.",
-        ),
-        steps: &[
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": -18, "tint": -16}"##,
-            ),
-            (
-                "light",
-                r##"{"exposure": 0.2, "shadows": 18, "whites": 12}"##,
-            ),
-            ("vibrance", r##"{"vibrance": 30}"##),
-        ],
-    },
-    Look {
-        name: "rose_gold",
-        title: crate::i18n::nc_("look", "Rose gold"),
-        description: crate::i18n::n_("Blush skin tones and a peachy glow."),
-        steps: &[
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": 12, "tint": 14}"##,
-            ),
-            ("light", r##"{"contrast": -8, "shadows": 10}"##),
-            (
-                "color_grade",
-                r##"{"highlights": "#ffb6a0", "highlights_amount": 40, "fade": 15}"##,
-            ),
-        ],
-    },
-    Look {
-        name: "dramatic",
-        title: crate::i18n::nc_("look", "Dramatic"),
-        description: crate::i18n::n_(
-            "Deep, detailed and punchy; tames bright skies and opens the shadows.",
-        ),
-        steps: &[
-            (
-                "light",
-                r##"{"contrast": 25, "highlights": -30, "shadows": 25}"##,
-            ),
-            ("clarity", r##"{"amount": 35}"##),
-            ("vibrance", r##"{"vibrance": 15}"##),
-        ],
-    },
-    Look {
-        name: "dramatic_cool",
-        title: crate::i18n::nc_("look", "Dramatic cool"),
-        description: crate::i18n::n_("Dramatic, with a steel-blue cast."),
-        steps: &[
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": -20}"##,
-            ),
-            (
-                "light",
-                r##"{"contrast": 25, "highlights": -30, "shadows": 25}"##,
-            ),
-            ("clarity", r##"{"amount": 35}"##),
-            ("vibrance", r##"{"vibrance": 10}"##),
-        ],
-    },
-    Look {
-        name: "mono",
-        title: crate::i18n::nc_("look", "Mono"),
-        description: crate::i18n::n_("Clean, neutral black and white with gentle contrast."),
-        steps: &[
-            ("black_and_white", r##"{"preset": "default"}"##),
-            ("light", r##"{"contrast": 8}"##),
-        ],
-    },
-    Look {
-        name: "chrome",
-        title: crate::i18n::nc_("look", "Chrome"),
-        description: crate::i18n::n_(
-            "Crisp slide-film color: firm contrast, cool shadows, clean highlights.",
-        ),
-        steps: &[
-            ("light", r##"{"contrast": 20}"##),
-            (
-                "color_grade",
-                r##"{"shadows": "#1f4f80", "shadows_amount": 45, "highlights": "#f5e2b0", "highlights_amount": 38}"##,
-            ),
-            ("clarity", r##"{"amount": 15}"##),
-            ("vibrance", r##"{"saturation": -8}"##),
-        ],
-    },
-    Look {
-        name: "blue_hour",
-        title: crate::i18n::nc_("look", "Blue hour"),
-        description: crate::i18n::n_("Deep twilight blues with a cool glow in the highlights."),
-        steps: &[
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": -35}"##,
-            ),
-            ("light", r##"{"exposure": -0.15}"##),
-            (
-                "color_grade",
-                r##"{"shadows": "#1a3a8c", "shadows_amount": 40, "highlights": "#9cc3ff", "highlights_amount": 20}"##,
-            ),
-            ("vibrance", r##"{"vibrance": 10}"##),
-        ],
-    },
-    Look {
-        name: "sunset",
-        title: crate::i18n::nc_("look", "Sunset glow"),
-        description: crate::i18n::n_("Hot orange and magenta light with plum shadows."),
-        steps: &[
-            (
-                "white_balance",
-                r##"{"method": "manual", "temperature": 35, "tint": 12}"##,
-            ),
-            ("light", r##"{"contrast": 12}"##),
-            (
-                "color_grade",
-                r##"{"highlights": "#ff7a59", "highlights_amount": 50, "shadows": "#5a2a6a", "shadows_amount": 30}"##,
-            ),
-            ("vibrance", r##"{"vibrance": 15}"##),
-        ],
-    },
-    Look {
         name: "cinestill",
+        group: "film",
         title: crate::i18n::nc_("look", "Cinestill"),
         description: crate::i18n::n_(
             "Tungsten film at night: teal shadows, a red halation halo around bright lights, grain.",
@@ -487,6 +458,7 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "disposable",
+        group: "film",
         title: crate::i18n::nc_("look", "Disposable"),
         description: crate::i18n::n_(
             "A cheap flash camera: harsh light, warm cast, dark corners, coarse grain.",
@@ -514,6 +486,7 @@ pub const LOOKS: &[Look] = &[
     },
     Look {
         name: "y2k_flash",
+        group: "film",
         title: crate::i18n::nc_("look", "Y2K flash"),
         description: crate::i18n::n_(
             "Early-digital party photo: bright flash, cool highlights, violet shadows, a little bloom.",
@@ -533,7 +506,198 @@ pub const LOOKS: &[Look] = &[
         ],
     },
     Look {
+        name: "seventies",
+        group: "film",
+        title: crate::i18n::nc_("look", "Seventies"),
+        description: crate::i18n::n_(
+            "A warm, faded drugstore print with a reddish cast and soft contrast.",
+        ),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 18, "tint": 10}"##,
+            ),
+            ("light", r##"{"contrast": -12, "highlights": -10}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#6b3a2e", "shadows_amount": 30, "highlights": "#f4c98a", "highlights_amount": 35, "fade": 28}"##,
+            ),
+            ("vibrance", r##"{"saturation": -12}"##),
+            ("grain", r##"{"amount": 20, "size": 3, "roughness": 60}"##),
+        ],
+    },
+    Look {
+        name: "cross_process",
+        group: "film",
+        title: crate::i18n::nc_("look", "Cross process"),
+        description: crate::i18n::n_(
+            "Slide film in the wrong chemistry: green shadows, magenta highlights, hard contrast.",
+        ),
+        steps: &[
+            ("light", r##"{"contrast": 28, "blacks": -10}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#2f9a6a", "shadows_amount": 55, "highlights": "#ff7ab8", "highlights_amount": 40, "balance": -10}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 20, "saturation": 8}"##),
+        ],
+    },
+    Look {
+        name: "soft_vintage",
+        group: "film",
+        title: crate::i18n::nc_("look", "Soft vintage"),
+        description: crate::i18n::n_(
+            "Washed out and gentle: lifted blacks, a faint warm cast, muted color.",
+        ),
+        steps: &[
+            ("light", r##"{"exposure": 0.1, "contrast": -18}"##),
+            (
+                "color_grade",
+                r##"{"highlights": "#f3e3c3", "highlights_amount": 25, "shadows": "#8a8fb0", "shadows_amount": 15, "fade": 30}"##,
+            ),
+            ("vibrance", r##"{"saturation": -18}"##),
+        ],
+    },
+    Look {
+        name: "hard_film",
+        group: "film",
+        title: crate::i18n::nc_("look", "Hard film"),
+        description: crate::i18n::n_(
+            "Heavy contrast, yellow-green midtones and dark corners, like pushed slide film.",
+        ),
+        steps: &[
+            ("light", r##"{"contrast": 35, "blacks": -15}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#4a7a5a", "shadows_amount": 30, "highlights": "#ffd25a", "highlights_amount": 40}"##,
+            ),
+            ("vibrance", r##"{"vibrance": 25}"##),
+            ("vignette", r##"{"amount": -45, "size": 35}"##),
+        ],
+    },
+    Look {
+        name: "cinematic",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Cinematic"),
+        description: crate::i18n::n_(
+            "The film-poster teal and orange: cool shadows, warm skin and highlights, a dark frame.",
+        ),
+        steps: &[
+            ("light", r#"{"contrast": 15, "blacks": -10}"#),
+            (
+                "color_grade",
+                r##"{"shadows": "#1f7a80", "shadows_amount": 85, "highlights": "#ff9a4d", "highlights_amount": 50}"##,
+            ),
+            ("vibrance", r#"{"vibrance": 10, "saturation": -5}"#),
+            ("vignette", r#"{"amount": -25}"#),
+        ],
+    },
+    Look {
+        name: "matte",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Matte"),
+        description: crate::i18n::n_("Soft, flat contrast with lifted blacks; calm and modern."),
+        steps: &[
+            ("light", r#"{"contrast": -15, "highlights": -10}"#),
+            ("color_grade", r#"{"fade": 40}"#),
+            ("vibrance", r#"{"saturation": -10}"#),
+        ],
+    },
+    Look {
+        name: "dreamy",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Dreamy"),
+        description: crate::i18n::n_("Soft and bright, with gentle glow and pastel color."),
+        steps: &[
+            (
+                "light",
+                r#"{"exposure": 0.25, "contrast": -15, "shadows": 20}"#,
+            ),
+            ("clarity", r#"{"amount": -45}"#),
+            (
+                "color_grade",
+                r##"{"highlights": "#ffd6e0", "highlights_amount": 25, "fade": 15}"##,
+            ),
+            ("glow", r##"{"amount": 45, "spread": 35, "threshold": 55}"##),
+        ],
+    },
+    Look {
+        name: "airy",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Bright & airy"),
+        description: crate::i18n::n_(
+            "Light, clean and fresh: lifted shadows, soft contrast, a hint of warmth.",
+        ),
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": 0.35, "contrast": -8, "shadows": 25, "highlights": -10}"##,
+            ),
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": 6}"##,
+            ),
+            ("color_grade", r##"{"fade": 10}"##),
+            ("vibrance", r##"{"vibrance": 10}"##),
+        ],
+    },
+    Look {
+        name: "moody",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Moody"),
+        description: crate::i18n::n_(
+            "Dark, desaturated and cool, with deep teal shadows and a heavy frame.",
+        ),
+        steps: &[
+            (
+                "light",
+                r##"{"exposure": -0.3, "contrast": 20, "blacks": -15}"##,
+            ),
+            ("vibrance", r##"{"saturation": -18}"##),
+            (
+                "color_grade",
+                r##"{"shadows": "#1d3a4a", "shadows_amount": 45, "highlights": "#c9b79c", "highlights_amount": 15}"##,
+            ),
+            ("vignette", r##"{"amount": -30}"##),
+        ],
+    },
+    Look {
+        name: "dramatic",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Dramatic"),
+        description: crate::i18n::n_(
+            "Deep, detailed and punchy; tames bright skies and opens the shadows.",
+        ),
+        steps: &[
+            (
+                "light",
+                r##"{"contrast": 25, "highlights": -30, "shadows": 25}"##,
+            ),
+            ("clarity", r##"{"amount": 35}"##),
+            ("vibrance", r##"{"vibrance": 15}"##),
+        ],
+    },
+    Look {
+        name: "dramatic_cool",
+        group: "mood",
+        title: crate::i18n::nc_("look", "Dramatic cool"),
+        description: crate::i18n::n_("Dramatic, with a steel-blue cast."),
+        steps: &[
+            (
+                "white_balance",
+                r##"{"method": "manual", "temperature": -20}"##,
+            ),
+            (
+                "light",
+                r##"{"contrast": 25, "highlights": -30, "shadows": 25}"##,
+            ),
+            ("clarity", r##"{"amount": 35}"##),
+            ("vibrance", r##"{"vibrance": 10}"##),
+        ],
+    },
+    Look {
         name: "dream_glow",
+        group: "mood",
         title: crate::i18n::nc_("look", "Dream glow"),
         description: crate::i18n::n_(
             "A strong bloom over pink light and violet shadows, like a fairy-tale film.",
@@ -554,41 +718,147 @@ pub const LOOKS: &[Look] = &[
             ("vibrance", r##"{"vibrance": 5}"##),
         ],
     },
+    Look {
+        name: "noir",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Noir"),
+        description: crate::i18n::n_("Hard black and white with deep shadows and a dark frame."),
+        steps: &[
+            ("black_and_white", r#"{"preset": "high contrast"}"#),
+            ("light", r#"{"contrast": 30, "blacks": -20}"#),
+            ("vignette", r#"{"amount": -35}"#),
+        ],
+    },
+    Look {
+        name: "silver",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Silver"),
+        description: crate::i18n::n_("A soft, classic black and white with open shadows."),
+        steps: &[
+            ("black_and_white", r#"{"preset": "yellow filter"}"#),
+            ("light", r#"{"contrast": 10, "shadows": 15}"#),
+            ("clarity", r#"{"amount": 15}"#),
+        ],
+    },
+    Look {
+        name: "sepia",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Sepia"),
+        description: crate::i18n::n_("A toned old photograph: warm brown, faded, darker corners."),
+        steps: &[
+            ("black_and_white", r#"{"tint": true, "tint_amount": 70}"#),
+            ("color_grade", r#"{"fade": 20}"#),
+            ("vignette", r#"{"amount": -20}"#),
+        ],
+    },
+    Look {
+        name: "mono",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Mono"),
+        description: crate::i18n::n_("Clean, neutral black and white with gentle contrast."),
+        steps: &[
+            ("black_and_white", r##"{"preset": "default"}"##),
+            ("light", r##"{"contrast": 8}"##),
+        ],
+    },
+    Look {
+        name: "ink",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Ink"),
+        description: crate::i18n::n_("Rich black and white with crisp detail and strong blacks."),
+        steps: &[
+            ("black_and_white", r##"{"preset": "default"}"##),
+            ("light", r##"{"contrast": 50, "blacks": -25}"##),
+            ("clarity", r##"{"amount": 35}"##),
+        ],
+    },
+    Look {
+        name: "lunar",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Lunar"),
+        description: crate::i18n::n_("Cool, soft black and white with a blue-gray tone."),
+        steps: &[
+            (
+                "black_and_white",
+                r##"{"tint": true, "tint_color": "#7f9fb5", "tint_amount": 45}"##,
+            ),
+            ("light", r##"{"contrast": -8, "shadows": 12}"##),
+            ("color_grade", r##"{"fade": 12}"##),
+        ],
+    },
+    Look {
+        name: "grit",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Grit"),
+        description: crate::i18n::n_("Gritty black and white: heavy grain and deep blacks."),
+        steps: &[
+            ("black_and_white", r##"{"preset": "default"}"##),
+            ("light", r##"{"contrast": 18, "blacks": -12}"##),
+            ("grain", r##"{"amount": 55, "size": 4, "roughness": 70}"##),
+        ],
+    },
+    Look {
+        name: "cyanotype",
+        group: "mono",
+        title: crate::i18n::nc_("look", "Cyanotype"),
+        description: crate::i18n::n_("A blue print: deep blue shadows and pale highlights."),
+        steps: &[
+            (
+                "black_and_white",
+                r##"{"tint": true, "tint_color": "#1c4f8c", "tint_amount": 100}"##,
+            ),
+            ("light", r##"{"contrast": 22, "blacks": -18}"##),
+            ("color_grade", r##"{"fade": 6}"##),
+        ],
+    },
 ];
 
 pub const NAMES: &[&str] = &[
     "vivid",
-    "golden_hour",
-    "cool_morning",
-    "cinematic",
-    "faded_film",
-    "matte",
     "punchy",
-    "dreamy",
-    "autumn",
-    "noir",
-    "silver",
-    "sepia",
-    "portra",
-    "airy",
-    "moody",
     "pastel",
     "neon",
-    "bleach_bypass",
-    "polaroid",
     "summer",
     "fresh",
-    "rose_gold",
-    "dramatic",
-    "dramatic_cool",
-    "mono",
     "chrome",
+    "bright_pop",
+    "lo_fi",
+    "pink_dusk",
+    "golden_hour",
+    "cool_morning",
+    "autumn",
+    "rose_gold",
     "blue_hour",
     "sunset",
+    "warm_glow",
+    "forest",
+    "faded_film",
+    "portra",
+    "bleach_bypass",
+    "polaroid",
     "cinestill",
     "disposable",
     "y2k_flash",
+    "seventies",
+    "cross_process",
+    "soft_vintage",
+    "hard_film",
+    "cinematic",
+    "matte",
+    "dreamy",
+    "airy",
+    "moody",
+    "dramatic",
+    "dramatic_cool",
     "dream_glow",
+    "noir",
+    "silver",
+    "sepia",
+    "mono",
+    "ink",
+    "lunar",
+    "grit",
+    "cyanotype",
 ];
 
 /// What History says for applying a built-in look: "Look: Matte".
@@ -908,5 +1178,47 @@ mod tests {
         assert!(UserLook::from_json(&bad).is_err());
         let unknown = json!({"name": "x", "steps": [{"op": "light", "params": {"glow": 3}}]});
         assert!(UserLook::from_json(&unknown).is_err());
+    }
+
+    /// UX-294: every look is in one of the gallery's groups, and every group
+    /// has looks.
+    #[test]
+    fn every_look_is_in_a_group_and_every_group_has_looks() {
+        for l in LOOKS {
+            assert!(GROUPS.iter().any(|(k, _)| *k == l.group), "{}", l.name);
+        }
+        for (k, _) in GROUPS {
+            assert!(LOOKS.iter().filter(|l| l.group == *k).count() >= 5, "{k}");
+        }
+        // They are kept together, in the groups' order.
+        let at = |l: &Look| GROUPS.iter().position(|(k, _)| *k == l.group).unwrap();
+        assert!(LOOKS.windows(2).all(|w| at(&w[0]) <= at(&w[1])));
+    }
+
+    /// UX-294: each look changes a picture visibly, and no two look alike
+    /// (so a thumbnail tells them apart).
+    #[test]
+    fn every_look_is_visible_and_differs_from_the_others() {
+        let chart = color_chart();
+        let out: Vec<_> = LOOKS.iter().map(|l| applied(l, &chart)).collect();
+        for (l, o) in LOOKS.iter().zip(&out) {
+            assert!(
+                mean_diff(o, &chart) > 3.0,
+                "{}: {}",
+                l.name,
+                mean_diff(o, &chart)
+            );
+        }
+        let mut closest = (f64::MAX, "", "");
+        for i in 0..out.len() {
+            for j in i + 1..out.len() {
+                let d = mean_diff(&out[i], &out[j]);
+                if d < closest.0 {
+                    closest = (d, LOOKS[i].name, LOOKS[j].name);
+                }
+            }
+        }
+        println!("closest {closest:?}");
+        assert!(closest.0 > 3.0, "{closest:?}");
     }
 }

@@ -15,7 +15,7 @@ use super::{App, Dialog, Preview, catalog_ui};
 use crate::core::Image;
 use crate::engine::catalog::{self, Operation};
 use crate::engine::layers::LayerCmd;
-use crate::engine::looks::{self, LOOKS, Step, UserLook};
+use crate::engine::looks::{self, GROUPS, LOOKS, Step, UserLook};
 use crate::i18n::{shown, tr, tr_args, tr_str_ctx};
 
 const THUMB: usize = 176;
@@ -34,6 +34,8 @@ pub struct Looks {
     rx: Option<Receiver<(usize, Image)>>,
     /// The name being typed for a new look.
     naming: Option<String>,
+    /// What is shown: 0 all, then one of the groups, then your own (UX-294).
+    group: usize,
 }
 
 impl Looks {
@@ -173,13 +175,49 @@ impl App {
                 )
             }))
             .collect();
+        // UX-294: one row of chips keeps a long gallery short.
+        let yours = GROUPS.len() + 1;
+        if user.is_empty() && self.looks.group == yours {
+            self.looks.group = 0;
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let mut chips = vec![(0, tr("All").to_string())];
+            chips.extend(
+                GROUPS
+                    .iter()
+                    .enumerate()
+                    .map(|(k, (_, t))| (k + 1, tr_str_ctx("look group", t))),
+            );
+            if !user.is_empty() {
+                chips.push((yours, tr("Yours").to_string()));
+            }
+            for (k, label) in chips {
+                let on = self.looks.group == k;
+                if ui
+                    .selectable_label(on, RichText::new(label).small())
+                    .clicked()
+                {
+                    self.looks.group = k;
+                }
+            }
+        });
+        let shown_here = |i: usize| match self.looks.group {
+            0 => true,
+            g if g == yours => i >= LOOKS.len(),
+            g => i < LOOKS.len() && LOOKS[i].group == GROUPS[g - 1].0,
+        };
         let mut chosen = None;
+        let mut seen = 0;
         let w = ((ui.available_width() - 16.0) / 3.0).floor();
         egui::Grid::new("looks")
             .num_columns(3)
             .spacing([8.0, 8.0])
             .show(ui, |ui| {
                 for (i, (title, why)) in names.iter().enumerate() {
+                    if !shown_here(i) {
+                        continue;
+                    }
                     let mine = i >= LOOKS.len();
                     ui.vertical(|ui| {
                         ui.set_width(w);
@@ -233,7 +271,8 @@ impl App {
                             resp.context_menu(menu);
                         }
                     });
-                    if i % 3 == 2 {
+                    seen += 1;
+                    if seen % 3 == 0 {
                         ui.end_row();
                     }
                 }

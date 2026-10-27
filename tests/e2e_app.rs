@@ -1385,6 +1385,35 @@ fn gallery_fills_with_thumbnails_and_opens_an_effect() {
     r.settle();
 }
 
+/// UX-294: the chips above the looks show one group at a time.
+#[test]
+fn the_look_chips_show_one_group_at_a_time() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.h.get_by_label(&format!("{} Gallery", egui_phosphor::regular::SQUARES_FOUR))
+        .click();
+    r.h.run_steps(3);
+    let tiles = |r: &Run, name: &str| r.h.query_all_by_label(name).count();
+    // All of them, in the groups' order: the first is in Color, the last in Mono.
+    assert_eq!(tiles(&r, "Vivid"), 1);
+    // (the chip comes before any tile of the same name)
+    r.h.query_all_by_label("Mono").next().unwrap().click();
+    r.h.run_steps(3);
+    assert_eq!(tiles(&r, "Ink"), 1);
+    assert_eq!(tiles(&r, "Cyanotype"), 1);
+    assert_eq!(tiles(&r, "Vivid"), 0, "Mono hides the color looks");
+    // (the chip comes before any tile of the same name)
+    r.h.query_all_by_label("Film").next().unwrap().click();
+    r.h.run_steps(3);
+    assert_eq!(tiles(&r, "Seventies"), 1);
+    assert_eq!(tiles(&r, "Ink"), 0);
+    // (the toolbar's own "All" comes first)
+    r.h.query_all_by_label("All").last().unwrap().click();
+    r.h.run_steps(3);
+    assert_eq!(tiles(&r, "Vivid"), 1);
+    assert_eq!(tiles(&r, "Ink"), 1);
+    r.settle();
+}
+
 #[test]
 fn switching_images_keeps_the_operation_open() {
     let mut r = start(&[("a.png", 40, 30), ("b.png", 50, 20)], "");
@@ -2347,6 +2376,9 @@ fn looks_apply_in_one_click_and_save_your_own() {
         .click();
     let built_in = wait_looks(&mut r);
     // A built-in look opens in the Operation panel, set to that look.
+    // (it is in the Mood group, further down the gallery)
+    r.h.get_by_label("Cinematic").scroll_to_me();
+    r.h.run_steps(3);
     r.h.get_by_label("Cinematic").click();
     r.h.run_steps(3);
     let o = r.h.state().observe();

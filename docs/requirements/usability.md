@@ -2249,6 +2249,23 @@ issues closed).
   operation is found by its title as the language writes it, including
   Resize and Rotate, which are menu commands too (a test searches all of them).
 
+- **UX-294 Looks in groups; more of the classics.** The Looks gallery has 45
+  built-in looks in five groups, each shown by a chip in one row above the
+  tiles: Color (vivid, punchy, bright pop, lo-fi, pink dusk …), Warm & cool
+  (golden hour, sunset, warm glow, forest …), Film (portra, polaroid,
+  seventies, cross process, soft vintage, hard film …), Mood (cinematic,
+  moody, matte, dreamy …) and Mono (noir, ink, lunar, grit, cyanotype, sepia
+  …), with All, and Yours when you have looks of your own. The thirteen added
+  to UX-41's are the styles photo apps made familiar, under names of our own
+  (no one else's product names): Bright pop, Lo-fi, Pink dusk, Warm glow,
+  Forest, Seventies, Cross process, Soft vintage, Hard film, Ink, Lunar, Grit
+  and Cyanotype. Each is made of develop adjustments only (UX-41), has the
+  strength slider, shows in the Look operation's list in the same order, and
+  is translated. No menu or toolbar gains an item: the gallery is the Gallery
+  tab (and Ctrl+K "gallery"). Tests: every look is in a group and every group
+  has looks; each look changes a picture visibly and no two look alike; the
+  chips show and hide the tiles.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the
