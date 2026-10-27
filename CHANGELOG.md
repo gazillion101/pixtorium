@@ -3,6 +3,27 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.3 — 2026-10-27
+
+- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
+- The Brush options strip is much narrower: the effect chooser, the Size slider, Shape (Round or Square), Softness and Pressure are compact, each combo carries its own name ("Pressure: Off"), and a window too small for the whole strip scrolls it sideways instead of cutting it off.
+- A slider where 0 means "from the picture's size" (the size of ripples, crystals, strokes, drops and brushes) shows Auto at 0, not a bare 0.
+- In the tool options, a slider's name comes before it everywhere: Tolerance, Straighten, Size, Width and Corners.
+- Small text (hints, the welcome step counter, the note that your API key stays on your device) is larger and easier to read.
+- The Assistant tab's introduction no longer runs under its settings and new-conversation buttons, in the desktop app and in the browser.
+- File › New image: the last preset shows its size, 1000×1000, like the others.
+- pixtorium.com, French: the example request uses vous like the rest of the page.
+- Arch Linux: a signed pacman repository replaces the AUR line on the download page.
+- Arabic: letters in menus, dialogs and messages are joined and in reading order again; they came out scrambled within words.
+- Looks: thirteen more (Bright pop, Lo-fi, Pink dusk, Warm glow, Forest, Seventies, Cross process, Soft vintage, Hard film, Ink, Lunar, Grit, Cyanotype), and the gallery is in five groups (Color, Warm & cool, Film, Mood, Mono) behind one row of chips, with Yours for looks you saved.
+- The command search (Ctrl+K) finds the Help windows (Welcome and setup, Send feedback, Keyboard shortcuts, Release notes, About) and the menu items that are no command: Close, Reload, Batch convert, Save selection, Add guide, Clear guides, Show rulers, Snap, Operation panel.
+- The command search finds "black & white" and "dust & scratches" as typed, "deselect" for Select › None, "rotate left" for Rotate and "censor" for Pixelate, and Resize and Rotate by their names in German, Chinese and Japanese.
+- The Keyboard shortcuts window no longer runs off a small screen: its two lists stack and it scrolls.
+- The Keyboard shortcuts and Release notes windows have a close button named in your language.
+- Crop has a Fit for choice: Portrait post, Square post, Story or Reel, Video thumbnail, Link preview and Pin. It sets the frame's proportions and the crop ends at exactly that size.
+- A watermark: File › Export and Batch convert can put your text (a name, ©, an address) in a corner or the center of the copy, light or dark, at the size and strength you choose. The picture itself is not changed.
+- Filters › Looks… opens the Looks, and the command search finds them by "looks", "filters" and "presets".
+
 ## 0.5.2 — 2026-10-26
 
 - Brush pressure: Pressure in the Brush options (Off, Speed, or Pen or trackpad) makes each dab smaller with a lighter touch. Speed thins fast strokes and works with any mouse or finger; Pen or trackpad reads a Force Touch trackpad's click force on a Mac, a pen's force on Windows, and a pen's pressure in the browser. Least sets how small a dab gets.
