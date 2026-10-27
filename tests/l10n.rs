@@ -198,8 +198,9 @@ static GAP_USED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// of what each version did, not interface text).
 const CHANGELOG: &str = include_str!("../CHANGELOG.md");
 
-/// Words the toolkit itself puts on screen (a window's close button).
-const TOOLKIT: &[&str] = &["Close window"];
+/// Words the toolkit itself puts on screen (none: windows have our own,
+/// translated close button, UX-286).
+const TOOLKIT: &[&str] = &[];
 
 fn known_gap(text: &str) -> bool {
     let t = plain(text);

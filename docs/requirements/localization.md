@@ -240,3 +240,9 @@ their own; the numbered rules above are).
   every language (a test with a hosted provider and no key).
   So do the dock's Gallery, Layers, History and Assistant tabs and open
   operations (a test over a sample of them in every language).
+
+- **LC-16 Every control is named in the interface's language.** The windows
+  of Help › Keyboard shortcuts and Release notes have no toolkit title bar:
+  they carry their own title and a close button named "Close" in the
+  language, so no control is named in English in a translated window
+  (the language test has no list of toolkit exceptions any more).

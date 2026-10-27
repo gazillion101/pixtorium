@@ -7817,6 +7817,28 @@ fn a_long_file_name_keeps_its_tab_tidy() {
     }
 }
 
+/// UX-286: the Keyboard shortcuts and Release notes windows close with a
+/// button named "Close" (ours, translated), not the toolkit's English one.
+#[test]
+fn the_help_windows_close_with_a_named_button() {
+    for (item, inside) in [
+        ("Keyboard shortcuts…", "Commands"),
+        ("Release notes…", "Release notes"),
+    ] {
+        let mut r = start(&[("a.png", 40, 30)], "");
+        menu(&mut r, "Help", &[item]);
+        r.settle();
+        assert!(r.h.query_all_by_label(inside).count() > 0, "{item} opened");
+        assert!(
+            r.h.query_by_label("Close window").is_none(),
+            "{item}: the toolkit's English close button"
+        );
+        r.h.get_by_label("Close").click();
+        r.settle();
+        assert!(r.h.query_all_by_label(inside).count() == 0, "{item} closed");
+    }
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.

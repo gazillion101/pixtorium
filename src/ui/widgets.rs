@@ -92,6 +92,24 @@ pub fn contrast(a: Color32, b: Color32) -> f32 {
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
 }
 
+/// The first row of a window made without the toolkit's title bar: the
+/// title and a close button that is named in the interface's language
+/// (UX-286: the toolkit's own is named in English). True when it was clicked.
+pub fn window_header(ui: &mut egui::Ui, title: &str) -> bool {
+    let mut shut = false;
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new(title).heading());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let b = ui
+                .button(egui_phosphor::regular::X)
+                .on_hover_text(crate::i18n::tr("Close"));
+            shut = named(b, crate::i18n::tr("Close")).clicked();
+        });
+    });
+    ui.separator();
+    shut
+}
+
 /// The size of small text, in points (UX-277).
 pub const SMALL_TEXT: f32 = 11.5;
 

@@ -6692,10 +6692,13 @@ impl App {
         if self.release_notes {
             let mut open = true;
             egui::Window::new(tr("Release notes"))
-                .open(&mut open)
+                .title_bar(false)
                 .collapsible(false)
                 .default_size(vec2(520.0, 480.0))
                 .show(ctx, |ui| {
+                    if widgets::window_header(ui, tr("Release notes")) {
+                        open = false;
+                    }
                     egui::ScrollArea::vertical().show(ui, release_notes_ui);
                 });
             self.release_notes = open;
@@ -7158,12 +7161,15 @@ impl App {
         let (tools, keys) = shortcut_lists(cfg!(target_arch = "wasm32"));
         let mut open = true;
         egui::Window::new(tr("Keyboard shortcuts"))
-            .open(&mut open)
+            .title_bar(false)
             .collapsible(false)
             .resizable(false)
             .vscroll(true)
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
             .show(ctx, |ui| {
+                if widgets::window_header(ui, tr("Keyboard shortcuts")) {
+                    open = false;
+                }
                 ui.label(tr("On a Mac, use ⌘ for Ctrl."));
                 // UX-266: the toolbox's slots hold groups of tools.
                 ui.label(tr(
