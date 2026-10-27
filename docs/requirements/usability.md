@@ -2184,6 +2184,11 @@ issues closed).
   Model settings and New conversation buttons, never beneath them, in the desktop and the web editor (found in
   QA: "…go to th" was covered by the gear).
 
+- **UX-280 New image presets all show their size.** The presets of File ›
+  New image are 640×480, 1024×768, 1920×1080 and 1000×1000, each named by
+  its size (the last was called "Square", which said nothing of its size;
+  found in QA).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

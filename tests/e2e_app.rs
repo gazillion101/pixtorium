@@ -4684,6 +4684,18 @@ fn the_assistant_intro_does_not_run_under_its_buttons() {
 }
 
 #[test]
+fn every_new_image_preset_shows_its_size() {
+    // docs/requirements/usability.md UX-280.
+    let mut r = start(&[], "");
+    r.h.run_steps(2);
+    r.h.get_by_label("New image…").click();
+    r.h.run_steps(3);
+    for size in ["640×480", "1024×768", "1920×1080", "1000×1000"] {
+        r.h.get_by_label(size);
+    }
+}
+
+#[test]
 fn black_hole_and_splash_have_their_new_settings() {
     // docs/requirements/usability.md UX-239.
     let mut r = start(&[("a.png", 160, 120)], "");

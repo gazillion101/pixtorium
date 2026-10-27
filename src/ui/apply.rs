@@ -627,7 +627,7 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                         (640, 480, "640×480"),
                         (1024, 768, "1024×768"),
                         (1920, 1080, "1920×1080"),
-                        (1000, 1000, tr("Square")),
+                        (1000, 1000, "1000×1000"),
                     ] {
                         if ui.selectable_label((w, h) == (pw, ph), label).clicked() {
                             (w, h) = (pw, ph);
