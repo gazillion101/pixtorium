@@ -1454,6 +1454,53 @@ fn the_real_languages_fit_the_main_screen() {
     );
 }
 
+/// LC-15: in every language, each tool's options strip keeps its words
+/// apart (the strip scrolls when it is too long, but never overlaps).
+#[test]
+fn the_tool_strips_keep_their_words_apart_in_every_language() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    let mut words = 0;
+    for tag in ["es", "fr", "de", "it", "ru", "zh-Hans", "ja", "ar"] {
+        let mut r = start_sized(
+            &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+            true,
+            1058.0,
+            800.0,
+        );
+        for key in [
+            egui::Key::M,
+            egui::Key::W,
+            egui::Key::B,
+            egui::Key::I,
+            egui::Key::C,
+            egui::Key::J,
+            egui::Key::U,
+            egui::Key::G,
+        ] {
+            r.h.key_press(key);
+            r.h.run_steps(3);
+            let strip: Seen = seen(&r)
+                .into_iter()
+                .filter(|(_, _, b)| b.is_some_and(|b| b.y0 > 22.0 && b.y1 < 66.0 && b.x0 > 56.0))
+                .collect();
+            words += strip.len();
+            found.extend(overlapping(&format!("the {key:?} strip in {tag}"), &strip));
+        }
+    }
+    i18n::set(Lang::En);
+    assert!(
+        words > 200,
+        "only {words} words met: the test looked at nothing"
+    );
+    assert!(
+        found.is_empty(),
+        "{} problems:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
 /// The About box is as tall as its text, with no scroll bar, in every
 /// language in a window of ordinary height.
 #[test]

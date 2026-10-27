@@ -230,3 +230,9 @@ their own; the numbered rules above are).
   step words, "where it runs", the hardware advice) is written once with
   `tl(show, "…")`, `tl_args(show, "…", args)` and `tl_n(show, …)`: English
   for `step_words(..)`, translated for `step_words_shown(..)`.
+
+- **LC-15 The tool strips fit every language.** In each of the eight
+  languages, each tool's options strip keeps its words apart: they never
+  overlap, and a strip longer than the window scrolls sideways (UX-276). A
+  test presses each tool's key in each language at 1058 points wide and
+  compares the words' places.
