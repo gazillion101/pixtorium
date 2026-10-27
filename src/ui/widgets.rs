@@ -92,11 +92,19 @@ pub fn contrast(a: Color32, b: Color32) -> f32 {
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
 }
 
+/// The size of small text, in points (UX-277).
+pub const SMALL_TEXT: f32 = 11.5;
+
 pub fn apply_style(ctx: &egui::Context) {
     // The fonts: egui's, the Phosphor icons (`egui_phosphor::regular::*`
     // glyphs render inline with text), and the language's own (LC-12).
     crate::fonts::install(ctx);
     ctx.all_styles_mut(|s| {
+        // UX-277: the small text (hints, the step counter, the key's privacy
+        // note) stays readable.
+        if let Some(f) = s.text_styles.get_mut(&egui::TextStyle::Small) {
+            f.size = SMALL_TEXT;
+        }
         s.spacing.item_spacing = vec2(8.0, 6.0);
         s.spacing.button_padding = vec2(8.0, 3.0);
         s.spacing.slider_width = 160.0;
@@ -641,5 +649,21 @@ mod legibility_tests {
                 "{theme:?}: {found:?} not {want:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod small_text_tests {
+    use super::*;
+
+    #[test]
+    fn small_text_is_readable() {
+        // UX-277.
+        let ctx = egui::Context::default();
+        apply_style(&ctx);
+        let small = ctx.global_style().text_styles[&egui::TextStyle::Small].size;
+        let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
+        assert_eq!(small, SMALL_TEXT);
+        assert!(small >= 0.85 * body, "small {small} against body {body}");
     }
 }

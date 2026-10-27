@@ -2168,6 +2168,11 @@ issues closed).
   chooser is narrower. In a window still narrower than the strip, the strip
   scrolls sideways instead of being cut off, and keeps its height (UX-32).
 
+- **UX-277 Small text stays readable.** Small text (hints, the welcome
+  step counter, the provider note, the note that the API key stays on the
+  device) is 11.5 points, at least 85 percent of body text, not the toolkit's
+  9 (found in QA: the key's privacy sentence was hard to read).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the
