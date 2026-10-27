@@ -2153,6 +2153,19 @@ issues closed).
   pen force from the system's touch events (Windows pens), the click force
   of a Force Touch trackpad (macOS), pointer pressure in the browser.
 
+- **UX-275 Zero that means automatic reads "Auto".** A whole-number setting
+  whose zero means "taken from the picture's size" (the size of ripples,
+  crystals, strokes, drops, brushes) shows **Auto** in its slider at zero,
+  not a bare 0 that reads as "none" (found in QA, Rippled glass). Typing
+  "auto" (in the interface language) or 0 sets it. The hover help keeps
+  the explanation.
+
+- **UX-276 The Brush options strip is compact.** The strip must not run
+  wider than a laptop window (owner, 2026-10-27: "this is way too wide. We
+  need to figure out how to compact the strip"). The Size slider is short
+  (110 points) and the Pressure setting is one combo that carries its own
+  name ("Pressure: Off") instead of a label beside it.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

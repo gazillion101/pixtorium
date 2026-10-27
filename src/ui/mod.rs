@@ -5907,6 +5907,8 @@ impl App {
                     // UX-132: named by its label.
                     let size_label = ui.label(tr("Size"));
                     let before = t.pen_size;
+                    // UX-276: a short slider; the strip has to fit a laptop.
+                    ui.spacing_mut().slider_width = 110.0;
                     ui.add(egui::Slider::new(&mut t.pen_size, tools::PEN_RANGE).logarithmic(true).suffix(tr(" px")))
                         .labelled_by(size_label.id)
                         .on_hover_text(tr("Brush size ([ and ] change it)"));
@@ -5916,10 +5918,9 @@ impl App {
                     edge_combo(ui, &mut t.brush_edge, n_("Softness"));
                     // UX-274: what decides how hard the brush presses.
                     let help = tr("What makes the brush thinner: nothing, a fast stroke, or a pen's or trackpad's light touch");
-                    ui.label(tr("Pressure")).on_hover_text(help);
                     let r = egui::ComboBox::from_id_salt("brush-pressure")
-                        .width(110.0)
-                        .selected_text(tr(t.pressure.name()))
+                        .width(120.0)
+                        .selected_text(format!("{}: {}", tr("Pressure"), tr(t.pressure.name())))
                         .show_ui(ui, |ui| {
                             for m in pressure::Pressure::ALL {
                                 ui.selectable_value(&mut t.pressure, m, tr(m.name()));

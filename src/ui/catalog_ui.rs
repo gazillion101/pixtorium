@@ -755,7 +755,27 @@ pub fn dialog_ui(
                             });
                             r.changed()
                         } else {
-                            let r = ui.add(egui::Slider::new(&mut x, min..=max));
+                            let mut slider = egui::Slider::new(&mut x, min..=max);
+                            if zero_is_auto(par) {
+                                // UX-275: zero reads as the word, not as "none".
+                                slider = slider
+                                    .custom_formatter(|n, _| {
+                                        if n == 0.0 {
+                                            tr("Auto").to_string()
+                                        } else {
+                                            format!("{n}")
+                                        }
+                                    })
+                                    .custom_parser(|t| {
+                                        let t = t.trim();
+                                        if t.eq_ignore_ascii_case("auto") || t == tr("Auto") {
+                                            Some(0.0)
+                                        } else {
+                                            t.parse().ok()
+                                        }
+                                    });
+                            }
+                            let r = ui.add(slider);
                             r.widget_info(|| egui::WidgetInfo::slider(true, x as f64, &pname));
                             r.changed()
                         };
@@ -1068,5 +1088,27 @@ mod extraction_tests {
             missing.len(),
             missing.join("\n")
         );
+    }
+}
+
+/// A whole-number setting whose zero means "taken from the picture's size":
+/// its slider shows "Auto" there (UX-275).
+fn zero_is_auto(par: &catalog::Param) -> bool {
+    matches!(par.kind, Kind::Int { min: 0, .. })
+        && par.help.contains("(0: from the picture's size)")
+}
+
+#[cfg(test)]
+mod auto_tests {
+    use super::*;
+
+    #[test]
+    fn only_sizes_taken_from_the_picture_read_auto() {
+        // UX-275.
+        let op = catalog::find("rippled_glass").expect("the effect");
+        let size = op.params.iter().find(|p| p.name == "size").unwrap();
+        let strength = op.params.iter().find(|p| p.name == "strength").unwrap();
+        assert!(zero_is_auto(size));
+        assert!(!zero_is_auto(strength));
     }
 }
