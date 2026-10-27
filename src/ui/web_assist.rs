@@ -309,36 +309,36 @@ impl App {
 
     /// The Assistant tab: the provider, model and key, and the transcript.
     pub(super) fn web_assistant_panel(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            let m = &self.tools.model;
-            let label = web_model(m).map_or(tr("Choose a provider").to_string(), |w| {
-                shown(&w.describe())
-            });
-            // UX-85: where it runs first; the engine's name after.
-            ui.vertical(|ui| {
-                if web_model(m).is_some() {
-                    ui.label(crate::assistant::where_it_runs_shown(
-                        &m.provider,
-                        !m.key.trim().is_empty(),
-                    ));
+        let m = &self.tools.model;
+        let label = web_model(m).map_or(tr("Choose a provider").to_string(), |w| {
+            shown(&w.describe())
+        });
+        let runs = web_model(m)
+            .is_some()
+            .then(|| crate::assistant::where_it_runs_shown(&m.provider, !m.key.trim().is_empty()));
+        // UX-279: the two buttons take their room first; the words wrap in
+        // what is left, so they never run under the buttons.
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            let bin = ui.add_enabled(!self.web_assist.busy(), egui::Button::new(icon::TRASH));
+            if super::widgets::named(bin, tr("New conversation"))
+                .on_hover_text(tr("New conversation"))
+                .clicked()
+            {
+                self.web_assist.clear();
+            }
+            let gear = ui.selectable_label(self.web_assist.show_settings, icon::GEAR);
+            if super::widgets::named(gear, tr("Model settings"))
+                .on_hover_text(tr("Provider and key"))
+                .clicked()
+            {
+                self.web_assist.show_settings = !self.web_assist.show_settings;
+            }
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                // UX-85: where it runs first; the engine's name after.
+                if let Some(runs) = runs {
+                    ui.label(runs);
                 }
                 ui.label(RichText::new(label).weak().small());
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let bin = ui.add_enabled(!self.web_assist.busy(), egui::Button::new(icon::TRASH));
-                if super::widgets::named(bin, tr("New conversation"))
-                    .on_hover_text(tr("New conversation"))
-                    .clicked()
-                {
-                    self.web_assist.clear();
-                }
-                let gear = ui.selectable_label(self.web_assist.show_settings, icon::GEAR);
-                if super::widgets::named(gear, tr("Model settings"))
-                    .on_hover_text(tr("Provider and key"))
-                    .clicked()
-                {
-                    self.web_assist.show_settings = !self.web_assist.show_settings;
-                }
             });
         });
         if !self.web_assist.settings_seen {
