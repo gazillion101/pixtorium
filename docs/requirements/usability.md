@@ -2189,6 +2189,12 @@ issues closed).
   its size (the last was called "Square", which said nothing of its size;
   found in QA).
 
+- **UX-281 Menu items end with an ellipsis exactly when they ask.** A menu
+  item that opens a panel for settings ends with "…", and one that acts at
+  once does not; a test walks the Image and Effects menus (found while
+  auditing for consistency; Paste, Paste with options and the generative
+  commands, which open windows of their own, are the listed exceptions).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

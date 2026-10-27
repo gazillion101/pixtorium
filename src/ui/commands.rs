@@ -374,4 +374,42 @@ mod tests {
             assert!(!matches!(items.last(), Some(MenuItem::Sep)), "{title}");
         }
     }
+
+    fn commands_of(items: &[MenuItem], out: &mut Vec<(&'static str, Cmd)>) {
+        for i in items {
+            match i {
+                MenuItem::Cmd(label, cmd, _) => out.push((label, *cmd)),
+                MenuItem::Sub(_, inner) => commands_of(inner, out),
+                MenuItem::Sep => {}
+            }
+        }
+    }
+
+    /// UX-281: a menu item that opens a panel for settings ends with "…",
+    /// and one that acts at once does not.
+    #[test]
+    fn a_menu_item_ends_with_an_ellipsis_exactly_when_it_asks_for_settings() {
+        let mut all = Vec::new();
+        for (_, items) in image_menus().iter().chain(effects_menus().iter()) {
+            commands_of(items, &mut all);
+        }
+        assert!(all.len() > 20, "{}", all.len());
+        // These open a window of their own, not the settings panel (or, for
+        // Paste, use the panel only when a picture is on the clipboard).
+        const OWN_WINDOW: [&str; 4] = [
+            "Paste",
+            "Paste with options…",
+            "Generative fill…",
+            "Generative expand…",
+        ];
+        let wrong: Vec<_> = all
+            .iter()
+            .filter(|(label, cmd)| {
+                !OWN_WINDOW.contains(label)
+                    && label.ends_with('…') != crate::ui::apply::needs_dialog(*cmd)
+            })
+            .map(|(label, _)| *label)
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
 }
