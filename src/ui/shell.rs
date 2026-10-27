@@ -411,7 +411,7 @@ impl Entry {
                 ),
                 "brighten_eyes" => nc_(
                     "search words",
-                    "eyes eye iris brighter whites sparkle red eye portrait retouch",
+                    "eyes eye iris whites sparkle red eye portrait retouch",
                 ),
                 "skin_makeup" => nc_(
                     "search words",
