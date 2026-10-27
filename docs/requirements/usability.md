@@ -2292,6 +2292,15 @@ issues closed).
   the picture and stay on it, an export carries it only when asked, a batch
   does, the settings round-trip, and the dialog's controls are named.
 
+- **UX-297 The Looks are in a menu and found by their everyday names.**
+  People call the one-tap styles filters, and a feature that is in no menu
+  is not found. Filters › Looks… (the first item of the Filters menu) opens
+  the Gallery tab at the Looks; it is the one menu item the Looks have (UX-294
+  keeps the rest in the gallery). The command search finds the gallery by
+  "looks", "filters", "presets", "photo filters" and "gallery" (not "vintage" or "black and white": those find their operations first),
+  and calls it "Panel › Looks and effects gallery". Tests: the menu item
+  opens the Looks; each of those words finds the gallery.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

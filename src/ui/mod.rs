@@ -5213,6 +5213,21 @@ impl App {
                                 }
                                 return;
                             }
+                            // UX-297: the one-tap styles, which people call
+                            // filters, are in this menu: it opens the Gallery's
+                            // Looks.
+                            if title == "Filters" {
+                                if ui
+                                    .button(tr("Looks…"))
+                                    .on_hover_text(tr("One-tap styles for the whole picture: color, warm & cool, film, mood, mono"))
+                                    .clicked()
+                                {
+                                    self.panel.tab = shell::DockTab::Gallery;
+                                    self.panel.visible = true;
+                                    ui.close();
+                                }
+                                ui.separator();
+                            }
                             if !first.is_empty() {
                                 chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &first));
                                 ui.separator();

@@ -7964,6 +7964,40 @@ fn the_search_finds_the_help_windows() {
     }
 }
 
+/// UX-297: Filters › Looks… is in the menu and opens the Gallery's Looks.
+#[test]
+fn the_filters_menu_opens_the_looks() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    assert_ne!(r.h.state().observe().dock_tab, "Gallery");
+    r.h.get_by_label("Filters").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Looks…").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().dock_tab, "Gallery");
+    // The Looks are there, in their groups.
+    r.h.get_by_label("Vivid");
+    r.h.get_by_label("Warm & cool");
+}
+
+/// UX-297: the one-tap styles are found by what people call them: filters,
+/// looks, presets, vintage.
+#[test]
+fn the_search_finds_the_looks_gallery() {
+    for q in ["filters", "looks", "photo filters", "presets", "gallery"] {
+        let mut r = start(&[("a.png", 40, 30)], "");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        r.h.run_steps(2);
+        r.h.event(egui::Event::Text(q.to_string()));
+        r.h.run_steps(3);
+        assert!(
+            r.h.query_all_by_label_contains("Looks and effects gallery")
+                .count()
+                > 0,
+            "{q}"
+        );
+    }
+}
+
 /// UX-289: the command search finds the menu items that are no command.
 #[test]
 fn the_search_finds_the_menu_actions() {

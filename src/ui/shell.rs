@@ -245,7 +245,7 @@ impl Entry {
             Entry::Variant(o, v) => format!("{} › {} › {}", group(o.group), title(o), choice(v)),
             Entry::SecondView => path(p_("View › Second view")),
             Entry::Action(english, _) => path(english),
-            Entry::Gallery => path(p_("Panel › Effects gallery")),
+            Entry::Gallery => path(p_("Panel › Looks and effects gallery")),
             Entry::History => path(p_("Panel › History")),
             Entry::Layers => path(p_("Panel › Layers")),
             Entry::Tool(t) if show => tr_args("Tools › {tool} tool", &[("tool", &tr(t.name()))]),
@@ -318,6 +318,11 @@ impl Entry {
                 "deformations deform curved mirror funhouse wave whirlpool convex concave",
             ),
             Entry::Cmd(_, Cmd::FlipV, _) => nc_("search words", "upside down"),
+            // UX-297: the Looks (one-tap styles) live in the Gallery tab.
+            Entry::Gallery => nc_(
+                "search words",
+                "looks filters filter presets styles photo one tap",
+            ),
             // UX-291: Select › None is what people call deselecting.
             Entry::Cmd(_, Cmd::SelectNone, _) => nc_(
                 "search words",
