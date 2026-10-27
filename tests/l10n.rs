@@ -1501,6 +1501,43 @@ fn the_tool_strips_keep_their_words_apart_in_every_language() {
     );
 }
 
+/// LC-15: in every language, with a hosted provider and no key, the
+/// Assistant tab's introduction keeps clear of its two buttons.
+#[test]
+fn the_assistant_intro_keeps_clear_of_its_buttons_in_every_language() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    let mut words = 0;
+    for tag in ["en", "es", "fr", "de", "it", "ru", "zh-Hans", "ja", "ar"] {
+        let mut r = start_sized(
+            &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+            true,
+            1058.0,
+            800.0,
+        );
+        r.h.state_mut().set_provider_for_test("anthropic");
+        r.h.state_mut().show_dock_tab_for_test(4);
+        r.h.run_steps(4);
+        let head: Seen = seen(&r)
+            .into_iter()
+            .filter(|(_, _, b)| b.is_some_and(|b| b.x0 > 700.0 && b.y0 > 70.0 && b.y1 < 220.0))
+            .collect();
+        words += head.len();
+        found.extend(overlapping(&format!("the Assistant tab in {tag}"), &head));
+    }
+    i18n::set(Lang::En);
+    assert!(
+        words > 20,
+        "only {words} words met: the test looked at nothing"
+    );
+    assert!(
+        found.is_empty(),
+        "{} problems:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
 /// The About box is as tall as its text, with no scroll bar, in every
 /// language in a window of ordinary height.
 #[test]

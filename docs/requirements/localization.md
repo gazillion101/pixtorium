@@ -236,3 +236,5 @@ their own; the numbered rules above are).
   overlap, and a strip longer than the window scrolls sideways (UX-276). A
   test presses each tool's key in each language at 1058 points wide and
   compares the words' places.
+  The Assistant tab's introduction likewise keeps clear of its two buttons in
+  every language (a test with a hosted provider and no key).
