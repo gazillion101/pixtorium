@@ -2164,7 +2164,7 @@ issues closed).
   wider than a laptop window (owner, 2026-10-27: "this is way too wide. We
   need to figure out how to compact the strip"). The Size slider is short
   (110 points) and the Pressure setting is one combo that carries its own
-  name ("Pressure: Off") instead of a label beside it, and the effect
+  name ("Pressure: Off") instead of a label beside it, as do Shape (Round or Square) and Softness, and the effect
   chooser is narrower. In a window still narrower than the strip, the strip
   scrolls sideways instead of being cut off, and keeps its height (UX-32).
 

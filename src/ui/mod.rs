@@ -5915,8 +5915,19 @@ impl App {
                         .labelled_by(size_label.id)
                         .on_hover_text(tr("Brush size ([ and ] change it)"));
                     t.pen_user |= t.pen_size != before;
-                    ui.selectable_value(&mut t.brush, tools::Brush::Circle, tr("Round"));
-                    ui.selectable_value(&mut t.brush, tools::Brush::Square, tr("Square"));
+                    // UX-276: the shape and the softness are combos that carry
+                    // their own names, not buttons and labels beside them.
+                    let shape = egui::ComboBox::from_id_salt("brush-shape")
+                        .width(70.0)
+                        .selected_text(tr(match t.brush {
+                            tools::Brush::Circle => "Round",
+                            tools::Brush::Square => "Square",
+                        }))
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut t.brush, tools::Brush::Circle, tr("Round"));
+                            ui.selectable_value(&mut t.brush, tools::Brush::Square, tr("Square"));
+                        });
+                    widgets::named_combo(shape.response, tr("Shape"));
                     edge_combo(ui, &mut t.brush_edge, n_("Softness"));
                     // UX-274: what decides how hard the brush presses.
                     let help = tr("What makes the brush thinner: nothing, a fast stroke, or a pen's or trackpad's light touch");
@@ -7403,10 +7414,18 @@ fn edge_combo(ui: &mut egui::Ui, e: &mut tools::Edge, label: &'static str) {
     } else {
         SOFTNESS_HELP
     });
-    ui.label(tr(label)).on_hover_text(help);
+    // The brush's Softness names itself inside the combo (UX-276).
+    let inside = label != "Edge";
+    if !inside {
+        ui.label(tr(label)).on_hover_text(help);
+    }
     let r = egui::ComboBox::from_id_salt(label)
-        .width(80.0)
-        .selected_text(tr(e.name()))
+        .width(if inside { 110.0 } else { 80.0 })
+        .selected_text(if inside {
+            format!("{}: {}", tr(label), tr(e.name()))
+        } else {
+            tr(e.name()).to_string()
+        })
         .show_ui(ui, |ui| {
             for v in [
                 tools::Edge::Sharp,

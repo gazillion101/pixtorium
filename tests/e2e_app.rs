@@ -664,6 +664,9 @@ fn wand_and_square_brush_work_on_the_canvas() {
     r.h.run_steps(2);
     r.h.key_press(egui::Key::B);
     r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Shape")
+        .click();
+    r.h.run_steps(2);
     r.h.get_by_label("Square").click();
     r.h.run_steps(2);
     drag_over(&mut r, 100.0, &[(20.0, 20.0), (40.0, 30.0), (60.0, 40.0)]);
@@ -8370,6 +8373,9 @@ fn the_ready_made_dust_macro_plays() {
 fn the_square_brush_turns() {
     let mut r = start(&[("a.png", 100, 80)], "");
     r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Shape")
+        .click();
     r.h.run_steps(2);
     r.h.get_by_label("Square").click();
     r.h.run_steps(2);
