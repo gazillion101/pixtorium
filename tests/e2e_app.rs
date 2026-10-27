@@ -681,13 +681,17 @@ fn wand_and_square_brush_work_on_the_canvas() {
 fn pressure_makes_the_brush_thinner() {
     use pixtorium::ui::pressure::set_hardware;
     let mut r = start(&[("a.png", 100, 80)], "");
+    // Settled before the first stroke: a slow computer's first frames.
+    r.settle();
     r.h.key_press(egui::Key::B);
     r.h.run_steps(2);
+    r.settle();
     r.h.state_mut().set_brush_for_test(41, true, 0.0);
     r.h.run_steps(1);
     let changed = |r: &mut Run, x: usize| {
         let before = r.h.state().pixel(x, 40).unwrap();
-        drag_over(r, 100.0, &[(50.0, 40.0), (50.0, 40.0)]);
+        // A short drag along the row (a stroke, not a click).
+        drag_over(r, 100.0, &[(50.0, 40.0), (51.0, 40.0), (52.0, 40.0)]);
         r.settle();
         let after = r.h.state().pixel(x, 40).unwrap();
         r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
