@@ -834,7 +834,9 @@ pub fn key_hint_on(key: &str, web: bool) -> Option<&str> {
 }
 
 fn search(all: &[Entry], query: &str) -> Vec<Entry> {
-    let q = query.trim().to_lowercase();
+    // UX-290: "black & white" is typed as the menu says it; the entries
+    // hold "and" for the ampersand.
+    let q = query.trim().to_lowercase().replace('&', "and");
     if q.is_empty() {
         return all.to_vec();
     }

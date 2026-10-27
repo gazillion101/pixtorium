@@ -2228,6 +2228,12 @@ issues closed).
   language sweep fails when a search it makes matches nothing. Themes, the
   language and the MCP switch are settings, left to the settings.
 
+- **UX-290 The command search finds an operation by its title as typed.**
+  Every operation is found by its own title, with the ampersand as the menu
+  spells it: "black & white" and "dust & scratches" found nothing (the
+  entries hold "and"). A test types every operation's title; the Gradient
+  tool's operation and Pure deformation are found through their parents.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

@@ -7880,6 +7880,35 @@ fn the_search_finds_the_menu_actions() {
     }
 }
 
+/// UX-290: every operation in the catalog is found by the command search
+/// under its own title, typed as the menu spells it ("black & white").
+#[test]
+fn the_search_finds_every_operation_by_its_title() {
+    // The Gradient tool's own operation, and a variant of Random deformation:
+    // both are found by their parents' names.
+    const BY_THEIR_PARENT: [&str; 2] = ["gradient_line", "pure_deform"];
+    let mut r = start(&[("a.png", 40, 30)], "");
+    let mut missing = Vec::new();
+    let mut tried = 0;
+    for op in pixtorium::engine::catalog::all() {
+        if BY_THEIR_PARENT.contains(&op.name) {
+            continue;
+        }
+        tried += 1;
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        r.h.run_steps(2);
+        r.h.event(egui::Event::Text(op.title.to_lowercase()));
+        r.h.run_steps(2);
+        if r.h.query_by_label("Nothing matches.").is_some() {
+            missing.push(op.name);
+        }
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(2);
+    }
+    assert!(tried > 100, "{tried}");
+    assert!(missing.is_empty(), "not found by title: {missing:?}");
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.
