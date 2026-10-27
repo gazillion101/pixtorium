@@ -2173,6 +2173,12 @@ issues closed).
   device) is 11.5 points, at least 85 percent of body text, not the toolkit's
   9 (found in QA: the key's privacy sentence was hard to read).
 
+- **UX-278 A slider's name comes first in a tool strip.** In the options
+  strip every control is named before it (Edge, Size, Pressure…); the
+  sliders of Magic wand (Tolerance), Crop (Straighten), Spot healing (Size)
+  and the shape tools (Width, Corners) had their names after the value box
+  (found in QA). All now read name, then slider.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

@@ -6082,7 +6082,7 @@ impl App {
                     let closed = t.shape_kind.closed();
                     let least = if closed { 0 } else { 1 };
                     t.shape_width = t.shape_width.max(least);
-                    let r = ui.add(egui::Slider::new(&mut t.shape_width, least..=100).suffix(tr(" px")).text(tr("Width")));
+                    let r = strip_slider(ui, tr("Width"), egui::Slider::new(&mut t.shape_width, least..=100).suffix(tr(" px")));
                     widgets::named_slider(r, tr("Stroke width"), t.shape_width as f64)
                         .on_hover_text(if closed { tr("Stroke width; 0 draws no stroke") } else { tr("Line width") });
                     let r = widgets::swatch(ui, &mut t.color, 20.0, false).on_hover_text(tr("Stroke color"));
@@ -6095,7 +6095,7 @@ impl App {
                         }
                     }
                     if t.shape_kind == Kind::Rounded {
-                        let r = ui.add(egui::Slider::new(&mut t.shape_radius, 0..=200).suffix(tr(" px")).text(tr("Corners")));
+                        let r = strip_slider(ui, tr("Corners"), egui::Slider::new(&mut t.shape_radius, 0..=200).suffix(tr(" px")));
                         widgets::named_slider(r, tr("Corner radius"), t.shape_radius as f64)
                             .on_hover_text(tr("Radius of the rounded corners"));
                     }
@@ -6121,7 +6121,7 @@ impl App {
                 }
                 Tool::Heal => {
                     let before = t.heal_size;
-                    ui.add(egui::Slider::new(&mut t.heal_size, 2..=400).logarithmic(true).suffix(tr(" px")).text(tr("Size")));
+                    strip_slider(ui, tr("Size"), egui::Slider::new(&mut t.heal_size, 2..=400).logarithmic(true).suffix(tr(" px")));
                     t.heal_user |= t.heal_size != before;
                     ui.label(RichText::new(tr("[ and ] change the size")).weak());
                 }
@@ -6156,8 +6156,7 @@ impl App {
                     ui.separator();
                     if let (Some(bx), Some(img)) = (&mut b, doc) {
                         let mut angle = bx.angle;
-                        if ui
-                            .add(egui::Slider::new(&mut angle, -45.0..=45.0).step_by(0.1).suffix("°").text(tr("Straighten")))
+                        if strip_slider(ui, tr("Straighten"), egui::Slider::new(&mut angle, -45.0..=45.0).step_by(0.1).suffix("°"))
                             .on_hover_text(tr("Or drag outside the frame"))
                             .changed()
                         {
@@ -6193,7 +6192,7 @@ impl App {
                         ui.separator();
                         // UX-83: each option says what it does.
                         let mut tol = t.wand_tolerance as i32;
-                        ui.add(egui::Slider::new(&mut tol, 1..=100).text(tr("Tolerance")))
+                        strip_slider(ui, tr("Tolerance"), egui::Slider::new(&mut tol, 1..=100))
                             .on_hover_text(tr(WAND_TOLERANCE_HELP));
                         t.wand_tolerance = tol as u8;
                         ui.selectable_value(&mut t.wand_hsv, false, tr("RGB"))
@@ -7408,6 +7407,13 @@ const SOFTNESS_HELP: &str = n_(
 );
 
 /// `label` is English (marked with `n_`); it is shown translated.
+/// A tool strip's slider with its name before it, as every other control in
+/// the strip has it (UX-278); the name also names the slider for assistive tools.
+fn strip_slider(ui: &mut egui::Ui, label: &str, slider: egui::Slider<'_>) -> egui::Response {
+    let name = ui.label(label);
+    ui.add(slider).labelled_by(name.id)
+}
+
 fn edge_combo(ui: &mut egui::Ui, e: &mut tools::Edge, label: &'static str) {
     let help = tr(if label == "Edge" {
         EDGE_HELP

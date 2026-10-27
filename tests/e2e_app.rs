@@ -4649,6 +4649,24 @@ fn rippled_glass_is_in_distort_and_applies() {
 }
 
 #[test]
+fn a_strip_slider_is_named_before_it() {
+    // docs/requirements/usability.md UX-278.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    r.h.key_press(egui::Key::W);
+    r.h.run_steps(3);
+    let name =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Label, "Tolerance")
+            .rect();
+    let slider =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Tolerance")
+            .rect();
+    assert!(
+        name.max.x <= slider.min.x + 1.0,
+        "{name:?} before {slider:?}"
+    );
+}
+
+#[test]
 fn black_hole_and_splash_have_their_new_settings() {
     // docs/requirements/usability.md UX-239.
     let mut r = start(&[("a.png", 160, 120)], "");
