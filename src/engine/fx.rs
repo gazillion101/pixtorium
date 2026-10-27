@@ -1546,6 +1546,33 @@ pub const OPERATIONS: &[Operation] = &[
             int("redness", -50, 50, 0, "Redder or less red skin"),
         ],
     },
+    // UX-301: small portrait retouches, on the selection.
+    op(
+        "whiten_teeth",
+        "Whiten teeth",
+        "enhance",
+        "Whitens teeth: pulls the yellow out and lifts the lightness, sparing red lips and gums and the dark between teeth. Select the teeth first (an operation works on the selection).",
+        &[
+            int("whiten", 0, 100, 60, "How much yellow to take out, %"),
+            int("brighten", 0, 100, 30, "How much lighter, %"),
+        ],
+    ),
+    op(
+        "brighten_eyes",
+        "Brighten eyes",
+        "enhance",
+        "Brightens the whites of the eyes, taking a little color out of them, and adds local contrast to the iris and lashes, leaving the dark pupil alone. Select the eyes first (an operation works on the selection).",
+        &[
+            int("brighten", 0, 100, 50, "How much lighter the whites, %"),
+            int(
+                "detail",
+                0,
+                100,
+                30,
+                "Local contrast of the iris and lashes, %",
+            ),
+        ],
+    ),
     // UX-206: Dust cleaner.
     op(
         "dust_cleaner",
@@ -1869,6 +1896,18 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     vertical,
                 );
             }
+            "whiten_teeth" => b::teeth_eyes::whiten_teeth(
+                src,
+                roi,
+                p.int("whiten")? as i32,
+                p.int("brighten")? as i32,
+            ),
+            "brighten_eyes" => b::teeth_eyes::brighten_eyes(
+                src,
+                roi,
+                p.int("brighten")? as i32,
+                p.int("detail")? as i32,
+            ),
             "skin_makeup" => {
                 let q = b::skin_makeup::SkinParams {
                     skin: p.color("skin")?,

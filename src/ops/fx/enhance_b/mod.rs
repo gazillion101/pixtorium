@@ -35,6 +35,7 @@ pub mod skin_makeup;
 pub mod smartsharp;
 pub mod soft_focus;
 pub mod strokes;
+pub mod teeth_eyes;
 pub mod wind_out;
 
 #[cfg(test)]

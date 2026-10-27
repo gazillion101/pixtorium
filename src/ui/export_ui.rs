@@ -8,7 +8,13 @@ use crate::formats::{self, Export, Format};
 use crate::i18n::{tr, tr_args};
 
 /// UX-236: SVG too, the picture as Triangulate's triangles.
-const FORMATS: [Format; 4] = [Format::Jpeg, Format::Png, Format::WebP, Format::Svg];
+const FORMATS: [Format; 5] = [
+    Format::Jpeg,
+    Format::Png,
+    Format::WebP,
+    Format::Gif,
+    Format::Svg,
+];
 
 /// The file size Export expects (UX-59).
 pub struct ExportSize {
@@ -99,6 +105,11 @@ impl App {
             .get(self.active)
             .is_some_and(|d| !d.stack.metadata.is_empty());
         let mut result = None;
+        // UX-300: the visible pixel layers: the frames an animation has.
+        let frames = self
+            .docs
+            .get(self.active)
+            .map_or(0, |d| formats::animation_frames(&d.stack));
         // UX-296: edited here, kept in the settings, used by the export.
         let mut wm = self.tools.watermark.clone();
         crate::watermark::set(wm.clone());
@@ -147,6 +158,28 @@ impl App {
                         }
                     });
                     ui.end_row();
+                    // UX-300: the layers as the frames of a GIF or WebP.
+                    if matches!(e.format, Format::Gif | Format::WebP) && frames >= 2 {
+                        ui.label(tr("Animation"));
+                        ui.horizontal(|ui| {
+                            let mut on = e.frame_ms > 0;
+                            ui.checkbox(&mut on, tr("Animate the layers"));
+                            if on {
+                                if e.frame_ms == 0 {
+                                    e.frame_ms = 200;
+                                }
+                                let mut ms = e.frame_ms as u32;
+                                let l = ui.label(tr("Each frame"));
+                                ui.add(egui::DragValue::new(&mut ms).range(10..=10000).suffix(" ms"))
+                                    .labelled_by(l.id);
+                                e.frame_ms = ms as u16;
+                                ui.label(RichText::new(tr_args("{n} frames", &[("n", &frames)])).weak());
+                            } else {
+                                e.frame_ms = 0;
+                            }
+                        });
+                        ui.end_row();
+                    }
                     if e.format == Format::Svg {
                         ui.label("");
                         ui.label(

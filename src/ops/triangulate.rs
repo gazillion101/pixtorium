@@ -786,6 +786,7 @@ mod tests {
             long_side: 0,
             strip_metadata: false,
             mark: false,
+            frame_ms: 0,
         };
         let bytes = crate::formats::export(&stack, &e).unwrap();
         let s = String::from_utf8(bytes).unwrap();

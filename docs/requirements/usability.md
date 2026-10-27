@@ -2334,6 +2334,32 @@ issues closed).
   picture covers its cell and only it, rounded corners are transparent, extras
   and empty places, and the window makes the layers.
 
+- **UX-300 Animated GIF and WebP from layers.** File › Export has GIF (next to
+  JPEG, PNG, WebP and SVG). With GIF or WebP chosen and at least two visible
+  pixel layers, an "Animation" row offers "Animate the layers" with the time
+  of each frame (10 to 10000 ms, 200 to start) and the number of frames: each
+  visible pixel layer is a frame, bottom first, shown alone, scaled to the
+  longest side and watermarked as a still export is, looping forever. WebP
+  frames are lossless with transparency; GIF frames have 256 colors and
+  all-or-nothing transparency. With one layer, or the tick off, the export is
+  one picture as before. The same works for Batch convert's pictures that have
+  layers only through File › Export. Tests: a stack of three layers exports
+  as a GIF and a WebP of three frames in order, with the delay; a hidden layer
+  is not a frame; one layer is still; the dialog offers the row only for GIF
+  and WebP with layers.
+
+- **UX-301 Whiten teeth, Brighten eyes.** Enhance has two small portrait
+  retouches that work on the selection (select the teeth or the eyes first).
+  Whiten teeth pulls the yellow out (0 to 100, 60 to start) and lifts the
+  lightness (0 to 100, 30), in OKLab, sparing red lips and gums and the dark
+  between teeth. Brighten eyes lightens the whites and takes a little color
+  out of them (0 to 100, 50) and adds local contrast to the iris and lashes
+  (0 to 100, 30), leaving the dark pupil alone. The command search finds them
+  by "teeth", "smile", "whitening", "eyes", "iris". Tests: a yellow tooth
+  color loses its yellow and gains lightness while a lip color stays,
+  nothing asked changes nothing, the whites lighten and a pupil stays, an
+  edge gains contrast.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

@@ -405,6 +405,14 @@ impl Entry {
                 "unsharp_mask" | "smartsharp" => {
                     nc_("search words", "sharpen sharpness sharper blurry blur")
                 }
+                "whiten_teeth" => nc_(
+                    "search words",
+                    "teeth tooth smile whiter whitening yellow dental retouch portrait",
+                ),
+                "brighten_eyes" => nc_(
+                    "search words",
+                    "eyes eye iris brighter whites sparkle red eye portrait retouch",
+                ),
                 "skin_makeup" => nc_(
                     "search words",
                     "skin portrait face smooth retouch blemish complexion",

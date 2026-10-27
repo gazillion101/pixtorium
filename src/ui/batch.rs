@@ -378,6 +378,7 @@ mod tests {
             long_side: 100,
             strip_metadata: false,
             mark: false,
+            frame_ms: 0,
         };
         let p = Arc::new(Progress::default());
         let r = convert_folder(&src, &dst, &e, None, &p).unwrap();
@@ -429,6 +430,7 @@ mod tests {
             long_side: 0,
             strip_metadata: true,
             mark: true,
+            frame_ms: 0,
         };
         let r = convert_folder(&src, &dst, &e, None, &Arc::new(Progress::default())).unwrap();
         assert_eq!(r.written.len(), 2, "{r:?}");

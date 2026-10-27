@@ -995,6 +995,9 @@ pub struct Export {
     pub strip_metadata: bool,
     /// UX-296: put the watermark (`crate::watermark::current`) on the copy.
     pub mark: bool,
+    /// UX-300: for GIF and WebP, an animation of the layers: how long each
+    /// is shown, milliseconds (0: a still picture).
+    pub frame_ms: u16,
 }
 
 impl Export {
@@ -1008,6 +1011,7 @@ impl Export {
                 long_side: 2048,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             },
         ),
         (
@@ -1018,6 +1022,7 @@ impl Export {
                 long_side: 0,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             },
         ),
         (
@@ -1028,6 +1033,7 @@ impl Export {
                 long_side: 1080,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             },
         ),
         (
@@ -1038,6 +1044,7 @@ impl Export {
                 long_side: 0,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             },
         ),
         (
@@ -1048,6 +1055,7 @@ impl Export {
                 long_side: 2048,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             },
         ),
     ];
@@ -1070,6 +1078,13 @@ pub fn export_size(w: usize, h: usize, long_side: usize) -> (usize, usize) {
 /// The visible result as `e` says: scaled down (never up) to the longest
 /// side, transparency kept where the format can.
 pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8>> {
+    // UX-300: the layers one after the other, when asked and there are some.
+    if e.frame_ms > 0
+        && matches!(e.format, Format::Gif | Format::WebP)
+        && let Some(bytes) = export_animation(stack, e)?
+    {
+        return Ok(bytes);
+    }
     let (rgb, alpha) = stack.composite_rgba(None);
     let (rgb, alpha) = if export_size(rgb.w, rgb.h, e.long_side) != (rgb.w, rgb.h) {
         let (w, h) = export_size(rgb.w, rgb.h, e.long_side);
@@ -1121,6 +1136,102 @@ pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8
     } else {
         metadata::write(bytes, e.format, &stack.metadata)
     })
+}
+
+/// How many frames an animated export of `stack` has: its visible pixel
+/// layers (UX-300).
+pub fn animation_frames(stack: &crate::engine::layers::Stack) -> usize {
+    stack
+        .layers
+        .iter()
+        .filter(|l| l.visible && l.is_pixels())
+        .count()
+}
+
+/// UX-300: an animated GIF or WebP, each visible pixel layer a frame (bottom
+/// first), shown alone, scaled and watermarked as a still export is. None
+/// when there are fewer than two frames.
+fn export_animation(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Option<Vec<u8>>> {
+    if animation_frames(stack) < 2 {
+        return Ok(None);
+    }
+    let mut frames: Vec<(Image, crate::core::Mask)> = Vec::new();
+    for (i, l) in stack.layers.iter().enumerate() {
+        if !(l.visible && l.is_pixels()) {
+            continue;
+        }
+        let mut one = stack.clone();
+        for (k, other) in one.layers.iter_mut().enumerate() {
+            other.visible = k == i;
+        }
+        let (rgb, alpha) = one.composite_rgba(None);
+        let (w, h) = export_size(rgb.w, rgb.h, e.long_side);
+        let (mut rgb, mut alpha) = if (w, h) != (rgb.w, rgb.h) {
+            let a = Image {
+                w: alpha.w,
+                h: alpha.h,
+                px: alpha.data.iter().map(|&v| [v, v, v]).collect(),
+            };
+            let a = crate::ops::transform::resize(&a, w, h);
+            (
+                crate::ops::transform::resize(&rgb, w, h),
+                crate::core::Mask {
+                    w,
+                    h,
+                    data: a.px.iter().map(|p| p[0]).collect(),
+                },
+            )
+        } else {
+            (rgb, alpha)
+        };
+        if e.mark {
+            crate::watermark::apply(&mut rgb, &mut alpha, &crate::watermark::current());
+        }
+        frames.push((rgb, alpha));
+    }
+    let ms = e.frame_ms.max(10) as u32;
+    let (w, h) = (frames[0].0.w, frames[0].0.h);
+    let rgba = |(rgb, alpha): &(Image, crate::core::Mask)| -> Vec<u8> {
+        rgb.px
+            .iter()
+            .zip(&alpha.data)
+            .flat_map(|(p, &a)| [p[0], p[1], p[2], a])
+            .collect()
+    };
+    if e.format == Format::WebP {
+        let list: Vec<oxideav_webp::AnimFrame> = frames
+            .iter()
+            .map(|f| oxideav_webp::AnimFrame::new(w as u32, h as u32, rgba(f), ms))
+            .collect();
+        let bytes = oxideav_webp::encode_animation_frames(
+            &list,
+            &oxideav_webp::Metadata::default(),
+            &oxideav_webp::EncodeOptions::new(),
+        )
+        .map_err(|err| Error::Unsupported(format!("animated WebP: {err}")))?;
+        return Ok(Some(bytes));
+    }
+    use image::codecs::gif::{GifEncoder, Repeat};
+    let mut bytes = Vec::new();
+    {
+        let mut enc = GifEncoder::new_with_speed(&mut bytes, 10);
+        enc.set_repeat(Repeat::Infinite)
+            .map_err(|err| Error::Unsupported(format!("GIF: {err}")))?;
+        for f in &frames {
+            let mut buf = rgba(f);
+            // A GIF's transparency is all or nothing.
+            for px in buf.chunks_exact_mut(4) {
+                px[3] = if px[3] >= 128 { 255 } else { 0 };
+            }
+            let img = image::RgbaImage::from_raw(w as u32, h as u32, buf)
+                .ok_or_else(|| Error::Unsupported("GIF: a frame of the wrong size".into()))?;
+            let frame =
+                image::Frame::from_parts(img, 0, 0, image::Delay::from_numer_denom_ms(ms, 1));
+            enc.encode_frame(frame)
+                .map_err(|err| Error::Unsupported(format!("GIF: {err}")))?;
+        }
+    }
+    Ok(Some(bytes))
 }
 
 /// The visible result in `format`: with transparency where the format
@@ -1483,6 +1594,7 @@ mod tests {
             long_side: 0,
             strip_metadata: true,
             mark: false,
+            frame_ms: 0,
         };
         let plain = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
         assert_eq!(plain.px, flat.px, "not asked: untouched");
@@ -1500,6 +1612,7 @@ mod tests {
                 &st,
                 &Export {
                     mark: true,
+                    frame_ms: 0,
                     long_side: 400,
                     ..e
                 },
@@ -1510,6 +1623,63 @@ mod tests {
         .unwrap();
         let k = small.px.iter().filter(|p| **p != [60, 90, 120]).count();
         assert!(k > 10 && k * 4 < n, "{k} against {n}");
+    }
+
+    /// UX-300: an export can be an animation of the layers (GIF, WebP): a
+    /// frame for each visible pixel layer, bottom first, with the delay; a
+    /// single layer is a still picture.
+    #[test]
+    fn an_export_can_animate_the_layers() {
+        use crate::engine::layers::{Content, LayerCmd, Stack};
+        let solid = |c| Image::new(40, 30, c);
+        let mut st = Stack::new(solid([255, 0, 0]));
+        st.apply_cmd(&LayerCmd::Duplicate, None).unwrap();
+        st.apply_cmd(&LayerCmd::Duplicate, None).unwrap();
+        for (k, c) in [(1, [0, 255, 0]), (2, [0, 0, 255])] {
+            let Content::Pixels { img, .. } = &mut st.layers[k].content else {
+                panic!()
+            };
+            *img = solid(c);
+        }
+        let e = Export {
+            format: Format::Gif,
+            quality: 100,
+            long_side: 0,
+            strip_metadata: true,
+            mark: false,
+            frame_ms: 120,
+        };
+        let gif = export(&st, &e).unwrap();
+        assert_eq!(gif_frames(&gif), 3);
+        {
+            use image::AnimationDecoder;
+            let dec = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(&gif)).unwrap();
+            let frames = dec.into_frames().collect_frames().unwrap();
+            assert_eq!(frames.len(), 3);
+            assert_eq!(frames[0].delay().numer_denom_ms(), (120, 1));
+            let px = |k: usize| *frames[k].buffer().get_pixel(10, 10);
+            assert!(px(0)[0] > 200 && px(0)[1] < 60, "red first: {:?}", px(0));
+            assert!(px(1)[1] > 200 && px(1)[0] < 60, "then green: {:?}", px(1));
+            assert!(px(2)[2] > 200 && px(2)[0] < 60, "then blue: {:?}", px(2));
+        }
+        let webp = export(
+            &st,
+            &Export {
+                format: Format::WebP,
+                ..e
+            },
+        )
+        .unwrap();
+        assert_eq!(webp_frames(&webp), 3);
+        // A hidden layer is not a frame; one layer alone is a still.
+        st.layers[1].visible = false;
+        assert_eq!(gif_frames(&export(&st, &e).unwrap()), 2);
+        let one = Stack::new(solid([9, 9, 9]));
+        assert_eq!(gif_frames(&export(&one, &e).unwrap()), 1);
+        assert_eq!(animation_frames(&one), 1);
+        // Not asked (0 ms): the visible result, one picture.
+        let still = export(&st, &Export { frame_ms: 0, ..e }).unwrap();
+        assert_eq!(gif_frames(&still), 1);
     }
 
     #[test]
@@ -1526,6 +1696,7 @@ mod tests {
             long_side: 100,
             strip_metadata: false,
             mark: false,
+            frame_ms: 0,
         };
         let small = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
         assert_eq!((small.w, small.h), (100, 50));
@@ -1536,6 +1707,7 @@ mod tests {
                 long_side: 0,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
                 quality: 95,
                 ..e
             },
@@ -1551,6 +1723,7 @@ mod tests {
                 long_side: 4000,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             },
         )
         .unwrap();
@@ -1618,6 +1791,7 @@ mod tests {
                 long_side: 4,
                 strip_metadata: false,
                 mark: false,
+                frame_ms: 0,
             };
             assert!(
                 metadata::read(&export(&stack, &e).unwrap()).exif.is_some(),
@@ -1626,6 +1800,7 @@ mod tests {
             let e = Export {
                 strip_metadata: true,
                 mark: false,
+                frame_ms: 0,
                 ..e
             };
             assert!(
@@ -1861,6 +2036,7 @@ mod tests {
             long_side: 0,
             strip_metadata: false,
             mark: false,
+            frame_ms: 0,
         };
         assert!(export(&stack, &e(80)).unwrap().len() * 3 < lossless.len());
         assert_eq!(export(&stack, &e(100)).unwrap(), lossless);

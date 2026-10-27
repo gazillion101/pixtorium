@@ -1805,6 +1805,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         long_side,
                         strip_metadata: strip,
                         mark: false,
+                        frame_ms: 0,
                     };
                     let bytes =
                         formats::export(&stack, &e).map_err(|e| format!("cannot save: {e}"))?;

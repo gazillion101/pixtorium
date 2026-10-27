@@ -2552,6 +2552,47 @@ fn a_collage_puts_the_open_pictures_on_layers() {
     assert_eq!((o.tabs[1].1, o.tabs[1].2), (60, 160));
 }
 
+/// UX-300: Export offers an animation of the layers for GIF and WebP, once
+/// there are layers to show, with the time of each frame named.
+#[test]
+fn export_can_animate_the_layers() {
+    let mut r = start(&[("one.png", 120, 90), ("two.png", 60, 160)], "");
+    let open = |r: &mut Run| {
+        r.h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::E,
+        );
+        r.h.run_steps(3);
+    };
+    // One layer: no animation to offer.
+    open(&mut r);
+    r.h.get_by_label("CompuServe GIF").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Animate the layers").is_none());
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    // A collage has a layer for each picture and the background.
+    r.h.get_by_label("File").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("New collage…").click();
+    r.settle();
+    r.h.get_by_label("Create").click();
+    r.settle();
+    open(&mut r);
+    assert!(
+        r.h.query_by_label("Animate the layers").is_none(),
+        "not for JPEG"
+    );
+    r.h.get_by_label("CompuServe GIF").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Animate the layers").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Each frame");
+    assert!(r.h.query_all_by_label_contains("3 frames").count() > 0);
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+}
+
 /// UX-299: the command search finds the collage.
 #[test]
 fn the_search_finds_the_collage() {
