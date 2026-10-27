@@ -112,6 +112,7 @@ impl App {
                 x: p.x.round() as i32,
                 y: p.y.round() as i32,
                 align: Align::Left,
+                style: crate::text::Style::default(),
             },
             editing: false,
             as_selection: false,
@@ -238,6 +239,23 @@ impl App {
                                     }
                                 });
                                 ui.end_row();
+                                // UX-298: outline, shadow and a plate behind.
+                                ui.label(tr("Style"));
+                                let current = crate::text::Style::READY
+                                    .iter()
+                                    .find(|(_, st)| *st == e.spec.style)
+                                    .map_or(tr("Custom"), |(n, _)| tr(n));
+                                let combo = egui::ComboBox::from_id_salt("text-style")
+                                    .selected_text(current)
+                                    .show_ui(ui, |ui| {
+                                        for (name, st) in crate::text::Style::READY {
+                                            if ui.selectable_label(e.spec.style == st, tr(name)).clicked() {
+                                                e.spec.style = st;
+                                            }
+                                        }
+                                    });
+                                super::widgets::named_combo(combo.response, tr("Text style"));
+                                ui.end_row();
                                 ui.label(tr("Position"));
                                 ui.horizontal(|ui| {
                                     ui.add(egui::DragValue::new(&mut e.spec.x).prefix("x "));
@@ -246,6 +264,37 @@ impl App {
                                 ui.end_row();
                             }
                         });
+                    // UX-298: the parts of a style, out of the way until wanted
+                    // (the dialog must fit a short window with its OK in sight).
+                    if !e.as_selection {
+                        egui::CollapsingHeader::new(tr("Style details"))
+                            .id_salt("text-style-details")
+                            .default_open(false)
+                            .show(ui, |ui| {
+                                egui::Grid::new("text-style-grid")
+                                    .num_columns(2)
+                                    .spacing([12.0, 6.0])
+                                    .show(ui, |ui| {
+                                    let st = &mut e.spec.style;
+                                    for (name, value, max, color) in [
+                                        (tr("Outline"), &mut st.outline, 30u8, Some(&mut st.outline_color)),
+                                        (tr("Shadow"), &mut st.shadow, 100, None),
+                                        (tr("Background"), &mut st.plate, 100, Some(&mut st.plate_color)),
+                                    ] {
+                                        let l = ui.label(name);
+                                        ui.horizontal(|ui| {
+                                            ui.add(egui::Slider::new(value, 0..=max).suffix("%"))
+                                                .labelled_by(l.id);
+                                            if let Some(c) = color {
+                                                ui.color_edit_button_srgb(c)
+                                                    .on_hover_text(tr("Color"));
+                                            }
+                                        });
+                                        ui.end_row();
+                                    }
+                                    });
+                            });
+                    }
                     // UX-90: say so before the letters come out as boxes.
                     let missing = crate::text::missing_letters(&e.spec.text, &e.spec.font);
                     if !missing.is_empty() {
@@ -297,17 +346,18 @@ impl App {
                             );
                         });
                     }
-                    ui.horizontal(|ui| {
-                        let ok = !e.spec.text.trim().is_empty();
-                        if ui.add_enabled(ok, egui::Button::new(tr("OK"))).clicked() {
-                            result = Some(true);
-                        }
-                        if ui.button(tr("Cancel")).clicked()
-                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
-                        {
-                            result = Some(false);
-                        }
-                    });
+                });
+                // UX-298: OK and Cancel stay in sight, below what scrolls.
+                ui.horizontal(|ui| {
+                    let ok = !e.spec.text.trim().is_empty();
+                    if ui.add_enabled(ok, egui::Button::new(tr("OK"))).clicked() {
+                        result = Some(true);
+                    }
+                    if ui.button(tr("Cancel")).clicked()
+                        || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                    {
+                        result = Some(false);
+                    }
                 });
             });
         if result.is_some() || e.as_selection {

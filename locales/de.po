@@ -37,6 +37,26 @@ msgstr "der Browser hat es nicht gespeichert"
 msgid "the browser did not store it ({name})"
 msgstr "der Browser hat es nicht gespeichert ({name})"
 
+#: src/text.rs:177
+msgid "Plain"
+msgstr "Schlicht"
+
+#: src/text.rs:187
+msgid "Outlined"
+msgstr "Mit Kontur"
+
+#: src/text.rs:197 src/ui/text_ui.rs:281
+msgid "Shadow"
+msgstr "Schatten"
+
+#: src/text.rs:207
+msgid "Label"
+msgstr "Etikett"
+
+#: src/text.rs:217
+msgid "Sticker"
+msgstr "Aufkleber"
+
 #: src/watermark.rs:45
 msgid "Bottom right"
 msgstr "Unten rechts"
@@ -53,7 +73,7 @@ msgstr "Oben rechts"
 msgid "Top left"
 msgstr "Oben links"
 
-#: src/watermark.rs:49 src/ui/apply.rs:501 src/ui/text_ui.rs:234
+#: src/watermark.rs:49 src/ui/apply.rs:501 src/ui/text_ui.rs:235
 msgid "Center"
 msgstr "Mitte"
 
@@ -501,7 +521,8 @@ msgstr "Sättigung"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:415 src/ui/apply.rs:484
 #: src/ui/commands.rs:191 src/ui/commands.rs:307 src/ui/mod.rs:146
-#: src/ui/mod.rs:5192 src/ui/mod.rs:6591 src/ui/text_ui.rs:226
+#: src/ui/mod.rs:5192 src/ui/mod.rs:6591 src/ui/text_ui.rs:227
+#: src/ui/text_ui.rs:290
 msgid "Color"
 msgstr "Farbe"
 
@@ -649,7 +670,7 @@ msgstr "Die Pixel der Ebene sind gesperrt: Sie lässt sich verschieben, aber nic
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "Die Ebene darunter ist gesperrt; es kann nichts in sie eingefügt werden."
 
-#: src/engine/layers.rs:257
+#: src/engine/layers.rs:257 src/ui/text_ui.rs:282
 msgid "Background"
 msgstr "Hintergrund"
 
@@ -751,7 +772,7 @@ msgstr "Look"
 msgid "New text layer"
 msgstr "Neue Textebene"
 
-#: src/engine/layers.rs:1723 src/ui/text_ui.rs:192
+#: src/engine/layers.rs:1723 src/ui/text_ui.rs:193
 msgid "Edit text"
 msgstr "Text bearbeiten"
 
@@ -1819,7 +1840,7 @@ msgstr "{done} von {total} MB"
 #: src/ui/macros_ui.rs:439 src/ui/mod.rs:5850 src/ui/mod.rs:5862
 #: src/ui/mod.rs:6066 src/ui/mod.rs:6561 src/ui/mod.rs:6602 src/ui/mod.rs:6638
 #: src/ui/mod.rs:6670 src/ui/mod.rs:6700 src/ui/mod.rs:7434
-#: src/ui/shell.rs:1448 src/ui/shell.rs:1456 src/ui/text_ui.rs:305
+#: src/ui/shell.rs:1448 src/ui/shell.rs:1456 src/ui/text_ui.rs:356
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -2077,11 +2098,11 @@ msgstr "Unten"
 msgid "Top"
 msgstr "Oben"
 
-#: src/ui/apply.rs:500 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:233
+#: src/ui/apply.rs:500 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:234
 msgid "Left"
 msgstr "Links"
 
-#: src/ui/apply.rs:500 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:235
+#: src/ui/apply.rs:500 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:236
 msgid "Right"
 msgstr "Rechts"
 
@@ -2488,7 +2509,7 @@ msgid "Expected {hint}"
 msgstr "Erwartet: {hint}"
 
 #: src/ui/commands.rs:178 src/ui/export_ui.rs:65 src/ui/generative_ui.rs:127
-#: src/ui/mod.rs:5934 src/ui/mod.rs:6148 src/ui/text_ui.rs:217
+#: src/ui/mod.rs:5934 src/ui/mod.rs:6148 src/ui/text_ui.rs:218
 msgid "Size"
 msgstr "Größe"
 
@@ -2908,7 +2929,7 @@ msgstr "Eine Kopie dessen, was Sie sehen, zum Weitergeben. Das Bild und seine Da
 msgid "Preset"
 msgstr "Vorgabe"
 
-#: src/ui/export_ui.rs:130 src/ui/generative_ui.rs:139
+#: src/ui/export_ui.rs:130 src/ui/generative_ui.rs:139 src/ui/text_ui.rs:247
 msgid "Custom"
 msgstr "Benutzerdefiniert"
 
@@ -4572,7 +4593,7 @@ msgid "How far a color may be from it and still count"
 msgstr "Wie weit eine Farbe davon entfernt sein darf und trotzdem zählt"
 
 #: src/ui/mod.rs:6598 src/ui/mod.rs:6634 src/ui/mod.rs:6665 src/ui/mod.rs:6695
-#: src/ui/mod.rs:6733 src/ui/mod.rs:6804 src/ui/text_ui.rs:302
+#: src/ui/mod.rs:6733 src/ui/mod.rs:6804 src/ui/text_ui.rs:353
 msgid "OK"
 msgstr "OK"
 
@@ -4588,7 +4609,7 @@ msgstr "Vertikal"
 msgid "Horizontal"
 msgstr "Horizontal"
 
-#: src/ui/mod.rs:6628 src/ui/text_ui.rs:241
+#: src/ui/mod.rs:6628 src/ui/text_ui.rs:259
 msgid "Position"
 msgstr "Position"
 
@@ -4820,7 +4841,7 @@ msgstr "wird aktualisiert …"
 msgid "Apply or Cancel in the panel"
 msgstr "Anwenden oder Abbrechen im Bedienfeld"
 
-#: src/ui/mod.rs:8438 src/ui/text_ui.rs:192 src/ui/text_ui.rs:270
+#: src/ui/mod.rs:8438 src/ui/text_ui.rs:193 src/ui/text_ui.rs:319
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "Text"
@@ -5943,23 +5964,39 @@ msgstr "Wählen Sie zuerst einen Bereich aus."
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
 msgstr "Wählt die Form der Buchstaben aus, statt Text hinzuzufügen: Dann können Sie sie füllen, darin malen oder das Foto hindurch kopieren."
 
-#: src/ui/text_ui.rs:197
+#: src/ui/text_ui.rs:198
 msgid "Font"
 msgstr "Schrift"
 
-#: src/ui/text_ui.rs:199
+#: src/ui/text_ui.rs:200
 msgid "Sans"
 msgstr "Serifenlos"
 
-#: src/ui/text_ui.rs:229
+#: src/ui/text_ui.rs:230
 msgid "Align"
 msgstr "Ausrichten"
 
+#: src/ui/text_ui.rs:243
+msgid "Style"
+msgstr "Stil"
+
 #: src/ui/text_ui.rs:257
+msgid "Text style"
+msgstr "Textstil"
+
+#: src/ui/text_ui.rs:270
+msgid "Style details"
+msgstr "Stildetails"
+
+#: src/ui/text_ui.rs:280
+msgid "Outline"
+msgstr "Kontur"
+
+#: src/ui/text_ui.rs:306
 msgid "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
 msgstr "Diese Schrift hat keine Zeichen für {some}: Sie würden als leere Kästchen erscheinen. Wählen Sie dafür eine andere Schrift."
 
-#: src/ui/text_ui.rs:287
+#: src/ui/text_ui.rs:336
 msgid "Make a text-shaped selection instead"
 msgstr "Stattdessen eine textförmige Auswahl erstellen"
 

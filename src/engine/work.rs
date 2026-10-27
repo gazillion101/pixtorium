@@ -370,7 +370,9 @@ fn put_stack<'a>(st: &'a Stack, blobs: &mut Vec<&'a [u8]>) -> Value {
             };
             let text = l.text.as_ref().map(|s| {
                 json!({"text": s.text, "font": s.font, "size": s.size, "color": s.color,
-                       "x": s.x, "y": s.y, "align": s.align as u8})
+                       "x": s.x, "y": s.y, "align": s.align as u8,
+                       "style": [s.style.outline, s.style.shadow, s.style.plate],
+                       "style_colors": [s.style.outline_color, s.style.plate_color]})
             });
             json!({"id": l.id, "name": l.name, "visible": l.visible, "opacity": l.opacity,
                    "blend": blend_index(l.blend), "mask": mask, "content": content, "text": text,
@@ -426,6 +428,28 @@ fn get_stack<'a>(
                         Some(1) => crate::text::Align::Center,
                         Some(2) => crate::text::Align::Right,
                         _ => crate::text::Align::Left,
+                    },
+                    // UX-298 (older sessions have none: plain text).
+                    style: {
+                        let n = |i: usize| s["style"][i].as_u64().unwrap_or(0).min(100) as u8;
+                        let rgb = |k: usize, def: [u8; 3]| -> [u8; 3] {
+                            match s["style_colors"][k].as_array() {
+                                Some(c) => {
+                                    let b = |i: usize| {
+                                        c.get(i).and_then(Value::as_u64).unwrap_or(0) as u8
+                                    };
+                                    [b(0), b(1), b(2)]
+                                }
+                                None => def,
+                            }
+                        };
+                        crate::text::Style {
+                            outline: n(0).min(30),
+                            outline_color: rgb(0, [0, 0, 0]),
+                            shadow: n(1),
+                            plate: n(2),
+                            plate_color: rgb(1, [255, 255, 255]),
+                        }
                     },
                 })
             }
@@ -834,6 +858,13 @@ mod tests {
             x: 4,
             y: 5,
             align: crate::text::Align::Center,
+            style: crate::text::Style {
+                outline: 7,
+                outline_color: [9, 8, 7],
+                shadow: 40,
+                plate: 60,
+                plate_color: [200, 100, 50],
+            },
         });
         let input = Input {
             task: Task::Session {

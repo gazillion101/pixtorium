@@ -151,6 +151,81 @@ impl Align {
     }
 }
 
+/// UX-298: how a text layer is dressed: an outline, a shadow, a plate behind
+/// it (a label, a badge). All 0 is plain text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Style {
+    /// The outline's width, percent of the size (0: none), and its color.
+    pub outline: u8,
+    pub outline_color: Rgb,
+    /// The shadow's strength, percent (0: none): black, down and to the
+    /// right, softened.
+    pub shadow: u8,
+    /// The plate's strength, percent (0: none), and its color.
+    pub plate: u8,
+    pub plate_color: Rgb,
+}
+
+impl Style {
+    pub fn is_plain(&self) -> bool {
+        self.outline == 0 && self.shadow == 0 && self.plate == 0
+    }
+
+    /// Ready-made styles: name, and what they set.
+    pub const READY: [(&'static str, Style); 5] = [
+        (
+            crate::i18n::n_("Plain"),
+            Style {
+                outline: 0,
+                outline_color: [0, 0, 0],
+                shadow: 0,
+                plate: 0,
+                plate_color: [255, 255, 255],
+            },
+        ),
+        (
+            crate::i18n::n_("Outlined"),
+            Style {
+                outline: 9,
+                outline_color: [0, 0, 0],
+                shadow: 0,
+                plate: 0,
+                plate_color: [255, 255, 255],
+            },
+        ),
+        (
+            crate::i18n::n_("Shadow"),
+            Style {
+                outline: 0,
+                outline_color: [0, 0, 0],
+                shadow: 70,
+                plate: 0,
+                plate_color: [255, 255, 255],
+            },
+        ),
+        (
+            crate::i18n::n_("Label"),
+            Style {
+                outline: 0,
+                outline_color: [0, 0, 0],
+                shadow: 0,
+                plate: 90,
+                plate_color: [255, 255, 255],
+            },
+        ),
+        (
+            crate::i18n::n_("Sticker"),
+            Style {
+                outline: 8,
+                outline_color: [255, 255, 255],
+                shadow: 55,
+                plate: 0,
+                plate_color: [255, 255, 255],
+            },
+        ),
+    ];
+}
+
 /// What a text layer shows: its words, font, size and color, and where
 /// (the top-left of the text's box, in image pixels).
 #[derive(Clone, Debug, PartialEq)]
@@ -165,6 +240,8 @@ pub struct TextSpec {
     pub x: i32,
     pub y: i32,
     pub align: Align,
+    /// UX-298: outline, shadow, plate.
+    pub style: Style,
 }
 
 impl Default for TextSpec {
@@ -177,6 +254,7 @@ impl Default for TextSpec {
             x: 0,
             y: 0,
             align: Align::Left,
+            style: Style::default(),
         }
     }
 }
@@ -199,6 +277,9 @@ impl TextSpec {
         json!({
             "text": self.text, "font": self.font, "size": self.size,
             "color": hex(self.color), "x": self.x, "y": self.y, "align": self.align.name(),
+            "outline": self.style.outline, "outline_color": hex(self.style.outline_color),
+            "shadow": self.style.shadow,
+            "plate": self.style.plate, "plate_color": hex(self.style.plate_color),
         })
     }
 
@@ -226,6 +307,25 @@ impl TextSpec {
         if let Some(s) = v.get("align").and_then(Value::as_str) {
             t.align = Align::parse(s)
                 .ok_or_else(|| format!("align: `{s}`; one of left, center, right"))?;
+        }
+        for (k, field) in [
+            ("outline", &mut t.style.outline),
+            ("shadow", &mut t.style.shadow),
+            ("plate", &mut t.style.plate),
+        ] {
+            if let Some(n) = v.get(k).and_then(Value::as_f64) {
+                *field = n
+                    .clamp(0.0, if k == "outline" { 30.0 } else { 100.0 })
+                    .round() as u8;
+            }
+        }
+        for (k, field) in [
+            ("outline_color", &mut t.style.outline_color),
+            ("plate_color", &mut t.style.plate_color),
+        ] {
+            if let Some(c) = v.get(k).and_then(Value::as_str) {
+                *field = parse_hex(c).ok_or_else(|| format!("{k}: `{c}` is not #rrggbb"))?;
+            }
         }
         if t.text.trim().is_empty() {
             return Err("give some text".into());
@@ -382,9 +482,189 @@ pub fn bounds(spec: &TextSpec) -> (i32, i32, i32, i32) {
     (spec.x, spec.y, w.ceil() as i32, h.ceil() as i32)
 }
 
-/// A text layer's pixels: its color, shown where the text is.
+/// A text layer's pixels: its color, shown where the text is; with a style,
+/// the plate, shadow and outline under it, in their own colors.
 pub fn render(spec: &TextSpec, w: usize, h: usize) -> (Image, Mask) {
-    (Image::new(w, h, spec.color), coverage(spec, w, h))
+    let cover = coverage(spec, w, h);
+    if spec.style.is_plain() {
+        return (Image::new(w, h, spec.color), cover);
+    }
+    render_styled(spec, w, h, cover)
+}
+
+/// Distance in pixels from each pixel to the nearest pixel of `inside`
+/// (0 inside), by a two-pass chamfer; capped at `cap`.
+fn distance_to(inside: &[bool], w: usize, h: usize, cap: f32) -> Vec<f32> {
+    let far = cap + 2.0;
+    let mut d: Vec<f32> = inside.iter().map(|&i| if i { 0.0 } else { far }).collect();
+    let at = |d: &Vec<f32>, x: isize, y: isize| -> f32 {
+        if x < 0 || y < 0 || x >= w as isize || y >= h as isize {
+            far
+        } else {
+            d[y as usize * w + x as usize]
+        }
+    };
+    for y in 0..h as isize {
+        for x in 0..w as isize {
+            let i = y as usize * w + x as usize;
+            let v = d[i]
+                .min(at(&d, x - 1, y) + 1.0)
+                .min(at(&d, x, y - 1) + 1.0)
+                .min(at(&d, x - 1, y - 1) + 1.414)
+                .min(at(&d, x + 1, y - 1) + 1.414);
+            d[i] = v;
+        }
+    }
+    for y in (0..h as isize).rev() {
+        for x in (0..w as isize).rev() {
+            let i = y as usize * w + x as usize;
+            let v = d[i]
+                .min(at(&d, x + 1, y) + 1.0)
+                .min(at(&d, x, y + 1) + 1.0)
+                .min(at(&d, x + 1, y + 1) + 1.414)
+                .min(at(&d, x - 1, y + 1) + 1.414);
+            d[i] = v;
+        }
+    }
+    d
+}
+
+fn render_styled(spec: &TextSpec, w: usize, h: usize, cover: Mask) -> (Image, Mask) {
+    let st = spec.style;
+    let px = spec.size.clamp(4.0, 2000.0);
+    let (bx, by, bw, bh) = bounds(spec);
+    let pad = (px * 0.3).round() as i32;
+    let reach = (px * st.outline as f32 / 100.0).ceil() as i32 + (px / 6.0).ceil() as i32 + pad + 2;
+    // The work area: the text's box and what is drawn around it.
+    let x0 = (bx - reach).max(0) as usize;
+    let y0 = (by - reach).max(0) as usize;
+    let x1 = ((bx + bw + reach).max(0) as usize).min(w);
+    let y1 = ((by + bh + reach).max(0) as usize).min(h);
+    let (aw, ah) = (x1.saturating_sub(x0), y1.saturating_sub(y0));
+    // Premultiplied color and coverage of the result, over nothing.
+    let mut rgb = vec![[0.0f32; 3]; w * h];
+    let mut alpha = vec![0.0f32; w * h];
+    let over = |rgb: &mut Vec<[f32; 3]>, alpha: &mut Vec<f32>, i: usize, c: [u8; 3], a: f32| {
+        if a <= 0.0 {
+            return;
+        }
+        let k = 1.0 - a;
+        for ch in 0..3 {
+            rgb[i][ch] = rgb[i][ch] * k + c[ch] as f32 * a;
+        }
+        alpha[i] = alpha[i] * k + a;
+    };
+    if aw > 0 && ah > 0 {
+        let local = |x: usize, y: usize| (y - y0) * aw + (x - x0);
+        // The plate: a rounded box around the text.
+        if st.plate > 0 {
+            let (rx0, ry0) = (bx as f32 - pad as f32, by as f32 - pad as f32 * 0.6);
+            let (rx1, ry1) = (
+                (bx + bw) as f32 + pad as f32,
+                (by + bh) as f32 + pad as f32 * 0.6,
+            );
+            let r = ((ry1 - ry0) * 0.28).min(px * 0.6);
+            let strength = st.plate as f32 / 100.0;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let (cx, cy) = (x as f32 + 0.5, y as f32 + 0.5);
+                    // Signed distance to a rounded rectangle.
+                    let (hx, hy) = ((rx1 - rx0) / 2.0 - r, (ry1 - ry0) / 2.0 - r);
+                    let (qx, qy) = (
+                        (cx - (rx0 + rx1) / 2.0).abs() - hx,
+                        (cy - (ry0 + ry1) / 2.0).abs() - hy,
+                    );
+                    let dist = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt()
+                        + qx.max(qy).min(0.0)
+                        - r;
+                    let a = (0.5 - dist).clamp(0.0, 1.0) * strength;
+                    over(&mut rgb, &mut alpha, y * w + x, st.plate_color, a);
+                }
+            }
+        }
+        // The shadow: the letters moved down and right, softened.
+        if st.shadow > 0 {
+            let off = (px / 14.0).round().max(1.0) as isize;
+            let soft = (px / 24.0).round().max(1.0) as isize;
+            let mut sh = vec![0.0f32; aw * ah];
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let (sx, sy) = (x as isize - off, y as isize - off);
+                    if sx >= 0 && sy >= 0 && (sx as usize) < w && (sy as usize) < h {
+                        sh[local(x, y)] = cover.data[sy as usize * w + sx as usize] as f32 / 255.0;
+                    }
+                }
+            }
+            // A box blur, there and back, on rows and columns.
+            for _ in 0..2 {
+                let src = sh.clone();
+                for y in 0..ah {
+                    for x in 0..aw {
+                        let (lo, hi) = (
+                            x.saturating_sub(soft as usize),
+                            (x + soft as usize).min(aw - 1),
+                        );
+                        let sum: f32 = (lo..=hi).map(|k| src[y * aw + k]).sum();
+                        sh[y * aw + x] = sum / (hi - lo + 1) as f32;
+                    }
+                }
+                let src = sh.clone();
+                for y in 0..ah {
+                    let (lo, hi) = (
+                        y.saturating_sub(soft as usize),
+                        (y + soft as usize).min(ah - 1),
+                    );
+                    for x in 0..aw {
+                        let sum: f32 = (lo..=hi).map(|k| src[k * aw + x]).sum();
+                        sh[y * aw + x] = sum / (hi - lo + 1) as f32;
+                    }
+                }
+            }
+            let strength = st.shadow as f32 / 100.0;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    over(
+                        &mut rgb,
+                        &mut alpha,
+                        y * w + x,
+                        [0, 0, 0],
+                        sh[local(x, y)] * strength,
+                    );
+                }
+            }
+        }
+        // The outline: everything within its width of a letter.
+        if st.outline > 0 {
+            let width = px * st.outline as f32 / 100.0;
+            let inside: Vec<bool> = (y0..y1)
+                .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+                .map(|(x, y)| cover.data[y * w + x] >= 128)
+                .collect();
+            let dist = distance_to(&inside, aw, ah, width);
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let a = (width + 0.5 - dist[local(x, y)]).clamp(0.0, 1.0);
+                    over(&mut rgb, &mut alpha, y * w + x, st.outline_color, a);
+                }
+            }
+        }
+    }
+    // The letters on top.
+    for (i, &c) in cover.data.iter().enumerate() {
+        over(&mut rgb, &mut alpha, i, spec.color, c as f32 / 255.0);
+    }
+    let mut img = Image::new(w, h, [0, 0, 0]);
+    let mut out = Mask::empty(w, h);
+    for i in 0..w * h {
+        let a = alpha[i];
+        if a > 0.0 {
+            for ch in 0..3 {
+                img.px[i][ch] = (rgb[i][ch] / a).round().clamp(0.0, 255.0) as u8;
+            }
+            out.data[i] = (a * 255.0).round().clamp(0.0, 255.0) as u8;
+        }
+    }
+    (img, out)
 }
 
 /// Rasterize `text` (may contain newlines) at `px` pixels per em into a
@@ -599,5 +879,138 @@ mod tests {
             .title(),
             "A very long headline for the …"
         );
+    }
+
+    fn styled(style: Style) -> TextSpec {
+        TextSpec {
+            text: "Hello".into(),
+            size: 60.0,
+            color: [255, 255, 255],
+            x: 40,
+            y: 40,
+            style,
+            ..TextSpec::default()
+        }
+    }
+
+    /// UX-298: plain text is as it was; each part of a style adds what it names.
+    #[test]
+    fn a_style_adds_an_outline_a_shadow_and_a_plate() {
+        let (w, h) = (400, 200);
+        let (plain_img, plain) = render(&styled(Style::default()), w, h);
+        assert!(
+            plain_img.px.iter().all(|p| *p == [255, 255, 255]),
+            "plain: one color"
+        );
+        let on = |m: &Mask| m.data.iter().filter(|&&a| a > 0).count();
+
+        // An outline: black around white letters, more covered than plain.
+        let outline = Style {
+            outline: 10,
+            outline_color: [0, 0, 0],
+            ..Style::default()
+        };
+        let (img, m) = render(&styled(outline), w, h);
+        assert!(
+            on(&m) > on(&plain) * 3 / 2,
+            "{} against {}",
+            on(&m),
+            on(&plain)
+        );
+        assert!(
+            img.px
+                .iter()
+                .zip(&m.data)
+                .any(|(p, &a)| a > 250 && *p == [0, 0, 0])
+        );
+        assert!(
+            img.px
+                .iter()
+                .zip(&m.data)
+                .any(|(p, &a)| a > 250 && *p == [255, 255, 255])
+        );
+
+        // A shadow: dark, partly clear, lower right of the letters.
+        let shadow = Style {
+            shadow: 100,
+            ..Style::default()
+        };
+        let (img, m) = render(&styled(shadow), w, h);
+        assert!(on(&m) > on(&plain));
+        assert!(
+            img.px
+                .iter()
+                .zip(&m.data)
+                .any(|(p, &a)| a > 60 && p[0] < 40)
+        );
+
+        // A plate: a box of its color around the whole text.
+        let plate = Style {
+            plate: 100,
+            plate_color: [200, 30, 30],
+            ..Style::default()
+        };
+        let (img, m) = render(&styled(plate), w, h);
+        let (bx, by, _, bh) = bounds(&styled(plate));
+        assert_eq!(
+            m.data[(by + bh / 2) as usize * w + (bx - 6) as usize],
+            255,
+            "the plate reaches past the letters"
+        );
+        assert_eq!(
+            img.px[(by + 2) as usize * w + (bx - 6) as usize],
+            [200, 30, 30]
+        );
+        assert_eq!(m.data[5 * w + 5], 0, "and stops near them");
+    }
+
+    #[test]
+    fn a_style_is_kept_in_json_and_edited_by_name() {
+        let base = styled(Style::default());
+        let v = serde_json::json!({
+            "text": "Hi", "outline": 12, "outline_color": "#112233",
+            "shadow": 33, "plate": 80, "plate_color": "#ffeedd"
+        });
+        let t = TextSpec::from_json(&v, &base).unwrap();
+        assert_eq!(
+            t.style,
+            Style {
+                outline: 12,
+                outline_color: [17, 34, 51],
+                shadow: 33,
+                plate: 80,
+                plate_color: [255, 238, 221]
+            }
+        );
+        // Naming only one part keeps the others.
+        let t2 = TextSpec::from_json(&serde_json::json!({"shadow": 5}), &t).unwrap();
+        assert_eq!(
+            (t2.style.shadow, t2.style.outline, t2.style.plate),
+            (5, 12, 80)
+        );
+        // The JSON a layer reports reads back the same.
+        assert_eq!(
+            TextSpec::from_json(&t.to_json(), &TextSpec::default())
+                .unwrap()
+                .style,
+            t.style
+        );
+        // Out of range is cut, a bad color refused.
+        let big =
+            TextSpec::from_json(&serde_json::json!({"outline": 500, "shadow": 900}), &t).unwrap();
+        assert_eq!((big.style.outline, big.style.shadow), (30, 100));
+        assert!(TextSpec::from_json(&serde_json::json!({"plate_color": "red"}), &t).is_err());
+    }
+
+    #[test]
+    fn the_ready_made_styles_are_distinct() {
+        let kinds: Vec<_> = Style::READY.iter().map(|(_, s)| *s).collect();
+        for (i, a) in kinds.iter().enumerate() {
+            for b in &kinds[i + 1..] {
+                assert_ne!(a, b);
+            }
+        }
+        assert!(Style::READY[0].1.is_plain());
+        assert!(Style::READY[1..].iter().all(|(_, s)| !s.is_plain()));
     }
 }

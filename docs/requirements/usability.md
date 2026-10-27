@@ -2301,6 +2301,20 @@ issues closed).
   and calls it "Panel › Looks and effects gallery". Tests: the menu item
   opens the Looks; each of those words finds the gallery.
 
+- **UX-298 Text styles.** A text layer can be dressed: an outline (its width a
+  percent of the size, with its color), a soft shadow (strength) and a rounded
+  plate behind it (strength and color), for a meme's caption, a label or a
+  badge. The text dialog's Style choice sets ready-made ones (Plain, Outlined,
+  Shadow, Label, Sticker; Custom when changed by hand); "Style details" opens
+  the three parts with their sliders and colors, closed until wanted so the
+  dialog fits a short window, and OK and Cancel stay in sight below what
+  scrolls. The layer stays editable text (the style is kept in the session and
+  by `set_text`), the assistant's `add_text` and `set_text` take `outline`,
+  `outline_color`, `shadow`, `plate` and `plate_color`, and a text-shaped
+  selection is of the letters alone. Tests: the three parts add what they
+  name, the style round-trips through JSON and sessions, and the dialog's
+  controls are named and change the layer.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

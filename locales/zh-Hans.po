@@ -37,6 +37,26 @@ msgstr "浏览器未能保存"
 msgid "the browser did not store it ({name})"
 msgstr "浏览器未能保存（{name}）"
 
+#: src/text.rs:177
+msgid "Plain"
+msgstr "普通"
+
+#: src/text.rs:187
+msgid "Outlined"
+msgstr "描边"
+
+#: src/text.rs:197 src/ui/text_ui.rs:281
+msgid "Shadow"
+msgstr "阴影"
+
+#: src/text.rs:207
+msgid "Label"
+msgstr "标签"
+
+#: src/text.rs:217
+msgid "Sticker"
+msgstr "贴纸"
+
 #: src/watermark.rs:45
 msgid "Bottom right"
 msgstr "右下"
@@ -53,7 +73,7 @@ msgstr "右上"
 msgid "Top left"
 msgstr "左上"
 
-#: src/watermark.rs:49 src/ui/apply.rs:501 src/ui/text_ui.rs:234
+#: src/watermark.rs:49 src/ui/apply.rs:501 src/ui/text_ui.rs:235
 msgid "Center"
 msgstr "中"
 
@@ -500,7 +520,8 @@ msgstr "饱和度"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:415 src/ui/apply.rs:484
 #: src/ui/commands.rs:191 src/ui/commands.rs:307 src/ui/mod.rs:146
-#: src/ui/mod.rs:5192 src/ui/mod.rs:6591 src/ui/text_ui.rs:226
+#: src/ui/mod.rs:5192 src/ui/mod.rs:6591 src/ui/text_ui.rs:227
+#: src/ui/text_ui.rs:290
 msgid "Color"
 msgstr "颜色"
 
@@ -648,7 +669,7 @@ msgstr "图层的像素已锁定：可以移动，但不能缩放或旋转；请
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "下方的图层已锁定，无法向其合并。"
 
-#: src/engine/layers.rs:257
+#: src/engine/layers.rs:257 src/ui/text_ui.rs:282
 msgid "Background"
 msgstr "背景"
 
@@ -750,7 +771,7 @@ msgstr "风格"
 msgid "New text layer"
 msgstr "新建文字图层"
 
-#: src/engine/layers.rs:1723 src/ui/text_ui.rs:192
+#: src/engine/layers.rs:1723 src/ui/text_ui.rs:193
 msgid "Edit text"
 msgstr "编辑文字"
 
@@ -1816,7 +1837,7 @@ msgstr "{done} / {total} MB"
 #: src/ui/macros_ui.rs:439 src/ui/mod.rs:5850 src/ui/mod.rs:5862
 #: src/ui/mod.rs:6066 src/ui/mod.rs:6561 src/ui/mod.rs:6602 src/ui/mod.rs:6638
 #: src/ui/mod.rs:6670 src/ui/mod.rs:6700 src/ui/mod.rs:7434
-#: src/ui/shell.rs:1448 src/ui/shell.rs:1456 src/ui/text_ui.rs:305
+#: src/ui/shell.rs:1448 src/ui/shell.rs:1456 src/ui/text_ui.rs:356
 msgid "Cancel"
 msgstr "取消"
 
@@ -2074,11 +2095,11 @@ msgstr "下"
 msgid "Top"
 msgstr "上"
 
-#: src/ui/apply.rs:500 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:233
+#: src/ui/apply.rs:500 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:234
 msgid "Left"
 msgstr "左"
 
-#: src/ui/apply.rs:500 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:235
+#: src/ui/apply.rs:500 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:236
 msgid "Right"
 msgstr "右"
 
@@ -2483,7 +2504,7 @@ msgid "Expected {hint}"
 msgstr "应为 {hint}"
 
 #: src/ui/commands.rs:178 src/ui/export_ui.rs:65 src/ui/generative_ui.rs:127
-#: src/ui/mod.rs:5934 src/ui/mod.rs:6148 src/ui/text_ui.rs:217
+#: src/ui/mod.rs:5934 src/ui/mod.rs:6148 src/ui/text_ui.rs:218
 msgid "Size"
 msgstr "大小"
 
@@ -2903,7 +2924,7 @@ msgstr "所见内容的副本，用于分享。图像及其文件保持不变。
 msgid "Preset"
 msgstr "预设"
 
-#: src/ui/export_ui.rs:130 src/ui/generative_ui.rs:139
+#: src/ui/export_ui.rs:130 src/ui/generative_ui.rs:139 src/ui/text_ui.rs:247
 msgid "Custom"
 msgstr "自定义"
 
@@ -4562,7 +4583,7 @@ msgid "How far a color may be from it and still count"
 msgstr "颜色与它相差多远仍算在内"
 
 #: src/ui/mod.rs:6598 src/ui/mod.rs:6634 src/ui/mod.rs:6665 src/ui/mod.rs:6695
-#: src/ui/mod.rs:6733 src/ui/mod.rs:6804 src/ui/text_ui.rs:302
+#: src/ui/mod.rs:6733 src/ui/mod.rs:6804 src/ui/text_ui.rs:353
 msgid "OK"
 msgstr "确定"
 
@@ -4578,7 +4599,7 @@ msgstr "垂直"
 msgid "Horizontal"
 msgstr "水平"
 
-#: src/ui/mod.rs:6628 src/ui/text_ui.rs:241
+#: src/ui/mod.rs:6628 src/ui/text_ui.rs:259
 msgid "Position"
 msgstr "位置"
 
@@ -4810,7 +4831,7 @@ msgstr "正在更新…"
 msgid "Apply or Cancel in the panel"
 msgstr "在面板中点“应用”或“取消”"
 
-#: src/ui/mod.rs:8438 src/ui/text_ui.rs:192 src/ui/text_ui.rs:270
+#: src/ui/mod.rs:8438 src/ui/text_ui.rs:193 src/ui/text_ui.rs:319
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "文字"
@@ -5931,23 +5952,39 @@ msgstr "请先选择一个区域。"
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
 msgstr "选取字母的形状而不是添加文字：之后可以填充它、在其中绘制，或透过它复制照片。"
 
-#: src/ui/text_ui.rs:197
+#: src/ui/text_ui.rs:198
 msgid "Font"
 msgstr "字体"
 
-#: src/ui/text_ui.rs:199
+#: src/ui/text_ui.rs:200
 msgid "Sans"
 msgstr "无衬线"
 
-#: src/ui/text_ui.rs:229
+#: src/ui/text_ui.rs:230
 msgid "Align"
 msgstr "对齐"
 
+#: src/ui/text_ui.rs:243
+msgid "Style"
+msgstr "样式"
+
 #: src/ui/text_ui.rs:257
+msgid "Text style"
+msgstr "文字样式"
+
+#: src/ui/text_ui.rs:270
+msgid "Style details"
+msgstr "样式详情"
+
+#: src/ui/text_ui.rs:280
+msgid "Outline"
+msgstr "描边"
+
+#: src/ui/text_ui.rs:306
 msgid "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
 msgstr "此字体没有 {some} 的字形：它们会显示为空方框。请为它们另选一种字体。"
 
-#: src/ui/text_ui.rs:287
+#: src/ui/text_ui.rs:336
 msgid "Make a text-shaped selection instead"
 msgstr "改为建立文字形状的选区"
 

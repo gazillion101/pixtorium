@@ -2523,6 +2523,74 @@ fn the_text_tool_makes_editable_text_layers() {
     assert_eq!(o.history.last().map(String::as_str), Some("Edit text"));
 }
 
+/// UX-298: a text layer can have a style (outline, shadow, plate): the
+/// dialog names its controls, a ready-made style changes the layer, and the
+/// layer stays editable text.
+#[test]
+fn text_has_ready_made_styles() {
+    let covered = |style: Option<&str>| -> usize {
+        let mut r = start(&[("a.png", 300, 160)], "");
+        // The picture as it is, sampled where the text will be.
+        let spots: Vec<(usize, usize)> = (15..75)
+            .step_by(3)
+            .flat_map(|y| (15..160).step_by(3).map(move |x| (x, y)))
+            .collect();
+        let before: Vec<_> = spots
+            .iter()
+            .map(|&(x, y)| r.h.state().pixel(x, y).unwrap())
+            .collect();
+        r.h.key_press(egui::Key::T);
+        r.h.run_steps(2);
+        let canvas = r.h.get_by_label("Canvas").rect();
+        let scale = canvas.width() / 300.0;
+        let at = canvas.min + egui::vec2(20.0, 30.0) * scale;
+        r.h.get_by_label("Canvas").hover();
+        r.h.hover_at(at);
+        r.h.run_steps(1);
+        r.h.drag_at(at);
+        r.h.run_steps(1);
+        r.h.drop_at(at);
+        r.h.run_steps(3);
+        r.h.get_by_role(egui::accesskit::Role::MultilineTextInput)
+            .click();
+        r.h.run_steps(1);
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        r.h.event(egui::Event::Text("WWWW".into()));
+        r.h.run_steps(1);
+        // The parts of a style are out of the way until wanted.
+        assert_eq!(r.h.query_all_by_label("Outline").count(), 0);
+        r.h.get_by_label("Style details").click();
+        r.h.run_steps(3);
+        for name in ["Outline", "Shadow", "Background"] {
+            assert!(r.h.query_all_by_label(name).count() > 0, "{name} is named");
+        }
+        if let Some(name) = style {
+            r.h.get_by_label("Text style").click();
+            r.h.run_steps(2);
+            r.h.get_by_label(name).click();
+            r.h.run_steps(3);
+        }
+        r.h.get_by_label("OK").click();
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.layers, vec!["Background", "WWWW"], "{o:?}");
+        spots
+            .iter()
+            .zip(&before)
+            .filter(|((x, y), b)| r.h.state().pixel(*x, *y).unwrap() != **b)
+            .count()
+    };
+    let plain = covered(None);
+    assert!(plain > 15, "the text shows: {plain}");
+    let outlined = covered(Some("Outlined"));
+    assert!(outlined > plain * 6 / 5, "{outlined} against {plain}");
+    let label = covered(Some("Label"));
+    assert!(
+        label > plain * 3,
+        "a plate covers a box: {label} against {plain}"
+    );
+}
+
 #[test]
 fn the_move_tool_drags_and_nudges_the_active_layer() {
     let mut r = start(&[("a.png", 200, 100)], "");

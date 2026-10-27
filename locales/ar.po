@@ -37,6 +37,26 @@ msgstr "لم يحفظه المتصفح"
 msgid "the browser did not store it ({name})"
 msgstr "لم يحفظه المتصفح ({name})"
 
+#: src/text.rs:177
+msgid "Plain"
+msgstr "عادي"
+
+#: src/text.rs:187
+msgid "Outlined"
+msgstr "بحدود"
+
+#: src/text.rs:197 src/ui/text_ui.rs:281
+msgid "Shadow"
+msgstr "ظل"
+
+#: src/text.rs:207
+msgid "Label"
+msgstr "ملصق"
+
+#: src/text.rs:217
+msgid "Sticker"
+msgstr "ملصق دائري"
+
 #: src/watermark.rs:45
 msgid "Bottom right"
 msgstr "أسفل اليمين"
@@ -53,7 +73,7 @@ msgstr "أعلى اليمين"
 msgid "Top left"
 msgstr "أعلى اليسار"
 
-#: src/watermark.rs:49 src/ui/apply.rs:501 src/ui/text_ui.rs:234
+#: src/watermark.rs:49 src/ui/apply.rs:501 src/ui/text_ui.rs:235
 msgid "Center"
 msgstr "وسط"
 
@@ -505,7 +525,8 @@ msgstr "التشبع"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:415 src/ui/apply.rs:484
 #: src/ui/commands.rs:191 src/ui/commands.rs:307 src/ui/mod.rs:146
-#: src/ui/mod.rs:5192 src/ui/mod.rs:6591 src/ui/text_ui.rs:226
+#: src/ui/mod.rs:5192 src/ui/mod.rs:6591 src/ui/text_ui.rs:227
+#: src/ui/text_ui.rs:290
 msgid "Color"
 msgstr "اللون"
 
@@ -653,7 +674,7 @@ msgstr "بكسلات الطبقة مقفلة: يمكن تحريكها لكن ل�
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "الطبقة التي تحتها مقفلة؛ لا يمكن دمج شيء فيها."
 
-#: src/engine/layers.rs:257
+#: src/engine/layers.rs:257 src/ui/text_ui.rs:282
 msgid "Background"
 msgstr "الخلفية"
 
@@ -755,7 +776,7 @@ msgstr "مظهر"
 msgid "New text layer"
 msgstr "طبقة نص جديدة"
 
-#: src/engine/layers.rs:1723 src/ui/text_ui.rs:192
+#: src/engine/layers.rs:1723 src/ui/text_ui.rs:193
 msgid "Edit text"
 msgstr "تحرير النص"
 
@@ -1831,7 +1852,7 @@ msgstr "{done} من {total} MB"
 #: src/ui/macros_ui.rs:439 src/ui/mod.rs:5850 src/ui/mod.rs:5862
 #: src/ui/mod.rs:6066 src/ui/mod.rs:6561 src/ui/mod.rs:6602 src/ui/mod.rs:6638
 #: src/ui/mod.rs:6670 src/ui/mod.rs:6700 src/ui/mod.rs:7434
-#: src/ui/shell.rs:1448 src/ui/shell.rs:1456 src/ui/text_ui.rs:305
+#: src/ui/shell.rs:1448 src/ui/shell.rs:1456 src/ui/text_ui.rs:356
 msgid "Cancel"
 msgstr "إلغاء"
 
@@ -2089,11 +2110,11 @@ msgstr "أسفل"
 msgid "Top"
 msgstr "أعلى"
 
-#: src/ui/apply.rs:500 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:233
+#: src/ui/apply.rs:500 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:234
 msgid "Left"
 msgstr "يسار"
 
-#: src/ui/apply.rs:500 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:235
+#: src/ui/apply.rs:500 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:236
 msgid "Right"
 msgstr "يمين"
 
@@ -2508,7 +2529,7 @@ msgid "Expected {hint}"
 msgstr "المتوقع {hint}"
 
 #: src/ui/commands.rs:178 src/ui/export_ui.rs:65 src/ui/generative_ui.rs:127
-#: src/ui/mod.rs:5934 src/ui/mod.rs:6148 src/ui/text_ui.rs:217
+#: src/ui/mod.rs:5934 src/ui/mod.rs:6148 src/ui/text_ui.rs:218
 msgid "Size"
 msgstr "الحجم"
 
@@ -2928,7 +2949,7 @@ msgstr "نسخة مما تراه، للمشاركة. تبقى الصورة وم�
 msgid "Preset"
 msgstr "إعداد مسبق"
 
-#: src/ui/export_ui.rs:130 src/ui/generative_ui.rs:139
+#: src/ui/export_ui.rs:130 src/ui/generative_ui.rs:139 src/ui/text_ui.rs:247
 msgid "Custom"
 msgstr "مخصص"
 
@@ -4612,7 +4633,7 @@ msgid "How far a color may be from it and still count"
 msgstr "إلى أي مدى يمكن أن يبعد اللون عنه وما زال محسوبا"
 
 #: src/ui/mod.rs:6598 src/ui/mod.rs:6634 src/ui/mod.rs:6665 src/ui/mod.rs:6695
-#: src/ui/mod.rs:6733 src/ui/mod.rs:6804 src/ui/text_ui.rs:302
+#: src/ui/mod.rs:6733 src/ui/mod.rs:6804 src/ui/text_ui.rs:353
 msgid "OK"
 msgstr "موافق"
 
@@ -4628,7 +4649,7 @@ msgstr "رأسي"
 msgid "Horizontal"
 msgstr "أفقي"
 
-#: src/ui/mod.rs:6628 src/ui/text_ui.rs:241
+#: src/ui/mod.rs:6628 src/ui/text_ui.rs:259
 msgid "Position"
 msgstr "الموضع"
 
@@ -4860,7 +4881,7 @@ msgstr "جار التحديث…"
 msgid "Apply or Cancel in the panel"
 msgstr "تطبيق أو إلغاء في اللوحة"
 
-#: src/ui/mod.rs:8438 src/ui/text_ui.rs:192 src/ui/text_ui.rs:270
+#: src/ui/mod.rs:8438 src/ui/text_ui.rs:193 src/ui/text_ui.rs:319
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "نص"
@@ -5991,23 +6012,39 @@ msgstr "حدّد منطقة أولاً."
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
 msgstr "يحدد شكل الحروف بدلا من إضافة نص: ثم املأه، أو ارسم داخله، أو انسخ الصورة من خلاله."
 
-#: src/ui/text_ui.rs:197
+#: src/ui/text_ui.rs:198
 msgid "Font"
 msgstr "الخط"
 
-#: src/ui/text_ui.rs:199
+#: src/ui/text_ui.rs:200
 msgid "Sans"
 msgstr "بلا زوائد"
 
-#: src/ui/text_ui.rs:229
+#: src/ui/text_ui.rs:230
 msgid "Align"
 msgstr "المحاذاة"
 
+#: src/ui/text_ui.rs:243
+msgid "Style"
+msgstr "النمط"
+
 #: src/ui/text_ui.rs:257
+msgid "Text style"
+msgstr "نمط النص"
+
+#: src/ui/text_ui.rs:270
+msgid "Style details"
+msgstr "تفاصيل النمط"
+
+#: src/ui/text_ui.rs:280
+msgid "Outline"
+msgstr "الحد"
+
+#: src/ui/text_ui.rs:306
 msgid "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
 msgstr "هذا الخط لا يحتوي على حروف ل {some}: ستظهر مربعات فارغة. اختر خطا آخر لها."
 
-#: src/ui/text_ui.rs:287
+#: src/ui/text_ui.rs:336
 msgid "Make a text-shaped selection instead"
 msgstr "إنشاء تحديد بشكل النص بدلا من ذلك"
 
