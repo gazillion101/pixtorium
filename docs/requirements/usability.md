@@ -2315,6 +2315,25 @@ issues closed).
   name, the style round-trips through JSON and sessions, and the dialog's
   controls are named and change the layer.
 
+- **UX-299 New collage.** File › New collage… (one item, after New from a
+  description) lays several of the open pictures out in a template on a new
+  canvas: ten templates (two or three across or stacked, four, six across or
+  down, nine, one large with two small, one wide with two below), drawn as
+  small buttons named by what they are; a canvas size (Square 1080 × 1080,
+  Portrait 1080 × 1350, Story 1080 × 1920, Landscape 1920 × 1080, or any
+  size); the gap between pictures, the margin, the corners' radius and the
+  background color. The open pictures are listed in tab order with a tick each
+  (all up to nine are ticked); the first go in the first places, extras are
+  left out (said in the window) and places with no picture stay empty. The
+  result is a new picture with the background and one layer per picture, each
+  covering its place (scaled to cover, centered, the extra cut away, with the
+  rounded corners), so each can be moved or edited afterwards; the pictures
+  that went in are unchanged. The command search finds it by "collage",
+  "montage" and "grid". Tests: the cells are inside the canvas and do not
+  overlap at any gap and margin, the gap and margin are what was asked, each
+  picture covers its cell and only it, rounded corners are transparent, extras
+  and empty places, and the window makes the layers.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

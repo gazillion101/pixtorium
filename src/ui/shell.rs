@@ -312,6 +312,11 @@ impl Entry {
                 "search words",
                 "text-to-image txt2img describe description imagine generate a picture ai prompt",
             ),
+            // UX-299.
+            Entry::Cmd(_, Cmd::NewCollage, _) => nc_(
+                "search words",
+                "collage grid layout photos pictures together combine montage",
+            ),
             // UX-241: Reflections was called Deformations.
             Entry::Cmd(_, Cmd::Deformations, _) => nc_(
                 "search words",
@@ -653,6 +658,7 @@ fn entries() -> Vec<Entry> {
             Cmd::NewFromDescription,
             None,
         ),
+        Entry::Cmd(p_("File › New collage…").into(), Cmd::NewCollage, None),
         Entry::Cmd(p_("File › Open…").into(), Cmd::Open, Some("Ctrl+O")),
         Entry::Cmd(p_("File › Save").into(), Cmd::Save, Some("Ctrl+S")),
         Entry::Cmd(

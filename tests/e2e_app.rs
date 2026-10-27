@@ -2523,6 +2523,51 @@ fn the_text_tool_makes_editable_text_layers() {
     assert_eq!(o.history.last().map(String::as_str), Some("Edit text"));
 }
 
+/// UX-299: File › New collage… lays the open pictures out in a template on a
+/// new canvas, each on its own layer, and leaves them as they are.
+#[test]
+fn a_collage_puts_the_open_pictures_on_layers() {
+    let mut r = start(&[("one.png", 120, 90), ("two.png", 60, 160)], "");
+    r.h.get_by_label("File").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("New collage…").click();
+    r.settle();
+    assert!(
+        r.h.query_all_by_label("New collage").count() > 0,
+        "the window"
+    );
+    // Every control is named; the templates are buttons by their names.
+    r.h.get_by_label("Two across");
+    r.h.get_by_label("Collage size");
+    r.h.get_by_label("Create").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 3, "a new picture: {o:?}");
+    let (name, w, h) = o.tabs.last().unwrap().clone();
+    assert!(name.starts_with("Collage"), "{name}");
+    assert_eq!((w, h), (1080, 1080));
+    assert_eq!(o.layers, vec!["Background", "one.png", "two.png"], "{o:?}");
+    // The pictures are as they were.
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (120, 90));
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (60, 160));
+}
+
+/// UX-299: the command search finds the collage.
+#[test]
+fn the_search_finds_the_collage() {
+    for q in ["collage", "montage", "grid"] {
+        let mut r = start(&[("a.png", 40, 30)], "");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        r.h.run_steps(2);
+        r.h.event(egui::Event::Text(q.to_string()));
+        r.h.run_steps(3);
+        assert!(
+            r.h.query_all_by_label_contains("New collage").count() > 0,
+            "{q}"
+        );
+    }
+}
+
 /// UX-298: a text layer can have a style (outline, shadow, plate): the
 /// dialog names its controls, a ready-made style changes the layer, and the
 /// layer stays editable text.

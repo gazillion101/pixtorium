@@ -4,6 +4,7 @@
 
 pub mod blend;
 pub mod catalog;
+pub mod collage;
 pub mod develop;
 pub mod fx;
 pub mod layers;

@@ -99,6 +99,8 @@ pub enum Cmd {
     GenerativeExpand = 3146,
     /// AS-91: File › New from a description: a picture from words.
     NewFromDescription = 3147,
+    /// UX-299: File › New collage: open pictures in a template.
+    NewCollage = 3148,
 }
 
 impl Cmd {
@@ -117,6 +119,7 @@ impl Cmd {
                     | Cmd::Close
                     | Cmd::GenerativeFill
                     | Cmd::GenerativeExpand
+                    | Cmd::NewCollage
             )
     }
 
@@ -223,6 +226,7 @@ impl Cmd {
             GenerativeFill => n_("Generative fill"),
             GenerativeExpand => n_("Generative expand"),
             NewFromDescription => n_("New from a description"),
+            NewCollage => n_("New collage"),
             _ => "",
         }
     }

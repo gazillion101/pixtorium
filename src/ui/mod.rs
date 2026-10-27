@@ -21,6 +21,7 @@ pub(crate) mod batch;
 mod canvas;
 mod catalog_ui;
 pub use catalog_ui::history_shown;
+mod collage_ui;
 pub mod commands;
 mod crop;
 mod doc;
@@ -467,6 +468,8 @@ enum Dialog {
     },
     /// A new or changed text layer.
     TextLayer(text_ui::TextEdit),
+    /// UX-299: File › New collage.
+    Collage(Box<collage_ui::State>),
     WandOptions,
     /// UX-148: Select › Modify › Expand, Contract, Smooth or Border, with
     /// the amount in pixels.
@@ -2232,6 +2235,10 @@ impl App {
         if cmd == Cmd::NewFromDescription {
             self.message = None;
             return self.open_generative(crate::assistant::generative::Kind::Text);
+        }
+        if cmd == Cmd::NewCollage {
+            self.message = None;
+            return self.open_collage();
         }
         // Pasting with nothing open makes a new image of the picture
         // (UX-3).
@@ -5077,6 +5084,8 @@ impl App {
                         true,
                         &mut chosen,
                     );
+                    // UX-299.
+                    item(ui, tr("New collage…"), None, Cmd::NewCollage, has_doc, &mut chosen);
                     item(ui, tr("Open…"), Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
                     // UX-229.
                     ui.menu_button(tr("Open a sample"), |ui| {
@@ -6575,6 +6584,7 @@ impl App {
                 }
             }
             Some(Dialog::TextLayer(e)) => self.text_layer_dialog(ctx, e),
+            Some(Dialog::Collage(st)) => self.collage_dialog(ctx, st),
             Some(Dialog::ColorRange(mut color, mut fuzz)) => {
                 // UX-150: a color (the eyedropper's to start), a fuzziness,
                 // OK or Cancel (Enter, Esc).

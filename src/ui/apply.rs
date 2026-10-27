@@ -260,6 +260,9 @@ pub fn description(cmd: Cmd) -> &'static str {
             "Grows the canvas and lets the picture model continue the picture into the new border.",
         ),
         NewFromDescription => n_("A new image painted by the picture model from your description."),
+        NewCollage => n_(
+            "A new image with several of the open pictures laid out in a template, each on its own layer.",
+        ),
         SelectAll => n_("Selects the whole picture."),
         SelectNone => n_("Drops the selection: commands work on the whole picture."),
         InvertSelection => n_("Selects everything that was not selected."),
