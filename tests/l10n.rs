@@ -1538,6 +1538,65 @@ fn the_assistant_intro_keeps_clear_of_its_buttons_in_every_language() {
     );
 }
 
+/// LC-15: in every language, the dock's tabs and some open operations keep
+/// their words apart.
+#[test]
+fn the_dock_keeps_its_words_apart_in_every_language() {
+    let _turn = one_at_a_time();
+    let mut found = Vec::new();
+    let mut words = 0;
+    for tag in ["en", "es", "fr", "de", "it", "ru", "zh-Hans", "ja", "ar"] {
+        let mut r = start_sized(
+            &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+            true,
+            1058.0,
+            800.0,
+        );
+        let dock = |r: &Run| -> Seen {
+            seen(r)
+                .into_iter()
+                .filter(|(_, _, b)| b.is_some_and(|b| b.x0 > 700.0 && b.y0 > 60.0 && b.y1 < 760.0))
+                .collect()
+        };
+        for tab in [1, 2, 3, 4] {
+            r.h.state_mut().show_dock_tab_for_test(tab);
+            r.h.run_steps(4);
+            let here = dock(&r);
+            words += here.len();
+            found.extend(overlapping(&format!("dock tab {tab} in {tag}"), &here));
+        }
+        for op in [
+            "gaussian_blur",
+            "levels",
+            "rippled_glass",
+            "frost",
+            "selective_color",
+            "resize",
+        ] {
+            r.h.state_mut().open_operation_for_test(op);
+            r.h.run_steps(4);
+            let here = dock(&r);
+            words += here.len();
+            found.extend(overlapping(&format!("{op} in {tag}"), &here));
+            if let Some(c) = r.h.query_by_label(i18n::tr("Cancel")) {
+                c.click();
+                r.h.run_steps(2);
+            }
+        }
+    }
+    i18n::set(Lang::En);
+    assert!(
+        words > 300,
+        "only {words} words met: the test looked at nothing"
+    );
+    assert!(
+        found.is_empty(),
+        "{} problems:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
 /// The About box is as tall as its text, with no scroll bar, in every
 /// language in a window of ordinary height.
 #[test]

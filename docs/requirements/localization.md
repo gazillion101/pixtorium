@@ -238,3 +238,5 @@ their own; the numbered rules above are).
   compares the words' places.
   The Assistant tab's introduction likewise keeps clear of its two buttons in
   every language (a test with a hosted provider and no key).
+  So do the dock's Gallery, Layers, History and Assistant tabs and open
+  operations (a test over a sample of them in every language).
