@@ -7854,6 +7854,32 @@ fn the_search_finds_the_help_windows() {
     }
 }
 
+/// UX-289: the command search finds the menu items that are no command.
+#[test]
+fn the_search_finds_the_menu_actions() {
+    for q in [
+        "close",
+        "reload",
+        "batch convert",
+        "save selection",
+        "add guide",
+        "clear guides",
+        "show rulers",
+        "snap to grid",
+        "operation panel",
+    ] {
+        let mut r = start(&[("a.png", 40, 30)], "");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+        r.h.run_steps(2);
+        r.h.event(egui::Event::Text(q.to_string()));
+        r.h.run_steps(2);
+        assert!(
+            r.h.query_by_label("Nothing matches.").is_none(),
+            "the search for {q:?} matched nothing"
+        );
+    }
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.

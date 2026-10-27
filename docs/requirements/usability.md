@@ -2220,6 +2220,14 @@ issues closed).
   scrolls (found when the command search began to open it: in a 640-point
   window with long words it ran 250 points off the screen).
 
+- **UX-289 The command search finds the menu items that are no command.**
+  Ctrl+K also lists File › Close, Reload and Batch convert (desktop),
+  Select › Save selection, and View › Add guide, Clear guides, Show rulers,
+  Snap to grid and guides and Operation panel, and does what the menu does
+  (Save selection without a selection says "Select an area first."). The
+  language sweep fails when a search it makes matches nothing. Themes, the
+  language and the MCP switch are settings, left to the settings.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

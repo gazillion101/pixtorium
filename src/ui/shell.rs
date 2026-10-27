@@ -169,6 +169,19 @@ impl Palette {
     }
 }
 
+/// UX-289: what a menu item that is no command does from the search.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Act {
+    #[cfg(not(target_arch = "wasm32"))]
+    Batch,
+    SaveSelection,
+    AddGuide,
+    ClearGuides,
+    Rulers,
+    Snap,
+    OperationPanel,
+}
+
 #[derive(Clone)]
 enum Entry {
     Cmd(String, Cmd, Option<&'static str>),
@@ -179,6 +192,9 @@ enum Entry {
     Gallery,
     History,
     Layers,
+    /// UX-289: a menu action that is no command: its menu path (each part
+    /// translated, from the menu) and what it does.
+    Action(&'static str, Act),
     /// Picks a tool (UX-58).
     Tool(Tool),
     /// A Layer menu command (UX-262): its label, command, key and
@@ -228,6 +244,7 @@ impl Entry {
             }
             Entry::Variant(o, v) => format!("{} › {} › {}", group(o.group), title(o), choice(v)),
             Entry::SecondView => path(p_("View › Second view")),
+            Entry::Action(english, _) => path(english),
             Entry::Gallery => path(p_("Panel › Effects gallery")),
             Entry::History => path(p_("Panel › History")),
             Entry::Layers => path(p_("Panel › Layers")),
@@ -632,6 +649,17 @@ fn entries() -> Vec<Entry> {
         Entry::Gallery,
         Entry::History,
         Entry::Layers,
+        // UX-289: menu items that are no command (the parts are translated).
+        Entry::Cmd("File › Close".into(), Cmd::Close, Some("Ctrl+W")),
+        Entry::Cmd("File › Reload".into(), Cmd::Reload, None),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action("File › Batch convert…", Act::Batch),
+        Entry::Action("Select › Save selection…", Act::SaveSelection),
+        Entry::Action("View › Add guide…", Act::AddGuide),
+        Entry::Action("View › Clear guides", Act::ClearGuides),
+        Entry::Action("View › Show rulers", Act::Rulers),
+        Entry::Action("View › Snap to grid and guides", Act::Snap),
+        Entry::Action("View › Operation panel", Act::OperationPanel),
         // UX-287: the Help menu's windows (each part of the path is
         // already translated, from the menu).
         Entry::Cmd("Help › Welcome and setup…".into(), Cmd::Welcome, None),
@@ -2186,6 +2214,7 @@ impl App {
                 self.panel.tab = DockTab::History;
                 self.panel.visible = true;
             }
+            Some(Entry::Action(_, act)) => self.run_action(act),
             Some(Entry::Tool(t)) => self.tools.tool = t,
             Some(Entry::Layer(_, c, ..)) => {
                 if !self.docs.is_empty() && self.job.is_none() {
@@ -2539,5 +2568,44 @@ mod second_view_tests {
         assert_eq!((off.x, off.y), (500.0 - 180.0, 300.0 - 200.0));
         let corner = second_view_offset(egui::pos2(10.0, 10.0), 0.5, vec2(360.0, 400.0));
         assert_eq!((corner.x, corner.y), (0.0, 0.0), "never before the corner");
+    }
+}
+
+impl App {
+    /// UX-289: what the command search does for a menu item that is no command.
+    fn run_action(&mut self, act: Act) {
+        let has_doc = !self.docs.is_empty();
+        match act {
+            #[cfg(not(target_arch = "wasm32"))]
+            Act::Batch => self.batch = Some(super::batch::Dialog::default()),
+            Act::SaveSelection => {
+                let has_sel = self
+                    .docs
+                    .get(self.active)
+                    .is_some_and(|d| d.selection.is_some());
+                if has_sel {
+                    let n = self
+                        .docs
+                        .get(self.active)
+                        .map_or(0, |d| d.saved_selections.len())
+                        + 1;
+                    self.dialog = Some(super::Dialog::SaveSelection(format!("Selection {n}")));
+                } else {
+                    self.message = Some(tr("Select an area first.").into());
+                }
+            }
+            Act::AddGuide if has_doc => {
+                self.dialog = Some(super::Dialog::AddGuide(true, String::new()));
+            }
+            Act::ClearGuides => {
+                if let Some(d) = self.docs.get_mut(self.active) {
+                    d.guides.clear();
+                }
+            }
+            Act::Rulers => self.tools.rulers = !self.tools.rulers,
+            Act::Snap => self.tools.snap = !self.tools.snap,
+            Act::OperationPanel => self.panel.visible = !self.panel.visible,
+            Act::AddGuide => {}
+        }
     }
 }

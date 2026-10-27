@@ -1390,6 +1390,13 @@ fn sweep(w: f32, h: f32) -> Vec<String> {
         if now.is_empty() {
             found.push(at(&format!("{what} opened nothing")));
         }
+        // The search itself must have found something to open.
+        if now
+            .iter()
+            .any(|(_, t, _)| *t == i18n::pseudo("Nothing matches."))
+        {
+            found.push(at(&format!("the search for {query:?} matched nothing")));
+        }
         let now = now
             .into_iter()
             .map(|(i, t, b)| {
