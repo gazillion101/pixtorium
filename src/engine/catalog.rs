@@ -830,6 +830,20 @@ pub const OPERATIONS: &[Operation] = &[
                 [255, 255, 255],
                 "Where the turned picture leaves gaps",
             ),
+            int(
+                "out_width",
+                0,
+                30000,
+                0,
+                "Then resize to this width (0 = as cropped)",
+            ),
+            int(
+                "out_height",
+                0,
+                30000,
+                0,
+                "Then resize to this height (0 = as cropped)",
+            ),
         ],
     },
     Operation {
@@ -2197,53 +2211,84 @@ pub fn run_mixed(
             "rotate" => transform::rotate(img, a.float("degrees")?, a.color("background")?)
                 .ok_or_else(|| crate::i18n::en_args("rotate: the result would be too large", &[])),
             "crop" => {
-                let (x, y, w, h) = (a.int("x")?, a.int("y")?, a.int("width")?, a.int("height")?);
-                let (x, y, w, h) = if w > 0 && h > 0 {
-                    // UX-114: a size with no position is cut from the middle
-                    // ("crop to a square" took the left part).
-                    let placed = a.v.contains_key("x") || a.v.contains_key("y");
-                    let (x, y) = if placed {
-                        (x, y)
+                let cropped: Result<Image, String> = (|| {
+                    let (x, y, w, h) =
+                        (a.int("x")?, a.int("y")?, a.int("width")?, a.int("height")?);
+                    let (x, y, w, h) = if w > 0 && h > 0 {
+                        // UX-114: a size with no position is cut from the middle
+                        // ("crop to a square" took the left part).
+                        let placed = a.v.contains_key("x") || a.v.contains_key("y");
+                        let (x, y) = if placed {
+                            (x, y)
+                        } else {
+                            ((img.w as i64 - w) / 2, (img.h as i64 - h) / 2)
+                        };
+                        (x, y, w as usize, h as usize)
                     } else {
-                        ((img.w as i64 - w) / 2, (img.h as i64 - h) / 2)
+                        let r = selection
+                            .and_then(mask_bounds)
+                            .ok_or("crop: give a rectangle or make a selection first")?;
+                        (r.x as i64, r.y as i64, r.w, r.h)
                     };
-                    (x, y, w as usize, h as usize)
-                } else {
-                    let r = selection
-                        .and_then(mask_bounds)
-                        .ok_or("crop: give a rectangle or make a selection first")?;
-                    (r.x as i64, r.y as i64, r.w, r.h)
-                };
-                let angle = a.float("angle")? as f32;
-                let inside = x >= 0 && y >= 0 && x as usize + w <= img.w && y as usize + h <= img.h;
-                if angle == 0.0 && inside {
-                    let r = Rect {
-                        x: x as usize,
-                        y: y as usize,
+                    let angle = a.float("angle")? as f32;
+                    let inside =
+                        x >= 0 && y >= 0 && x as usize + w <= img.w && y as usize + h <= img.h;
+                    if angle == 0.0 && inside {
+                        let r = Rect {
+                            x: x as usize,
+                            y: y as usize,
+                            w,
+                            h,
+                        };
+                        return transform::clip(img, r).ok_or_else(|| {
+                            crate::i18n::en_args(
+                                "crop: {rect} is outside the {w}x{h} image",
+                                &[("rect", &format!("{r:?}")), ("w", &img.w), ("h", &img.h)],
+                            )
+                        });
+                    }
+                    if crate::core::checked_area(w, h).is_none() {
+                        return Err(crate::i18n::en_args("crop: too large", &[]));
+                    }
+                    // Turned, or reaching past the picture (gaps get the
+                    // background).
+                    Ok(crate::ops::develop::geometry::rotated_crop(
+                        img,
+                        x as f32 + w as f32 / 2.0,
+                        y as f32 + h as f32 / 2.0,
                         w,
                         h,
-                    };
-                    return transform::clip(img, r).ok_or_else(|| {
-                        crate::i18n::en_args(
-                            "crop: {rect} is outside the {w}x{h} image",
-                            &[("rect", &format!("{r:?}")), ("w", &img.w), ("h", &img.h)],
-                        )
-                    });
+                        angle,
+                        a.color("background")?,
+                    ))
+                })();
+                let out = cropped?;
+                // UX-295: a size to end at (a post's, a thumbnail's).
+                let (ow, oh) = (a.int("out_width")? as usize, a.int("out_height")? as usize);
+                match (ow, oh) {
+                    (0, 0) => Ok(out),
+                    (ow, oh) => {
+                        let (ow, oh) = match (ow, oh) {
+                            (0, h) => (
+                                ((out.w * h) as f64 / out.h as f64).round().max(1.0) as usize,
+                                h,
+                            ),
+                            (w, 0) => (
+                                w,
+                                ((out.h * w) as f64 / out.w as f64).round().max(1.0) as usize,
+                            ),
+                            wh => wh,
+                        };
+                        if crate::core::checked_area(ow, oh).is_none() {
+                            return Err(crate::i18n::en_args("crop: too large", &[]));
+                        }
+                        Ok(if (ow, oh) == (out.w, out.h) {
+                            out
+                        } else {
+                            transform::resize(&out, ow, oh)
+                        })
+                    }
                 }
-                if crate::core::checked_area(w, h).is_none() {
-                    return Err(crate::i18n::en_args("crop: too large", &[]));
-                }
-                // Turned, or reaching past the picture (gaps get the
-                // background).
-                Ok(crate::ops::develop::geometry::rotated_crop(
-                    img,
-                    x as f32 + w as f32 / 2.0,
-                    y as f32 + h as f32 / 2.0,
-                    w,
-                    h,
-                    angle,
-                    a.color("background")?,
-                ))
             }
             _ => super::develop::run_geometry(op, &a, img)
                 .or_else(|| super::fx::run_geometry(op, &a, img, selection))
@@ -3824,6 +3869,31 @@ mod tests {
         assert_eq!(c.get(30, 30), [255, 0, 0], "the middle stays the middle");
         let c = crop(json!({"x": 0, "y": 0, "width": 60, "height": 60}));
         assert_eq!(c.get(50, 30), [255, 0, 0], "a given position is kept");
+    }
+
+    /// UX-295: a crop can end at a size: both given is exactly that, one is
+    /// that side with the proportions kept, and a turned crop too.
+    #[test]
+    fn a_crop_can_end_at_a_size() {
+        let img = Image::new(200, 100, [10, 20, 30]);
+        let crop = |p: serde_json::Value| {
+            run(
+                find("crop").unwrap(),
+                p.as_object().unwrap(),
+                &img,
+                None,
+                &Images::new(),
+            )
+            .unwrap()
+        };
+        let c = crop(json!({"width": 80, "height": 100, "out_width": 40, "out_height": 50}));
+        assert_eq!((c.w, c.h), (40, 50));
+        let c = crop(json!({"width": 100, "height": 100, "out_width": 25}));
+        assert_eq!((c.w, c.h), (25, 25), "the proportions are kept");
+        let c = crop(json!({"width": 100, "height": 50, "angle": 10.0, "out_height": 10}));
+        assert_eq!((c.w, c.h), (20, 10));
+        let c = crop(json!({"width": 100, "height": 50}));
+        assert_eq!((c.w, c.h), (100, 50), "no size asked: as cropped");
     }
 
     /// UX-109: Add border grows every side by `size` in the color given.

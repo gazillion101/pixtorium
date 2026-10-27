@@ -993,6 +993,8 @@ pub struct Export {
     pub long_side: usize,
     /// F-13: leave the photo's details (camera, copyright, location) out.
     pub strip_metadata: bool,
+    /// UX-296: put the watermark (`crate::watermark::current`) on the copy.
+    pub mark: bool,
 }
 
 impl Export {
@@ -1005,6 +1007,7 @@ impl Export {
                 quality: 85,
                 long_side: 2048,
                 strip_metadata: false,
+                mark: false,
             },
         ),
         (
@@ -1014,6 +1017,7 @@ impl Export {
                 quality: 100,
                 long_side: 0,
                 strip_metadata: false,
+                mark: false,
             },
         ),
         (
@@ -1023,6 +1027,7 @@ impl Export {
                 quality: 80,
                 long_side: 1080,
                 strip_metadata: false,
+                mark: false,
             },
         ),
         (
@@ -1032,6 +1037,7 @@ impl Export {
                 quality: 95,
                 long_side: 0,
                 strip_metadata: false,
+                mark: false,
             },
         ),
         (
@@ -1041,6 +1047,7 @@ impl Export {
                 quality: 85,
                 long_side: 2048,
                 strip_metadata: false,
+                mark: false,
             },
         ),
     ];
@@ -1083,6 +1090,11 @@ pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8
     } else {
         (rgb, alpha)
     };
+    // UX-296: after the scaling, so its size follows the copy's.
+    let (mut rgb, mut alpha) = (rgb, alpha);
+    if e.mark {
+        crate::watermark::apply(&mut rgb, &mut alpha, &crate::watermark::current());
+    }
     let transparent = alpha.data.iter().any(|&a| a < 255);
     let bytes = if e.format == Format::WebP && e.quality < 100 {
         // F-12: WebP has a quality too; below 100 the file is lossy.
@@ -1454,6 +1466,52 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// UX-296: an export carries the watermark only when asked, after the
+    /// scaling (so it follows the copy's size), and the picture is as it was.
+    #[test]
+    fn an_export_adds_the_watermark_only_when_asked() {
+        use crate::engine::layers::Stack;
+        let flat = Image::new(1200, 900, [60, 90, 120]);
+        let st = Stack::new(flat.clone());
+        crate::watermark::set(crate::watermark::Watermark {
+            text: "© Test".into(),
+            ..Default::default()
+        });
+        let e = Export {
+            format: Format::Png,
+            quality: 100,
+            long_side: 0,
+            strip_metadata: true,
+            mark: false,
+        };
+        let plain = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
+        assert_eq!(plain.px, flat.px, "not asked: untouched");
+        let marked = load_bytes(&export(&st, &Export { mark: true, ..e }).unwrap(), None).unwrap();
+        let n = marked
+            .px
+            .iter()
+            .zip(&flat.px)
+            .filter(|(a, b)| a != b)
+            .count();
+        assert!(n > 100, "{n}");
+        // Scaled down to a third: the letters shrink with it.
+        let small = load_bytes(
+            &export(
+                &st,
+                &Export {
+                    mark: true,
+                    long_side: 400,
+                    ..e
+                },
+            )
+            .unwrap(),
+            None,
+        )
+        .unwrap();
+        let k = small.px.iter().filter(|p| **p != [60, 90, 120]).count();
+        assert!(k > 10 && k * 4 < n, "{k} against {n}");
+    }
+
     #[test]
     fn export_scales_down_and_sets_quality() {
         use crate::engine::layers::Stack;
@@ -1467,6 +1525,7 @@ mod tests {
             quality: 30,
             long_side: 100,
             strip_metadata: false,
+            mark: false,
         };
         let small = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
         assert_eq!((small.w, small.h), (100, 50));
@@ -1476,6 +1535,7 @@ mod tests {
             &Export {
                 long_side: 0,
                 strip_metadata: false,
+                mark: false,
                 quality: 95,
                 ..e
             },
@@ -1490,6 +1550,7 @@ mod tests {
                 quality: 100,
                 long_side: 4000,
                 strip_metadata: false,
+                mark: false,
             },
         )
         .unwrap();
@@ -1556,6 +1617,7 @@ mod tests {
                 quality: 90,
                 long_side: 4,
                 strip_metadata: false,
+                mark: false,
             };
             assert!(
                 metadata::read(&export(&stack, &e).unwrap()).exif.is_some(),
@@ -1563,6 +1625,7 @@ mod tests {
             );
             let e = Export {
                 strip_metadata: true,
+                mark: false,
                 ..e
             };
             assert!(
@@ -1797,6 +1860,7 @@ mod tests {
             quality,
             long_side: 0,
             strip_metadata: false,
+            mark: false,
         };
         assert!(export(&stack, &e(80)).unwrap().len() * 3 < lossless.len());
         assert_eq!(export(&stack, &e(100)).unwrap(), lossless);

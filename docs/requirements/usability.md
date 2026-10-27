@@ -2266,6 +2266,32 @@ issues closed).
   has looks; each look changes a picture visibly and no two look alike; the
   chips show and hide the tiles.
 
+- **UX-295 Crop to a target: "Fit for".** The Crop tool's options have a
+  "Fit for" choice next to Proportions, with Any size and six targets: Portrait
+  post (1080 × 1350, 4 : 5), Square post (1080 × 1080), Story or Reel
+  (1080 × 1920, 9 : 16), Video thumbnail (1280 × 720), Link preview
+  (1200 × 630) and Pin (1000 × 1500, 2 : 3); the hover text says which
+  services use each. Choosing one sets the frame's proportions and the crop
+  ends at exactly that size (scaled up or down, one History step "Crop"); the
+  portrait / landscape button turns the target; choosing other proportions by
+  hand clears it. A whole-picture frame with a target still crops (to fit).
+  The `crop` operation gains `out_width` and `out_height` (0: as cropped; one
+  of them keeps the proportions), so the assistant and agents can do the same.
+  No menu gains an item.
+
+- **UX-296 Watermark.** File › Export and Batch convert have a "Watermark"
+  row: tick "Add a watermark" and give its text (a name, ©, an address), its
+  place (a corner or the center), light or dark letters, size (percent of the
+  picture's shorter side, so it looks alike on any picture) and strength. It
+  is put on the exported copy after the scaling, with a soft shade so it reads
+  on any picture; the picture itself and its file are not changed, and a
+  transparent picture shows the letters. The text and settings are kept in the
+  settings file (`[WATERMARK]`) and shared by Export and Batch convert; the
+  tick is per export. Letters the font cannot draw are named. No menu gains an
+  item. Tests: the letters land in their corner and nowhere else, scale with
+  the picture and stay on it, an export carries it only when asked, a batch
+  does, the settings round-trip, and the dialog's controls are named.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

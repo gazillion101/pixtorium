@@ -22,4 +22,5 @@ pub mod selection;
 pub mod storage;
 pub mod text;
 pub mod ui;
+pub mod watermark;
 pub mod web_start;

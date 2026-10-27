@@ -281,6 +281,8 @@ pub struct Tools {
     /// LC-5: the interface's language, once chosen in View › Language;
     /// until then the system's.
     pub language: Option<crate::i18n::Lang>,
+    /// UX-296: the watermark exports and batch conversions can add.
+    pub watermark: crate::watermark::Watermark,
     /// Serve MCP so AI agents can edit the open images.
     pub agents: bool,
     /// The first-run welcome has been seen (UX-44).
@@ -341,6 +343,7 @@ impl Default for Tools {
             backup: true,
             theme: egui::ThemePreference::Dark,
             language: None,
+            watermark: Default::default(),
             agents: false,
             onboarded: false,
             sample_next: 0,

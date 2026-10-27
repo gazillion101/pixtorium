@@ -215,6 +215,27 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(l) = get("VIEW", "LANGUAGE").and_then(|v| crate::i18n::Lang::from_tag(v)) {
         tools.language = Some(l);
     }
+    // UX-296: the watermark.
+    {
+        let w = &mut tools.watermark;
+        if let Some(t) = get("WATERMARK", "TEXT") {
+            w.text = t.replace("\\n", " ");
+        }
+        if let Some(c) =
+            get("WATERMARK", "CORNER").and_then(|v| crate::watermark::Corner::from_key(v))
+        {
+            w.corner = c;
+        }
+        if let Some(v) = num("WATERMARK", "SIZE") {
+            w.size = v.clamp(1, 40) as u8;
+        }
+        if let Some(v) = num("WATERMARK", "OPACITY") {
+            w.opacity = v.clamp(0, 100) as u8;
+        }
+        if let Some(v) = num("WATERMARK", "DARK") {
+            w.dark = v != 0;
+        }
+    }
     // UX-274.
     if let Some(v) = num("MODE", "PRESSURE") {
         tools.pressure = match v {
@@ -458,6 +479,19 @@ pub fn serialize(
     if let Some(l) = tools.language {
         let _ = writeln!(s, "LANGUAGE={}", l.tag());
     }
+    // UX-296: the watermark, once it has text.
+    if !tools.watermark.text.is_empty() {
+        let w = &tools.watermark;
+        let _ = writeln!(
+            s,
+            "\n[WATERMARK]\nTEXT={}\nCORNER={}\nSIZE={}\nOPACITY={}\nDARK={}",
+            w.text.replace('\n', " "),
+            w.corner.key(),
+            w.size,
+            w.opacity,
+            w.dark as u8
+        );
+    }
     // UX-179: saved brushes, one JSON line each.
     if !tools.brush_presets.is_empty() {
         let _ = writeln!(s, "\n[BRUSHES]");
@@ -572,6 +606,29 @@ mod tests {
         };
         let ini = parse(&serialize(&l, &p, false, &[]));
         assert_eq!(ini["VIEW"]["LANGUAGE"], "ru");
+        // UX-296: the watermark is kept once it has text.
+        assert!(!ini.contains_key("WATERMARK"));
+        let w = Tools {
+            watermark: crate::watermark::Watermark {
+                text: "© Igor".into(),
+                corner: crate::watermark::Corner::TopLeft,
+                size: 7,
+                opacity: 55,
+                dark: true,
+            },
+            ..Default::default()
+        };
+        let ini = parse(&serialize(&w, &p, false, &[]));
+        assert_eq!(ini["WATERMARK"]["TEXT"], "© Igor");
+        assert_eq!(ini["WATERMARK"]["CORNER"], "top-left");
+        assert_eq!(
+            (
+                &ini["WATERMARK"]["SIZE"][..],
+                &ini["WATERMARK"]["OPACITY"][..],
+                &ini["WATERMARK"]["DARK"][..]
+            ),
+            ("7", "55", "1")
+        );
         // Garbage is ignored rather than trusted.
         let bad =
             parse("[MODE]\nPENSIZE=999999999999999999999\nEDGE=x\nno equals sign\n[COLOR\nRED=-5");

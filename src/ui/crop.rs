@@ -43,12 +43,75 @@ impl Aspect {
         }
     }
 
+    /// The proportions of a size, in lowest terms (1080 × 1350 is 4 : 5).
+    pub fn of_size(w: usize, h: usize) -> Aspect {
+        fn gcd(a: usize, b: usize) -> usize {
+            if b == 0 { a } else { gcd(b, a % b) }
+        }
+        let g = gcd(w, h).max(1);
+        Aspect::Ratio((w / g) as f32, (h / g) as f32)
+    }
+
     pub fn swapped(self) -> Aspect {
         match self {
             Aspect::Ratio(a, b) => Aspect::Ratio(b, a),
             a => a,
         }
     }
+}
+
+/// UX-295: ready-made targets: the proportions and the size a crop ends at,
+/// for a post, a story, a thumbnail. Name, width, height, and what it is
+/// for (the hover text).
+pub const FITS: [(&str, usize, usize, &str); 6] = [
+    (
+        crate::i18n::n_("Portrait post"),
+        1080,
+        1350,
+        crate::i18n::n_("1080 × 1350, 4 : 5: Instagram and Facebook portrait posts"),
+    ),
+    (
+        crate::i18n::n_("Square post"),
+        1080,
+        1080,
+        crate::i18n::n_("1080 × 1080, 1 : 1: square posts and profile pictures"),
+    ),
+    (
+        crate::i18n::n_("Story or Reel"),
+        1080,
+        1920,
+        crate::i18n::n_("1080 × 1920, 9 : 16: stories, Reels, Shorts and TikTok"),
+    ),
+    (
+        crate::i18n::n_("Video thumbnail"),
+        1280,
+        720,
+        crate::i18n::n_("1280 × 720, 16 : 9: YouTube thumbnails and video covers"),
+    ),
+    (
+        crate::i18n::n_("Link preview"),
+        1200,
+        630,
+        crate::i18n::n_("1200 × 630: the picture shown with a shared link (Facebook, X, LinkedIn)"),
+    ),
+    (
+        crate::i18n::n_("Pin"),
+        1000,
+        1500,
+        crate::i18n::n_("1000 × 1500, 2 : 3: Pinterest pins"),
+    ),
+];
+
+/// The proportions of a target, and the size the crop ends at: the target's
+/// own, or turned when the frame is turned (portrait / landscape).
+pub fn fit_for(fit: usize, aspect: Aspect) -> Option<(usize, usize)> {
+    let (_, w, h, _) = *FITS.get(fit.checked_sub(1)?)?;
+    let portrait = matches!(aspect, Aspect::Ratio(a, b) if a < b);
+    Some(if portrait == (w < h) || w == h {
+        (w, h)
+    } else {
+        (h, w)
+    })
 }
 
 /// What a drag on the box does.

@@ -220,6 +220,7 @@ impl super::App {
             }
         }
         let mut open = true;
+        let mut wm = self.tools.watermark.clone();
         egui::Modal::new(egui::Id::new("batch")).show(ctx, |ui| {
             ui.heading(tr("Batch convert"));
             ui.label(
@@ -295,6 +296,9 @@ impl super::App {
                     ui.label(egui::RichText::new(tr("0 keeps the size; never enlarged")).weak());
                 });
                 ui.end_row();
+                // UX-296: the same watermark as File › Export.
+                super::export_ui::watermark_cells(ui, &mut wm, &mut d.export.mark);
+                ui.end_row();
             });
             ui.add_space(6.0);
             if let Some((p, _)) = &d.run {
@@ -315,6 +319,7 @@ impl super::App {
                         let (src, dst, e, q) =
                             (PathBuf::from(d.src.trim()), PathBuf::from(d.dst.trim()), d.export, p.clone());
                         let m = d.play.as_deref().and_then(macros::find);
+                        crate::watermark::set(wm.clone());
                         let rx = super::platform::spawn(move || convert_folder(&src, &dst, &e, m.as_ref(), &q));
                         d.run = Some((p, rx));
                         d.result = None;
@@ -329,6 +334,9 @@ impl super::App {
                 }
             });
         });
+        if wm != self.tools.watermark {
+            self.tools.watermark = wm;
+        }
         if open {
             self.batch = Some(d);
         }
@@ -369,6 +377,7 @@ mod tests {
             quality: 85,
             long_side: 100,
             strip_metadata: false,
+            mark: false,
         };
         let p = Arc::new(Progress::default());
         let r = convert_folder(&src, &dst, &e, None, &p).unwrap();
@@ -398,6 +407,38 @@ mod tests {
             r.summary()
                 .starts_with("Converted 2 pictures; 1 could not be:\nbroken.png: ")
         );
+    }
+
+    /// UX-296: with the watermark on, every converted picture carries it.
+    #[test]
+    fn a_batch_adds_the_watermark_when_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        for n in ["a.png", "b.png"] {
+            formats::save(&src.join(n), &Image::new(600, 400, [60, 90, 120]), None).unwrap();
+        }
+        // (the same as the export test's: both set the one watermark)
+        crate::watermark::set(crate::watermark::Watermark {
+            text: "© Test".into(),
+            ..Default::default()
+        });
+        let e = Export {
+            format: Format::Png,
+            quality: 100,
+            long_side: 0,
+            strip_metadata: true,
+            mark: true,
+        };
+        let r = convert_folder(&src, &dst, &e, None, &Arc::new(Progress::default())).unwrap();
+        assert_eq!(r.written.len(), 2, "{r:?}");
+        for n in ["a.png", "b.png"] {
+            let img = formats::load(&dst.join(n)).unwrap();
+            assert!(
+                img.px.iter().any(|p| *p != [60, 90, 120]),
+                "{n} has no mark"
+            );
+        }
     }
 
     /// UX-178, UX-18: a picture that opens with a note (cut short) is

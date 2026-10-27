@@ -1804,6 +1804,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         quality: quality.unwrap_or(90),
                         long_side,
                         strip_metadata: strip,
+                        mark: false,
                     };
                     let bytes =
                         formats::export(&stack, &e).map_err(|e| format!("cannot save: {e}"))?;

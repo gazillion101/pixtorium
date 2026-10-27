@@ -716,6 +716,8 @@ pub struct App {
     /// The crop tool's frame (for one image version).
     crop: Option<crop::CropBox>,
     crop_aspect: crop::Aspect,
+    /// UX-295: the target chosen for the crop: 0 none, else 1 + its place in `crop::FITS`.
+    crop_fit: usize,
     /// The prompt bar's assistant.
     #[cfg(not(target_arch = "wasm32"))]
     assist: assistant_ui::Assist,
@@ -1215,6 +1217,7 @@ impl App {
             hist: None,
             crop: None,
             crop_aspect: crop::Aspect::Free,
+            crop_fit: 0,
             #[cfg(not(target_arch = "wasm32"))]
             assist: assistant_ui::Assist::new(),
             #[cfg(target_arch = "wasm32")]
@@ -2709,7 +2712,8 @@ impl App {
         let Some(d) = self.docs.get(self.active) else {
             return;
         };
-        if b.is_whole(vec2(d.img.w as f32, d.img.h as f32)) {
+        let target = crop::fit_for(self.crop_fit, self.crop_aspect);
+        if b.is_whole(vec2(d.img.w as f32, d.img.h as f32)) && target.is_none() {
             self.message = Some(
                 tr("Drag the frame's edges or corners to crop, or outside it to straighten.")
                     .into(),
@@ -2717,7 +2721,12 @@ impl App {
             return;
         }
         if let Some(op) = catalog::find("crop") {
-            self.run_catalog(op, b.params());
+            let mut params = b.params();
+            if let Some((w, h)) = target {
+                params.insert("out_width".into(), serde_json::json!(w));
+                params.insert("out_height".into(), serde_json::json!(h));
+            }
+            self.run_catalog(op, params);
         }
         self.crop = None;
     }
@@ -6144,6 +6153,34 @@ impl App {
                         .clicked()
                     {
                         aspect = aspect.swapped();
+                    }
+                    // UX-295: a target sets the proportions and the size at once.
+                    let mut fit = self.crop_fit;
+                    let fit_name = match crop::FITS.get(fit.wrapping_sub(1)) {
+                        Some((n, ..)) => tr(n).to_string(),
+                        None => tr("Fit for").to_string(),
+                    };
+                    let combo = egui::ComboBox::from_id_salt("crop-fit")
+                        .width(110.0)
+                        .selected_text(fit_name)
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut fit, 0, tr("Any size"));
+                            for (k, (name, _, _, why)) in crop::FITS.iter().enumerate() {
+                                ui.selectable_value(&mut fit, k + 1, tr(name)).on_hover_text(tr(why));
+                            }
+                        })
+                        .response
+                        .on_hover_text(tr("Crop to the proportions and size a post, story or thumbnail needs"));
+                    widgets::named_combo(combo, tr("Fit for"));
+                    if fit != self.crop_fit {
+                        self.crop_fit = fit;
+                        if let Some((_, w, h, _)) = crop::FITS.get(fit.wrapping_sub(1)) {
+                            aspect = crop::Aspect::of_size(*w, *h);
+                        }
+                    } else if aspect != self.crop_aspect && aspect != self.crop_aspect.swapped() {
+                        // Other proportions by hand: no target any more
+                        // (portrait / landscape keeps it).
+                        self.crop_fit = 0;
                     }
                     let mut b = self.crop;
                     if aspect != self.crop_aspect {

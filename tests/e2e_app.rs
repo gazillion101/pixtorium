@@ -1696,6 +1696,40 @@ fn crop_tool_crops_and_straightens() {
     );
 }
 
+/// UX-295: a "Fit for" target crops to the proportions and ends at the size.
+#[test]
+fn crop_fits_a_picture_to_a_post_story_or_thumbnail() {
+    let mut r = start(&[("a.png", 1200, 900)], "");
+    r.h.key_press(egui::Key::C);
+    r.h.run_steps(2);
+    for (name, want) in [
+        ("Story or Reel", (1080, 1920)),
+        ("Portrait post", (1080, 1350)),
+        ("Video thumbnail", (1280, 720)),
+    ] {
+        r.h.get_by_label("Fit for").click();
+        r.h.run_steps(2);
+        r.h.get_by_label(name).click();
+        r.h.run_steps(3);
+        r.h.get_by_label("✔ Crop").click();
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!((o.tabs[0].1, o.tabs[0].2), want, "{name}: {o:?}");
+        // Back to the original for the next.
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+        assert_eq!(
+            (
+                r.h.state().observe().tabs[0].1,
+                r.h.state().observe().tabs[0].2
+            ),
+            (1200, 900)
+        );
+        r.h.key_press(egui::Key::C);
+        r.h.run_steps(2);
+    }
+}
+
 #[test]
 fn spot_healing_removes_a_blemish_with_a_click() {
     let dir = tempfile::tempdir().unwrap();
@@ -5971,6 +6005,50 @@ fn export_dialog_says_when_the_copy_is_scaled_down() {
     assert!(r2.h.get_all_by_label_contains("800 × 600").count() >= 1);
     r2.h.get_by_label("Cancel").click();
     r2.h.run_steps(2);
+}
+
+/// UX-296: Export has a watermark: its settings show only once it is
+/// ticked, every control is named, and the text is kept for next time.
+#[test]
+fn export_has_a_watermark_with_named_controls() {
+    let mut r = start(&[("a.png", 800, 600)], "");
+    let open = |r: &mut Run| {
+        r.h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::E,
+        );
+        r.h.run_steps(3);
+    };
+    open(&mut r);
+    assert!(
+        r.h.query_by_label("Watermark text").is_none(),
+        "hidden until ticked"
+    );
+    r.h.get_by_label("Add a watermark").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Watermark place");
+    r.h.get_by_label("Light");
+    r.h.get_by_label("Dark");
+    for name in ["Size", "Strength"] {
+        assert!(
+            r.h.query_all_by_label(name).any(|_| true),
+            "{name} is named"
+        );
+    }
+    r.h.get_by_label("Watermark text").click();
+    r.h.run_steps(1);
+    r.h.get_by_label("Watermark text").type_text("© Me");
+    r.h.run_steps(3);
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    // The text is kept: ticking it again shows it.
+    open(&mut r);
+    r.h.get_by_label("Add a watermark").click();
+    r.h.run_steps(3);
+    let v = r.h.get_by_label("Watermark text").accesskit_node().value();
+    assert_eq!(v.as_deref(), Some("© Me"));
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
 }
 
 /// UX-150: Select › Color Range… selects by closeness to the

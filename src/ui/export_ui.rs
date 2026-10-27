@@ -13,6 +13,8 @@ const FORMATS: [Format; 4] = [Format::Jpeg, Format::Png, Format::WebP, Format::S
 /// The file size Export expects (UX-59).
 pub struct ExportSize {
     settings: Export,
+    /// The watermark when it is on, so a changed one works the size out again.
+    mark_key: String,
     /// When the settings were last changed.
     since: f64,
     bytes: Option<usize>,
@@ -28,6 +30,62 @@ pub fn file_size(bytes: usize) -> String {
     }
 }
 
+/// UX-296: the watermark's rows, in File › Export and Batch convert: a tick
+/// to add it, and (ticked) its text, place, size and strength. `wm` is the
+/// one set watermark; `mark` is this export's choice to use it.
+pub fn watermark_cells(ui: &mut egui::Ui, wm: &mut crate::watermark::Watermark, mark: &mut bool) {
+    ui.label(tr("Watermark"));
+    ui.vertical(|ui| {
+        ui.checkbox(mark, tr("Add a watermark"));
+        if !*mark {
+            return;
+        }
+        let r = ui.add(
+            egui::TextEdit::singleline(&mut wm.text)
+                .hint_text(tr("© Your name, or a web address"))
+                .desired_width(230.0),
+        );
+        r.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, tr("Watermark text"))
+        });
+        ui.horizontal(|ui| {
+            let combo = egui::ComboBox::from_id_salt("watermark-place")
+                .width(110.0)
+                .selected_text(tr(wm.corner.title()))
+                .show_ui(ui, |ui| {
+                    for c in crate::watermark::Corner::ALL {
+                        ui.selectable_value(&mut wm.corner, c, tr(c.title()));
+                    }
+                });
+            widgets::named_combo(combo.response, tr("Watermark place"));
+            ui.selectable_value(&mut wm.dark, false, tr("Light"));
+            ui.selectable_value(&mut wm.dark, true, tr("Dark"));
+        });
+        for (name, value, range) in [
+            (tr("Size"), &mut wm.size, 1..=20u8),
+            (tr("Strength"), &mut wm.opacity, 5..=100u8),
+        ] {
+            ui.horizontal(|ui| {
+                let l = ui.label(name);
+                ui.add(egui::Slider::new(value, range).suffix("%"))
+                    .labelled_by(l.id);
+            });
+        }
+        if !wm.text.trim().is_empty() {
+            let missing = crate::text::missing_letters(&wm.text, "");
+            if !missing.is_empty() {
+                ui.label(
+                    RichText::new(tr_args(
+                        "The watermark's font cannot draw: {letters}",
+                        &[("letters", &missing.iter().collect::<String>())],
+                    ))
+                    .color(ui.visuals().warn_fg_color),
+                );
+            }
+        }
+    });
+}
+
 impl App {
     /// The Export window, while open. `e` is edited in place.
     pub(super) fn export_dialog(&mut self, ctx: &egui::Context, e: &mut Export) -> Option<bool> {
@@ -41,6 +99,9 @@ impl App {
             .get(self.active)
             .is_some_and(|d| !d.stack.metadata.is_empty());
         let mut result = None;
+        // UX-296: edited here, kept in the settings, used by the export.
+        let mut wm = self.tools.watermark.clone();
+        crate::watermark::set(wm.clone());
         let size = self.export_estimate(ctx, *e);
         // Modal, with Esc and Enter (UX-59).
         let keys_free = !ctx.egui_wants_keyboard_input();
@@ -65,14 +126,14 @@ impl App {
                     ui.label(tr("Preset"));
                     let current = Export::PRESETS
                         .iter()
-                        .find(|(_, p)| p == e)
+                        .find(|(_, p)| *p == Export { mark: false, ..*e })
                         .map_or(tr("Custom"), |(n, _)| tr(n));
                     let combo = egui::ComboBox::from_id_salt("export-preset")
                         .selected_text(current)
                         .show_ui(ui, |ui| {
                             for (name, p) in Export::PRESETS {
-                                if ui.selectable_label(*e == p, tr(name)).clicked() {
-                                    *e = p;
+                                if ui.selectable_label(Export { mark: false, ..*e } == p, tr(name)).clicked() {
+                                    *e = Export { mark: e.mark, ..p };
                                 }
                             }
                         });
@@ -122,6 +183,8 @@ impl App {
                         ui.label(RichText::new(tr("(0 = as is)")).weak());
                     });
                     ui.end_row();
+                    watermark_cells(ui, &mut wm, &mut e.mark);
+                    ui.end_row();
                     let (ow, oh) = formats::export_size(w, h, e.long_side);
                     ui.label(tr("Result"));
                     let kept = if formats::keeps_transparency(e.format) {
@@ -165,6 +228,10 @@ impl App {
                 }
             });
         });
+        if wm != self.tools.watermark {
+            self.tools.watermark = wm.clone();
+        }
+        crate::watermark::set(wm);
         if result.is_some() {
             self.export_size = None;
         }
@@ -175,15 +242,22 @@ impl App {
     /// background after the settings rest for a moment (UX-59).
     fn export_estimate(&mut self, ctx: &egui::Context, e: Export) -> Option<usize> {
         let now = ctx.input(|i| i.time);
+        let key = if e.mark {
+            format!("{:?}", self.tools.watermark)
+        } else {
+            String::new()
+        };
         let s = self.export_size.get_or_insert_with(|| ExportSize {
             settings: e,
+            mark_key: key.clone(),
             since: now,
             bytes: None,
             computing: None,
         });
-        if s.settings != e {
+        if s.settings != e || s.mark_key != key {
             *s = ExportSize {
                 settings: e,
+                mark_key: key,
                 since: now,
                 bytes: None,
                 computing: None,
