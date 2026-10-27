@@ -7909,6 +7909,20 @@ fn the_search_finds_every_operation_by_its_title() {
     assert!(missing.is_empty(), "not found by title: {missing:?}");
 }
 
+/// UX-291: people's words for a command find it ("deselect" for Select ›
+/// None), and the search deselects.
+#[test]
+fn the_search_deselects_by_its_everyday_name() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.key_press(egui::Key::A);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(3);
+    assert!(r.h.state().observe().selection.is_some(), "selected all");
+    r.palette("deselect");
+    r.settle();
+    assert!(r.h.state().observe().selection.is_none(), "deselected");
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.

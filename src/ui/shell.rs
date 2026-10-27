@@ -315,6 +315,11 @@ impl Entry {
                 "deformations deform curved mirror funhouse wave whirlpool convex concave",
             ),
             Entry::Cmd(_, Cmd::FlipV, _) => nc_("search words", "upside down"),
+            // UX-291: Select › None is what people call deselecting.
+            Entry::Cmd(_, Cmd::SelectNone, _) => nc_(
+                "search words",
+                "deselect select nothing clear selection remove selection",
+            ),
             Entry::Cmd(_, Cmd::Mosaic, _) => {
                 nc_("search words", "mosaic pixelate pixelated pixels blocks")
             }

@@ -2234,6 +2234,11 @@ issues closed).
   entries hold "and"). A test types every operation's title; the Gradient
   tool's operation and Pure deformation are found through their parents.
 
+- **UX-291 People's words find Deselect.** Typing "deselect" (or "clear
+  selection", "select nothing") in the command search finds Select › None
+  (Ctrl+D) and does it; the words are translated like the other search
+  words (found by trying everyday words in the search).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the
