@@ -1633,6 +1633,50 @@ fn the_shortcuts_window_keeps_its_close_button_on_screen() {
     i18n::set(Lang::En);
 }
 
+/// UX-293: in every language, the command search finds each operation by
+/// its title as the language writes it (not Arabic: the titles the program
+/// holds are shaped for display, which nobody types).
+#[test]
+fn the_search_finds_every_operation_by_its_translated_title() {
+    let _turn = one_at_a_time();
+    // Found through their parents (see UX-290).
+    const BY_THEIR_PARENT: [&str; 2] = ["gradient_line", "pure_deform"];
+    let mut found = Vec::new();
+    let mut tried = 0;
+    for tag in ["es", "fr", "de", "it", "ru", "zh-Hans", "ja"] {
+        let mut r = start_sized(
+            &format!("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE={tag}\n"),
+            true,
+            1400.0,
+            900.0,
+        );
+        for op in pixtorium::engine::catalog::all() {
+            if BY_THEIR_PARENT.contains(&op.name) {
+                continue;
+            }
+            let title = i18n::tr_ctx("operation", op.title).to_lowercase();
+            tried += 1;
+            r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+            r.h.run_steps(2);
+            r.h.event(egui::Event::Text(title.clone()));
+            r.h.run_steps(2);
+            if r.h.query_by_label(i18n::tr("Nothing matches.")).is_some() {
+                found.push(format!("{tag}: {} ({title:?})", op.name));
+            }
+            r.h.key_press(egui::Key::Escape);
+            r.h.run_steps(2);
+        }
+    }
+    i18n::set(Lang::En);
+    assert!(tried > 800, "only {tried} searches");
+    assert!(
+        found.is_empty(),
+        "{} not found:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
 /// The About box is as tall as its text, with no scroll bar, in every
 /// language in a window of ordinary height.
 #[test]

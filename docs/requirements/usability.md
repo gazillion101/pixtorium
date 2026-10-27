@@ -2244,6 +2244,11 @@ issues closed).
   (found by trying about two hundred everyday words in the command search;
   the words are translated like the other search words).
 
+- **UX-293 The search finds an operation by its title in every language.**
+  In each language except Arabic (whose shaped text a test cannot type), every
+  operation is found by its title as the language writes it, including
+  Resize and Rotate, which are menu commands too (a test searches all of them).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

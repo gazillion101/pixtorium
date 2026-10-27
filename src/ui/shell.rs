@@ -562,13 +562,26 @@ impl Entry {
                 catalog_ui::ui_description(o)
             )
             .to_lowercase(),
-            _ => format!(
-                "{} {} {} {}",
-                self.title(),
-                self.title_en(),
-                self.words_shown(),
-                self.words()
-            ),
+            _ => {
+                // UX-293: Image › Size and Rotate are also the operations
+                // "resize" and "rotate", which the language names its own way.
+                let also = match self {
+                    Entry::Cmd(_, Cmd::Size, _) => "resize",
+                    Entry::Cmd(_, Cmd::Rotate, _) => "rotate",
+                    _ => "",
+                };
+                let also = catalog::find(also)
+                    .map(|o| catalog_ui::ui_title(o).to_lowercase())
+                    .unwrap_or_default();
+                format!(
+                    "{} {} {} {} {}",
+                    self.title(),
+                    self.title_en(),
+                    self.words_shown(),
+                    self.words(),
+                    also
+                )
+            }
         }
     }
 }
