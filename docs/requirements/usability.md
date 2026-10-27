@@ -2205,6 +2205,10 @@ issues closed).
   partly; a test walks them all (a marker on a button or a value box in a
   slider is nested, not an overlap).
 
+- **UX-285 A long file name keeps its tab tidy.** A picture with a very
+  long name has a tab that stays inside the window and does not overlap the
+  next tab (a test opens one with a 200-character name).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

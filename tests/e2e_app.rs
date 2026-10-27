@@ -7781,6 +7781,42 @@ fn no_two_controls_of_an_operation_panel_overlap() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
+/// UX-285: a very long file name does not push the tab's close button or the
+/// next tab out of place.
+#[test]
+fn a_long_file_name_keeps_its_tab_tidy() {
+    let long = format!("{}.png", "a_very_long_picture_name_".repeat(8));
+    let mut r = start(&[(long.as_str(), 80, 60), ("b.png", 80, 60)], "");
+    r.h.run_steps(3);
+    let window = 1400.0;
+    let tabs: Vec<_> =
+        r.h.query_all_by(|n| n.role() == egui::accesskit::Role::Button)
+            .filter(|n| {
+                let b = n.rect();
+                b.min.y > 60.0 && b.max.y < 120.0 && b.min.x > 56.0
+            })
+            .map(|n| {
+                (
+                    n.accesskit_node().label().unwrap_or_default().to_string(),
+                    n.rect(),
+                )
+            })
+            .collect();
+    assert!(tabs.len() >= 2, "{tabs:?}");
+    for (name, rect) in &tabs {
+        assert!(rect.max.x <= window, "{name}: {rect:?} runs off the window");
+    }
+    for (i, (a, ra)) in tabs.iter().enumerate() {
+        for (b, rb) in &tabs[i + 1..] {
+            let both = ra.intersect(*rb);
+            assert!(
+                !(both.width() > 1.0 && both.height() > 1.0),
+                "{a} over {b}: {both:?}"
+            );
+        }
+    }
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.
