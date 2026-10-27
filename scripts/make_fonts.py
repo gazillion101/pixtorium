@@ -22,8 +22,13 @@ fonttools`):
                 languages by (简体中文, 日本語, العربية), always loaded, so the
                 list reads before any language's own font is.
 
-All three also carry ASCII. Layout tables are dropped: the toolkit draws
-glyph by glyph. The licenses are in assets/fonts/OFL-*.txt and NOTICE.
+All three also carry ASCII. Layout tables are dropped, since the text is
+joined and put in order before it is drawn (src/arabic.rs). The toolkit
+shapes what it draws and takes any Arabic letter, the Presentation Forms
+too, for text to join and turn round again, so each Arabic font also has
+every form at a private-use code point (plane 15, the same glyph), which
+the toolkit draws as it is: see `private_forms`, the mirror of `private` in
+src/arabic.rs. The licenses are in assets/fonts/OFL-*.txt and NOTICE.
 """
 import argparse, hashlib, pathlib, re, sys, tempfile, urllib.request
 
@@ -121,6 +126,31 @@ def arabic_forms_of(letters):
     return out
 
 
+def private_cp(cp):
+    """Where the font also draws the form `cp` (the same as src/arabic.rs)."""
+    if 0xFB50 <= cp <= 0xFDFF:
+        return 0xF0000 + cp - 0xFB50
+    if 0xFE70 <= cp <= 0xFEFF:
+        return 0xF0300 + cp - 0xFE70
+    return None
+
+
+def private_forms(font):
+    """Adds each Presentation Form's glyph at its private-use code point (a
+    format 12 table, for code points past the first plane)."""
+    from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
+
+    cmap = dict(font.getBestCmap())
+    for cp, glyph in list(cmap.items()):
+        p = private_cp(cp)
+        if p is not None:
+            cmap[p] = glyph
+    table = CmapSubtable.newSubtable(12)
+    table.platformID, table.platEncID, table.language = 3, 10, 0
+    table.cmap = cmap
+    font["cmap"].tables.append(table)
+
+
 def wanted(name):
     if name == "names-sc.otf":
         return set(NAMES_SC)
@@ -174,6 +204,8 @@ def main():
         s = subset.Subsetter(opts)
         s.populate(text="".join(sorted(chars)))
         s.subset(font)
+        if out.endswith("-ar.ttf"):
+            private_forms(font)
         subset.save_font(font, str(OUT / out), opts)
         n = len(TTFont(OUT / out).getBestCmap())
         print(f"{out}: {(OUT / out).stat().st_size} bytes, {n} characters")

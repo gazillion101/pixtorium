@@ -42,6 +42,18 @@ class TheFontsHaveWhatTheyAreCutFor(unittest.TestCase):
         for cp in list(range(0x621, 0x64B)) + list(range(0xFE80, 0xFEFD)):
             self.assertIn(chr(cp), have, hex(cp))
 
+    def test_arabic_has_each_form_at_its_private_use_code_point(self):
+        for name in ("noto-ar.ttf", "names-ar.ttf"):
+            cmap = TTFont(m.OUT / name).getBestCmap()
+            forms = [cp for cp in cmap if m.private_cp(cp) is not None]
+            self.assertGreater(len(forms), 20 if name == "names-ar.ttf" else 150)
+            for cp in forms:
+                self.assertEqual(cmap.get(m.private_cp(cp)), cmap[cp], hex(cp))
+        # The same code points src/arabic.rs puts out.
+        self.assertEqual(m.private_cp(0xFE8F), 0xF031F)
+        self.assertEqual(m.private_cp(0xFEFC), 0xF038C)
+        self.assertIsNone(m.private_cp(0x628))
+
     def test_the_licenses_are_shipped(self):
         for f in ("OFL-NotoSansCJK.txt", "OFL-NotoSansArabic.txt"):
             self.assertIn("SIL OPEN FONT LICENSE", (m.OUT / f).read_text().upper())

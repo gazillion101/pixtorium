@@ -342,7 +342,10 @@ mod tests {
 
     #[test]
     fn the_arabic_font_has_every_form_the_shaper_emits() {
-        let emitted: String = crate::arabic::emitted_chars().into_iter().collect();
+        let emitted: String = crate::arabic::emitted_chars()
+            .into_iter()
+            .map(crate::arabic::private)
+            .collect();
         assert_eq!(missing(font(Script::Ar), &emitted), Vec::<char>::new());
         // Plain letters, digits, punctuation and tatweel too.
         let plain: String = ('\u{621}'..='\u{64A}')

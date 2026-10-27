@@ -115,8 +115,8 @@ Pixtorium.
   drawable: a few glyphs of each are in the program in every language
   (8 KB). The fonts' licenses are in `assets/fonts/` and NOTICE.
 - **LC-13 Arabic** is written right to left with letters joined. The
-  interface toolkit draws neither, so Pixtorium joins the letters and puts
-  each line in reading order before drawing it, where a translation leaves
+  interface toolkit does not lay text out right to left, so Pixtorium joins
+  the letters and puts each line in reading order before drawing it, where a translation leaves
   `tr` (`src/arabic.rs`; cached by text, so it costs nothing per frame):
   each letter in its initial, medial, final or isolated form from the
   Presentation Forms blocks, with the lam-alef ligatures, then the line
@@ -124,9 +124,14 @@ Pixtorium.
   paragraph (a compact version: letters, numbers, separators, mirrored
   brackets). It is about 400 lines, with no dependencies, and adds a
   few KB to the program. Noto Sans Arabic (OFL), cut down to the Arabic
-  block and Presentation Forms (71 KB), is added like the Chinese and
-  Japanese fonts. Vowel marks are not drawn (the toolkit cannot place
-  them). **Not done:** the layout stays left to right (menus on the left,
+  block and Presentation Forms, is added like the Chinese and Japanese
+  fonts. Vowel marks are not drawn (the toolkit cannot place them).
+  The toolkit shapes what it draws itself, and takes Arabic letters,
+  Presentation Forms included, for right-to-left text to join and turn round
+  again: a line put in reading order here came out with its letters
+  scrambled. So `tr` hands the toolkit each form at a private-use code point
+  (plane 15) that the font also draws it at, a code point of no script that
+  is drawn as it is, left to right, in the order given (LC-17). **Not done:** the layout stays left to right (menus on the left,
   sliders growing to the right, labels left-aligned) **(ours: a mirrored
   layout needs right-to-left support in the toolkit itself; it is
   revisited when the toolkit has it)**; and a paragraph that wraps onto
@@ -246,3 +251,14 @@ their own; the numbered rules above are).
   they carry their own title and a close button named "Close" in the
   language, so no control is named in English in a translated window
   (the language test has no list of toolkit exceptions any more).
+
+- **LC-17 Arabic is read as it is written.** Every word of an Arabic
+  interface reads right: letters in the order and the forms of the writing
+  (initial, medial, final, isolated, the lam-alef ligature), words in right
+  to left order, Latin names, numbers and shortcuts in their own order
+  inside the line. A test lays out the words the toolkit is given and checks
+  each form is drawn once, in the order given, as wide as it is on its own
+  (`the_toolkit_draws_the_forms_in_the_order_given`; it fails when the
+  toolkit joins or reverses them again); others check the fonts have every
+  form at its private-use code point (`the_arabic_font_has_every_form_the_shaper_emits`,
+  scripts/test_fonts.py).

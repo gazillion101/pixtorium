@@ -318,6 +318,21 @@ pub fn reorder(chars: &[char]) -> Vec<char> {
         .collect()
 }
 
+/// The private-use code point the font draws a joined form at. The toolkit
+/// shapes the text it draws itself: Arabic letters, even the Presentation
+/// Forms, it takes for right-to-left text and turns round again, so the line
+/// ordered here would come out scrambled. A code point of no script is drawn
+/// as it is, in the order given, so each form has one of those in the font
+/// (the last plane's private-use area; no icon font uses it).
+pub fn private(c: char) -> char {
+    let cp = c as u32;
+    match cp {
+        0xFB50..=0xFDFF => char::from_u32(0xF0000 + cp - 0xFB50).unwrap_or(c),
+        0xFE70..=0xFEFF => char::from_u32(0xF0300 + cp - 0xFE70).unwrap_or(c),
+        _ => c,
+    }
+}
+
 /// A text ready to draw: each line (and what comes before a tab, where a
 /// menu item's shortcut follows) joined and put in visual order.
 /// Text with no Arabic letter in it is returned as it is.
@@ -334,7 +349,7 @@ pub fn shape(s: &str) -> String {
             Some(t) => line.split_at(t),
             None => (line, ""),
         };
-        out.extend(reorder(&join_letters(text)));
+        out.extend(reorder(&join_letters(text)).into_iter().map(private));
         out.push_str(tail);
     }
     out
@@ -380,8 +395,12 @@ pub fn emitted_chars() -> Vec<char> {
 mod tests {
     use super::*;
 
+    /// What `shape` puts out for these presentation forms.
     fn s(chars: &[u32]) -> String {
-        chars.iter().map(|c| char::from_u32(*c).unwrap()).collect()
+        chars
+            .iter()
+            .map(|c| private(char::from_u32(*c).unwrap()))
+            .collect()
     }
 
     /// LC-14: Latin words, addresses and numbers after them keep their
@@ -454,9 +473,9 @@ mod tests {
     #[test]
     fn latin_run_keeps_its_order_inside_arabic() {
         // alef, "Photoshop", beh: read right to left, so beh is at the left.
-        let want: String = std::iter::once('\u{FE8F}')
+        let want: String = std::iter::once(private('\u{FE8F}'))
             .chain(" Photoshop ".chars())
-            .chain(std::iter::once('\u{FE8D}'))
+            .chain(std::iter::once(private('\u{FE8D}')))
             .collect();
         assert_eq!(shape("ا Photoshop ب"), want);
     }
@@ -498,7 +517,7 @@ mod tests {
     #[test]
     fn lines_and_shortcuts_are_separate() {
         let out = shape("ب\nب");
-        assert_eq!(out, format!("{0}\n{0}", '\u{FE8F}'));
+        assert_eq!(out, format!("{0}\n{0}", private('\u{FE8F}')));
         assert!(shape("ب\tCtrl+B").ends_with("\tCtrl+B"));
     }
 
@@ -512,5 +531,42 @@ mod tests {
                 "{c:?}"
             );
         }
+    }
+
+    /// The toolkit lays out what `shape` gives it glyph for glyph, left to
+    /// right in the order given: each form is as wide as it is on its own,
+    /// and there is no glyph more or fewer than there are characters.
+    #[test]
+    fn the_toolkit_draws_the_forms_in_the_order_given() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(crate::fonts::definitions(crate::i18n::Lang::Ar));
+        let _ = ctx.run_ui(Default::default(), |ui| {
+            let widths = |t: &str| -> Vec<f32> {
+                let g = ui.painter().layout_no_wrap(
+                    t.to_string(),
+                    egui::FontId::proportional(14.0),
+                    egui::Color32::WHITE,
+                );
+                g.rows[0].glyphs.iter().map(|g| g.advance_width).collect()
+            };
+            let mut checked = 0;
+            for w in [
+                "مساعدة",
+                "تحرير",
+                "عرض",
+                "صورة",
+                "ملف",
+                "التأثيرات",
+                "سلام",
+                "الوكلاء",
+                "مرشحات",
+            ] {
+                let t = shape(w);
+                let alone: Vec<f32> = t.chars().flat_map(|c| widths(&c.to_string())).collect();
+                assert_eq!(widths(&t), alone, "{w}");
+                checked += alone.len();
+            }
+            assert!(checked > 40);
+        });
     }
 }
