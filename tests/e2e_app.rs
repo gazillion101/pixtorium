@@ -7731,6 +7731,56 @@ fn every_tool_strip_has_named_controls() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
+/// UX-283: no two controls of an operation's panel overlap.
+#[test]
+fn no_two_controls_of_an_operation_panel_overlap() {
+    use egui::accesskit::Role;
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let mut bad = Vec::new();
+    for op in pixtorium::engine::catalog::all() {
+        r.h.state_mut().open_operation_for_test(op.name);
+        r.h.run_steps(2);
+        let rects: Vec<(String, egui::Rect)> =
+            r.h.query_all_by(|n| {
+                matches!(
+                    n.role(),
+                    Role::Button
+                        | Role::Slider
+                        | Role::ComboBox
+                        | Role::CheckBox
+                        | Role::TextInput
+                        | Role::SpinButton
+                )
+            })
+            .map(|n| {
+                (
+                    format!(
+                        "{:?} {:?}",
+                        n.accesskit_node().role(),
+                        n.accesskit_node().label().unwrap_or_default()
+                    ),
+                    n.rect(),
+                )
+            })
+            .collect();
+        for (i, (a, ra)) in rects.iter().enumerate() {
+            for (b, rb) in &rects[i + 1..] {
+                let both = ra.intersect(*rb);
+                // A marker on a button, a value box in a slider: one holds the other.
+                let nested = ra.contains_rect(*rb) || rb.contains_rect(*ra);
+                if !nested && both.width() > 2.0 && both.height() > 2.0 {
+                    bad.push(format!("{}: {a} over {b}: {both:?}", op.name));
+                }
+            }
+        }
+        if let Some(c) = r.h.query_by_label("Cancel") {
+            c.click();
+            r.h.run_steps(2);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.

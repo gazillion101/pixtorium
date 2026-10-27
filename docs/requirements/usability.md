@@ -2200,6 +2200,11 @@ issues closed).
   combos, check boxes), so assistive tools and the driver can find them; two
   tests walk them all (the prompt bar's field is the one known exception).
 
+- **UX-283 No two controls overlap.** In every catalog operation's panel
+  no two controls (buttons, sliders, combos, check boxes, fields) overlap
+  partly; a test walks them all (a marker on a button or a value box in a
+  slider is nested, not an overlap).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the
