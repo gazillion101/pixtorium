@@ -4667,6 +4667,23 @@ fn a_strip_slider_is_named_before_it() {
 }
 
 #[test]
+fn the_assistant_intro_does_not_run_under_its_buttons() {
+    // docs/requirements/usability.md UX-279.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    r.h.state_mut().set_provider_for_test("anthropic");
+    r.h.get_by_label_contains("Assistant").click();
+    r.settle();
+    let words = r.h.get_by_label_contains("nothing is sent until").rect();
+    for name in ["Model settings", "New conversation"] {
+        let button = r.h.get_by_label(name).rect();
+        assert!(
+            !words.intersects(button),
+            "{name}: {button:?} over {words:?}"
+        );
+    }
+}
+
+#[test]
 fn black_hole_and_splash_have_their_new_settings() {
     // docs/requirements/usability.md UX-239.
     let mut r = start(&[("a.png", 160, 120)], "");

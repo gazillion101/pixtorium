@@ -2179,6 +2179,11 @@ issues closed).
   and the shape tools (Width, Corners) had their names after the value box
   (found in QA). All now read name, then slider.
 
+- **UX-279 The Assistant tab's intro does not run under its buttons.** The
+  line saying where the assistant runs wraps in the room left of the
+  Model settings and New conversation buttons, never beneath them (found in
+  QA: "…go to th" was covered by the gear).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

@@ -7992,6 +7992,13 @@ impl App {
         self.tools.brush_angle = angle;
     }
 
+    #[doc(hidden)]
+    /// The assistant's provider, as the settings choose it (tests).
+    pub fn set_provider_for_test(&mut self, id: &str) {
+        self.tools.model.provider = id.into();
+        self.tools.model.key.clear();
+    }
+
     /// Whether the active layer is still a text layer (L-52 in tests).
     pub fn active_is_text_for_test(&self) -> bool {
         self.docs

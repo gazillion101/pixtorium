@@ -541,9 +541,25 @@ impl App {
         let a = &mut self.assist;
         let disc = &mut self.discovery;
         let model = &mut self.tools.model;
-        ui.horizontal(|ui| {
-            // UX-85: where it runs first; the engine's name after.
-            ui.vertical(|ui| {
+        // UX-279: the two buttons take their room first; the words wrap in
+        // what is left, so they never run under the buttons.
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            let bin = ui.add_enabled(!a.busy(), egui::Button::new(icon::TRASH));
+            if super::widgets::named(bin, tr("New conversation"))
+                .on_hover_text(tr("New conversation"))
+                .clicked()
+            {
+                a.clear();
+            }
+            let gear = ui.selectable_label(a.show_settings, icon::GEAR);
+            if super::widgets::named(gear, tr("Model settings"))
+                .on_hover_text(tr("Model settings"))
+                .clicked()
+            {
+                a.show_settings = !a.show_settings;
+            }
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                // UX-85: where it runs first; the engine's name after.
                 ui.label(assistant::where_it_runs_shown(
                     &model.provider,
                     !model.key.trim().is_empty(),
@@ -553,22 +569,6 @@ impl App {
                         .weak()
                         .small(),
                 );
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let bin = ui.add_enabled(!a.busy(), egui::Button::new(icon::TRASH));
-                if super::widgets::named(bin, tr("New conversation"))
-                    .on_hover_text(tr("New conversation"))
-                    .clicked()
-                {
-                    a.clear();
-                }
-                let gear = ui.selectable_label(a.show_settings, icon::GEAR);
-                if super::widgets::named(gear, tr("Model settings"))
-                    .on_hover_text(tr("Model settings"))
-                    .clicked()
-                {
-                    a.show_settings = !a.show_settings;
-                }
             });
         });
         // What Ollama offers, for Automatic and Ollama.
