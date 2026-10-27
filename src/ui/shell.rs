@@ -287,7 +287,10 @@ impl Entry {
                 "search words",
                 "resize scale dimensions shrink smaller bigger",
             ),
-            Entry::Cmd(_, Cmd::Rotate, _) => nc_("search words", "turn 90 180 sideways"),
+            Entry::Cmd(_, Cmd::Rotate, _) => nc_(
+                "search words",
+                "turn 90 180 sideways left right clockwise counterclockwise",
+            ),
             Entry::Cmd(_, Cmd::Export, _) => nc_(
                 "search words",
                 "save jpg jpeg png webp download share email web print",
@@ -320,9 +323,10 @@ impl Entry {
                 "search words",
                 "deselect select nothing clear selection remove selection",
             ),
-            Entry::Cmd(_, Cmd::Mosaic, _) => {
-                nc_("search words", "mosaic pixelate pixelated pixels blocks")
-            }
+            Entry::Cmd(_, Cmd::Mosaic, _) => nc_(
+                "search words",
+                "mosaic pixelate pixelated pixels blocks censor redact hide",
+            ),
             Entry::Cmd(_, Cmd::HandDrawing, _) => {
                 nc_("search words", "sketch drawing pencil cartoon")
             }

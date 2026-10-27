@@ -2239,6 +2239,11 @@ issues closed).
   (Ctrl+D) and does it; the words are translated like the other search
   words (found by trying everyday words in the search).
 
+- **UX-292 Everyday phrasings find Rotate and Pixelate.** "Rotate left",
+  "rotate clockwise" find Rotate; "censor", "redact", "hide" find Pixelate
+  (found by trying about two hundred everyday words in the command search;
+  the words are translated like the other search words).
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the
