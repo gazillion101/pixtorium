@@ -5809,6 +5809,8 @@ impl App {
         let ruler_now = self.ruler_line();
         let mut brush_pick: Option<BrushPick> = None;
         self.brush_name = self.brush_effect_name();
+        // UX-276: a window narrower than the strip scrolls it sideways.
+        egui::ScrollArea::horizontal().auto_shrink([false, true]).show(ui, |ui| {
         ui.horizontal(|ui| {
             // The same height for every tool, so the picture stays put
             // when the tool changes (UX-32).
@@ -5860,7 +5862,7 @@ impl App {
                     ui.label(tr("Paints with"));
                     // B-1: the effect selector.
                     egui::ComboBox::from_id_salt("brush-effect")
-                        .width(150.0)
+                        .width(120.0)
                         .height(480.0)
                         .selected_text(tr_str(&self.brush_name))
                         .show_ui(ui, |ui| {
@@ -5908,7 +5910,7 @@ impl App {
                     let size_label = ui.label(tr("Size"));
                     let before = t.pen_size;
                     // UX-276: a short slider; the strip has to fit a laptop.
-                    ui.spacing_mut().slider_width = 110.0;
+                    ui.spacing_mut().slider_width = 90.0;
                     ui.add(egui::Slider::new(&mut t.pen_size, tools::PEN_RANGE).logarithmic(true).suffix(tr(" px")))
                         .labelled_by(size_label.id)
                         .on_hover_text(tr("Brush size ([ and ] change it)"));
@@ -6220,6 +6222,7 @@ impl App {
                 }
             });
             }
+        });
         });
         match preset_save {
             Some(name) if !name.is_empty() => self.save_brush_preset(&name),
