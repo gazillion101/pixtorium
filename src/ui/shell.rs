@@ -1398,6 +1398,10 @@ impl App {
                 });
             widgets::named_combo(combo.response, tr("Blend mode"));
             let mut o = self.panel.mix.opacity as u32;
+            // UX-309: in a narrow panel the slider takes what is left (the
+            // value box needs about 60 points), not more.
+            let room = (ui.available_width() - 60.0).max(30.0);
+            ui.spacing_mut().slider_width = ui.spacing().slider_width.min(room);
             let r = ui.add(egui::Slider::new(&mut o, 0..=100).suffix("%"));
             if widgets::named_slider(r, tr("Blend amount"), o as f64).changed() {
                 self.panel.mix.opacity = o as u8;

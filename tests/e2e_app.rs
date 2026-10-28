@@ -1366,6 +1366,24 @@ fn a_narrow_window_shortens_the_panels_description() {
     );
 }
 
+/// UX-309: in a narrow window the Blend row fits the panel: its slider
+/// does not run off the right edge (no sideways scrolling).
+#[test]
+fn a_narrow_window_fits_the_blend_row() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.set_size(egui::vec2(390.0, 800.0));
+    r.h.run_steps(4);
+    r.palette("Light");
+    r.settle();
+    let slider =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Blend amount")
+            .rect();
+    assert!(
+        slider.right() <= 390.0 - 4.0,
+        "the Blend slider ends inside the window: {slider:?}"
+    );
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

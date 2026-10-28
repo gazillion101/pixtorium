@@ -2384,10 +2384,12 @@ issues closed).
   its first sentence (or its first 110 characters), with a More button that
   shows all of it and a Less button that folds it again, so the controls
   and the histogram are in view without scrolling past a paragraph. A wide
-  window shows the whole description as before. Not done (rest of #511): the
-  Blend row running off the right edge, and giving the panel more of the
-  height. Tests: the first sentence is cut cleanly; at 390 points wide the
-  long text is hidden and More shows it (#511).
+  window shows the whole description as before. The Blend row's slider takes
+  the room that is left, so it ends inside the window (no sideways
+  scrolling). Not done (rest of #511): giving the panel more of the height.
+  Tests: the first sentence is cut cleanly; at 390 points wide the long text
+  is hidden and More shows it, and the Blend slider ends inside the window
+  (#511).
 
 - **UX-308 Output sharpening in Export.** File › Export has a Sharpen
   choice, None (the start), Low, Standard or High, applied to the copy after
