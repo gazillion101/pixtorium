@@ -2386,8 +2386,8 @@ issues closed).
   differences under 2 levels alone, so flat areas and fine noise stay as
   they are. The original is not touched, and nothing changes unless it is
   chosen. `save_image` takes `sharpen` (none, low, standard, high) with the
-  other export options, and names the choices when given another. Not done:
-  the Batch convert dialog. Tests: edges lift by level and flat areas and
+  other export options, and names the choices when given another. Batch
+  convert has the same choice. Tests: edges lift by level and flat areas and
   noise do not; the tool's option changes the copy and refuses a wrong
   value; the dialog offers the choice (#510).
 

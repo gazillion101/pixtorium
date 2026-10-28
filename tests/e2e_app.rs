@@ -1328,6 +1328,15 @@ fn export_offers_output_sharpening() {
     );
 }
 
+/// UX-308: Batch convert has the same Sharpen choice as Export.
+#[test]
+fn batch_convert_offers_output_sharpening() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["Batch convert…"]);
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Sharpen");
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

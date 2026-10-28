@@ -296,6 +296,8 @@ impl super::App {
                     ui.label(egui::RichText::new(tr("0 keeps the size; never enlarged")).weak());
                 });
                 ui.end_row();
+                // UX-308: the same output sharpening as File › Export.
+                super::export_ui::sharpen_row(ui, &mut d.export.sharpen);
                 // UX-296: the same watermark as File › Export.
                 super::export_ui::watermark_cells(ui, &mut wm, &mut d.export.mark);
                 ui.end_row();

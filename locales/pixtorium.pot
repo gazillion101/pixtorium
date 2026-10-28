@@ -1879,7 +1879,7 @@ msgid "{done} of {total} MB"
 msgstr ""
 
 #: src/ui/ai_ui.rs:258 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:168
-#: src/ui/export_ui.rs:280 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
+#: src/ui/export_ui.rs:260 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6665
 #: src/ui/mod.rs:6717 src/ui/mod.rs:6753 src/ui/mod.rs:6785 src/ui/mod.rs:6815
@@ -2275,7 +2275,7 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:330
+#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:332
 #: src/ui/mod.rs:6533 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr ""
@@ -2395,7 +2395,7 @@ msgid "Macro"
 msgstr ""
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:280
-#: src/ui/export_ui.rs:214 src/ui/export_ui.rs:221 src/ui/mod.rs:6337
+#: src/ui/export_ui.rs:408 src/ui/export_ui.rs:415 src/ui/mod.rs:6337
 msgid "None"
 msgstr ""
 
@@ -2427,7 +2427,7 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:231
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:211
 msgid "Longest side"
 msgstr ""
 
@@ -2435,15 +2435,15 @@ msgstr ""
 msgid "0 keeps the size; never enlarged"
 msgstr ""
 
-#: src/ui/batch.rs:308
+#: src/ui/batch.rs:310
 msgid "{done} of {total}"
 msgstr ""
 
-#: src/ui/batch.rs:317
+#: src/ui/batch.rs:319
 msgid "Convert"
 msgstr ""
 
-#: src/ui/batch.rs:327 src/ui/mod.rs:5150 src/ui/mod.rs:7278
+#: src/ui/batch.rs:329 src/ui/mod.rs:5150 src/ui/mod.rs:7278
 #: src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr ""
@@ -3014,7 +3014,7 @@ msgstr ""
 msgid "The watermark's font cannot draw: {letters}"
 msgstr ""
 
-#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:365 src/ui/mod.rs:7698
+#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:345 src/ui/mod.rs:7698
 msgid "Export"
 msgstr ""
 
@@ -3062,64 +3062,64 @@ msgstr ""
 msgid "Keep camera, copyright, location"
 msgstr ""
 
-#: src/ui/export_ui.rs:211 src/ui/export_ui.rs:229 src/ui/mod.rs:156
-msgid "Sharpen"
-msgstr ""
-
-#: src/ui/export_ui.rs:215 src/ui/export_ui.rs:222
-msgid "Low"
-msgstr ""
-
-#: src/ui/export_ui.rs:216 src/ui/export_ui.rs:223
-msgid "Standard"
-msgstr ""
-
-#: src/ui/export_ui.rs:217 src/ui/export_ui.rs:224
-msgid "High"
-msgstr ""
-
-#: src/ui/export_ui.rs:237
+#: src/ui/export_ui.rs:217
 msgid "(0 = as is)"
 msgstr ""
 
-#: src/ui/export_ui.rs:243
+#: src/ui/export_ui.rs:223
 msgid "Result"
 msgstr ""
 
-#: src/ui/export_ui.rs:245
+#: src/ui/export_ui.rs:225
 msgid ", transparency kept"
 msgstr ""
 
-#: src/ui/export_ui.rs:252
+#: src/ui/export_ui.rs:232
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr ""
 
-#: src/ui/export_ui.rs:262
+#: src/ui/export_ui.rs:242
 msgid "File size"
 msgstr ""
 
-#: src/ui/export_ui.rs:264
+#: src/ui/export_ui.rs:244
 msgid "about {size}"
 msgstr ""
 
-#: src/ui/export_ui.rs:265
+#: src/ui/export_ui.rs:245
 msgid "working it out…"
 msgstr ""
 
-#: src/ui/export_ui.rs:272 src/ui/mod.rs:5164 src/ui/shell.rs:681
+#: src/ui/export_ui.rs:252 src/ui/mod.rs:5164 src/ui/shell.rs:681
 msgid "Export…"
 msgstr ""
 
-#: src/ui/export_ui.rs:355 src/ui/export_ui.rs:393 src/ui/export_ui.rs:398
+#: src/ui/export_ui.rs:335 src/ui/export_ui.rs:373 src/ui/export_ui.rs:378
 msgid "Can't export: {err}"
 msgstr ""
 
-#: src/ui/export_ui.rs:377
+#: src/ui/export_ui.rs:357
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr ""
 
-#: src/ui/export_ui.rs:384
+#: src/ui/export_ui.rs:364
 msgid "Exported {path} ({kb} KB){scaled}."
+msgstr ""
+
+#: src/ui/export_ui.rs:405 src/ui/export_ui.rs:423 src/ui/mod.rs:156
+msgid "Sharpen"
+msgstr ""
+
+#: src/ui/export_ui.rs:409 src/ui/export_ui.rs:416
+msgid "Low"
+msgstr ""
+
+#: src/ui/export_ui.rs:410 src/ui/export_ui.rs:417
+msgid "Standard"
+msgstr ""
+
+#: src/ui/export_ui.rs:411 src/ui/export_ui.rs:418
+msgid "High"
 msgstr ""
 
 #: src/ui/generative_ui.rs:96

@@ -207,27 +207,7 @@ impl App {
                         e.strip_metadata = !keep;
                         ui.end_row();
                     }
-                    // UX-308: after the scaling a copy wants a little sharpening.
-                    ui.label(tr("Sharpen"));
-                    let combo = egui::ComboBox::from_id_salt("export-sharpen")
-                        .selected_text(match e.sharpen {
-                            0 => tr("None"),
-                            1 => tr("Low"),
-                            2 => tr("Standard"),
-                            _ => tr("High"),
-                        })
-                        .show_ui(ui, |ui| {
-                            for (v, n) in [
-                                (0u8, tr("None")),
-                                (1, tr("Low")),
-                                (2, tr("Standard")),
-                                (3, tr("High")),
-                            ] {
-                                ui.selectable_value(&mut e.sharpen, v, n);
-                            }
-                        });
-                    widgets::named_combo(combo.response, tr("Sharpen"));
-                    ui.end_row();
+                    sharpen_row(ui, &mut e.sharpen);
                     let l = ui.label(tr("Longest side"));
                     ui.horizontal(|ui| {
                         let mut v = e.long_side as u32;
@@ -398,6 +378,31 @@ impl App {
             self.message = Some(tr_args("Can't export: {err}", &[("err", &err)]));
         }
     }
+}
+
+/// UX-308: the Sharpen row of File › Export and Batch convert: the combo
+/// for the output sharpening level (0 none, 1 low, 2 standard, 3 high).
+pub fn sharpen_row(ui: &mut egui::Ui, level: &mut u8) {
+    ui.label(tr("Sharpen"));
+    let combo = egui::ComboBox::from_id_salt("export-sharpen")
+        .selected_text(match *level {
+            0 => tr("None"),
+            1 => tr("Low"),
+            2 => tr("Standard"),
+            _ => tr("High"),
+        })
+        .show_ui(ui, |ui| {
+            for (v, n) in [
+                (0u8, tr("None")),
+                (1, tr("Low")),
+                (2, tr("Standard")),
+                (3, tr("High")),
+            ] {
+                ui.selectable_value(level, v, n);
+            }
+        });
+    widgets::named_combo(combo.response, tr("Sharpen"));
+    ui.end_row();
 }
 
 #[cfg(test)]
