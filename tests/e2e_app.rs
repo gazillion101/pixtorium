@@ -1296,6 +1296,23 @@ fn light_shows_a_live_histogram_with_the_clipped_shares() {
     assert_ne!(before, after, "the histogram follows the preview");
 }
 
+/// UX-307: View › Show clipping turns the clipped highlights and shadows
+/// painted over the picture on and off, from the menu and the command search.
+#[test]
+fn show_clipping_toggles_from_the_menu_and_the_search() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    assert!(!r.h.state().observe().clipping);
+    menu(&mut r, "View", &["Show clipping"]);
+    r.settle();
+    assert!(r.h.state().observe().clipping, "on from the menu");
+    r.palette("Show clipping");
+    r.settle();
+    assert!(
+        !r.h.state().observe().clipping,
+        "off from the command search"
+    );
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

@@ -23,6 +23,31 @@ pub fn histogram(img: &Image) -> Histogram {
     h
 }
 
+/// UX-307: the overlay that marks the clipped highlights (red) and shadows
+/// (blue) of `img`: a pixel whose luminance is 253 or more, or 2 or less,
+/// as the clipped shares count them. Reduced to at most `max_side` pixels
+/// a side, a block marked if any pixel in it is (so a lone one still
+/// shows). Returns (width, height, RGBA pixels).
+pub fn clipping_overlay(img: &Image, max_side: usize) -> (usize, usize, Vec<[u8; 4]>) {
+    let block = img.w.max(img.h).div_ceil(max_side.max(1)).max(1);
+    let (w, h) = (img.w.div_ceil(block), img.h.div_ceil(block));
+    let mut out = vec![[0u8; 4]; w * h];
+    for y in 0..img.h {
+        for x in 0..img.w {
+            let p = img.px[y * img.w + x];
+            let l =
+                (0.2126 * p[0] as f32 + 0.7152 * p[1] as f32 + 0.0722 * p[2] as f32 + 0.5) as u32;
+            let o = &mut out[(y / block) * w + x / block];
+            if l >= 253 {
+                *o = [255, 40, 40, 210];
+            } else if l <= 2 && o[3] == 0 {
+                *o = [60, 90, 255, 210];
+            }
+        }
+    }
+    (w, h, out)
+}
+
 /// The operations whose panels show the picture's histogram (UX-305).
 pub const HISTOGRAM_PANELS: &[&str] = &[
     "light",
@@ -409,6 +434,29 @@ pub fn levels_editor(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_clipping_overlay_marks_highlights_red_and_shadows_blue() {
+        let mut img = Image::new(8, 4, [128, 128, 128]);
+        img.px[0] = [255, 255, 255];
+        img.px[1] = [0, 0, 0];
+        img.px[2] = [254, 254, 254];
+        let (w, h, o) = clipping_overlay(&img, 100);
+        assert_eq!((w, h), (8, 4));
+        assert_eq!(o[0], [255, 40, 40, 210], "a clipped highlight is red");
+        assert_eq!(o[1], [60, 90, 255, 210], "a clipped shadow is blue");
+        assert_eq!(o[2], [255, 40, 40, 210], "near white counts as clipped");
+        assert_eq!(o[3], [0, 0, 0, 0], "mid gray is not marked");
+        // Reduced: a lone clipped pixel still marks its block, and the
+        // highlight wins over a shadow in one block.
+        let mut big = Image::new(40, 20, [128, 128, 128]);
+        big.px[5 * 40 + 7] = [255, 255, 255];
+        big.px[5 * 40 + 6] = [0, 0, 0];
+        let (w, h, o) = clipping_overlay(&big, 10);
+        assert_eq!((w, h), (10, 5));
+        assert_eq!(o[w + 1], [255, 40, 40, 210]);
+        assert!(o.iter().filter(|p| p[3] != 0).count() == 1);
+    }
+
     #[test]
     fn clipped_shares_count_the_ends_of_the_luminance_histogram() {
         let mut img = Image::new(10, 10, [128, 128, 128]);

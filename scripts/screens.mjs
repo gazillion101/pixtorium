@@ -67,5 +67,13 @@ export const screens = [
       await d("click('Gradient…')");
     },
   },
+  {
+    name: "clipping-overlay",
+    steps: async (d) => {
+      await sample(d);
+      await d("click('View')");
+      await d("click('Show clipping')");
+    },
+  },
   { name: "phone", view: { width: 390, height: 800 }, steps: sample },
 ];

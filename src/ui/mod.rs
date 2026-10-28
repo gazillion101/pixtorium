@@ -722,6 +722,8 @@ pub struct App {
     hist: Option<((u64, u64), Arc<tone_ui::Histogram>)>,
     /// UX-305: the histogram of the preview shown, by the preview's key and size.
     preview_hist: Option<((String, usize, usize), Arc<tone_ui::Histogram>)>,
+    /// UX-307: the clipping overlay texture and what it was made from.
+    clip_overlay: Option<(String, TextureHandle)>,
     /// The crop tool's frame (for one image version).
     crop: Option<crop::CropBox>,
     crop_aspect: crop::Aspect,
@@ -1226,6 +1228,7 @@ impl App {
             layer_thumbs: Default::default(),
             hist: None,
             preview_hist: None,
+            clip_overlay: None,
             crop: None,
             crop_aspect: crop::Aspect::Free,
             crop_fit: 0,
@@ -5681,6 +5684,10 @@ impl App {
                     );
                     // UX-155: a grid over the picture, and snapping to it.
                     ui.checkbox(&mut self.tools.rulers, tr("Show rulers"));
+                    ui.checkbox(&mut self.tools.clipping, tr("Show clipping"))
+                        .on_hover_text(tr(
+                            "Paints the clipped highlights red and the clipped shadows blue over the picture",
+                        ));
                     if ui.button(tr("Add guide…")).clicked() {
                         self.dialog = Some(Dialog::AddGuide(true, String::new()));
                         ui.close();
@@ -7865,6 +7872,8 @@ pub struct Observed {
     pub notice: Option<String>,
     /// The active image's zoom (1.0 = actual size).
     pub zoom: f32,
+    /// View › Show clipping is on (UX-307).
+    pub clipping: bool,
     /// The middle of what the view shows, in picture pixels (UX-302).
     pub view_center: Option<(f32, f32)>,
     /// The active image differs from what was loaded or saved.
@@ -8016,6 +8025,7 @@ impl App {
             message: self.message.clone(),
             notice: self.notice.as_ref().map(|(m, _)| m.clone()),
             zoom: d.map_or(1.0, |d| d.zoom),
+            clipping: self.tools.clipping,
             view_center: d.and_then(|d| d.view_center).map(|p| (p.x, p.y)),
             modified: d.is_some_and(|d| d.modified),
             text_preview: self.text_preview.is_some(),
@@ -8572,6 +8582,7 @@ impl eframe::App for App {
                 ),
                 _ => (display, display_size),
             };
+            let clipping = self.clipping_texture(&ctx, previewing);
             let (arrows, nodes) = self.drag_overlay();
             let path_op = self.drag_op().is_some_and(|op| drags::takes_path(op.name));
             let layer_bounds = self.move_bounds();
@@ -8601,6 +8612,7 @@ impl eframe::App for App {
                             frame,
                             ruler,
                             popup: self.popup_last,
+                            clipping,
                         },
                     );
                     d.selection = selection;

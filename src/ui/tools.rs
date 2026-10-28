@@ -276,6 +276,8 @@ pub struct Tools {
     pub brush_presets: Vec<BrushPreset>,
     /// UX-159: rulers along the top and left of the canvas.
     pub rulers: bool,
+    /// UX-307: clipped shadows and highlights painted over the picture.
+    pub clipping: bool,
     pub backup: bool,
     pub theme: egui::ThemePreference,
     /// LC-5: the interface's language, once chosen in View › Language;
@@ -340,6 +342,7 @@ impl Default for Tools {
             snap: false,
             brush_presets: Vec::new(),
             rulers: false,
+            clipping: false,
             backup: true,
             theme: egui::ThemePreference::Dark,
             language: None,

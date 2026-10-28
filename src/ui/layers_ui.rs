@@ -194,6 +194,46 @@ impl App {
         Some(h)
     }
 
+    /// UX-307: the texture that paints the clipped highlights and shadows of
+    /// the picture as it is shown (the open preview, or the picture), when
+    /// View › Show clipping is on.
+    pub(super) fn clipping_texture(
+        &mut self,
+        ctx: &egui::Context,
+        previewing: bool,
+    ) -> Option<egui::TextureId> {
+        if !self.tools.clipping {
+            return None;
+        }
+        let d = self.docs.get(self.active)?;
+        let shown = self.preview.img.as_ref().filter(|_| {
+            previewing && self.preview.doc == d.id && self.preview.version == d.version
+        });
+        let key = match shown {
+            Some(i) => format!("p{}#{}:{}x{}", self.preview.key, d.version, i.w, i.h),
+            None => format!("d{}#{}", d.id, d.version),
+        };
+        if let Some((k, t)) = &self.clip_overlay
+            && *k == key
+        {
+            return Some(t.id());
+        }
+        let img = shown.unwrap_or(&d.img);
+        let (w, h, px) = super::tone_ui::clipping_overlay(img, 2048);
+        let color = egui::ColorImage {
+            size: [w, h],
+            source_size: egui::vec2(w as f32, h as f32),
+            pixels: px
+                .iter()
+                .map(|p| egui::Color32::from_rgba_unmultiplied(p[0], p[1], p[2], p[3]))
+                .collect(),
+        };
+        let t = ctx.load_texture("clipping", color, egui::TextureOptions::NEAREST);
+        let id = t.id();
+        self.clip_overlay = Some((key, t));
+        Some(id)
+    }
+
     /// Runs a layer command on the active image; reports errors in the
     /// status bar.
     /// L-101: "Delete the group: with its contents, or the group only?"

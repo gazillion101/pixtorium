@@ -178,6 +178,7 @@ enum Act {
     AddGuide,
     ClearGuides,
     Rulers,
+    Clipping,
     Snap,
     OperationPanel,
 }
@@ -701,6 +702,7 @@ fn entries() -> Vec<Entry> {
         Entry::Action("View › Add guide…", Act::AddGuide),
         Entry::Action("View › Clear guides", Act::ClearGuides),
         Entry::Action("View › Show rulers", Act::Rulers),
+        Entry::Action("View › Show clipping", Act::Clipping),
         Entry::Action("View › Snap to grid and guides", Act::Snap),
         Entry::Action("View › Operation panel", Act::OperationPanel),
         // UX-287: the Help menu's windows (each part of the path is
@@ -2655,6 +2657,7 @@ impl App {
                 }
             }
             Act::Rulers => self.tools.rulers = !self.tools.rulers,
+            Act::Clipping => self.tools.clipping = !self.tools.clipping,
             Act::Snap => self.tools.snap = !self.tools.snap,
             Act::OperationPanel => self.panel.visible = !self.panel.visible,
             Act::AddGuide => {}

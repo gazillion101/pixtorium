@@ -558,6 +558,8 @@ pub struct View<'a> {
     pub ruler: Option<(Pos2, Pos2)>,
     /// A menu or popup was open as the frame began.
     pub popup: bool,
+    /// UX-307: the clipping overlay, drawn over the picture.
+    pub clipping: Option<TextureId>,
 }
 
 fn combine_of(m: egui::Modifiers) -> Combine {
@@ -683,6 +685,9 @@ pub fn canvas(
                 painter.rect_filled(resp.rect.expand(1.0), 0.0, Color32::from_gray(20));
                 let shown = resp.rect;
                 painter.image(tex, shown, full_uv, Color32::WHITE);
+                if let Some(c) = view.clipping {
+                    painter.image(c, shown, full_uv, Color32::WHITE);
+                }
                 // Before | after (UX-61): the unedited half is part of the
                 // picture, under the grid, guides and rulers drawn over it.
                 let before = view.split.zip(original).filter(|_| reshaped.is_none());

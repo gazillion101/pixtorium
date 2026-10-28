@@ -2379,6 +2379,18 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-307 Show clipping.** View › Show clipping (also in the command search)
+  paints the clipped highlights red and the clipped shadows blue over the
+  picture, as the preview shows it while an operation is open (the picture
+  itself otherwise): a pixel whose luminance is 253 or more, or 2 or less,
+  the same count as the histogram's "Highlights clipped" and "Shadows
+  clipped" (UX-305). Drawn at most 2048 pixels a side, a block marked if any
+  pixel in it is, so a lone clipped pixel shows when zoomed out. It is a view
+  setting, not saved with the picture or exported. A key like Lightroom's J
+  is not given: J is the Heal tool. Test: the overlay marks near white red
+  and near black blue, keeps a lone pixel when reduced; the menu and the
+  command search toggle it (#500).
+
 - **UX-306 Graduated and radial selections.** Select › Gradient… selects the
   area of a graduated or radial filter, soft, in one History step ("Select
   gradient", "Select radial gradient"), so that the adjustment that follows,
