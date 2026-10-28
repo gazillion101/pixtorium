@@ -66,3 +66,21 @@ differently (checked 2026-10-09):
   server); a message whose `jsonrpc` is not `"2.0"`, or whose id is neither
   a string nor a whole number (a fraction, or one too large to give back
   exactly), gets `-32600 invalid request`.
+
+## More tools for agents (issue #515)
+
+Asked on GitHub and Reddit by agent builders (2026-10-28). The editor does
+things the tools cannot yet: text layers, the Export dialog's watermark and
+"Fit for" targets, moving a layer. Each is added as a tool or option that
+mirrors the editor's behavior, with every parameter in the tool's schema.
+
+- **AC-11 Watermark on an export.** `save_image` takes `watermark`: an
+  object with `text` (required, not empty), `corner` (bottom-right,
+  bottom-left, top-right, top-left, center; default bottom-right),
+  `size_percent` (1 to 40, default 4), `opacity` (1 to 100, default 70) and
+  `dark` (default false). The copy carries it as the Export dialog's
+  watermark does (UX-296): after the scaling and sharpening, the picture
+  itself unchanged. It does not read or change the watermark set in the
+  app's settings. It is refused with a clear message for an `.ora` file
+  (that keeps the layers, not a copy), for an empty `text`, an unknown key
+  or corner, or a number out of range.

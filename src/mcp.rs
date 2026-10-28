@@ -1841,8 +1841,15 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     ));
                 }
             };
-            let exported =
-                format.is_some() && (quality.is_some() || long_side > 0 || strip || sharpen > 0);
+            let mark = match a.get("watermark") {
+                None | Some(Value::Null) => None,
+                Some(w) => Some(parse_watermark(w)?),
+            };
+            let exported = format.is_some()
+                && (quality.is_some() || long_side > 0 || strip || sharpen > 0 || mark.is_some());
+            if mark.is_some() && format.is_none() {
+                return Err("watermark: only on a copy for sharing (.png, .jpg, .webp, ...); an .ora file keeps the layers as they are".into());
+            }
             match format {
                 Some(f) if exported => {
                     let e = formats::Export {
@@ -1854,8 +1861,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         frame_ms: 0,
                         sharpen,
                     };
-                    let bytes =
-                        formats::export(&stack, &e).map_err(|e| format!("cannot save: {e}"))?;
+                    let bytes = formats::export_marked(&stack, &e, mark.as_ref())
+                        .map_err(|e| format!("cannot save: {e}"))?;
                     std::fs::write(&path, bytes).map_err(|e| format!("cannot save: {e}"))?;
                 }
                 _ => formats::save_layers(&path, &stack, format)
@@ -2628,8 +2635,68 @@ fn all_tools() -> Vec<Value> {
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
                    "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "Output sharpening after the scaling, for a copy to share (export; default none)"},
+                   "watermark": {"type": "object", "description": "Put a text watermark on the copy (export), after the scaling and sharpening; the picture itself is not changed", "properties": {
+                       "text": {"type": "string", "description": "The words, for example \"© Anna Lee\""},
+                       "corner": {"type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left", "center"], "description": "Where (default bottom-right)"},
+                       "size_percent": {"type": "integer", "minimum": 1, "maximum": 40, "description": "Letter height, percent of the shorter side (default 4)"},
+                       "opacity": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Percent (default 70)"},
+                       "dark": {"type": "boolean", "description": "Dark letters for a light picture (default white)"}}, "required": ["text"]},
                    "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file (export); by default JPEG, PNG and WebP keep them"}}}}),
     ]
+}
+
+/// AC-11: the `watermark` of `save_image`.
+fn parse_watermark(w: &Value) -> Result<crate::watermark::Watermark, String> {
+    let o = w
+        .as_object()
+        .ok_or("watermark: give an object with `text`")?;
+    for k in o.keys() {
+        if !matches!(
+            k.as_str(),
+            "text" | "corner" | "size_percent" | "opacity" | "dark"
+        ) {
+            return Err(format!(
+                "watermark: `{k}` is not one of text, corner, size_percent, opacity, dark"
+            ));
+        }
+    }
+    let text = o
+        .get("text")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .ok_or("watermark: `text` is required and must not be empty")?;
+    let mut wm = crate::watermark::Watermark {
+        text: text.to_string(),
+        ..Default::default()
+    };
+    if let Some(c) = o.get("corner") {
+        let k = c.as_str().unwrap_or_default();
+        wm.corner = crate::watermark::Corner::from_key(k).ok_or_else(|| {
+            format!("watermark: corner `{k}` is not one of bottom-right, bottom-left, top-right, top-left, center")
+        })?;
+    }
+    let int = |k: &str, lo: i64, hi: i64| -> Result<Option<u8>, String> {
+        match o.get(k) {
+            None => Ok(None),
+            Some(v) => match v.as_i64() {
+                Some(n) if (lo..=hi).contains(&n) => Ok(Some(n as u8)),
+                _ => Err(format!(
+                    "watermark: {k} must be a whole number from {lo} to {hi}"
+                )),
+            },
+        }
+    };
+    if let Some(n) = int("size_percent", 1, 40)? {
+        wm.size = n;
+    }
+    if let Some(n) = int("opacity", 1, 100)? {
+        wm.opacity = n;
+    }
+    if let Some(d) = o.get("dark") {
+        wm.dark = d.as_bool().ok_or("watermark: dark must be true or false")?;
+    }
+    Ok(wm)
 }
 
 #[cfg(test)]
@@ -4270,6 +4337,80 @@ mod tests {
         let info: Value =
             serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
         assert_eq!(info["unsaved_changes"], json!(false), "{info}");
+    }
+
+    /// AC-11: `save_image` can put a watermark on a copy, and says why when
+    /// it cannot.
+    #[test]
+    fn an_exported_copy_can_carry_a_watermark() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 300, "height": 200}));
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#303030"}}),
+        );
+        let plain = dir.path().join("plain.png");
+        let marked = dir.path().join("marked.png");
+        tool(&mut s, "save_image", json!({"path": &plain, "quality": 90}));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &marked, "watermark": {"text": "© Anna Lee", "size_percent": 10, "opacity": 100}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).starts_with("Exported a copy"), "{}", said(&r));
+        assert!(!said(&r).contains("ignored"), "{}", said(&r));
+        let (a, b) = (
+            formats::load(&plain).unwrap(),
+            formats::load(&marked).unwrap(),
+        );
+        let differs = |x0: usize, x1: usize, y0: usize, y1: usize| {
+            (y0..y1).any(|y| (x0..x1).any(|x| a.px[y * a.w + x] != b.px[y * b.w + x]))
+        };
+        assert!(differs(150, 300, 100, 200), "letters in the bottom right");
+        assert!(
+            !differs(0, 150, 0, 100),
+            "the rest of the copy is untouched"
+        );
+        // The corner is a choice.
+        let tl = dir.path().join("tl.png");
+        tool(
+            &mut s,
+            "save_image",
+            json!({"path": &tl, "watermark": {"text": "Hi", "corner": "top-left", "size_percent": 10, "opacity": 100}}),
+        );
+        let c = formats::load(&tl).unwrap();
+        assert!(
+            (0..100).any(|y| (0..150).any(|x| a.px[y * a.w + x] != c.px[y * c.w + x])),
+            "letters in the top left"
+        );
+        // The picture is as it was: no step added by the export.
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(info["unsaved_changes"], json!(true), "{info}");
+        for (bad, why) in [
+            (json!({"text": ""}), "text"),
+            (json!({"text": "x", "corner": "left"}), "corner"),
+            (json!({"text": "x", "opacity": 0}), "opacity"),
+            (json!({"text": "x", "colour": "red"}), "colour"),
+            (json!("© me"), "object"),
+        ] {
+            let r = tool(
+                &mut s,
+                "save_image",
+                json!({"path": dir.path().join("bad.png"), "watermark": bad}),
+            );
+            assert_eq!(r["isError"], json!(true), "{why}: {}", said(&r));
+            assert!(said(&r).contains("watermark"), "{why}: {}", said(&r));
+        }
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("w.ora"), "watermark": {"text": "x"}}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
     }
 
     /// UX-136: `straighten {auto: true}` finds the tilt from the picture.

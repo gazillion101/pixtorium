@@ -1166,6 +1166,17 @@ pub fn sharpen_output(img: &Image, level: u8) -> Image {
 }
 
 pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8>> {
+    let mark = e.mark.then(crate::watermark::current);
+    export_marked(stack, e, mark.as_ref())
+}
+
+/// `export` with the watermark given (AC-11), not the one in the settings:
+/// `None` puts none on the copy, whatever `e.mark` says.
+pub fn export_marked(
+    stack: &crate::engine::layers::Stack,
+    e: &Export,
+    mark: Option<&crate::watermark::Watermark>,
+) -> Result<Vec<u8>> {
     // UX-300: the layers one after the other, when asked and there are some.
     if e.frame_ms > 0
         && matches!(e.format, Format::Gif | Format::WebP)
@@ -1199,8 +1210,8 @@ pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8
     if e.sharpen > 0 {
         rgb = sharpen_output(&rgb, e.sharpen);
     }
-    if e.mark {
-        crate::watermark::apply(&mut rgb, &mut alpha, &crate::watermark::current());
+    if let Some(wm) = mark {
+        crate::watermark::apply(&mut rgb, &mut alpha, wm);
     }
     let transparent = alpha.data.iter().any(|&a| a < 255);
     let bytes = if e.format == Format::WebP && e.quality < 100 {
