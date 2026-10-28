@@ -5224,6 +5224,70 @@ mod tests {
         );
     }
 
+    /// RE-2: an edit with a selection leaves every pixel outside the
+    /// selection exactly as it was, on a 24 MP picture, for a generated
+    /// layer and for an operation, with a feather.
+    #[test]
+    fn an_edit_in_a_selection_leaves_the_rest_of_a_large_photo_untouched() {
+        let (w, h) = (6000usize, 4000usize);
+        let mut photo = Image::new(w, h, [0, 0, 0]);
+        let mut seed = 12345u32;
+        for y in 0..h {
+            for x in 0..w {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let n = (seed >> 24) as u8;
+                photo.set(x, y, [n, (x * 255 / w) as u8, (y * 255 / h) as u8]);
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("big.png");
+        std::fs::write(&path, formats::encode(&photo, Format::Png).unwrap()).unwrap();
+        let (sx, sy, sw, sh, feather) = (2500usize, 1500usize, 800usize, 600usize, 20usize);
+        let outside = |img: &Image| {
+            let mut changed = 0usize;
+            for y in 0..h {
+                for x in 0..w {
+                    let near = x + feather >= sx
+                        && x < sx + sw + feather
+                        && y + feather >= sy
+                        && y < sy + sh + feather;
+                    if !near && img.get(x, y) != photo.get(x, y) {
+                        changed += 1;
+                    }
+                }
+            }
+            changed
+        };
+        for feather in [feather] {
+            let mut s = Server::new();
+            tool(&mut s, "open_image", json!({"path": &path}));
+            tool(
+                &mut s,
+                "select",
+                json!({"shape": "rectangle", "x": sx, "y": sy, "width": sw, "height": sh, "feather": feather}),
+            );
+            let green = formats::encode(&Image::new(64, 48, [0, 200, 0]), Format::Png).unwrap();
+            let r = tool(
+                &mut s,
+                "generate_place",
+                json!({"png": base64(&green), "x": sx - 100, "y": sy - 100, "width": sw + 200, "height": sh + 200}),
+            );
+            assert_eq!(r["isError"], false, "{r}");
+            let img = s.session.image(&s.session.list()[0].0).unwrap();
+            assert_eq!(outside(&img), 0, "generate_place, feather {feather}");
+            assert_eq!(img.get(sx + sw / 2, sy + sh / 2), [0, 200, 0]);
+            tool(&mut s, "undo", json!({}));
+            let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+            assert_eq!(r["isError"], false, "{r}");
+            let img = s.session.image(&s.session.list()[0].0).unwrap();
+            assert_eq!(outside(&img), 0, "invert, feather {feather}");
+            assert_ne!(
+                img.get(sx + sw / 2, sy + sh / 2),
+                photo.get(sx + sw / 2, sy + sh / 2)
+            );
+        }
+    }
+
     /// An operation's name used as a tool runs as apply.
     #[test]
     fn an_operation_name_as_a_tool_applies_it() {

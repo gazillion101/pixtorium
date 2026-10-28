@@ -23,7 +23,8 @@ photo's own resolution inside a large selection.
   active one, masked by the selection (with its feather), so it can be
   hidden, moved or masked further. Every pixel outside the selection's mask
   is identical to before (a test compares them bit for bit on a 24 MP
-  picture). The picture keeps its size and color profile.
+  picture; it exists today for `generate_place` and for an operation on a
+  selection). The picture keeps its size and color profile.
 - **RE-3 Full resolution inside.** A selection larger than the model's
   working size is not simply scaled: the model's result gives structure and
   color, and the detail (grain, texture) of the original is carried over at
