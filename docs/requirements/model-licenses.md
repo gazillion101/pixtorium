@@ -5,7 +5,7 @@ repositories and the model cards of the exact files the app downloads
 (`src/ai/mod.rs`, `src/assistant/local.rs`), not from memory, except where
 marked. Owner's decisions (2026-10-28): the NAFNet weights' unstated license
 and Gemma's terms page are not open concerns; NAFNet is served from the
-site, not from a third party's bucket.
+site, not from a third party's bucket. The licenses page (ML-3) is built: `/licenses/`.
 
 ## Requirements
 
@@ -15,9 +15,11 @@ site, not from a third party's bucket.
 - **ML-2** A model whose weights are not clearly free for commercial use and
   redistribution is not offered in a paid release; it is replaced, or the
   author's written permission is kept.
-- **ML-3** The site has a page, and About a section, generated from the model
-  table in the code, with each model's name, use, license and link; a test
-  fails when a model has no entry.
+- **ML-3** The site has a page, `/licenses/`, built from
+  `assets/licenses/models.json` by `scripts/licenses_page.py`, with each
+  model's name, use, license, maker and link, beside NOTICE and the license
+  texts of the fonts and icons; About links to it. A test fails when a model
+  the app downloads has no entry or a different name.
 
 ## What the app downloads today
 

@@ -92,6 +92,8 @@ python3 scripts/landing_page.py
 python3 scripts/download_page.py
 # W-32: pages for what people search for.
 python3 scripts/topic_pages.py
+# ML-3: the licenses and credits page (models, NOTICE, texts).
+python3 scripts/licenses_page.py
 # W-40: llms.txt, the site in plain text for language models.
 python3 scripts/llms_txt.py
 # W-30: the sitemap, from the pages just built.

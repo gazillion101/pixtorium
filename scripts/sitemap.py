@@ -29,6 +29,8 @@ def sources(page, tag):
         return ['site/_src/index.html', own]
     if page == 'download':
         return ['deploy/downloads.json', own]
+    if page == 'licenses':
+        return ['assets/licenses/models.json', 'NOTICE']
     if page == 'release-notes':
         return ['CHANGELOG.md']
     return ['scripts/topic_pages.py', own]

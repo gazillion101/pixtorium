@@ -865,3 +865,26 @@ mod model_error_tests {
         assert_eq!(super::model_error("bad input"), "model: bad input");
     }
 }
+
+/// ML-3: every model the app downloads is on the licenses page.
+#[cfg(test)]
+mod license_page_tests {
+    #[test]
+    fn every_downloaded_model_has_an_entry_on_the_licenses_page() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../assets/licenses/models.json")).unwrap();
+        let rows = table.as_array().unwrap();
+        let has = |id: &str| rows.iter().any(|r| r["id"] == id);
+        for m in super::ALL {
+            assert!(has(m.id), "{} is not in assets/licenses/models.json", m.id);
+            let row = rows.iter().find(|r| r["id"] == m.id).unwrap();
+            assert_eq!(row["name"], m.title, "{}", m.id);
+        }
+        // The assistant's language model is downloaded too.
+        assert!(has("gemma"), "the assistant's model");
+        assert!(
+            rows.iter()
+                .any(|r| r["name"].as_str() == Some(crate::assistant::local::MODEL_NAME))
+        );
+    }
+}
