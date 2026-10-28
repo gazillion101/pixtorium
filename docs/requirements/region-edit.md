@@ -1,0 +1,47 @@
+# Edit the selection with AI, at full resolution
+
+Status: **proposed** (issue #512; asked by a photographer on GitHub and
+Reddit, 2026-10-28). Needs the owner's decision on the open points before
+code. Outside the formal spec until it changes a layer rule.
+
+## What exists
+
+An agent or the assistant can already edit one area: `generate_material`
+gives the area around the selection (at most 1024 pixels across) and its
+mask, the picture model edits it, `generate_place` puts the result back as a
+layer masked by the selection (AS-30, L-90). The rest of the photo is not
+touched. What is missing is a plain command for a person, and detail at the
+photo's own resolution inside a large selection.
+
+## Requirements
+
+- **RE-1 A command.** With a selection, **Edit › Edit selection with AI…**
+  (also in the command search and the selection's context menu) asks for a
+  prompt and runs it with the picture model chosen under **Pictures**
+  (AS-31). With no selection it says to select first. It needs no chat.
+- **RE-2 Only the selection changes.** The result is a new layer above the
+  active one, masked by the selection (with its feather), so it can be
+  hidden, moved or masked further. Every pixel outside the selection's mask
+  is identical to before (a test compares them bit for bit on a 24 MP
+  picture). The picture keeps its size and color profile.
+- **RE-3 Full resolution inside.** A selection larger than the model's
+  working size is not simply scaled: the model's result gives structure and
+  color, and the detail (grain, texture) of the original is carried over at
+  full resolution, as the second pass of Remove object does
+  (`docs/requirements/inpainting.md`, I-2). Acceptance: the high-frequency
+  energy of the edited area is within 25 % of its surroundings, with no seam
+  at the selection's edge.
+- **RE-4 One step.** The edit is one History step and can be undone; the
+  prompt is kept in the step's name.
+- **RE-5 Honest failure.** No picture model set, no key, a refused or empty
+  answer: the command says what to do (open Pictures) and changes nothing.
+- **RE-6 Agents.** The same two tools stay; `generate_place` takes the
+  full-resolution path of RE-3 when the selection is larger than the model's
+  size.
+
+## Open points for the owner
+
+1. The model: the user's own (Pictures: key, local server) as now, or also an
+   on-device model; none ships today that makes new content.
+2. Whether RE-3 is part of the first version, or the first version places
+   the model's result at the model's resolution and says so.
