@@ -207,6 +207,15 @@ impl App {
                 {
                     Ok(()) => {
                         self.notify_applied(run.job.kind.title());
+                        // RE-3: a large area is softer than the photo; say so.
+                        if run.job.kind == Kind::Fill && generative::is_softer(&run.material.rect) {
+                            let until = self.egui.input(|i| i.time) + 8.0;
+                            self.notice = Some((
+                                tr("The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo.")
+                                    .into(),
+                                until,
+                            ));
+                        }
                         return;
                     }
                     Err(e) => {

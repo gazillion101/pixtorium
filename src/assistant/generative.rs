@@ -37,6 +37,17 @@ impl Kind {
 pub const FILL_NATURALLY: &str =
     "fill this area in naturally, matching and continuing its surroundings, adding nothing new";
 /// AS-90: what a new border is asked to become.
+/// RE-3: the longest side, in pixels, the picture model works at. An area
+/// longer than this is scaled down for the model and its answer scaled back
+/// up, so the result is softer than the photo around it.
+pub const MODEL_SIDE: usize = 1024;
+
+/// Whether the model's result for this area is placed at less than the
+/// photo's own resolution (RE-3).
+pub fn is_softer(area: &crate::core::Rect) -> bool {
+    area.w.max(area.h) > MODEL_SIDE
+}
+
 pub const CONTINUE: &str = "Zoom out the camera to show the wider scene around this photo: replace the plain gray border with the scene that continues beyond each edge, at the same scale, with the same light, colors and perspective, as one seamless photograph with no frame, border or seam. Keep the photo in the middle unchanged";
 /// AS-91: a picture from words alone, over the whole (blank) frame.
 pub const NEW_PICTURE: &str = "replace the whole blank picture with a new picture of";
@@ -298,6 +309,15 @@ pub fn valid_size(w: usize, h: usize) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// RE-3: only an area longer than the model's size is softer.
+    #[test]
+    fn a_large_area_is_softer_than_the_photo() {
+        let r = |w, h| crate::core::Rect { x: 0, y: 0, w, h };
+        assert!(!is_softer(&r(1024, 700)));
+        assert!(is_softer(&r(1025, 10)));
+        assert!(is_softer(&r(300, 3000)));
+    }
+
     use super::*;
 
     /// AS-90: the new border is shown to the model as plain gray, which the

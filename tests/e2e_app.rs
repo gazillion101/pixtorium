@@ -9636,6 +9636,30 @@ fn generative_fill_places_the_picture_in_the_selection() {
     );
 }
 
+/// RE-3: a fill of an area longer than the model works at says the result is
+/// softer than the photo; a small one does not.
+#[test]
+fn a_large_generative_fill_says_it_is_softer() {
+    for (w, h, said) in [(40, 30, false), (1500, 1000, true)] {
+        let ini = mock_pictures(vec![]);
+        let mut r = start(&[("a.png", w, h)], &ini);
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        r.h.run_steps(2);
+        choose(&mut r, "Edit", "Generative fill…");
+        r.h.event(egui::Event::Text("a lawn".into()));
+        r.h.run_steps(2);
+        r.h.get_by_label("Generate").click();
+        r.h.run_steps(2);
+        r.settle();
+        assert_eq!(
+            r.h.query_by_label_contains("softer than the rest of the photo")
+                .is_some(),
+            said,
+            "{w} x {h}"
+        );
+    }
+}
+
 /// AS-90: Generative expand grows the canvas, selects the new area and
 /// fills it; a failure takes the larger canvas back and says why in the
 /// window; two Undos give back the picture.

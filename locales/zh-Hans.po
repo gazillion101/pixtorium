@@ -137,32 +137,32 @@ msgstr "生成式扩展"
 msgid "New from a description"
 msgstr "根据描述新建"
 
-#: src/assistant/generative.rs:45
+#: src/assistant/generative.rs:56
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "请先选好要填充的区域（矩形、套索或“选择主体…”），再选择“生成式填充”。"
 
-#: src/assistant/generative.rs:87
+#: src/assistant/generative.rs:98
 msgid "Describe the picture first."
 msgstr "请先描述图片。"
 
-#: src/assistant/generative.rs:206
+#: src/assistant/generative.rs:217
 msgid "Choose at least one side."
 msgstr "请至少选择一边。"
 
-#: src/assistant/generative.rs:285 src/engine/collage.rs:143
+#: src/assistant/generative.rs:296 src/engine/collage.rs:143
 #: src/ui/apply.rs:384 src/ui/mod.rs:6014
 msgid "Square"
 msgstr "正方形"
 
-#: src/assistant/generative.rs:286 src/engine/collage.rs:146
+#: src/assistant/generative.rs:297 src/engine/collage.rs:146
 msgid "Landscape"
 msgstr "横向"
 
-#: src/assistant/generative.rs:287 src/engine/collage.rs:144
+#: src/assistant/generative.rs:298 src/engine/collage.rs:144
 msgid "Portrait"
 msgstr "纵向"
 
-#: src/assistant/generative.rs:288
+#: src/assistant/generative.rs:299
 msgid "Wide"
 msgstr "宽幅"
 
@@ -836,7 +836,7 @@ msgstr "移动图层"
 msgid "Transform layer"
 msgstr "变换图层"
 
-#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:245
+#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:254
 msgid "Generate"
 msgstr "生成"
 
@@ -1886,7 +1886,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:275
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:260 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
 #: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
@@ -3167,31 +3167,35 @@ msgstr "{name} {w} × {h}"
 msgid "The picture model stopped without a picture."
 msgstr "图片模型没有给出图片就停止了。"
 
-#: src/ui/generative_ui.rs:239
+#: src/ui/generative_ui.rs:214
+msgid "The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo."
+msgstr "图片模型大约以 1024 像素工作，所以这块较大的区域会比照片其余部分更柔和。"
+
+#: src/ui/generative_ui.rs:248
 msgid "Generating with {model}…"
 msgstr "正在用 {model} 生成…"
 
-#: src/ui/generative_ui.rs:300
+#: src/ui/generative_ui.rs:309
 msgid "No picture is open."
 msgstr "没有打开的图片。"
 
-#: src/ui/generative_ui.rs:309
+#: src/ui/generative_ui.rs:318
 msgid "Select the new area"
 msgstr "选择新区域"
 
-#: src/ui/generative_ui.rs:319
+#: src/ui/generative_ui.rs:328
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr "请选择每边 1 到 {max} 像素的大小。"
 
-#: src/ui/generative_ui.rs:326 src/ui/mod.rs:2549
+#: src/ui/generative_ui.rs:335 src/ui/mod.rs:2549
 msgid "Untitled {n}"
 msgstr "未命名 {n}"
 
-#: src/ui/generative_ui.rs:332
+#: src/ui/generative_ui.rs:341
 msgid "There is no room for a picture that size."
 msgstr "没有足够空间放下这么大的图片。"
 
-#: src/ui/generative_ui.rs:411
+#: src/ui/generative_ui.rs:420
 msgid "The picture was closed."
 msgstr "图片已关闭。"
 

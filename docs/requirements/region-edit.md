@@ -30,7 +30,11 @@ over (RE-3 in full) is a follow-up.
   is identical to before (a test compares them bit for bit on a 24 MP
   picture; it exists today for `generate_place` and for an operation on a
   selection). The picture keeps its size and color profile.
-- **RE-3 Full resolution inside.** A selection larger than the model's
+- **RE-3 Full resolution inside** (first version: honesty only; the
+  detail carry-over below is the follow-up). When the area is longer than
+  1024 pixels the command says, after placing, that the result is softer
+  than the rest of the photo.
+  The full requirement: A selection larger than the model's
   working size is not simply scaled: the model's result gives structure and
   color, and the detail (grain, texture) of the original is carried over at
   full resolution, as the second pass of Remove object does

@@ -137,32 +137,32 @@ msgstr "Generatives Erweitern"
 msgid "New from a description"
 msgstr "Neu aus einer Beschreibung"
 
-#: src/assistant/generative.rs:45
+#: src/assistant/generative.rs:56
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "Wählen Sie zuerst den Bereich zum Füllen aus (ein Rechteck, das Lasso, Motiv auswählen …) und wählen Sie dann Generatives Füllen."
 
-#: src/assistant/generative.rs:87
+#: src/assistant/generative.rs:98
 msgid "Describe the picture first."
 msgstr "Beschreiben Sie zuerst das Bild."
 
-#: src/assistant/generative.rs:206
+#: src/assistant/generative.rs:217
 msgid "Choose at least one side."
 msgstr "Wählen Sie mindestens eine Seite."
 
-#: src/assistant/generative.rs:285 src/engine/collage.rs:143
+#: src/assistant/generative.rs:296 src/engine/collage.rs:143
 #: src/ui/apply.rs:384 src/ui/mod.rs:6014
 msgid "Square"
 msgstr "Quadrat"
 
-#: src/assistant/generative.rs:286 src/engine/collage.rs:146
+#: src/assistant/generative.rs:297 src/engine/collage.rs:146
 msgid "Landscape"
 msgstr "Querformat"
 
-#: src/assistant/generative.rs:287 src/engine/collage.rs:144
+#: src/assistant/generative.rs:298 src/engine/collage.rs:144
 msgid "Portrait"
 msgstr "Hochformat"
 
-#: src/assistant/generative.rs:288
+#: src/assistant/generative.rs:299
 msgid "Wide"
 msgstr "Breit"
 
@@ -837,7 +837,7 @@ msgstr "Ebene verschieben"
 msgid "Transform layer"
 msgstr "Ebene transformieren"
 
-#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:245
+#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:254
 msgid "Generate"
 msgstr "Erzeugen"
 
@@ -1889,7 +1889,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} von {total} MB"
 
 #: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:275
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:260 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
 #: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
@@ -3172,31 +3172,35 @@ msgstr "{name} {w} × {h}"
 msgid "The picture model stopped without a picture."
 msgstr "Das Bildmodell hat ohne Bild abgebrochen."
 
-#: src/ui/generative_ui.rs:239
+#: src/ui/generative_ui.rs:214
+msgid "The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo."
+msgstr "Das Bildmodell arbeitet mit etwa 1024 Pixeln, deshalb wirkt dieser große Bereich weicher als der Rest des Fotos."
+
+#: src/ui/generative_ui.rs:248
 msgid "Generating with {model}…"
 msgstr "Erzeugen mit {model} …"
 
-#: src/ui/generative_ui.rs:300
+#: src/ui/generative_ui.rs:309
 msgid "No picture is open."
 msgstr "Es ist kein Bild geöffnet."
 
-#: src/ui/generative_ui.rs:309
+#: src/ui/generative_ui.rs:318
 msgid "Select the new area"
 msgstr "Den neuen Bereich auswählen"
 
-#: src/ui/generative_ui.rs:319
+#: src/ui/generative_ui.rs:328
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr "Wählen Sie eine Größe von 1 bis {max} Pixeln pro Seite."
 
-#: src/ui/generative_ui.rs:326 src/ui/mod.rs:2549
+#: src/ui/generative_ui.rs:335 src/ui/mod.rs:2549
 msgid "Untitled {n}"
 msgstr "Unbenannt {n}"
 
-#: src/ui/generative_ui.rs:332
+#: src/ui/generative_ui.rs:341
 msgid "There is no room for a picture that size."
 msgstr "Für ein Bild dieser Größe ist kein Platz."
 
-#: src/ui/generative_ui.rs:411
+#: src/ui/generative_ui.rs:420
 msgid "The picture was closed."
 msgstr "Das Bild wurde geschlossen."
 

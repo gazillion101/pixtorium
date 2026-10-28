@@ -212,6 +212,9 @@ never looking at what it had done:
   words mean "fill the area in naturally, matching its surroundings,
   adding nothing new", and the layer and step are named "fill"; any words
   are sent as they are. The area, the mask and the scaling are AS-30's.
+  When the area the model sees is longer than 1024 pixels (RE-3), the
+  status bar says after placing that the model works at about 1024 pixels
+  and the area is softer than the rest of the photo.
   One History step. With nothing selected no panel opens and the status
   bar says "Select the area to fill first (a rectangle, the lasso, Select
   subject…), then choose Generative fill."
