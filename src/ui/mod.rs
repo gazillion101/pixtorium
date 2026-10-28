@@ -23,7 +23,7 @@ mod catalog_ui;
 pub use catalog_ui::history_shown;
 mod collage_ui;
 pub mod commands;
-mod crop;
+pub mod crop;
 mod doc;
 mod drags;
 mod driver;

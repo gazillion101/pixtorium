@@ -84,3 +84,16 @@ mirrors the editor's behavior, with every parameter in the tool's schema.
   app's settings. It is refused with a clear message for an `.ora` file
   (that keeps the layers, not a copy), for an empty `text`, an unknown key
   or corner, or a number out of range.
+
+- **AC-12 Fit for a target on an export.** `save_image` takes `fit_for`: one
+  of `portrait_post` (1080 x 1350), `square_post` (1080 x 1080), `story`
+  (1080 x 1920), `thumbnail` (1280 x 720), `link_preview` (1200 x 630) and
+  `pin` (1000 x 1500), the targets of the Crop tool's "Fit for" (UX-295).
+  The copy is the biggest centered part of the picture with the target's
+  proportions, scaled up or down to exactly its size, then sharpened and
+  watermarked as the other options say. The picture itself is unchanged. It
+  is refused with `long_side` (the target gives the size), for an `.ora`
+  file, and for a name that is not in the list. The names stay in step with
+  the Crop tool's targets (a test compares them). The other #515 items
+  already exist: the `layer` tool's `add_text`, `set_text`, `move` and
+  `transform` actions, and `image_info`, which lists the History.

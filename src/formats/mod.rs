@@ -1167,7 +1167,50 @@ pub fn sharpen_output(img: &Image, level: u8) -> Image {
 
 pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8>> {
     let mark = e.mark.then(crate::watermark::current);
-    export_marked(stack, e, mark.as_ref())
+    export_marked(stack, e, mark.as_ref(), None)
+}
+
+/// AC-12: the picture cropped to the proportions of `size` (the biggest
+/// centered part that has them) and scaled to exactly that size, up or down,
+/// as the Crop tool's "Fit for" does (UX-295).
+pub fn fit_to(
+    rgb: &Image,
+    alpha: &crate::core::Mask,
+    (tw, th): (usize, usize),
+) -> (Image, crate::core::Mask) {
+    let (w, h) = (rgb.w, rgb.h);
+    let (cw, ch) = if w as f64 * th as f64 > h as f64 * tw as f64 {
+        (
+            ((h as f64 * tw as f64 / th as f64).round() as usize).clamp(1, w),
+            h,
+        )
+    } else {
+        (
+            w,
+            ((w as f64 * th as f64 / tw as f64).round() as usize).clamp(1, h),
+        )
+    };
+    let at = crate::core::Rect {
+        x: (w - cw) / 2,
+        y: (h - ch) / 2,
+        w: cw,
+        h: ch,
+    };
+    let a = Image {
+        w: alpha.w,
+        h: alpha.h,
+        px: alpha.data.iter().map(|&v| [v, v, v]).collect(),
+    };
+    let crop = |i: &Image| crate::ops::transform::resize(&i.crop(at), tw, th);
+    let (a, rgb) = (crop(&a), crop(rgb));
+    (
+        rgb,
+        crate::core::Mask {
+            w: tw,
+            h: th,
+            data: a.px.iter().map(|p| p[0]).collect(),
+        },
+    )
 }
 
 /// `export` with the watermark given (AC-11), not the one in the settings:
@@ -1176,6 +1219,7 @@ pub fn export_marked(
     stack: &crate::engine::layers::Stack,
     e: &Export,
     mark: Option<&crate::watermark::Watermark>,
+    fit: Option<(usize, usize)>,
 ) -> Result<Vec<u8>> {
     // UX-300: the layers one after the other, when asked and there are some.
     if e.frame_ms > 0
@@ -1185,6 +1229,11 @@ pub fn export_marked(
         return Ok(bytes);
     }
     let (rgb, alpha) = stack.composite_rgba(None);
+    // AC-12: a target's size replaces the longest side.
+    let (rgb, alpha) = match fit {
+        Some(size) => fit_to(&rgb, &alpha, size),
+        None => (rgb, alpha),
+    };
     let (rgb, alpha) = if export_size(rgb.w, rgb.h, e.long_side) != (rgb.w, rgb.h) {
         let (w, h) = export_size(rgb.w, rgb.h, e.long_side);
         let a = Image {

@@ -1875,8 +1875,30 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 None | Some(Value::Null) => None,
                 Some(w) => Some(parse_watermark(w)?),
             };
+            let fit = match a.get("fit_for") {
+                None | Some(Value::Null) => None,
+                Some(v) => {
+                    let name = v.as_str().unwrap_or("");
+                    let i = FIT_FOR.iter().position(|n| *n == name).ok_or_else(|| {
+                        format!("fit_for: `{v}` is not one of {}", FIT_FOR.join(", "))
+                    })?;
+                    if long_side > 0 {
+                        return Err("fit_for gives the copy's size; leave long_side out".into());
+                    }
+                    if format.is_none() {
+                        return Err("fit_for: only on a copy for sharing (.png, .jpg, .webp, ...); an .ora file keeps the layers as they are".into());
+                    }
+                    let (_, w, h, _) = crate::ui::crop::FITS[i];
+                    Some((name, (w, h)))
+                }
+            };
             let exported = format.is_some()
-                && (quality.is_some() || long_side > 0 || strip || sharpen > 0 || mark.is_some());
+                && (quality.is_some()
+                    || long_side > 0
+                    || strip
+                    || sharpen > 0
+                    || mark.is_some()
+                    || fit.is_some());
             if mark.is_some() && format.is_none() {
                 return Err("watermark: only on a copy for sharing (.png, .jpg, .webp, ...); an .ora file keeps the layers as they are".into());
             }
@@ -1891,8 +1913,9 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         frame_ms: 0,
                         sharpen,
                     };
-                    let bytes = formats::export_marked(&stack, &e, mark.as_ref())
-                        .map_err(|e| format!("cannot save: {e}"))?;
+                    let bytes =
+                        formats::export_marked(&stack, &e, mark.as_ref(), fit.map(|(_, s)| s))
+                            .map_err(|e| format!("cannot save: {e}"))?;
                     std::fs::write(&path, bytes).map_err(|e| format!("cannot save: {e}"))?;
                 }
                 _ => formats::save_layers(&path, &stack, format)
@@ -1929,8 +1952,13 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     _ => String::new(),
                 };
                 // UX-149: a copy scaled down says so.
-                let (ow, oh) = formats::export_size(stack.w, stack.h, long_side);
-                let scaled = if (ow, oh) != (stack.w, stack.h) {
+                let (ow, oh) = match fit {
+                    Some((_, size)) => size,
+                    None => formats::export_size(stack.w, stack.h, long_side),
+                };
+                let scaled = if let Some((name, _)) = fit {
+                    format!(" at {ow} × {oh} px, cropped to fit for {name}")
+                } else if (ow, oh) != (stack.w, stack.h) {
                     format!(
                         " at {ow} × {oh} px, scaled down from {} × {}",
                         stack.w, stack.h
@@ -2666,6 +2694,7 @@ fn all_tools() -> Vec<Value> {
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
                    "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "Output sharpening after the scaling, for a copy to share (export; default none)"},
+                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin"], "description": "Crop the copy to a target and scale it to exactly that size, as the Crop tool's Fit for does: portrait_post 1080 x 1350 (Instagram, Facebook), square_post 1080 x 1080, story 1080 x 1920 (Stories, Reels, Shorts, TikTok), thumbnail 1280 x 720 (YouTube), link_preview 1200 x 630 (Facebook, X, LinkedIn), pin 1000 x 1500 (Pinterest). The biggest centered part with those proportions is kept; the picture itself is not changed. Not with long_side, not for .ora"},
                    "watermark": {"type": "object", "description": "Put a text watermark on the copy (export), after the scaling and sharpening; the picture itself is not changed", "properties": {
                        "text": {"type": "string", "description": "The words, for example \"© Anna Lee\""},
                        "corner": {"type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left", "center"], "description": "Where (default bottom-right)"},
@@ -2677,6 +2706,17 @@ fn all_tools() -> Vec<Value> {
 }
 
 /// AC-11: the `watermark` of `save_image`.
+/// AC-12: the targets `save_image` can fit a copy to, in the order of the
+/// Crop tool's "Fit for" choice (`ui::crop::FITS`).
+const FIT_FOR: [&str; 6] = [
+    "portrait_post",
+    "square_post",
+    "story",
+    "thumbnail",
+    "link_preview",
+    "pin",
+];
+
 fn parse_watermark(w: &Value) -> Result<crate::watermark::Watermark, String> {
     let o = w
         .as_object()
@@ -5253,6 +5293,91 @@ mod tests {
                 h: 20
             }
         );
+    }
+
+    /// AC-12: the names match the Crop tool's targets.
+    #[test]
+    fn the_fit_for_names_match_the_crop_tools_targets() {
+        let sizes = [
+            (1080, 1350),
+            (1080, 1080),
+            (1080, 1920),
+            (1280, 720),
+            (1200, 630),
+            (1000, 1500),
+        ];
+        assert_eq!(FIT_FOR.len(), crate::ui::crop::FITS.len());
+        for (i, (_, w, h, _)) in crate::ui::crop::FITS.iter().enumerate() {
+            assert_eq!((*w, *h), sizes[i], "{}", FIT_FOR[i]);
+        }
+    }
+
+    /// AC-12: a copy fitted to a target is that size, cut from the middle;
+    /// the picture is unchanged; the options that clash are refused.
+    #[test]
+    fn save_image_can_fit_a_copy_to_a_target() {
+        let dir = tempfile::tempdir().unwrap();
+        // Red, with a blue column 100 px wide in the middle.
+        let mut photo = Image::new(400, 200, [255, 0, 0]);
+        for y in 0..200 {
+            for x in 150..250 {
+                photo.set(x, y, [0, 0, 255]);
+            }
+        }
+        let src = dir.path().join("wide.png");
+        std::fs::write(&src, formats::encode(&photo, Format::Png).unwrap()).unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "open_image", json!({"path": &src}));
+        let out = dir.path().join("sq.png");
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &out, "fit_for": "square_post"}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        assert!(
+            said(&r).contains("1080 × 1080 px, cropped to fit for square_post"),
+            "{}",
+            said(&r)
+        );
+        let img = formats::load_bytes(&std::fs::read(&out).unwrap(), None).unwrap();
+        assert_eq!((img.w, img.h), (1080, 1080));
+        // 200 x 200 from the middle (x 100..300): blue in the middle, red at the sides.
+        assert_eq!(img.get(540, 540), [0, 0, 255]);
+        assert_eq!(img.get(10, 540), [255, 0, 0]);
+        assert_eq!(
+            s.session.image(&s.session.list()[0].0).unwrap().w,
+            400,
+            "unchanged"
+        );
+        let out = dir.path().join("st.jpg");
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &out, "fit_for": "story"}),
+        );
+        assert_eq!(r["isError"], false, "{r}");
+        let img = formats::load_bytes(&std::fs::read(&out).unwrap(), None).unwrap();
+        assert_eq!((img.w, img.h), (1080, 1920));
+        for (bad, why) in [
+            (json!({"fit_for": "poster"}), "is not one of"),
+            (
+                json!({"fit_for": "pin", "long_side": 500}),
+                "leave long_side out",
+            ),
+            (
+                json!({"fit_for": "pin", "path": dir.path().join("x.ora")}),
+                "only on a copy",
+            ),
+        ] {
+            let mut args = json!({"path": dir.path().join("bad.png")});
+            for (k, v) in bad.as_object().unwrap() {
+                args[k] = v.clone();
+            }
+            let r = tool(&mut s, "save_image", args);
+            assert_eq!(r["isError"], true, "{bad}");
+            assert!(said(&r).contains(why), "{}", said(&r));
+        }
     }
 
     /// RE-2: an edit with a selection leaves every pixel outside the
