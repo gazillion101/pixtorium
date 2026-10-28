@@ -3,8 +3,9 @@
 Status: **audit done 2026-10-28** (issue #514). Read from the upstream
 repositories and the model cards of the exact files the app downloads
 (`src/ai/mod.rs`, `src/assistant/local.rs`), not from memory, except where
-marked. The site's licence page (ML-3) is not written yet; the owner decides
-the open points first.
+marked. Owner's decisions (2026-10-28): the NAFNet weights' unstated license
+and Gemma's terms page are not open concerns; NAFNet is served from the
+site, not from a third party's bucket.
 
 ## Requirements
 
@@ -28,7 +29,7 @@ the open points first.
 | LaMa (big-lama) | Carve/LaMa-ONNX | Apache-2.0 | Apache-2.0 | Places; terms not stated | A conversion by a third party of the original weights. |
 | Depth Anything V2 (small) | onnx-community/depth-anything-v2-small | Apache-2.0 | Apache-2.0 (the small model's own card says so) | not stated | Only the small model is Apache-2.0; the larger sizes are non-commercial (from memory, not read). Never swap the size. |
 | Real-ESRGAN general x4v3 | Qualcomm AI Hub export | BSD-3-Clause | card: BSD-3-Clause; upstream states none separately | synthetic data, per upstream | Low risk. |
-| Gemma 4 E4B (assistant) and its image projector | ggml-org/gemma-4-E4B-it-GGUF | Apache-2.0 | Apache-2.0 on the Google and the ggml-org cards | n/a | Google's own terms page (`ai.google.dev/gemma/docs/gemma_4_license`) was not read; read it before the release. |
+| Gemma 4 E4B (assistant) and its image projector | ggml-org/gemma-4-E4B-it-GGUF | Apache-2.0 | Apache-2.0 on the Google and the ggml-org cards | n/a | Accepted by the owner. |
 
 ## Findings for the owner
 
@@ -41,8 +42,7 @@ the open points first.
 2. **MI-GAN's file should come from its author**, or be checked against the
    author's published checksum, since the license is in the author's
    repository, not on the re-upload.
-3. **The Gemma terms page** needs reading once.
-4. **Keep one habit:** every model is pinned by commit and checksum already;
+3. **Keep one habit:** every model is pinned by commit and checksum already;
    add the license and its source to the same table, and have the test of ML-3
    read it.
 
@@ -50,6 +50,6 @@ the open points first.
 
 | Model | Code | Weights | Note |
 |---|---|---|---|
-| NAFNet, SIDD and GoPro | MIT (and Apache-2.0 for BasicSR parts) | **not stated**; an open question from another user (issue #194, 2026-10-22) has no answer | SIDD, the denoise set, is MIT per its authors' page; GoPro's terms were not found. The ONNX files exist only on a third party's server; we would export our own from the authors' checkpoint. |
+| NAFNet, SIDD and GoPro | MIT (and Apache-2.0 for BasicSR parts) | **not stated**; an open question from another user (issue #194, 2026-10-22) has no answer | SIDD, the denoise set, is MIT per its authors' page; GoPro's terms were not found. The ONNX file is served from pixtorium.com (`downloads/models/`), pinned by SHA-256; the weights' license is accepted by the owner. |
 | Real-ESRGAN x2plus | BSD-3-Clause | as above | The 2x variant for Enlarge. |
 | Restormer, CodeFormer, SUPIR | | non-commercial or custom | Not candidates. |

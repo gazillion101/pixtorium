@@ -72,9 +72,9 @@ feathered blend; its licenses are in `model-licenses.md`.
   to 22.5 dB at sigma 2), because it was trained on motion blur. The GoPro
   dataset's terms are unknown.
 - **Verdict.** Denoise (AI) is viable as an optional download and worth
-  offering with a strength slider, but the gain over Reduce noise is modest,
-  and the weights' license is unanswered. Deblur is not recommended: it only
-  helps the kind of blur it was trained on, and its data license is unknown.
+  offering with a strength slider, but the gain over Reduce noise is modest.
+  Deblur is not recommended: it only helps the kind of blur it was trained
+  on, and its data license is unknown.
   Real-ESRGAN's 2x is the cheap, safe addition.
 
 ## Built: Denoise (AI)

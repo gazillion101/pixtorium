@@ -124,7 +124,7 @@ pub const DENOISE: ModelSpec = ModelSpec {
     purpose: crate::i18n::n_("Removes the noise of high-ISO and night photos."),
     files: &[ModelFile {
         name: "nafnet-sidd-width32.onnx",
-        url: "https://storage.googleapis.com/ailia-models/nafnet/NAFNet-SIDD-width32.onnx",
+        url: "https://pixtorium.com/downloads/models/nafnet-sidd-width32.onnx",
         sha256: "c3af481193f1031704684df176c0099655c0cecf30dd8bd7f5aa64cadbd4ead4",
     }],
     megabytes: 117,

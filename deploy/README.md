@@ -57,3 +57,15 @@ aws cloudfront update-distribution --id "$CLOUDFRONT_DISTRIBUTION_ID" \
 
 Check: `curl -sI https://pixtorium.com/nope/` answers `404` and
 `curl -s https://pixtorium.com/img/nope.png` is the "Page not found" page.
+
+## Models the app downloads from the site
+
+The denoise model is served from `downloads/models/` (deploys leave
+`downloads/` alone, and the router passes it through as a file). The app pins
+its SHA-256 (`src/ai/mod.rs`), so a changed file is refused:
+
+```sh
+aws s3 cp nafnet-sidd-width32.onnx s3://pixtorium-website/downloads/models/ \
+  --cache-control "public, max-age=86400" --content-type application/octet-stream
+sha256sum nafnet-sidd-width32.onnx   # must equal the pin in src/ai/mod.rs
+```
