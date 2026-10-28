@@ -6911,6 +6911,8 @@ impl App {
                             ui.add_space(6.0);
                             ui.label(tr("Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."));
                             ui.hyperlink_to(tr("Picture Man on GitHub"), "https://github.com/gazillion101/pictureman");
+                            // Credits for the models and libraries (NOTICE).
+                            ui.hyperlink_to(tr("Third-party components and licenses"), "https://pixtorium.com/licenses/NOTICE.txt");
                             ui.add_space(8.0);
                             ui.label(RichText::new(tr("© 2026 Igor Plotnikov")).weak());
                         });

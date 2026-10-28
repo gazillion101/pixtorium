@@ -4548,6 +4548,11 @@ fn the_about_box_names_the_author() {
             .is_some()
     );
     assert!(r.h.query_by_label_contains("on GitHub").is_some());
+    // The credits for the models and libraries (NOTICE).
+    assert!(
+        r.h.query_by_label("Third-party components and licenses")
+            .is_some()
+    );
 }
 
 /// D-13: Help › Release notes shows what is new, version by version.
