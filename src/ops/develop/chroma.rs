@@ -1,6 +1,6 @@
 //! Color: white balance, vibrance and saturation, black and white.
 
-use super::color::{Planes, decode_lut, fit_gamut, oklab};
+use super::color::{Planes, decode_lut, fit_gamut, oklab, par_each};
 use crate::core::{Image, Rect, Rgb};
 
 /// CIE 1931 xy of a black body at `t` kelvin (Kim et al. 2002 cubic fit
@@ -171,6 +171,74 @@ pub fn vibrance(src: &Image, roi: Rect, vibrance: f32, saturation: f32) -> Image
     let mut out = src.clone();
     p.write(&mut out, roi);
     out
+}
+
+/// Smooths the color of a noisy photo and leaves its lightness alone: the
+/// two color axes of OKLab are averaged over a neighborhood of `radius`
+/// pixels, counting only neighbors of a similar lightness and color
+/// (`protect`, 0..1: how strictly), so edges keep their color. `amount` is
+/// how much of the smoothed color replaces the original, 0..1.
+pub fn reduce_color_noise(
+    src: &Image,
+    roi: Rect,
+    amount: f32,
+    radius: usize,
+    protect: f32,
+) -> Image {
+    if amount <= 0.0 || radius == 0 {
+        return src.clone();
+    }
+    let mut p = Planes::from_image(src, roi);
+    let (w, h) = (p.w, p.h);
+    let mut lab = vec![[0f32; 3]; w * h];
+    par_each(&mut lab, |i, v| {
+        *v = oklab([p.c[0][i], p.c[1][i], p.c[2][i]])
+    });
+    let step = (radius / 3).max(1) as isize;
+    let reach = (radius as isize / step).max(1);
+    let sigma_s = (radius as f32 / 2.0).max(0.5);
+    let sl = 0.03 + 0.12 * (1.0 - protect);
+    let sc = 0.04 + 0.20 * (1.0 - protect);
+    let mut out = vec![[0f32; 3]; w * h];
+    par_each(&mut out, |i, o| {
+        let (x, y) = ((i % w) as isize, (i / w) as isize);
+        let c = lab[i];
+        let (mut sa, mut sb, mut sw) = (0f32, 0f32, 0f32);
+        for dy in -reach..=reach {
+            let yy = y + dy * step;
+            if yy < 0 || yy >= h as isize {
+                continue;
+            }
+            for dx in -reach..=reach {
+                let xx = x + dx * step;
+                if xx < 0 || xx >= w as isize {
+                    continue;
+                }
+                let n = lab[yy as usize * w + xx as usize];
+                let d2 = ((dx * step) * (dx * step) + (dy * step) * (dy * step)) as f32;
+                let dl = (n[0] - c[0]) / sl;
+                let da = (n[1] - c[1]) / sc;
+                let db = (n[2] - c[2]) / sc;
+                let wt = (-(d2 / (2.0 * sigma_s * sigma_s)) - dl * dl - (da * da + db * db)).exp();
+                sa += wt * n[1];
+                sb += wt * n[2];
+                sw += wt;
+            }
+        }
+        let (a, b) = if sw > 0.0 {
+            (sa / sw, sb / sw)
+        } else {
+            (c[1], c[2])
+        };
+        *o = [c[0], c[1] + (a - c[1]) * amount, c[2] + (b - c[2]) * amount];
+    });
+    for i in 0..w * h {
+        let rgb = fit_gamut(out[i]);
+        (p.c[0][i], p.c[1][i], p.c[2][i]) = (rgb[0], rgb[1], rgb[2]);
+    }
+    let mut img = src.clone();
+    p.write(&mut img, roi);
+    img
 }
 
 /// The color ranges of the color mixer, as OKLCh hue centers in degrees:
@@ -423,6 +491,46 @@ pub fn hsl_saturation(src: &Image, roi: Rect, amount: f32) -> Image {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn color_noise_is_smoothed_and_lightness_and_edges_are_kept() {
+        // A flat mid-gray field with color blotches: the color noise goes.
+        let (w, h) = (40usize, 40usize);
+        let mut img = Image::new(w, h, [128, 128, 128]);
+        for (i, p) in img.px.iter_mut().enumerate() {
+            let s = ((i * 2654435761usize) >> 7).is_multiple_of(2);
+            *p = if s { [140, 120, 128] } else { [116, 136, 128] };
+        }
+        let roi = Rect { x: 0, y: 0, w, h };
+        let spread = |im: &Image| {
+            let v: Vec<f32> = im.px.iter().map(|p| p[0] as f32 - p[1] as f32).collect();
+            let m = v.iter().sum::<f32>() / v.len() as f32;
+            (v.iter().map(|x| (x - m) * (x - m)).sum::<f32>() / v.len() as f32).sqrt()
+        };
+        let out = reduce_color_noise(&img, roi, 1.0, 6, 0.5);
+        assert!(
+            spread(&out) < spread(&img) * 0.4,
+            "{} -> {}",
+            spread(&img),
+            spread(&out)
+        );
+        // Nothing asked: as it was.
+        assert_eq!(reduce_color_noise(&img, roi, 0.0, 6, 0.5).px, img.px);
+        // A hard edge between red and blue stays red and blue.
+        let mut e = Image::new(w, h, [200, 40, 40]);
+        for y in 0..h {
+            for x in w / 2..w {
+                e.px[y * w + x] = [40, 40, 200];
+            }
+        }
+        let o = reduce_color_noise(&e, roi, 1.0, 6, 0.5);
+        assert!(
+            o.px[20 * w + 18][0] > 170 && o.px[20 * w + 21][2] > 170,
+            "{:?} {:?}",
+            o.px[20 * w + 18],
+            o.px[20 * w + 21]
+        );
+    }
+
     #[test]
     fn the_mixer_ranges_add_up_to_one_everywhere() {
         for d in 0..720 {

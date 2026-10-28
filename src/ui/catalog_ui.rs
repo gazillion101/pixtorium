@@ -269,7 +269,10 @@ fn menu_order(menu: &str) -> (&'static [&'static str], &'static [&'static str]) 
                 "invert",
             ],
         ),
-        "Filters" => (&["blur", "unsharp_mask", "reduce_noise"], &[]),
+        "Filters" => (
+            &["blur", "unsharp_mask", "reduce_noise", "reduce_color_noise"],
+            &[],
+        ),
         _ => (&[], &[]),
     }
 }

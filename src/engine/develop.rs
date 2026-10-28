@@ -164,6 +164,18 @@ pub const OPERATIONS: &[Operation] = &[
             int("saturation", -100, 100, 0, "Saturation"),
         ],
     ),
+    Operation {
+        name: "reduce_color_noise",
+        title: "Reduce color noise",
+        group: "filters",
+        description: "Smooths the colored blotches of a high-ISO photo and leaves its lightness, and so its detail, alone. Amount: how much of the smoothed color replaces the original; Radius: how far the color is averaged, in pixels; Edge protection: how strictly only neighbors of a similar lightness and color count, so edges keep their color.",
+        reach: Reach::Pixels,
+        params: &[
+            int("amount", 0, 100, 70, "Amount, %"),
+            int("radius", 1, 30, 8, "Radius, pixels"),
+            int("protect", 0, 100, 50, "Edge protection, %"),
+        ],
+    },
     op(
         "color_mixer",
         "Color mixer",
@@ -773,6 +785,13 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 chroma::white_balance(src, roi, b, f("strength")? / 100.0)
             }
             "vibrance" => chroma::vibrance(src, roi, f("vibrance")?, f("saturation")?),
+            "reduce_color_noise" => chroma::reduce_color_noise(
+                src,
+                roi,
+                f("amount")? / 100.0,
+                p.int("radius")?.max(1) as usize,
+                f("protect")? / 100.0,
+            ),
             "color_mixer" => {
                 let mut adj = [[0f32; 3]; 8];
                 for (i, r) in [

@@ -397,6 +397,7 @@ impl Entry {
             },
             Entry::Op(o) | Entry::Variant(o, _) => match o.name {
                 "reduce_noise" => nc_("search words", "denoise noise grain"),
+                "reduce_color_noise" => nc_("search words", "chroma blotches blotchy"),
                 "motion_blur" => nc_("search words", "motion movement panning speed moving"),
                 "black_and_white" => nc_(
                     "search words",

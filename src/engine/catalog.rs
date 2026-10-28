@@ -1934,6 +1934,7 @@ pub fn scale_free(op: &Operation) -> bool {
             | "white_balance"
             | "vibrance"
             | "color_mixer"
+            | "reduce_color_noise"
             | "black_and_white"
             | "invert"
             | "color_grade"

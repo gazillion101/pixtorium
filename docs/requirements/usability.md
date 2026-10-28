@@ -2379,6 +2379,19 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-304 Reduce color noise.** Filters › Reduce color noise
+  (`reduce_color_noise`) smooths the colored blotches of a high-ISO photo
+  without touching lightness (so no detail is lost): Amount (0..100, default
+  70: how much of the smoothed color replaces the original), Radius (1..30
+  pixels, default 8) and Edge protection (0..100, default 50: how strictly
+  only neighbors of a similar lightness and color count, so edges keep their
+  color). The work is in OKLab, on its two color axes only. Measured on a
+  photo with blotchy Cb/Cr noise (RMS 7.4 levels): 3.6 with the defaults,
+  2.4 at full amount and radius 12, lightness unchanged (#501). Not done:
+  a luminance/detail split in Reduce noise, and a strength that follows the
+  picture's own noise. Tests: color noise falls on a flat field with
+  blotches, nothing asked changes nothing, a red/blue edge stays red and blue.
+
 - **UX-302 Move the view by dragging.** With the Space bar held (and the
   keyboard not taken by a text field), or the middle mouse button down, a drag
   on the picture moves the view over it, whatever the tool: the picture senses
