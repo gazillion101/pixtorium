@@ -179,18 +179,24 @@ impl App {
 
     /// Makes the collage as a new picture.
     fn make_collage(&mut self, st: &State) {
-        let pics: Vec<(String, Image)> = st
+        // Each picture as its visible result with its own coverage (a
+        // transparent PNG stays transparent).
+        let pics: Vec<(String, Image, Option<crate::core::Mask>)> = st
             .pictures
             .iter()
             .filter(|p| p.2)
             .filter_map(|(id, name, _)| {
-                self.docs
-                    .iter()
-                    .find(|d| d.id == *id)
-                    .map(|d| (name.clone(), d.composite()))
+                self.docs.iter().find(|d| d.id == *id).map(|d| {
+                    let (img, alpha) = d.current_stack().composite_rgba(None);
+                    let opaque = alpha.data.iter().all(|&a| a == 255);
+                    (name.clone(), img, (!opaque).then_some(alpha))
+                })
             })
             .collect();
-        let refs: Vec<(&str, &Image)> = pics.iter().map(|(n, i)| (n.as_str(), i)).collect();
+        let refs: Vec<(&str, &Image, Option<&crate::core::Mask>)> = pics
+            .iter()
+            .map(|(n, i, a)| (n.as_str(), i, a.as_ref()))
+            .collect();
         let stack = crate::i18n::as_person(|| collage::compose(&refs, &st.spec));
         let name = tr_args("Collage {n}", &[("n", &self.next_id)]);
         self.add_layered_doc(name, None, stack);

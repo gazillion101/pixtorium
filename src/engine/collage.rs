@@ -180,15 +180,43 @@ pub fn cells(spec: &Spec) -> Vec<(usize, usize, usize, usize)> {
 }
 
 /// A layer for `pic` in the cell: scaled to cover it, centered, the extra cut
-/// away, with the cell's rounded corners.
-fn cell_layer(name: &str, pic: &Image, cell: (usize, usize, usize, usize), spec: &Spec) -> Layer {
+/// away, with the cell's rounded corners. `pic_alpha` is the picture's own
+/// coverage (None: opaque); the layer's is the rounded cell's times it, and
+/// the colors are scaled premultiplied so that transparent pixels do not
+/// darken the edges.
+fn cell_layer(
+    name: &str,
+    pic: &Image,
+    pic_alpha: Option<&Mask>,
+    cell: (usize, usize, usize, usize),
+    spec: &Spec,
+) -> Layer {
     let (cx, cy, cw, ch) = cell;
     let k = (cw as f32 / pic.w.max(1) as f32).max(ch as f32 / pic.h.max(1) as f32);
     let (sw, sh) = (
         ((pic.w as f32 * k).ceil() as usize).max(cw),
         ((pic.h as f32 * k).ceil() as usize).max(ch),
     );
-    let scaled = crate::ops::transform::resize(pic, sw, sh);
+    let alpha_in = pic_alpha.filter(|a| a.data.iter().any(|&v| v < 255));
+    let (scaled, scaled_alpha) = match alpha_in {
+        None => (crate::ops::transform::resize(pic, sw, sh), None),
+        Some(a) => {
+            // Premultiplied color and the coverage, each scaled once.
+            let mut pre = pic.clone();
+            for (p, &v) in pre.px.iter_mut().zip(&a.data) {
+                *p = p.map(|c| (c as u32 * v as u32 / 255) as u8);
+            }
+            let cov = Image {
+                w: a.w,
+                h: a.h,
+                px: a.data.iter().map(|&v| [v, v, v]).collect(),
+            };
+            (
+                crate::ops::transform::resize(&pre, sw, sh),
+                Some(crate::ops::transform::resize(&cov, sw, sh)),
+            )
+        }
+    };
     let (ox, oy) = ((sw - cw) / 2, (sh - ch) / 2);
     let mut img = Image::new(spec.w, spec.h, spec.background);
     let mut alpha = Mask::empty(spec.w, spec.h);
@@ -205,8 +233,25 @@ fn cell_layer(name: &str, pic: &Image, cell: (usize, usize, usize, usize), spec:
                 continue;
             }
             let i = (cy + y) * spec.w + cx + x;
-            img.px[i] = scaled.px[(oy + y) * sw + ox + x];
-            alpha.data[i] = (cover * 255.0).round() as u8;
+            let src = (oy + y) * sw + ox + x;
+            let (color, own) = match &scaled_alpha {
+                None => (scaled.px[src], 1.0),
+                Some(sa) => {
+                    let a = sa.px[src][0] as f32 / 255.0;
+                    let c = scaled.px[src];
+                    // Back from premultiplied.
+                    let un = |v: u8| {
+                        if a > 0.0 {
+                            ((v as f32 / a).round()).min(255.0) as u8
+                        } else {
+                            0
+                        }
+                    };
+                    ([un(c[0]), un(c[1]), un(c[2])], a)
+                }
+            };
+            img.px[i] = color;
+            alpha.data[i] = (cover * own * 255.0).round() as u8;
         }
     }
     Layer {
@@ -227,11 +272,12 @@ fn cell_layer(name: &str, pic: &Image, cell: (usize, usize, usize, usize), spec:
 
 /// The collage: a background layer and one layer per picture that has a
 /// cell (the pictures beyond the cells are left out, cells beyond the
-/// pictures stay empty). `pics` are name and picture.
-pub fn compose(pics: &[(&str, &Image)], spec: &Spec) -> Stack {
+/// pictures stay empty). `pics` are name, picture and its coverage where it
+/// has some (a transparent PNG keeps its transparency, UX-299).
+pub fn compose(pics: &[(&str, &Image, Option<&Mask>)], spec: &Spec) -> Stack {
     let mut layers = Stack::new(Image::new(spec.w, spec.h, spec.background)).layers;
-    for ((name, pic), cell) in pics.iter().zip(cells(spec)) {
-        layers.push(cell_layer(name, pic, cell, spec));
+    for ((name, pic, alpha), cell) in pics.iter().zip(cells(spec)) {
+        layers.push(cell_layer(name, pic, *alpha, cell, spec));
     }
     let top = layers.len() - 1;
     Stack::from_layers(spec.w, spec.h, layers, top)
@@ -306,7 +352,7 @@ mod tests {
             margin: 0,
             ..Spec::default()
         };
-        let st = compose(&[("red", &red), ("blue", &blue)], &spec);
+        let st = compose(&[("red", &red, None), ("blue", &blue, None)], &spec);
         assert_eq!(st.layers.len(), 3, "background and two pictures");
         assert_eq!(st.layers[1].name, "red");
         let (cell0, cell1) = (cells(&spec)[0], cells(&spec)[1]);
@@ -339,12 +385,12 @@ mod tests {
             ..Spec::default()
         };
         assert_eq!(
-            compose(&[("a", &p), ("b", &p), ("c", &p)], &spec)
+            compose(&[("a", &p, None), ("b", &p, None), ("c", &p, None)], &spec)
                 .layers
                 .len(),
             3
         );
-        assert_eq!(compose(&[("a", &p)], &spec).layers.len(), 2);
+        assert_eq!(compose(&[("a", &p, None)], &spec).layers.len(), 2);
         assert_eq!(compose(&[], &spec).layers.len(), 1, "just the background");
     }
 
@@ -360,7 +406,7 @@ mod tests {
             radius: 30,
             ..Spec::default()
         };
-        let st = compose(&[("a", &p)], &spec);
+        let st = compose(&[("a", &p, None)], &spec);
         let Content::Pixels { alpha, .. } = &st.layers[1].content else {
             panic!()
         };
@@ -384,5 +430,54 @@ mod tests {
         };
         assert_eq!(img.px[0], [10, 20, 30]);
         assert_eq!((st.w, st.h), (1080, 1080));
+    }
+
+    /// UX-299, #506: a picture with transparency keeps it: the layer's
+    /// coverage is the cell's times the picture's, and the transparent
+    /// pixels' colors do not bleed into the edge.
+    #[test]
+    fn a_transparent_picture_stays_transparent_in_its_cell() {
+        let mut pic = solid(100, 100, [0, 0, 255]);
+        let mut alpha = Mask::empty(100, 100);
+        for y in 0..100 {
+            for x in 0..50 {
+                alpha.data[y * 100 + x] = 255;
+            }
+        }
+        // The transparent half has red color data behind its zero coverage.
+        for y in 0..100 {
+            for x in 50..100 {
+                pic.px[y * 100 + x] = [255, 0, 0];
+            }
+        }
+        let spec = Spec {
+            layout: 0,
+            w: 200,
+            h: 100,
+            gap: 0,
+            margin: 0,
+            ..Spec::default()
+        };
+        let st = compose(&[("logo", &pic, Some(&alpha))], &spec);
+        let Content::Pixels { img, alpha } = &st.layers[1].content else {
+            panic!()
+        };
+        // The first cell is x 0..100: its left half is the logo, its right half is clear.
+        assert_eq!(alpha.data[50 * 200 + 20], 255);
+        assert_eq!(img.px[50 * 200 + 20], [0, 0, 255]);
+        assert_eq!(
+            alpha.data[50 * 200 + 80],
+            0,
+            "the transparent half is clear"
+        );
+        // At the edge between them no red bleeds into the blue.
+        let edge = img.px[50 * 200 + 49];
+        assert!(edge[0] < 40, "no red at the edge: {edge:?}");
+        // A picture with no transparency is as it was.
+        let st = compose(&[("a", &solid(10, 10, [1, 2, 3]), None)], &spec);
+        let Content::Pixels { alpha, .. } = &st.layers[1].content else {
+            panic!()
+        };
+        assert_eq!(alpha.data[50 * 200 + 50], 255);
     }
 }

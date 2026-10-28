@@ -2331,7 +2331,8 @@ issues closed).
   result is a new picture with the background and one layer per picture, each
   covering its place (scaled to cover, centered, the extra cut away, with the
   rounded corners), so each can be moved or edited afterwards; the pictures
-  that went in are unchanged. The command search finds it by "collage",
+  that went in are unchanged; a picture's own transparency is kept (a
+  transparent PNG stays transparent in its cell, #506). The command search finds it by "collage",
   "montage" and "grid". Tests: the cells are inside the canvas and do not
   overlap at any gap and margin, the gap and margin are what was asked, each
   picture covers its cell and only it, rounded corners are transparent, extras
