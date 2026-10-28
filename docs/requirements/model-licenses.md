@@ -1,0 +1,55 @@
+# Model licenses: audit
+
+Status: **audit done 2026-10-28** (issue #514). Read from the upstream
+repositories and the model cards of the exact files the app downloads
+(`src/ai/mod.rs`, `src/assistant/local.rs`), not from memory, except where
+marked. The site's licence page (ML-3) is not written yet; the owner decides
+the open points first.
+
+## Requirements
+
+- **ML-1** Every model the app downloads is listed here with its source, the
+  license of its code and of its weights, and the license of its training
+  data, each read from upstream.
+- **ML-2** A model whose weights are not clearly free for commercial use and
+  redistribution is not offered in a paid release; it is replaced, or the
+  author's written permission is kept.
+- **ML-3** The site has a page, and About a section, generated from the model
+  table in the code, with each model's name, use, license and link; a test
+  fails when a model has no entry.
+
+## What the app downloads today
+
+| Model | File's source | Code | Weights | Training data | Note |
+|---|---|---|---|---|---|
+| BiRefNet (lite) | onnx-community/BiRefNet_lite-ONNX | MIT | card: MIT; upstream states none | not stated (DIS5K and similar, academic sets) | A different model built on BiRefNet, RMBG-2.0, is non-commercial; this is not that. |
+| MobileSAM | Acly/MobileSAM | Apache-2.0 upstream | card: MIT; upstream states none | a 1 % subset of SAM's images; not named | The card and upstream disagree (MIT, Apache-2.0); both permit commercial use. |
+| MI-GAN | andraniksargsyan/migan | MIT (Picsart) | MIT, in `LICENSE-WEIGHTS` upstream | Places2 and FFHQ, terms not stated upstream | The file is a re-upload by a private account with an empty card. Verify it against Picsart's own release or take theirs. FFHQ is non-commercial; whether that reaches weights is untested. |
+| LaMa (big-lama) | Carve/LaMa-ONNX | Apache-2.0 | Apache-2.0 | Places; terms not stated | A conversion by a third party of the original weights. |
+| Depth Anything V2 (small) | onnx-community/depth-anything-v2-small | Apache-2.0 | Apache-2.0 (the small model's own card says so) | not stated | Only the small model is Apache-2.0; the larger sizes are non-commercial (from memory, not read). Never swap the size. |
+| Real-ESRGAN general x4v3 | Qualcomm AI Hub export | BSD-3-Clause | card: BSD-3-Clause; upstream states none separately | synthetic data, per upstream | Low risk. |
+| Gemma 4 E4B (assistant) and its image projector | ggml-org/gemma-4-E4B-it-GGUF | Apache-2.0 | Apache-2.0 on the Google and the ggml-org cards | n/a | Google's own terms page (`ai.google.dev/gemma/docs/gemma_4_license`) was not read; read it before the release. |
+
+## Findings for the owner
+
+1. **No model is clearly blocked.** Every weights file carries MIT, Apache-2.0
+   or BSD-3 on its card. The open question is the same for all: weights
+   trained on research datasets (Places, FFHQ, DIS5K, SA-1B) whose own terms
+   are non-commercial or unstated. That is common to nearly every released
+   model, and no license text we read forbids what we do; a lawyer's view is
+   the only way to close it.
+2. **MI-GAN's file should come from its author**, or be checked against the
+   author's published checksum, since the license is in the author's
+   repository, not on the re-upload.
+3. **The Gemma terms page** needs reading once.
+4. **Keep one habit:** every model is pinned by commit and checksum already;
+   add the license and its source to the same table, and have the test of ML-3
+   read it.
+
+## Candidates for AI enhancement (issue #513)
+
+| Model | Code | Weights | Note |
+|---|---|---|---|
+| NAFNet, SIDD and GoPro | MIT (and Apache-2.0 for BasicSR parts) | **not stated**; an open question from another user (issue #194, 2026-10-22) has no answer | SIDD, the denoise set, is MIT per its authors' page; GoPro's terms were not found. The ONNX files exist only on a third party's server; we would export our own from the authors' checkpoint. |
+| Real-ESRGAN x2plus | BSD-3-Clause | as above | The 2x variant for Enlarge. |
+| Restormer, CodeFormer, SUPIR | | non-commercial or custom | Not candidates. |

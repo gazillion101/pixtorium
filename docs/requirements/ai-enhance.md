@@ -46,3 +46,29 @@ licenses (issue #514) before code.
 1. Which models (candidates must pass AE-6 first).
 2. Whether the first version is CPU only, or waits for #305.
 3. The size of the extra download.
+
+## Prototype findings (2026-10-28)
+
+NAFNet (width 32) in onnxruntime on 8 CPU threads, tiled with overlap and a
+feathered blend; its licenses are in `model-licenses.md`.
+
+- **Denoise (SIDD-trained, 117 MB as fp32).** On a clean photo with
+  signal-dependent noise added (21.7 dB), it reaches 27.2 dB; the existing
+  Reduce noise (edge preserving, size 9) reaches 26.5 dB, the median 24.0 dB.
+  So it is about 0.7 dB better than what the app has, not a step change. On
+  the real night sample the noise estimate drops from 6.6 to 1.8 levels, with
+  visible softening of fine texture (foliage). Blending 75 % keeps the gain.
+  Speed: about 6 s per megapixel, so 24 MP takes about 2.5 minutes, within
+  AE-7. Tile size matters: the exported graph runs at 256 and 384 pixels, and
+  the deblur model only at 384.
+- **Deblur (GoPro-trained, 70 MB).** On a synthetic slanted edge blurred with
+  sigma 2 the 10-90 % rise distance goes from 4.85 to 2.91 pixels (40 %
+  better) with 1 % overshoot, which meets AE-5(b). On real photos blurred
+  with a Gaussian it makes the result worse (27.4 to 20.9 dB at sigma 1; 23.2
+  to 22.5 dB at sigma 2), because it was trained on motion blur. The GoPro
+  dataset's terms are unknown.
+- **Verdict.** Denoise (AI) is viable as an optional download and worth
+  offering with a strength slider, but the gain over Reduce noise is modest,
+  and the weights' license is unanswered. Deblur is not recommended: it only
+  helps the kind of blur it was trained on, and its data license is unknown.
+  Real-ESRGAN's 2x is the cheap, safe addition.
