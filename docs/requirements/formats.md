@@ -127,9 +127,11 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   or WebP, as Photoshop does; before, every save silently dropped them.
   Rules: the orientation tag is written as 1, since the pixels are upright
   (F-1); the embedded color profile is not carried over, since the pixels
-  are sRGB after F-4; nothing is added or changed in the details, so a
-  resized export keeps the full-size picture's dimensions in its EXIF, as cameras'
-  and phones' thumbnails do. A save to TIFF, BMP, GIF, TARGA, PCX, EPS or
+  are sRGB after F-4; the thumbnail of the picture as it was shot is left
+  out (it is a small copy of it, and a crop or a retouch would still show
+  in it: #507; the same for the thumbnails an editor stored in the XMP packet), and the dimension tags are the saved picture's size (a resized
+  export says its own size); nothing else is added or changed in the details.
+  A save to TIFF, BMP, GIF, TARGA, PCX, EPS or
   OpenRaster does not keep them, and the saved message or `save_image`'s
   result says so when there were any ("Photo details (camera, copyright)
   are not kept in a TIFF file"). File › Export has "Keep photo details"

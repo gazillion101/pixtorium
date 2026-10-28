@@ -57,15 +57,206 @@ pub fn write(bytes: Vec<u8>, format: Format, m: &Metadata) -> Vec<u8> {
     if m.is_empty() || !keeps(format) {
         return bytes;
     }
+    let size = super::dimensions(&bytes, Some(format));
     let m = Metadata {
-        exif: m.exif.as_deref().map(upright),
-        xmp: m.xmp.clone(),
+        exif: m.exif.as_deref().map(|e| saved(e, size)),
+        xmp: m.xmp.as_deref().map(without_thumbnails),
     };
     match format {
         Format::Jpeg => write_jpeg(bytes, &m),
         Format::Png => write_png(bytes, &m),
         Format::WebP => write_webp(bytes, &m),
         _ => bytes,
+    }
+}
+
+/// The EXIF block as the saved picture needs it: upright, with no thumbnail
+/// of what the picture was (a crop or a retouch would show through it) and
+/// with the picture's real size in its dimension tags.
+fn saved(exif: &[u8], size: Option<(usize, usize)>) -> Vec<u8> {
+    let mut out = upright(exif);
+    drop_thumbnail(&mut out);
+    if let Some((w, h)) = size {
+        set_dimensions(&mut out, w as u32, h as u32);
+    }
+    out
+}
+
+/// The XMP packet without the thumbnails an editor stored in it (a base64
+/// JPEG of the picture as it was, `xmp:Thumbnails`), for the reason the EXIF
+/// thumbnail goes (F-13). Anything else in the packet is kept.
+fn without_thumbnails(xmp: &[u8]) -> Vec<u8> {
+    const OPEN: &[u8] = b"<xmp:Thumbnails";
+    const CLOSE: &[u8] = b"</xmp:Thumbnails>";
+    let find = |hay: &[u8], needle: &[u8], from: usize| {
+        hay.get(from..)?
+            .windows(needle.len())
+            .position(|w| w == needle)
+            .map(|p| p + from)
+    };
+    let mut out = xmp.to_vec();
+    while let Some(a) = find(&out, OPEN, 0) {
+        let Some(b) = find(&out, CLOSE, a) else { break };
+        out.drain(a..b + CLOSE.len());
+    }
+    out
+}
+
+/// One directory entry: where it is, its tag, its type and its count.
+type Entry = (usize, u16, u16, u32);
+
+/// The TIFF structure's byte order and readers.
+struct Tiff {
+    le: bool,
+}
+
+impl Tiff {
+    fn of(b: &[u8]) -> Option<Tiff> {
+        match b.get(..2) {
+            Some(b"II") => Some(Tiff { le: true }),
+            Some(b"MM") => Some(Tiff { le: false }),
+            _ => None,
+        }
+    }
+
+    fn r16(&self, b: &[u8], o: usize) -> Option<u16> {
+        let v: [u8; 2] = b.get(o..o + 2)?.try_into().ok()?;
+        Some(if self.le {
+            u16::from_le_bytes(v)
+        } else {
+            u16::from_be_bytes(v)
+        })
+    }
+
+    fn r32(&self, b: &[u8], o: usize) -> Option<u32> {
+        let v: [u8; 4] = b.get(o..o + 4)?.try_into().ok()?;
+        Some(if self.le {
+            u32::from_le_bytes(v)
+        } else {
+            u32::from_be_bytes(v)
+        })
+    }
+
+    fn w16(&self, b: &mut [u8], o: usize, v: u16) {
+        let v = if self.le {
+            v.to_le_bytes()
+        } else {
+            v.to_be_bytes()
+        };
+        if let Some(d) = b.get_mut(o..o + 2) {
+            d.copy_from_slice(&v);
+        }
+    }
+
+    fn w32(&self, b: &mut [u8], o: usize, v: u32) {
+        let v = if self.le {
+            v.to_le_bytes()
+        } else {
+            v.to_be_bytes()
+        };
+        if let Some(d) = b.get_mut(o..o + 4) {
+            d.copy_from_slice(&v);
+        }
+    }
+
+    /// The entries of the directory at `ifd`: (offset of the entry, tag,
+    /// type, count), and where its next-directory offset is.
+    fn entries(&self, b: &[u8], ifd: usize) -> Option<(Vec<Entry>, usize)> {
+        let n = self.r16(b, ifd)? as usize;
+        let list = (0..n.min(512))
+            .filter_map(|i| {
+                let e = ifd + 2 + i * 12;
+                Some((e, self.r16(b, e)?, self.r16(b, e + 2)?, self.r32(b, e + 4)?))
+            })
+            .collect();
+        Some((list, ifd + 2 + n * 12))
+    }
+}
+
+/// Removes the thumbnail (the second image directory and its data, a JPEG
+/// or an uncompressed strip): it is a small copy of the picture as it was
+/// shot, and a crop or a retouch would still show in it (F-13).
+fn drop_thumbnail(exif: &mut [u8]) {
+    let Some(t) = Tiff::of(exif) else { return };
+    let Some(ifd0) = t.r32(exif, 4).map(|v| v as usize) else {
+        return;
+    };
+    let Some((_, next)) = t.entries(exif, ifd0) else {
+        return;
+    };
+    let Some(ifd1) = t.r32(exif, next).map(|v| v as usize).filter(|&v| v != 0) else {
+        return;
+    };
+    let Some((entries, _)) = t.entries(exif, ifd1) else {
+        return;
+    };
+    // The numbers an entry holds (SHORT or LONG), in the entry or where it points.
+    let numbers = |tag: u16| -> Vec<usize> {
+        let Some(&(e, _, ty, count)) = entries.iter().find(|e| e.1 == tag) else {
+            return Vec::new();
+        };
+        let size = if ty == 3 { 2 } else { 4 };
+        let base = if count as usize * size <= 4 {
+            e + 8
+        } else {
+            t.r32(exif, e + 8).map_or(usize::MAX, |v| v as usize)
+        };
+        (0..count.min(64) as usize)
+            .filter_map(|i| match ty {
+                3 => t.r16(exif, base + i * 2).map(|v| v as usize),
+                4 => t.r32(exif, base + i * 4).map(|v| v as usize),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut wipe: Vec<(usize, usize)> = Vec::new();
+    // A JPEG thumbnail: where it starts and how long it is.
+    if let (Some(&o), Some(&n)) = (numbers(0x0201).first(), numbers(0x0202).first()) {
+        wipe.push((o, n));
+    }
+    // An uncompressed one: its strips.
+    wipe.extend(numbers(0x0111).into_iter().zip(numbers(0x0117)));
+    for (o, n) in wipe {
+        if let Some(d) = exif.get_mut(o..o.saturating_add(n)) {
+            d.fill(0);
+        }
+    }
+    // Nothing points at it any more.
+    t.w32(exif, next, 0);
+}
+
+/// Sets the dimension tags the EXIF block has (IFD0 width and height, and
+/// the Exif directory's pixel dimensions) to the saved picture's size.
+fn set_dimensions(exif: &mut [u8], w: u32, h: u32) {
+    let Some(t) = Tiff::of(exif) else { return };
+    let Some(ifd0) = t.r32(exif, 4).map(|v| v as usize) else {
+        return;
+    };
+    let Some((entries, _)) = t.entries(exif, ifd0) else {
+        return;
+    };
+    let mut sets: Vec<(usize, u16, u32)> = Vec::new();
+    for &(e, tag, ty, count) in &entries {
+        if count == 1 && matches!(tag, 0x0100 | 0x0101) {
+            sets.push((e, ty, if tag == 0x0100 { w } else { h }));
+        }
+        if tag == 0x8769
+            && let Some(sub) = t.r32(exif, e + 8).map(|v| v as usize)
+            && let Some((sub_entries, _)) = t.entries(exif, sub)
+        {
+            for (se, stag, sty, scount) in sub_entries {
+                if scount == 1 && matches!(stag, 0xA002 | 0xA003) {
+                    sets.push((se, sty, if stag == 0xA002 { w } else { h }));
+                }
+            }
+        }
+    }
+    for (e, ty, v) in sets {
+        match ty {
+            3 => t.w16(exif, e + 8, v.min(u16::MAX as u32) as u16),
+            4 => t.w32(exif, e + 8, v),
+            _ => {}
+        }
     }
 }
 
@@ -458,6 +649,66 @@ mod tests {
         t
     }
 
+    /// An EXIF block shaped like a camera's: IFD0 (Artist, the Exif
+    /// directory), the Exif directory (PixelXDimension 6000, PixelYDimension
+    /// 4000) and a second directory with a JPEG thumbnail of 64 bytes of
+    /// 0xAB (the picture as it was shot).
+    fn exif_with_thumbnail(le: bool) -> Vec<u8> {
+        let w16 = |v: u16| if le { v.to_le_bytes() } else { v.to_be_bytes() };
+        let w32 = |v: u32| if le { v.to_le_bytes() } else { v.to_be_bytes() };
+        let artist = b"Test Owner\0";
+        let ifd0_len = 2 + 2 * 12 + 4;
+        let off_artist = 8 + ifd0_len;
+        let off_exif = off_artist + artist.len();
+        let exif_len = 2 + 2 * 12 + 4;
+        let off_ifd1 = off_exif + exif_len;
+        let ifd1_len = 2 + 3 * 12 + 4;
+        let off_thumb = off_ifd1 + ifd1_len;
+        let mut t = if le { b"II".to_vec() } else { b"MM".to_vec() };
+        t.extend_from_slice(&w16(42));
+        t.extend_from_slice(&w32(8));
+        // IFD0: Artist, ExifIFD pointer.
+        t.extend_from_slice(&w16(2));
+        for (tag, ty, count, val) in [
+            (0x013B, 2, artist.len() as u32, off_artist as u32),
+            (0x8769, 4, 1, off_exif as u32),
+        ] {
+            t.extend_from_slice(&w16(tag));
+            t.extend_from_slice(&w16(ty));
+            t.extend_from_slice(&w32(count));
+            t.extend_from_slice(&w32(val));
+        }
+        t.extend_from_slice(&w32(off_ifd1 as u32));
+        t.extend_from_slice(artist);
+        // The Exif directory: the dimensions of the picture as shot.
+        t.extend_from_slice(&w16(2));
+        for (tag, val) in [(0xA002u16, 6000u32), (0xA003, 4000)] {
+            t.extend_from_slice(&w16(tag));
+            t.extend_from_slice(&w16(4));
+            t.extend_from_slice(&w32(1));
+            t.extend_from_slice(&w32(val));
+        }
+        t.extend_from_slice(&w32(0));
+        // IFD1: compression 6 (JPEG), where the thumbnail is, how long.
+        t.extend_from_slice(&w16(3));
+        t.extend_from_slice(&w16(0x0103));
+        t.extend_from_slice(&w16(3));
+        t.extend_from_slice(&w32(1));
+        t.extend_from_slice(&w16(6));
+        t.extend_from_slice(&[0, 0]);
+        t.extend_from_slice(&w16(0x0201));
+        t.extend_from_slice(&w16(4));
+        t.extend_from_slice(&w32(1));
+        t.extend_from_slice(&w32(off_thumb as u32));
+        t.extend_from_slice(&w16(0x0202));
+        t.extend_from_slice(&w16(4));
+        t.extend_from_slice(&w32(1));
+        t.extend_from_slice(&w32(64));
+        t.extend_from_slice(&w32(0));
+        t.extend_from_slice(&[0xAB; 64]);
+        t
+    }
+
     fn picture() -> (Image, Mask) {
         let mut img = Image::new(12, 7, [20, 120, 220]);
         img.set(3, 3, [255, 0, 0]);
@@ -664,5 +915,94 @@ mod tests {
                 let _ = write(b, Format::WebP, &m);
             }
         }
+    }
+
+    /// F-13 (#507): a saved file's EXIF keeps its details but not the
+    /// thumbnail of the picture as it was shot (a crop or a retouch would
+    /// show in it), and its dimension tags are the saved picture's.
+    #[test]
+    fn the_exif_thumbnail_is_dropped_and_the_dimensions_are_the_saved_ones() {
+        let (img, _) = picture();
+        for le in [true, false] {
+            let m = Metadata {
+                exif: Some(exif_with_thumbnail(le)),
+                xmp: None,
+            };
+            assert!(
+                m.exif
+                    .as_ref()
+                    .unwrap()
+                    .windows(64)
+                    .any(|w| w == [0xAB; 64])
+            );
+            for (format, bytes) in [
+                (Format::Jpeg, encode(&img, Format::Jpeg).unwrap()),
+                (Format::Png, encode(&img, Format::Png).unwrap()),
+            ] {
+                let out = write(bytes, format, &m);
+                let got = read(&out).exif.expect("the details are kept");
+                assert!(
+                    !got.windows(16).any(|w| w == [0xAB; 16]),
+                    "{format:?} le={le}: the thumbnail's bytes are gone"
+                );
+                assert!(
+                    got.windows(10).any(|w| w == b"Test Owner"),
+                    "the artist stays"
+                );
+                // The dimension tags say 12 x 7 (the picture), not 6000 x 4000.
+                let t = Tiff::of(&got).unwrap();
+                let ifd0 = t.r32(&got, 4).unwrap() as usize;
+                let (entries, next) = t.entries(&got, ifd0).unwrap();
+                assert_eq!(t.r32(&got, next), Some(0), "no second directory");
+                let sub = entries.iter().find(|e| e.1 == 0x8769).unwrap();
+                let sub_at = t.r32(&got, sub.0 + 8).unwrap() as usize;
+                let (sub_entries, _) = t.entries(&got, sub_at).unwrap();
+                let val = |tag: u16| {
+                    let e = sub_entries.iter().find(|e| e.1 == tag).unwrap();
+                    t.r32(&got, e.0 + 8)
+                };
+                assert_eq!(
+                    (val(0xA002), val(0xA003)),
+                    (Some(12), Some(7)),
+                    "{format:?} le={le}"
+                );
+            }
+        }
+        // The thumbnails an editor stored in the XMP packet go too; the rest stays.
+        let xmp = b"<x:xmpmeta><rdf:Description><dc:subject>holiday</dc:subject><xmp:Thumbnails><rdf:Alt><rdf:li><xmpGImg:image>/9j/4AAQSkZJRgABAQ</xmpGImg:image></rdf:li></rdf:Alt></xmp:Thumbnails><xmp:Rating>4</xmp:Rating></rdf:Description></x:xmpmeta>".to_vec();
+        let out = write(
+            encode(&img, Format::Jpeg).unwrap(),
+            Format::Jpeg,
+            &Metadata {
+                exif: None,
+                xmp: Some(xmp),
+            },
+        );
+        let got = String::from_utf8(read(&out).xmp.unwrap()).unwrap();
+        assert!(
+            !got.contains("Thumbnails") && !got.contains("xmpGImg") && !got.contains("/9j/"),
+            "{got}"
+        );
+        assert!(
+            got.contains("holiday") && got.contains("<xmp:Rating>4</xmp:Rating>"),
+            "{got}"
+        );
+        // An EXIF block with no thumbnail, or damaged, is left alone.
+        let plain = exif(true, 6);
+        let (img, _) = picture();
+        let out = write(
+            encode(&img, Format::Jpeg).unwrap(),
+            Format::Jpeg,
+            &Metadata {
+                exif: Some(plain),
+                xmp: None,
+            },
+        );
+        assert!(read(&out).exif.is_some());
+        let junk = Metadata {
+            exif: Some(vec![b'I', b'I', 42, 0, 255, 255, 255, 255]),
+            xmp: None,
+        };
+        let _ = write(encode(&img, Format::Jpeg).unwrap(), Format::Jpeg, &junk);
     }
 }
