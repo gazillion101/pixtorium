@@ -873,6 +873,21 @@ pub fn key_hint(key: &str) -> Option<&str> {
     key_hint_on(key, cfg!(target_arch = "wasm32"))
 }
 
+/// UX-309: the first sentence of a panel's description (up to the first
+/// full stop followed by a space), or its first 110 characters when that is
+/// shorter than the sentence.
+pub fn about_brief(text: &str) -> String {
+    let end = text
+        .find(". ")
+        .map_or(text.len(), |i| i + 1)
+        .min(text.char_indices().nth(110).map_or(text.len(), |(i, _)| i));
+    let mut brief = text[..end].trim_end().to_string();
+    if end < text.len() && !brief.ends_with(['.', '!', '?']) {
+        brief.push('…');
+    }
+    brief
+}
+
 pub fn key_hint_on(key: &str, web: bool) -> Option<&str> {
     const BROWSER_KEYS: [&str; 5] = ["Ctrl+N", "Ctrl+Shift+N", "Ctrl+W", "Ctrl+T", "Ctrl+Shift+T"];
     (!(key.is_empty() || web && BROWSER_KEYS.contains(&key))).then_some(key)
@@ -1323,7 +1338,31 @@ impl App {
             });
         });
         if !about.is_empty() {
-            ui.label(RichText::new(catalog_ui::plain(about)).weak());
+            let text = catalog_ui::plain(about);
+            // UX-309: on a narrow window the description is its first
+            // sentence, with the rest a tap away, so the controls are in view.
+            let narrow = ui.ctx().content_rect().width() < 600.0;
+            let brief = narrow
+                .then(|| about_brief(&text))
+                .filter(|b| b.len() < text.len());
+            match brief {
+                Some(brief) => {
+                    let id = ui.id().with(("about-open", title));
+                    let open = ui.data_mut(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+                    ui.label(
+                        RichText::new(if open { text.as_str() } else { brief.as_str() }).weak(),
+                    );
+                    if ui
+                        .small_button(if open { tr("Less") } else { tr("More") })
+                        .clicked()
+                    {
+                        ui.data_mut(|d| d.insert_temp(id, !open));
+                    }
+                }
+                None => {
+                    ui.label(RichText::new(text).weak());
+                }
+            }
         }
         // Where it applies (the area button); not for a command that
         // makes a new picture and never looks at one (UX-92).
@@ -2381,6 +2420,20 @@ fn start_gallery(base: Image, ops: Vec<&'static Operation>) -> Receiver<(usize, 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_panels_brief_is_its_first_sentence() {
+        assert_eq!(
+            about_brief("Make it lighter. Drag Exposure right to brighten."),
+            "Make it lighter."
+        );
+        // No full stop within reach: cut at 110 characters, marked.
+        let long = "word ".repeat(60);
+        let b = about_brief(&long);
+        assert!(b.chars().count() <= 111 && b.ends_with('…'), "{b}");
+        // A short text is its own brief.
+        assert_eq!(about_brief("Short."), "Short.");
+    }
+
     use super::*;
 
     /// The preview banner lies under menus and popups.

@@ -2379,6 +2379,16 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-309 A short description in a narrow window.** When the window is
+  narrower than 600 points (a phone), an operation panel's description is
+  its first sentence (or its first 110 characters), with a More button that
+  shows all of it and a Less button that folds it again, so the controls
+  and the histogram are in view without scrolling past a paragraph. A wide
+  window shows the whole description as before. Not done (rest of #511): the
+  Blend row running off the right edge, and giving the panel more of the
+  height. Tests: the first sentence is cut cleanly; at 390 points wide the
+  long text is hidden and More shows it (#511).
+
 - **UX-308 Output sharpening in Export.** File › Export has a Sharpen
   choice, None (the start), Low, Standard or High, applied to the copy after
   it is scaled and before the watermark: an unsharp mask at the copy's own

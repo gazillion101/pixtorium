@@ -777,7 +777,7 @@ msgstr "Renommer le calque"
 msgid "Layer opacity"
 msgstr "Opacité du calque"
 
-#: src/engine/layers.rs:1707 src/ui/shell.rs:1360
+#: src/engine/layers.rs:1707 src/ui/shell.rs:1399
 msgid "Blend mode"
 msgstr "Mode de fusion"
 
@@ -1885,7 +1885,7 @@ msgstr "{done} sur {total} Mo"
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6665
 #: src/ui/mod.rs:6717 src/ui/mod.rs:6753 src/ui/mod.rs:6785 src/ui/mod.rs:6815
-#: src/ui/mod.rs:7549 src/ui/shell.rs:1466 src/ui/shell.rs:1474
+#: src/ui/mod.rs:7549 src/ui/shell.rs:1505 src/ui/shell.rs:1513
 #: src/ui/text_ui.rs:360
 msgid "Cancel"
 msgstr "Annuler"
@@ -2160,7 +2160,7 @@ msgstr "Droite"
 msgid "⇄ Swap colors"
 msgstr "⇄ Permuter les couleurs"
 
-#: src/ui/apply.rs:531 src/ui/commands.rs:322 src/ui/shell.rs:1655
+#: src/ui/apply.rs:531 src/ui/commands.rs:322 src/ui/shell.rs:1694
 msgid "Pattern"
 msgstr "Motif"
 
@@ -2397,7 +2397,7 @@ msgid "Macro"
 msgstr "Macro"
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:280
-#: src/ui/export_ui.rs:408 src/ui/export_ui.rs:415 src/ui/mod.rs:6337
+#: src/ui/export_ui.rs:389 src/ui/export_ui.rs:396 src/ui/mod.rs:6337
 msgid "None"
 msgstr "Aucune"
 
@@ -2749,7 +2749,7 @@ msgid "Cut"
 msgstr "Couper"
 
 #: src/ui/commands.rs:218 src/ui/commands.rs:269 src/ui/mod.rs:2422
-#: src/ui/mod.rs:6203 src/ui/shell.rs:1775
+#: src/ui/mod.rs:6203 src/ui/shell.rs:1814
 msgid "Clear"
 msgstr "Effacer"
 
@@ -2924,7 +2924,7 @@ msgstr "Reflets…"
 msgid "Free"
 msgstr "Libre"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2013
+#: src/ui/crop.rs:20 src/ui/shell.rs:2052
 msgid "Original"
 msgstr "Original"
 
@@ -3108,19 +3108,19 @@ msgstr " à {ow} × {oh} px, réduit depuis {w} × {h}"
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "{path} exporté ({kb} Ko){scaled}."
 
-#: src/ui/export_ui.rs:405 src/ui/export_ui.rs:423 src/ui/mod.rs:156
+#: src/ui/export_ui.rs:386 src/ui/export_ui.rs:404 src/ui/mod.rs:156
 msgid "Sharpen"
 msgstr "Netteté"
 
-#: src/ui/export_ui.rs:409 src/ui/export_ui.rs:416
+#: src/ui/export_ui.rs:390 src/ui/export_ui.rs:397
 msgid "Low"
 msgstr "Faible"
 
-#: src/ui/export_ui.rs:410 src/ui/export_ui.rs:417
+#: src/ui/export_ui.rs:391 src/ui/export_ui.rs:398
 msgid "Standard"
 msgstr "Standard"
 
-#: src/ui/export_ui.rs:411 src/ui/export_ui.rs:418
+#: src/ui/export_ui.rs:392 src/ui/export_ui.rs:399
 msgid "High"
 msgstr "Élevée"
 
@@ -3236,11 +3236,11 @@ msgstr "Supprimer le groupe seul"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (calque de réglage)"
 
-#: src/ui/layers_ui.rs:390 src/ui/shell.rs:1613 src/ui/shell.rs:1789
+#: src/ui/layers_ui.rs:390 src/ui/shell.rs:1652 src/ui/shell.rs:1828
 msgid "Apply"
 msgstr "Appliquer"
 
-#: src/ui/layers_ui.rs:439 src/ui/shell.rs:1988
+#: src/ui/layers_ui.rs:439 src/ui/shell.rs:2027
 msgid "No image open."
 msgstr "Aucune image ouverte."
 
@@ -4122,7 +4122,7 @@ msgstr "Panneau Calques"
 
 #: src/ui/mod.rs:5553 src/ui/shell.rs:647 src/ui/shell.rs:648
 #: src/ui/shell.rs:649 src/ui/shell.rs:650 src/ui/shell.rs:651
-#: src/ui/shell.rs:1920
+#: src/ui/shell.rs:1959
 msgid "Effects"
 msgstr "Effets"
 
@@ -4132,11 +4132,11 @@ msgstr "Effets"
 msgid "View"
 msgstr "Affichage"
 
-#: src/ui/mod.rs:5584 src/ui/shell.rs:685 src/ui/shell.rs:2074
+#: src/ui/mod.rs:5584 src/ui/shell.rs:685 src/ui/shell.rs:2113
 msgid "Zoom in"
 msgstr "Zoom avant"
 
-#: src/ui/mod.rs:5592 src/ui/shell.rs:686 src/ui/shell.rs:2084
+#: src/ui/mod.rs:5592 src/ui/shell.rs:686 src/ui/shell.rs:2123
 msgid "Zoom out"
 msgstr "Zoom arrière"
 
@@ -4233,7 +4233,7 @@ msgid "Operation panel"
 msgstr "Panneau de l’opération"
 
 #: src/ui/mod.rs:5720 src/ui/mod.rs:7719 src/ui/shell.rs:247
-#: src/ui/shell.rs:2061
+#: src/ui/shell.rs:2100
 msgid "Second view"
 msgstr "Seconde vue"
 
@@ -4570,8 +4570,8 @@ msgstr "✔ Recadrer"
 msgid "Enter or double-click"
 msgstr "Entrée ou double-clic"
 
-#: src/ui/mod.rs:6286 src/ui/shell.rs:1473 src/ui/shell.rs:1481
-#: src/ui/shell.rs:1498
+#: src/ui/mod.rs:6286 src/ui/shell.rs:1512 src/ui/shell.rs:1520
+#: src/ui/shell.rs:1537
 msgid "Reset"
 msgstr "Réinitialiser"
 
@@ -4611,7 +4611,7 @@ msgstr "Contigu"
 msgid "Selection {w} × {h}"
 msgstr "Sélection {w} × {h}"
 
-#: src/ui/mod.rs:6323 src/ui/shell.rs:1339
+#: src/ui/mod.rs:6323 src/ui/shell.rs:1378
 msgid "Whole image"
 msgstr "Image entière"
 
@@ -4889,7 +4889,7 @@ msgstr "Raccourcis clavier"
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "Sur un Mac, utilisez ⌘ à la place de Ctrl."
 
-#: src/ui/mod.rs:7368 src/ui/shell.rs:1115
+#: src/ui/mod.rs:7368 src/ui/shell.rs:1130
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "Appuyez de nouveau sur la touche de l’outil en cours pour essayer le suivant de son groupe."
 
@@ -5041,7 +5041,7 @@ msgstr "Espace (maintenu)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Déplacer l'image dans la fenêtre : faites glisser (le bouton du milieu aussi)"
 
-#: src/ui/mod.rs:8555 src/ui/shell.rs:2307
+#: src/ui/mod.rs:8555 src/ui/shell.rs:2346
 msgid "updating…"
 msgstr "mise à jour…"
 
@@ -5498,11 +5498,11 @@ msgstr[1] "{n} images de la dernière session n’ont pas pu être lues."
 msgid "Looks and effects gallery"
 msgstr "Galerie d'ambiances et d'effets"
 
-#: src/ui/shell.rs:250 src/ui/shell.rs:1185
+#: src/ui/shell.rs:250 src/ui/shell.rs:1200
 msgid "History"
 msgstr "Historique"
 
-#: src/ui/shell.rs:251 src/ui/shell.rs:1181
+#: src/ui/shell.rs:251 src/ui/shell.rs:1196
 msgid "Layers"
 msgstr "Calques"
 
@@ -5977,219 +5977,227 @@ msgstr "Combiner"
 msgid "Operations"
 msgstr "Opérations"
 
-#: src/ui/shell.rs:1013
+#: src/ui/shell.rs:1028
 msgid "Applied {title}"
 msgstr "{title} appliqué"
 
-#: src/ui/shell.rs:1108
+#: src/ui/shell.rs:1123
 msgid "More tools: {group}"
 msgstr "Plus d’outils : {group}"
 
-#: src/ui/shell.rs:1152
+#: src/ui/shell.rs:1167
 msgid "Deselect: work on the whole image (Ctrl+D)"
 msgstr "Désélectionner : travailler sur toute l’image (Ctrl+D)"
 
-#: src/ui/shell.rs:1163 src/ui/shell.rs:1164
+#: src/ui/shell.rs:1178 src/ui/shell.rs:1179
 msgid "Current color"
 msgstr "Couleur actuelle"
 
-#: src/ui/shell.rs:1178
+#: src/ui/shell.rs:1193
 msgid "Operation"
 msgstr "Opération"
 
-#: src/ui/shell.rs:1180
+#: src/ui/shell.rs:1195
 msgid "Gallery"
 msgstr "Galerie"
 
-#: src/ui/shell.rs:1187
+#: src/ui/shell.rs:1202
 msgid "Assistant"
 msgstr "Assistant"
 
-#: src/ui/shell.rs:1297
+#: src/ui/shell.rs:1312
 msgid "Close (Esc)"
 msgstr "Fermer (Échap)"
 
-#: src/ui/shell.rs:1298
+#: src/ui/shell.rs:1313
 msgid "Close panel"
 msgstr "Fermer le panneau"
 
-#: src/ui/shell.rs:1310
+#: src/ui/shell.rs:1325
 msgid "Pinned: stays open after Apply"
 msgstr "Épinglé : reste ouvert après Appliquer"
 
-#: src/ui/shell.rs:1312
+#: src/ui/shell.rs:1327
 msgid "Closes after Apply"
 msgstr "Se ferme après Appliquer"
 
-#: src/ui/shell.rs:1335
+#: src/ui/shell.rs:1356
+msgid "Less"
+msgstr "Moins"
+
+#: src/ui/shell.rs:1356
+msgid "More"
+msgstr "Plus"
+
+#: src/ui/shell.rs:1374
 msgid "Selection"
 msgstr "Sélection"
 
-#: src/ui/shell.rs:1351
+#: src/ui/shell.rs:1390
 msgid "Blend"
 msgstr "Fusion"
 
-#: src/ui/shell.rs:1363
+#: src/ui/shell.rs:1402
 msgid "Blend amount"
 msgstr "Quantité de fusion"
 
-#: src/ui/shell.rs:1415
+#: src/ui/shell.rs:1454
 msgid "Preview"
 msgstr "Aperçu"
 
-#: src/ui/shell.rs:1423
+#: src/ui/shell.rs:1462
 msgid "Hold to compare"
 msgstr "Maintenir pour comparer"
 
-#: src/ui/shell.rs:1425
+#: src/ui/shell.rs:1464
 msgid "Shows the original while held; or hold the \\ key"
 msgstr "Affiche l’original tant que vous maintenez ; ou maintenez la touche \\"
 
-#: src/ui/shell.rs:1436
+#: src/ui/shell.rs:1475
 msgid "Split"
 msgstr "Partagé"
 
-#: src/ui/shell.rs:1440
+#: src/ui/shell.rs:1479
 msgid "Before and after side by side; drag the divider"
 msgstr "Avant et après côte à côte ; faites glisser le séparateur"
 
-#: src/ui/shell.rs:1482 src/ui/shell.rs:1499
+#: src/ui/shell.rs:1521 src/ui/shell.rs:1538
 msgid "Back to the defaults"
 msgstr "Revenir aux valeurs par défaut"
 
-#: src/ui/shell.rs:1547
+#: src/ui/shell.rs:1586
 msgid "From the assistant"
 msgstr "De l’assistant"
 
-#: src/ui/shell.rs:1560
+#: src/ui/shell.rs:1599
 msgid "No operation open"
 msgstr "Aucune opération ouverte"
 
-#: src/ui/shell.rs:1562
+#: src/ui/shell.rs:1601
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "Choisissez-en une dans les menus, la Galerie, ou cherchez avec Ctrl+K. Elle s’ouvre ici avec un aperçu en direct."
 
-#: src/ui/shell.rs:1608 src/ui/shell.rs:1784
+#: src/ui/shell.rs:1647 src/ui/shell.rs:1823
 msgid "Sets the brush's effect"
 msgstr "Définit l’effet du pinceau"
 
-#: src/ui/shell.rs:1611 src/ui/shell.rs:1787
+#: src/ui/shell.rs:1650 src/ui/shell.rs:1826
 msgid "Use for brush"
 msgstr "Utiliser pour le pinceau"
 
-#: src/ui/shell.rs:1628
+#: src/ui/shell.rs:1667
 msgid "Choose a pattern image first."
 msgstr "Choisissez d’abord une image de motif."
 
-#: src/ui/shell.rs:1685
+#: src/ui/shell.rs:1724
 msgid "Load .acv…"
 msgstr "Charger un .acv…"
 
-#: src/ui/shell.rs:1688
+#: src/ui/shell.rs:1727
 msgid "Photoshop curves file"
 msgstr "Fichier de courbes Photoshop"
 
-#: src/ui/shell.rs:1691
+#: src/ui/shell.rs:1730
 msgid "a curves preset from Photoshop"
 msgstr "un préréglage de courbes de Photoshop"
 
-#: src/ui/shell.rs:1697
+#: src/ui/shell.rs:1736
 msgid "Load .grd…"
 msgstr "Charger un .grd…"
 
-#: src/ui/shell.rs:1700
+#: src/ui/shell.rs:1739
 msgid "Photoshop gradients file"
 msgstr "Fichier de dégradés Photoshop"
 
-#: src/ui/shell.rs:1703
+#: src/ui/shell.rs:1742
 msgid "gradients from Photoshop"
 msgstr "des dégradés de Photoshop"
 
-#: src/ui/shell.rs:1709
+#: src/ui/shell.rs:1748
 msgid "Gradients in {file}"
 msgstr "Dégradés de {file}"
 
-#: src/ui/shell.rs:1713
+#: src/ui/shell.rs:1752
 msgid "Choose a gradient"
 msgstr "Choisir un dégradé"
 
-#: src/ui/shell.rs:1729
+#: src/ui/shell.rs:1768
 msgid "Load .alv…"
 msgstr "Charger un .alv…"
 
-#: src/ui/shell.rs:1732
+#: src/ui/shell.rs:1771
 msgid "Photoshop levels file"
 msgstr "Fichier de niveaux Photoshop"
 
-#: src/ui/shell.rs:1735
+#: src/ui/shell.rs:1774
 msgid "a levels preset from Photoshop"
 msgstr "un préréglage de niveaux de Photoshop"
 
-#: src/ui/shell.rs:1745
+#: src/ui/shell.rs:1784
 msgid "Load .cube…"
 msgstr "Charger un .cube…"
 
-#: src/ui/shell.rs:1748
+#: src/ui/shell.rs:1787
 msgid "Color lookup table"
 msgstr "Table de correspondance de couleurs"
 
-#: src/ui/shell.rs:1752
+#: src/ui/shell.rs:1791
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ couleurs)"
 
-#: src/ui/shell.rs:1756
+#: src/ui/shell.rs:1795
 msgid "No table loaded: nothing changes"
 msgstr "Aucune table chargée : rien ne change"
 
-#: src/ui/shell.rs:1772
+#: src/ui/shell.rs:1811
 msgid "Undo last"
 msgstr "Annuler le dernier"
 
-#: src/ui/shell.rs:1887
+#: src/ui/shell.rs:1926
 msgid "Open an image to see the effects on it."
 msgstr "Ouvrez une image pour voir les effets dessus."
 
-#: src/ui/shell.rs:1922
+#: src/ui/shell.rs:1961
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "Tous les effets pour votre image, avec leurs valeurs par défaut. Cliquez sur l’un d’eux pour l’ajuster et l’appliquer."
 
-#: src/ui/shell.rs:1947
+#: src/ui/shell.rs:1986
 msgid "{title} preview"
 msgstr "Aperçu de {title}"
 
-#: src/ui/shell.rs:1994
+#: src/ui/shell.rs:2033
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "Cliquez sur une étape pour y revenir ; les étapes suivantes peuvent être rétablies."
 
-#: src/ui/shell.rs:2064 src/ui/shell.rs:2065
+#: src/ui/shell.rs:2103 src/ui/shell.rs:2104
 msgid "Close the second view"
 msgstr "Fermer la seconde vue"
 
-#: src/ui/shell.rs:2072
+#: src/ui/shell.rs:2111
 msgid "Zoom in (second view)"
 msgstr "Zoom avant (seconde vue)"
 
-#: src/ui/shell.rs:2082
+#: src/ui/shell.rs:2121
 msgid "Zoom out (second view)"
 msgstr "Zoom arrière (seconde vue)"
 
-#: src/ui/shell.rs:2227
+#: src/ui/shell.rs:2266
 msgid "Nothing matches."
 msgstr "Aucun résultat."
 
-#: src/ui/shell.rs:2291
+#: src/ui/shell.rs:2330
 msgid "Remove background needs the desktop app (it runs a model on this computer)."
 msgstr "Supprimer l’arrière-plan nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
-#: src/ui/shell.rs:2308
+#: src/ui/shell.rs:2347
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} Aperçu : {title}"
 
-#: src/ui/shell.rs:2313
+#: src/ui/shell.rs:2352
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} Aperçu : {title} — {how}"
 
-#: src/ui/shell.rs:2648
+#: src/ui/shell.rs:2701
 msgid "Select an area first."
 msgstr "Sélectionnez d’abord une zone."
 

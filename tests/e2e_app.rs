@@ -1337,6 +1337,35 @@ fn batch_convert_offers_output_sharpening() {
     r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Sharpen");
 }
 
+/// UX-309: in a narrow window an operation's description is one sentence
+/// with a More button, so its controls are in view.
+#[test]
+fn a_narrow_window_shortens_the_panels_description() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.set_size(egui::vec2(390.0, 800.0));
+    r.h.run_steps(4);
+    r.palette("Light");
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("Unlike Brightness / contrast")
+            .is_none(),
+        "the long description is hidden"
+    );
+    r.h.get_by_label("More").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Unlike Brightness / contrast")
+            .is_some(),
+        "More shows it all"
+    );
+    r.h.get_by_label("Less").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Unlike Brightness / contrast")
+            .is_none()
+    );
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]
