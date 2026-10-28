@@ -2379,6 +2379,17 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-305 A histogram in the tone and color panels.** The panels of Light,
+  White balance, Vibrance, Hue / saturation, Auto enhance, Look, Color mixer,
+  Color balance and Clarity show a small luminance histogram of the picture
+  as the preview shows it now (it follows the sliders; before a preview
+  exists, the picture's own), and under it "Shadows clipped N%" and
+  "Highlights clipped N%": the share of pixels at 0..2 and 253..255, in
+  warning color from 1%. Levels and Curves keep their own, larger one. Not
+  done: a per-channel option, and a key that paints the clipped areas on the
+  picture (#500). Tests: the clipped shares at the ends of the histogram;
+  Light shows both shares and they change when Exposure is raised.
+
 - **UX-304 Reduce color noise.** Filters › Reduce color noise
   (`reduce_color_noise`) smooths the colored blotches of a high-ISO photo
   without touching lightness (so no detail is lost): Amount (0..100, default

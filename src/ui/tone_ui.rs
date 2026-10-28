@@ -23,6 +23,66 @@ pub fn histogram(img: &Image) -> Histogram {
     h
 }
 
+/// The operations whose panels show the picture's histogram (UX-305).
+pub const HISTOGRAM_PANELS: &[&str] = &[
+    "light",
+    "white_balance",
+    "vibrance",
+    "hue_saturation",
+    "auto_enhance",
+    "look",
+    "color_mixer",
+    "color_balance",
+    "clarity",
+];
+
+/// The share of pixels at the very ends of the luminance histogram, in
+/// percent: (shadows at 0..=2, highlights at 253..=255).
+pub fn clipped(h: &Histogram) -> (f32, f32) {
+    let total: u64 = h[3].iter().map(|&c| c as u64).sum();
+    if total == 0 {
+        return (0.0, 0.0);
+    }
+    let sum = |r: std::ops::RangeInclusive<usize>| h[3][r].iter().map(|&c| c as u64).sum::<u64>();
+    (
+        sum(0..=2) as f32 * 100.0 / total as f32,
+        sum(253..=255) as f32 * 100.0 / total as f32,
+    )
+}
+
+/// UX-305: the small luminance histogram of the picture as it looks now,
+/// for the tone and color panels, with the share of clipped shadows and
+/// highlights under it.
+pub fn panel_histogram(ui: &mut egui::Ui, h: &Histogram) {
+    let w = ui.available_width().min(320.0);
+    let (r, _) = ui.allocate_exact_size(vec2(w, 44.0), Sense::hover());
+    let weak = ui.visuals().weak_text_color();
+    let p = ui.painter_at(r);
+    p.rect_filled(r, 2.0, ui.visuals().extreme_bg_color);
+    draw_histogram(&p, r, Some(h), "luminance", weak.gamma_multiply(0.6));
+    let (lo, hi) = clipped(h);
+    let warn = ui.visuals().warn_fg_color;
+    let colour = |v: f32| if v >= 1.0 { warn } else { weak };
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new(crate::i18n::tr_args(
+                "Shadows clipped {lo}%",
+                &[("lo", &format!("{lo:.1}"))],
+            ))
+            .small()
+            .color(colour(lo)),
+        );
+        ui.label(
+            egui::RichText::new(crate::i18n::tr_args(
+                "Highlights clipped {hi}%",
+                &[("hi", &format!("{hi:.1}"))],
+            ))
+            .small()
+            .color(colour(hi)),
+        );
+    });
+}
+
 /// Which histogram row a channel name shows.
 fn row(channel: &str) -> usize {
     match channel {
@@ -349,6 +409,23 @@ pub fn levels_editor(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn clipped_shares_count_the_ends_of_the_luminance_histogram() {
+        let mut img = Image::new(10, 10, [128, 128, 128]);
+        for p in img.px.iter_mut().take(5) {
+            *p = [255, 255, 255];
+        }
+        for p in img.px.iter_mut().skip(5).take(10) {
+            *p = [0, 0, 0];
+        }
+        let (lo, hi) = clipped(&histogram(&img));
+        assert!(
+            (lo - 10.0).abs() < 0.01 && (hi - 5.0).abs() < 0.01,
+            "{lo} {hi}"
+        );
+        assert_eq!(clipped(&[[0; 256]; 4]), (0.0, 0.0));
+    }
+
     use super::*;
 
     #[test]

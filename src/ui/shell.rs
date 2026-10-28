@@ -1666,6 +1666,13 @@ impl App {
                 }
                 ui.separator();
                 let hist = self.histogram(None);
+                // UX-305: the tone and color panels show how the picture sits.
+                if super::tone_ui::HISTOGRAM_PANELS.contains(&op.name) {
+                    let live = self.preview_histogram();
+                    if let Some(h) = live.as_deref().or(hist.as_deref()) {
+                        super::tone_ui::panel_histogram(ui, h);
+                    }
+                }
                 if let Some(d) = self.docs.get(self.active) {
                     catalog_ui::set_image_size(ui, (d.img.w, d.img.h));
                 }

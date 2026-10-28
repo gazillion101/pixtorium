@@ -1256,6 +1256,46 @@ fn panel_controls_are_named_by_their_parameter() {
     r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Blend amount");
 }
 
+/// UX-305: Light shows the picture's histogram with the share of clipped
+/// shadows and highlights, and it follows the preview.
+#[test]
+fn light_shows_a_live_histogram_with_the_clipped_shares() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("Light");
+    r.settle();
+    let clipped = |r: &Run| -> String {
+        let find = |start: &str| {
+            let n = r.h.get_by_label_contains(start).accesskit_node();
+            n.label()
+                .or_else(|| n.value())
+                .unwrap_or_default()
+                .to_string()
+        };
+        format!(
+            "{} / {}",
+            find("Shadows clipped"),
+            find("Highlights clipped")
+        )
+    };
+    let before = clipped(&r);
+    // Exposure all the way up: the highlights clip, and the histogram says so.
+    let rect =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Exposure")
+            .rect();
+    let (from, to) = (rect.center(), egui::pos2(rect.right(), rect.center().y));
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    r.h.hover_at(to);
+    r.h.run_steps(1);
+    r.h.drop_at(to);
+    r.h.run_steps(2);
+    r.settle();
+    let after = clipped(&r);
+    assert_ne!(before, after, "the histogram follows the preview");
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

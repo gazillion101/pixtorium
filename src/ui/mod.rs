@@ -716,6 +716,8 @@ pub struct App {
     /// The histogram shown by Curves and Levels, and what it was made from
     /// (image, version or adjustment layer).
     hist: Option<((u64, u64), Arc<tone_ui::Histogram>)>,
+    /// UX-305: the histogram of the preview shown, by the preview's key and size.
+    preview_hist: Option<((String, usize, usize), Arc<tone_ui::Histogram>)>,
     /// The crop tool's frame (for one image version).
     crop: Option<crop::CropBox>,
     crop_aspect: crop::Aspect,
@@ -1218,6 +1220,7 @@ impl App {
             layer_name: None,
             layer_thumbs: Default::default(),
             hist: None,
+            preview_hist: None,
             crop: None,
             crop_aspect: crop::Aspect::Free,
             crop_fit: 0,

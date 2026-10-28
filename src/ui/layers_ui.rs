@@ -173,6 +173,27 @@ impl App {
         Some(h)
     }
 
+    /// UX-305: the histogram of the preview being shown for the open
+    /// operation (None while there is none for this picture).
+    pub(super) fn preview_histogram(
+        &mut self,
+    ) -> Option<std::sync::Arc<super::tone_ui::Histogram>> {
+        let d = self.docs.get(self.active)?;
+        let img = self.preview.img.as_ref()?;
+        if self.preview.doc != d.id || self.preview.version != d.version {
+            return None;
+        }
+        let key = (format!("{}#{}", self.preview.key, d.version), img.w, img.h);
+        if let Some((k, h)) = &self.preview_hist
+            && *k == key
+        {
+            return Some(h.clone());
+        }
+        let h = std::sync::Arc::new(super::tone_ui::histogram(img));
+        self.preview_hist = Some((key, h.clone()));
+        Some(h)
+    }
+
     /// Runs a layer command on the active image; reports errors in the
     /// status bar.
     /// L-101: "Delete the group: with its contents, or the group only?"
