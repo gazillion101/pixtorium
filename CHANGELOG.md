@@ -3,6 +3,14 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.4 — 2026-10-27
+
+- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
+- Text styles: a text layer can have an outline, a shadow and a plate behind it. The text window's Style offers Plain, Outlined, Shadow, Label and Sticker, and Style details sets each part by hand. The layer stays editable text.
+- File › New collage…: open pictures laid out in one of ten templates on a new canvas (Square, Portrait, Story or Landscape, or any size), with the gap, margin, corner radius and background you choose. Each picture is a layer of its own.
+- File › Export can save an animated GIF or WebP: with the format chosen and two or more layers, Animate the layers makes each layer a frame, with the time of each frame you choose. GIF is now in the Export formats.
+- Enhance has two portrait retouches that work on the selection: Whiten teeth takes the yellow out and lifts the lightness, and Brighten eyes lightens the whites and adds contrast to the iris and lashes. Red lips and gums and dark pupils are spared.
+
 ## 0.5.3 — 2026-10-27
 
 - This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
