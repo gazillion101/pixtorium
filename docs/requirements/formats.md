@@ -120,6 +120,12 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   row filters, about a fifth smaller than before (the sample photo: 1.9 MB,
   not 2.4 MB).
 
+- **F-18 A GIF keeps what is clear.** Saving a picture with transparent areas
+  as a GIF keeps them: GIF has one transparent color, so coverage under half
+  is clear and the rest is solid (no soft edges). File › Export says
+  "transparency kept" for GIF as for PNG, WebP and TIFF. A picture with no
+  transparency is saved as before. #509.
+
 - **F-13 A photo's details survive a save.** The EXIF block (camera,
   exposure, date, author, copyright, GPS) and the XMP packet (keywords,
   ratings, edits made elsewhere) of a JPEG, PNG or WebP are read when the

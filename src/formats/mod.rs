@@ -493,7 +493,10 @@ pub fn load_bytes_rgba(
 
 /// Can `format` store transparency?
 pub fn keeps_transparency(format: Format) -> bool {
-    matches!(format, Format::Png | Format::WebP | Format::Tiff)
+    matches!(
+        format,
+        Format::Png | Format::WebP | Format::Tiff | Format::Gif
+    )
 }
 
 /// Encodes color with coverage (PNG, WebP, TIFF).
@@ -517,6 +520,16 @@ pub fn encode_rgba(img: &Image, alpha: &crate::core::Mask, format: Format) -> Re
         return encode_tiff(img, Some(alpha));
     }
     let mut out = std::io::Cursor::new(Vec::new());
+    if f == image::ImageFormat::Gif {
+        // A GIF has one transparent color: coverage under half is clear,
+        // the rest is solid.
+        let mut rgba = rgba;
+        for p in rgba.pixels_mut() {
+            p[3] = if p[3] < 128 { 0 } else { 255 };
+        }
+        rgba.write_to(&mut out, f)?;
+        return Ok(out.into_inner());
+    }
     rgba.write_to(&mut out, f)?;
     Ok(out.into_inner())
 }
@@ -1382,6 +1395,32 @@ mod cut_short_tests {
 
 #[cfg(test)]
 mod tests {
+    /// F-18: a GIF keeps clear areas clear (one transparent color), and a
+    /// picture with none stays as it was.
+    #[test]
+    fn a_gif_keeps_transparent_areas() {
+        use crate::core::Mask;
+        let mut img = Image::new(6, 4, [200, 40, 40]);
+        let mut a = vec![255u8; 24];
+        a[0] = 0;
+        a[1] = 100; // under half: clear
+        a[2] = 200; // over half: solid
+        img.px[0] = [9, 9, 9];
+        let alpha = Mask {
+            w: 6,
+            h: 4,
+            data: a,
+        };
+        assert!(keeps_transparency(Format::Gif));
+        let bytes = encode_rgba(&img, &alpha, Format::Gif).unwrap();
+        let back = image::load_from_memory(&bytes).unwrap().to_rgba8();
+        assert_eq!(back.get_pixel(0, 0)[3], 0);
+        assert_eq!(back.get_pixel(1, 0)[3], 0);
+        assert_eq!(back.get_pixel(2, 0)[3], 255);
+        assert_eq!(back.get_pixel(3, 1)[3], 255);
+        assert_eq!(&back.get_pixel(3, 1).0[..3], &[200, 40, 40]);
+    }
+
     use super::*;
 
     /// F-16: only an ordinary file is read, and only up to the limit.
