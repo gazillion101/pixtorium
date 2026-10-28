@@ -14,6 +14,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 import download_page  # noqa: E402
 import landing_page  # noqa: E402
+import llms_txt  # noqa: E402
 import site_i18n  # noqa: E402
 import site_lang as L  # noqa: E402
 import sitemap  # noqa: E402
@@ -35,6 +36,7 @@ def setUpModule():
     landing_page.main(SITE)
     topic_pages.main(SITE)
     download_page.main(SITE)
+    llms_txt.main(SITE)
 
 
 def tearDownModule():
@@ -256,6 +258,47 @@ class SearchTests(unittest.TestCase):
             for word in ('Windows', 'macOS', 'Linux'):
                 self.assertIn(word, data['operatingSystem'])
             self.assertEqual(data['description'], L.msg(tag, 'ld.description'))
+
+    def test_the_landing_page_has_its_questions_as_structured_data(self):
+        """W-40: a FAQPage after the app's block, in every language, with a
+        question for each <details> of the page and plain text answers."""
+        for tag in L.TAGS:
+            text = read(tag)
+            blocks = [json.loads(b) for b in re.findall(
+                r'<script type="application/ld\+json">(.*?)</script>', text, re.S)]
+            self.assertEqual([b['@type'] for b in blocks], ['SoftwareApplication', 'FAQPage'], tag)
+            faq = blocks[1]
+            self.assertEqual(faq['inLanguage'], L.BY_TAG[tag][1])
+            faq_html = text[text.index('id="faq"'):text.index('id="about"')]
+            shown = len(re.findall(r'<details', faq_html))
+            self.assertEqual(len(faq['mainEntity']), shown, tag)
+            self.assertGreaterEqual(shown, 7)
+            for q in faq['mainEntity']:
+                self.assertEqual(q['@type'], 'Question')
+                self.assertEqual(q['acceptedAnswer']['@type'], 'Answer')
+                for part, shortest in ((q['name'], 3), (q['acceptedAnswer']['text'], 20)):
+                    self.assertGreater(len(part), shortest, (tag, part))
+                    self.assertNotIn('<', part, tag)
+                    self.assertNotIn('{{', part, tag)
+
+    def test_llms_txt_is_the_site_in_plain_text(self):
+        """W-40: the title, the summary, a link for each page and every
+        question with its answer; the links go to pages that exist."""
+        with open(os.path.join(SITE, 'llms.txt'), encoding='utf-8') as f:
+            txt = f.read()
+        self.assertTrue(txt.startswith('# Pixtorium\n\n> '), txt[:40])
+        urls = re.findall(r'\]\((https://[^)]+)\)', txt)
+        self.assertGreaterEqual(len(urls), len(L.TOPICS) + 3)
+        for u in urls:
+            self.assertTrue(u.startswith(L.ORIGIN + '/'), u)
+            rel = u[len(L.ORIGIN) + 1:]
+            self.assertTrue(os.path.isfile(os.path.join(SITE, rel, 'index.html')), u)
+        for slug in L.TOPICS:
+            self.assertIn(L.url('en', slug), txt)
+        for q, a in landing_page.questions('en'):
+            self.assertIn(f'### {q}', txt)
+            self.assertIn(a, txt)
+        self.assertNotIn('<', txt.replace('\n> ', ''), 'no markup')
 
     def test_the_preview_image_is_1200_by_630(self):
         from PIL import Image

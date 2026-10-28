@@ -2,7 +2,9 @@
 """W-1, W-34: the landing page in every language (build/site/index.html,
 build/site/<lang>/index.html) from site/_src/index.html and the messages in
 site/i18n/, and the page for a missing address (W-33)."""
+import html
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +38,39 @@ def ld(tag):
     }
 
 
+def plain(s):
+    """A message as plain text: no tags, the entities read, one line."""
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', s))).strip()
+
+
+def questions(tag):
+    """The page's questions and answers as plain text, in the page's order:
+    each <details> of the FAQ section in the template, its summary the
+    question and its other messages (paragraphs and bullet points) the answer."""
+    template = open(os.path.join(L.SRC, 'index.html'), encoding='utf-8').read()
+    faq = template[template.index('id="faq"'):template.index('id="about"')]
+    out = []
+    for block in re.findall(r'<details.*?</details>', faq, re.S):
+        keys = re.findall(r'\{\{([\w.\-]+)\}\}', block)
+        question = next(k for k in keys if k.endswith('.s'))
+        answer = ' '.join(plain(L.msg(tag, k)) for k in keys if k != question)
+        out.append((plain(L.msg(tag, question)), answer))
+    return out
+
+
+def faq_ld(tag):
+    """W-31: the Questions section as structured data (a FAQPage), so a
+    search engine or an assistant reads the questions and their answers."""
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        'inLanguage': L.BY_TAG[tag][1],
+        'mainEntity': [{'@type': 'Question', 'name': q,
+                        'acceptedAnswer': {'@type': 'Answer', 'text': a}}
+                       for q, a in questions(tag)],
+    }
+
+
 def landing(tag, downloads):
     have = L.have_all()
     template = open(os.path.join(L.SRC, 'index.html'), encoding='utf-8').read()
@@ -48,7 +83,7 @@ def landing(tag, downloads):
     m = lambda k: L.msg(tag, k)
     head = L.head(tag, '', have, m('site.title'), m('site.description'), m('site.keywords'),
                   og_title=m('og.title'), og_description=m('og.description'),
-                  twitter_description=m('twitter.description'), alt=m('og.alt'), ld=ld(tag))
+                  twitter_description=m('twitter.description'), alt=m('og.alt'), ld=[ld(tag), faq_ld(tag)])
     body = (L.header(tag, '', have, NAV, 'nav') + '\n  ' + main + '\n\n'
             + L.footer(tag, '', have, landing=True))
     return L.document(tag, head, body)

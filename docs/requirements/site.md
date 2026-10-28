@@ -342,6 +342,19 @@ Japanese.
   a crawler finds them all from any of them. People are not redirected by
   their browser's language (a shared link must open the same page for
   everybody, and crawlers do not send one).
+- **W-40 Readable by search engines and by language models.** The landing
+  page, in every language, carries its Questions section as structured data
+  too (schema.org `FAQPage`: each question and its answer as plain text, from
+  the same messages the page shows), after the `SoftwareApplication` block
+  (W-31). `/llms.txt` (English) is the site in plain text for language models
+  and the tools that read pages for them: the title, a summary, a link with a
+  line for each page (the landing pages, download, release notes) and every
+  question with its answer, built from the pages' own messages so it says what
+  the pages say. Neither is a ranking promise: they make the pages easy to
+  read and to quote. Tests: every language's landing page has the FAQPage with
+  as many questions as the page shows and no markup in the text; `llms.txt`
+  names every landing page and every question and links only pages that exist.
+
 - **W-36 Choosing the language.** The top bar has a language menu (a
   `<details>` element: it works without script, and `site/lang.js` also closes it
   on Escape, returning focus to its summary, on a click outside it and when

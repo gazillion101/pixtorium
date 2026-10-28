@@ -247,7 +247,9 @@ def head(tag, page, have, title, description, keywords, og_title=None, og_descri
         out.append(f'<meta name="twitter:image:alt" content="{e(alt)}">')
     if ld:
         out.append('<!-- W-31: what search engines read about the app (a data block; no script runs). -->')
-        out.append('<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False, indent=2) + '\n</script>')
+        # One block for each kind of data (the app, then the questions).
+        for block in (ld if isinstance(ld, list) else [ld]):
+            out.append('<script type="application/ld+json">\n' + json.dumps(block, ensure_ascii=False, indent=2) + '\n</script>')
     out += [
         '<link rel="icon" href="/icon-32.png" sizes="32x32">',
         '<link rel="apple-touch-icon" href="/icon-180.png">',
