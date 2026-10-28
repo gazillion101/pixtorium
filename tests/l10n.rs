@@ -758,6 +758,8 @@ fn dialogs(r: &mut Run) -> Vec<String> {
         &["Image", "Size…"],
         &["Image", "Canvas size"],
         &["Select", "Color Range…"],
+        &["Select", "Gradient…"],
+        &["File", "New collage…"],
         &["View", "Add guide…"],
         &["Help", "Keyboard shortcuts…"],
         &["Help", "Release notes…"],
