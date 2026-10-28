@@ -101,19 +101,23 @@ msgstr "写真の各部分の近さと遠さを判別し、レンズぼかしに
 msgid "Enlarges pictures with sharp, natural detail."
 msgstr "鮮明で自然なディテールで画像を拡大します。"
 
-#: src/ai/mod.rs:141
+#: src/ai/mod.rs:124
+msgid "Removes the noise of high-ISO and night photos."
+msgstr "高ISO感度の写真や夜景のノイズを除去します。"
+
+#: src/ai/mod.rs:156
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
 msgstr "コマンドを初めて使うときに、Pixtorium のウィンドウにダウンロードの案内が表示されます。ダウンロードが終わったら、もう一度お試しください。"
 
-#: src/ai/mod.rs:147
+#: src/ai/mod.rs:162
 msgid "{title} is not downloaded yet ({mb} MB). {purpose_en} Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
 msgstr "{title} はまだダウンロードされていません（{mb} MB）。{purpose_en} コマンドを初めて使うときに、Pixtorium のウィンドウにダウンロードの案内が表示されます。ダウンロードが終わったら、もう一度お試しください。"
 
-#: src/ai/mod.rs:267
+#: src/ai/mod.rs:282
 msgid "click on the object"
 msgstr "オブジェクトをクリック"
 
-#: src/ai/mod.rs:345
+#: src/ai/mod.rs:360
 msgid "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
 msgstr "{w} x {h} は 4 倍に拡大するには大きすぎます。先に切り抜くか、小さくしてください"
 
@@ -520,8 +524,8 @@ msgid "Saturation"
 msgstr "彩度"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:418 src/ui/apply.rs:487
-#: src/ui/collage_ui.rs:143 src/ui/commands.rs:194 src/ui/commands.rs:311
-#: src/ui/mod.rs:147 src/ui/mod.rs:5235 src/ui/mod.rs:6654
+#: src/ui/collage_ui.rs:144 src/ui/commands.rs:194 src/ui/commands.rs:311
+#: src/ui/mod.rs:147 src/ui/mod.rs:5235 src/ui/mod.rs:6655
 #: src/ui/text_ui.rs:227 src/ui/text_ui.rs:294
 msgid "Color"
 msgstr "カラー"
@@ -670,11 +674,15 @@ msgstr "横長1枚と下に2枚"
 msgid "Story"
 msgstr "ストーリーズ"
 
-#: src/engine/develop.rs:684
+#: src/engine/develop.rs:692
 msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
 msgstr "拡大 (AI) にはデスクトップアプリが必要です（このコンピュータでモデルを実行します）。"
 
-#: src/engine/develop.rs:737
+#: src/engine/develop.rs:772
+msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
+msgstr "ノイズ除去 (AI) にはデスクトップアプリが必要です (このコンピューターでモデルを実行します)。"
+
+#: src/engine/develop.rs:785
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
 msgstr "レンズぼかしにはデスクトップアプリが必要です（このコンピュータでモデルを実行します）。"
 
@@ -714,7 +722,7 @@ msgstr "このレイヤーのピクセルはロックされています。移動
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "下のレイヤーがロックされているため、統合できません。"
 
-#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:286
+#: src/engine/layers.rs:257 src/ui/collage_ui.rs:142 src/ui/text_ui.rs:286
 msgid "Background"
 msgstr "背景"
 
@@ -726,23 +734,23 @@ msgstr "レイヤー {n}"
 msgid "{name} copy"
 msgstr "{name} のコピー"
 
-#: src/engine/layers.rs:1694 src/ui/layers_ui.rs:778 src/ui/mod.rs:5444
-#: src/ui/mod.rs:7710 src/ui/shell.rs:777
+#: src/engine/layers.rs:1694 src/ui/layers_ui.rs:783 src/ui/mod.rs:5444
+#: src/ui/mod.rs:7712 src/ui/shell.rs:778
 msgid "New layer"
 msgstr "新規レイヤー"
 
 #: src/engine/layers.rs:1695 src/ui/commands.rs:220 src/ui/commands.rs:265
-#: src/ui/mod.rs:7460 src/ui/mod.rs:7704
+#: src/ui/mod.rs:7462 src/ui/mod.rs:7706
 msgid "Paste"
 msgstr "ペースト"
 
-#: src/engine/layers.rs:1696 src/ui/layers_ui.rs:790 src/ui/mod.rs:5445
-#: src/ui/mod.rs:7711 src/ui/shell.rs:783
+#: src/engine/layers.rs:1696 src/ui/layers_ui.rs:795 src/ui/mod.rs:5445
+#: src/ui/mod.rs:7713 src/ui/shell.rs:784
 msgid "Duplicate layer"
 msgstr "レイヤーを複製"
 
-#: src/engine/layers.rs:1697 src/ui/layers_ui.rs:822 src/ui/mod.rs:5446
-#: src/ui/shell.rs:789
+#: src/engine/layers.rs:1697 src/ui/layers_ui.rs:827 src/ui/mod.rs:5446
+#: src/ui/shell.rs:790
 msgid "Delete layer"
 msgstr "レイヤーを削除"
 
@@ -750,13 +758,13 @@ msgstr "レイヤーを削除"
 msgid "Layer order"
 msgstr "レイヤーの順序"
 
-#: src/engine/layers.rs:1701 src/ui/layers_ui.rs:811 src/ui/mod.rs:5483
-#: src/ui/shell.rs:843
+#: src/engine/layers.rs:1701 src/ui/layers_ui.rs:816 src/ui/mod.rs:5483
+#: src/ui/shell.rs:844
 msgid "Merge down"
 msgstr "下のレイヤーと統合"
 
-#: src/engine/layers.rs:1702 src/ui/layers_ui.rs:818 src/ui/mod.rs:5488
-#: src/ui/shell.rs:849
+#: src/engine/layers.rs:1702 src/ui/layers_ui.rs:823 src/ui/mod.rs:5488
+#: src/ui/shell.rs:850
 msgid "Flatten image"
 msgstr "画像を統合"
 
@@ -772,11 +780,11 @@ msgstr "レイヤーの表示"
 msgid "Rename layer"
 msgstr "レイヤー名を変更"
 
-#: src/engine/layers.rs:1706 src/ui/layers_ui.rs:472
+#: src/engine/layers.rs:1706 src/ui/layers_ui.rs:477
 msgid "Layer opacity"
 msgstr "レイヤーの不透明度"
 
-#: src/engine/layers.rs:1707 src/ui/shell.rs:1399
+#: src/engine/layers.rs:1707 src/ui/shell.rs:1400
 msgid "Blend mode"
 msgstr "描画モード"
 
@@ -784,7 +792,7 @@ msgstr "描画モード"
 msgid "New adjustment layer"
 msgstr "新規調整レイヤー"
 
-#: src/engine/layers.rs:1715 src/ui/layers_ui.rs:825
+#: src/engine/layers.rs:1715 src/ui/layers_ui.rs:830
 msgid "Adjustment"
 msgstr "調整"
 
@@ -868,7 +876,7 @@ msgstr "画像が画像の外側に配置されてしまいます"
 msgid "Generated: {prompt}"
 msgstr "生成: {prompt}"
 
-#: src/engine/layers.rs:2003 src/engine/looks.rs:942
+#: src/engine/layers.rs:2003 src/engine/looks.rs:948
 msgid "{title} can't be part of a look"
 msgstr "{title} はルックに含められません"
 
@@ -1362,11 +1370,11 @@ msgstr "サイアノタイプ"
 msgid "A blue print: deep blue shadows and pale highlights."
 msgstr "青写真のような仕上がり。深い青の影と淡いハイライトになります。"
 
-#: src/engine/looks.rs:951
+#: src/engine/looks.rs:957
 msgid "a look needs at least one adjustment"
 msgstr "ルックには調整が 1 つ以上必要です"
 
-#: src/engine/looks.rs:1014
+#: src/engine/looks.rs:1020
 msgid "`{name}` is one of the built-in looks, and the built-in is the one found by that name; give yours another name"
 msgstr "`{name}` は内蔵のルックです。その名前では内蔵のものが使われるため、別の名前を付けてください"
 
@@ -1482,7 +1490,7 @@ msgstr "夜のノートルダム"
 msgid "Notre-Dame de Paris after dark (Real Dreaming Reality, Wikimedia Commons, CC0)"
 msgstr "日没後のノートルダム大聖堂 (Real Dreaming Reality, Wikimedia Commons, CC0)"
 
-#: src/engine/work.rs:155 src/ui/ai_ui.rs:155
+#: src/engine/work.rs:155 src/ui/ai_ui.rs:156
 msgid "Unknown error."
 msgstr "不明なエラーです。"
 
@@ -1840,62 +1848,62 @@ msgstr "リールの傷の除去には、各辺 {n} ピクセル以上の領域�
 msgid "Scratch removal needs an area at least {min} pixels each way."
 msgstr "傷の除去には、縦横とも {min} ピクセル以上の範囲が必要です。"
 
-#: src/ui/ai_ui.rs:178
+#: src/ui/ai_ui.rs:179
 msgid "Make a selection first (Select > Subject works well), then refine its edge."
 msgstr "先に選択範囲を作ってください (選択範囲 > 被写体 がおすすめです)。そのあとエッジを調整します。"
 
-#: src/ui/ai_ui.rs:185 src/ui/mod.rs:5405 src/ui/mod.rs:5471
-#: src/ui/shell.rs:813
+#: src/ui/ai_ui.rs:186 src/ui/mod.rs:5405 src/ui/mod.rs:5471
+#: src/ui/shell.rs:814
 msgid "Refine edge"
 msgstr "エッジを調整"
 
-#: src/ui/ai_ui.rs:195 src/ui/mod.rs:5385
+#: src/ui/ai_ui.rs:196 src/ui/mod.rs:5385
 msgid "Select subject"
 msgstr "被写体を選択"
 
-#: src/ui/ai_ui.rs:203 src/ui/mod.rs:5395
+#: src/ui/ai_ui.rs:204 src/ui/mod.rs:5395
 msgid "Select sky"
 msgstr "空を選択"
 
-#: src/ui/ai_ui.rs:212
+#: src/ui/ai_ui.rs:213
 msgid "Select object"
 msgstr "オブジェクトを選択"
 
-#: src/ui/ai_ui.rs:223 src/ui/mod.rs:5511 src/ui/shell.rs:263
+#: src/ui/ai_ui.rs:224 src/ui/mod.rs:5511 src/ui/shell.rs:263
 msgid "Remove background"
 msgstr "背景を削除"
 
-#: src/ui/ai_ui.rs:240
+#: src/ui/ai_ui.rs:241
 msgid "Download {title}"
 msgstr "{title} をダウンロード"
 
-#: src/ui/ai_ui.rs:241
+#: src/ui/ai_ui.rs:242
 msgid "This needs {title}. {purpose} It runs on this computer: your pictures stay here. One-time download: about {mb} MB."
 msgstr "この操作には {title} が必要です。{purpose} このコンピューター上で動作するため、画像は外部に送られません。ダウンロードは初回のみで、約 {mb} MB です。"
 
-#: src/ui/ai_ui.rs:254
+#: src/ui/ai_ui.rs:255
 msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
-#: src/ui/ai_ui.rs:258 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:168
-#: src/ui/export_ui.rs:260 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
+#: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
-#: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6665
-#: src/ui/mod.rs:6717 src/ui/mod.rs:6753 src/ui/mod.rs:6785 src/ui/mod.rs:6815
-#: src/ui/mod.rs:7549 src/ui/shell.rs:1505 src/ui/shell.rs:1513
+#: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
+#: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
+#: src/ui/mod.rs:7551 src/ui/shell.rs:1510 src/ui/shell.rs:1518
 #: src/ui/text_ui.rs:360
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/ui/ai_ui.rs:272 src/ui/mod.rs:6618
+#: src/ui/ai_ui.rs:273 src/ui/mod.rs:6618
 msgid "Download"
 msgstr "ダウンロード"
 
-#: src/ui/ai_ui.rs:285 src/ui/ai_ui.rs:287
+#: src/ui/ai_ui.rs:286 src/ui/ai_ui.rs:288
 msgid "Not now"
 msgstr "今はしない"
 
-#: src/ui/ai_ui.rs:326
+#: src/ui/ai_ui.rs:327
 msgid "{title} is ready."
 msgstr "{title} の準備ができました。"
 
@@ -2091,12 +2099,12 @@ msgstr "タイルのサイズ"
 msgid "Window"
 msgstr "ウィンドウ"
 
-#: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:631
+#: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:637
 #: src/ui/generative_ui.rs:141 src/ui/mod.rs:6171
 msgid "Width"
 msgstr "幅"
 
-#: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:634
+#: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:640
 #: src/ui/generative_ui.rs:146
 msgid "Height"
 msgstr "高さ"
@@ -2157,7 +2165,7 @@ msgstr "右"
 msgid "⇄ Swap colors"
 msgstr "⇄ 色を入れ替え"
 
-#: src/ui/apply.rs:531 src/ui/commands.rs:322 src/ui/shell.rs:1694
+#: src/ui/apply.rs:531 src/ui/commands.rs:322 src/ui/shell.rs:1699
 msgid "Pattern"
 msgstr "パターン"
 
@@ -2205,7 +2213,7 @@ msgstr "波"
 msgid "Counter-clockwise; negative turns clockwise"
 msgstr "反時計回り。負の値で時計回りになります"
 
-#: src/ui/apply.rs:654 src/ui/catalog_ui.rs:638
+#: src/ui/apply.rs:654 src/ui/catalog_ui.rs:644
 msgid "Keep proportions"
 msgstr "縦横比を固定"
 
@@ -2392,7 +2400,7 @@ msgid "Macro"
 msgstr "マクロ"
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:280
-#: src/ui/export_ui.rs:389 src/ui/export_ui.rs:396 src/ui/mod.rs:6337
+#: src/ui/export_ui.rs:391 src/ui/export_ui.rs:398 src/ui/mod.rs:6337
 msgid "None"
 msgstr "なし"
 
@@ -2412,7 +2420,7 @@ msgstr "既成の設定…"
 msgid "Batch setting"
 msgstr "一括処理の設定"
 
-#: src/ui/batch.rs:276 src/ui/export_ui.rs:154
+#: src/ui/batch.rs:276 src/ui/export_ui.rs:156
 msgid "Format"
 msgstr "形式"
 
@@ -2420,11 +2428,11 @@ msgstr "形式"
 msgid "Batch format"
 msgstr "一括処理の形式"
 
-#: src/ui/batch.rs:288 src/ui/export_ui.rs:195
+#: src/ui/batch.rs:288 src/ui/export_ui.rs:197
 msgid "Quality"
 msgstr "画質"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:211
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:213
 msgid "Longest side"
 msgstr "長辺"
 
@@ -2440,12 +2448,12 @@ msgstr "{done} / {total}"
 msgid "Convert"
 msgstr "変換"
 
-#: src/ui/batch.rs:329 src/ui/mod.rs:5150 src/ui/mod.rs:7278
+#: src/ui/batch.rs:329 src/ui/mod.rs:5150 src/ui/mod.rs:7280
 #: src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "閉じる"
 
-#: src/ui/canvas.rs:669 src/ui/collage_ui.rs:108
+#: src/ui/canvas.rs:669 src/ui/collage_ui.rs:109
 msgid "Canvas"
 msgstr "カンバス"
 
@@ -2529,76 +2537,76 @@ msgstr "3D カラールックアップテーブルを適用します。フィル
 msgid "Straightens a quadrilateral into a rectangle, for example a document, painting or screen photographed at an angle, given its four corners clockwise from the top left. The result is that region, flat."
 msgstr "四角形を長方形にまっすぐに直します。たとえば、斜めから撮影した書類、絵画、画面などに使います。左上から時計回りに 4 つの角を指定します。結果は、その領域を平らにしたものになります。"
 
-#: src/ui/catalog_ui.rs:318
+#: src/ui/catalog_ui.rs:324
 msgid "Running paint"
 msgstr "ペイント実行中"
 
-#: src/ui/catalog_ui.rs:695 src/ui/catalog_ui.rs:768 src/ui/catalog_ui.rs:775
+#: src/ui/catalog_ui.rs:701 src/ui/catalog_ui.rs:774 src/ui/catalog_ui.rs:781
 msgid "Auto"
 msgstr "自動"
 
-#: src/ui/catalog_ui.rs:696
+#: src/ui/catalog_ui.rs:702
 msgid "Black and white points at the darkest and brightest values"
 msgstr "最も暗い値と最も明るい値に黒点と白点を合わせます"
 
-#: src/ui/catalog_ui.rs:840
+#: src/ui/catalog_ui.rs:846
 msgid "Choose an open image…"
 msgstr "開いている画像を選択…"
 
-#: src/ui/catalog_ui.rs:860
+#: src/ui/catalog_ui.rs:866
 msgid "Open another image first"
 msgstr "先に別の画像を開いてください"
 
-#: src/ui/catalog_ui.rs:911
+#: src/ui/catalog_ui.rs:917
 msgid "Expected {hint}"
 msgstr "{hint} が必要です"
 
-#: src/ui/collage_ui.rs:57 src/ui/commands.rs:229
+#: src/ui/collage_ui.rs:58 src/ui/commands.rs:229
 msgid "New collage"
 msgstr "新しいコラージュ"
 
-#: src/ui/collage_ui.rs:59
+#: src/ui/collage_ui.rs:60
 msgid "Open pictures laid out in a template, each on its own layer. The pictures stay as they are."
 msgstr "開いている画像をテンプレートに並べ、各画像を専用のレイヤーに入れます。元の画像は変わりません。"
 
-#: src/ui/collage_ui.rs:66
+#: src/ui/collage_ui.rs:67
 msgid "Layout"
 msgstr "レイアウト"
 
-#: src/ui/collage_ui.rs:113 src/ui/export_ui.rs:141
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:143
 #: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "カスタム"
 
-#: src/ui/collage_ui.rs:125
+#: src/ui/collage_ui.rs:126
 msgid "Collage size"
 msgstr "コラージュのサイズ"
 
-#: src/ui/collage_ui.rs:132
+#: src/ui/collage_ui.rs:133
 msgid "Gap"
 msgstr "間隔"
 
-#: src/ui/collage_ui.rs:133
+#: src/ui/collage_ui.rs:134
 msgid "Margin"
 msgstr "余白"
 
-#: src/ui/collage_ui.rs:134 src/ui/mod.rs:6184
+#: src/ui/collage_ui.rs:135 src/ui/mod.rs:6184
 msgid "Corners"
 msgstr "角"
 
-#: src/ui/collage_ui.rs:149
+#: src/ui/collage_ui.rs:150
 msgid "Pictures: {chosen} chosen, {cells} places"
 msgstr "画像:{chosen}枚を選択、{cells}か所"
 
-#: src/ui/collage_ui.rs:158
+#: src/ui/collage_ui.rs:159
 msgid "More pictures than places: the last ones are left out."
 msgstr "画像が場所より多いため、最後の画像は入りません。"
 
-#: src/ui/collage_ui.rs:165
+#: src/ui/collage_ui.rs:166
 msgid "Create"
 msgstr "作成"
 
-#: src/ui/collage_ui.rs:201
+#: src/ui/collage_ui.rs:202
 msgid "Collage {n}"
 msgstr "コラージュ {n}"
 
@@ -2744,11 +2752,11 @@ msgid "Cut"
 msgstr "カット"
 
 #: src/ui/commands.rs:218 src/ui/commands.rs:269 src/ui/mod.rs:2422
-#: src/ui/mod.rs:6203 src/ui/shell.rs:1814
+#: src/ui/mod.rs:6203 src/ui/shell.rs:1819
 msgid "Clear"
 msgstr "消去"
 
-#: src/ui/commands.rs:219 src/ui/commands.rs:264 src/ui/mod.rs:7703
+#: src/ui/commands.rs:219 src/ui/commands.rs:264 src/ui/mod.rs:7705
 msgid "Copy"
 msgstr "コピー"
 
@@ -2760,15 +2768,15 @@ msgstr "ファイルからペースト"
 msgid "Paste with options"
 msgstr "オプション指定でペースト"
 
-#: src/ui/commands.rs:223 src/ui/mod.rs:7695
+#: src/ui/commands.rs:223 src/ui/mod.rs:7697
 msgid "New image"
 msgstr "新規画像"
 
-#: src/ui/commands.rs:224 src/ui/mod.rs:5106 src/ui/shell.rs:663
+#: src/ui/commands.rs:224 src/ui/mod.rs:5106 src/ui/shell.rs:664
 msgid "New from clipboard"
 msgstr "クリップボードから新規作成"
 
-#: src/ui/commands.rs:225 src/ui/mod.rs:6834
+#: src/ui/commands.rs:225 src/ui/mod.rs:6836
 msgid "Magic wand options"
 msgstr "自動選択ツールのオプション"
 
@@ -2776,11 +2784,11 @@ msgstr "自動選択ツールのオプション"
 msgid "Edit"
 msgstr "編集"
 
-#: src/ui/commands.rs:260 src/ui/mod.rs:7699
+#: src/ui/commands.rs:260 src/ui/mod.rs:7701
 msgid "Undo"
 msgstr "取り消し"
 
-#: src/ui/commands.rs:261 src/ui/mod.rs:7700
+#: src/ui/commands.rs:261 src/ui/mod.rs:7702
 msgid "Redo"
 msgstr "やり直し"
 
@@ -2805,11 +2813,11 @@ msgid "All"
 msgstr "すべて"
 
 #: src/ui/commands.rs:281 src/ui/mod.rs:5469 src/ui/mod.rs:6334
-#: src/ui/shell.rs:801
+#: src/ui/shell.rs:802
 msgid "Invert"
 msgstr "反転"
 
-#: src/ui/commands.rs:285 src/ui/shell.rs:653 src/ui/shell.rs:654
+#: src/ui/commands.rs:285 src/ui/shell.rs:654 src/ui/shell.rs:655
 msgid "Image"
 msgstr "画像"
 
@@ -2825,7 +2833,7 @@ msgstr "回転…"
 msgid "Generative expand…"
 msgstr "生成拡張…"
 
-#: src/ui/commands.rs:300 src/ui/shell.rs:644
+#: src/ui/commands.rs:300 src/ui/shell.rs:645
 msgid "Adjust"
 msgstr "調整"
 
@@ -2833,7 +2841,7 @@ msgstr "調整"
 msgid "Brightness / contrast (basic)…"
 msgstr "明るさ・コントラスト (基本)…"
 
-#: src/ui/commands.rs:309 src/ui/mod.rs:6177 src/ui/shell.rs:652
+#: src/ui/commands.rs:309 src/ui/mod.rs:6177 src/ui/shell.rs:653
 msgid "Fill"
 msgstr "塗りつぶし"
 
@@ -2869,7 +2877,7 @@ msgstr "拡大縮小…"
 msgid "Fitted…"
 msgstr "フィット…"
 
-#: src/ui/commands.rs:332 src/ui/layers_ui.rs:24 src/ui/shell.rs:646
+#: src/ui/commands.rs:332 src/ui/layers_ui.rs:24 src/ui/shell.rs:647
 msgid "Filters"
 msgstr "フィルター"
 
@@ -2886,7 +2894,7 @@ msgid "Cleaning background…"
 msgstr "背景の整理…"
 
 #: src/ui/commands.rs:353 src/ui/layers_ui.rs:25 src/ui/mod.rs:5557
-#: src/ui/shell.rs:647
+#: src/ui/shell.rs:648
 msgid "Stylize"
 msgstr "表現手法"
 
@@ -2907,7 +2915,7 @@ msgid "Scatter…"
 msgstr "散らし…"
 
 #: src/ui/commands.rs:362 src/ui/layers_ui.rs:27 src/ui/mod.rs:5558
-#: src/ui/shell.rs:649
+#: src/ui/shell.rs:650
 msgid "Distort"
 msgstr "変形"
 
@@ -2919,7 +2927,7 @@ msgstr "映り込み…"
 msgid "Free"
 msgstr "フリー"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2052
+#: src/ui/crop.rs:20 src/ui/shell.rs:2057
 msgid "Original"
 msgstr "元の比率"
 
@@ -3011,111 +3019,111 @@ msgstr "ダーク"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "透かしのフォントでは表示できない文字:{letters}"
 
-#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:345 src/ui/mod.rs:7698
+#: src/ui/export_ui.rs:127 src/ui/export_ui.rs:347 src/ui/mod.rs:7700
 msgid "Export"
 msgstr "書き出し"
 
-#: src/ui/export_ui.rs:127
+#: src/ui/export_ui.rs:129
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr "今見ている画像のコピーを、共有用に書き出します。画像とそのファイルはそのまま残ります。"
 
-#: src/ui/export_ui.rs:137
+#: src/ui/export_ui.rs:139
 msgid "Preset"
 msgstr "プリセット"
 
-#: src/ui/export_ui.rs:152
+#: src/ui/export_ui.rs:154
 msgid "Export preset"
 msgstr "書き出しプリセット"
 
-#: src/ui/export_ui.rs:163
+#: src/ui/export_ui.rs:165
 msgid "Animation"
 msgstr "アニメーション"
 
-#: src/ui/export_ui.rs:166
+#: src/ui/export_ui.rs:168
 msgid "Animate the layers"
 msgstr "レイヤーをアニメーションにする"
 
-#: src/ui/export_ui.rs:172
+#: src/ui/export_ui.rs:174
 msgid "Each frame"
 msgstr "各フレーム"
 
-#: src/ui/export_ui.rs:176
+#: src/ui/export_ui.rs:178
 msgid "{n} frames"
 msgstr "{n}フレーム"
 
-#: src/ui/export_ui.rs:186
+#: src/ui/export_ui.rs:188
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Stylize › Triangulate)"
 msgstr "ベクター: エッジに沿った三角形で表した画像 (エフェクト › 表現手法 › 三角形分割)"
 
-#: src/ui/export_ui.rs:199
+#: src/ui/export_ui.rs:201
 msgid "100 = lossless"
 msgstr "100 = 可逆圧縮"
 
-#: src/ui/export_ui.rs:204
+#: src/ui/export_ui.rs:206
 msgid "Photo details"
 msgstr "写真の詳細"
 
-#: src/ui/export_ui.rs:206
+#: src/ui/export_ui.rs:208
 msgid "Keep camera, copyright, location"
 msgstr "カメラ、著作権、位置情報を残す"
 
-#: src/ui/export_ui.rs:217
+#: src/ui/export_ui.rs:219
 msgid "(0 = as is)"
 msgstr "(0 = そのまま)"
 
-#: src/ui/export_ui.rs:223
+#: src/ui/export_ui.rs:225
 msgid "Result"
 msgstr "結果"
 
-#: src/ui/export_ui.rs:225
+#: src/ui/export_ui.rs:227
 msgid ", transparency kept"
 msgstr "、透明を維持"
 
-#: src/ui/export_ui.rs:232
+#: src/ui/export_ui.rs:234
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}、{w} × {h} から縮小{kept}"
 
-#: src/ui/export_ui.rs:242
+#: src/ui/export_ui.rs:244
 msgid "File size"
 msgstr "ファイルサイズ"
 
-#: src/ui/export_ui.rs:244
+#: src/ui/export_ui.rs:246
 msgid "about {size}"
 msgstr "約 {size}"
 
-#: src/ui/export_ui.rs:245
+#: src/ui/export_ui.rs:247
 msgid "working it out…"
 msgstr "計算中…"
 
-#: src/ui/export_ui.rs:252 src/ui/mod.rs:5164 src/ui/shell.rs:681
+#: src/ui/export_ui.rs:254 src/ui/mod.rs:5164 src/ui/shell.rs:682
 msgid "Export…"
 msgstr "書き出し…"
 
-#: src/ui/export_ui.rs:335 src/ui/export_ui.rs:373 src/ui/export_ui.rs:378
+#: src/ui/export_ui.rs:337 src/ui/export_ui.rs:375 src/ui/export_ui.rs:380
 msgid "Can't export: {err}"
 msgstr "書き出せません: {err}"
 
-#: src/ui/export_ui.rs:357
+#: src/ui/export_ui.rs:359
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr "、{w} × {h} から {ow} × {oh} px に縮小"
 
-#: src/ui/export_ui.rs:364
+#: src/ui/export_ui.rs:366
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "{path} ({kb} KB) を書き出しました{scaled}。"
 
-#: src/ui/export_ui.rs:386 src/ui/export_ui.rs:404 src/ui/mod.rs:156
+#: src/ui/export_ui.rs:388 src/ui/export_ui.rs:406 src/ui/mod.rs:156
 msgid "Sharpen"
 msgstr "シャープ"
 
-#: src/ui/export_ui.rs:390 src/ui/export_ui.rs:397
+#: src/ui/export_ui.rs:392 src/ui/export_ui.rs:399
 msgid "Low"
 msgstr "弱"
 
-#: src/ui/export_ui.rs:391 src/ui/export_ui.rs:398
+#: src/ui/export_ui.rs:393 src/ui/export_ui.rs:400
 msgid "Standard"
 msgstr "標準"
 
-#: src/ui/export_ui.rs:392 src/ui/export_ui.rs:399
+#: src/ui/export_ui.rs:394 src/ui/export_ui.rs:401
 msgid "High"
 msgstr "強"
 
@@ -3187,164 +3195,164 @@ msgstr "そのサイズの画像を置く余地がありません。"
 msgid "The picture was closed."
 msgstr "画像が閉じられました。"
 
-#: src/ui/layers_ui.rs:23 src/ui/mod.rs:5542 src/ui/shell.rs:645
+#: src/ui/layers_ui.rs:23 src/ui/mod.rs:5542 src/ui/shell.rs:646
 msgid "Enhance"
 msgstr "画質向上"
 
-#: src/ui/layers_ui.rs:26 src/ui/mod.rs:5556 src/ui/shell.rs:648
+#: src/ui/layers_ui.rs:26 src/ui/mod.rs:5556 src/ui/shell.rs:649
 msgid "Artistic"
 msgstr "アーティスティック"
 
-#: src/ui/layers_ui.rs:28 src/ui/mod.rs:5559 src/ui/shell.rs:650
+#: src/ui/layers_ui.rs:28 src/ui/mod.rs:5559 src/ui/shell.rs:651
 msgid "Explosions and collapses"
 msgstr "爆発と崩壊"
 
-#: src/ui/layers_ui.rs:29 src/ui/mod.rs:5560 src/ui/shell.rs:651
+#: src/ui/layers_ui.rs:29 src/ui/mod.rs:5560 src/ui/shell.rs:652
 msgid "Texture"
 msgstr "テクスチャ"
 
-#: src/ui/layers_ui.rs:259
+#: src/ui/layers_ui.rs:264
 msgid "Delete the group “{name}”?"
 msgstr "グループ「{name}」を削除しますか?"
 
-#: src/ui/layers_ui.rs:261
+#: src/ui/layers_ui.rs:266
 msgid "Its layers can go with it, or stay where they are."
 msgstr "グループ内のレイヤーも一緒に削除するか、そのまま残すかを選べます。"
 
-#: src/ui/layers_ui.rs:264
+#: src/ui/layers_ui.rs:269
 msgid "Group and contents"
 msgstr "グループと内容"
 
-#: src/ui/layers_ui.rs:267
+#: src/ui/layers_ui.rs:272
 msgid "Group only"
 msgstr "グループのみ"
 
-#: src/ui/layers_ui.rs:282
+#: src/ui/layers_ui.rs:287
 msgid "Delete group"
 msgstr "グループを削除"
 
-#: src/ui/layers_ui.rs:284
+#: src/ui/layers_ui.rs:289
 msgid "Delete group only"
 msgstr "グループのみ削除"
 
-#: src/ui/layers_ui.rs:379
+#: src/ui/layers_ui.rs:384
 msgid "{title} (adjustment layer)"
 msgstr "{title} (調整レイヤー)"
 
-#: src/ui/layers_ui.rs:390 src/ui/shell.rs:1652 src/ui/shell.rs:1828
+#: src/ui/layers_ui.rs:395 src/ui/shell.rs:1657 src/ui/shell.rs:1833
 msgid "Apply"
 msgstr "適用"
 
-#: src/ui/layers_ui.rs:439 src/ui/shell.rs:2027
+#: src/ui/layers_ui.rs:444 src/ui/shell.rs:2032
 msgid "No image open."
 msgstr "開いている画像がありません。"
 
-#: src/ui/layers_ui.rs:466
+#: src/ui/layers_ui.rs:471
 msgid "Blend mode: how this layer mixes with those below"
 msgstr "描画モード: このレイヤーを下のレイヤーとどう合成するか"
 
-#: src/ui/layers_ui.rs:467
+#: src/ui/layers_ui.rs:472
 msgid "Layer blend mode"
 msgstr "レイヤーの描画モード"
 
-#: src/ui/layers_ui.rs:471
+#: src/ui/layers_ui.rs:476
 msgid "Opacity"
 msgstr "不透明度"
 
-#: src/ui/layers_ui.rs:490
+#: src/ui/layers_ui.rs:495
 msgid "Lock"
 msgstr "ロック"
 
-#: src/ui/layers_ui.rs:501
+#: src/ui/layers_ui.rs:506
 msgid "{lock}: for pixel layers"
 msgstr "{lock}: ピクセルレイヤー用"
 
-#: src/ui/layers_ui.rs:552
+#: src/ui/layers_ui.rs:557
 msgid "Hide layer"
 msgstr "レイヤーを非表示"
 
-#: src/ui/layers_ui.rs:554
+#: src/ui/layers_ui.rs:559
 msgid "Show layer"
 msgstr "レイヤーを表示"
 
-#: src/ui/layers_ui.rs:570
+#: src/ui/layers_ui.rs:575
 msgid "Close group"
 msgstr "グループを閉じる"
 
-#: src/ui/layers_ui.rs:572
+#: src/ui/layers_ui.rs:577
 msgid "Open group"
 msgstr "グループを開く"
 
-#: src/ui/layers_ui.rs:596
+#: src/ui/layers_ui.rs:601
 msgid "Paint on the picture"
 msgstr "画像にペイント"
 
-#: src/ui/layers_ui.rs:657
+#: src/ui/layers_ui.rs:662
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "レイヤーマスク: 黒で隠し、白で表示します。クリックでペイント、Alt キーを押しながらクリックでマスクだけを表示します。"
 
-#: src/ui/layers_ui.rs:658 src/ui/mod.rs:5461 src/ui/shell.rs:795
-#: src/ui/shell.rs:801 src/ui/shell.rs:807 src/ui/shell.rs:813
+#: src/ui/layers_ui.rs:663 src/ui/mod.rs:5461 src/ui/shell.rs:796
+#: src/ui/shell.rs:802 src/ui/shell.rs:808 src/ui/shell.rs:814
 msgid "Layer mask"
 msgstr "レイヤーマスク"
 
-#: src/ui/layers_ui.rs:715
+#: src/ui/layers_ui.rs:720
 msgid "Double-click to change the adjustment"
 msgstr "ダブルクリックで調整を変更"
 
-#: src/ui/layers_ui.rs:717
+#: src/ui/layers_ui.rs:722
 msgid "Double-click to edit the text"
 msgstr "ダブルクリックでテキストを編集"
 
-#: src/ui/layers_ui.rs:783 src/ui/mod.rs:5478 src/ui/shell.rs:831
+#: src/ui/layers_ui.rs:788 src/ui/mod.rs:5478 src/ui/shell.rs:832
 msgid "Group layer"
 msgstr "グループレイヤー"
 
-#: src/ui/layers_ui.rs:797
+#: src/ui/layers_ui.rs:802
 msgid "Move up"
 msgstr "上へ移動"
 
-#: src/ui/layers_ui.rs:804
+#: src/ui/layers_ui.rs:809
 msgid "Move down"
 msgstr "下へ移動"
 
-#: src/ui/layers_ui.rs:834
+#: src/ui/layers_ui.rs:839
 msgid "A non-destructive adjustment of the layers below, changeable any time"
 msgstr "下のレイヤーに対する非破壊の調整で、いつでも変更できます"
 
-#: src/ui/layers_ui.rs:835
+#: src/ui/layers_ui.rs:840
 msgid "Filter"
 msgstr "フィルター"
 
-#: src/ui/layers_ui.rs:841
+#: src/ui/layers_ui.rs:846
 msgid "A live filter: an effect on the layers below that you can change or remove any time"
 msgstr "ライブフィルター: 下のレイヤーにかかるエフェクトで、いつでも変更や削除ができます"
 
-#: src/ui/layers_ui.rs:842
+#: src/ui/layers_ui.rs:847
 msgid "Mask"
 msgstr "マスク"
 
-#: src/ui/layers_ui.rs:843
+#: src/ui/layers_ui.rs:848
 msgid "Add mask from selection"
 msgstr "選択範囲からマスクを追加"
 
-#: src/ui/layers_ui.rs:848
+#: src/ui/layers_ui.rs:853
 msgid "Invert mask"
 msgstr "マスクを反転"
 
-#: src/ui/layers_ui.rs:855
+#: src/ui/layers_ui.rs:860
 msgid "Delete mask"
 msgstr "マスクを削除"
 
-#: src/ui/layers_ui.rs:870 src/ui/macros_ui.rs:431 src/ui/mod.rs:6123
+#: src/ui/layers_ui.rs:875 src/ui/macros_ui.rs:431 src/ui/mod.rs:6123
 msgid "Name"
 msgstr "名前"
 
-#: src/ui/layers_ui.rs:870
+#: src/ui/layers_ui.rs:875
 msgid "Layer name"
 msgstr "レイヤー名"
 
-#: src/ui/layers_ui.rs:884
+#: src/ui/layers_ui.rs:889
 msgid "Double-click an adjustment layer to change it."
 msgstr "調整レイヤーをダブルクリックすると変更できます。"
 
@@ -3465,7 +3473,7 @@ msgid "Name of the look"
 msgstr "ルックの名前"
 
 #: src/ui/looks_ui.rs:326 src/ui/mod.rs:5178 src/ui/mod.rs:6126
-#: src/ui/mod.rs:7543 src/ui/mod.rs:7696 src/ui/shell.rs:674
+#: src/ui/mod.rs:7545 src/ui/mod.rs:7698 src/ui/shell.rs:675
 msgid "Save"
 msgstr "保存"
 
@@ -3543,7 +3551,7 @@ msgstr "マクロを記録"
 msgid "Play {name}"
 msgstr "{name} を再生"
 
-#: src/ui/macros_ui.rs:389 src/ui/mod.rs:5470 src/ui/shell.rs:807
+#: src/ui/macros_ui.rs:389 src/ui/mod.rs:5470 src/ui/shell.rs:808
 msgid "Delete"
 msgstr "削除"
 
@@ -3787,7 +3795,7 @@ msgstr "写真の詳細 (カメラ、著作権) は OpenRaster ファイルに�
 msgid "The clipboard holds no picture."
 msgstr "クリップボードに画像がありません。"
 
-#: src/ui/mod.rs:2311 src/ui/mod.rs:7694
+#: src/ui/mod.rs:2311 src/ui/mod.rs:7696
 msgid "Open"
 msgstr "開く"
 
@@ -3795,15 +3803,15 @@ msgstr "開く"
 msgid "Reload"
 msgstr "再読み込み"
 
-#: src/ui/mod.rs:2368 src/ui/mod.rs:7705
+#: src/ui/mod.rs:2368 src/ui/mod.rs:7707
 msgid "Select all"
 msgstr "すべてを選択"
 
-#: src/ui/mod.rs:2375 src/ui/mod.rs:3356 src/ui/mod.rs:3500 src/ui/mod.rs:7706
+#: src/ui/mod.rs:2375 src/ui/mod.rs:3356 src/ui/mod.rs:3500 src/ui/mod.rs:7708
 msgid "Deselect"
 msgstr "選択を解除"
 
-#: src/ui/mod.rs:2389 src/ui/mod.rs:7707
+#: src/ui/mod.rs:2389 src/ui/mod.rs:7709
 msgid "Invert selection"
 msgstr "選択範囲を反転"
 
@@ -3955,25 +3963,25 @@ msgstr "ドラッグで縦横比を保って拡大縮小 · Shift キーで自�
 msgid "Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10"
 msgstr "ドラッグでレイヤーを移動 · 角で拡大縮小、辺で伸縮、角のすぐ外側で回転 · 矢印キーで微調整、Shift キーで 10 ずつ"
 
-#: src/ui/mod.rs:5102 src/ui/shell.rs:661 src/ui/shell.rs:663
-#: src/ui/shell.rs:668 src/ui/shell.rs:672 src/ui/shell.rs:673
-#: src/ui/shell.rs:674 src/ui/shell.rs:676 src/ui/shell.rs:681
+#: src/ui/mod.rs:5102 src/ui/shell.rs:662 src/ui/shell.rs:664
+#: src/ui/shell.rs:669 src/ui/shell.rs:673 src/ui/shell.rs:674
+#: src/ui/shell.rs:675 src/ui/shell.rs:677 src/ui/shell.rs:682
 msgid "File"
 msgstr "ファイル"
 
-#: src/ui/mod.rs:5103 src/ui/shell.rs:661
+#: src/ui/mod.rs:5103 src/ui/shell.rs:662
 msgid "New…"
 msgstr "新規…"
 
-#: src/ui/mod.rs:5115 src/ui/shell.rs:668
+#: src/ui/mod.rs:5115 src/ui/shell.rs:669
 msgid "New from a description…"
 msgstr "説明から新規作成…"
 
-#: src/ui/mod.rs:5122 src/ui/shell.rs:672
+#: src/ui/mod.rs:5122 src/ui/shell.rs:673
 msgid "New collage…"
 msgstr "新しいコラージュ…"
 
-#: src/ui/mod.rs:5123 src/ui/shell.rs:673
+#: src/ui/mod.rs:5123 src/ui/shell.rs:674
 msgid "Open…"
 msgstr "開く…"
 
@@ -3989,7 +3997,7 @@ msgstr "最近使ったファイルを開く"
 msgid "Batch convert…"
 msgstr "一括変換…"
 
-#: src/ui/mod.rs:5181 src/ui/shell.rs:676
+#: src/ui/mod.rs:5181 src/ui/shell.rs:677
 msgid "Save As…"
 msgstr "別名で保存…"
 
@@ -4058,11 +4066,11 @@ msgid "The selection's edges follow the picture: hair, fur, leaves"
 msgstr "選択範囲の縁が画像に沿います。髪、毛皮、葉など"
 
 #: src/ui/mod.rs:5422 src/ui/shell.rs:261 src/ui/shell.rs:263
-#: src/ui/shell.rs:777 src/ui/shell.rs:783 src/ui/shell.rs:789
-#: src/ui/shell.rs:795 src/ui/shell.rs:801 src/ui/shell.rs:807
-#: src/ui/shell.rs:813 src/ui/shell.rs:819 src/ui/shell.rs:825
-#: src/ui/shell.rs:831 src/ui/shell.rs:837 src/ui/shell.rs:843
-#: src/ui/shell.rs:849 src/ui/shell.rs:855 src/ui/shell.rs:861
+#: src/ui/shell.rs:778 src/ui/shell.rs:784 src/ui/shell.rs:790
+#: src/ui/shell.rs:796 src/ui/shell.rs:802 src/ui/shell.rs:808
+#: src/ui/shell.rs:814 src/ui/shell.rs:820 src/ui/shell.rs:826
+#: src/ui/shell.rs:832 src/ui/shell.rs:838 src/ui/shell.rs:844
+#: src/ui/shell.rs:850 src/ui/shell.rs:856 src/ui/shell.rs:862
 msgid "Layer"
 msgstr "レイヤー"
 
@@ -4070,19 +4078,19 @@ msgstr "レイヤー"
 msgid "New filter layer"
 msgstr "新規フィルターレイヤー"
 
-#: src/ui/mod.rs:5464 src/ui/shell.rs:795
+#: src/ui/mod.rs:5464 src/ui/shell.rs:796
 msgid "Add from selection"
 msgstr "選択範囲から追加"
 
-#: src/ui/mod.rs:5474 src/ui/shell.rs:819
+#: src/ui/mod.rs:5474 src/ui/shell.rs:820
 msgid "Bring forward"
 msgstr "前面へ"
 
-#: src/ui/mod.rs:5475 src/ui/shell.rs:825
+#: src/ui/mod.rs:5475 src/ui/shell.rs:826
 msgid "Send backward"
 msgstr "背面へ"
 
-#: src/ui/mod.rs:5479 src/ui/mod.rs:7715 src/ui/shell.rs:837
+#: src/ui/mod.rs:5479 src/ui/mod.rs:7717 src/ui/shell.rs:838
 msgid "Ungroup"
 msgstr "グループ解除"
 
@@ -4098,7 +4106,7 @@ msgstr "クリッピングマスクを解除"
 msgid "Create clipping mask"
 msgstr "クリッピングマスクを作成"
 
-#: src/ui/mod.rs:5504 src/ui/shell.rs:861
+#: src/ui/mod.rs:5504 src/ui/shell.rs:862
 msgid "Match colors to layers below"
 msgstr "下のレイヤーにカラーを一致"
 
@@ -4110,27 +4118,27 @@ msgstr "レイヤーマスクで被写体以外をすべて隠します (端末�
 msgid "Layers panel"
 msgstr "レイヤーパネル"
 
-#: src/ui/mod.rs:5553 src/ui/shell.rs:647 src/ui/shell.rs:648
-#: src/ui/shell.rs:649 src/ui/shell.rs:650 src/ui/shell.rs:651
-#: src/ui/shell.rs:1959
+#: src/ui/mod.rs:5553 src/ui/shell.rs:648 src/ui/shell.rs:649
+#: src/ui/shell.rs:650 src/ui/shell.rs:651 src/ui/shell.rs:652
+#: src/ui/shell.rs:1964
 msgid "Effects"
 msgstr "エフェクト"
 
 #: src/ui/mod.rs:5580 src/ui/shell.rs:247 src/ui/shell.rs:255
-#: src/ui/shell.rs:256 src/ui/shell.rs:257 src/ui/shell.rs:685
-#: src/ui/shell.rs:686 src/ui/shell.rs:688
+#: src/ui/shell.rs:256 src/ui/shell.rs:257 src/ui/shell.rs:686
+#: src/ui/shell.rs:687 src/ui/shell.rs:689
 msgid "View"
 msgstr "表示"
 
-#: src/ui/mod.rs:5584 src/ui/shell.rs:685 src/ui/shell.rs:2113
+#: src/ui/mod.rs:5584 src/ui/shell.rs:686 src/ui/shell.rs:2118
 msgid "Zoom in"
 msgstr "拡大"
 
-#: src/ui/mod.rs:5592 src/ui/shell.rs:686 src/ui/shell.rs:2123
+#: src/ui/mod.rs:5592 src/ui/shell.rs:687 src/ui/shell.rs:2128
 msgid "Zoom out"
 msgstr "縮小"
 
-#: src/ui/mod.rs:5600 src/ui/mod.rs:7716 src/ui/shell.rs:688
+#: src/ui/mod.rs:5600 src/ui/mod.rs:7718 src/ui/shell.rs:689
 msgid "Fit in window"
 msgstr "ウィンドウに合わせる"
 
@@ -4138,7 +4146,7 @@ msgstr "ウィンドウに合わせる"
 msgid "Original size [1:1]"
 msgstr "実寸表示 [1:1]"
 
-#: src/ui/mod.rs:5614 src/ui/mod.rs:7718
+#: src/ui/mod.rs:5614 src/ui/mod.rs:7720
 msgid "Zoom"
 msgstr "ズーム"
 
@@ -4222,8 +4230,8 @@ msgstr "ツールボックス"
 msgid "Operation panel"
 msgstr "操作パネル"
 
-#: src/ui/mod.rs:5720 src/ui/mod.rs:7719 src/ui/shell.rs:247
-#: src/ui/shell.rs:2100
+#: src/ui/mod.rs:5720 src/ui/mod.rs:7721 src/ui/shell.rs:247
+#: src/ui/shell.rs:2105
 msgid "Second view"
 msgstr "2 つ目のビュー"
 
@@ -4452,11 +4460,11 @@ msgstr "色を入れ替え"
 msgid "End color"
 msgstr "終了色"
 
-#: src/ui/mod.rs:6149 src/ui/mod.rs:6693
+#: src/ui/mod.rs:6149 src/ui/mod.rs:6695
 msgid "Linear"
 msgstr "線形"
 
-#: src/ui/mod.rs:6149 src/ui/mod.rs:6694
+#: src/ui/mod.rs:6149 src/ui/mod.rs:6696
 msgid "Radial"
 msgstr "円形"
 
@@ -4560,8 +4568,8 @@ msgstr "✔ 切り抜き"
 msgid "Enter or double-click"
 msgstr "Enter キーまたはダブルクリック"
 
-#: src/ui/mod.rs:6286 src/ui/shell.rs:1512 src/ui/shell.rs:1520
-#: src/ui/shell.rs:1537
+#: src/ui/mod.rs:6286 src/ui/shell.rs:1517 src/ui/shell.rs:1525
+#: src/ui/shell.rs:1542
 msgid "Reset"
 msgstr "リセット"
 
@@ -4581,7 +4589,7 @@ msgstr "1 ピクセル"
 msgid "Edge"
 msgstr "エッジ"
 
-#: src/ui/mod.rs:6309 src/ui/mod.rs:6836
+#: src/ui/mod.rs:6309 src/ui/mod.rs:6838
 msgid "Tolerance"
 msgstr "許容値"
 
@@ -4593,7 +4601,7 @@ msgstr "RGB"
 msgid "HSV"
 msgstr "HSV"
 
-#: src/ui/mod.rs:6316 src/ui/mod.rs:6846
+#: src/ui/mod.rs:6316 src/ui/mod.rs:6848
 msgid "Contiguous"
 msgstr "隣接"
 
@@ -4601,7 +4609,7 @@ msgstr "隣接"
 msgid "Selection {w} × {h}"
 msgstr "選択範囲 {w} × {h}"
 
-#: src/ui/mod.rs:6323 src/ui/shell.rs:1378
+#: src/ui/mod.rs:6323 src/ui/shell.rs:1379
 msgid "Whole image"
 msgstr "画像全体"
 
@@ -4709,402 +4717,402 @@ msgstr "{how} · Shift キーで追加 · Alt キーで削除 · 内側をドラ
 msgid "File name (the extension picks the format)"
 msgstr "ファイル名 (拡張子で形式が決まります)"
 
-#: src/ui/mod.rs:6646
+#: src/ui/mod.rs:6647
 msgid "Color Range"
 msgstr "色域指定"
 
-#: src/ui/mod.rs:6648
+#: src/ui/mod.rs:6649
 msgid "Selects every pixel close to the color, all over the picture, softly by how close it is."
 msgstr "画像全体から、その色に近いすべてのピクセルを、近さに応じてやわらかく選択します。"
 
-#: src/ui/mod.rs:6656
+#: src/ui/mod.rs:6657
 msgid "(pick one with the Eyedropper first)"
 msgstr "(先にスポイトで色を拾ってください)"
 
-#: src/ui/mod.rs:6658
+#: src/ui/mod.rs:6659
 msgid "Fuzziness"
 msgstr "許容量"
 
-#: src/ui/mod.rs:6659
+#: src/ui/mod.rs:6660
 msgid "How far a color may be from it and still count"
 msgstr "その色からどこまで離れても対象に含めるか"
 
-#: src/ui/mod.rs:6661 src/ui/mod.rs:6713 src/ui/mod.rs:6749 src/ui/mod.rs:6780
-#: src/ui/mod.rs:6810 src/ui/mod.rs:6848 src/ui/mod.rs:6919
+#: src/ui/mod.rs:6662 src/ui/mod.rs:6715 src/ui/mod.rs:6751 src/ui/mod.rs:6782
+#: src/ui/mod.rs:6812 src/ui/mod.rs:6850 src/ui/mod.rs:6921
 #: src/ui/text_ui.rs:357
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/mod.rs:6685
+#: src/ui/mod.rs:6687
 msgid "Gradient selection"
 msgstr "グラデーション選択"
 
-#: src/ui/mod.rs:6687
+#: src/ui/mod.rs:6689
 msgid "Selects the area a graduated or radial filter would cover, fading out softly. Then adjust: only the selected area changes, fading with it."
 msgstr "段階フィルターや放射状フィルターが覆う範囲を、やわらかくぼかして選択します。続けて調整すると、選択した範囲だけが、ぼかしに沿って変わります。"
 
-#: src/ui/mod.rs:6697
+#: src/ui/mod.rs:6699
 msgid "Center x, %"
 msgstr "中心 x、%"
 
-#: src/ui/mod.rs:6698
+#: src/ui/mod.rs:6700
 msgid "Center y, %"
 msgstr "中心 y、%"
 
-#: src/ui/mod.rs:6699
+#: src/ui/mod.rs:6701
 msgid "Width, %"
 msgstr "幅、%"
 
-#: src/ui/mod.rs:6700
+#: src/ui/mod.rs:6702
 msgid "Height, %"
 msgstr "高さ、%"
 
-#: src/ui/mod.rs:6701 src/ui/mod.rs:6705
+#: src/ui/mod.rs:6703 src/ui/mod.rs:6707
 msgid "Angle, degrees"
 msgstr "角度、度"
 
-#: src/ui/mod.rs:6702 src/ui/mod.rs:6709
+#: src/ui/mod.rs:6704 src/ui/mod.rs:6711
 msgid "Feather, %"
 msgstr "ぼかし、%"
 
-#: src/ui/mod.rs:6703
+#: src/ui/mod.rs:6705
 msgid "Outside the oval"
 msgstr "楕円の外側"
 
-#: src/ui/mod.rs:6706
+#: src/ui/mod.rs:6708
 msgid "0 selects the top and fades downward; 90 selects the left"
 msgstr "0 は上を選択して下へ薄れ、90 は左を選択します"
 
-#: src/ui/mod.rs:6707
+#: src/ui/mod.rs:6709
 msgid "Position, %"
 msgstr "位置、%"
 
-#: src/ui/mod.rs:6708
+#: src/ui/mod.rs:6710
 msgid "Where the middle of the fall-off lies"
 msgstr "変化の中間がある場所"
 
-#: src/ui/mod.rs:6710
+#: src/ui/mod.rs:6712
 msgid "The width of the fall-off"
 msgstr "変化の幅"
 
-#: src/ui/mod.rs:6737
+#: src/ui/mod.rs:6739
 msgid "Add guide"
 msgstr "ガイドを追加"
 
-#: src/ui/mod.rs:6739
+#: src/ui/mod.rs:6741
 msgid "Vertical"
 msgstr "縦"
 
-#: src/ui/mod.rs:6740
+#: src/ui/mod.rs:6742
 msgid "Horizontal"
 msgstr "横"
 
-#: src/ui/mod.rs:6743 src/ui/text_ui.rs:263
+#: src/ui/mod.rs:6745 src/ui/text_ui.rs:263
 msgid "Position"
 msgstr "位置"
 
-#: src/ui/mod.rs:6745
+#: src/ui/mod.rs:6747
 msgid "px"
 msgstr "px"
 
-#: src/ui/mod.rs:6776
+#: src/ui/mod.rs:6778
 msgid "Save selection"
 msgstr "選択範囲を保存"
 
-#: src/ui/mod.rs:6777
+#: src/ui/mod.rs:6779
 msgid "Name (one already kept under it is replaced)"
 msgstr "名前 (同じ名前で保存済みのものは置き換えられます)"
 
-#: src/ui/mod.rs:6802
+#: src/ui/mod.rs:6804
 msgid "{how} selection"
 msgstr "{how}選択"
 
-#: src/ui/mod.rs:6807
+#: src/ui/mod.rs:6809
 msgid "Amount"
 msgstr "量"
 
-#: src/ui/mod.rs:6840
+#: src/ui/mod.rs:6842
 msgid "Matching"
 msgstr "一致"
 
-#: src/ui/mod.rs:6861 src/ui/mod.rs:6866
+#: src/ui/mod.rs:6863 src/ui/mod.rs:6868
 msgid "Release notes"
 msgstr "リリースノート"
 
-#: src/ui/mod.rs:6892
+#: src/ui/mod.rs:6894
 msgid "An approachable, AI-native image editor"
 msgstr "親しみやすい、AI ネイティブの画像エディター"
 
-#: src/ui/mod.rs:6894
+#: src/ui/mod.rs:6896
 msgid "Version {version}"
 msgstr "バージョン {version}"
 
-#: src/ui/mod.rs:6899
+#: src/ui/mod.rs:6901
 msgid "Open beta: expect rough edges, and keep copies of pictures that matter"
 msgstr "オープンベータ: 不完全な部分があるため、大切な画像はコピーを残しておいてください"
 
-#: src/ui/mod.rs:6908
+#: src/ui/mod.rs:6910
 msgid "Paint with just about any effect, filter or transformation: choose the Brush, then any command."
 msgstr "ほとんどどんなエフェクト、フィルター、変形でもペイントできます。ブラシを選んでから、好きなコマンドを選んでください。"
 
-#: src/ui/mod.rs:6910
+#: src/ui/mod.rs:6912
 msgid "Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."
 msgstr "Pixtorium は、90 年代の人気画像エディター Picture Man を理念上のルーツとしています。Pixtorium の作者 Igor Plotnikov は、キャリアの初期にその開発に携わりました。"
 
-#: src/ui/mod.rs:6911
+#: src/ui/mod.rs:6913
 msgid "Picture Man on GitHub"
 msgstr "Picture Man on GitHub"
 
-#: src/ui/mod.rs:6913
+#: src/ui/mod.rs:6915
 msgid "© 2026 Igor Plotnikov"
 msgstr "© 2026 Igor Plotnikov"
 
-#: src/ui/mod.rs:7208
+#: src/ui/mod.rs:7210
 msgid "Can't read {name}: {e}"
 msgstr "{name} を読み込めません: {e}"
 
-#: src/ui/mod.rs:7335
+#: src/ui/mod.rs:7337
 msgid "Tools"
 msgstr "ツール"
 
-#: src/ui/mod.rs:7345
+#: src/ui/mod.rs:7347
 msgid "Commands"
 msgstr "コマンド"
 
-#: src/ui/mod.rs:7354 src/ui/mod.rs:7363
+#: src/ui/mod.rs:7356 src/ui/mod.rs:7365
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
-#: src/ui/mod.rs:7366
+#: src/ui/mod.rs:7368
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "Mac では Ctrl の代わりに ⌘ を使います。"
 
-#: src/ui/mod.rs:7368 src/ui/shell.rs:1130
+#: src/ui/mod.rs:7370 src/ui/shell.rs:1131
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "使用中のツールのキーをもう一度押すと、同じグループの次のツールに切り替わります。"
 
-#: src/ui/mod.rs:7406
+#: src/ui/mod.rs:7408
 msgid "Sample photo"
 msgstr "サンプル写真"
 
-#: src/ui/mod.rs:7412
+#: src/ui/mod.rs:7414
 msgid "Can't open the sample: {e}"
 msgstr "サンプルを開けません: {e}"
 
-#: src/ui/mod.rs:7435
+#: src/ui/mod.rs:7437
 msgid "Open a picture to start"
 msgstr "画像を開いて始めましょう"
 
-#: src/ui/mod.rs:7441
+#: src/ui/mod.rs:7443
 msgid "or drop a file anywhere on this window"
 msgstr "またはファイルをこのウィンドウのどこかにドロップ"
 
-#: src/ui/mod.rs:7456
+#: src/ui/mod.rs:7458
 msgid "Open a picture…"
 msgstr "画像を開く…"
 
-#: src/ui/mod.rs:7457
+#: src/ui/mod.rs:7459
 msgid "New image…"
 msgstr "新規画像…"
 
-#: src/ui/mod.rs:7458
+#: src/ui/mod.rs:7460
 msgid "Try a sample"
 msgstr "サンプルを試す"
 
-#: src/ui/mod.rs:7461
+#: src/ui/mod.rs:7463
 msgid "Make a new image of the picture on the clipboard"
 msgstr "クリップボードにある画像から新しい画像を作成します"
 
-#: src/ui/mod.rs:7467
+#: src/ui/mod.rs:7469
 msgid "Opens a different sample photo each time. Next: {title}. More in File › Open a sample"
 msgstr "押すたびに別のサンプル写真を開きます。次は {title}。ほかは ファイル › サンプルを開く から"
 
-#: src/ui/mod.rs:7504
+#: src/ui/mod.rs:7506
 msgid "Recent"
 msgstr "最近使った項目"
 
-#: src/ui/mod.rs:7537
+#: src/ui/mod.rs:7539
 msgid "Save changes to {name}?"
 msgstr "{name} への変更を保存しますか?"
 
-#: src/ui/mod.rs:7541
+#: src/ui/mod.rs:7543
 msgid "Your changes will be lost if you don't save them."
 msgstr "保存しないと、変更内容は失われます。"
 
-#: src/ui/mod.rs:7546
+#: src/ui/mod.rs:7548
 msgid "Don't save"
 msgstr "保存しない"
 
-#: src/ui/mod.rs:7579
+#: src/ui/mod.rs:7581
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr "どこまで違う色を選択に含めるか。低いと非常に近い色だけ、高いとより多くの色合いを含めます。"
 
-#: src/ui/mod.rs:7582
+#: src/ui/mod.rs:7584
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr "赤、緑、青で色を比較します。同じ色の暗いものや明るいものは、別の色として扱われます。"
 
-#: src/ui/mod.rs:7585
+#: src/ui/mod.rs:7587
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr "まず色相で色を比較します。明暗の影響が小さくなるため、日なたと日かげの空がまとめて選択されます。"
 
-#: src/ui/mod.rs:7588
+#: src/ui/mod.rs:7590
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr "オン: クリックした場所とつながっている領域だけ。オフ: 画像全体で一致するすべての色。"
 
-#: src/ui/mod.rs:7593
+#: src/ui/mod.rs:7595
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr "選択範囲の縁のなじませ方です。シャープは選択したピクセルだけを変更します。ソフト、よりソフト、最もソフトは、縁の周囲のより広い帯に変更を徐々に薄めて、画像になじませます。"
 
-#: src/ui/mod.rs:7596
+#: src/ui/mod.rs:7598
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr "ブラシの縁のぼかし方です。シャープは硬い縁で描きます。ソフト、よりソフト、最もソフトは、ますます縁がぼけます。"
 
-#: src/ui/mod.rs:7697
+#: src/ui/mod.rs:7699
 msgid "Save as"
 msgstr "別名で保存"
 
-#: src/ui/mod.rs:7701
+#: src/ui/mod.rs:7703
 msgid "Cut: copy the selection, then clear it"
 msgstr "カット: 選択範囲をコピーしてから消去します"
 
-#: src/ui/mod.rs:7702
+#: src/ui/mod.rs:7704
 msgid "Clear the selected area"
 msgstr "選択した領域を消去します"
 
-#: src/ui/mod.rs:7708
+#: src/ui/mod.rs:7710
 msgid "Search commands"
 msgstr "コマンドを検索"
 
-#: src/ui/mod.rs:7709
+#: src/ui/mod.rs:7711
 msgid "Close the picture"
 msgstr "画像を閉じる"
 
-#: src/ui/mod.rs:7712
+#: src/ui/mod.rs:7714
 msgid "Merge layer down"
 msgstr "下のレイヤーと統合"
 
-#: src/ui/mod.rs:7713 src/ui/shell.rs:855
+#: src/ui/mod.rs:7715 src/ui/shell.rs:856
 msgid "Create or release clipping mask"
 msgstr "クリッピングマスクを作成または解除"
 
-#: src/ui/mod.rs:7714
+#: src/ui/mod.rs:7716
 msgid "Group the layer"
 msgstr "レイヤーをグループ化"
 
-#: src/ui/mod.rs:7717
+#: src/ui/mod.rs:7719
 msgid "Actual size"
 msgstr "実際のサイズ"
 
-#: src/ui/mod.rs:7718
+#: src/ui/mod.rs:7720
 msgid "Ctrl+Plus / Minus"
 msgstr "Ctrl+プラス / マイナス"
 
-#: src/ui/mod.rs:7720
+#: src/ui/mod.rs:7722
 msgid "[ and ]"
 msgstr "[ と ]"
 
-#: src/ui/mod.rs:7720
+#: src/ui/mod.rs:7722
 msgid "Brush size"
 msgstr "ブラシのサイズ"
 
-#: src/ui/mod.rs:7723
+#: src/ui/mod.rs:7725
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr "切り抜き、配置した画像の確定、変形の適用"
 
-#: src/ui/mod.rs:7727
+#: src/ui/mod.rs:7729
 msgid "Close the operation panel, or cancel a transform"
 msgstr "操作パネルを閉じる、または変形をキャンセル"
 
-#: src/ui/mod.rs:7729
+#: src/ui/mod.rs:7731
 msgid "\\ (hold)"
 msgstr "\\ (押し続ける)"
 
-#: src/ui/mod.rs:7729
+#: src/ui/mod.rs:7731
 msgid "Compare a preview with the original"
 msgstr "プレビューと元の画像を比較"
 
-#: src/ui/mod.rs:7731
+#: src/ui/mod.rs:7733
 msgid "Space (hold)"
 msgstr "スペース(押し続ける)"
 
-#: src/ui/mod.rs:7732
+#: src/ui/mod.rs:7734
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "ウィンドウ内で画像を動かす:ドラッグ(マウスの中ボタンでも可)"
 
-#: src/ui/mod.rs:8555 src/ui/shell.rs:2346
+#: src/ui/mod.rs:8557 src/ui/shell.rs:2351
 msgid "updating…"
 msgstr "更新中…"
 
-#: src/ui/mod.rs:8558 src/ui/mod.rs:8561
+#: src/ui/mod.rs:8560 src/ui/mod.rs:8563
 msgid "Apply or Cancel in the panel"
 msgstr "パネルで「適用」または「キャンセル」"
 
-#: src/ui/mod.rs:8564 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
+#: src/ui/mod.rs:8566 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "テキスト"
 
-#: src/ui/mod.rs:8564
+#: src/ui/mod.rs:8566
 msgid "OK or Cancel in the window"
 msgstr "ウィンドウで「OK」または「キャンセル」"
 
-#: src/ui/mod.rs:8566
+#: src/ui/mod.rs:8568
 msgid "Apply or Cancel"
 msgstr "「適用」または「キャンセル」"
 
-#: src/ui/mod.rs:8711
+#: src/ui/mod.rs:8713
 msgid "Can't open {name}: {detail}."
 msgstr "{name} を開けません: {detail}。"
 
-#: src/ui/mod.rs:8716
+#: src/ui/mod.rs:8718
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "{name} を開けません: Pixtorium で編集できる上限の {mp} メガピクセルを超えています。"
 
-#: src/ui/mod.rs:8725
+#: src/ui/mod.rs:8727
 msgid "Can't open {name}: {detail}"
 msgstr "{name} を開けません: {detail}"
 
-#: src/ui/mod.rs:8730
+#: src/ui/mod.rs:8732
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "{name} を開けません: HEIC 画像ですが、破損しているか途中で切れています。"
 
-#: src/ui/mod.rs:8735
+#: src/ui/mod.rs:8737
 msgid "Can't open {name}: the file is empty."
 msgstr "{name} を開けません: ファイルが空です。"
 
-#: src/ui/mod.rs:8737
+#: src/ui/mod.rs:8739
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "{name} を開けません: Pixtorium が読める画像ではないか、破損しています。"
 
-#: src/ui/mod.rs:8746
+#: src/ui/mod.rs:8748
 msgid "{name} (empty)"
 msgstr "{name} (空)"
 
-#: src/ui/mod.rs:8753
+#: src/ui/mod.rs:8755
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "{list} を開けません: Pixtorium が読める画像ではないか、破損しています。"
 
-#: src/ui/mod.rs:8797
+#: src/ui/mod.rs:8799
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "ファイルまたはそのフォルダーが読み取り専用です。ファイル › 別名で保存… で別の場所に保存してください。"
 
-#: src/ui/mod.rs:8800
+#: src/ui/mod.rs:8802
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "ディスクがいっぱいです。空き容量を作るか、ファイル › 別名で保存… で別の場所に保存してください。"
 
-#: src/ui/mod.rs:8803
+#: src/ui/mod.rs:8805
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "そのフォルダーがなくなりました。ファイル › 別名で保存… で別の場所を選んでください。"
 
-#: src/ui/mod.rs:8810
+#: src/ui/mod.rs:8812
 msgid "{plain}."
 msgstr "{plain}。"
 
-#: src/ui/mod.rs:8812
+#: src/ui/mod.rs:8814
 msgid "Can't save {name}: {why}"
 msgstr "{name} を保存できません: {why}"
 
-#: src/ui/mod.rs:8854
+#: src/ui/mod.rs:8856
 msgid "The preview could not be made; Apply may say why."
 msgstr "プレビューを作成できませんでした。「適用」を押すと理由が分かるかもしれません。"
 
@@ -5486,11 +5494,11 @@ msgstr[0] "前回の {n} 枚の画像を読み込めませんでした。"
 msgid "Looks and effects gallery"
 msgstr "ルックとエフェクトのギャラリー"
 
-#: src/ui/shell.rs:250 src/ui/shell.rs:1200
+#: src/ui/shell.rs:250 src/ui/shell.rs:1201
 msgid "History"
 msgstr "ヒストリー"
 
-#: src/ui/shell.rs:251 src/ui/shell.rs:1196
+#: src/ui/shell.rs:251 src/ui/shell.rs:1197
 msgid "Layers"
 msgstr "レイヤー"
 
@@ -5572,7 +5580,7 @@ msgctxt "search words"
 msgid "mosaic pixelate pixelated pixels blocks censor redact hide"
 msgstr "モザイク ピクセル ドット ブロック 伏せ字 隠す 目隠し"
 
-#: src/ui/shell.rs:342 src/ui/shell.rs:512
+#: src/ui/shell.rs:342 src/ui/shell.rs:513
 msgctxt "search words"
 msgid "sketch drawing pencil cartoon"
 msgstr "スケッチ 鉛筆 デッサン 漫画 カートゥーン"
@@ -5654,538 +5662,543 @@ msgstr "クロマ むら 斑点"
 
 #: src/ui/shell.rs:402
 msgctxt "search words"
+msgid "noisy grain high iso night ai"
+msgstr "ノイズ ざらつき 高感度 夜景 ai"
+
+#: src/ui/shell.rs:403
+msgctxt "search words"
 msgid "motion movement panning speed moving"
 msgstr "モーション 動き 流し撮り 速度 ブレ 動く"
 
-#: src/ui/shell.rs:403
+#: src/ui/shell.rs:404
 msgctxt "search words"
 msgid "grayscale greyscale monochrome mono desaturate"
 msgstr "グレースケール モノクロ 白黒 彩度を下げる"
 
-#: src/ui/shell.rs:408
+#: src/ui/shell.rs:409
 msgctxt "search words"
 msgid "sharpen sharpness sharper blurry blur"
 msgstr "シャープ くっきり 鮮明 ぼやけ ぼかし"
 
-#: src/ui/shell.rs:410
+#: src/ui/shell.rs:411
 msgctxt "search words"
 msgid "teeth tooth smile whiter whitening yellow dental retouch portrait"
 msgstr "歯 笑顔 白く ホワイトニング 黄ばみ レタッチ ポートレート"
 
-#: src/ui/shell.rs:414
+#: src/ui/shell.rs:415
 msgctxt "search words"
 msgid "eyes eye iris whites sparkle portrait retouch"
 msgstr "目 瞳 虹彩 白目 輝き ポートレート レタッチ"
 
-#: src/ui/shell.rs:418
+#: src/ui/shell.rs:419
 msgctxt "search words"
 msgid "skin portrait face smooth retouch blemish complexion"
 msgstr "肌 ポートレート 顔 なめらか レタッチ しみ にきび 美肌"
 
-#: src/ui/shell.rs:422
+#: src/ui/shell.rs:423
 msgctxt "search words"
 msgid "brighter darker brightness"
 msgstr "明るい 暗い 明るさ"
 
-#: src/ui/shell.rs:423
+#: src/ui/shell.rs:424
 msgctxt "search words"
 msgid "exposure brighten darken brighter lighter darker dim"
 msgstr "露出 明るくする 暗くする 明るい 暗い"
 
-#: src/ui/shell.rs:427
+#: src/ui/shell.rs:428
 msgctxt "search words"
 msgid "vintage retro old photo film style"
 msgstr "ビンテージ レトロ 古い写真 フィルム 風"
 
-#: src/ui/shell.rs:428
+#: src/ui/shell.rs:429
 msgctxt "search words"
 msgid "scratch scratches film reel lines scan"
 msgstr "傷 キズ フィルム リール 線 スキャン"
 
-#: src/ui/shell.rs:429
+#: src/ui/shell.rs:430
 msgctxt "search words"
 msgid "dust specks spots clean scan negative slide"
 msgstr "ほこり ゴミ 点 汚れ きれい スキャン ネガ スライド"
 
-#: src/ui/shell.rs:433
+#: src/ui/shell.rs:434
 msgctxt "search words"
 msgid "scratch scratches scan print slide negative lines restore"
 msgstr "傷 キズ スキャン プリント スライド ネガ 線 修復"
 
-#: src/ui/shell.rs:437
+#: src/ui/shell.rs:438
 msgctxt "search words"
 msgid "old photo vintage sepia tint"
 msgstr "古い写真 ビンテージ セピア 色合い"
 
-#: src/ui/shell.rs:438
+#: src/ui/shell.rs:439
 msgctxt "search words"
 msgid "warm warmer cool cooler temperature"
 msgstr "暖かい 暖色 寒色 涼しい 色温度"
 
-#: src/ui/shell.rs:439
+#: src/ui/shell.rs:440
 msgctxt "search words"
 msgid "level horizon tilt"
 msgstr "水平 水平線 傾き 傾き補正"
 
-#: src/ui/shell.rs:440
+#: src/ui/shell.rs:441
 msgctxt "search words"
 msgid "lens barrel pincushion fisheye distortion wide angle"
 msgstr "レンズ 樽型 糸巻き型 魚眼 ゆがみ 歪曲 広角"
 
-#: src/ui/shell.rs:444
+#: src/ui/shell.rs:445
 msgctxt "search words"
 msgid "resize upscale enlarge super resolution"
 msgstr "サイズ変更 アップスケール 拡大 超解像"
 
-#: src/ui/shell.rs:445
+#: src/ui/shell.rs:446
 msgctxt "search words"
 msgid "saturation colorful"
 msgstr "彩度 鮮やか カラフル"
 
-#: src/ui/shell.rs:446
+#: src/ui/shell.rs:447
 msgctxt "search words"
 msgid "hsl blues sky greens foliage"
 msgstr "hsl 青 空 緑 葉"
 
-#: src/ui/shell.rs:447
+#: src/ui/shell.rs:448
 msgctxt "search words"
 msgid "pixelate pixelated pixels blocks"
 msgstr "モザイク ピクセル ドット ブロック"
 
-#: src/ui/shell.rs:448
+#: src/ui/shell.rs:449
 msgctxt "search words"
 msgid "frame frames mat passe-partout picture frame wood border"
 msgstr "フレーム 額縁 マット パスパルトゥー 枠 木 縁"
 
-#: src/ui/shell.rs:452
+#: src/ui/shell.rs:453
 msgctxt "search words"
 msgid "button bevel 3d raised emboss edge"
 msgstr "ボタン ベベル 3d 立体 浮き出し エンボス 縁"
 
-#: src/ui/shell.rs:453
+#: src/ui/shell.rs:454
 msgctxt "search words"
 msgid "glass frosted glass blocks lens refraction bathroom window"
 msgstr "ガラス すりガラス ブロック レンズ 屈折 浴室 窓"
 
-#: src/ui/shell.rs:457
+#: src/ui/shell.rs:458
 msgctxt "search words"
 msgid "pond ripples rings circles water reflection stone drop lake wave"
 msgstr "池 波紋 輪 円 水 反射 石 湖 波"
 
-#: src/ui/shell.rs:461
+#: src/ui/shell.rs:462
 msgctxt "search words"
 msgid "watercolor watercolour aquarelle wash washes painting paint paper"
 msgstr "水彩 にじみ 淡彩 絵画 絵の具 紙"
 
-#: src/ui/shell.rs:465
+#: src/ui/shell.rs:466
 msgctxt "search words"
 msgid "pastel chalk chalky soft pastels drawing artist paper grain"
 msgstr "パステル チョーク 粉 ソフトパステル 描画 画家 紙 粒子"
 
-#: src/ui/shell.rs:469
+#: src/ui/shell.rs:470
 msgctxt "search words"
 msgid "crayons crayon pencil hatching hatch children drawing coloring"
 msgstr "クレヨン ワックス 蝋 色鉛筆 ハッチング 斜線 子ども 描画 塗り絵"
 
-#: src/ui/shell.rs:473
+#: src/ui/shell.rs:474
 msgctxt "search words"
 msgid "running paint drips drip water paint wet runs dripping"
 msgstr "絵の具 流れる たれる しずく 水 濡れ にじみ"
 
-#: src/ui/shell.rs:477
+#: src/ui/shell.rs:478
 msgctxt "search words"
 msgid "running paint wind blown water paint wet"
 msgstr "絵の具 風 吹き 水 濡れ"
 
-#: src/ui/shell.rs:478
+#: src/ui/shell.rs:479
 msgctxt "search words"
 msgid "running paint wash out washed rinse water paint wet"
 msgstr "絵の具 洗い流す 水 濡れ にじみ"
 
-#: src/ui/shell.rs:482
+#: src/ui/shell.rs:483
 msgctxt "search words"
 msgid "rain raindrops drops water wet window glass storm weather drizzle rivulets streams streaks flooded flood downpour running"
 msgstr "雨 雨粒 しずく 水 濡れ 窓 ガラス 嵐 天気 小雨 流れ 水流 筋 冠水 豪雨"
 
-#: src/ui/shell.rs:486
+#: src/ui/shell.rs:487
 msgctxt "search words"
 msgid "frost frosted frosty ice icy winter cold window glass freezing crystals privacy"
 msgstr "霜 氷 凍った 冬 寒い 窓 ガラス 結晶 曇りガラス"
 
-#: src/ui/shell.rs:490
+#: src/ui/shell.rs:491
 msgctxt "search words"
 msgid "rippled ripple glass hammered textured cathedral wavy liquid water refraction distorted shower bathroom reeded streaks"
 msgstr "波ガラス 型ガラス 凹凸 テクスチャ 大聖堂 波 液体 水 屈折 歪み シャワー 浴室 縞 ripple"
 
-#: src/ui/shell.rs:494
+#: src/ui/shell.rs:495
 msgctxt "search words"
 msgid "mosaic tiles tesserae tile smalti byzantine roman glass"
 msgstr "モザイク タイル 石 ガラス ビザンチン ローマ"
 
-#: src/ui/shell.rs:498
+#: src/ui/shell.rs:499
 msgctxt "search words"
 msgid "craquelure cracks crackle cracked old paint painting varnish aged"
 msgstr "ひび割れ ひび 亀裂 クラクチュール 古い 絵画 ニス 経年"
 
-#: src/ui/shell.rs:502
+#: src/ui/shell.rs:503
 msgctxt "search words"
 msgid "picture hose stamp stamps tube nozzle flowers leaves grass trees"
 msgstr "画像チューブ スタンプ チューブ 花 葉 草 木"
 
-#: src/ui/shell.rs:506
+#: src/ui/shell.rs:507
 msgctxt "search words"
 msgid "cutout hole inner shadow sunken recessed"
 msgstr "切り抜き くり抜き 穴 内側 影 へこみ 凹み"
 
-#: src/ui/shell.rs:507
+#: src/ui/shell.rs:508
 msgctxt "search words"
 msgid "crystal cells stained glass polygons pixelate"
 msgstr "クリスタル セル ステンドグラス 多角形 ピクセル"
 
-#: src/ui/shell.rs:514
+#: src/ui/shell.rs:515
 msgctxt "search words"
 msgid "cartoon poster flat"
 msgstr "漫画 ポスター フラット ポスタリゼーション"
 
-#: src/ui/shell.rs:515
+#: src/ui/shell.rs:516
 msgctxt "search words"
 msgid "wax hot wax coat coating crayon"
 msgstr "ワックス ろう クレヨン コーティング"
 
-#: src/ui/shell.rs:516
+#: src/ui/shell.rs:517
 msgctxt "search words"
 msgid "jpeg jpg blocks blocky compression artifacts"
 msgstr "jpeg jpg ブロック ブロックノイズ 圧縮 アーティファクト 劣化"
 
-#: src/ui/shell.rs:520
+#: src/ui/shell.rs:521
 msgctxt "search words"
 msgid "frame edge margin passepartout"
 msgstr "フレーム 縁 余白 パスパルトゥー"
 
-#: src/ui/shell.rs:521
+#: src/ui/shell.rs:522
 msgctxt "search words"
 msgid "canvas extend expand trim widen margin"
 msgstr "カンバス 拡張 広げる 余白 トリミング"
 
-#: src/ui/shell.rs:522
+#: src/ui/shell.rs:523
 msgctxt "search words"
 msgid "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct"
 msgstr "ゆがみ 液状化 変形 ワープ 指先 ぼかし 膨張 収縮 渦 復元"
 
-#: src/ui/shell.rs:526
+#: src/ui/shell.rs:527
 msgctxt "search words"
 msgid "outline circle ring box underline draw line edge outline"
 msgstr "輪郭 円 リング 枠 下線 線 描画 縁"
 
-#: src/ui/shell.rs:530
+#: src/ui/shell.rs:531
 msgctxt "search words"
 msgid "erase delete remove object"
 msgstr "消す 削除 取り除く オブジェクト 消しゴム"
 
-#: src/ui/shell.rs:532
+#: src/ui/shell.rs:533
 msgctxt "search words"
 msgid "dust scratches scratch specks scan film"
 msgstr "ほこり 傷 点 スキャン フィルム ゴミ"
 
-#: src/ui/shell.rs:536
+#: src/ui/shell.rs:537
 msgctxt "search words"
 msgid "crop trim cut"
 msgstr "切り抜き トリミング 切る カット"
 
-#: src/ui/shell.rs:539
+#: src/ui/shell.rs:540
 msgctxt "search words"
 msgid "move transform free transform rotate layer scale layer resize layer turn handles"
 msgstr "移動 変形 自由変形 回転 拡大縮小 レイヤー ハンドル"
 
-#: src/ui/shell.rs:543
+#: src/ui/shell.rs:544
 msgctxt "search words"
 msgid "text type caption words title"
 msgstr "テキスト 文字 キャプション 見出し タイトル 言葉"
 
-#: src/ui/shell.rs:544
+#: src/ui/shell.rs:545
 msgctxt "search words"
 msgid "blemish spot"
 msgstr "しみ 傷 点 シミ ほくろ"
 
-#: src/ui/shell.rs:545
+#: src/ui/shell.rs:546
 msgctxt "search words"
 msgid "select color"
 msgstr "色 選択 色域"
 
-#: src/ui/shell.rs:546
+#: src/ui/shell.rs:547
 msgctxt "search words"
 msgid "interface size font text scale ui"
 msgstr "インターフェイス サイズ フォント 文字 拡大 ui"
 
-#: src/ui/shell.rs:547
+#: src/ui/shell.rs:548
 msgctxt "search words"
 msgid "gradient fade ramp blend"
 msgstr "グラデーション フェード 段階 ぼかし 合成"
 
-#: src/ui/shell.rs:548
+#: src/ui/shell.rs:549
 msgctxt "search words"
 msgid "ruler measure distance angle length"
 msgstr "定規 測定 距離 角度 長さ 計測"
 
-#: src/ui/shell.rs:550
+#: src/ui/shell.rs:551
 msgctxt "search words"
 msgid "shape arrow line box rectangle ellipse circle annotate mark up markup draw"
 msgstr "図形 矢印 線 長方形 楕円 円 注釈 描画 書き込み"
 
-#: src/ui/shell.rs:555
+#: src/ui/shell.rs:556
 msgctxt "search words"
 msgid "cutout cut out isolate subject transparent"
 msgstr "切り抜き 抜く 被写体 透明 分離"
 
-#: src/ui/shell.rs:617
+#: src/ui/shell.rs:618
 msgid "Drag on the picture: each drag moves the nearest grid point."
 msgstr "画像上をドラッグします。ドラッグするたびに、最も近い格子点が動きます。"
 
-#: src/ui/shell.rs:618
+#: src/ui/shell.rs:619
 msgid "Click on the picture where it should stay sharp."
 msgstr "画像上で、ピントを残したい場所をクリックしてください。"
 
-#: src/ui/shell.rs:619
+#: src/ui/shell.rs:620
 msgid "Drag on the picture from a point to where it should go."
 msgstr "画像上で、点から行き先までドラッグしてください。"
 
-#: src/ui/shell.rs:628
+#: src/ui/shell.rs:629
 msgid "From 3 times up the model invents much of the detail, so bark and leaves can look painted and thin branches can get a light edge. 2 times looks most natural; check the preview before applying."
 msgstr "3 倍以上では、モデルが細部の多くを作り出すため、樹皮や葉が絵のように見えたり、細い枝の縁が明るくなったりすることがあります。2 倍が最も自然に見えます。適用する前にプレビューを確認してください。"
 
-#: src/ui/shell.rs:640
+#: src/ui/shell.rs:641
 msgid "The same picture at its own zoom. Applied edits show in both."
 msgstr "同じ画像を、それぞれのズームで表示します。適用した編集は両方に反映されます。"
 
-#: src/ui/shell.rs:653
+#: src/ui/shell.rs:654
 msgid "Combine"
 msgstr "合成"
 
-#: src/ui/shell.rs:655
+#: src/ui/shell.rs:656
 msgid "Operations"
 msgstr "操作"
 
-#: src/ui/shell.rs:1028
+#: src/ui/shell.rs:1029
 msgid "Applied {title}"
 msgstr "{title} を適用しました"
 
-#: src/ui/shell.rs:1123
+#: src/ui/shell.rs:1124
 msgid "More tools: {group}"
 msgstr "その他のツール：{group}"
 
-#: src/ui/shell.rs:1167
+#: src/ui/shell.rs:1168
 msgid "Deselect: work on the whole image (Ctrl+D)"
 msgstr "選択を解除: 画像全体を対象にします (Ctrl+D)"
 
-#: src/ui/shell.rs:1178 src/ui/shell.rs:1179
+#: src/ui/shell.rs:1179 src/ui/shell.rs:1180
 msgid "Current color"
 msgstr "現在の色"
 
-#: src/ui/shell.rs:1193
+#: src/ui/shell.rs:1194
 msgid "Operation"
 msgstr "操作"
 
-#: src/ui/shell.rs:1195
+#: src/ui/shell.rs:1196
 msgid "Gallery"
 msgstr "ギャラリー"
 
-#: src/ui/shell.rs:1202
+#: src/ui/shell.rs:1203
 msgid "Assistant"
 msgstr "アシスタント"
 
-#: src/ui/shell.rs:1312
+#: src/ui/shell.rs:1313
 msgid "Close (Esc)"
 msgstr "閉じる (Esc)"
 
-#: src/ui/shell.rs:1313
+#: src/ui/shell.rs:1314
 msgid "Close panel"
 msgstr "パネルを閉じる"
 
-#: src/ui/shell.rs:1325
+#: src/ui/shell.rs:1326
 msgid "Pinned: stays open after Apply"
 msgstr "固定済み: 「適用」後も開いたままです"
 
-#: src/ui/shell.rs:1327
+#: src/ui/shell.rs:1328
 msgid "Closes after Apply"
 msgstr "「適用」後に閉じます"
 
-#: src/ui/shell.rs:1356
+#: src/ui/shell.rs:1357
 msgid "Less"
 msgstr "閉じる"
 
-#: src/ui/shell.rs:1356
+#: src/ui/shell.rs:1357
 msgid "More"
 msgstr "もっと見る"
 
-#: src/ui/shell.rs:1374
+#: src/ui/shell.rs:1375
 msgid "Selection"
 msgstr "選択範囲"
 
-#: src/ui/shell.rs:1390
+#: src/ui/shell.rs:1391
 msgid "Blend"
 msgstr "ブレンド"
 
-#: src/ui/shell.rs:1402
+#: src/ui/shell.rs:1407
 msgid "Blend amount"
 msgstr "ブレンド量"
 
-#: src/ui/shell.rs:1454
+#: src/ui/shell.rs:1459
 msgid "Preview"
 msgstr "プレビュー"
 
-#: src/ui/shell.rs:1462
+#: src/ui/shell.rs:1467
 msgid "Hold to compare"
 msgstr "押し続けて比較"
 
-#: src/ui/shell.rs:1464
+#: src/ui/shell.rs:1469
 msgid "Shows the original while held; or hold the \\ key"
 msgstr "押している間、元の画像を表示します。または \\ キーを押し続けてください"
 
-#: src/ui/shell.rs:1475
+#: src/ui/shell.rs:1480
 msgid "Split"
 msgstr "分割"
 
-#: src/ui/shell.rs:1479
+#: src/ui/shell.rs:1484
 msgid "Before and after side by side; drag the divider"
 msgstr "適用前と適用後を並べて表示します。境目をドラッグしてください"
 
-#: src/ui/shell.rs:1521 src/ui/shell.rs:1538
+#: src/ui/shell.rs:1526 src/ui/shell.rs:1543
 msgid "Back to the defaults"
 msgstr "初期設定に戻す"
 
-#: src/ui/shell.rs:1586
+#: src/ui/shell.rs:1591
 msgid "From the assistant"
 msgstr "アシスタントから"
 
-#: src/ui/shell.rs:1599
+#: src/ui/shell.rs:1604
 msgid "No operation open"
 msgstr "開いている操作はありません"
 
-#: src/ui/shell.rs:1601
+#: src/ui/shell.rs:1606
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "メニューかギャラリーから選ぶか、Ctrl+K で検索してください。ここでライブプレビューとともに開きます。"
 
-#: src/ui/shell.rs:1647 src/ui/shell.rs:1823
+#: src/ui/shell.rs:1652 src/ui/shell.rs:1828
 msgid "Sets the brush's effect"
 msgstr "ブラシのエフェクトを設定します"
 
-#: src/ui/shell.rs:1650 src/ui/shell.rs:1826
+#: src/ui/shell.rs:1655 src/ui/shell.rs:1831
 msgid "Use for brush"
 msgstr "ブラシに使用"
 
-#: src/ui/shell.rs:1667
+#: src/ui/shell.rs:1672
 msgid "Choose a pattern image first."
 msgstr "先にパターン画像を選んでください。"
 
-#: src/ui/shell.rs:1724
+#: src/ui/shell.rs:1729
 msgid "Load .acv…"
 msgstr ".acv を読み込み…"
 
-#: src/ui/shell.rs:1727
+#: src/ui/shell.rs:1732
 msgid "Photoshop curves file"
 msgstr "Photoshop カーブファイル"
 
-#: src/ui/shell.rs:1730
+#: src/ui/shell.rs:1735
 msgid "a curves preset from Photoshop"
 msgstr "Photoshop のカーブプリセット"
 
-#: src/ui/shell.rs:1736
+#: src/ui/shell.rs:1741
 msgid "Load .grd…"
 msgstr ".grd を読み込み…"
 
-#: src/ui/shell.rs:1739
+#: src/ui/shell.rs:1744
 msgid "Photoshop gradients file"
 msgstr "Photoshop グラデーションファイル"
 
-#: src/ui/shell.rs:1742
+#: src/ui/shell.rs:1747
 msgid "gradients from Photoshop"
 msgstr "Photoshop のグラデーション"
 
-#: src/ui/shell.rs:1748
+#: src/ui/shell.rs:1753
 msgid "Gradients in {file}"
 msgstr "{file} のグラデーション"
 
-#: src/ui/shell.rs:1752
+#: src/ui/shell.rs:1757
 msgid "Choose a gradient"
 msgstr "グラデーションを選択"
 
-#: src/ui/shell.rs:1768
+#: src/ui/shell.rs:1773
 msgid "Load .alv…"
 msgstr ".alv を読み込み…"
 
-#: src/ui/shell.rs:1771
+#: src/ui/shell.rs:1776
 msgid "Photoshop levels file"
 msgstr "Photoshop レベル補正ファイル"
 
-#: src/ui/shell.rs:1774
+#: src/ui/shell.rs:1779
 msgid "a levels preset from Photoshop"
 msgstr "Photoshop のレベル補正プリセット"
 
-#: src/ui/shell.rs:1784
+#: src/ui/shell.rs:1789
 msgid "Load .cube…"
 msgstr ".cube を読み込み…"
 
-#: src/ui/shell.rs:1787
+#: src/ui/shell.rs:1792
 msgid "Color lookup table"
 msgstr "カラールックアップテーブル"
 
-#: src/ui/shell.rs:1791
+#: src/ui/shell.rs:1796
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ 色)"
 
-#: src/ui/shell.rs:1795
+#: src/ui/shell.rs:1800
 msgid "No table loaded: nothing changes"
 msgstr "テーブルが読み込まれていません。何も変わりません"
 
-#: src/ui/shell.rs:1811
+#: src/ui/shell.rs:1816
 msgid "Undo last"
 msgstr "直前の操作を取り消し"
 
-#: src/ui/shell.rs:1926
+#: src/ui/shell.rs:1931
 msgid "Open an image to see the effects on it."
 msgstr "画像を開くと、エフェクトの結果を確認できます。"
 
-#: src/ui/shell.rs:1961
+#: src/ui/shell.rs:1966
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "画像に対するすべてのエフェクトを初期設定で表示します。クリックして調整し、適用してください。"
 
-#: src/ui/shell.rs:1986
+#: src/ui/shell.rs:1991
 msgid "{title} preview"
 msgstr "{title} のプレビュー"
 
-#: src/ui/shell.rs:2033
+#: src/ui/shell.rs:2038
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "手順をクリックすると、そこまで戻ります。それ以降の手順は、やり直せます。"
 
-#: src/ui/shell.rs:2103 src/ui/shell.rs:2104
+#: src/ui/shell.rs:2108 src/ui/shell.rs:2109
 msgid "Close the second view"
 msgstr "2 つ目のビューを閉じる"
 
-#: src/ui/shell.rs:2111
+#: src/ui/shell.rs:2116
 msgid "Zoom in (second view)"
 msgstr "拡大 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2121
+#: src/ui/shell.rs:2126
 msgid "Zoom out (second view)"
 msgstr "縮小 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2266
+#: src/ui/shell.rs:2271
 msgid "Nothing matches."
 msgstr "一致するものがありません。"
 
-#: src/ui/shell.rs:2330
+#: src/ui/shell.rs:2335
 msgid "Remove background needs the desktop app (it runs a model on this computer)."
 msgstr "背景の削除にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
 
-#: src/ui/shell.rs:2347
+#: src/ui/shell.rs:2352
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} プレビュー: {title}"
 
-#: src/ui/shell.rs:2352
+#: src/ui/shell.rs:2357
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} プレビュー: {title} — {how}"
 
-#: src/ui/shell.rs:2701
+#: src/ui/shell.rs:2706
 msgid "Select an area first."
 msgstr "先に範囲を選択してください。"
 
@@ -6369,8 +6382,8 @@ msgstr "操作が停止しました。ブラウザのメモリが足りなかっ
 #: src/engine/fx.rs:643 src/engine/fx.rs:744 src/engine/fx.rs:762
 #: src/engine/fx.rs:795 src/engine/fx.rs:1051 src/engine/fx.rs:1075
 #: src/engine/fx.rs:1222 src/engine/fx.rs:1397 src/engine/fx.rs:1517
-#: src/engine/develop.rs:388 src/engine/develop.rs:397
-#: src/engine/develop.rs:607
+#: src/engine/develop.rs:396 src/engine/develop.rs:405
+#: src/engine/develop.rs:615
 msgctxt "parameter"
 msgid "Size"
 msgstr "サイズ"
@@ -6403,7 +6416,7 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "コントラスト"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1273 src/engine/develop.rs:267
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1273 src/engine/develop.rs:275
 msgctxt "parameter"
 msgid "Brightness"
 msgstr "明るさ"
@@ -6467,8 +6480,9 @@ msgstr "青に適用"
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
 #: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1596
-#: src/engine/develop.rs:149 src/engine/develop.rs:266
-#: src/engine/develop.rs:430 src/engine/develop.rs:623
+#: src/engine/develop.rs:149 src/engine/develop.rs:185
+#: src/engine/develop.rs:274 src/engine/develop.rs:438
+#: src/engine/develop.rs:631
 msgctxt "parameter"
 msgid "Strength"
 msgstr "強さ"
@@ -6511,7 +6525,7 @@ msgstr "三角形が画像のエッジをどれだけ追うか"
 
 #: src/engine/catalog.rs:340 src/engine/catalog.rs:414
 #: src/engine/catalog.rs:543 src/engine/fx.rs:104 src/engine/fx.rs:1116
-#: src/engine/fx.rs:1193 src/engine/fx.rs:1732 src/engine/develop.rs:400
+#: src/engine/fx.rs:1193 src/engine/fx.rs:1732 src/engine/develop.rs:408
 msgctxt "parameter"
 msgid "Seed"
 msgstr "シード"
@@ -6527,7 +6541,7 @@ msgstr "乱数のシード"
 #: src/engine/catalog.rs:821 src/engine/catalog.rs:886 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1023 src/engine/fx.rs:1041 src/engine/fx.rs:1107
-#: src/engine/fx.rs:1320 src/engine/develop.rs:660
+#: src/engine/fx.rs:1320 src/engine/develop.rs:668
 msgctxt "parameter"
 msgid "Angle"
 msgstr "角度"
@@ -6741,7 +6755,7 @@ msgstr "波の数 (波の場合のみ)"
 #: src/engine/catalog.rs:446 src/engine/catalog.rs:524
 #: src/engine/catalog.rs:540 src/engine/catalog.rs:597 src/engine/fx.rs:929
 #: src/engine/fx.rs:992 src/engine/fx.rs:1141 src/engine/fx.rs:1305
-#: src/engine/fx.rs:1327 src/engine/fx.rs:1695 src/engine/develop.rs:399
+#: src/engine/fx.rs:1327 src/engine/fx.rs:1695 src/engine/develop.rs:407
 msgctxt "parameter"
 msgid "Color"
 msgstr "カラー"
@@ -7120,8 +7134,8 @@ msgstr "各辺の境界線の幅 (ピクセル)"
 
 #: src/engine/catalog.rs:640 src/engine/catalog.rs:792
 #: src/engine/catalog.rs:803 src/engine/catalog.rs:828 src/engine/fx.rs:368
-#: src/engine/fx.rs:1164 src/engine/develop.rs:316 src/engine/develop.rs:334
-#: src/engine/develop.rs:667
+#: src/engine/fx.rs:1164 src/engine/develop.rs:324 src/engine/develop.rs:342
+#: src/engine/develop.rs:675
 msgctxt "parameter"
 msgid "Background"
 msgstr "背景"
@@ -7617,7 +7631,7 @@ msgid "Then resize to this height (0 = as cropped)"
 msgstr "切り抜いたあと、この高さにリサイズ(0 = 切り抜いたまま)"
 
 #: src/engine/catalog.rs:856 src/engine/catalog.rs:903 src/engine/fx.rs:978
-#: src/engine/develop.rs:130 src/engine/develop.rs:567
+#: src/engine/develop.rs:130 src/engine/develop.rs:575
 msgctxt "parameter"
 msgid "Method"
 msgstr "方式"
@@ -7652,7 +7666,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "ボックス: ウィンドウ (ピクセル)"
 
-#: src/engine/catalog.rs:870 src/engine/fx.rs:1650 src/engine/develop.rs:447
+#: src/engine/catalog.rs:870 src/engine/fx.rs:1650 src/engine/develop.rs:455
 msgctxt "parameter"
 msgid "Focus"
 msgstr "フォーカス"
@@ -7745,8 +7759,8 @@ msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr "取り除く点の大きさ (ピクセル)"
 
-#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/develop.rs:410
-#: src/engine/develop.rs:420
+#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/develop.rs:418
+#: src/engine/develop.rs:428
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "しきい値"
@@ -8624,7 +8638,7 @@ msgctxt "parameter help"
 msgid "Blue / value / yellow channel"
 msgstr "青 / 明度 / イエローのチャンネル"
 
-#: src/engine/fx.rs:387 src/engine/develop.rs:290
+#: src/engine/fx.rs:387 src/engine/develop.rs:298
 msgctxt "parameter"
 msgid "Model"
 msgstr "モデル"
@@ -8910,7 +8924,7 @@ msgctxt "parameter help"
 msgid "Relief, % of the texture's own; 0 = none"
 msgstr "レリーフ。テクスチャ自身に対する % で、0 = なし"
 
-#: src/engine/fx.rs:686 src/engine/develop.rs:333
+#: src/engine/fx.rs:686 src/engine/develop.rs:341
 msgctxt "parameter"
 msgid "Scale"
 msgstr "スケール"
@@ -8935,7 +8949,7 @@ msgctxt "parameter help"
 msgid "How high the waves are"
 msgstr "波の高さ"
 
-#: src/engine/fx.rs:705 src/engine/develop.rs:409 src/engine/develop.rs:419
+#: src/engine/fx.rs:705 src/engine/develop.rs:417 src/engine/develop.rs:427
 msgctxt "parameter"
 msgid "Spread"
 msgstr "広がり"
@@ -9441,10 +9455,10 @@ msgid "How much of the wax color, %"
 msgstr "ワックスの色の量 (%)"
 
 #: src/engine/fx.rs:1155 src/engine/fx.rs:1380 src/engine/develop.rs:123
-#: src/engine/develop.rs:174 src/engine/develop.rs:326
-#: src/engine/develop.rs:361 src/engine/develop.rs:381
-#: src/engine/develop.rs:396 src/engine/develop.rs:408
-#: src/engine/develop.rs:418 src/engine/develop.rs:440
+#: src/engine/develop.rs:174 src/engine/develop.rs:334
+#: src/engine/develop.rs:369 src/engine/develop.rs:389
+#: src/engine/develop.rs:404 src/engine/develop.rs:416
+#: src/engine/develop.rs:426 src/engine/develop.rs:448
 msgctxt "parameter"
 msgid "Amount"
 msgstr "量"
@@ -9480,7 +9494,7 @@ msgid "Grain size, pixels; 0 = the kind's default (8, 7 or 32)"
 msgstr "粒子のサイズ (ピクセル)。0 = 種類ごとの初期値 (8、7、32)"
 
 #: src/engine/fx.rs:1192 src/engine/fx.rs:1380 src/engine/fx.rs:1491
-#: src/engine/fx.rs:1499 src/engine/develop.rs:623
+#: src/engine/fx.rs:1499 src/engine/develop.rs:185 src/engine/develop.rs:631
 msgctxt "parameter help"
 msgid "Strength, %"
 msgstr "強さ (%)"
@@ -10207,7 +10221,7 @@ msgctxt "parameter help"
 msgid "Background color"
 msgstr "背景色"
 
-#: src/engine/fx.rs:1372 src/engine/fx.rs:1429 src/engine/develop.rs:215
+#: src/engine/fx.rs:1372 src/engine/fx.rs:1429 src/engine/develop.rs:223
 msgctxt "parameter"
 msgid "Preset"
 msgstr "プリセット"
@@ -10217,7 +10231,7 @@ msgctxt "parameter help"
 msgid "custom: amount and size; mild or strong: fixed sharpening"
 msgstr "カスタム: 量とサイズ。弱または強: 固定のシャープ"
 
-#: src/engine/fx.rs:1372 src/engine/develop.rs:215
+#: src/engine/fx.rs:1372 src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Custom"
 msgstr "カスタム"
@@ -10367,7 +10381,7 @@ msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "ネガからスキャン (明るい傷)。プリントやポジ (暗い傷) ではオフ"
 
-#: src/engine/fx.rs:1687 src/engine/develop.rs:353
+#: src/engine/fx.rs:1687 src/engine/develop.rs:361
 msgctxt "parameter"
 msgid "Fade"
 msgstr "フェード"
@@ -11116,7 +11130,7 @@ msgctxt "parameter help"
 msgid "Stops: +1 doubles the light"
 msgstr "ストップ: +1 で光が 2 倍になります"
 
-#: src/engine/develop.rs:107 src/engine/develop.rs:344
+#: src/engine/develop.rs:107 src/engine/develop.rs:352
 msgctxt "parameter"
 msgid "Highlights"
 msgstr "ハイライト"
@@ -11126,7 +11140,7 @@ msgctxt "parameter help"
 msgid "Bright areas: − recovers detail, + brightens"
 msgstr "明るい部分: − でディテールを復元、+ で明るく"
 
-#: src/engine/develop.rs:114 src/engine/develop.rs:342
+#: src/engine/develop.rs:114 src/engine/develop.rs:350
 msgctxt "parameter"
 msgid "Shadows"
 msgstr "シャドウ"
@@ -11196,8 +11210,8 @@ msgctxt "parameter help"
 msgid "manual: warmer (+) or cooler (−)"
 msgstr "手動: 暖かく (+) または涼しく (−)"
 
-#: src/engine/develop.rs:148 src/engine/develop.rs:227
-#: src/engine/develop.rs:421
+#: src/engine/develop.rs:148 src/engine/develop.rs:235
+#: src/engine/develop.rs:429
 msgctxt "parameter"
 msgid "Tint"
 msgstr "色かぶり補正"
@@ -11247,1208 +11261,1208 @@ msgctxt "parameter help"
 msgid "Edge protection, %"
 msgstr "エッジ保護、%"
 
-#: src/engine/develop.rs:184
+#: src/engine/develop.rs:192
 msgctxt "parameter"
 msgid "Reds hue"
 msgstr "レッド 色相"
 
-#: src/engine/develop.rs:184
+#: src/engine/develop.rs:192
 msgctxt "parameter help"
 msgid "Reds: hue"
 msgstr "レッド: 色相"
 
-#: src/engine/develop.rs:185
+#: src/engine/develop.rs:193
 msgctxt "parameter"
 msgid "Reds saturation"
 msgstr "レッド 彩度"
 
-#: src/engine/develop.rs:185
+#: src/engine/develop.rs:193
 msgctxt "parameter help"
 msgid "Reds: saturation"
 msgstr "レッド: 彩度"
 
-#: src/engine/develop.rs:186
+#: src/engine/develop.rs:194
 msgctxt "parameter"
 msgid "Reds luminance"
 msgstr "レッド 輝度"
 
-#: src/engine/develop.rs:186
+#: src/engine/develop.rs:194
 msgctxt "parameter help"
 msgid "Reds: luminance"
 msgstr "レッド: 輝度"
 
-#: src/engine/develop.rs:187
+#: src/engine/develop.rs:195
 msgctxt "parameter"
 msgid "Oranges hue"
 msgstr "オレンジ 色相"
 
-#: src/engine/develop.rs:187
+#: src/engine/develop.rs:195
 msgctxt "parameter help"
 msgid "Oranges: hue"
 msgstr "オレンジ: 色相"
 
-#: src/engine/develop.rs:188
+#: src/engine/develop.rs:196
 msgctxt "parameter"
 msgid "Oranges saturation"
 msgstr "オレンジ 彩度"
 
-#: src/engine/develop.rs:188
+#: src/engine/develop.rs:196
 msgctxt "parameter help"
 msgid "Oranges: saturation"
 msgstr "オレンジ: 彩度"
 
-#: src/engine/develop.rs:189
+#: src/engine/develop.rs:197
 msgctxt "parameter"
 msgid "Oranges luminance"
 msgstr "オレンジ 輝度"
 
-#: src/engine/develop.rs:189
+#: src/engine/develop.rs:197
 msgctxt "parameter help"
 msgid "Oranges: luminance"
 msgstr "オレンジ: 輝度"
 
-#: src/engine/develop.rs:190
+#: src/engine/develop.rs:198
 msgctxt "parameter"
 msgid "Yellows hue"
 msgstr "イエロー 色相"
 
-#: src/engine/develop.rs:190
+#: src/engine/develop.rs:198
 msgctxt "parameter help"
 msgid "Yellows: hue"
 msgstr "イエロー: 色相"
 
-#: src/engine/develop.rs:191
+#: src/engine/develop.rs:199
 msgctxt "parameter"
 msgid "Yellows saturation"
 msgstr "イエロー 彩度"
 
-#: src/engine/develop.rs:191
+#: src/engine/develop.rs:199
 msgctxt "parameter help"
 msgid "Yellows: saturation"
 msgstr "イエロー: 彩度"
 
-#: src/engine/develop.rs:192
+#: src/engine/develop.rs:200
 msgctxt "parameter"
 msgid "Yellows luminance"
 msgstr "イエロー 輝度"
 
-#: src/engine/develop.rs:192
+#: src/engine/develop.rs:200
 msgctxt "parameter help"
 msgid "Yellows: luminance"
 msgstr "イエロー: 輝度"
 
-#: src/engine/develop.rs:193
+#: src/engine/develop.rs:201
 msgctxt "parameter"
 msgid "Greens hue"
 msgstr "グリーン 色相"
 
-#: src/engine/develop.rs:193
+#: src/engine/develop.rs:201
 msgctxt "parameter help"
 msgid "Greens: hue"
 msgstr "グリーン: 色相"
 
-#: src/engine/develop.rs:194
+#: src/engine/develop.rs:202
 msgctxt "parameter"
 msgid "Greens saturation"
 msgstr "グリーン 彩度"
 
-#: src/engine/develop.rs:194
+#: src/engine/develop.rs:202
 msgctxt "parameter help"
 msgid "Greens: saturation"
 msgstr "グリーン: 彩度"
 
-#: src/engine/develop.rs:195
+#: src/engine/develop.rs:203
 msgctxt "parameter"
 msgid "Greens luminance"
 msgstr "グリーン 輝度"
 
-#: src/engine/develop.rs:195
+#: src/engine/develop.rs:203
 msgctxt "parameter help"
 msgid "Greens: luminance"
 msgstr "グリーン: 輝度"
 
-#: src/engine/develop.rs:196
+#: src/engine/develop.rs:204
 msgctxt "parameter"
 msgid "Aquas hue"
 msgstr "アクア 色相"
 
-#: src/engine/develop.rs:196
+#: src/engine/develop.rs:204
 msgctxt "parameter help"
 msgid "Aquas: hue"
 msgstr "アクア: 色相"
 
-#: src/engine/develop.rs:197
+#: src/engine/develop.rs:205
 msgctxt "parameter"
 msgid "Aquas saturation"
 msgstr "アクア 彩度"
 
-#: src/engine/develop.rs:197
+#: src/engine/develop.rs:205
 msgctxt "parameter help"
 msgid "Aquas: saturation"
 msgstr "アクア: 彩度"
 
-#: src/engine/develop.rs:198
+#: src/engine/develop.rs:206
 msgctxt "parameter"
 msgid "Aquas luminance"
 msgstr "アクア 輝度"
 
-#: src/engine/develop.rs:198
+#: src/engine/develop.rs:206
 msgctxt "parameter help"
 msgid "Aquas: luminance"
 msgstr "アクア: 輝度"
 
-#: src/engine/develop.rs:199
+#: src/engine/develop.rs:207
 msgctxt "parameter"
 msgid "Blues hue"
 msgstr "ブルー 色相"
 
-#: src/engine/develop.rs:199
+#: src/engine/develop.rs:207
 msgctxt "parameter help"
 msgid "Blues: hue"
 msgstr "ブルー: 色相"
 
-#: src/engine/develop.rs:200
+#: src/engine/develop.rs:208
 msgctxt "parameter"
 msgid "Blues saturation"
 msgstr "ブルー 彩度"
 
-#: src/engine/develop.rs:200
+#: src/engine/develop.rs:208
 msgctxt "parameter help"
 msgid "Blues: saturation"
 msgstr "ブルー: 彩度"
 
-#: src/engine/develop.rs:201
+#: src/engine/develop.rs:209
 msgctxt "parameter"
 msgid "Blues luminance"
 msgstr "ブルー 輝度"
 
-#: src/engine/develop.rs:201
+#: src/engine/develop.rs:209
 msgctxt "parameter help"
 msgid "Blues: luminance"
 msgstr "ブルー: 輝度"
 
-#: src/engine/develop.rs:202
+#: src/engine/develop.rs:210
 msgctxt "parameter"
 msgid "Purples hue"
 msgstr "パープル 色相"
 
-#: src/engine/develop.rs:202
+#: src/engine/develop.rs:210
 msgctxt "parameter help"
 msgid "Purples: hue"
 msgstr "パープル: 色相"
 
-#: src/engine/develop.rs:203
+#: src/engine/develop.rs:211
 msgctxt "parameter"
 msgid "Purples saturation"
 msgstr "パープル 彩度"
 
-#: src/engine/develop.rs:203
+#: src/engine/develop.rs:211
 msgctxt "parameter help"
 msgid "Purples: saturation"
 msgstr "パープル: 彩度"
 
-#: src/engine/develop.rs:204
+#: src/engine/develop.rs:212
 msgctxt "parameter"
 msgid "Purples luminance"
 msgstr "パープル 輝度"
 
-#: src/engine/develop.rs:204
+#: src/engine/develop.rs:212
 msgctxt "parameter help"
 msgid "Purples: luminance"
 msgstr "パープル: 輝度"
 
-#: src/engine/develop.rs:205
+#: src/engine/develop.rs:213
 msgctxt "parameter"
 msgid "Magentas hue"
 msgstr "マゼンタ 色相"
 
-#: src/engine/develop.rs:205
+#: src/engine/develop.rs:213
 msgctxt "parameter help"
 msgid "Magentas: hue"
 msgstr "マゼンタ: 色相"
 
-#: src/engine/develop.rs:206
+#: src/engine/develop.rs:214
 msgctxt "parameter"
 msgid "Magentas saturation"
 msgstr "マゼンタ 彩度"
 
-#: src/engine/develop.rs:206
+#: src/engine/develop.rs:214
 msgctxt "parameter help"
 msgid "Magentas: saturation"
 msgstr "マゼンタ: 彩度"
 
-#: src/engine/develop.rs:207
+#: src/engine/develop.rs:215
 msgctxt "parameter"
 msgid "Magentas luminance"
 msgstr "マゼンタ 輝度"
 
-#: src/engine/develop.rs:207
+#: src/engine/develop.rs:215
 msgctxt "parameter help"
 msgid "Magentas: luminance"
 msgstr "マゼンタ: 輝度"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "parameter help"
 msgid "Filter preset (custom: the sliders)"
 msgstr "フィルタープリセット (カスタム: スライダー)"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Default"
 msgstr "初期設定"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Red filter"
 msgstr "赤フィルター"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Yellow filter"
 msgstr "黄フィルター"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Green filter"
 msgstr "緑フィルター"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Blue filter"
 msgstr "青フィルター"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "High contrast"
 msgstr "ハイコントラスト"
 
-#: src/engine/develop.rs:215
+#: src/engine/develop.rs:223
 msgctxt "choice"
 msgid "Infrared"
 msgstr "赤外線"
 
-#: src/engine/develop.rs:221
+#: src/engine/develop.rs:229
 msgctxt "parameter"
 msgid "Reds"
 msgstr "レッド系"
 
-#: src/engine/develop.rs:221
+#: src/engine/develop.rs:229
 msgctxt "parameter help"
 msgid "custom: reds, %"
 msgstr "カスタム: レッド系 (%)"
 
-#: src/engine/develop.rs:222
+#: src/engine/develop.rs:230
 msgctxt "parameter"
 msgid "Yellows"
 msgstr "イエロー系"
 
-#: src/engine/develop.rs:222
+#: src/engine/develop.rs:230
 msgctxt "parameter help"
 msgid "custom: yellows, %"
 msgstr "カスタム: イエロー系 (%)"
 
-#: src/engine/develop.rs:223
+#: src/engine/develop.rs:231
 msgctxt "parameter"
 msgid "Greens"
 msgstr "グリーン系"
 
-#: src/engine/develop.rs:223
+#: src/engine/develop.rs:231
 msgctxt "parameter help"
 msgid "custom: greens, %"
 msgstr "カスタム: グリーン系 (%)"
 
-#: src/engine/develop.rs:224
+#: src/engine/develop.rs:232
 msgctxt "parameter"
 msgid "Cyans"
 msgstr "シアン系"
 
-#: src/engine/develop.rs:224
+#: src/engine/develop.rs:232
 msgctxt "parameter help"
 msgid "custom: cyans, %"
 msgstr "カスタム: シアン系 (%)"
 
-#: src/engine/develop.rs:225
+#: src/engine/develop.rs:233
 msgctxt "parameter"
 msgid "Blues"
 msgstr "ブルー系"
 
-#: src/engine/develop.rs:225
+#: src/engine/develop.rs:233
 msgctxt "parameter help"
 msgid "custom: blues, %"
 msgstr "カスタム: ブルー系 (%)"
 
-#: src/engine/develop.rs:226
+#: src/engine/develop.rs:234
 msgctxt "parameter"
 msgid "Magentas"
 msgstr "マゼンタ系"
 
-#: src/engine/develop.rs:226
+#: src/engine/develop.rs:234
 msgctxt "parameter help"
 msgid "custom: magentas, %"
 msgstr "カスタム: マゼンタ系 (%)"
 
-#: src/engine/develop.rs:227
+#: src/engine/develop.rs:235
 msgctxt "parameter help"
 msgid "Tone the result"
 msgstr "結果にトーンを付けます"
 
-#: src/engine/develop.rs:228
+#: src/engine/develop.rs:236
 msgctxt "parameter"
 msgid "Tint color"
 msgstr "トーンの色"
 
-#: src/engine/develop.rs:228
+#: src/engine/develop.rs:236
 msgctxt "parameter help"
 msgid "Toning color"
 msgstr "トーンを付ける色"
 
-#: src/engine/develop.rs:229
+#: src/engine/develop.rs:237
 msgctxt "parameter"
 msgid "Tint amount"
 msgstr "トーンの量"
 
-#: src/engine/develop.rs:229
+#: src/engine/develop.rs:237
 msgctxt "parameter help"
 msgid "Toning strength, %"
 msgstr "トーンの強さ (%)"
 
-#: src/engine/develop.rs:266
+#: src/engine/develop.rs:274
 msgctxt "parameter help"
 msgid "How far to go, %"
 msgstr "どこまで進めるか (%)"
 
-#: src/engine/develop.rs:267
+#: src/engine/develop.rs:275
 msgctxt "parameter help"
 msgid "Match brightness and contrast too (else color only)"
 msgstr "明るさとコントラストも合わせます (オフでは色のみ)"
 
-#: src/engine/develop.rs:283
+#: src/engine/develop.rs:291
 msgctxt "parameter"
 msgid "Expand"
 msgstr "拡張"
 
-#: src/engine/develop.rs:283
+#: src/engine/develop.rs:291
 msgctxt "parameter help"
 msgid "Grow the selection by this many pixels"
 msgstr "選択範囲をこのピクセル数だけ広げます"
 
-#: src/engine/develop.rs:290
+#: src/engine/develop.rs:298
 msgctxt "parameter help"
 msgid "best: LaMa, for large objects and texture; fast: MI-GAN, a smaller download"
 msgstr "最高: LaMa。大きなオブジェクトとテクスチャ向き。高速: MI-GAN。ダウンロードが小さめ"
 
-#: src/engine/develop.rs:290
+#: src/engine/develop.rs:298
 msgctxt "choice"
 msgid "Best"
 msgstr "最高"
 
-#: src/engine/develop.rs:290
+#: src/engine/develop.rs:298
 msgctxt "choice"
 msgid "Fast"
 msgstr "高速"
 
-#: src/engine/develop.rs:314
+#: src/engine/develop.rs:322
 msgctxt "parameter"
 msgid "Vertical"
 msgstr "縦"
 
-#: src/engine/develop.rs:314
+#: src/engine/develop.rs:322
 msgctxt "parameter help"
 msgid "Vertical correction"
 msgstr "縦方向の補正"
 
-#: src/engine/develop.rs:315
+#: src/engine/develop.rs:323
 msgctxt "parameter"
 msgid "Horizontal"
 msgstr "横"
 
-#: src/engine/develop.rs:315
+#: src/engine/develop.rs:323
 msgctxt "parameter help"
 msgid "Horizontal correction"
 msgstr "横方向の補正"
 
-#: src/engine/develop.rs:316 src/engine/develop.rs:334
+#: src/engine/develop.rs:324 src/engine/develop.rs:342
 msgctxt "parameter help"
 msgid "Color of uncovered edges"
 msgstr "むき出しになった縁の色"
 
-#: src/engine/develop.rs:326
+#: src/engine/develop.rs:334
 msgctxt "parameter help"
 msgid "+ removes barrel, − removes pincushion"
 msgstr "+ で樽型を補正、− で糸巻き型を補正"
 
-#: src/engine/develop.rs:333
+#: src/engine/develop.rs:341
 msgctxt "parameter help"
 msgid "Size of the result, %"
 msgstr "結果のサイズ (%)"
 
-#: src/engine/develop.rs:342
+#: src/engine/develop.rs:350
 msgctxt "parameter help"
 msgid "Shadows color"
 msgstr "シャドウの色"
 
-#: src/engine/develop.rs:343
+#: src/engine/develop.rs:351
 msgctxt "parameter"
 msgid "Shadows amount"
 msgstr "シャドウの量"
 
-#: src/engine/develop.rs:343
+#: src/engine/develop.rs:351
 msgctxt "parameter help"
 msgid "Shadows tint, %"
 msgstr "シャドウの色付け (%)"
 
-#: src/engine/develop.rs:344
+#: src/engine/develop.rs:352
 msgctxt "parameter help"
 msgid "Highlights color"
 msgstr "ハイライトの色"
 
-#: src/engine/develop.rs:345
+#: src/engine/develop.rs:353
 msgctxt "parameter"
 msgid "Highlights amount"
 msgstr "ハイライトの量"
 
-#: src/engine/develop.rs:345
+#: src/engine/develop.rs:353
 msgctxt "parameter help"
 msgid "Highlights tint, %"
 msgstr "ハイライトの色付け (%)"
 
-#: src/engine/develop.rs:346
+#: src/engine/develop.rs:354
 msgctxt "parameter"
 msgid "Balance"
 msgstr "バランス"
 
-#: src/engine/develop.rs:346
+#: src/engine/develop.rs:354
 msgctxt "parameter help"
 msgid "Split: − more shadows, + more highlights"
 msgstr "分割: − でシャドウ寄り、+ でハイライト寄り"
 
-#: src/engine/develop.rs:353
+#: src/engine/develop.rs:361
 msgctxt "parameter help"
 msgid "Lift the blacks (matte), %"
 msgstr "黒を持ち上げる (マット調、%)"
 
-#: src/engine/develop.rs:361
+#: src/engine/develop.rs:369
 msgctxt "parameter help"
 msgid "+ dodge (lighter), − burn (darker), %"
 msgstr "+ で覆い焼き (明るく)、− で焼き込み (暗く) (%)"
 
-#: src/engine/develop.rs:368 src/engine/develop.rs:456
+#: src/engine/develop.rs:376 src/engine/develop.rs:464
 msgctxt "parameter"
 msgid "Range"
 msgstr "範囲"
 
-#: src/engine/develop.rs:368
+#: src/engine/develop.rs:376
 msgctxt "parameter help"
 msgid "Which tones it changes most"
 msgstr "特に変化させる階調"
 
-#: src/engine/develop.rs:368
+#: src/engine/develop.rs:376
 msgctxt "choice"
 msgid "Midtones"
 msgstr "中間調"
 
-#: src/engine/develop.rs:368
+#: src/engine/develop.rs:376
 msgctxt "choice"
 msgid "Shadows"
 msgstr "シャドウ"
 
-#: src/engine/develop.rs:368
+#: src/engine/develop.rs:376
 msgctxt "choice"
 msgid "Highlights"
 msgstr "ハイライト"
 
-#: src/engine/develop.rs:381
+#: src/engine/develop.rs:389
 msgctxt "parameter help"
 msgid "Negative darkens the corners (a usual vignette is -30); positive lightens them"
 msgstr "負の値で四隅が暗くなります (一般的な周辺光量は -30)。正の値で明るくなります"
 
-#: src/engine/develop.rs:388
+#: src/engine/develop.rs:396
 msgctxt "parameter help"
 msgid "Untouched middle, %"
 msgstr "手を加えない中央の範囲 (%)"
 
-#: src/engine/develop.rs:396 src/engine/develop.rs:408
-#: src/engine/develop.rs:418
+#: src/engine/develop.rs:404 src/engine/develop.rs:416
+#: src/engine/develop.rs:426
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "強さ (%)"
 
-#: src/engine/develop.rs:397
+#: src/engine/develop.rs:405
 msgctxt "parameter help"
 msgid "Grain size (relative to the picture)"
 msgstr "粒子のサイズ (画像に対する比率)"
 
-#: src/engine/develop.rs:398
+#: src/engine/develop.rs:406
 msgctxt "parameter"
 msgid "Roughness"
 msgstr "粗さ"
 
-#: src/engine/develop.rs:398
+#: src/engine/develop.rs:406
 msgctxt "parameter help"
 msgid "Soft clumps … fine speckle, %"
 msgstr "やわらかな塊 … 細かい点 (%)"
 
-#: src/engine/develop.rs:399
+#: src/engine/develop.rs:407
 msgctxt "parameter help"
 msgid "Monochrome … color grain, %"
 msgstr "モノクロ … カラーの粒子 (%)"
 
-#: src/engine/develop.rs:400
+#: src/engine/develop.rs:408
 msgctxt "parameter help"
 msgid "Which grain"
 msgstr "粒子の種類"
 
-#: src/engine/develop.rs:409
+#: src/engine/develop.rs:417
 msgctxt "parameter help"
 msgid "How far the light spreads, %"
 msgstr "光の広がり (%)"
 
-#: src/engine/develop.rs:410 src/engine/develop.rs:420
+#: src/engine/develop.rs:418 src/engine/develop.rs:428
 msgctxt "parameter help"
 msgid "How bright counts as bright, %"
 msgstr "どこまでの明るさを明るいとみなすか (%)"
 
-#: src/engine/develop.rs:419
+#: src/engine/develop.rs:427
 msgctxt "parameter help"
 msgid "How far the halo spreads, %"
 msgstr "ハローの広がり (%)"
 
-#: src/engine/develop.rs:421
+#: src/engine/develop.rs:429
 msgctxt "parameter help"
 msgid "Halo color"
 msgstr "ハローの色"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "parameter"
 msgid "Look"
 msgstr "ルック"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "parameter help"
 msgid "Which look"
 msgstr "どのルックか"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Vivid"
 msgstr "ビビッド"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Punchy"
 msgstr "パンチ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Pastel"
 msgstr "パステル"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Neon"
 msgstr "ネオン"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Summer"
 msgstr "夏"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Fresh"
 msgstr "フレッシュ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Chrome"
 msgstr "クローム"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Bright pop"
 msgstr "ブライトポップ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Lo fi"
 msgstr "ローファイ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Pink dusk"
 msgstr "ピンクの夕暮れ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Golden hour"
 msgstr "ゴールデンアワー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Cool morning"
 msgstr "涼しい朝"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Autumn"
 msgstr "秋"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Rose gold"
 msgstr "ローズゴールド"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Blue hour"
 msgstr "ブルーアワー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Sunset"
 msgstr "サンセット"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Warm glow"
 msgstr "ウォームグロー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Forest"
 msgstr "森"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Faded film"
 msgstr "色あせたフィルム"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Portra"
 msgstr "ポートラ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Bleach bypass"
 msgstr "銀残し"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Polaroid"
 msgstr "ポラロイド"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Cinestill"
 msgstr "シネスチル"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Disposable"
 msgstr "使い捨てカメラ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Y2K flash"
 msgstr "Y2K フラッシュ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Seventies"
 msgstr "70年代"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Cross process"
 msgstr "クロスプロセス"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Soft vintage"
 msgstr "ソフトヴィンテージ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Hard film"
 msgstr "ハードフィルム"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Cinematic"
 msgstr "シネマティック"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Matte"
 msgstr "マット"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Dreamy"
 msgstr "ドリーミー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Airy"
 msgstr "軽やか"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Moody"
 msgstr "ムーディー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Dramatic"
 msgstr "ドラマチック"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Dramatic cool"
 msgstr "ドラマチック・クール"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Dream glow"
 msgstr "ドリームグロー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Noir"
 msgstr "ノワール"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Silver"
 msgstr "シルバー"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Sepia"
 msgstr "セピア"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Mono"
 msgstr "モノ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Ink"
 msgstr "インク"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Lunar"
 msgstr "ルナ"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Grit"
 msgstr "ザラつき"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:437
 msgctxt "choice"
 msgid "Cyanotype"
 msgstr "サイアノタイプ"
 
-#: src/engine/develop.rs:430
+#: src/engine/develop.rs:438
 msgctxt "parameter help"
 msgid "How strongly, %"
 msgstr "効果の強さ (%)"
 
-#: src/engine/develop.rs:440
+#: src/engine/develop.rs:448
 msgctxt "parameter help"
 msgid "Blur of what is farthest from the focus, pixels"
 msgstr "焦点から最も遠い部分のぼかし (ピクセル)"
 
-#: src/engine/develop.rs:456
+#: src/engine/develop.rs:464
 msgctxt "parameter help"
 msgid "Depth kept sharp around the focus, %"
 msgstr "焦点の周囲でシャープに保つ奥行き (%)"
 
-#: src/engine/develop.rs:457
+#: src/engine/develop.rs:465
 msgctxt "parameter"
 msgid "Bokeh"
 msgstr "ボケ"
 
-#: src/engine/develop.rs:457
+#: src/engine/develop.rs:465
 msgctxt "parameter help"
 msgid "Bright points as bright discs, %"
 msgstr "明るい点を明るい円盤にする度合い (%)"
 
-#: src/engine/develop.rs:465
+#: src/engine/develop.rs:473
 msgctxt "parameter"
 msgid "Shadows cyan red"
 msgstr "シャドウ シアン-レッド"
 
-#: src/engine/develop.rs:465
+#: src/engine/develop.rs:473
 msgctxt "parameter help"
 msgid "Shadows: cyan (−) to red (+)"
 msgstr "シャドウ: シアン (−) からレッド (+)"
 
-#: src/engine/develop.rs:472
+#: src/engine/develop.rs:480
 msgctxt "parameter"
 msgid "Shadows magenta green"
 msgstr "シャドウ マゼンタ-グリーン"
 
-#: src/engine/develop.rs:472
+#: src/engine/develop.rs:480
 msgctxt "parameter help"
 msgid "Shadows: magenta (−) to green (+)"
 msgstr "シャドウ: マゼンタ (−) からグリーン (+)"
 
-#: src/engine/develop.rs:479
+#: src/engine/develop.rs:487
 msgctxt "parameter"
 msgid "Shadows yellow blue"
 msgstr "シャドウ イエロー-ブルー"
 
-#: src/engine/develop.rs:479
+#: src/engine/develop.rs:487
 msgctxt "parameter help"
 msgid "Shadows: yellow (−) to blue (+)"
 msgstr "シャドウ: イエロー (−) からブルー (+)"
 
-#: src/engine/develop.rs:486
+#: src/engine/develop.rs:494
 msgctxt "parameter"
 msgid "Midtones cyan red"
 msgstr "中間調 シアン-レッド"
 
-#: src/engine/develop.rs:486
+#: src/engine/develop.rs:494
 msgctxt "parameter help"
 msgid "Midtones: cyan (−) to red (+)"
 msgstr "中間調: シアン (−) からレッド (+)"
 
-#: src/engine/develop.rs:493
+#: src/engine/develop.rs:501
 msgctxt "parameter"
 msgid "Midtones magenta green"
 msgstr "中間調 マゼンタ-グリーン"
 
-#: src/engine/develop.rs:493
+#: src/engine/develop.rs:501
 msgctxt "parameter help"
 msgid "Midtones: magenta (−) to green (+)"
 msgstr "中間調: マゼンタ (−) からグリーン (+)"
 
-#: src/engine/develop.rs:500
+#: src/engine/develop.rs:508
 msgctxt "parameter"
 msgid "Midtones yellow blue"
 msgstr "中間調 イエロー-ブルー"
 
-#: src/engine/develop.rs:500
+#: src/engine/develop.rs:508
 msgctxt "parameter help"
 msgid "Midtones: yellow (−) to blue (+)"
 msgstr "中間調: イエロー (−) からブルー (+)"
 
-#: src/engine/develop.rs:507
+#: src/engine/develop.rs:515
 msgctxt "parameter"
 msgid "Highlights cyan red"
 msgstr "ハイライト シアン-レッド"
 
-#: src/engine/develop.rs:507
+#: src/engine/develop.rs:515
 msgctxt "parameter help"
 msgid "Highlights: cyan (−) to red (+)"
 msgstr "ハイライト: シアン (−) からレッド (+)"
 
-#: src/engine/develop.rs:514
+#: src/engine/develop.rs:522
 msgctxt "parameter"
 msgid "Highlights magenta green"
 msgstr "ハイライト マゼンタ-グリーン"
 
-#: src/engine/develop.rs:514
+#: src/engine/develop.rs:522
 msgctxt "parameter help"
 msgid "Highlights: magenta (−) to green (+)"
 msgstr "ハイライト: マゼンタ (−) からグリーン (+)"
 
-#: src/engine/develop.rs:521
+#: src/engine/develop.rs:529
 msgctxt "parameter"
 msgid "Highlights yellow blue"
 msgstr "ハイライト イエロー-ブルー"
 
-#: src/engine/develop.rs:521
+#: src/engine/develop.rs:529
 msgctxt "parameter help"
 msgid "Highlights: yellow (−) to blue (+)"
 msgstr "ハイライト: イエロー (−) からブルー (+)"
 
-#: src/engine/develop.rs:528
+#: src/engine/develop.rs:536
 msgctxt "parameter"
 msgid "Preserve luminosity"
 msgstr "輝度を保持"
 
-#: src/engine/develop.rs:528
+#: src/engine/develop.rs:536
 msgctxt "parameter help"
 msgid "Keep each pixel's lightness"
 msgstr "各ピクセルの明度を保ちます"
 
-#: src/engine/develop.rs:536
+#: src/engine/develop.rs:544
 msgctxt "parameter"
 msgid "Red red"
 msgstr "赤の出力: 赤"
 
-#: src/engine/develop.rs:536
+#: src/engine/develop.rs:544
 msgctxt "parameter help"
 msgid "Red output: % of red"
 msgstr "赤の出力: 赤の割合 (%)"
 
-#: src/engine/develop.rs:537
+#: src/engine/develop.rs:545
 msgctxt "parameter"
 msgid "Red green"
 msgstr "赤の出力: 緑"
 
-#: src/engine/develop.rs:537
+#: src/engine/develop.rs:545
 msgctxt "parameter help"
 msgid "Red output: % of green"
 msgstr "赤の出力: 緑の割合 (%)"
 
-#: src/engine/develop.rs:538
+#: src/engine/develop.rs:546
 msgctxt "parameter"
 msgid "Red blue"
 msgstr "赤の出力: 青"
 
-#: src/engine/develop.rs:538
+#: src/engine/develop.rs:546
 msgctxt "parameter help"
 msgid "Red output: % of blue"
 msgstr "赤の出力: 青の割合 (%)"
 
-#: src/engine/develop.rs:539
+#: src/engine/develop.rs:547
 msgctxt "parameter"
 msgid "Red constant"
 msgstr "赤の出力: 定数"
 
-#: src/engine/develop.rs:539
+#: src/engine/develop.rs:547
 msgctxt "parameter help"
 msgid "Red output: constant, %"
 msgstr "赤の出力: 定数 (%)"
 
-#: src/engine/develop.rs:540
+#: src/engine/develop.rs:548
 msgctxt "parameter"
 msgid "Green red"
 msgstr "緑の出力: 赤"
 
-#: src/engine/develop.rs:540
+#: src/engine/develop.rs:548
 msgctxt "parameter help"
 msgid "Green output: % of red"
 msgstr "緑の出力: 赤の割合 (%)"
 
-#: src/engine/develop.rs:541
+#: src/engine/develop.rs:549
 msgctxt "parameter"
 msgid "Green green"
 msgstr "緑の出力: 緑"
 
-#: src/engine/develop.rs:541
+#: src/engine/develop.rs:549
 msgctxt "parameter help"
 msgid "Green output: % of green"
 msgstr "緑の出力: 緑の割合 (%)"
 
-#: src/engine/develop.rs:542
+#: src/engine/develop.rs:550
 msgctxt "parameter"
 msgid "Green blue"
 msgstr "緑の出力: 青"
 
-#: src/engine/develop.rs:542
+#: src/engine/develop.rs:550
 msgctxt "parameter help"
 msgid "Green output: % of blue"
 msgstr "緑の出力: 青の割合 (%)"
 
-#: src/engine/develop.rs:543
+#: src/engine/develop.rs:551
 msgctxt "parameter"
 msgid "Green constant"
 msgstr "緑の出力: 定数"
 
-#: src/engine/develop.rs:543
+#: src/engine/develop.rs:551
 msgctxt "parameter help"
 msgid "Green output: constant, %"
 msgstr "緑の出力: 定数 (%)"
 
-#: src/engine/develop.rs:544
+#: src/engine/develop.rs:552
 msgctxt "parameter"
 msgid "Blue red"
 msgstr "青の出力: 赤"
 
-#: src/engine/develop.rs:544
+#: src/engine/develop.rs:552
 msgctxt "parameter help"
 msgid "Blue output: % of red"
 msgstr "青の出力: 赤の割合 (%)"
 
-#: src/engine/develop.rs:545
+#: src/engine/develop.rs:553
 msgctxt "parameter"
 msgid "Blue green"
 msgstr "青の出力: 緑"
 
-#: src/engine/develop.rs:545
+#: src/engine/develop.rs:553
 msgctxt "parameter help"
 msgid "Blue output: % of green"
 msgstr "青の出力: 緑の割合 (%)"
 
-#: src/engine/develop.rs:546
+#: src/engine/develop.rs:554
 msgctxt "parameter"
 msgid "Blue blue"
 msgstr "青の出力: 青"
 
-#: src/engine/develop.rs:546
+#: src/engine/develop.rs:554
 msgctxt "parameter help"
 msgid "Blue output: % of blue"
 msgstr "青の出力: 青の割合 (%)"
 
-#: src/engine/develop.rs:547
+#: src/engine/develop.rs:555
 msgctxt "parameter"
 msgid "Blue constant"
 msgstr "青の出力: 定数"
 
-#: src/engine/develop.rs:547
+#: src/engine/develop.rs:555
 msgctxt "parameter help"
 msgid "Blue output: constant, %"
 msgstr "青の出力: 定数 (%)"
 
-#: src/engine/develop.rs:548
+#: src/engine/develop.rs:556
 msgctxt "parameter"
 msgid "Monochrome"
 msgstr "モノクロ"
 
-#: src/engine/develop.rs:548
+#: src/engine/develop.rs:556
 msgctxt "parameter help"
 msgid "Gray, from the red row"
 msgstr "赤の行からのグレー"
 
-#: src/engine/develop.rs:567
+#: src/engine/develop.rs:575
 msgctxt "parameter help"
 msgid "How amounts apply"
 msgstr "量の適用のしかた"
 
-#: src/engine/develop.rs:567
+#: src/engine/develop.rs:575
 msgctxt "choice"
 msgid "Relative"
 msgstr "相対"
 
-#: src/engine/develop.rs:567
+#: src/engine/develop.rs:575
 msgctxt "choice"
 msgid "Absolute"
 msgstr "絶対"
 
-#: src/engine/develop.rs:591
+#: src/engine/develop.rs:599
 msgctxt "parameter"
 msgid "Reverse"
 msgstr "反転"
 
-#: src/engine/develop.rs:591
+#: src/engine/develop.rs:599
 msgctxt "parameter help"
 msgid "Lightest first"
 msgstr "明るい順"
 
-#: src/engine/develop.rs:598
+#: src/engine/develop.rs:606
 msgctxt "parameter"
 msgid "Level"
 msgstr "レベル"
 
-#: src/engine/develop.rs:598
+#: src/engine/develop.rs:606
 msgctxt "parameter help"
 msgid "Lightness that becomes white"
 msgstr "白になる明度"
 
-#: src/engine/develop.rs:607
+#: src/engine/develop.rs:615
 msgctxt "parameter help"
 msgid "Table size N"
 msgstr "テーブルのサイズ N"
 
-#: src/engine/develop.rs:635
+#: src/engine/develop.rs:643
 msgctxt "parameter"
 msgid "Factor"
 msgstr "倍率"
 
-#: src/engine/develop.rs:635
+#: src/engine/develop.rs:643
 msgctxt "parameter help"
 msgid "How many times larger"
 msgstr "何倍に拡大するか"
 
-#: src/engine/develop.rs:660
+#: src/engine/develop.rs:668
 msgctxt "parameter help"
 msgid "Turn, degrees counter-clockwise"
 msgstr "回転 (度、反時計回り)"
 
-#: src/engine/develop.rs:661
+#: src/engine/develop.rs:669
 msgctxt "parameter"
 msgid "Auto"
 msgstr "自動"
 
-#: src/engine/develop.rs:661
+#: src/engine/develop.rs:669
 msgctxt "parameter help"
 msgid "Find the tilt from the horizon and straight edges"
 msgstr "水平線と直線的なエッジから傾きを求めます"
 
-#: src/engine/develop.rs:666
+#: src/engine/develop.rs:674
 msgctxt "parameter"
 msgid "Crop"
 msgstr "切り抜き"
 
-#: src/engine/develop.rs:666
+#: src/engine/develop.rs:674
 msgctxt "parameter help"
 msgid "Cut away the empty corners"
 msgstr "空になった角を切り落とします"
 
-#: src/engine/develop.rs:667
+#: src/engine/develop.rs:675
 msgctxt "parameter help"
 msgid "Color of the corners when not cropping"
 msgstr "切り抜かない場合の角の色"
 
-#: src/engine/develop.rs:244
+#: src/engine/develop.rs:252
 msgctxt "parameter"
 msgid "Spots"
 msgstr "スポット"
 
-#: src/engine/develop.rs:244
+#: src/engine/develop.rs:252
 msgctxt "parameter help"
 msgid "Spots to heal: [[x, y, radius], …] in pixels"
 msgstr "修復するスポット: [[x, y, 半径], …] (ピクセル)"
 
-#: src/engine/develop.rs:261
+#: src/engine/develop.rs:269
 msgctxt "parameter"
 msgid "Reference"
 msgstr "参照"
 
-#: src/engine/develop.rs:261
+#: src/engine/develop.rs:269
 msgctxt "parameter help"
 msgid "The image whose colors to take"
 msgstr "色を取り入れる画像"
 
-#: src/engine/develop.rs:447
+#: src/engine/develop.rs:455
 msgctxt "parameter help"
 msgid "The point in focus, [[x, y]]; none: the middle"
 msgstr "焦点の点 [[x, y]]。指定なしで中央"
 
-#: src/engine/develop.rs:558
+#: src/engine/develop.rs:566
 msgctxt "parameter"
 msgid "Ranges"
 msgstr "色域"
 
-#: src/engine/develop.rs:558
+#: src/engine/develop.rs:566
 msgctxt "parameter help"
 msgid "[[range 0..8, cyan, magenta, yellow, black], …]"
 msgstr "[[範囲 0..8, シアン, マゼンタ, イエロー, ブラック], …]"
 
-#: src/engine/develop.rs:582
+#: src/engine/develop.rs:590
 msgctxt "parameter"
 msgid "Stops"
 msgstr "分岐点"
 
-#: src/engine/develop.rs:582
+#: src/engine/develop.rs:590
 msgctxt "parameter help"
 msgid "[[position 0..100, red, green, blue], …]"
 msgstr "[[位置 0..100, 赤, 緑, 青], …]"
 
-#: src/engine/develop.rs:608
+#: src/engine/develop.rs:616
 msgctxt "parameter"
 msgid "Table"
 msgstr "テーブル"
 
-#: src/engine/develop.rs:608
+#: src/engine/develop.rs:616
 msgctxt "parameter help"
 msgid "N³ colors [[red, green, blue], …], 0..1"
 msgstr "N³ 色 [[赤, 緑, 青], …]、0..1"
 
-#: src/engine/develop.rs:643
+#: src/engine/develop.rs:651
 msgctxt "parameter"
 msgid "Corners"
 msgstr "角"
 
-#: src/engine/develop.rs:643
+#: src/engine/develop.rs:651
 msgctxt "parameter help"
 msgid "Top-left, top-right, bottom-right, bottom-left"
 msgstr "左上、右上、右下、左下"
@@ -12490,121 +12504,121 @@ msgstr "自然な彩度・彩度"
 msgid "Vibrance saturates dull colors most and spares skin tones; saturation changes all colors alike (−100 is black and white). Works on perceptual chroma, so hues and lightness stay."
 msgstr "自然な彩度は、くすんだ色を最も強く彩度アップし、肌色には影響を抑えます。彩度はすべての色を同じように変えます (−100 は白黒)。知覚的な彩度で処理するので、色相と明度は保たれます。"
 
-#: src/engine/develop.rs:179
+#: src/engine/develop.rs:187
 msgctxt "operation"
 msgid "Color mixer"
 msgstr "カラーミキサー"
 
-#: src/engine/develop.rs:179
+#: src/engine/develop.rs:187
 msgid "Hue, saturation and luminance for one color range at a time (reds, oranges, yellows, greens, aquas, blues, purples, magentas), as in a photo editor's HSL panel: deepen a blue sky without touching the greens, turn foliage toward yellow, calm a red jacket. Each slider goes from −100 to 100; hue turns the range up to 30° either way. Grays stay as they are."
 msgstr "色の範囲(レッド、オレンジ、イエロー、グリーン、アクア、ブルー、パープル、マゼンタ)ごとに、色相・彩度・輝度を調整します。写真編集ソフトの HSL パネルと同じで、緑に触れずに青空を深くしたり、葉を黄色寄りにしたり、赤い上着を落ち着かせたりできます。各スライダーは −100〜100 で、色相は範囲を左右に最大 30° 回します。グレーは変わりません。"
 
-#: src/engine/develop.rs:210
+#: src/engine/develop.rs:218
 msgctxt "operation"
 msgid "Black & white"
 msgstr "白黒"
 
-#: src/engine/develop.rs:210
+#: src/engine/develop.rs:218
 msgid "Converts to black and white with a filter per color, as in Photoshop: each slider sets how bright that color turns out (%). Presets imitate colored lens filters; choose custom to use the sliders. Optional toning tints the midtones."
 msgstr "Photoshop と同様に、色ごとのフィルターで白黒に変換します。各スライダーで、その色がどれだけ明るく仕上がるかを決めます (%)。プリセットは色付きのレンズフィルターを模しており、スライダーを使うにはカスタムを選びます。トーンを付けると中間調に色が付きます。"
 
-#: src/engine/develop.rs:232
+#: src/engine/develop.rs:240
 msgctxt "operation"
 msgid "Invert"
 msgstr "階調の反転"
 
-#: src/engine/develop.rs:232
+#: src/engine/develop.rs:240
 msgid "Turns the picture into its negative: each color becomes its opposite (black ↔ white)."
 msgstr "画像をネガにします。各色がその反対の色になります (黒 ↔ 白)。"
 
-#: src/engine/develop.rs:337
+#: src/engine/develop.rs:345
 msgctxt "operation"
 msgid "Color grading"
 msgstr "カラーグレーディング"
 
-#: src/engine/develop.rs:337
+#: src/engine/develop.rs:345
 msgid "Split toning, as in a photo editor's Color Grading: tints the shadows with one color and the highlights with another (lightness stays); balance moves the split toward the shadows (−) or highlights (+); fade lifts the blacks for a matte, filmic print."
 msgstr "写真編集ソフトのカラーグレーディングのスプリットトーニングです。シャドウとハイライトを別々の色で色付けします (明度は保たれます)。バランスで分割点をシャドウ (−) またはハイライト (+) に寄せ、フェードで黒を持ち上げて、マットなフィルム調のプリントにします。"
 
-#: src/engine/develop.rs:356
+#: src/engine/develop.rs:364
 msgctxt "operation"
 msgid "Dodge and burn"
 msgstr "覆い焼きと焼き込み"
 
-#: src/engine/develop.rs:356
+#: src/engine/develop.rs:364
 msgid "Lightens (dodge, amount > 0) or darkens (burn, amount < 0) the tones of one range, like Photoshop's Dodge and Burn: pick the brush and this effect to paint it on. Shadows, midtones or highlights are changed most where they are lightest or darkest for that range, and the rest is left alone."
 msgstr "Photoshop の「覆い焼き」と「焼き込み」のように、1 つの範囲の階調を明るく (覆い焼き、量 > 0) または暗く (焼き込み、量 < 0) します。ブラシとこのエフェクトを選んでペイントしてください。シャドウ、中間調、ハイライトは、その範囲で最も明るい所や暗い所ほど大きく変わり、それ以外はそのままです。"
 
-#: src/engine/develop.rs:376
+#: src/engine/develop.rs:384
 msgctxt "operation"
 msgid "Vignette"
 msgstr "周辺光量"
 
-#: src/engine/develop.rs:376
+#: src/engine/develop.rs:384
 msgid "Darkens (amount < 0) or lightens (> 0) the picture toward its corners, drawing the eye to the middle; size sets how much of the middle stays untouched."
 msgstr "画像の四隅に向かって暗く (量 < 0) または明るく (> 0) して、視線を中央に引きます。サイズで中央のどれだけが手つかずで残るかを決めます。"
 
-#: src/engine/develop.rs:391
+#: src/engine/develop.rs:399
 msgctxt "operation"
 msgid "Film grain"
 msgstr "フィルムグレイン"
 
-#: src/engine/develop.rs:391
+#: src/engine/develop.rs:399
 msgid "Adds film grain: strongest in the midtones, gentle in deep shadows and highlights, with a size that follows the picture. Roughness runs from soft clumps to fine speckle; color from monochrome to independent color grain. The same picture, settings and seed always give the same grain."
 msgstr "フィルムの粒子を加えます。中間調で最も強く、深いシャドウとハイライトでは穏やかで、サイズは画像に合わせて変わります。粗さは、やわらかな塊から細かい点まで変わります。カラーは、モノクロから独立したカラーの粒子まで変わります。同じ画像、設定、シードなら、いつも同じ粒子になります。"
 
-#: src/engine/develop.rs:403
+#: src/engine/develop.rs:411
 msgctxt "operation"
 msgid "Glow"
 msgstr "グロー"
 
-#: src/engine/develop.rs:403
+#: src/engine/develop.rs:411
 msgid "The bright parts bleed soft light into their surroundings, like a diffusion filter or a bloom. Spread is relative to the picture; threshold sets how bright counts as bright."
 msgstr "明るい部分から、ディフュージョンフィルターやブルームのように、やわらかな光が周囲にもれます。広がりは画像に対する相対値で、しきい値でどこまでを明るいとみなすかを決めます。"
 
-#: src/engine/develop.rs:413
+#: src/engine/develop.rs:421
 msgctxt "operation"
 msgid "Halation"
 msgstr "ハレーション"
 
-#: src/engine/develop.rs:413
+#: src/engine/develop.rs:421
 msgid "Light scattering back through film: the bright parts bleed a tinted halo (red-orange by default), wider than a glow."
 msgstr "フィルムを通り抜けて戻ってくる光の散乱です。明るい部分から、色付きのハロ (初期設定では赤みのオレンジ) がグローより広くもれます。"
 
-#: src/engine/develop.rs:424
+#: src/engine/develop.rs:432
 msgctxt "operation"
 msgid "Look"
 msgstr "ルック"
 
-#: src/engine/develop.rs:460
+#: src/engine/develop.rs:468
 msgctxt "operation"
 msgid "Color balance"
 msgstr "カラーバランス"
 
-#: src/engine/develop.rs:531
+#: src/engine/develop.rs:539
 msgctxt "operation"
 msgid "Channel mixer"
 msgstr "チャンネルミキサー"
 
-#: src/engine/develop.rs:531
+#: src/engine/develop.rs:539
 msgid "Makes each output channel from percentages of the red, green and blue channels plus a constant, as in Photoshop; monochrome makes a gray picture from the red row."
 msgstr "Photoshop と同様に、赤、緑、青のチャンネルの割合と定数から、各出力チャンネルを作ります。モノクロでは、赤の行からグレーの画像を作ります。"
 
-#: src/engine/develop.rs:594
+#: src/engine/develop.rs:602
 msgctxt "operation"
 msgid "Threshold"
 msgstr "2 階調化"
 
-#: src/engine/develop.rs:594
+#: src/engine/develop.rs:602
 msgid "Makes the picture black and white: pixels at least as light as level become white, the others black."
 msgstr "画像を白黒にします。明度がレベル以上のピクセルは白に、それ以外は黒になります。"
 
-#: src/engine/develop.rs:619
+#: src/engine/develop.rs:627
 msgctxt "operation"
 msgid "Auto enhance"
 msgstr "自動補正"
 
-#: src/engine/develop.rs:619
+#: src/engine/develop.rs:627
 msgid "One-step improvement: removes a color cast, stretches the tonal range, sets exposure, adds a little clarity and vibrance. Strength scales it all."
 msgstr "1 ステップの改善です。色かぶりを取り除き、階調範囲を広げ、露出を整え、明瞭度と自然な彩度を少し加えます。強さですべてを加減できます。"
 
@@ -12617,88 +12631,97 @@ msgstr "カラーノイズを減らす"
 msgid "Smooths the colored blotches of a high-ISO photo and leaves its lightness, and so its detail, alone. Amount: how much of the smoothed color replaces the original; Radius: how far the color is averaged, in pixels; Edge protection: how strictly only neighbors of a similar lightness and color count, so edges keep their color."
 msgstr "高 ISO 写真の色のむらをなめらかにし、明るさ、つまりディテールには手を触れません。量:なめらかにした色で元の色を置き換える割合。半径:色を平均する範囲(ピクセル)。エッジ保護:明るさと色が近い隣接ピクセルだけを数える厳しさで、エッジの色が保たれます。"
 
-#: src/engine/develop.rs:238
+#: src/engine/develop.rs:179
+msgctxt "operation"
+msgid "Denoise (AI)"
+msgstr "ノイズ除去 (AI)"
+
+#: src/engine/develop.rs:179
+msgid "Removes the noise of a high-ISO or night photo with an on-device model, keeping edges. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (a few seconds per megapixel); a selection is processed alone. It can invent detail, so look at the result at full size."
+msgstr "このコンピューター上のモデルで、高ISO感度の写真や夜景のノイズをエッジを保ったまま除去します。強さ: 元の画像を置き換えるクリーンな画像の割合。0 なら何も変えません。大きな画像では時間がかかります (1メガピクセルあたり数秒)。選択範囲はその部分だけを処理します。ディテールが作り出されることがあるので、結果は実寸で確認してください。"
+
+#: src/engine/develop.rs:246
 msgctxt "operation"
 msgid "Heal spots"
 msgstr "スポット修復"
 
-#: src/engine/develop.rs:254
+#: src/engine/develop.rs:262
 msgctxt "operation"
 msgid "Match colors"
 msgstr "カラーの一致"
 
-#: src/engine/develop.rs:274
+#: src/engine/develop.rs:282
 msgctxt "operation"
 msgid "Remove object"
 msgstr "オブジェクトの削除"
 
-#: src/engine/develop.rs:298
+#: src/engine/develop.rs:306
 msgctxt "operation"
 msgid "Red eye removal"
 msgstr "赤目補正"
 
-#: src/engine/develop.rs:298
+#: src/engine/develop.rs:306
 msgid "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture."
 msgstr "フラッシュ撮影の写真の赤目を取り除きます。丸い赤い瞳孔は暗くなり、キャッチライトは残ります。選択範囲の中 (目のまわりを選択) で働きます。慎重にすれば画像全体にも使えます。"
 
-#: src/engine/develop.rs:307
+#: src/engine/develop.rs:315
 msgctxt "operation"
 msgid "Perspective (keystone)"
 msgstr "遠近補正 (台形)"
 
-#: src/engine/develop.rs:307
+#: src/engine/develop.rs:315
 msgid "Corrects converging lines: vertical > 0 makes lines that lean together toward the top (a building shot from below) parallel, < 0 toward the bottom; horizontal does the same left/right. The frame keeps its size; uncovered edges get the background."
 msgstr "収束する線を補正します。縦 > 0 は、上に向かって寄る線 (下から撮影した建物) を平行にし、< 0 は下に向かって寄る線を平行にします。横は左右について同じことを行います。フレームのサイズは変わらず、むき出しになった縁には背景が入ります。"
 
-#: src/engine/develop.rs:319
+#: src/engine/develop.rs:327
 msgctxt "operation"
 msgid "Lens distortion"
 msgstr "レンズ歪み"
 
-#: src/engine/develop.rs:319
+#: src/engine/develop.rs:327
 msgid "Straightens lines a lens bent: amount > 0 removes barrel distortion (lines bulging outward, from a wide-angle or phone lens), < 0 removes pincushion (lines pinched inward). The middle stays; the change grows toward the edges. Scale enlarges (fills the frame) or shrinks (keeps all of the picture); uncovered edges get the background."
 msgstr "レンズで曲がった線をまっすぐにします。量 > 0 は樽型歪曲 (広角レンズやスマートフォンのレンズで、線が外にふくらむ) を、< 0 は糸巻き型歪曲 (線が内側にすぼむ) を補正します。中央はそのままで、変化は端に向かって大きくなります。スケールは拡大 (フレームを埋める) または縮小 (画像をすべて残す) します。むき出しになった縁には背景が入ります。"
 
-#: src/engine/develop.rs:433
+#: src/engine/develop.rs:441
 msgctxt "operation"
 msgid "Lens blur"
 msgstr "レンズぼかし"
 
-#: src/engine/develop.rs:551
+#: src/engine/develop.rs:559
 msgctxt "operation"
 msgid "Selective color"
 msgstr "特定色域の選択"
 
-#: src/engine/develop.rs:575
+#: src/engine/develop.rs:583
 msgctxt "operation"
 msgid "Gradient map"
 msgstr "グラデーションマップ"
 
-#: src/engine/develop.rs:600
+#: src/engine/develop.rs:608
 msgctxt "operation"
 msgid "Color lookup"
 msgstr "カラールックアップ"
 
-#: src/engine/develop.rs:629
+#: src/engine/develop.rs:637
 msgctxt "operation"
 msgid "Enlarge (AI)"
 msgstr "拡大 (AI)"
 
-#: src/engine/develop.rs:629
+#: src/engine/develop.rs:637
 msgid "Enlarges the picture 2, 3 or 4 times with an on-device model that draws sharp, natural detail instead of blur."
 msgstr "端末内のモデルで、画像を 2、3、4 倍に拡大します。ぼやけさせず、鮮明で自然なディテールを描き出します。"
 
-#: src/engine/develop.rs:637
+#: src/engine/develop.rs:645
 msgctxt "operation"
 msgid "Perspective (corners)"
 msgstr "遠近補正 (四隅)"
 
-#: src/engine/develop.rs:653
+#: src/engine/develop.rs:661
 msgctxt "operation"
 msgid "Straighten"
 msgstr "傾き補正"
 
-#: src/engine/develop.rs:653
+#: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
 

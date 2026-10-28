@@ -918,7 +918,13 @@ pub fn suits_a_look(op: &Operation) -> bool {
             .any(|p| matches!(p.kind, catalog::Kind::Points { .. } | catalog::Kind::Image))
         && !matches!(
             op.name,
-            "remove_object" | "red_eye" | "heal" | "keystone" | "lens_distortion" | "lens_blur"
+            "remove_object"
+                | "red_eye"
+                | "heal"
+                | "keystone"
+                | "lens_distortion"
+                | "lens_blur"
+                | "denoise"
         )
 }
 

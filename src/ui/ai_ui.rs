@@ -77,6 +77,7 @@ pub fn model_for(
         "remove_object" => Some(&ai::LAMA),
         "upscale" => Some(&ai::UPSCALE),
         "lens_blur" => Some(&ai::DEPTH),
+        "denoise" => Some(&ai::DENOISE),
         _ => None,
     }
 }

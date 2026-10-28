@@ -783,10 +783,10 @@ pub struct App {
 const PROXY_PIXELS: usize = 4_000_000;
 const PROXY_SIDE: usize = 2048;
 
-/// Does `op`'s panel show a live preview (UX-54): pixel operations, and
-/// geometry ones except the model-driven Enlarge.
+/// Does `op`'s panel show a live preview (UX-54): every operation except
+/// the slow, model-driven Enlarge and Denoise, which run on Apply (AE-8).
 pub(crate) fn previews(op: &Operation) -> bool {
-    op.reach == Reach::Pixels || op.name != "upscale"
+    !matches!(op.name, "upscale" | "denoise")
 }
 
 fn catalog_key(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> String {

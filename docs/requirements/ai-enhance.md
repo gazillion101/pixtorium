@@ -1,8 +1,12 @@
 # AI photo enhancement: denoise, sharpen, upscale
 
-Status: **proposed** (issue #513; asked on GitHub and Reddit as a desktop
-alternative to Topaz, 2026-10-28). Needs the owner's decision on models and
-licenses (issue #514) before code.
+Status: **denoise approved** (issue #513; asked on GitHub and Reddit as a
+desktop alternative to Topaz, 2026-10-28). The owner decided on 2026-10-28
+to go ahead with the NAFNet denoise model despite its unanswered weights
+license (`model-licenses.md`): "just do it". The scope is cut by the
+prototype (below): **Denoise (AI)** is built; AI deblur is not (it helps
+only the blur it was trained on); a 2x model is not needed, since Enlarge
+(AI) already offers 2, 3 and 4 times.
 
 ## What exists
 
@@ -72,3 +76,26 @@ feathered blend; its licenses are in `model-licenses.md`.
   and the weights' license is unanswered. Deblur is not recommended: it only
   helps the kind of blur it was trained on, and its data license is unknown.
   Real-ESRGAN's 2x is the cheap, safe addition.
+
+## Built: Denoise (AI)
+
+- **AE-8** Filters › **Denoise (AI)** (`denoise`): removes noise with the
+  NAFNet model, run on the computer. Parameter **Strength**, 0 to 100,
+  default 75: the result is blended with the original by it; 0 returns the
+  original unchanged without running the model. It honors the selection
+  (only the selection and 32 pixels of context around it are processed) and
+  keeps the picture's size. It has no live preview (a slider change would
+  rerun the model for seconds per megapixel, and a preview on a reduced copy
+  would show different noise); it runs when Apply is pressed, and Undo takes
+  it back. The brush cannot paint with it.
+- **AE-9** The model (117 MB) is offered for download the first time, as the
+  other models are (checksum, progress, consent). The web editor does not
+  list the operation (it needs the desktop app).
+- **AE-10** Processed in 256-pixel tiles with a feathered overlap, so memory
+  stays small for any picture size and no seam shows: a test with a stand-in
+  model that returns its input proves tiles reassemble the picture exactly,
+  for sizes smaller than, equal to and not a multiple of the tile.
+- **AE-11** It is not offered as an adjustment layer or inside a look
+  (too slow to redo on each change); it applies as a step.
+- **AE-12** With the model present, a test shows noise falls and the picture
+  stays close to the original (checked on a noisy synthetic photo).

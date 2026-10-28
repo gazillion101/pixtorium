@@ -884,8 +884,13 @@ mod server_tests {
             .chain(crate::ai::ALL.iter().flat_map(|s| s.files.iter()));
         for f in all {
             assert!(!f.url.contains("/resolve/main/"), "{}", f.url);
+            // The denoise model's host has no revisions in its address; its
+            // SHA-256 pins the content, and a changed file is refused.
             assert!(
-                f.url.contains("/resolve/") || f.url.contains("/releases/v"),
+                f.url.contains("/resolve/")
+                    || f.url.contains("/releases/v")
+                    || f.url
+                        .starts_with("https://storage.googleapis.com/ailia-models/"),
                 "{}",
                 f.url
             );

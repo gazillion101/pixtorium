@@ -426,3 +426,92 @@ fn lens_blur_focuses_where_you_click() {
     let after = rough(&|x, y| h.state().pixel(x, y).unwrap());
     assert!(after * 2 < rough(&|x, y| img.get(x, y)), "{after}");
 }
+
+/// A smooth picture with a few edges, and the same with noise added.
+fn noisy_pair() -> (Image, Image) {
+    let (w, h) = (300, 220);
+    let mut clean = Image::new(w, h, [0, 0, 0]);
+    for y in 0..h {
+        for x in 0..w {
+            let g = (60 + x * 120 / w + y * 40 / h) as u8;
+            let v = if (100..200).contains(&x) && (60..160).contains(&y) {
+                g.saturating_add(60)
+            } else {
+                g
+            };
+            clean.set(x, y, [v, v.saturating_sub(10), v.saturating_sub(30)]);
+        }
+    }
+    let mut noisy = clean.clone();
+    let mut s = 7u32;
+    for p in noisy.px.iter_mut() {
+        for c in p.iter_mut() {
+            // About ±18 levels, roughly bell-shaped (a sum of three draws).
+            let mut n = 0i32;
+            for _ in 0..3 {
+                s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+                n += (s >> 24) as i32 - 128;
+            }
+            *c = (*c as i32 + n / 7).clamp(0, 255) as u8;
+        }
+    }
+    (clean, noisy)
+}
+
+fn mean_error(a: &Image, b: &Image) -> f32 {
+    let sum: u64 = a
+        .px
+        .iter()
+        .zip(&b.px)
+        .flat_map(|(p, q)| (0..3).map(move |c| (p[c] as i32 - q[c] as i32).unsigned_abs() as u64))
+        .sum();
+    sum as f32 / (a.px.len() * 3) as f32
+}
+
+/// AE-12: the model removes noise and keeps the picture.
+#[test]
+fn denoise_removes_noise() {
+    if !have(&ai::DENOISE) {
+        return;
+    }
+    let (clean, noisy) = noisy_pair();
+    let out = ai::denoise(&noisy).unwrap();
+    assert_eq!((out.w, out.h), (noisy.w, noisy.h));
+    let (before, after) = (mean_error(&noisy, &clean), mean_error(&out, &clean));
+    assert!(
+        after < before * 0.6,
+        "error to the clean picture: {before} before, {after} after"
+    );
+}
+
+/// AE-8: strength 0 leaves the picture as it was without running the
+/// model; a selection's strength 100 changes only inside it.
+#[test]
+fn denoise_strength_and_selection() {
+    use pixtorium::engine::catalog;
+    let (_, noisy) = noisy_pair();
+    let op = catalog::find("denoise").unwrap();
+    let run = |strength: i64, selection: Option<&Mask>| {
+        let mut p = serde_json::Map::new();
+        p.insert("strength".into(), strength.into());
+        catalog::run(op, &p, &noisy, selection, &catalog::Images::new())
+    };
+    assert_eq!(run(0, None).unwrap().px, noisy.px);
+    if !have(&ai::DENOISE) {
+        return;
+    }
+    let mut part = Mask::empty(noisy.w, noisy.h);
+    for y in 80..130 {
+        for x in 100..160 {
+            part.data[y * noisy.w + x] = 255;
+        }
+    }
+    let out = run(100, Some(&part)).unwrap();
+    assert_ne!(out.get(130, 100), noisy.get(130, 100), "inside changes");
+    assert_eq!(out.get(10, 10), noisy.get(10, 10), "outside is untouched");
+    assert_eq!(
+        out.get(99, 100),
+        noisy.get(99, 100),
+        "the area ends at its edge"
+    );
+}

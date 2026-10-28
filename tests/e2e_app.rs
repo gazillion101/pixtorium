@@ -304,6 +304,35 @@ fn a_missing_model_is_offered_and_the_command_runs_after_the_download() {
     }
 }
 
+/// AE-8, AE-9: Filters › Denoise (AI) is a command like the others: found
+/// by its name and by what people type for it, it asks for its model when
+/// the model is missing, and applies nothing until it is there.
+#[test]
+fn denoise_ai_is_found_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    for typed in ["Denoise (AI)", "night noisy"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Denoise (AI)"),
+            "found by {typed:?}"
+        );
+    }
+    assert!(
+        r.h.query_all_by_label("Strength").count() > 0,
+        "the strength slider is there"
+    );
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("NAFNet (denoise)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]

@@ -219,7 +219,7 @@ pub fn paints(op: &Operation) -> bool {
             .params
             .iter()
             .any(|p| matches!(p.kind, crate::engine::catalog::Kind::Image))
-        && !matches!(op.name, "remove_object" | "lens_blur" | "heal")
+        && !matches!(op.name, "remove_object" | "lens_blur" | "heal" | "denoise")
 }
 
 /// The generated part of a menu: operations of `groups` that are not
@@ -270,7 +270,13 @@ fn menu_order(menu: &str) -> (&'static [&'static str], &'static [&'static str]) 
             ],
         ),
         "Filters" => (
-            &["blur", "unsharp_mask", "reduce_noise", "reduce_color_noise"],
+            &[
+                "blur",
+                "unsharp_mask",
+                "reduce_noise",
+                "reduce_color_noise",
+                "denoise",
+            ],
             &[],
         ),
         _ => (&[], &[]),

@@ -117,7 +117,22 @@ pub const UPSCALE: ModelSpec = ModelSpec {
     megabytes: 5,
 };
 
-pub const ALL: [&ModelSpec; 6] = [&SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH];
+/// NAFNet (SIDD, width 32): removes the noise of high-ISO and night photos.
+pub const DENOISE: ModelSpec = ModelSpec {
+    id: "nafnet",
+    title: "NAFNet (denoise)",
+    purpose: crate::i18n::n_("Removes the noise of high-ISO and night photos."),
+    files: &[ModelFile {
+        name: "nafnet-sidd-width32.onnx",
+        url: "https://storage.googleapis.com/ailia-models/nafnet/NAFNet-SIDD-width32.onnx",
+        sha256: "c3af481193f1031704684df176c0099655c0cecf30dd8bd7f5aa64cadbd4ead4",
+    }],
+    megabytes: 117,
+};
+
+pub const ALL: [&ModelSpec; 7] = [
+    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE,
+];
 
 fn path(file: &str) -> Option<PathBuf> {
     crate::assistant::local::models_dir().map(|d| d.join(file))
@@ -409,6 +424,90 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
     })
 }
 
+/// AE-10: runs `run` over `img` in `tile`-pixel squares that overlap, and
+/// blends the overlaps with a ramp, so a picture of any size is processed
+/// in a small, fixed amount of memory with no seam. `run` takes and gives
+/// one tile as planar floats (3 × tile × tile, 0 to 1).
+pub fn tiled(
+    img: &Image,
+    tile: usize,
+    overlap: usize,
+    mut run: impl FnMut(&[f32]) -> Result<Vec<f32>, String>,
+) -> Result<Image, String> {
+    let (w, h) = (img.w, img.h);
+    let step = tile - 2 * overlap;
+    // Mirror at the edges, as often as it takes for a small picture.
+    let fold = |v: i64, n: usize| -> usize {
+        let n = n as i64;
+        let m = v.rem_euclid(2 * n);
+        (if m >= n { 2 * n - 1 - m } else { m }) as usize
+    };
+    let ramp: Vec<f32> = (0..tile)
+        .map(|i| ((i + 1).min(tile - i) as f32 / overlap as f32).min(1.0))
+        .collect();
+    let mut sum = vec![0f32; 3 * w * h];
+    let mut weight = vec![0f32; w * h];
+    for ty in (0..h).step_by(step) {
+        for tx in (0..w).step_by(step) {
+            let (x0, y0) = (tx as i64 - overlap as i64, ty as i64 - overlap as i64);
+            let mut input = vec![0f32; 3 * tile * tile];
+            for y in 0..tile {
+                let sy = fold(y0 + y as i64, h);
+                for x in 0..tile {
+                    let p = img.get(fold(x0 + x as i64, w), sy);
+                    for c in 0..3 {
+                        input[c * tile * tile + y * tile + x] = p[c] as f32 / 255.0;
+                    }
+                }
+            }
+            let out = run(&input)?;
+            if out.len() != input.len() {
+                return Err("model: the tile came back at another size".into());
+            }
+            for y in 0..tile {
+                let iy = y0 + y as i64;
+                if iy < 0 || iy >= h as i64 {
+                    continue;
+                }
+                for x in 0..tile {
+                    let ix = x0 + x as i64;
+                    if ix < 0 || ix >= w as i64 {
+                        continue;
+                    }
+                    let k = ramp[x] * ramp[y];
+                    let i = iy as usize * w + ix as usize;
+                    weight[i] += k;
+                    for c in 0..3 {
+                        sum[c * w * h + i] += out[c * tile * tile + y * tile + x] * k;
+                    }
+                }
+            }
+        }
+    }
+    let mut result = Image::new(w, h, [0, 0, 0]);
+    for i in 0..w * h {
+        for c in 0..3 {
+            result.px[i][c] = (sum[c * w * h + i] / weight[i])
+                .clamp(0.0, 1.0)
+                .mul_add(255.0, 0.5) as u8;
+        }
+    }
+    Ok(result)
+}
+
+/// AE-8: `img` with its noise removed by NAFNet, at full strength.
+pub fn denoise(img: &Image) -> Result<Image, String> {
+    const T: usize = 256;
+    with_session(&DENOISE, "nafnet-sidd-width32.onnx", |s| {
+        tiled(img, T, 32, |input| {
+            let t = Tensor::from_array(([1usize, 3, T, T], input.to_vec())).map_err(err)?;
+            let out = s.run(ort::inputs!["inp" => t]).map_err(err)?;
+            let (_, data) = out[0].try_extract_tensor::<f32>().map_err(err)?;
+            Ok(data.to_vec())
+        })
+    })
+}
+
 /// UX-105: keeps each pixel of the AI enlargement within the range
 /// of a plain enlargement of the same picture around it (`radius` pixels,
 /// plus `slack` of that range): the model's bright halos along dark edges
@@ -690,6 +789,67 @@ mod limit_tests {
             out.get(20, 6)
         );
         assert_eq!(out.get(5, 6), [195, 195, 195]);
+    }
+}
+
+#[cfg(test)]
+mod tiled_tests {
+    use super::*;
+
+    fn noise(w: usize, h: usize) -> Image {
+        let mut img = Image::new(w, h, [0, 0, 0]);
+        let mut s = 12345u32;
+        for p in img.px.iter_mut() {
+            for c in p.iter_mut() {
+                s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+                *c = (s >> 24) as u8;
+            }
+        }
+        img
+    }
+
+    /// AE-10: tiles given back as they came reassemble the picture exactly,
+    /// smaller than a tile, a tile, and not a multiple of the step.
+    #[test]
+    fn tiles_reassemble_the_picture() {
+        for (w, h) in [(1, 1), (7, 5), (64, 64), (256, 256), (300, 200), (500, 70)] {
+            let img = noise(w, h);
+            let mut calls = 0;
+            let out = tiled(&img, 64, 8, |t| {
+                calls += 1;
+                Ok(t.to_vec())
+            })
+            .unwrap();
+            assert_eq!((out.w, out.h), (w, h));
+            assert_eq!(out.px, img.px, "{w}x{h}");
+            let step = 64 - 16;
+            assert_eq!(calls, w.div_ceil(step) * h.div_ceil(step), "{w}x{h}");
+        }
+    }
+
+    /// AE-10: a tile's change is blended across the overlap, with no jump
+    /// at the seam: a model that adds 0.2 to every tile is a flat +0.2 in
+    /// the result, wherever the tiles meet.
+    #[test]
+    fn overlaps_are_blended_without_a_seam() {
+        let img = Image::new(200, 90, [100, 100, 100]);
+        let out = tiled(&img, 64, 8, |t| Ok(t.iter().map(|v| v + 0.2).collect())).unwrap();
+        let want = (100.0f32 / 255.0 + 0.2) * 255.0 + 0.5;
+        for p in &out.px {
+            assert!((p[0] as f32 - want).abs() <= 1.0, "{p:?} vs {want}");
+        }
+    }
+
+    /// A tile that comes back at another size, or fails, is an error, not
+    /// a garbled picture.
+    #[test]
+    fn a_bad_tile_is_an_error() {
+        let img = noise(20, 20);
+        assert!(tiled(&img, 64, 8, |t| Ok(t[1..].to_vec())).is_err());
+        assert_eq!(
+            tiled(&img, 64, 8, |_| Err("boom".into())).unwrap_err(),
+            "boom"
+        );
     }
 }
 

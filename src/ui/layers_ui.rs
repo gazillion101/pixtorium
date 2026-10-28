@@ -39,7 +39,12 @@ pub fn filter_ops() -> Vec<(&'static str, Vec<&'static Operation>)> {
                         .iter()
                         .any(|p| matches!(p.kind, catalog::Kind::Points { .. }))
                 })
-                .filter(|o| !matches!(o.name, "remove_object" | "heal" | "red_eye" | "lens_blur"))
+                .filter(|o| {
+                    !matches!(
+                        o.name,
+                        "remove_object" | "heal" | "red_eye" | "lens_blur" | "denoise"
+                    )
+                })
                 .collect();
             (*title, ops)
         })

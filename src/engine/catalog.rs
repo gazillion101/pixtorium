@@ -987,7 +987,7 @@ pub fn all() -> impl Iterator<Item = &'static Operation> {
 
 /// UX-188: operations that run a model on this computer, so only the
 /// desktop app has them.
-pub const NEEDS_DESKTOP: &[&str] = &["upscale", "lens_blur", "remove_object"];
+pub const NEEDS_DESKTOP: &[&str] = &["upscale", "lens_blur", "remove_object", "denoise"];
 
 /// UX-188: is `op` offered in this build's menus and search?
 pub fn here(op: &Operation) -> bool {
@@ -3443,7 +3443,7 @@ mod tests {
         let img = gradient(40, 30);
         for op in all() {
             // These run downloaded models (tests/ai_models.rs).
-            if matches!(op.name, "upscale" | "lens_blur") {
+            if matches!(op.name, "upscale" | "lens_blur" | "denoise") {
                 continue;
             }
             let params = Map::new();

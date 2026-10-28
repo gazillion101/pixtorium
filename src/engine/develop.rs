@@ -176,6 +176,14 @@ pub const OPERATIONS: &[Operation] = &[
             int("protect", 0, 100, 50, "Edge protection, %"),
         ],
     },
+    Operation {
+        name: "denoise",
+        title: "Denoise (AI)",
+        group: "filters",
+        description: "Removes the noise of a high-ISO or night photo with an on-device model, keeping edges. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (a few seconds per megapixel); a selection is processed alone. It can invent detail, so look at the result at full size.",
+        reach: Reach::Pixels,
+        params: &[int("strength", 0, 100, 75, "Strength, %")],
+    },
     op(
         "color_mixer",
         "Color mixer",
@@ -727,6 +735,46 @@ pub fn run_geometry(op: &Operation, p: &Args, src: &Image) -> Option<Result<Imag
     }
 }
 
+/// AE-8: the selection's area (and 32 pixels around it, for context)
+/// cleaned by the model and mixed into `src` by `strength`.
+#[cfg(not(target_arch = "wasm32"))]
+fn denoise_of(src: &Image, roi: Rect, strength: f32) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    const CONTEXT: usize = 32;
+    let (x0, y0) = (roi.x.saturating_sub(CONTEXT), roi.y.saturating_sub(CONTEXT));
+    let around = Rect {
+        x: x0,
+        y: y0,
+        w: (roi.x + roi.w + CONTEXT).min(src.w) - x0,
+        h: (roi.y + roi.h + CONTEXT).min(src.h) - y0,
+    };
+    let clean = crate::ai::denoise(&src.crop(around))?;
+    let mut out = src.clone();
+    for y in roi.y..roi.y + roi.h {
+        for x in roi.x..roi.x + roi.w {
+            let (a, b) = (src.get(x, y), clean.get(x - x0, y - y0));
+            out.set(
+                x,
+                y,
+                std::array::from_fn(|c| {
+                    (a[c] as f32 + (b[c] as f32 - a[c] as f32) * strength).round() as u8
+                }),
+            );
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn denoise_of(_: &Image, _: Rect, _: f32) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Denoise (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn depth_of(src: &Image) -> Result<Vec<f32>, String> {
     crate::ai::depth(src)
@@ -792,6 +840,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 p.int("radius")?.max(1) as usize,
                 f("protect")? / 100.0,
             ),
+            "denoise" => denoise_of(src, roi, f("strength")? / 100.0)?,
             "color_mixer" => {
                 let mut adj = [[0f32; 3]; 8];
                 for (i, r) in [
