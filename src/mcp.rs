@@ -2512,6 +2512,14 @@ fn all_tools() -> Vec<Value> {
                    "name": {"type": "string", "description": "The saved selection's name, for save and load"},
                    "color": {"type": "string", "description": "#rrggbb, for color_range (else the color at x, y)"},
                    "fuzziness": {"type": "integer", "minimum": 1, "maximum": 255, "description": "How far a color may be from `color` and still count, for color_range (default 40)"},
+                   "position": {"type": "number", "minimum": 0, "maximum": 100, "description": "linear_gradient: where the middle of the fall-off lies along its direction, % (default 50)"},
+                   "angle": {"type": "number", "minimum": -360, "maximum": 360, "description": "linear_gradient: degrees, 0 selects the top and fades downward; radial_gradient: turns the oval"},
+                   "feather_percent": {"type": "number", "minimum": 0, "maximum": 100, "description": "linear_gradient: the width of the fall-off, %; radial_gradient: how far in from the edge the fade starts, % (default 50)"},
+                   "center_x": {"type": "number", "minimum": 0, "maximum": 100, "description": "radial_gradient: the oval's center, % of the width (default 50)"},
+                   "center_y": {"type": "number", "minimum": 0, "maximum": 100, "description": "radial_gradient: the oval's center, % of the height (default 50)"},
+                   "oval_width": {"type": "number", "minimum": 1, "maximum": 200, "description": "radial_gradient: the oval's width, % of the picture's (default 60)"},
+                   "oval_height": {"type": "number", "minimum": 1, "maximum": 200, "description": "radial_gradient: the oval's height, % of the picture's (default 60)"},
+                   "invert": {"type": "boolean", "description": "radial_gradient: select outside the oval"},
                    "amount": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Pixels, for expand, contract, smooth and border (default 4)"},
                    "radius": {"type": "integer", "description": "Refine: how far from the edge to look, px (default 8)"},
                    "exclude": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, "description": "Object shape: points that are not part of it"},
@@ -3785,6 +3793,11 @@ mod tests {
             json!({"shape": "linear_gradient", "position": 50, "feather_percent": 0}),
         );
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            !said(&r).contains("ignored"),
+            "its settings are known: {}",
+            said(&r)
+        );
         let info: Value =
             serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
         assert_eq!(info["selection"]["height"].as_u64(), Some(20), "{info}");
