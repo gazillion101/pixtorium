@@ -1591,23 +1591,23 @@ msgstr "Geben Sie einen Dateinamen ein."
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium kann keine .{ext}-Dateien schreiben. Nutzen Sie {formats} oder .ora, um die Ebenen zu behalten."
 
-#: src/formats/mod.rs:1020
+#: src/formats/mod.rs:1023
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG, 2048 px)"
 
-#: src/formats/mod.rs:1031
+#: src/formats/mod.rs:1035
 msgid "Full quality (PNG)"
 msgstr "Volle Qualität (PNG)"
 
-#: src/formats/mod.rs:1042
+#: src/formats/mod.rs:1047
 msgid "Small (JPEG, 1080 px)"
 msgstr "Klein (JPEG, 1080 px)"
 
-#: src/formats/mod.rs:1053
+#: src/formats/mod.rs:1059
 msgid "Print (JPEG, best)"
 msgstr "Druck (JPEG, beste Qualität)"
 
-#: src/formats/mod.rs:1064
+#: src/formats/mod.rs:1071
 msgid "Web, transparent (WebP)"
 msgstr "Web, transparent (WebP)"
 
@@ -1881,7 +1881,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} von {total} MB"
 
 #: src/ui/ai_ui.rs:258 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:168
-#: src/ui/export_ui.rs:259 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
+#: src/ui/export_ui.rs:280 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6665
 #: src/ui/mod.rs:6717 src/ui/mod.rs:6753 src/ui/mod.rs:6785 src/ui/mod.rs:6815
@@ -2397,7 +2397,7 @@ msgid "Macro"
 msgstr "Makro"
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:280
-#: src/ui/mod.rs:6337
+#: src/ui/export_ui.rs:214 src/ui/export_ui.rs:221 src/ui/mod.rs:6337
 msgid "None"
 msgstr "Keine"
 
@@ -2429,7 +2429,7 @@ msgstr "Stapel-Format"
 msgid "Quality"
 msgstr "Qualität"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:210
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:231
 msgid "Longest side"
 msgstr "Längste Seite"
 
@@ -3016,7 +3016,7 @@ msgstr "Dunkel"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "Die Schrift des Wasserzeichens kann nicht darstellen: {letters}"
 
-#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:344 src/ui/mod.rs:7698
+#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:365 src/ui/mod.rs:7698
 msgid "Export"
 msgstr "Exportieren"
 
@@ -3064,47 +3064,63 @@ msgstr "Fotodetails"
 msgid "Keep camera, copyright, location"
 msgstr "Kamera, Copyright, Ort behalten"
 
-#: src/ui/export_ui.rs:216
+#: src/ui/export_ui.rs:211 src/ui/export_ui.rs:229 src/ui/mod.rs:156
+msgid "Sharpen"
+msgstr "Scharfzeichnen"
+
+#: src/ui/export_ui.rs:215 src/ui/export_ui.rs:222
+msgid "Low"
+msgstr "Niedrig"
+
+#: src/ui/export_ui.rs:216 src/ui/export_ui.rs:223
+msgid "Standard"
+msgstr "Standard"
+
+#: src/ui/export_ui.rs:217 src/ui/export_ui.rs:224
+msgid "High"
+msgstr "Hoch"
+
+#: src/ui/export_ui.rs:237
 msgid "(0 = as is)"
 msgstr "(0 = unverändert)"
 
-#: src/ui/export_ui.rs:222
+#: src/ui/export_ui.rs:243
 msgid "Result"
 msgstr "Ergebnis"
 
-#: src/ui/export_ui.rs:224
+#: src/ui/export_ui.rs:245
 msgid ", transparency kept"
 msgstr ", Transparenz erhalten"
 
-#: src/ui/export_ui.rs:231
+#: src/ui/export_ui.rs:252
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}, verkleinert von {w} × {h}{kept}"
 
-#: src/ui/export_ui.rs:241
+#: src/ui/export_ui.rs:262
 msgid "File size"
 msgstr "Dateigröße"
 
-#: src/ui/export_ui.rs:243
+#: src/ui/export_ui.rs:264
 msgid "about {size}"
 msgstr "etwa {size}"
 
-#: src/ui/export_ui.rs:244
+#: src/ui/export_ui.rs:265
 msgid "working it out…"
 msgstr "wird berechnet …"
 
-#: src/ui/export_ui.rs:251 src/ui/mod.rs:5164 src/ui/shell.rs:681
+#: src/ui/export_ui.rs:272 src/ui/mod.rs:5164 src/ui/shell.rs:681
 msgid "Export…"
 msgstr "Exportieren …"
 
-#: src/ui/export_ui.rs:334 src/ui/export_ui.rs:372 src/ui/export_ui.rs:377
+#: src/ui/export_ui.rs:355 src/ui/export_ui.rs:393 src/ui/export_ui.rs:398
 msgid "Can't export: {err}"
 msgstr "Export nicht möglich: {err}"
 
-#: src/ui/export_ui.rs:356
+#: src/ui/export_ui.rs:377
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr " mit {ow} × {oh} px, verkleinert von {w} × {h}"
 
-#: src/ui/export_ui.rs:363
+#: src/ui/export_ui.rs:384
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "{path} exportiert ({kb} KB){scaled}."
 
@@ -3583,10 +3599,6 @@ msgstr "Schieben"
 #: src/ui/mod.rs:151
 msgid "Blur"
 msgstr "Weichzeichnen"
-
-#: src/ui/mod.rs:156
-msgid "Sharpen"
-msgstr "Scharfzeichnen"
 
 #: src/ui/mod.rs:160
 msgid "Lighten (dodge)"

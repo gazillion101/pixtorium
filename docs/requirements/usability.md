@@ -2379,6 +2379,18 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-308 Output sharpening in Export.** File › Export has a Sharpen
+  choice, None (the start), Low, Standard or High, applied to the copy after
+  it is scaled and before the watermark: an unsharp mask at the copy's own
+  scale (a gaussian of 0.7 pixel, amount 0.3, 0.6 or 1.0) that leaves
+  differences under 2 levels alone, so flat areas and fine noise stay as
+  they are. The original is not touched, and nothing changes unless it is
+  chosen. `save_image` takes `sharpen` (none, low, standard, high) with the
+  other export options, and names the choices when given another. Not done:
+  the Batch convert dialog. Tests: edges lift by level and flat areas and
+  noise do not; the tool's option changes the copy and refuses a wrong
+  value; the dialog offers the choice (#510).
+
 - **UX-307 Show clipping.** View › Show clipping (also in the command search)
   paints the clipped highlights red and the clipped shadows blue over the
   picture, as the preview shows it while an operation is open (the picture

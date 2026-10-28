@@ -1011,6 +1011,9 @@ pub struct Export {
     /// UX-300: for GIF and WebP, an animation of the layers: how long each
     /// is shown, milliseconds (0: a still picture).
     pub frame_ms: u16,
+    /// UX-308: output sharpening after the scaling: 0 none, 1 low, 2
+    /// standard, 3 high.
+    pub sharpen: u8,
 }
 
 impl Export {
@@ -1025,6 +1028,7 @@ impl Export {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             },
         ),
         (
@@ -1036,6 +1040,7 @@ impl Export {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             },
         ),
         (
@@ -1047,6 +1052,7 @@ impl Export {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             },
         ),
         (
@@ -1058,6 +1064,7 @@ impl Export {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             },
         ),
         (
@@ -1069,6 +1076,7 @@ impl Export {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             },
         ),
     ];
@@ -1090,6 +1098,73 @@ pub fn export_size(w: usize, h: usize, long_side: usize) -> (usize, usize) {
 
 /// The visible result as `e` says: scaled down (never up) to the longest
 /// side, transparency kept where the format can.
+/// UX-308: output sharpening, an unsharp mask at the scale of the copy: a
+/// gaussian of 0.7 pixel, amount 0.3 (low), 0.6 (standard) or 1.0 (high),
+/// and nothing below a difference of 2 levels so flat areas and noise stay
+/// as they are.
+pub fn sharpen_output(img: &Image, level: u8) -> Image {
+    let amount = match level {
+        0 => return img.clone(),
+        1 => 0.3f32,
+        2 => 0.6,
+        _ => 1.0,
+    };
+    let (w, h) = (img.w, img.h);
+    if w < 3 || h < 3 {
+        return img.clone();
+    }
+    // Normalized taps of a 0.7 pixel gaussian, 5 wide.
+    let mut k = [0f32; 5];
+    for (i, v) in k.iter_mut().enumerate() {
+        let d = i as f32 - 2.0;
+        *v = (-d * d / (2.0 * 0.7 * 0.7)).exp();
+    }
+    let sum: f32 = k.iter().sum();
+    k.iter_mut().for_each(|v| *v /= sum);
+    let at = |x: isize, y: isize| {
+        let (x, y) = (
+            x.clamp(0, w as isize - 1) as usize,
+            y.clamp(0, h as isize - 1) as usize,
+        );
+        img.px[y * w + x]
+    };
+    // Horizontal pass.
+    let mut tmp = vec![[0f32; 3]; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            let mut a = [0f32; 3];
+            for (i, kv) in k.iter().enumerate() {
+                let p = at(x as isize + i as isize - 2, y as isize);
+                for c in 0..3 {
+                    a[c] += kv * p[c] as f32;
+                }
+            }
+            tmp[y * w + x] = a;
+        }
+    }
+    let mut out = img.clone();
+    for y in 0..h {
+        for x in 0..w {
+            let mut blur = [0f32; 3];
+            for (i, kv) in k.iter().enumerate() {
+                let yy = (y as isize + i as isize - 2).clamp(0, h as isize - 1) as usize;
+                for c in 0..3 {
+                    blur[c] += kv * tmp[yy * w + x][c];
+                }
+            }
+            let p = img.px[y * w + x];
+            for c in 0..3 {
+                let d = p[c] as f32 - blur[c];
+                if d.abs() >= 2.0 {
+                    out.px[y * w + x][c] =
+                        (p[c] as f32 + amount * d).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+        }
+    }
+    out
+}
+
 pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8>> {
     // UX-300: the layers one after the other, when asked and there are some.
     if e.frame_ms > 0
@@ -1120,6 +1195,10 @@ pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8
     };
     // UX-296: after the scaling, so its size follows the copy's.
     let (mut rgb, mut alpha) = (rgb, alpha);
+    // UX-308: the sharpening a smaller copy wants, before the watermark.
+    if e.sharpen > 0 {
+        rgb = sharpen_output(&rgb, e.sharpen);
+    }
     if e.mark {
         crate::watermark::apply(&mut rgb, &mut alpha, &crate::watermark::current());
     }
@@ -1395,6 +1474,43 @@ mod cut_short_tests {
 
 #[cfg(test)]
 mod tests {
+    /// UX-308: output sharpening lifts an edge, in steps, and leaves flat
+    /// areas and the picture's size alone.
+    #[test]
+    fn output_sharpening_lifts_edges_by_level_and_spares_flat_areas() {
+        let mut img = Image::new(20, 8, [100, 100, 100]);
+        for y in 0..8 {
+            for x in 10..20 {
+                img.px[y * 20 + x] = [160, 160, 160];
+            }
+        }
+        let low = sharpen_output(&img, 1);
+        let std = sharpen_output(&img, 2);
+        let high = sharpen_output(&img, 3);
+        assert_eq!((high.w, high.h), (20, 8));
+        // Left of the edge goes darker, right of it lighter, more with the level.
+        let (l1, l2, l3) = (
+            low.px[4 * 20 + 9][0],
+            std.px[4 * 20 + 9][0],
+            high.px[4 * 20 + 9][0],
+        );
+        assert!(l1 < 100 && l2 < l1 && l3 < l2, "{l1} {l2} {l3}");
+        let (r1, r2, r3) = (
+            low.px[4 * 20 + 10][0],
+            std.px[4 * 20 + 10][0],
+            high.px[4 * 20 + 10][0],
+        );
+        assert!(r1 > 160 && r2 > r1 && r3 > r2, "{r1} {r2} {r3}");
+        // Flat areas far from the edge are as they were; none is a copy.
+        assert_eq!(high.px[4 * 20 + 1], [100, 100, 100]);
+        assert_eq!(high.px[4 * 20 + 18], [160, 160, 160]);
+        assert_eq!(sharpen_output(&img, 0).px, img.px);
+        // Small noise (under 2 levels from its neighbors) is not sharpened.
+        let mut noisy = Image::new(20, 8, [100, 100, 100]);
+        noisy.px[4 * 20 + 5] = [101, 101, 101];
+        assert_eq!(sharpen_output(&noisy, 3).px, noisy.px);
+    }
+
     /// F-18: a GIF keeps clear areas clear (one transparent color), and a
     /// picture with none stays as it was.
     #[test]
@@ -1634,6 +1750,7 @@ mod tests {
             strip_metadata: true,
             mark: false,
             frame_ms: 0,
+            sharpen: 0,
         };
         let plain = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
         assert_eq!(plain.px, flat.px, "not asked: untouched");
@@ -1652,6 +1769,7 @@ mod tests {
                 &Export {
                     mark: true,
                     frame_ms: 0,
+                    sharpen: 0,
                     long_side: 400,
                     ..e
                 },
@@ -1687,6 +1805,7 @@ mod tests {
             strip_metadata: true,
             mark: false,
             frame_ms: 120,
+            sharpen: 0,
         };
         let gif = export(&st, &e).unwrap();
         assert_eq!(gif_frames(&gif), 3);
@@ -1736,6 +1855,7 @@ mod tests {
             strip_metadata: false,
             mark: false,
             frame_ms: 0,
+            sharpen: 0,
         };
         let small = load_bytes(&export(&st, &e).unwrap(), None).unwrap();
         assert_eq!((small.w, small.h), (100, 50));
@@ -1747,6 +1867,7 @@ mod tests {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
                 quality: 95,
                 ..e
             },
@@ -1763,6 +1884,7 @@ mod tests {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             },
         )
         .unwrap();
@@ -1831,6 +1953,7 @@ mod tests {
                 strip_metadata: false,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
             };
             assert!(
                 metadata::read(&export(&stack, &e).unwrap()).exif.is_some(),
@@ -1840,6 +1963,7 @@ mod tests {
                 strip_metadata: true,
                 mark: false,
                 frame_ms: 0,
+                sharpen: 0,
                 ..e
             };
             assert!(
@@ -2076,6 +2200,7 @@ mod tests {
             strip_metadata: false,
             mark: false,
             frame_ms: 0,
+            sharpen: 0,
         };
         assert!(export(&stack, &e(80)).unwrap().len() * 3 < lossless.len());
         assert_eq!(export(&stack, &e(100)).unwrap(), lossless);

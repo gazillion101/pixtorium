@@ -1830,7 +1830,19 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 .get("strip_metadata")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
-            let exported = format.is_some() && (quality.is_some() || long_side > 0 || strip);
+            let sharpen = match a.get("sharpen").and_then(Value::as_str) {
+                None | Some("none") => 0u8,
+                Some("low") => 1,
+                Some("standard") => 2,
+                Some("high") => 3,
+                Some(other) => {
+                    return Err(format!(
+                        "sharpen: `{other}` is not one of none, low, standard, high"
+                    ));
+                }
+            };
+            let exported =
+                format.is_some() && (quality.is_some() || long_side > 0 || strip || sharpen > 0);
             match format {
                 Some(f) if exported => {
                     let e = formats::Export {
@@ -1840,6 +1852,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         strip_metadata: strip,
                         mark: false,
                         frame_ms: 0,
+                        sharpen,
                     };
                     let bytes =
                         formats::export(&stack, &e).map_err(|e| format!("cannot save: {e}"))?;
@@ -2614,6 +2627,7 @@ fn all_tools() -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"image": image, "path": {"type": "string"}, "overwrite": {"type": "boolean"},
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
+                   "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "Output sharpening after the scaling, for a copy to share (export; default none)"},
                    "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file (export); by default JPEG, PNG and WebP keep them"}}}}),
     ]
 }
@@ -4179,6 +4193,45 @@ mod tests {
             serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
         assert_eq!(info["unsaved_changes"], json!(true), "{info}");
         assert!(info["path"].is_null(), "{info}");
+        // UX-308: output sharpening is an export option, with a clear error.
+        let sharp = dir.path().join("sharp.png");
+        let plain = dir.path().join("plain.png");
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 0, "y": 0, "width": 20, "height": 30}),
+        );
+        // A mid-gray beside the black: neither side is at its limit.
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "fill", "parameters": {"color": "#808080"}}),
+        );
+        tool(&mut s, "select", json!({"shape": "none"}));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &plain, "long_side": 30}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &sharp, "long_side": 30, "sharpen": "high"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(!said(&r).contains("ignored"), "{}", said(&r));
+        assert_ne!(
+            std::fs::read(&plain).unwrap(),
+            std::fs::read(&sharp).unwrap(),
+            "sharpening changed the copy"
+        );
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &sharp, "sharpen": "extreme"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
         // Quality means something for JPEG and WebP (F-12); the others say so.
         let webp = dir.path().join("q.webp");
         let r = tool(&mut s, "save_image", json!({"path": &webp, "quality": 40}));

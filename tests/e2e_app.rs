@@ -1313,6 +1313,21 @@ fn show_clipping_toggles_from_the_menu_and_the_search() {
     );
 }
 
+/// UX-308: File › Export has a Sharpen choice (None to start).
+#[test]
+fn export_offers_output_sharpening() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    let combo =
+        r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Sharpen");
+    assert_eq!(
+        combo.accesskit_node().value().as_deref(),
+        Some("None"),
+        "off by default"
+    );
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

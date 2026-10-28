@@ -1590,23 +1590,23 @@ msgstr "ファイル名を入力してください。"
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium は .{ext} ファイルを書き出せません。{formats} を使うか、レイヤーを残すには .ora を使ってください。"
 
-#: src/formats/mod.rs:1020
+#: src/formats/mod.rs:1023
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG、2048 px)"
 
-#: src/formats/mod.rs:1031
+#: src/formats/mod.rs:1035
 msgid "Full quality (PNG)"
 msgstr "最高品質 (PNG)"
 
-#: src/formats/mod.rs:1042
+#: src/formats/mod.rs:1047
 msgid "Small (JPEG, 1080 px)"
 msgstr "小 (JPEG、1080 px)"
 
-#: src/formats/mod.rs:1053
+#: src/formats/mod.rs:1059
 msgid "Print (JPEG, best)"
 msgstr "印刷 (JPEG、最高画質)"
 
-#: src/formats/mod.rs:1064
+#: src/formats/mod.rs:1071
 msgid "Web, transparent (WebP)"
 msgstr "Web、透明 (WebP)"
 
@@ -1878,7 +1878,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:258 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:168
-#: src/ui/export_ui.rs:259 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
+#: src/ui/export_ui.rs:280 src/ui/generative_ui.rs:251 src/ui/layers_ui.rs:270
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6665
 #: src/ui/mod.rs:6717 src/ui/mod.rs:6753 src/ui/mod.rs:6785 src/ui/mod.rs:6815
@@ -2392,7 +2392,7 @@ msgid "Macro"
 msgstr "マクロ"
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:280
-#: src/ui/mod.rs:6337
+#: src/ui/export_ui.rs:214 src/ui/export_ui.rs:221 src/ui/mod.rs:6337
 msgid "None"
 msgstr "なし"
 
@@ -2424,7 +2424,7 @@ msgstr "一括処理の形式"
 msgid "Quality"
 msgstr "画質"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:210
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:231
 msgid "Longest side"
 msgstr "長辺"
 
@@ -3011,7 +3011,7 @@ msgstr "ダーク"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "透かしのフォントでは表示できない文字:{letters}"
 
-#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:344 src/ui/mod.rs:7698
+#: src/ui/export_ui.rs:125 src/ui/export_ui.rs:365 src/ui/mod.rs:7698
 msgid "Export"
 msgstr "書き出し"
 
@@ -3059,47 +3059,63 @@ msgstr "写真の詳細"
 msgid "Keep camera, copyright, location"
 msgstr "カメラ、著作権、位置情報を残す"
 
-#: src/ui/export_ui.rs:216
+#: src/ui/export_ui.rs:211 src/ui/export_ui.rs:229 src/ui/mod.rs:156
+msgid "Sharpen"
+msgstr "シャープ"
+
+#: src/ui/export_ui.rs:215 src/ui/export_ui.rs:222
+msgid "Low"
+msgstr "弱"
+
+#: src/ui/export_ui.rs:216 src/ui/export_ui.rs:223
+msgid "Standard"
+msgstr "標準"
+
+#: src/ui/export_ui.rs:217 src/ui/export_ui.rs:224
+msgid "High"
+msgstr "強"
+
+#: src/ui/export_ui.rs:237
 msgid "(0 = as is)"
 msgstr "(0 = そのまま)"
 
-#: src/ui/export_ui.rs:222
+#: src/ui/export_ui.rs:243
 msgid "Result"
 msgstr "結果"
 
-#: src/ui/export_ui.rs:224
+#: src/ui/export_ui.rs:245
 msgid ", transparency kept"
 msgstr "、透明を維持"
 
-#: src/ui/export_ui.rs:231
+#: src/ui/export_ui.rs:252
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}、{w} × {h} から縮小{kept}"
 
-#: src/ui/export_ui.rs:241
+#: src/ui/export_ui.rs:262
 msgid "File size"
 msgstr "ファイルサイズ"
 
-#: src/ui/export_ui.rs:243
+#: src/ui/export_ui.rs:264
 msgid "about {size}"
 msgstr "約 {size}"
 
-#: src/ui/export_ui.rs:244
+#: src/ui/export_ui.rs:265
 msgid "working it out…"
 msgstr "計算中…"
 
-#: src/ui/export_ui.rs:251 src/ui/mod.rs:5164 src/ui/shell.rs:681
+#: src/ui/export_ui.rs:272 src/ui/mod.rs:5164 src/ui/shell.rs:681
 msgid "Export…"
 msgstr "書き出し…"
 
-#: src/ui/export_ui.rs:334 src/ui/export_ui.rs:372 src/ui/export_ui.rs:377
+#: src/ui/export_ui.rs:355 src/ui/export_ui.rs:393 src/ui/export_ui.rs:398
 msgid "Can't export: {err}"
 msgstr "書き出せません: {err}"
 
-#: src/ui/export_ui.rs:356
+#: src/ui/export_ui.rs:377
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr "、{w} × {h} から {ow} × {oh} px に縮小"
 
-#: src/ui/export_ui.rs:363
+#: src/ui/export_ui.rs:384
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "{path} ({kb} KB) を書き出しました{scaled}。"
 
@@ -3575,10 +3591,6 @@ msgstr "ずらし"
 #: src/ui/mod.rs:151
 msgid "Blur"
 msgstr "ぼかし"
-
-#: src/ui/mod.rs:156
-msgid "Sharpen"
-msgstr "シャープ"
 
 #: src/ui/mod.rs:160
 msgid "Lighten (dodge)"
