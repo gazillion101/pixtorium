@@ -21,6 +21,8 @@ type Answer = Result<Vec<u8>, String>;
 pub struct Form {
     kind: Kind,
     words: String,
+    /// RE-3: Fill gives a large area the photo's grain.
+    grain: bool,
     /// AS-90: pixels to add, and on which sides.
     amount: usize,
     sides: Sides,
@@ -55,6 +57,7 @@ impl Form {
         Form {
             kind,
             words: String::new(),
+            grain: false,
             amount: generative::default_amount(w.max(1), h.max(1)),
             sides: Sides::ALL,
             size: 0,
@@ -161,6 +164,11 @@ impl Form {
         if !self.focused {
             r.request_focus();
             self.focused = true;
+        }
+        if self.kind == Kind::Fill {
+            // RE-3: for an area the model sees smaller than it is.
+            ui.checkbox(&mut self.grain, tr("Match the photo's grain in a large area"))
+                .on_hover_text(tr("The picture model works at about 1024 pixels. In a larger area, this adds the fine texture of the photo around it, so the result is not softer than the rest."));
         }
     }
 }
@@ -294,6 +302,7 @@ impl App {
         let job = Job {
             kind: f.kind,
             words: f.words.clone(),
+            grain: f.grain,
         };
         let undo = match f.kind {
             Kind::Fill => {

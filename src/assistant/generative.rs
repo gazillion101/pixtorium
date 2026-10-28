@@ -42,6 +42,25 @@ pub const FILL_NATURALLY: &str =
 /// up, so the result is softer than the photo around it.
 pub const MODEL_SIDE: usize = 1024;
 
+/// RE-3: the area as the photo, with the model's `generated` picture in the
+/// hole and the fine texture of the photo around the hole added to it, so
+/// a large area made at the model's size is not softer than its surroundings.
+/// `k` is the model's size over the area's (below 1: scaled down).
+pub fn match_grain(
+    orig: &crate::core::Image,
+    generated: &crate::core::Image,
+    hole: &crate::core::Mask,
+    k: f32,
+) -> crate::core::Image {
+    let mut filled = orig.clone();
+    for (i, &m) in hole.data.iter().enumerate() {
+        if m > 0 {
+            filled.px[i] = generated.px[i];
+        }
+    }
+    crate::ops::develop::detail::add_detail(orig, &filled, hole, (0.5 / k).max(1.0), 1)
+}
+
 /// Whether the model's result for this area is placed at less than the
 /// photo's own resolution (RE-3).
 pub fn is_softer(area: &crate::core::Rect) -> bool {
@@ -87,6 +106,8 @@ pub fn layer_name(kind: Kind, words: &str) -> String {
 pub struct Job {
     pub kind: Kind,
     pub words: String,
+    /// RE-3: give a large area the photo's own grain (Fill only).
+    pub grain: bool,
 }
 
 impl Job {
@@ -115,6 +136,9 @@ impl Job {
     pub fn place(&self, mcp: &mut Mcp, m: &Material, png: &[u8]) -> Result<String, String> {
         let mut args = place_args(m, png, None);
         args["prompt"] = json!(layer_name(self.kind, &self.words));
+        if self.grain && self.kind == Kind::Fill {
+            args["match_grain"] = json!(true);
+        }
         let r = rpc(
             mcp,
             2,
@@ -416,6 +440,7 @@ mod tests {
         let job = Job {
             kind: Kind::Fill,
             words: String::new(),
+            grain: false,
         };
         let mut mcp = |body: &str| crate::mcp::handle(&mut s, body);
         let e = job.material(&mut mcp).unwrap_err();
@@ -448,6 +473,7 @@ mod tests {
         let job = Job {
             kind: Kind::Text,
             words: " ".into(),
+            grain: false,
         };
         assert_eq!(
             job.material(&mut mcp).unwrap_err(),
@@ -593,6 +619,7 @@ mod tests {
         let job = Job {
             kind: Kind::Expand,
             words: "the sea".into(),
+            grain: false,
         };
         let mut mcp = |body: &str| crate::mcp::handle(&mut s, body);
         let m = job.material(&mut mcp).unwrap();
@@ -650,6 +677,7 @@ mod tests {
         let job = Job {
             kind: Kind::Expand,
             words: String::new(),
+            grain: false,
         };
         let mut mcp = |body: &str| crate::mcp::handle(&mut s, body);
         let mat = job.material(&mut mcp).unwrap();

@@ -9660,6 +9660,29 @@ fn a_large_generative_fill_says_it_is_softer() {
     }
 }
 
+/// RE-3: Generative fill offers to match the photo's grain in a large area
+/// (off at first); Generative expand does not.
+#[test]
+fn generative_fill_offers_to_match_the_grain() {
+    let ini = mock_pictures(vec![]);
+    let mut r = start(&[("a.png", 40, 30)], &ini);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    choose(&mut r, "Edit", "Generative fill…");
+    let box_ = r.h.get_by_label("Match the photo's grain in a large area");
+    assert_eq!(
+        box_.accesskit_node().toggled(),
+        Some(egui::accesskit::Toggled::False)
+    );
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    choose(&mut r, "Image", "Generative expand…");
+    assert!(
+        r.h.query_by_label("Match the photo's grain in a large area")
+            .is_none()
+    );
+}
+
 /// AS-90: Generative expand grows the canvas, selects the new area and
 /// fills it; a failure takes the larger canvas back and says why in the
 /// window; two Undos give back the picture.

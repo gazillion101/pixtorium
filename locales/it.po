@@ -137,32 +137,32 @@ msgstr "Espansione generativa"
 msgid "New from a description"
 msgstr "Nuova da una descrizione"
 
-#: src/assistant/generative.rs:56
+#: src/assistant/generative.rs:75
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "Seleziona prima l'area da riempire (un rettangolo, il lazo, Seleziona soggetto…), poi scegli Riempimento generativo."
 
-#: src/assistant/generative.rs:98
+#: src/assistant/generative.rs:119
 msgid "Describe the picture first."
 msgstr "Descrivi prima l’immagine."
 
-#: src/assistant/generative.rs:217
+#: src/assistant/generative.rs:241
 msgid "Choose at least one side."
 msgstr "Scegli almeno un lato."
 
-#: src/assistant/generative.rs:296 src/engine/collage.rs:143
+#: src/assistant/generative.rs:320 src/engine/collage.rs:143
 #: src/ui/apply.rs:384 src/ui/mod.rs:6014
 msgid "Square"
 msgstr "Quadrato"
 
-#: src/assistant/generative.rs:297 src/engine/collage.rs:146
+#: src/assistant/generative.rs:321 src/engine/collage.rs:146
 msgid "Landscape"
 msgstr "Orizzontale"
 
-#: src/assistant/generative.rs:298 src/engine/collage.rs:144
+#: src/assistant/generative.rs:322 src/engine/collage.rs:144
 msgid "Portrait"
 msgstr "Verticale"
 
-#: src/assistant/generative.rs:299
+#: src/assistant/generative.rs:323
 msgid "Wide"
 msgstr "Panoramico"
 
@@ -837,7 +837,7 @@ msgstr "Sposta livello"
 msgid "Transform layer"
 msgstr "Trasforma livello"
 
-#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:254
+#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:262
 msgid "Generate"
 msgstr "Genera"
 
@@ -1889,7 +1889,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} di {total} MB"
 
 #: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:260 src/ui/layers_ui.rs:275
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:268 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
 #: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
@@ -2103,12 +2103,12 @@ msgid "Window"
 msgstr "Finestra"
 
 #: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:637
-#: src/ui/generative_ui.rs:141 src/ui/mod.rs:6171
+#: src/ui/generative_ui.rs:144 src/ui/mod.rs:6171
 msgid "Width"
 msgstr "Larghezza"
 
 #: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:640
-#: src/ui/generative_ui.rs:146
+#: src/ui/generative_ui.rs:149
 msgid "Height"
 msgstr "Altezza"
 
@@ -2148,19 +2148,19 @@ msgstr "Dimensione grana"
 msgid "Depth"
 msgstr "Profondità"
 
-#: src/ui/apply.rs:502 src/ui/generative_ui.rs:123
+#: src/ui/apply.rs:502 src/ui/generative_ui.rs:126
 msgid "Bottom"
 msgstr "In basso"
 
-#: src/ui/apply.rs:502 src/ui/generative_ui.rs:121
+#: src/ui/apply.rs:502 src/ui/generative_ui.rs:124
 msgid "Top"
 msgstr "In alto"
 
-#: src/ui/apply.rs:503 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:234
+#: src/ui/apply.rs:503 src/ui/generative_ui.rs:123 src/ui/text_ui.rs:234
 msgid "Left"
 msgstr "A sinistra"
 
-#: src/ui/apply.rs:503 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:236
+#: src/ui/apply.rs:503 src/ui/generative_ui.rs:125 src/ui/text_ui.rs:236
 msgid "Right"
 msgstr "A destra"
 
@@ -2579,7 +2579,7 @@ msgid "Layout"
 msgstr "Disposizione"
 
 #: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:143
-#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
+#: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "Personalizzato"
 
@@ -2615,7 +2615,7 @@ msgstr "Crea"
 msgid "Collage {n}"
 msgstr "Collage {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:127
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:5996 src/ui/mod.rs:6210 src/ui/text_ui.rs:218
 msgid "Size"
 msgstr "Dimensione"
@@ -3132,75 +3132,83 @@ msgstr "Standard"
 msgid "High"
 msgstr "Alta"
 
-#: src/ui/generative_ui.rs:96
+#: src/ui/generative_ui.rs:99
 msgid "What should be there?"
 msgstr "Cosa dovrebbe esserci?"
 
-#: src/ui/generative_ui.rs:97
+#: src/ui/generative_ui.rs:100
 msgid "Empty: fill in naturally, matching the surroundings"
 msgstr "Vuoto: riempi in modo naturale, in armonia con ciò che sta intorno"
 
-#: src/ui/generative_ui.rs:100
+#: src/ui/generative_ui.rs:103
 msgid "What should the new area show? (optional)"
 msgstr "Cosa deve mostrare la nuova area? (facoltativo)"
 
-#: src/ui/generative_ui.rs:101
+#: src/ui/generative_ui.rs:104
 msgid "Empty: continue the picture"
 msgstr "Vuoto: continua l'immagine"
 
-#: src/ui/generative_ui.rs:104
+#: src/ui/generative_ui.rs:107
 msgid "Describe the picture"
 msgstr "Descrivi l'immagine"
 
-#: src/ui/generative_ui.rs:105
+#: src/ui/generative_ui.rs:108
 msgid "A red fox in fresh snow at dawn"
 msgstr "Una volpe rossa nella neve fresca all'alba"
 
-#: src/ui/generative_ui.rs:110
+#: src/ui/generative_ui.rs:113
 msgid "Pixels to add"
 msgstr "Pixel da aggiungere"
 
-#: src/ui/generative_ui.rs:119
+#: src/ui/generative_ui.rs:122
 msgid "On"
 msgstr "Su"
 
-#: src/ui/generative_ui.rs:132
+#: src/ui/generative_ui.rs:135
 msgid "{name} {w} × {h}"
 msgstr "{name} {w} × {h}"
 
-#: src/ui/generative_ui.rs:197
+#: src/ui/generative_ui.rs:170
+msgid "Match the photo's grain in a large area"
+msgstr "Riprendere la grana della foto in un’area grande"
+
+#: src/ui/generative_ui.rs:171
+msgid "The picture model works at about 1024 pixels. In a larger area, this adds the fine texture of the photo around it, so the result is not softer than the rest."
+msgstr "Il modello di immagini lavora a circa 1024 pixel. In un’area più grande, questo aggiunge la texture fine della foto intorno, così il risultato non è più morbido del resto."
+
+#: src/ui/generative_ui.rs:205
 msgid "The picture model stopped without a picture."
 msgstr "Il modello di immagini si è fermato senza produrre un'immagine."
 
-#: src/ui/generative_ui.rs:214
+#: src/ui/generative_ui.rs:222
 msgid "The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo."
 msgstr "Il modello di immagini lavora a circa 1024 pixel, quindi quest’area grande risulta più morbida del resto della foto."
 
-#: src/ui/generative_ui.rs:248
+#: src/ui/generative_ui.rs:256
 msgid "Generating with {model}…"
 msgstr "Generazione con {model}…"
 
-#: src/ui/generative_ui.rs:309
+#: src/ui/generative_ui.rs:318
 msgid "No picture is open."
 msgstr "Nessuna immagine aperta."
 
-#: src/ui/generative_ui.rs:318
+#: src/ui/generative_ui.rs:327
 msgid "Select the new area"
 msgstr "Seleziona la nuova area"
 
-#: src/ui/generative_ui.rs:328
+#: src/ui/generative_ui.rs:337
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr "Scegli una dimensione da 1 a {max} pixel per lato."
 
-#: src/ui/generative_ui.rs:335 src/ui/mod.rs:2549
+#: src/ui/generative_ui.rs:344 src/ui/mod.rs:2549
 msgid "Untitled {n}"
 msgstr "Senza titolo {n}"
 
-#: src/ui/generative_ui.rs:341
+#: src/ui/generative_ui.rs:350
 msgid "There is no room for a picture that size."
 msgstr "Non c'è spazio per un'immagine di queste dimensioni."
 
-#: src/ui/generative_ui.rs:420
+#: src/ui/generative_ui.rs:429
 msgid "The picture was closed."
 msgstr "L'immagine è stata chiusa."
 

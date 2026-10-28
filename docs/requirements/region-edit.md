@@ -34,6 +34,14 @@ over (RE-3 in full) is a follow-up.
   detail carry-over below is the follow-up). When the area is longer than
   1024 pixels the command says, after placing, that the result is softer
   than the rest of the photo.
+  **Option (owner, 2026-10-28): "Match the photo's grain in a large area"**
+  in the Generative fill panel (off at first), and `match_grain` on
+  `generate_place`. For an area the model saw scaled down to less than 0.75
+  (longer than about 1400 pixels), the model's result gets the fine texture
+  of the photo around the selection (the detail pass of Remove object, I-2),
+  keeping its colors. Acceptance: the fine-detail energy inside is within
+  25 % of the surroundings, nothing outside the selection changes, and a
+  smaller area is left as the model made it.
   The full requirement: A selection larger than the model's
   working size is not simply scaled: the model's result gives structure and
   color, and the detail (grain, texture) of the original is carried over at

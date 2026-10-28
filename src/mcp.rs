@@ -1301,6 +1301,36 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 .unwrap_or("picture")
                 .to_string();
             let (id, mut d) = ws.doc(doc_id)?;
+            // RE-3: an area the model saw scaled down gets the fine texture
+            // of the photo around the selection.
+            let long = r.w.max(r.h) as f64;
+            let mut grain_note = "";
+            let img = match (
+                a.get("match_grain")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                d.selection(),
+            ) {
+                (true, Some(sel)) if long > 1024.0 / 0.75 => {
+                    let (w, _) = d.size();
+                    let orig =
+                        crate::ops::transform::clip(&d.image(), r).ok_or("the area is empty")?;
+                    let mut hole = crate::core::Mask::empty(r.w, r.h);
+                    for y in 0..r.h {
+                        for x in 0..r.w {
+                            hole.data[y * r.w + x] = sel.data[(r.y + y) * w + r.x + x];
+                        }
+                    }
+                    grain_note = " The photo's grain was matched.";
+                    crate::assistant::generative::match_grain(
+                        &orig,
+                        &img,
+                        &hole,
+                        (1024.0 / long) as f32,
+                    )
+                }
+                _ => img,
+            };
             let label = d
                 .layer(&crate::engine::layers::LayerCmd::Place {
                     img,
@@ -1310,7 +1340,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 })?
                 .unwrap_or_else(|| "Generate".into());
             Ok(vec![text(&format!(
-                "{label}: a new layer on \"{id}\", masked by the selection, {}x{} at ({}, {}). Use view_image to check it; undo or delete the layer to revert.",
+                "{label}: a new layer on \"{id}\", masked by the selection, {}x{} at ({}, {}). Use view_image to check it; undo or delete the layer to revert.{grain_note}",
                 r.w, r.h, r.x, r.y
             ))])
         }
@@ -2520,7 +2550,8 @@ fn all_tools() -> Vec<Value> {
         json!({"name": "generate_place", "description": "Puts a generated picture back as a new pixel layer above the active one, masked by the selection, so nothing outside the selection changes (one history step). Give the rectangle generate_material returned; the picture is scaled to it.",
                "inputSchema": {"type": "object", "properties": rect_props(json!({
                    "png": {"type": "string", "description": "The picture, base64 (PNG, JPEG or WebP)"},
-                   "prompt": {"type": "string", "description": "What was generated; names the layer"}})),
+                   "prompt": {"type": "string", "description": "What was generated; names the layer"},
+                   "match_grain": {"type": "boolean", "description": "For an area longer than about 1400 pixels (the model saw it scaled down): add the fine texture of the photo around the selection, so the result is not softer. Default false."}})),
                    "required": ["png", "x", "y", "width", "height"]}}),
         json!({"name": "pick_color", "description": "The color of one pixel.",
                "inputSchema": {"type": "object", "properties": {"image": image, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}),
@@ -5286,6 +5317,79 @@ mod tests {
                 photo.get(sx + sw / 2, sy + sh / 2)
             );
         }
+    }
+
+    /// RE-3: with `match_grain`, a smooth picture placed over a large area
+    /// gets the fine texture of the photo around the selection; without it
+    /// the area stays smooth; outside the selection nothing changes.
+    #[test]
+    fn a_large_generated_area_can_take_the_photos_grain() {
+        use crate::ops::develop::detail::texture;
+        let (w, h) = (2000usize, 1000usize);
+        let mut photo = Image::new(w, h, [0, 0, 0]);
+        let mut seed = 99u32;
+        for y in 0..h {
+            for x in 0..w {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let n = ((seed >> 24) as i32 - 128) / 6;
+                let base = 110 + (x * 60 / w) as i32;
+                let v = |b: i32| (b + n).clamp(0, 255) as u8;
+                photo.set(x, y, [v(base), v(base + 20), v(base - 20)]);
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("grainy.png");
+        std::fs::write(&path, formats::encode(&photo, Format::Png).unwrap()).unwrap();
+        let smooth = formats::encode(&Image::new(128, 64, [130, 150, 110]), Format::Png).unwrap();
+        let (sx, sy, sw, sh) = (500usize, 200usize, 1000usize, 600usize);
+        let inside = |x: usize, y: usize| {
+            (sx + 20..sx + sw - 20).contains(&x) && (sy + 20..sy + sh - 20).contains(&y)
+        };
+        let ring = |x: usize, y: usize| {
+            !(sx.saturating_sub(40)..sx + sw + 40).contains(&x)
+                || !(sy.saturating_sub(40)..sy + sh + 40).contains(&y)
+        };
+        let mut textures = vec![];
+        for grain in [false, true] {
+            let mut s = Server::new();
+            tool(&mut s, "open_image", json!({"path": &path}));
+            tool(
+                &mut s,
+                "select",
+                json!({"shape": "rectangle", "x": sx, "y": sy, "width": sw, "height": sh}),
+            );
+            let r = tool(
+                &mut s,
+                "generate_place",
+                json!({"png": base64(&smooth), "x": 0, "y": 0, "width": w, "height": h, "match_grain": grain}),
+            );
+            assert_eq!(r["isError"], false, "{r}");
+            assert_eq!(
+                said(&r).contains("grain was matched"),
+                grain,
+                "{}",
+                said(&r)
+            );
+            let img = s.session.image(&s.session.list()[0].0).unwrap();
+            textures.push(texture(&img, &inside));
+            for (x, y) in [
+                (10, 10),
+                (w - 10, h - 10),
+                (sx - 5, sy + 100),
+                (sx + sw + 5, sy + 100),
+            ] {
+                assert_eq!(img.get(x, y), photo.get(x, y), "outside at {x},{y}");
+            }
+        }
+        let around = texture(&photo, &ring);
+        assert!(
+            textures[0] < around * 0.2,
+            "smooth without it: {textures:?} vs {around}"
+        );
+        assert!(
+            (textures[1] - around).abs() <= around * 0.25,
+            "RE-3: within 25 % of the surroundings: {textures:?} vs {around}"
+        );
     }
 
     /// An operation's name used as a tool runs as apply.

@@ -137,32 +137,32 @@ msgstr "生成拡張"
 msgid "New from a description"
 msgstr "説明から新規作成"
 
-#: src/assistant/generative.rs:56
+#: src/assistant/generative.rs:75
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "先に塗りつぶす範囲を選択してください (長方形、投げ縄、被写体を選択…)。そのあと生成塗りつぶしを選びます。"
 
-#: src/assistant/generative.rs:98
+#: src/assistant/generative.rs:119
 msgid "Describe the picture first."
 msgstr "先に画像の説明を入力してください。"
 
-#: src/assistant/generative.rs:217
+#: src/assistant/generative.rs:241
 msgid "Choose at least one side."
 msgstr "少なくとも1辺を選んでください。"
 
-#: src/assistant/generative.rs:296 src/engine/collage.rs:143
+#: src/assistant/generative.rs:320 src/engine/collage.rs:143
 #: src/ui/apply.rs:384 src/ui/mod.rs:6014
 msgid "Square"
 msgstr "正方形"
 
-#: src/assistant/generative.rs:297 src/engine/collage.rs:146
+#: src/assistant/generative.rs:321 src/engine/collage.rs:146
 msgid "Landscape"
 msgstr "横長"
 
-#: src/assistant/generative.rs:298 src/engine/collage.rs:144
+#: src/assistant/generative.rs:322 src/engine/collage.rs:144
 msgid "Portrait"
 msgstr "縦長"
 
-#: src/assistant/generative.rs:299
+#: src/assistant/generative.rs:323
 msgid "Wide"
 msgstr "ワイド"
 
@@ -836,7 +836,7 @@ msgstr "レイヤーを移動"
 msgid "Transform layer"
 msgstr "レイヤーを変形"
 
-#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:254
+#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:262
 msgid "Generate"
 msgstr "生成"
 
@@ -1886,7 +1886,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:260 src/ui/layers_ui.rs:275
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:268 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
 #: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
@@ -2100,12 +2100,12 @@ msgid "Window"
 msgstr "ウィンドウ"
 
 #: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:637
-#: src/ui/generative_ui.rs:141 src/ui/mod.rs:6171
+#: src/ui/generative_ui.rs:144 src/ui/mod.rs:6171
 msgid "Width"
 msgstr "幅"
 
 #: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:640
-#: src/ui/generative_ui.rs:146
+#: src/ui/generative_ui.rs:149
 msgid "Height"
 msgstr "高さ"
 
@@ -2145,19 +2145,19 @@ msgstr "粒子のサイズ"
 msgid "Depth"
 msgstr "深さ"
 
-#: src/ui/apply.rs:502 src/ui/generative_ui.rs:123
+#: src/ui/apply.rs:502 src/ui/generative_ui.rs:126
 msgid "Bottom"
 msgstr "下"
 
-#: src/ui/apply.rs:502 src/ui/generative_ui.rs:121
+#: src/ui/apply.rs:502 src/ui/generative_ui.rs:124
 msgid "Top"
 msgstr "上"
 
-#: src/ui/apply.rs:503 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:234
+#: src/ui/apply.rs:503 src/ui/generative_ui.rs:123 src/ui/text_ui.rs:234
 msgid "Left"
 msgstr "左"
 
-#: src/ui/apply.rs:503 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:236
+#: src/ui/apply.rs:503 src/ui/generative_ui.rs:125 src/ui/text_ui.rs:236
 msgid "Right"
 msgstr "右"
 
@@ -2574,7 +2574,7 @@ msgid "Layout"
 msgstr "レイアウト"
 
 #: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:143
-#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
+#: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "カスタム"
 
@@ -2610,7 +2610,7 @@ msgstr "作成"
 msgid "Collage {n}"
 msgstr "コラージュ {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:127
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:5996 src/ui/mod.rs:6210 src/ui/text_ui.rs:218
 msgid "Size"
 msgstr "サイズ"
@@ -3127,75 +3127,83 @@ msgstr "標準"
 msgid "High"
 msgstr "強"
 
-#: src/ui/generative_ui.rs:96
+#: src/ui/generative_ui.rs:99
 msgid "What should be there?"
 msgstr "何を描きますか?"
 
-#: src/ui/generative_ui.rs:97
+#: src/ui/generative_ui.rs:100
 msgid "Empty: fill in naturally, matching the surroundings"
 msgstr "空欄: 周囲になじむように自然に補います"
 
-#: src/ui/generative_ui.rs:100
+#: src/ui/generative_ui.rs:103
 msgid "What should the new area show? (optional)"
 msgstr "新しい領域に何を表示しますか? (省略可)"
 
-#: src/ui/generative_ui.rs:101
+#: src/ui/generative_ui.rs:104
 msgid "Empty: continue the picture"
 msgstr "空欄: 画像の続きを描きます"
 
-#: src/ui/generative_ui.rs:104
+#: src/ui/generative_ui.rs:107
 msgid "Describe the picture"
 msgstr "画像の説明"
 
-#: src/ui/generative_ui.rs:105
+#: src/ui/generative_ui.rs:108
 msgid "A red fox in fresh snow at dawn"
 msgstr "夜明けの新雪の上の赤いキツネ"
 
-#: src/ui/generative_ui.rs:110
+#: src/ui/generative_ui.rs:113
 msgid "Pixels to add"
 msgstr "追加するピクセル数"
 
-#: src/ui/generative_ui.rs:119
+#: src/ui/generative_ui.rs:122
 msgid "On"
 msgstr "オン"
 
-#: src/ui/generative_ui.rs:132
+#: src/ui/generative_ui.rs:135
 msgid "{name} {w} × {h}"
 msgstr "{name} {w} × {h}"
 
-#: src/ui/generative_ui.rs:197
+#: src/ui/generative_ui.rs:170
+msgid "Match the photo's grain in a large area"
+msgstr "広い範囲で写真の粒子に合わせる"
+
+#: src/ui/generative_ui.rs:171
+msgid "The picture model works at about 1024 pixels. In a larger area, this adds the fine texture of the photo around it, so the result is not softer than the rest."
+msgstr "画像モデルは約1024ピクセルで動作します。広い範囲では、周囲の写真の細かなテクスチャを加えて、結果がほかの部分より柔らかくならないようにします。"
+
+#: src/ui/generative_ui.rs:205
 msgid "The picture model stopped without a picture."
 msgstr "画像モデルが画像を返さずに停止しました。"
 
-#: src/ui/generative_ui.rs:214
+#: src/ui/generative_ui.rs:222
 msgid "The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo."
 msgstr "画像モデルは約1024ピクセルで動作するため、この広い範囲は写真のほかの部分より柔らかくなります。"
 
-#: src/ui/generative_ui.rs:248
+#: src/ui/generative_ui.rs:256
 msgid "Generating with {model}…"
 msgstr "{model} で生成中…"
 
-#: src/ui/generative_ui.rs:309
+#: src/ui/generative_ui.rs:318
 msgid "No picture is open."
 msgstr "開いている画像がありません。"
 
-#: src/ui/generative_ui.rs:318
+#: src/ui/generative_ui.rs:327
 msgid "Select the new area"
 msgstr "新しい領域を選択"
 
-#: src/ui/generative_ui.rs:328
+#: src/ui/generative_ui.rs:337
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr "1 辺を 1 から {max} ピクセルの間で指定してください。"
 
-#: src/ui/generative_ui.rs:335 src/ui/mod.rs:2549
+#: src/ui/generative_ui.rs:344 src/ui/mod.rs:2549
 msgid "Untitled {n}"
 msgstr "名称未設定 {n}"
 
-#: src/ui/generative_ui.rs:341
+#: src/ui/generative_ui.rs:350
 msgid "There is no room for a picture that size."
 msgstr "そのサイズの画像を置く余地がありません。"
 
-#: src/ui/generative_ui.rs:420
+#: src/ui/generative_ui.rs:429
 msgid "The picture was closed."
 msgstr "画像が閉じられました。"
 

@@ -137,32 +137,32 @@ msgstr "生成式扩展"
 msgid "New from a description"
 msgstr "根据描述新建"
 
-#: src/assistant/generative.rs:56
+#: src/assistant/generative.rs:75
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr "请先选好要填充的区域（矩形、套索或“选择主体…”），再选择“生成式填充”。"
 
-#: src/assistant/generative.rs:98
+#: src/assistant/generative.rs:119
 msgid "Describe the picture first."
 msgstr "请先描述图片。"
 
-#: src/assistant/generative.rs:217
+#: src/assistant/generative.rs:241
 msgid "Choose at least one side."
 msgstr "请至少选择一边。"
 
-#: src/assistant/generative.rs:296 src/engine/collage.rs:143
+#: src/assistant/generative.rs:320 src/engine/collage.rs:143
 #: src/ui/apply.rs:384 src/ui/mod.rs:6014
 msgid "Square"
 msgstr "正方形"
 
-#: src/assistant/generative.rs:297 src/engine/collage.rs:146
+#: src/assistant/generative.rs:321 src/engine/collage.rs:146
 msgid "Landscape"
 msgstr "横向"
 
-#: src/assistant/generative.rs:298 src/engine/collage.rs:144
+#: src/assistant/generative.rs:322 src/engine/collage.rs:144
 msgid "Portrait"
 msgstr "纵向"
 
-#: src/assistant/generative.rs:299
+#: src/assistant/generative.rs:323
 msgid "Wide"
 msgstr "宽幅"
 
@@ -836,7 +836,7 @@ msgstr "移动图层"
 msgid "Transform layer"
 msgstr "变换图层"
 
-#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:254
+#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:262
 msgid "Generate"
 msgstr "生成"
 
@@ -1886,7 +1886,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:260 src/ui/layers_ui.rs:275
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:268 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
 #: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
@@ -2100,12 +2100,12 @@ msgid "Window"
 msgstr "窗口"
 
 #: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:637
-#: src/ui/generative_ui.rs:141 src/ui/mod.rs:6171
+#: src/ui/generative_ui.rs:144 src/ui/mod.rs:6171
 msgid "Width"
 msgstr "宽度"
 
 #: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:640
-#: src/ui/generative_ui.rs:146
+#: src/ui/generative_ui.rs:149
 msgid "Height"
 msgstr "高度"
 
@@ -2145,19 +2145,19 @@ msgstr "颗粒大小"
 msgid "Depth"
 msgstr "深度"
 
-#: src/ui/apply.rs:502 src/ui/generative_ui.rs:123
+#: src/ui/apply.rs:502 src/ui/generative_ui.rs:126
 msgid "Bottom"
 msgstr "下"
 
-#: src/ui/apply.rs:502 src/ui/generative_ui.rs:121
+#: src/ui/apply.rs:502 src/ui/generative_ui.rs:124
 msgid "Top"
 msgstr "上"
 
-#: src/ui/apply.rs:503 src/ui/generative_ui.rs:120 src/ui/text_ui.rs:234
+#: src/ui/apply.rs:503 src/ui/generative_ui.rs:123 src/ui/text_ui.rs:234
 msgid "Left"
 msgstr "左"
 
-#: src/ui/apply.rs:503 src/ui/generative_ui.rs:122 src/ui/text_ui.rs:236
+#: src/ui/apply.rs:503 src/ui/generative_ui.rs:125 src/ui/text_ui.rs:236
 msgid "Right"
 msgstr "右"
 
@@ -2574,7 +2574,7 @@ msgid "Layout"
 msgstr "布局"
 
 #: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:143
-#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
+#: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "自定义"
 
@@ -2610,7 +2610,7 @@ msgstr "创建"
 msgid "Collage {n}"
 msgstr "拼贴 {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:127
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:5996 src/ui/mod.rs:6210 src/ui/text_ui.rs:218
 msgid "Size"
 msgstr "大小"
@@ -3127,75 +3127,83 @@ msgstr "标准"
 msgid "High"
 msgstr "高"
 
-#: src/ui/generative_ui.rs:96
+#: src/ui/generative_ui.rs:99
 msgid "What should be there?"
 msgstr "这里应该是什么？"
 
-#: src/ui/generative_ui.rs:97
+#: src/ui/generative_ui.rs:100
 msgid "Empty: fill in naturally, matching the surroundings"
 msgstr "留空：按周围自然填补"
 
-#: src/ui/generative_ui.rs:100
+#: src/ui/generative_ui.rs:103
 msgid "What should the new area show? (optional)"
 msgstr "新区域应显示什么？（可选）"
 
-#: src/ui/generative_ui.rs:101
+#: src/ui/generative_ui.rs:104
 msgid "Empty: continue the picture"
 msgstr "留空：延续图片"
 
-#: src/ui/generative_ui.rs:104
+#: src/ui/generative_ui.rs:107
 msgid "Describe the picture"
 msgstr "描述图片"
 
-#: src/ui/generative_ui.rs:105
+#: src/ui/generative_ui.rs:108
 msgid "A red fox in fresh snow at dawn"
 msgstr "黎明时分，一只红狐站在新雪中"
 
-#: src/ui/generative_ui.rs:110
+#: src/ui/generative_ui.rs:113
 msgid "Pixels to add"
 msgstr "要添加的像素"
 
-#: src/ui/generative_ui.rs:119
+#: src/ui/generative_ui.rs:122
 msgid "On"
 msgstr "开"
 
-#: src/ui/generative_ui.rs:132
+#: src/ui/generative_ui.rs:135
 msgid "{name} {w} × {h}"
 msgstr "{name} {w} × {h}"
 
-#: src/ui/generative_ui.rs:197
+#: src/ui/generative_ui.rs:170
+msgid "Match the photo's grain in a large area"
+msgstr "在大区域中匹配照片的颗粒"
+
+#: src/ui/generative_ui.rs:171
+msgid "The picture model works at about 1024 pixels. In a larger area, this adds the fine texture of the photo around it, so the result is not softer than the rest."
+msgstr "图片模型大约以 1024 像素工作。在较大的区域中，这会加入周围照片的细腻纹理，使结果不会比其余部分更柔和。"
+
+#: src/ui/generative_ui.rs:205
 msgid "The picture model stopped without a picture."
 msgstr "图片模型没有给出图片就停止了。"
 
-#: src/ui/generative_ui.rs:214
+#: src/ui/generative_ui.rs:222
 msgid "The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo."
 msgstr "图片模型大约以 1024 像素工作，所以这块较大的区域会比照片其余部分更柔和。"
 
-#: src/ui/generative_ui.rs:248
+#: src/ui/generative_ui.rs:256
 msgid "Generating with {model}…"
 msgstr "正在用 {model} 生成…"
 
-#: src/ui/generative_ui.rs:309
+#: src/ui/generative_ui.rs:318
 msgid "No picture is open."
 msgstr "没有打开的图片。"
 
-#: src/ui/generative_ui.rs:318
+#: src/ui/generative_ui.rs:327
 msgid "Select the new area"
 msgstr "选择新区域"
 
-#: src/ui/generative_ui.rs:328
+#: src/ui/generative_ui.rs:337
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr "请选择每边 1 到 {max} 像素的大小。"
 
-#: src/ui/generative_ui.rs:335 src/ui/mod.rs:2549
+#: src/ui/generative_ui.rs:344 src/ui/mod.rs:2549
 msgid "Untitled {n}"
 msgstr "未命名 {n}"
 
-#: src/ui/generative_ui.rs:341
+#: src/ui/generative_ui.rs:350
 msgid "There is no room for a picture that size."
 msgstr "没有足够空间放下这么大的图片。"
 
-#: src/ui/generative_ui.rs:420
+#: src/ui/generative_ui.rs:429
 msgid "The picture was closed."
 msgstr "图片已关闭。"
 
