@@ -171,6 +171,21 @@ impl Style {
         self.outline == 0 && self.shadow == 0 && self.plate == 0
     }
 
+    /// The ready-made style `k` (an index into [`Style::READY`]) for text of
+    /// color `text`: its outline and plate in the opposite of the text's color
+    /// (black around light letters, white around dark ones), so that whatever
+    /// the text color is, the style shows (a fixed black outline round black
+    /// text, or a white plate behind white text, shows nothing).
+    pub fn ready_for(k: usize, text: Rgb) -> Style {
+        let mut s = Style::READY[k.min(Style::READY.len() - 1)].1;
+        let light =
+            0.299 * text[0] as f32 + 0.587 * text[1] as f32 + 0.114 * text[2] as f32 > 140.0;
+        let against = if light { [0, 0, 0] } else { [255, 255, 255] };
+        s.outline_color = against;
+        s.plate_color = against;
+        s
+    }
+
     /// Ready-made styles: name, and what they set.
     pub const READY: [(&'static str, Style); 5] = [
         (
@@ -1000,6 +1015,32 @@ mod tests {
             TextSpec::from_json(&serde_json::json!({"outline": 500, "shadow": 900}), &t).unwrap();
         assert_eq!((big.style.outline, big.style.shadow), (30, 100));
         assert!(TextSpec::from_json(&serde_json::json!({"plate_color": "red"}), &t).is_err());
+    }
+
+    /// UX-298: a ready-made style shows for any text color: its outline and
+    /// plate are the opposite of the text.
+    #[test]
+    fn a_ready_made_style_contrasts_with_the_text_color() {
+        for (k, (_, base)) in Style::READY.iter().enumerate() {
+            for (text, against) in [
+                ([0, 0, 0], [255, 255, 255]),
+                ([30, 40, 90], [255, 255, 255]),
+                ([255, 255, 255], [0, 0, 0]),
+                ([240, 220, 120], [0, 0, 0]),
+            ] {
+                let s = Style::ready_for(k, text);
+                assert_eq!(
+                    (s.outline, s.shadow, s.plate),
+                    (base.outline, base.shadow, base.plate),
+                    "{k}: the amounts are the style's"
+                );
+                assert_eq!(s.outline_color, against, "{k} {text:?}");
+                assert_eq!(s.plate_color, against, "{k} {text:?}");
+            }
+        }
+        // Each is still a distinct, non-plain style (the plain one stays plain).
+        assert!(Style::ready_for(0, [0, 0, 0]).is_plain());
+        assert!(!Style::ready_for(1, [0, 0, 0]).is_plain());
     }
 
     #[test]

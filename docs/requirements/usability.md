@@ -2306,7 +2306,10 @@ issues closed).
   plate behind it (strength and color), for a meme's caption, a label or a
   badge. The text dialog's Style choice sets ready-made ones (Plain, Outlined,
   Shadow, Label, Sticker; Custom when changed by hand); "Style details" opens
-  the three parts with their sliders and colors, closed until wanted so the
+  the three parts with their sliders and colors (a ready-made style takes its
+  outline and plate color from the text's: the opposite of it, black around
+  light letters and white around dark ones, so it shows whatever the text color
+  is; #505), closed until wanted so the
   dialog fits a short window, and OK and Cancel stay in sight below what
   scrolls. The layer stays editable text (the style is kept in the session and
   by `set_text`), the assistant's `add_text` and `set_text` take `outline`,

@@ -241,14 +241,18 @@ impl App {
                                 ui.end_row();
                                 // UX-298: outline, shadow and a plate behind.
                                 ui.label(tr("Style"));
+                                // (each in the colors that show against the text)
+                                let ready = |k: usize| crate::text::Style::ready_for(k, e.spec.color);
                                 let current = crate::text::Style::READY
                                     .iter()
-                                    .find(|(_, st)| *st == e.spec.style)
-                                    .map_or(tr("Custom"), |(n, _)| tr(n));
+                                    .enumerate()
+                                    .find(|(k, _)| ready(*k) == e.spec.style)
+                                    .map_or(tr("Custom"), |(_, (n, _))| tr(n));
                                 let combo = egui::ComboBox::from_id_salt("text-style")
                                     .selected_text(current)
                                     .show_ui(ui, |ui| {
-                                        for (name, st) in crate::text::Style::READY {
+                                        for (k, (name, _)) in crate::text::Style::READY.iter().enumerate() {
+                                            let st = crate::text::Style::ready_for(k, e.spec.color);
                                             if ui.selectable_label(e.spec.style == st, tr(name)).clicked() {
                                                 e.spec.style = st;
                                             }
