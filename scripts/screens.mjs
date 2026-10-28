@@ -41,5 +41,31 @@ export const screens = [
     },
   },
   { name: "adjust-menu-light", theme: "light", steps: async (d) => { await sample(d); await d("click('Adjust')"); } },
+  {
+    name: "light-panel-histogram",
+    steps: async (d) => {
+      await sample(d);
+      await d("key('Ctrl+K')");
+      await d("type('Light')");
+      await d("key('Enter')");
+    },
+  },
+  {
+    name: "color-mixer-panel",
+    steps: async (d) => {
+      await sample(d);
+      await d("key('Ctrl+K')");
+      await d("type('Color mixer')");
+      await d("key('Enter')");
+    },
+  },
+  {
+    name: "gradient-selection-dialog",
+    steps: async (d) => {
+      await sample(d);
+      await d("click('Select')");
+      await d("click('Gradient…')");
+    },
+  },
   { name: "phone", view: { width: 390, height: 800 }, steps: sample },
 ];
