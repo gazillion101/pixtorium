@@ -123,7 +123,7 @@ impl App {
         }
         egui::Modal::new(egui::Id::new("export")).show(ctx, |ui| {
             // UX-310: a narrow window holds the dialog: its rows wrap.
-            ui.set_max_width((ctx.content_rect().width() - 40.0).max(240.0));
+            widgets::fit_narrow(ui, ctx);
             ui.heading(tr("Export"));
             ui.label(
                 RichText::new(tr(

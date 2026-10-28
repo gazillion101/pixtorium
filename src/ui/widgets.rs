@@ -685,3 +685,9 @@ mod small_text_tests {
         assert!(small >= 0.85 * body, "small {small} against body {body}");
     }
 }
+
+/// UX-310: a dialog in a narrow window is at most the window's width less a
+/// margin (its rows wrap), not the width of its widest row.
+pub fn fit_narrow(ui: &mut egui::Ui, ctx: &egui::Context) {
+    ui.set_max_width((ctx.content_rect().width() - 40.0).max(240.0));
+}

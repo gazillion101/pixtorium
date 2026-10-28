@@ -1414,6 +1414,58 @@ fn export_fits_a_narrow_window() {
     assert!(bad.is_empty(), "outside a 390-point window: {bad:#?}");
 }
 
+/// UX-310: the dialogs of the web editor hold in a phone-width window: every
+/// control a dialog adds lies inside it (menus opened wide, then the window
+/// narrowed). Batch convert is the desktop's and is left out.
+#[test]
+fn dialogs_fit_a_narrow_window() {
+    use egui::accesskit::Role;
+    let paths: &[&[&str]] = &[
+        &["File", "Export…"],
+        &["File", "New collage…"],
+        &["File", "New…"],
+        &["Image", "Size…"],
+        &["Image", "Canvas size"],
+        &["Select", "Color Range…"],
+        &["Select", "Gradient…"],
+        &["View", "Add guide…"],
+    ];
+    let mut bad = Vec::new();
+    for path in paths {
+        let mut r = start(&[("a.png", 80, 60)], "");
+        let key = |r: &Run| -> Vec<(String, egui::Rect)> {
+            r.h.query_all_by(|n| {
+                matches!(
+                    n.role(),
+                    Role::Button | Role::ComboBox | Role::Slider | Role::CheckBox | Role::TextInput
+                )
+            })
+            .map(|n| {
+                (
+                    format!("{:?}", n.accesskit_node().label().unwrap_or_default()),
+                    n.rect(),
+                )
+            })
+            .collect()
+        };
+        let before = key(&r);
+        menu(&mut r, path[0], &path[1..]);
+        r.h.set_size(egui::vec2(390.0, 800.0));
+        r.h.run_steps(12);
+        let after = key(&r);
+        for (name, rect) in &after {
+            let was = before.iter().any(|(n, _)| n == name);
+            if !was && (rect.min.x < -1.0 || rect.max.x > 391.0) {
+                bad.push(format!("{path:?}: {name} {rect:?}"));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "controls outside a 390-point window: {bad:#?}"
+    );
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

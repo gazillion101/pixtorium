@@ -53,6 +53,7 @@ impl App {
     pub(super) fn collage_dialog(&mut self, ctx: &egui::Context, mut st: Box<State>) {
         let mut result = None;
         egui::Modal::new(egui::Id::new("collage")).show(ctx, |ui| {
+            super::widgets::fit_narrow(ui, ctx);
             widgets::tall(ui, |ui| {
                 ui.heading(tr("New collage"));
                 ui.label(

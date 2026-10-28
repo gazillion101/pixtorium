@@ -625,7 +625,7 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
             let (w0, h0) = env.img_size;
             let (mut w, mut h) = p.new_size;
             if cmd == New {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     for (pw, ph, label) in [
                         (640, 480, "640×480"),
                         (1024, 768, "1024×768"),

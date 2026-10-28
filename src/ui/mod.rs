@@ -6643,6 +6643,7 @@ impl App {
                 // OK or Cancel (Enter, Esc).
                 let mut done = None;
                 egui::Modal::new(egui::Id::new("color-range")).show(ctx, |ui| {
+                    widgets::fit_narrow(ui, ctx);
                     ui.heading(tr("Color Range"));
                     ui.label(
                         RichText::new(tr(
@@ -6682,6 +6683,7 @@ impl App {
                 // UX-306: linear or radial, its sliders, OK or Cancel (Enter, Esc).
                 let mut done = None;
                 egui::Modal::new(egui::Id::new("gradient-selection")).show(ctx, |ui| {
+                    widgets::fit_narrow(ui, ctx);
                     ui.heading(tr("Gradient selection"));
                     ui.label(
                         RichText::new(tr(

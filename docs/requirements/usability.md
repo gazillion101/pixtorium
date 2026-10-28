@@ -2384,8 +2384,10 @@ issues closed).
   less a margin, its Format choices wrap onto more lines, and every control
   (the Export button too) lies inside the window. Finding: at 390 points the
   dialog was wider than the window, centered, so its left labels and the
-  Export button were cut off. Test: at 390 points wide no control of the
-  dialog lies outside the window.
+  Export button were cut off. The same holds for New collage (its templates wrap), New
+  (its sizes wrap), Color Range and Gradient. Batch convert, which is the
+  desktop's, is not held to it. Test: at 390 points wide no control of these
+  dialogs lies outside the window.
 
 - **UX-309 A short description in a narrow window.** When the window is
   narrower than 600 points (a phone), an operation panel's description is
