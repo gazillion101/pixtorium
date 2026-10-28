@@ -147,6 +147,7 @@ def download(tag, d):
       <p class="badge">{m('dl.badge', version=v)}</p>
       <h1>{m('dl.h1')}</h1>
       <p class="lead">{m('dl.lead')}</p>
+      <p class="muted">{m('dl.ahead')}</p>
     </section>
     <section class="wrap">
 {"".join(rows)}    </section>

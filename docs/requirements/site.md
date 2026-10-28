@@ -355,6 +355,12 @@ Japanese.
   as many questions as the page shows and no markup in the text; `llms.txt`
   names every landing page and every question and links only pages that exist.
 
+- **W-41 The download page says when the browser is ahead.** While the
+  editor in the browser has features the installers do not, a line under the
+  lead says so ("a little ahead of these installers … newer installers are on
+  the way"), in every language. It is removed when new installers are
+  published (`dl.ahead` in site/i18n and its line in scripts/download_page.py).
+
 - **W-36 Choosing the language.** The top bar has a language menu (a
   `<details>` element: it works without script, and `site/lang.js` also closes it
   on Escape, returning focus to its summary, on a click outside it and when
