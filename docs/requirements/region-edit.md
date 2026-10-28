@@ -6,12 +6,17 @@ code. Outside the formal spec until it changes a layer rule.
 
 ## What exists
 
-An agent or the assistant can already edit one area: `generate_material`
-gives the area around the selection (at most 1024 pixels across) and its
-mask, the picture model edits it, `generate_place` puts the result back as a
-layer masked by the selection (AS-30, L-90). The rest of the photo is not
-touched. What is missing is a plain command for a person, and detail at the
-photo's own resolution inside a large selection.
+Edit › Generative fill… (AS-89) already is the command for a person: with a
+selection it asks "What should be there?", sends the area and its mask to
+the picture model chosen under Pictures (AS-31), and places the result as a
+layer masked by the selection, one History step (AS-30). Agents get the two
+halves, `generate_material` and `generate_place` (AS-33). The rest of the
+photo is not touched, and a test shows it on a 24 MP picture (RE-2).
+
+Decided by the owner (2026-10-28): the first version keeps the user's own
+picture model (no on-device model) and places the model's result at the
+model's resolution, saying so (RE-3 as "A"). Carrying the photo's own detail
+over (RE-3 in full) is a follow-up.
 
 ## Requirements
 

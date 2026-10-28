@@ -5258,7 +5258,7 @@ mod tests {
             }
             changed
         };
-        for feather in [feather] {
+        {
             let mut s = Server::new();
             tool(&mut s, "open_image", json!({"path": &path}));
             tool(
