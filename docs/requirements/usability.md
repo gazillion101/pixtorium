@@ -2379,6 +2379,14 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-310 Export fits a narrow window.** File › Export holds in a window as
+  narrow as a phone's (390 points): the dialog is at most the window's width
+  less a margin, its Format choices wrap onto more lines, and every control
+  (the Export button too) lies inside the window. Finding: at 390 points the
+  dialog was wider than the window, centered, so its left labels and the
+  Export button were cut off. Test: at 390 points wide no control of the
+  dialog lies outside the window.
+
 - **UX-309 A short description in a narrow window.** When the window is
   narrower than 600 points (a phone), an operation panel's description is
   its first sentence (or its first 110 characters), with a More button that

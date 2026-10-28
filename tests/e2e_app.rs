@@ -1384,6 +1384,36 @@ fn a_narrow_window_fits_the_blend_row() {
     );
 }
 
+/// UX-310: File › Export fits a phone-width window: every control of the
+/// dialog lies inside it.
+#[test]
+fn export_fits_a_narrow_window() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    r.h.set_size(egui::vec2(390.0, 800.0));
+    r.h.run_steps(4);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Export preset");
+    let mut bad = Vec::new();
+    for n in r.h.query_all_by(|n| {
+        matches!(
+            n.role(),
+            egui::accesskit::Role::Button
+                | egui::accesskit::Role::ComboBox
+                | egui::accesskit::Role::Slider
+                | egui::accesskit::Role::CheckBox
+        )
+    }) {
+        let rect = n.rect();
+        let name = n.accesskit_node().label().unwrap_or_default().to_string();
+        // The dialog's own controls (the editor behind it is not the point).
+        if rect.min.y > 130.0 && rect.max.y < 700.0 && (rect.min.x < 0.0 || rect.max.x > 390.0) {
+            bad.push(format!("{name:?} {rect:?}"));
+        }
+    }
+    assert!(bad.is_empty(), "outside a 390-point window: {bad:#?}");
+}
+
 /// UX-122: Delete clears the selected area: white on the bottom
 /// layer, transparent above it; with no selection it says so; Cut is in Edit.
 #[test]

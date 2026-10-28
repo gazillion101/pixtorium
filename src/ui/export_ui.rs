@@ -122,6 +122,8 @@ impl App {
             result = Some(true);
         }
         egui::Modal::new(egui::Id::new("export")).show(ctx, |ui| {
+            // UX-310: a narrow window holds the dialog: its rows wrap.
+            ui.set_max_width((ctx.content_rect().width() - 40.0).max(240.0));
             ui.heading(tr("Export"));
             ui.label(
                 RichText::new(tr(
@@ -152,7 +154,7 @@ impl App {
                     widgets::named_combo(combo.response, tr("Export preset"));
                     ui.end_row();
                     ui.label(tr("Format"));
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         for f in FORMATS {
                             ui.selectable_value(&mut e.format, f, f.ui_description());
                         }
