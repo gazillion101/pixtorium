@@ -76,4 +76,14 @@ export const screens = [
     },
   },
   { name: "phone", view: { width: 390, height: 800 }, steps: sample },
+  {
+    name: "phone-light-panel",
+    view: { width: 390, height: 800 },
+    steps: async (d) => {
+      await sample(d);
+      await d("key('Ctrl+K')");
+      await d("type('Light')");
+      await d("key('Enter')");
+    },
+  },
 ];
