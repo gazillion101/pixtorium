@@ -441,6 +441,7 @@ impl Entry {
                 ),
                 "upscale" => nc_("search words", "resize upscale enlarge super resolution"),
                 "vibrance" => nc_("search words", "saturation colorful"),
+                "color_mixer" => nc_("search words", "hsl blues sky greens foliage"),
                 "mosaic" => nc_("search words", "pixelate pixelated pixels blocks"),
                 "frame" => nc_(
                     "search words",

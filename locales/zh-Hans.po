@@ -570,59 +570,59 @@ msgstr "双通道的 gamma 已停用；请使用色阶或曲线"
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "这张图片没有显示 JPEG 方块网格，因此没有可去除的方块。"
 
-#: src/engine/catalog.rs:2103
+#: src/engine/catalog.rs:2104
 msgid "resize: give width, height or both"
 msgstr "调整大小：请给出宽度、高度或两者"
 
-#: src/engine/catalog.rs:2119
+#: src/engine/catalog.rs:2120
 msgid "resize: {w}x{h} is too large"
 msgstr "调整大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2139
+#: src/engine/catalog.rs:2140
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "画布大小：{w}x{h} 会使画布消失"
 
-#: src/engine/catalog.rs:2146
+#: src/engine/catalog.rs:2147
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "画布大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2197
+#: src/engine/catalog.rs:2198
 msgid "border: {w}x{h} is too large"
 msgstr "边框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2212
+#: src/engine/catalog.rs:2213
 msgid "rotate: the result would be too large"
 msgstr "旋转：结果会太大"
 
-#: src/engine/catalog.rs:2244
+#: src/engine/catalog.rs:2245
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "裁剪：{rect} 超出了 {w}x{h} 的图片"
 
-#: src/engine/catalog.rs:2251 src/engine/catalog.rs:2283
+#: src/engine/catalog.rs:2252 src/engine/catalog.rs:2284
 msgid "crop: too large"
 msgstr "裁剪：太大"
 
-#: src/engine/catalog.rs:2365
+#: src/engine/catalog.rs:2366
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "没有可绘制的内容：宽度为 0 且没有填充"
 
-#: src/engine/catalog.rs:2429
+#: src/engine/catalog.rs:2430
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "无法让最底层的内部透明：请为“内部”选择“填充”或“保留”，或在其上方的图层中操作。"
 
-#: src/engine/catalog.rs:2487
+#: src/engine/catalog.rs:2488
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "相框：请选择相框或衬纸（什么都不选，或图片小于 32 像素时，没有可绘制的内容）"
 
-#: src/engine/catalog.rs:2494
+#: src/engine/catalog.rs:2495
 msgid "frame: {w}x{h} is too large"
 msgstr "相框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2661
+#: src/engine/catalog.rs:2662
 msgid "remove object: the selection is empty"
 msgstr "移除对象：选区为空"
 
-#: src/engine/catalog.rs:2698
+#: src/engine/catalog.rs:2699
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "“移除对象”需要桌面版（它在这台电脑上运行模型）。"
 
@@ -670,11 +670,11 @@ msgstr "一宽两窄在下"
 msgid "Story"
 msgstr "快拍"
 
-#: src/engine/develop.rs:641
+#: src/engine/develop.rs:672
 msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
 msgstr "放大（AI）需要桌面版应用（它会在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:694
+#: src/engine/develop.rs:725
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
 msgstr "镜头模糊需要桌面版应用（它会在这台电脑上运行模型）。"
 
@@ -727,7 +727,7 @@ msgid "{name} copy"
 msgstr "{name} 副本"
 
 #: src/engine/layers.rs:1694 src/ui/layers_ui.rs:717 src/ui/mod.rs:5398
-#: src/ui/mod.rs:7605 src/ui/shell.rs:773
+#: src/ui/mod.rs:7605 src/ui/shell.rs:774
 msgid "New layer"
 msgstr "新建图层"
 
@@ -737,12 +737,12 @@ msgid "Paste"
 msgstr "粘贴"
 
 #: src/engine/layers.rs:1696 src/ui/layers_ui.rs:729 src/ui/mod.rs:5399
-#: src/ui/mod.rs:7606 src/ui/shell.rs:779
+#: src/ui/mod.rs:7606 src/ui/shell.rs:780
 msgid "Duplicate layer"
 msgstr "复制图层"
 
 #: src/engine/layers.rs:1697 src/ui/layers_ui.rs:761 src/ui/mod.rs:5400
-#: src/ui/shell.rs:785
+#: src/ui/shell.rs:786
 msgid "Delete layer"
 msgstr "删除图层"
 
@@ -751,12 +751,12 @@ msgid "Layer order"
 msgstr "图层顺序"
 
 #: src/engine/layers.rs:1701 src/ui/layers_ui.rs:750 src/ui/mod.rs:5437
-#: src/ui/shell.rs:839
+#: src/ui/shell.rs:840
 msgid "Merge down"
 msgstr "向下合并"
 
 #: src/engine/layers.rs:1702 src/ui/layers_ui.rs:757 src/ui/mod.rs:5442
-#: src/ui/shell.rs:845
+#: src/ui/shell.rs:846
 msgid "Flatten image"
 msgstr "拼合图像"
 
@@ -776,7 +776,7 @@ msgstr "重命名图层"
 msgid "Layer opacity"
 msgstr "图层不透明度"
 
-#: src/engine/layers.rs:1707 src/ui/shell.rs:1356
+#: src/engine/layers.rs:1707 src/ui/shell.rs:1357
 msgid "Blend mode"
 msgstr "混合模式"
 
@@ -1845,7 +1845,7 @@ msgid "Make a selection first (Select > Subject works well), then refine its edg
 msgstr "请先建立选区（“选择 > 主体”效果不错），再优化边缘。"
 
 #: src/ui/ai_ui.rs:185 src/ui/mod.rs:5359 src/ui/mod.rs:5425
-#: src/ui/shell.rs:809
+#: src/ui/shell.rs:810
 msgid "Refine edge"
 msgstr "优化边缘"
 
@@ -1882,7 +1882,7 @@ msgstr "{done} / {total} MB"
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5859
 #: src/ui/mod.rs:5871 src/ui/mod.rs:6075 src/ui/mod.rs:6570 src/ui/mod.rs:6612
 #: src/ui/mod.rs:6648 src/ui/mod.rs:6680 src/ui/mod.rs:6710 src/ui/mod.rs:7444
-#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:360
+#: src/ui/shell.rs:1463 src/ui/shell.rs:1471 src/ui/text_ui.rs:360
 msgid "Cancel"
 msgstr "取消"
 
@@ -2090,12 +2090,12 @@ msgstr "方块大小"
 msgid "Window"
 msgstr "窗口"
 
-#: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:627
+#: src/ui/apply.rs:373 src/ui/apply.rs:642 src/ui/catalog_ui.rs:628
 #: src/ui/generative_ui.rs:141 src/ui/mod.rs:6118
 msgid "Width"
 msgstr "宽度"
 
-#: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:630
+#: src/ui/apply.rs:378 src/ui/apply.rs:647 src/ui/catalog_ui.rs:631
 #: src/ui/generative_ui.rs:146
 msgid "Height"
 msgstr "高度"
@@ -2156,7 +2156,7 @@ msgstr "右"
 msgid "⇄ Swap colors"
 msgstr "⇄ 交换颜色"
 
-#: src/ui/apply.rs:531 src/ui/commands.rs:322 src/ui/shell.rs:1651
+#: src/ui/apply.rs:531 src/ui/commands.rs:322 src/ui/shell.rs:1652
 msgid "Pattern"
 msgstr "图案"
 
@@ -2204,7 +2204,7 @@ msgstr "波浪"
 msgid "Counter-clockwise; negative turns clockwise"
 msgstr "逆时针；负值为顺时针"
 
-#: src/ui/apply.rs:654 src/ui/catalog_ui.rs:634
+#: src/ui/apply.rs:654 src/ui/catalog_ui.rs:635
 msgid "Keep proportions"
 msgstr "保持比例"
 
@@ -2528,27 +2528,27 @@ msgstr "应用 3D 颜色查找表，例如胶片模拟或 .cube 文件中的调�
 msgid "Straightens a quadrilateral into a rectangle, for example a document, painting or screen photographed at an angle, given its four corners clockwise from the top left. The result is that region, flat."
 msgstr "把四边形拉直成矩形，例如斜着拍摄的文档、画作或屏幕，四个角按从左上角起顺时针的顺序给出。结果是平整的该区域。"
 
-#: src/ui/catalog_ui.rs:314
+#: src/ui/catalog_ui.rs:315
 msgid "Running paint"
 msgstr "流动的颜料"
 
-#: src/ui/catalog_ui.rs:691 src/ui/catalog_ui.rs:764 src/ui/catalog_ui.rs:771
+#: src/ui/catalog_ui.rs:692 src/ui/catalog_ui.rs:765 src/ui/catalog_ui.rs:772
 msgid "Auto"
 msgstr "自动"
 
-#: src/ui/catalog_ui.rs:692
+#: src/ui/catalog_ui.rs:693
 msgid "Black and white points at the darkest and brightest values"
 msgstr "黑点和白点设在最暗和最亮的值"
 
-#: src/ui/catalog_ui.rs:836
+#: src/ui/catalog_ui.rs:837
 msgid "Choose an open image…"
 msgstr "选择已打开的图片…"
 
-#: src/ui/catalog_ui.rs:856
+#: src/ui/catalog_ui.rs:857
 msgid "Open another image first"
 msgstr "请先打开另一张图片"
 
-#: src/ui/catalog_ui.rs:907
+#: src/ui/catalog_ui.rs:908
 msgid "Expected {hint}"
 msgstr "应为 {hint}"
 
@@ -2743,7 +2743,7 @@ msgid "Cut"
 msgstr "剪切"
 
 #: src/ui/commands.rs:218 src/ui/commands.rs:269 src/ui/mod.rs:2389
-#: src/ui/mod.rs:6150 src/ui/shell.rs:1764
+#: src/ui/mod.rs:6150 src/ui/shell.rs:1765
 msgid "Clear"
 msgstr "清除"
 
@@ -2763,7 +2763,7 @@ msgstr "选项粘贴"
 msgid "New image"
 msgstr "新建图像"
 
-#: src/ui/commands.rs:224 src/ui/mod.rs:5072 src/ui/shell.rs:660
+#: src/ui/commands.rs:224 src/ui/mod.rs:5072 src/ui/shell.rs:661
 msgid "New from clipboard"
 msgstr "从剪贴板新建"
 
@@ -2804,11 +2804,11 @@ msgid "All"
 msgstr "全部"
 
 #: src/ui/commands.rs:281 src/ui/mod.rs:5423 src/ui/mod.rs:6281
-#: src/ui/shell.rs:797
+#: src/ui/shell.rs:798
 msgid "Invert"
 msgstr "反选"
 
-#: src/ui/commands.rs:285 src/ui/shell.rs:650 src/ui/shell.rs:651
+#: src/ui/commands.rs:285 src/ui/shell.rs:651 src/ui/shell.rs:652
 msgid "Image"
 msgstr "图像"
 
@@ -2824,7 +2824,7 @@ msgstr "旋转…"
 msgid "Generative expand…"
 msgstr "生成式扩展…"
 
-#: src/ui/commands.rs:300 src/ui/shell.rs:641
+#: src/ui/commands.rs:300 src/ui/shell.rs:642
 msgid "Adjust"
 msgstr "调整"
 
@@ -2832,7 +2832,7 @@ msgstr "调整"
 msgid "Brightness / contrast (basic)…"
 msgstr "亮度 / 对比度（基本）…"
 
-#: src/ui/commands.rs:309 src/ui/mod.rs:6124 src/ui/shell.rs:649
+#: src/ui/commands.rs:309 src/ui/mod.rs:6124 src/ui/shell.rs:650
 msgid "Fill"
 msgstr "填充"
 
@@ -2868,7 +2868,7 @@ msgstr "缩放…"
 msgid "Fitted…"
 msgstr "适合…"
 
-#: src/ui/commands.rs:332 src/ui/layers_ui.rs:24 src/ui/shell.rs:643
+#: src/ui/commands.rs:332 src/ui/layers_ui.rs:24 src/ui/shell.rs:644
 msgid "Filters"
 msgstr "滤镜"
 
@@ -2885,7 +2885,7 @@ msgid "Cleaning background…"
 msgstr "清理背景…"
 
 #: src/ui/commands.rs:353 src/ui/layers_ui.rs:25 src/ui/mod.rs:5511
-#: src/ui/shell.rs:644
+#: src/ui/shell.rs:645
 msgid "Stylize"
 msgstr "风格化"
 
@@ -2906,7 +2906,7 @@ msgid "Scatter…"
 msgstr "散开…"
 
 #: src/ui/commands.rs:362 src/ui/layers_ui.rs:27 src/ui/mod.rs:5512
-#: src/ui/shell.rs:646
+#: src/ui/shell.rs:647
 msgid "Distort"
 msgstr "扭曲"
 
@@ -2918,7 +2918,7 @@ msgstr "倒影…"
 msgid "Free"
 msgstr "自由"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2002
+#: src/ui/crop.rs:20 src/ui/shell.rs:2003
 msgid "Original"
 msgstr "原始"
 
@@ -3086,7 +3086,7 @@ msgstr "约 {size}"
 msgid "working it out…"
 msgstr "正在计算…"
 
-#: src/ui/export_ui.rs:251 src/ui/mod.rs:5130 src/ui/shell.rs:678
+#: src/ui/export_ui.rs:251 src/ui/mod.rs:5130 src/ui/shell.rs:679
 msgid "Export…"
 msgstr "导出…"
 
@@ -3170,19 +3170,19 @@ msgstr "没有足够空间放下这么大的图片。"
 msgid "The picture was closed."
 msgstr "图片已关闭。"
 
-#: src/ui/layers_ui.rs:23 src/ui/mod.rs:5496 src/ui/shell.rs:642
+#: src/ui/layers_ui.rs:23 src/ui/mod.rs:5496 src/ui/shell.rs:643
 msgid "Enhance"
 msgstr "增强"
 
-#: src/ui/layers_ui.rs:26 src/ui/mod.rs:5510 src/ui/shell.rs:645
+#: src/ui/layers_ui.rs:26 src/ui/mod.rs:5510 src/ui/shell.rs:646
 msgid "Artistic"
 msgstr "艺术效果"
 
-#: src/ui/layers_ui.rs:28 src/ui/mod.rs:5513 src/ui/shell.rs:647
+#: src/ui/layers_ui.rs:28 src/ui/mod.rs:5513 src/ui/shell.rs:648
 msgid "Explosions and collapses"
 msgstr "爆裂与崩塌"
 
-#: src/ui/layers_ui.rs:29 src/ui/mod.rs:5514 src/ui/shell.rs:648
+#: src/ui/layers_ui.rs:29 src/ui/mod.rs:5514 src/ui/shell.rs:649
 msgid "Texture"
 msgstr "纹理"
 
@@ -3214,11 +3214,11 @@ msgstr "仅删除组"
 msgid "{title} (adjustment layer)"
 msgstr "{title}（调整图层）"
 
-#: src/ui/layers_ui.rs:329 src/ui/shell.rs:1609 src/ui/shell.rs:1778
+#: src/ui/layers_ui.rs:329 src/ui/shell.rs:1610 src/ui/shell.rs:1779
 msgid "Apply"
 msgstr "应用"
 
-#: src/ui/layers_ui.rs:378 src/ui/shell.rs:1977
+#: src/ui/layers_ui.rs:378 src/ui/shell.rs:1978
 msgid "No image open."
 msgstr "没有打开的图像。"
 
@@ -3266,8 +3266,8 @@ msgstr "在图片上绘制"
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "图层蒙版：黑色隐藏，白色显示。点击可在其上绘制，按住 Alt 点击可单独查看。"
 
-#: src/ui/layers_ui.rs:597 src/ui/mod.rs:5415 src/ui/shell.rs:791
-#: src/ui/shell.rs:797 src/ui/shell.rs:803 src/ui/shell.rs:809
+#: src/ui/layers_ui.rs:597 src/ui/mod.rs:5415 src/ui/shell.rs:792
+#: src/ui/shell.rs:798 src/ui/shell.rs:804 src/ui/shell.rs:810
 msgid "Layer mask"
 msgstr "图层蒙版"
 
@@ -3279,7 +3279,7 @@ msgstr "双击可更改调整"
 msgid "Double-click to edit the text"
 msgstr "双击可编辑文字"
 
-#: src/ui/layers_ui.rs:722 src/ui/mod.rs:5432 src/ui/shell.rs:827
+#: src/ui/layers_ui.rs:722 src/ui/mod.rs:5432 src/ui/shell.rs:828
 msgid "Group layer"
 msgstr "图层组"
 
@@ -3448,7 +3448,7 @@ msgid "Name of the look"
 msgstr "风格名称"
 
 #: src/ui/looks_ui.rs:326 src/ui/mod.rs:5144 src/ui/mod.rs:6073
-#: src/ui/mod.rs:7438 src/ui/mod.rs:7591 src/ui/shell.rs:671
+#: src/ui/mod.rs:7438 src/ui/mod.rs:7591 src/ui/shell.rs:672
 msgid "Save"
 msgstr "存储"
 
@@ -3526,7 +3526,7 @@ msgstr "录制宏"
 msgid "Play {name}"
 msgstr "播放 {name}"
 
-#: src/ui/macros_ui.rs:389 src/ui/mod.rs:5424 src/ui/shell.rs:803
+#: src/ui/macros_ui.rs:389 src/ui/mod.rs:5424 src/ui/shell.rs:804
 msgid "Delete"
 msgstr "删除"
 
@@ -3934,25 +3934,25 @@ msgstr "拖动可缩放并保持比例 · 按住 Shift 可自由缩放"
 msgid "Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10"
 msgstr "拖动可移动图层 · 角点缩放，边中点拉伸，角点外侧附近旋转 · 方向键微移，按住 Shift 一次移 10"
 
-#: src/ui/mod.rs:5068 src/ui/shell.rs:658 src/ui/shell.rs:660
-#: src/ui/shell.rs:665 src/ui/shell.rs:669 src/ui/shell.rs:670
-#: src/ui/shell.rs:671 src/ui/shell.rs:673 src/ui/shell.rs:678
+#: src/ui/mod.rs:5068 src/ui/shell.rs:659 src/ui/shell.rs:661
+#: src/ui/shell.rs:666 src/ui/shell.rs:670 src/ui/shell.rs:671
+#: src/ui/shell.rs:672 src/ui/shell.rs:674 src/ui/shell.rs:679
 msgid "File"
 msgstr "文件"
 
-#: src/ui/mod.rs:5069 src/ui/shell.rs:658
+#: src/ui/mod.rs:5069 src/ui/shell.rs:659
 msgid "New…"
 msgstr "新建…"
 
-#: src/ui/mod.rs:5081 src/ui/shell.rs:665
+#: src/ui/mod.rs:5081 src/ui/shell.rs:666
 msgid "New from a description…"
 msgstr "根据描述新建…"
 
-#: src/ui/mod.rs:5088 src/ui/shell.rs:669
+#: src/ui/mod.rs:5088 src/ui/shell.rs:670
 msgid "New collage…"
 msgstr "新建拼贴…"
 
-#: src/ui/mod.rs:5089 src/ui/shell.rs:670
+#: src/ui/mod.rs:5089 src/ui/shell.rs:671
 msgid "Open…"
 msgstr "打开…"
 
@@ -3968,7 +3968,7 @@ msgstr "最近打开"
 msgid "Batch convert…"
 msgstr "批量转换…"
 
-#: src/ui/mod.rs:5147 src/ui/shell.rs:673
+#: src/ui/mod.rs:5147 src/ui/shell.rs:674
 msgid "Save As…"
 msgstr "另存为…"
 
@@ -4029,11 +4029,11 @@ msgid "The selection's edges follow the picture: hair, fur, leaves"
 msgstr "选区边缘贴合图片：头发、毛发、树叶"
 
 #: src/ui/mod.rs:5376 src/ui/shell.rs:260 src/ui/shell.rs:262
-#: src/ui/shell.rs:773 src/ui/shell.rs:779 src/ui/shell.rs:785
-#: src/ui/shell.rs:791 src/ui/shell.rs:797 src/ui/shell.rs:803
-#: src/ui/shell.rs:809 src/ui/shell.rs:815 src/ui/shell.rs:821
-#: src/ui/shell.rs:827 src/ui/shell.rs:833 src/ui/shell.rs:839
-#: src/ui/shell.rs:845 src/ui/shell.rs:851 src/ui/shell.rs:857
+#: src/ui/shell.rs:774 src/ui/shell.rs:780 src/ui/shell.rs:786
+#: src/ui/shell.rs:792 src/ui/shell.rs:798 src/ui/shell.rs:804
+#: src/ui/shell.rs:810 src/ui/shell.rs:816 src/ui/shell.rs:822
+#: src/ui/shell.rs:828 src/ui/shell.rs:834 src/ui/shell.rs:840
+#: src/ui/shell.rs:846 src/ui/shell.rs:852 src/ui/shell.rs:858
 msgid "Layer"
 msgstr "图层"
 
@@ -4041,19 +4041,19 @@ msgstr "图层"
 msgid "New filter layer"
 msgstr "新建滤镜图层"
 
-#: src/ui/mod.rs:5418 src/ui/shell.rs:791
+#: src/ui/mod.rs:5418 src/ui/shell.rs:792
 msgid "Add from selection"
 msgstr "从选区添加"
 
-#: src/ui/mod.rs:5428 src/ui/shell.rs:815
+#: src/ui/mod.rs:5428 src/ui/shell.rs:816
 msgid "Bring forward"
 msgstr "上移一层"
 
-#: src/ui/mod.rs:5429 src/ui/shell.rs:821
+#: src/ui/mod.rs:5429 src/ui/shell.rs:822
 msgid "Send backward"
 msgstr "下移一层"
 
-#: src/ui/mod.rs:5433 src/ui/mod.rs:7610 src/ui/shell.rs:833
+#: src/ui/mod.rs:5433 src/ui/mod.rs:7610 src/ui/shell.rs:834
 msgid "Ungroup"
 msgstr "取消编组"
 
@@ -4069,7 +4069,7 @@ msgstr "释放剪贴蒙版"
 msgid "Create clipping mask"
 msgstr "创建剪贴蒙版"
 
-#: src/ui/mod.rs:5458 src/ui/shell.rs:857
+#: src/ui/mod.rs:5458 src/ui/shell.rs:858
 msgid "Match colors to layers below"
 msgstr "将颜色匹配到下方图层"
 
@@ -4081,27 +4081,27 @@ msgstr "用图层蒙版隐藏主体以外的所有内容（使用本机模型）
 msgid "Layers panel"
 msgstr "图层面板"
 
-#: src/ui/mod.rs:5507 src/ui/shell.rs:644 src/ui/shell.rs:645
-#: src/ui/shell.rs:646 src/ui/shell.rs:647 src/ui/shell.rs:648
-#: src/ui/shell.rs:1909
+#: src/ui/mod.rs:5507 src/ui/shell.rs:645 src/ui/shell.rs:646
+#: src/ui/shell.rs:647 src/ui/shell.rs:648 src/ui/shell.rs:649
+#: src/ui/shell.rs:1910
 msgid "Effects"
 msgstr "效果"
 
 #: src/ui/mod.rs:5534 src/ui/shell.rs:246 src/ui/shell.rs:254
-#: src/ui/shell.rs:255 src/ui/shell.rs:256 src/ui/shell.rs:682
-#: src/ui/shell.rs:683 src/ui/shell.rs:685
+#: src/ui/shell.rs:255 src/ui/shell.rs:256 src/ui/shell.rs:683
+#: src/ui/shell.rs:684 src/ui/shell.rs:686
 msgid "View"
 msgstr "视图"
 
-#: src/ui/mod.rs:5538 src/ui/shell.rs:682 src/ui/shell.rs:2063
+#: src/ui/mod.rs:5538 src/ui/shell.rs:683 src/ui/shell.rs:2064
 msgid "Zoom in"
 msgstr "放大"
 
-#: src/ui/mod.rs:5546 src/ui/shell.rs:683 src/ui/shell.rs:2073
+#: src/ui/mod.rs:5546 src/ui/shell.rs:684 src/ui/shell.rs:2074
 msgid "Zoom out"
 msgstr "缩小"
 
-#: src/ui/mod.rs:5554 src/ui/mod.rs:7611 src/ui/shell.rs:685
+#: src/ui/mod.rs:5554 src/ui/mod.rs:7611 src/ui/shell.rs:686
 msgid "Fit in window"
 msgstr "适合窗口"
 
@@ -4186,7 +4186,7 @@ msgid "Operation panel"
 msgstr "操作面板"
 
 #: src/ui/mod.rs:5670 src/ui/mod.rs:7614 src/ui/shell.rs:246
-#: src/ui/shell.rs:2050
+#: src/ui/shell.rs:2051
 msgid "Second view"
 msgstr "第二视图"
 
@@ -4523,8 +4523,8 @@ msgstr "✔ 裁剪"
 msgid "Enter or double-click"
 msgstr "按 Enter 或双击"
 
-#: src/ui/mod.rs:6233 src/ui/shell.rs:1469 src/ui/shell.rs:1477
-#: src/ui/shell.rs:1494
+#: src/ui/mod.rs:6233 src/ui/shell.rs:1470 src/ui/shell.rs:1478
+#: src/ui/shell.rs:1495
 msgid "Reset"
 msgstr "重置"
 
@@ -4564,7 +4564,7 @@ msgstr "连续"
 msgid "Selection {w} × {h}"
 msgstr "选区 {w} × {h}"
 
-#: src/ui/mod.rs:6270 src/ui/shell.rs:1335
+#: src/ui/mod.rs:6270 src/ui/shell.rs:1336
 msgid "Whole image"
 msgstr "整张图像"
 
@@ -4789,7 +4789,7 @@ msgstr "键盘快捷键"
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "在 Mac 上，用 ⌘ 代替 Ctrl。"
 
-#: src/ui/mod.rs:7263 src/ui/shell.rs:1111
+#: src/ui/mod.rs:7263 src/ui/shell.rs:1112
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "再按一次当前工具的快捷键，可切换到同组的下一个工具。"
 
@@ -4893,7 +4893,7 @@ msgstr "关闭图片"
 msgid "Merge layer down"
 msgstr "向下合并图层"
 
-#: src/ui/mod.rs:7608 src/ui/shell.rs:851
+#: src/ui/mod.rs:7608 src/ui/shell.rs:852
 msgid "Create or release clipping mask"
 msgstr "创建或释放剪贴蒙版"
 
@@ -4941,80 +4941,80 @@ msgstr "空格键(按住)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "在窗口中移动图片:拖动(鼠标中键也可以)"
 
-#: src/ui/mod.rs:8446 src/ui/shell.rs:2296
+#: src/ui/mod.rs:8447 src/ui/shell.rs:2297
 msgid "updating…"
 msgstr "正在更新…"
 
-#: src/ui/mod.rs:8449 src/ui/mod.rs:8452
+#: src/ui/mod.rs:8450 src/ui/mod.rs:8453
 msgid "Apply or Cancel in the panel"
 msgstr "在面板中点“应用”或“取消”"
 
-#: src/ui/mod.rs:8455 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
+#: src/ui/mod.rs:8456 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "文字"
 
-#: src/ui/mod.rs:8455
+#: src/ui/mod.rs:8456
 msgid "OK or Cancel in the window"
 msgstr "在窗口中点“确定”或“取消”"
 
-#: src/ui/mod.rs:8457
+#: src/ui/mod.rs:8458
 msgid "Apply or Cancel"
 msgstr "应用或取消"
 
-#: src/ui/mod.rs:8600
+#: src/ui/mod.rs:8601
 msgid "Can't open {name}: {detail}."
 msgstr "无法打开 {name}：{detail}。"
 
-#: src/ui/mod.rs:8605
+#: src/ui/mod.rs:8606
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "无法打开 {name}：它超过 {mp} 百万像素，这是 Pixtorium 能编辑的上限。"
 
-#: src/ui/mod.rs:8614
+#: src/ui/mod.rs:8615
 msgid "Can't open {name}: {detail}"
 msgstr "无法打开 {name}：{detail}"
 
-#: src/ui/mod.rs:8619
+#: src/ui/mod.rs:8620
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "无法打开 {name}：这是一张 HEIC 图片，但已损坏或被截断。"
 
-#: src/ui/mod.rs:8624
+#: src/ui/mod.rs:8625
 msgid "Can't open {name}: the file is empty."
 msgstr "无法打开 {name}：文件是空的。"
 
-#: src/ui/mod.rs:8626
+#: src/ui/mod.rs:8627
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "无法打开 {name}：它不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:8635
+#: src/ui/mod.rs:8636
 msgid "{name} (empty)"
 msgstr "{name}（空）"
 
-#: src/ui/mod.rs:8642
+#: src/ui/mod.rs:8643
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "无法打开 {list}：不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:8686
+#: src/ui/mod.rs:8687
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "文件或其所在文件夹是只读的。请用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:8689
+#: src/ui/mod.rs:8690
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "磁盘已满。请腾出一些空间，或用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:8692
+#: src/ui/mod.rs:8693
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "它所在的文件夹已不存在。请用“文件 › 另存为…”另选位置。"
 
-#: src/ui/mod.rs:8699
+#: src/ui/mod.rs:8700
 msgid "{plain}."
 msgstr "{plain}。"
 
-#: src/ui/mod.rs:8701
+#: src/ui/mod.rs:8702
 msgid "Can't save {name}: {why}"
 msgstr "无法保存 {name}：{why}"
 
-#: src/ui/mod.rs:8743
+#: src/ui/mod.rs:8744
 msgid "The preview could not be made; Apply may say why."
 msgstr "无法生成预览；点“应用”或许能看到原因。"
 
@@ -5396,11 +5396,11 @@ msgstr[0] "上次使用时有 {n} 张图像无法读取。"
 msgid "Looks and effects gallery"
 msgstr "风格与效果库"
 
-#: src/ui/shell.rs:249 src/ui/shell.rs:1181
+#: src/ui/shell.rs:249 src/ui/shell.rs:1182
 msgid "History"
 msgstr "历史记录"
 
-#: src/ui/shell.rs:250 src/ui/shell.rs:1177
+#: src/ui/shell.rs:250 src/ui/shell.rs:1178
 msgid "Layers"
 msgstr "图层"
 
@@ -5482,7 +5482,7 @@ msgctxt "search words"
 msgid "mosaic pixelate pixelated pixels blocks censor redact hide"
 msgstr "马赛克 像素化 像素 方块 打码 遮挡 隐藏"
 
-#: src/ui/shell.rs:341 src/ui/shell.rs:509
+#: src/ui/shell.rs:341 src/ui/shell.rs:510
 msgctxt "search words"
 msgid "sketch drawing pencil cartoon"
 msgstr "素描 绘画 铅笔 卡通 漫画"
@@ -5649,435 +5649,440 @@ msgstr "饱和度 鲜艳 色彩"
 
 #: src/ui/shell.rs:444
 msgctxt "search words"
+msgid "hsl blues sky greens foliage"
+msgstr "hsl 蓝天 绿色 树叶"
+
+#: src/ui/shell.rs:445
+msgctxt "search words"
 msgid "pixelate pixelated pixels blocks"
 msgstr "像素化 像素 方块 马赛克"
 
-#: src/ui/shell.rs:445
+#: src/ui/shell.rs:446
 msgctxt "search words"
 msgid "frame frames mat passe-partout picture frame wood border"
 msgstr "相框 边框 衬纸 木框"
 
-#: src/ui/shell.rs:449
+#: src/ui/shell.rs:450
 msgctxt "search words"
 msgid "button bevel 3d raised emboss edge"
 msgstr "按钮 斜面 立体 凸起 浮雕 边缘"
 
-#: src/ui/shell.rs:450
+#: src/ui/shell.rs:451
 msgctxt "search words"
 msgid "glass frosted glass blocks lens refraction bathroom window"
 msgstr "玻璃 磨砂玻璃 玻璃砖 透镜 折射 浴室窗"
 
-#: src/ui/shell.rs:454
+#: src/ui/shell.rs:455
 msgctxt "search words"
 msgid "pond ripples rings circles water reflection stone drop lake wave"
 msgstr "池塘 圆环 水波 水面 倒影 石子 湖 波浪"
 
-#: src/ui/shell.rs:458
+#: src/ui/shell.rs:459
 msgctxt "search words"
 msgid "watercolor watercolour aquarelle wash washes painting paint paper"
 msgstr "水彩 晕染 绘画 颜料 纸"
 
-#: src/ui/shell.rs:462
+#: src/ui/shell.rs:463
 msgctxt "search words"
 msgid "pastel chalk chalky soft pastels drawing artist paper grain"
 msgstr "粉彩 粉笔 软粉彩 绘画 艺术 纸 颗粒"
 
-#: src/ui/shell.rs:466
+#: src/ui/shell.rs:467
 msgctxt "search words"
 msgid "crayons crayon pencil hatching hatch children drawing coloring"
 msgstr "蜡笔 蜡 彩色蜡笔 排线 阴影线 儿童 绘画 涂色"
 
-#: src/ui/shell.rs:470
+#: src/ui/shell.rs:471
 msgctxt "search words"
 msgid "running paint drips drip water paint wet runs dripping"
 msgstr "流淌 颜料 滴落 水 湿 滴"
 
-#: src/ui/shell.rs:474
+#: src/ui/shell.rs:475
 msgctxt "search words"
 msgid "running paint wind blown water paint wet"
 msgstr "流淌 颜料 风吹 水 湿"
 
-#: src/ui/shell.rs:475
+#: src/ui/shell.rs:476
 msgctxt "search words"
 msgid "running paint wash out washed rinse water paint wet"
 msgstr "流淌 颜料 冲洗 冲刷 水 湿"
 
-#: src/ui/shell.rs:479
+#: src/ui/shell.rs:480
 msgctxt "search words"
 msgid "rain raindrops drops water wet window glass storm weather drizzle rivulets streams streaks flooded flood downpour running"
 msgstr "雨 雨滴 水滴 水 湿 窗 玻璃 暴雨 天气 细雨 水流 溪流 水痕 积水 倾盆大雨"
 
-#: src/ui/shell.rs:483
+#: src/ui/shell.rs:484
 msgctxt "search words"
 msgid "frost frosted frosty ice icy winter cold window glass freezing crystals privacy"
 msgstr "霜 结霜 冰 冰冷 冬天 寒冷 窗 玻璃 冻 冰晶 磨砂"
 
-#: src/ui/shell.rs:487
+#: src/ui/shell.rs:488
 msgctxt "search words"
 msgid "rippled ripple glass hammered textured cathedral wavy liquid water refraction distorted shower bathroom reeded streaks"
 msgstr "波纹玻璃 水波玻璃 压花玻璃 磨砂 大教堂玻璃 波浪 液体 水 折射 扭曲 淋浴 浴室 条纹 ripple"
 
-#: src/ui/shell.rs:491
+#: src/ui/shell.rs:492
 msgctxt "search words"
 msgid "mosaic tiles tesserae tile smalti byzantine roman glass"
 msgstr "马赛克 瓷砖 镶嵌 方块 拜占庭 罗马 玻璃"
 
-#: src/ui/shell.rs:495
+#: src/ui/shell.rs:496
 msgctxt "search words"
 msgid "craquelure cracks crackle cracked old paint painting varnish aged"
 msgstr "龟裂 裂纹 裂缝 旧画 油画 清漆 做旧"
 
-#: src/ui/shell.rs:499
+#: src/ui/shell.rs:500
 msgctxt "search words"
 msgid "picture hose stamp stamps tube nozzle flowers leaves grass trees"
 msgstr "图片 喷管 图章 管子 花 叶 草 树"
 
-#: src/ui/shell.rs:503
+#: src/ui/shell.rs:504
 msgctxt "search words"
 msgid "cutout hole inner shadow sunken recessed"
 msgstr "抠空 孔 内阴影 凹陷"
 
-#: src/ui/shell.rs:504
+#: src/ui/shell.rs:505
 msgctxt "search words"
 msgid "crystal cells stained glass polygons pixelate"
 msgstr "水晶 细胞 彩绘玻璃 多边形 像素化"
 
-#: src/ui/shell.rs:511
+#: src/ui/shell.rs:512
 msgctxt "search words"
 msgid "cartoon poster flat"
 msgstr "卡通 海报 平涂"
 
-#: src/ui/shell.rs:512
+#: src/ui/shell.rs:513
 msgctxt "search words"
 msgid "wax hot wax coat coating crayon"
 msgstr "蜡 热蜡 涂层 蜡笔"
 
-#: src/ui/shell.rs:513
+#: src/ui/shell.rs:514
 msgctxt "search words"
 msgid "jpeg jpg blocks blocky compression artifacts"
 msgstr "jpeg jpg 方块 压缩 伪影"
 
-#: src/ui/shell.rs:517
+#: src/ui/shell.rs:518
 msgctxt "search words"
 msgid "frame edge margin passepartout"
 msgstr "相框 边缘 边距 衬纸"
 
-#: src/ui/shell.rs:518
+#: src/ui/shell.rs:519
 msgctxt "search words"
 msgid "canvas extend expand trim widen margin"
 msgstr "画布 扩展 扩大 裁掉 加宽 边距"
 
-#: src/ui/shell.rs:519
+#: src/ui/shell.rs:520
 msgctxt "search words"
 msgid "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct"
 msgstr "液化 推 扭曲 变形 涂抹 变瘦 收缩 膨胀 旋转 冻结 重建"
 
-#: src/ui/shell.rs:523
+#: src/ui/shell.rs:524
 msgctxt "search words"
 msgid "outline circle ring box underline draw line edge outline"
 msgstr "轮廓 圆 环 框 下划线 画线 边缘"
 
-#: src/ui/shell.rs:527
+#: src/ui/shell.rs:528
 msgctxt "search words"
 msgid "erase delete remove object"
 msgstr "擦除 删除 移除 对象"
 
-#: src/ui/shell.rs:529
+#: src/ui/shell.rs:530
 msgctxt "search words"
 msgid "dust scratches scratch specks scan film"
 msgstr "灰尘 划痕 斑点 扫描 胶片"
 
-#: src/ui/shell.rs:533
+#: src/ui/shell.rs:534
 msgctxt "search words"
 msgid "crop trim cut"
 msgstr "裁剪 裁切 剪切"
 
-#: src/ui/shell.rs:536
+#: src/ui/shell.rs:537
 msgctxt "search words"
 msgid "move transform free transform rotate layer scale layer resize layer turn handles"
 msgstr "移动 变换 自由变换 旋转 图层 缩放 调整 控制点"
 
-#: src/ui/shell.rs:540
+#: src/ui/shell.rs:541
 msgctxt "search words"
 msgid "text type caption words title"
 msgstr "文字 文本 输入 标题 说明"
 
-#: src/ui/shell.rs:541
+#: src/ui/shell.rs:542
 msgctxt "search words"
 msgid "blemish spot"
 msgstr "污点 斑点"
 
-#: src/ui/shell.rs:542
+#: src/ui/shell.rs:543
 msgctxt "search words"
 msgid "select color"
 msgstr "选择颜色"
 
-#: src/ui/shell.rs:543
+#: src/ui/shell.rs:544
 msgctxt "search words"
 msgid "interface size font text scale ui"
 msgstr "界面大小 字体 文字 缩放 界面"
 
-#: src/ui/shell.rs:544
+#: src/ui/shell.rs:545
 msgctxt "search words"
 msgid "gradient fade ramp blend"
 msgstr "渐变 渐隐 过渡 混合"
 
-#: src/ui/shell.rs:545
+#: src/ui/shell.rs:546
 msgctxt "search words"
 msgid "ruler measure distance angle length"
 msgstr "标尺 测量 距离 角度 长度"
 
-#: src/ui/shell.rs:547
+#: src/ui/shell.rs:548
 msgctxt "search words"
 msgid "shape arrow line box rectangle ellipse circle annotate mark up markup draw"
 msgstr "形状 箭头 线 框 矩形 椭圆 圆 标注 标记 绘制"
 
-#: src/ui/shell.rs:552
+#: src/ui/shell.rs:553
 msgctxt "search words"
 msgid "cutout cut out isolate subject transparent"
 msgstr "抠图 抠出 分离 主体 透明"
 
-#: src/ui/shell.rs:614
+#: src/ui/shell.rs:615
 msgid "Drag on the picture: each drag moves the nearest grid point."
 msgstr "在图片上拖动：每次拖动会移动最近的网格点。"
 
-#: src/ui/shell.rs:615
+#: src/ui/shell.rs:616
 msgid "Click on the picture where it should stay sharp."
 msgstr "点击图片上要保持清晰的位置。"
 
-#: src/ui/shell.rs:616
+#: src/ui/shell.rs:617
 msgid "Drag on the picture from a point to where it should go."
 msgstr "在图片上从一个点拖到它应该去的位置。"
 
-#: src/ui/shell.rs:625
+#: src/ui/shell.rs:626
 msgid "From 3 times up the model invents much of the detail, so bark and leaves can look painted and thin branches can get a light edge. 2 times looks most natural; check the preview before applying."
 msgstr "放大 3 倍以上时，模型会凭空生成大量细节，所以树皮和树叶可能显得像画出来的，细枝可能出现亮边。2 倍看起来最自然；应用前请检查预览。"
 
-#: src/ui/shell.rs:637
+#: src/ui/shell.rs:638
 msgid "The same picture at its own zoom. Applied edits show in both."
 msgstr "同一张图片，按各自的缩放比例显示。已应用的编辑在两边都能看到。"
 
-#: src/ui/shell.rs:650
+#: src/ui/shell.rs:651
 msgid "Combine"
 msgstr "合并"
 
-#: src/ui/shell.rs:652
+#: src/ui/shell.rs:653
 msgid "Operations"
 msgstr "操作"
 
-#: src/ui/shell.rs:1009
+#: src/ui/shell.rs:1010
 msgid "Applied {title}"
 msgstr "已应用 {title}"
 
-#: src/ui/shell.rs:1104
+#: src/ui/shell.rs:1105
 msgid "More tools: {group}"
 msgstr "更多工具：{group}"
 
-#: src/ui/shell.rs:1148
+#: src/ui/shell.rs:1149
 msgid "Deselect: work on the whole image (Ctrl+D)"
 msgstr "取消选择：处理整张图像（Ctrl+D）"
 
-#: src/ui/shell.rs:1159 src/ui/shell.rs:1160
+#: src/ui/shell.rs:1160 src/ui/shell.rs:1161
 msgid "Current color"
 msgstr "当前颜色"
 
-#: src/ui/shell.rs:1174
+#: src/ui/shell.rs:1175
 msgid "Operation"
 msgstr "操作"
 
-#: src/ui/shell.rs:1176
+#: src/ui/shell.rs:1177
 msgid "Gallery"
 msgstr "图库"
 
-#: src/ui/shell.rs:1183
+#: src/ui/shell.rs:1184
 msgid "Assistant"
 msgstr "助手"
 
-#: src/ui/shell.rs:1293
+#: src/ui/shell.rs:1294
 msgid "Close (Esc)"
 msgstr "关闭（Esc）"
 
-#: src/ui/shell.rs:1294
+#: src/ui/shell.rs:1295
 msgid "Close panel"
 msgstr "关闭面板"
 
-#: src/ui/shell.rs:1306
+#: src/ui/shell.rs:1307
 msgid "Pinned: stays open after Apply"
 msgstr "已固定：应用后保持打开"
 
-#: src/ui/shell.rs:1308
+#: src/ui/shell.rs:1309
 msgid "Closes after Apply"
 msgstr "应用后关闭"
 
-#: src/ui/shell.rs:1331
+#: src/ui/shell.rs:1332
 msgid "Selection"
 msgstr "选区"
 
-#: src/ui/shell.rs:1347
+#: src/ui/shell.rs:1348
 msgid "Blend"
 msgstr "混合"
 
-#: src/ui/shell.rs:1359
+#: src/ui/shell.rs:1360
 msgid "Blend amount"
 msgstr "混合量"
 
-#: src/ui/shell.rs:1411
+#: src/ui/shell.rs:1412
 msgid "Preview"
 msgstr "预览"
 
-#: src/ui/shell.rs:1419
+#: src/ui/shell.rs:1420
 msgid "Hold to compare"
 msgstr "按住对比"
 
-#: src/ui/shell.rs:1421
+#: src/ui/shell.rs:1422
 msgid "Shows the original while held; or hold the \\ key"
 msgstr "按住时显示原图；也可以按住 \\ 键"
 
-#: src/ui/shell.rs:1432
+#: src/ui/shell.rs:1433
 msgid "Split"
 msgstr "分屏"
 
-#: src/ui/shell.rs:1436
+#: src/ui/shell.rs:1437
 msgid "Before and after side by side; drag the divider"
 msgstr "前后对比并排显示；拖动分隔线"
 
-#: src/ui/shell.rs:1478 src/ui/shell.rs:1495
+#: src/ui/shell.rs:1479 src/ui/shell.rs:1496
 msgid "Back to the defaults"
 msgstr "恢复默认值"
 
-#: src/ui/shell.rs:1543
+#: src/ui/shell.rs:1544
 msgid "From the assistant"
 msgstr "来自助手"
 
-#: src/ui/shell.rs:1556
+#: src/ui/shell.rs:1557
 msgid "No operation open"
 msgstr "没有打开的操作"
 
-#: src/ui/shell.rs:1558
+#: src/ui/shell.rs:1559
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "从菜单、图库中选择一个，或按 Ctrl+K 搜索。它会在这里打开并实时预览。"
 
-#: src/ui/shell.rs:1604 src/ui/shell.rs:1773
+#: src/ui/shell.rs:1605 src/ui/shell.rs:1774
 msgid "Sets the brush's effect"
 msgstr "设置画笔的效果"
 
-#: src/ui/shell.rs:1607 src/ui/shell.rs:1776
+#: src/ui/shell.rs:1608 src/ui/shell.rs:1777
 msgid "Use for brush"
 msgstr "用于画笔"
 
-#: src/ui/shell.rs:1624
+#: src/ui/shell.rs:1625
 msgid "Choose a pattern image first."
 msgstr "请先选择图案图片。"
 
-#: src/ui/shell.rs:1674
+#: src/ui/shell.rs:1675
 msgid "Load .acv…"
 msgstr "载入 .acv…"
 
-#: src/ui/shell.rs:1677
+#: src/ui/shell.rs:1678
 msgid "Photoshop curves file"
 msgstr "Photoshop 曲线文件"
 
-#: src/ui/shell.rs:1680
+#: src/ui/shell.rs:1681
 msgid "a curves preset from Photoshop"
 msgstr "来自 Photoshop 的曲线预设"
 
-#: src/ui/shell.rs:1686
+#: src/ui/shell.rs:1687
 msgid "Load .grd…"
 msgstr "载入 .grd…"
 
-#: src/ui/shell.rs:1689
+#: src/ui/shell.rs:1690
 msgid "Photoshop gradients file"
 msgstr "Photoshop 渐变文件"
 
-#: src/ui/shell.rs:1692
+#: src/ui/shell.rs:1693
 msgid "gradients from Photoshop"
 msgstr "来自 Photoshop 的渐变"
 
-#: src/ui/shell.rs:1698
+#: src/ui/shell.rs:1699
 msgid "Gradients in {file}"
 msgstr "{file} 中的渐变"
 
-#: src/ui/shell.rs:1702
+#: src/ui/shell.rs:1703
 msgid "Choose a gradient"
 msgstr "选择渐变"
 
-#: src/ui/shell.rs:1718
+#: src/ui/shell.rs:1719
 msgid "Load .alv…"
 msgstr "载入 .alv…"
 
-#: src/ui/shell.rs:1721
+#: src/ui/shell.rs:1722
 msgid "Photoshop levels file"
 msgstr "Photoshop 色阶文件"
 
-#: src/ui/shell.rs:1724
+#: src/ui/shell.rs:1725
 msgid "a levels preset from Photoshop"
 msgstr "来自 Photoshop 的色阶预设"
 
-#: src/ui/shell.rs:1734
+#: src/ui/shell.rs:1735
 msgid "Load .cube…"
 msgstr "载入 .cube…"
 
-#: src/ui/shell.rs:1737
+#: src/ui/shell.rs:1738
 msgid "Color lookup table"
 msgstr "颜色查找表"
 
-#: src/ui/shell.rs:1741
+#: src/ui/shell.rs:1742
 msgid "{name} ({n}³ colors)"
 msgstr "{name}（{n}³ 种颜色）"
 
-#: src/ui/shell.rs:1745
+#: src/ui/shell.rs:1746
 msgid "No table loaded: nothing changes"
 msgstr "未载入查找表：不会有任何变化"
 
-#: src/ui/shell.rs:1761
+#: src/ui/shell.rs:1762
 msgid "Undo last"
 msgstr "撤销上一步"
 
-#: src/ui/shell.rs:1876
+#: src/ui/shell.rs:1877
 msgid "Open an image to see the effects on it."
 msgstr "打开图像即可查看效果。"
 
-#: src/ui/shell.rs:1911
+#: src/ui/shell.rs:1912
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "您图像上的每种效果，均为默认设置。点击其中一个即可调整并应用。"
 
-#: src/ui/shell.rs:1936
+#: src/ui/shell.rs:1937
 msgid "{title} preview"
 msgstr "{title} 预览"
 
-#: src/ui/shell.rs:1983
+#: src/ui/shell.rs:1984
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "点击某一步即可回到那里；其后的步骤可以重做。"
 
-#: src/ui/shell.rs:2053 src/ui/shell.rs:2054
+#: src/ui/shell.rs:2054 src/ui/shell.rs:2055
 msgid "Close the second view"
 msgstr "关闭第二视图"
 
-#: src/ui/shell.rs:2061
+#: src/ui/shell.rs:2062
 msgid "Zoom in (second view)"
 msgstr "放大（第二视图）"
 
-#: src/ui/shell.rs:2071
+#: src/ui/shell.rs:2072
 msgid "Zoom out (second view)"
 msgstr "缩小（第二视图）"
 
-#: src/ui/shell.rs:2216
+#: src/ui/shell.rs:2217
 msgid "Nothing matches."
 msgstr "没有匹配项。"
 
-#: src/ui/shell.rs:2280
+#: src/ui/shell.rs:2281
 msgid "Remove background needs the desktop app (it runs a model on this computer)."
 msgstr "“移除背景”需要桌面版（它在这台电脑上运行模型）。"
 
-#: src/ui/shell.rs:2297
+#: src/ui/shell.rs:2298
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} 预览：{title}"
 
-#: src/ui/shell.rs:2302
+#: src/ui/shell.rs:2303
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} 预览：{title} — {how}"
 
-#: src/ui/shell.rs:2637
+#: src/ui/shell.rs:2638
 msgid "Select an area first."
 msgstr "请先选择一个区域。"
 
@@ -6253,8 +6258,8 @@ msgstr "操作已停止：浏览器的内存不足，或操作失败。"
 #: src/engine/fx.rs:643 src/engine/fx.rs:744 src/engine/fx.rs:762
 #: src/engine/fx.rs:795 src/engine/fx.rs:1051 src/engine/fx.rs:1075
 #: src/engine/fx.rs:1222 src/engine/fx.rs:1397 src/engine/fx.rs:1517
-#: src/engine/develop.rs:345 src/engine/develop.rs:354
-#: src/engine/develop.rs:564
+#: src/engine/develop.rs:376 src/engine/develop.rs:385
+#: src/engine/develop.rs:595
 msgctxt "parameter"
 msgid "Size"
 msgstr "大小"
@@ -6287,7 +6292,7 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "对比度"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1273 src/engine/develop.rs:224
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1273 src/engine/develop.rs:255
 msgctxt "parameter"
 msgid "Brightness"
 msgstr "亮度"
@@ -6351,8 +6356,8 @@ msgstr "应用于蓝色"
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
 #: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1596
-#: src/engine/develop.rs:149 src/engine/develop.rs:223
-#: src/engine/develop.rs:387 src/engine/develop.rs:580
+#: src/engine/develop.rs:149 src/engine/develop.rs:254
+#: src/engine/develop.rs:418 src/engine/develop.rs:611
 msgctxt "parameter"
 msgid "Strength"
 msgstr "强度"
@@ -6395,7 +6400,7 @@ msgstr "三角形沿着图片多少边缘"
 
 #: src/engine/catalog.rs:340 src/engine/catalog.rs:414
 #: src/engine/catalog.rs:543 src/engine/fx.rs:104 src/engine/fx.rs:1116
-#: src/engine/fx.rs:1193 src/engine/fx.rs:1732 src/engine/develop.rs:357
+#: src/engine/fx.rs:1193 src/engine/fx.rs:1732 src/engine/develop.rs:388
 msgctxt "parameter"
 msgid "Seed"
 msgstr "种子"
@@ -6411,7 +6416,7 @@ msgstr "随机种子"
 #: src/engine/catalog.rs:821 src/engine/catalog.rs:886 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1023 src/engine/fx.rs:1041 src/engine/fx.rs:1107
-#: src/engine/fx.rs:1320 src/engine/develop.rs:617
+#: src/engine/fx.rs:1320 src/engine/develop.rs:648
 msgctxt "parameter"
 msgid "Angle"
 msgstr "角度"
@@ -6625,7 +6630,7 @@ msgstr "波浪的数量（仅用于波浪）"
 #: src/engine/catalog.rs:446 src/engine/catalog.rs:524
 #: src/engine/catalog.rs:540 src/engine/catalog.rs:597 src/engine/fx.rs:929
 #: src/engine/fx.rs:992 src/engine/fx.rs:1141 src/engine/fx.rs:1305
-#: src/engine/fx.rs:1327 src/engine/fx.rs:1695 src/engine/develop.rs:356
+#: src/engine/fx.rs:1327 src/engine/fx.rs:1695 src/engine/develop.rs:387
 msgctxt "parameter"
 msgid "Color"
 msgstr "颜色"
@@ -7004,8 +7009,8 @@ msgstr "每边的边框宽度，单位像素"
 
 #: src/engine/catalog.rs:640 src/engine/catalog.rs:792
 #: src/engine/catalog.rs:803 src/engine/catalog.rs:828 src/engine/fx.rs:368
-#: src/engine/fx.rs:1164 src/engine/develop.rs:273 src/engine/develop.rs:291
-#: src/engine/develop.rs:624
+#: src/engine/fx.rs:1164 src/engine/develop.rs:304 src/engine/develop.rs:322
+#: src/engine/develop.rs:655
 msgctxt "parameter"
 msgid "Background"
 msgstr "背景"
@@ -7501,7 +7506,7 @@ msgid "Then resize to this height (0 = as cropped)"
 msgstr "然后缩放到此高度(0 = 保持裁剪后的大小)"
 
 #: src/engine/catalog.rs:856 src/engine/catalog.rs:903 src/engine/fx.rs:978
-#: src/engine/develop.rs:130 src/engine/develop.rs:524
+#: src/engine/develop.rs:130 src/engine/develop.rs:555
 msgctxt "parameter"
 msgid "Method"
 msgstr "方法"
@@ -7536,7 +7541,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "方框：窗口，单位像素"
 
-#: src/engine/catalog.rs:870 src/engine/fx.rs:1650 src/engine/develop.rs:404
+#: src/engine/catalog.rs:870 src/engine/fx.rs:1650 src/engine/develop.rs:435
 msgctxt "parameter"
 msgid "Focus"
 msgstr "聚焦"
@@ -7629,8 +7634,8 @@ msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr "要去除的斑点大小，单位像素"
 
-#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/develop.rs:367
-#: src/engine/develop.rs:377
+#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/develop.rs:398
+#: src/engine/develop.rs:408
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "阈值"
@@ -8508,7 +8513,7 @@ msgctxt "parameter help"
 msgid "Blue / value / yellow channel"
 msgstr "蓝 / 明度 / 黄色通道"
 
-#: src/engine/fx.rs:387 src/engine/develop.rs:247
+#: src/engine/fx.rs:387 src/engine/develop.rs:278
 msgctxt "parameter"
 msgid "Model"
 msgstr "模型"
@@ -8794,7 +8799,7 @@ msgctxt "parameter help"
 msgid "Relief, % of the texture's own; 0 = none"
 msgstr "浮雕，占纹理自身的 %；0 = 无"
 
-#: src/engine/fx.rs:686 src/engine/develop.rs:290
+#: src/engine/fx.rs:686 src/engine/develop.rs:321
 msgctxt "parameter"
 msgid "Scale"
 msgstr "缩放"
@@ -8819,7 +8824,7 @@ msgctxt "parameter help"
 msgid "How high the waves are"
 msgstr "波浪有多高"
 
-#: src/engine/fx.rs:705 src/engine/develop.rs:366 src/engine/develop.rs:376
+#: src/engine/fx.rs:705 src/engine/develop.rs:397 src/engine/develop.rs:407
 msgctxt "parameter"
 msgid "Spread"
 msgstr "扩散"
@@ -9325,10 +9330,10 @@ msgid "How much of the wax color, %"
 msgstr "蜡色有多少，%"
 
 #: src/engine/fx.rs:1155 src/engine/fx.rs:1380 src/engine/develop.rs:123
-#: src/engine/develop.rs:283 src/engine/develop.rs:318
-#: src/engine/develop.rs:338 src/engine/develop.rs:353
-#: src/engine/develop.rs:365 src/engine/develop.rs:375
-#: src/engine/develop.rs:397
+#: src/engine/develop.rs:314 src/engine/develop.rs:349
+#: src/engine/develop.rs:369 src/engine/develop.rs:384
+#: src/engine/develop.rs:396 src/engine/develop.rs:406
+#: src/engine/develop.rs:428
 msgctxt "parameter"
 msgid "Amount"
 msgstr "数量"
@@ -9364,7 +9369,7 @@ msgid "Grain size, pixels; 0 = the kind's default (8, 7 or 32)"
 msgstr "颗粒大小，单位像素；0 = 该类型的默认值（8、7 或 32）"
 
 #: src/engine/fx.rs:1192 src/engine/fx.rs:1380 src/engine/fx.rs:1491
-#: src/engine/fx.rs:1499 src/engine/develop.rs:580
+#: src/engine/fx.rs:1499 src/engine/develop.rs:611
 msgctxt "parameter help"
 msgid "Strength, %"
 msgstr "强度，%"
@@ -10091,7 +10096,7 @@ msgctxt "parameter help"
 msgid "Background color"
 msgstr "背景色"
 
-#: src/engine/fx.rs:1372 src/engine/fx.rs:1429 src/engine/develop.rs:172
+#: src/engine/fx.rs:1372 src/engine/fx.rs:1429 src/engine/develop.rs:203
 msgctxt "parameter"
 msgid "Preset"
 msgstr "预设"
@@ -10101,7 +10106,7 @@ msgctxt "parameter help"
 msgid "custom: amount and size; mild or strong: fixed sharpening"
 msgstr "自定义：数量和大小；轻度或强烈：固定锐化"
 
-#: src/engine/fx.rs:1372 src/engine/develop.rs:172
+#: src/engine/fx.rs:1372 src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Custom"
 msgstr "自定义"
@@ -10251,7 +10256,7 @@ msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "扫描自底片（亮划痕）；打印件或正片（暗划痕）则关闭"
 
-#: src/engine/fx.rs:1687 src/engine/develop.rs:310
+#: src/engine/fx.rs:1687 src/engine/develop.rs:341
 msgctxt "parameter"
 msgid "Fade"
 msgstr "渐隐"
@@ -11000,7 +11005,7 @@ msgctxt "parameter help"
 msgid "Stops: +1 doubles the light"
 msgstr "档数：+1 使光线加倍"
 
-#: src/engine/develop.rs:107 src/engine/develop.rs:301
+#: src/engine/develop.rs:107 src/engine/develop.rs:332
 msgctxt "parameter"
 msgid "Highlights"
 msgstr "高光"
@@ -11010,7 +11015,7 @@ msgctxt "parameter help"
 msgid "Bright areas: − recovers detail, + brightens"
 msgstr "明亮区域：− 找回细节，+ 提亮"
 
-#: src/engine/develop.rs:114 src/engine/develop.rs:299
+#: src/engine/develop.rs:114 src/engine/develop.rs:330
 msgctxt "parameter"
 msgid "Shadows"
 msgstr "阴影"
@@ -11080,8 +11085,8 @@ msgctxt "parameter help"
 msgid "manual: warmer (+) or cooler (−)"
 msgstr "手动：更暖（+）或更冷（−）"
 
-#: src/engine/develop.rs:148 src/engine/develop.rs:184
-#: src/engine/develop.rs:378
+#: src/engine/develop.rs:148 src/engine/develop.rs:215
+#: src/engine/develop.rs:409
 msgctxt "parameter"
 msgid "Tint"
 msgstr "色调"
@@ -11112,967 +11117,1207 @@ msgid "Saturation"
 msgstr "饱和度"
 
 #: src/engine/develop.rs:172
+msgctxt "parameter"
+msgid "Reds hue"
+msgstr "红色 色相"
+
+#: src/engine/develop.rs:172
+msgctxt "parameter help"
+msgid "Reds: hue"
+msgstr "红色: 色相"
+
+#: src/engine/develop.rs:173
+msgctxt "parameter"
+msgid "Reds saturation"
+msgstr "红色 饱和度"
+
+#: src/engine/develop.rs:173
+msgctxt "parameter help"
+msgid "Reds: saturation"
+msgstr "红色: 饱和度"
+
+#: src/engine/develop.rs:174
+msgctxt "parameter"
+msgid "Reds luminance"
+msgstr "红色 明度"
+
+#: src/engine/develop.rs:174
+msgctxt "parameter help"
+msgid "Reds: luminance"
+msgstr "红色: 明度"
+
+#: src/engine/develop.rs:175
+msgctxt "parameter"
+msgid "Oranges hue"
+msgstr "橙色 色相"
+
+#: src/engine/develop.rs:175
+msgctxt "parameter help"
+msgid "Oranges: hue"
+msgstr "橙色: 色相"
+
+#: src/engine/develop.rs:176
+msgctxt "parameter"
+msgid "Oranges saturation"
+msgstr "橙色 饱和度"
+
+#: src/engine/develop.rs:176
+msgctxt "parameter help"
+msgid "Oranges: saturation"
+msgstr "橙色: 饱和度"
+
+#: src/engine/develop.rs:177
+msgctxt "parameter"
+msgid "Oranges luminance"
+msgstr "橙色 明度"
+
+#: src/engine/develop.rs:177
+msgctxt "parameter help"
+msgid "Oranges: luminance"
+msgstr "橙色: 明度"
+
+#: src/engine/develop.rs:178
+msgctxt "parameter"
+msgid "Yellows hue"
+msgstr "黄色 色相"
+
+#: src/engine/develop.rs:178
+msgctxt "parameter help"
+msgid "Yellows: hue"
+msgstr "黄色: 色相"
+
+#: src/engine/develop.rs:179
+msgctxt "parameter"
+msgid "Yellows saturation"
+msgstr "黄色 饱和度"
+
+#: src/engine/develop.rs:179
+msgctxt "parameter help"
+msgid "Yellows: saturation"
+msgstr "黄色: 饱和度"
+
+#: src/engine/develop.rs:180
+msgctxt "parameter"
+msgid "Yellows luminance"
+msgstr "黄色 明度"
+
+#: src/engine/develop.rs:180
+msgctxt "parameter help"
+msgid "Yellows: luminance"
+msgstr "黄色: 明度"
+
+#: src/engine/develop.rs:181
+msgctxt "parameter"
+msgid "Greens hue"
+msgstr "绿色 色相"
+
+#: src/engine/develop.rs:181
+msgctxt "parameter help"
+msgid "Greens: hue"
+msgstr "绿色: 色相"
+
+#: src/engine/develop.rs:182
+msgctxt "parameter"
+msgid "Greens saturation"
+msgstr "绿色 饱和度"
+
+#: src/engine/develop.rs:182
+msgctxt "parameter help"
+msgid "Greens: saturation"
+msgstr "绿色: 饱和度"
+
+#: src/engine/develop.rs:183
+msgctxt "parameter"
+msgid "Greens luminance"
+msgstr "绿色 明度"
+
+#: src/engine/develop.rs:183
+msgctxt "parameter help"
+msgid "Greens: luminance"
+msgstr "绿色: 明度"
+
+#: src/engine/develop.rs:184
+msgctxt "parameter"
+msgid "Aquas hue"
+msgstr "浅绿色 色相"
+
+#: src/engine/develop.rs:184
+msgctxt "parameter help"
+msgid "Aquas: hue"
+msgstr "浅绿色: 色相"
+
+#: src/engine/develop.rs:185
+msgctxt "parameter"
+msgid "Aquas saturation"
+msgstr "浅绿色 饱和度"
+
+#: src/engine/develop.rs:185
+msgctxt "parameter help"
+msgid "Aquas: saturation"
+msgstr "浅绿色: 饱和度"
+
+#: src/engine/develop.rs:186
+msgctxt "parameter"
+msgid "Aquas luminance"
+msgstr "浅绿色 明度"
+
+#: src/engine/develop.rs:186
+msgctxt "parameter help"
+msgid "Aquas: luminance"
+msgstr "浅绿色: 明度"
+
+#: src/engine/develop.rs:187
+msgctxt "parameter"
+msgid "Blues hue"
+msgstr "蓝色 色相"
+
+#: src/engine/develop.rs:187
+msgctxt "parameter help"
+msgid "Blues: hue"
+msgstr "蓝色: 色相"
+
+#: src/engine/develop.rs:188
+msgctxt "parameter"
+msgid "Blues saturation"
+msgstr "蓝色 饱和度"
+
+#: src/engine/develop.rs:188
+msgctxt "parameter help"
+msgid "Blues: saturation"
+msgstr "蓝色: 饱和度"
+
+#: src/engine/develop.rs:189
+msgctxt "parameter"
+msgid "Blues luminance"
+msgstr "蓝色 明度"
+
+#: src/engine/develop.rs:189
+msgctxt "parameter help"
+msgid "Blues: luminance"
+msgstr "蓝色: 明度"
+
+#: src/engine/develop.rs:190
+msgctxt "parameter"
+msgid "Purples hue"
+msgstr "紫色 色相"
+
+#: src/engine/develop.rs:190
+msgctxt "parameter help"
+msgid "Purples: hue"
+msgstr "紫色: 色相"
+
+#: src/engine/develop.rs:191
+msgctxt "parameter"
+msgid "Purples saturation"
+msgstr "紫色 饱和度"
+
+#: src/engine/develop.rs:191
+msgctxt "parameter help"
+msgid "Purples: saturation"
+msgstr "紫色: 饱和度"
+
+#: src/engine/develop.rs:192
+msgctxt "parameter"
+msgid "Purples luminance"
+msgstr "紫色 明度"
+
+#: src/engine/develop.rs:192
+msgctxt "parameter help"
+msgid "Purples: luminance"
+msgstr "紫色: 明度"
+
+#: src/engine/develop.rs:193
+msgctxt "parameter"
+msgid "Magentas hue"
+msgstr "洋红色 色相"
+
+#: src/engine/develop.rs:193
+msgctxt "parameter help"
+msgid "Magentas: hue"
+msgstr "洋红色: 色相"
+
+#: src/engine/develop.rs:194
+msgctxt "parameter"
+msgid "Magentas saturation"
+msgstr "洋红色 饱和度"
+
+#: src/engine/develop.rs:194
+msgctxt "parameter help"
+msgid "Magentas: saturation"
+msgstr "洋红色: 饱和度"
+
+#: src/engine/develop.rs:195
+msgctxt "parameter"
+msgid "Magentas luminance"
+msgstr "洋红色 明度"
+
+#: src/engine/develop.rs:195
+msgctxt "parameter help"
+msgid "Magentas: luminance"
+msgstr "洋红色: 明度"
+
+#: src/engine/develop.rs:203
 msgctxt "parameter help"
 msgid "Filter preset (custom: the sliders)"
 msgstr "滤镜预设（自定义：用滑块）"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Default"
 msgstr "默认"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Red filter"
 msgstr "红色滤镜"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Yellow filter"
 msgstr "黄色滤镜"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Green filter"
 msgstr "绿色滤镜"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Blue filter"
 msgstr "蓝色滤镜"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "High contrast"
 msgstr "高对比度"
 
-#: src/engine/develop.rs:172
+#: src/engine/develop.rs:203
 msgctxt "choice"
 msgid "Infrared"
 msgstr "红外线"
 
-#: src/engine/develop.rs:178
+#: src/engine/develop.rs:209
 msgctxt "parameter"
 msgid "Reds"
 msgstr "红色"
 
-#: src/engine/develop.rs:178
+#: src/engine/develop.rs:209
 msgctxt "parameter help"
 msgid "custom: reds, %"
 msgstr "自定义：红色，%"
 
-#: src/engine/develop.rs:179
+#: src/engine/develop.rs:210
 msgctxt "parameter"
 msgid "Yellows"
 msgstr "黄色"
 
-#: src/engine/develop.rs:179
+#: src/engine/develop.rs:210
 msgctxt "parameter help"
 msgid "custom: yellows, %"
 msgstr "自定义：黄色，%"
 
-#: src/engine/develop.rs:180
+#: src/engine/develop.rs:211
 msgctxt "parameter"
 msgid "Greens"
 msgstr "绿色"
 
-#: src/engine/develop.rs:180
+#: src/engine/develop.rs:211
 msgctxt "parameter help"
 msgid "custom: greens, %"
 msgstr "自定义：绿色，%"
 
-#: src/engine/develop.rs:181
+#: src/engine/develop.rs:212
 msgctxt "parameter"
 msgid "Cyans"
 msgstr "青色"
 
-#: src/engine/develop.rs:181
+#: src/engine/develop.rs:212
 msgctxt "parameter help"
 msgid "custom: cyans, %"
 msgstr "自定义：青色，%"
 
-#: src/engine/develop.rs:182
+#: src/engine/develop.rs:213
 msgctxt "parameter"
 msgid "Blues"
 msgstr "蓝色"
 
-#: src/engine/develop.rs:182
+#: src/engine/develop.rs:213
 msgctxt "parameter help"
 msgid "custom: blues, %"
 msgstr "自定义：蓝色，%"
 
-#: src/engine/develop.rs:183
+#: src/engine/develop.rs:214
 msgctxt "parameter"
 msgid "Magentas"
 msgstr "洋红"
 
-#: src/engine/develop.rs:183
+#: src/engine/develop.rs:214
 msgctxt "parameter help"
 msgid "custom: magentas, %"
 msgstr "自定义：洋红，%"
 
-#: src/engine/develop.rs:184
+#: src/engine/develop.rs:215
 msgctxt "parameter help"
 msgid "Tone the result"
 msgstr "给结果调色"
 
-#: src/engine/develop.rs:185
+#: src/engine/develop.rs:216
 msgctxt "parameter"
 msgid "Tint color"
 msgstr "色调颜色"
 
-#: src/engine/develop.rs:185
+#: src/engine/develop.rs:216
 msgctxt "parameter help"
 msgid "Toning color"
 msgstr "调色用的颜色"
 
-#: src/engine/develop.rs:186
+#: src/engine/develop.rs:217
 msgctxt "parameter"
 msgid "Tint amount"
 msgstr "色调量"
 
-#: src/engine/develop.rs:186
+#: src/engine/develop.rs:217
 msgctxt "parameter help"
 msgid "Toning strength, %"
 msgstr "调色强度，%"
 
-#: src/engine/develop.rs:223
+#: src/engine/develop.rs:254
 msgctxt "parameter help"
 msgid "How far to go, %"
 msgstr "进行到什么程度，%"
 
-#: src/engine/develop.rs:224
+#: src/engine/develop.rs:255
 msgctxt "parameter help"
 msgid "Match brightness and contrast too (else color only)"
 msgstr "同时匹配亮度和对比度（否则只匹配颜色）"
 
-#: src/engine/develop.rs:240
+#: src/engine/develop.rs:271
 msgctxt "parameter"
 msgid "Expand"
 msgstr "扩展"
 
-#: src/engine/develop.rs:240
+#: src/engine/develop.rs:271
 msgctxt "parameter help"
 msgid "Grow the selection by this many pixels"
 msgstr "把选区扩大这么多像素"
 
-#: src/engine/develop.rs:247
+#: src/engine/develop.rs:278
 msgctxt "parameter help"
 msgid "best: LaMa, for large objects and texture; fast: MI-GAN, a smaller download"
 msgstr "最佳：LaMa，适合大对象和纹理；快速：MI-GAN，下载更小"
 
-#: src/engine/develop.rs:247
+#: src/engine/develop.rs:278
 msgctxt "choice"
 msgid "Best"
 msgstr "最佳"
 
-#: src/engine/develop.rs:247
+#: src/engine/develop.rs:278
 msgctxt "choice"
 msgid "Fast"
 msgstr "快速"
 
-#: src/engine/develop.rs:271
+#: src/engine/develop.rs:302
 msgctxt "parameter"
 msgid "Vertical"
 msgstr "垂直"
 
-#: src/engine/develop.rs:271
+#: src/engine/develop.rs:302
 msgctxt "parameter help"
 msgid "Vertical correction"
 msgstr "垂直校正"
 
-#: src/engine/develop.rs:272
+#: src/engine/develop.rs:303
 msgctxt "parameter"
 msgid "Horizontal"
 msgstr "水平"
 
-#: src/engine/develop.rs:272
+#: src/engine/develop.rs:303
 msgctxt "parameter help"
 msgid "Horizontal correction"
 msgstr "水平校正"
 
-#: src/engine/develop.rs:273 src/engine/develop.rs:291
+#: src/engine/develop.rs:304 src/engine/develop.rs:322
 msgctxt "parameter help"
 msgid "Color of uncovered edges"
 msgstr "露出的边缘的颜色"
 
-#: src/engine/develop.rs:283
+#: src/engine/develop.rs:314
 msgctxt "parameter help"
 msgid "+ removes barrel, − removes pincushion"
 msgstr "+ 消除桶形畸变，− 消除枕形畸变"
 
-#: src/engine/develop.rs:290
+#: src/engine/develop.rs:321
 msgctxt "parameter help"
 msgid "Size of the result, %"
 msgstr "结果的大小，%"
 
-#: src/engine/develop.rs:299
+#: src/engine/develop.rs:330
 msgctxt "parameter help"
 msgid "Shadows color"
 msgstr "阴影颜色"
 
-#: src/engine/develop.rs:300
+#: src/engine/develop.rs:331
 msgctxt "parameter"
 msgid "Shadows amount"
 msgstr "阴影量"
 
-#: src/engine/develop.rs:300
+#: src/engine/develop.rs:331
 msgctxt "parameter help"
 msgid "Shadows tint, %"
 msgstr "阴影着色，%"
 
-#: src/engine/develop.rs:301
+#: src/engine/develop.rs:332
 msgctxt "parameter help"
 msgid "Highlights color"
 msgstr "高光颜色"
 
-#: src/engine/develop.rs:302
+#: src/engine/develop.rs:333
 msgctxt "parameter"
 msgid "Highlights amount"
 msgstr "高光量"
 
-#: src/engine/develop.rs:302
+#: src/engine/develop.rs:333
 msgctxt "parameter help"
 msgid "Highlights tint, %"
 msgstr "高光着色，%"
 
-#: src/engine/develop.rs:303
+#: src/engine/develop.rs:334
 msgctxt "parameter"
 msgid "Balance"
 msgstr "平衡"
 
-#: src/engine/develop.rs:303
+#: src/engine/develop.rs:334
 msgctxt "parameter help"
 msgid "Split: − more shadows, + more highlights"
 msgstr "分离：− 阴影更多，+ 高光更多"
 
-#: src/engine/develop.rs:310
+#: src/engine/develop.rs:341
 msgctxt "parameter help"
 msgid "Lift the blacks (matte), %"
 msgstr "提起黑色（哑光），%"
 
-#: src/engine/develop.rs:318
+#: src/engine/develop.rs:349
 msgctxt "parameter help"
 msgid "+ dodge (lighter), − burn (darker), %"
 msgstr "+ 减淡（更亮），− 加深（更暗），%"
 
-#: src/engine/develop.rs:325 src/engine/develop.rs:413
+#: src/engine/develop.rs:356 src/engine/develop.rs:444
 msgctxt "parameter"
 msgid "Range"
 msgstr "范围"
 
-#: src/engine/develop.rs:325
+#: src/engine/develop.rs:356
 msgctxt "parameter help"
 msgid "Which tones it changes most"
 msgstr "它主要改变哪些色调"
 
-#: src/engine/develop.rs:325
+#: src/engine/develop.rs:356
 msgctxt "choice"
 msgid "Midtones"
 msgstr "中间调"
 
-#: src/engine/develop.rs:325
+#: src/engine/develop.rs:356
 msgctxt "choice"
 msgid "Shadows"
 msgstr "阴影"
 
-#: src/engine/develop.rs:325
+#: src/engine/develop.rs:356
 msgctxt "choice"
 msgid "Highlights"
 msgstr "高光"
 
-#: src/engine/develop.rs:338
+#: src/engine/develop.rs:369
 msgctxt "parameter help"
 msgid "Negative darkens the corners (a usual vignette is -30); positive lightens them"
 msgstr "负值使角落变暗（常用的暗角是 -30）；正值使其变亮"
 
-#: src/engine/develop.rs:345
+#: src/engine/develop.rs:376
 msgctxt "parameter help"
 msgid "Untouched middle, %"
 msgstr "保持不变的中间部分，%"
 
-#: src/engine/develop.rs:353 src/engine/develop.rs:365
-#: src/engine/develop.rs:375
+#: src/engine/develop.rs:384 src/engine/develop.rs:396
+#: src/engine/develop.rs:406
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "强度，%"
 
-#: src/engine/develop.rs:354
+#: src/engine/develop.rs:385
 msgctxt "parameter help"
 msgid "Grain size (relative to the picture)"
 msgstr "颗粒大小（相对于图片）"
 
-#: src/engine/develop.rs:355
+#: src/engine/develop.rs:386
 msgctxt "parameter"
 msgid "Roughness"
 msgstr "粗糙度"
 
-#: src/engine/develop.rs:355
+#: src/engine/develop.rs:386
 msgctxt "parameter help"
 msgid "Soft clumps … fine speckle, %"
 msgstr "柔和的团块 … 细小的斑点，%"
 
-#: src/engine/develop.rs:356
+#: src/engine/develop.rs:387
 msgctxt "parameter help"
 msgid "Monochrome … color grain, %"
 msgstr "单色 … 彩色颗粒，%"
 
-#: src/engine/develop.rs:357
+#: src/engine/develop.rs:388
 msgctxt "parameter help"
 msgid "Which grain"
 msgstr "哪种颗粒"
 
-#: src/engine/develop.rs:366
+#: src/engine/develop.rs:397
 msgctxt "parameter help"
 msgid "How far the light spreads, %"
 msgstr "光扩散多远，%"
 
-#: src/engine/develop.rs:367 src/engine/develop.rs:377
+#: src/engine/develop.rs:398 src/engine/develop.rs:408
 msgctxt "parameter help"
 msgid "How bright counts as bright, %"
 msgstr "多亮才算亮，%"
 
-#: src/engine/develop.rs:376
+#: src/engine/develop.rs:407
 msgctxt "parameter help"
 msgid "How far the halo spreads, %"
 msgstr "光晕扩散多远，%"
 
-#: src/engine/develop.rs:378
+#: src/engine/develop.rs:409
 msgctxt "parameter help"
 msgid "Halo color"
 msgstr "光晕颜色"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "parameter"
 msgid "Look"
 msgstr "风格"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "parameter help"
 msgid "Which look"
 msgstr "哪种风格"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Vivid"
 msgstr "鲜艳"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Punchy"
 msgstr "强烈"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Pastel"
 msgstr "粉彩"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Neon"
 msgstr "霓虹"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Summer"
 msgstr "夏日"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Fresh"
 msgstr "清新"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Chrome"
 msgstr "铬黄"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Bright pop"
 msgstr "明亮流行"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Lo fi"
 msgstr "低保真"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Pink dusk"
 msgstr "粉色黄昏"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Golden hour"
 msgstr "金色时刻"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Cool morning"
 msgstr "清凉早晨"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Autumn"
 msgstr "秋天"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Rose gold"
 msgstr "玫瑰金"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Blue hour"
 msgstr "蓝调时刻"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Sunset"
 msgstr "落日"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Warm glow"
 msgstr "暖光"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Forest"
 msgstr "森林"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Faded film"
 msgstr "褪色胶片"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Portra"
 msgstr "Portra"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Bleach bypass"
 msgstr "留银冲洗"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Polaroid"
 msgstr "拍立得"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Cinestill"
 msgstr "Cinestill"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Disposable"
 msgstr "一次性相机"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Y2K flash"
 msgstr "Y2K 闪光"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Seventies"
 msgstr "七十年代"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Cross process"
 msgstr "交叉冲印"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Soft vintage"
 msgstr "柔和复古"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Hard film"
 msgstr "硬调胶片"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Cinematic"
 msgstr "电影感"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Matte"
 msgstr "哑光"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Dreamy"
 msgstr "梦幻"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Airy"
 msgstr "通透"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Moody"
 msgstr "忧郁"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Dramatic"
 msgstr "戏剧"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Dramatic cool"
 msgstr "冷调戏剧"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Dream glow"
 msgstr "梦幻光晕"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Noir"
 msgstr "黑色电影"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Silver"
 msgstr "银灰"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Sepia"
 msgstr "棕褐色"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Mono"
 msgstr "单色"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Ink"
 msgstr "墨"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Lunar"
 msgstr "月光"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Grit"
 msgstr "粗颗粒"
 
-#: src/engine/develop.rs:386
+#: src/engine/develop.rs:417
 msgctxt "choice"
 msgid "Cyanotype"
 msgstr "蓝晒"
 
-#: src/engine/develop.rs:387
+#: src/engine/develop.rs:418
 msgctxt "parameter help"
 msgid "How strongly, %"
 msgstr "强度，%"
 
-#: src/engine/develop.rs:397
+#: src/engine/develop.rs:428
 msgctxt "parameter help"
 msgid "Blur of what is farthest from the focus, pixels"
 msgstr "离焦点最远处的模糊程度，单位像素"
 
-#: src/engine/develop.rs:413
+#: src/engine/develop.rs:444
 msgctxt "parameter help"
 msgid "Depth kept sharp around the focus, %"
 msgstr "焦点周围保持清晰的深度，%"
 
-#: src/engine/develop.rs:414
+#: src/engine/develop.rs:445
 msgctxt "parameter"
 msgid "Bokeh"
 msgstr "焦外成像"
 
-#: src/engine/develop.rs:414
+#: src/engine/develop.rs:445
 msgctxt "parameter help"
 msgid "Bright points as bright discs, %"
 msgstr "亮点成为明亮的圆盘，%"
 
-#: src/engine/develop.rs:422
+#: src/engine/develop.rs:453
 msgctxt "parameter"
 msgid "Shadows cyan red"
 msgstr "阴影 青-红"
 
-#: src/engine/develop.rs:422
+#: src/engine/develop.rs:453
 msgctxt "parameter help"
 msgid "Shadows: cyan (−) to red (+)"
 msgstr "阴影：青色（−）到红色（+）"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:460
 msgctxt "parameter"
 msgid "Shadows magenta green"
 msgstr "阴影 洋红-绿"
 
-#: src/engine/develop.rs:429
+#: src/engine/develop.rs:460
 msgctxt "parameter help"
 msgid "Shadows: magenta (−) to green (+)"
 msgstr "阴影：洋红（−）到绿色（+）"
 
-#: src/engine/develop.rs:436
+#: src/engine/develop.rs:467
 msgctxt "parameter"
 msgid "Shadows yellow blue"
 msgstr "阴影 黄-蓝"
 
-#: src/engine/develop.rs:436
+#: src/engine/develop.rs:467
 msgctxt "parameter help"
 msgid "Shadows: yellow (−) to blue (+)"
 msgstr "阴影：黄色（−）到蓝色（+）"
 
-#: src/engine/develop.rs:443
+#: src/engine/develop.rs:474
 msgctxt "parameter"
 msgid "Midtones cyan red"
 msgstr "中间调 青-红"
 
-#: src/engine/develop.rs:443
+#: src/engine/develop.rs:474
 msgctxt "parameter help"
 msgid "Midtones: cyan (−) to red (+)"
 msgstr "中间调：青色（−）到红色（+）"
 
-#: src/engine/develop.rs:450
+#: src/engine/develop.rs:481
 msgctxt "parameter"
 msgid "Midtones magenta green"
 msgstr "中间调 洋红-绿"
 
-#: src/engine/develop.rs:450
+#: src/engine/develop.rs:481
 msgctxt "parameter help"
 msgid "Midtones: magenta (−) to green (+)"
 msgstr "中间调：洋红（−）到绿色（+）"
 
-#: src/engine/develop.rs:457
+#: src/engine/develop.rs:488
 msgctxt "parameter"
 msgid "Midtones yellow blue"
 msgstr "中间调 黄-蓝"
 
-#: src/engine/develop.rs:457
+#: src/engine/develop.rs:488
 msgctxt "parameter help"
 msgid "Midtones: yellow (−) to blue (+)"
 msgstr "中间调：黄色（−）到蓝色（+）"
 
-#: src/engine/develop.rs:464
+#: src/engine/develop.rs:495
 msgctxt "parameter"
 msgid "Highlights cyan red"
 msgstr "高光 青-红"
 
-#: src/engine/develop.rs:464
+#: src/engine/develop.rs:495
 msgctxt "parameter help"
 msgid "Highlights: cyan (−) to red (+)"
 msgstr "高光：青色（−）到红色（+）"
 
-#: src/engine/develop.rs:471
+#: src/engine/develop.rs:502
 msgctxt "parameter"
 msgid "Highlights magenta green"
 msgstr "高光 洋红-绿"
 
-#: src/engine/develop.rs:471
+#: src/engine/develop.rs:502
 msgctxt "parameter help"
 msgid "Highlights: magenta (−) to green (+)"
 msgstr "高光：洋红（−）到绿色（+）"
 
-#: src/engine/develop.rs:478
+#: src/engine/develop.rs:509
 msgctxt "parameter"
 msgid "Highlights yellow blue"
 msgstr "高光 黄-蓝"
 
-#: src/engine/develop.rs:478
+#: src/engine/develop.rs:509
 msgctxt "parameter help"
 msgid "Highlights: yellow (−) to blue (+)"
 msgstr "高光：黄色（−）到蓝色（+）"
 
-#: src/engine/develop.rs:485
+#: src/engine/develop.rs:516
 msgctxt "parameter"
 msgid "Preserve luminosity"
 msgstr "保持明度"
 
-#: src/engine/develop.rs:485
+#: src/engine/develop.rs:516
 msgctxt "parameter help"
 msgid "Keep each pixel's lightness"
 msgstr "保持每个像素的明度"
 
-#: src/engine/develop.rs:493
+#: src/engine/develop.rs:524
 msgctxt "parameter"
 msgid "Red red"
 msgstr "红输出 红"
 
-#: src/engine/develop.rs:493
+#: src/engine/develop.rs:524
 msgctxt "parameter help"
 msgid "Red output: % of red"
 msgstr "红输出：红的 %"
 
-#: src/engine/develop.rs:494
+#: src/engine/develop.rs:525
 msgctxt "parameter"
 msgid "Red green"
 msgstr "红输出 绿"
 
-#: src/engine/develop.rs:494
+#: src/engine/develop.rs:525
 msgctxt "parameter help"
 msgid "Red output: % of green"
 msgstr "红输出：绿的 %"
 
-#: src/engine/develop.rs:495
+#: src/engine/develop.rs:526
 msgctxt "parameter"
 msgid "Red blue"
 msgstr "红输出 蓝"
 
-#: src/engine/develop.rs:495
+#: src/engine/develop.rs:526
 msgctxt "parameter help"
 msgid "Red output: % of blue"
 msgstr "红输出：蓝的 %"
 
-#: src/engine/develop.rs:496
+#: src/engine/develop.rs:527
 msgctxt "parameter"
 msgid "Red constant"
 msgstr "红输出 常量"
 
-#: src/engine/develop.rs:496
+#: src/engine/develop.rs:527
 msgctxt "parameter help"
 msgid "Red output: constant, %"
 msgstr "红输出：常量，%"
 
-#: src/engine/develop.rs:497
+#: src/engine/develop.rs:528
 msgctxt "parameter"
 msgid "Green red"
 msgstr "绿输出 红"
 
-#: src/engine/develop.rs:497
+#: src/engine/develop.rs:528
 msgctxt "parameter help"
 msgid "Green output: % of red"
 msgstr "绿输出：红的 %"
 
-#: src/engine/develop.rs:498
+#: src/engine/develop.rs:529
 msgctxt "parameter"
 msgid "Green green"
 msgstr "绿输出 绿"
 
-#: src/engine/develop.rs:498
+#: src/engine/develop.rs:529
 msgctxt "parameter help"
 msgid "Green output: % of green"
 msgstr "绿输出：绿的 %"
 
-#: src/engine/develop.rs:499
+#: src/engine/develop.rs:530
 msgctxt "parameter"
 msgid "Green blue"
 msgstr "绿输出 蓝"
 
-#: src/engine/develop.rs:499
+#: src/engine/develop.rs:530
 msgctxt "parameter help"
 msgid "Green output: % of blue"
 msgstr "绿输出：蓝的 %"
 
-#: src/engine/develop.rs:500
+#: src/engine/develop.rs:531
 msgctxt "parameter"
 msgid "Green constant"
 msgstr "绿输出 常量"
 
-#: src/engine/develop.rs:500
+#: src/engine/develop.rs:531
 msgctxt "parameter help"
 msgid "Green output: constant, %"
 msgstr "绿输出：常量，%"
 
-#: src/engine/develop.rs:501
+#: src/engine/develop.rs:532
 msgctxt "parameter"
 msgid "Blue red"
 msgstr "蓝输出 红"
 
-#: src/engine/develop.rs:501
+#: src/engine/develop.rs:532
 msgctxt "parameter help"
 msgid "Blue output: % of red"
 msgstr "蓝输出：红的 %"
 
-#: src/engine/develop.rs:502
+#: src/engine/develop.rs:533
 msgctxt "parameter"
 msgid "Blue green"
 msgstr "蓝输出 绿"
 
-#: src/engine/develop.rs:502
+#: src/engine/develop.rs:533
 msgctxt "parameter help"
 msgid "Blue output: % of green"
 msgstr "蓝输出：绿的 %"
 
-#: src/engine/develop.rs:503
+#: src/engine/develop.rs:534
 msgctxt "parameter"
 msgid "Blue blue"
 msgstr "蓝输出 蓝"
 
-#: src/engine/develop.rs:503
+#: src/engine/develop.rs:534
 msgctxt "parameter help"
 msgid "Blue output: % of blue"
 msgstr "蓝输出：蓝的 %"
 
-#: src/engine/develop.rs:504
+#: src/engine/develop.rs:535
 msgctxt "parameter"
 msgid "Blue constant"
 msgstr "蓝输出 常量"
 
-#: src/engine/develop.rs:504
+#: src/engine/develop.rs:535
 msgctxt "parameter help"
 msgid "Blue output: constant, %"
 msgstr "蓝输出：常量，%"
 
-#: src/engine/develop.rs:505
+#: src/engine/develop.rs:536
 msgctxt "parameter"
 msgid "Monochrome"
 msgstr "单色"
 
-#: src/engine/develop.rs:505
+#: src/engine/develop.rs:536
 msgctxt "parameter help"
 msgid "Gray, from the red row"
 msgstr "灰色，取自红色那一行"
 
-#: src/engine/develop.rs:524
+#: src/engine/develop.rs:555
 msgctxt "parameter help"
 msgid "How amounts apply"
 msgstr "数量如何应用"
 
-#: src/engine/develop.rs:524
+#: src/engine/develop.rs:555
 msgctxt "choice"
 msgid "Relative"
 msgstr "相对"
 
-#: src/engine/develop.rs:524
+#: src/engine/develop.rs:555
 msgctxt "choice"
 msgid "Absolute"
 msgstr "绝对"
 
-#: src/engine/develop.rs:548
+#: src/engine/develop.rs:579
 msgctxt "parameter"
 msgid "Reverse"
 msgstr "反向"
 
-#: src/engine/develop.rs:548
+#: src/engine/develop.rs:579
 msgctxt "parameter help"
 msgid "Lightest first"
 msgstr "最亮的在前"
 
-#: src/engine/develop.rs:555
+#: src/engine/develop.rs:586
 msgctxt "parameter"
 msgid "Level"
 msgstr "级别"
 
-#: src/engine/develop.rs:555
+#: src/engine/develop.rs:586
 msgctxt "parameter help"
 msgid "Lightness that becomes white"
 msgstr "变成白色的明度"
 
-#: src/engine/develop.rs:564
+#: src/engine/develop.rs:595
 msgctxt "parameter help"
 msgid "Table size N"
 msgstr "表大小 N"
 
-#: src/engine/develop.rs:592
+#: src/engine/develop.rs:623
 msgctxt "parameter"
 msgid "Factor"
 msgstr "倍数"
 
-#: src/engine/develop.rs:592
+#: src/engine/develop.rs:623
 msgctxt "parameter help"
 msgid "How many times larger"
 msgstr "放大多少倍"
 
-#: src/engine/develop.rs:617
+#: src/engine/develop.rs:648
 msgctxt "parameter help"
 msgid "Turn, degrees counter-clockwise"
 msgstr "旋转，单位度，逆时针"
 
-#: src/engine/develop.rs:618
+#: src/engine/develop.rs:649
 msgctxt "parameter"
 msgid "Auto"
 msgstr "自动"
 
-#: src/engine/develop.rs:618
+#: src/engine/develop.rs:649
 msgctxt "parameter help"
 msgid "Find the tilt from the horizon and straight edges"
 msgstr "根据地平线和直线边缘找出倾斜度"
 
-#: src/engine/develop.rs:623
+#: src/engine/develop.rs:654
 msgctxt "parameter"
 msgid "Crop"
 msgstr "裁剪"
 
-#: src/engine/develop.rs:623
+#: src/engine/develop.rs:654
 msgctxt "parameter help"
 msgid "Cut away the empty corners"
 msgstr "裁掉空白的角落"
 
-#: src/engine/develop.rs:624
+#: src/engine/develop.rs:655
 msgctxt "parameter help"
 msgid "Color of the corners when not cropping"
 msgstr "不裁剪时角落的颜色"
 
-#: src/engine/develop.rs:201
+#: src/engine/develop.rs:232
 msgctxt "parameter"
 msgid "Spots"
 msgstr "污点"
 
-#: src/engine/develop.rs:201
+#: src/engine/develop.rs:232
 msgctxt "parameter help"
 msgid "Spots to heal: [[x, y, radius], …] in pixels"
 msgstr "要修复的污点：[[x, y, 半径], …]，单位像素"
 
-#: src/engine/develop.rs:218
+#: src/engine/develop.rs:249
 msgctxt "parameter"
 msgid "Reference"
 msgstr "参考"
 
-#: src/engine/develop.rs:218
+#: src/engine/develop.rs:249
 msgctxt "parameter help"
 msgid "The image whose colors to take"
 msgstr "要取其颜色的图像"
 
-#: src/engine/develop.rs:404
+#: src/engine/develop.rs:435
 msgctxt "parameter help"
 msgid "The point in focus, [[x, y]]; none: the middle"
 msgstr "对焦点，[[x, y]]；无：取中间"
 
-#: src/engine/develop.rs:515
+#: src/engine/develop.rs:546
 msgctxt "parameter"
 msgid "Ranges"
 msgstr "范围"
 
-#: src/engine/develop.rs:515
+#: src/engine/develop.rs:546
 msgctxt "parameter help"
 msgid "[[range 0..8, cyan, magenta, yellow, black], …]"
 msgstr "[[范围 0..8, 青色, 洋红, 黄色, 黑色], …]"
 
-#: src/engine/develop.rs:539
+#: src/engine/develop.rs:570
 msgctxt "parameter"
 msgid "Stops"
 msgstr "色标"
 
-#: src/engine/develop.rs:539
+#: src/engine/develop.rs:570
 msgctxt "parameter help"
 msgid "[[position 0..100, red, green, blue], …]"
 msgstr "[[位置 0..100, 红, 绿, 蓝], …]"
 
-#: src/engine/develop.rs:565
+#: src/engine/develop.rs:596
 msgctxt "parameter"
 msgid "Table"
 msgstr "表"
 
-#: src/engine/develop.rs:565
+#: src/engine/develop.rs:596
 msgctxt "parameter help"
 msgid "N³ colors [[red, green, blue], …], 0..1"
 msgstr "N³ 种颜色 [[红, 绿, 蓝], …]，0..1"
 
-#: src/engine/develop.rs:600
+#: src/engine/develop.rs:631
 msgctxt "parameter"
 msgid "Corners"
 msgstr "角点"
 
-#: src/engine/develop.rs:600
+#: src/engine/develop.rs:631
 msgctxt "parameter help"
 msgid "Top-left, top-right, bottom-right, bottom-left"
 msgstr "左上、右上、右下、左下"
@@ -12116,197 +12361,209 @@ msgstr "自然饱和度对暗淡的颜色加得最多，并保护肤色；饱和
 
 #: src/engine/develop.rs:167
 msgctxt "operation"
+msgid "Color mixer"
+msgstr "色彩混合器"
+
+#: src/engine/develop.rs:167
+msgid "Hue, saturation and luminance for one color range at a time (reds, oranges, yellows, greens, aquas, blues, purples, magentas), as in a photo editor's HSL panel: deepen a blue sky without touching the greens, turn foliage toward yellow, calm a red jacket. Each slider goes from −100 to 100; hue turns the range up to 30° either way. Grays stay as they are."
+msgstr "一次针对一个色彩范围(红、橙、黄、绿、浅绿、蓝、紫、洋红)调整色相、饱和度和明度,如同照片编辑器的 HSL 面板:加深蓝天而不动绿色,让树叶偏黄,让红色外套柔和一些。每个滑块范围为 −100 到 100;色相可将该范围向两侧各旋转最多 30°。灰色保持不变。"
+
+#: src/engine/develop.rs:198
+msgctxt "operation"
 msgid "Black & white"
 msgstr "黑白"
 
-#: src/engine/develop.rs:167
+#: src/engine/develop.rs:198
 msgid "Converts to black and white with a filter per color, as in Photoshop: each slider sets how bright that color turns out (%). Presets imitate colored lens filters; choose custom to use the sliders. Optional toning tints the midtones."
 msgstr "像 Photoshop 一样，按每种颜色一个滤镜转换为黑白：每个滑块决定那种颜色变得多亮（%）。预设模仿彩色镜头滤镜；选“自定义”则使用滑块。可选的调色会给中间调染色。"
 
-#: src/engine/develop.rs:189
+#: src/engine/develop.rs:220
 msgctxt "operation"
 msgid "Invert"
 msgstr "反相"
 
-#: src/engine/develop.rs:189
+#: src/engine/develop.rs:220
 msgid "Turns the picture into its negative: each color becomes its opposite (black ↔ white)."
 msgstr "把图片变成它的底片：每种颜色变成它的相反色（黑 ↔ 白）。"
 
-#: src/engine/develop.rs:294
+#: src/engine/develop.rs:325
 msgctxt "operation"
 msgid "Color grading"
 msgstr "颜色分级"
 
-#: src/engine/develop.rs:294
+#: src/engine/develop.rs:325
 msgid "Split toning, as in a photo editor's Color Grading: tints the shadows with one color and the highlights with another (lightness stays); balance moves the split toward the shadows (−) or highlights (+); fade lifts the blacks for a matte, filmic print."
 msgstr "分离色调，与照片编辑器的“颜色分级”相同：用一种颜色给阴影着色，用另一种给高光着色（明度不变）；“平衡”把分界点移向阴影（−）或高光（+）；“渐隐”提起黑色，得到哑光的胶片质感。"
 
-#: src/engine/develop.rs:313
+#: src/engine/develop.rs:344
 msgctxt "operation"
 msgid "Dodge and burn"
 msgstr "减淡和加深"
 
-#: src/engine/develop.rs:313
+#: src/engine/develop.rs:344
 msgid "Lightens (dodge, amount > 0) or darkens (burn, amount < 0) the tones of one range, like Photoshop's Dodge and Burn: pick the brush and this effect to paint it on. Shadows, midtones or highlights are changed most where they are lightest or darkest for that range, and the rest is left alone."
 msgstr "减淡（数量 > 0）或加深（数量 < 0）某一范围的色调，与 Photoshop 的“减淡”和“加深”相同：选择画笔和此效果，涂抹即可。阴影、中间调或高光在其范围内最亮或最暗之处改变最多，其余不动。"
 
-#: src/engine/develop.rs:333
+#: src/engine/develop.rs:364
 msgctxt "operation"
 msgid "Vignette"
 msgstr "暗角"
 
-#: src/engine/develop.rs:333
+#: src/engine/develop.rs:364
 msgid "Darkens (amount < 0) or lightens (> 0) the picture toward its corners, drawing the eye to the middle; size sets how much of the middle stays untouched."
 msgstr "朝角落压暗（数量 < 0）或提亮（> 0）图片，把视线引向中间；“大小”决定中间多大一块保持不变。"
 
-#: src/engine/develop.rs:348
+#: src/engine/develop.rs:379
 msgctxt "operation"
 msgid "Film grain"
 msgstr "胶片颗粒"
 
-#: src/engine/develop.rs:348
+#: src/engine/develop.rs:379
 msgid "Adds film grain: strongest in the midtones, gentle in deep shadows and highlights, with a size that follows the picture. Roughness runs from soft clumps to fine speckle; color from monochrome to independent color grain. The same picture, settings and seed always give the same grain."
 msgstr "添加胶片颗粒：中间调最强，深色阴影和高光处较轻，大小跟随图片。“粗糙度”从柔和的团块到细小的斑点；颜色从单色到独立的彩色颗粒。同一图片、同样的设置和种子，总是得到相同的颗粒。"
 
-#: src/engine/develop.rs:360
+#: src/engine/develop.rs:391
 msgctxt "operation"
 msgid "Glow"
 msgstr "辉光"
 
-#: src/engine/develop.rs:360
+#: src/engine/develop.rs:391
 msgid "The bright parts bleed soft light into their surroundings, like a diffusion filter or a bloom. Spread is relative to the picture; threshold sets how bright counts as bright."
 msgstr "明亮部分向周围渗出柔光，像柔光滤镜或泛光。“扩散”相对于图片；“阈值”决定多亮才算亮。"
 
-#: src/engine/develop.rs:370
+#: src/engine/develop.rs:401
 msgctxt "operation"
 msgid "Halation"
 msgstr "光渗"
 
-#: src/engine/develop.rs:370
+#: src/engine/develop.rs:401
 msgid "Light scattering back through film: the bright parts bleed a tinted halo (red-orange by default), wider than a glow."
 msgstr "光线穿过胶片后向回散射：明亮部分渗出带色的光晕（默认为红橙色），比辉光更宽。"
 
-#: src/engine/develop.rs:381
+#: src/engine/develop.rs:412
 msgctxt "operation"
 msgid "Look"
 msgstr "风格"
 
-#: src/engine/develop.rs:417
+#: src/engine/develop.rs:448
 msgctxt "operation"
 msgid "Color balance"
 msgstr "色彩平衡"
 
-#: src/engine/develop.rs:488
+#: src/engine/develop.rs:519
 msgctxt "operation"
 msgid "Channel mixer"
 msgstr "通道混合器"
 
-#: src/engine/develop.rs:488
+#: src/engine/develop.rs:519
 msgid "Makes each output channel from percentages of the red, green and blue channels plus a constant, as in Photoshop; monochrome makes a gray picture from the red row."
 msgstr "用红、绿、蓝通道的百分比加一个常量，生成每个输出通道，与 Photoshop 相同；“单色”用红色那一行生成灰色图片。"
 
-#: src/engine/develop.rs:551
+#: src/engine/develop.rs:582
 msgctxt "operation"
 msgid "Threshold"
 msgstr "阈值"
 
-#: src/engine/develop.rs:551
+#: src/engine/develop.rs:582
 msgid "Makes the picture black and white: pixels at least as light as level become white, the others black."
 msgstr "把图片变成黑白：亮度不低于“级别”的像素变白，其余变黑。"
 
-#: src/engine/develop.rs:576
+#: src/engine/develop.rs:607
 msgctxt "operation"
 msgid "Auto enhance"
 msgstr "自动增强"
 
-#: src/engine/develop.rs:576
+#: src/engine/develop.rs:607
 msgid "One-step improvement: removes a color cast, stretches the tonal range, sets exposure, adds a little clarity and vibrance. Strength scales it all."
 msgstr "一步改善：去除色偏，拉伸色调范围，设置曝光，再加一点清晰度和自然饱和度。“强度”整体缩放。"
 
-#: src/engine/develop.rs:195
+#: src/engine/develop.rs:226
 msgctxt "operation"
 msgid "Heal spots"
 msgstr "修复污点"
 
-#: src/engine/develop.rs:211
+#: src/engine/develop.rs:242
 msgctxt "operation"
 msgid "Match colors"
 msgstr "匹配颜色"
 
-#: src/engine/develop.rs:231
+#: src/engine/develop.rs:262
 msgctxt "operation"
 msgid "Remove object"
 msgstr "移除对象"
 
-#: src/engine/develop.rs:255
+#: src/engine/develop.rs:286
 msgctxt "operation"
 msgid "Red eye removal"
 msgstr "去红眼"
 
-#: src/engine/develop.rs:255
+#: src/engine/develop.rs:286
 msgid "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture."
 msgstr "去除闪光灯照片中的红眼：圆形的红色瞳孔变暗，眼神光保留。在选区内起作用（选在双眼周围），或者小心地用于整张图片。"
 
-#: src/engine/develop.rs:264
+#: src/engine/develop.rs:295
 msgctxt "operation"
 msgid "Perspective (keystone)"
 msgstr "透视（梯形校正）"
 
-#: src/engine/develop.rs:264
+#: src/engine/develop.rs:295
 msgid "Corrects converging lines: vertical > 0 makes lines that lean together toward the top (a building shot from below) parallel, < 0 toward the bottom; horizontal does the same left/right. The frame keeps its size; uncovered edges get the background."
 msgstr "校正汇聚的线条：垂直 > 0 使向上倾斜靠拢的线条（从下方拍摄的建筑）变平行，< 0 则是向下靠拢的；水平对左右做同样处理。画框大小不变；露出的边缘用背景色。"
 
-#: src/engine/develop.rs:276
+#: src/engine/develop.rs:307
 msgctxt "operation"
 msgid "Lens distortion"
 msgstr "镜头畸变"
 
-#: src/engine/develop.rs:276
+#: src/engine/develop.rs:307
 msgid "Straightens lines a lens bent: amount > 0 removes barrel distortion (lines bulging outward, from a wide-angle or phone lens), < 0 removes pincushion (lines pinched inward). The middle stays; the change grows toward the edges. Scale enlarges (fills the frame) or shrinks (keeps all of the picture); uncovered edges get the background."
 msgstr "拉直被镜头弯曲的线条：数量 > 0 消除桶形畸变（线条向外鼓，来自广角或手机镜头），< 0 消除枕形畸变（线条向内收）。中间不变；越靠近边缘变化越大。“缩放”放大（填满画框）或缩小（保留整张图片）；露出的边缘用背景色。"
 
-#: src/engine/develop.rs:390
+#: src/engine/develop.rs:421
 msgctxt "operation"
 msgid "Lens blur"
 msgstr "镜头模糊"
 
-#: src/engine/develop.rs:508
+#: src/engine/develop.rs:539
 msgctxt "operation"
 msgid "Selective color"
 msgstr "可选颜色"
 
-#: src/engine/develop.rs:532
+#: src/engine/develop.rs:563
 msgctxt "operation"
 msgid "Gradient map"
 msgstr "渐变映射"
 
-#: src/engine/develop.rs:557
+#: src/engine/develop.rs:588
 msgctxt "operation"
 msgid "Color lookup"
 msgstr "颜色查找"
 
-#: src/engine/develop.rs:586
+#: src/engine/develop.rs:617
 msgctxt "operation"
 msgid "Enlarge (AI)"
 msgstr "放大（AI）"
 
-#: src/engine/develop.rs:586
+#: src/engine/develop.rs:617
 msgid "Enlarges the picture 2, 3 or 4 times with an on-device model that draws sharp, natural detail instead of blur."
 msgstr "用本机模型把图片放大 2、3 或 4 倍，画出清晰自然的细节而不是模糊。"
 
-#: src/engine/develop.rs:594
+#: src/engine/develop.rs:625
 msgctxt "operation"
 msgid "Perspective (corners)"
 msgstr "透视（四角）"
 
-#: src/engine/develop.rs:610
+#: src/engine/develop.rs:641
 msgctxt "operation"
 msgid "Straighten"
 msgstr "拉直"
 
-#: src/engine/develop.rs:610
+#: src/engine/develop.rs:641
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "Hue, saturation and luminance for one color range at a time (reds, oranges, yellows, greens, aquas, blues, purples, magentas), as in a photo editor's HSL panel: deepen a blue sky without touching the greens, turn foliage toward yellow, calm a red jacket. Each slider is −100..100; hue turns the range up to 30° either way. Grays stay as they are."
+#~ msgstr "一次针对一个色彩范围(红、橙、黄、绿、浅绿、蓝、紫、洋红)调整色相、饱和度和明度,如同照片编辑器的 HSL 面板:加深蓝天而不动绿色,让树叶偏黄,让红色外套柔和一些。每个滑块范围为 −100 到 100;色相可将该范围向两侧各旋转最多 30°。灰色保持不变。"
 
 #~ msgctxt "search words"
 #~ msgid "eyes eye iris whites sparkle red eye portrait retouch"

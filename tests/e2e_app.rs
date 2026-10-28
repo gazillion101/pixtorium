@@ -8084,6 +8084,24 @@ fn no_two_controls_of_an_operation_panel_overlap() {
                 )
             })
             .collect();
+        // A long panel (the color mixer's 24 sliders) scrolls: what is cut
+        // off at the bottom still has a place in the tree, under the
+        // pinned Preview / Apply row, and is not on screen.
+        let bar_top = rects
+            .iter()
+            .filter(|(n, _)| {
+                ["Hold to compare", "Cancel", "Apply", "Preview"]
+                    .iter()
+                    .any(|k| n.contains(k))
+            })
+            .map(|(_, r)| r.min.y)
+            .fold(f32::MAX, f32::min);
+        let rects: Vec<(String, egui::Rect)> = rects
+            .into_iter()
+            .filter(|(n, r)| {
+                !((n.starts_with("Slider") || n.starts_with("SpinButton")) && r.max.y > bar_top)
+            })
+            .collect();
         for (i, (a, ra)) in rects.iter().enumerate() {
             for (b, rb) in &rects[i + 1..] {
                 let both = ra.intersect(*rb);

@@ -165,6 +165,37 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     op(
+        "color_mixer",
+        "Color mixer",
+        "Hue, saturation and luminance for one color range at a time (reds, oranges, yellows, greens, aquas, blues, purples, magentas), as in a photo editor's HSL panel: deepen a blue sky without touching the greens, turn foliage toward yellow, calm a red jacket. Each slider goes from −100 to 100; hue turns the range up to 30° either way. Grays stay as they are.",
+        &[
+            int("reds_hue", -100, 100, 0, "Reds: hue"),
+            int("reds_saturation", -100, 100, 0, "Reds: saturation"),
+            int("reds_luminance", -100, 100, 0, "Reds: luminance"),
+            int("oranges_hue", -100, 100, 0, "Oranges: hue"),
+            int("oranges_saturation", -100, 100, 0, "Oranges: saturation"),
+            int("oranges_luminance", -100, 100, 0, "Oranges: luminance"),
+            int("yellows_hue", -100, 100, 0, "Yellows: hue"),
+            int("yellows_saturation", -100, 100, 0, "Yellows: saturation"),
+            int("yellows_luminance", -100, 100, 0, "Yellows: luminance"),
+            int("greens_hue", -100, 100, 0, "Greens: hue"),
+            int("greens_saturation", -100, 100, 0, "Greens: saturation"),
+            int("greens_luminance", -100, 100, 0, "Greens: luminance"),
+            int("aquas_hue", -100, 100, 0, "Aquas: hue"),
+            int("aquas_saturation", -100, 100, 0, "Aquas: saturation"),
+            int("aquas_luminance", -100, 100, 0, "Aquas: luminance"),
+            int("blues_hue", -100, 100, 0, "Blues: hue"),
+            int("blues_saturation", -100, 100, 0, "Blues: saturation"),
+            int("blues_luminance", -100, 100, 0, "Blues: luminance"),
+            int("purples_hue", -100, 100, 0, "Purples: hue"),
+            int("purples_saturation", -100, 100, 0, "Purples: saturation"),
+            int("purples_luminance", -100, 100, 0, "Purples: luminance"),
+            int("magentas_hue", -100, 100, 0, "Magentas: hue"),
+            int("magentas_saturation", -100, 100, 0, "Magentas: saturation"),
+            int("magentas_luminance", -100, 100, 0, "Magentas: luminance"),
+        ],
+    ),
+    op(
         "black_and_white",
         "Black & white",
         "Converts to black and white with a filter per color, as in Photoshop: each slider sets how bright that color turns out (%). Presets imitate colored lens filters; choose custom to use the sliders. Optional toning tints the midtones.",
@@ -742,6 +773,22 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 chroma::white_balance(src, roi, b, f("strength")? / 100.0)
             }
             "vibrance" => chroma::vibrance(src, roi, f("vibrance")?, f("saturation")?),
+            "color_mixer" => {
+                let mut adj = [[0f32; 3]; 8];
+                for (i, r) in [
+                    "reds", "oranges", "yellows", "greens", "aquas", "blues", "purples", "magentas",
+                ]
+                .iter()
+                .enumerate()
+                {
+                    adj[i] = [
+                        f(&format!("{r}_hue"))?,
+                        f(&format!("{r}_saturation"))?,
+                        f(&format!("{r}_luminance"))?,
+                    ];
+                }
+                chroma::color_mixer(src, roi, &adj)
+            }
             "black_and_white" => {
                 let mixer = match chroma::Mixer::preset(p.choice("preset")?) {
                     Some(m) => m,

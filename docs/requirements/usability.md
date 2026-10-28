@@ -2364,6 +2364,21 @@ issues closed).
   nothing asked changes nothing, the whites lighten and a pupil stays, an
   edge gains contrast.
 
+- **UX-303 Color mixer: hue, saturation and luminance per color.** Adjust ›
+  Color › Color mixer (`color_mixer`) has, for each of eight color ranges
+  (reds, oranges, yellows, greens, aquas, blues, purples, magentas), a hue, a
+  saturation and a luminance slider, −100..100 (24 sliders; every step 0 is
+  the picture as it was). The ranges are bands of the perceptual hue (OKLCh)
+  whose weights add up to one and ease into each other, so no seam shows
+  between two ranges. Hue turns a range up to 30° either way; saturation
+  scales its chroma (−100 is gray); luminance lightens or darkens by up to a
+  quarter of the lightness scale. Grays and near-grays stay as they are. It
+  is an adjustment like the others (selection, adjustment layer, the
+  assistant and `apply`). Found by the review: the most used color tool for
+  landscapes and portraits was missing (#503). Not done: a targeted tool that
+  drags on the picture. Tests: the weights add up to one at every hue; a
+  range changes and the others and the grays do not.
+
 - **UX-302 Move the view by dragging.** With the Space bar held (and the
   keyboard not taken by a text field), or the middle mouse button down, a drag
   on the picture moves the view over it, whatever the tool: the picture senses
@@ -2757,7 +2772,7 @@ issues closed).
   Adjustments groups its commands, Adjust shows its starting points (UX-10)
   and Levels, Curves and Hue / saturation, then three submenus: **Tone**
   (Brightness / contrast (basic), Auto levels, Equalization, Clarity, Dodge
-  and burn, Threshold, Invert), **Color** (Color balance, Selective color,
+  and burn, Threshold, Invert), **Color** (Color balance, Color mixer, Selective color,
   Channel mixer, Color grading, Colorize, Gradient map, Match colors, Color
   lookup) and **Creative** (Vignette, Film grain, Glow, Halation). An
   adjustment not yet in a group follows at the end. The owner: "adjust

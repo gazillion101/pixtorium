@@ -7699,6 +7699,7 @@ const ADJUST_TOP: &[&str] = &["levels", "curves", "hue_saturation"];
 const ADJUST_TONE: &[&str] = &["smart_tune", "clarity", "dodge_burn", "threshold", "invert"];
 const ADJUST_COLOR: &[&str] = &[
     "color_balance",
+    "color_mixer",
     "selective_color",
     "channel_mixer",
     "color_grade",

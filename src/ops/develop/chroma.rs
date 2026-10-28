@@ -173,6 +173,69 @@ pub fn vibrance(src: &Image, roi: Rect, vibrance: f32, saturation: f32) -> Image
     out
 }
 
+/// The color ranges of the color mixer, as OKLCh hue centers in degrees:
+/// reds, oranges, yellows, greens, aquas, blues, purples, magentas.
+pub const MIXER_HUES: [f32; 8] = [29.0, 55.0, 105.0, 142.0, 195.0, 264.0, 300.0, 336.0];
+
+/// How much each of the eight ranges counts at hue `h` (degrees): the two
+/// ranges whose centers enclose it, eased between them, the rest zero; the
+/// weights add up to one.
+pub fn mixer_weights(h: f32) -> [f32; 8] {
+    let mut w = [0f32; 8];
+    let n = MIXER_HUES.len();
+    for k in 0..n {
+        let a = MIXER_HUES[k];
+        let b = MIXER_HUES[(k + 1) % n];
+        let span = (b - a).rem_euclid(360.0);
+        let d = (h - a).rem_euclid(360.0);
+        if d < span {
+            let t = d / span;
+            let t = t * t * (3.0 - 2.0 * t);
+            w[k] = 1.0 - t;
+            w[(k + 1) % n] = t;
+            break;
+        }
+    }
+    w
+}
+
+/// Hue, saturation and luminance per color range, −100..100 each (`adj`
+/// is [hue, saturation, luminance] for each of [`MIXER_HUES`]): hue turns
+/// a range up to 30° either way, saturation scales its chroma, luminance
+/// lightens or darkens it by up to a quarter of the scale. Grays stay
+/// as they are; the work is in OKLCh.
+pub fn color_mixer(src: &Image, roi: Rect, adj: &[[f32; 3]; 8]) -> Image {
+    if adj.iter().all(|a| a.iter().all(|&v| v == 0.0)) {
+        return src.clone();
+    }
+    let mut p = Planes::from_image(src, roi);
+    p.map(|_, rgb| {
+        let lab = oklab(rgb);
+        let c = (lab[1] * lab[1] + lab[2] * lab[2]).sqrt();
+        if c < 1e-5 {
+            return rgb;
+        }
+        let w = mixer_weights(hue_deg(lab));
+        let (mut dh, mut ds, mut dl) = (0f32, 0f32, 0f32);
+        for (wk, a) in w.iter().zip(adj) {
+            dh += wk * a[0];
+            ds += wk * a[1];
+            dl += wk * a[2];
+        }
+        // Pale colors move less: a gray has no hue to turn.
+        let x = (c / 0.05).clamp(0.0, 1.0);
+        let grip = x * x * (3.0 - 2.0 * x);
+        let h = hue_deg(lab) + dh * 0.3 * grip;
+        let c2 = c * (1.0 + ds / 100.0 * grip).max(0.0);
+        let l2 = (lab[0] + dl / 100.0 * 0.25 * grip).clamp(0.0, 1.0);
+        let (sin, cos) = h.to_radians().sin_cos();
+        fit_gamut([l2, c2 * cos, c2 * sin])
+    });
+    let mut out = src.clone();
+    p.write(&mut out, roi);
+    out
+}
+
 /// Black and white with a filter per color (Photoshop's six sliders, in
 /// percent: how bright each color turns out). Works on encoded values,
 /// as Photoshop does.
@@ -360,6 +423,62 @@ pub fn hsl_saturation(src: &Image, roi: Rect, amount: f32) -> Image {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_mixer_ranges_add_up_to_one_everywhere() {
+        for d in 0..720 {
+            let w = mixer_weights(d as f32 * 0.5);
+            let sum: f32 = w.iter().sum();
+            assert!((sum - 1.0).abs() < 1e-5, "hue {}: {w:?}", d as f32 * 0.5);
+            assert!(w.iter().all(|&v| (0.0..=1.0).contains(&v)));
+        }
+        // At a range's center it counts alone.
+        for (k, &h) in MIXER_HUES.iter().enumerate() {
+            assert!((mixer_weights(h)[k] - 1.0).abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn the_color_mixer_changes_one_range_and_spares_the_rest() {
+        let blue = [40u8, 90, 200];
+        let green = [60u8, 170, 60];
+        let gray = [120u8, 120, 120];
+        let mut img = Image::new(3, 1, [0, 0, 0]);
+        img.px = vec![blue, green, gray];
+        let roi = Rect {
+            x: 0,
+            y: 0,
+            w: 3,
+            h: 1,
+        };
+        let mut adj = [[0f32; 3]; 8];
+        adj[5] = [0.0, -100.0, -50.0]; // blues: no color, darker
+        let out = color_mixer(&img, roi, &adj);
+        let chroma = |p: [u8; 3]| p.iter().max().unwrap() - p.iter().min().unwrap();
+        assert!(
+            chroma(out.px[0]) < 25,
+            "the blue lost its color: {:?}",
+            out.px[0]
+        );
+        assert!(out.px[0][2] < blue[2], "and got darker: {:?}", out.px[0]);
+        assert_eq!(out.px[1], green, "the green is left alone");
+        assert_eq!(out.px[2], gray, "the gray is left alone");
+        // Nothing asked: the picture is as it was.
+        assert_eq!(color_mixer(&img, roi, &[[0.0; 3]; 8]).px, img.px);
+        // Hue: reds turned toward orange move the hue the right way.
+        let mut img2 = Image::new(1, 1, [200, 40, 40]);
+        img2.px = vec![[200, 40, 40]];
+        let roi1 = Rect {
+            x: 0,
+            y: 0,
+            w: 1,
+            h: 1,
+        };
+        let mut adj = [[0f32; 3]; 8];
+        adj[0][0] = 100.0;
+        let o = color_mixer(&img2, roi1, &adj).px[0];
+        assert!(o[1] > 40 && o[2] < 60, "a red turned toward orange: {o:?}");
+    }
+
     use super::*;
 
     /// UX-147: saturation keeps lightness, −1 is gray of the same

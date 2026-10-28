@@ -255,6 +255,7 @@ fn menu_order(menu: &str) -> (&'static [&'static str], &'static [&'static str]) 
                 "clarity",
                 "hue_saturation",
                 "color_balance",
+                "color_mixer",
                 "selective_color",
                 "channel_mixer",
                 "match_colors",
