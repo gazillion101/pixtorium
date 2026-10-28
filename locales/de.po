@@ -37,23 +37,23 @@ msgstr "der Browser hat es nicht gespeichert"
 msgid "the browser did not store it ({name})"
 msgstr "der Browser hat es nicht gespeichert ({name})"
 
-#: src/text.rs:177
+#: src/text.rs:192
 msgid "Plain"
 msgstr "Schlicht"
 
-#: src/text.rs:187
+#: src/text.rs:202
 msgid "Outlined"
 msgstr "Mit Kontur"
 
-#: src/text.rs:197 src/ui/text_ui.rs:281
+#: src/text.rs:212 src/ui/text_ui.rs:285
 msgid "Shadow"
 msgstr "Schatten"
 
-#: src/text.rs:207
+#: src/text.rs:222
 msgid "Label"
 msgstr "Etikett"
 
-#: src/text.rs:217
+#: src/text.rs:232
 msgid "Sticker"
 msgstr "Aufkleber"
 
@@ -523,7 +523,7 @@ msgstr "Sättigung"
 #: src/engine/blend.rs:79 src/ui/apply.rs:418 src/ui/apply.rs:487
 #: src/ui/collage_ui.rs:143 src/ui/commands.rs:194 src/ui/commands.rs:311
 #: src/ui/mod.rs:147 src/ui/mod.rs:5201 src/ui/mod.rs:6601
-#: src/ui/text_ui.rs:227 src/ui/text_ui.rs:290
+#: src/ui/text_ui.rs:227 src/ui/text_ui.rs:294
 msgid "Color"
 msgstr "Farbe"
 
@@ -715,7 +715,7 @@ msgstr "Die Pixel der Ebene sind gesperrt: Sie lässt sich verschieben, aber nic
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "Die Ebene darunter ist gesperrt; es kann nichts in sie eingefügt werden."
 
-#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:282
+#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:286
 msgid "Background"
 msgstr "Hintergrund"
 
@@ -1885,7 +1885,7 @@ msgstr "{done} von {total} MB"
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5859
 #: src/ui/mod.rs:5871 src/ui/mod.rs:6075 src/ui/mod.rs:6570 src/ui/mod.rs:6612
 #: src/ui/mod.rs:6648 src/ui/mod.rs:6680 src/ui/mod.rs:6710 src/ui/mod.rs:7444
-#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:356
+#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:360
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -2449,7 +2449,7 @@ msgstr "Umwandeln"
 msgid "Close"
 msgstr "Schließen"
 
-#: src/ui/canvas.rs:638 src/ui/collage_ui.rs:108
+#: src/ui/canvas.rs:667 src/ui/collage_ui.rs:108
 msgid "Canvas"
 msgstr "Arbeitsfläche"
 
@@ -2570,7 +2570,7 @@ msgid "Layout"
 msgstr "Anordnung"
 
 #: src/ui/collage_ui.rs:113 src/ui/export_ui.rs:141
-#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:247
+#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "Benutzerdefiniert"
 
@@ -2602,7 +2602,7 @@ msgstr "Mehr Bilder als Plätze: die letzten bleiben draußen."
 msgid "Create"
 msgstr "Erstellen"
 
-#: src/ui/collage_ui.rs:195
+#: src/ui/collage_ui.rs:201
 msgid "Collage {n}"
 msgstr "Collage {n}"
 
@@ -4703,7 +4703,7 @@ msgid "How far a color may be from it and still count"
 msgstr "Wie weit eine Farbe davon entfernt sein darf und trotzdem zählt"
 
 #: src/ui/mod.rs:6608 src/ui/mod.rs:6644 src/ui/mod.rs:6675 src/ui/mod.rs:6705
-#: src/ui/mod.rs:6743 src/ui/mod.rs:6814 src/ui/text_ui.rs:353
+#: src/ui/mod.rs:6743 src/ui/mod.rs:6814 src/ui/text_ui.rs:357
 msgid "OK"
 msgstr "OK"
 
@@ -4719,7 +4719,7 @@ msgstr "Vertikal"
 msgid "Horizontal"
 msgstr "Horizontal"
 
-#: src/ui/mod.rs:6638 src/ui/text_ui.rs:259
+#: src/ui/mod.rs:6638 src/ui/text_ui.rs:263
 msgid "Position"
 msgstr "Position"
 
@@ -4943,80 +4943,88 @@ msgstr "\\ (halten)"
 msgid "Compare a preview with the original"
 msgstr "Eine Vorschau mit dem Original vergleichen"
 
-#: src/ui/mod.rs:8439 src/ui/shell.rs:2296
+#: src/ui/mod.rs:7626
+msgid "Space (hold)"
+msgstr "Leertaste (halten)"
+
+#: src/ui/mod.rs:7627
+msgid "Move the picture in the window: drag (the middle button does too)"
+msgstr "Das Bild im Fenster verschieben: ziehen (die mittlere Maustaste auch)"
+
+#: src/ui/mod.rs:8446 src/ui/shell.rs:2296
 msgid "updating…"
 msgstr "wird aktualisiert …"
 
-#: src/ui/mod.rs:8442 src/ui/mod.rs:8445
+#: src/ui/mod.rs:8449 src/ui/mod.rs:8452
 msgid "Apply or Cancel in the panel"
 msgstr "Anwenden oder Abbrechen im Bedienfeld"
 
-#: src/ui/mod.rs:8448 src/ui/text_ui.rs:193 src/ui/text_ui.rs:319
+#: src/ui/mod.rs:8455 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "Text"
 
-#: src/ui/mod.rs:8448
+#: src/ui/mod.rs:8455
 msgid "OK or Cancel in the window"
 msgstr "OK oder Abbrechen im Fenster"
 
-#: src/ui/mod.rs:8450
+#: src/ui/mod.rs:8457
 msgid "Apply or Cancel"
 msgstr "Anwenden oder Abbrechen"
 
-#: src/ui/mod.rs:8593
+#: src/ui/mod.rs:8600
 msgid "Can't open {name}: {detail}."
 msgstr "{name} kann nicht geöffnet werden: {detail}."
 
-#: src/ui/mod.rs:8598
+#: src/ui/mod.rs:8605
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "{name} kann nicht geöffnet werden: Es ist größer als {mp} Megapixel, das Maximum, das Pixtorium bearbeiten kann."
 
-#: src/ui/mod.rs:8607
+#: src/ui/mod.rs:8614
 msgid "Can't open {name}: {detail}"
 msgstr "{name} kann nicht geöffnet werden: {detail}"
 
-#: src/ui/mod.rs:8612
+#: src/ui/mod.rs:8619
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "{name} kann nicht geöffnet werden: Es ist ein HEIC-Bild, aber beschädigt oder abgeschnitten."
 
-#: src/ui/mod.rs:8617
+#: src/ui/mod.rs:8624
 msgid "Can't open {name}: the file is empty."
 msgstr "{name} kann nicht geöffnet werden: Die Datei ist leer."
 
-#: src/ui/mod.rs:8619
+#: src/ui/mod.rs:8626
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "{name} kann nicht geöffnet werden: Es ist kein Bild, das Pixtorium lesen kann, oder es ist beschädigt."
 
-#: src/ui/mod.rs:8628
+#: src/ui/mod.rs:8635
 msgid "{name} (empty)"
 msgstr "{name} (leer)"
 
-#: src/ui/mod.rs:8635
+#: src/ui/mod.rs:8642
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "{list} können nicht geöffnet werden: keine Bilder, die Pixtorium lesen kann, oder beschädigt."
 
-#: src/ui/mod.rs:8679
+#: src/ui/mod.rs:8686
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "die Datei oder ihr Ordner ist schreibgeschützt. Speichern Sie mit Datei › Speichern unter … an einem anderen Ort."
 
-#: src/ui/mod.rs:8682
+#: src/ui/mod.rs:8689
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "der Datenträger ist voll. Schaffen Sie Platz oder speichern Sie mit Datei › Speichern unter … an einem anderen Ort."
 
-#: src/ui/mod.rs:8685
+#: src/ui/mod.rs:8692
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "ihr Ordner existiert nicht mehr. Wählen Sie mit Datei › Speichern unter … einen anderen."
 
-#: src/ui/mod.rs:8692
+#: src/ui/mod.rs:8699
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:8694
+#: src/ui/mod.rs:8701
 msgid "Can't save {name}: {why}"
 msgstr "{name} kann nicht gespeichert werden: {why}"
 
-#: src/ui/mod.rs:8736
+#: src/ui/mod.rs:8743
 msgid "The preview could not be made; Apply may say why."
 msgstr "Die Vorschau konnte nicht erstellt werden; „Anwenden“ nennt vielleicht den Grund."
 
@@ -6105,23 +6113,23 @@ msgstr "Ausrichten"
 msgid "Style"
 msgstr "Stil"
 
-#: src/ui/text_ui.rs:257
+#: src/ui/text_ui.rs:261
 msgid "Text style"
 msgstr "Textstil"
 
-#: src/ui/text_ui.rs:270
+#: src/ui/text_ui.rs:274
 msgid "Style details"
 msgstr "Stildetails"
 
-#: src/ui/text_ui.rs:280
+#: src/ui/text_ui.rs:284
 msgid "Outline"
 msgstr "Kontur"
 
-#: src/ui/text_ui.rs:306
+#: src/ui/text_ui.rs:310
 msgid "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
 msgstr "Diese Schrift hat keine Zeichen für {some}: Sie würden als leere Kästchen erscheinen. Wählen Sie dafür eine andere Schrift."
 
-#: src/ui/text_ui.rs:336
+#: src/ui/text_ui.rs:340
 msgid "Make a text-shaped selection instead"
 msgstr "Stattdessen eine textförmige Auswahl erstellen"
 

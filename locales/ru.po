@@ -37,23 +37,23 @@ msgstr "браузер не сохранил это"
 msgid "the browser did not store it ({name})"
 msgstr "браузер не сохранил это ({name})"
 
-#: src/text.rs:177
+#: src/text.rs:192
 msgid "Plain"
 msgstr "Простой"
 
-#: src/text.rs:187
+#: src/text.rs:202
 msgid "Outlined"
 msgstr "С контуром"
 
-#: src/text.rs:197 src/ui/text_ui.rs:281
+#: src/text.rs:212 src/ui/text_ui.rs:285
 msgid "Shadow"
 msgstr "Тень"
 
-#: src/text.rs:207
+#: src/text.rs:222
 msgid "Label"
 msgstr "Плашка"
 
-#: src/text.rs:217
+#: src/text.rs:232
 msgid "Sticker"
 msgstr "Стикер"
 
@@ -524,7 +524,7 @@ msgstr "Насыщенность"
 #: src/engine/blend.rs:79 src/ui/apply.rs:418 src/ui/apply.rs:487
 #: src/ui/collage_ui.rs:143 src/ui/commands.rs:194 src/ui/commands.rs:311
 #: src/ui/mod.rs:147 src/ui/mod.rs:5201 src/ui/mod.rs:6601
-#: src/ui/text_ui.rs:227 src/ui/text_ui.rs:290
+#: src/ui/text_ui.rs:227 src/ui/text_ui.rs:294
 msgid "Color"
 msgstr "Цвет"
 
@@ -716,7 +716,7 @@ msgstr "Пиксели слоя закреплены: его можно пере
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "Нижний слой закреплен; объединять с ним нельзя."
 
-#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:282
+#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:286
 msgid "Background"
 msgstr "Фон"
 
@@ -1888,7 +1888,7 @@ msgstr "{done} из {total} МБ"
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5859
 #: src/ui/mod.rs:5871 src/ui/mod.rs:6075 src/ui/mod.rs:6570 src/ui/mod.rs:6612
 #: src/ui/mod.rs:6648 src/ui/mod.rs:6680 src/ui/mod.rs:6710 src/ui/mod.rs:7444
-#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:356
+#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:360
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -2454,7 +2454,7 @@ msgstr "Преобразовать"
 msgid "Close"
 msgstr "Закрыть"
 
-#: src/ui/canvas.rs:638 src/ui/collage_ui.rs:108
+#: src/ui/canvas.rs:667 src/ui/collage_ui.rs:108
 msgid "Canvas"
 msgstr "Холст"
 
@@ -2575,7 +2575,7 @@ msgid "Layout"
 msgstr "Макет"
 
 #: src/ui/collage_ui.rs:113 src/ui/export_ui.rs:141
-#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:247
+#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "Свой"
 
@@ -2607,7 +2607,7 @@ msgstr "Картинок больше, чем мест: последние не 
 msgid "Create"
 msgstr "Создать"
 
-#: src/ui/collage_ui.rs:195
+#: src/ui/collage_ui.rs:201
 msgid "Collage {n}"
 msgstr "Коллаж {n}"
 
@@ -4713,7 +4713,7 @@ msgid "How far a color may be from it and still count"
 msgstr "Насколько цвет может отличаться и все же учитываться"
 
 #: src/ui/mod.rs:6608 src/ui/mod.rs:6644 src/ui/mod.rs:6675 src/ui/mod.rs:6705
-#: src/ui/mod.rs:6743 src/ui/mod.rs:6814 src/ui/text_ui.rs:353
+#: src/ui/mod.rs:6743 src/ui/mod.rs:6814 src/ui/text_ui.rs:357
 msgid "OK"
 msgstr "ОК"
 
@@ -4729,7 +4729,7 @@ msgstr "Вертикальная"
 msgid "Horizontal"
 msgstr "Горизонтальная"
 
-#: src/ui/mod.rs:6638 src/ui/text_ui.rs:259
+#: src/ui/mod.rs:6638 src/ui/text_ui.rs:263
 msgid "Position"
 msgstr "Положение"
 
@@ -4953,80 +4953,88 @@ msgstr "\\ (удерживать)"
 msgid "Compare a preview with the original"
 msgstr "Сравнить просмотр с оригиналом"
 
-#: src/ui/mod.rs:8439 src/ui/shell.rs:2296
+#: src/ui/mod.rs:7626
+msgid "Space (hold)"
+msgstr "Пробел (удерживать)"
+
+#: src/ui/mod.rs:7627
+msgid "Move the picture in the window: drag (the middle button does too)"
+msgstr "Двигать картинку в окне: перетаскивайте (средняя кнопка мыши тоже)"
+
+#: src/ui/mod.rs:8446 src/ui/shell.rs:2296
 msgid "updating…"
 msgstr "обновляется…"
 
-#: src/ui/mod.rs:8442 src/ui/mod.rs:8445
+#: src/ui/mod.rs:8449 src/ui/mod.rs:8452
 msgid "Apply or Cancel in the panel"
 msgstr "«Применить» или «Отмена» в панели"
 
-#: src/ui/mod.rs:8448 src/ui/text_ui.rs:193 src/ui/text_ui.rs:319
+#: src/ui/mod.rs:8455 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "Текст"
 
-#: src/ui/mod.rs:8448
+#: src/ui/mod.rs:8455
 msgid "OK or Cancel in the window"
 msgstr "«ОК» или «Отмена» в окне"
 
-#: src/ui/mod.rs:8450
+#: src/ui/mod.rs:8457
 msgid "Apply or Cancel"
 msgstr "«Применить» или «Отмена»"
 
-#: src/ui/mod.rs:8593
+#: src/ui/mod.rs:8600
 msgid "Can't open {name}: {detail}."
 msgstr "Не удается открыть {name}: {detail}."
 
-#: src/ui/mod.rs:8598
+#: src/ui/mod.rs:8605
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "Не удается открыть {name}: оно больше {mp} мегапикселей, а это максимум, который может править Pixtorium."
 
-#: src/ui/mod.rs:8607
+#: src/ui/mod.rs:8614
 msgid "Can't open {name}: {detail}"
 msgstr "Не удается открыть {name}: {detail}"
 
-#: src/ui/mod.rs:8612
+#: src/ui/mod.rs:8619
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "Не удается открыть {name}: это изображение HEIC, но оно повреждено или обрывается."
 
-#: src/ui/mod.rs:8617
+#: src/ui/mod.rs:8624
 msgid "Can't open {name}: the file is empty."
 msgstr "Не удается открыть {name}: файл пуст."
 
-#: src/ui/mod.rs:8619
+#: src/ui/mod.rs:8626
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "Не удается открыть {name}: это не изображение, которое может прочитать Pixtorium, или оно повреждено."
 
-#: src/ui/mod.rs:8628
+#: src/ui/mod.rs:8635
 msgid "{name} (empty)"
 msgstr "{name} (пусто)"
 
-#: src/ui/mod.rs:8635
+#: src/ui/mod.rs:8642
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "Не удается открыть {list}: это не изображения, которые может прочитать Pixtorium, или они повреждены."
 
-#: src/ui/mod.rs:8679
+#: src/ui/mod.rs:8686
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "файл или его папка доступны только для чтения. Сохраните его в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:8682
+#: src/ui/mod.rs:8689
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "диск заполнен. Освободите место или сохраните в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:8685
+#: src/ui/mod.rs:8692
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "ее папки больше нет. Выберите другую через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:8692
+#: src/ui/mod.rs:8699
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:8694
+#: src/ui/mod.rs:8701
 msgid "Can't save {name}: {why}"
 msgstr "Не удается сохранить {name}: {why}"
 
-#: src/ui/mod.rs:8736
+#: src/ui/mod.rs:8743
 msgid "The preview could not be made; Apply may say why."
 msgstr "Не удалось создать просмотр; причину может назвать «Применить»."
 
@@ -6117,23 +6125,23 @@ msgstr "Выравнивание"
 msgid "Style"
 msgstr "Стиль"
 
-#: src/ui/text_ui.rs:257
+#: src/ui/text_ui.rs:261
 msgid "Text style"
 msgstr "Стиль текста"
 
-#: src/ui/text_ui.rs:270
+#: src/ui/text_ui.rs:274
 msgid "Style details"
 msgstr "Параметры стиля"
 
-#: src/ui/text_ui.rs:280
+#: src/ui/text_ui.rs:284
 msgid "Outline"
 msgstr "Контур"
 
-#: src/ui/text_ui.rs:306
+#: src/ui/text_ui.rs:310
 msgid "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
 msgstr "В этом шрифте нет букв для {some}: они показались бы пустыми рамками. Выберите для них другой шрифт."
 
-#: src/ui/text_ui.rs:336
+#: src/ui/text_ui.rs:340
 msgid "Make a text-shaped selection instead"
 msgstr "Создать вместо этого выделение в форме текста"
 

@@ -7565,7 +7565,7 @@ mod edge_help_tests {
 /// the few written with words of the interface.
 fn key_shown(key: &str) -> String {
     match key {
-        "Ctrl+Plus / Minus" | "[ and ]" | "\\ (hold)" => tr_str(key),
+        "Ctrl+Plus / Minus" | "[ and ]" | "\\ (hold)" | "Space (hold)" => tr_str(key),
         _ => key.to_string(),
     }
 }
@@ -7622,6 +7622,10 @@ fn shortcut_lists(
             n_("Close the operation panel, or cancel a transform"),
         ),
         (n_("\\ (hold)"), n_("Compare a preview with the original")),
+        (
+            n_("Space (hold)"),
+            n_("Move the picture in the window: drag (the middle button does too)"),
+        ),
     ]
     .into_iter()
     .filter(|(k, _)| shell::key_hint_on(k, web).is_some())
@@ -7762,6 +7766,8 @@ pub struct Observed {
     pub notice: Option<String>,
     /// The active image's zoom (1.0 = actual size).
     pub zoom: f32,
+    /// The middle of what the view shows, in picture pixels (UX-302).
+    pub view_center: Option<(f32, f32)>,
     /// The active image differs from what was loaded or saved.
     pub modified: bool,
     /// The text being typed is drawn on the picture.
@@ -7911,6 +7917,7 @@ impl App {
             message: self.message.clone(),
             notice: self.notice.as_ref().map(|(m, _)| m.clone()),
             zoom: d.map_or(1.0, |d| d.zoom),
+            view_center: d.and_then(|d| d.view_center).map(|p| (p.x, p.y)),
             modified: d.is_some_and(|d| d.modified),
             text_preview: self.text_preview.is_some(),
             placing: matches!(self.state, State::Place(_)),

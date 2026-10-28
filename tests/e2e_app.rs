@@ -2523,6 +2523,63 @@ fn the_text_tool_makes_editable_text_layers() {
     assert_eq!(o.history.last().map(String::as_str), Some("Edit text"));
 }
 
+/// UX-302: with Space held, a drag on the picture moves the view (whatever
+/// the tool), and without it the same drag selects.
+#[test]
+fn space_and_a_drag_pan_the_view() {
+    let mut r = start(&[("big.png", 3000, 2000)], "");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    r.settle();
+    assert_eq!(r.h.state().observe().zoom, 1.0, "actual size");
+    let center = |r: &Run| {
+        r.h.state()
+            .observe()
+            .view_center
+            .expect("the view's middle")
+    };
+    let drag = |r: &mut Run, from: egui::Pos2, to: egui::Pos2| {
+        r.h.hover_at(from);
+        r.h.run_steps(1);
+        r.h.drag_at(from);
+        r.h.run_steps(1);
+        for k in 1..=6 {
+            r.h.hover_at(from + (to - from) * (k as f32 / 6.0));
+            r.h.run_steps(1);
+        }
+        r.h.drop_at(to);
+        r.h.run_steps(2);
+    };
+    // A point inside the window (the canvas is 3000 x 2000: its middle is off screen).
+    let from = r.h.get_by_label("Canvas").rect().min + egui::vec2(500.0, 300.0);
+    let before = center(&r);
+    // Space held: dragging left moves the view right over the picture.
+    r.h.key_down(egui::Key::Space);
+    r.h.run_steps(2);
+    drag(&mut r, from, from - egui::vec2(200.0, 0.0));
+    r.h.key_up(egui::Key::Space);
+    r.h.run_steps(2);
+    let after = center(&r);
+    assert!(
+        after.0 > before.0 + 100.0 && (after.1 - before.1).abs() < 20.0,
+        "panned right: {before:?} -> {after:?}"
+    );
+    assert_eq!(
+        r.h.state().observe().selection,
+        None,
+        "a pan selects nothing"
+    );
+    // Without Space the same drag draws a selection, the view stays.
+    let before = center(&r);
+    drag(&mut r, from, from + egui::vec2(120.0, 80.0));
+    r.settle();
+    assert!(
+        r.h.state().observe().selection.is_some(),
+        "the drag selects"
+    );
+    let after = center(&r);
+    assert!((after.0 - before.0).abs() < 5.0, "{before:?} {after:?}");
+}
+
 /// UX-299: File › New collage… lays the open pictures out in a template on a
 /// new canvas, each on its own layer, and leaves them as they are.
 #[test]

@@ -2364,6 +2364,18 @@ issues closed).
   nothing asked changes nothing, the whites lighten and a pupil stays, an
   edge gains contrast.
 
+- **UX-302 Move the view by dragging.** With the Space bar held (and the
+  keyboard not taken by a text field), or the middle mouse button down, a drag
+  on the picture moves the view over it, whatever the tool: the picture senses
+  no drag then, so no selection, brush or crop is started, and the cursor is a
+  hand (an open one, a closed one while dragging). Dragging a part of the
+  canvas no tool takes also moves the view. "Space (hold)" is in the Keyboard
+  shortcuts. (Not done: a Hand tool on H; the keyboard and the middle button
+  cover it.) The observed state (`ui_state`) gives the view's middle in
+  picture pixels (`view_center`). Test: at actual size on a picture larger
+  than the window, a drag with Space held moves the view and selects nothing,
+  and the same drag without it selects and leaves the view. #508.
+
 - **UX-272 Effects › Distort › Random deformation: erosion.** Erosion eats
   the picture's detail away: each pixel is taken from a few pixels away in
   a random direction that changes slowly along rows and columns (Grain, the

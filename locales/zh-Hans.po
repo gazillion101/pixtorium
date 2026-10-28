@@ -37,23 +37,23 @@ msgstr "浏览器未能保存"
 msgid "the browser did not store it ({name})"
 msgstr "浏览器未能保存（{name}）"
 
-#: src/text.rs:177
+#: src/text.rs:192
 msgid "Plain"
 msgstr "普通"
 
-#: src/text.rs:187
+#: src/text.rs:202
 msgid "Outlined"
 msgstr "描边"
 
-#: src/text.rs:197 src/ui/text_ui.rs:281
+#: src/text.rs:212 src/ui/text_ui.rs:285
 msgid "Shadow"
 msgstr "阴影"
 
-#: src/text.rs:207
+#: src/text.rs:222
 msgid "Label"
 msgstr "标签"
 
-#: src/text.rs:217
+#: src/text.rs:232
 msgid "Sticker"
 msgstr "贴纸"
 
@@ -522,7 +522,7 @@ msgstr "饱和度"
 #: src/engine/blend.rs:79 src/ui/apply.rs:418 src/ui/apply.rs:487
 #: src/ui/collage_ui.rs:143 src/ui/commands.rs:194 src/ui/commands.rs:311
 #: src/ui/mod.rs:147 src/ui/mod.rs:5201 src/ui/mod.rs:6601
-#: src/ui/text_ui.rs:227 src/ui/text_ui.rs:290
+#: src/ui/text_ui.rs:227 src/ui/text_ui.rs:294
 msgid "Color"
 msgstr "颜色"
 
@@ -714,7 +714,7 @@ msgstr "图层的像素已锁定：可以移动，但不能缩放或旋转；请
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr "下方的图层已锁定，无法向其合并。"
 
-#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:282
+#: src/engine/layers.rs:257 src/ui/collage_ui.rs:141 src/ui/text_ui.rs:286
 msgid "Background"
 msgstr "背景"
 
@@ -1882,7 +1882,7 @@ msgstr "{done} / {total} MB"
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5859
 #: src/ui/mod.rs:5871 src/ui/mod.rs:6075 src/ui/mod.rs:6570 src/ui/mod.rs:6612
 #: src/ui/mod.rs:6648 src/ui/mod.rs:6680 src/ui/mod.rs:6710 src/ui/mod.rs:7444
-#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:356
+#: src/ui/shell.rs:1462 src/ui/shell.rs:1470 src/ui/text_ui.rs:360
 msgid "Cancel"
 msgstr "取消"
 
@@ -2444,7 +2444,7 @@ msgstr "转换"
 msgid "Close"
 msgstr "关闭"
 
-#: src/ui/canvas.rs:638 src/ui/collage_ui.rs:108
+#: src/ui/canvas.rs:667 src/ui/collage_ui.rs:108
 msgid "Canvas"
 msgstr "画布"
 
@@ -2565,7 +2565,7 @@ msgid "Layout"
 msgstr "布局"
 
 #: src/ui/collage_ui.rs:113 src/ui/export_ui.rs:141
-#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:247
+#: src/ui/generative_ui.rs:139 src/ui/text_ui.rs:250
 msgid "Custom"
 msgstr "自定义"
 
@@ -2597,7 +2597,7 @@ msgstr "图片多于位置:最后几张不会放入。"
 msgid "Create"
 msgstr "创建"
 
-#: src/ui/collage_ui.rs:195
+#: src/ui/collage_ui.rs:201
 msgid "Collage {n}"
 msgstr "拼贴 {n}"
 
@@ -4693,7 +4693,7 @@ msgid "How far a color may be from it and still count"
 msgstr "颜色与它相差多远仍算在内"
 
 #: src/ui/mod.rs:6608 src/ui/mod.rs:6644 src/ui/mod.rs:6675 src/ui/mod.rs:6705
-#: src/ui/mod.rs:6743 src/ui/mod.rs:6814 src/ui/text_ui.rs:353
+#: src/ui/mod.rs:6743 src/ui/mod.rs:6814 src/ui/text_ui.rs:357
 msgid "OK"
 msgstr "确定"
 
@@ -4709,7 +4709,7 @@ msgstr "垂直"
 msgid "Horizontal"
 msgstr "水平"
 
-#: src/ui/mod.rs:6638 src/ui/text_ui.rs:259
+#: src/ui/mod.rs:6638 src/ui/text_ui.rs:263
 msgid "Position"
 msgstr "位置"
 
@@ -4933,80 +4933,88 @@ msgstr "\\（按住）"
 msgid "Compare a preview with the original"
 msgstr "把预览与原图对比"
 
-#: src/ui/mod.rs:8439 src/ui/shell.rs:2296
+#: src/ui/mod.rs:7626
+msgid "Space (hold)"
+msgstr "空格键(按住)"
+
+#: src/ui/mod.rs:7627
+msgid "Move the picture in the window: drag (the middle button does too)"
+msgstr "在窗口中移动图片:拖动(鼠标中键也可以)"
+
+#: src/ui/mod.rs:8446 src/ui/shell.rs:2296
 msgid "updating…"
 msgstr "正在更新…"
 
-#: src/ui/mod.rs:8442 src/ui/mod.rs:8445
+#: src/ui/mod.rs:8449 src/ui/mod.rs:8452
 msgid "Apply or Cancel in the panel"
 msgstr "在面板中点“应用”或“取消”"
 
-#: src/ui/mod.rs:8448 src/ui/text_ui.rs:193 src/ui/text_ui.rs:319
+#: src/ui/mod.rs:8455 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "文字"
 
-#: src/ui/mod.rs:8448
+#: src/ui/mod.rs:8455
 msgid "OK or Cancel in the window"
 msgstr "在窗口中点“确定”或“取消”"
 
-#: src/ui/mod.rs:8450
+#: src/ui/mod.rs:8457
 msgid "Apply or Cancel"
 msgstr "应用或取消"
 
-#: src/ui/mod.rs:8593
+#: src/ui/mod.rs:8600
 msgid "Can't open {name}: {detail}."
 msgstr "无法打开 {name}：{detail}。"
 
-#: src/ui/mod.rs:8598
+#: src/ui/mod.rs:8605
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "无法打开 {name}：它超过 {mp} 百万像素，这是 Pixtorium 能编辑的上限。"
 
-#: src/ui/mod.rs:8607
+#: src/ui/mod.rs:8614
 msgid "Can't open {name}: {detail}"
 msgstr "无法打开 {name}：{detail}"
 
-#: src/ui/mod.rs:8612
+#: src/ui/mod.rs:8619
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "无法打开 {name}：这是一张 HEIC 图片，但已损坏或被截断。"
 
-#: src/ui/mod.rs:8617
+#: src/ui/mod.rs:8624
 msgid "Can't open {name}: the file is empty."
 msgstr "无法打开 {name}：文件是空的。"
 
-#: src/ui/mod.rs:8619
+#: src/ui/mod.rs:8626
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "无法打开 {name}：它不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:8628
+#: src/ui/mod.rs:8635
 msgid "{name} (empty)"
 msgstr "{name}（空）"
 
-#: src/ui/mod.rs:8635
+#: src/ui/mod.rs:8642
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "无法打开 {list}：不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:8679
+#: src/ui/mod.rs:8686
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "文件或其所在文件夹是只读的。请用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:8682
+#: src/ui/mod.rs:8689
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "磁盘已满。请腾出一些空间，或用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:8685
+#: src/ui/mod.rs:8692
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "它所在的文件夹已不存在。请用“文件 › 另存为…”另选位置。"
 
-#: src/ui/mod.rs:8692
+#: src/ui/mod.rs:8699
 msgid "{plain}."
 msgstr "{plain}。"
 
-#: src/ui/mod.rs:8694
+#: src/ui/mod.rs:8701
 msgid "Can't save {name}: {why}"
 msgstr "无法保存 {name}：{why}"
 
-#: src/ui/mod.rs:8736
+#: src/ui/mod.rs:8743
 msgid "The preview could not be made; Apply may say why."
 msgstr "无法生成预览；点“应用”或许能看到原因。"
 
@@ -6093,23 +6101,23 @@ msgstr "对齐"
 msgid "Style"
 msgstr "样式"
 
-#: src/ui/text_ui.rs:257
+#: src/ui/text_ui.rs:261
 msgid "Text style"
 msgstr "文字样式"
 
-#: src/ui/text_ui.rs:270
+#: src/ui/text_ui.rs:274
 msgid "Style details"
 msgstr "样式详情"
 
-#: src/ui/text_ui.rs:280
+#: src/ui/text_ui.rs:284
 msgid "Outline"
 msgstr "描边"
 
-#: src/ui/text_ui.rs:306
+#: src/ui/text_ui.rs:310
 msgid "This font has no letters for {some}: they would show as empty boxes. Choose another font for them."
 msgstr "此字体没有 {some} 的字形：它们会显示为空方框。请为它们另选一种字体。"
 
-#: src/ui/text_ui.rs:336
+#: src/ui/text_ui.rs:340
 msgid "Make a text-shaped selection instead"
 msgstr "改为建立文字形状的选区"
 

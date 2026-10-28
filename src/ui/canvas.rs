@@ -619,616 +619,804 @@ pub fn canvas(
     let (iw, ih) = (doc.img.w, doc.img.h);
 
     let mut seen_center = None;
-    egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
-        // Cropping: the area around the picture turns the frame too. The
-        // Move tool's handles and turn zone (M-8) and a shape's first
-        // point (S-2) may lie off the picture as well.
-        let outside = matches!(
-            mode,
-            Mode::Crop(_) | Mode::Tool(Tool::Move) | Mode::Tool(Tool::Shape)
-        )
-        .then(|| ui.interact(ui.clip_rect(), ui.id().with("crop-outside"), Sense::drag()));
-        // Center small images in the view.
-        let pad = ((avail - size) / 2.0).max(Vec2::ZERO);
-        ui.add_space(pad.y);
-        ui.horizontal(|ui| {
-            ui.add_space(pad.x);
-            let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
-            resp.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Other, true, crate::i18n::tr("Canvas"))
-            });
-            // What the tools sense: the picture and, for the Move and Shape
-            // tools, the area around it.
-            let act = match (&outside, mode) {
-                (Some(o), Mode::Tool(_)) => resp.union(o.clone()),
-                _ => resp.clone(),
-            };
-            let origin = resp.rect.min;
-            let to_img = |p: Pos2| pos2((p.x - origin.x) / zoom, (p.y - origin.y) / zoom);
-            let to_scr = |p: Pos2| origin + p.to_vec2() * zoom;
-            let full_uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-            let clip = ui.clip_rect();
-            seen_center = Some(to_img(clip.intersect(resp.rect).center()));
-
-            painter.rect_filled(resp.rect.expand(1.0), 0.0, Color32::from_gray(20));
-            let shown = resp.rect;
-            painter.image(tex, shown, full_uv, Color32::WHITE);
-            // Before | after (UX-61): the unedited half is part of the
-            // picture, under the grid, guides and rulers drawn over it.
-            let before = view.split.zip(original).filter(|_| reshaped.is_none());
-            if let Some((at, orig)) = before {
-                let r = resp.rect;
-                let x = r.left() + r.width() * at;
-                painter.image(
-                    orig,
-                    Rect::from_min_max(r.min, pos2(x, r.max.y)),
-                    Rect::from_min_max(pos2(0.0, 0.0), pos2(at, 1.0)),
-                    Color32::WHITE,
+    // UX-302: dragging moves the view where nothing else takes the drag (the
+    // picture does not while Space or the middle button pan).
+    egui::ScrollArea::both()
+        .auto_shrink(false)
+        .scroll_source(egui::containers::scroll_area::ScrollSource::ALL)
+        .show(ui, |ui| {
+            // Cropping: the area around the picture turns the frame too. The
+            // Move tool's handles and turn zone (M-8) and a shape's first
+            // point (S-2) may lie off the picture as well.
+            let outside = matches!(
+                mode,
+                Mode::Crop(_) | Mode::Tool(Tool::Move) | Mode::Tool(Tool::Shape)
+            )
+            .then(|| ui.interact(ui.clip_rect(), ui.id().with("crop-outside"), Sense::drag()));
+            // Center small images in the view.
+            let pad = ((avail - size) / 2.0).max(Vec2::ZERO);
+            ui.add_space(pad.y);
+            ui.horizontal(|ui| {
+                ui.add_space(pad.x);
+                // UX-302: with Space held (not while typing) or the middle button
+                // down, a drag moves the view, whatever the tool: the picture
+                // then senses no drag, so the scroll area takes it.
+                let panning = (ui.input(|i| i.key_down(egui::Key::Space))
+                    && !ui.ctx().egui_wants_keyboard_input())
+                    || ui.input(|i| i.pointer.middle_down());
+                let (resp, painter) = ui.allocate_painter(
+                    size,
+                    if panning {
+                        Sense::hover()
+                    } else {
+                        Sense::click_and_drag()
+                    },
                 );
-            }
-            // UX-155: the grid, only where its cells are big enough to
-            // tell apart, and only the lines in view.
-            if tools.grid && reshaped.is_none() {
-                draw_grid(&painter, resp.rect, clip, tools.grid_size as f32, zoom);
-            }
-            // UX-159: guides over the picture, rulers over the view's edges.
-            if reshaped.is_none() {
-                draw_guides(&painter, resp.rect, clip, &doc.guides, zoom);
-                if tools.rulers {
-                    draw_rulers(&painter, resp.rect, clip, zoom, ui.visuals().dark_mode);
-                    // UX-162: pull a guide out of a ruler.
-                    pull_guides(ui, doc, resp.rect, clip, zoom, tools.snap);
+                if panning && resp.hovered() {
+                    ui.ctx()
+                        .set_cursor_icon(if ui.input(|i| i.pointer.any_down()) {
+                            egui::CursorIcon::Grabbing
+                        } else {
+                            egui::CursorIcon::Grab
+                        });
                 }
-            }
-            // The divider to drag between before and after (UX-61).
-            if let Some((at, _)) = before {
-                let r = resp.rect;
-                let x = r.left() + r.width() * at;
-                let seen = r.intersect(clip);
-                painter.line_segment(
-                    [pos2(x, seen.top()), pos2(x, seen.bottom())],
-                    egui::Stroke::new(2.0, Color32::WHITE),
-                );
-                let mid = pos2(x, seen.center().y);
-                painter.circle(
-                    mid,
-                    9.0,
-                    Color32::from_gray(30),
-                    egui::Stroke::new(2.0, Color32::WHITE),
-                );
-                // Below the top ruler when it shows.
-                let label_top = if tools.rulers { 24.0 } else { 8.0 };
-                let font = egui::FontId::proportional(12.0);
-                for (text, pos, align) in [
-                    (
-                        "Before",
-                        pos2(x - 8.0, seen.top() + label_top),
-                        egui::Align2::RIGHT_TOP,
-                    ),
-                    (
-                        "After",
-                        pos2(x + 8.0, seen.top() + label_top),
-                        egui::Align2::LEFT_TOP,
-                    ),
-                ] {
-                    let g = painter.layout_no_wrap(text.into(), font.clone(), Color32::WHITE);
-                    let b = align.anchor_size(pos, g.size()).expand(3.0);
-                    painter.rect_filled(b, 3.0, Color32::from_black_alpha(150));
-                    painter.galley(b.min + vec2(3.0, 3.0), g, Color32::WHITE);
-                }
-                let grip = ui
-                    .interact(
-                        Rect::from_x_y_ranges(x - 8.0..=x + 8.0, seen.y_range()),
-                        ui.id().with("split-divider"),
-                        Sense::drag(),
+                resp.widget_info(|| {
+                    egui::WidgetInfo::labeled(
+                        egui::WidgetType::Other,
+                        true,
+                        crate::i18n::tr("Canvas"),
                     )
-                    .on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
-                grip.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Split divider")
                 });
-                if grip.dragged()
-                    && let Some(p) = grip.interact_pointer_pos()
-                {
-                    ev.push(Event::Split(
-                        ((p.x - r.left()) / r.width()).clamp(0.02, 0.98),
-                    ));
-                }
-            }
+                // What the tools sense: the picture and, for the Move and Shape
+                // tools, the area around it.
+                let act = match (&outside, mode) {
+                    (Some(o), Mode::Tool(_)) => resp.union(o.clone()),
+                    _ => resp.clone(),
+                };
+                let origin = resp.rect.min;
+                let to_img = |p: Pos2| pos2((p.x - origin.x) / zoom, (p.y - origin.y) / zoom);
+                let to_scr = |p: Pos2| origin + p.to_vec2() * zoom;
+                let full_uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                let clip = ui.clip_rect();
+                seen_center = Some(to_img(clip.intersect(resp.rect).center()));
 
-            let hover = resp
-                .hover_pos()
-                .map(to_img)
-                .filter(|p| p.x >= 0.0 && p.y >= 0.0 && (p.x as usize) < iw && (p.y as usize) < ih);
-            ev.push(Event::Hover(hover.map(|p| (p.x as usize, p.y as usize))));
-            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                if it.drawing() {
-                    it.clear();
-                } else {
-                    ev.push(Event::Escape);
+                painter.rect_filled(resp.rect.expand(1.0), 0.0, Color32::from_gray(20));
+                let shown = resp.rect;
+                painter.image(tex, shown, full_uv, Color32::WHITE);
+                // Before | after (UX-61): the unedited half is part of the
+                // picture, under the grid, guides and rulers drawn over it.
+                let before = view.split.zip(original).filter(|_| reshaped.is_none());
+                if let Some((at, orig)) = before {
+                    let r = resp.rect;
+                    let x = r.left() + r.width() * at;
+                    painter.image(
+                        orig,
+                        Rect::from_min_max(r.min, pos2(x, r.max.y)),
+                        Rect::from_min_max(pos2(0.0, 0.0), pos2(at, 1.0)),
+                        Color32::WHITE,
+                    );
                 }
-            }
-
-            // UX-155: the corners of a drawn selection land on the grid.
-            let guides = doc.guides.clone();
-            let snap = |p: Pos2| {
-                if tools.snap && matches!(tools.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon) {
-                    // A guide within 8 screen pixels wins over the grid (UX-159).
-                    let g = snap_to_grid(p, tools.grid_size as f32);
-                    pos2(
-                        snap_axis(p.x, g.x, &guides, true, 8.0 / zoom),
-                        snap_axis(p.y, g.y, &guides, false, 8.0 / zoom),
-                    )
-                } else {
-                    p
+                // UX-155: the grid, only where its cells are big enough to
+                // tell apart, and only the lines in view.
+                if tools.grid && reshaped.is_none() {
+                    draw_grid(&painter, resp.rect, clip, tools.grid_size as f32, zoom);
                 }
-            };
-            let ptr = act.interact_pointer_pos().map(to_img).map(snap);
-            // Where the button went down: drags are reported only after the
-            // pointer has moved a few pixels.
-            let press = ui
-                .input(|i| i.pointer.press_origin())
-                .map(to_img)
-                .map(snap)
-                .or(ptr);
-            let mods = ui.input(|i| i.modifiers);
-            let phase = march_phase(ui.input(|i| i.time), tools.animate);
-            let ppp = ui.ctx().pixels_per_point();
-
-            // The selection outline: 1-pixel line painted with the tile
-            // pattern, aligned to the screen.
-            let ants = |segs: &mut dyn Iterator<Item = (Pos2, Pos2)>| {
-                let mut mesh = egui::Mesh::default();
-                for (a, b) in segs {
-                    let (a, b) = (to_scr(a), to_scr(b));
-                    if !clip.intersects(Rect::from_two_pos(a, b).expand(1.0)) {
-                        continue;
+                // UX-159: guides over the picture, rulers over the view's edges.
+                if reshaped.is_none() {
+                    draw_guides(&painter, resp.rect, clip, &doc.guides, zoom);
+                    if tools.rulers {
+                        draw_rulers(&painter, resp.rect, clip, zoom, ui.visuals().dark_mode);
+                        // UX-162: pull a guide out of a ruler.
+                        pull_guides(ui, doc, resp.rect, clip, zoom, tools.snap);
                     }
-                    let (a, b) = (a * ppp, b * ppp);
-                    let n = (a.distance(b).ceil() as usize).max(1);
-                    let mut last = (i64::MIN, i64::MIN);
-                    for k in 0..=n {
-                        let p = a.lerp(b, k as f32 / n as f32);
-                        let px = (p.x.floor() as i64, p.y.floor() as i64);
-                        if px == last {
+                }
+                // The divider to drag between before and after (UX-61).
+                if let Some((at, _)) = before {
+                    let r = resp.rect;
+                    let x = r.left() + r.width() * at;
+                    let seen = r.intersect(clip);
+                    painter.line_segment(
+                        [pos2(x, seen.top()), pos2(x, seen.bottom())],
+                        egui::Stroke::new(2.0, Color32::WHITE),
+                    );
+                    let mid = pos2(x, seen.center().y);
+                    painter.circle(
+                        mid,
+                        9.0,
+                        Color32::from_gray(30),
+                        egui::Stroke::new(2.0, Color32::WHITE),
+                    );
+                    // Below the top ruler when it shows.
+                    let label_top = if tools.rulers { 24.0 } else { 8.0 };
+                    let font = egui::FontId::proportional(12.0);
+                    for (text, pos, align) in [
+                        (
+                            "Before",
+                            pos2(x - 8.0, seen.top() + label_top),
+                            egui::Align2::RIGHT_TOP,
+                        ),
+                        (
+                            "After",
+                            pos2(x + 8.0, seen.top() + label_top),
+                            egui::Align2::LEFT_TOP,
+                        ),
+                    ] {
+                        let g = painter.layout_no_wrap(text.into(), font.clone(), Color32::WHITE);
+                        let b = align.anchor_size(pos, g.size()).expand(3.0);
+                        painter.rect_filled(b, 3.0, Color32::from_black_alpha(150));
+                        painter.galley(b.min + vec2(3.0, 3.0), g, Color32::WHITE);
+                    }
+                    let grip = ui
+                        .interact(
+                            Rect::from_x_y_ranges(x - 8.0..=x + 8.0, seen.y_range()),
+                            ui.id().with("split-divider"),
+                            Sense::drag(),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+                    grip.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Split divider")
+                    });
+                    if grip.dragged()
+                        && let Some(p) = grip.interact_pointer_pos()
+                    {
+                        ev.push(Event::Split(
+                            ((p.x - r.left()) / r.width()).clamp(0.02, 0.98),
+                        ));
+                    }
+                }
+
+                let hover = resp.hover_pos().map(to_img).filter(|p| {
+                    p.x >= 0.0 && p.y >= 0.0 && (p.x as usize) < iw && (p.y as usize) < ih
+                });
+                ev.push(Event::Hover(hover.map(|p| (p.x as usize, p.y as usize))));
+                if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    if it.drawing() {
+                        it.clear();
+                    } else {
+                        ev.push(Event::Escape);
+                    }
+                }
+
+                // UX-155: the corners of a drawn selection land on the grid.
+                let guides = doc.guides.clone();
+                let snap = |p: Pos2| {
+                    if tools.snap
+                        && matches!(tools.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon)
+                    {
+                        // A guide within 8 screen pixels wins over the grid (UX-159).
+                        let g = snap_to_grid(p, tools.grid_size as f32);
+                        pos2(
+                            snap_axis(p.x, g.x, &guides, true, 8.0 / zoom),
+                            snap_axis(p.y, g.y, &guides, false, 8.0 / zoom),
+                        )
+                    } else {
+                        p
+                    }
+                };
+                let ptr = act.interact_pointer_pos().map(to_img).map(snap);
+                // Where the button went down: drags are reported only after the
+                // pointer has moved a few pixels.
+                let press = ui
+                    .input(|i| i.pointer.press_origin())
+                    .map(to_img)
+                    .map(snap)
+                    .or(ptr);
+                let mods = ui.input(|i| i.modifiers);
+                let phase = march_phase(ui.input(|i| i.time), tools.animate);
+                let ppp = ui.ctx().pixels_per_point();
+
+                // The selection outline: 1-pixel line painted with the tile
+                // pattern, aligned to the screen.
+                let ants = |segs: &mut dyn Iterator<Item = (Pos2, Pos2)>| {
+                    let mut mesh = egui::Mesh::default();
+                    for (a, b) in segs {
+                        let (a, b) = (to_scr(a), to_scr(b));
+                        if !clip.intersects(Rect::from_two_pos(a, b).expand(1.0)) {
                             continue;
                         }
-                        last = px;
-                        let c = if tile_black(px.0, px.1, phase) {
-                            Color32::BLACK
-                        } else {
-                            Color32::WHITE
-                        };
-                        let r = Rect::from_min_size(
-                            pos2(px.0 as f32, px.1 as f32) / ppp,
-                            Vec2::splat(1.0 / ppp),
-                        );
-                        mesh.add_colored_rect(r, c);
+                        let (a, b) = (a * ppp, b * ppp);
+                        let n = (a.distance(b).ceil() as usize).max(1);
+                        let mut last = (i64::MIN, i64::MIN);
+                        for k in 0..=n {
+                            let p = a.lerp(b, k as f32 / n as f32);
+                            let px = (p.x.floor() as i64, p.y.floor() as i64);
+                            if px == last {
+                                continue;
+                            }
+                            last = px;
+                            let c = if tile_black(px.0, px.1, phase) {
+                                Color32::BLACK
+                            } else {
+                                Color32::WHITE
+                            };
+                            let r = Rect::from_min_size(
+                                pos2(px.0 as f32, px.1 as f32) / ppp,
+                                Vec2::splat(1.0 / ppp),
+                            );
+                            mesh.add_colored_rect(r, c);
+                        }
                     }
-                }
-                painter.add(EShape::mesh(mesh));
-            };
-            let polyline = |pts: &[Pos2]| pts.windows(2).map(|w| (w[0], w[1])).collect::<Vec<_>>();
-
-            // The current selection (shifted while it is being moved).
-            if let Some(s) = view.selection {
-                let off = match (it.moving_from, resp.interact_pointer_pos().map(to_img)) {
-                    (Some(a), Some(b)) => vec2((b.x - a.x).round(), (b.y - a.y).round()),
-                    _ => Vec2::ZERO,
+                    painter.add(EShape::mesh(mesh));
                 };
-                ants(&mut s.outline.iter().map(|[a, b]| (*a + off, *b + off)));
-            }
+                let polyline =
+                    |pts: &[Pos2]| pts.windows(2).map(|w| (w[0], w[1])).collect::<Vec<_>>();
 
-            // UX-260: a second finger makes it a pinch, which only zooms:
-            // the drag the first finger began is dropped, nothing recorded.
-            let (pinch, down) = ui.input(|i| {
-                (
-                    i.multi_touch().is_some(),
-                    i.pointer.any_down() || i.any_touches(),
-                )
-            });
-            // A press that closes a menu or a popup only closes it (#453).
-            if view.popup && ui.input(|i| i.pointer.any_pressed()) && !it.held_off {
-                it.clear();
-                it.held_off = true;
-            }
-            if pinch && !it.held_off {
-                if let Some((_, a0, _)) = it.transform_drag {
-                    ev.push(Event::TransformBack(a0));
+                // The current selection (shifted while it is being moved).
+                if let Some(s) = view.selection {
+                    let off = match (it.moving_from, resp.interact_pointer_pos().map(to_img)) {
+                        (Some(a), Some(b)) => vec2((b.x - a.x).round(), (b.y - a.y).round()),
+                        _ => Vec2::ZERO,
+                    };
+                    ants(&mut s.outline.iter().map(|[a, b]| (*a + off, *b + off)));
                 }
-                if matches!(mode, Mode::Tool(Tool::Brush)) {
-                    ev.push(Event::BrushUp);
-                }
-                it.clear();
-                it.held_off = true;
-            } else if !down {
-                it.held_off = false;
-            }
 
-            match mode {
-                Mode::Tool(tool) => {
-                    let pen = if tool == Tool::Heal {
-                        tools.heal_size
-                    } else {
-                        tools.pen_size
-                    };
-                    // UX-274: a pen's force arrives as touch events.
-                    for e in ui.input(|i| i.events.clone()) {
-                        if let egui::Event::Touch { phase, force, .. } = e {
-                            match (phase, force) {
-                                (egui::TouchPhase::End | egui::TouchPhase::Cancel, _) => {
-                                    super::pressure::set_hardware(None)
-                                }
-                                (_, Some(f)) => super::pressure::set_hardware(Some(f)),
-                                _ => {}
-                            }
-                        }
+                // UX-260: a second finger makes it a pinch, which only zooms:
+                // the drag the first finger began is dropped, nothing recorded.
+                let (pinch, down) = ui.input(|i| {
+                    (
+                        i.multi_touch().is_some(),
+                        i.pointer.any_down() || i.any_touches(),
+                    )
+                });
+                // A press that closes a menu or a popup only closes it (#453).
+                if view.popup && ui.input(|i| i.pointer.any_pressed()) && !it.held_off {
+                    it.clear();
+                    it.held_off = true;
+                }
+                if pinch && !it.held_off {
+                    if let Some((_, a0, _)) = it.transform_drag {
+                        ev.push(Event::TransformBack(a0));
                     }
-                    let pressure = if tool == Tool::Brush {
-                        // A click is a stroke too (its press and release are one frame
-                        // apart).
-                        let down = act.is_pointer_button_down_on()
-                            || act.dragged()
-                            || act.drag_started()
-                            || act.clicked()
-                            || act.secondary_clicked();
-                        it.pen
-                            .sample(tools.pressure, down, ptr, ui.input(|i| i.time), pen as f32)
-                    } else {
-                        1.0
-                    };
-                    if !it.held_off {
-                        tool_interaction(
-                            pressure,
-                            pen as f32,
-                            tools.shape_kind,
-                            &act,
-                            it,
-                            tool,
-                            ptr,
-                            press,
-                            mods,
-                            view.selection,
-                            view.frame,
-                            zoom,
-                            &mut ev,
-                        );
+                    if matches!(mode, Mode::Tool(Tool::Brush)) {
+                        ev.push(Event::BrushUp);
                     }
-                    if let Some(shape) = &it.shape {
-                        let mut pts = shape.outline();
-                        if it.building {
-                            pts.pop();
-                            if let Some(h) = resp.hover_pos() {
-                                pts.push(to_img(h));
-                            }
-                        }
-                        ants(&mut polyline(&pts).into_iter());
-                    }
-                    match tool {
-                        Tool::Brush => {
-                            if let Some(p) = resp.hover_pos() {
-                                let r = tools.pen_size as f32 * zoom / 2.0;
-                                let (w, b) = (
-                                    Stroke::new(1.0, Color32::WHITE),
-                                    Stroke::new(1.0, Color32::BLACK),
-                                );
-                                match tools.brush {
-                                    Brush::Circle => {
-                                        painter.circle_stroke(p, r.max(2.0), w);
-                                        painter.circle_stroke(p, r.max(2.0) + 1.0, b);
+                    it.clear();
+                    it.held_off = true;
+                } else if !down {
+                    it.held_off = false;
+                }
+
+                match mode {
+                    Mode::Tool(tool) => {
+                        let pen = if tool == Tool::Heal {
+                            tools.heal_size
+                        } else {
+                            tools.pen_size
+                        };
+                        // UX-274: a pen's force arrives as touch events.
+                        for e in ui.input(|i| i.events.clone()) {
+                            if let egui::Event::Touch { phase, force, .. } = e {
+                                match (phase, force) {
+                                    (egui::TouchPhase::End | egui::TouchPhase::Cancel, _) => {
+                                        super::pressure::set_hardware(None)
                                     }
-                                    Brush::Square => {
-                                        let q = Rect::from_center_size(
+                                    (_, Some(f)) => super::pressure::set_hardware(Some(f)),
+                                    _ => {}
+                                }
+                            }
+                        }
+                        let pressure = if tool == Tool::Brush {
+                            // A click is a stroke too (its press and release are one frame
+                            // apart).
+                            let down = act.is_pointer_button_down_on()
+                                || act.dragged()
+                                || act.drag_started()
+                                || act.clicked()
+                                || act.secondary_clicked();
+                            it.pen.sample(
+                                tools.pressure,
+                                down,
+                                ptr,
+                                ui.input(|i| i.time),
+                                pen as f32,
+                            )
+                        } else {
+                            1.0
+                        };
+                        if !it.held_off {
+                            tool_interaction(
+                                pressure,
+                                pen as f32,
+                                tools.shape_kind,
+                                &act,
+                                it,
+                                tool,
+                                ptr,
+                                press,
+                                mods,
+                                view.selection,
+                                view.frame,
+                                zoom,
+                                &mut ev,
+                            );
+                        }
+                        if let Some(shape) = &it.shape {
+                            let mut pts = shape.outline();
+                            if it.building {
+                                pts.pop();
+                                if let Some(h) = resp.hover_pos() {
+                                    pts.push(to_img(h));
+                                }
+                            }
+                            ants(&mut polyline(&pts).into_iter());
+                        }
+                        match tool {
+                            Tool::Brush => {
+                                if let Some(p) = resp.hover_pos() {
+                                    let r = tools.pen_size as f32 * zoom / 2.0;
+                                    let (w, b) = (
+                                        Stroke::new(1.0, Color32::WHITE),
+                                        Stroke::new(1.0, Color32::BLACK),
+                                    );
+                                    match tools.brush {
+                                        Brush::Circle => {
+                                            painter.circle_stroke(p, r.max(2.0), w);
+                                            painter.circle_stroke(p, r.max(2.0) + 1.0, b);
+                                        }
+                                        Brush::Square => {
+                                            let q = Rect::from_center_size(
+                                                p,
+                                                Vec2::splat(2.0 * r.max(2.0)),
+                                            );
+                                            painter.rect_stroke(
+                                                q,
+                                                0.0,
+                                                w,
+                                                egui::StrokeKind::Inside,
+                                            );
+                                            painter.rect_stroke(
+                                                q,
+                                                0.0,
+                                                b,
+                                                egui::StrokeKind::Outside,
+                                            );
+                                        }
+                                    }
+                                }
+                                resp.clone().on_hover_cursor(egui::CursorIcon::None);
+                            }
+                            Tool::Heal => {
+                                let r = (tools.heal_size as f32 / 2.0).max(1.0) * zoom;
+                                let ring = |c: Pos2| {
+                                    painter.circle_stroke(
+                                        c,
+                                        r.max(2.0),
+                                        Stroke::new(1.0, Color32::WHITE),
+                                    );
+                                    painter.circle_stroke(
+                                        c,
+                                        r.max(2.0) + 1.0,
+                                        Stroke::new(1.0, Color32::BLACK),
+                                    );
+                                };
+                                for p in &it.heal {
+                                    painter.circle_filled(
+                                        to_scr(*p),
+                                        r.max(2.0),
+                                        Color32::from_white_alpha(60),
+                                    );
+                                }
+                                if let Some(p) = resp.hover_pos() {
+                                    ring(p);
+                                }
+                                resp.clone().on_hover_cursor(egui::CursorIcon::None);
+                            }
+                            Tool::Eyedropper => {
+                                if resp.clicked()
+                                    && let Some(p) = hover
+                                {
+                                    ev.push(Event::Picked(sample(
+                                        &doc.img,
+                                        doc.stack.active_alpha(),
+                                        p.x as usize,
+                                        p.y as usize,
+                                        tools.sample as usize,
+                                    )));
+                                }
+                                resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
+                            }
+                            Tool::Text => {
+                                resp.clone().on_hover_cursor(egui::CursorIcon::Text);
+                            }
+                            Tool::Gradient => {
+                                // UX-180: the drag, while it is made.
+                                if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
+                                    let (a, b) = (to_scr(a), to_scr(b));
+                                    painter.line_segment([a, b], Stroke::new(3.0, Color32::BLACK));
+                                    painter.line_segment([a, b], Stroke::new(1.0, Color32::WHITE));
+                                }
+                                resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
+                            }
+                            Tool::Shape => {
+                                // S-2: the outline while dragging, dark under light.
+                                if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
+                                    let b = super::tools::constrain_shape(
+                                        tools.shape_kind,
+                                        a,
+                                        b,
+                                        ui.input(|i| i.modifiers.shift),
+                                    );
+                                    draw_shape_outline(
+                                        &painter,
+                                        tools.shape_kind,
+                                        to_scr(a),
+                                        to_scr(b),
+                                        tools.shape_width as f32 * zoom,
+                                        tools.shape_radius as f32 * zoom,
+                                    );
+                                }
+                                act.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
+                            }
+                            Tool::Ruler => {
+                                // UX-177: the line, dark under light, with ends.
+                                if let Some((a, b)) = view.ruler {
+                                    let (a, b) = (to_scr(a), to_scr(b));
+                                    painter.line_segment([a, b], Stroke::new(3.0, Color32::BLACK));
+                                    painter.line_segment([a, b], Stroke::new(1.0, Color32::WHITE));
+                                    for p in [a, b] {
+                                        painter.circle_stroke(
                                             p,
-                                            Vec2::splat(2.0 * r.max(2.0)),
+                                            3.0,
+                                            Stroke::new(1.0, Color32::WHITE),
                                         );
-                                        painter.rect_stroke(q, 0.0, w, egui::StrokeKind::Inside);
-                                        painter.rect_stroke(q, 0.0, b, egui::StrokeKind::Outside);
                                     }
                                 }
+                                resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
                             }
-                            resp.clone().on_hover_cursor(egui::CursorIcon::None);
-                        }
-                        Tool::Heal => {
-                            let r = (tools.heal_size as f32 / 2.0).max(1.0) * zoom;
-                            let ring = |c: Pos2| {
-                                painter.circle_stroke(
-                                    c,
-                                    r.max(2.0),
-                                    Stroke::new(1.0, Color32::WHITE),
-                                );
-                                painter.circle_stroke(
-                                    c,
-                                    r.max(2.0) + 1.0,
-                                    Stroke::new(1.0, Color32::BLACK),
-                                );
-                            };
-                            for p in &it.heal {
-                                painter.circle_filled(
-                                    to_scr(*p),
-                                    r.max(2.0),
-                                    Color32::from_white_alpha(60),
-                                );
-                            }
-                            if let Some(p) = resp.hover_pos() {
-                                ring(p);
-                            }
-                            resp.clone().on_hover_cursor(egui::CursorIcon::None);
-                        }
-                        Tool::Eyedropper => {
-                            if resp.clicked()
-                                && let Some(p) = hover
-                            {
-                                ev.push(Event::Picked(sample(
-                                    &doc.img,
-                                    doc.stack.active_alpha(),
-                                    p.x as usize,
-                                    p.y as usize,
-                                    tools.sample as usize,
-                                )));
-                            }
-                            resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
-                        }
-                        Tool::Text => {
-                            resp.clone().on_hover_cursor(egui::CursorIcon::Text);
-                        }
-                        Tool::Gradient => {
-                            // UX-180: the drag, while it is made.
-                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
-                                let (a, b) = (to_scr(a), to_scr(b));
-                                painter.line_segment([a, b], Stroke::new(3.0, Color32::BLACK));
-                                painter.line_segment([a, b], Stroke::new(1.0, Color32::WHITE));
-                            }
-                            resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
-                        }
-                        Tool::Shape => {
-                            // S-2: the outline while dragging, dark under light.
-                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
-                                let b = super::tools::constrain_shape(
-                                    tools.shape_kind,
-                                    a,
-                                    b,
-                                    ui.input(|i| i.modifiers.shift),
-                                );
-                                draw_shape_outline(
-                                    &painter,
-                                    tools.shape_kind,
-                                    to_scr(a),
-                                    to_scr(b),
-                                    tools.shape_width as f32 * zoom,
-                                    tools.shape_radius as f32 * zoom,
-                                );
-                            }
-                            act.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
-                        }
-                        Tool::Ruler => {
-                            // UX-177: the line, dark under light, with ends.
-                            if let Some((a, b)) = view.ruler {
-                                let (a, b) = (to_scr(a), to_scr(b));
-                                painter.line_segment([a, b], Stroke::new(3.0, Color32::BLACK));
-                                painter.line_segment([a, b], Stroke::new(1.0, Color32::WHITE));
-                                for p in [a, b] {
-                                    painter.circle_stroke(p, 3.0, Stroke::new(1.0, Color32::WHITE));
-                                }
-                            }
-                            resp.clone().on_hover_cursor(egui::CursorIcon::Crosshair);
-                        }
-                        Tool::Move => {
-                            // A plain move's offset while it is dragged.
-                            let off = match (it.drag_from, it.drag_to) {
-                                (Some(a), Some(b)) => {
-                                    vec2((b.x - a.x).round(), (b.y - a.y).round())
-                                }
-                                _ => Vec2::ZERO,
-                            };
-                            let mut zone = None;
-                            if let Some(f) = view.frame {
-                                // M-7: the frame and its eight handles, where
-                                // the transform (and a plain drag) take them.
-                                let (corners, _) = frame_points(&f);
-                                let at =
-                                    |(x, y): (f64, f64)| to_scr(pos2(x as f32, y as f32) + off);
-                                // Drawn 2 screen pixels outside the content,
-                                // so the line does not hide its edge.
-                                let corners = outset(corners.map(at), 2.0);
-                                let mid = |a: Pos2, b: Pos2| a.lerp(b, 0.5);
-                                let mids = [
-                                    mid(corners[0], corners[1]),
-                                    mid(corners[1], corners[2]),
-                                    mid(corners[2], corners[3]),
-                                    mid(corners[3], corners[0]),
-                                ];
-                                for i in 0..4 {
-                                    let seg = [corners[i], corners[(i + 1) % 4]];
-                                    painter.line_segment(seg, Stroke::new(3.0, Color32::BLACK));
-                                    painter.line_segment(seg, Stroke::new(1.0, Color32::WHITE));
-                                }
-                                for q in corners.iter().chain(&mids) {
-                                    let h = Rect::from_center_size(*q, vec2(7.0, 7.0));
-                                    painter.rect_filled(h, 0.0, Color32::WHITE);
+                            Tool::Move => {
+                                // A plain move's offset while it is dragged.
+                                let off = match (it.drag_from, it.drag_to) {
+                                    (Some(a), Some(b)) => {
+                                        vec2((b.x - a.x).round(), (b.y - a.y).round())
+                                    }
+                                    _ => Vec2::ZERO,
+                                };
+                                let mut zone = None;
+                                if let Some(f) = view.frame {
+                                    // M-7: the frame and its eight handles, where
+                                    // the transform (and a plain drag) take them.
+                                    let (corners, _) = frame_points(&f);
+                                    let at =
+                                        |(x, y): (f64, f64)| to_scr(pos2(x as f32, y as f32) + off);
+                                    // Drawn 2 screen pixels outside the content,
+                                    // so the line does not hide its edge.
+                                    let corners = outset(corners.map(at), 2.0);
+                                    let mid = |a: Pos2, b: Pos2| a.lerp(b, 0.5);
+                                    let mids = [
+                                        mid(corners[0], corners[1]),
+                                        mid(corners[1], corners[2]),
+                                        mid(corners[2], corners[3]),
+                                        mid(corners[3], corners[0]),
+                                    ];
+                                    for i in 0..4 {
+                                        let seg = [corners[i], corners[(i + 1) % 4]];
+                                        painter.line_segment(seg, Stroke::new(3.0, Color32::BLACK));
+                                        painter.line_segment(seg, Stroke::new(1.0, Color32::WHITE));
+                                    }
+                                    for q in corners.iter().chain(&mids) {
+                                        let h = Rect::from_center_size(*q, vec2(7.0, 7.0));
+                                        painter.rect_filled(h, 0.0, Color32::WHITE);
+                                        painter.rect_stroke(
+                                            h,
+                                            0.0,
+                                            Stroke::new(1.0, Color32::BLACK),
+                                            egui::StrokeKind::Inside,
+                                        );
+                                    }
+                                    let over = it.transform_drag.map(|(z, ..)| z).or_else(|| {
+                                        act.hover_pos().map(|p| frame_zone(&f, to_img(p), zoom))
+                                    });
+                                    zone = over;
+                                    if let (Zone::Rotate, Some(p)) =
+                                        (over.unwrap_or(Zone::Move), act.hover_pos())
+                                    {
+                                        // No turn cursor exists: a small arc with
+                                        // an arrowhead beside the pointer says it.
+                                        let c = p + vec2(14.0, 14.0);
+                                        let pts: Vec<Pos2> = (0..=12)
+                                            .map(|k| {
+                                                let t = -2.4 + k as f32 * 0.4;
+                                                c + vec2(t.cos(), t.sin()) * 6.0
+                                            })
+                                            .collect();
+                                        let end = *pts.last().unwrap();
+                                        painter.add(egui::Shape::line(
+                                            pts,
+                                            Stroke::new(2.0, Color32::WHITE),
+                                        ));
+                                        painter.arrow(
+                                            end,
+                                            vec2(-2.0, 3.5),
+                                            Stroke::new(2.0, Color32::WHITE),
+                                        );
+                                    }
+                                } else if let (Some(r), Some(_)) = (view.layer_bounds, it.drag_from)
+                                {
+                                    // No frame (a group): the outline where it will go.
+                                    let r = Rect::from_min_size(
+                                        pos2(r.x as f32, r.y as f32) + off,
+                                        vec2(r.w as f32, r.h as f32),
+                                    );
+                                    let q = Rect::from_two_pos(to_scr(r.min), to_scr(r.max));
                                     painter.rect_stroke(
-                                        h,
+                                        q,
                                         0.0,
                                         Stroke::new(1.0, Color32::BLACK),
+                                        egui::StrokeKind::Outside,
+                                    );
+                                    painter.rect_stroke(
+                                        q,
+                                        0.0,
+                                        Stroke::new(1.0, Color32::WHITE),
                                         egui::StrokeKind::Inside,
                                     );
                                 }
-                                let over = it.transform_drag.map(|(z, ..)| z).or_else(|| {
-                                    act.hover_pos().map(|p| frame_zone(&f, to_img(p), zoom))
-                                });
-                                zone = over;
-                                if let (Zone::Rotate, Some(p)) =
-                                    (over.unwrap_or(Zone::Move), act.hover_pos())
-                                {
-                                    // No turn cursor exists: a small arc with
-                                    // an arrowhead beside the pointer says it.
-                                    let c = p + vec2(14.0, 14.0);
-                                    let pts: Vec<Pos2> = (0..=12)
-                                        .map(|k| {
-                                            let t = -2.4 + k as f32 * 0.4;
-                                            c + vec2(t.cos(), t.sin()) * 6.0
-                                        })
-                                        .collect();
-                                    let end = *pts.last().unwrap();
-                                    painter.add(egui::Shape::line(
-                                        pts,
-                                        Stroke::new(2.0, Color32::WHITE),
-                                    ));
+                                if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
                                     painter.arrow(
-                                        end,
-                                        vec2(-2.0, 3.5),
+                                        to_scr(a),
+                                        (b - a) * zoom,
                                         Stroke::new(2.0, Color32::WHITE),
                                     );
                                 }
-                            } else if let (Some(r), Some(_)) = (view.layer_bounds, it.drag_from) {
-                                // No frame (a group): the outline where it will go.
-                                let r = Rect::from_min_size(
-                                    pos2(r.x as f32, r.y as f32) + off,
-                                    vec2(r.w as f32, r.h as f32),
-                                );
-                                let q = Rect::from_two_pos(to_scr(r.min), to_scr(r.max));
-                                painter.rect_stroke(
-                                    q,
-                                    0.0,
-                                    Stroke::new(1.0, Color32::BLACK),
-                                    egui::StrokeKind::Outside,
-                                );
-                                painter.rect_stroke(
-                                    q,
-                                    0.0,
-                                    Stroke::new(1.0, Color32::WHITE),
-                                    egui::StrokeKind::Inside,
-                                );
+                                it.zone = zone;
+                                act.clone().on_hover_cursor(match zone {
+                                    Some(Zone::Scale(Handle::L | Handle::R)) => {
+                                        egui::CursorIcon::ResizeHorizontal
+                                    }
+                                    Some(Zone::Scale(Handle::T | Handle::B)) => {
+                                        egui::CursorIcon::ResizeVertical
+                                    }
+                                    Some(Zone::Scale(Handle::LT | Handle::RB)) => {
+                                        egui::CursorIcon::ResizeNwSe
+                                    }
+                                    Some(Zone::Scale(_)) => egui::CursorIcon::ResizeNeSw,
+                                    Some(Zone::Rotate) => egui::CursorIcon::Crosshair,
+                                    _ if it.drag_from.is_some() || it.transform_drag.is_some() => {
+                                        egui::CursorIcon::Grabbing
+                                    }
+                                    _ => egui::CursorIcon::Move,
+                                });
                             }
-                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
-                                painter.arrow(
-                                    to_scr(a),
-                                    (b - a) * zoom,
-                                    Stroke::new(2.0, Color32::WHITE),
-                                );
-                            }
-                            it.zone = zone;
-                            act.clone().on_hover_cursor(match zone {
-                                Some(Zone::Scale(Handle::L | Handle::R)) => {
-                                    egui::CursorIcon::ResizeHorizontal
-                                }
-                                Some(Zone::Scale(Handle::T | Handle::B)) => {
-                                    egui::CursorIcon::ResizeVertical
-                                }
-                                Some(Zone::Scale(Handle::LT | Handle::RB)) => {
-                                    egui::CursorIcon::ResizeNwSe
-                                }
-                                Some(Zone::Scale(_)) => egui::CursorIcon::ResizeNeSw,
-                                Some(Zone::Rotate) => egui::CursorIcon::Crosshair,
-                                _ if it.drag_from.is_some() || it.transform_drag.is_some() => {
+                            _ => {
+                                let over_sel = resp
+                                    .hover_pos()
+                                    .map(to_img)
+                                    .is_some_and(|p| view.selection.is_some_and(|s| s.contains(p)));
+                                let moving = it.moving_from.is_some();
+                                resp.clone().on_hover_cursor(if moving {
                                     egui::CursorIcon::Grabbing
-                                }
-                                _ => egui::CursorIcon::Move,
-                            });
-                        }
-                        _ => {
-                            let over_sel = resp
-                                .hover_pos()
-                                .map(to_img)
-                                .is_some_and(|p| view.selection.is_some_and(|s| s.contains(p)));
-                            let moving = it.moving_from.is_some();
-                            resp.clone().on_hover_cursor(if moving {
-                                egui::CursorIcon::Grabbing
-                            } else if over_sel
-                                && combine_of(mods) == Combine::Replace
-                                && !it.building
-                            {
-                                egui::CursorIcon::Move
-                            } else {
-                                egui::CursorIcon::Crosshair
-                            });
+                                } else if over_sel
+                                    && combine_of(mods) == Combine::Replace
+                                    && !it.building
+                                {
+                                    egui::CursorIcon::Move
+                                } else {
+                                    egui::CursorIcon::Crosshair
+                                });
+                            }
                         }
                     }
-                }
-                // Drawn after the match (above everything).
-                Mode::Crop(_) => {}
-                Mode::Drags => {
-                    let gold = Color32::from_rgb(255, 210, 0);
-                    let (arrows, nodes) = (view.arrows, view.nodes);
-                    for n in nodes {
-                        painter.circle_filled(to_scr(*n), 3.0, Color32::from_white_alpha(200));
-                        painter.circle_stroke(to_scr(*n), 3.5, Stroke::new(1.0, Color32::BLACK));
-                    }
-                    for (a, b) in arrows {
-                        painter.arrow(to_scr(*a), (*b - *a) * zoom, Stroke::new(2.0, gold));
-                    }
-                    if resp.drag_started() {
-                        it.drag_from = press;
-                        it.op_path = press.into_iter().collect();
-                    }
-                    if resp.dragged()
-                        && let Some(b) = ptr
-                    {
-                        it.drag_to = Some(b);
-                        if it.op_path.last().is_none_or(|l| l.distance(b) >= 1.0) {
-                            it.op_path.push(b);
+                    // Drawn after the match (above everything).
+                    Mode::Crop(_) => {}
+                    Mode::Drags => {
+                        let gold = Color32::from_rgb(255, 210, 0);
+                        let (arrows, nodes) = (view.arrows, view.nodes);
+                        for n in nodes {
+                            painter.circle_filled(to_scr(*n), 3.0, Color32::from_white_alpha(200));
+                            painter.circle_stroke(
+                                to_scr(*n),
+                                3.5,
+                                Stroke::new(1.0, Color32::BLACK),
+                            );
                         }
-                    }
-                    if view.path_op {
-                        // UX-209: the path itself.
-                        let pts: Vec<Pos2> = it.op_path.iter().map(|p| to_scr(*p)).collect();
-                        painter.add(egui::Shape::line(pts, Stroke::new(2.0, Color32::WHITE)));
-                    } else if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
-                        painter.arrow(to_scr(a), (b - a) * zoom, Stroke::new(2.0, Color32::WHITE));
-                    }
-                    if resp.drag_stopped() {
-                        if let (Some(a), Some(b)) = (it.drag_from, it.drag_to)
-                            && a.distance(b) >= 1.0
+                        for (a, b) in arrows {
+                            painter.arrow(to_scr(*a), (*b - *a) * zoom, Stroke::new(2.0, gold));
+                        }
+                        if resp.drag_started() {
+                            it.drag_from = press;
+                            it.op_path = press.into_iter().collect();
+                        }
+                        if resp.dragged()
+                            && let Some(b) = ptr
                         {
-                            ev.push(Event::OpDrag(a, b));
+                            it.drag_to = Some(b);
+                            if it.op_path.last().is_none_or(|l| l.distance(b) >= 1.0) {
+                                it.op_path.push(b);
+                            }
                         }
-                        if !it.op_path.is_empty() {
-                            ev.push(Event::OpPath(std::mem::take(&mut it.op_path)));
+                        if view.path_op {
+                            // UX-209: the path itself.
+                            let pts: Vec<Pos2> = it.op_path.iter().map(|p| to_scr(*p)).collect();
+                            painter.add(egui::Shape::line(pts, Stroke::new(2.0, Color32::WHITE)));
+                        } else if let (Some(a), Some(b)) = (it.drag_from, it.drag_to) {
+                            painter.arrow(
+                                to_scr(a),
+                                (b - a) * zoom,
+                                Stroke::new(2.0, Color32::WHITE),
+                            );
                         }
-                        it.drag_from = None;
-                        it.drag_to = None;
+                        if resp.drag_stopped() {
+                            if let (Some(a), Some(b)) = (it.drag_from, it.drag_to)
+                                && a.distance(b) >= 1.0
+                            {
+                                ev.push(Event::OpDrag(a, b));
+                            }
+                            if !it.op_path.is_empty() {
+                                ev.push(Event::OpPath(std::mem::take(&mut it.op_path)));
+                            }
+                            it.drag_from = None;
+                            it.drag_to = None;
+                        }
+                        // A click is a drag that ends where it starts (Lens
+                        // blur's focus).
+                        if resp.clicked()
+                            && let Some(p) = ptr
+                        {
+                            ev.push(Event::OpDrag(p, p));
+                            ev.push(Event::OpPath(vec![p]));
+                        }
+                        resp.clone().on_hover_cursor(egui::CursorIcon::Grab);
                     }
-                    // A click is a drag that ends where it starts (Lens
-                    // blur's focus).
-                    if resp.clicked()
-                        && let Some(p) = ptr
-                    {
-                        ev.push(Event::OpDrag(p, p));
-                        ev.push(Event::OpPath(vec![p]));
+                    Mode::Rubber { roi, from, to } => {
+                        if resp.drag_started() {
+                            it.rubber_from = press;
+                        }
+                        if let (Some(a), Some(b)) = (it.rubber_from, ptr)
+                            && resp.dragged()
+                        {
+                            ev.push(Event::RubberSet(a, b));
+                        }
+                        if resp.double_clicked() {
+                            ev.push(Event::RubberApply);
+                        }
+                        draw_rubber_grid(&painter, roi, from, to, &to_scr, zoom);
+                        resp.clone().on_hover_cursor(egui::CursorIcon::Grab);
                     }
-                    resp.clone().on_hover_cursor(egui::CursorIcon::Grab);
+                    Mode::Place {
+                        rect,
+                        tex: ftex,
+                        orig,
+                    } => {
+                        let srect = Rect::from_min_max(to_scr(rect.min), to_scr(rect.max));
+                        painter.image(ftex, srect, full_uv, Color32::WHITE);
+                        let corners = [
+                            rect.left_top(),
+                            rect.right_top(),
+                            rect.right_bottom(),
+                            rect.left_bottom(),
+                            rect.left_top(),
+                        ];
+                        ants(&mut polyline(&corners).into_iter());
+                        for c in &corners[..4] {
+                            let h = Rect::from_center_size(to_scr(*c), Vec2::splat(8.0));
+                            painter.rect_filled(h, 1.0, Color32::WHITE);
+                            painter.rect_stroke(
+                                h,
+                                1.0,
+                                Stroke::new(1.0, Color32::BLACK),
+                                egui::StrokeKind::Middle,
+                            );
+                        }
+                        let handle_at = |p: Pos2| -> Option<Handle> {
+                            let tol = 7.0 / zoom;
+                            let (l, r, t, b) = (
+                                (p.x - rect.left()).abs() < tol,
+                                (p.x - rect.right()).abs() < tol,
+                                (p.y - rect.top()).abs() < tol,
+                                (p.y - rect.bottom()).abs() < tol,
+                            );
+                            let inside_x = p.x > rect.left() - tol && p.x < rect.right() + tol;
+                            let inside_y = p.y > rect.top() - tol && p.y < rect.bottom() + tol;
+                            Some(match (l, r, t, b) {
+                                (true, _, true, _) => Handle::LT,
+                                (_, true, true, _) => Handle::RT,
+                                (true, _, _, true) => Handle::LB,
+                                (_, true, _, true) => Handle::RB,
+                                (true, ..) if inside_y => Handle::L,
+                                (_, true, ..) if inside_y => Handle::R,
+                                (_, _, true, _) if inside_x => Handle::T,
+                                (_, _, _, true) if inside_x => Handle::B,
+                                _ if rect.contains(p) => Handle::Move,
+                                _ => return None,
+                            })
+                        };
+                        let hover_h = resp.hover_pos().map(to_img).and_then(handle_at);
+                        resp.clone().on_hover_cursor(match hover_h {
+                            Some(Handle::Move) => egui::CursorIcon::Move,
+                            Some(Handle::L | Handle::R) => egui::CursorIcon::ResizeHorizontal,
+                            Some(Handle::T | Handle::B) => egui::CursorIcon::ResizeVertical,
+                            Some(Handle::LT | Handle::RB) => egui::CursorIcon::ResizeNwSe,
+                            Some(Handle::RT | Handle::LB) => egui::CursorIcon::ResizeNeSw,
+                            None => egui::CursorIcon::Default,
+                        });
+                        if resp.double_clicked() {
+                            if ptr.is_some_and(|p| rect.contains(p)) {
+                                ev.push(Event::PlaceAccept);
+                            }
+                        } else if resp.clicked() && mods.shift {
+                            // Shift-click: back to the fragment's original size.
+                            ev.push(Event::PlaceSet(Rect::from_min_size(rect.min, orig)));
+                        } else if resp.drag_started() {
+                            if let Some(p) = press {
+                                it.place_drag = handle_at(p).map(|h| (h, rect, p));
+                            }
+                        } else if resp.dragged()
+                            && let (Some((h, r0, p0)), Some(p)) = (it.place_drag, ptr)
+                        {
+                            ev.push(Event::PlaceSet(drag_rect(
+                                h,
+                                r0,
+                                p - p0,
+                                mods.command,
+                                orig,
+                            )));
+                        }
+                        if resp.drag_stopped() {
+                            it.place_drag = None;
+                        }
+                    }
                 }
-                Mode::Rubber { roi, from, to } => {
-                    if resp.drag_started() {
-                        it.rubber_from = press;
-                    }
-                    if let (Some(a), Some(b)) = (it.rubber_from, ptr)
-                        && resp.dragged()
-                    {
-                        ev.push(Event::RubberSet(a, b));
-                    }
-                    if resp.double_clicked() {
-                        ev.push(Event::RubberApply);
-                    }
-                    draw_rubber_grid(&painter, roi, from, to, &to_scr, zoom);
-                    resp.clone().on_hover_cursor(egui::CursorIcon::Grab);
-                }
-                Mode::Place {
-                    rect,
-                    tex: ftex,
-                    orig,
-                } => {
-                    let srect = Rect::from_min_max(to_scr(rect.min), to_scr(rect.max));
-                    painter.image(ftex, srect, full_uv, Color32::WHITE);
-                    let corners = [
-                        rect.left_top(),
-                        rect.right_top(),
-                        rect.right_bottom(),
-                        rect.left_bottom(),
-                        rect.left_top(),
+                if let Mode::Crop(b) = mode {
+                    let img = vec2(iw as f32, ih as f32);
+                    let corners = b.corners().map(to_scr);
+                    // Dim what will be cut away: a ring between the picture's
+                    // edge and the frame.
+                    let outer = [
+                        resp.rect.left_top(),
+                        resp.rect.right_top(),
+                        resp.rect.right_bottom(),
+                        resp.rect.left_bottom(),
                     ];
-                    ants(&mut polyline(&corners).into_iter());
-                    for c in &corners[..4] {
-                        let h = Rect::from_center_size(to_scr(*c), Vec2::splat(8.0));
+                    let mut mesh = egui::Mesh::default();
+                    let dim = Color32::from_black_alpha(150);
+                    for k in 0..4 {
+                        let i = mesh.vertices.len() as u32;
+                        for p in [
+                            outer[k],
+                            outer[(k + 1) % 4],
+                            corners[(k + 1) % 4],
+                            corners[k],
+                        ] {
+                            mesh.colored_vertex(p, dim);
+                        }
+                        mesh.add_triangle(i, i + 1, i + 2);
+                        mesh.add_triangle(i, i + 2, i + 3);
+                    }
+                    painter.add(EShape::mesh(mesh));
+                    // Rule of thirds, the frame and its handles.
+                    let thirds = Stroke::new(1.0, Color32::from_white_alpha(90));
+                    let (hw, hh) = (b.size.x / 2.0, b.size.y / 2.0);
+                    for t in [-1.0 / 3.0, 1.0 / 3.0] {
+                        painter.line_segment(
+                            [
+                                to_scr(b.to_world(b.size.x * t, -hh)),
+                                to_scr(b.to_world(b.size.x * t, hh)),
+                            ],
+                            thirds,
+                        );
+                        painter.line_segment(
+                            [
+                                to_scr(b.to_world(-hw, b.size.y * t)),
+                                to_scr(b.to_world(hw, b.size.y * t)),
+                            ],
+                            thirds,
+                        );
+                    }
+                    let mut ring = corners.to_vec();
+                    ring.push(corners[0]);
+                    painter.add(EShape::line(ring, Stroke::new(1.5, Color32::WHITE)));
+                    for (u, v) in [
+                        (-1.0, -1.0),
+                        (0.0, -1.0),
+                        (1.0, -1.0),
+                        (1.0, 0.0),
+                        (1.0, 1.0),
+                        (0.0, 1.0),
+                        (-1.0, 1.0),
+                        (-1.0, 0.0),
+                    ] {
+                        let c = to_scr(b.to_world(u * hw, v * hh));
+                        let h = Rect::from_center_size(c, Vec2::splat(9.0));
                         painter.rect_filled(h, 1.0, Color32::WHITE);
                         painter.rect_stroke(
                             h,
@@ -1237,218 +1425,91 @@ pub fn canvas(
                             egui::StrokeKind::Middle,
                         );
                     }
-                    let handle_at = |p: Pos2| -> Option<Handle> {
-                        let tol = 7.0 / zoom;
-                        let (l, r, t, b) = (
-                            (p.x - rect.left()).abs() < tol,
-                            (p.x - rect.right()).abs() < tol,
-                            (p.y - rect.top()).abs() < tol,
-                            (p.y - rect.bottom()).abs() < tol,
+                    if b.angle != 0.0 {
+                        painter.text(
+                            to_scr(b.to_world(0.0, -hh)) + vec2(0.0, -14.0),
+                            egui::Align2::CENTER_BOTTOM,
+                            format!("{:.1}°", b.angle),
+                            egui::FontId::proportional(13.0),
+                            Color32::WHITE,
                         );
-                        let inside_x = p.x > rect.left() - tol && p.x < rect.right() + tol;
-                        let inside_y = p.y > rect.top() - tol && p.y < rect.bottom() + tol;
-                        Some(match (l, r, t, b) {
-                            (true, _, true, _) => Handle::LT,
-                            (_, true, true, _) => Handle::RT,
-                            (true, _, _, true) => Handle::LB,
-                            (_, true, _, true) => Handle::RB,
-                            (true, ..) if inside_y => Handle::L,
-                            (_, true, ..) if inside_y => Handle::R,
-                            (_, _, true, _) if inside_x => Handle::T,
-                            (_, _, _, true) if inside_x => Handle::B,
-                            _ if rect.contains(p) => Handle::Move,
-                            _ => return None,
-                        })
-                    };
-                    let hover_h = resp.hover_pos().map(to_img).and_then(handle_at);
-                    resp.clone().on_hover_cursor(match hover_h {
-                        Some(Handle::Move) => egui::CursorIcon::Move,
-                        Some(Handle::L | Handle::R) => egui::CursorIcon::ResizeHorizontal,
-                        Some(Handle::T | Handle::B) => egui::CursorIcon::ResizeVertical,
-                        Some(Handle::LT | Handle::RB) => egui::CursorIcon::ResizeNwSe,
-                        Some(Handle::RT | Handle::LB) => egui::CursorIcon::ResizeNeSw,
+                    }
+                    let tol = 8.0 / zoom;
+                    let hover_grip = resp
+                        .hover_pos()
+                        .map(to_img)
+                        .map(|p| b.grip_for(p, tol, img));
+                    let active = it.crop_drag.map(|d| d.0).or(hover_grip);
+                    resp.clone().on_hover_cursor(match active {
+                        Some(Grip::Move) => egui::CursorIcon::Move,
+                        Some(Grip::Draw) => egui::CursorIcon::Crosshair,
+                        Some(Grip::Turn) => egui::CursorIcon::Alias,
+                        Some(Grip::Side(0, _)) => egui::CursorIcon::ResizeVertical,
+                        Some(Grip::Side(_, 0)) => egui::CursorIcon::ResizeHorizontal,
+                        Some(Grip::Side(x, y)) if x == y => egui::CursorIcon::ResizeNwSe,
+                        Some(Grip::Side(..)) => egui::CursorIcon::ResizeNeSw,
                         None => egui::CursorIcon::Default,
                     });
+                    let out = outside.as_ref();
+                    let started = resp.drag_started() || out.is_some_and(|o| o.drag_started());
+                    let dragging = resp.dragged() || out.is_some_and(|o| o.dragged());
+                    let stopped = resp.drag_stopped() || out.is_some_and(|o| o.drag_stopped());
+                    let pointer = resp
+                        .interact_pointer_pos()
+                        .or_else(|| out.and_then(|o| o.interact_pointer_pos()))
+                        .map(to_img);
                     if resp.double_clicked() {
-                        if ptr.is_some_and(|p| rect.contains(p)) {
-                            ev.push(Event::PlaceAccept);
+                        ev.push(Event::CropApply);
+                    } else if started {
+                        let origin = ui
+                            .input(|i| i.pointer.press_origin())
+                            .map(to_img)
+                            .or(pointer);
+                        if let Some(p) = origin {
+                            it.crop_drag = Some((b.grip_for(p, tol, img), b, p));
                         }
-                    } else if resp.clicked() && mods.shift {
-                        // Shift-click: back to the fragment's original size.
-                        ev.push(Event::PlaceSet(Rect::from_min_size(rect.min, orig)));
-                    } else if resp.drag_started() {
-                        if let Some(p) = press {
-                            it.place_drag = handle_at(p).map(|h| (h, rect, p));
-                        }
-                    } else if resp.dragged()
-                        && let (Some((h, r0, p0)), Some(p)) = (it.place_drag, ptr)
+                    } else if dragging && let (Some((g, b0, p0)), Some(p)) = (it.crop_drag, pointer)
                     {
-                        ev.push(Event::PlaceSet(drag_rect(
-                            h,
-                            r0,
-                            p - p0,
-                            mods.command,
-                            orig,
-                        )));
+                        // UX-163: Snap puts the frame's edges on guides and the grid.
+                        let p = if tools.snap {
+                            crop_snap_pointer(
+                                &b0,
+                                g,
+                                p0,
+                                p,
+                                tools.grid_size as f32,
+                                &doc.guides,
+                                8.0 / zoom,
+                            )
+                        } else {
+                            p
+                        };
+                        ev.push(Event::CropSet(b0.dragged(g, p0, p, img)));
                     }
-                    if resp.drag_stopped() {
-                        it.place_drag = None;
+                    if stopped {
+                        it.crop_drag = None;
+                    }
+                    if let Some(o) = out
+                        && it.crop_drag.is_none()
+                        && o.hovered()
+                        && !resp.hovered()
+                    {
+                        o.clone().on_hover_cursor(egui::CursorIcon::Alias);
+                    }
+                    if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        ev.push(Event::CropApply);
                     }
                 }
-            }
-            if let Mode::Crop(b) = mode {
-                let img = vec2(iw as f32, ih as f32);
-                let corners = b.corners().map(to_scr);
-                // Dim what will be cut away: a ring between the picture's
-                // edge and the frame.
-                let outer = [
-                    resp.rect.left_top(),
-                    resp.rect.right_top(),
-                    resp.rect.right_bottom(),
-                    resp.rect.left_bottom(),
-                ];
-                let mut mesh = egui::Mesh::default();
-                let dim = Color32::from_black_alpha(150);
-                for k in 0..4 {
-                    let i = mesh.vertices.len() as u32;
-                    for p in [
-                        outer[k],
-                        outer[(k + 1) % 4],
-                        corners[(k + 1) % 4],
-                        corners[k],
-                    ] {
-                        mesh.colored_vertex(p, dim);
-                    }
-                    mesh.add_triangle(i, i + 1, i + 2);
-                    mesh.add_triangle(i, i + 2, i + 3);
-                }
-                painter.add(EShape::mesh(mesh));
-                // Rule of thirds, the frame and its handles.
-                let thirds = Stroke::new(1.0, Color32::from_white_alpha(90));
-                let (hw, hh) = (b.size.x / 2.0, b.size.y / 2.0);
-                for t in [-1.0 / 3.0, 1.0 / 3.0] {
-                    painter.line_segment(
-                        [
-                            to_scr(b.to_world(b.size.x * t, -hh)),
-                            to_scr(b.to_world(b.size.x * t, hh)),
-                        ],
-                        thirds,
-                    );
-                    painter.line_segment(
-                        [
-                            to_scr(b.to_world(-hw, b.size.y * t)),
-                            to_scr(b.to_world(hw, b.size.y * t)),
-                        ],
-                        thirds,
-                    );
-                }
-                let mut ring = corners.to_vec();
-                ring.push(corners[0]);
-                painter.add(EShape::line(ring, Stroke::new(1.5, Color32::WHITE)));
-                for (u, v) in [
-                    (-1.0, -1.0),
-                    (0.0, -1.0),
-                    (1.0, -1.0),
-                    (1.0, 0.0),
-                    (1.0, 1.0),
-                    (0.0, 1.0),
-                    (-1.0, 1.0),
-                    (-1.0, 0.0),
-                ] {
-                    let c = to_scr(b.to_world(u * hw, v * hh));
-                    let h = Rect::from_center_size(c, Vec2::splat(9.0));
-                    painter.rect_filled(h, 1.0, Color32::WHITE);
-                    painter.rect_stroke(
-                        h,
-                        1.0,
-                        Stroke::new(1.0, Color32::BLACK),
-                        egui::StrokeKind::Middle,
-                    );
-                }
-                if b.angle != 0.0 {
-                    painter.text(
-                        to_scr(b.to_world(0.0, -hh)) + vec2(0.0, -14.0),
-                        egui::Align2::CENTER_BOTTOM,
-                        format!("{:.1}°", b.angle),
-                        egui::FontId::proportional(13.0),
-                        Color32::WHITE,
-                    );
-                }
-                let tol = 8.0 / zoom;
-                let hover_grip = resp
-                    .hover_pos()
-                    .map(to_img)
-                    .map(|p| b.grip_for(p, tol, img));
-                let active = it.crop_drag.map(|d| d.0).or(hover_grip);
-                resp.clone().on_hover_cursor(match active {
-                    Some(Grip::Move) => egui::CursorIcon::Move,
-                    Some(Grip::Draw) => egui::CursorIcon::Crosshair,
-                    Some(Grip::Turn) => egui::CursorIcon::Alias,
-                    Some(Grip::Side(0, _)) => egui::CursorIcon::ResizeVertical,
-                    Some(Grip::Side(_, 0)) => egui::CursorIcon::ResizeHorizontal,
-                    Some(Grip::Side(x, y)) if x == y => egui::CursorIcon::ResizeNwSe,
-                    Some(Grip::Side(..)) => egui::CursorIcon::ResizeNeSw,
-                    None => egui::CursorIcon::Default,
-                });
-                let out = outside.as_ref();
-                let started = resp.drag_started() || out.is_some_and(|o| o.drag_started());
-                let dragging = resp.dragged() || out.is_some_and(|o| o.dragged());
-                let stopped = resp.drag_stopped() || out.is_some_and(|o| o.drag_stopped());
-                let pointer = resp
-                    .interact_pointer_pos()
-                    .or_else(|| out.and_then(|o| o.interact_pointer_pos()))
-                    .map(to_img);
-                if resp.double_clicked() {
-                    ev.push(Event::CropApply);
-                } else if started {
-                    let origin = ui
-                        .input(|i| i.pointer.press_origin())
-                        .map(to_img)
-                        .or(pointer);
-                    if let Some(p) = origin {
-                        it.crop_drag = Some((b.grip_for(p, tol, img), b, p));
-                    }
-                } else if dragging && let (Some((g, b0, p0)), Some(p)) = (it.crop_drag, pointer) {
-                    // UX-163: Snap puts the frame's edges on guides and the grid.
-                    let p = if tools.snap {
-                        crop_snap_pointer(
-                            &b0,
-                            g,
-                            p0,
-                            p,
-                            tools.grid_size as f32,
-                            &doc.guides,
-                            8.0 / zoom,
-                        )
-                    } else {
-                        p
-                    };
-                    ev.push(Event::CropSet(b0.dragged(g, p0, p, img)));
-                }
-                if stopped {
-                    it.crop_drag = None;
-                }
-                if let Some(o) = out
-                    && it.crop_drag.is_none()
-                    && o.hovered()
-                    && !resp.hovered()
+                if tools.animate
+                    && (view.selection.is_some()
+                        || it.shape.is_some()
+                        || matches!(mode, Mode::Place { .. }))
                 {
-                    o.clone().on_hover_cursor(egui::CursorIcon::Alias);
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(MARCH_MS));
                 }
-                if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    ev.push(Event::CropApply);
-                }
-            }
-            if tools.animate
-                && (view.selection.is_some()
-                    || it.shape.is_some()
-                    || matches!(mode, Mode::Place { .. }))
-            {
-                ui.ctx()
-                    .request_repaint_after(std::time::Duration::from_millis(MARCH_MS));
-            }
+            });
         });
-    });
     doc.view_center = seen_center;
     ev
 }
