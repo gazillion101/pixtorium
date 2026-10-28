@@ -284,6 +284,98 @@ pub fn color_range_mask(img: &Image, color: crate::core::Rgb, fuzziness: i32) ->
     }
 }
 
+/// UX-306: a graduated or radial selection, soft by design: the area a
+/// graduated or radial filter would cover.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gradient {
+    pub radial: bool,
+    /// Linear: where the middle of the fall-off lies along the direction, as
+    /// a percentage of the picture's extent that way (50: the center).
+    pub position: f32,
+    /// Degrees. Linear: 0 selects the top and fades downward, 90 selects the
+    /// left and fades toward the right. Radial: turns the oval.
+    pub angle: f32,
+    /// Linear: the width of the fall-off, as a percentage of the picture's
+    /// extent; radial: how far in from the oval's edge the fall-off starts.
+    pub feather: f32,
+    /// Radial: the oval's center, percentages of the width and height.
+    pub x: f32,
+    pub y: f32,
+    /// Radial: the oval's width and height, percentages of the picture's.
+    pub width: f32,
+    pub height: f32,
+    /// Radial: select outside the oval instead of inside.
+    pub invert: bool,
+}
+
+impl Default for Gradient {
+    fn default() -> Self {
+        Gradient {
+            radial: false,
+            position: 50.0,
+            angle: 0.0,
+            feather: 50.0,
+            x: 50.0,
+            y: 50.0,
+            width: 60.0,
+            height: 60.0,
+            invert: false,
+        }
+    }
+}
+
+pub fn gradient_mask(w: usize, h: usize, g: &Gradient) -> Mask {
+    let (fw, fh) = (w as f32, h as f32);
+    let ease = |t: f32| {
+        let t = t.clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    let a = g.angle.to_radians();
+    let (sin, cos) = a.sin_cos();
+    let mut data = vec![0u8; w * h];
+    if g.radial {
+        let (cx, cy) = (fw * g.x / 100.0, fh * g.y / 100.0);
+        let rx = (fw * g.width / 200.0).max(0.5);
+        let ry = (fh * g.height / 200.0).max(0.5);
+        let inner = 1.0 - (g.feather / 100.0).clamp(0.0, 1.0);
+        for y in 0..h {
+            for x in 0..w {
+                let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                // Into the oval's own axes.
+                let (u, v) = (dx * cos + dy * sin, -dx * sin + dy * cos);
+                let r = ((u / rx).powi(2) + (v / ry).powi(2)).sqrt();
+                let inside = if r <= inner {
+                    1.0
+                } else if r >= 1.0 {
+                    0.0
+                } else {
+                    1.0 - ease((r - inner) / (1.0 - inner))
+                };
+                let c = if g.invert { 1.0 - inside } else { inside };
+                data[y * w + x] = (c * 255.0).round() as u8;
+            }
+        }
+    } else {
+        // `u`: from the selected side toward the other.
+        let (ux, uy) = (sin, cos);
+        let extent = (fw * ux.abs() + fh * uy.abs()).max(1.0);
+        let mid = extent * (g.position / 100.0 - 0.5);
+        let width = extent * (g.feather / 100.0).clamp(0.0, 1.0);
+        for y in 0..h {
+            for x in 0..w {
+                let s = (x as f32 + 0.5 - fw / 2.0) * ux + (y as f32 + 0.5 - fh / 2.0) * uy;
+                let c = if width < 1e-3 {
+                    if s < mid { 1.0 } else { 0.0 }
+                } else {
+                    1.0 - ease((s - (mid - width / 2.0)) / width)
+                };
+                data[y * w + x] = (c * 255.0).round() as u8;
+            }
+        }
+    }
+    Mask { w, h, data }
+}
+
 /// UX-148: the selection expanded, contracted, smoothed or bordered by
 /// `amount` pixels; `None` when nothing remains selected (or there was no
 /// selection: Modify needs one).
@@ -501,6 +593,79 @@ mod tests {
 #[cfg(test)]
 mod color_range_tests {
     use super::*;
+
+    #[test]
+    fn a_linear_gradient_selects_the_top_and_fades_down() {
+        let g = Gradient {
+            position: 50.0,
+            feather: 40.0,
+            ..Gradient::default()
+        };
+        let m = gradient_mask(20, 100, &g);
+        assert_eq!(m.data[0], 255, "the top is selected");
+        assert_eq!(m.data[99 * 20], 0, "the bottom is not");
+        let mid = m.data[50 * 20] as i32;
+        assert!((mid - 128).abs() < 8, "half way at the position: {mid}");
+        let col: Vec<u8> = (0..100).map(|y| m.data[y * 20 + 5]).collect();
+        assert!(col.windows(2).all(|p| p[0] >= p[1]), "{col:?}");
+        let low = gradient_mask(
+            20,
+            100,
+            &Gradient {
+                position: 80.0,
+                feather: 0.0,
+                ..g
+            },
+        );
+        assert_eq!((low.data[70 * 20], low.data[90 * 20]), (255, 0));
+        let left = gradient_mask(
+            100,
+            20,
+            &Gradient {
+                angle: 90.0,
+                feather: 0.0,
+                ..g
+            },
+        );
+        assert_eq!(
+            (left.data[10 * 100 + 10], left.data[10 * 100 + 90]),
+            (255, 0)
+        );
+    }
+
+    #[test]
+    fn a_radial_gradient_selects_inside_the_oval_and_inverts() {
+        let g = Gradient {
+            radial: true,
+            width: 50.0,
+            height: 50.0,
+            feather: 50.0,
+            ..Gradient::default()
+        };
+        let m = gradient_mask(100, 100, &g);
+        assert_eq!(m.data[50 * 100 + 50], 255, "the center");
+        assert_eq!(m.data[2 * 100 + 2], 0, "the corner");
+        let edge = m.data[50 * 100 + 70] as i32;
+        assert!(edge > 0 && edge < 255, "{edge}");
+        let inv = gradient_mask(100, 100, &Gradient { invert: true, ..g });
+        for i in (0..m.data.len()).step_by(37) {
+            assert!((m.data[i] as i32 + inv.data[i] as i32 - 255).abs() <= 1);
+        }
+        let wide = gradient_mask(
+            100,
+            100,
+            &Gradient {
+                width: 90.0,
+                height: 30.0,
+                feather: 0.0,
+                ..g
+            },
+        );
+        assert_eq!(
+            (wide.data[50 * 100 + 85], wide.data[25 * 100 + 50]),
+            (255, 0)
+        );
+    }
 
     /// UX-150: the exact color is fully selected, one past the fuzziness
     /// not at all, the ones between by the ramp on the largest channel

@@ -1531,6 +1531,40 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         workspace::combine(d.selection(), m, how, feather),
                     )
                 }
+                "linear_gradient" | "radial_gradient" => {
+                    // UX-306: the area a graduated or radial filter covers, soft.
+                    let num = |k: &str, d: f64, lo: f64, hi: f64| -> Result<f32, String> {
+                        match a.get(k) {
+                            None | Some(Value::Null) => Ok(d as f32),
+                            Some(v) => v
+                                .as_f64()
+                                .map(|v| v.clamp(lo, hi) as f32)
+                                .ok_or_else(|| format!("{shape}: {k} is a number")),
+                        }
+                    };
+                    let radial = shape == "radial_gradient";
+                    let g = engine::workspace::Gradient {
+                        radial,
+                        position: num("position", 50.0, 0.0, 100.0)?,
+                        angle: num("angle", 0.0, -360.0, 360.0)?,
+                        feather: num("feather_percent", 50.0, 0.0, 100.0)?,
+                        x: num("center_x", 50.0, 0.0, 100.0)?,
+                        y: num("center_y", 50.0, 0.0, 100.0)?,
+                        width: num("oval_width", 60.0, 1.0, 200.0)?,
+                        height: num("oval_height", 60.0, 1.0, 200.0)?,
+                        invert: a.get("invert").and_then(Value::as_bool).unwrap_or(false),
+                    };
+                    let m = workspace::gradient_mask(w, h, &g);
+                    (
+                        if radial {
+                            "Select radial gradient"
+                        } else {
+                            "Select gradient"
+                        }
+                        .to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
                 "save" => {
                     // UX-151: keep the selection under a name; no history step.
                     let name = str_arg(a, "name")?.trim().to_string();
@@ -2470,11 +2504,11 @@ fn all_tools() -> Vec<Value> {
                    "required": ["png", "x", "y", "width", "height"]}}),
         json!({"name": "pick_color", "description": "The color of one pixel.",
                "inputSchema": {"type": "object", "properties": {"image": image, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}),
-        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
+        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
                "inputSchema": {"type": "object", "properties": rect_props(json!({
                    "box": {"type": "array", "items": {"type": "number"}, "description": "object: [x, y, width, height] around the object"},
                    "cells": {"type": "array", "items": {"type": "string"}, "description": "object: the ruler cells the object covers, like [\"F2\", \"F3\"]"},
-                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "subject", "sky", "object", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
+                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "linear_gradient", "radial_gradient", "subject", "sky", "object", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
                    "name": {"type": "string", "description": "The saved selection's name, for save and load"},
                    "color": {"type": "string", "description": "#rrggbb, for color_range (else the color at x, y)"},
                    "fuzziness": {"type": "integer", "minimum": 1, "maximum": 255, "description": "How far a color may be from `color` and still count, for color_range (default 40)"},
@@ -3736,6 +3770,49 @@ mod tests {
             &mut s,
             "select",
             json!({"shape": "color_range", "color": "blue"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// UX-306: a graduated filter's area, then an adjustment through it.
+    #[test]
+    fn gradient_selections_drive_a_graduated_adjustment() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 40}));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "linear_gradient", "position": 50, "feather_percent": 0}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut s, "image_info", json!({})))).unwrap();
+        assert_eq!(info["selection"]["height"].as_u64(), Some(20), "{info}");
+        // Darken through it: the top changes, the bottom stays white.
+        tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": -2.0}}),
+        );
+        let top = tool(&mut s, "pick_color", json!({"x": 20, "y": 2}));
+        let bottom = tool(&mut s, "pick_color", json!({"x": 20, "y": 37}));
+        assert_ne!(
+            said(&top),
+            said(&bottom),
+            "{} / {}",
+            said(&top),
+            said(&bottom)
+        );
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "radial_gradient", "oval_width": 50, "oval_height": 50, "feather_percent": 0}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "radial_gradient", "angle": "x"}),
         );
         assert_eq!(r["isError"], json!(true), "{}", said(&r));
     }

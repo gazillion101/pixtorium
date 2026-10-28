@@ -480,6 +480,8 @@ enum Dialog {
     AddGuide(bool, String),
     /// UX-150: Select › Color Range…: the color and the fuzziness.
     ColorRange(crate::core::Rgb, i32),
+    /// UX-306: Select › Gradient…: the area of a graduated or radial filter.
+    Gradient(crate::engine::workspace::Gradient),
     /// Save As in the browser: the download's file name, and why the last
     /// one typed could not be used (UX-256).
     #[cfg(target_arch = "wasm32")]
@@ -615,6 +617,8 @@ pub struct App {
     modify_amount: usize,
     /// UX-150: the last Color Range fuzziness, offered again.
     color_range_fuzz: i32,
+    /// UX-306: the last Gradient selection's settings, offered again.
+    gradient: crate::engine::workspace::Gradient,
     /// AS-88: a generative command's window, while it is open.
     generative: Option<generative_ui::Form>,
     splash_until: f64,
@@ -1153,6 +1157,7 @@ impl App {
             release_notes: false,
             modify_amount: 4,
             color_range_fuzz: 40,
+            gradient: Default::default(),
             generative: None,
             // Short on the desktop, none on the web (its first click only
             // closes it; docs/requirements/usability.md, UX-28).
@@ -1598,6 +1603,28 @@ impl App {
         if empty {
             self.message = Some(tr(COLOR_RANGE_EMPTY).to_string());
         }
+    }
+
+    /// UX-306: a graduated or radial selection over the picture, soft.
+    fn select_gradient(&mut self, g: crate::engine::workspace::Gradient) {
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        let mask = crate::engine::workspace::gradient_mask(d.img.w, d.img.h, &g);
+        let next = mask
+            .data
+            .iter()
+            .any(|&v| v != 0)
+            .then(|| Selection::from_soft(mask))
+            .flatten();
+        self.set_selection(
+            if g.radial {
+                n_("Select radial gradient")
+            } else {
+                n_("Select gradient")
+            },
+            next,
+        );
     }
 
     /// UX-151: keeps the current selection under `name`, as it is; not a
@@ -5038,6 +5065,7 @@ impl App {
         let mut save_selection = false;
         let mut load_selection: Option<String> = None;
         let mut color_range = false;
+        let mut gradient = false;
         let mut open_export = false;
         let mut open_recent: Option<PathBuf> = None;
         let mut sample_pick: Option<usize> = None;
@@ -5307,6 +5335,18 @@ impl App {
                             {
                                 // UX-150.
                                 color_range = true;
+                                ui.close();
+                            }
+                            if title == "Select"
+                                && ui
+                                    .button(tr("Gradient…"))
+                                    .on_hover_text(
+                                        tr("Selects the area of a graduated or radial filter, softly: darken a sky, or lift a face, with the adjustment that follows"),
+                                    )
+                                    .clicked()
+                            {
+                                // UX-306.
+                                gradient = true;
                                 ui.close();
                             }
                             if title == "Select" {
@@ -5766,6 +5806,9 @@ impl App {
         }
         if color_range {
             self.dialog = Some(Dialog::ColorRange(self.tools.color, self.color_range_fuzz));
+        }
+        if gradient {
+            self.dialog = Some(Dialog::Gradient(self.gradient));
         }
         #[cfg(target_arch = "wasm32")]
         let _ = refine_edge;
@@ -6626,6 +6669,58 @@ impl App {
                     }
                     Some(false) => {}
                     None => self.dialog = Some(Dialog::ColorRange(color, fuzz)),
+                }
+            }
+            Some(Dialog::Gradient(mut g)) => {
+                // UX-306: linear or radial, its sliders, OK or Cancel (Enter, Esc).
+                let mut done = None;
+                egui::Modal::new(egui::Id::new("gradient-selection")).show(ctx, |ui| {
+                    ui.heading(tr("Gradient selection"));
+                    ui.label(
+                        RichText::new(tr(
+                            "Selects the area a graduated or radial filter would cover, fading out softly. Then adjust: only the selected area changes, fading with it.",
+                        ))
+                        .weak(),
+                    );
+                    ui.horizontal(|ui| {
+                        ui.radio_value(&mut g.radial, false, tr("Linear"));
+                        ui.radio_value(&mut g.radial, true, tr("Radial"));
+                    });
+                    if g.radial {
+                        ui.add(egui::Slider::new(&mut g.x, 0.0..=100.0).text(tr("Center x, %")));
+                        ui.add(egui::Slider::new(&mut g.y, 0.0..=100.0).text(tr("Center y, %")));
+                        ui.add(egui::Slider::new(&mut g.width, 1.0..=200.0).text(tr("Width, %")));
+                        ui.add(egui::Slider::new(&mut g.height, 1.0..=200.0).text(tr("Height, %")));
+                        ui.add(egui::Slider::new(&mut g.angle, -180.0..=180.0).text(tr("Angle, degrees")));
+                        ui.add(egui::Slider::new(&mut g.feather, 0.0..=100.0).text(tr("Feather, %")));
+                        ui.checkbox(&mut g.invert, tr("Outside the oval"));
+                    } else {
+                        ui.add(egui::Slider::new(&mut g.angle, -180.0..=180.0).text(tr("Angle, degrees")))
+                            .on_hover_text(tr("0 selects the top and fades downward; 90 selects the left"));
+                        ui.add(egui::Slider::new(&mut g.position, 0.0..=100.0).text(tr("Position, %")))
+                            .on_hover_text(tr("Where the middle of the fall-off lies"));
+                        ui.add(egui::Slider::new(&mut g.feather, 0.0..=100.0).text(tr("Feather, %")))
+                            .on_hover_text(tr("The width of the fall-off"));
+                    }
+                    ui.horizontal(|ui| {
+                        if ui.button(tr("OK")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        {
+                            done = Some(true);
+                        }
+                        if ui.button(tr("Cancel")).clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            done = Some(false);
+                        }
+                    });
+                });
+                match done {
+                    Some(true) => {
+                        self.gradient = g;
+                        self.select_gradient(g);
+                    }
+                    Some(false) => {}
+                    None => self.dialog = Some(Dialog::Gradient(g)),
                 }
             }
             Some(Dialog::AddGuide(mut vertical, mut at)) => {

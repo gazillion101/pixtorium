@@ -2379,6 +2379,25 @@ issues closed).
   drags on the picture. Tests: the weights add up to one at every hue; a
   range changes and the others and the grays do not.
 
+- **UX-306 Graduated and radial selections.** Select › Gradient… selects the
+  area of a graduated or radial filter, soft, in one History step ("Select
+  gradient", "Select radial gradient"), so that the adjustment that follows,
+  or Add layer mask from the selection on an adjustment layer, changes only
+  there and fades with it. Linear: Angle (degrees; 0 selects the top and
+  fades downward, 90 the left; any angle follows a tilted horizon), Position
+  (0..100%, where the middle of the fall-off lies along that direction, 50 the
+  center) and Feather (0..100%: the width of the fall-off). Radial: Center x
+  and y, Width and Height (percent of the picture's), Angle, Feather (how far
+  in from the oval's edge the fade starts) and "Outside the oval". The last
+  settings are offered again. The `select` tool has the shapes
+  `linear_gradient` and `radial_gradient` with the same settings and the usual
+  mode and feather. Not done: dragging the line or the oval on the picture
+  (the dialog is numeric), and live handles after the fact; the mask is
+  editable afterwards by painting, as any mask (#504). Tests: a linear
+  gradient falls one way only, at the position, at any angle; a radial one is
+  full inside, zero outside, and invert complements it; the dialog and the
+  shapes through the tool.
+
 - **UX-305 A histogram in the tone and color panels.** The panels of Light,
   White balance, Vibrance, Hue / saturation, Auto enhance, Look, Color mixer,
   Color balance and Clarity show a small luminance histogram of the picture

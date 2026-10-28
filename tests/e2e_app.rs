@@ -6355,6 +6355,49 @@ fn select_color_range_selects_by_closeness() {
     );
 }
 
+/// UX-306: Select › Gradient… selects the area of a graduated filter: the
+/// top half, fading down; Radial is an oval; Cancel changes nothing; one
+/// History step.
+#[test]
+fn select_gradient_selects_a_graduated_area() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    menu(&mut r, "Select", &["Gradient…"]);
+    assert!(
+        r.h.get_all_by_label_contains("Position").count() >= 1,
+        "the dialog opened"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    assert!(
+        r.h.state().observe().selection.is_none(),
+        "cancel selects nothing"
+    );
+    menu(&mut r, "Select", &["Gradient…"]);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    let (x, y, w, h) = o.selection.expect("the top part is selected");
+    assert!(x == 0 && y == 0 && w == 120, "{x} {y} {w} {h}");
+    assert!((40..=70).contains(&h), "about the top half, fading: {h}");
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Select gradient")
+    );
+    // Radial: the oval.
+    menu(&mut r, "Select", &["Gradient…"]);
+    r.h.get_by_label("Radial").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("OK").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Select radial gradient")
+    );
+    let (_, _, w, h) = o.selection.expect("the oval");
+    assert!(w < 120 && h < 80, "an oval inside the picture: {w} {h}");
+}
+
 /// Color Range with a color the picture does not have deselects and
 /// says why, rather than closing silently.
 #[test]
