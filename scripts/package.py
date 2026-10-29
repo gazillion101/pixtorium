@@ -39,11 +39,12 @@ ASSETS = {
     'windows-x64': f'llama-{LLAMA}-bin-win-vulkan-x64.zip',
     'windows-arm64': f'llama-{LLAMA}-bin-win-vulkan-arm64.zip',
 }
-# D-16: the tool that makes an AppImage, pinned (the continuous build of
-# appimagetool is a moving name: the file is checked against this hash).
-APPIMAGETOOL = ('https://github.com/AppImage/appimagetool/releases/download/continuous/'
+# D-16: the tool that makes an AppImage, pinned to a release (the
+# "continuous" build is a moving name): the file is checked against the
+# digest GitHub publishes for that release's asset.
+APPIMAGETOOL = ('https://github.com/AppImage/appimagetool/releases/download/1.9.1/'
                 'appimagetool-x86_64.AppImage')
-APPIMAGETOOL_SHA256 = 'APPIMAGETOOL_HASH'
+APPIMAGETOOL_SHA256 = 'ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0'
 SUMMARY = 'An approachable, AI-native image editor'
 DESCRIPTION = ('Pixtorium edits photos and pictures: layers and PSD, adjustments '
                'and looks, retouching, artistic effects, on-device AI and asking '
