@@ -1311,7 +1311,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     .unwrap_or(false),
                 d.selection(),
             ) {
-                (true, Some(sel)) if long > 1024.0 / 0.75 => {
+                (true, Some(sel)) if crate::assistant::generative::grain_applies(&r) => {
                     let (w, _) = d.size();
                     let orig =
                         crate::ops::transform::clip(&d.image(), r).ok_or("the area is empty")?;

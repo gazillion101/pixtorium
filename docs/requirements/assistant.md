@@ -214,7 +214,9 @@ never looking at what it had done:
   are sent as they are. The area, the mask and the scaling are AS-30's.
   When the area the model sees is longer than 1024 pixels (RE-3), the
   status bar says after placing that the model works at about 1024 pixels
-  and the area is softer than the rest of the photo.
+  and the area is softer than the rest of the photo, unless the person asked
+  to match the photo's grain and the area is long enough for that to do
+  anything (above about 1365 pixels).
   One History step. With nothing selected no panel opens and the status
   bar says "Select the area to fill first (a rectangle, the lasso, Select
   subject…), then choose Generative fill."

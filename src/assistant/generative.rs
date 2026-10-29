@@ -67,6 +67,19 @@ pub fn is_softer(area: &crate::core::Rect) -> bool {
     area.w.max(area.h) > MODEL_SIDE
 }
 
+/// RE-3: whether matching the photo's grain does anything for this area: the
+/// model saw it scaled down to less than 0.75 of its size.
+pub fn grain_applies(area: &crate::core::Rect) -> bool {
+    area.w.max(area.h) as f64 > MODEL_SIDE as f64 / 0.75
+}
+
+/// RE-3: whether the result of a fill is softer than the photo and the
+/// person should be told: the area was scaled down, and the grain pass (if
+/// asked for) did not run.
+pub fn says_softer(area: &crate::core::Rect, grain: bool) -> bool {
+    is_softer(area) && !(grain && grain_applies(area))
+}
+
 pub const CONTINUE: &str = "Zoom out the camera to show the wider scene around this photo: replace the plain gray border with the scene that continues beyond each edge, at the same scale, with the same light, colors and perspective, as one seamless photograph with no frame, border or seam. Keep the photo in the middle unchanged";
 /// AS-91: a picture from words alone, over the whole (blank) frame.
 pub const NEW_PICTURE: &str = "replace the whole blank picture with a new picture of";
@@ -340,6 +353,13 @@ mod tests {
         assert!(!is_softer(&r(1024, 700)));
         assert!(is_softer(&r(1025, 10)));
         assert!(is_softer(&r(300, 3000)));
+        // The grain pass starts above about 1365 pixels; it removes the note
+        // only where it ran.
+        assert!(!grain_applies(&r(1365, 900)) && grain_applies(&r(1366, 900)));
+        assert!(says_softer(&r(1200, 800), true), "grain asked, but not run");
+        assert!(!says_softer(&r(1500, 1000), true), "grain ran");
+        assert!(says_softer(&r(1500, 1000), false));
+        assert!(!says_softer(&r(1000, 800), false));
     }
 
     use super::*;

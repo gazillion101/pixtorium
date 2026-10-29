@@ -9640,7 +9640,14 @@ fn generative_fill_places_the_picture_in_the_selection() {
 /// softer than the photo; a small one does not.
 #[test]
 fn a_large_generative_fill_says_it_is_softer() {
-    for (w, h, said) in [(40, 30, false), (1500, 1000, true)] {
+    // The note stays where the grain pass did not run (it starts above about
+    // 1365 pixels), and goes where it did.
+    for (w, h, grain, said) in [
+        (40, 30, false, false),
+        (1500, 1000, false, true),
+        (1500, 1000, true, false),
+        (1200, 800, true, true),
+    ] {
         let ini = mock_pictures(vec![]);
         let mut r = start(&[("a.png", w, h)], &ini);
         r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -9648,6 +9655,11 @@ fn a_large_generative_fill_says_it_is_softer() {
         choose(&mut r, "Edit", "Generative fill…");
         r.h.event(egui::Event::Text("a lawn".into()));
         r.h.run_steps(2);
+        if grain {
+            r.h.get_by_label("Match the photo's grain in a large area")
+                .click();
+            r.h.run_steps(2);
+        }
         r.h.get_by_label("Generate").click();
         r.h.run_steps(2);
         r.settle();
@@ -9655,7 +9667,7 @@ fn a_large_generative_fill_says_it_is_softer() {
             r.h.query_by_label_contains("softer than the rest of the photo")
                 .is_some(),
             said,
-            "{w} x {h}"
+            "{w} x {h}, grain {grain}"
         );
     }
 }
