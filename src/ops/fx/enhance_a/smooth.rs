@@ -261,6 +261,39 @@ impl Default for UnsharpMaskParams {
     }
 }
 
+/// Unsharp mask with a gaussian blur: `v' = v + gain * (v - blur)`, where
+/// the blur has `sigma` pixels (decimals allowed) and only the pixels whose
+/// lightness differs from the blur by at least `threshold` levels are
+/// changed, so noise in flat areas is left alone. `gain` 0 changes nothing.
+pub fn unsharp_gaussian(src: &Image, roi: Rect, gain: f32, sigma: f32, threshold: u8) -> Image {
+    let mut out = src.clone();
+    let roi = clip_roi(src, roi);
+    if roi.is_empty() || gain <= 0.0 {
+        return out;
+    }
+    let blur = crate::ops::filters::gaussian_blur(src, roi, sigma);
+    for y in roi.y..roi.y + roi.h {
+        for x in roi.x..roi.x + roi.w {
+            let (v, b) = (src.get(x, y), blur.get(x, y));
+            let d = [
+                v[0] as f32 - b[0] as f32,
+                v[1] as f32 - b[1] as f32,
+                v[2] as f32 - b[2] as f32,
+            ];
+            let light = 0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2];
+            if light.abs() < threshold as f32 {
+                continue;
+            }
+            let mut o = [0u8; 3];
+            for c in 0..3 {
+                o[c] = (v[c] as f32 + gain * d[c]).round().clamp(0.0, 255.0) as u8;
+            }
+            out.set(x, y, o);
+        }
+    }
+    out
+}
+
 /// Classic unsharp mask against the box mean:
 /// `p = min(percent, 99)`, `m = S / N` (truncated),
 /// `v' = clamp((100·v - p·m) / (100 - p))` with C (truncating) division.
@@ -292,4 +325,121 @@ pub fn unsharp_mask(src: &Image, roi: Rect, params: &UnsharpMaskParams) -> Image
         }
     }
     out
+}
+
+#[cfg(test)]
+mod unsharp_gaussian_tests {
+    use super::*;
+
+    /// 100 on the left, 160 on the right of x = 32: a 60-level edge.
+    fn edge() -> Image {
+        let mut img = Image::new(64, 16, [100, 100, 100]);
+        for y in 0..16 {
+            for x in 32..64 {
+                img.set(x, y, [160, 160, 160]);
+            }
+        }
+        img
+    }
+
+    fn whole(img: &Image) -> Rect {
+        Rect {
+            x: 0,
+            y: 0,
+            w: img.w,
+            h: img.h,
+        }
+    }
+
+    /// #502: the added detail grows in step with Amount, and the top of the
+    /// slider does not drive an ordinary edge to black and white.
+    #[test]
+    fn amount_is_linear_and_does_not_clip_a_normal_edge() {
+        let img = edge();
+        let at = |gain: f32| unsharp_gaussian(&img, whole(&img), gain, 1.0, 0).get(31, 8)[0] as f32;
+        let (half, full, triple) = (at(0.5), at(1.0), at(3.0));
+        let (d_half, d_full) = (100.0 - half, 100.0 - full);
+        assert!(d_half > 3.0, "it sharpens: {d_half}");
+        assert!(
+            (d_full - 2.0 * d_half).abs() <= 1.0,
+            "twice the amount, twice the change"
+        );
+        assert!(full > 70.0 && full < 95.0, "100 %: {full}");
+        assert!(
+            triple > 20.0,
+            "300 % does not clip the edge to black: {triple}"
+        );
+        assert_eq!(at(0.0), 100.0, "amount 0 changes nothing");
+        // The far side overshoots the same way.
+        let bright = unsharp_gaussian(&img, whole(&img), 1.0, 1.0, 0).get(32, 8)[0];
+        assert!(bright > 160 && bright < 200, "{bright}");
+    }
+
+    /// #502: a radius below one pixel works and reaches less far.
+    #[test]
+    fn a_radius_in_fractions_of_a_pixel() {
+        let img = edge();
+        let at =
+            |sigma: f32| unsharp_gaussian(&img, whole(&img), 1.0, sigma, 0).get(29, 8)[0] as i32;
+        assert!(
+            (at(0.5) - 100).abs() <= 1,
+            "0.5 px does not reach 3 px away: {}",
+            at(0.5)
+        );
+        assert!((at(2.0) - 100).abs() >= 3, "2 px does: {}", at(2.0));
+        assert_ne!(
+            unsharp_gaussian(&img, whole(&img), 1.0, 0.5, 0).get(31, 8),
+            unsharp_gaussian(&img, whole(&img), 1.0, 1.0, 0).get(31, 8)
+        );
+    }
+
+    /// #502: the threshold leaves the noise of flat areas alone and still
+    /// sharpens the edge.
+    #[test]
+    fn the_threshold_spares_flat_noise() {
+        let mut img = edge();
+        let mut seed = 7u32;
+        for y in 0..16 {
+            for x in 0..64 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let n = ((seed >> 28) as i32 - 8) / 4; // -2..1
+                let p = img.get(x, y);
+                img.set(x, y, [(p[0] as i32 + n) as u8; 3]);
+            }
+        }
+        let loose = unsharp_gaussian(&img, whole(&img), 1.0, 1.0, 0);
+        let spared = unsharp_gaussian(&img, whole(&img), 1.0, 1.0, 8);
+        let changed = |o: &Image, x0: usize, x1: usize| {
+            (0..16)
+                .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+                .filter(|&(x, y)| o.get(x, y) != img.get(x, y))
+                .count()
+        };
+        assert!(
+            changed(&loose, 2, 26) > 100,
+            "noise is sharpened without it"
+        );
+        assert_eq!(changed(&spared, 2, 26), 0, "and left alone with it");
+        assert_ne!(
+            spared.get(31, 8),
+            img.get(31, 8),
+            "the edge is still sharpened"
+        );
+    }
+
+    /// Only the selected area changes.
+    #[test]
+    fn only_the_area_changes() {
+        let img = edge();
+        let roi = Rect {
+            x: 20,
+            y: 4,
+            w: 24,
+            h: 8,
+        };
+        let out = unsharp_gaussian(&img, roi, 1.0, 1.0, 0);
+        assert_ne!(out.get(31, 8), img.get(31, 8));
+        assert_eq!(out.get(31, 2), img.get(31, 2));
+        assert_eq!(out.get(5, 8), img.get(5, 8));
+    }
 }

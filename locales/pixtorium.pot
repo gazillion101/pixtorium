@@ -135,32 +135,32 @@ msgstr ""
 msgid "New from a description"
 msgstr ""
 
-#: src/assistant/generative.rs:75
+#: src/assistant/generative.rs:88
 msgid "Select the area to fill first (a rectangle, the lasso, Select subject…), then choose Generative fill."
 msgstr ""
 
-#: src/assistant/generative.rs:119
+#: src/assistant/generative.rs:132
 msgid "Describe the picture first."
 msgstr ""
 
-#: src/assistant/generative.rs:241
+#: src/assistant/generative.rs:254
 msgid "Choose at least one side."
 msgstr ""
 
-#: src/assistant/generative.rs:320 src/engine/collage.rs:143
+#: src/assistant/generative.rs:333 src/engine/collage.rs:143
 #: src/ui/apply.rs:384 src/ui/mod.rs:6014
 msgid "Square"
 msgstr ""
 
-#: src/assistant/generative.rs:321 src/engine/collage.rs:146
+#: src/assistant/generative.rs:334 src/engine/collage.rs:146
 msgid "Landscape"
 msgstr ""
 
-#: src/assistant/generative.rs:322 src/engine/collage.rs:144
+#: src/assistant/generative.rs:335 src/engine/collage.rs:144
 msgid "Portrait"
 msgstr ""
 
-#: src/assistant/generative.rs:323
+#: src/assistant/generative.rs:336
 msgid "Wide"
 msgstr ""
 
@@ -835,7 +835,7 @@ msgstr ""
 msgid "Transform layer"
 msgstr ""
 
-#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:262
+#: src/engine/layers.rs:1730 src/ui/generative_ui.rs:264
 msgid "Generate"
 msgstr ""
 
@@ -1887,7 +1887,7 @@ msgid "{done} of {total} MB"
 msgstr ""
 
 #: src/ui/ai_ui.rs:259 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:268 src/ui/layers_ui.rs:275
+#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:275
 #: src/ui/looks_ui.rs:340 src/ui/macros_ui.rs:439 src/ui/mod.rs:5912
 #: src/ui/mod.rs:5924 src/ui/mod.rs:6128 src/ui/mod.rs:6623 src/ui/mod.rs:6666
 #: src/ui/mod.rs:6719 src/ui/mod.rs:6755 src/ui/mod.rs:6787 src/ui/mod.rs:6817
@@ -3178,35 +3178,35 @@ msgstr ""
 msgid "The picture model stopped without a picture."
 msgstr ""
 
-#: src/ui/generative_ui.rs:222
+#: src/ui/generative_ui.rs:224
 msgid "The picture model works at about 1024 pixels, so this large area is softer than the rest of the photo."
 msgstr ""
 
-#: src/ui/generative_ui.rs:256
+#: src/ui/generative_ui.rs:258
 msgid "Generating with {model}…"
 msgstr ""
 
-#: src/ui/generative_ui.rs:318
+#: src/ui/generative_ui.rs:320
 msgid "No picture is open."
 msgstr ""
 
-#: src/ui/generative_ui.rs:327
+#: src/ui/generative_ui.rs:329
 msgid "Select the new area"
 msgstr ""
 
-#: src/ui/generative_ui.rs:337
+#: src/ui/generative_ui.rs:339
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr ""
 
-#: src/ui/generative_ui.rs:344 src/ui/mod.rs:2549
+#: src/ui/generative_ui.rs:346 src/ui/mod.rs:2549
 msgid "Untitled {n}"
 msgstr ""
 
-#: src/ui/generative_ui.rs:350
+#: src/ui/generative_ui.rs:352
 msgid "There is no room for a picture that size."
 msgstr ""
 
-#: src/ui/generative_ui.rs:429
+#: src/ui/generative_ui.rs:431
 msgid "The picture was closed."
 msgstr ""
 
@@ -6407,7 +6407,7 @@ msgstr ""
 #: src/engine/fx.rs:493 src/engine/fx.rs:532 src/engine/fx.rs:570
 #: src/engine/fx.rs:643 src/engine/fx.rs:744 src/engine/fx.rs:762
 #: src/engine/fx.rs:795 src/engine/fx.rs:1051 src/engine/fx.rs:1075
-#: src/engine/fx.rs:1222 src/engine/fx.rs:1397 src/engine/fx.rs:1517
+#: src/engine/fx.rs:1222 src/engine/fx.rs:1412 src/engine/fx.rs:1532
 #: src/engine/develop.rs:396 src/engine/develop.rs:405
 #: src/engine/develop.rs:615
 msgctxt "parameter"
@@ -6431,8 +6431,8 @@ msgstr ""
 
 #: src/engine/catalog.rs:170 src/engine/catalog.rs:358
 #: src/engine/catalog.rs:925 src/engine/fx.rs:1124 src/engine/fx.rs:1131
-#: src/engine/fx.rs:1272 src/engine/fx.rs:1390 src/engine/fx.rs:1451
-#: src/engine/fx.rs:1480 src/engine/develop.rs:106
+#: src/engine/fx.rs:1272 src/engine/fx.rs:1405 src/engine/fx.rs:1466
+#: src/engine/fx.rs:1495 src/engine/develop.rs:106
 msgctxt "parameter"
 msgid "Contrast"
 msgstr ""
@@ -6452,7 +6452,7 @@ msgctxt "parameter help"
 msgid "Brightness"
 msgstr ""
 
-#: src/engine/catalog.rs:172 src/engine/fx.rs:1265 src/engine/fx.rs:1545
+#: src/engine/catalog.rs:172 src/engine/fx.rs:1265 src/engine/fx.rs:1560
 #: src/engine/develop.rs:164
 msgctxt "parameter"
 msgid "Saturation"
@@ -6505,7 +6505,7 @@ msgstr ""
 
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
-#: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1596
+#: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1611
 #: src/engine/develop.rs:149 src/engine/develop.rs:185
 #: src/engine/develop.rs:274 src/engine/develop.rs:438
 #: src/engine/develop.rs:631
@@ -6529,7 +6529,7 @@ msgid "Cell size, pixels"
 msgstr ""
 
 #: src/engine/catalog.rs:324 src/engine/fx.rs:539 src/engine/fx.rs:921
-#: src/engine/fx.rs:1567
+#: src/engine/fx.rs:1582
 msgctxt "parameter"
 msgid "Detail"
 msgstr ""
@@ -6551,14 +6551,14 @@ msgstr ""
 
 #: src/engine/catalog.rs:340 src/engine/catalog.rs:414
 #: src/engine/catalog.rs:543 src/engine/fx.rs:104 src/engine/fx.rs:1116
-#: src/engine/fx.rs:1193 src/engine/fx.rs:1732 src/engine/develop.rs:408
+#: src/engine/fx.rs:1193 src/engine/fx.rs:1747 src/engine/develop.rs:408
 msgctxt "parameter"
 msgid "Seed"
 msgstr ""
 
 #: src/engine/catalog.rs:340 src/engine/catalog.rs:414
 #: src/engine/catalog.rs:543 src/engine/fx.rs:104 src/engine/fx.rs:1116
-#: src/engine/fx.rs:1193 src/engine/fx.rs:1732
+#: src/engine/fx.rs:1193 src/engine/fx.rs:1747
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr ""
@@ -6597,7 +6597,7 @@ msgctxt "parameter help"
 msgid "Light from, degrees: 0 the top, 90 the left, 45 the upper left"
 msgstr ""
 
-#: src/engine/catalog.rs:382 src/engine/fx.rs:1518
+#: src/engine/catalog.rs:382 src/engine/fx.rs:1533
 msgctxt "parameter"
 msgid "Shift"
 msgstr ""
@@ -6781,7 +6781,7 @@ msgstr ""
 #: src/engine/catalog.rs:446 src/engine/catalog.rs:524
 #: src/engine/catalog.rs:540 src/engine/catalog.rs:597 src/engine/fx.rs:929
 #: src/engine/fx.rs:992 src/engine/fx.rs:1141 src/engine/fx.rs:1305
-#: src/engine/fx.rs:1327 src/engine/fx.rs:1695 src/engine/develop.rs:407
+#: src/engine/fx.rs:1327 src/engine/fx.rs:1710 src/engine/develop.rs:407
 msgctxt "parameter"
 msgid "Color"
 msgstr ""
@@ -6981,7 +6981,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr ""
 
-#: src/engine/catalog.rs:541 src/engine/fx.rs:1185 src/engine/fx.rs:1731
+#: src/engine/catalog.rs:541 src/engine/fx.rs:1185 src/engine/fx.rs:1746
 msgctxt "parameter"
 msgid "Grain"
 msgstr ""
@@ -7105,7 +7105,7 @@ msgid "Fill color"
 msgstr ""
 
 #: src/engine/catalog.rs:604 src/engine/catalog.rs:862
-#: src/engine/catalog.rs:941 src/engine/develop.rs:175
+#: src/engine/catalog.rs:941 src/engine/fx.rs:1381 src/engine/develop.rs:175
 msgctxt "parameter"
 msgid "Radius"
 msgstr ""
@@ -7126,13 +7126,13 @@ msgid "horizontal = left-right"
 msgstr ""
 
 #: src/engine/catalog.rs:614 src/engine/fx.rs:280 src/engine/fx.rs:1208
-#: src/engine/fx.rs:1637 src/engine/fx.rs:138
+#: src/engine/fx.rs:1652 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Horizontal"
 msgstr ""
 
 #: src/engine/catalog.rs:614 src/engine/fx.rs:280 src/engine/fx.rs:1208
-#: src/engine/fx.rs:1637 src/engine/fx.rs:138
+#: src/engine/fx.rs:1652 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Vertical"
 msgstr ""
@@ -7692,7 +7692,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:870 src/engine/fx.rs:1650 src/engine/develop.rs:455
+#: src/engine/catalog.rs:870 src/engine/fx.rs:1665 src/engine/develop.rs:455
 msgctxt "parameter"
 msgid "Focus"
 msgstr ""
@@ -7752,9 +7752,9 @@ msgctxt "parameter help"
 msgid "Window, pixels (median: at most 15)"
 msgstr ""
 
-#: src/engine/catalog.rs:917 src/engine/fx.rs:1349 src/engine/fx.rs:1412
-#: src/engine/fx.rs:1444 src/engine/fx.rs:1461 src/engine/fx.rs:1482
-#: src/engine/fx.rs:1589
+#: src/engine/catalog.rs:917 src/engine/fx.rs:1349 src/engine/fx.rs:1427
+#: src/engine/fx.rs:1459 src/engine/fx.rs:1476 src/engine/fx.rs:1497
+#: src/engine/fx.rs:1604
 msgctxt "parameter"
 msgid "Gap"
 msgstr ""
@@ -7764,8 +7764,8 @@ msgctxt "parameter help"
 msgid "specks, edge preserving: how many levels count as similar"
 msgstr ""
 
-#: src/engine/catalog.rs:924 src/engine/fx.rs:1356 src/engine/fx.rs:1419
-#: src/engine/fx.rs:1481
+#: src/engine/catalog.rs:924 src/engine/fx.rs:1356 src/engine/fx.rs:1434
+#: src/engine/fx.rs:1496
 msgctxt "parameter"
 msgid "Degree"
 msgstr ""
@@ -7785,8 +7785,8 @@ msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/develop.rs:418
-#: src/engine/develop.rs:428
+#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/fx.rs:1390
+#: src/engine/develop.rs:418 src/engine/develop.rs:428
 msgctxt "parameter"
 msgid "Threshold"
 msgstr ""
@@ -8428,7 +8428,7 @@ msgctxt "parameter help"
 msgid "Shape of the stretched area"
 msgstr ""
 
-#: src/engine/fx.rs:280 src/engine/fx.rs:1208 src/engine/fx.rs:1637
+#: src/engine/fx.rs:280 src/engine/fx.rs:1208 src/engine/fx.rs:1652
 #: src/engine/fx.rs:138
 msgctxt "parameter"
 msgid "Direction"
@@ -8564,7 +8564,7 @@ msgctxt "choice"
 msgid "Blend"
 msgstr ""
 
-#: src/engine/fx.rs:335 src/engine/fx.rs:1491 src/engine/fx.rs:1499
+#: src/engine/fx.rs:335 src/engine/fx.rs:1506 src/engine/fx.rs:1514
 msgctxt "parameter"
 msgid "Percent"
 msgstr ""
@@ -8689,7 +8689,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr ""
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:1729
+#: src/engine/fx.rs:395 src/engine/fx.rs:1744
 msgctxt "parameter"
 msgid "Levels"
 msgstr ""
@@ -8705,7 +8705,7 @@ msgid "Bevel width, pixels"
 msgstr ""
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:1065
-#: src/engine/fx.rs:1730
+#: src/engine/fx.rs:1745
 msgctxt "parameter"
 msgid "Relief"
 msgstr ""
@@ -9519,8 +9519,8 @@ msgctxt "parameter help"
 msgid "Grain size, pixels; 0 = the kind's default (8, 7 or 32)"
 msgstr ""
 
-#: src/engine/fx.rs:1192 src/engine/fx.rs:1380 src/engine/fx.rs:1491
-#: src/engine/fx.rs:1499 src/engine/develop.rs:185 src/engine/develop.rs:631
+#: src/engine/fx.rs:1192 src/engine/fx.rs:1506 src/engine/fx.rs:1514
+#: src/engine/develop.rs:185 src/engine/develop.rs:631
 msgctxt "parameter help"
 msgid "Strength, %"
 msgstr ""
@@ -9732,282 +9732,292 @@ msgctxt "parameter help"
 msgid "Max % of the window allowed on the same side; higher = more aggressive"
 msgstr ""
 
+#: src/engine/fx.rs:1380 src/engine/develop.rs:174
+msgctxt "parameter help"
+msgid "Amount, %"
+msgstr ""
+
 #: src/engine/fx.rs:1390
+msgctxt "parameter help"
+msgid "Levels of lightness an edge must differ by to be sharpened; 0 sharpens everything"
+msgstr ""
+
+#: src/engine/fx.rs:1405
 msgctxt "parameter help"
 msgid "Strength; above 8 colors start to shift"
 msgstr ""
 
-#: src/engine/fx.rs:1397
+#: src/engine/fx.rs:1412
 msgctxt "parameter help"
 msgid "Window size in pixels; small windows exaggerate texture"
 msgstr ""
 
-#: src/engine/fx.rs:1412
+#: src/engine/fx.rs:1427
 msgctxt "parameter help"
 msgid "Band around the local mean left untouched, levels"
 msgstr ""
 
-#: src/engine/fx.rs:1419
+#: src/engine/fx.rs:1434
 msgctxt "parameter help"
 msgid "How much of the excess is removed, %"
 msgstr ""
 
-#: src/engine/fx.rs:1444 src/engine/fx.rs:1461
+#: src/engine/fx.rs:1459 src/engine/fx.rs:1476
 msgctxt "parameter help"
 msgid "Neighbors within this many levels are averaged"
 msgstr ""
 
-#: src/engine/fx.rs:1451
+#: src/engine/fx.rs:1466
 msgctxt "parameter help"
 msgid "Contrast boost, %"
 msgstr ""
 
-#: src/engine/fx.rs:1480
+#: src/engine/fx.rs:1495
 msgctxt "parameter help"
 msgid "Sharpening strength"
 msgstr ""
 
-#: src/engine/fx.rs:1481
+#: src/engine/fx.rs:1496
 msgctxt "parameter help"
 msgid "Adaptivity, %"
 msgstr ""
 
-#: src/engine/fx.rs:1482
+#: src/engine/fx.rs:1497
 msgctxt "parameter help"
 msgid "Noise threshold, levels"
 msgstr ""
 
-#: src/engine/fx.rs:1500
+#: src/engine/fx.rs:1515
 msgctxt "parameter"
 msgid "Shadow"
 msgstr ""
 
-#: src/engine/fx.rs:1500
+#: src/engine/fx.rs:1515
 msgctxt "parameter help"
 msgid "Brightness below which pixels count as shadow"
 msgstr ""
 
-#: src/engine/fx.rs:1517
+#: src/engine/fx.rs:1532
 msgctxt "parameter help"
 msgid "Search window, pixels"
 msgstr ""
 
-#: src/engine/fx.rs:1518
+#: src/engine/fx.rs:1533
 msgctxt "parameter help"
 msgid "Largest shift to look for, pixels"
 msgstr ""
 
-#: src/engine/fx.rs:1543
+#: src/engine/fx.rs:1558
 msgctxt "parameter"
 msgid "Smoothing"
 msgstr ""
 
-#: src/engine/fx.rs:1543
+#: src/engine/fx.rs:1558
 msgctxt "parameter help"
 msgid "Smoothing strength"
 msgstr ""
 
-#: src/engine/fx.rs:1544
+#: src/engine/fx.rs:1559
 msgctxt "parameter"
 msgid "Luminance"
 msgstr ""
 
-#: src/engine/fx.rs:1544
+#: src/engine/fx.rs:1559
 msgctxt "parameter help"
 msgid "Brighter or darker skin"
 msgstr ""
 
-#: src/engine/fx.rs:1545
+#: src/engine/fx.rs:1560
 msgctxt "parameter help"
 msgid "More or less colorful skin, %"
 msgstr ""
 
-#: src/engine/fx.rs:1546
+#: src/engine/fx.rs:1561
 msgctxt "parameter"
 msgid "Redness"
 msgstr ""
 
-#: src/engine/fx.rs:1546
+#: src/engine/fx.rs:1561
 msgctxt "parameter help"
 msgid "Redder or less red skin"
 msgstr ""
 
-#: src/engine/fx.rs:1556
+#: src/engine/fx.rs:1571
 msgctxt "parameter"
 msgid "Whiten"
 msgstr ""
 
-#: src/engine/fx.rs:1556
+#: src/engine/fx.rs:1571
 msgctxt "parameter help"
 msgid "How much yellow to take out, %"
 msgstr ""
 
-#: src/engine/fx.rs:1557 src/engine/fx.rs:1566
+#: src/engine/fx.rs:1572 src/engine/fx.rs:1581
 msgctxt "parameter"
 msgid "Brighten"
 msgstr ""
 
-#: src/engine/fx.rs:1557
+#: src/engine/fx.rs:1572
 msgctxt "parameter help"
 msgid "How much lighter, %"
 msgstr ""
 
-#: src/engine/fx.rs:1566
+#: src/engine/fx.rs:1581
 msgctxt "parameter help"
 msgid "How much lighter the whites, %"
 msgstr ""
 
-#: src/engine/fx.rs:1567
+#: src/engine/fx.rs:1582
 msgctxt "parameter help"
 msgid "Local contrast of the iris and lashes, %"
 msgstr ""
 
-#: src/engine/fx.rs:1583
+#: src/engine/fx.rs:1598
 msgctxt "parameter"
 msgid "Dust"
 msgstr ""
 
-#: src/engine/fx.rs:1583
+#: src/engine/fx.rs:1598
 msgctxt "parameter help"
 msgid "Dark specks (dust on a print or slide) or light ones (dust on a negative)"
 msgstr ""
 
-#: src/engine/fx.rs:1583
+#: src/engine/fx.rs:1598
 msgctxt "choice"
 msgid "Dark"
 msgstr ""
 
-#: src/engine/fx.rs:1583
+#: src/engine/fx.rs:1598
 msgctxt "choice"
 msgid "Light"
 msgstr ""
 
-#: src/engine/fx.rs:1589
+#: src/engine/fx.rs:1604
 msgctxt "parameter help"
 msgid "How much darker or lighter than around it a speck must be"
 msgstr ""
 
-#: src/engine/fx.rs:1596
+#: src/engine/fx.rs:1611
 msgctxt "parameter help"
 msgid "How far around a speck the repair looks"
 msgstr ""
 
-#: src/engine/fx.rs:1612
+#: src/engine/fx.rs:1627
 msgctxt "parameter"
 msgid "Scanned from"
 msgstr ""
 
-#: src/engine/fx.rs:1612
+#: src/engine/fx.rs:1627
 msgctxt "parameter help"
 msgid "A negative (its scratches are light) or a print or slide (dark)"
 msgstr ""
 
-#: src/engine/fx.rs:1612
+#: src/engine/fx.rs:1627
 msgctxt "choice"
 msgid "Negative"
 msgstr ""
 
-#: src/engine/fx.rs:1612
+#: src/engine/fx.rs:1627
 msgctxt "choice"
 msgid "Positive"
 msgstr ""
 
-#: src/engine/fx.rs:1618
+#: src/engine/fx.rs:1633
 msgctxt "parameter"
 msgid "Scratches"
 msgstr ""
 
-#: src/engine/fx.rs:1618
+#: src/engine/fx.rs:1633
 msgctxt "parameter help"
 msgid "Which scratches to remove"
 msgstr ""
 
-#: src/engine/fx.rs:1618
+#: src/engine/fx.rs:1633
 msgctxt "choice"
 msgid "Brightness"
 msgstr ""
 
-#: src/engine/fx.rs:1618 src/engine/fx.rs:1099 src/engine/fx.rs:1687
+#: src/engine/fx.rs:1633 src/engine/fx.rs:1099 src/engine/fx.rs:1702
 msgctxt "choice"
 msgid "Color"
 msgstr ""
 
-#: src/engine/fx.rs:1618 src/engine/fx.rs:1519
+#: src/engine/fx.rs:1633 src/engine/fx.rs:1534
 msgctxt "choice"
 msgid "Both"
 msgstr ""
 
-#: src/engine/fx.rs:1637
+#: src/engine/fx.rs:1652
 msgctxt "parameter help"
 msgid "Which way the scratches run"
 msgstr ""
 
-#: src/engine/fx.rs:1650
+#: src/engine/fx.rs:1665
 msgctxt "parameter help"
 msgid "Negative sharpens, positive blurs"
 msgstr ""
 
-#: src/engine/fx.rs:1664
+#: src/engine/fx.rs:1679
 msgctxt "parameter"
 msgid "Inner"
 msgstr ""
 
-#: src/engine/fx.rs:1664
+#: src/engine/fx.rs:1679
 msgctxt "parameter help"
 msgid "At the center: negative sharpens, positive blurs"
 msgstr ""
 
-#: src/engine/fx.rs:1671
+#: src/engine/fx.rs:1686
 msgctxt "parameter"
 msgid "Outer"
 msgstr ""
 
-#: src/engine/fx.rs:1671
+#: src/engine/fx.rs:1686
 msgctxt "parameter help"
 msgid "At the edges: negative sharpens, positive blurs"
 msgstr ""
 
-#: src/engine/fx.rs:1700
+#: src/engine/fx.rs:1715
 msgctxt "parameter"
 msgid "Phase"
 msgstr ""
 
-#: src/engine/fx.rs:1700
+#: src/engine/fx.rs:1715
 msgctxt "parameter help"
 msgid "How far it is blown, %"
 msgstr ""
 
-#: src/engine/fx.rs:1708
+#: src/engine/fx.rs:1723
 msgctxt "parameter"
 msgid "Tolerance"
 msgstr ""
 
-#: src/engine/fx.rs:1708
+#: src/engine/fx.rs:1723
 msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr ""
 
-#: src/engine/fx.rs:1721
+#: src/engine/fx.rs:1736
 msgctxt "parameter"
 msgid "Lightness"
 msgstr ""
 
-#: src/engine/fx.rs:1721
+#: src/engine/fx.rs:1736
 msgctxt "parameter help"
 msgid "Lightness"
 msgstr ""
 
-#: src/engine/fx.rs:1729
+#: src/engine/fx.rs:1744
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr ""
 
-#: src/engine/fx.rs:1730
+#: src/engine/fx.rs:1745
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr ""
 
-#: src/engine/fx.rs:1731
+#: src/engine/fx.rs:1746
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr ""
@@ -10247,14 +10257,14 @@ msgctxt "parameter help"
 msgid "Background color"
 msgstr ""
 
-#: src/engine/fx.rs:1372 src/engine/fx.rs:1429 src/engine/develop.rs:223
+#: src/engine/fx.rs:1372 src/engine/fx.rs:1444 src/engine/develop.rs:223
 msgctxt "parameter"
 msgid "Preset"
 msgstr ""
 
 #: src/engine/fx.rs:1372
 msgctxt "parameter help"
-msgid "custom: amount and size; mild or strong: fixed sharpening"
+msgid "custom: amount, radius and threshold; mild or strong: fixed sharpening"
 msgstr ""
 
 #: src/engine/fx.rs:1372 src/engine/develop.rs:223
@@ -10272,157 +10282,162 @@ msgctxt "choice"
 msgid "Strong"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1381
+msgctxt "parameter help"
+msgid "Radius of the blur, pixels"
+msgstr ""
+
+#: src/engine/fx.rs:1444
 msgctxt "parameter help"
 msgid "Filter"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "No filter"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Smooth 1"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Smooth 2"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Smooth 3"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Sharp 1"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Sharp 2"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Sharp 3"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "North"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "North east"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "East"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "South east"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "South"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "South west"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "West"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "North west"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Laplace 1"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Laplace 2"
 msgstr ""
 
-#: src/engine/fx.rs:1429
+#: src/engine/fx.rs:1444
 msgctxt "choice"
 msgid "Laplace 3"
 msgstr ""
 
-#: src/engine/fx.rs:1519
+#: src/engine/fx.rs:1534
 msgctxt "parameter"
 msgid "Rows"
 msgstr ""
 
-#: src/engine/fx.rs:1519
+#: src/engine/fx.rs:1534
 msgctxt "parameter help"
 msgid "Which lines to correct"
 msgstr ""
 
-#: src/engine/fx.rs:1519
+#: src/engine/fx.rs:1534
 msgctxt "choice"
 msgid "Even"
 msgstr ""
 
-#: src/engine/fx.rs:1519
+#: src/engine/fx.rs:1534
 msgctxt "choice"
 msgid "Odd"
 msgstr ""
 
-#: src/engine/fx.rs:1536
+#: src/engine/fx.rs:1551
 msgctxt "parameter"
 msgid "Skin"
 msgstr ""
 
-#: src/engine/fx.rs:1536
+#: src/engine/fx.rs:1551
 msgctxt "parameter help"
 msgid "Skin color to work on"
 msgstr ""
 
-#: src/engine/fx.rs:1632
+#: src/engine/fx.rs:1647
 msgctxt "parameter"
 msgid "Negative"
 msgstr ""
 
-#: src/engine/fx.rs:1632
+#: src/engine/fx.rs:1647
 msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr ""
 
-#: src/engine/fx.rs:1687 src/engine/develop.rs:361
+#: src/engine/fx.rs:1702 src/engine/develop.rs:361
 msgctxt "parameter"
 msgid "Fade"
 msgstr ""
 
-#: src/engine/fx.rs:1687
+#: src/engine/fx.rs:1702
 msgctxt "parameter help"
 msgid "What it fades into: the picture's own average color, or a color you choose"
 msgstr ""
 
-#: src/engine/fx.rs:1687
+#: src/engine/fx.rs:1702
 msgctxt "choice"
 msgid "Picture"
 msgstr ""
 
-#: src/engine/fx.rs:1695
+#: src/engine/fx.rs:1710
 msgctxt "parameter help"
 msgid "color: Color it fades into"
 msgstr ""
@@ -10827,159 +10842,159 @@ msgid "Unsharp mask"
 msgstr ""
 
 #: src/engine/fx.rs:1366
-msgid "Classic sharpening: boosts the difference between each pixel and its local mean. Preset mild or strong: a fixed gentle or strong sharpening (amount and size are not used)."
+msgid "Classic sharpening: adds back the difference between each pixel and a blurred copy, so edges get crisper. Amount is how much is added (100 doubles the edge contrast), Radius how wide the blur is (about 1 pixel for a photo), Threshold leaves flat areas, and the noise in them, alone. Preset mild or strong: a fixed gentle or strong sharpening (the other settings are not used)."
 msgstr ""
 
-#: src/engine/fx.rs:1384
+#: src/engine/fx.rs:1399
 msgctxt "operation"
 msgid "Local contrast"
 msgstr ""
 
-#: src/engine/fx.rs:1384
+#: src/engine/fx.rs:1399
 msgid "Stretches the brightness range within each window: brings out texture and detail in flat, hazy images."
 msgstr ""
 
-#: src/engine/fx.rs:1406
+#: src/engine/fx.rs:1421
 msgctxt "operation"
 msgid "Local decontrast"
 msgstr ""
 
-#: src/engine/fx.rs:1406
+#: src/engine/fx.rs:1421
 msgid "Pulls local extremes toward the local mean: softens harsh local contrast, wrinkles and grain."
 msgstr ""
 
-#: src/engine/fx.rs:1438
+#: src/engine/fx.rs:1453
 msgctxt "operation"
 msgid "Sharpsmooth"
 msgstr ""
 
-#: src/engine/fx.rs:1438
+#: src/engine/fx.rs:1453
 msgid "Edge-preserving smoothing (sigma filter) plus a contrast boost: cleans noise, keeps outlines crisp."
 msgstr ""
 
-#: src/engine/fx.rs:1455
+#: src/engine/fx.rs:1470
 msgctxt "operation"
 msgid "Sigma filter"
 msgstr ""
 
-#: src/engine/fx.rs:1455
+#: src/engine/fx.rs:1470
 msgid "Edge-preserving smoothing: averages only neighbors of similar brightness."
 msgstr ""
 
-#: src/engine/fx.rs:1471
+#: src/engine/fx.rs:1486
 msgctxt "operation"
 msgid "Smartsharp"
 msgstr ""
 
-#: src/engine/fx.rs:1471
+#: src/engine/fx.rs:1486
 msgid "Adaptive sharpening that leaves flat areas (skin, sky) alone and sharpens edges."
 msgstr ""
 
-#: src/engine/fx.rs:1486
+#: src/engine/fx.rs:1501
 msgctxt "operation"
 msgid "Demoire"
 msgstr ""
 
-#: src/engine/fx.rs:1486
+#: src/engine/fx.rs:1501
 msgid "Removes moire and halftone dots from scanned printed pictures."
 msgstr ""
 
-#: src/engine/fx.rs:1493
+#: src/engine/fx.rs:1508
 msgctxt "operation"
 msgid "Shadows up"
 msgstr ""
 
-#: src/engine/fx.rs:1493
+#: src/engine/fx.rs:1508
 msgid "Brightens and sharpens dark areas without touching highlights."
 msgstr ""
 
-#: src/engine/fx.rs:1550
+#: src/engine/fx.rs:1565
 msgctxt "operation"
 msgid "Whiten teeth"
 msgstr ""
 
-#: src/engine/fx.rs:1550
+#: src/engine/fx.rs:1565
 msgid "Whitens teeth: pulls the yellow out and lifts the lightness, sparing red lips and gums and the dark between teeth. Select the teeth first (an operation works on the selection)."
 msgstr ""
 
-#: src/engine/fx.rs:1560
+#: src/engine/fx.rs:1575
 msgctxt "operation"
 msgid "Brighten eyes"
 msgstr ""
 
-#: src/engine/fx.rs:1560
+#: src/engine/fx.rs:1575
 msgid "Brightens the whites of the eyes, taking a little color out of them, and adds local contrast to the iris and lashes, leaving the dark pupil alone. Select the eyes first (an operation works on the selection)."
 msgstr ""
 
-#: src/engine/fx.rs:1577
+#: src/engine/fx.rs:1592
 msgctxt "operation"
 msgid "Dust cleaner"
 msgstr ""
 
-#: src/engine/fx.rs:1577
+#: src/engine/fx.rs:1592
 msgid "Removes dust from a scan: specks darker (or lighter) than what is around them by more than Gap are replaced by the median of their neighborhood; a large dark or light area is left alone. Needs an area at least 30 pixels each way."
 msgstr ""
 
-#: src/engine/fx.rs:1606
+#: src/engine/fx.rs:1621
 msgctxt "operation"
 msgid "Scratch removal"
 msgstr ""
 
-#: src/engine/fx.rs:1606
+#: src/engine/fx.rs:1621
 msgid "Removes scratches from a scanned print, slide or negative: thin lines in any direction, lighter or darker than the picture (brightness scratches) or bluish or yellowish (color scratches), filled in from the clean pixels beside them. Needs an area at least 30 pixels each way."
 msgstr ""
 
-#: src/engine/fx.rs:1626
+#: src/engine/fx.rs:1641
 msgctxt "operation"
 msgid "Remove reel scratches"
 msgstr ""
 
-#: src/engine/fx.rs:1626
+#: src/engine/fx.rs:1641
 msgid "Removes long thin scratches that run across a scanned film frame, horizontally or vertically, by filling them in from the rows beside them. Needs an area at least 64 pixels each way."
 msgstr ""
 
-#: src/engine/fx.rs:1645
+#: src/engine/fx.rs:1660
 msgctxt "operation"
 msgid "Focus"
 msgstr ""
 
-#: src/engine/fx.rs:1645
+#: src/engine/fx.rs:1660
 msgid "Sharpens (negative) or blurs (positive) the whole area evenly."
 msgstr ""
 
-#: src/engine/fx.rs:1658
+#: src/engine/fx.rs:1673
 msgctxt "operation"
 msgid "Soft focus"
 msgstr ""
 
-#: src/engine/fx.rs:1658
+#: src/engine/fx.rs:1673
 msgid "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings."
 msgstr ""
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1718
 msgctxt "operation"
 msgid "Strokes"
 msgstr ""
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1718
 msgid "Re-draws the picture with short brush strokes along similar colors."
 msgstr ""
 
-#: src/engine/fx.rs:1716
+#: src/engine/fx.rs:1731
 msgctxt "operation"
 msgid "Engrave"
 msgstr ""
 
-#: src/engine/fx.rs:1716
+#: src/engine/fx.rs:1731
 msgid "A medal-like engraved relief."
 msgstr ""
 
-#: src/engine/fx.rs:1723
+#: src/engine/fx.rs:1738
 msgctxt "operation"
 msgid "Note paper"
 msgstr ""
 
-#: src/engine/fx.rs:1723
+#: src/engine/fx.rs:1738
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr ""
 
@@ -11060,39 +11075,39 @@ msgstr ""
 msgid "Relief look lit from a direction, on a flat color."
 msgstr ""
 
-#: src/engine/fx.rs:1423
+#: src/engine/fx.rs:1438
 msgctxt "operation"
 msgid "Custom filter"
 msgstr ""
 
-#: src/engine/fx.rs:1423
+#: src/engine/fx.rs:1438
 msgid "A predefined 5x5 convolution: smoothing, sharpening, directional emboss (compass directions) or Laplace edge detection."
 msgstr ""
 
-#: src/engine/fx.rs:1510
+#: src/engine/fx.rs:1525
 msgctxt "operation"
 msgid "De-interlace"
 msgstr ""
 
-#: src/engine/fx.rs:1510
+#: src/engine/fx.rs:1525
 msgid "Fixes video frame captures whose even and odd lines are shifted against each other."
 msgstr ""
 
-#: src/engine/fx.rs:1529
+#: src/engine/fx.rs:1544
 msgctxt "operation"
 msgid "Skin makeup"
 msgstr ""
 
-#: src/engine/fx.rs:1529
+#: src/engine/fx.rs:1544
 msgid "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone."
 msgstr ""
 
-#: src/engine/fx.rs:1680
+#: src/engine/fx.rs:1695
 msgctxt "operation"
 msgid "Wind out"
 msgstr ""
 
-#: src/engine/fx.rs:1680
+#: src/engine/fx.rs:1695
 msgid "Smears the picture sideways as if blown away by wind, fading into a color."
 msgstr ""
 
@@ -11265,11 +11280,6 @@ msgstr ""
 #: src/engine/develop.rs:164
 msgctxt "parameter help"
 msgid "Saturation"
-msgstr ""
-
-#: src/engine/develop.rs:174
-msgctxt "parameter help"
-msgid "Amount, %"
 msgstr ""
 
 #: src/engine/develop.rs:175

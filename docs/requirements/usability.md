@@ -2425,6 +2425,19 @@ issues closed).
   and near black blue, keeps a lone pixel when reduced; the menu and the
   command search toggle it (#500).
 
+- **UX-312 Unsharp mask: Amount in step with the sharpening, Radius in
+  fractions of a pixel, Threshold** (issue #502, found measuring a 60-level
+  edge). The custom Unsharp mask adds back `gain x (pixel - blurred copy)`:
+  **Amount** 0 to 300 % (default 80; 100 doubles an edge's contrast), so twice
+  the Amount is twice the change and the top of the slider does not drive an
+  ordinary edge to pure black and white; **Radius** 0.3 to 10 pixels,
+  decimals (default 1; the blur is gaussian); **Threshold** 0 to 255 levels
+  of lightness (default 0): a pixel whose lightness differs from the blurred
+  copy by less is left as it is, so noise in flat areas is not sharpened.
+  The window `size` of the old control is gone (an old macro that names it
+  runs with the new defaults for the rest). The mild and strong presets stay
+  exactly as C-2 says. The Sharpen brush uses amount 150, radius 0.8.
+
 - **UX-306 Graduated and radial selections.** Select › Gradient… selects the
   area of a graduated or radial filter, soft, in one History step ("Select
   gradient", "Select radial gradient"), so that the adjustment that follows,

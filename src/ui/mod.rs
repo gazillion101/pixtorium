@@ -155,7 +155,7 @@ const BRUSH_PRESETS: [(&str, &str, &str); 8] = [
     (
         n_("Sharpen"),
         "unsharp_mask",
-        r#"{"amount": 60, "size": 3}"#,
+        r#"{"amount": 150, "radius": 0.8}"#,
     ),
     (n_("Lighten (dodge)"), "light", r#"{"exposure": 0.5}"#),
     (n_("Darken (burn)"), "light", r#"{"exposure": -0.5}"#),

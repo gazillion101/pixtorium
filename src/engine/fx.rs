@@ -1367,7 +1367,7 @@ pub const OPERATIONS: &[Operation] = &[
         "unsharp_mask",
         "Unsharp mask",
         "filters",
-        "Classic sharpening: boosts the difference between each pixel and its local mean. preset mild or strong: a fixed gentle or strong sharpening (amount and size are not used).",
+        "Classic sharpening: adds back the difference between each pixel and a blurred copy, so edges get crisper. Amount is how much is added (100 doubles the edge contrast), Radius how wide the blur is (about 1 pixel for a photo), Threshold leaves flat areas, and the noise in them, alone. preset mild or strong: a fixed gentle or strong sharpening (the other settings are not used).",
         &[
             Param {
                 name: "preset",
@@ -1375,10 +1375,25 @@ pub const OPERATIONS: &[Operation] = &[
                     options: &["custom", "mild", "strong"],
                     default: "custom",
                 },
-                help: "custom: amount and size; mild or strong: fixed sharpening",
+                help: "custom: amount, radius and threshold; mild or strong: fixed sharpening",
             },
-            int("amount", 0, 99, 40, "Strength, %"),
-            CELL,
+            int("amount", 0, 300, 80, "Amount, %"),
+            Param {
+                name: "radius",
+                kind: Kind::Float {
+                    min: 0.3,
+                    max: 10.0,
+                    default: 1.0,
+                },
+                help: "Radius of the blur, pixels",
+            },
+            int(
+                "threshold",
+                0,
+                255,
+                0,
+                "Levels of lightness an edge must differ by to be sharpened; 0 sharpens everything",
+            ),
         ],
     ),
     op(
@@ -1761,18 +1776,13 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 };
                 a::true_despeckle(src, roi, &q)
             }
-            "unsharp_mask" => {
-                let s = cell("size")?;
-                a::unsharp_mask(
-                    src,
-                    roi,
-                    &a::UnsharpMaskParams {
-                        percent: p.int("amount")? as u32,
-                        cell_x: s,
-                        cell_y: s,
-                    },
-                )
-            }
+            "unsharp_mask" => a::unsharp_gaussian(
+                src,
+                roi,
+                p.int("amount")? as f32 / 100.0,
+                p.float("radius")? as f32,
+                p.int("threshold")? as u8,
+            ),
             "local_contrast" => {
                 let s = cell("size")?;
                 a::local_contrast(

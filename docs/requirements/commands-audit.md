@@ -60,9 +60,9 @@ obsolete: a newer tool does not do their job.
   methods; default 32); `degree` 0..100 % (specks; default 35); `contrast`
   0..100 % (edge-preserving + contrast; default 20). Each method gives
   exactly the result of the operation it replaces with the same values.
-- **C-2 Unsharp mask** (moves to Filters) gains `preset`: custom (default: `amount`, `size`
-  as now), mild (exactly the old Sharpening), strong (exactly the old
-  Heavy sharpening); with mild or strong, `amount` and `size` are not used.
+- **C-2 Unsharp mask** (moves to Filters) gains `preset`: custom (default: `amount`, `radius`,
+  `threshold`, UX-312), mild (exactly the old Sharpening), strong (exactly the old
+  Heavy sharpening); with mild or strong, the other settings are not used.
 - **C-3 Blur** (`blur`, Filters): `method` box (exactly the old Smoothing,
   `size` 2..15), gaussian (`radius` 0.5..100 pixels, standard deviation),
   focus (exactly the old Focus, `focus` −255..255: negative sharpens,

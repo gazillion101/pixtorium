@@ -22,7 +22,7 @@ button that reset it.
 | Color | the current color (Fill › Color) |
 | Clone | the picture offset from a source point (Shift-click sets it, as now) |
 | Blur | Blur, gaussian, radius 3 |
-| Sharpen | Unsharp mask, amount 60, size 3 |
+| Sharpen | Unsharp mask, amount 150, radius 0.8 |
 | Lighten (dodge) | Light, exposure +0.5 stop |
 | Darken (burn) | Light, exposure −0.5 stop |
 | Reduce noise | Reduce noise, median, size 3 |

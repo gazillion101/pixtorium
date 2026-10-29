@@ -23,7 +23,7 @@ pub use custom::{
 pub use local::{LocalContrastParams, LocalDecontrastParams, local_contrast, local_decontrast};
 pub use smooth::{
     DESPECKLE_MAX_CELL, HarmonicSmoothingParams, TrueDespeckleParams, UnsharpMaskParams,
-    harmonic_smoothing, true_despeckle, unsharp_mask,
+    harmonic_smoothing, true_despeckle, unsharp_gaussian, unsharp_mask,
 };
 
 #[cfg(test)]
