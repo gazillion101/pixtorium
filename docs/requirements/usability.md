@@ -2432,6 +2432,14 @@ issues closed).
   macro or an agent that gives the old `focus` operation a negative value
   still runs it as before, with a note that says so; Blur refuses a negative
   value.
+- **UX-313 Phone width: an open operation gets more of the height** (issue
+  #511, the part left after UX-309). Below 700 points the panel is a sheet
+  under the picture; with an operation open it starts at 62 % of the window's
+  height (45 % otherwise), so the histogram and the first control are in view
+  without scrolling in a 390 x 800 window, and the picture above still shows
+  the preview. The sheet can be dragged to another height as before; a height
+  chosen with an operation open is kept apart from the one chosen without.
+
 - **UX-312 Unsharp mask: Amount in step with the sharpening, Radius in
   fractions of a pixel, Threshold** (issue #502, found measuring a 60-level
   edge). The custom Unsharp mask adds back `gain x (pixel - blurred copy)`:

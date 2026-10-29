@@ -8470,11 +8470,20 @@ impl eframe::App for App {
                 // A phone: the panel is a sheet under the picture, not a
                 // column beside it (UX-39).
                 let h = ctx.content_rect().height();
-                egui::Panel::bottom("dock-sheet")
-                    .resizable(true)
-                    .default_size(h * 0.45)
-                    .size_range(140.0..=h * 0.7)
-                    .show(ui, |ui| self.dock(ui));
+                // UX-313: with an operation open the sheet starts taller, so
+                // its first control is in view; the picture above keeps
+                // enough room for the preview. (Its own id: a sheet the
+                // person resized keeps its size apart from this one.)
+                let op_open = self.dialog.is_some() && self.panel.tab == shell::DockTab::Operation;
+                egui::Panel::bottom(if op_open {
+                    "dock-sheet-op"
+                } else {
+                    "dock-sheet"
+                })
+                .resizable(true)
+                .default_size(h * if op_open { 0.62 } else { 0.45 })
+                .size_range(140.0..=h * 0.7)
+                .show(ui, |ui| self.dock(ui));
             } else {
                 egui::Panel::right("dock")
                     .resizable(true)
