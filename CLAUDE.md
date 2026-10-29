@@ -33,6 +33,9 @@ gazillion101/pixtorium.
 ```
 cargo test                                   # unit, e2e, robustness, models (skip if not downloaded)
 env -u LD_LIBRARY_PATH nix develop --command make spec-check   # Agda oracle conformance
+                                              # builds the oracle: needs 32+ GB free RAM (20 to 44 GB seen);
+                                              # run it in the main checkout with nothing else heavy running.
+                                              # A stale oracle (older than spec/*.agda) fails the run.
 scripts/gate.sh --web                         # also builds the site and smoke-tests it in headless Chrome
 node scripts/pixel_check.mjs [--update NAME]  # web screens against tests/screens baselines (in gate --web)
 cargo run --release -- --driver 8790 [image]  # the app with the GUI driver
