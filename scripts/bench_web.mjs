@@ -10,7 +10,9 @@ import { root, findChrome, serve, encodePng, sleep, PAGE_SETUP, openPage, starte
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const dir = path.resolve(opt("--dir", path.join(root, "build/site")));
+// --dir may name several builds (comma-separated): they are timed
+// alternately in turn, so load on the computer hits them alike.
+const dirs = opt("--dir", path.join(root, "build/site")).split(",").map((d) => path.resolve(d));
 const mp = Number(opt("--mp", 2));
 const runs = Number(opt("--runs", 2));
 const skip = new Set(args.flatMap((a, i) => (["--dir", "--mp", "--runs"].includes(args[i - 1]) || a.startsWith("--") ? [] : [a])));
@@ -45,41 +47,48 @@ const chrome = findChrome();
 const w = Math.round(Math.sqrt(mp * 1e6 * 1.5)), h = Math.round(w / 1.5);
 const file = path.join(os.tmpdir(), `pixtorium-bench-${process.pid}.png`);
 fs.writeFileSync(file, encodePng({ w, h, px: photo(w, h), bpp: 3 }));
-const server = await serve(dir);
-const base = `http://127.0.0.1:${server.address().port}`;
+const servers = await Promise.all(dirs.map((d) => serve(d)));
 const { port, cleanup } = await launchChrome(chrome);
-const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP]);
+const pages = [];
+const call = (name, a) => JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: a } });
 try {
-  const st = await started(page);
-  if (!st.ok) throw new Error(st.note);
-  for (let i = 0; i < 100; i++) {
-    if ((await page.evaluate("typeof window.pixtorium === 'object' && typeof window.pixtorium.toolCall === 'function'")) === true) break;
-    await sleep(100);
-  }
-  await page.run("window.pixtorium.key('Ctrl+O')");
-  await sleep(300);
-  await page.send("DOM.enable");
-  const doc = (await page.send("DOM.getDocument")).result;
-  const q = (await page.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#pixtorium-file" })).result;
-  await page.send("DOM.setFileInputFiles", { nodeId: q.nodeId, files: [file] });
-  await page.evaluate("document.getElementById('pixtorium-file').dispatchEvent(new Event('change')), 1");
-  for (let i = 0; i < 120; i++) { await sleep(500); const s = (await page.run("window.pixtorium.state()")).value; if (s?.tabs?.length) break; }
-  await sleep(1500);
-  console.log(`# ${w} x ${h} = ${(w * h / 1e6).toFixed(1)} MP, ${await page.evaluate("navigator.hardwareConcurrency")} cores, simd128 ${await page.evaluate("WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))")}`);
-  const call = (name, a) => JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: a } });
-  for (const [op, parameters] of only) {
-    let best = Infinity, err = "";
-    for (let r = 0; r < runs; r++) {
-      const t = (await page.run(`(async () => { const t0 = performance.now(); const r = await window.pixtorium.toolCall(${JSON.stringify(call("apply", { operation: op, parameters }))}); return [performance.now() - t0, String(r).includes('"isError":true') ? String(r).slice(0, 80) : '']; })()`)).value;
-      if (t?.[1]) { err = t[1]; break; }
-      best = Math.min(best, t?.[0] ?? Infinity);
-      await page.run(`window.pixtorium.toolCall(${JSON.stringify(call("undo", {}))})`);
+  for (const server of servers) {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP]);
+    pages.push(page);
+    const st = await started(page);
+    if (!st.ok) throw new Error(st.note);
+    for (let i = 0; i < 100; i++) {
+      if ((await page.evaluate("typeof window.pixtorium === 'object' && typeof window.pixtorium.toolCall === 'function'")) === true) break;
+      await sleep(100);
     }
-    console.log(err ? `${op}\tERR\t${err}` : `${op}\t${best.toFixed(0)}`);
+    await page.run("window.pixtorium.key('Ctrl+O')");
+    await sleep(300);
+    await page.send("DOM.enable");
+    const doc = (await page.send("DOM.getDocument")).result;
+    const q = (await page.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#pixtorium-file" })).result;
+    await page.send("DOM.setFileInputFiles", { nodeId: q.nodeId, files: [file] });
+    await page.evaluate("document.getElementById('pixtorium-file').dispatchEvent(new Event('change')), 1");
+    for (let i = 0; i < 120; i++) { await sleep(500); const s = (await page.run("window.pixtorium.state()")).value; if (s?.tabs?.length) break; }
+    await sleep(1500);
+  }
+  console.log(`# ${w} x ${h} = ${(w * h / 1e6).toFixed(1)} MP, ${await pages[0].evaluate("navigator.hardwareConcurrency")} cores, builds: ${dirs.join(" | ")}`);
+  for (const [op, parameters] of only) {
+    const best = dirs.map(() => Infinity);
+    let err = "";
+    for (let r = 0; r < runs && !err; r++) {
+      for (let k = 0; k < pages.length; k++) {
+        const t = (await pages[k].run(`(async () => { const t0 = performance.now(); const r = await window.pixtorium.toolCall(${JSON.stringify(call("apply", { operation: op, parameters }))}); return [performance.now() - t0, String(r).includes('"isError":true') ? String(r).slice(0, 80) : '']; })()`)).value;
+        if (t?.[1]) { err = t[1]; break; }
+        best[k] = Math.min(best[k], t?.[0] ?? Infinity);
+        await pages[k].run(`window.pixtorium.toolCall(${JSON.stringify(call("undo", {}))})`);
+      }
+    }
+    console.log(err ? `${op}\tERR\t${err}` : `${op}\t${best.map((b) => b.toFixed(0)).join("\t")}`);
   }
 } finally {
-  await page.close().catch(() => {});
+  for (const p of pages) await p.close().catch(() => {});
   await cleanup();
-  server.close();
+  servers.forEach((x) => x.close());
   fs.rmSync(file, { force: true });
 }
