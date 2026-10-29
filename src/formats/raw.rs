@@ -56,7 +56,7 @@ const PHOTOMETRIC_LINEAR_RAW: u32 = 34892;
 const LOSSY_DNG: &str = "DNG files with lossy compression can't be opened yet. In Adobe's DNG Converter choose lossless compression (or uncompressed), or export a JPEG or TIFF from your camera's own software, then open that.";
 const JXL_DNG: &str = "DNG files compressed with JPEG XL (the RAW of some newer phones) can't be opened yet. Choose a lossless RAW mode in the camera app, or export a JPEG or TIFF, then open that.";
 
-fn bad<T>(what: &str) -> Result<T> {
+pub(super) fn bad<T>(what: &str) -> Result<T> {
     Err(Error::Corrupt(format!("camera RAW file: {what}")))
 }
 
@@ -72,33 +72,33 @@ pub fn is_dng(bytes: &[u8]) -> bool {
 // ---------------------------------------------------------------------------
 // TIFF structure
 
-struct Tiff<'a> {
-    b: &'a [u8],
-    le: bool,
-    first_ifd: usize,
+pub(super) struct Tiff<'a> {
+    pub(super) b: &'a [u8],
+    pub(super) le: bool,
+    pub(super) first_ifd: usize,
 }
 
 #[derive(Clone, Copy)]
-struct Entry {
-    tag: u16,
-    typ: u16,
-    count: usize,
+pub(super) struct Entry {
+    pub(super) tag: u16,
+    pub(super) typ: u16,
+    pub(super) count: usize,
     /// Where the values are in the file.
-    at: usize,
+    pub(super) at: usize,
 }
 
-struct Ifd {
-    entries: Vec<Entry>,
+pub(super) struct Ifd {
+    pub(super) entries: Vec<Entry>,
 }
 
 impl Ifd {
-    fn entry(&self, tag: u16) -> Option<Entry> {
+    pub(super) fn entry(&self, tag: u16) -> Option<Entry> {
         self.entries.iter().copied().find(|e| e.tag == tag)
     }
 }
 
 impl<'a> Tiff<'a> {
-    fn new(b: &'a [u8]) -> Result<Self> {
+    pub(super) fn new(b: &'a [u8]) -> Result<Self> {
         if b.len() < 8 {
             return bad("too short");
         }
@@ -119,7 +119,7 @@ impl<'a> Tiff<'a> {
         Ok(Tiff { first_ifd, ..t })
     }
 
-    fn u16(&self, o: usize) -> Result<u16> {
+    pub(super) fn u16(&self, o: usize) -> Result<u16> {
         let s = self
             .b
             .get(o..o + 2)
@@ -132,7 +132,7 @@ impl<'a> Tiff<'a> {
         })
     }
 
-    fn u32(&self, o: usize) -> Result<u32> {
+    pub(super) fn u32(&self, o: usize) -> Result<u32> {
         let s = self
             .b
             .get(o..o + 4)
@@ -146,7 +146,13 @@ impl<'a> Tiff<'a> {
         })
     }
 
-    fn ifd(&self, off: usize) -> Result<Ifd> {
+    /// Where the IFD after the one at `off` starts (0: none).
+    pub(super) fn next_ifd(&self, off: usize) -> Result<usize> {
+        let n = self.u16(off)? as usize;
+        Ok(self.u32(off + 2 + n * 12)? as usize)
+    }
+
+    pub(super) fn ifd(&self, off: usize) -> Result<Ifd> {
         let n = self.u16(off)? as usize;
         let mut entries = Vec::with_capacity(n);
         for k in 0..n {
@@ -174,7 +180,7 @@ impl<'a> Tiff<'a> {
     }
 
     /// The integer values of a tag (BYTE, SHORT, LONG, SBYTE, SSHORT, SLONG).
-    fn ints(&self, e: Entry) -> Result<Vec<i64>> {
+    pub(super) fn ints(&self, e: Entry) -> Result<Vec<i64>> {
         let mut out = Vec::with_capacity(e.count.min(1 << 20));
         for k in 0..e.count.min(1 << 20) {
             out.push(match e.typ {
@@ -191,7 +197,7 @@ impl<'a> Tiff<'a> {
     }
 
     /// The numbers of a tag, rationals included.
-    fn nums(&self, e: Entry) -> Result<Vec<f64>> {
+    pub(super) fn nums(&self, e: Entry) -> Result<Vec<f64>> {
         match e.typ {
             5 | 10 => {
                 let mut out = Vec::with_capacity(e.count.min(1 << 16));
@@ -241,28 +247,28 @@ fn type_size(typ: u16) -> usize {
 
 /// The sensor data as stored: `spp` samples per pixel (1 for a mosaic, 3 for
 /// already-demosaiced "linear" DNGs), 16-bit.
-struct Plane {
-    w: usize,
-    h: usize,
-    spp: usize,
-    data: Vec<u16>,
+pub(super) struct Plane {
+    pub(super) w: usize,
+    pub(super) h: usize,
+    pub(super) spp: usize,
+    pub(super) data: Vec<u16>,
 }
 
-struct Raw {
-    plane: Plane,
-    cfa: [u8; 4],
-    black: [f64; 4],
-    white: f64,
+pub(super) struct Raw {
+    pub(super) plane: Plane,
+    pub(super) cfa: [u8; 4],
+    pub(super) black: [f64; 4],
+    pub(super) white: f64,
     /// Rows, columns, in samples: the picture's part that is not margin.
-    crop: (usize, usize, usize, usize),
+    pub(super) crop: (usize, usize, usize, usize),
     /// The matrix from camera colors, white balanced, to linear sRGB.
-    to_srgb: [[f64; 3]; 3],
+    pub(super) to_srgb: [[f64; 3]; 3],
     /// Where each camera color may go in a pixel that has clipped: the
     /// level at which the weakest channel of a white balanced white clips
     /// (the camera's neutral over its largest), so highlights stay neutral.
-    clip: [f64; 3],
-    exposure: f64,
-    orientation: u16,
+    pub(super) clip: [f64; 3],
+    pub(super) exposure: f64,
+    pub(super) orientation: u16,
 }
 
 /// Opens a DNG as an sRGB picture.
@@ -712,6 +718,15 @@ impl Bits<'_> {
 /// Decodes one lossless-JPEG frame to its samples, interleaved by component
 /// as stored (row after row, `components` values per column).
 fn lossless_jpeg(d: &[u8]) -> Result<Vec<u16>> {
+    lossless_jpeg_frame(d).map(|(v, _)| v)
+}
+
+/// A lossless JPEG frame's (precision, lines, width, components).
+pub(super) type FrameShape = (usize, usize, usize, usize);
+
+/// The samples of a lossless JPEG and its (precision, lines, width,
+/// components); the samples are rows of `width x components` values.
+pub(super) fn lossless_jpeg_frame(d: &[u8]) -> Result<(Vec<u16>, FrameShape)> {
     let u16be = |o: usize| -> Result<usize> {
         match d.get(o..o + 2) {
             Some(s) => Ok((s[0] as usize) << 8 | s[1] as usize),
@@ -822,7 +837,8 @@ fn lossless_jpeg(d: &[u8]) -> Result<Vec<u16>> {
                     (precision, lines, width, comps),
                     (predictor, pt, restart),
                     total,
-                );
+                )
+                .map(|v| (v, (precision, lines, width, comps)));
             }
             0xD9 => return bad("no scan"),
             _ => {}
@@ -911,7 +927,7 @@ fn scan(
 // ---------------------------------------------------------------------------
 // From the mosaic to a picture
 
-type M3 = [[f64; 3]; 3];
+pub(super) type M3 = [[f64; 3]; 3];
 
 /// XYZ (D50) to linear sRGB (Bradford-adapted).
 const XYZ_D50_TO_SRGB: M3 = [
@@ -934,11 +950,11 @@ fn diag(d: [f64; 3]) -> M3 {
     [[d[0], 0.0, 0.0], [0.0, d[1], 0.0], [0.0, 0.0, d[2]]]
 }
 
-fn apply(m: M3, v: [f64; 3]) -> [f64; 3] {
+pub(super) fn apply(m: M3, v: [f64; 3]) -> [f64; 3] {
     [0, 1, 2].map(|i| m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2])
 }
 
-fn inverse(m: M3) -> Option<M3> {
+pub(super) fn inverse(m: M3) -> Option<M3> {
     let cof = [
         [
             m[1][1] * m[2][2] - m[1][2] * m[2][1],
@@ -979,7 +995,7 @@ fn srgb(v: f64) -> u8 {
     (e * 255.0 + 0.5) as u8
 }
 
-fn develop(raw: &Raw) -> Image {
+pub(super) fn develop(raw: &Raw) -> Image {
     let p = &raw.plane;
     let (y0, x0, y1, x1) = raw.crop;
     let (w, h) = (x1 - x0, y1 - y0);
@@ -1106,7 +1122,7 @@ fn orient(img: Image, o: u16) -> Image {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     fn le16(v: u16) -> Vec<u8> {
@@ -1355,7 +1371,7 @@ mod tests {
 
     /// Writes `samples` (`comps` per column, `width` columns) as a lossless
     /// JPEG with one fixed 5-bit Huffman table, any predictor.
-    fn encode_ljpeg(
+    pub(in crate::formats) fn encode_ljpeg(
         samples: &[u16],
         width: usize,
         comps: usize,

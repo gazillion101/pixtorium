@@ -59,8 +59,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   message: a DNG whose color filter is not 2 x 2 (X-Trans), one compressed
   as deflate, with lossy JPEG ("DNG files with lossy compression can't be
   opened yet", pointing to lossless compression in Adobe's DNG Converter) or
-  with JPEG XL (newer phones), and Canon CR2 and CR3, Fujifilm RAF, Olympus ORF
-  and Panasonic RW2, which are recognized by content and answer: "Camera RAW
+  with JPEG XL (newer phones), and Canon CR3, Fujifilm RAF, Olympus ORF
+  and Panasonic RW2 (Canon CR2 opens: F-6a), which are recognized by content and answer: "Camera RAW
   files can't be opened yet, except DNG. Convert it to DNG with Adobe's free
   DNG Converter, or export a JPEG or TIFF from your camera's own software
   (…), then open that." Checked on real files (public-domain samples from raw.pixls.us): an
@@ -70,6 +70,45 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   A damaged DNG never crashes the program. 16-bit
   editing and a settings sidecar that makes reopening non-destructive come
   later.
+- **F-6a Canon CR2 opens (issue #303).** A Canon CR2 file (a TIFF with
+  "CR" at byte 8, version 2) opens as a developed picture, by the same steps as
+  a DNG (F-6): the mosaic is unpacked from the lossless JPEG of its raw IFD,
+  whose samples Canon spreads over vertical slices (the `CR2Slice` tag: slices
+  of one width and a last one, each stored top to bottom, one after the other),
+  put back in place; the camera's active area (the sensor-info borders of the
+  maker note) is kept and the masked border around it gives the black level
+  of each of the four mosaic positions; the saturation level is where the
+  samples pile up at their top (else the format's top); the picture is
+  demosaiced as in F-6 and turned upright by the orientation tag. A CR2 file
+  carries no color matrix, and its white balance and calibration differ by
+  camera and firmware, so the colors are fitted to the file's own full-size
+  JPEG preview (the camera's rendering of the same shot): a 3 x 3 matrix from
+  the camera's colors to linear sRGB is found by least squares over the mid-tone
+  pixels of both pictures reduced to about 400 pixels across (so a few
+  pixels of misregistration do not matter): first only the three white-balance
+  gains that, with a typical Canon color matrix after them, come closest to the
+  preview, then the matrix itself, held lightly toward that, so a picture with
+  little color variety keeps the typical colors; the matrix includes the white
+  balance, and the clipping rule of F-6 uses the camera's neutral it implies.
+  Where red, green and blue sit in the mosaic is not in the file (it differs by
+  camera, and the active area can start on an odd row): green is the diagonal of
+  the 2 x 2 cell with the higher levels, red against blue is the one of the two
+  that the fit above leaves less over. The result is
+  an ordinary 8-bit sRGB picture whose color, brightness and white balance
+  follow the camera's own JPEG, with the sensor's detail (no tone curve of
+  the camera is applied beyond sRGB). Canon's reduced-size sRAW and mRAW
+  files (three-component JPEG) and CR3 answer with a message of their own
+  ("Canon sRAW and mRAW files can't be opened yet", "Canon CR3 files can't be
+  opened yet"), and any other RAW file with the F-6 message. A damaged file
+  never crashes the program. Checked on 19 public-domain samples from
+  raw.pixls.us (Canon 1D Mark II, 1Ds Mark III, 5D, 5D Mark II to IV, 5DS,
+  6D, 6D Mark II, 7D, 7D Mark II, 20D, 40D, 60D, 70D, 100D, 450D, 650D,
+  1100D, EOS M; the reduced-size sRAW and mRAW files of the 5D Mark II and
+  80D answer with the message above): the unpacked mosaic equals a reference
+  decoder's bit for bit, the black levels agree with it to within a few
+  levels, the pattern is found right in every file, and the pictures are close
+  to the camera's own JPEG (mean difference 10.6 levels, the camera's tone
+  curve being the rest).
 - **F-7 More than 8 bits says so.** Opening a 16-bit PNG or TIFF
   (or floating point) shows, in the status bar: "This file has 16 bits per
   color channel; Pixtorium edits in 8 bits, so saving reduces it." 8-bit

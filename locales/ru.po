@@ -1504,119 +1504,119 @@ msgstr "Неверные параметры."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Сведения о снимке (камера, авторские права) не сохраняются в файле {format}."
 
-#: src/formats/mod.rs:60
+#: src/formats/mod.rs:61
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:61
+#: src/formats/mod.rs:62
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:62 src/ui/platform.rs:93
+#: src/formats/mod.rs:63 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:63 src/ui/platform.rs:89
+#: src/formats/mod.rs:64 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:64
+#: src/formats/mod.rs:65
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:65
+#: src/formats/mod.rs:66
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:66 src/ui/platform.rs:90
+#: src/formats/mod.rs:67 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:67
+#: src/formats/mod.rs:68
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:68 src/ui/platform.rs:91
+#: src/formats/mod.rs:69 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:69
+#: src/formats/mod.rs:70
 msgid "SVG, as triangles"
 msgstr "SVG, треугольниками"
 
-#: src/formats/mod.rs:158
+#: src/formats/mod.rs:159
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "это не обычный файл (папка, устройство или канал)"
 
-#: src/formats/mod.rs:167
+#: src/formats/mod.rs:168
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "размер файла {size} ГБ, больше, чем открывает Pixtorium (не более {max} ГБ)"
 
-#: src/formats/mod.rs:227
+#: src/formats/mod.rs:228
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Кодирование этого изображения HEIF пока не поддерживается. Экспортируйте его как JPEG или PNG из программы, в которой оно создано (на iPhone: «Поделиться» › «Сохранить как JPEG» или «Настройки» › «Камера» › «Форматы» › «Наиболее совместимый»), затем откройте результат."
 
-#: src/formats/mod.rs:232
+#: src/formats/mod.rs:233
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "Изображения AVIF пока не открываются. Сохраните его как JPEG, PNG или WebP (это умеет любой браузер или приложение для фото), затем откройте результат."
 
-#: src/formats/mod.rs:249
-msgid "Camera RAW files can't be opened yet, except DNG. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
-msgstr "Файлы RAW камер пока не открываются, кроме DNG. Преобразуйте файл в DNG бесплатной программой Adobe DNG Converter или экспортируйте JPEG или TIFF из программы вашей камеры (или включите в камере съемку еще и в JPEG), затем откройте результат."
+#: src/formats/mod.rs:250
+msgid "Camera RAW files can't be opened yet, except DNG and Canon CR2. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+msgstr "Файлы RAW камер пока не открываются, кроме DNG и CR2 от Canon. Преобразуйте файл в DNG бесплатной программой Adobe DNG Converter или экспортируйте JPEG или TIFF из программы вашей камеры (или включите в камере съемку еще и в JPEG), затем откройте результат."
 
-#: src/formats/mod.rs:254
+#: src/formats/mod.rs:255
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "Документы PDF пока не открываются; Pixtorium открывает изображения. Экспортируйте страницу как PNG, затем откройте результат."
 
-#: src/formats/mod.rs:259
+#: src/formats/mod.rs:260
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "Изображения JPEG XL пока не открываются. Сохраните его как JPEG или PNG, затем откройте результат."
 
-#: src/formats/mod.rs:265
+#: src/formats/mod.rs:266
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "Рисунки SVG пока не открываются; Pixtorium правит изображения из пикселей. Экспортируйте его как PNG, затем откройте результат."
 
-#: src/formats/mod.rs:724
+#: src/formats/mod.rs:731
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Этот файл {kind} неполный (обрывается): показана часть, которую удалось прочитать."
 
-#: src/formats/mod.rs:732
+#: src/formats/mod.rs:739
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "В этом TIFF страниц: {pages}; Pixtorium открывает первую. При сохранении файл станет одностраничным, поэтому сохраните под другим именем, чтобы не потерять остальные."
 
-#: src/formats/mod.rs:739
+#: src/formats/mod.rs:746
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Этот файл {kind} — анимация из кадров: {frames}; Pixtorium открывает первый. При сохранении получится неподвижное изображение, поэтому сохраните под другим именем, чтобы не потерять анимацию."
 
-#: src/formats/mod.rs:746
+#: src/formats/mod.rs:753
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "В этом файле {bits} бит на цветовой канал; Pixtorium работает с 8 битами, поэтому при сохранении глубина уменьшится."
 
-#: src/formats/mod.rs:939
+#: src/formats/mod.rs:946
 msgid "Type a file name."
 msgstr "Введите имя файла."
 
-#: src/formats/mod.rs:966
+#: src/formats/mod.rs:973
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium не умеет записывать файлы .{ext}. Выберите {formats} или .ora, чтобы сохранить слои."
 
-#: src/formats/mod.rs:1023
+#: src/formats/mod.rs:1030
 msgid "Web (JPEG, 2048 px)"
 msgstr "Для веба (JPEG, 2048 пикс.)"
 
-#: src/formats/mod.rs:1035
+#: src/formats/mod.rs:1042
 msgid "Full quality (PNG)"
 msgstr "Полное качество (PNG)"
 
-#: src/formats/mod.rs:1047
+#: src/formats/mod.rs:1054
 msgid "Small (JPEG, 1080 px)"
 msgstr "Маленький (JPEG, 1080 пикс.)"
 
-#: src/formats/mod.rs:1059
+#: src/formats/mod.rs:1066
 msgid "Print (JPEG, best)"
 msgstr "Для печати (JPEG, лучшее)"
 
-#: src/formats/mod.rs:1071
+#: src/formats/mod.rs:1078
 msgid "Web, transparent (WebP)"
 msgstr "Для веба, прозрачный (WebP)"
 
@@ -5075,80 +5075,80 @@ msgstr "Пробел (удерживать)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Двигать картинку в окне: перетаскивайте (средняя кнопка мыши тоже)"
 
-#: src/ui/mod.rs:8559 src/ui/shell.rs:2351
+#: src/ui/mod.rs:8568 src/ui/shell.rs:2351
 msgid "updating…"
 msgstr "обновляется…"
 
-#: src/ui/mod.rs:8562 src/ui/mod.rs:8565
+#: src/ui/mod.rs:8571 src/ui/mod.rs:8574
 msgid "Apply or Cancel in the panel"
 msgstr "«Применить» или «Отмена» в панели"
 
-#: src/ui/mod.rs:8568 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
+#: src/ui/mod.rs:8577 src/ui/text_ui.rs:193 src/ui/text_ui.rs:323
 #: src/ui/tools.rs:54 src/ui/tools.rs:142
 msgid "Text"
 msgstr "Текст"
 
-#: src/ui/mod.rs:8568
+#: src/ui/mod.rs:8577
 msgid "OK or Cancel in the window"
 msgstr "«ОК» или «Отмена» в окне"
 
-#: src/ui/mod.rs:8570
+#: src/ui/mod.rs:8579
 msgid "Apply or Cancel"
 msgstr "«Применить» или «Отмена»"
 
-#: src/ui/mod.rs:8715
+#: src/ui/mod.rs:8724
 msgid "Can't open {name}: {detail}."
 msgstr "Не удается открыть {name}: {detail}."
 
-#: src/ui/mod.rs:8720
+#: src/ui/mod.rs:8729
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "Не удается открыть {name}: оно больше {mp} мегапикселей, а это максимум, который может править Pixtorium."
 
-#: src/ui/mod.rs:8729
+#: src/ui/mod.rs:8738
 msgid "Can't open {name}: {detail}"
 msgstr "Не удается открыть {name}: {detail}"
 
-#: src/ui/mod.rs:8734
+#: src/ui/mod.rs:8743
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "Не удается открыть {name}: это изображение HEIC, но оно повреждено или обрывается."
 
-#: src/ui/mod.rs:8739
+#: src/ui/mod.rs:8748
 msgid "Can't open {name}: the file is empty."
 msgstr "Не удается открыть {name}: файл пуст."
 
-#: src/ui/mod.rs:8741
+#: src/ui/mod.rs:8750
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "Не удается открыть {name}: это не изображение, которое может прочитать Pixtorium, или оно повреждено."
 
-#: src/ui/mod.rs:8750
+#: src/ui/mod.rs:8759
 msgid "{name} (empty)"
 msgstr "{name} (пусто)"
 
-#: src/ui/mod.rs:8757
+#: src/ui/mod.rs:8766
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "Не удается открыть {list}: это не изображения, которые может прочитать Pixtorium, или они повреждены."
 
-#: src/ui/mod.rs:8801
+#: src/ui/mod.rs:8810
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "файл или его папка доступны только для чтения. Сохраните его в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:8804
+#: src/ui/mod.rs:8813
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "диск заполнен. Освободите место или сохраните в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:8807
+#: src/ui/mod.rs:8816
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "ее папки больше нет. Выберите другую через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:8814
+#: src/ui/mod.rs:8823
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:8816
+#: src/ui/mod.rs:8825
 msgid "Can't save {name}: {why}"
 msgstr "Не удается сохранить {name}: {why}"
 
-#: src/ui/mod.rs:8858
+#: src/ui/mod.rs:8867
 msgid "The preview could not be made; Apply may say why."
 msgstr "Не удалось создать просмотр; причину может назвать «Применить»."
 
@@ -5313,8 +5313,8 @@ msgid "OpenRaster (ORA)"
 msgstr "OpenRaster (ORA)"
 
 #: src/ui/platform.rs:100
-msgid "Camera RAW (DNG)"
-msgstr "Camera RAW (DNG)"
+msgid "Camera RAW (DNG, CR2)"
+msgstr "Camera RAW (DNG, CR2)"
 
 #: src/ui/platform.rs:101
 msgid "Netpbm (PBM, PGM, PPM)"
@@ -5340,7 +5340,7 @@ msgstr "Градиенты Photoshop"
 msgid "Lightroom presets"
 msgstr "Наборы Lightroom"
 
-#: src/ui/platform.rs:130 src/ui/platform.rs:290
+#: src/ui/platform.rs:130 src/ui/platform.rs:291
 msgid "All images"
 msgstr "Все изображения"
 
@@ -12774,6 +12774,12 @@ msgstr "Выровнять"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Выравнивает наклоненное изображение: поворачивает его на «Угол» (против часовой стрелки, градусов) и, при включенном «Кадрировании», обрезает до наибольшего прямоугольника тех же пропорций без пустых углов. При включенном «Авто» наклон определяется по длинным прямым краям изображения (горизонт, стороны здания), а «Угол» не используется; если опереться не на что, об этом сообщается."
+
+#~ msgid "Camera RAW files can't be opened yet, except DNG. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+#~ msgstr "Файлы RAW камер пока не открываются, кроме DNG. Преобразуйте файл в DNG бесплатной программой Adobe DNG Converter или экспортируйте JPEG или TIFF из программы вашей камеры (или включите в камере съемку еще и в JPEG), затем откройте результат."
+
+#~ msgid "Camera RAW (DNG)"
+#~ msgstr "Camera RAW (DNG)"
 
 #~ msgctxt "parameter help"
 #~ msgid "focus: negative sharpens, positive blurs"
