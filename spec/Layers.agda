@@ -85,13 +85,14 @@ record Layer : Set where
     clipped : Bool   -- L-19: clipped to the nearest unclipped sibling below (its base)
     depth   : ℕ      -- L-100: how many groups it is inside (0: none)
     expanded : Bool  -- L-102: a group's contents shown in Layers (true for others)
+    deep    : Bool   -- L-110: a pixel layer holds 16 bits per channel (false for other kinds)
 
 open Layer public
 
 -- A layer as commands create it: visible, 100 %, Normal, unlocked, not
 -- clipped, in no group.
 made : ℕ → Kind → Bool → Layer
-made n k m = layer n true k m 100 normal unlocked false 0 true
+made n k m = layer n true k m 100 normal unlocked false 0 true false
 
 -- L-61 (move-tool.md M-8 to M-13): what a transform does to the shape
 -- of the content. A move alone, or a proportional scale (with a move),
@@ -160,6 +161,7 @@ data Event : Set where
   group-layer    : Event                 -- L-100: Group (Ctrl+G) the active layer or group
   ungroup        : Event                 -- L-101: Ungroup (Shift+Ctrl+G), or Delete › group only
   fold           : ℕ → Event             -- L-102: a group at a position opened or closed in Layers
+  set-deep       : Bool → Event          -- L-114: Image › Mode: every pixel layer 16-bit (true) or 8-bit
 
 -- L-4: selecting and showing/hiding are not history steps.
 isStep : Event → Bool
@@ -368,6 +370,18 @@ clippedAt _       []       = false
 clippedAt zero    (x ∷ _)  = clipped x
 clippedAt (suc n) (_ ∷ xs) = clippedAt n xs
 
+-- L-113: does any of the layers hold 16 bits? (what merging and
+-- flattening carry)
+anyDeep : List Layer → Bool
+anyDeep []       = false
+anyDeep (x ∷ xs) = deep x ∨ anyDeep xs
+
+-- L-113: is the layer at a position 16-bit? (none there: no)
+deepAt : ℕ → List Layer → Bool
+deepAt _       []       = false
+deepAt zero    (x ∷ _)  = deep x
+deepAt (suc n) (_ ∷ xs) = deepAt n xs
+
 -- L-19 (owner, 2026-10-19): a layer made inside a clipping group (the
 -- active layer, or the sibling above it, is clipped) joins it.
 inGroup : ℕ → List Layer → Bool
@@ -546,14 +560,14 @@ step (stack ls a n) merge-down = unlessLocked (stack ls a n) allLocked (λ _ →
   mergeGroup : Stack
   mergeGroup with at a ls
   ... | []    = stack ls a n
-  ... | g ∷ _ = stack (take (start a ls) ls ++ record (made (ident g) pixels false) { clipped = clipped g ; depth = depth g }
+  ... | g ∷ _ = stack (take (start a ls) ls ++ record (made (ident g) pixels false) { clipped = clipped g ; depth = depth g ; deep = anyDeep (unitOf a ls) }
                        ∷ drop (suc a) ls) (start a ls) n
   ml : ℕ → Stack
   ml zero    = stack ls a n
   ml (suc c) with at c ls
   ... | []    = stack ls a n
   ... | x ∷ _ = if anyLock x ∨ isGroup (kind x) ∨ not (depth x ≡ᵇ depthAt a ls) then stack ls a n
-                else stack (tidy (mapAt c (λ l → record (made (ident l) pixels false) { clipped = clipped l ; depth = depth l })
+                else stack (tidy (mapAt c (λ l → record (made (ident l) pixels false) { clipped = clipped l ; depth = depth l ; deep = deep l ∨ deepAt a ls })
                                      (removeAt a ls))) c n
   mergeLayer : Stack
   mergeLayer = ml a
@@ -562,7 +576,7 @@ step (stack ls a n) merge-down = unlessLocked (stack ls a n) allLocked (λ _ →
 step (stack ls a n) flatten = same (flat ls)
   where
   result : Stack
-  result = stack (made n pixels false ∷ []) zero (suc n)
+  result = stack (record (made n pixels false) { deep = anyDeep ls } ∷ []) zero (suc n)
   flat : List Layer → Stack
   flat []          = stack ls a n
   flat (l ∷ [])    = if plain l then stack ls a n else result
@@ -649,7 +663,7 @@ step (stack ls a n) group-layer with at a ls
 ... | l ∷ _ = same (stack (tidy (take (start a ls) ls ++ deeper (unitOf a ls) ++ g ∷ drop (suc a) ls)) (suc a) (suc n))
   where
   g : Layer
-  g = layer n true group false 100 pass-through unlocked false (depth l) true
+  g = layer n true group false 100 pass-through unlocked false (depth l) true false
 -- L-101 (Shift+Ctrl+G; Delete › group only): the group's entry goes, its
 -- contents rise a level in its place; the top of them is active.
 step (stack ls a n) ungroup =
@@ -659,6 +673,11 @@ step (stack ls a n) ungroup =
 -- L-102: a group shown open or closed in Layers (other layers: nothing).
 step (stack ls a n) (fold k) =
   same (stack (mapAt k (λ l → if isGroup (kind l) then record l { expanded = not (expanded l) } else l) ls) a n)
+-- L-114: Image › Mode: every pixel layer gets the depth; text, adjustment
+-- and group layers have none of their own. No lock refuses it (it changes
+-- the image, not a layer).
+step (stack ls a n) (set-deep b) =
+  same (stack (map (λ l → if isPixels (kind l) then record l { deep = b } else l) ls) a n)
 
 ------------------------------------------------------------------------
 -- Changes and history.
@@ -683,7 +702,8 @@ sameLocks x y = sameB (Locks.alpha x) (Locks.alpha y) ∧ sameB (Locks.image x) 
 sameLayer x y =
   (ident x ≡ᵇ ident y) ∧ sameB (visible x) (visible y) ∧ sameKind (kind x) (kind y) ∧
   sameB (masked x) (masked y) ∧ (opacity x ≡ᵇ opacity y) ∧ (blendIndex (blend x) ≡ᵇ blendIndex (blend y)) ∧
-  sameLocks (lock x) (lock y) ∧ sameB (clipped x) (clipped y) ∧ (depth x ≡ᵇ depth y) ∧ sameB (expanded x) (expanded y)
+  sameLocks (lock x) (lock y) ∧ sameB (clipped x) (clipped y) ∧ (depth x ≡ᵇ depth y) ∧ sameB (expanded x) (expanded y) ∧
+  sameB (deep x) (deep y)
 
 sameLayers : List Layer → List Layer → Bool
 sameLayers []       []       = true
@@ -755,14 +775,14 @@ toggle-no-step : ∀ k → isStep (toggle k) ≡ false
 toggle-no-step k = refl
 
 -- L-52: rasterizing turns text into pixels and leaves other kinds alone.
-rasterize-text : ∀ n v m o b k c d e → rasterize (layer n v text m o b k c d e) ≡ layer n v pixels m o b k c d e
-rasterize-text n v m o b k c d e = refl
+rasterize-text : ∀ n v m o b k c d e dp → rasterize (layer n v text m o b k c d e dp) ≡ layer n v pixels m o b k c d e dp
+rasterize-text n v m o b k c d e dp = refl
 
-rasterize-pixels : ∀ n v m o b k c d e → rasterize (layer n v pixels m o b k c d e) ≡ layer n v pixels m o b k c d e
-rasterize-pixels n v m o b k c d e = refl
+rasterize-pixels : ∀ n v m o b k c d e dp → rasterize (layer n v pixels m o b k c d e dp) ≡ layer n v pixels m o b k c d e dp
+rasterize-pixels n v m o b k c d e dp = refl
 
-rasterize-adjustment : ∀ n v m o b k c d e → rasterize (layer n v adjustment m o b k c d e) ≡ layer n v adjustment m o b k c d e
-rasterize-adjustment n v m o b k c d e = refl
+rasterize-adjustment : ∀ n v m o b k c d e dp → rasterize (layer n v adjustment m o b k c d e dp) ≡ layer n v adjustment m o b k c d e dp
+rasterize-adjustment n v m o b k c d e dp = refl
 
 -- L-2, L-50: a new text layer is text, directly above the active layer,
 -- and active.
@@ -793,63 +813,63 @@ lock-no-step : ∀ k → isStep (lock-toggle k) ≡ false
 lock-no-step k = refl
 
 -- L-18: with its image pixels locked, a pixel edit changes nothing.
-pixels-lock-refuses-paint : ∀ n v m o b a p n′ c d e →
-  step (stack (layer n v pixels m o b (locks a true p false) c d e ∷ []) zero n′) (edit-pixels true)
-    ≡ same (stack (layer n v pixels m o b (locks a true p false) c d e ∷ []) zero n′)
-pixels-lock-refuses-paint n v m o b a p n′ c d e = refl
+pixels-lock-refuses-paint : ∀ n v m o b a p n′ c d e dp →
+  step (stack (layer n v pixels m o b (locks a true p false) c d e dp ∷ []) zero n′) (edit-pixels true)
+    ≡ same (stack (layer n v pixels m o b (locks a true p false) c d e dp ∷ []) zero n′)
+pixels-lock-refuses-paint n v m o b a p n′ c d e dp = refl
 
 -- L-18 (owner, 2026-10-19): an image-pixels lock lets the layer move.
-pixels-lock-lets-it-move : ∀ n v m o b a n′ c d e →
-  step (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) (offset true)
-    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) true
-pixels-lock-lets-it-move n v m o b a n′ c d e = refl
+pixels-lock-lets-it-move : ∀ n v m o b a n′ c d e dp →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) (offset true)
+    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) true
+pixels-lock-lets-it-move n v m o b a n′ c d e dp = refl
 
 -- L-18: with its position locked, the layer does not move.
-position-lock-refuses-move : ∀ n v k m o b a p n′ c d e →
-  step (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′) (offset true)
-    ≡ same (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′)
-position-lock-refuses-move n v k m o b a p n′ c d e = refl
+position-lock-refuses-move : ∀ n v k m o b a p n′ c d e dp →
+  step (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′) (offset true)
+    ≡ same (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′)
+position-lock-refuses-move n v k m o b a p n′ c d e dp = refl
 
 -- L-61: a proportional scale keeps a text layer editable.
-scale-keeps-text : ∀ n v m o b c d e n′ →
-  step (stack (layer n v text m o b unlocked c d e ∷ []) zero n′) (transform scaled true)
-    ≡ content (stack (layer n v text m o b unlocked c d e ∷ []) zero n′) true
-scale-keeps-text n v m o b c d e n′ = refl
+scale-keeps-text : ∀ n v m o b c d e dp n′ →
+  step (stack (layer n v text m o b unlocked c d e dp ∷ []) zero n′) (transform scaled true)
+    ≡ content (stack (layer n v text m o b unlocked c d e dp ∷ []) zero n′) true
+scale-keeps-text n v m o b c d e dp n′ = refl
 
 -- L-61, L-52: a turn makes a text layer a pixel layer.
-turn-rasterizes-text : ∀ n v m o b c d e n′ →
-  step (stack (layer n v text m o b unlocked c d e ∷ []) zero n′) (transform turned true)
-    ≡ (stack (layer n v pixels m o b unlocked c d e ∷ []) zero n′ , true)
-turn-rasterizes-text n v m o b c d e n′ = refl
+turn-rasterizes-text : ∀ n v m o b c d e dp n′ →
+  step (stack (layer n v text m o b unlocked c d e dp ∷ []) zero n′) (transform turned true)
+    ≡ (stack (layer n v pixels m o b unlocked c d e dp ∷ []) zero n′ , true)
+turn-rasterizes-text n v m o b c d e dp n′ = refl
 
 -- L-61: a transform that changes nothing is no step.
-transform-identity : ∀ n v k m o b c d e n′ s →
-  step (stack (layer n v k m o b unlocked c d e ∷ []) zero n′) (transform s false)
-    ≡ same (stack (layer n v k m o b unlocked c d e ∷ []) zero n′)
-transform-identity n v k m o b c d e n′ s = refl
+transform-identity : ∀ n v k m o b c d e dp n′ s →
+  step (stack (layer n v k m o b unlocked c d e dp ∷ []) zero n′) (transform s false)
+    ≡ same (stack (layer n v k m o b unlocked c d e dp ∷ []) zero n′)
+transform-identity n v k m o b c d e dp n′ s = refl
 
 -- L-61: an adjustment layer without a mask has nothing to transform.
-adjustment-needs-mask : ∀ n v o b c d e n′ s →
-  step (stack (layer n v adjustment false o b unlocked c d e ∷ []) zero n′) (transform s true)
-    ≡ same (stack (layer n v adjustment false o b unlocked c d e ∷ []) zero n′)
-adjustment-needs-mask n v o b c d e n′ s = refl
+adjustment-needs-mask : ∀ n v o b c d e dp n′ s →
+  step (stack (layer n v adjustment false o b unlocked c d e dp ∷ []) zero n′) (transform s true)
+    ≡ same (stack (layer n v adjustment false o b unlocked c d e dp ∷ []) zero n′)
+adjustment-needs-mask n v o b c d e dp n′ s = refl
 
 -- L-61, L-18: the position lock refuses every transform.
-position-lock-refuses-transform : ∀ n v k m o b a p n′ c d e s →
-  step (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′) (transform s true)
-    ≡ same (stack (layer n v k m o b (locks a p true false) c d e ∷ []) zero n′)
-position-lock-refuses-transform n v k m o b a p n′ c d e s = refl
+position-lock-refuses-transform : ∀ n v k m o b a p n′ c d e dp s →
+  step (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′) (transform s true)
+    ≡ same (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′)
+position-lock-refuses-transform n v k m o b a p n′ c d e dp s = refl
 
 -- L-61, L-18 (M-13): the image-pixels lock allows a move alone, not a scale.
-pixels-lock-lets-transform-move : ∀ n v m o b a n′ c d e →
-  step (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) (transform moved true)
-    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) true
-pixels-lock-lets-transform-move n v m o b a n′ c d e = refl
+pixels-lock-lets-transform-move : ∀ n v m o b a n′ c d e dp →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) (transform moved true)
+    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) true
+pixels-lock-lets-transform-move n v m o b a n′ c d e dp = refl
 
-pixels-lock-refuses-scale : ∀ n v m o b a n′ c d e →
-  step (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′) (transform scaled true)
-    ≡ same (stack (layer n v pixels m o b (locks a true false false) c d e ∷ []) zero n′)
-pixels-lock-refuses-scale n v m o b a n′ c d e = refl
+pixels-lock-refuses-scale : ∀ n v m o b a n′ c d e dp →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) (transform scaled true)
+    ≡ same (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′)
+pixels-lock-refuses-scale n v m o b a n′ c d e dp = refl
 
 -- L-18 (owner, 2026-10-19): nothing is merged into a locked layer.
 merge-into-locked : ∀ n →
@@ -870,9 +890,9 @@ merge-all-locked : ∀ n →
 merge-all-locked n = refl
 
 -- L-18: transparency and image pixels are not offered on a text layer.
-text-has-no-pixel-lock : ∀ n v m o b k c d e →
-  toggleLock lock-pixels (layer n v text m o b k c d e) ≡ layer n v text m o b k c d e
-text-has-no-pixel-lock n v m o b k c d e = refl
+text-has-no-pixel-lock : ∀ n v m o b k c d e dp →
+  toggleLock lock-pixels (layer n v text m o b k c d e dp) ≡ layer n v text m o b k c d e dp
+text-has-no-pixel-lock n v m o b k c d e dp = refl
 
 -- L-19: the bottom layer cannot be clipped.
 clip-bottom : ∀ ls n → step (stack ls zero n) clip-toggle ≡ same (stack ls zero n)
@@ -921,3 +941,41 @@ no-clip-out-of-group : ∀ n →
   step (stack (made 0 pixels false ∷ record (made 1 pixels false) { depth = 1 } ∷ made 2 group false ∷ []) 1 n) clip-toggle
     ≡ same (stack (made 0 pixels false ∷ record (made 1 pixels false) { depth = 1 } ∷ made 2 group false ∷ []) 1 n)
 no-clip-out-of-group n = refl
+
+-- L-114: Image › Mode gives every pixel layer the depth and leaves the other
+-- kinds alone.
+set-deep-pixels : ∀ n b →
+  layers (proj₁ (step (stack (made 0 pixels false ∷ made 1 adjustment false ∷ made 2 text false ∷ []) 2 n) (set-deep b)))
+    ≡ record (made 0 pixels false) { deep = b } ∷ made 1 adjustment false ∷ made 2 text false ∷ []
+set-deep-pixels n b = refl
+
+-- L-114: it changes nothing when every pixel layer already has the depth
+-- (no step), and is a step when one does not.
+set-deep-same : ∀ n → changed (stack (made 0 pixels false ∷ []) zero n) (step (stack (made 0 pixels false ∷ []) zero n) (set-deep false)) ≡ false
+set-deep-same n = refl
+
+set-deep-step : ∀ n → changed (stack (made 0 pixels false ∷ []) zero n) (step (stack (made 0 pixels false ∷ []) zero n) (set-deep true)) ≡ true
+set-deep-step n = refl
+
+-- L-113: merging a 16-bit layer into an 8-bit one, or the reverse, gives a
+-- 16-bit layer; two 8-bit layers an 8-bit one.
+merge-carries-deep : ∀ n →
+  layers (proj₁ (step (stack (made 0 pixels false ∷ record (made 1 pixels false) { deep = true } ∷ []) 1 n) merge-down))
+    ≡ record (made 0 pixels false) { deep = true } ∷ []
+merge-carries-deep n = refl
+
+merge-8-stays-8 : ∀ n →
+  layers (proj₁ (step (stack (made 0 pixels false ∷ made 1 pixels false ∷ []) 1 n) merge-down))
+    ≡ made 0 pixels false ∷ []
+merge-8-stays-8 n = refl
+
+-- L-113: flattening a stack with a 16-bit layer gives a 16-bit layer.
+flatten-carries-deep : ∀ n →
+  step (stack (made 0 pixels false ∷ record (made 1 pixels false) { deep = true } ∷ []) 1 n) flatten
+    ≡ same (stack (record (made n pixels false) { deep = true } ∷ []) zero (suc n))
+flatten-carries-deep n = refl
+
+-- L-110: a new layer is 8-bit; a copy is as deep as its original.
+duplicate-keeps-deep : ∀ n →
+  deepAt 1 (layers (proj₁ (step (stack (record (made 0 pixels false) { deep = true } ∷ []) zero n) duplicate))) ≡ true
+duplicate-keeps-deep n = refl

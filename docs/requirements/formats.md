@@ -177,10 +177,13 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   TG-4, XZ-1): the mosaic equals a reference decoder's bit for bit, the
   pattern is right in all, and the pictures are close to the camera's own
   JPEG (mean difference 4 to 23 levels).
-- **F-7 More than 8 bits says so.** Opening a 16-bit PNG or TIFF
-  (or floating point) shows, in the status bar: "This file has 16 bits per
-  color channel; Pixtorium edits in 8 bits, so saving reduces it." 8-bit
-  files say nothing.
+- **F-7 More than 8 bits are kept, up to 16.** Opening a PNG or TIFF with
+  16 bits per channel gives a 16-bit layer (layers.md L-110): it says
+  nothing, edits keep the bits (L-111), and saving as PNG or TIFF writes 16
+  bits (L-113); saving as another format writes 8, as before. A file with
+  more than 16 bits (floating point) says, in the status bar: "This file has
+  32 bits per color channel; Pixtorium keeps 16, so saving reduces it."
+  8-bit files say nothing.
 - **F-3 An animated GIF, PNG or WebP says so.** Opening a GIF, an
   animated PNG (APNG) or an animated WebP with more than one
   frame shows, in the status bar: "This GIF (or PNG, WebP) is an animation of N frames;

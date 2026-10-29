@@ -95,6 +95,16 @@ fn png_rgba(img: &Image, alpha: &Mask) -> Result<Vec<u8>> {
     Ok(out.into_inner())
 }
 
+/// A layer at 16 bits (L-113).
+fn png_rgba16(img: &Image, deep: &crate::depth::Deep, alpha: &Mask) -> Result<Vec<u8>> {
+    super::encode_16(
+        &deep.to_u16(img),
+        Some(alpha),
+        (img.w, img.h),
+        super::Format::Png,
+    )
+}
+
 fn png_rgb(img: &Image) -> Result<Vec<u8>> {
     png_rgba(img, &Mask::full(img.w, img.h))
 }
@@ -165,7 +175,10 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
                             .collect();
                         let full = format!("data/layer{k}-unmasked.png");
                         z.start_file(full.as_str(), png).map_err(zip_err)?;
-                        z.write_all(&png_rgba(img, alpha)?)?;
+                        z.write_all(&match l.fractions() {
+                            Some(d) => png_rgba16(img, d, alpha)?,
+                            None => png_rgba(img, alpha)?,
+                        })?;
                         extra.push_str(&format!(" pixtorium:unmasked=\"{full}\""));
                         Mask {
                             w: alpha.w,
@@ -176,7 +189,10 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
                     None => alpha.clone(),
                 };
                 z.start_file(src.as_str(), png).map_err(zip_err)?;
-                z.write_all(&png_rgba(img, &shown)?)?;
+                z.write_all(&match l.fractions() {
+                    Some(d) => png_rgba16(img, d, &shown)?,
+                    None => png_rgba(img, &shown)?,
+                })?;
             }
             Content::Adjustment { op, params } => {
                 z.start_file(src.as_str(), png).map_err(zip_err)?;
@@ -243,9 +259,19 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
     z.start_file("stack.xml", deflate).map_err(zip_err)?;
     z.write_all(xml.as_bytes())?;
 
-    let (rgb, alpha) = stack.composite_rgba(None);
     z.start_file("mergedimage.png", png).map_err(zip_err)?;
-    z.write_all(&png_rgba(&rgb, &alpha)?)?;
+    if stack.is_deep() {
+        let (v, alpha) = stack.composite_16(false);
+        z.write_all(&super::encode_16(
+            &v,
+            Some(&alpha),
+            (stack.w, stack.h),
+            super::Format::Png,
+        )?)?;
+    } else {
+        let (rgb, alpha) = stack.composite_rgba(None);
+        z.write_all(&png_rgba(&rgb, &alpha)?)?;
+    }
     let thumb = crate::engine::thumbnail(&stack.flattened(), 256);
     z.start_file("Thumbnails/thumbnail.png", png)
         .map_err(zip_err)?;
@@ -410,6 +436,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
                 }
             }
         });
+        let mut deep = None;
         let content = if *group {
             Content::Group
         } else if let Some((op, params)) = adjustment {
@@ -419,7 +446,9 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             }
         } else {
             let src = get("pixtorium:unmasked").or(get("src")).unwrap_or("");
-            let rgba = image::load_from_memory(&read(src)?)?.to_rgba8();
+            let file = image::load_from_memory(&read(src)?)?;
+            // L-113: a layer saved at 16 bits opens at 16 bits.
+            let wide = file.color().bytes_per_pixel() / file.color().channel_count() > 1;
             // Layers may be smaller than the image and offset.
             let (x0, y0) = (
                 num("x").unwrap_or(0.0) as i64,
@@ -427,14 +456,36 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             );
             let mut img = Image::new(w, h, [255, 255, 255]);
             let mut alpha = Mask::empty(w, h);
-            for (x, y, p) in rgba.enumerate_pixels() {
+            let mut lo = wide.then(|| vec![[crate::depth::EXACT; 3]; w * h]);
+            let mut put = |x: u32, y: u32, c: [u16; 4], wide: bool| {
                 let (gx, gy) = (x0 + x as i64, y0 + y as i64);
                 if gx >= 0 && gy >= 0 && (gx as usize) < w && (gy as usize) < h {
                     let i = gy as usize * w + gx as usize;
-                    img.px[i] = [p[0], p[1], p[2]];
-                    alpha.data[i] = p[3];
+                    if wide {
+                        for k in 0..3 {
+                            let (p, f) = crate::depth::split(c[k]);
+                            img.px[i][k] = p;
+                            if let Some(lo) = lo.as_mut() {
+                                lo[i][k] = f;
+                            }
+                        }
+                        alpha.data[i] = ((c[3] as u32 + 128) / 257) as u8;
+                    } else {
+                        img.px[i] = [c[0] as u8, c[1] as u8, c[2] as u8];
+                        alpha.data[i] = c[3] as u8;
+                    }
+                }
+            };
+            if wide {
+                for (x, y, p) in file.to_rgba16().enumerate_pixels() {
+                    put(x, y, p.0, true);
+                }
+            } else {
+                for (x, y, p) in file.to_rgba8().enumerate_pixels() {
+                    put(x, y, p.0.map(u16::from), false);
                 }
             }
+            deep = lo.map(|lo| crate::depth::Deep::new(&img, lo));
             Content::Pixels { img, alpha }
         };
         let mask = match get("pixtorium:mask") {
@@ -484,6 +535,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             clipped: get("pixtorium:clipped") == Some("true"),
             depth: *depth,
             expanded: get("pixtorium:expanded") != Some("false"),
+            deep,
         });
     }
     if layers.is_empty() {
@@ -711,5 +763,73 @@ mod tests {
         };
         assert_eq!(shape(&t), shape(&s));
         assert_eq!(t.flattened(), s.flattened());
+    }
+
+    /// L-113: a 16-bit layer is saved as a 16-bit PNG and opens as a 16-bit
+    /// layer, masked or not; an 8-bit one stays 8-bit.
+    #[test]
+    fn a_16_bit_layer_round_trips_at_16_bits() {
+        use crate::depth::{Deep, Rgb16};
+        let (w, h) = (32, 8);
+        let v: Vec<Rgb16> = (0..w * h)
+            .map(|i| {
+                [
+                    (i * 251 + 3) as u16,
+                    (i * 97 + 40000) as u16,
+                    65535 - (i * 13) as u16,
+                ]
+            })
+            .collect();
+        let (img, deep) = Deep::from_u16(w, h, &v);
+        let mut s = Stack::new(img);
+        s.layers[0].deep = Some(deep);
+        s.new_layer();
+        if let Content::Pixels { img, alpha } = &mut s.layers[1].content {
+            img.px[5] = [9, 8, 7];
+            alpha.data[5] = 255;
+        }
+        let mut m = Mask::full(w, h);
+        m.data[..10].fill(0);
+        s.layers[0].mask = Some(m);
+        let bytes = encode(&s).unwrap();
+        // The layer file is a 16-bit PNG; the 8-bit layer's is not.
+        let mut z = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
+        let mut read = |name: &str| {
+            let mut out = Vec::new();
+            std::io::Read::read_to_end(&mut z.by_name(name).unwrap(), &mut out).unwrap();
+            out
+        };
+        assert_eq!(
+            super::super::deep_color(&read("data/layer0.png"), None),
+            Some(16)
+        );
+        assert_eq!(
+            super::super::deep_color(&read("data/layer0-unmasked.png"), None),
+            Some(16)
+        );
+        assert_eq!(
+            super::super::deep_color(&read("data/layer1.png"), None),
+            None
+        );
+        assert_eq!(
+            super::super::deep_color(&read("mergedimage.png"), None),
+            Some(16)
+        );
+        let back = decode(&bytes).unwrap();
+        assert!(back.layers[0].is_deep() && !back.layers[1].is_deep());
+        let (Content::Pixels { img: a, .. }, Content::Pixels { img: b, .. }) =
+            (&s.layers[0].content, &back.layers[0].content)
+        else {
+            panic!("pixels")
+        };
+        assert_eq!(a, b);
+        let (want, got) = (
+            s.layers[0].fractions().unwrap().to_u16(a),
+            back.layers[0].fractions().unwrap().to_u16(b),
+        );
+        for (x, y) in want.iter().flatten().zip(got.iter().flatten()) {
+            assert!(x.abs_diff(*y) <= 1);
+        }
+        assert!(back.layers[0].mask.is_some());
     }
 }

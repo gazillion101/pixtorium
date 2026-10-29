@@ -381,9 +381,21 @@ fn decode(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImage> {
 /// sniffed first, like the converters' MAGIC export; `hint` (usually from
 /// the file name) is the fallback.
 fn decode_plain(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImage> {
+    let (mut img, to_srgb) = decode_parts(bytes, hint)?;
+    if let Some(t) = to_srgb {
+        img = t.apply(img);
+    }
+    Ok(img)
+}
+
+/// [`decode_plain`], with the conversion to sRGB (F-4) left to the caller.
+fn decode_parts(
+    bytes: &[u8],
+    hint: Option<Format>,
+) -> Result<(image::DynamicImage, Option<icc::ToSrgb>)> {
     // F-14: iPhone and other phone pictures.
     if heic::is_heic(bytes) {
-        return heic::decode(bytes);
+        return Ok((heic::decode(bytes)?, None));
     }
     if let Some(why) = not_yet(bytes) {
         return Err(Error::NotYet(why));
@@ -424,10 +436,7 @@ fn decode_plain(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImag
         .and_then(|p| icc::ToSrgb::from_profile(&p));
     let mut img = image::DynamicImage::from_decoder(decoder).map_err(palette_tiff)?;
     img.apply_orientation(orientation);
-    if let Some(t) = to_srgb {
-        img = t.apply(img);
-    }
-    Ok(img)
+    Ok((img, to_srgb))
 }
 
 /// W-23: a picture's size from its header alone, without decoding it, so
@@ -525,6 +534,54 @@ pub fn load_bytes_rgba(
         return Ok((img, None));
     }
     Ok((img, Some(crate::core::Mask { w, h, data: alpha })))
+}
+
+/// L-110: a PNG or TIFF with more than 8 bits per channel as its 8-bit
+/// picture, coverage and the fractions that make it 16 bits; `None` for any
+/// other file (opened the usual way). The embedded profile (F-4) is applied
+/// at 16 bits.
+pub fn load_deep(
+    bytes: &[u8],
+    hint: Option<Format>,
+) -> Result<Option<(Image, Option<crate::core::Mask>, crate::depth::Deep)>> {
+    let special = psd::is_psd(bytes)
+        || pcx::is_pcx(bytes)
+        || ora::is_ora(bytes)
+        || heic::is_heic(bytes)
+        || raw::is_dng(bytes)
+        || raw_cr2::is_cr2(bytes)
+        || raw_nef::is_nef(bytes)
+        || raw_arw::is_arw(bytes)
+        || raw_rw2::is_rw2(bytes)
+        || raw_orf::is_orf(bytes);
+    if special || deep_color(bytes, hint).is_none() {
+        return Ok(None);
+    }
+    let (img, to_srgb) = decode_parts(bytes, hint)?;
+    let has_alpha = img.color().has_alpha();
+    let (w, h) = (img.width() as usize, img.height() as usize);
+    let (mut samples, alpha): (Vec<crate::depth::Rgb16>, Vec<u8>) = if has_alpha {
+        let rgba = img.into_rgba16();
+        (
+            rgba.pixels().map(|p| [p[0], p[1], p[2]]).collect(),
+            rgba.pixels().map(|p| (p[3] >> 8) as u8).collect(),
+        )
+    } else {
+        let rgb = img.into_rgb16();
+        (rgb.pixels().map(|p| p.0).collect(), Vec::new())
+    };
+    if let Some(t) = to_srgb {
+        for p in &mut samples {
+            *p = t.pixel16(*p);
+        }
+    }
+    let (picture, deep) = crate::depth::Deep::from_u16(w, h, &samples);
+    let alpha = (has_alpha && alpha.iter().any(|&a| a != 255)).then_some(crate::core::Mask {
+        w,
+        h,
+        data: alpha,
+    });
+    Ok(Some((picture, alpha, deep)))
 }
 
 /// Can `format` store transparency?
@@ -777,10 +834,10 @@ pub fn open_layers_noted(
             &[("kind", &kind), ("frames", &frames)],
         ));
     }
-    if let Some(bits) = deep_color(bytes, hint) {
-        // F-7.
+    if let Some(bits) = deep_color(bytes, hint).filter(|&b| b > 16) {
+        // F-7: up to 16 bits are kept (L-110).
         notes.push(crate::i18n::en_args(
-            "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it.",
+            "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it.",
             &[("bits", &bits)],
         ));
     }
@@ -932,13 +989,21 @@ fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine:
     }
     // A picture with transparent parts opens as a layer with them (as in
     // Photoshop), so a cut-out stays cut out.
-    let (img, alpha) = load_bytes_rgba(bytes, hint)?;
+    let (img, alpha, deep) = match load_deep(bytes, hint)? {
+        Some((img, alpha, deep)) => (img, alpha, Some(deep)),
+        None => {
+            let (img, alpha) = load_bytes_rgba(bytes, hint)?;
+            (img, alpha, None)
+        }
+    };
     let mut s = crate::engine::layers::Stack::new(img);
     if let Some(a) = alpha
         && let Some(al) = s.active_alpha_mut()
     {
         *al = a;
     }
+    // L-110.
+    s.layers[0].deep = deep;
     Ok(s)
 }
 
@@ -1264,6 +1329,19 @@ pub fn export_marked(
     {
         return Ok(bytes);
     }
+    // L-113: not scaled, sharpened or marked, a PNG or TIFF keeps 16 bits.
+    if fit.is_none()
+        && e.sharpen == 0
+        && mark.is_none()
+        && export_size(stack.w, stack.h, e.long_side) == (stack.w, stack.h)
+        && let Some(bytes) = encode_stack_16(stack, e.format)?
+    {
+        return Ok(if e.strip_metadata {
+            bytes
+        } else {
+            metadata::write(bytes, e.format, &stack.metadata)
+        });
+    }
     let (rgb, alpha) = stack.composite_rgba(None);
     // AC-12: a target's size replaces the longest side.
     let (rgb, alpha) = match fit {
@@ -1422,9 +1500,28 @@ fn export_animation(stack: &crate::engine::layers::Stack, e: &Export) -> Result<
     Ok(Some(bytes))
 }
 
+/// L-113: the visible result at 16 bits as a PNG or TIFF, when the stack has
+/// a 16-bit layer and the format has the bits (else `None`).
+fn encode_stack_16(
+    stack: &crate::engine::layers::Stack,
+    format: Format,
+) -> Result<Option<Vec<u8>>> {
+    if !matches!(format, Format::Png | Format::Tiff) || !stack.is_deep() {
+        return Ok(None);
+    }
+    let (rgb, alpha) = stack.composite_16(false);
+    let clear = alpha.data.iter().any(|&a| a < 255);
+    encode_16(&rgb, clear.then_some(&alpha), (stack.w, stack.h), format).map(Some)
+}
+
 /// The visible result in `format`: with transparency where the format
 /// keeps it and the picture has any, else over white.
 pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Result<Vec<u8>> {
+    // L-113: a stack with a 16-bit layer is written at 16 bits where the
+    // format has them.
+    if let Some(bytes) = encode_stack_16(stack, format)? {
+        return Ok(metadata::write(bytes, format, &stack.metadata));
+    }
     let (rgb, alpha) = stack.composite_rgba(None);
     let bytes = if keeps_transparency(format) && alpha.data.iter().any(|&a| a < 255) {
         encode_rgba(&rgb, &alpha, format)?
@@ -1532,6 +1629,55 @@ fn encode_tga(img: &Image) -> Result<Vec<u8>> {
         }
     }
     Ok(out)
+}
+
+/// L-113: 16-bit samples (and coverage, if given) as a PNG or TIFF.
+pub fn encode_16(
+    rgb: &[crate::depth::Rgb16],
+    alpha: Option<&crate::core::Mask>,
+    (w, h): (usize, usize),
+    format: Format,
+) -> Result<Vec<u8>> {
+    if rgb.len() != w * h || w == 0 || h == 0 {
+        return Err(Error::Unsupported("empty image".into()));
+    }
+    let samples: Vec<u16> = match alpha {
+        Some(a) => rgb
+            .iter()
+            .zip(&a.data)
+            .flat_map(|(p, a)| [p[0], p[1], p[2], *a as u16 * 257])
+            .collect(),
+        None => rgb.iter().flatten().copied().collect(),
+    };
+    match format {
+        Format::Png => {
+            let color = if alpha.is_some() {
+                image::ExtendedColorType::Rgba16
+            } else {
+                image::ExtendedColorType::Rgb16
+            };
+            let raw: Vec<u8> = samples.iter().flat_map(|v| v.to_ne_bytes()).collect();
+            png_bytes(&raw, w, h, color)
+        }
+        Format::Tiff => {
+            use tiff::encoder::{Compression, TiffEncoder, colortype, compression::DeflateLevel};
+            let bad = |e: tiff::TiffError| Error::Unsupported(format!("TIFF: {e}"));
+            let mut out = std::io::Cursor::new(Vec::new());
+            let mut enc = TiffEncoder::new(&mut out)
+                .map_err(bad)?
+                .with_compression(Compression::Deflate(DeflateLevel::Balanced))
+                .with_predictor(tiff::tags::Predictor::Horizontal);
+            if alpha.is_some() {
+                enc.write_image::<colortype::RGBA16>(w as u32, h as u32, &samples)
+                    .map_err(bad)?;
+            } else {
+                enc.write_image::<colortype::RGB16>(w as u32, h as u32, &samples)
+                    .map_err(bad)?;
+            }
+            Ok(out.into_inner())
+        }
+        _ => Err(Error::UnknownFormat),
+    }
 }
 
 /// PNG bytes with the encoder's balanced setting and per-row filter choice:
@@ -2158,42 +2304,98 @@ mod tests {
         assert!(not_yet(&mp4).is_none());
     }
 
-    /// F-7: a 16-bit PNG or TIFF says it will be edited in 8 bits;
-    /// 8-bit files say nothing.
-    #[test]
-    fn sixteen_bit_files_say_they_become_8_bit() {
-        use image::ImageEncoder;
-        let px: Vec<u8> = (0..4 * 4)
-            .flat_map(|i: u16| (i * 4000).to_ne_bytes())
+    /// 16-bit samples with a smooth ramp in them (every step of 16 bits
+    /// across a 64-pixel row, so 8 bits would show 8 equal bands).
+    fn ramp16() -> (usize, usize, Vec<crate::depth::Rgb16>) {
+        let v = (0..64 * 8)
+            .map(|i| {
+                let x = (i % 64) as u16;
+                [
+                    20_000 + x * 9,
+                    30_000 + x * 5,
+                    65535 - x * 3 - (i / 64) as u16,
+                ]
+            })
             .collect();
-        let mut png = Vec::new();
-        image::codecs::png::PngEncoder::new(&mut png)
-            .write_image(&px, 4, 4, image::ExtendedColorType::L16)
+        (64, 8, v)
+    }
+
+    /// L-110: a 16-bit PNG or TIFF opens as a 16-bit layer, says nothing,
+    /// and saving writes every sample back (within 1 of 65,535); 8-bit
+    /// files open as 8-bit layers.
+    #[test]
+    fn sixteen_bit_files_open_and_save_at_16_bits() {
+        let (w, h, v) = ramp16();
+        for format in [Format::Png, Format::Tiff] {
+            let file = encode_16(&v, None, (w, h), format).unwrap();
+            assert_eq!(deep_color(&file, None), Some(16), "{format:?}");
+            let (stack, notes) = open_layers_noted(&file, None).unwrap();
+            assert!(notes.is_empty(), "{notes:?}");
+            assert!(stack.layers[0].is_deep() && stack.is_deep());
+            let again = encode_stack(&stack, format).unwrap();
+            assert_eq!(deep_color(&again, None), Some(16), "{format:?}");
+            let (back, ..) = load_deep(&again, None).unwrap().unwrap();
+            let (orig, _, d) = load_deep(&file, None).unwrap().unwrap();
+            assert_eq!(back, orig);
+            let _ = d;
+            let samples = |bytes: &[u8]| -> Vec<u16> {
+                image::load_from_memory(bytes)
+                    .unwrap()
+                    .into_rgb16()
+                    .into_raw()
+            };
+            for (a, b) in samples(&again).iter().zip(&samples(&file)) {
+                assert!(a.abs_diff(*b) <= 1, "{a} {b}");
+            }
+        }
+        let eight = encode(&Image::new(2, 2, [1, 2, 3]), Format::Png).unwrap();
+        let (stack, _) = open_layers_noted(&eight, None).unwrap();
+        assert!(!stack.is_deep());
+        assert_eq!(deep_color(&eight, None), None);
+        assert_eq!(deep_color(b"not an image", None), None);
+        let flat = encode_stack(&stack, Format::Png).unwrap();
+        assert_eq!(deep_color(&flat, None), None);
+    }
+
+    /// L-110: a 16-bit file with transparency keeps both.
+    #[test]
+    fn sixteen_bit_transparency_is_kept() {
+        let (w, h, v) = ramp16();
+        let mut cut = crate::core::Mask::full(w, h);
+        cut.data[10] = 0;
+        cut.data[11] = 100;
+        for format in [Format::Png, Format::Tiff] {
+            let file = encode_16(&v, Some(&cut), (w, h), format).unwrap();
+            let (stack, _) = open_layers_noted(&file, None).unwrap();
+            assert!(stack.layers[0].is_deep());
+            assert_eq!(stack.active_alpha().unwrap().data[10..12], [0, 100]);
+            let (_, alpha) = stack.composite_16(false);
+            assert_eq!(alpha.data[10..12], [0, 100]);
+            let again = encode_stack(&stack, format).unwrap();
+            assert_eq!(deep_color(&again, None), Some(16));
+        }
+    }
+
+    /// F-7: a file with more than 16 bits (floating point) says Pixtorium
+    /// keeps 16.
+    #[test]
+    fn floating_point_files_say_they_become_16_bit() {
+        use tiff::encoder::{TiffEncoder, colortype};
+        let mut out = std::io::Cursor::new(Vec::new());
+        TiffEncoder::new(&mut out)
+            .unwrap()
+            .write_image::<colortype::RGB32Float>(2, 1, &[0.0, 0.5, 1.0, 0.25, 0.5, 0.75])
             .unwrap();
-        assert_eq!(deep_color(&png, None), Some(16));
-        let (_, notes) = open_layers_noted(&png, None).unwrap();
+        let file = out.into_inner();
+        assert_eq!(deep_color(&file, None), Some(32));
+        let (stack, notes) = open_layers_noted(&file, None).unwrap();
         assert!(
             notes
                 .iter()
-                .any(|n| n.contains("16 bits per color channel")),
+                .any(|n| n.contains("32 bits per color channel; Pixtorium keeps 16")),
             "{notes:?}"
         );
-        let eight = encode_rgba(
-            &Image {
-                w: 1,
-                h: 1,
-                px: vec![[1, 2, 3]],
-            },
-            &crate::core::Mask {
-                w: 1,
-                h: 1,
-                data: vec![9],
-            },
-            Format::Png,
-        )
-        .unwrap();
-        assert_eq!(deep_color(&eight, None), None);
-        assert_eq!(deep_color(b"not an image", None), None);
+        assert!(stack.layers[0].is_deep());
     }
 
     /// F-12: a WebP has a quality (a fraction of the lossless size,

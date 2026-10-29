@@ -30,6 +30,9 @@ pub struct LayerInfo {
     /// L-100: how many groups it is inside; L-102: a group shown open.
     pub depth: u8,
     pub expanded: bool,
+    /// L-110: bits per color channel of a pixel layer (8 or 16); 0 for any
+    /// other kind.
+    pub bits: u8,
 }
 
 pub fn layer_infos(stack: &super::layers::Stack) -> Vec<LayerInfo> {
@@ -59,6 +62,11 @@ pub fn layer_infos(stack: &super::layers::Stack) -> Vec<LayerInfo> {
             clipped: l.clipped,
             depth: l.depth,
             expanded: l.expanded,
+            bits: match &l.content {
+                Content::Pixels { .. } if l.is_deep() => 16,
+                Content::Pixels { .. } => 8,
+                _ => 0,
+            },
         })
         .collect()
 }

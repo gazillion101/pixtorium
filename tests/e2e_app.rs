@@ -4728,8 +4728,97 @@ fn raw_and_16_bit_files_say_what_will_happen() {
     h.run_steps(4);
     let o = h.state().observe();
     assert_eq!(o.tabs.len(), 1);
-    let said = o.message.unwrap_or_default();
-    assert!(said.contains("16 bits per color channel"), "{said}");
+    // F-7: 16 bits are kept; the file says nothing.
+    assert_eq!(o.bits, 16, "{o:?}");
+    assert_eq!(o.message.unwrap_or_default(), "");
+}
+
+/// A 16-bit RGB PNG of a smooth ramp between levels 5 and 30.
+fn ramp16_png(dir: &Path, name: &str, w: usize) -> PathBuf {
+    use image::ImageEncoder;
+    let px: Vec<u8> = (0..w * 4)
+        .flat_map(|i| {
+            let x = i % w;
+            let v = (5.0 * 257.0 + 25.0 * 257.0 * x as f64 / (w - 1) as f64) as u16;
+            [v, v, v]
+        })
+        .flat_map(|v| v.to_ne_bytes())
+        .collect();
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&px, w as u32, 4, image::ExtendedColorType::Rgb16)
+        .unwrap();
+    let path = dir.join(name);
+    std::fs::write(&path, png).unwrap();
+    path
+}
+
+/// L-110, L-111, L-114: a 16-bit PNG opens as a 16-bit layer; a tone edit
+/// from the panel keeps the bits (no bands), Undo gives them back; Image ›
+/// Mode converts and ticks the depth.
+#[test]
+fn a_16_bit_file_keeps_its_bits_through_a_tone_edit() {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let w = 1024;
+    let file = ramp16_png(dir.path(), "ramp.png", w);
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![file], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    assert_eq!(r.h.state().observe().bits, 16);
+    let before: Vec<[u16; 3]> = (0..w).map(|x| r.h.state().pixel16(x, 1).unwrap()).collect();
+    // Light with the exposure all the way up (a strong stretch of the
+    // darks), from the search and the panel.
+    r.palette("Light");
+    r.settle();
+    let rect =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Exposure")
+            .rect();
+    let (from, to) = (rect.center(), egui::pos2(rect.right(), rect.center().y));
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    r.h.hover_at(to);
+    r.h.run_steps(1);
+    r.h.drop_at(to);
+    r.h.run_steps(2);
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert_eq!(o.bits, 16);
+    let after: Vec<[u16; 3]> = (0..w).map(|x| r.h.state().pixel16(x, 1).unwrap()).collect();
+    let mut distinct: Vec<u16> = after.iter().map(|p| p[0]).collect();
+    distinct.dedup();
+    // 8 bits would give 26 bands at most.
+    assert!(distinct.len() > 700, "{} steps", distinct.len());
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.h.run_steps(3);
+    let undone: Vec<[u16; 3]> = (0..w).map(|x| r.h.state().pixel16(x, 1).unwrap()).collect();
+    assert_eq!(undone, before);
+    // Image › Mode.
+    r.palette("8 Bits/Channel");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.bits, 8, "{o:?}");
+    assert_eq!(o.history.last().map(String::as_str), Some("8 Bits/Channel"));
+    let eight: Vec<[u16; 3]> = (0..w).map(|x| r.h.state().pixel16(x, 1).unwrap()).collect();
+    assert!(eight.iter().all(|p| p[0] % 257 == 0));
+    let after8 = r.h.state().observe();
+    assert_eq!(after8.bits, 8);
+    r.palette("16 Bits/Channel");
+    r.settle();
+    assert_eq!(r.h.state().observe().bits, 16);
 }
 
 #[test]

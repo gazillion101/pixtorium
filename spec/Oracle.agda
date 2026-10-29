@@ -8,7 +8,7 @@
 --   history <event> ...            → {"done":[oldest..],"undone":[next..]}
 --   panel <0|1> <event> ...        → {"open":"name" or null,"pinned":true|false}
 --   layers <event> ...             → {"ids":[..],"visible":[..],"kinds":[..],"masked":[..],
---                                     "opacity":[..],"blend":[..],"locks":["apmA"..],"clipped":[..],"depth":[..],"expanded":[..],"active":k,"steps":s}
+--                                     "opacity":[..],"blend":[..],"locks":["apmA"..],"clipped":[..],"depth":[..],"expanded":[..],"deep":[..],"active":k,"steps":s}
 --                                     (a lock's letter where it is on, "-" where off)
 --
 -- <sel> is "whole" or a row of 0/1 pixels; history events are edit:<label>,
@@ -19,7 +19,7 @@
 -- look:<n>:<s>, mask, delmask, invmask, refine:<b>, text, settext:<b>,
 -- offset:<b>, transform:moved|scaled|turned:<b>, paint:<b>, match:<b>,
 -- geometry:<b>, generate, lock:alpha|pixels|position|all, clip, group,
--- ungroup, fold:<k> (b: 1 when the content differs afterwards, s: 1 with a
+-- ungroup, fold:<k>, deep:<b> (b: 1 when the content differs afterwards, s: 1 with a
 -- selection; Layers.agda's Event).
 --
 --   assistant <event> ...          → {"record":[..],"pending":b,"answered":b}
@@ -141,7 +141,7 @@ data LTag : Set where
   l-new l-dup l-delete l-up l-down l-merge l-flatten l-select l-toggle : LTag
   l-rename l-opacity l-blend l-adj l-setadj l-look l-mask l-delmask : LTag
   l-invmask l-refine l-text l-settext l-offset l-paint l-match l-geometry : LTag
-  l-generate l-moveto l-lock l-clip l-group l-ungroup l-fold l-transform : LTag
+  l-generate l-moveto l-lock l-clip l-group l-ungroup l-fold l-transform l-deep : LTag
 
 lTagText : LTag → String
 lTagText l-new      = "new"
@@ -177,12 +177,13 @@ lTagText l-group    = "group"
 lTagText l-ungroup  = "ungroup"
 lTagText l-fold     = "fold:"
 lTagText l-transform = "transform:"
+lTagText l-deep      = "deep:"
 
 allLTags : List LTag
 allLTags = l-new ∷ l-dup ∷ l-delete ∷ l-up ∷ l-down ∷ l-merge ∷ l-flatten ∷ l-select ∷ l-toggle ∷
   l-rename ∷ l-opacity ∷ l-blend ∷ l-adj ∷ l-setadj ∷ l-look ∷ l-mask ∷ l-delmask ∷
   l-invmask ∷ l-refine ∷ l-text ∷ l-settext ∷ l-offset ∷ l-paint ∷ l-match ∷ l-geometry ∷
-  l-generate ∷ l-moveto ∷ l-lock ∷ l-clip ∷ l-group ∷ l-ungroup ∷ l-fold ∷ l-transform ∷ []
+  l-generate ∷ l-moveto ∷ l-lock ∷ l-clip ∷ l-group ∷ l-ungroup ∷ l-fold ∷ l-transform ∷ l-deep ∷ []
 
 -- `there` n times, then `here`.
 private
@@ -223,6 +224,7 @@ allLTags-complete l-group    = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t
 allLTags-complete l-ungroup  = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl))))))))))))))))))))))))))))))
 allLTags-complete l-fold     = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl)))))))))))))))))))))))))))))))
 allLTags-complete l-transform = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl))))))))))))))))))))))))))))))))
+allLTags-complete l-deep      = t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (t (here refl)))))))))))))))))))))))))))))))))
 
 -- Every layer event has a tag (adding an Event constructor fails here).
 lTagOf : L.Event → LTag
@@ -259,6 +261,7 @@ lTagOf L.group-layer        = l-group
 lTagOf L.ungroup            = l-ungroup
 lTagOf (L.fold _)           = l-fold
 lTagOf (L.transform _ _)    = l-transform
+lTagOf (L.set-deep _)       = l-deep
 
 -- Blend modes by index, with completeness and round trip.
 blendP : ℕ → Maybe L.Blend
@@ -447,6 +450,7 @@ lEventP ('c' ∷ 'l' ∷ 'i' ∷ 'p' ∷ [])                           = just L.
 lEventP ('g' ∷ 'r' ∷ 'o' ∷ 'u' ∷ 'p' ∷ [])                     = just L.group-layer
 lEventP ('u' ∷ 'n' ∷ 'g' ∷ 'r' ∷ 'o' ∷ 'u' ∷ 'p' ∷ [])         = just L.ungroup
 lEventP ('f' ∷ 'o' ∷ 'l' ∷ 'd' ∷ ':' ∷ k)                     = withNat L.fold k
+lEventP ('d' ∷ 'e' ∷ 'e' ∷ 'p' ∷ ':' ∷ b)                     = withBit L.set-deep b
 lEventP ('t' ∷ 'e' ∷ 'x' ∷ 't' ∷ [])                           = just L.new-text
 lEventP ('s' ∷ 'e' ∷ 't' ∷ 't' ∷ 'e' ∷ 'x' ∷ 't' ∷ ':' ∷ b)   = withBit L.set-text b
 lEventP ('o' ∷ 'f' ∷ 'f' ∷ 's' ∷ 'e' ∷ 't' ∷ ':' ∷ b)         = withBit L.offset b
@@ -558,6 +562,7 @@ layersText st steps =
   "],\"clipped\":[" ++ list (λ l → boolText (L.clipped l)) ++
   "],\"depth\":[" ++ list (λ l → show (L.depth l)) ++
   "],\"expanded\":[" ++ list (λ l → boolText (L.expanded l)) ++
+  "],\"deep\":[" ++ list (λ l → boolText (L.deep l)) ++
   "],\"active\":" ++ show (L.active st) ++ ",\"steps\":" ++ show steps ++ "}"
   where
   list : (L.Layer → String) → String

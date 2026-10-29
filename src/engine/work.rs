@@ -97,6 +97,10 @@ pub struct Input {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Output {
     Image(Image),
+    /// L-111: a 16-bit layer's new pixels and their fractions (as a
+    /// picture of the fraction bytes), and the random generator's new state
+    /// when a classic command made them.
+    Deep(Image, Image, Option<u32>),
     /// A classic command's pixels and the random generator's new state.
     Classic(Image, u32),
     Bytes(Vec<u8>),
@@ -116,7 +120,7 @@ pub enum Output {
 impl Output {
     pub fn image(self) -> Result<Image, String> {
         match self {
-            Output::Image(i) | Output::Classic(i, _) => Ok(i),
+            Output::Image(i) | Output::Classic(i, _) | Output::Deep(i, ..) => Ok(i),
             _ => Err("not a picture".into()),
         }
     }
@@ -151,8 +155,44 @@ pub fn set_classic_runner(f: ClassicRunner) {
 /// Runs `input` (on a thread, or in the browser's worker). A panic in an
 /// operation is an error, not the end of the program.
 pub fn run(input: Input) -> Result<Output, String> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_inner(input)))
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_deep(input)))
         .unwrap_or_else(|_| Err(crate::i18n::n_("Unknown error.").to_string()))
+}
+
+/// The name under which a task is given the fractions of a 16-bit layer's
+/// pixels (a picture of the fraction bytes).
+pub const DEEP_LO: &str = "deep_lo";
+
+/// L-111: a pixel task on a 16-bit layer runs on the picture and on its
+/// neighbor (one level toward each sample's fraction), and the two results
+/// are taken together, so the fractions go through the operation.
+fn run_deep(mut input: Input) -> Result<Output, String> {
+    let Some(lo) = input.images.remove(DEEP_LO) else {
+        return run_inner(input);
+    };
+    let reduced = matches!(&input.task, Task::Op { proxy: Some(_), .. });
+    if reduced || !matches!(&input.task, Task::Op { .. } | Task::Classic { .. }) {
+        return run_inner(input);
+    }
+    let deep = crate::depth::Deep::new(&input.img, lo.px);
+    let mut near = input.clone();
+    near.img = crate::depth::neighbor(&input.img);
+    let (at, near) = (run_inner(input)?, run_inner(near)?);
+    let (at, near, rng) = match (at, near) {
+        (Output::Image(a), Output::Image(b)) => (a, b, None),
+        (Output::Classic(a, s), Output::Classic(b, _)) => (a, b, Some(s)),
+        (other, _) => return Ok(other),
+    };
+    if (at.w, at.h) != (near.w, near.h) || at.px.len() != deep.lo.len() {
+        return Ok(rng.map_or(Output::Image(at.clone()), |s| Output::Classic(at, s)));
+    }
+    let (img, merged) = deep.merge(&at, &near);
+    let lo = Image {
+        w: img.w,
+        h: img.h,
+        px: merged.lo,
+    };
+    Ok(Output::Deep(img, lo, rng))
 }
 
 fn run_inner(input: Input) -> Result<Output, String> {
@@ -247,7 +287,7 @@ fn run_inner(input: Input) -> Result<Output, String> {
                         st.add_frame(op, &params)?;
                         return Ok(Output::Stack(st));
                     }
-                    st.map_geometry(&|img, bg| {
+                    st.map_geometry_with(catalog::keeps_samples(op, &params), &|img, bg| {
                         let mut p = params.clone();
                         if let Some([r, g, b]) = bg
                             && op.params.iter().any(|q| q.name == "background")
@@ -265,7 +305,7 @@ fn run_inner(input: Input) -> Result<Output, String> {
                 }
                 Shape::Crop { x, y, w, h } => {
                     let r = crate::core::Rect { x, y, w, h };
-                    st.map_geometry(&|img, _| Ok(img.crop(r)))?
+                    st.map_geometry_with(true, &|img, _| Ok(img.crop(r)))?
                 }
                 Shape::Rotate { angle, background } => st.map_geometry(&|img, over| {
                     crate::ops::transform::rotate(img, angle, over.unwrap_or(background))
@@ -363,7 +403,14 @@ fn put_stack<'a>(st: &'a Stack, blobs: &mut Vec<&'a [u8]>) -> Value {
                 Content::Pixels { img, alpha } => {
                     blobs.push(image_bytes(img));
                     blobs.push(&alpha.data);
-                    json!({"pixels": [img.w, img.h]})
+                    // L-110: a 16-bit layer's fractions follow.
+                    match l.fractions() {
+                        Some(d) => {
+                            blobs.push(d.lo.as_flattened());
+                            json!({"pixels": [img.w, img.h], "deep": true})
+                        }
+                        None => json!({"pixels": [img.w, img.h]}),
+                    }
                 }
                 Content::Adjustment { op, params } => json!({"op": op, "params": params}),
                 Content::Group => json!({"group": true}),
@@ -395,12 +442,17 @@ fn get_stack<'a>(
             Some(m) => Some(mask_from(n(&m[0])?, n(&m[1])?, next()?)?),
             None => None,
         };
+        let mut deep = None;
         let content = if l["content"]["group"].as_bool() == Some(true) {
             Content::Group
         } else if let Some(p) = l["content"]["pixels"].as_array() {
             let (w, h) = (n(&p[0])?, n(&p[1])?);
             let img = image_from(w, h, next()?)?;
             let alpha = mask_from(w, h, next()?)?;
+            if l["content"]["deep"].as_bool() == Some(true) {
+                let lo = image_from(w, h, next()?)?;
+                deep = Some(crate::depth::Deep::new(&img, lo.px));
+            }
             Content::Pixels { img, alpha }
         } else {
             let name = l["content"]["op"].as_str().ok_or_else(bad)?;
@@ -476,6 +528,7 @@ fn get_stack<'a>(
             clipped: l["clipped"].as_bool().unwrap_or(false),
             depth: l["depth"].as_u64().unwrap_or(0) as u8,
             expanded: l["expanded"].as_bool().unwrap_or(true),
+            deep,
         });
     }
     Ok(Stack::from_parts(
@@ -696,6 +749,10 @@ pub fn encode_output(out: &Result<Output, String>) -> Vec<u8> {
             &json!({"ok": [img.w, img.h], "rng": rng}),
             &[image_bytes(img)],
         ),
+        Ok(Output::Deep(img, lo, rng)) => frame(
+            &json!({"deep": [img.w, img.h], "rng": rng}),
+            &[image_bytes(img), image_bytes(lo)],
+        ),
         Ok(Output::Stack(st)) => {
             let mut blobs = Vec::new();
             let head = json!({"stack": put_stack(st, &mut blobs)});
@@ -754,6 +811,14 @@ pub fn decode_output(bytes: &[u8]) -> Result<Output, String> {
     }
     if let Some(why) = h.get("stored") {
         return Ok(Output::Stored(why.as_str().map(str::to_string)));
+    }
+    if let Some(size) = h.get("deep") {
+        let bad = || "a damaged result".to_string();
+        let w = size[0].as_u64().ok_or_else(bad)? as usize;
+        let hh = size[1].as_u64().ok_or_else(bad)? as usize;
+        let img = image_from(w, hh, blobs.first().ok_or_else(bad)?)?;
+        let lo = image_from(w, hh, blobs.get(1).ok_or_else(bad)?)?;
+        return Ok(Output::Deep(img, lo, h["rng"].as_u64().map(|r| r as u32)));
     }
     if h["bytes"].as_bool() == Some(true) {
         return Ok(Output::Bytes(
@@ -830,6 +895,86 @@ mod tests {
         assert!(run(quick).unwrap().image().unwrap().w <= 16);
         let err = decode_output(&encode_output(&Err("no".into())));
         assert_eq!(err, Err("no".to_string()));
+    }
+
+    /// L-111: a pixel task on a 16-bit layer keeps the fractions, here and
+    /// after the trip to the worker and back; a layer's fractions cross with
+    /// its stack.
+    #[test]
+    fn a_16_bit_task_keeps_its_fractions_across_the_worker() {
+        let n = 512;
+        let v: Vec<crate::depth::Rgb16> = (0..n)
+            .map(|i| {
+                let x = (30.0 * 257.0 + 40.0 * 257.0 * i as f64 / (n - 1) as f64) as u16;
+                [x; 3]
+            })
+            .collect();
+        let (img, deep) = crate::depth::Deep::from_u16(n, 1, &v);
+        let lo = Image {
+            w: n,
+            h: 1,
+            px: deep.lo.clone(),
+        };
+        let mut images = Images::new();
+        images.insert(DEEP_LO.into(), lo);
+        let input = Input {
+            task: Task::Op {
+                op: "levels".into(),
+                params: json!({"in_black": 30, "in_white": 70})
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+                mix: Mix::default(),
+                proxy: None,
+            },
+            img: img.clone(),
+            alpha: None,
+            sel: None,
+            images,
+            stack: None,
+        };
+        let back = decode_input(&encode_input(&input)).unwrap();
+        assert_eq!(back, input);
+        let here = run(input).unwrap();
+        let there = decode_output(&encode_output(&Ok(run(back).unwrap()))).unwrap();
+        assert_eq!(here, there);
+        let Output::Deep(out, lo, None) = here else {
+            panic!("a 16-bit result");
+        };
+        let after = crate::depth::Deep::new(&out, lo.px);
+        let mut distinct: Vec<u16> = after.to_u16(&out).iter().map(|p| p[0]).collect();
+        distinct.dedup();
+        assert!(distinct.len() > 400, "{} steps", distinct.len());
+        // A reduced preview of it is a plain picture.
+        let quick = Input {
+            task: Task::Op {
+                op: "levels".into(),
+                params: Map::new(),
+                mix: Mix::default(),
+                proxy: Some(16),
+            },
+            img,
+            alpha: None,
+            sel: None,
+            images: [(DEEP_LO.to_string(), Image::new(n, 1, [0; 3]))].into(),
+            stack: None,
+        };
+        assert!(matches!(run(quick).unwrap(), Output::Image(_)));
+        // The stack: pixels and fractions cross whole.
+        let mut st = Stack::new(Image::new(4, 1, [0; 3]));
+        let (pic, d) =
+            crate::depth::Deep::from_u16(4, 1, &[[1000; 3], [2000; 3], [3000; 3], [65535; 3]]);
+        st.layers[0].content = Content::Pixels {
+            img: pic,
+            alpha: Mask::full(4, 1),
+        };
+        st.layers[0].deep = Some(d);
+        let mut blobs = Vec::new();
+        let head = put_stack(&st, &mut blobs);
+        let mut it = blobs.into_iter();
+        let got = get_stack(&head, &mut || it.next().ok_or("short".to_string())).unwrap();
+        assert_eq!(got.layers[0].deep, st.layers[0].deep);
+        assert!(got.layers[0].is_deep());
     }
 
     /// W-24: the open images cross to the worker whole (pixels, masks,

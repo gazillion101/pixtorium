@@ -155,6 +155,8 @@ pub struct Layer {
     pub depth: u8,
     /// L-102: a group's contents shown in Layers (true for other layers).
     pub expanded: bool,
+    /// L-110: the fractions that make a pixel layer 16 bits per channel.
+    pub deep: Option<crate::depth::Deep>,
 }
 
 impl Layer {
@@ -191,9 +193,38 @@ impl Layer {
     fn bytes(&self) -> usize {
         let m = self.mask.as_ref().map_or(0, |m| m.data.len());
         m + match &self.content {
-            Content::Pixels { img, alpha } => img.px.len() * 3 + alpha.data.len(),
+            Content::Pixels { img, alpha } => {
+                img.px.len() * 3
+                    + alpha.data.len()
+                    + self.deep.as_ref().map_or(0, crate::depth::Deep::bytes)
+            }
             Content::Adjustment { .. } | Content::Group => 64,
         }
+    }
+
+    /// L-110: the fractions of a 16-bit pixel layer, if they still belong
+    /// to its pixels (an 8-bit edit that did not carry them makes the layer
+    /// 8 bits again).
+    pub fn fractions(&self) -> Option<&crate::depth::Deep> {
+        match (&self.content, &self.deep) {
+            (Content::Pixels { img, .. }, Some(d)) if d.matches(img) => Some(d),
+            _ => None,
+        }
+    }
+
+    /// L-110: is this a 16-bit pixel layer?
+    pub fn is_deep(&self) -> bool {
+        self.fractions().is_some()
+    }
+
+    /// L-112: after something changed the pixels in a way that cannot carry
+    /// the fractions (resampling, a new size), a layer that was 16-bit stays
+    /// 16-bit, its samples the new levels.
+    fn keep_depth(&mut self, was_deep: bool) {
+        self.deep = match (&self.content, was_deep) {
+            (Content::Pixels { img, .. }, true) => Some(crate::depth::Deep::exact(img)),
+            _ => None,
+        };
     }
 }
 
@@ -268,6 +299,7 @@ impl Stack {
                 clipped: false,
                 depth: 0,
                 expanded: true,
+                deep: None,
             }],
             active: 0,
             next: 1,
@@ -343,6 +375,7 @@ impl Stack {
             clipped: false,
             depth: 0,
             expanded: true,
+            deep: None,
         };
         self.push(layer);
         true
@@ -367,6 +400,7 @@ impl Stack {
             clipped: false,
             depth: 0,
             expanded: true,
+            deep: None,
         };
         self.push(layer);
         true
@@ -388,6 +422,7 @@ impl Stack {
             clipped: false,
             depth: 0,
             expanded: true,
+            deep: None,
         };
         self.push(layer);
         true
@@ -413,6 +448,7 @@ impl Stack {
             clipped: false,
             depth: 0,
             expanded: true,
+            deep: None,
         };
         self.push(layer);
         true
@@ -710,7 +746,7 @@ impl Stack {
                 next: 0,
                 metadata: Default::default(),
             };
-            let (rgb, alpha) = part.composite_rgba(None);
+            let (rgb, alpha, deep) = part.composite_with_depth();
             let g = &self.layers[a];
             let merged = Layer {
                 id: g.id,
@@ -725,6 +761,7 @@ impl Stack {
                 clipped: g.clipped,
                 depth: g.depth,
                 expanded: true,
+                deep,
             };
             self.layers.splice(b..=a, [merged]);
             self.active = b;
@@ -761,9 +798,10 @@ impl Stack {
             next: 0,
             metadata: Default::default(),
         };
-        let (rgb, alpha) = pair.composite_rgba(None);
+        let (rgb, alpha, deep) = pair.composite_with_depth();
         let below = &mut self.layers[lo];
         below.content = Content::Pixels { img: rgb, alpha };
+        below.deep = deep;
         below.text = None;
         below.mask = None;
         below.opacity = 100;
@@ -797,6 +835,7 @@ impl Stack {
             clipped: false,
             depth: d,
             expanded: true,
+            deep: None,
         };
         self.next += 1;
         self.layers.insert(a + 1, g);
@@ -874,8 +913,16 @@ fn offset_layer(l: &mut Layer, w: usize, h: usize, dx: i64, dy: i64) -> bool {
         }
         match &mut l.content {
             Content::Pixels { img, alpha } => {
+                // L-112: a move by whole pixels carries the fractions.
+                let deep = l.deep.take().filter(|d| d.matches(img));
                 img.px = shifted(&img.px, w, h, dx, dy, [255, 255, 255]);
                 alpha.data = shifted(&alpha.data, w, h, dx, dy, 0);
+                l.deep = deep.map(|d| {
+                    crate::depth::Deep::new(
+                        img,
+                        shifted(&d.lo, w, h, dx, dy, [crate::depth::EXACT; 3]),
+                    )
+                });
                 true
             }
             Content::Adjustment { .. } | Content::Group => l.mask.is_some(),
@@ -944,6 +991,7 @@ impl Stack {
             if let Content::Pixels { img, alpha } = &mut l.content {
                 *img = shrink_image(img, f, w, h);
                 *alpha = shrink_mask(alpha, f, w, h);
+                l.deep = None;
             }
         }
         s
@@ -999,6 +1047,7 @@ impl Stack {
             let sel = selection.expect("a selection lifts");
             let bottom = self.active == 0 || self.active_locks().alpha;
             let l = &mut self.layers[self.active];
+            let was_deep = l.is_deep();
             let Content::Pixels { img, alpha } = &mut l.content else {
                 unreachable!("a plain pixel layer");
             };
@@ -1036,6 +1085,7 @@ impl Stack {
                 }
                 alpha.data[i] = oa as u8;
             }
+            l.keep_depth(was_deep);
             let moved = crate::ops::transform::affine_mask(sel, t, c, 0);
             return Ok((true, Some(moved)));
         }
@@ -1130,11 +1180,13 @@ fn transform_layer(
         }
         l.text = None;
     }
+    let was_deep = l.is_deep();
     match &mut l.content {
         Content::Pixels { img, alpha } => {
             let (ni, na) = crate::ops::transform::affine_layer(img, alpha, t, c);
             *img = ni;
             *alpha = na;
+            l.keep_depth(was_deep);
             true
         }
         Content::Adjustment { .. } | Content::Group => l.mask.is_some(),
@@ -1155,7 +1207,15 @@ impl Stack {
         {
             return false;
         }
-        let img = self.flattened();
+        // L-113: flattened at 16 bits when any layer is.
+        let deep = self.is_deep().then(|| {
+            let (v, _) = self.composite_16(true);
+            crate::depth::Deep::from_u16(self.w, self.h, &v)
+        });
+        let img = match &deep {
+            Some((img, _)) => img.clone(),
+            None => self.flattened(),
+        };
         let id = self.next;
         self.next += 1;
         *self = Stack {
@@ -1164,6 +1224,7 @@ impl Stack {
             ..Stack::new(img)
         };
         self.layers[0].id = id;
+        self.layers[0].deep = deep.map(|(_, d)| d);
         true
     }
 
@@ -1198,8 +1259,13 @@ impl Stack {
         }
     }
 
-    /// The visible result over white (for export and agents).
+    /// The visible result over white (for export and agents). With a 16-bit
+    /// layer, the 16-bit result rounded to levels (L-113).
     pub fn flattened(&self) -> Image {
+        if self.is_deep() {
+            let (v, _) = self.composite_16(true);
+            return rounded(self.w, self.h, &v);
+        }
         self.composite_over(None, self.full(), false)
     }
 
@@ -1240,17 +1306,16 @@ impl Stack {
     /// Composites every visible layer: color (straight, not
     /// premultiplied) and coverage.
     pub fn composite_rgba(&self, active_override: Option<&Image>) -> (Image, Mask) {
+        if active_override.is_none() && self.is_deep() {
+            let (v, alpha) = self.composite_16(false);
+            return (rounded(self.w, self.h, &v), alpha);
+        }
         self.composite_region(active_override, self.full())
     }
 
     /// `composite_rgba` of the rectangle `r` only.
     pub fn composite_region(&self, active_override: Option<&Image>, r: Rect) -> (Image, Mask) {
-        let lut = unit_lut();
-        let n = r.w * r.h;
-        // Premultiplied color and alpha, 0..1.
-        let mut acc = vec![[0f32; 4]; n];
-        let top = self.layers.iter().map(|l| l.depth).min().unwrap_or(0);
-        self.composite_level(&mut acc, 0, self.layers.len(), top, active_override, r, lut);
+        let acc = self.composite_acc(active_override, r, false);
         let mut rgb = Image::new(r.w, r.h, [0, 0, 0]);
         let mut alpha = Mask::empty(r.w, r.h);
         for_rows(&mut rgb.px, r.w, |y, row| {
@@ -1260,6 +1325,112 @@ impl Stack {
                 if a > 0.0 {
                     *p = [0, 1, 2].map(|k| ((c[k] / a).clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
                 }
+            }
+        });
+        for_rows(&mut alpha.data, r.w, |y, row| {
+            for (x, v) in row.iter_mut().enumerate() {
+                *v = (acc[y * r.w + x][3].clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+            }
+        });
+        (rgb, alpha)
+    }
+
+    /// Premultiplied color and coverage of every visible layer, 0..1;
+    /// `deep`: 16-bit layers contribute their fractions (L-110).
+    fn composite_acc(&self, active_override: Option<&Image>, r: Rect, deep: bool) -> Vec<[f32; 4]> {
+        let lut = unit_lut();
+        let n = r.w * r.h;
+        let mut acc = vec![[0f32; 4]; n];
+        let top = self.layers.iter().map(|l| l.depth).min().unwrap_or(0);
+        self.composite_level(
+            &mut acc,
+            0,
+            self.layers.len(),
+            top,
+            active_override,
+            r,
+            lut,
+            deep,
+        );
+        acc
+    }
+
+    /// L-114: every pixel layer (not text) 16-bit or 8-bit; whether any
+    /// layer changed depth.
+    pub fn set_deep(&mut self, deep: bool) -> bool {
+        let mut changed = false;
+        for l in &mut self.layers {
+            let Content::Pixels { img, .. } = &l.content else {
+                continue;
+            };
+            if l.text.is_some() {
+                continue;
+            }
+            match (deep, l.deep.is_some()) {
+                (true, false) => {
+                    l.deep = Some(crate::depth::Deep::exact(img));
+                    changed = true;
+                }
+                (false, true) => {
+                    l.deep = None;
+                    changed = true;
+                }
+                _ => {}
+            }
+        }
+        changed
+    }
+
+    /// L-114: the depth every pixel layer has (not text): `Some(true)` all
+    /// 16-bit, `Some(false)` all 8-bit, `None` a mix.
+    pub fn deep_mode(&self) -> Option<bool> {
+        let mut seen = self
+            .layers
+            .iter()
+            .filter(|l| l.is_pixels() && l.text.is_none())
+            .map(|l| l.deep.is_some());
+        let first = seen.next()?;
+        seen.all(|d| d == first).then_some(first)
+    }
+
+    /// The visible result as straight color and coverage, with the fractions
+    /// when any layer holds 16 bits (L-113).
+    pub fn composite_with_depth(&self) -> (Image, Mask, Option<crate::depth::Deep>) {
+        if !self.is_deep() {
+            let (rgb, alpha) = self.composite_rgba(None);
+            return (rgb, alpha, None);
+        }
+        let (v, alpha) = self.composite_16(false);
+        let (img, deep) = crate::depth::Deep::from_u16(self.w, self.h, &v);
+        (img, alpha, Some(deep))
+    }
+
+    /// L-110: does any layer hold 16 bits?
+    pub fn is_deep(&self) -> bool {
+        self.layers.iter().any(Layer::is_deep)
+    }
+
+    /// L-113: the visible result at 16 bits, straight color and coverage
+    /// (color over white where the picture is transparent, when `over_white`).
+    pub fn composite_16(&self, over_white: bool) -> (Vec<crate::depth::Rgb16>, Mask) {
+        let r = self.full();
+        let acc = self.composite_acc(None, r, true);
+        let mut rgb = vec![[0u16; 3]; acc.len()];
+        let mut alpha = Mask::empty(r.w, r.h);
+        for_rows(&mut rgb, r.w, |y, row| {
+            for (x, p) in row.iter_mut().enumerate() {
+                let c = acc[y * r.w + x];
+                let a = c[3].clamp(0.0, 1.0);
+                *p = [0, 1, 2].map(|k| {
+                    let v = if over_white {
+                        c[k] + (1.0 - a)
+                    } else if a > 0.0 {
+                        c[k] / a
+                    } else {
+                        0.0
+                    };
+                    (v.clamp(0.0, 1.0) * 65535.0 + 0.5) as u16
+                });
             }
         });
         for_rows(&mut alpha.data, r.w, |y, row| {
@@ -1283,6 +1454,7 @@ impl Stack {
         active_override: Option<&Image>,
         r: Rect,
         lut: [f32; 256],
+        deep: bool,
     ) {
         // The units: (bottom, top), the top at this depth.
         let mut units = Vec::new();
@@ -1308,7 +1480,18 @@ impl Stack {
                     let l = &self.layers[t];
                     if l.visible && l.opacity > 0 {
                         let op = l.opacity.min(100) as f32 / 100.0;
-                        self.draw_unit(acc, s, t, active_override, r, lut, l.blend, op, false);
+                        self.draw_unit(
+                            acc,
+                            s,
+                            t,
+                            active_override,
+                            r,
+                            lut,
+                            deep,
+                            l.blend,
+                            op,
+                            false,
+                        );
                     }
                 }
             } else if base.visible && base.opacity > 0 {
@@ -1324,6 +1507,7 @@ impl Stack {
                     active_override,
                     r,
                     lut,
+                    deep,
                     BlendMode::Normal,
                     1.0,
                     false,
@@ -1332,7 +1516,18 @@ impl Stack {
                     let l = &self.layers[t];
                     if l.visible && l.opacity > 0 {
                         let op = l.opacity.min(100) as f32 / 100.0;
-                        self.draw_unit(&mut g, s, t, active_override, r, lut, l.blend, op, true);
+                        self.draw_unit(
+                            &mut g,
+                            s,
+                            t,
+                            active_override,
+                            r,
+                            lut,
+                            deep,
+                            l.blend,
+                            op,
+                            true,
+                        );
                     }
                 }
                 let op = base.opacity.min(100) as f32 / 100.0;
@@ -1364,6 +1559,7 @@ impl Stack {
         active_override: Option<&Image>,
         r: Rect,
         lut: [f32; 256],
+        deep: bool,
         mode: BlendMode,
         op: f32,
         keep: bool,
@@ -1375,7 +1571,7 @@ impl Stack {
             } else {
                 mode
             };
-            self.draw(acc, t, active_override, r, lut, mode, op, keep);
+            self.draw(acc, t, active_override, r, lut, deep, mode, op, keep);
             return;
         }
         let inner = g.depth + 1;
@@ -1388,7 +1584,7 @@ impl Stack {
             // L-100: the contents straight onto what is below, then faded
             // back toward it by the group's opacity and mask.
             let before = (op < 1.0 || mask.is_some()).then(|| acc.to_vec());
-            self.composite_level(acc, s, t, inner, active_override, r, lut);
+            self.composite_level(acc, s, t, inner, active_override, r, lut, deep);
             if let Some(before) = before {
                 for (i, (px, b)) in acc.iter_mut().zip(&before).enumerate() {
                     let f = k(i);
@@ -1402,7 +1598,7 @@ impl Stack {
         // Normal (or another mode): the group drawn on its own, then onto
         // what is below in its mode, opacity and mask.
         let mut own = vec![[0f32; 4]; r.w * r.h];
-        self.composite_level(&mut own, s, t, inner, active_override, r, lut);
+        self.composite_level(&mut own, s, t, inner, active_override, r, lut, deep);
         let mode = if mode == BlendMode::PassThrough {
             BlendMode::Normal
         } else {
@@ -1444,6 +1640,7 @@ impl Stack {
         active_override: Option<&Image>,
         r: Rect,
         lut: [f32; 256],
+        deep: bool,
         mode: BlendMode,
         op: f32,
         keep: bool,
@@ -1452,10 +1649,11 @@ impl Stack {
         let mask = layer.mask.as_ref();
         match &layer.content {
             Content::Pixels { img, alpha } => {
-                let img = match active_override {
-                    Some(o) if li == self.active && o.w == self.w && o.h == self.h => o,
-                    _ => img,
+                let (img, fractions) = match active_override {
+                    Some(o) if li == self.active && o.w == self.w && o.h == self.h => (o, None),
+                    _ => (img, layer.fractions().filter(|_| deep)),
                 };
+                let fractions = fractions.map(|d| &d.lo);
                 for_rows(acc, r.w, |y, row| {
                     let base = (r.y + y) * self.w + r.x;
                     for (x, px) in row.iter_mut().enumerate() {
@@ -1468,7 +1666,12 @@ impl Stack {
                             continue;
                         }
                         let p = img.px[i];
-                        let s = [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]];
+                        let s = match fractions {
+                            // L-110: a 16-bit layer's samples to the last bit.
+                            Some(lo) => [0, 1, 2]
+                                .map(|c| crate::depth::level(p[c], lo[i][c]) * (1.0 / 255.0)),
+                            None => [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]],
+                        };
                         if keep {
                             let a = px[3];
                             if a <= 0.0 {
@@ -1491,19 +1694,47 @@ impl Stack {
                 let Some(operation) = catalog::find(name) else {
                     return;
                 };
-                // What is below, as an image (straight color).
+                // What is below, as an image (straight color); for a 16-bit
+                // stack, with the fractions (L-110).
                 let mut below = Image::new(r.w, r.h, [0, 0, 0]);
-                for_rows(&mut below.px, r.w, |y, row| {
-                    for (x, p) in row.iter_mut().enumerate() {
-                        let c = acc[y * r.w + x];
-                        if c[3] > 0.0 {
-                            *p = [0, 1, 2]
-                                .map(|k| ((c[k] / c[3]).clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                let mut below_lo = deep.then(|| vec![[crate::depth::EXACT; 3]; r.w * r.h]);
+                for (i, p) in below.px.iter_mut().enumerate() {
+                    let c = acc[i];
+                    if c[3] > 0.0 {
+                        let x = [0, 1, 2].map(|k| (c[k] / c[3]).clamp(0.0, 1.0) * 255.0);
+                        match below_lo.as_mut() {
+                            Some(lo) => {
+                                for k in 0..3 {
+                                    (p[k], lo[i][k]) = crate::depth::from_level(x[k]);
+                                }
+                            }
+                            None => *p = x.map(|v| (v + 0.5) as u8),
                         }
                     }
-                });
-                let Some(adjusted) = cached_run(operation, params, &below) else {
-                    return;
+                }
+                let adjusted_lo;
+                let adjusted = match below_lo {
+                    Some(lo) => {
+                        let d = crate::depth::Deep::new(&below, lo);
+                        let at = cached_run(operation, params, &below);
+                        let near = cached_run(operation, params, &crate::depth::neighbor(&below));
+                        let (Some(at), Some(near)) = (at, near) else {
+                            return;
+                        };
+                        if (at.w, at.h) != (r.w, r.h) || (near.w, near.h) != (r.w, r.h) {
+                            return;
+                        }
+                        let (img, deep) = d.merge(&at, &near);
+                        adjusted_lo = Some(deep.lo);
+                        img
+                    }
+                    None => {
+                        adjusted_lo = None;
+                        let Some(adjusted) = cached_run(operation, params, &below) else {
+                            return;
+                        };
+                        adjusted
+                    }
                 };
                 if (adjusted.w, adjusted.h) != (r.w, r.h) {
                     return;
@@ -1525,8 +1756,13 @@ impl Stack {
                         }
                         let a = px[3];
                         let b = [px[0] / a, px[1] / a, px[2] / a];
-                        let p = adjusted.px[y * r.w + x];
-                        let s = [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]];
+                        let j = y * r.w + x;
+                        let p = adjusted.px[j];
+                        let s = match &adjusted_lo {
+                            Some(lo) => [0, 1, 2]
+                                .map(|c| crate::depth::level(p[c], lo[j][c]) * (1.0 / 255.0)),
+                            None => [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]],
+                        };
                         let m = blend_f(mode, b, s);
                         for c in 0..3 {
                             px[c] = (b[c] + (m[c] - b[c]) * k) * a;
@@ -1666,6 +1902,8 @@ pub enum LayerCmd {
     /// L-102: the group at this position opened or closed in Layers (no
     /// History step).
     Fold(usize),
+    /// L-114: Image › Mode: every pixel layer 16-bit (`true`) or 8-bit.
+    SetBits(bool),
     /// A generated picture (docs/requirements/assistant.md, AS-30;
     /// spec/Layers.agda L-90): `img` with coverage `alpha`, placed with
     /// its top left at `at`, as a pixel layer above the active one with a
@@ -1734,6 +1972,8 @@ impl LayerCmd {
             LayerCmd::Group => crate::i18n::n_("Group layers").into(),
             LayerCmd::Ungroup => crate::i18n::n_("Ungroup layers").into(),
             LayerCmd::Fold(_) => crate::i18n::n_("Open or close group").into(),
+            LayerCmd::SetBits(true) => crate::i18n::n_("16 Bits/Channel").into(),
+            LayerCmd::SetBits(false) => crate::i18n::n_("8 Bits/Channel").into(),
         }
     }
 }
@@ -1824,6 +2064,7 @@ impl Stack {
             }
             LayerCmd::Ungroup => self.ungroup(),
             LayerCmd::Fold(k) => self.fold(*k),
+            LayerCmd::SetBits(deep) => self.set_deep(*deep),
             LayerCmd::New => self.new_layer(),
             LayerCmd::Paste { img, alpha } => self.paste_layer(img.clone(), alpha.clone()),
             LayerCmd::Duplicate => self.duplicate(),
@@ -1991,6 +2232,7 @@ impl Stack {
                     clipped: false,
                     depth: 0,
                     expanded: true,
+                    deep: None,
                 };
                 self.push(layer);
                 true
@@ -2146,6 +2388,7 @@ impl Stack {
         if let Content::Pixels { img, .. } = &mut l.content
             && *img != out
         {
+            l.deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &out));
             *img = out;
             changed = true;
             // L-52: a text layer whose pixels change is pixels.
@@ -2167,7 +2410,7 @@ impl Stack {
             return self.add_frame(op, params);
         }
         let params = &catalog::resolve_auto(op, params, &self.flattened())?;
-        self.map_geometry(&|img, bg| {
+        self.map_geometry_with(catalog::keeps_samples(op, params), &|img, bg| {
             let mut p = params.clone();
             if let Some([r, g, b]) = bg
                 && op.params.iter().any(|q| q.name == "background")
@@ -2207,6 +2450,13 @@ impl Stack {
     /// operation's own). Uncovered areas are transparent, except on the
     /// bottom layer (as in Photoshop); masks show them.
     pub fn map_geometry(&mut self, f: &GeometryFn<'_>) -> Result<(), String> {
+        self.map_geometry_with(false, f)
+    }
+
+    /// [`map_geometry`](Self::map_geometry); `exact`: `f` only moves samples
+    /// (a crop, a turn by a quarter), so a 16-bit layer's fractions move with
+    /// them (L-112); else they become exact levels.
+    pub fn map_geometry_with(&mut self, exact: bool, f: &GeometryFn<'_>) -> Result<(), String> {
         let as_image = |m: &Mask| Image {
             w: m.w,
             h: m.h,
@@ -2221,14 +2471,33 @@ impl Stack {
         let (mut w, mut h) = (self.w, self.h);
         for (k, l) in layers.iter_mut().enumerate() {
             if let Content::Pixels { img, alpha } = &mut l.content {
+                let deep = l.deep.take().filter(|d| d.matches(img));
                 let out = f(img, None)?;
                 let a = f(
                     &as_image(alpha),
                     Some(if k == 0 { [255; 3] } else { [0; 3] }),
                 )?;
+                let lo = match &deep {
+                    Some(d) if exact => Some(f(
+                        &Image {
+                            w: img.w,
+                            h: img.h,
+                            px: d.lo.clone(),
+                        },
+                        Some([crate::depth::EXACT; 3]),
+                    )?),
+                    _ => None,
+                };
                 (w, h) = (out.w, out.h);
                 *img = out;
                 *alpha = as_mask(a);
+                l.deep = match (deep, lo) {
+                    (Some(_), Some(lo)) if (lo.w, lo.h) == (img.w, img.h) => {
+                        Some(crate::depth::Deep::new(img, lo.px))
+                    }
+                    (Some(_), _) => Some(crate::depth::Deep::exact(img)),
+                    _ => None,
+                };
             }
             if let Some(m) = &mut l.mask {
                 *m = as_mask(f(&as_image(m), Some([255; 3]))?);
@@ -2264,10 +2533,22 @@ impl Stack {
         }
         let l = &mut self.layers[self.active];
         if let Content::Pixels { img, alpha } = &mut l.content {
+            let deep = l.deep.take().filter(|d| d.matches(img));
             // L-52: painted on, a text layer is pixels.
             if paint_alpha(img, alpha, before, after, w, at) {
                 l.text = None;
             }
+            // L-110: the pixels it laid color on are exact levels.
+            l.deep = deep.map(|mut d| {
+                for y in 0..before.h {
+                    for x in 0..before.w {
+                        if w.data[y * w.w + x] > 0 {
+                            d.lo[(at.1 + y) * img.w + at.0 + x] = [crate::depth::EXACT; 3];
+                        }
+                    }
+                }
+                crate::depth::Deep::new(img, d.lo)
+            });
         }
     }
 
@@ -2310,6 +2591,7 @@ impl Stack {
         let changed = (img.clone(), alpha.clone()) != was;
         if changed {
             l.text = None;
+            l.deep = l.deep.as_ref().and_then(|d| d.after_edit(&was.0, img));
         }
         Ok(changed)
     }
@@ -2375,6 +2657,7 @@ impl Stack {
                 {
                     // Painted on: no longer editable as text.
                     let text = l.text.clone().filter(|_| *img == new);
+                    let deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &new));
                     Layer {
                         id: l.id,
                         name: l.name.clone(),
@@ -2391,6 +2674,7 @@ impl Stack {
                         clipped: l.clipped,
                         depth: l.depth,
                         expanded: l.expanded,
+                        deep,
                     }
                 }
                 _ => l.clone(),
@@ -2406,13 +2690,30 @@ impl Stack {
         }
     }
 
+    /// [`set_active_pixels`](Self::set_active_pixels) with the fractions of
+    /// the new pixels (L-110).
+    pub fn set_active_pixels_deep(
+        &mut self,
+        new: Image,
+        deep: crate::depth::Deep,
+    ) -> Result<(), String> {
+        self.set_active_pixels(new)?;
+        self.layers[self.active].deep = Some(deep);
+        Ok(())
+    }
+
     pub fn set_active_pixels(&mut self, new: Image) -> Result<(), String> {
-        match &mut self.active_layer_mut().content {
+        let at = self.active;
+        let l = &mut self.layers[at];
+        match &mut l.content {
             Content::Pixels { img, .. } if (img.w, img.h) == (new.w, new.h) => {
                 if *img != new {
+                    // L-110: the pixels the edit left alone keep their
+                    // fractions, the others are exact levels.
+                    l.deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &new));
                     *img = new;
                     // Painted on: no longer editable as text.
-                    self.layers[self.active].text = None;
+                    l.text = None;
                 }
                 Ok(())
             }
@@ -2549,6 +2850,18 @@ fn cached_run(
         }
     }
     Some(out)
+}
+
+/// 16-bit samples rounded to levels.
+fn rounded(w: usize, h: usize, v: &[crate::depth::Rgb16]) -> Image {
+    Image {
+        w,
+        h,
+        px: v
+            .iter()
+            .map(|p| p.map(|c| ((c as u32 * 255 + 32767) / 65535) as u8))
+            .collect(),
+    }
 }
 
 /// v/255 for every byte.

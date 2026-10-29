@@ -251,6 +251,20 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   is simpler and is revisited if users ask)**; changes iff anything
   differs. Nothing else in the stack changes.
 
+### Bits per channel
+
+- **L-114 Image › Mode: 8 or 16 bits per channel** (Photoshop's names:
+  "8 Bits/Channel", "16 Bits/Channel"): 16 makes every pixel layer 16-bit,
+  its samples exactly what they were; 8 makes every pixel layer 8-bit (the
+  samples rounded to levels). A text, adjustment or group layer has no depth
+  of its own. It is a history step iff some layer changes depth (L-3), and
+  Undo gives the fractions back. A new image, a pasted picture and a new
+  layer are 8-bit; opening a 16-bit PNG or TIFF gives a 16-bit layer
+  (formats.md F-7). The tick in the menu is on the depth that every pixel
+  layer has; with a mix, neither is ticked. The spec has the depth of a
+  layer and this event (`set-depth`), and how merging, duplicating and
+  flattening carry it (L-113); the values are outside it.
+
 ## Outside the formal spec (unit-tested)
 
 Pixel and mask values, compositing (blend formulas, opacity, masks), text
@@ -270,3 +284,37 @@ open per psd-adjustments.md and the PSD reader's tests).
   layer blurred with a light one. Fills are not filters: they put color where
   there was none. (Transparency itself is not blurred: its edge stays as
   cut.)
+
+- **L-110 A pixel layer may hold 16 bits per color channel.** Its samples
+  are kept to 1 part in 65,535 (a 16-bit sample read in and written out is
+  within 1 of itself, and an 8-bit picture made 16-bit is exact). Coverage
+  and masks stay 8-bit. The 8-bit picture (what the screen and the filters
+  see) is each sample cut down to its level, and a byte of fraction per
+  sample rides with it; the other formats get the result rounded to levels.
+  Mixed stacks composite in floating point, each layer at its own depth.
+- **L-111 Operations keep the bits.** Every pixel operation, from the
+  panels, the prompt bar, the agent tools or an adjustment layer, run on a
+  16-bit layer gives a 16-bit layer, and Undo restores it. The operation
+  runs on the picture and on the picture one level up, and the two results
+  are taken together, each sample as far between them as its fraction:
+  tone operations (levels, curves, brightness, gamma) come out exact to the
+  last bit (a strong stretch of a smooth gradient has no bands), the rest
+  keep what they leave alone, and an operation that sets itself by the
+  picture's own histogram (auto levels, equalize) gives its 8-bit result. Painting, fills and healing lay 8-bit colors, exact
+  levels, where they paint and keep the fractions elsewhere. An adjustment
+  layer over a 16-bit layer computes at 16 bits.
+- **L-112 Geometry.** A move by whole pixels, a crop, a flip and a turn by
+  a quarter carry every bit. Anything that resamples (resize, turning by
+  another angle, a transform, perspective, enlarge) works at 8-bit
+  precision: the layer stays 16-bit, its samples the new levels. Border,
+  canvas size and the frame do the same.
+- **L-113 Compositing and saving.** Merge down, Merge group and Flatten give
+  a 16-bit layer when any layer they combine is 16-bit. Export to PNG and
+  TIFF writes 16 bits per channel when any visible layer is 16-bit, with
+  coverage when the picture has any (not when the export is scaled,
+  sharpened or watermarked: those are 8-bit); every other format writes 8
+  bits, as before. OpenRaster keeps each layer as a PNG at its own depth. Photoshop
+  files are written at 8 bits. Opening a PNG or TIFF with a profile
+  converts it to sRGB at 16 bits (formats.md F-4). A 16-bit stack in
+  memory is 6 bytes a pixel for the color against 3 (24 megapixels: 144
+  MB), and Undo counts it.

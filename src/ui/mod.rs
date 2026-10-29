@@ -515,6 +515,8 @@ struct Job {
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 enum Output {
     Pixels(Image),
+    /// L-111: a 16-bit layer's new pixels with their fractions.
+    PixelsDeep(Image, crate::depth::Deep),
     Layers(Stack),
     /// A new selection (from a model), combined with the current one.
     Selection(Mask, crate::engine::Combine),
@@ -924,6 +926,25 @@ fn image_texture_with(
     let img = &*doc::for_texture(img, ctx.input(|i| i.max_texture_side));
     let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
     ctx.load_texture(name, ColorImage::from_rgb([img.w, img.h], &raw), opts)
+}
+
+/// A task's result as a job's output: pixels, or a 16-bit layer's pixels
+/// with their fractions (L-111), and the random generator's state if the
+/// task made one.
+fn pixels_output(
+    out: crate::engine::work::Output,
+    rng: Option<u32>,
+) -> Result<(Output, Option<u32>), String> {
+    use crate::engine::work::Output as W;
+    match out {
+        W::Image(i) => Ok((Output::Pixels(i), None)),
+        W::Classic(i, s) => Ok((Output::Pixels(i), Some(s))),
+        W::Deep(i, lo, s) => {
+            let deep = crate::depth::Deep::new(&i, lo.px);
+            Ok((Output::PixelsDeep(i, deep), s.or(rng)))
+        }
+        _ => Err("not a picture".to_string()),
+    }
 }
 
 /// The active layer's new pixels; a fill on a transparent layer also lays
@@ -2897,7 +2918,7 @@ impl App {
         // Filters must not mix in the color under transparent pixels (not
         // for fills, which put color there).
         let hidden = d.stack.active_alpha().filter(|_| fill.is_none()).cloned();
-        let input = self.classic_input(
+        let mut input = self.classic_input(
             cmd,
             &params,
             &chosen,
@@ -2906,6 +2927,14 @@ impl App {
             d.img.clone(),
             hidden.as_ref(),
         );
+        // L-111.
+        if fill.is_none()
+            && let Some(lo) = d.deep_lo()
+        {
+            input
+                .images
+                .insert(crate::engine::work::DEEP_LO.to_string(), lo);
+        }
         let ctx = self.egui.clone();
         let Some(d) = self.docs.get_mut(self.active) else {
             return;
@@ -2914,12 +2943,8 @@ impl App {
             d.push_undo(title);
         }
         let rx = platform::run_task(input, platform::Lane::Job, &ctx, |r| {
-            r.and_then(|o| match o {
-                crate::engine::work::Output::Classic(img, s) => {
-                    Ok((Output::Pixels(img), LcgRand::from_state(s)))
-                }
-                _ => Err("not a picture".to_string()),
-            })
+            let (out, state) = r.and_then(|o| pixels_output(o, None))?;
+            Ok((out, LcgRand::from_state(state.unwrap_or_default())))
         });
         self.job = Some(Job {
             reopen: None,
@@ -2939,7 +2964,7 @@ impl App {
         &mut self,
         title: &'static str,
         fill: Option<Mask>,
-        f: impl FnOnce(Image, LcgRand) -> Result<(Image, LcgRand), String> + Send + 'static,
+        f: impl FnOnce(Image, LcgRand) -> Result<(Image, LcgRand), String> + Clone + Send + 'static,
     ) {
         self.run_job_labeled(title, None, fill, f)
     }
@@ -2951,7 +2976,7 @@ impl App {
         title: &'static str,
         history: Option<String>,
         fill: Option<Mask>,
-        f: impl FnOnce(Image, LcgRand) -> Result<(Image, LcgRand), String> + Send + 'static,
+        f: impl FnOnce(Image, LcgRand) -> Result<(Image, LcgRand), String> + Clone + Send + 'static,
     ) {
         let backup = self.tools.backup;
         let Some(d) = self.docs.get_mut(self.active) else {
@@ -2966,34 +2991,50 @@ impl App {
         }
         let recorded = backup;
         let src = d.img.clone();
+        // L-111: on a 16-bit layer it runs on the picture and on its
+        // neighbor, and the two results are taken together.
+        let deep = d
+            .stack
+            .active_layer()
+            .fractions()
+            .filter(|_| fill.is_none())
+            .cloned();
         // Filters must not mix in the color under transparent pixels (not
         // for fills, which put color there).
-        let hidden = d
-            .stack
-            .active_alpha()
-            .filter(|_| fill.is_none())
-            .cloned()
-            .map(|a| (src.clone(), a));
+        let hidden = d.stack.active_alpha().filter(|_| fill.is_none()).cloned();
         let rng = self.rng.clone();
         let rx = platform::spawn(move || {
-            let (src, restore) = match hidden {
-                Some((orig, a)) => match crate::engine::layers::bleed_hidden(&orig, &a) {
-                    Some(b) => (b, Some((orig, a))),
-                    None => (src, None),
-                },
-                None => (src, None),
-            };
+            let run =
+                |src: Image, f: &dyn Fn(Image, LcgRand) -> Result<(Image, LcgRand), String>| {
+                    let (src, restore) = match hidden.clone() {
+                        Some(a) => match crate::engine::layers::bleed_hidden(&src, &a) {
+                            Some(b) => (b, Some((src, a))),
+                            None => (src, None),
+                        },
+                        None => (src, None),
+                    };
+                    f(src, rng.clone()).map(|(mut out, r)| {
+                        if let Some((orig, a)) = &restore {
+                            crate::engine::layers::restore_hidden(&mut out, orig, a);
+                        }
+                        (out, r)
+                    })
+                };
             // A panic in an operation must not take the program down.
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                f(src, rng).map(|(mut out, r)| {
-                    if let Some((orig, a)) = &restore {
-                        crate::engine::layers::restore_hidden(&mut out, orig, a);
-                    }
-                    (out, r)
-                })
+                let once = f.clone();
+                let first = run(src.clone(), &move |i, r| once.clone()(i, r))?;
+                let Some(d) = &deep else {
+                    return Ok((Output::Pixels(first.0), first.1));
+                };
+                let near = run(crate::depth::neighbor(&src), &move |i, r| f.clone()(i, r))?;
+                if (first.0.w, first.0.h) != (near.0.w, near.0.h) {
+                    return Ok((Output::Pixels(first.0), first.1));
+                }
+                let (img, merged) = d.merge(&first.0, &near.0);
+                Ok((Output::PixelsDeep(img, merged), first.1))
             }))
             .unwrap_or_else(|_| Err("Unknown error.".to_string()))
-            .map(|(i, r)| (Output::Pixels(i), r))
         });
         self.job = Some(Job {
             reopen: None,
@@ -3135,6 +3176,12 @@ impl App {
                             match out {
                                 Output::Pixels(img) => {
                                     commit_pixels(d, img, fill);
+                                    if let Some(c) = &clear {
+                                        d.clear_alpha(c);
+                                    }
+                                }
+                                Output::PixelsDeep(img, deep) => {
+                                    d.set_image_deep(img, deep);
                                     if let Some(c) = &clear {
                                         d.clear_alpha(c);
                                     }
@@ -4947,6 +4994,14 @@ impl App {
         // Filters must not mix in the color under transparent pixels (not
         // for fills, which put color there).
         let alpha = d.stack.active_alpha().filter(|_| fill.is_none()).cloned();
+        let mut images = images;
+        if fill.is_none() {
+            // L-111.
+            images.extend(
+                d.deep_lo()
+                    .map(|lo| (crate::engine::work::DEEP_LO.to_string(), lo)),
+            );
+        }
         let input = crate::engine::work::Input {
             task,
             img: d.img.clone(),
@@ -4957,8 +5012,8 @@ impl App {
         };
         let rng = self.rng.clone();
         let rx = platform::run_task(input, platform::Lane::Job, &ctx, move |r| {
-            r.and_then(crate::engine::work::Output::image)
-                .map(|i| (Output::Pixels(i), rng))
+            let (out, state) = r.and_then(|o| pixels_output(o, None))?;
+            Ok((out, state.map_or(rng.clone(), LcgRand::from_state)))
         });
         self.job = Some(Job {
             reopen: None,
@@ -4987,7 +5042,12 @@ impl App {
             && self
                 .docs
                 .get(self.active)
-                .is_some_and(|d| d.id == self.preview.doc && d.version == self.preview.version);
+                // L-111: the preview is 8 bits; a 16-bit layer runs again.
+                .is_some_and(|d| {
+                    d.id == self.preview.doc
+                        && d.version == self.preview.version
+                        && d.stack.active_layer().deep.is_none()
+                });
         if ready {
             self.record_catalog(op.name, &params, self.next_mix);
             self.next_mix = Mix::default();
@@ -5026,10 +5086,11 @@ impl App {
         let ready = self.preview.img.is_some()
             && self.preview.key == key
             && self.tools.tool != Tool::Brush
-            && self
-                .docs
-                .get(self.active)
-                .is_some_and(|d| d.id == self.preview.doc && d.version == self.preview.version)
+            && self.docs.get(self.active).is_some_and(|d| {
+                d.id == self.preview.doc
+                    && d.version == self.preview.version
+                    && d.stack.active_layer().deep.is_none()
+            })
             && apply::has_preview(cmd)
             && !(apply::is_fragment_op(cmd) && self.selection().is_some());
         if ready {
@@ -5190,6 +5251,8 @@ impl App {
                         item(ui, tr("Exit"), None, Cmd::Exit, true, &mut chosen);
                     }
                 });
+                // L-114: Image › Mode.
+                let mut depth_cmd: Option<LayerCmd> = None;
                 for (title, items) in commands::image_menus() {
                     ui.menu_button(tr(title), |ui| {
                         ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
@@ -5303,6 +5366,20 @@ impl App {
                             }
                             if title == "Image" {
                                 ui.separator();
+                                let depth = self.docs.get(self.active).and_then(|d| d.stack.deep_mode());
+                                ui.menu_button(tr("Mode"), |ui| {
+                                    for (deep, label) in
+                                        [(false, tr("8 Bits/Channel")), (true, tr("16 Bits/Channel"))]
+                                    {
+                                        if ui
+                                            .add(egui::Button::new(label).selected(depth == Some(deep)))
+                                            .clicked()
+                                        {
+                                            depth_cmd = Some(LayerCmd::SetBits(deep));
+                                            ui.close();
+                                        }
+                                    }
+                                });
                                 ui.menu_button(tr("Combine with another image"), |ui| {
                                     chosen_op = chosen_op.or(catalog_ui::menu_items(
                                         ui,
@@ -5414,6 +5491,9 @@ impl App {
                             }
                         });
                     });
+                }
+                if let Some(c) = depth_cmd {
+                    self.layer_cmd(c);
                 }
                 let mut layer_cmd: Option<LayerCmd> = None;
                 #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
@@ -7870,6 +7950,9 @@ pub struct Observed {
     pub layers: Vec<String>,
     /// L-100: how many groups each layer is inside.
     pub layer_depths: Vec<u8>,
+    /// L-114: the bits per channel of the active image's pixel layers
+    /// (8 or 16; 0 for a mix).
+    pub bits: u8,
     pub active_layer: usize,
     pub message: Option<String>,
     /// The status bar's good news (UX-2).
@@ -8025,6 +8108,11 @@ impl App {
             layer_depths: d
                 .map(|d| d.stack.layers.iter().map(|l| l.depth).collect())
                 .unwrap_or_default(),
+            bits: d.map_or(8, |d| match d.stack.deep_mode() {
+                Some(true) => 16,
+                Some(false) => 8,
+                None => 0,
+            }),
             active_layer: d.map_or(0, |d| d.stack.active),
             message: self.message.clone(),
             notice: self.notice.as_ref().map(|(m, _)| m.clone()),
@@ -8230,6 +8318,16 @@ impl App {
     pub fn pixel(&self, x: usize, y: usize) -> Option<[u8; 3]> {
         let d = self.docs.get(self.active)?;
         (x < d.img.w && y < d.img.h).then(|| d.composite().get(x, y))
+    }
+
+    /// A sample of the visible result at 16 bits (L-113).
+    pub fn pixel16(&self, x: usize, y: usize) -> Option<[u16; 3]> {
+        let d = self.docs.get(self.active)?;
+        if x >= d.stack.w || y >= d.stack.h {
+            return None;
+        }
+        let (v, _) = d.current_stack().composite_16(true);
+        Some(v[y * d.stack.w + x])
     }
 }
 

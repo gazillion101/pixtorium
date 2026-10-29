@@ -35,6 +35,8 @@ enum Prior {
         layer: u64,
         img: Image,
         alpha: Option<Mask>,
+        /// L-110: a 16-bit layer's fractions.
+        deep: Option<crate::depth::Deep>,
     },
     Selection(Option<Selection>),
     /// The whole stack, with the selection it had (a step that
@@ -51,8 +53,12 @@ impl Prior {
 
     fn bytes(&self) -> usize {
         match self {
-            Prior::Pixels { img, alpha, .. } => {
-                img.px.len() * 3 + alpha.as_ref().map_or(0, |a| a.data.len())
+            Prior::Pixels {
+                img, alpha, deep, ..
+            } => {
+                img.px.len() * 3
+                    + alpha.as_ref().map_or(0, |a| a.data.len())
+                    + deep.as_ref().map_or(0, crate::depth::Deep::bytes)
             }
             Prior::Selection(s) => s.as_ref().map_or(0, |s| s.mask.data.len()),
             Prior::Stack(s, _) => s.bytes(),
@@ -294,6 +300,7 @@ impl Doc {
             layer: self.stack.active_layer().id,
             img: self.img.clone(),
             alpha,
+            deep: self.stack.active_layer().fractions().cloned(),
         };
         self.record(label, prior);
     }
@@ -508,28 +515,41 @@ impl Doc {
                 if clear.is_some() && !self.stack.can_clear() {
                     return Err(catalog::NO_TRANSPARENT_INTERIOR.into());
                 }
-                // Filters must not mix in the color under transparent pixels.
-                let bled = self
-                    .stack
-                    .active_alpha()
-                    .filter(|_| !crate::engine::is_fill(op))
-                    .and_then(|a| crate::engine::layers::bleed_hidden(&self.img, a));
-                let mut out = catalog::run(
-                    op,
-                    params,
-                    bled.as_ref().unwrap_or(&self.img),
-                    selection,
-                    images,
-                )?;
-                if bled.is_some()
-                    && let Some(a) = self.stack.active_alpha()
-                {
-                    crate::engine::layers::restore_hidden(&mut out, &self.img, a);
-                }
-                // Blended onto the picture as the panel's Blend says.
-                if !mix.is_plain() {
-                    out = mix.apply(&self.img, out);
-                }
+                // Filters must not mix in the color under transparent pixels,
+                // and the result is blended onto the picture as the panel's
+                // Blend says.
+                let process = |src: &Image| -> Result<Image, String> {
+                    let bled = self
+                        .stack
+                        .active_alpha()
+                        .filter(|_| !crate::engine::is_fill(op))
+                        .and_then(|a| crate::engine::layers::bleed_hidden(src, a));
+                    let mut out =
+                        catalog::run(op, params, bled.as_ref().unwrap_or(src), selection, images)?;
+                    if bled.is_some()
+                        && let Some(a) = self.stack.active_alpha()
+                    {
+                        crate::engine::layers::restore_hidden(&mut out, src, a);
+                    }
+                    if !mix.is_plain() {
+                        out = mix.apply(src, out);
+                    }
+                    Ok(out)
+                };
+                // L-111: on a 16-bit layer it runs on the picture and on the
+                // picture one level up, and the two results are taken together.
+                let deep = self
+                    .deep_fractions()
+                    .filter(|_| !crate::engine::is_fill(op));
+                let (out, merged) = match &deep {
+                    Some(d) => {
+                        let at = process(&self.img)?;
+                        let near = process(&crate::depth::neighbor(&self.img))?;
+                        let (img, dp) = d.merge(&at, &near);
+                        (img, Some(dp))
+                    }
+                    None => (process(&self.img)?, None),
+                };
                 if backup {
                     self.push_undo(op.title);
                 }
@@ -543,6 +563,8 @@ impl Doc {
                     self.paint_alpha(&before, &out, &cover, (0, 0));
                     let painted = self.img.clone();
                     self.set_image(painted);
+                } else if let Some(dp) = merged {
+                    self.set_image_deep(out, dp);
                 } else {
                     self.set_image(out);
                 }
@@ -789,13 +811,25 @@ impl Doc {
     /// Swap `prior` in, returning what it replaced.
     fn restore(&mut self, prior: Prior) -> Prior {
         match prior {
-            Prior::Pixels { layer, img, alpha } => {
+            Prior::Pixels {
+                layer,
+                img,
+                alpha,
+                deep,
+            } => {
                 self.sync_out();
                 let Some(k) = self.stack.layers.iter().position(|l| l.id == layer) else {
                     // Cannot happen: a layer's removal is itself a step.
-                    return Prior::Pixels { layer, img, alpha };
+                    return Prior::Pixels {
+                        layer,
+                        img,
+                        alpha,
+                        deep,
+                    };
                 };
-                let (old_img, old_alpha) = match &mut self.stack.layers[k].content {
+                let layer_ref = &mut self.stack.layers[k];
+                let old_deep = layer_ref.fractions().cloned();
+                let (old_img, old_alpha) = match &mut layer_ref.content {
                     Content::Pixels { img: i, alpha: a } => {
                         let oi = std::mem::replace(i, img);
                         let oa = match alpha {
@@ -806,12 +840,14 @@ impl Doc {
                     }
                     Content::Adjustment { .. } | Content::Group => (img, alpha),
                 };
+                layer_ref.deep = deep;
                 self.sync_in();
                 self.after_replace();
                 Prior::Pixels {
                     layer,
                     img: old_img,
                     alpha: old_alpha,
+                    deep: old_deep,
                 }
             }
             Prior::Selection(sel) => Prior::Selection(std::mem::replace(&mut self.selection, sel)),
@@ -943,6 +979,31 @@ impl Doc {
         }
         self.img = img;
         self.after_replace();
+    }
+
+    /// L-111: the fractions of the active layer's pixels, as a picture, when
+    /// it is a 16-bit layer and its pixels are the checked-out ones.
+    pub fn deep_lo(&self) -> Option<Image> {
+        self.deep_fractions().map(|d| Image {
+            w: self.img.w,
+            h: self.img.h,
+            px: d.lo,
+        })
+    }
+
+    /// The active layer's fractions, when it is a 16-bit layer whose pixels
+    /// are the checked-out ones.
+    fn deep_fractions(&self) -> Option<crate::depth::Deep> {
+        let d = self.stack.active_layer().fractions()?;
+        (self.stack.active_pixels() == Some(&self.img)).then(|| d.clone())
+    }
+
+    /// [`set_image`](Self::set_image) for a 16-bit layer's new pixels.
+    pub fn set_image_deep(&mut self, img: Image, deep: crate::depth::Deep) {
+        self.set_image(img.clone());
+        if self.active_is_pixels() && (img.w, img.h) == (self.stack.w, self.stack.h) {
+            let _ = self.stack.set_active_pixels_deep(img, deep);
+        }
     }
 
     fn after_replace(&mut self) {

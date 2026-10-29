@@ -199,6 +199,24 @@ impl ToSrgb {
         })
     }
 
+    /// A 16-bit sample's stored value to linear light, between the table's
+    /// entries.
+    fn linear16(&self, c: usize, v: u16) -> f32 {
+        let x = v as f32 * (255.0 / 65535.0);
+        let k = (x as usize).min(254);
+        let t = x - k as f32;
+        self.linear[c][k] + (self.linear[c][k + 1] - self.linear[c][k]) * t
+    }
+
+    /// A 16-bit sample converted to sRGB.
+    pub fn pixel16(&self, rgb: [u16; 3]) -> [u16; 3] {
+        let l = [0, 1, 2].map(|c| self.linear16(c, rgb[c]));
+        std::array::from_fn(|i| {
+            let v = self.m[i][0] * l[0] + self.m[i][1] * l[1] + self.m[i][2] * l[2];
+            (srgb_encode(v as f64) * 65535.0).round() as u16
+        })
+    }
+
     /// The picture in sRGB (transparency kept).
     pub fn apply(&self, img: DynamicImage) -> DynamicImage {
         let mut rgba = img.to_rgba8();
@@ -403,6 +421,33 @@ mod tests {
         let mut gray = profile(SRGB, 0.0);
         gray[16..20].copy_from_slice(b"GRAY");
         assert!(ToSrgb::from_profile(&gray).is_none());
+    }
+
+    /// L-110: the conversion is done at 16 bits: a ramp of 16-bit steps
+    /// stays smooth, and agrees with the 8-bit conversion.
+    #[test]
+    fn a_profile_is_applied_at_16_bits() {
+        let t = ToSrgb::from_profile(&profile(ADOBE_RGB, 2.19921875)).expect("not sRGB");
+        let mut distinct = std::collections::BTreeSet::new();
+        for v in 20_000..20_600u16 {
+            distinct.insert(t.pixel16([v, 30_000, 40_000])[0]);
+        }
+        // 600 input steps stay distinct; 8 bits would give a handful.
+        assert!(distinct.len() > 400, "{}", distinct.len());
+        for c in [
+            [20_000u16, 30_000, 40_000],
+            [257, 257 * 200, 65535],
+            [0, 0, 0],
+        ] {
+            let eight = t.pixel(c.map(|v| (v as u32 * 255 / 65535) as u8));
+            let wide = t.pixel16(c).map(|v| v / 257);
+            for k in 0..3 {
+                assert!(
+                    (eight[k] as i32 - wide[k] as i32).abs() <= 2,
+                    "{c:?} {eight:?} {wide:?}"
+                );
+            }
+        }
     }
 
     #[test]

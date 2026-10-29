@@ -273,42 +273,63 @@ impl Document {
                         "the active layer is an adjustment layer: {pick}; or change the adjustment with layer {{action: set_adjustment, parameters: {{...}}}}"
                     )
                 })?;
-                // Filters must not mix in the color under transparent pixels.
-                let bled = self
-                    .stack
-                    .active_alpha()
-                    .filter(|_| !is_fill(op))
-                    .and_then(|a| layers::bleed_hidden(img, a));
-                // The picture as it was is copied only when it is needed
-                // (for a fill, and to put the hidden colors back): a 24 MP
-                // picture is 72 MB a copy.
                 let fill = is_fill(op);
-                let before_px = (fill || bled.is_some() || !mix.is_plain()).then(|| img.clone());
-                let mut out = catalog::run(
-                    op,
-                    params,
-                    bled.as_ref().unwrap_or(img),
-                    self.selection.as_ref(),
-                    images,
-                )?;
-                if let (Some(_), Some(a), Some(orig)) =
-                    (&bled, self.stack.active_alpha(), &before_px)
-                {
-                    layers::restore_hidden(&mut out, orig, a);
-                }
-                // Blended onto the picture as the panel's Blend says.
-                if let Some(orig) = before_px.as_ref().filter(|_| !mix.is_plain()) {
-                    out = mix.apply(orig, out);
-                }
-                if fill {
-                    self.stack.set_active_pixels(out.clone())?;
-                    let (w, h) = self.size();
-                    let cover = catalog::fill_cover(op, params, self.selection.as_ref(), w, h);
-                    if let Some(orig) = &before_px {
-                        self.stack.paint_alpha(orig, &out, &cover, (0, 0));
+                // The operation on a picture: filters must not mix in the
+                // color under transparent pixels, and the result is blended
+                // onto the picture as the panel's Blend says. The picture as
+                // it was is copied only when it is needed (for a fill, and
+                // to put the hidden colors back): a 24 MP picture is 72 MB a
+                // copy.
+                let process = |src: &Image| -> Result<(Image, Option<Image>), String> {
+                    let bled = self
+                        .stack
+                        .active_alpha()
+                        .filter(|_| !fill)
+                        .and_then(|a| layers::bleed_hidden(src, a));
+                    let before_px =
+                        (fill || bled.is_some() || !mix.is_plain()).then(|| src.clone());
+                    let mut out = catalog::run(
+                        op,
+                        params,
+                        bled.as_ref().unwrap_or(src),
+                        self.selection.as_ref(),
+                        images,
+                    )?;
+                    if let (Some(_), Some(a), Some(orig)) =
+                        (&bled, self.stack.active_alpha(), &before_px)
+                    {
+                        layers::restore_hidden(&mut out, orig, a);
                     }
+                    if let Some(orig) = before_px.as_ref().filter(|_| !mix.is_plain()) {
+                        out = mix.apply(orig, out);
+                    }
+                    Ok((out, before_px))
+                };
+                // L-111: a 16-bit layer's operation runs on its picture and
+                // on the picture one level toward each fraction, and the two
+                // results are taken together, so the fractions go through.
+                let deep_out = match self.stack.active_layer().fractions().filter(|_| !fill) {
+                    Some(d) => {
+                        let (at, _) = process(img)?;
+                        let (near, _) = process(&crate::depth::neighbor(img))?;
+                        Some(d.merge(&at, &near))
+                    }
+                    None => None,
+                };
+                if let Some((out, deep)) = deep_out {
+                    self.stack.set_active_pixels_deep(out, deep)?;
                 } else {
-                    self.stack.set_active_pixels(out)?;
+                    let (out, before_px) = process(img)?;
+                    if fill {
+                        self.stack.set_active_pixels(out.clone())?;
+                        let (w, h) = self.size();
+                        let cover = catalog::fill_cover(op, params, self.selection.as_ref(), w, h);
+                        if let Some(orig) = &before_px {
+                            self.stack.paint_alpha(orig, &out, &cover, (0, 0));
+                        }
+                    } else {
+                        self.stack.set_active_pixels(out)?;
+                    }
                 }
                 if let Some(c) = &clear {
                     self.stack.clear_active(Some(c))?;
@@ -1096,5 +1117,375 @@ mod modify_tests {
         );
         assert_eq!(Modify::parse("smooth"), Some(Modify::Smooth));
         assert_eq!(Modify::Border.label(8), "Border selection by 8 px");
+    }
+}
+
+#[cfg(test)]
+mod deep_tests {
+    use super::*;
+    use crate::depth::{Deep, Rgb16};
+    use layers::Content;
+    use serde_json::json;
+
+    /// A document whose only layer holds `v` at 16 bits.
+    fn deep_doc(w: usize, h: usize, v: &[Rgb16]) -> Document {
+        let (img, deep) = Deep::from_u16(w, h, v);
+        let mut doc = Document::new(img, None);
+        doc.stack.layers[0].deep = Some(deep);
+        doc
+    }
+
+    fn samples(doc: &Document) -> Vec<Rgb16> {
+        let l = &doc.stack.layers[doc.stack.active];
+        let Content::Pixels { img, .. } = &l.content else {
+            panic!("pixels")
+        };
+        l.fractions().expect("a 16-bit layer").to_u16(img)
+    }
+
+    /// Every 16-bit step of a ramp between levels 60 and 100.
+    fn ramp(n: usize) -> Vec<Rgb16> {
+        (0..n)
+            .map(|i| {
+                let v = (60.0 * 257.0 + (40.0 * 257.0) * i as f64 / (n - 1) as f64) as u16;
+                [v; 3]
+            })
+            .collect()
+    }
+
+    fn levels(black: i64, white: i64) -> Map<String, Value> {
+        json!({"in_black": black, "in_white": white})
+            .as_object()
+            .unwrap()
+            .clone()
+    }
+
+    /// L-111: a strong stretch of a smooth 16-bit ramp has no bands; the
+    /// same stretch of its 8-bit copy has one band a level.
+    #[test]
+    fn a_strong_stretch_of_a_16_bit_ramp_has_no_bands() {
+        let n = 4096;
+        let mut doc = deep_doc(n, 1, &ramp(n));
+        let mut eight = Document::new(doc.composite(), None);
+        let none = catalog::Images::new();
+        doc.apply("levels", &levels(60, 100), &none, blend::Mix::default())
+            .unwrap();
+        eight
+            .apply("levels", &levels(60, 100), &none, blend::Mix::default())
+            .unwrap();
+        let out = samples(&doc);
+        let mut distinct: Vec<u16> = out.iter().map(|p| p[0]).collect();
+        distinct.dedup();
+        let mut bands: Vec<u8> = eight.composite().px.iter().map(|p| p[0]).collect();
+        bands.dedup();
+        assert!(bands.len() <= 41, "{}", bands.len());
+        assert!(distinct.len() > 2000, "{} steps", distinct.len());
+        // Monotone, and within a level of the exact curve.
+        for (i, w) in out.windows(2).enumerate() {
+            assert!(w[0][0] <= w[1][0], "step {i}");
+        }
+        for (i, p) in out.iter().enumerate() {
+            let x = ramp(n)[i][0] as f64 / 257.0;
+            let want = ((x - 60.0) / 40.0 * 255.0).clamp(0.0, 255.0) * 257.0;
+            assert!(
+                (p[0] as f64 - want).abs() <= 257.0,
+                "{i}: {} vs {want}",
+                p[0]
+            );
+        }
+        // The layer's 8-bit picture is the 16-bit samples cut down to
+        // levels; the visible result is them rounded.
+        let Content::Pixels { img, .. } = &doc.stack.layers[0].content else {
+            panic!("pixels")
+        };
+        for ((px, s), shown) in img.px.iter().zip(&out).zip(&doc.composite().px) {
+            assert_eq!(px[0] as u32, s[0] as u32 / 257);
+            assert_eq!(shown[0] as u32, (s[0] as u32 * 255 + 32767) / 65535);
+        }
+    }
+
+    /// L-111: Undo and Redo give the fractions back.
+    #[test]
+    fn undo_and_redo_restore_the_fractions() {
+        let n = 512;
+        let mut doc = deep_doc(n, 1, &ramp(n));
+        let before = samples(&doc);
+        let none = catalog::Images::new();
+        doc.apply("levels", &levels(60, 100), &none, blend::Mix::default())
+            .unwrap();
+        let after = samples(&doc);
+        assert_ne!(before, after);
+        doc.undo();
+        assert_eq!(samples(&doc), before);
+        doc.redo();
+        assert_eq!(samples(&doc), after);
+    }
+
+    /// L-111: an operation through a selection leaves the other samples
+    /// exactly as they were.
+    #[test]
+    fn a_selection_leaves_the_other_samples_alone() {
+        let n = 400;
+        let mut doc = deep_doc(n, 1, &ramp(n));
+        let before = samples(&doc);
+        let mut sel = Mask::empty(n, 1);
+        for v in &mut sel.data[200..] {
+            *v = 255;
+        }
+        doc.selection = Some(sel);
+        doc.apply(
+            "levels",
+            &levels(60, 100),
+            &catalog::Images::new(),
+            blend::Mix::default(),
+        )
+        .unwrap();
+        let after = samples(&doc);
+        assert_eq!(after[..200], before[..200]);
+        assert_ne!(after[200..], before[200..]);
+    }
+
+    /// L-111: an 8-bit edit keeps the fractions of the pixels it did not
+    /// touch.
+    #[test]
+    fn an_8_bit_edit_keeps_the_untouched_fractions() {
+        let n = 64;
+        let mut doc = deep_doc(n, 1, &ramp(n));
+        let before = samples(&doc);
+        let Content::Pixels { img, .. } = &doc.stack.layers[0].content else {
+            panic!("pixels")
+        };
+        let mut img = img.clone();
+        img.px[10] = [7, 8, 9];
+        doc.commit("Paint", img);
+        let after = samples(&doc);
+        assert_eq!(after[10], [7 * 257, 8 * 257, 9 * 257]);
+        for i in (0..n).filter(|&i| i != 10) {
+            assert_eq!(after[i], before[i], "{i}");
+        }
+    }
+
+    /// L-114: Image › Mode makes every pixel layer 16-bit (exact) or 8-bit;
+    /// a step iff a layer changes; Undo restores.
+    #[test]
+    fn mode_sets_the_bits_of_every_pixel_layer() {
+        let mut doc = Document::new(Image::new(8, 8, [10, 200, 30]), None);
+        doc.layer(&layers::LayerCmd::New).unwrap();
+        assert_eq!(doc.stack.deep_mode(), Some(false));
+        assert_eq!(doc.layer(&layers::LayerCmd::SetBits(false)).unwrap(), None);
+        let label = doc.layer(&layers::LayerCmd::SetBits(true)).unwrap();
+        assert_eq!(label.as_deref(), Some("16 Bits/Channel"));
+        assert_eq!(doc.stack.deep_mode(), Some(true));
+        assert!(doc.stack.layers.iter().all(|l| l.is_deep()));
+        // Exactly the same samples.
+        assert_eq!(
+            samples_of(&doc.stack, 0)[0],
+            [10 * 257, 200 * 257, 30 * 257]
+        );
+        assert_eq!(doc.layer(&layers::LayerCmd::SetBits(true)).unwrap(), None);
+        doc.layer(&layers::LayerCmd::SetBits(false)).unwrap();
+        assert_eq!(doc.stack.deep_mode(), Some(false));
+        doc.undo();
+        assert_eq!(doc.stack.deep_mode(), Some(true));
+        // A mix has no depth.
+        doc.layer(&layers::LayerCmd::New).unwrap();
+        assert_eq!(doc.stack.deep_mode(), None);
+    }
+
+    /// L-113: an 8-bit stack and its 16-bit copy composite to the same
+    /// picture, with blend modes, opacity, masks and transparency.
+    #[test]
+    fn a_16_bit_copy_composites_like_the_8_bit_stack() {
+        let (w, h) = (24, 16);
+        let mut bottom = Image::new(w, h, [0; 3]);
+        let mut top = Image::new(w, h, [0; 3]);
+        for i in 0..w * h {
+            bottom.px[i] = [(i * 5) as u8, (i * 3) as u8, 200u8.wrapping_sub(i as u8)];
+            top.px[i] = [(i * 11) as u8, 255 - (i * 2) as u8, (i * 7) as u8];
+        }
+        let mut stack = layers::Stack::new(bottom);
+        let mut alpha = Mask::full(w, h);
+        for (i, a) in alpha.data.iter_mut().enumerate() {
+            *a = (i * 9 % 256) as u8;
+        }
+        stack
+            .apply_cmd(&layers::LayerCmd::Paste { img: top, alpha }, None)
+            .unwrap();
+        stack
+            .apply_cmd(&layers::LayerCmd::Opacity(70), None)
+            .unwrap();
+        for mode in [
+            blend::BlendMode::Normal,
+            blend::BlendMode::Multiply,
+            blend::BlendMode::Overlay,
+            blend::BlendMode::SoftLight,
+            blend::BlendMode::Difference,
+        ] {
+            stack
+                .apply_cmd(&layers::LayerCmd::Blend(mode), None)
+                .unwrap();
+            let (flat8, alpha8) = stack.composite_rgba(None);
+            let mut deep = stack.clone();
+            assert!(deep.set_deep(true));
+            assert!(deep.is_deep());
+            let (v, alpha16) = deep.composite_16(false);
+            assert_eq!(alpha16, alpha8);
+            for (p8, p16) in flat8.px.iter().zip(&v) {
+                for c in 0..3 {
+                    let back = (p16[c] as u32 * 255 + 32767) / 65535;
+                    assert!(
+                        (back as i32 - p8[c] as i32).abs() <= 0,
+                        "{mode:?}: {} vs {}",
+                        back,
+                        p8[c]
+                    );
+                }
+            }
+            // And flattened, a 16-bit layer with those samples.
+            let mut f = deep.clone();
+            assert!(f.flatten());
+            assert!(f.layers[0].is_deep());
+        }
+    }
+
+    /// L-113: merging a 16-bit layer with an 8-bit one gives a 16-bit layer;
+    /// two 8-bit layers stay 8-bit.
+    #[test]
+    fn merging_carries_the_bits() {
+        let n = 128;
+        let mut doc = deep_doc(n, 1, &ramp(n));
+        doc.layer(&layers::LayerCmd::Paste {
+            img: Image::new(n, 1, [9, 9, 9]),
+            alpha: Mask::empty(n, 1),
+        })
+        .unwrap();
+        assert_eq!(doc.stack.deep_mode(), None);
+        let before = samples_of(&doc.stack, 0);
+        doc.layer(&layers::LayerCmd::MergeDown).unwrap();
+        assert_eq!(doc.stack.layers.len(), 1);
+        assert!(doc.stack.layers[0].is_deep());
+        // The upper layer is empty: the samples are untouched, to within 1.
+        for (a, b) in samples(&doc).iter().zip(&before) {
+            for c in 0..3 {
+                assert!(a[c].abs_diff(b[c]) <= 1);
+            }
+        }
+        let mut plain = Document::new(Image::new(4, 4, [1, 2, 3]), None);
+        plain.layer(&layers::LayerCmd::New).unwrap();
+        plain.layer(&layers::LayerCmd::MergeDown).unwrap();
+        assert!(!plain.stack.is_deep());
+    }
+
+    fn samples_of(stack: &layers::Stack, k: usize) -> Vec<Rgb16> {
+        let l = &stack.layers[k];
+        let Content::Pixels { img, .. } = &l.content else {
+            panic!("pixels")
+        };
+        l.fractions().expect("a 16-bit layer").to_u16(img)
+    }
+
+    /// L-112: a move by whole pixels, a crop and a quarter turn carry every
+    /// bit; a resize leaves a 16-bit layer of exact levels.
+    #[test]
+    fn geometry_carries_the_bits_or_leaves_exact_levels() {
+        let (w, h) = (16, 8);
+        let v: Vec<Rgb16> = (0..w * h)
+            .map(|i| {
+                [
+                    (i * 401 + 77) as u16,
+                    (i * 131 + 5) as u16,
+                    65535 - (i * 97) as u16,
+                ]
+            })
+            .collect();
+        let none = catalog::Images::new();
+        let mix = blend::Mix::default();
+        // A move.
+        let mut doc = deep_doc(w, h, &v);
+        doc.layer(&layers::LayerCmd::Offset(3, 2)).unwrap();
+        let moved = samples(&doc);
+        assert_eq!(moved[2 * w + 3], v[0]);
+        assert_eq!(moved[5 * w + 10], v[3 * w + 7]);
+        // A crop.
+        let mut doc = deep_doc(w, h, &v);
+        doc.apply(
+            "crop",
+            json!({"x": 4, "y": 1, "width": 8, "height": 5})
+                .as_object()
+                .unwrap(),
+            &none,
+            mix,
+        )
+        .unwrap();
+        let cropped = samples(&doc);
+        assert_eq!(cropped.len(), 40);
+        assert_eq!(cropped[0], v[w + 4]);
+        assert_eq!(cropped[39], v[5 * w + 11]);
+        // A quarter turn, and back.
+        let mut doc = deep_doc(w, h, &v);
+        doc.apply(
+            "rotate",
+            json!({"degrees": 90}).as_object().unwrap(),
+            &none,
+            mix,
+        )
+        .unwrap();
+        assert_eq!((doc.size()), (h, w));
+        doc.apply(
+            "rotate",
+            json!({"degrees": -90}).as_object().unwrap(),
+            &none,
+            mix,
+        )
+        .unwrap();
+        assert_eq!(samples(&doc), v);
+        // A resize: still 16-bit, exact levels.
+        let mut doc = deep_doc(w, h, &v);
+        doc.apply(
+            "resize",
+            json!({"width": 8, "height": 4}).as_object().unwrap(),
+            &none,
+            mix,
+        )
+        .unwrap();
+        assert!(doc.stack.layers[0].is_deep());
+        for s in samples(&doc) {
+            assert!(s.iter().all(|c| c % 257 == 0), "{s:?}");
+        }
+    }
+
+    /// L-111: an adjustment layer over a 16-bit layer computes at 16 bits.
+    #[test]
+    fn an_adjustment_layer_over_a_16_bit_layer_has_no_bands() {
+        let n = 2048;
+        let mut doc = deep_doc(n, 1, &ramp(n));
+        doc.layer(&layers::LayerCmd::AddAdjustment {
+            op: "levels",
+            params: levels(60, 100),
+        })
+        .unwrap();
+        let (v, _) = doc.stack.composite_16(false);
+        let mut distinct: Vec<u16> = v.iter().map(|p| p[0]).collect();
+        distinct.dedup();
+        assert!(distinct.len() > 1000, "{} steps", distinct.len());
+        // The screen sees 8 bits.
+        let shown = doc.stack.composite_rgba(None).0;
+        let mut bands: Vec<u8> = shown.px.iter().map(|p| p[0]).collect();
+        bands.dedup();
+        assert!(bands.len() <= 256);
+    }
+
+    /// L-110: memory: a 16-bit pixel layer is 6 bytes a pixel for the color
+    /// and 1 for coverage; Undo counts it.
+    #[test]
+    fn a_16_bit_layer_counts_its_fractions() {
+        let (w, h) = (100, 80);
+        let eight = Document::new(Image::new(w, h, [1, 2, 3]), None);
+        let mut deep = Document::new(Image::new(w, h, [1, 2, 3]), None);
+        deep.layer(&layers::LayerCmd::SetBits(true)).unwrap();
+        assert_eq!(eight.stack.bytes(), w * h * 4);
+        assert_eq!(deep.stack.bytes(), w * h * 7);
+        // 24 megapixels: 168 MB with coverage, against 96 MB.
+        assert_eq!(24_000_000 * 7, 168_000_000);
     }
 }

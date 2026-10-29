@@ -267,6 +267,7 @@ fn cell_layer(
         clipped: false,
         depth: 0,
         expanded: true,
+        deep: None,
     }
 }
 

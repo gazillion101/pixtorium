@@ -864,6 +864,18 @@ fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'stat
             None,
             "match colors harmonize blend in",
         ),
+        (
+            p_("Image › Mode › 8 Bits/Channel"),
+            LayerCmd::SetBits(false),
+            None,
+            "8 bit mode depth bits per channel",
+        ),
+        (
+            p_("Image › Mode › 16 Bits/Channel"),
+            LayerCmd::SetBits(true),
+            None,
+            "16 bit mode depth bits per channel high bit deep",
+        ),
     ]
 }
 

@@ -167,7 +167,7 @@ fn strings(v: &Value) -> Vec<String> {
 }
 
 /// The layer events the harness drives (spec/Layers.agda).
-const LAYER_EVENTS: [&str; 33] = [
+const LAYER_EVENTS: [&str; 34] = [
     "new",
     "dup",
     "delete",
@@ -201,6 +201,7 @@ const LAYER_EVENTS: [&str; 33] = [
     "ungroup",
     "fold:",
     "transform:",
+    "deep:",
 ];
 
 /// The harness's drivers use exactly these event spellings.
@@ -691,6 +692,7 @@ fn spec_word(cmd: &crate::engine::layers::LayerCmd, d: bool, sel: bool) -> Strin
         C::Group => "group".into(),
         C::Ungroup => "ungroup".into(),
         C::Fold(k) => format!("fold:{k}"),
+        C::SetBits(deep) => format!("deep:{}", b(*deep)),
     }
 }
 
@@ -750,6 +752,7 @@ fn modeled(st: &crate::engine::layers::Stack) -> Value {
         "clipped": st.layers.iter().map(|l| l.clipped).collect::<Vec<_>>(),
         "depth": st.layers.iter().map(|l| l.depth).collect::<Vec<_>>(),
         "expanded": st.layers.iter().map(|l| l.expanded).collect::<Vec<_>>(),
+        "deep": st.layers.iter().map(|l| l.is_deep()).collect::<Vec<_>>(),
         "active": st.active,
     })
 }
@@ -824,6 +827,8 @@ fn arb_doc_events() -> impl Strategy<Value = Vec<DEv>> {
         4 => Just(C::Group),
         3 => Just(C::Ungroup),
         2 => (0usize..7).prop_map(C::Fold),
+        // L-114: Image › Mode.
+        3 => any::<bool>().prop_map(C::SetBits),
         1 => Just(C::Blend(BlendMode::PassThrough)),
         2 => Just(C::Place {
             img: Image::new(2, 2, [1, 2, 3]),

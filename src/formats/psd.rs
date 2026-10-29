@@ -1074,6 +1074,7 @@ fn read_layers(
                     clipped: false,
                     depth,
                     expanded: rec.section == 1,
+                    deep: None,
                 });
                 groups.push((!rec.hidden, rec.opacity, own));
                 continue;
@@ -1221,6 +1222,7 @@ fn read_layers(
                             clipped: false,
                             depth: 0,
                             expanded: true,
+                            deep: None,
                         };
                         if e.above {
                             fx_above.push(layer)
@@ -1266,6 +1268,7 @@ fn read_layers(
                 clipped: false,
                 depth: 0,
                 expanded: true,
+                deep: None,
             });
         }
         for l in fx_below.into_iter().rev() {

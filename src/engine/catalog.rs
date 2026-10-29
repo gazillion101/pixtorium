@@ -2035,6 +2035,19 @@ pub fn proxy_params(
     out
 }
 
+/// L-112: does this geometry operation only move samples (a crop, a turn
+/// by a quarter), so a 16-bit layer's fractions can move with them?
+pub fn keeps_samples(op: &Operation, params: &Map<String, Value>) -> bool {
+    let num = |k: &str| params.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    match op.name {
+        "crop" => num("angle") == 0.0,
+        "rotate" => params
+            .get("degrees")
+            .is_none_or(|_| num("degrees") % 90.0 == 0.0),
+        _ => false,
+    }
+}
+
 /// Applies `op` to `img` (through `selection`, when there is one) and
 /// returns the new image.
 pub fn run(
