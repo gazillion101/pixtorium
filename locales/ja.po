@@ -566,67 +566,67 @@ msgstr "除外"
 msgid "Pass through"
 msgstr "通過"
 
-#: src/engine/catalog.rs:1221
+#: src/engine/catalog.rs:1229
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "2 チャンネルのガンマは廃止されました。レベル補正またはトーンカーブをお使いください"
 
-#: src/engine/catalog.rs:1788
+#: src/engine/catalog.rs:1796
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "この画像には JPEG のブロックの格子が見られないため、取り除くブロックはありません。"
 
-#: src/engine/catalog.rs:2105
+#: src/engine/catalog.rs:2113
 msgid "resize: give width, height or both"
 msgstr "resize: 幅、高さ、またはその両方を指定してください"
 
-#: src/engine/catalog.rs:2121
+#: src/engine/catalog.rs:2129
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2141
+#: src/engine/catalog.rs:2149
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: {w}x{h} ではカンバスがなくなります"
 
-#: src/engine/catalog.rs:2148
+#: src/engine/catalog.rs:2156
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2199
+#: src/engine/catalog.rs:2207
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2214
+#: src/engine/catalog.rs:2222
 msgid "rotate: the result would be too large"
 msgstr "rotate: 結果が大きくなりすぎます"
 
-#: src/engine/catalog.rs:2246
+#: src/engine/catalog.rs:2254
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} は {w}x{h} の画像の外です"
 
-#: src/engine/catalog.rs:2253 src/engine/catalog.rs:2285
+#: src/engine/catalog.rs:2261 src/engine/catalog.rs:2293
 msgid "crop: too large"
 msgstr "crop: 大きすぎます"
 
-#: src/engine/catalog.rs:2367
+#: src/engine/catalog.rs:2375
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "描画するものがありません: 幅が 0 で、塗りつぶしもありません"
 
-#: src/engine/catalog.rs:2431
+#: src/engine/catalog.rs:2439
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "最下層のレイヤーの内側は透明にできません。内側に「塗りつぶし」か「そのまま」を選ぶか、上のレイヤーで作業してください。"
 
-#: src/engine/catalog.rs:2489
+#: src/engine/catalog.rs:2497
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: フレームかマットを選んでください (何も指定しない場合や、32 ピクセル未満の画像では、描画するものがありません)"
 
-#: src/engine/catalog.rs:2496
+#: src/engine/catalog.rs:2504
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2663
+#: src/engine/catalog.rs:2671
 msgid "remove object: the selection is empty"
 msgstr "オブジェクトの削除: 選択範囲が空です"
 
-#: src/engine/catalog.rs:2700
+#: src/engine/catalog.rs:2708
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "オブジェクトの削除にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
 
@@ -6392,7 +6392,7 @@ msgstr "操作が停止しました。ブラウザのメモリが足りなかっ
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:869
-#: src/engine/catalog.rs:916 src/engine/fx.rs:24 src/engine/fx.rs:31
+#: src/engine/catalog.rs:910 src/engine/fx.rs:24 src/engine/fx.rs:31
 #: src/engine/fx.rs:246 src/engine/fx.rs:444 src/engine/fx.rs:462
 #: src/engine/fx.rs:493 src/engine/fx.rs:532 src/engine/fx.rs:570
 #: src/engine/fx.rs:643 src/engine/fx.rs:744 src/engine/fx.rs:762
@@ -6420,7 +6420,7 @@ msgid "Tile size, pixels"
 msgstr "タイルのサイズ (ピクセル)"
 
 #: src/engine/catalog.rs:170 src/engine/catalog.rs:358
-#: src/engine/catalog.rs:925 src/engine/fx.rs:1124 src/engine/fx.rs:1131
+#: src/engine/catalog.rs:919 src/engine/fx.rs:1124 src/engine/fx.rs:1131
 #: src/engine/fx.rs:1272 src/engine/fx.rs:1405 src/engine/fx.rs:1466
 #: src/engine/fx.rs:1495 src/engine/develop.rs:106
 msgctxt "parameter"
@@ -6554,7 +6554,7 @@ msgid "Random seed"
 msgstr "乱数のシード"
 
 #: src/engine/catalog.rs:350 src/engine/catalog.rs:375
-#: src/engine/catalog.rs:821 src/engine/catalog.rs:886 src/engine/fx.rs:122
+#: src/engine/catalog.rs:821 src/engine/catalog.rs:880 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1023 src/engine/fx.rs:1041 src/engine/fx.rs:1107
 #: src/engine/fx.rs:1320 src/engine/develop.rs:668
@@ -7095,7 +7095,7 @@ msgid "Fill color"
 msgstr "塗りつぶしの色"
 
 #: src/engine/catalog.rs:604 src/engine/catalog.rs:862
-#: src/engine/catalog.rs:941 src/engine/fx.rs:1381 src/engine/develop.rs:175
+#: src/engine/catalog.rs:935 src/engine/fx.rs:1381 src/engine/develop.rs:175
 msgctxt "parameter"
 msgid "Radius"
 msgstr "半径"
@@ -7646,7 +7646,7 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "切り抜いたあと、この高さにリサイズ(0 = 切り抜いたまま)"
 
-#: src/engine/catalog.rs:856 src/engine/catalog.rs:903 src/engine/fx.rs:978
+#: src/engine/catalog.rs:856 src/engine/catalog.rs:897 src/engine/fx.rs:978
 #: src/engine/develop.rs:130 src/engine/develop.rs:575
 msgctxt "parameter"
 msgid "Method"
@@ -7689,99 +7689,99 @@ msgstr "フォーカス"
 
 #: src/engine/catalog.rs:870
 msgctxt "parameter help"
-msgid "focus: negative sharpens, positive blurs"
-msgstr "フォーカス: 負の値でシャープ、正の値でぼかし"
+msgid "focus: how strongly it blurs"
+msgstr "フォーカス：ぼかしの強さ"
 
-#: src/engine/catalog.rs:886
+#: src/engine/catalog.rs:880
 msgctxt "parameter help"
 msgid "Direction, degrees counter-clockwise from horizontal"
 msgstr "方向 (水平から反時計回りの度数)"
 
-#: src/engine/catalog.rs:893
+#: src/engine/catalog.rs:887
 msgctxt "parameter"
 msgid "Distance"
 msgstr "距離"
 
-#: src/engine/catalog.rs:893
+#: src/engine/catalog.rs:887
 msgctxt "parameter help"
 msgid "Length of the movement, pixels"
 msgstr "移動の長さ (ピクセル)"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "parameter help"
 msgid "How to find and remove noise"
 msgstr "ノイズの見つけ方と取り除き方"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Median"
 msgstr "メディアン"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Specks"
 msgstr "点"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Harmonic"
 msgstr "調和"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Edge preserving"
 msgstr "エッジを保持"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Edge preserving contrast"
 msgstr "エッジを保持 (コントラスト)"
 
-#: src/engine/catalog.rs:916
+#: src/engine/catalog.rs:910
 msgctxt "parameter help"
 msgid "Window, pixels (median: at most 15)"
 msgstr "ウィンドウ (ピクセル。メディアンは最大 15)"
 
-#: src/engine/catalog.rs:917 src/engine/fx.rs:1349 src/engine/fx.rs:1427
+#: src/engine/catalog.rs:911 src/engine/fx.rs:1349 src/engine/fx.rs:1427
 #: src/engine/fx.rs:1459 src/engine/fx.rs:1476 src/engine/fx.rs:1497
 #: src/engine/fx.rs:1604
 msgctxt "parameter"
 msgid "Gap"
 msgstr "間隔"
 
-#: src/engine/catalog.rs:917
+#: src/engine/catalog.rs:911
 msgctxt "parameter help"
 msgid "specks, edge preserving: how many levels count as similar"
 msgstr "点、エッジを保持: 似た値とみなす階調の数"
 
-#: src/engine/catalog.rs:924 src/engine/fx.rs:1356 src/engine/fx.rs:1434
+#: src/engine/catalog.rs:918 src/engine/fx.rs:1356 src/engine/fx.rs:1434
 #: src/engine/fx.rs:1496
 msgctxt "parameter"
 msgid "Degree"
 msgstr "度合い"
 
-#: src/engine/catalog.rs:924
+#: src/engine/catalog.rs:918
 msgctxt "parameter help"
 msgid "specks: how aggressive, %"
 msgstr "点: 効き具合 (%)"
 
-#: src/engine/catalog.rs:925
+#: src/engine/catalog.rs:919
 msgctxt "parameter help"
 msgid "edge_preserving_contrast: contrast boost, %"
 msgstr "edge_preserving_contrast: コントラストの強調 (%)"
 
-#: src/engine/catalog.rs:941
+#: src/engine/catalog.rs:935
 msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr "取り除く点の大きさ (ピクセル)"
 
-#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/fx.rs:1390
+#: src/engine/catalog.rs:936 src/engine/fx.rs:1109 src/engine/fx.rs:1390
 #: src/engine/develop.rs:418 src/engine/develop.rs:428
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "しきい値"
 
-#: src/engine/catalog.rs:942
+#: src/engine/catalog.rs:936
 msgctxt "parameter help"
 msgid "How different a pixel must be to count as dust"
 msgstr "ほこりとみなすために、ピクセルがどれだけ異なる必要があるか"
@@ -8130,26 +8130,26 @@ msgctxt "operation"
 msgid "Blur"
 msgstr "ぼかし"
 
-#: src/engine/catalog.rs:879
+#: src/engine/catalog.rs:873
 msgctxt "operation"
 msgid "Motion blur"
 msgstr "モーションぶれ"
 
-#: src/engine/catalog.rs:879
+#: src/engine/catalog.rs:873
 msgid "Blurs along a straight line, as if the camera or the subject moved: each pixel becomes the average along distance pixels at angle degrees (counter-clockwise from horizontal)."
 msgstr "直線に沿ってぼかし、カメラや被写体が動いたように見せます。各ピクセルは、角度 (水平から反時計回りの度数) の方向に、距離のピクセル分を平均した値になります。"
 
-#: src/engine/catalog.rs:896
+#: src/engine/catalog.rs:890
 msgctxt "operation"
 msgid "Reduce noise"
 msgstr "ノイズ軽減"
 
-#: src/engine/catalog.rs:934
+#: src/engine/catalog.rs:928
 msgctxt "operation"
 msgid "Dust & scratches"
 msgstr "ほこりと傷"
 
-#: src/engine/catalog.rs:934
+#: src/engine/catalog.rs:928
 msgid "Removes dust, specks and thin scratches, as on a scan: a pixel is replaced by the median of the square radius pixels around it, but only where it differs from that median by more than threshold. Raise radius until the dust goes, then threshold until the texture comes back."
 msgstr "スキャンしたときのようなほこり、点、細い傷を取り除きます。ピクセルは、周囲の半径ピクセルの正方形のメディアンに置き換えられますが、そのメディアンとの差がしきい値を超える所だけです。ほこりが消えるまで半径を上げ、そのあとテクスチャが戻るまでしきい値を上げてください。"
 
@@ -12750,6 +12750,10 @@ msgstr "傾き補正"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
+
+#~ msgctxt "parameter help"
+#~ msgid "focus: negative sharpens, positive blurs"
+#~ msgstr "フォーカス: 負の値でシャープ、正の値でぼかし"
 
 #~ msgctxt "parameter help"
 #~ msgid "custom: amount and size; mild or strong: fixed sharpening"

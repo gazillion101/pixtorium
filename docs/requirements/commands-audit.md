@@ -65,8 +65,7 @@ obsolete: a newer tool does not do their job.
   Heavy sharpening); with mild or strong, the other settings are not used.
 - **C-3 Blur** (`blur`, Filters): `method` box (exactly the old Smoothing,
   `size` 2..15), gaussian (`radius` 0.5..100 pixels, standard deviation),
-  focus (exactly the old Focus, `focus` −255..255: negative sharpens,
-  positive blurs). Default gaussian, radius 2.
+  focus (the old Focus's blur, `focus` 0..255, default 64; see UX-314). Default gaussian, radius 2.
 - **C-4 Auto levels**: Adjust › Expand is called "Auto levels" (the
   operation stays, one click); the Levels panel gets an **Auto** button
   that sets the input black and white points to the darkest and brightest

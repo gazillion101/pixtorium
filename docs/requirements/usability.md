@@ -2425,6 +2425,13 @@ issues closed).
   and near black blue, keeps a lone pixel when reduced; the menu and the
   command search toggle it (#500).
 
+- **UX-314 Blur's focus only blurs.** The focus method of Blur has a
+  slider from 0 (no blur) to 255 and starts at 64, a blur. It used to run from
+  -255 (sharpening) to 255 and start at -64, so choosing Blur › focus
+  sharpened the picture; sharpening is Unsharp mask's and Smartsharp's. A
+  macro or an agent that gives the old `focus` operation a negative value
+  still runs it as before, with a note that says so; Blur refuses a negative
+  value.
 - **UX-312 Unsharp mask: Amount in step with the sharpening, Radius in
   fractions of a pixel, Threshold** (issue #502, found measuring a 60-level
   edge). The custom Unsharp mask adds back `gain x (pixel - blurred copy)`:

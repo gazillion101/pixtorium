@@ -850,7 +850,7 @@ pub const OPERATIONS: &[Operation] = &[
         name: "blur",
         title: "Blur",
         group: "filters",
-        description: "Softens the picture. gaussian: a smooth blur of `radius` pixels; box: averages each `size` x `size` window; focus: negative values sharpen, positive blur.",
+        description: "Softens the picture. gaussian: a smooth blur of `radius` pixels; box: averages each `size` x `size` window; focus: a soft, even blur of `focus` strength.",
         reach: Reach::Pixels,
         params: &[
             choice(
@@ -867,13 +867,7 @@ pub const OPERATIONS: &[Operation] = &[
                 "gaussian: radius (standard deviation), pixels",
             ),
             int("size", 2, 15, 3, "box: window, pixels"),
-            int(
-                "focus",
-                -255,
-                255,
-                -64,
-                "focus: negative sharpens, positive blurs",
-            ),
+            int("focus", 0, 255, 64, "focus: how strongly it blurs"),
         ],
     },
     Operation {
@@ -1176,6 +1170,20 @@ pub fn resolve(name: &str, params: &Map<String, Value>) -> Result<Resolved, Stri
             p.insert(k.into(), v);
         }
     };
+    // UX-314: Blur only blurs. The old Focus with a negative value sharpened;
+    // a macro that has one still runs exactly as it did.
+    if name == "focus"
+        && params
+            .get("focus")
+            .and_then(Value::as_i64)
+            .is_some_and(|f| f < 0)
+    {
+        return Ok((
+            retired("focus"),
+            params.clone(),
+            Some("a negative focus sharpens, which Blur no longer does; ran it as before (Unsharp mask sharpens with more control)".to_string()),
+        ));
+    }
     let new = match name {
         "despeckle" | "true_despeckle" | "harmonic_smooth" | "sigma_filter" | "sharpsmooth" => {
             let method = match name {
@@ -3221,6 +3229,49 @@ mod tests {
         );
     }
 
+    /// UX-314: Blur's focus only blurs (0 to 255, starting at a blur); an old
+    /// macro's negative Focus still runs, as the old Focus, and sharpens.
+    #[test]
+    fn blur_focus_only_blurs_and_an_old_negative_focus_still_sharpens() {
+        let blur = find("blur").unwrap();
+        let focus = blur.params.iter().find(|p| p.name == "focus").unwrap();
+        assert!(matches!(
+            focus.kind,
+            Kind::Int {
+                min: 0,
+                max: 255,
+                default: 64
+            }
+        ));
+        let mut img = Image::new(24, 8, [80; 3]);
+        for y in 0..8 {
+            for x in 12..24 {
+                img.set(x, y, [160; 3]);
+            }
+        }
+        let none = Images::new();
+        let obj = |v: Value| v.as_object().unwrap().clone();
+        // The default blurs: the step's two sides come closer.
+        let out = run(blur, &obj(json!({"method": "focus"})), &img, None, &none).unwrap();
+        assert!(
+            out.get(11, 4)[0] > 80 && out.get(12, 4)[0] < 160,
+            "{:?}",
+            out.get(11, 4)
+        );
+        // A negative value is refused in Blur.
+        let neg = obj(json!({"method": "focus", "focus": -90}));
+        assert!(run(blur, &neg, &img, None, &none).is_err());
+        // The old name with a negative value runs the old Focus.
+        let (o, p, note) = resolve("focus", &obj(json!({"focus": -90}))).unwrap();
+        assert_eq!(o.name, "focus");
+        assert!(note.unwrap().contains("sharpens"));
+        let sharp = run(o, &p, &img, None, &none).unwrap();
+        assert!(
+            sharp.get(11, 4)[0] < 80 && sharp.get(12, 4)[0] > 160,
+            "overshoot"
+        );
+    }
+
     /// C-8: each merged method is pixel-identical to the operation it
     /// replaces.
     #[test]
@@ -3295,9 +3346,9 @@ mod tests {
             ),
             (
                 "focus",
-                json!({"focus": -90}),
+                json!({"focus": 90}),
                 "blur",
-                json!({"method": "focus", "focus": -90}),
+                json!({"method": "focus", "focus": 90}),
             ),
         ];
         for (old, op, new, np) in cases {

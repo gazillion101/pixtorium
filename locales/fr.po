@@ -567,67 +567,67 @@ msgstr "Exclusion"
 msgid "Pass through"
 msgstr "Traversée"
 
-#: src/engine/catalog.rs:1221
+#: src/engine/catalog.rs:1229
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "le gamma sur deux canaux a été retiré ; utilisez Niveaux ou Courbes"
 
-#: src/engine/catalog.rs:1788
+#: src/engine/catalog.rs:1796
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "Cette image ne montre aucune grille de blocs JPEG, il n’y a donc aucun bloc à supprimer."
 
-#: src/engine/catalog.rs:2105
+#: src/engine/catalog.rs:2113
 msgid "resize: give width, height or both"
 msgstr "resize : indiquez la largeur, la hauteur ou les deux"
 
-#: src/engine/catalog.rs:2121
+#: src/engine/catalog.rs:2129
 msgid "resize: {w}x{h} is too large"
 msgstr "resize : {w}x{h} est trop grand"
 
-#: src/engine/catalog.rs:2141
+#: src/engine/catalog.rs:2149
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size : {w}x{h} ne laisse aucune zone de travail"
 
-#: src/engine/catalog.rs:2148
+#: src/engine/catalog.rs:2156
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size : {w}x{h} est trop grand"
 
-#: src/engine/catalog.rs:2199
+#: src/engine/catalog.rs:2207
 msgid "border: {w}x{h} is too large"
 msgstr "border : {w}x{h} est trop grand"
 
-#: src/engine/catalog.rs:2214
+#: src/engine/catalog.rs:2222
 msgid "rotate: the result would be too large"
 msgstr "rotate : le résultat serait trop grand"
 
-#: src/engine/catalog.rs:2246
+#: src/engine/catalog.rs:2254
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop : {rect} est en dehors de l’image {w}x{h}"
 
-#: src/engine/catalog.rs:2253 src/engine/catalog.rs:2285
+#: src/engine/catalog.rs:2261 src/engine/catalog.rs:2293
 msgid "crop: too large"
 msgstr "crop : trop grand"
 
-#: src/engine/catalog.rs:2367
+#: src/engine/catalog.rs:2375
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "rien à dessiner : la largeur est 0 et il n’y a pas de remplissage"
 
-#: src/engine/catalog.rs:2431
+#: src/engine/catalog.rs:2439
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "Impossible de rendre l’intérieur transparent sur le calque du bas : choisissez Remplir ou Conserver pour l’intérieur, ou travaillez sur un calque au-dessus."
 
-#: src/engine/catalog.rs:2489
+#: src/engine/catalog.rs:2497
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame : choisissez un cadre ou un passe-partout (sans rien, ou avec une image de moins de 32 pixels, il n’y a rien à dessiner)"
 
-#: src/engine/catalog.rs:2496
+#: src/engine/catalog.rs:2504
 msgid "frame: {w}x{h} is too large"
 msgstr "frame : {w}x{h} est trop grand"
 
-#: src/engine/catalog.rs:2663
+#: src/engine/catalog.rs:2671
 msgid "remove object: the selection is empty"
 msgstr "supprimer l’objet : la sélection est vide"
 
-#: src/engine/catalog.rs:2700
+#: src/engine/catalog.rs:2708
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Supprimer l’objet nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
@@ -6404,7 +6404,7 @@ msgstr "L’opération s’est arrêtée : le navigateur a manqué de mémoire p
 
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:498
 #: src/engine/catalog.rs:639 src/engine/catalog.rs:869
-#: src/engine/catalog.rs:916 src/engine/fx.rs:24 src/engine/fx.rs:31
+#: src/engine/catalog.rs:910 src/engine/fx.rs:24 src/engine/fx.rs:31
 #: src/engine/fx.rs:246 src/engine/fx.rs:444 src/engine/fx.rs:462
 #: src/engine/fx.rs:493 src/engine/fx.rs:532 src/engine/fx.rs:570
 #: src/engine/fx.rs:643 src/engine/fx.rs:744 src/engine/fx.rs:762
@@ -6432,7 +6432,7 @@ msgid "Tile size, pixels"
 msgstr "Taille du carreau, en pixels"
 
 #: src/engine/catalog.rs:170 src/engine/catalog.rs:358
-#: src/engine/catalog.rs:925 src/engine/fx.rs:1124 src/engine/fx.rs:1131
+#: src/engine/catalog.rs:919 src/engine/fx.rs:1124 src/engine/fx.rs:1131
 #: src/engine/fx.rs:1272 src/engine/fx.rs:1405 src/engine/fx.rs:1466
 #: src/engine/fx.rs:1495 src/engine/develop.rs:106
 msgctxt "parameter"
@@ -6566,7 +6566,7 @@ msgid "Random seed"
 msgstr "Valeur initiale aléatoire"
 
 #: src/engine/catalog.rs:350 src/engine/catalog.rs:375
-#: src/engine/catalog.rs:821 src/engine/catalog.rs:886 src/engine/fx.rs:122
+#: src/engine/catalog.rs:821 src/engine/catalog.rs:880 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1023 src/engine/fx.rs:1041 src/engine/fx.rs:1107
 #: src/engine/fx.rs:1320 src/engine/develop.rs:668
@@ -7107,7 +7107,7 @@ msgid "Fill color"
 msgstr "Couleur de remplissage"
 
 #: src/engine/catalog.rs:604 src/engine/catalog.rs:862
-#: src/engine/catalog.rs:941 src/engine/fx.rs:1381 src/engine/develop.rs:175
+#: src/engine/catalog.rs:935 src/engine/fx.rs:1381 src/engine/develop.rs:175
 msgctxt "parameter"
 msgid "Radius"
 msgstr "Rayon"
@@ -7658,7 +7658,7 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "Puis redimensionner à cette hauteur (0 = telle que rognée)"
 
-#: src/engine/catalog.rs:856 src/engine/catalog.rs:903 src/engine/fx.rs:978
+#: src/engine/catalog.rs:856 src/engine/catalog.rs:897 src/engine/fx.rs:978
 #: src/engine/develop.rs:130 src/engine/develop.rs:575
 msgctxt "parameter"
 msgid "Method"
@@ -7701,99 +7701,99 @@ msgstr "Mise au point"
 
 #: src/engine/catalog.rs:870
 msgctxt "parameter help"
-msgid "focus: negative sharpens, positive blurs"
-msgstr "mise au point : une valeur négative accentue, une valeur positive floute"
+msgid "focus: how strongly it blurs"
+msgstr "focus : intensité du flou"
 
-#: src/engine/catalog.rs:886
+#: src/engine/catalog.rs:880
 msgctxt "parameter help"
 msgid "Direction, degrees counter-clockwise from horizontal"
 msgstr "Direction, en degrés dans le sens antihoraire depuis l’horizontale"
 
-#: src/engine/catalog.rs:893
+#: src/engine/catalog.rs:887
 msgctxt "parameter"
 msgid "Distance"
 msgstr "Distance"
 
-#: src/engine/catalog.rs:893
+#: src/engine/catalog.rs:887
 msgctxt "parameter help"
 msgid "Length of the movement, pixels"
 msgstr "Longueur du mouvement, en pixels"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "parameter help"
 msgid "How to find and remove noise"
 msgstr "Comment trouver et supprimer le bruit"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Median"
 msgstr "Médian"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Specks"
 msgstr "Points isolés"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Harmonic"
 msgstr "Harmonique"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Edge preserving"
 msgstr "Préservation des contours"
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:897
 msgctxt "choice"
 msgid "Edge preserving contrast"
 msgstr "Contraste avec préservation des contours"
 
-#: src/engine/catalog.rs:916
+#: src/engine/catalog.rs:910
 msgctxt "parameter help"
 msgid "Window, pixels (median: at most 15)"
 msgstr "Fenêtre, en pixels (médian : 15 au maximum)"
 
-#: src/engine/catalog.rs:917 src/engine/fx.rs:1349 src/engine/fx.rs:1427
+#: src/engine/catalog.rs:911 src/engine/fx.rs:1349 src/engine/fx.rs:1427
 #: src/engine/fx.rs:1459 src/engine/fx.rs:1476 src/engine/fx.rs:1497
 #: src/engine/fx.rs:1604
 msgctxt "parameter"
 msgid "Gap"
 msgstr "Écart"
 
-#: src/engine/catalog.rs:917
+#: src/engine/catalog.rs:911
 msgctxt "parameter help"
 msgid "specks, edge preserving: how many levels count as similar"
 msgstr "points isolés, préservation des contours : combien de niveaux comptent comme similaires"
 
-#: src/engine/catalog.rs:924 src/engine/fx.rs:1356 src/engine/fx.rs:1434
+#: src/engine/catalog.rs:918 src/engine/fx.rs:1356 src/engine/fx.rs:1434
 #: src/engine/fx.rs:1496
 msgctxt "parameter"
 msgid "Degree"
 msgstr "Degré"
 
-#: src/engine/catalog.rs:924
+#: src/engine/catalog.rs:918
 msgctxt "parameter help"
 msgid "specks: how aggressive, %"
 msgstr "points isolés : agressivité, %"
 
-#: src/engine/catalog.rs:925
+#: src/engine/catalog.rs:919
 msgctxt "parameter help"
 msgid "edge_preserving_contrast: contrast boost, %"
 msgstr "edge_preserving_contrast : renforcement du contraste, %"
 
-#: src/engine/catalog.rs:941
+#: src/engine/catalog.rs:935
 msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr "Taille des points à supprimer, en pixels"
 
-#: src/engine/catalog.rs:942 src/engine/fx.rs:1109 src/engine/fx.rs:1390
+#: src/engine/catalog.rs:936 src/engine/fx.rs:1109 src/engine/fx.rs:1390
 #: src/engine/develop.rs:418 src/engine/develop.rs:428
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "Seuil"
 
-#: src/engine/catalog.rs:942
+#: src/engine/catalog.rs:936
 msgctxt "parameter help"
 msgid "How different a pixel must be to count as dust"
 msgstr "Différence minimale pour qu’un pixel compte comme poussière"
@@ -8142,26 +8142,26 @@ msgctxt "operation"
 msgid "Blur"
 msgstr "Flou"
 
-#: src/engine/catalog.rs:879
+#: src/engine/catalog.rs:873
 msgctxt "operation"
 msgid "Motion blur"
 msgstr "Flou de mouvement"
 
-#: src/engine/catalog.rs:879
+#: src/engine/catalog.rs:873
 msgid "Blurs along a straight line, as if the camera or the subject moved: each pixel becomes the average along distance pixels at angle degrees (counter-clockwise from horizontal)."
 msgstr "Floute le long d’une ligne droite, comme si l’appareil ou le sujet avait bougé : chaque pixel devient la moyenne sur Distance pixels à Angle degrés (sens antihoraire depuis l’horizontale)."
 
-#: src/engine/catalog.rs:896
+#: src/engine/catalog.rs:890
 msgctxt "operation"
 msgid "Reduce noise"
 msgstr "Réduire le bruit"
 
-#: src/engine/catalog.rs:934
+#: src/engine/catalog.rs:928
 msgctxt "operation"
 msgid "Dust & scratches"
 msgstr "Poussières et rayures"
 
-#: src/engine/catalog.rs:934
+#: src/engine/catalog.rs:928
 msgid "Removes dust, specks and thin scratches, as on a scan: a pixel is replaced by the median of the square radius pixels around it, but only where it differs from that median by more than threshold. Raise radius until the dust goes, then threshold until the texture comes back."
 msgstr "Supprime la poussière, les points et les fines rayures, comme sur une numérisation : un pixel est remplacé par la médiane du carré de Rayon pixels autour de lui, mais seulement s’il en diffère de plus que Seuil. Augmentez Rayon jusqu’à ce que la poussière disparaisse, puis Seuil jusqu’à ce que la texture revienne."
 
@@ -12762,6 +12762,10 @@ msgstr "Redresser"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Met d’aplomb une image penchée : la fait pivoter de l’angle (sens antihoraire, en degrés) et, avec recadrage, la coupe au plus grand rectangle de mêmes proportions sans coins vides. Avec auto, l’inclinaison est déduite des longs bords droits de l’image (un horizon, les côtés d’un immeuble) et l’angle n’est pas utilisé ; il le signale s’il n’y en a aucun."
+
+#~ msgctxt "parameter help"
+#~ msgid "focus: negative sharpens, positive blurs"
+#~ msgstr "mise au point : une valeur négative accentue, une valeur positive floute"
 
 #~ msgctxt "parameter help"
 #~ msgid "custom: amount and size; mild or strong: fixed sharpening"
