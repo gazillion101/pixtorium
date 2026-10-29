@@ -1503,119 +1503,119 @@ msgstr "Ungültige Parameter."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Fotodetails (Kamera, Copyright) werden in einer {format}-Datei nicht gespeichert."
 
-#: src/formats/mod.rs:64
+#: src/formats/mod.rs:66
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:65
+#: src/formats/mod.rs:67
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:66 src/ui/platform.rs:93
+#: src/formats/mod.rs:68 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:67 src/ui/platform.rs:89
+#: src/formats/mod.rs:69 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:68
+#: src/formats/mod.rs:70
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:69
+#: src/formats/mod.rs:71
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:70 src/ui/platform.rs:90
+#: src/formats/mod.rs:72 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:71
+#: src/formats/mod.rs:73
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:72 src/ui/platform.rs:91
+#: src/formats/mod.rs:74 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:73
+#: src/formats/mod.rs:75
 msgid "SVG, as triangles"
 msgstr "SVG, als Dreiecke"
 
-#: src/formats/mod.rs:162
+#: src/formats/mod.rs:164
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "es ist keine normale Datei (ein Ordner, ein Gerät oder eine Pipe)"
 
-#: src/formats/mod.rs:171
+#: src/formats/mod.rs:173
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "die Datei ist {size} GB groß, mehr als Pixtorium öffnet (höchstens {max} GB)"
 
-#: src/formats/mod.rs:231
+#: src/formats/mod.rs:233
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Die Kodierung dieses HEIF-Bildes kann noch nicht geöffnet werden. Exportieren Sie es als JPEG oder PNG aus dem Programm, das es erstellt hat (auf dem iPhone: Teilen › Als JPEG sichern oder Einstellungen › Kamera › Formate › Maximale Kompatibilität), und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:236
+#: src/formats/mod.rs:238
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "AVIF-Bilder können noch nicht geöffnet werden. Speichern Sie es als JPEG, PNG oder WebP (jeder Browser und jede Foto-App kann das) und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:253
-msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
-msgstr "Kamera-RAW-Dateien können noch nicht geöffnet werden, außer DNG, Canon CR2, Nikon NEF und Sony ARW. Wandeln Sie die Datei mit dem kostenlosen DNG Converter von Adobe in DNG um oder exportieren Sie ein JPEG oder TIFF aus der Software Ihrer Kamera (oder stellen Sie die Kamera so ein, dass sie auch JPEG aufnimmt) und öffnen Sie dann das Ergebnis."
+#: src/formats/mod.rs:255
+msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+msgstr "Kamera-RAW-Dateien können noch nicht geöffnet werden, außer DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 und Olympus ORF. Wandeln Sie die Datei mit dem kostenlosen DNG Converter von Adobe in DNG um oder exportieren Sie ein JPEG oder TIFF aus der Software Ihrer Kamera (oder stellen Sie die Kamera so ein, dass sie auch JPEG aufnimmt) und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:258
+#: src/formats/mod.rs:260
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "PDF-Dokumente können noch nicht geöffnet werden; Pixtorium öffnet Bilder. Exportieren Sie die Seite als PNG und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:263
+#: src/formats/mod.rs:265
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "JPEG-XL-Bilder können noch nicht geöffnet werden. Speichern Sie es als JPEG oder PNG und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:269
+#: src/formats/mod.rs:271
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "SVG-Zeichnungen können noch nicht geöffnet werden; Pixtorium bearbeitet Bilder aus Pixeln. Exportieren Sie sie als PNG und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:746
+#: src/formats/mod.rs:760
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Diese {kind}-Datei ist unvollständig (sie wurde abgeschnitten): Der lesbare Teil wird angezeigt."
 
-#: src/formats/mod.rs:754
+#: src/formats/mod.rs:768
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "Dieses TIFF hat {pages} Seiten; Pixtorium öffnet die erste. Beim Speichern entsteht eine Datei mit nur einer Seite, speichern Sie also unter einem anderen Namen, um die übrigen zu behalten."
 
-#: src/formats/mod.rs:761
+#: src/formats/mod.rs:775
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Dieses {kind} ist eine Animation mit {frames} Einzelbildern; Pixtorium öffnet das erste. Beim Speichern entsteht ein Standbild, speichern Sie also unter einem anderen Namen, um die Animation zu behalten."
 
-#: src/formats/mod.rs:768
+#: src/formats/mod.rs:782
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "Diese Datei hat {bits} Bit pro Farbkanal; Pixtorium bearbeitet mit 8 Bit, das Speichern verringert sie also."
 
-#: src/formats/mod.rs:961
+#: src/formats/mod.rs:975
 msgid "Type a file name."
 msgstr "Geben Sie einen Dateinamen ein."
 
-#: src/formats/mod.rs:988
+#: src/formats/mod.rs:1002
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium kann keine .{ext}-Dateien schreiben. Nutzen Sie {formats} oder .ora, um die Ebenen zu behalten."
 
-#: src/formats/mod.rs:1045
+#: src/formats/mod.rs:1059
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG, 2048 px)"
 
-#: src/formats/mod.rs:1057
+#: src/formats/mod.rs:1071
 msgid "Full quality (PNG)"
 msgstr "Volle Qualität (PNG)"
 
-#: src/formats/mod.rs:1069
+#: src/formats/mod.rs:1083
 msgid "Small (JPEG, 1080 px)"
 msgstr "Klein (JPEG, 1080 px)"
 
-#: src/formats/mod.rs:1081
+#: src/formats/mod.rs:1095
 msgid "Print (JPEG, best)"
 msgstr "Druck (JPEG, beste Qualität)"
 
-#: src/formats/mod.rs:1093
+#: src/formats/mod.rs:1107
 msgid "Web, transparent (WebP)"
 msgstr "Web, transparent (WebP)"
 
@@ -1714,6 +1714,14 @@ msgstr "Canon-sRAW- und -mRAW-Dateien (das RAW in verkleinerter Größe) können
 #: src/formats/raw_nef.rs:46
 msgid "Nikon High Efficiency RAW files can't be opened yet. Shoot Lossless compressed or uncompressed RAW, or export a JPEG or TIFF from Nikon's software, then open that."
 msgstr "Nikon-RAW-Dateien mit High Efficiency können noch nicht geöffnet werden. Nehmen Sie in verlustfrei komprimiertem oder unkomprimiertem RAW auf oder exportieren Sie ein JPEG oder TIFF aus der Software von Nikon und öffnen Sie dann das Ergebnis."
+
+#: src/formats/raw_orf.rs:42
+msgid "This kind of Olympus ORF file can't be opened yet. Export a JPEG or TIFF from Olympus's software, or shoot JPEG too, then open that."
+msgstr "Diese Art von Olympus-ORF-Datei kann noch nicht geöffnet werden. Exportieren Sie ein JPEG oder TIFF aus der Software von Olympus oder nehmen Sie zusätzlich in JPEG auf und öffnen Sie dann das Ergebnis."
+
+#: src/formats/raw_rw2.rs:35
+msgid "This kind of Panasonic RW2 file (from a newer camera) can't be opened yet. Export a JPEG or TIFF from Panasonic's software, or shoot JPEG too, then open that."
+msgstr "Diese Art von Panasonic-RW2-Datei (von einer neueren Kamera) kann noch nicht geöffnet werden. Exportieren Sie ein JPEG oder TIFF aus der Software von Panasonic oder nehmen Sie zusätzlich in JPEG auf und öffnen Sie dann das Ergebnis."
 
 #: src/ops/shapes.rs:43 src/ui/tools.rs:49
 msgid "Rectangle"
@@ -5315,8 +5323,8 @@ msgid "OpenRaster (ORA)"
 msgstr "OpenRaster (ORA)"
 
 #: src/ui/platform.rs:101
-msgid "Camera RAW (DNG, CR2, NEF, ARW)"
-msgstr "Kamera-RAW (DNG, CR2, NEF, ARW)"
+msgid "Camera RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
+msgstr "Kamera-RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
 
 #: src/ui/platform.rs:104
 msgid "Netpbm (PBM, PGM, PPM)"
@@ -5342,7 +5350,7 @@ msgstr "Photoshop-Farbverläufe"
 msgid "Lightroom presets"
 msgstr "Lightroom-Presets"
 
-#: src/ui/platform.rs:133 src/ui/platform.rs:296
+#: src/ui/platform.rs:133 src/ui/platform.rs:298
 msgid "All images"
 msgstr "Alle Bilder"
 
@@ -12774,6 +12782,12 @@ msgstr "Geraderichten"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Richtet ein geneigtes Bild aus: dreht es um Winkel (gegen den Uhrzeigersinn, Grad) und schneidet es mit „Freistellen“ auf das größte Rechteck gleicher Proportionen ohne leere Ecken zu. Mit „Auto“ wird die Neigung aus den langen geraden Kanten des Bildes ermittelt (ein Horizont, die Seiten eines Gebäudes) und Winkel nicht verwendet; gibt es keine, wird das gemeldet."
+
+#~ msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+#~ msgstr "Kamera-RAW-Dateien können noch nicht geöffnet werden, außer DNG, Canon CR2, Nikon NEF und Sony ARW. Wandeln Sie die Datei mit dem kostenlosen DNG Converter von Adobe in DNG um oder exportieren Sie ein JPEG oder TIFF aus der Software Ihrer Kamera (oder stellen Sie die Kamera so ein, dass sie auch JPEG aufnimmt) und öffnen Sie dann das Ergebnis."
+
+#~ msgid "Camera RAW (DNG, CR2, NEF, ARW)"
+#~ msgstr "Kamera-RAW (DNG, CR2, NEF, ARW)"
 
 #~ msgid "Camera RAW files can't be opened yet, except DNG and Canon CR2. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 #~ msgstr "Kamera-RAW-Dateien können noch nicht geöffnet werden, außer DNG und Canon CR2. Wandeln Sie die Datei mit dem kostenlosen DNG Converter von Adobe in DNG um oder exportieren Sie ein JPEG oder TIFF aus der Software Ihrer Kamera (oder stellen Sie die Kamera so ein, dass sie auch JPEG aufnimmt) und öffnen Sie dann das Ergebnis."

@@ -1502,119 +1502,119 @@ msgstr "パラメーターが正しくありません。"
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "写真の詳細 (カメラ、著作権) は {format} ファイルには保存されません。"
 
-#: src/formats/mod.rs:64
+#: src/formats/mod.rs:66
 msgid "Windows Bitmap"
 msgstr "Windows ビットマップ"
 
-#: src/formats/mod.rs:65
+#: src/formats/mod.rs:67
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:66 src/ui/platform.rs:93
+#: src/formats/mod.rs:68 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:67 src/ui/platform.rs:89
+#: src/formats/mod.rs:69 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:68
+#: src/formats/mod.rs:70
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:69
+#: src/formats/mod.rs:71
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:70 src/ui/platform.rs:90
+#: src/formats/mod.rs:72 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:71
+#: src/formats/mod.rs:73
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:72 src/ui/platform.rs:91
+#: src/formats/mod.rs:74 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:73
+#: src/formats/mod.rs:75
 msgid "SVG, as triangles"
 msgstr "SVG (三角形)"
 
-#: src/formats/mod.rs:162
+#: src/formats/mod.rs:164
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "通常のファイルではありません (フォルダー、デバイス、パイプのいずれかです)"
 
-#: src/formats/mod.rs:171
+#: src/formats/mod.rs:173
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "ファイルが {size} GB あり、Pixtorium で開ける上限 ({max} GB) を超えています"
 
-#: src/formats/mod.rs:231
+#: src/formats/mod.rs:233
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "この HEIF 画像の符号化方式にはまだ対応しておらず、開けません。作成したプログラムで JPEG か PNG に書き出してから開いてください (iPhone の場合: 共有 › JPEG として保存、または設定 › カメラ › フォーマット › 互換性優先)。"
 
-#: src/formats/mod.rs:236
+#: src/formats/mod.rs:238
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "AVIF 画像はまだ開けません。JPEG、PNG、WebP のいずれかで保存して (ブラウザーや写真アプリで可能です) から開いてください。"
 
-#: src/formats/mod.rs:253
-msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
-msgstr "DNG、Canon の CR2、Nikon の NEF、Sony の ARW 以外のカメラ RAW ファイルはまだ開けません。Adobe の無料の DNG Converter で DNG に変換するか、カメラ付属のソフトウェアから JPEG か TIFF に書き出して (またはカメラで JPEG も同時に撮影するよう設定して) から開いてください。"
+#: src/formats/mod.rs:255
+msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+msgstr "DNG、Canon の CR2、Nikon の NEF、Sony の ARW、Panasonic の RW2、Olympus の ORF 以外のカメラ RAW ファイルはまだ開けません。Adobe の無料の DNG Converter で DNG に変換するか、カメラ付属のソフトウェアから JPEG か TIFF に書き出して (またはカメラで JPEG も同時に撮影するよう設定して) から開いてください。"
 
-#: src/formats/mod.rs:258
+#: src/formats/mod.rs:260
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "PDF ドキュメントはまだ開けません。Pixtorium は画像を開きます。ページを PNG に書き出してから開いてください。"
 
-#: src/formats/mod.rs:263
+#: src/formats/mod.rs:265
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "JPEG XL 画像はまだ開けません。JPEG か PNG で保存してから開いてください。"
 
-#: src/formats/mod.rs:269
+#: src/formats/mod.rs:271
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "SVG の図形はまだ開けません。Pixtorium はピクセルでできた画像を編集します。PNG に書き出してから開いてください。"
 
-#: src/formats/mod.rs:746
+#: src/formats/mod.rs:760
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "この {kind} ファイルは不完全です (途中で切れています)。読み込めた部分を表示しています。"
 
-#: src/formats/mod.rs:754
+#: src/formats/mod.rs:768
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "この TIFF は {pages} ページあり、Pixtorium は最初の 1 ページを開きます。保存すると 1 ページのファイルになるため、ほかのページを残すには別の名前で保存してください。"
 
-#: src/formats/mod.rs:761
+#: src/formats/mod.rs:775
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "この {kind} は {frames} フレームのアニメーションで、Pixtorium は最初の 1 フレームを開きます。保存すると静止画になるため、アニメーションを残すには別の名前で保存してください。"
 
-#: src/formats/mod.rs:768
+#: src/formats/mod.rs:782
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "このファイルはカラーチャンネルあたり {bits} ビットです。Pixtorium は 8 ビットで編集するため、保存すると階調が減ります。"
 
-#: src/formats/mod.rs:961
+#: src/formats/mod.rs:975
 msgid "Type a file name."
 msgstr "ファイル名を入力してください。"
 
-#: src/formats/mod.rs:988
+#: src/formats/mod.rs:1002
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium は .{ext} ファイルを書き出せません。{formats} を使うか、レイヤーを残すには .ora を使ってください。"
 
-#: src/formats/mod.rs:1045
+#: src/formats/mod.rs:1059
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG、2048 px)"
 
-#: src/formats/mod.rs:1057
+#: src/formats/mod.rs:1071
 msgid "Full quality (PNG)"
 msgstr "最高品質 (PNG)"
 
-#: src/formats/mod.rs:1069
+#: src/formats/mod.rs:1083
 msgid "Small (JPEG, 1080 px)"
 msgstr "小 (JPEG、1080 px)"
 
-#: src/formats/mod.rs:1081
+#: src/formats/mod.rs:1095
 msgid "Print (JPEG, best)"
 msgstr "印刷 (JPEG、最高画質)"
 
-#: src/formats/mod.rs:1093
+#: src/formats/mod.rs:1107
 msgid "Web, transparent (WebP)"
 msgstr "Web、透明 (WebP)"
 
@@ -1711,6 +1711,14 @@ msgstr "Canon の sRAW と mRAW ファイル (縮小サイズの RAW) はまだ�
 #: src/formats/raw_nef.rs:46
 msgid "Nikon High Efficiency RAW files can't be opened yet. Shoot Lossless compressed or uncompressed RAW, or export a JPEG or TIFF from Nikon's software, then open that."
 msgstr "Nikon のハイエフィシェンシー RAW ファイルはまだ開けません。可逆圧縮または非圧縮 RAW で撮影するか、Nikon のソフトウェアから JPEG か TIFF に書き出してから開いてください。"
+
+#: src/formats/raw_orf.rs:42
+msgid "This kind of Olympus ORF file can't be opened yet. Export a JPEG or TIFF from Olympus's software, or shoot JPEG too, then open that."
+msgstr "この種類の Olympus の ORF ファイルはまだ開けません。Olympus のソフトウェアから JPEG か TIFF に書き出すか、JPEG も同時に撮影してから開いてください。"
+
+#: src/formats/raw_rw2.rs:35
+msgid "This kind of Panasonic RW2 file (from a newer camera) can't be opened yet. Export a JPEG or TIFF from Panasonic's software, or shoot JPEG too, then open that."
+msgstr "この種類の Panasonic の RW2 ファイル (新しいカメラのもの) はまだ開けません。Panasonic のソフトウェアから JPEG か TIFF に書き出すか、JPEG も同時に撮影してから開いてください。"
 
 #: src/ops/shapes.rs:43 src/ui/tools.rs:49
 msgid "Rectangle"
@@ -5305,8 +5313,8 @@ msgid "OpenRaster (ORA)"
 msgstr "OpenRaster (ORA)"
 
 #: src/ui/platform.rs:101
-msgid "Camera RAW (DNG, CR2, NEF, ARW)"
-msgstr "カメラ RAW (DNG, CR2, NEF, ARW)"
+msgid "Camera RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
+msgstr "カメラ RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
 
 #: src/ui/platform.rs:104
 msgid "Netpbm (PBM, PGM, PPM)"
@@ -5332,7 +5340,7 @@ msgstr "Photoshop グラデーション"
 msgid "Lightroom presets"
 msgstr "Lightroom プリセット"
 
-#: src/ui/platform.rs:133 src/ui/platform.rs:296
+#: src/ui/platform.rs:133 src/ui/platform.rs:298
 msgid "All images"
 msgstr "すべての画像"
 
@@ -12762,6 +12770,12 @@ msgstr "傾き補正"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
+
+#~ msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+#~ msgstr "DNG、Canon の CR2、Nikon の NEF、Sony の ARW 以外のカメラ RAW ファイルはまだ開けません。Adobe の無料の DNG Converter で DNG に変換するか、カメラ付属のソフトウェアから JPEG か TIFF に書き出して (またはカメラで JPEG も同時に撮影するよう設定して) から開いてください。"
+
+#~ msgid "Camera RAW (DNG, CR2, NEF, ARW)"
+#~ msgstr "カメラ RAW (DNG, CR2, NEF, ARW)"
 
 #~ msgid "Camera RAW files can't be opened yet, except DNG and Canon CR2. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 #~ msgstr "DNG と Canon の CR2 以外のカメラ RAW ファイルはまだ開けません。Adobe の無料の DNG Converter で DNG に変換するか、カメラ付属のソフトウェアから JPEG か TIFF に書き出して (またはカメラで JPEG も同時に撮影するよう設定して) から開いてください。"

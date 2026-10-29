@@ -60,8 +60,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   as deflate, with lossy JPEG ("DNG files with lossy compression can't be
   opened yet", pointing to lossless compression in Adobe's DNG Converter) or
   with JPEG XL (newer phones), and Canon CR3, Fujifilm RAF, Olympus ORF
-  and Panasonic RW2 (Canon CR2, Nikon NEF and Sony ARW open: F-6a to F-6c), which are recognized by content and answer: "Camera RAW
-  files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free
+  and Panasonic RW2 (Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF open: F-6a to F-6e), which are recognized by content and answer: "Camera RAW
+  files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free
   DNG Converter, or export a JPEG or TIFF from your camera's own software
   (…), then open that." Checked on real files (public-domain samples from raw.pixls.us): an
   Adobe DNG Converter file from a Canon 5D Mark III (lossless JPEG tiles), a
@@ -139,6 +139,44 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   uncompressed, A7R IV, A1, RX100 III): the mosaic equals a reference decoder's
   bit for bit, black levels included, and the pictures are close to the
   camera's own JPEG (mean difference 6.6 to 19 levels).
+- **F-6d Panasonic RW2 opens (issue #303).** A Panasonic RW2 file (a TIFF-like
+  file that starts with "IIU") opens by the same steps. Its first IFD gives the
+  sensor's size, the borders of the active area, the pattern (1 to 4: RGGB,
+  GRBG, GBRG, BGGR), the bit depth, the black level of each color (15 short
+  of the real one in the first version) and the version of the mosaic's
+  coding; the mosaic runs from the data offset to the end of the file in
+  blocks of 16 bytes (read from the most significant bit of the block taken
+  as one little-endian number), in pages of 16 KB. Version 4: 14 samples to a
+  block, 12 bits, each the previous of its color plus an 8-bit delta scaled by
+  a shift read every third sample, the first of each color whole; each page
+  is stored with its last 0x2008 bytes first. Version 5: 10 samples of 12
+  bits to a block as they are (same pages). Version 6, 14 bits: 11 samples
+  to a block, as 14 fields with a scale field before every third sample, the
+  sensor's offset of 15 taken off (no page change). The JPEG preview is the
+  IFD's. Newer versions (7 and 8: S5, GH6, S5 II) and the 12-bit version 6
+  say "This kind of Panasonic RW2 file can't be opened yet". Checked on 15
+  public-domain samples from raw.pixls.us (G1, GF1, G3, G7, G9, G90, G95,
+  G100, GH4, GH5, GX8, GX9, FZ1000, LX100, LX100 II, TZ200, S1, S1R): the
+  mosaic equals a reference decoder's bit for bit in every file, black levels
+  included, and the pictures are close to the camera's own JPEG (mean
+  difference 4 to 19 levels; the lens corrections the camera applies are
+  the rest).
+- **F-6e Olympus ORF opens (issue #303).** An Olympus ORF file (starts with
+  "IIRO", "IIRS" or "MMOR") opens by the same steps. The first IFD gives the
+  size and the data; the samples are Olympus's coding (the data starts 7
+  bytes in: each sample is a prediction from the sample two columns back,
+  two rows up, or both, plus a difference of a sign and two low bits, a
+  unary high part and as many low bits as the running size of the differences
+  says), or plain 16-bit when the data is that long. The maker note's image
+  processing block gives the black level (the oldest files: a tag of the
+  note itself) and the active area; the pattern is found from the picture
+  as in F-6a; the colors are fitted to the preview in the note. Other codings
+  (some compact cameras, and the oldest files) say "This kind of Olympus ORF
+  file can't be opened yet". Checked on 16 samples (E-3, E-30, E-420, E-510,
+  E-620, E-M1, E-M5, E-M10, E-M10 III, E-M1 II, E-P5, E-PL1, E-PL5, E-PL7,
+  TG-4, XZ-1): the mosaic equals a reference decoder's bit for bit, the
+  pattern is right in all, and the pictures are close to the camera's own
+  JPEG (mean difference 4 to 23 levels).
 - **F-7 More than 8 bits says so.** Opening a 16-bit PNG or TIFF
   (or floating point) shows, in the status bar: "This file has 16 bits per
   color channel; Pixtorium edits in 8 bits, so saving reduces it." 8-bit

@@ -79,7 +79,7 @@ const GRD_EXTS: &[&str] = &["grd"];
 /// Every picture file Pixtorium opens, by extension.
 pub(crate) const IMAGE_EXTS: &[&str] = &[
     "bmp", "dib", "gif", "tif", "tiff", "jpg", "jpeg", "tga", "pcx", "png", "webp", "heic", "heif",
-    "ora", "psd", "psb", "dng", "cr2", "nef", "arw", "pbm", "pgm", "ppm", "pnm",
+    "ora", "psd", "psb", "dng", "cr2", "nef", "arw", "rw2", "orf", "pbm", "pgm", "ppm", "pnm",
 ];
 
 /// UX-165: the Open dialog's file types, one choice each beside "All
@@ -98,8 +98,8 @@ pub const OPEN_FILTERS: &[(&str, &[&str])] = &[
     (n_("Photoshop (PSD, PSB)"), &["psd", "psb"]),
     (n_("OpenRaster (ORA)"), &["ora"]),
     (
-        n_("Camera RAW (DNG, CR2, NEF, ARW)"),
-        &["dng", "cr2", "nef", "arw"],
+        n_("Camera RAW (DNG, CR2, NEF, ARW, RW2, ORF)"),
+        &["dng", "cr2", "nef", "arw", "rw2", "orf"],
     ),
     (n_("Netpbm (PBM, PGM, PPM)"), &["pbm", "pgm", "ppm", "pnm"]),
 ];
@@ -291,6 +291,8 @@ pub fn picker_types(purpose: Purpose) -> Vec<(&'static str, &'static str, Vec<St
                 "cr2" => "image/x-canon-cr2",
                 "nef" => "image/x-nikon-nef",
                 "arw" => "image/x-sony-arw",
+                "rw2" => "image/x-panasonic-rw2",
+                "orf" => "image/x-olympus-orf",
                 _ => "application/octet-stream",
             };
             std::iter::once((tr("All images"), "image/*", dotted(IMAGE_EXTS)))
@@ -702,7 +704,7 @@ mod tests {
         let parts: Vec<&str> = open.split(',').collect();
         assert_eq!(parts[0], "image/*");
         for ext in [
-            ".heic", ".psd", ".dng", ".cr2", ".nef", ".arw", ".ora", ".jpg",
+            ".heic", ".psd", ".dng", ".cr2", ".nef", ".arw", ".rw2", ".orf", ".ora", ".jpg",
         ] {
             assert!(parts.contains(&ext), "{ext} missing from {open}");
         }
@@ -740,7 +742,9 @@ mod tests {
                 assert!(IMAGE_EXTS.contains(e), "{e} is readable but not offered");
             }
         }
-        for e in ["psd", "psb", "ora", "dng", "cr2", "nef", "arw"] {
+        for e in [
+            "psd", "psb", "ora", "dng", "cr2", "nef", "arw", "rw2", "orf",
+        ] {
             assert!(IMAGE_EXTS.contains(&e), "{e}");
         }
         // Each choice has a name and extensions, all lower case.

@@ -188,7 +188,7 @@ impl<'a> Tiff<'a> {
                 6 => self.b[e.at + k] as i8 as i64,
                 3 => self.u16(e.at + 2 * k)? as i64,
                 8 => self.u16(e.at + 2 * k)? as i16 as i64,
-                4 => self.u32(e.at + 4 * k)? as i64,
+                4 | 13 => self.u32(e.at + 4 * k)? as i64,
                 9 => self.u32(e.at + 4 * k)? as i32 as i64,
                 _ => return bad("a tag of an unexpected type"),
             });
@@ -236,7 +236,7 @@ fn type_size(typ: u16) -> usize {
     match typ {
         1 | 2 | 6 | 7 => 1,
         3 | 8 => 2,
-        4 | 9 | 11 => 4,
+        4 | 9 | 11 | 13 => 4,
         5 | 10 | 12 => 8,
         _ => 0,
     }
@@ -1260,7 +1260,7 @@ pub(super) mod tests {
             let size = |t: u16| match t {
                 1 | 2 | 6 | 7 => 1,
                 3 | 8 => 2,
-                4 | 9 | 11 => 4,
+                4 | 9 | 11 | 13 => 4,
                 _ => 8,
             };
             let ifd_len = 2 + 12 * e.len() + 4;
