@@ -3,6 +3,29 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.5 — 2026-10-29
+
+- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
+- Camera RAW files open, besides DNG: Canon CR2 (the 20D to the 5DS), Nikon NEF (D40 to D850, Z 6), Sony ARW, Panasonic RW2 (G1 to S1R) and Olympus ORF (E-3 to E-M1 II, XZ-1, TG-4). Each gives the sensor's mosaic, black level and color pattern, with a color rendering fitted to the file's own JPEG. Canon CR3, Fujifilm RAF and the newest compression modes are not read yet, and say so.
+- 16 bits per channel: a 16-bit PNG or TIFF opens as a 16-bit layer (no longer reduced to 8), edits keep the bits (a strong levels stretch of a smooth sky has no bands), and saving as PNG or TIFF writes 16 bits; OpenRaster keeps each layer at its depth. Image › Mode › 8 Bits/Channel and 16 Bits/Channel convert every pixel layer; the MCP `layer` tool has `set_depth` (`bits` 8 or 16) and `layers` lists each layer's `bits`. Merge and Flatten carry the bits; resizing and free transforms work at 8-bit precision (the layer stays 16-bit).
+- The menus are grouped by what things do: Fill is Edit › Fill, Enhance is part of Filters (Blur, Noise & artifacts, Outlines & edges, Retouch, Face & skin, Restore), Image has a Transform submenu, and Effects has eight submenus (Paper art, Paint & ink, Flat & graphic, Mosaic & glass, Warp & liquify, Water & glass, Texture, Explosions and collapses) instead of Artistic, Stylize and Distort. The command search finds everything by name as before, and Layer › New filter layer follows the same layout.
+- Move the view by dragging: hold Space (or the middle mouse button) and drag the picture, with any tool; dragging a part of the canvas no tool takes also moves the view.
+- Adjust › Color › Color mixer: hue, saturation and luminance for each of eight color ranges (reds to magentas): deepen a blue sky without touching the greens, turn foliage toward yellow, calm a red jacket.
+- Filters › Reduce color noise: smooths the colored blotches of a high-ISO photo and leaves lightness, and so detail, alone; edges keep their color.
+- The Light, White balance, Vibrance, Hue / saturation, Auto enhance, Look, Color mixer, Color balance and Clarity panels show a small histogram of the picture as the preview looks now, with the share of clipped shadows and highlights.
+- Select › Gradient…: the area of a graduated or radial filter, soft (linear: angle, position, feather; radial: center, size, angle, feather, outside). Adjust through it, or add a layer mask from it, to darken a sky or lift a face; the assistant's tools have the same shapes.
+- A GIF keeps its transparent areas.
+- Saving a photo drops the EXIF thumbnail and the XMP thumbnails of the picture as it was shot, and writes the saved picture's size in the EXIF dimension tags.
+- New collage keeps a picture's own transparency; text styles take their outline and plate color from the text color.
+- View › Show clipping paints the clipped highlights red and the clipped shadows blue over the picture (as the preview shows it while an operation is open).
+- File › Export has Sharpen (None, Low, Standard, High): output sharpening applied to the copy after it is scaled; save_image takes `sharpen`.
+- Phone width: an operation panel shows the first sentence of its description with More / Less, so the histogram and controls are in view; the Blend row fits; File › Export, New, New collage, Color Range and Gradient hold in a 390-point window.
+- Filters › Denoise (AI): removes the noise of high-ISO and night photos with an on-device model (NAFNet, a 117 MB download the first time, served from pixtorium.com), at a Strength you choose, on the selection alone; it runs when you press Apply. Desktop only.
+- Edit › Generative fill: a large area (over about 1400 pixels) can match the photo's grain ("Match the photo's grain in a large area"), so the result is not softer than the rest; after filling a large area the status bar says if the result is softer than the photo. Pixels outside the selection are never changed.
+- The MCP `save_image` takes `watermark` (text, corner, size, opacity, dark) and `fit_for` (portrait_post, square_post, story, thumbnail, link_preview, pin) for a copy ready to post; `generate_place` takes `match_grain`.
+- pixtorium.com/licenses/ lists every model the app downloads with its license and maker; About links to it. The Privacy section now says pictures are never collected or used for training.
+- Unsharp mask: Amount is linear (0 to 300 %), Radius in fractions of a pixel, and a Threshold that spares noise in flat areas. Blur's focus only blurs. On a phone, an open operation's panel starts taller.
+
 ## 0.5.4 — 2026-10-27
 
 - This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
