@@ -567,20 +567,29 @@ fn every_older_panel_opens_and_applies_one_step() {
             &["Adjust", "Tone", "Brightness / contrast (basic)…"][..],
             "Brightness / contrast (basic)",
         ),
-        (&["Fill", "Fluctuated color…"], "Fluctuated color"),
-        (&["Fill", "Gradient ⏵", "Vertical…"], "Vertical gradient"),
+        (&["Edit", "Fill ⏵", "Fluctuated color…"], "Fluctuated color"),
         (
-            &["Fill", "Gradient ⏵", "Horizontal…"],
+            &["Edit", "Fill ⏵", "Gradient ⏵", "Vertical…"],
+            "Vertical gradient",
+        ),
+        (
+            &["Edit", "Fill ⏵", "Gradient ⏵", "Horizontal…"],
             "Horizontal gradient",
         ),
-        (&["Fill", "Gradient ⏵", "Radial…"], "Radial gradient"),
-        (&["Effects", "Distort", "Reflections…"], "Reflections"),
-        (&["Filters", "Emboss"], "Emboss"),
-        (&["Effects", "Stylize", "Pixelate…"], "Pixelate"),
-        (&["Effects", "Stylize", "Faceted glass…"], "Faceted glass"),
-        (&["Effects", "Stylize", "Scatter…"], "Scatter"),
-        (&["Filters", "Minimum…"], "Minimum"),
-        (&["Filters", "Maximum…"], "Maximum"),
+        (
+            &["Edit", "Fill ⏵", "Gradient ⏵", "Radial…"],
+            "Radial gradient",
+        ),
+        (&["Effects", "Water & glass", "Reflections…"], "Reflections"),
+        (&["Filters", "Outlines & edges", "Emboss"], "Emboss"),
+        (&["Effects", "Mosaic & glass", "Pixelate…"], "Pixelate"),
+        (
+            &["Effects", "Mosaic & glass", "Faceted glass…"],
+            "Faceted glass",
+        ),
+        (&["Effects", "Mosaic & glass", "Scatter…"], "Scatter"),
+        (&["Filters", "Outlines & edges", "Minimum…"], "Minimum"),
+        (&["Filters", "Outlines & edges", "Maximum…"], "Maximum"),
     ] {
         let mut r = start(&[("a.png", 80, 60)], "");
         for label in path {
@@ -3452,8 +3461,11 @@ fn deformations_and_rubber_are_distortions() {
     assert!(r.h.query_by_label("Rubber").is_none());
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
-    menu(&mut r, "Effects", &["Distort"]);
+    menu(&mut r, "Effects", &["Water & glass"]);
     assert!(r.h.query_by_label("Reflections…").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    menu(&mut r, "Effects", &["Warp & liquify"]);
     assert_eq!(r.h.query_all_by_label("Rubber").count(), 1, "listed once");
 }
 
@@ -3465,7 +3477,7 @@ fn deformations_and_rubber_are_distortions() {
 fn rubber_drags_a_point_and_applies() {
     let mut r = start(&[("a.png", 100, 80)], ONBOARDED);
     let drag = |r: &mut Run| {
-        menu(r, "Effects", &["Distort", "Rubber"]);
+        menu(r, "Effects", &["Warp & liquify", "Rubber"]);
         drag_over(r, 100.0, &[(40.0, 40.0), (50.0, 45.0), (60.0, 50.0)]);
     };
     drag(&mut r);
@@ -4403,9 +4415,16 @@ fn adjust_and_filters_lead_with_the_best_starting_points() {
     r.h.run_steps(2);
     r.h.get_by_label("Filters").click();
     r.h.run_steps(3);
-    // UX-211: Blur is a submenu of its effects.
-    let (blur, minimum) = (y(&r, "Blur"), y(&r, "Minimum…"));
-    assert!(blur < minimum, "Blur ({blur}) before Minimum ({minimum})");
+    // UX-315: Blur and its kin are submenus, the most used first.
+    let order = [
+        "Blur",
+        "Unsharp mask",
+        "Noise & artifacts",
+        "Outlines & edges",
+        "Retouch",
+    ];
+    let ys: Vec<f32> = order.iter().map(|l| y(&r, l)).collect();
+    assert!(ys.windows(2).all(|w| w[0] < w[1]), "{order:?} at {ys:?}");
 }
 
 #[test]
@@ -5083,7 +5102,7 @@ fn file_open_a_sample_offers_people_and_architecture() {
 fn the_textured_fill_says_fractured() {
     // docs/requirements/usability.md UX-231.
     let mut r = start(&[("a.png", 80, 60)], "");
-    r.h.get_by_label("Fill").click();
+    menu(&mut r, "Edit", &["Fill"]);
     r.h.run_steps(3);
     r.h.get_by_label_contains("Fill with textured color")
         .hover();
@@ -5141,8 +5160,7 @@ fn oil_paint_has_brush_bristles_and_relief() {
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.
     let mut r = start(&[("a.png", 120, 90)], "");
-    r.h.get_by_label("Enhance").click();
-    r.h.run_steps(3);
+    menu(&mut r, "Filters", &["Retouch"]);
     assert!(r.h.query_by_label("Red eye removal").is_some());
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
@@ -5180,7 +5198,7 @@ fn triangulate_is_found_and_applies() {
 fn rain_is_in_distort_and_applies() {
     // docs/requirements/usability.md UX-238.
     let mut r = start(&[("a.png", 160, 120)], "");
-    menu(&mut r, "Effects", &["Distort", "Rain…"]);
+    menu(&mut r, "Effects", &["Water & glass", "Rain…"]);
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Rain"), "{o:?}");
@@ -5215,7 +5233,7 @@ fn rain_has_streams_flood_and_warp_and_is_found_by_rivulets() {
 fn frosted_window_is_in_distort_and_applies() {
     // docs/requirements/usability.md UX-271.
     let mut r = start(&[("a.png", 160, 120)], "");
-    menu(&mut r, "Effects", &["Distort", "Frosted window…"]);
+    menu(&mut r, "Effects", &["Water & glass", "Frosted window…"]);
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Frosted window"), "{o:?}");
@@ -5239,7 +5257,7 @@ fn frosted_window_is_in_distort_and_applies() {
 fn rippled_glass_is_in_distort_and_applies() {
     // docs/requirements/usability.md UX-273.
     let mut r = start(&[("a.png", 160, 120)], "");
-    menu(&mut r, "Effects", &["Distort", "Rippled glass…"]);
+    menu(&mut r, "Effects", &["Water & glass", "Rippled glass…"]);
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Rippled glass"), "{o:?}");
@@ -5337,7 +5355,7 @@ fn black_hole_and_splash_have_their_new_settings() {
 fn pond_ripples_and_reflections() {
     // docs/requirements/usability.md UX-240, UX-241.
     let mut r = start(&[("a.png", 160, 120)], "");
-    menu(&mut r, "Effects", &["Distort", "Pond ripples…"]);
+    menu(&mut r, "Effects", &["Water & glass", "Pond ripples…"]);
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Pond ripples"), "{o:?}");
@@ -5347,9 +5365,13 @@ fn pond_ripples_and_reflections() {
     assert_eq!(r.h.state().observe().history.len(), 1);
     // UX-242: Pure deformation is not offered (Reflections does it).
     r.h.key_press(egui::Key::Escape);
-    menu(&mut r, "Effects", &["Distort"]);
-    r.h.run_steps(3);
-    assert!(r.h.query_by_label_contains("Pure deformation").is_none());
+    for sub in ["Warp & liquify", "Water & glass"] {
+        menu(&mut r, "Effects", &[sub]);
+        r.h.run_steps(3);
+        assert!(r.h.query_by_label_contains("Pure deformation").is_none());
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(2);
+    }
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
     // The old name still finds Reflections.
@@ -5365,7 +5387,7 @@ fn pond_ripples_and_reflections() {
 fn running_paint_is_one_submenu_and_watercolor_paints() {
     // docs/requirements/usability.md UX-243, UX-244.
     let mut r = start(&[("a.png", 160, 120)], "");
-    menu(&mut r, "Effects", &["Artistic", "Running paint"]);
+    menu(&mut r, "Effects", &["Paper art", "Running paint"]);
     r.h.run_steps(3);
     for item in ["Drips…", "Wind…", "Wash out…"] {
         assert!(r.h.query_by_label(item).is_some(), "{item}");
@@ -5393,9 +5415,9 @@ fn running_paint_is_one_submenu_and_watercolor_paints() {
 fn pastel_and_crayons_are_found_and_paint() {
     // docs/requirements/usability.md UX-267, UX-268.
     let mut r = start(&[("a.png", 160, 120)], "");
-    menu(&mut r, "Effects", &["Artistic"]);
+    menu(&mut r, "Effects", &["Paper art"]);
     r.h.run_steps(3);
-    for item in ["Pastel…", "Crayons…"] {
+    for item in ["Watercolor…", "Pastel…", "Crayons…"] {
         assert!(r.h.query_by_label(item).is_some(), "{item}");
     }
     r.h.key_press(egui::Key::Escape);
@@ -5522,8 +5544,7 @@ fn help_has_feedback_and_enhance_has_one_sharpening() {
     assert!(r.h.query_by_label_contains("Send feedback").is_some());
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
-    r.h.get_by_label("Enhance").click();
-    r.h.run_steps(3);
+    menu(&mut r, "Filters", &["Restore"]);
     assert!(r.h.query_by_label_contains("Smartsharp").is_none());
     assert!(r.h.query_by_label_contains("Demoire").is_some());
     r.h.key_press(egui::Key::Escape);
@@ -6120,10 +6141,7 @@ fn large_pictures_preview_quickly_then_in_full() {
 fn emboss_from_the_menu_opens_its_panel() {
     // docs/requirements/usability.md UX-57.
     let mut r = start(&[("a.png", 64, 48)], "");
-    r.h.get_by_label("Filters").click();
-    r.h.run_steps(2);
-    r.h.get_by_label("Emboss…").click();
-    r.settle();
+    menu(&mut r, "Filters", &["Outlines & edges", "Emboss…"]);
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Emboss"), "{o:?}");
     assert!(o.history.is_empty(), "not applied yet: {o:?}");
@@ -6134,10 +6152,7 @@ fn emboss_from_the_menu_opens_its_panel() {
 fn fill_color_is_named_in_history() {
     // docs/requirements/usability.md UX-57.
     let mut r = start(&[("a.png", 64, 48)], "");
-    r.h.get_by_label("Fill").click();
-    r.h.run_steps(2);
-    r.h.get_by_label("Color").click();
-    r.settle();
+    menu(&mut r, "Edit", &["Fill", "Color"]);
     assert_eq!(r.h.state().observe().history, vec!["Fill with color"]);
 }
 
@@ -7518,7 +7533,11 @@ fn the_picture_hose_paints_by_dragging() {
 #[test]
 fn flat_color_like_matisse_and_tarkay() {
     let mut r = start(&[("a.png", 120, 90)], "");
-    menu(&mut r, "Effects", &["Artistic", "Flat color", "Matisse…"]);
+    menu(
+        &mut r,
+        "Effects",
+        &["Flat & graphic", "Flat color", "Matisse…"],
+    );
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Flat color"));
     assert!(
@@ -7583,7 +7602,7 @@ fn flat_color_like_matisse_and_tarkay() {
 #[test]
 fn painting_like_van_gogh() {
     let mut r = start(&[("a.png", 120, 90)], "");
-    menu(&mut r, "Effects", &["Artistic", "Painting", "Van Gogh…"]);
+    menu(&mut r, "Effects", &["Paint & ink", "Painting", "Van Gogh…"]);
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Painting"));
     assert!(
@@ -7650,7 +7669,7 @@ fn painting_like_van_gogh() {
 #[test]
 fn glass_is_found_and_applies() {
     let mut r = start(&[("a.png", 120, 90)], "");
-    menu(&mut r, "Effects", &["Distort", "Glass…"]);
+    menu(&mut r, "Effects", &["Water & glass", "Glass…"]);
     let o = r.h.state().observe();
     assert_eq!(o.operation.as_deref(), Some("Glass"));
     let p = o.parameters.unwrap_or_default();
@@ -9175,7 +9194,7 @@ fn the_transparency_lock_keeps_coverage() {
     press_lock(&mut r, "Lock transparent pixels");
     r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     r.h.run_steps(2);
-    menu(&mut r, "Fill", &["Color"]);
+    menu(&mut r, "Edit", &["Fill", "Color"]);
     r.settle();
     assert_eq!(
         r.h.state().doc_alpha_for_test(30, 20),
@@ -9260,7 +9279,7 @@ fn a_clipping_mask_shows_only_over_its_base() {
     r.settle();
     r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     r.h.run_steps(2);
-    menu(&mut r, "Fill", &["Color"]);
+    menu(&mut r, "Edit", &["Fill", "Color"]);
     r.settle();
     let filled = r.h.state().pixel(ox, oy).unwrap();
     assert_ne!(filled, outside, "the fill covers everything first");
@@ -9458,7 +9477,7 @@ fn a_recorded_macro_replays_the_steps() {
     r.h.get_by_label("Apply").click();
     r.h.run_steps(3);
     r.settle();
-    menu(&mut r, "Image", &["Flip horizontal"]);
+    menu(&mut r, "Image", &["Transform", "Flip horizontal"]);
     let done = look(&r);
     assert_ne!(done, original);
     assert_eq!(r.h.state().observe().history.len(), 2);
@@ -9648,8 +9667,7 @@ fn menu_paths(r: &mut Run) -> Vec<String> {
     let bar = labels(r);
     let mut out = Vec::new();
     for t in [
-        "File", "Edit", "Select", "Image", "Adjust", "Fill", "Filters", "Layer", "Enhance",
-        "Effects", "View", "Help",
+        "File", "Edit", "Select", "Image", "Adjust", "Filters", "Layer", "Effects", "View", "Help",
     ] {
         r.h.get_by_label(t).click();
         r.h.run_steps(4);
@@ -9694,22 +9712,28 @@ fn each_command_is_in_the_menus_once() {
         }
     }
     for want in [
-        "Effects › Stylize › Pixelate…",
-        "Effects › Stylize › Hand drawing…",
-        "Effects › Distort › Reflections…",
-        "Effects › Artistic › Flat color › Posterize…",
-        "Filters › Emboss…",
-        "Enhance › Dust & scratches…",
-        "Layer › New filter layer › Distort › Reflections",
-        "Layer › New filter layer › Filters › Emboss",
+        "Effects › Mosaic & glass › Pixelate…",
+        "Effects › Paint & ink › Hand drawing…",
+        "Effects › Water & glass › Reflections…",
+        "Effects › Flat & graphic › Flat color › Posterize…",
+        "Effects › Paper art › Watercolor…",
+        "Effects › Paper art › Pastel…",
+        "Effects › Paper art › Crayons…",
+        "Filters › Outlines & edges › Emboss…",
+        "Filters › Restore › Dust & scratches…",
+        "Edit › Fill › Gradient › Radial…",
+        "Layer › New filter layer › Effects › Water & glass › Reflections",
+        "Layer › New filter layer › Filters › Outlines & edges › Emboss",
         "Effects › Texture › Slate…",
     ] {
         assert!(paths.iter().any(|p| p == want), "{want} missing");
     }
     for gone in [
         "Filters › Pixelate…",
-        "Effects › Artistic › Posterize…",
-        "Fill › Fill with textured color › Fluctuated…",
+        "Effects › Flat & graphic › Posterize…",
+        "Edit › Fill › Fill with textured color › Fluctuated…",
+        "Enhance › Dust & scratches…",
+        "Effects › Artistic › Watercolor…",
     ] {
         assert!(!paths.iter().any(|p| p == gone), "{gone}");
     }

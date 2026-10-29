@@ -5148,8 +5148,8 @@ impl App {
             let bar_needs = {
                 let pad = ui.spacing().button_padding.x * 2.0 + ui.spacing().item_spacing.x;
                 [
-                    "File", "Edit", "Select", "Image", "Adjust", "Fill", "Filters", "Layer",
-                    "Enhance", "Effects", "View", "Agents", "Help",
+                    "File", "Edit", "Select", "Image", "Adjust", "Filters", "Layer", "Effects",
+                    "View", "Agents", "Help",
                 ]
                 .iter()
                 .map(|n| widgets::text_width(ui, tr(n)) + pad)
@@ -5258,9 +5258,6 @@ impl App {
                         ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
                             let extra: &[&str] = match title {
                                 "Adjust" => &["adjust"],
-                                "Fill" => &["fill"],
-                                "Filters" => &["filters"],
-                                "Image" => &["image"],
                                 _ => &[],
                             };
                             // The best starting points first, then the classic
@@ -5288,9 +5285,7 @@ impl App {
                                 ));
                                 ui.separator();
                                 ui.menu_button(tr("Tone"), |ui| {
-                                    for m in &items {
-                                        menu_item(ui, m, &enabled, &mut chosen);
-                                    }
+                                    menu_list(ui, &items, &enabled, &mut chosen, &mut chosen_op);
                                     ui.separator();
                                     chosen_op = chosen_op
                                         .or(catalog_ui::menu_items(ui, &pick(ADJUST_TONE)));
@@ -5338,23 +5333,13 @@ impl App {
                                 chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &first));
                                 ui.separator();
                             }
-                            for m in &items {
-                                // Emboss has settings: its panel, with a
-                                // preview (UX-57).
-                                if let commands::MenuItem::Cmd(_, Cmd::Emboss, _) = m
-                                    && let Some(op) = catalog::find("emboss")
-                                {
-                                    chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &[op]));
-                                    continue;
-                                }
-                                let enabled = |c: Cmd| match c {
-                                    Cmd::Undo => can_undo,
-                                    Cmd::Redo => can_redo,
-                                    Cmd::SelectNone | Cmd::Clip | Cmd::Move => has_sel,
-                                    _ => true,
-                                };
-                                menu_item(ui, m, &enabled, &mut chosen);
-                            }
+                            let enabled = |c: Cmd| match c {
+                                Cmd::Undo => can_undo,
+                                Cmd::Redo => can_redo,
+                                Cmd::SelectNone | Cmd::Clip | Cmd::Move => has_sel,
+                                _ => true,
+                            };
+                            menu_list(ui, &items, &enabled, &mut chosen, &mut chosen_op);
                             if !then.is_empty() {
                                 ui.separator();
                                 chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &then));
@@ -5619,40 +5604,12 @@ impl App {
                 }
                 #[cfg(target_arch = "wasm32")]
                 let _ = remove_bg;
-                ui.menu_button(tr("Enhance"), |ui| {
-                    ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
-                        // Sharpening is in Filters (Unsharp mask); Smartsharp
-                        // stays in the search (UX-31).
-                        let ops: Vec<_> = catalog_ui::ops_in(&["enhance"])
-                            .into_iter()
-                            .filter(|o| o.name != "smartsharp")
-                            .collect();
-                        chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &ops));
-                    });
-                });
+                // UX-315: by what the effect looks like.
                 ui.menu_button(tr("Effects"), |ui| {
                     ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
-                        for (name, groups) in [
-                            (n_("Artistic"), &["artistic"][..]),
-                            (n_("Stylize"), &["effects"][..]),
-                            (n_("Distort"), &["distort"][..]),
-                            (n_("Explosions and collapses"), &["accidents"][..]),
-                            (n_("Texture"), &["texture"][..]),
-                        ] {
+                        for (name, items) in commands::effects_menus() {
                             ui.menu_button(tr(name), |ui| {
-                                let mut ops = catalog_ui::ops_in(groups);
-                                // UX-220, UX-230: the classic commands that
-                                // belong here, first.
-                                if let Some((_, items)) =
-                                    commands::effects_menus().into_iter().find(|(n, _)| *n == name)
-                                {
-                                    for m in &items {
-                                        menu_item(ui, m, &|_| true, &mut chosen);
-                                    }
-                                    ui.separator();
-                                    ops.retain(|o| o.name != "rubber");
-                                }
-                                chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &ops));
+                                menu_list(ui, &items, &|_| true, &mut chosen, &mut chosen_op);
                             });
                         }
                     });
@@ -7907,18 +7864,73 @@ fn menu_item(
     m: &MenuItem,
     enabled: &dyn Fn(Cmd) -> bool,
     chosen: &mut Option<Cmd>,
+    chosen_op: &mut Option<&'static Operation>,
 ) {
     match m {
+        // Emboss has settings: its panel, with a preview (UX-57).
+        MenuItem::Cmd(_, Cmd::Emboss, _) if catalog::find("emboss").is_some() => {
+            if let Some(op) = catalog::find("emboss") {
+                *chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &[op]));
+            }
+        }
         MenuItem::Cmd(l, c, k) => item(ui, tr(l), *k, *c, enabled(*c), chosen),
         MenuItem::Sub(l, items) => {
             ui.menu_button(tr(l), |ui| {
-                for i in items {
-                    menu_item(ui, i, enabled, chosen);
-                }
+                menu_list(ui, items, enabled, chosen, chosen_op);
             });
         }
+        MenuItem::Op(_) => menu_list(ui, std::slice::from_ref(m), enabled, chosen, chosen_op),
         MenuItem::Sep => {
             ui.separator();
+        }
+    }
+}
+
+/// A menu's items (UX-315): operations that follow one another are drawn
+/// together, an operation that is not offered here is left out, and no line
+/// is drawn first, last or twice.
+fn menu_list(
+    ui: &mut egui::Ui,
+    items: &[MenuItem],
+    enabled: &dyn Fn(Cmd) -> bool,
+    chosen: &mut Option<Cmd>,
+    chosen_op: &mut Option<&'static Operation>,
+) {
+    let mut drew = false;
+    let mut line = false;
+    let mut i = 0;
+    while i < items.len() {
+        match &items[i] {
+            MenuItem::Sep => {
+                line = drew;
+                i += 1;
+            }
+            MenuItem::Op(_) => {
+                let mut ops = Vec::new();
+                while let Some(MenuItem::Op(n)) = items.get(i) {
+                    if let Some(op) =
+                        catalog::find(n).filter(|o| catalog::here(o) && catalog_ui::offered(o))
+                    {
+                        ops.push(op);
+                    }
+                    i += 1;
+                }
+                if !ops.is_empty() {
+                    if std::mem::take(&mut line) {
+                        ui.separator();
+                    }
+                    *chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &ops));
+                    drew = true;
+                }
+            }
+            m => {
+                if std::mem::take(&mut line) {
+                    ui.separator();
+                }
+                menu_item(ui, m, enabled, chosen, chosen_op);
+                drew = true;
+                i += 1;
+            }
         }
     }
 }

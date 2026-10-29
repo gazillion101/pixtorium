@@ -232,18 +232,19 @@ impl Entry {
                 catalog_ui::label(v)
             }
         };
-        let group = |g: &str| path(group_title(g));
+        // UX-315: the menu the operation is in.
+        let group = |o: &Operation| path(&container(o));
         match self {
             Entry::Cmd(l, ..) => path(l),
             // UX-230: inside its parent's submenu.
             Entry::Op(o) => match catalog_ui::parent_of(o.name) {
-                Some(p) => format!("{} › {} › {}", group(p.group), title(p), title(o)),
-                None => format!("{} › {}", group(o.group), title(o)),
+                Some(p) => format!("{} › {} › {}", group(p), title(p), title(o)),
+                None => format!("{} › {}", group(o), title(o)),
             },
-            Entry::Variant(o, v) if o.name == o.group => {
-                format!("{} › {}", group(o.group), choice(v))
+            Entry::Variant(o, v) if catalog_ui::inline_variants(o) => {
+                format!("{} › {}", group(o), choice(v))
             }
-            Entry::Variant(o, v) => format!("{} › {} › {}", group(o.group), title(o), choice(v)),
+            Entry::Variant(o, v) => format!("{} › {} › {}", group(o), title(o), choice(v)),
             Entry::SecondView => path(p_("View › Second view")),
             Entry::Action(english, _) => path(english),
             Entry::Gallery => path(p_("Panel › Looks and effects gallery")),
@@ -640,21 +641,23 @@ pub fn second_view_offset(center: egui::Pos2, zoom: f32, room: egui::Vec2) -> eg
 pub const SECOND_VIEW_HINT: &str =
     n_("The same picture at its own zoom. Applied edits show in both.");
 
-fn group_title(g: &str) -> &'static str {
-    match g {
+/// The menu path (English) of the menu an operation is in (UX-315): where
+/// the menus put it, else its group's.
+fn container(o: &Operation) -> String {
+    if let Some(at) = commands::placed_ops().get(o.name) {
+        return at.clone();
+    }
+    match o.group {
         "adjust" => p_("Adjust"),
-        "enhance" => p_("Enhance"),
-        "filters" => p_("Filters"),
-        "effects" => p_("Effects › Stylize"),
-        "artistic" => p_("Effects › Artistic"),
-        "distort" => p_("Effects › Distort"),
-        "accidents" => p_("Effects › Explosions and collapses"),
-        "texture" => p_("Effects › Texture"),
-        "fill" => p_("Fill"),
+        // Not in a menu: found by name only (Smartsharp).
+        "enhance" | "filters" => p_("Filters"),
+        "effects" | "artistic" | "distort" | "accidents" | "texture" => p_("Effects"),
+        "fill" => p_("Edit › Fill"),
         "combine" => p_("Image › Combine"),
         "image" => p_("Image"),
         _ => p_("Operations"),
     }
+    .to_string()
 }
 
 fn entries() -> Vec<Entry> {
@@ -719,7 +722,8 @@ fn entries() -> Vec<Entry> {
             match m {
                 MenuItem::Cmd(l, c, k) => v.push(Entry::Cmd(format!("{prefix} › {l}"), *c, *k)),
                 MenuItem::Sub(l, sub) => walk(&format!("{prefix} › {l}"), sub, v),
-                MenuItem::Sep => {}
+                // The operations come from the catalog, below.
+                MenuItem::Op(_) | MenuItem::Sep => {}
             }
         }
     }
@@ -2627,7 +2631,7 @@ mod tests {
         assert_eq!(first("resize").as_deref(), Some("Image › Size…"));
         assert_eq!(
             first("denoise").as_deref(),
-            Some("Filters › Reduce noise › Edge preserving")
+            Some("Filters › Noise & artifacts › Reduce noise › Edge preserving")
         );
         assert_eq!(
             first("black and white").as_deref(),
@@ -2660,7 +2664,7 @@ mod tests {
         // subject is Remove background.
         assert_eq!(
             first("cutout").as_deref(),
-            Some("Effects › Stylize › Cutout")
+            Some("Effects › Flat & graphic › Cutout")
         );
         #[cfg(not(target_arch = "wasm32"))]
         assert_eq!(

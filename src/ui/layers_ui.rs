@@ -13,56 +13,86 @@ use crate::engine::catalog::{self, Operation, Reach};
 use crate::engine::layers::{Content, LayerCmd};
 use crate::i18n::{n_, shown, tr, tr_args};
 
-/// Operations offered as adjustment layers: the color and tone
-/// adjustments that work on pixels.
 /// Effects offered as live filter layers (applied to what is below,
-/// changeable any time): pixel operations of the effect groups that need
-/// no other image and no points, and run no downloaded model.
-pub fn filter_ops() -> Vec<(&'static str, Vec<&'static Operation>)> {
-    const GROUPS: [(&str, &str); 7] = [
-        ("enhance", n_("Enhance")),
-        ("filters", n_("Filters")),
-        ("effects", n_("Stylize")),
-        ("artistic", n_("Artistic")),
-        ("distort", n_("Distort")),
-        ("accidents", n_("Explosions and collapses")),
-        ("texture", n_("Texture")),
-    ];
-    GROUPS
-        .iter()
-        .map(|(g, title)| {
-            let ops = catalog::all()
-                .filter(|o| o.group == *g && o.reach == Reach::Pixels && catalog_ui::offered(o))
-                .filter(|o| catalog::image_refs(o, &catalog_ui::defaults(o)).is_empty())
-                .filter(|o| {
-                    !o.params
-                        .iter()
-                        .any(|p| matches!(p.kind, catalog::Kind::Points { .. }))
-                })
-                .filter(|o| {
-                    !matches!(
-                        o.name,
-                        "remove_object" | "heal" | "red_eye" | "lens_blur" | "denoise"
-                    )
-                })
-                .collect();
-            (*title, ops)
-        })
+/// changeable any time): pixel operations of the Filters and Effects menus
+/// that need no other image and no points, and run no downloaded model.
+/// Laid out as the menus are (UX-315): `(menu, [(submenu, operations)])`,
+/// the submenu named "" for the menu's own.
+pub type FilterTree = Vec<(&'static str, Vec<(&'static str, Vec<&'static Operation>)>)>;
+
+pub fn filter_ops() -> FilterTree {
+    use super::commands::{self, MenuItem};
+    let usable = |name: &&str| -> Option<&'static Operation> {
+        catalog::find(name)
+            .filter(|o| o.reach == Reach::Pixels && catalog_ui::offered(o) && catalog::here(o))
+            .filter(|o| catalog::image_refs(o, &catalog_ui::defaults(o)).is_empty())
+            .filter(|o| {
+                !o.params
+                    .iter()
+                    .any(|p| matches!(p.kind, catalog::Kind::Points { .. }))
+            })
+            .filter(|o| {
+                !matches!(
+                    o.name,
+                    "remove_object" | "heal" | "red_eye" | "lens_blur" | "denoise"
+                )
+            })
+    };
+    let ops = |items: &[MenuItem]| -> Vec<&'static Operation> {
+        commands::ops_in_items(items)
+            .iter()
+            .filter_map(usable)
+            .collect()
+    };
+    let mut filters = Vec::new();
+    if let Some((_, items)) = commands::image_menus()
+        .into_iter()
+        .find(|(t, _)| *t == "Filters")
+    {
+        let top: Vec<&'static str> = items
+            .iter()
+            .filter_map(|m| match m {
+                MenuItem::Op(n) => Some(*n),
+                MenuItem::Cmd(_, c, _) => commands::op_of(*c),
+                _ => None,
+            })
+            .collect();
+        filters.push(("", top.iter().filter_map(usable).collect::<Vec<_>>()));
+        for m in &items {
+            if let MenuItem::Sub(name, inner) = m {
+                filters.push((*name, ops(inner)));
+            }
+        }
+    }
+    let effects = commands::effects_menus()
+        .into_iter()
+        .map(|(name, items)| (name, ops(&items)))
+        .collect();
+    [(n_("Filters"), filters), (n_("Effects"), effects)]
+        .into_iter()
+        .map(|(t, subs)| (t, subs.into_iter().filter(|(_, o)| !o.is_empty()).collect()))
         .collect()
 }
 
-/// The menu of live filters, by group; the chosen one.
+/// The menu of live filters, laid out as Filters and Effects are; the
+/// chosen one.
 pub fn filter_menu(ui: &mut egui::Ui) -> Option<&'static Operation> {
     let mut chosen = None;
-    for (title, ops) in filter_ops() {
-        if ops.is_empty() {
-            continue;
-        }
+    for (title, subs) in filter_ops() {
         ui.menu_button(tr(title), |ui| {
-            for op in ops {
-                if ui.button(catalog_ui::ui_title(op)).clicked() {
-                    chosen = Some(op);
-                    ui.close();
+            for (name, ops) in subs {
+                let list = |ui: &mut egui::Ui| {
+                    for op in ops {
+                        if ui.button(catalog_ui::ui_title(op)).clicked() {
+                            chosen = Some(op);
+                            ui.close();
+                        }
+                    }
+                };
+                if name.is_empty() {
+                    list(ui);
+                } else {
+                    ui.menu_button(tr(name), list);
                 }
             }
         });

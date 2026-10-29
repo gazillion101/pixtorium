@@ -236,10 +236,15 @@ pub enum MenuItem {
     /// Label, command, keyboard shortcut text.
     Cmd(&'static str, Cmd, Option<&'static str>),
     Sub(&'static str, Vec<MenuItem>),
+    /// A catalog operation, by name: drawn as the operation's own entry
+    /// (its title, its variants), and found in the command search under the
+    /// menu it is in. Operations that follow one another are drawn together,
+    /// so ones that share a submenu (Running paint) stay together.
+    Op(&'static str),
     Sep,
 }
 
-use MenuItem::{Sep, Sub};
+use MenuItem::{Op, Sep, Sub};
 
 fn c(label: &'static str, cmd: Cmd) -> MenuItem {
     MenuItem::Cmd(label, cmd, None)
@@ -268,8 +273,37 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Sep,
                 k(n_("Clear"), Clear, "Delete"),
                 c(n_("Revert area"), Erase),
-                // UX-250.
+                // UX-315: the fills are in Edit, as Photoshop has them.
                 Sep,
+                Sub(
+                    n_("Fill"),
+                    vec![
+                        c(n_("Color"), FillPlain),
+                        c(n_("Fluctuated color…"), FillFluctuated),
+                        Sub(
+                            n_("Gradient"),
+                            vec![
+                                c(n_("Vertical…"), GradientV),
+                                c(n_("Horizontal…"), GradientH),
+                                c(n_("Radial…"), GradientRadial),
+                            ],
+                        ),
+                        Sub(
+                            n_("Pattern"),
+                            vec![
+                                c(n_("Tiled…"), PatternTiled),
+                                c(n_("Scaled…"), PatternScaled),
+                                c(n_("Fitted…"), PatternFitted),
+                            ],
+                        ),
+                        Op("fill_texture"),
+                        Op("rainbow"),
+                        Sep,
+                        Op("stroke"),
+                        Op("picture_hose"),
+                    ],
+                ),
+                // UX-250.
                 c(n_("Generative fill…"), GenerativeFill),
             ],
         ),
@@ -286,13 +320,27 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             vec![
                 c(n_("Size…"), Size),
                 c(n_("Crop to selection"), Clip),
+                Op("canvas_size"),
+                Op("upscale"),
                 Sep,
-                c(n_("Rotate…"), Rotate),
-                c(n_("Flip horizontal"), FlipH),
-                c(n_("Flip vertical"), FlipV),
+                Sub(
+                    n_("Transform"),
+                    vec![
+                        c(n_("Rotate…"), Rotate),
+                        c(n_("Flip horizontal"), FlipH),
+                        c(n_("Flip vertical"), FlipV),
+                        Op("straighten"),
+                        Sep,
+                        Op("keystone"),
+                        Op("perspective"),
+                        Op("lens_distortion"),
+                    ],
+                ),
+                Op("border"),
+                Op("frame"),
+                Sep,
                 c(n_("Duplicate area"), Move),
-                // UX-250: above Add border and Canvas size.
-                Sep,
+                // UX-250.
                 c(n_("Generative expand…"), GenerativeExpand),
             ],
         ),
@@ -306,63 +354,226 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             ],
         ),
         (
-            n_("Fill"),
-            vec![
-                c(n_("Color"), FillPlain),
-                c(n_("Fluctuated color…"), FillFluctuated),
-                Sub(
-                    n_("Gradient"),
-                    vec![
-                        c(n_("Vertical…"), GradientV),
-                        c(n_("Horizontal…"), GradientH),
-                        c(n_("Radial…"), GradientRadial),
-                    ],
-                ),
-                Sub(
-                    n_("Pattern"),
-                    vec![
-                        c(n_("Tiled…"), PatternTiled),
-                        c(n_("Scaled…"), PatternScaled),
-                        c(n_("Fitted…"), PatternFitted),
-                    ],
-                ),
-            ],
-        ),
-        (
             n_("Filters"),
             vec![
-                c(n_("Minimum…"), Minimum),
-                c(n_("Maximum…"), Maximum),
+                // UX-315: grouped by what they do to the picture.
+                Sub(
+                    n_("Blur"),
+                    vec![
+                        Op("blur"),
+                        Op("motion_blur"),
+                        Op("lens_blur"),
+                        Op("soft_focus"),
+                    ],
+                ),
+                Op("unsharp_mask"),
+                Sub(
+                    n_("Noise & artifacts"),
+                    vec![
+                        Op("reduce_noise"),
+                        Op("reduce_color_noise"),
+                        Op("denoise"),
+                        Op("jpeg_artifacts"),
+                    ],
+                ),
+                Sub(
+                    n_("Outlines & edges"),
+                    vec![
+                        c(n_("Contour outlining"), ContourOutlining),
+                        c(n_("Emboss"), Emboss),
+                        c(n_("Cleaning background…"), CleaningBackground),
+                        Sep,
+                        c(n_("Minimum…"), Minimum),
+                        c(n_("Maximum…"), Maximum),
+                    ],
+                ),
                 Sep,
-                c(n_("Cleaning background…"), CleaningBackground),
-                c(n_("Contour outlining"), ContourOutlining),
-                c(n_("Emboss"), Emboss),
+                Sub(
+                    n_("Retouch"),
+                    vec![Op("heal"), Op("remove_object"), Op("red_eye")],
+                ),
+                Sub(
+                    n_("Face & skin"),
+                    vec![Op("skin_makeup"), Op("whiten_teeth"), Op("brighten_eyes")],
+                ),
+                Sub(
+                    n_("Restore"),
+                    vec![
+                        Op("dust_and_scratches"),
+                        Op("dust_cleaner"),
+                        Op("scratch_removal"),
+                        Op("reel_scratches"),
+                        Op("demoire"),
+                    ],
+                ),
+                Sep,
+                Op("custom_filter"),
             ],
         ),
     ]
 }
 
-/// UX-230: the classic commands in Effects' submenus (above the
-/// submenu's other effects). The classic effects (Hand drawing,
-/// Mosaic, Faceted glass, Scatter) sit with the other effects, as the
-/// audit groups them; Deformations and Rubber are distortions (UX-220).
+/// The Effects menu's submenus, by what the effect looks like (UX-315).
 pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
     use Cmd::*;
     vec![
         (
-            n_("Stylize"),
+            n_("Paper art"),
             vec![
-                c(n_("Hand drawing…"), HandDrawing),
-                c(n_("Pixelate…"), Mosaic),
-                c(n_("Faceted glass…"), FacetedGlass),
-                c(n_("Scatter…"), Scatter),
+                Op("watercolor"),
+                Op("pastel"),
+                Op("crayons"),
+                Op("note_paper"),
+                Op("page_curl"),
+                Sep,
+                Op("gravity"),
+                Op("wind"),
+                Op("wash_out"),
             ],
         ),
         (
-            n_("Distort"),
-            vec![c(n_("Reflections…"), Deformations), c(n_("Rubber"), Rubber)],
+            n_("Paint & ink"),
+            vec![
+                Op("oil_paint"),
+                Op("gouache"),
+                Op("painting"),
+                Op("graphic_pen"),
+                c(n_("Hand drawing…"), HandDrawing),
+                Op("strokes"),
+                Op("engrave"),
+                Op("hot_wax"),
+            ],
+        ),
+        (
+            n_("Flat & graphic"),
+            vec![
+                Op("flat_color"),
+                Op("patches"),
+                Op("pixel_storm"),
+                Op("cutout"),
+                Sep,
+                Op("relief"),
+                Op("color_relief"),
+            ],
+        ),
+        (
+            n_("Mosaic & glass"),
+            vec![
+                c(n_("Pixelate…"), Mosaic),
+                Op("mosaic_3d"),
+                c(n_("Faceted glass…"), FacetedGlass),
+                Op("crystallize"),
+                Op("triangulate"),
+                c(n_("Scatter…"), Scatter),
+                Op("buttonize"),
+            ],
+        ),
+        (
+            n_("Warp & liquify"),
+            vec![
+                Op("warp"),
+                Op("liquify"),
+                c(n_("Rubber"), Rubber),
+                Op("distort"),
+                Sep,
+                Op("custom_deform"),
+                Op("random_deform"),
+                Op("rotate_selection"),
+            ],
+        ),
+        (
+            n_("Water & glass"),
+            vec![
+                c(n_("Reflections…"), Deformations),
+                Op("pond_ripples"),
+                Op("frost"),
+                Op("rippled_glass"),
+                Op("rain"),
+                Op("glass"),
+            ],
+        ),
+        (
+            n_("Texture"),
+            vec![Op("texture"), Op("mosaic_tiles"), Op("craquelure")],
+        ),
+        (
+            n_("Explosions and collapses"),
+            vec![
+                Op("burst"),
+                Op("blot"),
+                Op("earthquake"),
+                Op("quicksands"),
+                Op("splash"),
+                Op("black_hole"),
+                Op("wind_out"),
+            ],
         ),
     ]
+}
+
+/// The catalog operation a hand-made command is the same effect as.
+pub fn op_of(cmd: Cmd) -> Option<&'static str> {
+    use Cmd::*;
+    Some(match cmd {
+        HandDrawing => "hand_drawing",
+        Mosaic => "mosaic",
+        FacetedGlass => "faceted_glass",
+        Scatter => "scatter",
+        Deformations => "deform",
+        Rubber => "rubber",
+        Minimum => "minimum",
+        Maximum => "maximum",
+        ContourOutlining => "outline",
+        CleaningBackground => "clean_background",
+        Emboss => "emboss",
+        _ => return None,
+    })
+}
+
+/// The catalog operations in menu items, nested ones too, in order.
+pub fn ops_in_items(items: &[MenuItem]) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    for m in items {
+        match m {
+            MenuItem::Op(n) => out.push(*n),
+            MenuItem::Cmd(_, c, _) => out.extend(op_of(*c)),
+            MenuItem::Sub(_, inner) => out.extend(ops_in_items(inner)),
+            MenuItem::Sep => {}
+        }
+    }
+    out
+}
+
+/// UX-315: the English menu path (without the operation's own title) that
+/// each catalog operation is placed in, by name: "Effects › Paper art".
+pub fn placed_ops() -> &'static std::collections::HashMap<&'static str, String> {
+    use std::sync::OnceLock;
+    static MAP: OnceLock<std::collections::HashMap<&'static str, String>> = OnceLock::new();
+    MAP.get_or_init(|| {
+        fn walk(
+            prefix: &str,
+            items: &[MenuItem],
+            out: &mut std::collections::HashMap<&'static str, String>,
+        ) {
+            for m in items {
+                match m {
+                    MenuItem::Op(name) => {
+                        out.insert(name, prefix.to_string());
+                    }
+                    MenuItem::Sub(l, sub) => walk(&format!("{prefix} › {l}"), sub, out),
+                    MenuItem::Cmd(..) | MenuItem::Sep => {}
+                }
+            }
+        }
+        let mut out = Default::default();
+        for (title, items) in image_menus() {
+            walk(title, &items, &mut out);
+        }
+        for (title, items) in effects_menus() {
+            walk(&format!("Effects › {title}"), &items, &mut out);
+        }
+        out
+    })
 }
 
 #[cfg(test)]
@@ -384,7 +595,7 @@ mod tests {
             match i {
                 MenuItem::Cmd(label, cmd, _) => out.push((label, *cmd)),
                 MenuItem::Sub(_, inner) => commands_of(inner, out),
-                MenuItem::Sep => {}
+                MenuItem::Op(_) | MenuItem::Sep => {}
             }
         }
     }
@@ -415,5 +626,80 @@ mod tests {
             .map(|(label, _)| *label)
             .collect();
         assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    /// Every operation the menus offer.
+    fn placed(items: &[MenuItem], out: &mut Vec<&'static str>) {
+        for i in items {
+            match i {
+                MenuItem::Op(n) => out.push(n),
+                MenuItem::Sub(_, inner) => placed(inner, out),
+                MenuItem::Cmd(..) | MenuItem::Sep => {}
+            }
+        }
+    }
+
+    /// UX-315: every operation people are offered is in a menu: placed
+    /// here, a hand-made command, drawn inside another's submenu, or one of
+    /// the few found by name only. (A new operation fails here until it has
+    /// a place.)
+    #[test]
+    fn every_offered_operation_is_in_a_menu() {
+        use crate::ui::catalog_ui;
+        let mut here = Vec::new();
+        for (_, items) in image_menus().iter().chain(effects_menus().iter()) {
+            placed(items, &mut here);
+        }
+        // Adjust, Layer's and View's lists are made from the catalog's groups;
+        // the others are by hand.
+        const BY_GROUP: [&str; 2] = ["adjust", "combine"];
+        // Found by name only (UX-31, UX-242), or reached by a tool (UX-180,
+        // S-4).
+        const BY_NAME: [&str; 2] = ["smartsharp", "pure_deform"];
+        let mut missing = Vec::new();
+        for op in crate::engine::catalog::all() {
+            let name = op.name;
+            let in_menu = here.contains(&name)
+                || BY_GROUP.contains(&op.group)
+                || BY_NAME.contains(&name)
+                || !catalog_ui::is_new(op)
+                // Rubber has a hand-made command (Warp & liquify).
+                || name == "rubber"
+                || catalog_ui::parent_of(name).is_some()
+                || catalog_ui::SUBMENUS.iter().any(|(_, m)| m.contains(&name));
+            if !in_menu && catalog_ui::offered(op) {
+                missing.push(name);
+            }
+        }
+        assert!(missing.is_empty(), "not in any menu: {missing:?}");
+        // And nowhere twice.
+        let mut seen = std::collections::BTreeSet::new();
+        for n in &here {
+            assert!(seen.insert(*n), "{n} is in two places");
+        }
+    }
+
+    /// UX-315: a submenu holds at most 12 entries (more is a list to hunt
+    /// through), and a top-level menu 14.
+    #[test]
+    fn no_menu_is_long() {
+        fn count(items: &[MenuItem]) -> usize {
+            items.iter().filter(|i| !matches!(i, MenuItem::Sep)).count()
+        }
+        fn check(path: &str, items: &[MenuItem], max: usize) {
+            assert!(count(items) <= max, "{path} has {} entries", count(items));
+            for i in items {
+                if let MenuItem::Sub(l, inner) = i {
+                    check(&format!("{path} › {l}"), inner, 12);
+                }
+            }
+        }
+        for (title, items) in image_menus() {
+            check(title, &items, 14);
+        }
+        for (title, items) in effects_menus() {
+            check(&format!("Effects › {title}"), &items, 12);
+        }
+        assert!(effects_menus().len() <= 9);
     }
 }

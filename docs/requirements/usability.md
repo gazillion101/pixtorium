@@ -2933,3 +2933,33 @@ issues closed).
   Help › Keyboard shortcuts says it ("Press the key of the tool in use again
   to try the next tool in its group."), and so does the tip of a slot's corner
   mark, whose accessible name stays "More tools: …".
+- **UX-315 The menus are grouped by what things do.** No menu is a long flat
+  list: a top-level menu has at most 14 entries and a submenu at most 12.
+  Eleven menus (File, Edit, Select, Image, Adjust, Filters, Layer, Effects,
+  View, Agents, Help); Fill is Edit › Fill and Enhance is part of Filters.
+  - **Edit › Fill**: Color, Fluctuated color, Gradient, Pattern, Fill with
+    textured color, Rainbow, then Stroke selection and Picture hose.
+  - **Image**: Size, Crop to selection, Canvas size, Enlarge (AI); Transform
+    (Rotate, Flip horizontal and vertical, Straighten, the two Perspectives,
+    Lens distortion); Add border, Frames; Duplicate area, Generative expand;
+    Mode; Combine with another image.
+  - **Filters**: Looks…, Blur (Blur, Motion blur, Lens blur, Soft focus),
+    Unsharp mask, Noise & artifacts, Outlines & edges, then the retouching
+    that was in Enhance: Retouch (Heal spots, Remove object, Red eye
+    removal), Face & skin (Skin makeup, Whiten teeth, Brighten eyes), Restore
+    (Dust & scratches, Dust cleaner, Scratch removal, Remove reel scratches,
+    Demoire), and Custom filter.
+  - **Effects**: Paper art (Watercolor, Pastel, Crayons, Note paper, Page
+    curl, Running paint), Paint & ink (Oil paint, Gouache, Painting,
+    Graphic pen, Hand drawing, Strokes, Engrave, Hot wax), Flat & graphic
+    (Flat color with Posterize in it, Patches, Pixel storm, Cutout, Relief,
+    Color relief), Mosaic & glass, Warp & liquify, Water & glass, Texture,
+    Explosions and collapses. (It had Artistic with 17 effects in a row,
+    Stylize and Distort with 16.)
+  - The command search shows the same paths, and finds every effect by name
+    wherever it is. Layer › New filter layer is laid out as Filters and
+    Effects are. Every operation the app offers is in some menu, and in only
+    one (a test checks), so a new operation has to be given a place.
+  The owner, on the menus: "Some of them are long and kind of
+  disorganized... perhaps we can combine watercolor, pastel and crayons -
+  they are all for on paper art."

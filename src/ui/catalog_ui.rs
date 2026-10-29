@@ -305,6 +305,13 @@ pub fn split_for_menu(
     (a, b)
 }
 
+/// UX-315: an operation whose effects are the items of the submenu it is
+/// the head of (Effects › Texture › Cracks; Filters › Blur › Gaussian), not a
+/// submenu of its own inside it.
+pub fn inline_variants(op: &Operation) -> bool {
+    matches!(op.name, "texture" | "blur")
+}
+
 /// UX-230: operations shown inside another's submenu, after its own
 /// items: (parent, child). Posterize is a flat-color look.
 pub const INSIDE: &[(&str, &str)] = &[("flat_color", "posterize")];
@@ -398,7 +405,7 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
                     chosen = chosen.or(menu_items(ui, &inside));
                 }
             };
-            if op.name == op.group {
+            if inline_variants(op) {
                 items(ui);
             } else {
                 ui.menu_button(ui_title(op), items);
