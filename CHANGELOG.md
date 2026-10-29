@@ -5,7 +5,7 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 
 ## 0.5.5 — 2026-10-29
 
-- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
+- The desktop installers for Windows, macOS and Linux are back (the last ones were 0.5.2), and the web editor has all of this too.
 - Camera RAW files open, besides DNG: Canon CR2 (the 20D to the 5DS), Nikon NEF (D40 to D850, Z 6), Sony ARW, Panasonic RW2 (G1 to S1R) and Olympus ORF (E-3 to E-M1 II, XZ-1, TG-4). Each gives the sensor's mosaic, black level and color pattern, with a color rendering fitted to the file's own JPEG. Canon CR3, Fujifilm RAF and the newest compression modes are not read yet, and say so.
 - 16 bits per channel: a 16-bit PNG or TIFF opens as a 16-bit layer (no longer reduced to 8), edits keep the bits (a strong levels stretch of a smooth sky has no bands), and saving as PNG or TIFF writes 16 bits; OpenRaster keeps each layer at its depth. Image › Mode › 8 Bits/Channel and 16 Bits/Channel convert every pixel layer; the MCP `layer` tool has `set_depth` (`bits` 8 or 16) and `layers` lists each layer's `bits`. Merge and Flatten carry the bits; resizing and free transforms work at 8-bit precision (the layer stays 16-bit).
 - The menus are grouped by what things do: Fill is Edit › Fill, Enhance is part of Filters (Blur, Noise & artifacts, Outlines & edges, Retouch, Face & skin, Restore), Image has a Transform submenu, and Effects has eight submenus (Paper art, Paint & ink, Flat & graphic, Mosaic & glass, Warp & liquify, Water & glass, Texture, Explosions and collapses) instead of Artistic, Stylize and Distort. The command search finds everything by name as before, and Layer › New filter layer follows the same layout.
