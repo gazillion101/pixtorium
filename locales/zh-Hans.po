@@ -1502,119 +1502,119 @@ msgstr "参数不正确。"
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "{format} 文件不保存照片信息（相机、版权）。"
 
-#: src/formats/mod.rs:61
+#: src/formats/mod.rs:64
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:62
+#: src/formats/mod.rs:65
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:63 src/ui/platform.rs:93
+#: src/formats/mod.rs:66 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:64 src/ui/platform.rs:89
+#: src/formats/mod.rs:67 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:65
+#: src/formats/mod.rs:68
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:66
+#: src/formats/mod.rs:69
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:67 src/ui/platform.rs:90
+#: src/formats/mod.rs:70 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:68
+#: src/formats/mod.rs:71
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:69 src/ui/platform.rs:91
+#: src/formats/mod.rs:72 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:70
+#: src/formats/mod.rs:73
 msgid "SVG, as triangles"
 msgstr "SVG（三角形）"
 
-#: src/formats/mod.rs:159
+#: src/formats/mod.rs:162
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "这不是普通文件（是文件夹、设备或管道）"
 
-#: src/formats/mod.rs:168
+#: src/formats/mod.rs:171
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "文件有 {size} GB，超过了 Pixtorium 能打开的上限（最大 {max} GB）"
 
-#: src/formats/mod.rs:228
+#: src/formats/mod.rs:231
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "暂时无法打开这张 HEIF 图片的编码。请在创建它的程序中导出为 JPEG 或 PNG（iPhone 上：分享 › 存储为 JPEG，或 设置 › 相机 › 格式 › 兼容性最佳），然后再打开。"
 
-#: src/formats/mod.rs:233
+#: src/formats/mod.rs:236
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "暂时无法打开 AVIF 图片。请另存为 JPEG、PNG 或 WebP（任何浏览器或照片应用都可以），然后再打开。"
 
-#: src/formats/mod.rs:250
-msgid "Camera RAW files can't be opened yet, except DNG and Canon CR2. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
-msgstr "暂时无法打开相机 RAW 文件，DNG 和佳能 CR2 除外。请用 Adobe 免费的 DNG Converter 转换为 DNG，或用相机自带的软件导出 JPEG 或 TIFF（或让相机同时拍摄 JPEG），然后再打开。"
+#: src/formats/mod.rs:253
+msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+msgstr "暂时无法打开相机 RAW 文件，DNG、佳能 CR2、尼康 NEF 和索尼 ARW 除外。请用 Adobe 免费的 DNG Converter 转换为 DNG，或用相机自带的软件导出 JPEG 或 TIFF（或让相机同时拍摄 JPEG），然后再打开。"
 
-#: src/formats/mod.rs:255
+#: src/formats/mod.rs:258
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "暂时无法打开 PDF 文档；Pixtorium 打开的是图片。请把该页导出为 PNG，然后再打开。"
 
-#: src/formats/mod.rs:260
+#: src/formats/mod.rs:263
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "暂时无法打开 JPEG XL 图片。请另存为 JPEG 或 PNG，然后再打开。"
 
-#: src/formats/mod.rs:266
+#: src/formats/mod.rs:269
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "暂时无法打开 SVG 图形；Pixtorium 编辑的是由像素构成的图片。请导出为 PNG，然后再打开。"
 
-#: src/formats/mod.rs:731
+#: src/formats/mod.rs:746
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "这个 {kind} 文件不完整（被截断了）：显示的是能读取的部分。"
 
-#: src/formats/mod.rs:739
+#: src/formats/mod.rs:754
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "这个 TIFF 有 {pages} 页；Pixtorium 打开第一页。保存会得到单页文件，请换个名字保存，以保留其他页。"
 
-#: src/formats/mod.rs:746
+#: src/formats/mod.rs:761
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "这个 {kind} 是 {frames} 帧的动画；Pixtorium 打开第一帧。保存会得到静态图片，请换个名字保存，以保留动画。"
 
-#: src/formats/mod.rs:753
+#: src/formats/mod.rs:768
 msgid "This file has {bits} bits per color channel; Pixtorium edits in 8 bits, so saving reduces it."
 msgstr "此文件每个颜色通道有 {bits} 位；Pixtorium 以 8 位编辑，保存时会降低位数。"
 
-#: src/formats/mod.rs:946
+#: src/formats/mod.rs:961
 msgid "Type a file name."
 msgstr "请输入文件名。"
 
-#: src/formats/mod.rs:973
+#: src/formats/mod.rs:988
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium 无法写入 .{ext} 文件。请使用 {formats}，或使用 .ora 保留图层。"
 
-#: src/formats/mod.rs:1030
+#: src/formats/mod.rs:1045
 msgid "Web (JPEG, 2048 px)"
 msgstr "网页（JPEG，2048 px）"
 
-#: src/formats/mod.rs:1042
+#: src/formats/mod.rs:1057
 msgid "Full quality (PNG)"
 msgstr "完整质量（PNG）"
 
-#: src/formats/mod.rs:1054
+#: src/formats/mod.rs:1069
 msgid "Small (JPEG, 1080 px)"
 msgstr "小图（JPEG，1080 px）"
 
-#: src/formats/mod.rs:1066
+#: src/formats/mod.rs:1081
 msgid "Print (JPEG, best)"
 msgstr "打印（JPEG，最佳）"
 
-#: src/formats/mod.rs:1078
+#: src/formats/mod.rs:1093
 msgid "Web, transparent (WebP)"
 msgstr "网页，透明（WebP）"
 
@@ -1699,6 +1699,18 @@ msgstr "已略去 Pixtorium 暂时无法读取的调整图层：{list}。"
 #: src/formats/psd.rs:1367
 msgid "Blend modes shown as Normal: {list}."
 msgstr "显示为“正常”的混合模式：{list}。"
+
+#: src/formats/raw_arw.rs:52
+msgid "This kind of Sony RAW file (lossless compressed, or from an older camera) can't be opened yet. Shoot Compressed or Uncompressed RAW, or export a JPEG or TIFF from Sony's software, then open that."
+msgstr "暂时无法打开这类索尼 RAW 文件（无损压缩，或来自较旧的相机）。请改用压缩或未压缩 RAW 拍摄，或用索尼的软件导出 JPEG 或 TIFF，然后再打开。"
+
+#: src/formats/raw_cr2.rs:34
+msgid "Canon sRAW and mRAW files (the reduced-size RAW) can't be opened yet. Shoot full-size RAW, or export a JPEG or TIFF from Canon's software, then open that."
+msgstr "暂时无法打开佳能的 sRAW 和 mRAW 文件（缩小尺寸的 RAW）。请改用全尺寸 RAW 拍摄，或用佳能的软件导出 JPEG 或 TIFF，然后再打开。"
+
+#: src/formats/raw_nef.rs:46
+msgid "Nikon High Efficiency RAW files can't be opened yet. Shoot Lossless compressed or uncompressed RAW, or export a JPEG or TIFF from Nikon's software, then open that."
+msgstr "暂时无法打开尼康的高效率 RAW 文件。请改用无损压缩或未压缩 RAW 拍摄，或用尼康的软件导出 JPEG 或 TIFF，然后再打开。"
 
 #: src/ops/shapes.rs:43 src/ui/tools.rs:49
 msgid "Rectangle"
@@ -3803,7 +3815,7 @@ msgid "Photo details (camera, copyright) are not kept in an OpenRaster file."
 msgstr "OpenRaster 文件不保存照片信息（相机、版权）。"
 
 #: src/ui/mod.rs:2210 src/ui/mod.rs:2293 src/ui/mod.rs:2527
-#: src/ui/platform.rs:216
+#: src/ui/platform.rs:219
 msgid "The clipboard holds no picture."
 msgstr "剪贴板中没有图片。"
 
@@ -5292,47 +5304,47 @@ msgstr "Photoshop（PSD、PSB）"
 msgid "OpenRaster (ORA)"
 msgstr "OpenRaster（ORA）"
 
-#: src/ui/platform.rs:100
-msgid "Camera RAW (DNG, CR2)"
-msgstr "相机 RAW（DNG、CR2）"
-
 #: src/ui/platform.rs:101
+msgid "Camera RAW (DNG, CR2, NEF, ARW)"
+msgstr "相机 RAW（DNG、CR2、NEF、ARW）"
+
+#: src/ui/platform.rs:104
 msgid "Netpbm (PBM, PGM, PPM)"
 msgstr "Netpbm（PBM、PGM、PPM）"
 
-#: src/ui/platform.rs:118
+#: src/ui/platform.rs:121
 msgid "Color lookup tables"
 msgstr "颜色查找表"
 
-#: src/ui/platform.rs:120 src/ui/platform.rs:266
+#: src/ui/platform.rs:123 src/ui/platform.rs:269
 msgid "Photoshop curves"
 msgstr "Photoshop 曲线"
 
-#: src/ui/platform.rs:122 src/ui/platform.rs:267
+#: src/ui/platform.rs:125 src/ui/platform.rs:270
 msgid "Photoshop levels"
 msgstr "Photoshop 色阶"
 
-#: src/ui/platform.rs:124 src/ui/platform.rs:268
+#: src/ui/platform.rs:127 src/ui/platform.rs:271
 msgid "Photoshop gradients"
 msgstr "Photoshop 渐变"
 
-#: src/ui/platform.rs:126 src/ui/platform.rs:269
+#: src/ui/platform.rs:129 src/ui/platform.rs:272
 msgid "Lightroom presets"
 msgstr "Lightroom 预设"
 
-#: src/ui/platform.rs:130 src/ui/platform.rs:291
+#: src/ui/platform.rs:133 src/ui/platform.rs:296
 msgid "All images"
 msgstr "所有图像"
 
-#: src/ui/platform.rs:192
+#: src/ui/platform.rs:195
 msgid "The browser would not copy the picture: {e}"
 msgstr "浏览器不允许复制图片：{e}"
 
-#: src/ui/platform.rs:219
+#: src/ui/platform.rs:222
 msgid "The browser would not let Pixtorium read the clipboard: {e}"
 msgstr "浏览器不允许 Pixtorium 读取剪贴板：{e}"
 
-#: src/ui/platform.rs:265
+#: src/ui/platform.rs:268
 msgid "Color lookup tables (.cube)"
 msgstr "颜色查找表（.cube）"
 
@@ -12750,6 +12762,12 @@ msgstr "拉直"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "Camera RAW files can't be opened yet, except DNG and Canon CR2. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
+#~ msgstr "暂时无法打开相机 RAW 文件，DNG 和佳能 CR2 除外。请用 Adobe 免费的 DNG Converter 转换为 DNG，或用相机自带的软件导出 JPEG 或 TIFF（或让相机同时拍摄 JPEG），然后再打开。"
+
+#~ msgid "Camera RAW (DNG, CR2)"
+#~ msgstr "相机 RAW（DNG、CR2）"
 
 #~ msgid "Camera RAW files can't be opened yet, except DNG. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 #~ msgstr "暂时无法打开相机 RAW 文件，DNG 除外。请用 Adobe 免费的 DNG Converter 转换为 DNG，或用相机自带的软件导出 JPEG 或 TIFF（或让相机同时拍摄 JPEG），然后再打开。"

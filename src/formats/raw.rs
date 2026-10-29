@@ -566,7 +566,13 @@ fn read_plane(
 /// Uncompressed samples of `bits` bits, most significant bit first, each row
 /// starting on a byte (16-bit samples in the TIFF's byte order are the
 /// common case).
-fn unpack(src: &[u8], bits: usize, per_row: usize, rows: usize, le: bool) -> Result<Vec<u16>> {
+pub(super) fn unpack(
+    src: &[u8],
+    bits: usize,
+    per_row: usize,
+    rows: usize,
+    le: bool,
+) -> Result<Vec<u16>> {
     let row_bytes = (per_row * bits).div_ceil(8);
     if src.len() < row_bytes * rows {
         return bad("an uncompressed block is short");
@@ -604,17 +610,17 @@ fn unpack(src: &[u8], bits: usize, per_row: usize, rows: usize, le: bool) -> Res
 // ---------------------------------------------------------------------------
 // Lossless JPEG (ITU T.81 Annex H), what DNG calls compression 7
 
-struct Huff {
+pub(super) struct Huff {
     /// For code lengths 1..=16: the largest code of that length (or -1), the
     /// index of its first symbol, and the smallest code.
-    max: [i32; 17],
-    min: [i32; 17],
-    first: [usize; 17],
-    symbols: Vec<u8>,
+    pub(super) max: [i32; 17],
+    pub(super) min: [i32; 17],
+    pub(super) first: [usize; 17],
+    pub(super) symbols: Vec<u8>,
 }
 
 impl Huff {
-    fn new(counts: &[u8], symbols: &[u8]) -> Result<Huff> {
+    pub(super) fn new(counts: &[u8], symbols: &[u8]) -> Result<Huff> {
         let mut h = Huff {
             max: [-1; 17],
             min: [0; 17],
@@ -1123,6 +1129,69 @@ fn orient(img: Image, o: u16) -> Image {
 
 #[cfg(test)]
 pub(super) mod tests {
+    /// Real files (public-domain samples from raw.pixls.us): with
+    /// PIXTORIUM_RAW_SAMPLES set to a folder of files with one of `exts` and
+    /// PIXTORIUM_RAW_OUT to an empty one, writes what `read` made of each
+    /// (the mosaic, the numbers, the picture) for a comparison with a
+    /// reference decoder.
+    pub(in crate::formats) fn dump_real_files(exts: &[&str], read: fn(&[u8]) -> Result<Raw>) {
+        let (Some(dir), Some(out)) = (
+            std::env::var_os("PIXTORIUM_RAW_SAMPLES"),
+            std::env::var_os("PIXTORIUM_RAW_OUT"),
+        ) else {
+            return;
+        };
+        let mut paths: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| {
+                p.extension()
+                    .is_some_and(|x| exts.iter().any(|e| x.eq_ignore_ascii_case(e)))
+            })
+            .collect();
+        paths.sort();
+        for p in paths {
+            let stem = p.file_stem().unwrap().to_string_lossy().to_string();
+            let bytes = std::fs::read(&p).unwrap();
+            let t = std::time::Instant::now();
+            let raw = match read(&bytes) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("{stem}: ERROR {e}");
+                    continue;
+                }
+            };
+            let out = std::path::Path::new(&out);
+            let mosaic: Vec<u8> = raw
+                .plane
+                .data
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
+            std::fs::write(out.join(format!("{stem}.mosaic")), mosaic).unwrap();
+            let info = format!(
+                "{{\"w\": {}, \"h\": {}, \"crop\": {:?}, \"black\": {:?}, \"white\": {}, \"cfa\": {:?}, \"m\": {:?}, \"clip\": {:?}, \"orientation\": {}}}",
+                raw.plane.w,
+                raw.plane.h,
+                raw.crop,
+                raw.black,
+                raw.white,
+                raw.cfa,
+                raw.to_srgb,
+                raw.clip,
+                raw.orientation
+            );
+            std::fs::write(out.join(format!("{stem}.json")), info).unwrap();
+            let img = develop(&raw);
+            eprintln!("{stem}: {} x {} in {:?}", img.w, img.h, t.elapsed());
+            std::fs::write(
+                out.join(format!("{stem}.png")),
+                super::super::encode(&img, super::super::Format::Png).unwrap(),
+            )
+            .unwrap();
+        }
+    }
+
     use super::*;
 
     fn le16(v: u16) -> Vec<u8> {

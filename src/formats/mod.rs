@@ -15,7 +15,10 @@ mod psd_adjust;
 mod psd_paint;
 mod psd_style;
 mod raw;
+mod raw_arw;
 mod raw_cr2;
+mod raw_fit;
+mod raw_nef;
 
 use std::path::Path;
 
@@ -248,7 +251,7 @@ pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
         || bytes.starts_with(b"IIU\0");
     if raw {
         return Some(crate::i18n::n_(
-            "Camera RAW files can't be opened yet, except DNG and Canon CR2. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
+            "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
         ));
     }
     if bytes.starts_with(b"%PDF") {
@@ -461,6 +464,12 @@ pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
     if raw_cr2::is_cr2(bytes) {
         return raw_cr2::decode_cr2(bytes);
     }
+    if raw_nef::is_nef(bytes) {
+        return raw_nef::decode_nef(bytes);
+    }
+    if raw_arw::is_arw(bytes) {
+        return raw_arw::decode_arw(bytes);
+    }
     Ok(Image::from_rgb_image(&decode(bytes, hint)?.to_rgb8()))
 }
 
@@ -481,6 +490,12 @@ pub fn load_bytes_rgba(
     }
     if raw_cr2::is_cr2(bytes) {
         return Ok((raw_cr2::decode_cr2(bytes)?, None));
+    }
+    if raw_nef::is_nef(bytes) {
+        return Ok((raw_nef::decode_nef(bytes)?, None));
+    }
+    if raw_arw::is_arw(bytes) {
+        return Ok((raw_arw::decode_arw(bytes)?, None));
     }
     let decoded = decode(bytes, hint)?;
     if !decoded.color().has_alpha() {

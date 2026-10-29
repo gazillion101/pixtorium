@@ -3,7 +3,8 @@
 //! file's own full-size JPEG preview, because the file carries no color
 //! matrix. The steps after the mosaic is unpacked are those of a DNG.
 
-use super::raw::{Ifd, M3, Plane, Raw, Tiff, apply, bad, develop, inverse, lossless_jpeg_frame};
+use super::raw::{Ifd, M3, Plane, Raw, Tiff, bad, develop, lossless_jpeg_frame};
+use super::raw_fit::{clip_levels, fit_colors, white_level};
 use super::{Error, Result};
 use crate::core::Image;
 
@@ -30,7 +31,9 @@ const CANON_COLOR: M3 = [
 
 const MAX_PIXELS: usize = 600_000_000;
 
-const SRAW: &str = "Canon sRAW and mRAW files (the reduced-size RAW) can't be opened yet. Shoot full-size RAW, or export a JPEG or TIFF from Canon's software, then open that.";
+const SRAW: &str = crate::i18n::n_(
+    "Canon sRAW and mRAW files (the reduced-size RAW) can't be opened yet. Shoot full-size RAW, or export a JPEG or TIFF from Canon's software, then open that.",
+);
 
 /// Is this a Canon CR2 (a little-endian TIFF with "CR" and version 2 at 8)?
 pub fn is_cr2(b: &[u8]) -> bool {
@@ -156,7 +159,7 @@ fn read_cr2(bytes: &[u8]) -> Result<Raw> {
         }
         _ => (0, 0, h, w),
     };
-    let (y0, x0, y1, x1) = area;
+    let (y0, x0, _, _) = area;
 
     // Black: the masked border, by position in the 2 x 2 mosaic. The last
     // few rows and columns before the active area are lit guard pixels, so
@@ -193,28 +196,9 @@ fn read_cr2(bytes: &[u8]) -> Result<Raw> {
     };
 
     // White: where the active area's samples pile up at the top, else the
-    // format's top (nothing clipped, so nothing needs the clipping rule).
+    // format's top.
     let top = ((1u32 << precision) - 1) as f64;
-    let mut peak = 0u16;
-    for y in y0..y1 {
-        for x in x0..x1 {
-            peak = peak.max(mosaic[y * w + x]);
-        }
-    }
-    // Clipped samples pile up at one value, far above their neighbors in
-    // the histogram; the top of a smooth picture does not.
-    let mut bins = [0u32; 9];
-    for y in y0..y1 {
-        for x in x0..x1 {
-            let d = peak - mosaic[y * w + x];
-            if d < 9 {
-                bins[d as usize] += 1;
-            }
-        }
-    }
-    let below = bins[1..].iter().sum::<u32>() as f64 / 8.0;
-    let at_peak = bins[0] as f64 >= (4.0 * below).max(400.0);
-    let white = if at_peak { peak as f64 } else { top };
+    let white = white_level(&mosaic, w, area, top);
 
     // Canon's mosaic is red, green / green, blue from the sensor's own
     // corner (the active area can start on an odd row or column).
@@ -246,291 +230,16 @@ fn read_cr2(bytes: &[u8]) -> Result<Raw> {
     let preview = strip(ifd0)
         .and_then(|j| image::load_from_memory_with_format(j, image::ImageFormat::Jpeg).ok())
         .map(|i| i.to_rgb8());
-    let (cfa, m) = fit_colors(&raw, preview.as_ref());
+    let (cfa, m) = fit_colors(&raw, preview.as_ref(), CANON_COLOR, None);
     raw.cfa = cfa;
     raw.to_srgb = m;
     raw.clip = clip_levels(m);
     Ok(raw)
 }
 
-/// The level at which a white (the camera's neutral, which the matrix
-/// maps to gray) clips in each color, so a clipped pixel stays neutral.
-fn clip_levels(m: M3) -> [f64; 3] {
-    let Some(inv) = inverse(m) else {
-        return [1.0; 3];
-    };
-    let n = apply(inv, [1.0, 1.0, 1.0]);
-    let big = n.iter().cloned().fold(0.0, f64::max);
-    if n.iter().all(|&v| v > 0.01) && big > 0.0 {
-        n.map(|v| v / big)
-    } else {
-        [1.0; 3]
-    }
-}
-
-fn srgb_to_linear(v: u8) -> f64 {
-    let c = v as f64 / 255.0;
-    if c <= 0.04045 {
-        c / 12.92
-    } else {
-        ((c + 0.055) / 1.055).powf(2.4)
-    }
-}
-
-/// With no preview to learn from: the typical Canon matrix, a daylight white
-/// balance, and an exposure that puts the picture's mean at middle gray.
-fn typical(raw: &Raw) -> M3 {
-    let (y0, x0, y1, x1) = raw.crop;
-    let p = &raw.plane;
-    let (mut sum, mut n) = (0f64, 0f64);
-    for y in (y0..y1).step_by(7) {
-        for x in (x0..x1).step_by(5) {
-            let i = (y & 1) * 2 + (x & 1);
-            let v = (p.data[y * p.w + x] as f64 - raw.black[i]) / (raw.white - raw.black[i]);
-            sum += v.max(0.0);
-            n += 1.0;
-        }
-    }
-    // The mean of the mosaic is about the mean of the colors before balance;
-    // the balance raises red and blue (about 2 and 1.6 times green).
-    let mean = (sum / n.max(1.0)).max(1e-4) * 1.5;
-    let exposure = 0.18 / mean;
-    let gains = [2.0, 1.0, 1.6].map(|g| g * exposure);
-    let mut m = CANON_COLOR;
-    for row in m.iter_mut() {
-        for (c, v) in row.iter_mut().enumerate() {
-            *v *= gains[c];
-        }
-    }
-    m
-}
-
-/// The four ways red, green, green, blue can sit in a 2 x 2 cell of the
-/// mosaic, by position (row * 2 + column) from the mosaic's own corner. The
-/// cameras differ, and the file does not say.
-const PATTERNS: [[u8; 4]; 4] = [[0, 1, 1, 2], [1, 0, 2, 1], [1, 2, 0, 1], [2, 1, 1, 0]];
-
-/// The picture and its preview reduced to blocks: the mean of each of the
-/// four mosaic positions (black off, 0..1), the preview's linear color, and
-/// whether the block has a clipped sample.
-struct Blocks {
-    classes: Vec<[f64; 4]>,
-    want: Vec<[f64; 3]>,
-    clipped: Vec<bool>,
-}
-
-fn blocks(raw: &Raw, prev: &image::RgbImage) -> Option<Blocks> {
-    let (y0, x0, y1, x1) = raw.crop;
-    let (aw, ah) = (x1 - x0, y1 - y0);
-    let k = ((aw / 400).max(2)) & !1;
-    let (bw, bh) = (aw / k, ah / k);
-    if bw < 8 || bh < 8 || prev.width() < 8 || prev.height() < 8 {
-        return None;
-    }
-    let p = &raw.plane;
-    let mut classes = vec![[0f64; 4]; bw * bh];
-    let mut clipped = vec![false; bw * bh];
-    let per = ((k / 2) * (k / 2)) as f64;
-    for by in 0..bh {
-        for bx in 0..bw {
-            let mut s = [0f64; 4];
-            for y in by * k..(by + 1) * k {
-                for x in bx * k..(bx + 1) * k {
-                    let (sx, sy) = (x + x0, y + y0);
-                    let i = (sy & 1) * 2 + (sx & 1);
-                    let v =
-                        (p.data[sy * p.w + sx] as f64 - raw.black[i]) / (raw.white - raw.black[i]);
-                    s[i] += v.max(0.0);
-                    if v >= 0.98 {
-                        clipped[by * bw + bx] = true;
-                    }
-                }
-            }
-            classes[by * bw + bx] = s.map(|v| v / per);
-        }
-    }
-    // The preview, in linear light, averaged over the same blocks.
-    let lut: Vec<f64> = (0..=255u8).map(srgb_to_linear).collect();
-    let (pw, ph) = (prev.width() as usize, prev.height() as usize);
-    let mut want = vec![[0f64; 3]; bw * bh];
-    for by in 0..bh {
-        let (ya, yb) = (by * ph / bh, ((by + 1) * ph / bh).max(by * ph / bh + 1));
-        for bx in 0..bw {
-            let (xa, xb) = (bx * pw / bw, ((bx + 1) * pw / bw).max(bx * pw / bw + 1));
-            let mut s = [0f64; 3];
-            for y in ya..yb.min(ph) {
-                for x in xa..xb.min(pw) {
-                    let px = prev.get_pixel(x as u32, y as u32).0;
-                    for c in 0..3 {
-                        s[c] += lut[px[c] as usize];
-                    }
-                }
-            }
-            let n = ((yb.min(ph) - ya) * (xb.min(pw) - xa)).max(1) as f64;
-            want[by * bw + bx] = [s[0] / n, s[1] / n, s[2] / n];
-        }
-    }
-    Some(Blocks {
-        classes,
-        want,
-        clipped,
-    })
-}
-
-/// The camera's three colors of a block for a pattern.
-fn colors(classes: &[f64; 4], pattern: &[u8; 4]) -> [f64; 3] {
-    let (mut s, mut n) = ([0f64; 3], [0f64; 3]);
-    for (i, &c) in pattern.iter().enumerate() {
-        s[c as usize] += classes[i];
-        n[c as usize] += 1.0;
-    }
-    [s[0] / n[0], s[1] / n[1], s[2] / n[2]]
-}
-
-/// What a pattern's colors add up to over the usable blocks.
-struct Sums {
-    ata: [[f64; 3]; 3],
-    atb: [[f64; 3]; 3],
-    sa: [f64; 3],
-    sb: [f64; 3],
-    sbb: f64,
-}
-
-fn sums(b: &Blocks, usable: &[usize], pattern: &[u8; 4]) -> Sums {
-    let mut t = Sums {
-        ata: [[0.0; 3]; 3],
-        atb: [[0.0; 3]; 3],
-        sa: [0.0; 3],
-        sb: [0.0; 3],
-        sbb: 0.0,
-    };
-    for &i in usable {
-        let (a, w) = (colors(&b.classes[i], pattern), b.want[i]);
-        for r in 0..3 {
-            for c in 0..3 {
-                t.ata[r][c] += a[r] * a[c];
-                t.atb[r][c] += a[r] * w[c];
-            }
-            t.sa[r] += a[r];
-            t.sb[r] += w[r];
-            t.sbb += w[r] * w[r];
-        }
-    }
-    t
-}
-
-/// The white balance alone: the three gains that, with the typical Canon
-/// matrix after them, come closest to the preview, and what is left over.
-fn gains_and_residual(t: &Sums) -> Option<([f64; 3], f64)> {
-    let g = CANON_COLOR;
-    let mut nm = [[0f64; 3]; 3];
-    let mut rv = [0f64; 3];
-    for c in 0..3 {
-        for d in 0..3 {
-            let gg: f64 = (0..3).map(|k| g[k][c] * g[k][d]).sum();
-            nm[c][d] = t.ata[c][d] * gg;
-        }
-        rv[c] = (0..3).map(|k| g[k][c] * t.atb[c][k]).sum();
-    }
-    let w = apply(inverse(nm)?, rv);
-    if !w.iter().all(|v| v.is_finite() && *v > 0.0) {
-        return None;
-    }
-    let resid = t.sbb - (0..3).map(|c| rv[c] * w[c]).sum::<f64>();
-    Some((w, resid))
-}
-
-/// The pattern of the mosaic and the matrix from its colors (0..1, the
-/// black level off) to linear sRGB that turns it into what the camera's own
-/// JPEG shows. The pattern is the one whose rigid fit (white balance only)
-/// leaves the least; the matrix is least squares over the mid-tone blocks of
-/// both pictures, held (lightly) toward the typical Canon matrix with that
-/// white balance, so a picture with little color keeps the typical colors.
-fn fit_colors(raw: &Raw, preview: Option<&image::RgbImage>) -> ([u8; 4], M3) {
-    let Some(b) = preview.and_then(|p| blocks(raw, p)) else {
-        return (PATTERNS[0], typical(raw));
-    };
-    // Blocks neither dark, bright nor clipped, in the picture and the preview;
-    // not a preview channel at zero (a color outside sRGB is cut there, and
-    // what the camera saw is not what the preview says).
-    let usable: Vec<usize> = (0..b.classes.len())
-        .filter(|&i| {
-            let ma = b.classes[i].iter().cloned().fold(0.0, f64::max);
-            let w = b.want[i];
-            let (mb, mn) = (
-                w.iter().cloned().fold(0.0, f64::max),
-                w.iter().cloned().fold(1.0, f64::min),
-            );
-            !b.clipped[i] && (0.02..0.8).contains(&ma) && (0.02..0.95).contains(&mb) && mn >= 0.004
-        })
-        .collect();
-    if usable.len() < 200 {
-        return (PATTERNS[0], typical(raw));
-    }
-    // Green is the brightest color of a mosaic, and it is on one diagonal of
-    // the cell: that is read from the levels (the fit's free gains could
-    // explain either away). Red against blue is left to the fit.
-    let mut level = [0f64; 4];
-    for &i in &usable {
-        for (c, l) in level.iter_mut().enumerate() {
-            *l += b.classes[i][c];
-        }
-    }
-    let green_on_anti = level[1] + level[2] >= level[0] + level[3];
-    let mut best: Option<(usize, f64)> = None;
-    for (k, pattern) in PATTERNS.iter().enumerate() {
-        // Patterns 0 and 3 have green on the anti-diagonal, 1 and 2 on the main.
-        if (k == 0 || k == 3) != green_on_anti {
-            continue;
-        }
-        if let Some((_, resid)) = gains_and_residual(&sums(&b, &usable, pattern))
-            && best.is_none_or(|(_, r)| resid < r)
-        {
-            best = Some((k, resid));
-        }
-    }
-    let Some((k, _)) = best else {
-        return (PATTERNS[0], typical(raw));
-    };
-    let pattern = PATTERNS[k];
-    let t = sums(&b, &usable, &pattern);
-    let gray = [0, 1, 2].map(|c| {
-        if t.sa[c] > 0.0 {
-            t.sb[c] / t.sa[c]
-        } else {
-            1.0
-        }
-    });
-    let gains = gains_and_residual(&t).map_or(gray, |(w, _)| w);
-    let g = CANON_COLOR;
-    let mut prior = [[0f64; 3]; 3];
-    for r in 0..3 {
-        for c in 0..3 {
-            prior[r][c] = g[r][c] * gains[c];
-        }
-    }
-    let lambda = 0.005 * (t.ata[0][0] + t.ata[1][1] + t.ata[2][2]) / 3.0;
-    let mut reg = t.ata;
-    for (c, row) in reg.iter_mut().enumerate() {
-        row[c] += lambda;
-    }
-    let Some(inv) = inverse(reg) else {
-        return (pattern, prior);
-    };
-    // Row r of the result maps the camera's colors to output r.
-    let mut out = [[0f64; 3]; 3];
-    for r in 0..3 {
-        let rhs = [0, 1, 2].map(|c| t.atb[c][r] + lambda * prior[r][c]);
-        out[r] = apply(inv, rhs);
-    }
-    if out.iter().flatten().any(|v| !v.is_finite()) {
-        return (pattern, prior);
-    }
-    (pattern, out)
-}
-
 #[cfg(test)]
 mod tests {
+    use super::super::raw::apply;
     use super::super::raw::tests::encode_ljpeg;
     use super::*;
 

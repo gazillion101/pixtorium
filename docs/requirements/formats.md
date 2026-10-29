@@ -60,8 +60,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   as deflate, with lossy JPEG ("DNG files with lossy compression can't be
   opened yet", pointing to lossless compression in Adobe's DNG Converter) or
   with JPEG XL (newer phones), and Canon CR3, Fujifilm RAF, Olympus ORF
-  and Panasonic RW2 (Canon CR2 opens: F-6a), which are recognized by content and answer: "Camera RAW
-  files can't be opened yet, except DNG. Convert it to DNG with Adobe's free
+  and Panasonic RW2 (Canon CR2, Nikon NEF and Sony ARW open: F-6a to F-6c), which are recognized by content and answer: "Camera RAW
+  files can't be opened yet, except DNG, Canon CR2, Nikon NEF and Sony ARW. Convert it to DNG with Adobe's free
   DNG Converter, or export a JPEG or TIFF from your camera's own software
   (…), then open that." Checked on real files (public-domain samples from raw.pixls.us): an
   Adobe DNG Converter file from a Canon 5D Mark III (lossless JPEG tiles), a
@@ -109,6 +109,36 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   levels, the pattern is found right in every file, and the pictures are close
   to the camera's own JPEG (mean difference 10.6 levels, the camera's tone
   curve being the rest).
+- **F-6b Nikon NEF opens (issue #303).** A Nikon NEF file (a TIFF made by
+  Nikon with a raw image in a SubIFD, the largest one that has a color filter
+  pattern tag) opens by the same steps as F-6a. The mosaic is read as the
+  file stores it: packed 12 or 14 bits, most significant bit first (strips
+  joined), or, for the mirrorless cameras' files, packed with the low bits
+  first and each row padded; or in Nikon's coding, a Huffman code of the
+  difference from the sample two columns back (the first two of a row: from
+  the row two up), lossless, or lossy through a curve from the maker note
+  (with the table change at the row the note gives). The pattern is in the
+  file; the black level is the maker note's (stored for 14 bits, scaled to the
+  file's); masked columns and rows along the edges, which read the same all
+  along, are left out; the colors are fitted to the file's largest JPEG as in
+  F-6a, from a typical Nikon matrix. High Efficiency files say "Nikon High
+  Efficiency RAW files can't be opened yet". Checked on 11 public-domain
+  samples from raw.pixls.us (D3, D40, D90, D700, D800 in 12 and 14 bits,
+  compressed, lossless and uncompressed, D850, Z 6): the unpacked mosaic equals
+  a reference decoder's bit for bit in every file, and the pictures are close
+  to the camera's own JPEG (mean difference 6.5 to 20 levels).
+- **F-6c Sony ARW opens (issue #303).** A Sony ARW file (a TIFF made by Sony
+  with a raw SubIFD) opens by the same steps. Uncompressed samples are two
+  bytes each; the compressed ones are one byte each, in blocks of 16 (11-bit
+  largest and smallest value, where they are, and 14 differences of 7 bits),
+  through a tone curve. The black level and the curve's corners are in the
+  file's SR2 block, which is scrambled with a key stored beside it (a
+  missing block gives a 32nd of the range and the usual corners). Lossless
+  compressed files and the oldest ARW files say "This kind of Sony RAW file
+  can't be opened yet". Checked on 6 samples (A6000, A7 III compressed and
+  uncompressed, A7R IV, A1, RX100 III): the mosaic equals a reference decoder's
+  bit for bit, black levels included, and the pictures are close to the
+  camera's own JPEG (mean difference 6.6 to 19 levels).
 - **F-7 More than 8 bits says so.** Opening a 16-bit PNG or TIFF
   (or floating point) shows, in the status bar: "This file has 16 bits per
   color channel; Pixtorium edits in 8 bits, so saving reduces it." 8-bit

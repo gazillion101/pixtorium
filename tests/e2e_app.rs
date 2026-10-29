@@ -6950,6 +6950,83 @@ fn tiny_dng() -> Vec<u8> {
     out
 }
 
+/// A tiny camera RAW in a TIFF: `make` in IFD0, a SubIFD with a flat
+/// uncompressed mosaic of `w` x `h` samples (`bits` 12 packed, or 16) and the
+/// pattern tag.
+fn tiny_tiff_raw(make: &[u8], w: u32, h: u32, bits: u32) -> Vec<u8> {
+    let le16 = |v: u16| v.to_le_bytes().to_vec();
+    let le32 = |v: u32| v.to_le_bytes().to_vec();
+    let data: Vec<u8> = if bits == 16 {
+        (0..w * h).flat_map(|_| 2000u16.to_le_bytes()).collect()
+    } else {
+        [0x7D, 0x07, 0xD0].repeat((w * h / 2) as usize)
+    };
+    // Layout: header, IFD0 (2 entries), the make, the raw IFD (7), the data.
+    let ifd0_at = 8u32;
+    let make_at = ifd0_at + 2 + 2 * 12 + 4;
+    let raw_at = make_at + make.len() as u32 + (make.len() as u32 % 2);
+    let data_at = raw_at + 2 + 7 * 12 + 4;
+    let mut out = b"II*\0".to_vec();
+    out.extend(le32(ifd0_at));
+    out.extend(le16(2));
+    for (tag, typ, count, v) in [
+        (0x10Fu16, 2u16, make.len() as u32, make_at),
+        (0x14A, 4, 1, raw_at),
+    ] {
+        out.extend(le16(tag));
+        out.extend(le16(typ));
+        out.extend(le32(count));
+        out.extend(le32(v));
+    }
+    out.extend(le32(0));
+    out.extend(make);
+    if make.len() % 2 == 1 {
+        out.push(0);
+    }
+    out.extend(le16(7));
+    for (tag, typ, count, v) in [
+        (0x100u16, 4u16, 1u32, w),
+        (0x101, 4, 1, h),
+        (0x102, 3, 1, bits),
+        (0x103, 3, 1, 1),
+        (0x111, 4, 1, data_at),
+        (0x117, 4, 1, data.len() as u32),
+        (0x828E, 1, 4, u32::from_le_bytes([0, 1, 1, 2])),
+    ] {
+        out.extend(le16(tag));
+        out.extend(le16(typ));
+        out.extend(le32(count));
+        out.extend(le32(v));
+    }
+    out.extend(le32(0));
+    out.extend(data);
+    out
+}
+
+/// F-6b, F-6c: Nikon NEF and Sony ARW files dropped on the window open
+/// as pictures of the sensor's size.
+#[test]
+fn dropped_nikon_and_sony_raw_files_open() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "DSC_0001.NEF".into(),
+        bytes: Some(tiny_tiff_raw(b"NIKON CORPORATION\0", 16, 16, 12).into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    r.settle();
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "DSC00001.ARW".into(),
+        bytes: Some(tiny_tiff_raw(b"SONY\0", 32, 8, 16).into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    let names: Vec<&str> = o.tabs.iter().map(|t| t.0.as_str()).collect();
+    assert_eq!(names, ["a.png", "DSC_0001.NEF", "DSC00001.ARW"], "{o:?}");
+}
+
 /// F-6: a DNG dropped on the window opens as a picture of the
 /// sensor's size; another maker's RAW says it cannot be opened yet and points
 /// to DNG (a Canon CR2 opens: F-6a).
