@@ -14,6 +14,7 @@
 //! ranges (Gap 1..50, Strength 1..10).
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::{par_each, par_fill};
 
 /// The smallest area it works on, each way.
 pub const MIN_SIZE: usize = 30;
@@ -67,10 +68,10 @@ pub fn dust_cleaner(
     }
     // Dust on the half plane: the median of 7 x 7 (the 25th of 49).
     let mut dust = vec![false; hw * hh];
-    let mut win = Vec::with_capacity(49);
-    for y in 0..hh {
-        for x in 0..hw {
-            win.clear();
+    par_each(&mut dust, |k, slot| {
+        let (x, y) = (k % hw, k / hw);
+        let mut win = Vec::with_capacity(49);
+        {
             for j in -3i64..=3 {
                 for i in -3i64..=3 {
                     let sx = (x as i64 + i).clamp(0, hw as i64 - 1) as usize;
@@ -81,9 +82,9 @@ pub fn dust_cleaner(
             win.sort_unstable();
             let (v, med) = (half[y * hw + x], win[24]);
             let d = if dark { med - v } else { v - med };
-            dust[y * hw + x] = d > gap;
+            *slot = d > gap;
         }
-    }
+    });
     // Crowding: too much dust around is a dark area, not dust.
     let mirror = |i: i64, n: usize| -> usize {
         let n = n as i64;
@@ -94,10 +95,11 @@ pub fn dust_cleaner(
         i.clamp(0, n - 1) as usize
     };
     let mut kept = dust.clone();
-    for y in 0..hh {
-        for x in 0..hw {
+    par_each(&mut kept, |k, slot| {
+        let (x, y) = (k % hw, k / hw);
+        {
             if !dust[y * hw + x] {
-                continue;
+                return;
             }
             let mut c = 0;
             for j in -14i64..=14 {
@@ -108,29 +110,30 @@ pub fn dust_cleaner(
                 }
             }
             if c > 25 {
-                kept[y * hw + x] = false;
+                *slot = false;
             }
         }
-    }
+    });
     // Full size, grown by a pixel.
     let at = |x: usize, y: usize| kept[(y / 2) * hw + x / 2];
     let mut mask = vec![false; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            mask[y * w + x] = (y.saturating_sub(1)..=(y + 1).min(h - 1))
+    par_each(&mut mask, |k, slot| {
+        let (x, y) = (k % w, k / w);
+        {
+            *slot = (y.saturating_sub(1)..=(y + 1).min(h - 1))
                 .any(|b| (x.saturating_sub(1)..=(x + 1).min(w - 1)).any(|a| at(a, b)));
         }
-    }
+    });
     // Repair: each channel's median of the n x n square.
     let n = (2 * strength + 3) as i64;
     let mut out = src.clone();
-    let mut chan: Vec<Vec<u8>> = (0..3)
-        .map(|_| Vec::with_capacity((n * n) as usize))
-        .collect();
-    for y in 0..h {
-        for x in 0..w {
+    par_fill(&mut out, roi, |x, y| {
+        let mut chan: Vec<Vec<u8>> = (0..3)
+            .map(|_| Vec::with_capacity((n * n) as usize))
+            .collect();
+        {
             if !mask[y * w + x] {
-                continue;
+                return None;
             }
             chan.iter_mut().for_each(Vec::clear);
             for j in 0..n {
@@ -151,9 +154,9 @@ pub fn dust_cleaner(
                     v[mid]
                 })
                 .collect();
-            out.set(roi.x + x, roi.y + y, [m[0], m[1], m[2]]);
+            Some([m[0], m[1], m[2]])
         }
-    }
+    });
     Ok(out)
 }
 
