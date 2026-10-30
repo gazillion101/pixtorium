@@ -643,6 +643,15 @@ pub struct App {
     /// Paste-from parameters while the file picker is open.
     paste_params: Option<OpParams>,
     brush_effect: Pending,
+    /// What the brush painted with before the Clone stamp was taken up
+    /// (UX-321).
+    brush_before_clone: Option<(
+        Pending,
+        Option<(
+            &'static Operation,
+            serde_json::Map<String, serde_json::Value>,
+        )>,
+    )>,
     /// A catalog operation as the brush's effect instead (C-6).
     brush_op: Option<(
         &'static Operation,
@@ -1209,6 +1218,7 @@ impl App {
             banner: None,
             paste_params: None,
             brush_effect,
+            brush_before_clone: None,
             brush_op: None,
             brush_recent: Vec::new(),
             brush_name: String::new(),
@@ -2513,7 +2523,7 @@ impl App {
             self.record_classic(cmd, &params, self.next_mix);
         }
         self.params = params.clone();
-        if self.tools.tool == Tool::Brush && cmd.paintable() {
+        if self.tools.tool.paints() && cmd.paintable() {
             self.brush_effect = Pending { cmd, params };
             self.brush_op = None;
             self.effect_gen += 1;
@@ -3598,7 +3608,24 @@ impl App {
     /// Keep a painting session for the current image and effect, preparing
     /// the effect in the background when it can be computed once.
     fn ensure_brush(&mut self) {
-        if self.tools.tool != Tool::Brush {
+        // The Clone stamp clones; the brush gets back what it painted with
+        // before (UX-321).
+        match self.tools.tool {
+            Tool::Clone if self.brush_effect_name() != "Clone" => {
+                self.brush_before_clone = Some((self.brush_effect.clone(), self.brush_op.clone()));
+                self.pick_brush(BrushPick::Preset(1));
+            }
+            Tool::Brush => {
+                if let Some((effect, op)) = self.brush_before_clone.take() {
+                    self.brush_effect = effect;
+                    self.brush_op = op;
+                    self.effect_gen += 1;
+                    self.brush = None;
+                }
+            }
+            _ => {}
+        }
+        if !self.tools.tool.paints() {
             self.brush = None;
             return;
         }
@@ -4049,7 +4076,7 @@ impl App {
                 d.hide_live(None);
             }
         }
-        let brush = self.tools.tool == Tool::Brush;
+        let brush = self.tools.tool.paints();
         let selected = self.selection().is_some();
         let key = match &self.dialog {
             Some(Dialog::Op(cmd, params))
@@ -4378,7 +4405,7 @@ impl App {
         op: &Operation,
         params: &serde_json::Map<String, serde_json::Value>,
     ) -> bool {
-        self.tools.tool == Tool::Brush
+        self.tools.tool.paints()
             && catalog_ui::paints(op)
             && catalog::image_refs(op, params).is_empty()
     }
@@ -4404,6 +4431,13 @@ impl App {
     }
 
     fn pick_brush(&mut self, pick: BrushPick) {
+        // Another effect chosen with the Clone stamp: that is the Brush.
+        if self.tools.tool == Tool::Clone
+            && !matches!(pick, BrushPick::Preset(1) | BrushPick::Settings)
+        {
+            self.tools.tool = Tool::Brush;
+            self.brush_before_clone = None;
+        }
         let open_panel = |app: &mut App| {
             app.panel.visible = true;
             app.panel.tab = shell::DockTab::Operation;
@@ -5112,7 +5146,7 @@ impl App {
         let key = format!("{} | {:?}", apply::preview_key(cmd, &params), self.next_mix);
         let ready = self.preview.img.is_some()
             && self.preview.key == key
-            && self.tools.tool != Tool::Brush
+            && !self.tools.tool.paints()
             && self.docs.get(self.active).is_some_and(|d| {
                 d.id == self.preview.doc
                     && d.version == self.preview.version
@@ -5998,7 +6032,7 @@ impl App {
                 Tool::Crop if self.dialog.is_some() => {
                     ui.label(RichText::new(tr("Crop waits until the open panel is applied or cancelled")).weak());
                 }
-                Tool::Brush => {
+                Tool::Brush | Tool::Clone => {
                     // Painting a mask: black hides, white shows (UX-37).
                     let mask_target = self.docs.get(self.active).is_some_and(|d| d.edit_mask);
                     if mask_target {
@@ -6671,7 +6705,7 @@ impl App {
                     let hint = match (&self.state, self.tools.tool) {
                         (State::Place(_), _) => tr("Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply").to_string(),
                         (State::Rubber { .. }, _) => tr("Drag a point to where it should go, then Apply").to_string(),
-                        (_, Tool::Brush) => brush_hint(&self.brush_effect_name()).to_string(),
+                        (_, Tool::Brush | Tool::Clone) => brush_hint(&self.brush_effect_name()).to_string(),
                         (_, Tool::Gradient) => tr_args("Drag from where the gradient starts to where it ends · in {what}", &[("what", &what)]),
                         (_, Tool::Shape) if self.tools.shape_kind.closed() => tr_args("Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}", &[("what", &what)]),
                         (_, Tool::Shape) => tr_args("Drag from where the {shape} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}", &[("shape", &tr(self.tools.shape_kind.title()).to_lowercase()), ("what", &what)]),
@@ -7245,7 +7279,7 @@ impl App {
             }
             self.tools.heal_user |= smaller || larger;
         }
-        if self.tools.tool == Tool::Brush {
+        if self.tools.tool.paints() {
             let (smaller, larger) = ctx.input(|i| {
                 (
                     !i.modifiers.command && i.key_pressed(egui::Key::OpenBracket),

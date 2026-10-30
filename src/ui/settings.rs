@@ -123,6 +123,7 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             12 => Tool::Move,
             13 => Tool::Ruler,
             14 => Tool::Gradient,
+            16 => Tool::Clone,
             15 => Tool::Shape,
             _ => Tool::Rect,
         };
@@ -388,6 +389,7 @@ pub fn serialize(
         Tool::Ruler => 13,
         Tool::Gradient => 14,
         Tool::Shape => 15,
+        Tool::Clone => 16,
     };
     let edge = match tools.edge {
         Edge::Sharp => 0,

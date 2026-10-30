@@ -3618,6 +3618,57 @@ fn an_endless_or_huge_file_is_not_read() {
     }
 }
 
+/// docs/requirements/usability.md UX-321: the Clone stamp is a tool of its
+/// own (S, with Brush and Spot healing): it paints with the Clone effect,
+/// and the Brush gets its own effect back afterwards.
+#[test]
+fn the_clone_stamp_clones_and_gives_the_brush_back() {
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    r.h.key_press(egui::Key::S);
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.tool, "Clone stamp", "{o:?}");
+    assert!(
+        r.h.query_by_label_contains("Clone copies one spot of the picture onto another")
+            .is_some(),
+        "the hint says how to clone"
+    );
+    // Shift-click the spot to copy from, then paint elsewhere.
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 60.0;
+    let from = canvas.min + egui::vec2(10.0, 10.0) * scale;
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    for pressed in [true, false] {
+        r.h.event_modifiers(
+            egui::Event::PointerButton {
+                pos: from,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::SHIFT,
+            },
+            egui::Modifiers::SHIFT,
+        );
+        r.h.run_steps(1);
+    }
+    drag_over(&mut r, 60.0, &[(35.0, 25.0), (42.0, 28.0), (50.0, 30.0)]);
+    r.settle();
+    assert!(!r.h.state().observe().history.is_empty(), "it painted");
+    // The Brush paints with color again, as before.
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().tool, "Brush");
+    assert!(
+        r.h.query_by_label_contains("choose Clone in Effect")
+            .is_some(),
+        "the brush is back to its own effect"
+    );
+    // The search finds the tool by name.
+    r.palette("clone stamp");
+    r.settle();
+    assert_eq!(r.h.state().observe().tool, "Clone stamp");
+}
+
 /// Coverage (ui/mod.rs): the Theme menu and the brush-edge choice work, and
 /// the Clone brush says how to use it.
 #[test]

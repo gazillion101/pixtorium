@@ -14,6 +14,9 @@ pub enum Tool {
     Wand,
     Text,
     Brush,
+    /// The brush that copies one spot of the picture onto another (the
+    /// Brush's Clone effect as a tool of its own).
+    Clone,
     Eyedropper,
     Crop,
     Heal,
@@ -29,10 +32,16 @@ pub enum Tool {
 }
 
 impl Tool {
+    /// Paints with the brush (the Clone stamp is the brush, cloning).
+    pub fn paints(self) -> bool {
+        matches!(self, Tool::Brush | Tool::Clone)
+    }
+
     pub fn is_selection(self) -> bool {
         !matches!(
             self,
             Tool::Brush
+                | Tool::Clone
                 | Tool::Eyedropper
                 | Tool::Crop
                 | Tool::Heal
@@ -53,6 +62,7 @@ impl Tool {
             Tool::Wand => n_("Magic wand"),
             Tool::Text => n_("Text"),
             Tool::Brush => n_("Brush"),
+            Tool::Clone => n_("Clone stamp"),
             Tool::Eyedropper => n_("Eyedropper"),
             Tool::Crop => n_("Crop"),
             Tool::Heal => n_("Spot healing"),
@@ -85,6 +95,7 @@ impl Tool {
             Tool::Wand => Key::W,
             Tool::Text => Key::T,
             Tool::Brush => Key::B,
+            Tool::Clone => Key::S,
             Tool::Eyedropper => Key::I,
             Tool::Crop => Key::C,
             Tool::Heal => Key::J,
@@ -96,7 +107,7 @@ impl Tool {
         }
     }
 
-    pub const ALL: [Tool; 15] = [
+    pub const ALL: [Tool; 16] = [
         Tool::Rect,
         Tool::Ellipse,
         Tool::Polygon,
@@ -104,6 +115,7 @@ impl Tool {
         Tool::Wand,
         Tool::Text,
         Tool::Brush,
+        Tool::Clone,
         Tool::Eyedropper,
         Tool::Crop,
         Tool::Heal,
@@ -144,7 +156,7 @@ pub const GROUPS: [Group; 7] = [
     },
     Group {
         name: n_("Painting tools"),
-        tools: &[Tool::Brush, Tool::Heal],
+        tools: &[Tool::Brush, Tool::Clone, Tool::Heal],
     },
     Group {
         name: n_("Drawing tools"),

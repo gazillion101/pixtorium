@@ -872,7 +872,7 @@ pub fn canvas(
                     if let Some((_, a0, _)) = it.transform_drag {
                         ev.push(Event::TransformBack(a0));
                     }
-                    if matches!(mode, Mode::Tool(Tool::Brush)) {
+                    if matches!(mode, Mode::Tool(Tool::Brush | Tool::Clone)) {
                         ev.push(Event::BrushUp);
                     }
                     it.clear();
@@ -900,7 +900,7 @@ pub fn canvas(
                                 }
                             }
                         }
-                        let pressure = if tool == Tool::Brush {
+                        let pressure = if tool.paints() {
                             // A click is a stroke too (its press and release are one frame
                             // apart).
                             let down = act.is_pointer_button_down_on()
@@ -946,7 +946,7 @@ pub fn canvas(
                             ants(&mut polyline(&pts).into_iter());
                         }
                         match tool {
-                            Tool::Brush => {
+                            Tool::Brush | Tool::Clone => {
                                 if let Some(p) = resp.hover_pos() {
                                     let r = tools.pen_size as f32 * zoom / 2.0;
                                     let (w, b) = (
@@ -1659,7 +1659,7 @@ fn tool_interaction(
                 ev.push(Event::TextAt(p, combine));
             }
         }
-        Tool::Brush => {
+        Tool::Brush | Tool::Clone => {
             let secondary =
                 resp.secondary_clicked() || resp.dragged_by(egui::PointerButton::Secondary);
             if mods.shift && resp.clicked() {

@@ -1013,7 +1013,7 @@ fn search(all: &[Entry], query: &str) -> Vec<Entry> {
 }
 
 /// Tool bar buttons, in order: areas, then painting and picking.
-const TOOLS: [(Tool, &str); 15] = [
+const TOOLS: [(Tool, &str); 16] = [
     (Tool::Move, icon::ARROWS_OUT_CARDINAL),
     (Tool::Rect, icon::SELECTION),
     (Tool::Ellipse, icon::CIRCLE_DASHED),
@@ -1023,6 +1023,7 @@ const TOOLS: [(Tool, &str); 15] = [
     (Tool::Object, icon::CURSOR_CLICK),
     (Tool::Text, icon::TEXT_T),
     (Tool::Brush, icon::PAINT_BRUSH),
+    (Tool::Clone, icon::STAMP),
     (Tool::Heal, icon::BANDAIDS),
     (Tool::Eyedropper, icon::EYEDROPPER),
     (Tool::Ruler, icon::RULER),
@@ -1666,7 +1667,7 @@ impl App {
                         .collect(),
                     use_open: None,
                 };
-                let brush = self.tools.tool == Tool::Brush && cmd.paintable();
+                let brush = self.tools.tool.paints() && cmd.paintable();
                 let previewing = (apply::has_preview(cmd)
                     || apply::geometry_preview(cmd, self.selection().is_some()))
                     && !brush;

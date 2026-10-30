@@ -3146,3 +3146,14 @@ issues closed).
     soft band with darker dust in it and more stars. A lake at the bottom
     mirrors the scene, rippled and darker. Settings: Time, Ridges (2 to 8),
     Height, Ruggedness, Trees, Mist, Clouds, Stars, Lake, and a seed.
+- **UX-321 The Clone stamp is a tool.** The brush's Clone effect is also a
+  tool of its own, Clone stamp (key S; in the toolbox's painting slot with
+  Brush and Spot healing; the search finds it as "clone stamp") (owner,
+  2026-10-30: "do we have a copy tool? Ability to paint copying pixels from
+  a different part of the picture?" ... "yes!"). It is the brush painting
+  with the Clone effect: Shift-click sets the spot to copy from, painting
+  copies from there at the same offset, right-drag restores the original,
+  and size, softness, pressure and the options bar are the brush's. Taking
+  up the Brush again (B, the toolbox, the search) gives it back the effect
+  it had before; choosing another effect in the options bar while the Clone
+  stamp is the tool makes the tool the Brush.
