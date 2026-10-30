@@ -100,6 +100,40 @@ pub fn filter_menu(ui: &mut egui::Ui) -> Option<&'static Operation> {
     chosen
 }
 
+/// The menu of adjustment layers, laid out as the Adjust menu is: the best
+/// starting points, the three most used, then Tone, Color and Creative; the
+/// chosen one.
+pub fn adjustment_menu(ui: &mut egui::Ui) -> Option<&'static Operation> {
+    use super::{ADJUST_COLOR, ADJUST_CREATIVE, ADJUST_TONE, ADJUST_TOP};
+    let (first, then) = catalog_ui::split_for_menu("Adjust", adjustment_ops());
+    let pick = |names: &[&str]| -> Vec<&'static Operation> {
+        names
+            .iter()
+            .filter_map(|n| then.iter().find(|o| o.name == *n).copied())
+            .collect()
+    };
+    // What no list names (a new adjustment) goes last, in Creative.
+    let listed: Vec<&str> = [ADJUST_TOP, ADJUST_TONE, ADJUST_COLOR, ADJUST_CREATIVE].concat();
+    let mut creative = pick(ADJUST_CREATIVE);
+    creative.extend(then.iter().filter(|o| !listed.contains(&o.name)).copied());
+    let mut chosen = catalog_ui::menu_items(ui, &first);
+    ui.separator();
+    chosen = chosen.or(catalog_ui::menu_items(ui, &pick(ADJUST_TOP)));
+    ui.separator();
+    for (title, ops) in [
+        (n_("Tone"), pick(ADJUST_TONE)),
+        (n_("Color"), pick(ADJUST_COLOR)),
+        (n_("Creative"), creative),
+    ] {
+        if !ops.is_empty() {
+            ui.menu_button(tr(title), |ui| {
+                chosen = chosen.or(catalog_ui::menu_items(ui, &ops));
+            });
+        }
+    }
+    chosen
+}
+
 pub fn adjustment_ops() -> Vec<&'static Operation> {
     catalog::all()
         .filter(|o| o.group == "adjust" && o.reach == Reach::Pixels)
@@ -858,11 +892,9 @@ impl App {
         });
         ui.horizontal_wrapped(|ui| {
             ui.menu_button(format!("{} {}", icon::SLIDERS, tr("Adjustment")), |ui| {
-                for op in adjustment_ops() {
-                    if ui.button(catalog_ui::ui_title(op)).clicked() {
-                        adjust = Some(op);
-                        ui.close();
-                    }
+                if let Some(op) = adjustment_menu(ui) {
+                    adjust = Some(op);
+                    ui.close();
                 }
             })
             .response

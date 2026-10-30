@@ -3441,6 +3441,30 @@ fn the_layer_menu_items_change_the_layers() {
     assert_eq!(layers(&r).len(), 2, "an adjustment layer: {:?}", layers(&r));
 }
 
+/// docs/requirements/usability.md UX-315: Layer › New adjustment layer is
+/// laid out as Adjust is (starting points, the most used, then Tone, Color
+/// and Creative), not one long list.
+#[test]
+fn new_adjustment_layer_menu_is_grouped_like_adjust() {
+    for (path, layer) in [
+        (&["New adjustment layer", "Tone", "Clarity"][..], "Clarity"),
+        (
+            &["New adjustment layer", "Color", "Color mixer"][..],
+            "Color mixer",
+        ),
+        (
+            &["New adjustment layer", "Creative", "Vignette"][..],
+            "Vignette",
+        ),
+    ] {
+        let mut r = start(&[("a.png", 80, 60)], "");
+        menu(&mut r, "Layer", path);
+        r.settle();
+        let layers = r.h.state().observe().layers;
+        assert_eq!(layers.len(), 2, "{layer}: {layers:?}");
+    }
+}
+
 /// Coverage (ui/mod.rs): the View menu's zoom presets set the zoom.
 #[test]
 fn the_view_menu_zoom_presets_set_the_zoom() {
@@ -6472,7 +6496,10 @@ fn an_adjustment_layer_compares_with_the_picture_without_it() {
     r.h.get_by_label(&format!("{} Adjustment", icon::SLIDERS))
         .click();
     r.h.run_steps(2);
-    // The menu's Invert (the options bar has one for the selection).
+    // The menu's Invert, in its Tone submenu (the options bar has one for the
+    // selection).
+    r.h.get_by_label_contains("Tone").click();
+    r.h.run_steps(2);
     r.h.query_all_by_label("Invert").last().unwrap().click();
     r.h.run_steps(3);
     assert_eq!(

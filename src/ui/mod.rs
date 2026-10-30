@@ -5511,11 +5511,9 @@ impl App {
                         item(ui, tr("Delete layer"), "", n > 1, LayerCmd::Delete);
                         ui.separator();
                         ui.menu_button(tr("New adjustment layer"), |ui| {
-                            for op in layers_ui::adjustment_ops() {
-                                if ui.button(catalog_ui::ui_title(op)).clicked() {
-                                    adjust_op = Some(op);
-                                    ui.close();
-                                }
+                            if let Some(op) = layers_ui::adjustment_menu(ui) {
+                                adjust_op = Some(op);
+                                ui.close();
                             }
                         });
                         ui.menu_button(tr("New filter layer"), |ui| {
@@ -7841,9 +7839,10 @@ fn check(ui: &mut egui::Ui, label: &str, on: bool, cmd: Cmd, chosen: &mut Option
 }
 
 /// UX-198: the Adjust menu's groups (after its starting points).
-const ADJUST_TOP: &[&str] = &["levels", "curves", "hue_saturation"];
-const ADJUST_TONE: &[&str] = &["smart_tune", "clarity", "dodge_burn", "threshold", "invert"];
-const ADJUST_COLOR: &[&str] = &[
+pub(crate) const ADJUST_TOP: &[&str] = &["levels", "curves", "hue_saturation"];
+pub(crate) const ADJUST_TONE: &[&str] =
+    &["smart_tune", "clarity", "dodge_burn", "threshold", "invert"];
+pub(crate) const ADJUST_COLOR: &[&str] = &[
     "color_balance",
     "color_mixer",
     "selective_color",
@@ -7854,7 +7853,7 @@ const ADJUST_COLOR: &[&str] = &[
     "match_colors",
     "color_lookup",
 ];
-const ADJUST_CREATIVE: &[&str] = &["vignette", "grain", "glow", "halation"];
+pub(crate) const ADJUST_CREATIVE: &[&str] = &["vignette", "grain", "glow", "halation"];
 
 /// UX-199: the toolbox's width (it was 48 and cut the buttons' right edge).
 const TOOLBOX_WIDTH: f32 = 54.0;

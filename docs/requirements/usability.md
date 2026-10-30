@@ -2967,7 +2967,10 @@ issues closed).
     Stylize and Distort with 16.)
   - The command search shows the same paths, and finds every effect by name
     wherever it is. Layer › New filter layer is laid out as Filters and
-    Effects are. Every operation the app offers is in some menu, and in only
+    Effects are, and Layer › New adjustment layer (and the Adjustment button
+    of the Layers panel) as Adjust is: the best starting points, the three
+    most used, then Tone, Color and Creative (owner, 2026-10-30: "new
+    adjustment layer menu is too long. Needs structuring"). Every operation the app offers is in some menu, and in only
     one (a test checks), so a new operation has to be given a place.
   The owner, on the menus: "Some of them are long and kind of
   disorganized... perhaps we can combine watercolor, pastel and crayons -
@@ -3001,18 +3004,25 @@ issues closed).
 
 - **UX-317 Effects › Water & glass › Vitrage.** The picture as a stained-glass
   window (owner, 2026-10-30: "should we add something like Vitrage?"). The
-  picture is cut into pieces of glass, the cells of one jittered point per
-  grid square; each piece takes the picture's average color there, made
-  bolder and a little lighter or darker than its neighbors, brighter toward
-  its middle as if lit from behind, and streaked like real glass; the pieces
-  are held by a skeleton of metal (owner, 2026-10-30: "make sure Vitrage has
-  the metal skeleton between the glass pieces"): dark lead bars, rounded
-  across, lit from the upper left so each has a shaded side and a bright
-  highlight, soldered into small domes where three pieces meet, with a
-  shadow on the glass beside them. The lead's width follows the pieces' size
-  (never less than 2 pixels), so a window of large pieces has thick bars. Settings: Size (the pieces, in pixels, 4
-  to 150, 32), Lead (how thick the lines are, 0 to 100, 35; 0 has none),
-  Color (how bold, 0 to 100, 60), Light (0 to 100, 50), Texture (the
-  streaks, 0 to 100, 40), a seed; the same picture and settings give the same
-  pixels, and nothing outside the selection changes. The search finds it by
-  "stained glass", "window", "church", "leaded", "panes".
+  picture is cut into pieces of glass, the cells of scattered points; each
+  piece takes the picture's average color there, made bolder and a little
+  lighter or darker than its neighbors, brighter toward its middle as if lit
+  from behind, and streaked like real glass; the pieces are held by a
+  skeleton of metal (owner, 2026-10-30: "make sure Vitrage has the metal
+  skeleton between the glass pieces"): dark lead bars, rounded across, lit
+  from the upper left so each has a shaded side and a bright highlight,
+  soldered into small domes where three pieces meet, with a shadow on the
+  glass beside them. The lead's width follows the pieces' size (never less
+  than 1.6 pixels), so a window of large pieces has thick bars.
+  - Pieces are smaller where the picture has small details (owner,
+    2026-10-30: "a variant of vitrage where small details would get a finer
+    treatment"): the points are scattered closer together there, down to
+    about a sixth of Size, so a thin branch or a face gets small pieces and
+    thin lead while a sky keeps large ones.
+  - Settings: Size (the pieces in plain areas, in pixels, 4 to 150, 32),
+    Detail (how much smaller they get where there is detail, 0 to 100, 50;
+    0 has all the same size), Lead (how thick the lines are, 0 to 100, 35; 0
+    has none), Color (how bold, 0 to 100, 60), Light (0 to 100, 50), Texture
+    (the streaks, 0 to 100, 40), a seed; the same picture and settings give
+    the same pixels, and nothing outside the selection changes. The search
+    finds it by "stained glass", "window", "church", "leaded", "panes".

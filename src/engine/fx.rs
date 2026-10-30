@@ -1162,6 +1162,13 @@ pub const OPERATIONS: &[Operation] = &[
         "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines.",
         &[
             int("size", 4, 150, 32, "The pieces' size, pixels"),
+            int(
+                "detail",
+                0,
+                100,
+                50,
+                "Finer pieces and thinner lead where the picture has small details",
+            ),
             int("lead", 0, 100, 35, "How thick the lead lines are (0: none)"),
             int("color", 0, 100, 60, "How bold the colors are"),
             int(
@@ -2138,6 +2145,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 roi,
                 &crate::ops::vitrage::Params {
                     size: p.int("size")? as u32,
+                    detail: p.int("detail")? as u32,
                     lead: p.int("lead")? as u32,
                     color: p.int("color")? as u32,
                     light: p.int("light")? as u32,

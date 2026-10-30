@@ -1,8 +1,9 @@
 //! UX-317: Effects › Water & glass › Vitrage: the picture as a stained-glass
 //! window.
 //!
-//! The picture is cut into pieces of glass (the cells of one jittered point
-//! per grid square); each piece takes the picture's average color there,
+//! The picture is cut into pieces of glass (the cells of scattered points,
+//! closer together where the picture has fine detail, so small things get
+//! small pieces and thin lead); each piece takes the picture's average color there,
 //! made bolder, a little different from its neighbors, brighter toward the
 //! middle as if lit from behind and streaked like real glass; the pieces
 //! are held by a skeleton of lead: rounded metal lines lit from the upper
@@ -18,6 +19,9 @@ use crate::ops::fx::texture_fill::craquelure::{hash, noise, unit};
 pub struct Params {
     /// The pieces' size in pixels.
     pub size: u32,
+    /// How much smaller the pieces are where the picture has small details,
+    /// 0..=100 (0: all the same size).
+    pub detail: u32,
     /// How thick the lead lines are, 0..=100 (0: none).
     pub lead: u32,
     /// How bold the colors are, 0..=100.
@@ -33,6 +37,7 @@ impl Default for Params {
     fn default() -> Self {
         Params {
             size: 32,
+            detail: 50,
             lead: 35,
             color: 60,
             light: 50,
@@ -43,9 +48,9 @@ impl Default for Params {
 }
 
 /// What a pixel knows of the pieces around it: its piece, how far it is
-/// from the piece's point (in piece sizes), how far from the border with the
-/// next piece and with the third nearest (where three pieces meet both are
-/// small), and the direction from its own point to the next piece's.
+/// from the piece's point (in the piece's own size), how far from the border
+/// with the next piece and with the third nearest (where three pieces meet
+/// both are small), and the direction from its own point to the next piece's.
 struct Cell {
     owner: u32,
     near: f32,
@@ -54,9 +59,104 @@ struct Cell {
     dir: (f32, f32),
 }
 
+/// One piece of glass: where its point is and how big the piece is.
+#[derive(Clone, Copy)]
+struct Piece {
+    x: f32,
+    y: f32,
+    size: f32,
+}
+
 fn smooth(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+/// How much small detail there is around each pixel, 0..1: the strength of
+/// the picture's edges, spread over about half a piece.
+fn detail_map(src: &Image, c: f32) -> Vec<f32> {
+    use crate::ops::develop::guided::box_mean;
+    let (w, h) = (src.w, src.h);
+    let luma: Vec<f32> = src
+        .px
+        .iter()
+        .map(|q| 0.3 * q[0] as f32 + 0.59 * q[1] as f32 + 0.11 * q[2] as f32)
+        .collect();
+    let soft = box_mean(&luma, w, h, ((c / 16.0) as usize).max(1));
+    let mut grad = vec![0f32; w * h];
+    par_each(&mut grad, |k, g| {
+        let (x, y) = (k % w, k / w);
+        let at = |x: usize, y: usize| soft[y * w + x];
+        let dx = at((x + 1).min(w - 1), y) - at(x.saturating_sub(1), y);
+        let dy = at(x, (y + 1).min(h - 1)) - at(x, y.saturating_sub(1));
+        *g = dx.hypot(dy);
+    });
+    let mut area = box_mean(&grad, w, h, ((c * 0.5) as usize).max(1));
+    // The strongest detail of the picture counts as 1, but a nearly flat
+    // picture has none.
+    let mut sample: Vec<f32> = area
+        .iter()
+        .step_by((w * h / 20_000).max(1))
+        .copied()
+        .collect();
+    sample.sort_by(|a, b| a.total_cmp(b));
+    let top = sample[(sample.len() * 95 / 100).min(sample.len() - 1)].max(2.0);
+    par_each(&mut area, |_, v| *v = (*v / top).clamp(0.0, 1.0));
+    area
+}
+
+/// The points of the pieces: scattered so that no two are closer than about
+/// the size of the pieces there (`size`, smaller where `detail` is high),
+/// each point in its own random place.
+fn pieces(w: usize, h: usize, c: f32, detail: &[f32], amount: f32, seed: u32) -> Vec<Piece> {
+    let size_at = |x: f32, y: f32| {
+        let (ix, iy) = (
+            x.clamp(0.0, w as f32 - 1.0) as usize,
+            y.clamp(0.0, h as f32 - 1.0) as usize,
+        );
+        (c * (1.0 - 0.85 * amount * detail[iy * w + ix])).max(3.0)
+    };
+    // Candidates: one in each square of the smallest piece's size, tried in
+    // a random order; one is taken if no taken point is too near.
+    let g = (c * (1.0 - 0.85 * amount)).max(3.0);
+    let margin = c;
+    let (nx, ny) = (
+        ((w as f32 + 2.0 * margin) / g).ceil() as i64,
+        ((h as f32 + 2.0 * margin) / g).ceil() as i64,
+    );
+    let mut order: Vec<(u32, i64, i64)> = (0..ny)
+        .flat_map(|j| (0..nx).map(move |i| (i, j)))
+        .map(|(i, j)| (hash(i, j, seed ^ 0xabcd) & 0xff_ffff, i, j))
+        .collect();
+    order.sort_unstable();
+    let mut grid: Vec<Vec<u32>> = vec![Vec::new(); (nx * ny) as usize];
+    let mut taken: Vec<Piece> = Vec::new();
+    for (_, i, j) in order {
+        let hh = hash(i, j, seed);
+        let x = (i as f32 + 0.1 + 0.8 * unit(hh)) * g - margin;
+        let y = (j as f32 + 0.1 + 0.8 * unit(hh.rotate_left(16) ^ 0x9e37_79b9)) * g - margin;
+        let size = size_at(x, y);
+        let reach = (size.max(c * 0.5) / g).ceil() as i64 + 1;
+        let (ci, cj) = (i, j);
+        let mut free = true;
+        'look: for jj in (cj - reach).max(0)..=(cj + reach).min(ny - 1) {
+            for ii in (ci - reach).max(0)..=(ci + reach).min(nx - 1) {
+                for &t in &grid[(jj * nx + ii) as usize] {
+                    let t = taken[t as usize];
+                    let need = 0.9 * 0.5 * (size + t.size);
+                    if (t.x - x).powi(2) + (t.y - y).powi(2) < need * need {
+                        free = false;
+                        break 'look;
+                    }
+                }
+            }
+        }
+        if free {
+            grid[(j * nx + i) as usize].push(taken.len() as u32);
+            taken.push(Piece { x, y, size });
+        }
+    }
+    taken
 }
 
 /// Makes `roi` of `src` a stained-glass window; pixels outside are unchanged.
@@ -68,18 +168,29 @@ pub fn vitrage(src: &Image, roi: Rect, p: &Params) -> Image {
         return out;
     }
     let c = p.size.max(4) as f32;
-    let (gw, gh) = (
-        (w as f32 / c).ceil() as i64 + 1,
-        (h as f32 / c).ceil() as i64 + 1,
-    );
     let seed = p.seed;
-    let point = |i: i64, j: i64| -> (f32, f32) {
-        let hh = hash(i, j, seed);
-        (
-            (i as f32 + 0.12 + 0.76 * unit(hh)) * c,
-            (j as f32 + 0.12 + 0.76 * unit(hh.rotate_left(16) ^ 0x9e37_79b9)) * c,
-        )
+    let amount = p.detail.min(100) as f32 / 100.0;
+    let detail = if amount > 0.0 {
+        detail_map(src, c)
+    } else {
+        vec![0.0; w * h]
     };
+    let pcs = pieces(w, h, c, &detail, amount, seed);
+    // The points in square buckets, to find the nearest of them quickly.
+    let b = (c * 0.5).max((c * (1.0 - 0.85 * amount)).max(3.0));
+    let margin = c;
+    let (bw, bh) = (
+        ((w as f32 + 2.0 * margin) / b).ceil() as i64,
+        ((h as f32 + 2.0 * margin) / b).ceil() as i64,
+    );
+    let mut buckets: Vec<Vec<u32>> = vec![Vec::new(); (bw * bh) as usize];
+    for (k, t) in pcs.iter().enumerate() {
+        let (i, j) = (
+            (((t.x + margin) / b) as i64).clamp(0, bw - 1),
+            (((t.y + margin) / b) as i64).clamp(0, bh - 1),
+        );
+        buckets[(j * bw + i) as usize].push(k as u32);
+    }
     let mut cells: Vec<Cell> = (0..w * h)
         .map(|_| Cell {
             owner: 0,
@@ -91,44 +202,75 @@ pub fn vitrage(src: &Image, roi: Rect, p: &Params) -> Image {
         .collect();
     par_each(&mut cells, |k, cell| {
         let (px, py) = ((k % w) as f32 + 0.5, (k / w) as f32 + 0.5);
-        let (ci, cj) = ((px / c) as i64, (py / c) as i64);
-        // The nearest points, in order.
-        let mut best = (f32::MAX, (0.0f32, 0.0f32), 0u32);
-        let mut second = (f32::MAX, (0.0f32, 0.0f32));
-        let mut third = (f32::MAX, (0.0f32, 0.0f32));
-        for j in (cj - 1).max(0)..=(cj + 1).min(gh - 1) {
-            for i in (ci - 1).max(0)..=(ci + 1).min(gw - 1) {
-                let s = point(i, j);
-                let d = (s.0 - px).powi(2) + (s.1 - py).powi(2);
-                if d < best.0 {
-                    third = second;
-                    second = (best.0, best.1);
-                    best = (d, s, (j * gw + i) as u32);
-                } else if d < second.0 {
-                    third = second;
-                    second = (d, s);
-                } else if d < third.0 {
-                    third = (d, s);
+        let (ci, cj) = (
+            (((px + margin) / b) as i64).clamp(0, bw - 1),
+            (((py + margin) / b) as i64).clamp(0, bh - 1),
+        );
+        // The three nearest points, in order, looking ring by ring of
+        // buckets until nothing farther out can be nearer.
+        let mut best = (f32::MAX, 0usize);
+        let mut second = (f32::MAX, 0usize);
+        let mut third = (f32::MAX, 0usize);
+        let mut ring = 0i64;
+        loop {
+            for j in (cj - ring).max(0)..=(cj + ring).min(bh - 1) {
+                for i in (ci - ring).max(0)..=(ci + ring).min(bw - 1) {
+                    if (i - ci).abs().max((j - cj).abs()) != ring {
+                        continue;
+                    }
+                    for &t in &buckets[(j * bw + i) as usize] {
+                        let t = t as usize;
+                        let d = (pcs[t].x - px).powi(2) + (pcs[t].y - py).powi(2);
+                        if d < best.0 {
+                            third = second;
+                            second = best;
+                            best = (d, t);
+                        } else if d < second.0 {
+                            third = second;
+                            second = (d, t);
+                        } else if d < third.0 {
+                            third = (d, t);
+                        }
+                    }
                 }
             }
+            let reach = ring as f32 * b;
+            if (third.0 <= reach * reach && third.0 < f32::MAX)
+                || (ring > bw.max(bh) && best.0 < f32::MAX)
+            {
+                break;
+            }
+            ring += 1;
+            if ring > bw.max(bh) + 1 {
+                break;
+            }
         }
+        if best.0 == f32::MAX {
+            return;
+        }
+        let (a, s2) = (pcs[best.1], pcs[second.1]);
         // Distance to the line half way between the two nearest points.
-        let sep = ((best.1.0 - second.1.0).powi(2) + (best.1.1 - second.1.1).powi(2))
+        let sep = ((a.x - s2.x).powi(2) + (a.y - s2.y).powi(2))
             .sqrt()
             .max(1e-3);
-        cell.owner = best.2;
-        cell.near = best.0.sqrt() / c;
-        cell.edge = (second.0 - best.0) / (2.0 * sep);
-        cell.dir = ((second.1.0 - best.1.0) / sep, (second.1.1 - best.1.1) / sep);
+        cell.owner = best.1 as u32;
+        cell.near = best.0.sqrt() / a.size;
+        if second.0 < f32::MAX {
+            cell.edge = (second.0 - best.0) / (2.0 * sep);
+            cell.dir = ((s2.x - a.x) / sep, (s2.y - a.y) / sep);
+        } else {
+            cell.edge = f32::MAX;
+        }
         if third.0 < f32::MAX {
-            let sep3 = ((best.1.0 - third.1.0).powi(2) + (best.1.1 - third.1.1).powi(2))
+            let s3 = pcs[third.1];
+            let sep3 = ((a.x - s3.x).powi(2) + (a.y - s3.y).powi(2))
                 .sqrt()
                 .max(1e-3);
             cell.edge3 = (third.0 - best.0) / (2.0 * sep3);
         }
     });
     // Each piece's average color.
-    let mut sums = vec![[0u64; 4]; (gw * gh) as usize];
+    let mut sums = vec![[0u64; 4]; pcs.len().max(1)];
     for (k, cell) in cells.iter().enumerate() {
         let q = src.px[k];
         let s = &mut sums[cell.owner as usize];
@@ -140,13 +282,7 @@ pub fn vitrage(src: &Image, roi: Rect, p: &Params) -> Image {
     let bold = p.color.min(100) as f32 / 100.0;
     let light = p.light.min(100) as f32 / 100.0;
     let streak = p.texture.min(100) as f32 / 100.0;
-    // The lead's width: a share of the piece size, never less than a line
-    // that can be seen.
-    let lead = if p.lead == 0 {
-        0.0
-    } else {
-        (p.lead.min(100) as f32 / 100.0 * c * 0.3).max(2.0)
-    };
+    let lead_share = p.lead.min(100) as f32 / 100.0 * 0.3;
     // The glass of every piece: bolder, a little lighter or darker than the
     // next.
     let glass: Vec<[f32; 3]> = sums
@@ -165,19 +301,27 @@ pub fn vitrage(src: &Image, roi: Rect, p: &Params) -> Image {
         let (x, y) = (roi.x + x, roi.y + y);
         let k = y * w + x;
         let cell = &cells[k];
+        let size = pcs.get(cell.owner as usize).map_or(c, |t| t.size);
+        // The lead's width: a share of the piece size, never less than a
+        // line that can be seen.
+        let lead = if p.lead == 0 {
+            0.0
+        } else {
+            (lead_share * size).max(1.6)
+        };
         let base = glass[cell.owner as usize];
         let (fx, fy) = (x as f32, y as f32);
         // Light from behind: brightest in the middle of the piece.
         let glow = light * (1.0 - cell.near * 1.6).clamp(0.0, 1.0).powf(1.5);
         // Streaks and ripples of the glass, long across the piece.
-        let fine = noise(fx / (c * 0.35), fy / (c * 0.9), seed ^ 0x7a1)
-            + 0.5 * noise(fx / (c * 0.12), fy / (c * 0.3), seed ^ 0x7a2);
+        let fine = noise(fx / (size * 0.35), fy / (size * 0.9), seed ^ 0x7a1)
+            + 0.5 * noise(fx / (size * 0.12), fy / (size * 0.3), seed ^ 0x7a2);
         let tex = 1.0 + streak * 0.5 * fine;
         // Where three pieces meet the lead is soldered into a blob.
         let join = smooth(1.0 - cell.edge.max(cell.edge3) / (lead * 0.9 + 1e-3));
         let half = lead * 0.5 * (1.0 + 0.7 * join);
         // A shadow on the glass beside the lead.
-        let shade = 1.0 - 0.3 * (1.0 - smooth((cell.edge - half) / (0.14 * c)));
+        let shade = 1.0 - 0.3 * (1.0 - smooth((cell.edge - half) / (0.14 * size)));
         let glass_px: [f32; 3] = std::array::from_fn(|i| {
             let v = base[i] * tex * shade;
             v + (255.0 - v) * 0.4 * glow
@@ -320,6 +464,49 @@ mod tests {
         );
     }
 
+    /// Small details get small pieces: where the picture is busy there are
+    /// more lead lines than with Detail 0, where it is plain no more.
+    #[test]
+    fn busy_places_get_finer_pieces() {
+        let mut img = Image::new(320, 160, [120, 150, 200]);
+        for y in 0..160 {
+            for x in 160..320 {
+                if (x / 8 + y / 8) % 2 == 0 {
+                    img.set(x, y, [200, 60, 40]);
+                }
+            }
+        }
+        let share = |detail: u32, x0: usize| {
+            let out = vitrage(
+                &img,
+                img.rect(),
+                &Params {
+                    detail,
+                    size: 40,
+                    ..Default::default()
+                },
+            );
+            let mut n = 0;
+            for y in 0..160 {
+                for x in x0..x0 + 160 {
+                    let q = out.get(x, y);
+                    n += (q[0] < 100 && q[1] < 100 && q[2] < 100) as usize;
+                }
+            }
+            n
+        };
+        let (busy_flat, busy_fine) = (share(0, 160), share(100, 160));
+        let (plain_flat, plain_fine) = (share(0, 0), share(100, 0));
+        assert!(
+            busy_fine > busy_flat * 3 / 2,
+            "{busy_fine} against {busy_flat}"
+        );
+        assert!(
+            plain_fine < plain_flat * 3 / 2,
+            "{plain_fine} against {plain_flat}"
+        );
+    }
+
     /// Nothing outside the selection changes, and the same seed gives the
     /// same window.
     #[test]
@@ -382,6 +569,20 @@ mod tests {
         .unwrap();
         for (name, p) in [
             ("default", Params::default()),
+            (
+                "flat",
+                Params {
+                    detail: 0,
+                    ..Default::default()
+                },
+            ),
+            (
+                "fine",
+                Params {
+                    detail: 100,
+                    ..Default::default()
+                },
+            ),
             (
                 "large",
                 Params {
