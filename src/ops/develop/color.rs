@@ -131,9 +131,25 @@ impl Planes {
         let w = roi.w.max(1);
         let px = |i: usize| img.px[(roi.y + i / w) * img.w + roi.x + i % w];
         let mut c = [vec![0f32; n], vec![0f32; n], vec![0f32; n]];
-        for (k, plane) in c.iter_mut().enumerate() {
-            par_each(plane, |i, v| *v = lut[px(i)[k] as usize]);
+        const CHUNK: usize = 1 << 14;
+        let fill = |k: usize, a: &mut [f32], b: &mut [f32], d: &mut [f32]| {
+            for i in 0..a.len() {
+                let p = px(k * CHUNK + i);
+                (a[i], b[i], d[i]) = (lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]);
+            }
+        };
+        let [c0, c1, c2] = &mut c;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use rayon::prelude::*;
+            c0.par_chunks_mut(CHUNK)
+                .zip(c1.par_chunks_mut(CHUNK))
+                .zip(c2.par_chunks_mut(CHUNK))
+                .enumerate()
+                .for_each(|(k, ((a, b), d))| fill(k, a, b, d));
         }
+        #[cfg(target_arch = "wasm32")]
+        fill(0, c0, c1, c2);
         Planes {
             w: roi.w,
             h: roi.h,
