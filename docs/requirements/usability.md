@@ -3080,3 +3080,20 @@ issues closed).
   - Where there is no such card the processor makes the preview; nothing
     shows a difference but the speed. The driver's state says whether the
     preview is on the card (`preview_on_card`).
+
+- **UX-320 Edit › Fill › Nature.** Fills the selection (or the picture) with a
+  generated natural surface, seen from above, in its own colors (owner,
+  2026-10-30: "ideas for more textures: forest, grass, water ... mountains";
+  they are made, not laid over the picture as Effects › Texture's relief is).
+  Each is random by its seed, the same seed gives the same pixels, the size
+  of its features follows the picture's size (a phone photo and a scan look
+  alike), and nothing outside the selection changes.
+  - **Mountains:** terrain as a relief map: ridged peaks and valleys,
+    shaded as hills lit from the upper left, colored by height and slope
+    (green valleys, brown slopes, grey rock where steep, snow above the
+    snow line, less of it where it is steep). Settings: Size (of the
+    ranges), Roughness (how broken the ridges are), Snow (how much of the
+    land is above the snow line, 0 none), Sea (how much of it is under
+    water, 0 none: shallow water turquoise, deep water dark blue), Relief
+    (how strong the shading is), Colors (Natural, Desert or Map: the
+    tints of a printed relief map), and a seed.

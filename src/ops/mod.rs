@@ -14,6 +14,7 @@ pub mod frames;
 pub mod frost;
 pub mod fx;
 pub mod hose;
+pub mod nature;
 pub mod oil_paint;
 pub mod painting;
 pub mod pencil;

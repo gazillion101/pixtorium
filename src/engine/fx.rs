@@ -968,6 +968,33 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-320.
+    op(
+        "mountains",
+        "Mountains",
+        "fill",
+        "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set.",
+        &[
+            int("size", 1, 100, 40, "How large the ranges are"),
+            int("roughness", 0, 100, 50, "How broken the ridges are"),
+            int(
+                "snow",
+                0,
+                100,
+                25,
+                "How much of the land is under snow (0: none)",
+            ),
+            int("sea", 0, 100, 0, "How much of it is under water (0: none)"),
+            int("relief", 0, 100, 50, "How strong the hill shading is"),
+            choice(
+                "colors",
+                &["natural", "desert", "map"],
+                "natural",
+                "Colors: natural, desert, or the tints of a printed relief map",
+            ),
+            SEED,
+        ],
+    ),
     Operation {
         name: "fill_texture",
         title: "Fill with textured color",
@@ -2638,6 +2665,23 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 }
                 out
             }
+            "mountains" => crate::ops::nature::mountains(
+                src,
+                roi,
+                &crate::ops::nature::Mountains {
+                    size: p.int("size")? as u32,
+                    roughness: p.int("roughness")? as u32,
+                    snow: p.int("snow")? as u32,
+                    sea: p.int("sea")? as u32,
+                    relief: p.int("relief")? as u32,
+                    palette: match p.choice("colors")? {
+                        "desert" => crate::ops::nature::Palette::Desert,
+                        "map" => crate::ops::nature::Palette::Map,
+                        _ => crate::ops::nature::Palette::Natural,
+                    },
+                    seed: p.int("seed")? as u32,
+                },
+            ),
             "fill_texture" => {
                 use tf::fill::ColorMethod as M;
                 let depth = p.int("depth")? as i32;
