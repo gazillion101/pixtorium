@@ -30,6 +30,7 @@
 //! by zero).
 
 use crate::core::{Image, Rect, Rgb};
+use crate::ops::develop::color::{par_each, par_fill};
 use crate::ops::fx::enhance_b::common::{clamp_u8, clip_roi};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -132,11 +133,9 @@ pub fn skin_makeup(src: &Image, roi: Rect, p: &SkinParams) -> Image {
     let ew = (roi.x + roi.w + HALO).min(src.w) - ex;
     let eh = (roi.y + roi.h + HALO).min(src.h) - ey;
     let mut mask = vec![0u8; ew * eh];
-    for j in 0..eh {
-        for i in 0..ew {
-            mask[j * ew + i] = skin_weight(src.get(ex + i, ey + j), reference);
-        }
-    }
+    par_each(&mut mask, |k, slot| {
+        *slot = skin_weight(src.get(ex + k % ew, ey + k / ew), reference);
+    });
     let raw = mask.clone();
 
     // Three 3x3 box blurs, edge pixels repeated.
@@ -158,10 +157,11 @@ pub fn skin_makeup(src: &Image, roi: Rect, p: &SkinParams) -> Image {
         }
     }
 
-    for y in roi.y..roi.y + roi.h {
+    par_fill(&mut out, roi, |x, y| {
+        let (x, y) = (roi.x + x, roi.y + y);
         let y0 = y.saturating_sub(3);
         let y1 = (y + 3).min(src.h - 1);
-        for x in roi.x..roi.x + roi.w {
+        {
             let mi = (y - ey) * ew + (x - ex);
             let c = src.get(x, y);
 
@@ -206,9 +206,9 @@ pub fn skin_makeup(src: &Image, roi: Rect, p: &SkinParams) -> Image {
                     s[ch] = ((adj[ch] as i32 * m + (255 - m) * s[ch] as i32) / 255) as u8;
                 }
             }
-            out.set(x, y, s);
+            Some(s)
         }
-    }
+    });
     out
 }
 
