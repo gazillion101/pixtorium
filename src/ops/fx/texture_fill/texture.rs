@@ -123,6 +123,13 @@ pub struct ErodedTextureParams {
     /// "Depth" 1..=100, default 20.
     pub depth: i32,
     pub seed: u32,
+    /// Grain sizes (horizontal, vertical) in place of `scale`'s degree: they
+    /// grow evenly with the size, which the degrees' table does not.
+    pub grains: Option<(i32, i32)>,
+    /// Stretch of the finished texture, 1.0 or more: the field is made at its
+    /// own grain and enlarged (a coarser grain of the field itself folds
+    /// into fine noise).
+    pub zoom: f32,
 }
 
 impl Default for ErodedTextureParams {
@@ -131,6 +138,8 @@ impl Default for ErodedTextureParams {
             scale: 7,
             depth: 20,
             seed: 1,
+            grains: None,
+            zoom: 1.0,
         }
     }
 }
@@ -290,17 +299,46 @@ pub fn eroded(src: &Image, roi: Rect, p: &ErodedTextureParams) -> Image {
     }
     let mut rng = LcgRand::new(p.seed);
     let depth = p.depth.clamp(1, 100);
-    let mut field = ErosionGen::new(
-        w + 10,
-        400,
-        p.scale
-            .clamp(1, crate::ops::fx::texture_fill::strand::MAX_EROSION_DEGREE),
-    );
+    let mut field = match p.grains {
+        Some((gx, gy)) => ErosionGen::with_grains(w + 10, 400, (gx.max(1), gy.max(1))),
+        None => ErosionGen::new(
+            w + 10,
+            400,
+            p.scale
+                .clamp(1, crate::ops::fx::texture_fill::strand::MAX_EROSION_DEGREE),
+        ),
+    };
+    let z = p.zoom.max(1.0);
+    if z <= 1.0 {
+        for r in 0..h {
+            let y = bu(src.h, yb0 + r);
+            let row = field.next_row(&mut rng, w + 10);
+            for i in 0..w {
+                let d = (row[i] as i32 / 8) * depth / 100;
+                let x = x0 + i;
+                out.set(x, y, modulate(src.get(x, y), d));
+            }
+        }
+        return out;
+    }
+    // Enlarged: a field of 1/z the size, read with bilinear interpolation.
+    let fw = (w as f32 / z).ceil() as usize + 2;
+    let fh = (h as f32 / z).ceil() as usize + 2;
+    let rows: Vec<Vec<i16>> = (0..fh)
+        .map(|_| field.next_row(&mut rng, fw + 10)[..fw].to_vec())
+        .collect();
     for r in 0..h {
         let y = bu(src.h, yb0 + r);
-        let row = field.next_row(&mut rng, w + 10);
+        let fy = r as f32 / z;
+        let (j, ty) = (fy as usize, fy.fract());
         for i in 0..w {
-            let d = (row[i] as i32 / 8) * depth / 100;
+            let fx = i as f32 / z;
+            let (k, tx) = (fx as usize, fx.fract());
+            let at = |jj: usize, kk: usize| rows[jj][kk] as f32;
+            let top = at(j, k) * (1.0 - tx) + at(j, k + 1) * tx;
+            let bottom = at(j + 1, k) * (1.0 - tx) + at(j + 1, k + 1) * tx;
+            let v = (top * (1.0 - ty) + bottom * ty) as i32;
+            let d = (v / 8) * depth / 100;
             let x = x0 + i;
             out.set(x, y, modulate(src.get(x, y), d));
         }
@@ -445,7 +483,35 @@ mod tests {
             scale: 99,
             depth: -4,
             seed: 3,
+            ..Default::default()
         };
         let _ = eroded(&src, src.rect(), &p);
+    }
+
+    /// A larger slate is coarser: the relief changes more slowly from pixel to
+    /// pixel (a coarser grain of the erosion field itself only folds into
+    /// fine noise).
+    #[test]
+    fn a_larger_slate_is_coarser() {
+        let src = Image::new(160, 120, [128; 3]);
+        let roughness = |zoom: f32| {
+            let out = eroded(
+                &src,
+                src.rect(),
+                &ErodedTextureParams {
+                    zoom,
+                    ..Default::default()
+                },
+            );
+            let mut diff = 0u64;
+            for y in 0..out.h {
+                for x in 1..out.w {
+                    diff += (out.get(x, y)[0] as i64 - out.get(x - 1, y)[0] as i64).unsigned_abs();
+                }
+            }
+            diff
+        };
+        let (a, b, c) = (roughness(1.0), roughness(2.0), roughness(4.0));
+        assert!(a > b && b > c, "{a} {b} {c}");
     }
 }

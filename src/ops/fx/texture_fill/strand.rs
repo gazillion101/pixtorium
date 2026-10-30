@@ -191,7 +191,12 @@ pub struct ErosionGen {
 
 impl ErosionGen {
     pub fn new(n: usize, amp: i32, degree: i32) -> Self {
-        let (ga, gb) = erosion_grains(degree);
+        Self::with_grains(n, amp, erosion_grains(degree))
+    }
+
+    /// The field for chosen grain sizes (horizontal, vertical) rather than a
+    /// degree's.
+    pub fn with_grains(n: usize, amp: i32, (ga, gb): (i32, i32)) -> Self {
         let a = ar_coef(ga);
         let b = ar_coef(gb);
         let amp = (var_factor(b) * var_factor(a) * amp as f64) as i32;
