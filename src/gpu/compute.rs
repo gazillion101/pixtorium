@@ -116,7 +116,9 @@ impl Compute {
             return None;
         }
         let limits = device.limits();
-        let max_bytes = (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size);
+        let max_bytes = limits
+            .max_storage_buffer_binding_size
+            .min(limits.max_buffer_size);
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("picture ops"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
