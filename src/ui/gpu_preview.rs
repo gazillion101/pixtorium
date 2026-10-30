@@ -15,6 +15,8 @@ use eframe::egui_wgpu::{RenderState, wgpu};
 pub enum Job {
     /// A Gaussian blur of this standard deviation.
     Blur(f32),
+    /// Motion blur: angle in degrees, distance in pixels.
+    Motion(f32, u32),
     /// Unsharp mask: gain, blur radius, threshold.
     Unsharp(f32, f32, u8),
     /// Every color replaced by what an operation made of it (the operation
@@ -98,6 +100,13 @@ impl GpuPreview {
         if let Some(sigma) = blur_sigma(op, params) {
             return Some(Job::Blur(sigma));
         }
+        if op.name == "motion_blur" {
+            let num = |k: &str| params.get(k).and_then(|v| v.as_f64());
+            return Some(Job::Motion(
+                num("angle")? as f32,
+                num("distance")?.max(1.0) as u32,
+            ));
+        }
         if op.name == "unsharp_mask"
             && params.get("preset").and_then(|v| v.as_str()) == Some("custom")
         {
@@ -150,6 +159,9 @@ impl GpuPreview {
         let resident = self.resident.as_ref()?;
         let out = match job {
             Job::Blur(sigma) => self.compute.gaussian_blur(&resident.img, *sigma),
+            Job::Motion(angle, distance) => {
+                self.compute.motion_blur(&resident.img, *angle, *distance)
+            }
             Job::Unsharp(gain, sigma, threshold) => {
                 self.compute
                     .unsharp_mask(&resident.img, *gain, *sigma, *threshold)
@@ -433,6 +445,16 @@ mod tests {
             _ => panic!("not taken"),
         }
         assert!(GpuPreview::job(op, &params(json!({"preset": "mild"}))).is_none());
+    }
+
+    /// Motion blur is taken with its angle and distance.
+    #[test]
+    fn motion_blur_is_taken() {
+        let op = catalog::find("motion_blur").unwrap();
+        match GpuPreview::job(op, &params(json!({"angle": -30, "distance": 42}))) {
+            Some(Job::Motion(angle, distance)) => assert_eq!((angle, distance), (-30.0, 42)),
+            _ => panic!("not taken"),
+        }
     }
 
     /// The ones that are not pointwise are left to the processor.

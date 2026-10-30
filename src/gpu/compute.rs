@@ -55,6 +55,7 @@ struct Pipes {
     apply_lut: wgpu::ComputePipeline,
     blend: wgpu::ComputePipeline,
     unsharp: wgpu::ComputePipeline,
+    along: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
 }
@@ -91,6 +92,8 @@ struct P { w: u32, h: u32, r: i32, horizontal: u32 };
 @group(0) @binding(7) var lut: texture_3d<f32>;
 @group(0) @binding(8) var lut_sampler: sampler;
 @group(0) @binding(9) var<storage, read_write> mask: array<u32>;
+struct Q { a: f32, b: f32, c: f32, d: f32 };
+@group(0) @binding(10) var<uniform> q: Q;
 
 fn unpack(v: u32) -> vec4<f32> {
     return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), 0.0);
@@ -167,6 +170,40 @@ fn unsharp(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let o = vec3<u32>(clamp(round(v + gain * d), vec3<f32>(0.0), vec3<f32>(255.0)));
     packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
+}
+
+// The picture's planes (binding 2) read between pixels, bilinear, the
+// edge repeated.
+fn between(x: f32, y: f32) -> vec4<f32> {
+    let cx = clamp(x, 0.0, f32(p.w - 1u));
+    let cy = clamp(y, 0.0, f32(p.h - 1u));
+    let x0 = u32(floor(cx));
+    let y0 = u32(floor(cy));
+    let x1 = min(x0 + 1u, p.w - 1u);
+    let y1 = min(y0 + 1u, p.h - 1u);
+    let fx = cx - f32(x0);
+    let fy = cy - f32(y0);
+    let p00 = src[y0 * p.w + x0];
+    let p10 = src[y0 * p.w + x1];
+    let p01 = src[y1 * p.w + x0];
+    let p11 = src[y1 * p.w + x1];
+    let top = p00 + (p10 - p00) * fx;
+    let bottom = p01 + (p11 - p01) * fx;
+    return top + (bottom - top) * fy;
+}
+
+// A line of `r` samples spaced `q.a` apart along the direction (`q.b`,
+// `q.c`), averaged: one pass of a motion blur.
+@compute @workgroup_size(16, 16)
+fn along(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let half = f32(p.r - 1) / 2.0;
+    var acc = vec4<f32>(0.0);
+    for (var i = 0; i < p.r; i = i + 1) {
+        let o = (f32(i) - half) * q.a;
+        acc = acc + between(f32(id.x) + o * q.b, f32(id.y) + o * q.c);
+    }
+    dst[id.y * p.w + id.x] = acc / f32(p.r);
 }
 
 // Floats to packed pixels, rounded.
@@ -258,6 +295,7 @@ impl Compute {
             apply_lut: pipe("apply_lut"),
             blend: pipe("blend"),
             unsharp: pipe("unsharp"),
+            along: pipe("along"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
         };
@@ -421,6 +459,67 @@ impl Compute {
         blurred
     }
 
+    /// Motion blur: each pixel becomes the average along `distance` pixels
+    /// at `angle` degrees counter-clockwise from horizontal, in the two
+    /// passes the processor makes (a box of samples, then a comb of boxes).
+    pub fn motion_blur(&self, src: &GpuImage, angle: f32, distance: u32) -> GpuImage {
+        if distance <= 1 {
+            return self.copy(src);
+        }
+        let d = distance as f32;
+        let a = (d.sqrt().round() as usize).max(1);
+        let m = (d / a as f32).ceil() as usize;
+        let t = d / (a * m) as f32;
+        let (s, c) = angle.to_radians().sin_cos();
+        let (w, h) = (src.w as u32, src.h as u32);
+        let mut from = self.floats(src.w, src.h);
+        let mut to = self.floats(src.w, src.h);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        let p0 = self.params(w, h, 0, true);
+        self.pass(
+            &mut enc,
+            &self.pipes.to_float,
+            (w, h),
+            &[(0, &p0), (3, &from), (4, &src.buf)],
+        );
+        for (n, step) in [(a, t), (m, a as f32 * t)] {
+            if n <= 1 {
+                continue;
+            }
+            let p = self.params(w, h, n as i32, true);
+            let bytes: Vec<u8> = [step, c, -s, 0.0f32]
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
+            let q = self.filled(wgpu::BufferUsages::UNIFORM, &bytes);
+            self.pass(
+                &mut enc,
+                &self.pipes.along,
+                (w, h),
+                &[(0, &p), (2, &from), (3, &to), (10, &q)],
+            );
+            std::mem::swap(&mut from, &mut to);
+        }
+        let out = self.empty(src.w, src.h);
+        self.pass(
+            &mut enc,
+            &self.pipes.to_packed,
+            (w, h),
+            &[(0, &p0), (2, &from), (4, &out.buf)],
+        );
+        self.queue.submit([enc.finish()]);
+        out
+    }
+
+    /// A copy of a picture.
+    fn copy(&self, src: &GpuImage) -> GpuImage {
+        let out = self.empty(src.w, src.h);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        enc.copy_buffer_to_buffer(&src.buf, 0, &out.buf, 0, (src.w * src.h * 4) as u64);
+        self.queue.submit([enc.finish()]);
+        out
+    }
+
     /// Puts a selection's coverage on the card.
     pub fn upload_mask(&self, mask: &crate::core::Mask) -> GpuMask {
         let mut bytes = mask.data.clone();
@@ -536,7 +635,9 @@ impl Compute {
         let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("picture"),
             size: (w * h * 4) as u64,
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            usage: wgpu::BufferUsages::STORAGE
+                | wgpu::BufferUsages::COPY_SRC
+                | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         GpuImage { w, h, buf }
@@ -920,6 +1021,36 @@ mod tests {
             diffs.sort_unstable();
             let p999 = diffs[diffs.len() * 999 / 1000];
             assert!(p999 <= 2, "gain {gain} sigma {sigma}: 99.9th {p999}");
+        }
+    }
+
+    /// The card's motion blur agrees with the processor's within a level,
+    /// at several angles and lengths.
+    #[test]
+    fn the_cards_motion_blur_agrees_with_the_processors() {
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = photo(141, 97);
+        let on_card = gpu.upload(&img);
+        for (angle, distance) in [
+            (0.0f32, 12u32),
+            (35.0, 30),
+            (-60.0, 7),
+            (90.0, 55),
+            (0.0, 1),
+        ] {
+            let cpu = crate::ops::filters::motion_blur(&img, img.rect(), angle, distance);
+            let card = gpu.download(&gpu.motion_blur(&on_card, angle, distance));
+            let worst = cpu
+                .px
+                .iter()
+                .zip(&card.px)
+                .flat_map(|(a, b)| (0..3).map(move |k| (a[k] as i32 - b[k] as i32).abs()))
+                .max()
+                .unwrap();
+            assert!(worst <= 1, "angle {angle}, distance {distance}: {worst}");
         }
     }
 }
