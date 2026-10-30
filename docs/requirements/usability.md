@@ -3106,3 +3106,10 @@ issues closed).
     focuses the sunlight. Settings: Look, Size (of the waves), Roughness,
     Wind (where it blows from, for waves), Color (the water's own, where it
     is deep), Sky (how much of it is reflected), Glints, and a seed.
+  - **Grass:** thousands of blades seen from above, laid by the wind (each
+    its own way about its direction, longer to the eye the more it leans),
+    slightly curved, darker at the base and lighter at the tip, each a
+    little different in shade and hue, over the shadowed ground between
+    them; with Flowers, round flower heads (white, yellow, purple, pink)
+    among them. Settings: Length, Density, Wind (where it lays them), Lean,
+    Dryness (fresh green to dry straw), Flowers (0: a lawn), and a seed.

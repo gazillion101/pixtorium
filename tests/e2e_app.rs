@@ -5326,6 +5326,27 @@ fn water_is_in_fill_nature_and_applies_each_look() {
 }
 
 #[test]
+fn grass_is_in_fill_nature_and_applies() {
+    // docs/requirements/usability.md UX-320.
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Edit", &["Fill ⏵", "Nature ⏵", "Grass…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Grass"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    for key in ["\"length\"", "\"dryness\"", "\"flowers\""] {
+        assert!(params.contains(key), "{key} in {params}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.h.key_press(egui::Key::Escape);
+    r.palette("lawn");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Grass"));
+}
+
+#[test]
 fn mountains_are_in_fill_nature_and_apply() {
     // docs/requirements/usability.md UX-320.
     let mut r = start(&[("a.png", 160, 120)], "");

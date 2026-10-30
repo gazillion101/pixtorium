@@ -1,6 +1,6 @@
 //! UX-320: Edit › Fill › Nature: natural surfaces made from nothing, seen
-//! from above, in their own colors: Mountains (a relief map) and Water
-//! (waves, ripples, or the floor of a pool).
+//! from above, in their own colors: Mountains (a relief map), Water
+//! (waves, ripples, or the floor of a pool) and Grass.
 //!
 //! Every surface is a pure function of its settings, its seed and the
 //! picture's size: features are sized from the picture's short side, so a
@@ -446,6 +446,182 @@ pub fn water(src: &Image, roi: Rect, p: &Water) -> Image {
     out
 }
 
+/// Grass's settings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grass {
+    /// How long the blades are, 1..=100.
+    pub length: u32,
+    /// How thick the grass is, 0..=100.
+    pub density: u32,
+    /// Where the wind lays the blades, degrees (0: to the right).
+    pub wind: i32,
+    /// How much the blades lean with it, 0..=100.
+    pub lean: u32,
+    /// From fresh green (0) to dry straw (100).
+    pub dryness: u32,
+    /// How many flowers are among it, 0..=100 (0: a lawn).
+    pub flowers: u32,
+    pub seed: u32,
+}
+
+impl Default for Grass {
+    fn default() -> Self {
+        Grass {
+            length: 30,
+            density: 60,
+            wind: -60,
+            lean: 40,
+            dryness: 15,
+            flowers: 0,
+            seed: 1,
+        }
+    }
+}
+
+/// Paints a tapering, soft-edged line from `a` to `b` (widths `wa`, `wb`)
+/// in `color` (`ca` at `a`, `cb` at `b`) over `img` (floats, `w` wide).
+#[allow(clippy::too_many_arguments)]
+fn stroke(
+    img: &mut [[f32; 3]],
+    (w, h): (usize, usize),
+    (ax, ay): (f32, f32),
+    (bx, by): (f32, f32),
+    (wa, wb): (f32, f32),
+    (ca, cb): ([f32; 3], [f32; 3]),
+) {
+    let reach = wa.max(wb) * 0.5 + 1.0;
+    let (x0, x1) = (
+        (ax.min(bx) - reach).floor().max(0.0) as usize,
+        ((ax.max(bx) + reach).ceil().max(0.0) as usize).min(w),
+    );
+    let (y0, y1) = (
+        (ay.min(by) - reach).floor().max(0.0) as usize,
+        ((ay.max(by) + reach).ceil().max(0.0) as usize).min(h),
+    );
+    let (dx, dy) = (bx - ax, by - ay);
+    let len2 = (dx * dx + dy * dy).max(1e-6);
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let (fx, fy) = (px as f32 + 0.5 - ax, py as f32 + 0.5 - ay);
+            let t = ((fx * dx + fy * dy) / len2).clamp(0.0, 1.0);
+            let d = ((fx - t * dx).powi(2) + (fy - t * dy).powi(2)).sqrt();
+            let r = (wa + (wb - wa) * t) * 0.5;
+            let cover = (r + 0.5 - d).clamp(0.0, 1.0);
+            if cover > 0.0 {
+                let c = mix(ca, cb, t);
+                let o = &mut img[py * w + px];
+                *o = mix(*o, c, cover);
+            }
+        }
+    }
+}
+
+/// Fills `roi` with grass seen from above: blades laid by the wind, each
+/// darker at its base and lighter at its tip, over shadowed ground.
+pub fn grass(src: &Image, roi: Rect, p: &Grass) -> Image {
+    use crate::ops::fx::texture_fill::craquelure::{hash, unit};
+    let mut out = src.clone();
+    let roi = crate::ops::fx::painterly::brush::intersect(roi, src.rect());
+    if roi.w == 0 || roi.h == 0 {
+        return out;
+    }
+    let (w, h) = (roi.w, roi.h);
+    let short = src.w.min(src.h).max(1) as f32;
+    let length = (short * (0.008 + 0.12 * p.length.clamp(1, 100) as f32 / 100.0)).max(3.0);
+    let width = (length * 0.09).max(1.0);
+    let dry = p.dryness.min(100) as f32 / 100.0;
+    let lean = p.lean.min(100) as f32 / 100.0;
+    let wind = (p.wind as f32).to_radians();
+    let s = p.seed;
+    // Colors: fresh green to dry straw, at the base and at the tip.
+    let base_green = mix([38.0, 78.0, 28.0], [120.0, 104.0, 52.0], dry);
+    let tip_green = mix([120.0, 176.0, 62.0], [214.0, 192.0, 120.0], dry);
+    // The ground between the blades, in their shadow.
+    let mut img = vec![mix([22.0, 40.0, 16.0], [70.0, 58.0, 32.0], dry); w * h];
+    // Enough blades to cover the ground a few times over.
+    let blade_area = length * width * 0.7;
+    let density = 0.6 + 3.4 * p.density.min(100) as f32 / 100.0;
+    let n = (((w * h) as f32 / blade_area) * density) as usize;
+    let n = n.min(4_000_000);
+    for k in 0..n {
+        let r = |m: u32| unit(hash(k as i64, m as i64, s ^ 0x96a));
+        let (bx, by) = (
+            r(1) * (w as f32 + length) - length * 0.5,
+            r(2) * (h as f32 + length) - length * 0.5,
+        );
+        // Seen from above a blade shows how far it lies over: longer the
+        // more it leans, toward the wind, each its own way.
+        let a = wind + (r(3) - 0.5) * (2.6 - 1.8 * lean);
+        let l = length * (0.45 + 0.55 * r(4)) * (0.35 + 0.65 * lean);
+        let curl = (r(5) - 0.5) * 0.9;
+        let shade = 0.75 + 0.45 * r(6);
+        let hue = (r(7) - 0.5) * 0.25;
+        let cb = base_green.map(|v| v * shade);
+        let ct = [
+            tip_green[0] * shade * (1.0 + hue),
+            tip_green[1] * shade,
+            tip_green[2] * shade * (1.0 - hue),
+        ];
+        // Three segments, bending as they go.
+        let mut pt = (bx, by);
+        let mut ang = a;
+        for seg in 0..3 {
+            let t0 = seg as f32 / 3.0;
+            let t1 = (seg + 1) as f32 / 3.0;
+            ang += curl / 3.0;
+            let next = (pt.0 + ang.cos() * l / 3.0, pt.1 + ang.sin() * l / 3.0);
+            stroke(
+                &mut img,
+                (w, h),
+                pt,
+                next,
+                (width * (1.0 - 0.85 * t0), width * (1.0 - 0.85 * t1)),
+                (mix(cb, ct, t0), mix(cb, ct, t1)),
+            );
+            pt = next;
+        }
+    }
+    // Flowers on top: small round heads in a few colors.
+    let flowers = p.flowers.min(100) as f32 / 100.0;
+    if flowers > 0.0 {
+        let petals = [
+            [250.0, 250.0, 244.0],
+            [250.0, 214.0, 60.0],
+            [180.0, 120.0, 220.0],
+            [236.0, 120.0, 160.0],
+        ];
+        let head = (length * 0.12).max(1.5);
+        let m = (((w * h) as f32 / (length * length)) * 1.5 * flowers) as usize;
+        for k in 0..m.min(200_000) {
+            let r = |q: u32| unit(hash(k as i64, q as i64, s ^ 0xf10));
+            let (x, y) = (r(1) * w as f32, r(2) * h as f32);
+            let c = petals[(r(3) * petals.len() as f32) as usize % petals.len()];
+            let size = head * (0.7 + 0.6 * r(4));
+            stroke(
+                &mut img,
+                (w, h),
+                (x, y),
+                (x + 0.01, y),
+                (size * 2.0, size * 2.0),
+                (c, c),
+            );
+            let centre = [240.0, 196.0, 60.0];
+            stroke(
+                &mut img,
+                (w, h),
+                (x, y),
+                (x + 0.01, y),
+                (size * 0.8, size * 0.8),
+                (centre, centre),
+            );
+        }
+    }
+    par_fill(&mut out, roi, |x, y| {
+        Some(img[y * w + x].map(|k| k.round().clamp(0.0, 255.0) as u8))
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -681,6 +857,65 @@ mod tests {
         assert!(share(&lots, bright) > share(&none, bright));
     }
 
+    /// Grass is green, straw when dry, follows its seed, fills only its
+    /// area; flowers add other colors.
+    #[test]
+    fn grass_follows_its_settings() {
+        let img = canvas();
+        let a = grass(&img, img.rect(), &Grass::default());
+        assert_eq!(a, grass(&img, img.rect(), &Grass::default()));
+        assert_ne!(
+            a,
+            grass(
+                &img,
+                img.rect(),
+                &Grass {
+                    seed: 3,
+                    ..Default::default()
+                }
+            )
+        );
+        let green = |q: [u8; 3]| q[1] as i32 > q[0] as i32 + 15 && q[1] as i32 > q[2] as i32 + 15;
+        assert!(share(&a, green) > 0.7, "{}", share(&a, green));
+        let straw = grass(
+            &img,
+            img.rect(),
+            &Grass {
+                dryness: 100,
+                ..Default::default()
+            },
+        );
+        assert!(share(&straw, green) < 0.2, "{}", share(&straw, green));
+        let meadow = grass(
+            &img,
+            img.rect(),
+            &Grass {
+                flowers: 100,
+                ..Default::default()
+            },
+        );
+        let purple = |q: [u8; 3]| q[2] as i32 > q[1] as i32 + 40;
+        assert!(share(&meadow, purple) > share(&a, purple));
+        let roi = Rect {
+            x: 20,
+            y: 30,
+            w: 60,
+            h: 40,
+        };
+        let part = grass(&img, roi, &Grass::default());
+        for y in 0..img.h {
+            for x in 0..img.w {
+                if !roi.contains(x, y) {
+                    assert_eq!(part.get(x, y), img.get(x, y));
+                }
+            }
+        }
+        for (w, h) in [(1, 1), (2, 5)] {
+            let img = Image::new(w, h, [0; 3]);
+            let _ = grass(&img, img.rect(), &Grass::default());
+        }
+    }
+
     #[test]
     #[ignore]
     fn render_samples() {
@@ -716,6 +951,29 @@ mod tests {
             ),
         ] {
             let out = mountains(&img, img.rect(), &p);
+            let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        }
+        for (name, g) in [
+            ("grass", Grass::default()),
+            (
+                "meadow",
+                Grass {
+                    flowers: 50,
+                    length: 45,
+                    ..Default::default()
+                },
+            ),
+            (
+                "straw",
+                Grass {
+                    dryness: 85,
+                    lean: 80,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let out = grass(&img, img.rect(), &g);
             let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
             std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
         }
