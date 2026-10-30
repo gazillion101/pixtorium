@@ -7,6 +7,7 @@
 //!
 
 use crate::core::{Image, Mask, Rect, Rgb};
+use crate::ops::develop::color::par_fill;
 
 /// Which kind of selection is active.  Expand and
 /// Equalization gather their statistics differently depending on it.
@@ -212,11 +213,15 @@ pub fn rgb_control(src: &Image, roi: Rect, map: &ColorMap) -> Image {
         b: map.blue.table(),
     };
     let mut out = src.clone();
-    for y in roi.y..(roi.y + roi.h).min(src.h) {
-        for x in roi.x..(roi.x + roi.w).min(src.w) {
-            out.set(x, y, map_pixel(src.get(x, y), &t));
-        }
-    }
+    let area = Rect {
+        x: roi.x,
+        y: roi.y,
+        w: (roi.x + roi.w).min(src.w).saturating_sub(roi.x),
+        h: (roi.y + roi.h).min(src.h).saturating_sub(roi.y),
+    };
+    par_fill(&mut out, area, |x, y| {
+        Some(map_pixel(src.get(roi.x + x, roi.y + y), &t))
+    });
     out
 }
 
