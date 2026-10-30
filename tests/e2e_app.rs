@@ -9713,7 +9713,7 @@ fn each_command_is_in_the_menus_once() {
     }
     for want in [
         "Effects › Mosaic & glass › Pixelate…",
-        "Effects › Paint & ink › Hand drawing…",
+        "Effects › Paper art › Hand drawing…",
         "Effects › Water & glass › Reflections…",
         "Effects › Flat & graphic › Flat color › Posterize…",
         "Effects › Paper art › Watercolor…",

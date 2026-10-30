@@ -2951,9 +2951,9 @@ issues closed).
     removal), Face & skin (Skin makeup, Whiten teeth, Brighten eyes), Restore
     (Dust & scratches, Dust cleaner, Scratch removal, Remove reel scratches,
     Demoire), and Custom filter.
-  - **Effects**: Paper art (Watercolor, Pastel, Crayons, Note paper, Page
-    curl, Running paint), Paint & ink (Oil paint, Gouache, Painting,
-    Graphic pen, Hand drawing, Strokes, Engrave, Hot wax), Flat & graphic
+  - **Effects**: Paper art (Watercolor, Pastel, Crayons, Hand drawing, Note
+    paper, Page curl, Running paint), Paint & ink (Oil paint, Gouache,
+    Painting, Graphic pen, Strokes, Engrave, Hot wax), Flat & graphic
     (Flat color with Posterize in it, Patches, Pixel storm, Cutout, Relief,
     Color relief), Mosaic & glass, Warp & liquify, Water & glass, Texture,
     Explosions and collapses. (It had Artistic with 17 effects in a row,
@@ -2966,7 +2966,7 @@ issues closed).
   disorganized... perhaps we can combine watercolor, pastel and crayons -
   they are all for on paper art."
 
-- **UX-316 Hand drawing is a drawing.** Effects › Paint & ink › Hand drawing
+- **UX-316 Hand drawing is a drawing.** Effects › Paper art › Hand drawing
   draws the picture as a colored-pencil drawing: its edges are found and
   drawn as slightly wavering lines, heavier where the edge is sharper, each
   in the color of what it bounds (deepened to the darkness of a pencil), over
