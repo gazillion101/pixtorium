@@ -6664,14 +6664,14 @@ msgstr "Сколько краев изображения повторяют тр
 
 #: src/engine/catalog.rs:332 src/engine/catalog.rs:406
 #: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
-#: src/engine/fx.rs:1441 src/engine/fx.rs:1995 src/engine/develop.rs:408
+#: src/engine/fx.rs:1441 src/engine/fx.rs:2019 src/engine/develop.rs:408
 msgctxt "parameter"
 msgid "Seed"
 msgstr "Начальное число"
 
 #: src/engine/catalog.rs:332 src/engine/catalog.rs:406
 #: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
-#: src/engine/fx.rs:1441 src/engine/fx.rs:1995
+#: src/engine/fx.rs:1441 src/engine/fx.rs:2019
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "Начальное число случайности"
@@ -6680,7 +6680,7 @@ msgstr "Начальное число случайности"
 #: src/engine/catalog.rs:813 src/engine/catalog.rs:872 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1289
-#: src/engine/fx.rs:1568 src/engine/develop.rs:668
+#: src/engine/fx.rs:1568 src/engine/fx.rs:1986 src/engine/develop.rs:668
 msgctxt "parameter"
 msgid "Angle"
 msgstr "Угол"
@@ -7017,7 +7017,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "По направлению"
 
-#: src/engine/catalog.rs:489
+#: src/engine/catalog.rs:489 src/engine/fx.rs:1985
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "Интервал"
@@ -7095,7 +7095,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "Снаружи"
 
-#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:1994
+#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:2018
 msgctxt "parameter"
 msgid "Grain"
 msgstr "Зерно"
@@ -7380,7 +7380,8 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "Мятая"
 
-#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/develop.rs:86
+#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/fx.rs:2002
+#: src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Green"
 msgstr "Зеленая"
@@ -8372,7 +8373,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "Красный"
 
-#: src/engine/fx.rs:189 src/engine/develop.rs:86
+#: src/engine/fx.rs:189 src/engine/fx.rs:2002 src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Blue"
 msgstr "Синий"
@@ -8798,7 +8799,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:1992
+#: src/engine/fx.rs:395 src/engine/fx.rs:2016
 msgctxt "parameter"
 msgid "Levels"
 msgstr "Уровни"
@@ -8814,7 +8815,7 @@ msgid "Bevel width, pixels"
 msgstr "Ширина фаски, пикселей"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1993
+#: src/engine/fx.rs:1247 src/engine/fx.rs:2017
 msgctxt "parameter"
 msgid "Relief"
 msgstr "Рельеф"
@@ -10551,27 +10552,77 @@ msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "Допуск цвета для мазка, уровней"
 
-#: src/engine/fx.rs:1984
+#: src/engine/fx.rs:1985
+msgctxt "parameter help"
+msgid "How far apart the lines are"
+msgstr ""
+
+#: src/engine/fx.rs:1986
+msgctxt "parameter help"
+msgid "The lines' direction, degrees"
+msgstr ""
+
+#: src/engine/fx.rs:1987
+msgctxt "parameter"
+msgid "Bend"
+msgstr ""
+
+#: src/engine/fx.rs:1987
+msgctxt "parameter help"
+msgid "How much the lines bend with the picture's forms"
+msgstr ""
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter"
+msgid "Hatching"
+msgstr ""
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter help"
+msgid "Cross-hatching in the darks"
+msgstr ""
+
+#: src/engine/fx.rs:1995
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "Светлота"
 
-#: src/engine/fx.rs:1984
+#: src/engine/fx.rs:1995
 msgctxt "parameter help"
-msgid "Lightness"
-msgstr "Светлота"
+msgid "Lightens the picture before it is engraved"
+msgstr ""
 
-#: src/engine/fx.rs:1992
+#: src/engine/fx.rs:2002 src/engine/fx.rs:1281
+msgctxt "parameter"
+msgid "Ink"
+msgstr "Чернила"
+
+#: src/engine/fx.rs:2002
+msgctxt "parameter help"
+msgid "black, sepia, banknote green or security blue"
+msgstr ""
+
+#: src/engine/fx.rs:2002
+msgctxt "choice"
+msgid "Black"
+msgstr ""
+
+#: src/engine/fx.rs:2002 src/engine/develop.rs:437
+msgctxt "choice"
+msgid "Sepia"
+msgstr "Сепия"
+
+#: src/engine/fx.rs:2016
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "Число тонов"
 
-#: src/engine/fx.rs:1993
+#: src/engine/fx.rs:2017
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "Рельеф бумаги"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2018
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "Зерно бумаги"
@@ -10730,11 +10781,6 @@ msgstr "Сложный фрактал"
 msgctxt "parameter help"
 msgid "Start color (bottom, left or center)"
 msgstr "Начальный цвет (снизу, слева или в центре)"
-
-#: src/engine/fx.rs:1281
-msgctxt "parameter"
-msgid "Ink"
-msgstr "Чернила"
 
 #: src/engine/fx.rs:1281
 msgctxt "parameter help"
@@ -11617,15 +11663,15 @@ msgid "Engrave"
 msgstr "Гравюра"
 
 #: src/engine/fx.rs:1979
-msgid "A medal-like engraved relief."
-msgstr "Гравированный рельеф, как на медали."
+msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
+msgstr ""
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2010
 msgctxt "operation"
 msgid "Note paper"
 msgstr "Бумага для заметок"
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2010
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "Постеризованный рисунок на зернистой тисненой бумаге."
 
@@ -12681,11 +12727,6 @@ msgstr "Серебро"
 
 #: src/engine/develop.rs:437
 msgctxt "choice"
-msgid "Sepia"
-msgstr "Сепия"
-
-#: src/engine/develop.rs:437
-msgctxt "choice"
 msgid "Mono"
 msgstr "Моно"
 
@@ -13366,6 +13407,13 @@ msgstr "Выровнять"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Выравнивает наклоненное изображение: поворачивает его на «Угол» (против часовой стрелки, градусов) и, при включенном «Кадрировании», обрезает до наибольшего прямоугольника тех же пропорций без пустых углов. При включенном «Авто» наклон определяется по длинным прямым краям изображения (горизонт, стороны здания), а «Угол» не используется; если опереться не на что, об этом сообщается."
+
+#~ msgctxt "parameter help"
+#~ msgid "Lightness"
+#~ msgstr "Светлота"
+
+#~ msgid "A medal-like engraved relief."
+#~ msgstr "Гравированный рельеф, как на медали."
 
 #~ msgid "Mosaic & glass"
 #~ msgstr "Мозаика и стекло"

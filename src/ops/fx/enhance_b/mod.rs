@@ -14,7 +14,6 @@
 //! | Effects → Soft focus        | [`soft_focus::soft_focus`] |
 //! | Effects → Wind Out          | [`wind_out::wind_out`] |
 //! | Effects → Strokes           | [`strokes::strokes`] |
-//! | Effects → Engrave           | [`engrave::engrave`] |
 //! | Effects → Note Paper        | [`note_paper::note_paper`] |
 
 pub mod common;
@@ -22,7 +21,6 @@ pub mod common;
 pub mod deinterlace;
 pub mod demoire;
 pub mod dust;
-pub mod engrave;
 pub mod focus;
 pub mod note_paper;
 pub mod reel_scratches;

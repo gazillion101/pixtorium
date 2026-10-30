@@ -6652,14 +6652,14 @@ msgstr "Cuántos de los bordes de la imagen siguen los triángulos"
 
 #: src/engine/catalog.rs:332 src/engine/catalog.rs:406
 #: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
-#: src/engine/fx.rs:1441 src/engine/fx.rs:1995 src/engine/develop.rs:408
+#: src/engine/fx.rs:1441 src/engine/fx.rs:2019 src/engine/develop.rs:408
 msgctxt "parameter"
 msgid "Seed"
 msgstr "Semilla"
 
 #: src/engine/catalog.rs:332 src/engine/catalog.rs:406
 #: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
-#: src/engine/fx.rs:1441 src/engine/fx.rs:1995
+#: src/engine/fx.rs:1441 src/engine/fx.rs:2019
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "Semilla aleatoria"
@@ -6668,7 +6668,7 @@ msgstr "Semilla aleatoria"
 #: src/engine/catalog.rs:813 src/engine/catalog.rs:872 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1289
-#: src/engine/fx.rs:1568 src/engine/develop.rs:668
+#: src/engine/fx.rs:1568 src/engine/fx.rs:1986 src/engine/develop.rs:668
 msgctxt "parameter"
 msgid "Angle"
 msgstr "Ángulo"
@@ -7005,7 +7005,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "Angular"
 
-#: src/engine/catalog.rs:489
+#: src/engine/catalog.rs:489 src/engine/fx.rs:1985
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "Espaciado"
@@ -7083,7 +7083,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "Fuera"
 
-#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:1994
+#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:2018
 msgctxt "parameter"
 msgid "Grain"
 msgstr "Grano"
@@ -7368,7 +7368,8 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "Estrujado"
 
-#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/develop.rs:86
+#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/fx.rs:2002
+#: src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Green"
 msgstr "Verde"
@@ -8360,7 +8361,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "Rojo"
 
-#: src/engine/fx.rs:189 src/engine/develop.rs:86
+#: src/engine/fx.rs:189 src/engine/fx.rs:2002 src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Blue"
 msgstr "Azul"
@@ -8786,7 +8787,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:1992
+#: src/engine/fx.rs:395 src/engine/fx.rs:2016
 msgctxt "parameter"
 msgid "Levels"
 msgstr "Niveles"
@@ -8802,7 +8803,7 @@ msgid "Bevel width, pixels"
 msgstr "Ancho del bisel, en píxeles"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1993
+#: src/engine/fx.rs:1247 src/engine/fx.rs:2017
 msgctxt "parameter"
 msgid "Relief"
 msgstr "Relieve"
@@ -10539,27 +10540,77 @@ msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "Tolerancia de color de un trazo, en niveles"
 
-#: src/engine/fx.rs:1984
+#: src/engine/fx.rs:1985
+msgctxt "parameter help"
+msgid "How far apart the lines are"
+msgstr ""
+
+#: src/engine/fx.rs:1986
+msgctxt "parameter help"
+msgid "The lines' direction, degrees"
+msgstr ""
+
+#: src/engine/fx.rs:1987
+msgctxt "parameter"
+msgid "Bend"
+msgstr ""
+
+#: src/engine/fx.rs:1987
+msgctxt "parameter help"
+msgid "How much the lines bend with the picture's forms"
+msgstr ""
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter"
+msgid "Hatching"
+msgstr ""
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter help"
+msgid "Cross-hatching in the darks"
+msgstr ""
+
+#: src/engine/fx.rs:1995
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "Claridad"
 
-#: src/engine/fx.rs:1984
+#: src/engine/fx.rs:1995
 msgctxt "parameter help"
-msgid "Lightness"
-msgstr "Claridad"
+msgid "Lightens the picture before it is engraved"
+msgstr ""
 
-#: src/engine/fx.rs:1992
+#: src/engine/fx.rs:2002 src/engine/fx.rs:1281
+msgctxt "parameter"
+msgid "Ink"
+msgstr "Tinta"
+
+#: src/engine/fx.rs:2002
+msgctxt "parameter help"
+msgid "black, sepia, banknote green or security blue"
+msgstr ""
+
+#: src/engine/fx.rs:2002
+msgctxt "choice"
+msgid "Black"
+msgstr ""
+
+#: src/engine/fx.rs:2002 src/engine/develop.rs:437
+msgctxt "choice"
+msgid "Sepia"
+msgstr "Sepia"
+
+#: src/engine/fx.rs:2016
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "Número de tonos"
 
-#: src/engine/fx.rs:1993
+#: src/engine/fx.rs:2017
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "Relieve del papel"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2018
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "Grano del papel"
@@ -10718,11 +10769,6 @@ msgstr "Fractal complejo"
 msgctxt "parameter help"
 msgid "Start color (bottom, left or center)"
 msgstr "Color inicial (abajo, izquierda o centro)"
-
-#: src/engine/fx.rs:1281
-msgctxt "parameter"
-msgid "Ink"
-msgstr "Tinta"
 
 #: src/engine/fx.rs:1281
 msgctxt "parameter help"
@@ -11605,15 +11651,15 @@ msgid "Engrave"
 msgstr "Grabar"
 
 #: src/engine/fx.rs:1979
-msgid "A medal-like engraved relief."
-msgstr "Un relieve grabado como el de una medalla."
+msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
+msgstr ""
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2010
 msgctxt "operation"
 msgid "Note paper"
 msgstr "Papel de notas"
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2010
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "Dibujo posterizado sobre papel granulado en relieve."
 
@@ -12669,11 +12715,6 @@ msgstr "Plata"
 
 #: src/engine/develop.rs:437
 msgctxt "choice"
-msgid "Sepia"
-msgstr "Sepia"
-
-#: src/engine/develop.rs:437
-msgctxt "choice"
 msgid "Mono"
 msgstr "Mono"
 
@@ -13354,6 +13395,13 @@ msgstr "Enderezar"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Nivela una imagen inclinada: la gira el ángulo indicado (en grados en sentido antihorario) y, con recorte, la corta al mayor rectángulo de las mismas proporciones sin esquinas vacías. Con auto, la inclinación se deduce de los bordes rectos largos de la imagen (un horizonte, los lados de un edificio) y no se usa el ángulo; avisa si no hay ninguno en que basarse."
+
+#~ msgctxt "parameter help"
+#~ msgid "Lightness"
+#~ msgstr "Claridad"
+
+#~ msgid "A medal-like engraved relief."
+#~ msgstr "Un relieve grabado como el de una medalla."
 
 #~ msgid "Mosaic & glass"
 #~ msgstr "Mosaico y vidrio"

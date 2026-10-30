@@ -60,7 +60,6 @@ fn extreme_parameters_do_not_panic() {
                         cell_y: big,
                     },
                 );
-                engrave::engrave(&s, r, &engrave::EngraveParams { lightness: neg });
                 strokes::strokes(&s, r, &strokes::StrokesParams { tolerance: neg });
                 focus::focus(&s, r, &focus::FocusParams { focus: neg });
                 soft_focus::soft_focus(

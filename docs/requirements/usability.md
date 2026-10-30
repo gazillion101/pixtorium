@@ -3157,3 +3157,17 @@ issues closed).
   up the Brush again (B, the toolbox, the search) gives it back the effect
   it had before; choosing another effect in the options bar while the Clone
   stamp is the tool makes the tool the Brush.
+
+- **UX-322 Engrave is a line engraving.** Effects › Paint & ink › Engrave
+  makes the picture a line engraving, as on a banknote or an old book plate
+  (owner, 2026-10-30: "engrave is too much of 90ies. Needs a brush up"; it
+  was a threshold on a running brightness, black and white pixels that read
+  as noise). Parallel lines run across it at an angle, bending with its
+  broad forms as a burin follows a shape; each line swells where the
+  picture is dark and thins to nothing where it is light, so the tone is
+  made by the lines alone, never quite solid; in the deepest shadows a
+  second set crosses the first at 60 degrees. The line spacing follows the
+  picture's size (at least 3 pixels). Printed in an ink on its paper: black,
+  sepia, banknote green or security blue. Settings: Spacing, Angle, Bend,
+  Hatching, Lightness (kept from before: it lightens the picture first, so
+  older macros that set it still work), Ink.

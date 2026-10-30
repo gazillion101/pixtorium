@@ -6640,14 +6640,14 @@ msgstr "三角形沿着图片多少边缘"
 
 #: src/engine/catalog.rs:332 src/engine/catalog.rs:406
 #: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
-#: src/engine/fx.rs:1441 src/engine/fx.rs:1995 src/engine/develop.rs:408
+#: src/engine/fx.rs:1441 src/engine/fx.rs:2019 src/engine/develop.rs:408
 msgctxt "parameter"
 msgid "Seed"
 msgstr "种子"
 
 #: src/engine/catalog.rs:332 src/engine/catalog.rs:406
 #: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
-#: src/engine/fx.rs:1441 src/engine/fx.rs:1995
+#: src/engine/fx.rs:1441 src/engine/fx.rs:2019
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "随机种子"
@@ -6656,7 +6656,7 @@ msgstr "随机种子"
 #: src/engine/catalog.rs:813 src/engine/catalog.rs:872 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1289
-#: src/engine/fx.rs:1568 src/engine/develop.rs:668
+#: src/engine/fx.rs:1568 src/engine/fx.rs:1986 src/engine/develop.rs:668
 msgctxt "parameter"
 msgid "Angle"
 msgstr "角度"
@@ -6993,7 +6993,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "按角度"
 
-#: src/engine/catalog.rs:489
+#: src/engine/catalog.rs:489 src/engine/fx.rs:1985
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "间距"
@@ -7071,7 +7071,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "外侧"
 
-#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:1994
+#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:2018
 msgctxt "parameter"
 msgid "Grain"
 msgstr "颗粒"
@@ -7356,7 +7356,8 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "揉皱"
 
-#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/develop.rs:86
+#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/fx.rs:2002
+#: src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Green"
 msgstr "绿色"
@@ -8348,7 +8349,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "红色"
 
-#: src/engine/fx.rs:189 src/engine/develop.rs:86
+#: src/engine/fx.rs:189 src/engine/fx.rs:2002 src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Blue"
 msgstr "蓝色"
@@ -8774,7 +8775,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:1992
+#: src/engine/fx.rs:395 src/engine/fx.rs:2016
 msgctxt "parameter"
 msgid "Levels"
 msgstr "色阶"
@@ -8790,7 +8791,7 @@ msgid "Bevel width, pixels"
 msgstr "斜面宽度，单位像素"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1993
+#: src/engine/fx.rs:1247 src/engine/fx.rs:2017
 msgctxt "parameter"
 msgid "Relief"
 msgstr "浮雕"
@@ -10527,27 +10528,77 @@ msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "一笔的颜色容差，单位色阶"
 
-#: src/engine/fx.rs:1984
+#: src/engine/fx.rs:1985
+msgctxt "parameter help"
+msgid "How far apart the lines are"
+msgstr ""
+
+#: src/engine/fx.rs:1986
+msgctxt "parameter help"
+msgid "The lines' direction, degrees"
+msgstr ""
+
+#: src/engine/fx.rs:1987
+msgctxt "parameter"
+msgid "Bend"
+msgstr ""
+
+#: src/engine/fx.rs:1987
+msgctxt "parameter help"
+msgid "How much the lines bend with the picture's forms"
+msgstr ""
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter"
+msgid "Hatching"
+msgstr ""
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter help"
+msgid "Cross-hatching in the darks"
+msgstr ""
+
+#: src/engine/fx.rs:1995
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "明度"
 
-#: src/engine/fx.rs:1984
+#: src/engine/fx.rs:1995
 msgctxt "parameter help"
-msgid "Lightness"
-msgstr "明度"
+msgid "Lightens the picture before it is engraved"
+msgstr ""
 
-#: src/engine/fx.rs:1992
+#: src/engine/fx.rs:2002 src/engine/fx.rs:1281
+msgctxt "parameter"
+msgid "Ink"
+msgstr "油墨"
+
+#: src/engine/fx.rs:2002
+msgctxt "parameter help"
+msgid "black, sepia, banknote green or security blue"
+msgstr ""
+
+#: src/engine/fx.rs:2002
+msgctxt "choice"
+msgid "Black"
+msgstr ""
+
+#: src/engine/fx.rs:2002 src/engine/develop.rs:437
+msgctxt "choice"
+msgid "Sepia"
+msgstr "棕褐色"
+
+#: src/engine/fx.rs:2016
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "色调数量"
 
-#: src/engine/fx.rs:1993
+#: src/engine/fx.rs:2017
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "纸张浮雕"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2018
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "纸张颗粒"
@@ -10706,11 +10757,6 @@ msgstr "复杂分形"
 msgctxt "parameter help"
 msgid "Start color (bottom, left or center)"
 msgstr "起始颜色（下方、左侧或中心）"
-
-#: src/engine/fx.rs:1281
-msgctxt "parameter"
-msgid "Ink"
-msgstr "油墨"
 
 #: src/engine/fx.rs:1281
 msgctxt "parameter help"
@@ -11593,15 +11639,15 @@ msgid "Engrave"
 msgstr "雕刻"
 
 #: src/engine/fx.rs:1979
-msgid "A medal-like engraved relief."
-msgstr "像奖章一样的雕刻浮雕。"
+msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
+msgstr ""
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2010
 msgctxt "operation"
 msgid "Note paper"
 msgstr "便条纸"
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2010
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "色调分离的绘画，画在有颗粒的压纹纸上。"
 
@@ -12657,11 +12703,6 @@ msgstr "银灰"
 
 #: src/engine/develop.rs:437
 msgctxt "choice"
-msgid "Sepia"
-msgstr "棕褐色"
-
-#: src/engine/develop.rs:437
-msgctxt "choice"
 msgid "Mono"
 msgstr "单色"
 
@@ -13342,6 +13383,13 @@ msgstr "拉直"
 #: src/engine/develop.rs:661
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgctxt "parameter help"
+#~ msgid "Lightness"
+#~ msgstr "明度"
+
+#~ msgid "A medal-like engraved relief."
+#~ msgstr "像奖章一样的雕刻浮雕。"
 
 #~ msgid "Mosaic & glass"
 #~ msgstr "马赛克与玻璃"

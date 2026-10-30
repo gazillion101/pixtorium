@@ -3669,6 +3669,30 @@ fn the_clone_stamp_clones_and_gives_the_brush_back() {
     assert_eq!(r.h.state().observe().tool, "Clone stamp");
 }
 
+/// docs/requirements/usability.md UX-322: Engrave has its new settings and
+/// applies; a macro's old lightness still works.
+#[test]
+fn engrave_is_a_line_engraving() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Paint & ink", "Engrave…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Engrave"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    for key in [
+        "\"spacing\"",
+        "\"angle\"",
+        "\"hatching\"",
+        "\"ink\"",
+        "\"lightness\"",
+    ] {
+        assert!(params.contains(key), "{key} in {params}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+}
+
 /// Coverage (ui/mod.rs): the Theme menu and the brush-edge choice work, and
 /// the Clone brush says how to use it.
 #[test]

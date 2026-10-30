@@ -6,6 +6,7 @@
 pub mod chalk;
 pub mod develop;
 pub mod effects;
+pub mod engraving;
 pub mod fill;
 pub mod filters;
 pub mod flat_color;

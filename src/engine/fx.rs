@@ -1980,8 +1980,32 @@ pub const OPERATIONS: &[Operation] = &[
         "engrave",
         "Engrave",
         "effects",
-        "A medal-like engraved relief.",
-        &[int("lightness", 0, 255, 10, "Lightness")],
+        "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper.",
+        &[
+            int("spacing", 1, 100, 25, "How far apart the lines are"),
+            int("angle", -90, 90, 30, "The lines' direction, degrees"),
+            int(
+                "bend",
+                0,
+                100,
+                50,
+                "How much the lines bend with the picture's forms",
+            ),
+            int("hatching", 0, 100, 50, "Cross-hatching in the darks"),
+            int(
+                "lightness",
+                0,
+                255,
+                10,
+                "Lightens the picture before it is engraved",
+            ),
+            choice(
+                "ink",
+                &["black", "sepia", "green", "blue"],
+                "black",
+                "black, sepia, banknote green or security blue",
+            ),
+        ],
     ),
     op(
         "note_paper",
@@ -3158,11 +3182,21 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     tolerance: p.int("tolerance")? as i32,
                 },
             ),
-            "engrave" => b::engrave::engrave(
+            "engrave" => crate::ops::engraving::engrave(
                 src,
                 roi,
-                &b::engrave::EngraveParams {
-                    lightness: p.int("lightness")? as i32,
+                &crate::ops::engraving::Engraving {
+                    spacing: p.int("spacing")? as u32,
+                    angle: p.int("angle")? as i32,
+                    bend: p.int("bend")? as u32,
+                    hatching: p.int("hatching")? as u32,
+                    lightness: p.int("lightness")? as u32,
+                    ink: match p.choice("ink")? {
+                        "sepia" => crate::ops::engraving::Ink::Sepia,
+                        "green" => crate::ops::engraving::Ink::Green,
+                        "blue" => crate::ops::engraving::Ink::Blue,
+                        _ => crate::ops::engraving::Ink::Black,
+                    },
                 },
             ),
             "note_paper" => {
