@@ -9,6 +9,7 @@
 //! channels identically, so the channel order does not matter for results.
 
 use crate::core::{Image, LcgRand, Rect, Rgb};
+use crate::ops::develop::color::{par_each, par_fill};
 
 /// Filter-size dialog: the size always starts at 3×3.
 pub const FILTER_SIZE_INITIAL: (usize, usize) = (3, 3);
@@ -70,8 +71,9 @@ pub fn hand_drawing(src: &Image, roi: Rect, sx: usize, sy: usize) -> Image {
     }
     let win = Window::new(src, roi, sx);
     let (hx, hy) = ((sx / 2) as isize, (sy / 2) as isize);
-    for y in roi.y..roi.y + roi.h {
-        for x in roi.x..roi.x + roi.w {
+    par_fill(&mut out, roi, |x, y| {
+        let (x, y) = (roi.x + x, roi.y + y);
+        {
             let (xi, yi) = (x as isize, y as isize);
             let mut mn = [255u16; 3];
             let mut mx = [0u16; 3];
@@ -96,9 +98,9 @@ pub fn hand_drawing(src: &Image, roi: Rect, sx: usize, sy: usize) -> Image {
                     v.min(255) as u8
                 };
             }
-            out.set(x, y, o);
+            Some(o)
         }
-    }
+    });
     out
 }
 
@@ -115,8 +117,9 @@ pub fn cleaning_background(src: &Image, roi: Rect, sx: usize, sy: usize) -> Imag
     }
     let win = Window::new(src, roi, sx);
     let (hx, hy) = ((sx / 2) as isize, (sy / 2) as isize);
-    for y in roi.y..roi.y + roi.h {
-        for x in roi.x..roi.x + roi.w {
+    par_fill(&mut out, roi, |x, y| {
+        let (x, y) = (roi.x + x, roi.y + y);
+        {
             let (xi, yi) = (x as isize, y as isize);
             let c = src.get(win.col(xi), win.row(yi));
             let mut sum = [0i32; 3];
@@ -140,9 +143,9 @@ pub fn cleaning_background(src: &Image, roi: Rect, sx: usize, sy: usize) -> Imag
                     o[ch] = (sum[ch] / cnt[ch]) as u8;
                 }
             }
-            out.set(x, y, o);
+            Some(o)
         }
-    }
+    });
     out
 }
 
@@ -210,7 +213,8 @@ pub fn crystallize(src: &Image, roi: Rect, cell: usize) -> Image {
         }
         best.1
     };
-    let owners: Vec<usize> = (0..w * h).map(|k| owner(k % w, k / w)).collect();
+    let mut owners = vec![0usize; w * h];
+    par_each(&mut owners, |k, o| *o = owner(k % w, k / w));
     let mut sums = vec![[0u64; 4]; (gw * gh) as usize];
     for (k, &o) in owners.iter().enumerate() {
         let p = src.px[k];
@@ -220,13 +224,11 @@ pub fn crystallize(src: &Image, roi: Rect, cell: usize) -> Image {
         s[2] += p[2] as u64;
         s[3] += 1;
     }
-    for y in roi.y..roi.y + roi.h {
-        for x in roi.x..roi.x + roi.w {
-            let s = sums[owners[y * w + x]];
-            let n = s[3].max(1);
-            out.set(x, y, std::array::from_fn(|k| ((s[k] + n / 2) / n) as u8));
-        }
-    }
+    par_fill(&mut out, roi, |x, y| {
+        let s = sums[owners[(roi.y + y) * w + roi.x + x]];
+        let n = s[3].max(1);
+        Some(std::array::from_fn(|k| ((s[k] + n / 2) / n) as u8))
+    });
     out
 }
 
