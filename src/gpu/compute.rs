@@ -595,7 +595,7 @@ impl Compute {
             usage: usage | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        if bytes.len() % 4 == 0 && !bytes.is_empty() {
+        if bytes.len().is_multiple_of(4) && !bytes.is_empty() {
             self.queue.write_buffer(&buf, 0, bytes);
         } else {
             let mut padded = bytes.to_vec();
