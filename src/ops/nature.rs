@@ -1,5 +1,6 @@
 //! UX-320: Edit › Fill › Nature: natural surfaces made from nothing, seen
-//! from above, in their own colors: Mountains (a relief map).
+//! from above, in their own colors: Mountains (a relief map) and Water
+//! (waves, ripples, or the floor of a pool).
 //!
 //! Every surface is a pure function of its settings, its seed and the
 //! picture's size: features are sized from the picture's short side, so a
@@ -259,6 +260,192 @@ pub fn mountains(src: &Image, roi: Rect, p: &Mountains) -> Image {
     out
 }
 
+/// How water looks from above.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WaterLook {
+    /// Open water under the wind, with glints of the sun.
+    Waves,
+    /// Rings spreading from drops on a calm pond.
+    Ripples,
+    /// The floor of a pool, under bright wavy lines of sunlight.
+    Pool,
+}
+
+/// Water's settings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Water {
+    pub look: WaterLook,
+    /// How large the waves are, 1..=100.
+    pub size: u32,
+    /// How rough the water is, 0..=100.
+    pub roughness: u32,
+    /// Where the wind blows from, degrees (waves).
+    pub wind: i32,
+    /// The water's own color, seen where it is deep.
+    pub color: [u8; 3],
+    /// How much of the sky it reflects, 0..=100.
+    pub sky: u32,
+    /// How much the sun glints on it, 0..=100.
+    pub glints: u32,
+    pub seed: u32,
+}
+
+impl Default for Water {
+    fn default() -> Self {
+        Water {
+            look: WaterLook::Waves,
+            size: 35,
+            roughness: 50,
+            wind: 30,
+            color: [22, 84, 128],
+            sky: 50,
+            glints: 50,
+            seed: 1,
+        }
+    }
+}
+
+/// Fills `roi` with water seen from above.
+pub fn water(src: &Image, roi: Rect, p: &Water) -> Image {
+    use crate::ops::fx::texture_fill::craquelure::{hash, unit};
+    let mut out = src.clone();
+    let roi = crate::ops::fx::painterly::brush::intersect(roi, src.rect());
+    if roi.w == 0 || roi.h == 0 {
+        return out;
+    }
+    let (w, h) = (roi.w, roi.h);
+    let short = src.w.min(src.h).max(1) as f32;
+    let scale = short * (0.03 + 0.5 * p.size.clamp(1, 100) as f32 / 100.0);
+    let rough = p.roughness.min(100) as f32 / 100.0;
+    let s = p.seed;
+    let tau = std::f32::consts::TAU;
+    // Waves: trains of waves across the wind and near its direction, long
+    // and short, each in its own phase; gentle, as water is.
+    let wind = (p.wind as f32).to_radians();
+    let trains: Vec<(f32, f32, f32, f32)> = (0..24u32)
+        .map(|k| {
+            let r = |n: u32| unit(hash(k as i64, n as i64, s ^ 0x3a7));
+            let a = wind + (r(1) - 0.5) * (0.5 + 1.0 * rough);
+            let length = scale * (0.3 + r(2) * r(2));
+            let amp = length * (0.004 + 0.006 * rough);
+            (
+                a.cos() / length * tau,
+                a.sin() / length * tau,
+                amp,
+                r(3) * tau,
+            )
+        })
+        .collect();
+    // Ripples: a few drops, each ringing out from its place on calm water.
+    let count = ((w * h) as f32 / (scale * scale * 14.0))
+        .ceil()
+        .clamp(2.0, 40.0) as u32;
+    let drops: Vec<(f32, f32, f32, f32)> = (0..count)
+        .map(|k| {
+            let r = |n: u32| unit(hash(k as i64, n as i64, s ^ 0x5d1));
+            (
+                roi.x as f32 + r(1) * w as f32,
+                roi.y as f32 + r(2) * h as f32,
+                scale * (0.4 + 0.8 * r(3)),
+                r(4) * tau,
+            )
+        })
+        .collect();
+    let mut height = vec![0f32; w * h];
+    par_each(&mut height, |i, v| {
+        let (x, y) = ((roi.x + i % w) as f32, (roi.y + i / w) as f32);
+        *v = match p.look {
+            WaterLook::Waves | WaterLook::Pool => {
+                let mut z = 0.0;
+                for &(kx, ky, amp, phase) in &trains {
+                    z += amp * (kx * x + ky * y + phase).sin();
+                }
+                // Chop on the open water's waves.
+                if p.look == WaterLook::Waves {
+                    let n = noise(x / (scale * 0.09), y / (scale * 0.09), s ^ 0x3c);
+                    z += scale * 0.002 * (0.3 + rough) * n;
+                }
+                z
+            }
+            WaterLook::Ripples => {
+                let k = tau / (scale * 0.1);
+                let mut z = 0.0;
+                for &(cx, cy, reach, phase) in &drops {
+                    let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
+                    if d < reach * 2.5 {
+                        let fade = (-d / reach).exp() * (1.0 - d / (reach * 2.5));
+                        z += scale * 0.0025 * (k * d - phase).sin() * fade;
+                    }
+                }
+                let n = noise(x / (scale * 1.5), y / (scale * 1.5), s ^ 0x3d);
+                z + scale * 0.004 * (0.3 + rough) * n
+            }
+        };
+    });
+    let at = |x: isize, y: isize| {
+        height[(y.clamp(0, h as isize - 1) as usize) * w + x.clamp(0, w as isize - 1) as usize]
+    };
+    let deep = p.color.map(|c| c as f32);
+    let shallow = deep.map(|c| (c * 1.6 + 40.0).min(255.0));
+    let sky = p.sky.min(100) as f32 / 100.0;
+    let glints = p.glints.min(100) as f32 / 100.0;
+    let sky_color = [196.0f32, 222.0, 244.0];
+    let sun = {
+        let (x, y, z) = (-0.35f32, -0.45f32, 0.82f32);
+        let n = (x * x + y * y + z * z).sqrt();
+        (x / n, y / n, z / n)
+    };
+    par_fill(&mut out, roi, |x, y| {
+        let (xi, yi) = (x as isize, y as isize);
+        let gx = (at(xi + 1, yi) - at(xi - 1, yi)) * 0.5;
+        let gy = (at(xi, yi + 1) - at(xi, yi - 1)) * 0.5;
+        let l = (gx * gx + gy * gy + 1.0).sqrt();
+        let n = (-gx / l, -gy / l, 1.0 / l);
+        // Seen from straight above: the view reflected about the surface.
+        let r = (2.0 * n.2 * n.0, 2.0 * n.2 * n.1, 2.0 * n.2 * n.2 - 1.0);
+        let (fx, fy) = ((roi.x + x) as f32, (roi.y + y) as f32);
+        let color = match p.look {
+            WaterLook::Pool => {
+                // The floor, seen through the bent surface, under bright
+                // lines where the surface focuses the sunlight.
+                let (bx, by) = (fx + gx * scale * 2.0, fy + gy * scale * 2.0);
+                let line = |o: f32, k: u32| {
+                    let a = noise(bx / (scale * 1.4) + o, by / (scale * 1.4), s ^ k);
+                    let b = 0.4 * noise(bx / (scale * 0.7) + o, by / (scale * 0.7), s ^ (k + 1));
+                    (1.0 - ((a + b) * 2.2).abs()).max(0.0).powi(4)
+                };
+                let caustic = (line(0.0, 0x71) * 0.8 + line(3.7, 0x73) * 0.6).min(1.2);
+                let floor = mix(deep, [150.0, 220.0, 228.0], 0.7);
+                let lit = 0.85 + 0.15 * (n.0 * sun.0 + n.1 * sun.1 + n.2 * sun.2);
+                std::array::from_fn(|k| {
+                    floor[k] * lit * (0.82 + 0.1 * caustic) + caustic * 110.0 * [1.0, 1.0, 0.92][k]
+                })
+            }
+            _ => {
+                // The water's own color, lighter on slopes facing the sun;
+                // some of the sky, more where the surface tilts; the sun's
+                // glints.
+                let facing = n.0 * sun.0 + n.1 * sun.1 + n.2 * sun.2;
+                let body = mix(
+                    deep.map(|k| k * 0.85),
+                    shallow,
+                    ((facing - sun.2) * 2.5 + 0.35).clamp(0.0, 1.0),
+                );
+                let tilt = (1.0 - n.2).clamp(0.0, 1.0);
+                let fresnel = (0.05 + 3.0 * tilt).min(0.5) * sky;
+                // The sky itself is lighter in some places than others.
+                let clouds = 0.5 + 0.5 * noise(fx / (scale * 3.0), fy / (scale * 3.0), s ^ 0x3e);
+                let mut c = mix(body, sky_color.map(|k| k * (0.85 + 0.15 * clouds)), fresnel);
+                let glint = (r.0 * sun.0 + r.1 * sun.1 + r.2 * sun.2).max(0.0).powi(600);
+                c = c.map(|k| k + 255.0 * glints * glint * 1.5);
+                c
+            }
+        };
+        Some(color.map(|k| k.round().clamp(0.0, 255.0) as u8))
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -417,6 +604,83 @@ mod tests {
         }
     }
 
+    /// Water follows its seed, fills only its area, and each look differs.
+    #[test]
+    fn water_follows_its_settings() {
+        let img = canvas();
+        let a = water(&img, img.rect(), &Water::default());
+        assert_eq!(a, water(&img, img.rect(), &Water::default()));
+        assert_ne!(
+            a,
+            water(
+                &img,
+                img.rect(),
+                &Water {
+                    seed: 4,
+                    ..Default::default()
+                }
+            )
+        );
+        let looks = [WaterLook::Waves, WaterLook::Ripples, WaterLook::Pool].map(|look| {
+            water(
+                &img,
+                img.rect(),
+                &Water {
+                    look,
+                    ..Default::default()
+                },
+            )
+        });
+        assert!(looks[0] != looks[1] && looks[1] != looks[2] && looks[0] != looks[2]);
+        // Blue water, mostly.
+        let blue = |q: [u8; 3]| q[2] as i32 > q[0] as i32 + 20;
+        for l in &looks {
+            assert!(share(l, blue) > 0.6, "{}", share(l, blue));
+        }
+        let roi = Rect {
+            x: 10,
+            y: 10,
+            w: 50,
+            h: 40,
+        };
+        let part = water(&img, roi, &Water::default());
+        for y in 0..img.h {
+            for x in 0..img.w {
+                if !roi.contains(x, y) {
+                    assert_eq!(part.get(x, y), img.get(x, y));
+                }
+            }
+        }
+        for (w, h) in [(1, 1), (3, 2)] {
+            let img = Image::new(w, h, [0; 3]);
+            let _ = water(&img, img.rect(), &Water::default());
+        }
+    }
+
+    /// Glints are bright spots that go with Glints at 0.
+    #[test]
+    fn glints_sparkle() {
+        let img = canvas();
+        let bright = |q: [u8; 3]| q.iter().all(|&v| v > 235);
+        let none = water(
+            &img,
+            img.rect(),
+            &Water {
+                glints: 0,
+                ..Default::default()
+            },
+        );
+        let lots = water(
+            &img,
+            img.rect(),
+            &Water {
+                glints: 100,
+                ..Default::default()
+            },
+        );
+        assert!(share(&lots, bright) > share(&none, bright));
+    }
+
     #[test]
     #[ignore]
     fn render_samples() {
@@ -452,6 +716,22 @@ mod tests {
             ),
         ] {
             let out = mountains(&img, img.rect(), &p);
+            let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        }
+        for (name, look) in [
+            ("waves", WaterLook::Waves),
+            ("ripples", WaterLook::Ripples),
+            ("pool", WaterLook::Pool),
+        ] {
+            let out = water(
+                &img,
+                img.rect(),
+                &Water {
+                    look,
+                    ..Default::default()
+                },
+            );
             let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
             std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
         }

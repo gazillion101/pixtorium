@@ -504,6 +504,10 @@ impl Entry {
                 ),
                 "cutout" => nc_("search words", "cutout hole inner shadow sunken recessed"),
                 "crystallize" => nc_("search words", "crystal cells polygons pixelate"),
+                "water" => nc_(
+                    "search words",
+                    "water sea ocean waves ripples pond lake pool caustics swimming",
+                ),
                 "mountains" => nc_(
                     "search words",
                     "mountains terrain relief map landscape peaks snow islands aerial",
@@ -2598,6 +2602,7 @@ mod tests {
         finds("sketch", "Hand drawing");
         finds("stained glass", "Vitrage");
         finds("terrain", "Mountains");
+        finds("ocean", "Water");
         finds("cartoon", "Posterize");
         finds("erase", "Remove object");
         finds("add text", "Text");

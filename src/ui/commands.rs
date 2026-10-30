@@ -295,7 +295,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         ),
                         Op("fill_texture"),
                         // UX-320.
-                        Sub(n_("Nature"), vec![Op("mountains")]),
+                        Sub(n_("Nature"), vec![Op("mountains"), Op("water")]),
                         Op("rainbow"),
                         Sep,
                         Op("stroke"),

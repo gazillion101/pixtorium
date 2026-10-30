@@ -995,6 +995,40 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-320.
+    op(
+        "water",
+        "Water",
+        "fill",
+        "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight.",
+        &[
+            choice(
+                "look",
+                &["waves", "ripples", "pool"],
+                "waves",
+                "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light",
+            ),
+            int("size", 1, 100, 35, "How large the waves are"),
+            int("roughness", 0, 100, 50, "How rough the water is"),
+            int(
+                "wind",
+                -180,
+                180,
+                30,
+                "Where the wind blows from, degrees (waves)",
+            ),
+            Param {
+                name: "color",
+                kind: Kind::Color {
+                    default: [22, 84, 128],
+                },
+                help: "The water's color where it is deep",
+            },
+            int("sky", 0, 100, 50, "How much of the sky it reflects"),
+            int("glints", 0, 100, 50, "How much the sun glints on it"),
+            SEED,
+        ],
+    ),
     Operation {
         name: "fill_texture",
         title: "Fill with textured color",
@@ -2679,6 +2713,24 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                         "map" => crate::ops::nature::Palette::Map,
                         _ => crate::ops::nature::Palette::Natural,
                     },
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "water" => crate::ops::nature::water(
+                src,
+                roi,
+                &crate::ops::nature::Water {
+                    look: match p.choice("look")? {
+                        "ripples" => crate::ops::nature::WaterLook::Ripples,
+                        "pool" => crate::ops::nature::WaterLook::Pool,
+                        _ => crate::ops::nature::WaterLook::Waves,
+                    },
+                    size: p.int("size")? as u32,
+                    roughness: p.int("roughness")? as u32,
+                    wind: p.int("wind")? as i32,
+                    color: p.color("color")?,
+                    sky: p.int("sky")? as u32,
+                    glints: p.int("glints")? as u32,
                     seed: p.int("seed")? as u32,
                 },
             ),

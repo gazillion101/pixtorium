@@ -3097,3 +3097,12 @@ issues closed).
     water, 0 none: shallow water turquoise, deep water dark blue), Relief
     (how strong the shading is), Colors (Natural, Desert or Map: the
     tints of a printed relief map), and a seed.
+  - **Water:** three looks. Waves: open water under the wind, trains of
+    waves across it and near its direction with chop on them, the slopes
+    facing the sun lighter, some of the sky reflected where the surface
+    tilts, and glints of the sun. Ripples: rings spreading from a few drops
+    on calm water, fading as they spread. Pool: the floor of a pool seen
+    through the moving surface, under bright wavy lines where the surface
+    focuses the sunlight. Settings: Look, Size (of the waves), Roughness,
+    Wind (where it blows from, for waves), Color (the water's own, where it
+    is deep), Sky (how much of it is reflected), Glints, and a seed.

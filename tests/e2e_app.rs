@@ -5305,6 +5305,27 @@ fn frosted_window_is_in_distort_and_applies() {
 }
 
 #[test]
+fn water_is_in_fill_nature_and_applies_each_look() {
+    // docs/requirements/usability.md UX-320.
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Edit", &["Fill ⏵", "Nature ⏵", "Water…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Water"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    for key in ["\"look\"", "\"wind\"", "\"glints\"", "\"sky\""] {
+        assert!(params.contains(key), "{key} in {params}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.h.key_press(egui::Key::Escape);
+    r.palette("ocean");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Water"));
+}
+
+#[test]
 fn mountains_are_in_fill_nature_and_apply() {
     // docs/requirements/usability.md UX-320.
     let mut r = start(&[("a.png", 160, 120)], "");
