@@ -1,7 +1,7 @@
 //! What film does that a sensor does not: grain, glow and halation
 //! (docs/requirements/usability.md, UX-42).
 
-use super::color::{Planes, linear_to_srgb, par_each, srgb_to_linear};
+use super::color::{Planes, linear_to_srgb, par_each, par_fill, srgb_to_linear};
 use super::guided::box_mean;
 use crate::core::{Image, Rect, Rgb};
 
@@ -55,13 +55,19 @@ pub fn grain(src: &Image, roi: Rect, g: &Grain) -> Image {
     let k = g.amount / 100.0 * 0.22;
     let rough = (g.roughness / 100.0).clamp(0.0, 1.0);
     let color = (g.color / 100.0).clamp(0.0, 1.0);
-    let mut p = Planes::from_image(src, roi);
-    let w = p.w.max(1);
-    let (ox, oy) = (roi.x, roi.y);
     let seed = g.seed;
-    p.map(|i, rgb| {
+    // The picture's own encoded values: the grain is added where the eye
+    // judges lightness, with no round trip through linear light.
+    let mut out = src.clone();
+    let area = crate::core::Rect {
+        x: roi.x.min(src.w),
+        y: roi.y.min(src.h),
+        w: roi.w.min(src.w.saturating_sub(roi.x)),
+        h: roi.h.min(src.h.saturating_sub(roi.y)),
+    };
+    par_fill(&mut out, area, |lx, ly| {
         // Position in the whole picture, not in the selection.
-        let (x, y) = ((ox + i % w) as i64, (oy + i / w) as i64);
+        let (x, y) = ((area.x + lx) as i64, (area.y + ly) as i64);
         let noise = |stream: u32| {
             let soft = clumps(x as f32, y as f32, cell, seed, stream);
             let fine = hash(x, y, seed, stream + 100);
@@ -69,19 +75,17 @@ pub fn grain(src: &Image, roi: Rect, g: &Grain) -> Image {
             (soft * (1.0 - rough) + fine * rough) * 1.2
         };
         let mono = noise(0);
-        let enc = rgb.map(|v| linear_to_srgb(v.clamp(0.0, 1.0)));
+        let enc = src.get(x as usize, y as usize).map(|v| v as f32 / 255.0);
         let l = 0.2126 * enc[0] + 0.7152 * enc[1] + 0.0722 * enc[2];
         // Most in the midtones, a little everywhere.
         let weight = 0.25 + 0.75 * 4.0 * l * (1.0 - l);
-        let mut out = [0f32; 3];
+        let mut px = [0u8; 3];
         for c in 0..3 {
             let n = mono * (1.0 - color) + noise(c as u32 + 1) * color;
-            out[c] = srgb_to_linear((enc[c] + n * k * weight).clamp(0.0, 1.0));
+            px[c] = ((enc[c] + n * k * weight).clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
         }
-        out
+        Some(px)
     });
-    let mut out = src.clone();
-    p.write(&mut out, roi);
     out
 }
 
