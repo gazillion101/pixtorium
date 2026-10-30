@@ -3048,11 +3048,23 @@ issues closed).
   writes: dragging a slider moves no pixels through the processor, so the
   preview follows at the speed of the drag even on a large picture (owner,
   2026-10-30: "let's do GPU work in a branch").
-  - The first operation is Blur (Gaussian), on one plain layer with nothing
+  - The operations the card takes, on one plain 8-bit layer with nothing
     selected and the blend at Normal 100 %; everything else is made by the
-    processor as before. The card computes as the processor does (an exact
-    kernel up to a radius of 6, three boxes beyond), so the two agree within
-    three levels.
+    processor as before:
+    - Blur (Gaussian): the card computes as the processor does (an exact
+      kernel up to a radius of 6, three boxes beyond), so the two agree
+      within three levels.
+    - The operations that change each color alone (Brightness / contrast,
+      Curves, Hue / saturation, Colorize, Levels, Light without Highlights and
+      Shadows, White balance but not its automatic method, Vibrance, Color
+      mixer, Black & white, Color grade, Dodge & burn, Color balance, Channel
+      mixer, Selective color, Gradient map, Threshold): the processor runs
+      the operation on a small table of colors (every color whose channels
+      are multiples of 5), and the card looks each pixel's color up in it,
+      interpolating, so any of them gives the same preview as the processor
+      within a level or two nearly everywhere. A test checks that each
+      really changes each color alone (not its neighbors, its place or the
+      picture's statistics).
   - The picture that is applied is always the processor's: Apply makes the
     result as it always did and the history is the same on any computer. The
     card only draws the preview.

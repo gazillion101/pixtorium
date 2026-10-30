@@ -8,11 +8,39 @@ use crate::core::Image;
 use eframe::egui_wgpu::wgpu;
 use wgpu::util::DeviceExt;
 
+/// Points of the table of colors along each channel: the values 0, 5, 10 ..
+/// 255.
+pub const LATTICE: usize = 52;
+const LATTICE_STEP: u8 = 5;
+
+/// The colors of the table, as a picture to run an operation on: every
+/// color whose channels are multiples of 5, red changing fastest, then
+/// green, then blue, as [`Compute::set_colors`] reads the result back.
+pub fn lattice() -> Image {
+    let mut img = Image::new(LATTICE * LATTICE, LATTICE, [0; 3]);
+    for z in 0..LATTICE {
+        for y in 0..LATTICE {
+            for x in 0..LATTICE {
+                img.px[(z * LATTICE + y) * LATTICE + x] = [
+                    x as u8 * LATTICE_STEP,
+                    y as u8 * LATTICE_STEP,
+                    z as u8 * LATTICE_STEP,
+                ];
+            }
+        }
+    }
+    img
+}
+
 /// The compute side of a graphics device.
 pub struct Compute {
     device: wgpu::Device,
     queue: wgpu::Queue,
     pipes: Pipes,
+    /// The table of colors [`Compute::apply_lut`] looks up.
+    lut: wgpu::Texture,
+    lut_view: wgpu::TextureView,
+    lut_sampler: wgpu::Sampler,
     /// The largest picture (in bytes of pixels) a buffer can hold here.
     max_bytes: u64,
 }
@@ -21,6 +49,7 @@ struct Pipes {
     to_float: wgpu::ComputePipeline,
     to_packed: wgpu::ComputePipeline,
     to_texture: wgpu::ComputePipeline,
+    apply_lut: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
 }
@@ -48,6 +77,9 @@ struct P { w: u32, h: u32, r: i32, horizontal: u32 };
 @group(0) @binding(3) var<storage, read_write> dst: array<vec4<f32>>;
 @group(0) @binding(4) var<storage, read_write> packed: array<u32>;
 @group(0) @binding(5) var out_tex: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(6) var<storage, read_write> packed_dst: array<u32>;
+@group(0) @binding(7) var lut: texture_3d<f32>;
+@group(0) @binding(8) var lut_sampler: sampler;
 
 fn unpack(v: u32) -> vec4<f32> {
     return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), 0.0);
@@ -67,6 +99,20 @@ fn to_texture(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= p.w || id.y >= p.h) { return; }
     let v = unpack(packed[id.y * p.w + id.x]);
     textureStore(out_tex, vec2<i32>(id.xy), vec4<f32>(v.xyz / 255.0, 1.0));
+}
+
+// Every pixel's color looked up in a 3D table of colors (interpolated
+// between its entries): any operation that changes each color alone.
+@compute @workgroup_size(16, 16)
+fn apply_lut(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let v = unpack(packed[i]).xyz;
+    let size = f32(textureDimensions(lut).x);
+    let uvw = (v / 5.0 + vec3<f32>(0.5)) / size;
+    let c = textureSampleLevel(lut, lut_sampler, uvw, 0.0).xyz;
+    let o = vec3<u32>(clamp(round(c * 255.0), vec3<f32>(0.0), vec3<f32>(255.0)));
+    packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
 }
 
 // Floats to packed pixels, rounded.
@@ -155,13 +201,37 @@ impl Compute {
             to_float: pipe("to_float"),
             to_packed: pipe("to_packed"),
             to_texture: pipe("to_texture"),
+            apply_lut: pipe("apply_lut"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
         };
+        let lut = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("color table"),
+            size: wgpu::Extent3d {
+                width: LATTICE as u32,
+                height: LATTICE as u32,
+                depth_or_array_layers: LATTICE as u32,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D3,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let lut_view = lut.create_view(&Default::default());
+        let lut_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
         Some(Compute {
             device,
             queue,
             pipes,
+            lut,
+            lut_view,
+            lut_sampler,
             max_bytes,
         })
     }
@@ -239,6 +309,74 @@ impl Compute {
             pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);
         }
         self.queue.submit([enc.finish()]);
+    }
+
+    /// Sets the table of colors to what an operation made of [`lattice`].
+    pub fn set_colors(&self, made: &Image) {
+        debug_assert_eq!(made.px.len(), LATTICE * LATTICE * LATTICE);
+        let data = words(made);
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.lut,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &data,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some((LATTICE * 4) as u32),
+                rows_per_image: Some(LATTICE as u32),
+            },
+            wgpu::Extent3d {
+                width: LATTICE as u32,
+                height: LATTICE as u32,
+                depth_or_array_layers: LATTICE as u32,
+            },
+        );
+    }
+
+    /// The picture with every color replaced by the table's.
+    pub fn apply_colors(&self, src: &GpuImage) -> GpuImage {
+        let out = self.empty(src.w, src.h);
+        let (w, h) = (src.w as u32, src.h as u32);
+        let p = self.params(w, h, 0, true);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        let entries = [
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: p.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: src.buf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 6,
+                resource: out.buf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 7,
+                resource: wgpu::BindingResource::TextureView(&self.lut_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 8,
+                resource: wgpu::BindingResource::Sampler(&self.lut_sampler),
+            },
+        ];
+        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.pipes.apply_lut.get_bind_group_layout(0),
+            entries: &entries,
+        });
+        {
+            let mut pass = enc.begin_compute_pass(&Default::default());
+            pass.set_pipeline(&self.pipes.apply_lut);
+            pass.set_bind_group(0, &group, &[]);
+            pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);
+        }
+        self.queue.submit([enc.finish()]);
+        out
     }
 
     /// Waits until everything sent to the card is done.
@@ -488,6 +626,60 @@ mod tests {
                 .max()
                 .unwrap();
             assert!(worst <= 3, "sigma {sigma}: worst difference {worst}");
+        }
+    }
+
+    /// The table of colors, made by an operation on the lattice, does to a
+    /// picture what the operation does, within a level or two nearly
+    /// everywhere.
+    #[test]
+    fn the_table_of_colors_does_what_the_operation_does() {
+        use crate::engine::catalog::{self, Images};
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = crate::formats::load_bytes(
+            include_bytes!("../../assets/sample.jpg"),
+            Some(crate::formats::Format::Jpeg),
+        )
+        .unwrap();
+        let on_card = gpu.upload(&img);
+        for (name, params) in [
+            ("invert", serde_json::json!({})),
+            (
+                "brightness_contrast",
+                serde_json::json!({"contrast": 30, "brightness": -10, "saturation": 20}),
+            ),
+            (
+                "hue_saturation",
+                serde_json::json!({"hue_shift": 40, "saturation": 35}),
+            ),
+            (
+                "vibrance",
+                serde_json::json!({"vibrance": 60, "saturation": 10}),
+            ),
+            (
+                "levels",
+                serde_json::json!({"in_black": 20, "in_white": 220, "gamma": 1.4}),
+            ),
+        ] {
+            let op = catalog::find(name).unwrap();
+            let params = params.as_object().unwrap().clone();
+            let made = catalog::run(op, &params, &lattice(), None, &Images::new()).unwrap();
+            gpu.set_colors(&made);
+            let card = gpu.download(&gpu.apply_colors(&on_card));
+            let cpu = catalog::run(op, &params, &img, None, &Images::new()).unwrap();
+            let mut diffs: Vec<i32> = cpu
+                .px
+                .iter()
+                .zip(&card.px)
+                .flat_map(|(a, b)| (0..3).map(move |k| (a[k] as i32 - b[k] as i32).abs()))
+                .collect();
+            diffs.sort_unstable();
+            let mean = diffs.iter().sum::<i32>() as f32 / diffs.len() as f32;
+            let p99 = diffs[diffs.len() * 99 / 100];
+            assert!(mean < 0.8 && p99 <= 4, "{name}: mean {mean}, 99th {p99}");
         }
     }
 }

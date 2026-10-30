@@ -10,6 +10,51 @@ use crate::gpu::compute::{Compute, GpuImage, Target};
 use eframe::egui;
 use eframe::egui_wgpu::{RenderState, wgpu};
 
+/// What the card is asked to do.
+pub enum Job {
+    /// A Gaussian blur of this standard deviation.
+    Blur(f32),
+    /// Every color replaced by what an operation made of it (the operation
+    /// run on the table of colors).
+    Colors(Image),
+}
+
+/// The blur's standard deviation when the operation is a Gaussian blur.
+fn blur_sigma(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> Option<f32> {
+    (op.name == "blur" && params.get("method").and_then(|v| v.as_str()) == Some("gaussian"))
+        .then(|| params.get("radius").and_then(|v| v.as_f64()).unwrap_or(2.0) as f32)
+}
+
+/// Whether the operation, with these settings, changes each color alone: no
+/// neighbors, no place in the picture, nothing worked out from the
+/// picture as a whole (a test runs every one of these to check it).
+pub fn pointwise(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> bool {
+    let num = |k: &str| params.get(k).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    match op.name {
+        "brightness_contrast"
+        | "curves"
+        | "hue_saturation"
+        | "colorize"
+        | "levels"
+        | "vibrance"
+        | "color_mixer"
+        | "black_and_white"
+        | "invert"
+        | "color_grade"
+        | "dodge_burn"
+        | "color_balance"
+        | "channel_mixer"
+        | "selective_color"
+        | "gradient_map"
+        | "threshold" => true,
+        // Highlights and shadows look at the neighborhood.
+        "light" => num("highlights") == 0.0 && num("shadows") == 0.0,
+        // The automatic one looks at the whole picture.
+        "white_balance" => params.get("method").and_then(|v| v.as_str()) != Some("auto"),
+        _ => false,
+    }
+}
+
 /// The copy of a picture on the card, and which picture it is.
 struct Resident {
     doc: u64,
@@ -44,24 +89,36 @@ impl GpuPreview {
         })
     }
 
-    /// The blur's standard deviation when the card does this operation
-    /// with these settings.
-    pub fn blur_sigma(
-        op: &Operation,
-        params: &serde_json::Map<String, serde_json::Value>,
-    ) -> Option<f32> {
-        (op.name == "blur" && params.get("method").and_then(|v| v.as_str()) == Some("gaussian"))
-            .then(|| params.get("radius").and_then(|v| v.as_f64()).unwrap_or(2.0) as f32)
+    /// What the card does for this operation with these settings, if it
+    /// does it.
+    pub fn job(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> Option<Job> {
+        if let Some(sigma) = blur_sigma(op, params) {
+            return Some(Job::Blur(sigma));
+        }
+        if !pointwise(op, params) {
+            return None;
+        }
+        // The operation run on the table of colors: it is small, and what
+        // makes the card's result agree with the processor's.
+        let colors = crate::engine::catalog::run(
+            op,
+            params,
+            &crate::gpu::compute::lattice(),
+            None,
+            &crate::engine::catalog::Images::new(),
+        )
+        .ok()?;
+        Some(Job::Colors(colors))
     }
 
-    /// Blurs the picture of document `doc` (at `version`) by `sigma` and
-    /// puts it in the texture; the texture's id, or `None` when the
+    /// Does `job` to the picture of document `doc` (at `version`) and puts
+    /// the result in the texture; the texture's id, or `None` when the
     /// picture is too large for the card.
-    pub fn blur(
+    pub fn make(
         &mut self,
         (doc, version): (u64, u64),
         img: &Image,
-        sigma: f32,
+        job: &Job,
         smooth: bool,
     ) -> Option<egui::TextureId> {
         if !self.compute.fits(img.w, img.h) {
@@ -77,7 +134,13 @@ impl GpuPreview {
             });
         }
         let resident = self.resident.as_ref()?;
-        let out = self.compute.gaussian_blur(&resident.img, sigma);
+        let out = match job {
+            Job::Blur(sigma) => self.compute.gaussian_blur(&resident.img, *sigma),
+            Job::Colors(made) => {
+                self.compute.set_colors(made);
+                self.compute.apply_colors(&resident.img)
+            }
+        };
         let filter = if smooth {
             wgpu::FilterMode::Linear
         } else {
@@ -133,43 +196,42 @@ impl super::App {
     /// false when the processor must make it.
     pub(super) fn gpu_preview_step(&mut self, key: &str) -> bool {
         use crate::engine::blend::Mix;
-        let usable =
-            self.gpu.is_some() && self.panel.mix == Mix::default() && self.selection().is_none();
-        let sigma = match (&self.dialog, usable) {
-            (Some(super::Dialog::Catalog(op, params)), true) => GpuPreview::blur_sigma(op, params),
-            _ => None,
-        };
-        let simple = self
-            .docs
-            .get(self.active)
-            .is_some_and(|d| d.stack.is_simple());
-        let (Some(sigma), true, Some(d)) = (sigma, simple, self.docs.get(self.active)) else {
-            if self.preview.native.take().is_some() {
-                self.preview.key.clear();
-                if let Some(g) = self.gpu.as_mut() {
-                    g.release();
-                    g.forget();
-                }
-            }
+        if self.gpu.is_none() {
             return false;
-        };
-        let smooth = d.zoom < 1.0;
-        if self.preview.native.is_some()
+        }
+        let plain = self.panel.mix == Mix::default() && self.selection().is_none();
+        let picture = self.docs.get(self.active).and_then(|d| {
+            (plain && d.stack.is_simple() && d.stack.deep_mode() == Some(false)).then_some((
+                d.id,
+                d.version,
+                d.zoom < 1.0,
+            ))
+        });
+        // The preview on the card is already what these settings make.
+        if let Some((doc, version, smooth)) = picture
+            && self.preview.native.is_some()
             && self.preview.key == key
-            && (self.preview.doc, self.preview.version) == (d.id, d.version)
+            && (self.preview.doc, self.preview.version) == (doc, version)
             && self.preview.linear == smooth
         {
             return true;
         }
-        let Some(gpu) = self.gpu.as_mut() else {
-            return false;
+        let job = match (&self.dialog, picture) {
+            (Some(super::Dialog::Catalog(op, params)), Some(_)) => GpuPreview::job(op, params),
+            _ => None,
         };
-        match gpu.blur((d.id, d.version), &d.img, sigma, smooth) {
-            Some(id) => {
+        let made = match (&job, picture, self.gpu.as_mut(), self.docs.get(self.active)) {
+            (Some(job), Some((doc, version, smooth)), Some(gpu), Some(d)) => gpu
+                .make((doc, version), &d.img, job, smooth)
+                .map(|id| (id, doc, version, smooth)),
+            _ => None,
+        };
+        match made {
+            Some((id, doc, version, smooth)) => {
                 self.preview.native = Some(id);
                 self.preview.key = key.to_string();
-                self.preview.doc = d.id;
-                self.preview.version = d.version;
+                self.preview.doc = doc;
+                self.preview.version = version;
                 self.preview.linear = smooth;
                 self.preview.img = None;
                 self.preview.proxy_of = None;
@@ -177,7 +239,16 @@ impl super::App {
                 self.preview.failed.clear();
                 true
             }
-            None => false,
+            None => {
+                if self.preview.native.take().is_some() {
+                    self.preview.key.clear();
+                    if let Some(g) = self.gpu.as_mut() {
+                        g.release();
+                        g.forget();
+                    }
+                }
+                false
+            }
         }
     }
 }
@@ -185,28 +256,141 @@ impl super::App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::catalog;
-    use serde_json::json;
+    use crate::core::{Image, LcgRand};
+    use crate::engine::catalog::{self, Images, Kind};
+    use serde_json::{Map, Value, json};
 
-    fn params(v: serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
+    fn params(v: Value) -> Map<String, Value> {
         v.as_object().unwrap().clone()
+    }
+
+    /// The settings at their defaults, or at 70 % of their ranges.
+    fn settings(op: &Operation, stressed: bool) -> Map<String, Value> {
+        let mut m = Map::new();
+        for p in op.params {
+            let v = match &p.kind {
+                Kind::Int { default, min, max } => Value::from(if stressed {
+                    min + (max - min) * 7 / 10
+                } else {
+                    *default
+                }),
+                Kind::Float { default, min, max } => Value::from(if stressed {
+                    min + (max - min) * 0.7
+                } else {
+                    *default
+                }),
+                Kind::Choice { default, .. } => Value::from(*default),
+                Kind::Bool { default } => Value::from(*default),
+                _ => continue,
+            };
+            m.insert(p.name.to_string(), v);
+        }
+        m
     }
 
     /// Only a Gaussian blur is made on the card, with its own radius.
     #[test]
     fn only_a_gaussian_blur_is_taken() {
         let blur = catalog::find("blur").unwrap();
-        let sigma =
-            GpuPreview::blur_sigma(blur, &params(json!({"method": "gaussian", "radius": 7.5})));
+        let sigma = blur_sigma(blur, &params(json!({"method": "gaussian", "radius": 7.5})));
         assert_eq!(sigma, Some(7.5));
         assert_eq!(
-            GpuPreview::blur_sigma(blur, &params(json!({"method": "box", "size": 3}))),
+            blur_sigma(blur, &params(json!({"method": "box", "size": 3}))),
             None
         );
         let other = catalog::find("unsharp_mask").unwrap();
         assert_eq!(
-            GpuPreview::blur_sigma(other, &params(json!({"method": "gaussian", "radius": 2.0}))),
+            blur_sigma(other, &params(json!({"method": "gaussian", "radius": 2.0}))),
             None
         );
+    }
+
+    /// Every operation the card takes as a table of colors really changes
+    /// each color alone: the same pixels in another order come out in that
+    /// order, and a picture's result does not depend on what is beside it
+    /// (so not on its neighbors, its place or its statistics), at default
+    /// settings and at stressed ones.
+    #[test]
+    fn what_is_called_pointwise_is_pointwise() {
+        let (w, h) = (40, 30);
+        let mut rng = LcgRand::new(5);
+        let mut a = Image::new(w, h, [0; 3]);
+        for p in a.px.iter_mut() {
+            *p = [0; 3].map(|_| rng.rand().rem_euclid(256) as u8);
+        }
+        let mut order: Vec<usize> = (0..w * h).collect();
+        for i in (1..order.len()).rev() {
+            order.swap(i, rng.rand().rem_euclid(i as i32 + 1) as usize);
+        }
+        let mut shuffled = a.clone();
+        for (i, &j) in order.iter().enumerate() {
+            shuffled.px[i] = a.px[j];
+        }
+        // The picture beside a very different one.
+        let mut wide = Image::new(w * 2, h, [0; 3]);
+        for y in 0..h {
+            for x in 0..w {
+                wide.px[y * w * 2 + x] = a.px[y * w + x];
+                wide.px[y * w * 2 + w + x] = a.px[y * w + x].map(|v| 255 - v / 3);
+            }
+        }
+        let mut checked = 0;
+        for op in catalog::all().filter(|o| o.reach == catalog::Reach::Pixels) {
+            for stressed in [false, true] {
+                let mut p = settings(op, stressed);
+                if op.name == "white_balance" {
+                    p.insert("method".into(), "manual".into());
+                }
+                // Highlights and shadows are the part that is not pointwise.
+                if op.name == "light" {
+                    p.insert("highlights".into(), 0.into());
+                    p.insert("shadows".into(), 0.into());
+                }
+                if !pointwise(op, &p) {
+                    continue;
+                }
+                let run = |img: &Image| catalog::run(op, &p, img, None, &Images::new());
+                let (Ok(ra), Ok(rs), Ok(rw)) = (run(&a), run(&shuffled), run(&wide)) else {
+                    continue;
+                };
+                assert!(
+                    (0..w * h).all(|i| rs.px[i] == ra.px[order[i]]),
+                    "{} (stressed {stressed}) depends on neighbors or place",
+                    op.name
+                );
+                assert!(
+                    (0..h).all(|y| (0..w).all(|x| rw.px[y * w * 2 + x] == ra.px[y * w + x])),
+                    "{} (stressed {stressed}) depends on the whole picture",
+                    op.name
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked >= 30, "only {checked} checked");
+    }
+
+    /// The ones that are not pointwise are left to the processor.
+    #[test]
+    fn the_others_are_left_to_the_processor() {
+        let find = |n: &str| catalog::find(n).unwrap();
+        assert!(!pointwise(find("clarity"), &Map::new()));
+        assert!(!pointwise(find("auto_enhance"), &Map::new()));
+        assert!(!pointwise(find("vignette"), &Map::new()));
+        assert!(!pointwise(
+            find("white_balance"),
+            &params(json!({"method": "auto"}))
+        ));
+        assert!(pointwise(
+            find("white_balance"),
+            &params(json!({"method": "manual"}))
+        ));
+        assert!(!pointwise(
+            find("light"),
+            &params(json!({"highlights": 40}))
+        ));
+        assert!(pointwise(
+            find("light"),
+            &params(json!({"exposure": 0.5, "contrast": 20}))
+        ));
     }
 }
