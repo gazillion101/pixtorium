@@ -187,6 +187,169 @@ pub fn neighbor(img: &Image) -> Image {
     out
 }
 
+// ---------------------------------------------------------------------------
+// Light: floating-point layers (L-120)
+// ---------------------------------------------------------------------------
+
+/// A sample of light: half floats, linear, 1.0 the white of an ordinary
+/// picture.
+pub type RgbLight = [half::f16; 3];
+
+/// Linear light to the sRGB curve, carried on above white the way the curve
+/// goes on (so a highlight of 4.0 encodes above 1.0).
+#[inline]
+pub fn encode(v: f32) -> f32 {
+    if v <= 0.003_130_8 {
+        v * 12.92
+    } else {
+        1.055 * v.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+/// The sRGB curve to linear light, above white too.
+#[inline]
+pub fn decode(e: f32) -> f32 {
+    if e <= 0.04045 {
+        e / 12.92
+    } else {
+        ((e + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+/// A float layer's light; `stamp` says which 8-bit picture it goes with
+/// (as for [`Deep`]): an 8-bit tool that changed the picture without it
+/// leaves it behind.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Light {
+    pub px: Vec<RgbLight>,
+    stamp: u64,
+}
+
+/// The 8-bit level of a sample of light (encoded, cut at white).
+#[inline]
+fn level_of(v: half::f16) -> u8 {
+    (encode(v.to_f32().max(0.0)).min(1.0) * 255.0 + 0.5) as u8
+}
+
+impl Light {
+    /// Light from samples, and the 8-bit picture that goes with it.
+    pub fn from_samples(w: usize, h: usize, px: Vec<RgbLight>) -> (Image, Light) {
+        let img = Image {
+            w,
+            h,
+            px: px.iter().map(|p| p.map(level_of)).collect(),
+        };
+        let light = Light {
+            stamp: stamp(&img),
+            px,
+        };
+        (img, light)
+    }
+
+    /// The light of an 8-bit picture, exactly its levels (L-121).
+    pub fn exact(img: &Image) -> Light {
+        let table: [half::f16; 256] =
+            std::array::from_fn(|i| half::f16::from_f32(decode(i as f32 / 255.0)));
+        Light {
+            px: img
+                .px
+                .iter()
+                .map(|p| p.map(|v| table[v as usize]))
+                .collect(),
+            stamp: stamp(img),
+        }
+    }
+
+    /// The light of a 16-bit layer (L-121).
+    pub fn from_deep(img: &Image, deep: &Deep) -> Light {
+        Light {
+            px: deep
+                .to_u16(img)
+                .iter()
+                .map(|p| p.map(|v| half::f16::from_f32(decode(v as f32 / 65535.0))))
+                .collect(),
+            stamp: stamp(img),
+        }
+    }
+
+    /// As 16-bit samples, cut at white (L-121: 16 bits from light).
+    pub fn to_u16(&self) -> Vec<Rgb16> {
+        self.px
+            .iter()
+            .map(|p| p.map(|v| (encode(v.to_f32().max(0.0)).min(1.0) * 65535.0 + 0.5) as u16))
+            .collect()
+    }
+
+    /// Does the light belong to `img`?
+    pub fn matches(&self, img: &Image) -> bool {
+        self.px.len() == img.px.len() && self.stamp == stamp(img)
+    }
+
+    /// Memory held.
+    pub fn bytes(&self) -> usize {
+        self.px.len() * 6
+    }
+
+    /// How much of the picture is brighter than white (0..1): what cutting
+    /// it at white would lose.
+    pub fn above_white(&self) -> f32 {
+        if self.px.is_empty() {
+            return 0.0;
+        }
+        let n = self
+            .px
+            .iter()
+            .filter(|p| p.iter().any(|v| v.to_f32() > 1.0 + 1e-3))
+            .count();
+        n as f32 / self.px.len() as f32
+    }
+
+    /// After an 8-bit edit turned `old` into `new`: the pixels it left alone
+    /// keep their light, the others are the new colors (at most white).
+    pub fn after_edit(&self, old: &Image, new: &Image) -> Option<Light> {
+        if !self.matches(old) || (old.w, old.h) != (new.w, new.h) {
+            return None;
+        }
+        let table: [half::f16; 256] =
+            std::array::from_fn(|i| half::f16::from_f32(decode(i as f32 / 255.0)));
+        let px = old
+            .px
+            .iter()
+            .zip(&new.px)
+            .zip(&self.px)
+            .map(|((o, n), l)| {
+                let mut out = *l;
+                for c in 0..3 {
+                    if o[c] != n[c] {
+                        out[c] = table[n[c] as usize];
+                    }
+                }
+                out
+            })
+            .collect();
+        Some(Light {
+            px,
+            stamp: stamp(new),
+        })
+    }
+
+    /// The light changed by `f` (each sample in linear light), and the
+    /// 8-bit picture that goes with it.
+    pub fn map(
+        &self,
+        w: usize,
+        h: usize,
+        f: impl Fn([f32; 3]) -> [f32; 3] + Sync,
+    ) -> (Image, Light) {
+        let px: Vec<RgbLight> = self
+            .px
+            .iter()
+            .map(|p| f(p.map(|v| v.to_f32())).map(half::f16::from_f32))
+            .collect();
+        Light::from_samples(w, h, px)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,5 +456,65 @@ mod tests {
         img.px[0][1] ^= 1;
         assert!(!d.matches(&img));
         assert!(d.after_edit(&img, &img).is_none());
+    }
+
+    /// L-120: an 8-bit picture made light is exact, and comes back.
+    #[test]
+    fn eight_bit_light_is_exact() {
+        let img = Image {
+            w: 256,
+            h: 1,
+            px: (0..=255u8).map(|v| [v, 255 - v, v / 2]).collect(),
+        };
+        let light = Light::exact(&img);
+        let (back, l2) = Light::from_samples(256, 1, light.px.clone());
+        assert_eq!(back, img);
+        assert!(l2.matches(&back) && light.matches(&img));
+        assert_eq!(light.above_white(), 0.0);
+    }
+
+    /// Light above white is kept, shown at white, and counted.
+    #[test]
+    fn light_above_white_is_kept() {
+        let px = vec![[half::f16::from_f32(4.0); 3], [half::f16::from_f32(0.5); 3]];
+        let (img, light) = Light::from_samples(2, 1, px);
+        assert_eq!(img.px[0], [255; 3]);
+        assert!((light.px[0][0].to_f32() - 4.0).abs() < 1e-3);
+        assert_eq!(light.above_white(), 0.5);
+        // Doubling the light: the highlight goes to 8, still shown at white.
+        let (img2, l2) = light.map(2, 1, |p| p.map(|v| v * 2.0));
+        assert!((l2.px[0][0].to_f32() - 8.0).abs() < 1e-2);
+        assert_eq!(img2.px[0], [255; 3]);
+        assert!(img2.px[1][0] > img.px[1][0]);
+    }
+
+    /// An 8-bit edit keeps the light it left alone.
+    #[test]
+    fn an_8_bit_edit_keeps_the_light_it_left_alone() {
+        let px = vec![[half::f16::from_f32(3.0); 3], [half::f16::from_f32(0.2); 3]];
+        let (img, light) = Light::from_samples(2, 1, px);
+        let mut new = img.clone();
+        new.px[1] = [10, 10, 10];
+        let after = light.after_edit(&img, &new).unwrap();
+        assert!((after.px[0][0].to_f32() - 3.0).abs() < 1e-3);
+        assert!(after.px[1][0].to_f32() < 0.01);
+        assert!(after.matches(&new));
+    }
+
+    /// 16 bits made light and back are within a step.
+    #[test]
+    fn sixteen_bits_survive_the_light() {
+        let v: Vec<Rgb16> = (0..4096u32)
+            .map(|i| [(i * 16) as u16, 65535 - i as u16, 32768])
+            .collect();
+        let (img, deep) = Deep::from_u16(64, 64, &v);
+        let light = Light::from_deep(&img, &deep);
+        let back = light.to_u16();
+        for (a, b) in v.iter().zip(&back) {
+            for c in 0..3 {
+                // A half float keeps about 11 bits of mantissa.
+                assert!((a[c] as i32 - b[c] as i32).abs() <= 40, "{a:?} {b:?}");
+            }
+        }
     }
 }
