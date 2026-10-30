@@ -7,6 +7,7 @@
 //! median-like filter.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_each_heavy;
 use crate::ops::fx::enhance_b::common::clip_roi;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -88,7 +89,10 @@ pub fn demoire(src: &Image, roi: Rect, params: &DemoireParams) -> Image {
     let (hx, hy) = (cx / 2, cy / 2);
     let x_lo = roi.x as i64;
     let x_hi = (roi.x + roi.w) as i64; // exclusive
-    for y in roi.y..roi.y + roi.h {
+    // Every row is independent: the rows are computed in parallel.
+    let mut done: Vec<Vec<[u8; 3]>> = vec![Vec::new(); roi.h];
+    par_each_heavy(&mut done, |k, line| {
+        let y = roi.y + k;
         let r0 = (y as i64 - hy).max(0);
         let r1 = (y as i64 - hy + cy).min(src.h as i64);
         let rows: Vec<&[[u8; 3]]> = (r0..r1).map(|r| src.row(r as usize)).collect();
@@ -119,7 +123,7 @@ pub fn demoire(src: &Image, roi: Rect, params: &DemoireParams) -> Image {
         for col in first.max(x_lo)..(first + cx).min(x_hi) {
             add(&mut hist, &mut n, col, true);
         }
-        let dst = out.row_mut(y);
+        let mut dst = vec![[0u8; 3]; roi.w];
         for x in x_lo..x_hi {
             if x > x_lo {
                 add(&mut hist, &mut n, x - hx - 1, false);
@@ -129,8 +133,12 @@ pub fn demoire(src: &Image, roi: Rect, params: &DemoireParams) -> Image {
             for c in 0..3 {
                 px[c] = trimmed_mean(&hist[c], n, percent);
             }
-            dst[x as usize] = px;
+            dst[(x - x_lo) as usize] = px;
         }
+        *line = dst;
+    });
+    for (k, line) in done.into_iter().enumerate() {
+        out.row_mut(roi.y + k)[roi.x..roi.x + roi.w].copy_from_slice(&line);
     }
     out
 }

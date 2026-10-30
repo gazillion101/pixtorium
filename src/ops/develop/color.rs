@@ -71,6 +71,18 @@ pub fn par_each<T: Send>(data: &mut [T], f: impl Fn(usize, &mut T) + Sync + Send
     data.iter_mut().enumerate().for_each(|(i, v)| f(i, v));
 }
 
+/// Runs `f(index, item)` over `data` with every item its own task, for a few
+/// heavy items (the rows of a picture) rather than many light ones.
+pub fn par_each_heavy<T: Send>(data: &mut [T], f: impl Fn(usize, &mut T) + Sync + Send) {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use rayon::prelude::*;
+        data.par_iter_mut().enumerate().for_each(|(i, v)| f(i, v));
+    }
+    #[cfg(target_arch = "wasm32")]
+    data.iter_mut().enumerate().for_each(|(i, v)| f(i, v));
+}
+
 /// Linear-light RGB of a region, one plane per channel.
 pub struct Planes {
     pub w: usize,
