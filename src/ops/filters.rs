@@ -17,6 +17,7 @@
 //!   documented for each op.
 
 use crate::core::{Image, Rect, Rgb};
+use crate::ops::develop::color::{par_each, par_fill};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 
@@ -224,9 +225,10 @@ pub fn gaussian_blur(src: &Image, roi: Rect, sigma: f32) -> Image {
     if w == 0 || h == 0 || roi.w == 0 || roi.h == 0 {
         return out;
     }
-    let planes: Vec<Vec<f32>> = (0..3)
-        .map(|c| src.px.iter().map(|p| p[c] as f32).collect())
-        .collect();
+    let mut planes: Vec<Vec<f32>> = vec![vec![0f32; w * h]; 3];
+    for (c, plane) in planes.iter_mut().enumerate() {
+        par_each(plane, |i, v| *v = src.px[i][c] as f32);
+    }
     #[cfg(not(target_arch = "wasm32"))]
     let each = planes.par_iter();
     #[cfg(target_arch = "wasm32")]
@@ -296,12 +298,12 @@ pub fn gaussian_blur(src: &Image, roi: Rect, sigma: f32) -> Image {
             }
         })
         .collect();
-    for y in roi.y..roi.y + roi.h {
-        for x in roi.x..roi.x + roi.w {
-            let i = y * w + x;
-            out.px[i] = std::array::from_fn(|c| blurred[c][i].round().clamp(0.0, 255.0) as u8);
-        }
-    }
+    par_fill(&mut out, roi, |x, y| {
+        let i = (roi.y + y) * w + roi.x + x;
+        Some(std::array::from_fn(|c| {
+            blurred[c][i].round().clamp(0.0, 255.0) as u8
+        }))
+    });
     out
 }
 

@@ -41,20 +41,36 @@ fn box_rows(src: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     out
 }
 
-/// `src` (w × h) transposed (h × w), in cache-sized tiles.
-fn transpose(src: &[f32], w: usize, h: usize) -> Vec<f32> {
-    const T: usize = 64;
+/// Vertical box mean of each column: blocks of rows are worked on in
+/// parallel, each running its sums down the rows (a row of sums at a
+/// time, so the memory is read in order); a block starts from the
+/// rows around its first row, which is cheap while a block is much taller
+/// than the radius.
+fn box_cols(src: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     let mut out = vec![0f32; w * h];
-    // Each band of T output rows (= T source columns) is one task.
-    rows(&mut out, h * T, |band, chunk| {
-        let x0 = band * T;
-        let xs = chunk.len() / h;
-        for y0 in (0..h).step_by(T) {
-            for y in y0..(y0 + T).min(h) {
-                let row = &src[y * w + x0..y * w + x0 + xs];
-                for (dx, v) in row.iter().enumerate() {
-                    chunk[dx * h + y] = *v;
+    let block = (4 * r).max(64);
+    rows(&mut out, w * block, |k, chunk| {
+        let y0 = k * block;
+        let y1 = y0 + chunk.len() / w;
+        let mut acc = vec![0f64; w];
+        let (mut lo, mut hi) = (y0.saturating_sub(r), y0.saturating_sub(r)); // window [lo, hi)
+        for y in y0..y1 {
+            let (a, b) = (y.saturating_sub(r), (y + r + 1).min(h));
+            while hi < b {
+                for (s, v) in acc.iter_mut().zip(&src[hi * w..(hi + 1) * w]) {
+                    *s += *v as f64;
                 }
+                hi += 1;
+            }
+            while lo < a {
+                for (s, v) in acc.iter_mut().zip(&src[lo * w..(lo + 1) * w]) {
+                    *s -= *v as f64;
+                }
+                lo += 1;
+            }
+            let n = (b - a) as f64;
+            for (o, s) in chunk[(y - y0) * w..(y - y0 + 1) * w].iter_mut().zip(&acc) {
+                *o = (*s / n) as f32;
             }
         }
     });
@@ -67,10 +83,7 @@ pub fn box_mean(src: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     if w == 0 || h == 0 {
         return Vec::new();
     }
-    let horizontal = box_rows(src, w, h, r);
-    let t = transpose(&horizontal, w, h);
-    let vertical = box_rows(&t, h, w, r);
-    transpose(&vertical, h, w)
+    box_cols(&box_rows(src, w, h, r), w, h, r)
 }
 
 /// The guided filter of `p` guided by itself: smooths regions whose
@@ -319,6 +332,32 @@ pub fn refine_mask(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A picture taller than one block of rows, with radii on both sides of
+    /// the block height: the blocks join without a seam.
+    #[test]
+    fn box_mean_over_many_row_blocks_matches_brute_force() {
+        let (w, h) = (7, 410);
+        let src: Vec<f32> = (0..w * h).map(|i| ((i * 131) % 251) as f32).collect();
+        for r in [1usize, 5, 40, 90, 500] {
+            let fast = box_mean(&src, w, h, r);
+            for y in (0..h).step_by(7) {
+                for x in 0..w {
+                    let (mut s, mut n) = (0f64, 0f64);
+                    for yy in y.saturating_sub(r)..(y + r + 1).min(h) {
+                        for xx in x.saturating_sub(r)..(x + r + 1).min(w) {
+                            s += src[yy * w + xx] as f64;
+                            n += 1.0;
+                        }
+                    }
+                    assert!(
+                        (fast[y * w + x] as f64 - s / n).abs() < 1e-3,
+                        "r {r} at {x},{y}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn box_mean_of_a_constant_is_the_constant_and_matches_brute_force() {
