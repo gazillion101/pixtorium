@@ -3048,9 +3048,11 @@ issues closed).
   writes: dragging a slider moves no pixels through the processor, so the
   preview follows at the speed of the drag even on a large picture (owner,
   2026-10-30: "let's do GPU work in a branch").
-  - The operations the card takes, on one plain 8-bit layer with nothing
-    selected and the blend at Normal 100 %; everything else is made by the
-    processor as before:
+  - The operations the card takes, on one plain 8-bit layer, through a
+    selection if there is one, with the blend at Normal and any opacity (the
+    card mixes in whole numbers as the processor does, so the mix agrees
+    with it exactly); everything else (other blend modes, layers with masks
+    or transparency, 16-bit pictures) is made by the processor as before:
     - Blur (Gaussian): the card computes as the processor does (an exact
       kernel up to a radius of 6, three boxes beyond), so the two agree
       within three levels.

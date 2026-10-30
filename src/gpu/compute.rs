@@ -50,6 +50,7 @@ struct Pipes {
     to_packed: wgpu::ComputePipeline,
     to_texture: wgpu::ComputePipeline,
     apply_lut: wgpu::ComputePipeline,
+    blend: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
 }
@@ -60,6 +61,11 @@ pub struct Target {
     pub w: usize,
     pub h: usize,
     pub view: wgpu::TextureView,
+}
+
+/// A selection's coverage on the card: a byte for each pixel.
+pub struct GpuMask {
+    buf: wgpu::Buffer,
 }
 
 /// A picture on the card: RGB bytes packed one pixel to a 32-bit word.
@@ -80,6 +86,7 @@ struct P { w: u32, h: u32, r: i32, horizontal: u32 };
 @group(0) @binding(6) var<storage, read_write> packed_dst: array<u32>;
 @group(0) @binding(7) var lut: texture_3d<f32>;
 @group(0) @binding(8) var lut_sampler: sampler;
+@group(0) @binding(9) var<storage, read_write> mask: array<u32>;
 
 fn unpack(v: u32) -> vec4<f32> {
     return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), 0.0);
@@ -112,6 +119,30 @@ fn apply_lut(@builtin(global_invocation_id) id: vec3<u32>) {
     let uvw = (v / 5.0 + vec3<f32>(0.5)) / size;
     let c = textureSampleLevel(lut, lut_sampler, uvw, 0.0).xyz;
     let o = vec3<u32>(clamp(round(c * 255.0), vec3<f32>(0.0), vec3<f32>(255.0)));
+    packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
+}
+
+// A result put over the original as the processor does it, in whole
+// numbers: first at an opacity (r, in percent), then through a mask (a
+// byte a pixel) when `horizontal` is 1.
+@compute @workgroup_size(16, 16)
+fn blend(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let a = vec3<u32>(unpack(packed[i]).xyz);
+    let s = vec3<u32>(unpack(packed_dst[i]).xyz);
+    let op = u32(p.r);
+    let mixed = (a * (100u - op) + s * op + vec3<u32>(50u)) / 100u;
+    var m = 255u;
+    if (p.horizontal == 1u) {
+        m = (mask[i >> 2u] >> ((i & 3u) * 8u)) & 255u;
+    }
+    var o = mixed;
+    if (m == 0u) {
+        o = a;
+    } else if (m < 255u) {
+        o = (a * (255u - m) + mixed * m + vec3<u32>(127u)) / 255u;
+    }
     packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
 }
 
@@ -202,6 +233,7 @@ impl Compute {
             to_packed: pipe("to_packed"),
             to_texture: pipe("to_texture"),
             apply_lut: pipe("apply_lut"),
+            blend: pipe("blend"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
         };
@@ -334,6 +366,55 @@ impl Compute {
                 depth_or_array_layers: LATTICE as u32,
             },
         );
+    }
+
+    /// Puts a selection's coverage on the card.
+    pub fn upload_mask(&self, mask: &crate::core::Mask) -> GpuMask {
+        let mut bytes = mask.data.clone();
+        bytes.resize(bytes.len().div_ceil(4) * 4, 0);
+        let buf = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("selection"),
+                contents: &bytes,
+                usage: wgpu::BufferUsages::STORAGE,
+            });
+        GpuMask { buf }
+    }
+
+    /// Puts `processed` over `original` as the processor does: at `opacity`
+    /// percent (Normal blend), then through `mask` where there is one. The
+    /// result is made in place in `processed`.
+    pub fn blend(
+        &self,
+        original: &GpuImage,
+        processed: &GpuImage,
+        opacity: u32,
+        mask: Option<&GpuMask>,
+    ) {
+        let (w, h) = (original.w as u32, original.h as u32);
+        let p = self.params(w, h, opacity.min(100) as i32, mask.is_some());
+        let none;
+        let mask_buf = match mask {
+            Some(m) => &m.buf,
+            None => {
+                none = self.small(wgpu::BufferUsages::STORAGE, &[]);
+                &none
+            }
+        };
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        self.pass(
+            &mut enc,
+            &self.pipes.blend,
+            (w, h),
+            &[
+                (0, &p),
+                (4, &original.buf),
+                (6, &processed.buf),
+                (9, mask_buf),
+            ],
+        );
+        self.queue.submit([enc.finish()]);
     }
 
     /// The picture with every color replaced by the table's.
@@ -680,6 +761,60 @@ mod tests {
             let mean = diffs.iter().sum::<i32>() as f32 / diffs.len() as f32;
             let p99 = diffs[diffs.len() * 99 / 100];
             assert!(mean < 0.8 && p99 <= 4, "{name}: mean {mean}, 99th {p99}");
+        }
+    }
+
+    /// Opacity and a selection's coverage put a result over the picture
+    /// exactly as the processor's do, in whole numbers.
+    #[test]
+    fn blending_is_exactly_the_processors() {
+        use crate::core::Mask;
+        use crate::engine::blend::Mix;
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let (w, h) = (53, 31);
+        let (a, b) = (photo(w, h), {
+            let mut b = photo(w, h);
+            for (i, p) in b.px.iter_mut().enumerate() {
+                *p = [255 - p[0], p[1] / 2 + (i % 7) as u8, p[2] ^ 0x55];
+            }
+            b
+        });
+        let mut mask = Mask {
+            w,
+            h,
+            data: vec![0; w * h],
+        };
+        for (i, v) in mask.data.iter_mut().enumerate() {
+            *v = match i % 5 {
+                0 => 0,
+                1 => 255,
+                _ => (i * 37 % 256) as u8,
+            };
+        }
+        for opacity in [100u32, 63, 1] {
+            for masked in [false, true] {
+                let mut expect = Mix {
+                    mode: crate::engine::blend::BlendMode::Normal,
+                    opacity: opacity as u8,
+                }
+                .apply(&a, b.clone());
+                let mut full = a.clone();
+                if masked {
+                    crate::core::blend_through_mask(&mut full, &expect, &mask);
+                    expect = full;
+                }
+                let (ga, gb) = (gpu.upload(&a), gpu.upload(&b));
+                let gm = gpu.upload_mask(&mask);
+                gpu.blend(&ga, &gb, opacity, masked.then_some(&gm));
+                assert_eq!(
+                    gpu.download(&gb),
+                    expect,
+                    "opacity {opacity}, masked {masked}"
+                );
+            }
         }
     }
 }

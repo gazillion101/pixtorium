@@ -5,6 +5,7 @@
 //! does not take, the processor makes the preview as before.
 
 use crate::core::Image;
+use crate::core::Mask;
 use crate::engine::catalog::Operation;
 use crate::gpu::compute::{Compute, GpuImage, Target};
 use eframe::egui;
@@ -119,6 +120,7 @@ impl GpuPreview {
         (doc, version): (u64, u64),
         img: &Image,
         job: &Job,
+        (opacity, mask): (u32, Option<&Mask>),
         smooth: bool,
     ) -> Option<egui::TextureId> {
         if !self.compute.fits(img.w, img.h) {
@@ -141,6 +143,12 @@ impl GpuPreview {
                 self.compute.apply_colors(&resident.img)
             }
         };
+        // At an opacity, through the selection.
+        if opacity < 100 || mask.is_some() {
+            let mask = mask.map(|m| self.compute.upload_mask(m));
+            self.compute
+                .blend(&resident.img, &out, opacity, mask.as_ref());
+        }
         let filter = if smooth {
             wgpu::FilterMode::Linear
         } else {
@@ -195,11 +203,11 @@ impl super::App {
     /// true when it did (or already has) and nothing more is to be done,
     /// false when the processor must make it.
     pub(super) fn gpu_preview_step(&mut self, key: &str) -> bool {
-        use crate::engine::blend::Mix;
         if self.gpu.is_none() {
             return false;
         }
-        let plain = self.panel.mix == Mix::default() && self.selection().is_none();
+        let mix = self.panel.mix;
+        let plain = mix.mode == crate::engine::blend::BlendMode::Normal;
         let picture = self.docs.get(self.active).and_then(|d| {
             (plain && d.stack.is_simple() && d.stack.deep_mode() == Some(false)).then_some((
                 d.id,
@@ -220,9 +228,18 @@ impl super::App {
             (Some(super::Dialog::Catalog(op, params)), Some(_)) => GpuPreview::job(op, params),
             _ => None,
         };
+        let mask = self
+            .selection()
+            .map(|s| s.coverage(super::edge(self.tools.edge)));
         let made = match (&job, picture, self.gpu.as_mut(), self.docs.get(self.active)) {
             (Some(job), Some((doc, version, smooth)), Some(gpu), Some(d)) => gpu
-                .make((doc, version), &d.img, job, smooth)
+                .make(
+                    (doc, version),
+                    &d.img,
+                    job,
+                    (mix.opacity as u32, mask.as_ref()),
+                    smooth,
+                )
                 .map(|id| (id, doc, version, smooth)),
             _ => None,
         };
