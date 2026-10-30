@@ -75,7 +75,11 @@ fn wiped(w: usize, h: usize, n: usize, seed: u32) -> Vec<f32> {
             );
             for yy in y0..y1 {
                 for xx in x0..x1 {
-                    let d = ((xx as f32 - x).powi(2) + (yy as f32 - y).powi(2)).sqrt() / rr;
+                    let d2 = (xx as f32 - x).powi(2) + (yy as f32 - y).powi(2);
+                    if d2 >= rr * rr {
+                        continue;
+                    }
+                    let d = d2.sqrt() / rr;
                     let v = 1.0 - smooth(0.55, 1.0, d);
                     let c = &mut mask[yy * w + xx];
                     *c = c.max(v);

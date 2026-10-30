@@ -43,6 +43,7 @@ wasm-bindgen = "0.2"
 
 # The spec conformance tests run natively (they start the compiled oracle).
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+pprof = { version = "0.14", default-features = false }
 proptest = "1"
 # End-to-end tests of the real window, headless.
 egui_kittest = { version = "0.35", features = ["eframe"] }

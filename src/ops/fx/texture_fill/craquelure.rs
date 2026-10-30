@@ -48,14 +48,25 @@ pub(crate) fn unit(h: u32) -> f32 {
     (h & 0xff_ffff) as f32 / 16_777_216.0
 }
 
+/// The unit vector (sin, cos) of the angle a hash picks, in steps of 1/4096
+/// of a turn (a table, so that a pixel costs no trigonometry).
+fn direction(h: u32) -> (f32, f32) {
+    static TABLE: std::sync::OnceLock<Vec<(f32, f32)>> = std::sync::OnceLock::new();
+    let t = TABLE.get_or_init(|| {
+        (0..4096)
+            .map(|i| (i as f32 / 4096.0 * std::f32::consts::TAU).sin_cos())
+            .collect()
+    });
+    t[((h & 0xff_ffff) >> 12) as usize]
+}
+
 /// Gradient noise, about -0.7..0.7.
 pub(crate) fn noise(x: f32, y: f32, s: u32) -> f32 {
     let (ix, iy) = (x.floor(), y.floor());
     let (fx, fy) = (x - ix, y - iy);
     let (ix, iy) = (ix as i64, iy as i64);
     let g = |dx: i64, dy: i64| {
-        let a = unit(hash(ix + dx, iy + dy, s)) * std::f32::consts::TAU;
-        let (sa, ca) = a.sin_cos();
+        let (sa, ca) = direction(hash(ix + dx, iy + dy, s));
         ca * (fx - dx as f32) + sa * (fy - dy as f32)
     };
     let fade = |t: f32| t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
@@ -88,11 +99,18 @@ fn border(x: f32, y: f32, size: f32, s: u32) -> f32 {
             (j as f32 + 0.1 + 0.8 * unit(h.rotate_left(16) ^ 0x9e37_79b9)) * size,
         )
     };
+    // The feature points of the 5 x 5 cells around, computed once.
+    let mut pts = [(0.0f32, 0.0f32); 25];
+    for j in 0..5 {
+        for i in 0..5 {
+            pts[j * 5 + i] = point(cx + i as i64 - 2, cy + j as i64 - 2);
+        }
+    }
     let mut near = (0.0, 0.0);
     let mut best = f32::MAX;
-    for j in -1..=1 {
-        for i in -1..=1 {
-            let p = point(cx + i, cy + j);
+    for j in 1..=3 {
+        for i in 1..=3 {
+            let p = pts[j * 5 + i];
             let d = (p.0 - x).powi(2) + (p.1 - y).powi(2);
             if d < best {
                 best = d;
@@ -102,18 +120,15 @@ fn border(x: f32, y: f32, size: f32, s: u32) -> f32 {
     }
     // The distance to each bisector between the nearest point and another.
     let mut e = f32::MAX;
-    for j in -2..=2 {
-        for i in -2..=2 {
-            let p = point(cx + i, cy + j);
-            let (dx, dy) = (p.0 - near.0, p.1 - near.1);
-            let len = (dx * dx + dy * dy).sqrt();
-            if len < 1e-4 {
-                continue;
-            }
-            let (mx, my) = ((p.0 + near.0) / 2.0, (p.1 + near.1) / 2.0);
-            let d = ((mx - x) * dx + (my - y) * dy) / len;
-            e = e.min(d);
+    for p in pts {
+        let (dx, dy) = (p.0 - near.0, p.1 - near.1);
+        let len = (dx * dx + dy * dy).sqrt();
+        if len < 1e-4 {
+            continue;
         }
+        let (mx, my) = ((p.0 + near.0) / 2.0, (p.1 + near.1) / 2.0);
+        let d = ((mx - x) * dx + (my - y) * dy) / len;
+        e = e.min(d);
     }
     e.max(0.0)
 }

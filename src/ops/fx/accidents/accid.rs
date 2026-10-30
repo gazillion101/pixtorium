@@ -20,6 +20,7 @@
 //!
 //! Like every op here, the explosions only write inside `roi`.
 
+use crate::ops::develop::color::par_each;
 use crate::ops::fx::accidents::{Image, Rect, clip_roi, sample_bilinear, wa_from_roi, wa_to_roi};
 use crate::ops::fx::texture_fill::craquelure::{fbm, noise};
 
@@ -163,56 +164,63 @@ fn run(
         (sign * big_r as f32 * k.clamp(0.0, 1.5)) as i64
     };
 
-    // Rows in work-area order (bottom-up).
-    for yr in 0..h {
-        let dy = 16 * yr - 8 * h;
-        for xr in 0..w {
-            let dx = 16 * xr - 8 * w;
-            let t = muldiv(dy, w, h);
-            let (mut sx, mut sy) = (0, 0);
-            if t != 0 || dx != 0 {
-                let dist = ((t * t + dx * dx) as f64).sqrt() as i64;
-                let off = Some(reach((dy as f32).atan2(dx as f32), dist as f32));
-                match off {
-                    None => {
-                        sx = dx;
-                        sy = dy;
-                    }
-                    Some(off) => {
-                        let s = r0 + off;
-                        let k = if s > 0 { muldiv(dist, r0, s) } else { 0 };
-                        if k > 0 {
-                            sx = muldiv(dx, k, dist);
-                            sy = muldiv(dy, k, dist);
+    // Rows in work-area order (bottom-up); every pixel is independent.
+    let mut pixels = vec![wa.get(0, 0); (w * h) as usize];
+    par_each(&mut pixels, |i, slot| {
+        let (xr, yr) = (i as i64 % w, i as i64 / w);
+        {
+            let dy = 16 * yr - 8 * h;
+            {
+                let dx = 16 * xr - 8 * w;
+                let t = muldiv(dy, w, h);
+                let (mut sx, mut sy) = (0, 0);
+                if t != 0 || dx != 0 {
+                    let dist = ((t * t + dx * dx) as f64).sqrt() as i64;
+                    let off = Some(reach((dy as f32).atan2(dx as f32), dist as f32));
+                    match off {
+                        None => {
+                            sx = dx;
+                            sy = dy;
+                        }
+                        Some(off) => {
+                            let s = r0 + off;
+                            let k = if s > 0 { muldiv(dist, r0, s) } else { 0 };
+                            if k > 0 {
+                                sx = muldiv(dx, k, dist);
+                                sy = muldiv(dy, k, dist);
+                            }
                         }
                     }
                 }
+                sx += 8 * w + 8;
+                sy += 8 * h + 8;
+                // UX-213: a sample beyond the area is reflected back into it
+                // (leaving the pixel as it was would draw a hard box around the
+                // effect).
+                let reflect = |v: i64, n: i64| {
+                    let (lo, hi) = (8, 16 * n - 8);
+                    if hi <= lo {
+                        return lo;
+                    }
+                    let span = hi - lo;
+                    let m = (v - lo).rem_euclid(2 * span);
+                    lo + if m > span { 2 * span - m } else { m }
+                };
+                let (sx, sy) = (reflect(sx, w), reflect(sy, h));
+                let (xi, yi) = ((sx >> 4).min(w - 1), (sy >> 4).min(h - 1));
+                // The bilinear path drops the +8 centering offset (see
+                // `sample_bilinear`); keeping it would shift by half a pixel.
+                let px = if interpolate {
+                    sample_bilinear(&wa, sx - 8, sy - 8)
+                } else {
+                    wa.get(xi as usize, yi as usize)
+                };
+                *slot = px;
             }
-            sx += 8 * w + 8;
-            sy += 8 * h + 8;
-            // UX-213: a sample beyond the area is reflected back into it
-            // (leaving the pixel as it was would draw a hard box around the
-            // effect).
-            let reflect = |v: i64, n: i64| {
-                let (lo, hi) = (8, 16 * n - 8);
-                if hi <= lo {
-                    return lo;
-                }
-                let span = hi - lo;
-                let m = (v - lo).rem_euclid(2 * span);
-                lo + if m > span { 2 * span - m } else { m }
-            };
-            let (sx, sy) = (reflect(sx, w), reflect(sy, h));
-            let (xi, yi) = ((sx >> 4).min(w - 1), (sy >> 4).min(h - 1));
-            // The bilinear path drops the +8 centering offset (see
-            // `sample_bilinear`); keeping it would shift by half a pixel.
-            let px = if interpolate {
-                sample_bilinear(&wa, sx - 8, sy - 8)
-            } else {
-                wa.get(xi as usize, yi as usize)
-            };
-            res.set(xr as usize, yr as usize, px);
         }
+    });
+    for (i, px) in pixels.into_iter().enumerate() {
+        res.set(i % w as usize, i / w as usize, px);
     }
     wa_to_roi(&mut out, r, &res);
     out

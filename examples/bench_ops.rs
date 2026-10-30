@@ -27,7 +27,12 @@ fn photo(w: usize, h: usize) -> Image {
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let arg = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
+    let arg = |k: &str| {
+        a.iter()
+            .position(|x| x == k)
+            .and_then(|i| a.get(i + 1))
+            .cloned()
+    };
     let mp: f64 = arg("--mp").and_then(|v| v.parse().ok()).unwrap_or(2.0);
     let runs: usize = arg("--runs").and_then(|v| v.parse().ok()).unwrap_or(3);
     let only: Vec<String> = arg("--only")
@@ -36,12 +41,22 @@ fn main() {
     let w = ((mp * 1e6 * 1.5).sqrt()) as usize;
     let h = (w as f64 / 1.5) as usize;
     let img = photo(w, h);
-    println!("# {w} x {h} = {:.1} MP, {} threads", (w * h) as f64 / 1e6, rayon::current_num_threads());
+    println!(
+        "# {w} x {h} = {:.1} MP, {} threads",
+        (w * h) as f64 / 1e6,
+        rayon::current_num_threads()
+    );
     for op in catalog::all() {
         if op.reach != Reach::Pixels
             || (!only.is_empty() && !only.iter().any(|n| n == op.name))
-            || op.params.iter().any(|p| matches!(p.kind, Kind::Image | Kind::Points { .. }))
-            || matches!(op.name, "denoise" | "upscale" | "remove_object" | "heal" | "lens_blur")
+            || op
+                .params
+                .iter()
+                .any(|p| matches!(p.kind, Kind::Image | Kind::Points { .. }))
+            || matches!(
+                op.name,
+                "denoise" | "upscale" | "remove_object" | "heal" | "lens_blur"
+            )
         {
             continue;
         }
@@ -59,8 +74,17 @@ fn main() {
             }
         }
         match failed {
-            Some(e) => println!("{}\tERR\t{}", op.name, e.chars().take(40).collect::<String>()),
-            None => println!("{}\t{:.1}\t{:.1}", op.name, best, best * 1e6 / (w * h) as f64),
+            Some(e) => println!(
+                "{}\tERR\t{}",
+                op.name,
+                e.chars().take(40).collect::<String>()
+            ),
+            None => println!(
+                "{}\t{:.1}\t{:.1}",
+                op.name,
+                best,
+                best * 1e6 / (w * h) as f64
+            ),
         }
     }
 }

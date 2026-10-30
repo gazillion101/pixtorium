@@ -54,13 +54,28 @@ fn fingerprint(img: &Image) -> u64 {
 /// and the ones that do nothing at their defaults, changed.
 fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
     let extra: [(&str, Value); 16] = [
-        ("brightness_contrast", json!({"brightness": 20, "contrast": 30, "saturation": 10})),
-        ("levels", json!({"in_black": 20, "in_white": 230, "gamma": 1.3})),
-        ("light", json!({"exposure": 0.5, "highlights": -40, "shadows": 40, "contrast": 20})),
+        (
+            "brightness_contrast",
+            json!({"brightness": 20, "contrast": 30, "saturation": 10}),
+        ),
+        (
+            "levels",
+            json!({"in_black": 20, "in_white": 230, "gamma": 1.3}),
+        ),
+        (
+            "light",
+            json!({"exposure": 0.5, "highlights": -40, "shadows": 40, "contrast": 20}),
+        ),
         ("hue_saturation", json!({"hue": 20, "saturation": 30})),
         ("vibrance", json!({"vibrance": 40})),
-        ("white_balance", json!({"method": "manual", "temperature": 20, "tint": 10})),
-        ("color_balance", json!({"shadows_red": 20, "highlights_blue": -20})),
+        (
+            "white_balance",
+            json!({"method": "manual", "temperature": 20, "tint": 10}),
+        ),
+        (
+            "color_balance",
+            json!({"shadows_red": 20, "highlights_blue": -20}),
+        ),
         ("clarity", json!({"amount": 40})),
         ("grain", json!({"amount": 30})),
         ("vignette", json!({"amount": 40})),
@@ -73,8 +88,14 @@ fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
     ];
     let mut v = Vec::new();
     for op in catalog::all() {
-        if op.params.iter().any(|p| matches!(p.kind, Kind::Image | Kind::Points { .. }))
-            || matches!(op.name, "denoise" | "upscale" | "remove_object" | "heal" | "lens_blur")
+        if op
+            .params
+            .iter()
+            .any(|p| matches!(p.kind, Kind::Image | Kind::Points { .. }))
+            || matches!(
+                op.name,
+                "denoise" | "upscale" | "remove_object" | "heal" | "lens_blur"
+            )
         {
             continue;
         }
@@ -99,7 +120,10 @@ fn every_operation_gives_the_same_picture() {
     for (label, op, params) in cases() {
         match catalog::run(op, &params, &img, None, &catalog::Images::new()) {
             Ok(out) => got.push(format!("{label}\t{:016x}", fingerprint(&out))),
-            Err(e) => got.push(format!("{label}\terror: {}", e.chars().take(40).collect::<String>())),
+            Err(e) => got.push(format!(
+                "{label}\terror: {}",
+                e.chars().take(40).collect::<String>()
+            )),
         }
     }
     let text = got.join("\n") + "\n";
@@ -108,7 +132,8 @@ fn every_operation_gives_the_same_picture() {
         std::fs::write(&path, &text).unwrap();
         return;
     }
-    let want = std::fs::read_to_string(&path).expect("tests/golden_ops.txt (PIXTORIUM_UPDATE_GOLDEN=1)");
+    let want =
+        std::fs::read_to_string(&path).expect("tests/golden_ops.txt (PIXTORIUM_UPDATE_GOLDEN=1)");
     let (w, g): (Vec<&str>, Vec<&str>) = (want.lines().collect(), text.lines().collect());
     let mut changed = Vec::new();
     for line in &g {
@@ -116,5 +141,8 @@ fn every_operation_gives_the_same_picture() {
             changed.push(line.split('\t').next().unwrap_or(line).to_string());
         }
     }
-    assert!(changed.is_empty() && w.len() == g.len(), "output changed: {changed:?}");
+    assert!(
+        changed.is_empty() && w.len() == g.len(),
+        "output changed: {changed:?}"
+    );
 }

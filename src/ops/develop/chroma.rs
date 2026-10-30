@@ -199,6 +199,15 @@ pub fn reduce_color_noise(
     let sigma_s = (radius as f32 / 2.0).max(0.5);
     let sl = 0.03 + 0.12 * (1.0 - protect);
     let sc = 0.04 + 0.20 * (1.0 - protect);
+    let side = (2 * reach + 1) as usize;
+    // The distance weight of each offset, the same for every pixel.
+    let near: Vec<f32> = (0..side * side)
+        .map(|k| {
+            let (dx, dy) = ((k % side) as isize - reach, (k / side) as isize - reach);
+            let d2 = ((dx * step) * (dx * step) + (dy * step) * (dy * step)) as f32;
+            (-(d2 / (2.0 * sigma_s * sigma_s))).exp()
+        })
+        .collect();
     let mut out = vec![[0f32; 3]; w * h];
     par_each(&mut out, |i, o| {
         let (x, y) = ((i % w) as isize, (i / w) as isize);
@@ -215,11 +224,11 @@ pub fn reduce_color_noise(
                     continue;
                 }
                 let n = lab[yy as usize * w + xx as usize];
-                let d2 = ((dx * step) * (dx * step) + (dy * step) * (dy * step)) as f32;
                 let dl = (n[0] - c[0]) / sl;
                 let da = (n[1] - c[1]) / sc;
                 let db = (n[2] - c[2]) / sc;
-                let wt = (-(d2 / (2.0 * sigma_s * sigma_s)) - dl * dl - (da * da + db * db)).exp();
+                let wt = near[((dy + reach) as usize) * side + (dx + reach) as usize]
+                    * (-(dl * dl) - (da * da + db * db)).exp();
                 sa += wt * n[1];
                 sb += wt * n[2];
                 sw += wt;
