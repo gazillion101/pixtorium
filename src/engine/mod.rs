@@ -197,6 +197,19 @@ impl Document {
         Ok(Some(label))
     }
 
+    /// F-4: Convert to sRGB, one History step; its label, or `None` when
+    /// the picture is sRGB already.
+    pub fn to_srgb(&mut self) -> Option<String> {
+        self.stack.profile.as_ref()?;
+        let label = crate::i18n::n_("Convert to sRGB").to_string();
+        let before = self.snapshot(&label);
+        self.stack = self.stack.in_srgb().into_owned();
+        self.record(before);
+        self.history.push(label.clone());
+        self.dirty = true;
+        Some(label)
+    }
+
     /// Steps that can be redone, next first.
     pub fn undone(&self) -> Vec<String> {
         self.redo.iter().rev().map(|s| s.label.clone()).collect()

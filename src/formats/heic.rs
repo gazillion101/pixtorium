@@ -54,6 +54,17 @@ pub fn decode(bytes: &[u8]) -> Result<DynamicImage> {
     )
 }
 
+/// The picture's embedded color profile, from its headers alone.
+pub fn profile(bytes: &[u8]) -> Option<Vec<u8>> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut dec = HeifDecoder::new(ZCursor::new(bytes));
+        dec.decode_headers().ok()?;
+        dec.icc_data().map(|p| p.to_vec())
+    }))
+    .ok()
+    .flatten()
+}
+
 fn decode_inner(bytes: &[u8]) -> Result<DynamicImage> {
     let bad = |what: &str, e: &dyn std::fmt::Debug| {
         Error::Corrupt(format!("HEIC picture: {what} ({e:?})"))
@@ -100,8 +111,12 @@ fn decode_inner(bytes: &[u8]) -> Result<DynamicImage> {
             )));
         }
     };
-    // A phone's Display P3 (or other) profile is converted to sRGB (F-4).
-    let to_srgb = dec.icc_data().and_then(|p| icc::ToSrgb::from_profile(p));
+    // A phone's Display P3 (or other) profile is converted to sRGB unless
+    // the picture keeps it (F-4).
+    let to_srgb = dec
+        .icc_data()
+        .filter(|_| icc::converts())
+        .and_then(|p| icc::ToSrgb::from_profile(p));
     Ok(match to_srgb {
         Some(t) => t.apply(img),
         None => img,

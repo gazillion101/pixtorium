@@ -6,7 +6,7 @@ pub mod descriptor;
 mod eps;
 pub mod gainmap;
 mod heic;
-mod icc;
+pub mod icc;
 pub mod metadata;
 pub mod ora;
 mod pcx;
@@ -383,7 +383,7 @@ fn decode(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImage> {
 /// the file name) is the fallback.
 fn decode_plain(bytes: &[u8], hint: Option<Format>) -> Result<image::DynamicImage> {
     let (mut img, to_srgb) = decode_parts(bytes, hint)?;
-    if let Some(t) = to_srgb {
+    if let Some(t) = to_srgb.filter(|_| icc::converts()) {
         img = t.apply(img);
     }
     Ok(img)
@@ -571,7 +571,7 @@ pub fn load_deep(
         let rgb = img.into_rgb16();
         (rgb.pixels().map(|p| p.0).collect(), Vec::new())
     };
-    if let Some(t) = to_srgb {
+    if let Some(t) = to_srgb.filter(|_| icc::converts()) {
         for p in &mut samples {
             *p = t.pixel16(*p);
         }
@@ -991,10 +991,43 @@ pub fn cut_short(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
+/// F-4: the file's embedded profile when it is a wide one the picture keeps
+/// (an RGB matrix/curve profile that is not sRGB).
+pub fn wide_profile(bytes: &[u8], hint: Option<Format>) -> Option<Vec<u8>> {
+    let p = if heic::is_heic(bytes) {
+        heic::profile(bytes)
+    } else {
+        let fmt = image::guess_format(bytes)
+            .ok()
+            .or_else(|| hint.and_then(Format::image_format))?;
+        let reader = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt);
+        let mut decoder = reader.into_decoder().ok()?;
+        image::ImageDecoder::icc_profile(&mut decoder)
+            .ok()
+            .flatten()
+            .or_else(|| {
+                (fmt == image::ImageFormat::Tiff)
+                    .then(|| icc::tiff_profile(bytes))
+                    .flatten()
+            })
+    }?;
+    icc::is_wide(&p).then_some(p)
+}
+
 fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine::layers::Stack> {
     if ora::is_ora(bytes) {
         return ora::decode(bytes);
     }
+    // F-4: a wide-gamut picture keeps its numbers and its profile.
+    if let Some(p) = wide_profile(bytes, hint) {
+        let mut s = icc::keeping(|| open_plain_stack(bytes, hint))?;
+        s.profile = Some(std::sync::Arc::new(p));
+        return Ok(s);
+    }
+    open_plain_stack(bytes, hint)
+}
+
+fn open_plain_stack(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine::layers::Stack> {
     // A picture with transparent parts opens as a layer with them (as in
     // Photoshop), so a cut-out stays cut out.
     let (img, alpha, deep) = match load_deep(bytes, hint)? {
@@ -1330,6 +1363,20 @@ pub fn export_marked(
     mark: Option<&crate::watermark::Watermark>,
     fit: Option<(usize, usize)>,
 ) -> Result<Vec<u8>> {
+    // F-4: as encode_stack.
+    if stack.profile.is_some() {
+        if !icc::embeds(e.format) {
+            return export_marked(&stack.in_srgb(), e, mark, fit);
+        }
+        let profile = stack.profile.clone().expect("checked");
+        let mut plain = stack.clone();
+        plain.profile = None;
+        return Ok(icc::embed(
+            export_marked(&plain, e, mark, fit)?,
+            e.format,
+            &profile,
+        ));
+    }
     // UX-300: the layers one after the other, when asked and there are some.
     if e.frame_ms > 0
         && matches!(e.format, Format::Gif | Format::WebP)
@@ -1525,6 +1572,17 @@ fn encode_stack_16(
 /// The visible result in `format`: with transparency where the format
 /// keeps it and the picture has any, else over white.
 pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Result<Vec<u8>> {
+    // F-4: a format that carries the profile keeps the numbers and the
+    // profile; any other gets the picture in sRGB.
+    if stack.profile.is_some() {
+        if !icc::embeds(format) {
+            return encode_stack(&stack.in_srgb(), format);
+        }
+        let profile = stack.profile.clone().expect("checked");
+        let mut plain = stack.clone();
+        plain.profile = None;
+        return Ok(icc::embed(encode_stack(&plain, format)?, format, &profile));
+    }
     // L-113: a stack with a 16-bit layer is written at 16 bits where the
     // format has them.
     if let Some(bytes) = encode_stack_16(stack, format)? {

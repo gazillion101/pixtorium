@@ -702,7 +702,10 @@ impl Doc {
         {
             l.visible = false;
         }
-        st.display(Some(&self.img)).get(x, y)
+        let mut px = st.display(Some(&self.img)).get(x, y);
+        // F-4: as the screen shows it.
+        self.for_screen(&mut px);
+        px
     }
 
     /// Draws the picture without `layer` (or with all layers again).
@@ -761,9 +764,28 @@ impl Doc {
         }
     }
 
+    /// F-4: Image › Color profile › Convert to sRGB: every layer converted,
+    /// the profile dropped, one History step; its label, or `None` when the
+    /// picture is sRGB already.
+    pub fn to_srgb(&mut self) -> Option<String> {
+        self.stack.profile.as_ref()?;
+        let label = crate::i18n::n_("Convert to sRGB");
+        let converted = self.current_stack().in_srgb().into_owned();
+        self.set_stack_recorded(label, converted);
+        Some(label.to_string())
+    }
+
     /// Replaces the stack (after a job that changed every layer).
-    pub fn set_stack(&mut self, stack: Stack) {
+    pub fn set_stack(&mut self, mut stack: Stack) {
         let resized = (stack.w, stack.h) != (self.stack.w, self.stack.h);
+        // The picture's own details and color space (F-13, F-4) stay with
+        // it: a job's stack comes back without them.
+        if stack.profile.is_none() {
+            stack.profile = self.stack.profile.clone();
+        }
+        if stack.metadata.is_empty() {
+            stack.metadata = std::mem::take(&mut self.stack.metadata);
+        }
         self.stack = stack;
         self.sync_in();
         self.after_replace();
@@ -970,7 +992,10 @@ impl Doc {
 
     pub fn set_image(&mut self, img: Image) {
         if (img.w, img.h) != (self.stack.w, self.stack.h) {
-            self.stack = crate::i18n::as_person(|| Stack::new(img.clone()));
+            let mut fresh = crate::i18n::as_person(|| Stack::new(img.clone()));
+            fresh.profile = self.stack.profile.clone();
+            fresh.metadata = std::mem::take(&mut self.stack.metadata);
+            self.stack = fresh;
             self.fit_pending = true;
         }
         if img != self.img {
@@ -1091,7 +1116,17 @@ impl Doc {
             self.stale = false;
             self.tex_mip = mip;
             self.dirty = None;
-        } else if let (Some(r), Some(t)) = (self.dirty.take(), &mut self.tex) {
+        } else if let (Some(r), true) = (self.dirty.take(), self.tex.is_some()) {
+            let screen = self
+                .stack
+                .profile
+                .as_ref()
+                .and_then(crate::formats::icc::to_screen);
+            let for_screen = |raw: &mut [u8]| {
+                if let Some(t) = &screen {
+                    t.rgb_bytes(raw);
+                }
+            };
             let r = Rect {
                 w: r.w.min(self.img.w.saturating_sub(r.x)),
                 h: r.h.min(self.img.h.saturating_sub(r.y)),
@@ -1127,14 +1162,16 @@ impl Doc {
                     self.stack.display_region(Some(&self.img), a)
                 };
                 let small = reduce_by(&part, mip);
-                let raw: Vec<u8> = small.px.iter().flatten().copied().collect();
+                let mut raw: Vec<u8> = small.px.iter().flatten().copied().collect();
+                for_screen(&mut raw);
+                let t = self.tex.as_mut().unwrap();
                 t.set_partial(
                     [a.x / mip, a.y / mip],
                     ColorImage::from_rgb([small.w, small.h], &raw),
                     opts,
                 );
             } else if !r.is_empty() {
-                let raw: Vec<u8> = if simple() {
+                let mut raw: Vec<u8> = if simple() {
                     (r.y..r.y + r.h)
                         .flat_map(|y| self.img.row(y)[r.x..r.x + r.w].iter().flatten().copied())
                         .collect()
@@ -1143,6 +1180,8 @@ impl Doc {
                     let part = self.stack.display_region(Some(&self.img), r);
                     part.px.iter().flatten().copied().collect()
                 };
+                for_screen(&mut raw);
+                let t = self.tex.as_mut().unwrap();
                 t.set_partial([r.x, r.y], ColorImage::from_rgb([r.w, r.h], &raw), opts);
             }
         }
@@ -1185,8 +1224,35 @@ impl Doc {
             img
         };
         let img = for_texture(img, max_side);
-        let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+        let mut raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+        self.for_screen(&mut raw);
         ColorImage::from_rgb([img.w, img.h], &raw)
+    }
+
+    /// F-4: RGB bytes of this picture converted for the screen (sRGB), when
+    /// the picture is in another color space.
+    pub fn for_screen(&self, raw: &mut [u8]) {
+        if let Some(t) = self
+            .stack
+            .profile
+            .as_ref()
+            .and_then(crate::formats::icc::to_screen)
+        {
+            t.rgb_bytes(raw);
+        }
+    }
+
+    /// [`Doc::for_screen`] for a picture.
+    pub fn image_for_screen<'a>(&self, img: &'a Image) -> std::borrow::Cow<'a, Image> {
+        match self
+            .stack
+            .profile
+            .as_ref()
+            .and_then(crate::formats::icc::to_screen)
+        {
+            Some(t) => std::borrow::Cow::Owned(t.image(img)),
+            None => std::borrow::Cow::Borrowed(img),
+        }
     }
 
     /// UX-99: the texture for the second view at `zoom`: the main view's

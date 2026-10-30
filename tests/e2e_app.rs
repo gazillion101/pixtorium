@@ -278,6 +278,66 @@ fn an_hdr_photo_says_its_hdr_part_is_not_kept() {
     );
 }
 
+/// F-4: a Display P3 photo keeps its colors: its numbers are as stored
+/// (the pixel readout), it is shown converted to sRGB, Image › Color
+/// profile names its space, and Convert to sRGB is one History step that
+/// Undo takes back.
+#[test]
+fn a_display_p3_photo_keeps_its_colors() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "[ONBOARDING]\nDONE=1\n").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let p3 = dir.path().join("IMG_P3.HEIC");
+    std::fs::write(&p3, include_bytes!("data/blocks-p3.heic")).unwrap();
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![p3], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(8);
+    // Somewhere saturated: the numbers and what the screen shows differ.
+    let (w, h) = {
+        let o = r.h.state().observe();
+        (o.tabs[0].1, o.tabs[0].2)
+    };
+    let differs = (0..h).step_by(4).any(|y| {
+        (0..w).step_by(4).any(|x| {
+            let stored = r.h.state().pixel(x, y).unwrap();
+            let shown = r.h.state().shown_pixel_for_test(x, y).unwrap();
+            stored.iter().zip(shown).any(|(a, b)| a.abs_diff(b) > 6)
+        })
+    });
+    assert!(differs, "shown converted to sRGB");
+    r.h.get_by_label("Image").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Color profile").click();
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label_contains("This picture: sRGB").is_none());
+    assert!(r.h.query_by_label_contains("This picture:").is_some());
+    r.h.get_by_label("Convert to sRGB").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Convert to sRGB"),
+        "{o:?}"
+    );
+    // Now the numbers are what is shown.
+    let same = (0..h).step_by(4).all(|y| {
+        (0..w)
+            .step_by(4)
+            .all(|x| r.h.state().pixel(x, y) == r.h.state().shown_pixel_for_test(x, y))
+    });
+    assert!(same);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-73: the model download offer is modal, and Esc closes it.
 #[test]
 fn the_model_download_offer_is_modal() {

@@ -232,6 +232,14 @@ impl EditDoc for UiDoc<'_> {
         self.d.current_stack()
     }
 
+    fn profile_name(&self) -> Option<String> {
+        self.d.stack.profile_name()
+    }
+
+    fn to_srgb(&mut self) -> Option<String> {
+        self.d.to_srgb()
+    }
+
     fn layer(&mut self, cmd: &LayerCmd) -> Result<Option<String>, String> {
         let sel = self.selection();
         self.d.layer_command(cmd, sel.as_ref())

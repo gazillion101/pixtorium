@@ -291,11 +291,11 @@ impl super::App {
         let mix = self.panel.mix;
         let plain = mix.mode == crate::engine::blend::BlendMode::Normal;
         let picture = self.docs.get(self.active).and_then(|d| {
-            (plain && d.stack.is_simple() && d.stack.deep_mode() == Some(false)).then_some((
-                d.id,
-                d.version,
-                d.zoom < 1.0,
-            ))
+            (plain
+                && d.stack.is_simple()
+                && d.stack.deep_mode() == Some(false)
+                && d.stack.profile.is_none())
+            .then_some((d.id, d.version, d.zoom < 1.0))
         });
         // The preview on the card is already what these settings make.
         if let Some((doc, version, smooth)) = picture

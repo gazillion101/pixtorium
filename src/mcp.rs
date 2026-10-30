@@ -582,8 +582,15 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 })
                 .collect();
             Ok(vec![text(
-                &serde_json::to_string_pretty(&json!({"image": id, "layers_bottom_first": list}))
-                    .unwrap_or_default(),
+                &serde_json::to_string_pretty(&{
+                    let mut v = json!({"image": id, "layers_bottom_first": list});
+                    // F-4: the color space, when it is not sRGB.
+                    if let Some(p) = d.profile_name() {
+                        v["profile"] = p.into();
+                    }
+                    v
+                })
+                .unwrap_or_default(),
             )])
         }
         "looks" => {
@@ -844,6 +851,15 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     Some(16) => C::SetBits(true),
                     _ => return Err("set_depth: give `bits`, 8 or 16".into()),
                 },
+                // F-4: Image › Color profile › Convert to sRGB (a picture
+                // operation, not a layer one).
+                "convert_to_srgb" => {
+                    let done = d.to_srgb();
+                    return Ok(vec![text(&match done {
+                        Some(label) => format!("{label}: every layer is sRGB now."),
+                        None => "The picture is sRGB already.".into(),
+                    })]);
+                }
                 "move_up" => C::MoveUp,
                 "move_down" => C::MoveDown,
                 "merge_down" => C::MergeDown,
@@ -2637,10 +2653,10 @@ fn all_tools() -> Vec<Value> {
                    "name": {"type": "string", "description": "The look (apply, save, delete)"},
                    "strength": {"type": "integer", "minimum": 0, "maximum": 100, "description": "apply, built-in looks: how strongly, %"}},
                    "required": ["action"]}}),
-        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); transform (the active layer scaled by `scale`, or `scale_x` and `scale_y`, turned by `degrees` counter-clockwise and moved by `dx`, `dy`, about its content's center, resampled once; with a selection on a pixel layer only the selected pixels, leaving a hole, and the selection follows them; text stays editable under a move or a proportional scale and becomes pixels under a turn or a free scale; refused by the position lock, and by the pixels lock unless it only moves); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed), set_depth (`bits` 8 or 16: Image › Mode, the bits per channel of every pixel layer; a 16-bit layer keeps its precision through operations and is saved as 16-bit PNG or TIFF; layers lists `bits` for pixel layers). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. These are history steps, except select/show/hide/lock/unlock/fold.",
+        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); transform (the active layer scaled by `scale`, or `scale_x` and `scale_y`, turned by `degrees` counter-clockwise and moved by `dx`, `dy`, about its content's center, resampled once; with a selection on a pixel layer only the selected pixels, leaving a hole, and the selection follows them; text stays editable under a move or a proportional scale and becomes pixels under a turn or a free scale; refused by the position lock, and by the pixels lock unless it only moves); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed), set_depth (`bits` 8 or 16: Image › Mode, the bits per channel of every pixel layer; a 16-bit layer keeps its precision through operations and is saved as 16-bit PNG or TIFF; layers lists `bits` for pixel layers), convert_to_srgb (a picture kept in its own wide color space, as a phone's Display P3 photo is (`layers` gives its `profile`), converted to sRGB: every pixel layer, the profile dropped). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. These are history steps, except select/show/hide/lock/unlock/fold.",
                "inputSchema": {"type": "object", "properties": {
                    "image": image,
-                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "transform", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "set_depth", "add_curves_file", "add_levels_file", "add_lightroom_file"]},
+                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "transform", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "set_depth", "convert_to_srgb", "add_curves_file", "add_levels_file", "add_lightroom_file"]},
                    "lock": {"type": "string", "enum": ["alpha", "pixels", "position", "all"], "description": "lock, unlock: which of the active layer's locks (default all)"},
                    "contents": {"type": "boolean", "description": "delete on a group: false keeps its layers (default true)"},
                    "index": {"type": "integer", "minimum": 0, "description": "Layer position from the bottom (select, show, hide)"},
@@ -2865,6 +2881,26 @@ mod tests {
     /// L-114: `layer set_depth` makes every pixel layer 16-bit or 8-bit;
     /// `layers` and `image_info` say which; a 16-bit layer keeps its bits
     /// through an operation and is saved as a 16-bit PNG.
+    /// F-4: `layers` names a wide-gamut picture's profile, and
+    /// `convert_to_srgb` converts it, once.
+    #[test]
+    fn a_wide_gamut_picture_is_named_and_converted() {
+        let mut s = Server::new();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p3.heic");
+        std::fs::write(&path, include_bytes!("../tests/data/blocks-p3.heic")).unwrap();
+        let r = tool(&mut s, "open_image", json!({"path": path}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let list: Value = serde_json::from_str(&said(&tool(&mut s, "layers", json!({})))).unwrap();
+        assert!(list["profile"].is_string(), "{list}");
+        let r = tool(&mut s, "layer", json!({"action": "convert_to_srgb"}));
+        assert!(said(&r).contains("sRGB now"), "{}", said(&r));
+        let list: Value = serde_json::from_str(&said(&tool(&mut s, "layers", json!({})))).unwrap();
+        assert!(list.get("profile").is_none(), "{list}");
+        let r = tool(&mut s, "layer", json!({"action": "convert_to_srgb"}));
+        assert!(said(&r).contains("sRGB already"), "{}", said(&r));
+    }
+
     #[test]
     fn set_depth_makes_layers_16_bit_and_they_are_saved_so() {
         let mut s = Server::new();

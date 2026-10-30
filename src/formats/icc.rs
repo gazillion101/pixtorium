@@ -1,10 +1,64 @@
 //! Embedded color profiles (docs/requirements/formats.md, F-4): a picture
-//! tagged Adobe RGB, Display P3 or another matrix/curve RGB profile is
-//! converted to sRGB when it is opened, the working space of the editor, so
-//! its colors look as they do in a color-managed viewer. Profiles built
-//! from lookup tables (some scanners, CMYK) are left as they are.
+//! tagged Adobe RGB, Display P3 or another matrix/curve RGB profile keeps
+//! its numbers and its profile when it is opened as a picture; it is
+//! converted to sRGB for the screen, and where a picture is read only to be
+//! used (placed, compared, shown to a model) it is converted when read.
+//! Profiles built from lookup tables (some scanners, CMYK) are left as they
+//! are.
 
 use image::DynamicImage;
+use std::cell::Cell;
+
+thread_local! {
+    /// Reading a picture to open it: its profile is kept, not applied.
+    static KEEP: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs `f` (a read of a picture) keeping the picture's own profile instead
+/// of converting its pixels to sRGB.
+pub fn keeping<T>(f: impl FnOnce() -> T) -> T {
+    let before = KEEP.with(|k| k.replace(true));
+    let out = f();
+    KEEP.with(|k| k.set(before));
+    out
+}
+
+/// Whether a read converts a picture to sRGB (not inside [`keeping`]).
+pub fn converts() -> bool {
+    !KEEP.with(|k| k.get())
+}
+
+/// Whether `profile` is an RGB matrix/curve profile that is not sRGB, so a
+/// picture tagged with it is kept in it.
+pub fn is_wide(profile: &[u8]) -> bool {
+    ToSrgb::from_profile(profile).is_some()
+}
+
+/// The profile's name as it gives it (its `desc` tag), or `None`.
+pub fn name(p: &[u8]) -> Option<String> {
+    let t = tag(p, b"desc")?;
+    match t.get(..4)? {
+        // An ASCII count and text.
+        b"desc" => {
+            let n = be32(t, 8)? as usize;
+            let text = t.get(12..12 + n.saturating_sub(1))?;
+            Some(String::from_utf8_lossy(text).trim().to_string())
+        }
+        // Several languages: the first, UTF-16.
+        b"mluc" => {
+            let len = be32(t, 20)? as usize;
+            let off = be32(t, 24)? as usize;
+            let raw = t.get(off..off + len)?;
+            let units: Vec<u16> = raw
+                .chunks_exact(2)
+                .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                .collect();
+            Some(String::from_utf16_lossy(&units).trim().to_string())
+        }
+        _ => None,
+    }
+    .filter(|n| !n.is_empty())
+}
 
 /// XYZ (D50) to linear sRGB, Bradford-adapted.
 const XYZ_D50_TO_SRGB: [[f64; 3]; 3] = [
@@ -242,6 +296,353 @@ impl ToSrgb {
             DynamicImage::ImageRgb8(DynamicImage::ImageRgba8(rgba).to_rgb8())
         }
     }
+}
+
+/// The conversion to sRGB for a picture's profile, made once per profile
+/// and kept (the screen needs it for every texture).
+pub fn to_screen(profile: &std::sync::Arc<Vec<u8>>) -> Option<std::sync::Arc<ToSrgb>> {
+    use std::sync::{Arc, Mutex};
+    type Cache = Vec<(Arc<Vec<u8>>, Option<Arc<ToSrgb>>)>;
+    static CACHE: Mutex<Cache> = Mutex::new(Vec::new());
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, t)) = c
+        .iter()
+        .find(|(p, _)| Arc::ptr_eq(p, profile) || **p == **profile)
+    {
+        return t.clone();
+    }
+    let t = ToSrgb::from_profile(profile).map(Arc::new);
+    if c.len() > 8 {
+        c.remove(0);
+    }
+    c.push((profile.clone(), t.clone()));
+    t
+}
+
+impl ToSrgb {
+    /// RGB bytes (three a pixel) converted to sRGB in place.
+    pub fn rgb_bytes(&self, raw: &mut [u8]) {
+        let each = |chunk: &mut [u8]| {
+            for p in chunk.chunks_exact_mut(3) {
+                let o = self.pixel([p[0], p[1], p[2]]);
+                p.copy_from_slice(&o);
+            }
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use rayon::prelude::*;
+            raw.par_chunks_mut(3 * 4096).for_each(each);
+        }
+        #[cfg(target_arch = "wasm32")]
+        each(raw);
+    }
+
+    /// A picture converted to sRGB.
+    pub fn image(&self, img: &crate::core::Image) -> crate::core::Image {
+        let mut raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+        self.rgb_bytes(&mut raw);
+        crate::core::Image {
+            w: img.w,
+            h: img.h,
+            px: raw.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(),
+        }
+    }
+}
+
+/// A conversion from sRGB to a profile's RGB (the other way from
+/// [`ToSrgb`]): for pictures from outside (pasted, placed, generated) going
+/// into a picture in that space.
+pub struct FromSrgb {
+    /// sRGB's 8-bit values to linear light.
+    linear: [f32; 256],
+    /// Linear sRGB to the profile's linear light.
+    m: [[f32; 3]; 3],
+    /// Per channel: the profile's curve inverted, linear light in
+    /// [`ENCODE_STEPS`] steps to the stored 8-bit value.
+    encode: [Vec<u8>; 3],
+}
+
+impl FromSrgb {
+    pub fn from_profile(p: &[u8]) -> Option<FromSrgb> {
+        let to = ToSrgb::from_profile(p)?;
+        // The inverse of the 3 x 3 matrix.
+        let a = to.m;
+        let det = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+            - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+            + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+        if det.abs() < 1e-9 {
+            return None;
+        }
+        let c = |i: usize, j: usize| {
+            let (r0, r1) = ((i + 1) % 3, (i + 2) % 3);
+            let (c0, c1) = ((j + 1) % 3, (j + 2) % 3);
+            a[r0][c0] * a[r1][c1] - a[r0][c1] * a[r1][c0]
+        };
+        let m: [[f32; 3]; 3] = std::array::from_fn(|i| std::array::from_fn(|j| c(j, i) / det));
+        let linear = std::array::from_fn(|i| {
+            let v = i as f64 / 255.0;
+            (if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }) as f32
+        });
+        // Each channel's curve rises; invert it by searching its table.
+        let encode = std::array::from_fn(|ch| {
+            let curve = &to.linear[ch];
+            (0..=ENCODE_STEPS)
+                .map(|k| {
+                    let x = k as f32 / ENCODE_STEPS as f32;
+                    let i = curve.partition_point(|&v| v < x).min(255);
+                    if i > 0 && (x - curve[i - 1]).abs() < (curve[i] - x).abs() {
+                        (i - 1) as u8
+                    } else {
+                        i as u8
+                    }
+                })
+                .collect()
+        });
+        Some(FromSrgb { linear, m, encode })
+    }
+
+    pub fn pixel(&self, rgb: [u8; 3]) -> [u8; 3] {
+        let l = rgb.map(|v| self.linear[v as usize]);
+        std::array::from_fn(|i| {
+            let v = self.m[i][0] * l[0] + self.m[i][1] * l[1] + self.m[i][2] * l[2];
+            self.encode[i][(v.clamp(0.0, 1.0) * ENCODE_STEPS as f32 + 0.5) as usize]
+        })
+    }
+
+    /// A picture from sRGB into the profile's space.
+    pub fn image(&self, img: &crate::core::Image) -> crate::core::Image {
+        crate::core::Image {
+            w: img.w,
+            h: img.h,
+            px: img.px.iter().map(|&p| self.pixel(p)).collect(),
+        }
+    }
+}
+
+/// A picture in sRGB (from outside) as numbers in a picture with
+/// `profile` (`None`: sRGB, nothing to do).
+pub fn into_space(
+    img: crate::core::Image,
+    profile: Option<&std::sync::Arc<Vec<u8>>>,
+) -> crate::core::Image {
+    match profile.and_then(|p| FromSrgb::from_profile(p)) {
+        Some(f) => f.image(&img),
+        None => img,
+    }
+}
+
+/// A picture in `profile`'s space as sRGB, for outside (`None`: sRGB).
+pub fn out_of_space(
+    img: crate::core::Image,
+    profile: Option<&std::sync::Arc<Vec<u8>>>,
+) -> crate::core::Image {
+    match profile.and_then(to_screen) {
+        Some(t) => t.image(&img),
+        None => img,
+    }
+}
+
+/// Whether a saved file of `format` can carry a profile (F-4); in any
+/// other, a picture in another space is converted to sRGB first.
+pub fn embeds(format: super::Format) -> bool {
+    use super::Format;
+    matches!(
+        format,
+        Format::Jpeg | Format::Png | Format::WebP | Format::Tiff
+    )
+}
+
+/// `bytes`, a file of `format` just encoded, with `profile` embedded.
+pub fn embed(bytes: Vec<u8>, format: super::Format, profile: &[u8]) -> Vec<u8> {
+    use super::Format;
+    match format {
+        Format::Jpeg => embed_jpeg(bytes, profile),
+        Format::Png => embed_png(bytes, profile),
+        Format::WebP => embed_webp(bytes, profile),
+        Format::Tiff => embed_tiff(bytes, profile).unwrap_or_else(|b| b),
+        _ => bytes,
+    }
+}
+
+/// JPEG: APP2 "ICC_PROFILE" segments (the profile in pieces numbered from
+/// 1), right after the start (and a JFIF APP0, which comes first).
+fn embed_jpeg(bytes: Vec<u8>, profile: &[u8]) -> Vec<u8> {
+    if !bytes.starts_with(&[0xFF, 0xD8]) {
+        return bytes;
+    }
+    let at = if bytes.get(2..4) == Some(&[0xFF, 0xE0]) {
+        4 + be16(&bytes, 4).map_or(0, |n| n as usize)
+    } else {
+        2
+    };
+    const PIECE: usize = 65_519;
+    let pieces: Vec<&[u8]> = profile.chunks(PIECE).collect();
+    let mut segs = Vec::new();
+    for (k, piece) in pieces.iter().enumerate() {
+        let n = 2 + 12 + 2 + piece.len();
+        segs.extend_from_slice(&[0xFF, 0xE2]);
+        segs.extend_from_slice(&(n as u16).to_be_bytes());
+        segs.extend_from_slice(b"ICC_PROFILE\0");
+        segs.push(k as u8 + 1);
+        segs.push(pieces.len() as u8);
+        segs.extend_from_slice(piece);
+    }
+    let mut out = Vec::with_capacity(bytes.len() + segs.len());
+    out.extend_from_slice(&bytes[..at]);
+    out.extend_from_slice(&segs);
+    out.extend_from_slice(&bytes[at..]);
+    out
+}
+
+/// PNG: an iCCP chunk (the profile compressed) right after IHDR.
+fn embed_png(bytes: Vec<u8>, profile: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    if bytes.len() < 33 || &bytes[12..16] != b"IHDR" {
+        return bytes;
+    }
+    let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    if z.write_all(profile).is_err() {
+        return bytes;
+    }
+    let Ok(packed) = z.finish() else {
+        return bytes;
+    };
+    let mut data = b"ICC Profile\0\0".to_vec();
+    data.extend_from_slice(&packed);
+    let mut chunk = (data.len() as u32).to_be_bytes().to_vec();
+    let start = chunk.len();
+    chunk.extend_from_slice(b"iCCP");
+    chunk.extend_from_slice(&data);
+    let mut crc = flate2::Crc::new();
+    crc.update(&chunk[start..]);
+    chunk.extend_from_slice(&crc.sum().to_be_bytes());
+    // IHDR: length, type, 13 bytes, CRC.
+    let at = 8 + 4 + 4 + 13 + 4;
+    let mut out = Vec::with_capacity(bytes.len() + chunk.len());
+    out.extend_from_slice(&bytes[..at]);
+    out.extend_from_slice(&chunk);
+    out.extend_from_slice(&bytes[at..]);
+    out
+}
+
+/// WebP: an ICCP chunk right after a VP8X header that says there is one
+/// (a simple file is given the header).
+fn embed_webp(bytes: Vec<u8>, profile: &[u8]) -> Vec<u8> {
+    if bytes.len() < 30 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WEBP" {
+        return bytes;
+    }
+    let chunk = |id: &[u8], data: &[u8], out: &mut Vec<u8>| {
+        out.extend_from_slice(id);
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(data);
+        if data.len() % 2 == 1 {
+            out.push(0);
+        }
+    };
+    let mut body = b"WEBP".to_vec();
+    let first = &bytes[12..16];
+    let rest_at;
+    if first == b"VP8X" {
+        let mut vp8x = bytes[20..30].to_vec();
+        vp8x[0] |= 0x20;
+        chunk(b"VP8X", &vp8x, &mut body);
+        rest_at = 30;
+    } else {
+        // The size, from the image's own header.
+        let Some((w, h)) = super::dimensions(&bytes, Some(super::Format::WebP)) else {
+            return bytes;
+        };
+        let mut vp8x = vec![0x20, 0, 0, 0];
+        vp8x.extend_from_slice(&((w - 1) as u32).to_le_bytes()[..3]);
+        vp8x.extend_from_slice(&((h - 1) as u32).to_le_bytes()[..3]);
+        if first == b"VP8L" && bytes.get(24).is_some_and(|b| b & 0x10 != 0) {
+            vp8x[0] |= 0x10;
+        }
+        chunk(b"VP8X", &vp8x, &mut body);
+        rest_at = 12;
+    }
+    chunk(b"ICCP", profile, &mut body);
+    body.extend_from_slice(&bytes[rest_at..]);
+    let mut out = b"RIFF".to_vec();
+    out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+    out.extend_from_slice(&body);
+    out
+}
+
+/// TIFF: the first directory copied to the end with an ICC profile entry
+/// (tag 34675), the profile beside it; nothing else moves.
+fn embed_tiff(bytes: Vec<u8>, profile: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
+    let le = match bytes.get(..2) {
+        Some(b"II") => true,
+        Some(b"MM") => false,
+        _ => return Err(bytes),
+    };
+    let u16_at = |b: &[u8], at: usize| -> Option<u16> {
+        let s: [u8; 2] = b.get(at..at + 2)?.try_into().ok()?;
+        Some(if le {
+            u16::from_le_bytes(s)
+        } else {
+            u16::from_be_bytes(s)
+        })
+    };
+    let u32_at = |b: &[u8], at: usize| -> Option<u32> {
+        let s: [u8; 4] = b.get(at..at + 4)?.try_into().ok()?;
+        Some(if le {
+            u32::from_le_bytes(s)
+        } else {
+            u32::from_be_bytes(s)
+        })
+    };
+    let w16 = |v: u16| if le { v.to_le_bytes() } else { v.to_be_bytes() };
+    let w32 = |v: u32| if le { v.to_le_bytes() } else { v.to_be_bytes() };
+    let Some(ifd) = u32_at(&bytes, 4).map(|v| v as usize) else {
+        return Err(bytes);
+    };
+    let Some(n) = u16_at(&bytes, ifd).map(|v| v as usize) else {
+        return Err(bytes);
+    };
+    let Some(next) = u32_at(&bytes, ifd + 2 + n * 12) else {
+        return Err(bytes);
+    };
+    let mut entries: Vec<[u8; 12]> = (0..n)
+        .filter_map(|i| {
+            bytes
+                .get(ifd + 2 + i * 12..ifd + 14 + i * 12)?
+                .try_into()
+                .ok()
+        })
+        .collect();
+    let tag_of = |e: &[u8; 12]| u16_at(e, 0).unwrap_or(0);
+    entries.retain(|e| tag_of(e) != 34675);
+    let mut out = bytes;
+    // Word-aligned: the profile, then the directory.
+    if out.len() % 2 == 1 {
+        out.push(0);
+    }
+    let at = out.len() as u32;
+    out.extend_from_slice(profile);
+    if out.len() % 2 == 1 {
+        out.push(0);
+    }
+    let mut e = [0u8; 12];
+    e[0..2].copy_from_slice(&w16(34675));
+    e[2..4].copy_from_slice(&w16(7));
+    e[4..8].copy_from_slice(&w32(profile.len() as u32));
+    e[8..12].copy_from_slice(&w32(at));
+    entries.push(e);
+    entries.sort_by_key(tag_of);
+    let new_ifd = out.len() as u32;
+    out.extend_from_slice(&w16(entries.len() as u16));
+    for e in &entries {
+        out.extend_from_slice(e);
+    }
+    out.extend_from_slice(&w32(next));
+    out[4..8].copy_from_slice(&w32(new_ifd));
+    Ok(out)
 }
 
 /// F-3: how many pages (IFDs) a TIFF has; 0 for anything that is not one.
@@ -607,5 +1008,104 @@ mod tests {
         for n in 0..out.len() {
             let _ = tiff_profile(&out[..n]);
         }
+    }
+
+    /// A JPEG of one color tagged with `p` (or untagged).
+    fn tagged_jpeg(color: [u8; 3], p: Option<Vec<u8>>) -> Vec<u8> {
+        let img = image::RgbImage::from_pixel(16, 16, image::Rgb(color));
+        let mut out = Vec::new();
+        let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 100);
+        if let Some(p) = p {
+            image::ImageEncoder::set_icc_profile(&mut enc, p).unwrap();
+        }
+        img.write_with_encoder(enc).unwrap();
+        out
+    }
+
+    fn near(a: [u8; 3], b: [u8; 3], tol: u8) -> bool {
+        a.iter().zip(b).all(|(&x, y)| x.abs_diff(y) <= tol)
+    }
+
+    /// F-4: opened as a picture, a wide-gamut photo keeps its numbers and
+    /// its profile (its name read from the profile); read only to be used,
+    /// it is converted to sRGB as before.
+    #[test]
+    fn a_wide_gamut_photo_keeps_its_numbers_and_profile() {
+        use crate::formats::{Format, load_bytes, open_layers_noted};
+        let p = profile(ADOBE_RGB, 2.19921875);
+        let file = tagged_jpeg([40, 200, 60], Some(p.clone()));
+        let (stack, _) = open_layers_noted(&file, Some(Format::Jpeg)).unwrap();
+        assert_eq!(stack.profile.as_deref(), Some(&p));
+        assert!(near(stack.flattened().get(8, 8), [40, 200, 60], 3));
+        assert!(near(
+            load_bytes(&file, Some(Format::Jpeg)).unwrap().get(8, 8),
+            [0, 201, 37],
+            10
+        ));
+        // An untagged photo, and one in sRGB, are sRGB.
+        let (plain, _) = open_layers_noted(&tagged_jpeg([40, 200, 60], None), None).unwrap();
+        assert!(plain.profile.is_none());
+        let (srgb, _) =
+            open_layers_noted(&tagged_jpeg([40, 200, 60], Some(profile(SRGB, 0.0))), None).unwrap();
+        assert!(srgb.profile.is_none());
+    }
+
+    /// F-4: saved as JPEG, PNG, WebP or TIFF the picture keeps its numbers
+    /// and its profile; as BMP (no profile) it is converted to sRGB;
+    /// OpenRaster keeps the profile beside the layers.
+    #[test]
+    fn saving_keeps_the_profile_where_the_format_can() {
+        use crate::formats::{Format, encode_stack, open_layers_noted, ora};
+        let p = profile(ADOBE_RGB, 2.19921875);
+        let (stack, _) =
+            open_layers_noted(&tagged_jpeg([40, 200, 60], Some(p.clone())), None).unwrap();
+        for f in [Format::Jpeg, Format::Png, Format::WebP, Format::Tiff] {
+            let bytes = encode_stack(&stack, f).unwrap();
+            let (back, _) = open_layers_noted(&bytes, Some(f)).unwrap();
+            assert_eq!(back.profile.as_deref(), Some(&p), "{f:?}");
+            assert!(near(back.flattened().get(8, 8), [40, 200, 60], 4), "{f:?}");
+        }
+        let bmp = encode_stack(&stack, Format::Bmp).unwrap();
+        let (back, _) = open_layers_noted(&bmp, Some(Format::Bmp)).unwrap();
+        assert!(back.profile.is_none());
+        assert!(
+            near(back.flattened().get(8, 8), [0, 201, 37], 10),
+            "{:?}",
+            back.flattened().get(8, 8)
+        );
+        let (back, _) = ora::decode_noted(&ora::encode(&stack).unwrap()).unwrap();
+        assert_eq!(back.profile.as_deref(), Some(&p));
+        assert!(near(back.flattened().get(8, 8), [40, 200, 60], 4));
+    }
+
+    /// F-4: a picture converted to sRGB at 8 and 16 bits, and back: from
+    /// sRGB into the profile and out again comes back within a level or two.
+    #[test]
+    fn converting_between_spaces() {
+        use std::sync::Arc;
+        let p = Arc::new(profile(ADOBE_RGB, 2.19921875));
+        let mut stack =
+            crate::engine::layers::Stack::new(crate::core::Image::new(4, 4, [40, 200, 60]));
+        stack.profile = Some(p.clone());
+        let srgb = stack.in_srgb();
+        assert!(srgb.profile.is_none());
+        assert!(near(srgb.flattened().get(1, 1), [0, 201, 37], 4));
+        stack.set_deep(true);
+        let deep = stack.in_srgb();
+        assert!(deep.is_deep());
+        assert!(near(deep.flattened().get(1, 1), [0, 201, 37], 4));
+        // Out to sRGB and back in.
+        let f = FromSrgb::from_profile(&p).unwrap();
+        let t = ToSrgb::from_profile(&p).unwrap();
+        for c in [
+            [0u8, 201, 37],
+            [128, 128, 128],
+            [200, 40, 90],
+            [10, 10, 250],
+        ] {
+            let back = t.pixel(f.pixel(c));
+            assert!(near(back, c, 2), "{c:?} -> {back:?}");
+        }
+        assert_eq!(name(&p), None);
     }
 }

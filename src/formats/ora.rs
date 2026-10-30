@@ -260,17 +260,22 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
     z.write_all(xml.as_bytes())?;
 
     z.start_file("mergedimage.png", png).map_err(zip_err)?;
-    if stack.is_deep() {
+    let merged = if stack.is_deep() {
         let (v, alpha) = stack.composite_16(false);
-        z.write_all(&super::encode_16(
-            &v,
-            Some(&alpha),
-            (stack.w, stack.h),
-            super::Format::Png,
-        )?)?;
+        super::encode_16(&v, Some(&alpha), (stack.w, stack.h), super::Format::Png)?
     } else {
         let (rgb, alpha) = stack.composite_rgba(None);
-        z.write_all(&png_rgba(&rgb, &alpha)?)?;
+        png_rgba(&rgb, &alpha)?
+    };
+    // F-4: the picture's color space, for this reader (beside the layers)
+    // and for others (in the merged image).
+    match &stack.profile {
+        Some(p) => {
+            z.write_all(&super::icc::embed(merged, super::Format::Png, p))?;
+            z.start_file(PROFILE, deflate).map_err(zip_err)?;
+            z.write_all(p)?;
+        }
+        None => z.write_all(&merged)?,
     }
     let thumb = crate::engine::thumbnail(&stack.flattened(), 256);
     z.start_file("Thumbnails/thumbnail.png", png)
@@ -555,11 +560,18 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
         return Ok((Stack::new(img), notes));
     }
     let n = layers.len();
-    Ok((
-        Stack::from_layers(w, h, layers, active.unwrap_or(n - 1)),
-        notes,
-    ))
+    let mut stack = Stack::from_layers(w, h, layers, active.unwrap_or(n - 1));
+    // F-4: kept beside the layers.
+    stack.profile = read(PROFILE)
+        .ok()
+        .filter(|p| super::icc::is_wide(p))
+        .map(std::sync::Arc::new);
+    Ok((stack, notes))
 }
+
+/// F-4: where an OpenRaster file of Pixtorium's keeps the picture's color
+/// profile (other readers pass over it).
+const PROFILE: &str = "pixtorium/profile.icc";
 
 #[cfg(test)]
 mod tests {

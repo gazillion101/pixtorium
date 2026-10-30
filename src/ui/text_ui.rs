@@ -177,6 +177,7 @@ impl App {
                 }
             }
         }
+        let out = d.image_for_screen(&out);
         self.text_preview = Some((key, super::image_texture(ctx, "text-preview", &out)));
     }
 

@@ -209,19 +209,43 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   shows: "This TIFF has N pages; Pixtorium opens the first one. Saving makes
   it a single-page file, so save under another name to keep the others."
   (It opened the first page without a word.)
-- **F-4 Embedded color profiles become sRGB.** A JPEG, PNG, WebP or TIFF
-  (all tested; a TIFF's profile is read from the file itself, since the
-  reader misses one typed UNDEFINED, as Photoshop writes it) tagged with an
-  RGB profile built from a matrix and tone curves
-  (Adobe RGB, Display P3, ProPhoto and the like) is converted to sRGB when
-  it is opened: the working space of the editor is sRGB, so its colors
-  match what a color-managed viewer shows (the issue's Adobe RGB green
-  (40, 200, 60) opens as about (0, 201, 37), not as stored). A picture
-  already in sRGB, without a profile, or with a profile of another kind
-  (lookup tables, gray, CMYK) is left as it is. Saving writes pixels in
-  sRGB without a profile, which every viewer reads as sRGB, so the saved
-  colors match what was on screen. (Keeping the profile and editing in its
-  own space is a feature for later.)
+- **F-4 A wide-gamut picture keeps its colors.** (It was: every embedded
+  profile became sRGB on open, so an iPhone photo, in Display P3, lost its
+  most saturated colors before any edit; #518, owner 2026-10-30: "go for
+  it".) A JPEG, PNG, WebP, TIFF or HEIC (a TIFF's profile is read from the
+  file itself, since the reader misses one typed UNDEFINED, as Photoshop
+  writes it) tagged with an RGB profile built from a matrix and tone curves
+  that is not sRGB (Display P3, Adobe RGB, ProPhoto and the like) opens with
+  its pixels as stored, and the picture keeps the profile: it is the
+  picture's color space.
+  - **Editing** works on the numbers in that space, as Photoshop does when
+    it keeps an embedded profile; every operation is as before.
+  - **On screen** the picture is converted to sRGB for display (colors
+    outside sRGB are shown at its edge; showing them on a wide-gamut or
+    HDR screen is #522), so it looks as a color-managed viewer shows it:
+    the issue's Adobe RGB green (40, 200, 60) is shown as about (0, 201,
+    37), and the pixel under the pointer reads (40, 200, 60), its value.
+  - **Saving** as JPEG, PNG, WebP or TIFF keeps the numbers and embeds the
+    profile, so the file is as it was; OpenRaster keeps it too (in the
+    archive, beside the layers, so an unsaved session keeps it). Saving
+    as any other format (GIF, BMP, TARGA, Photoshop, Netpbm and the like),
+    copying to the clipboard, and what the assistant and the models are
+    shown convert to sRGB, as every reader of those takes it.
+  - **Image › Color profile** shows the picture's profile (its name from
+    the file, or "sRGB") and has **Convert to sRGB**, which converts the
+    pixels (all layers, 8 or 16 bits) and drops the profile, as one step of
+    History.
+  - **Combining pictures:** a picture placed or pasted into another, or a
+    layer brought from another, is converted into the receiving picture's
+    space; a new picture is sRGB.
+  - Colors chosen in the app (the brush's color, fills, text, gradients)
+    are numbers in the picture's space, as the eyedropper reads them: in a
+    wide-gamut picture the same numbers are a more saturated color (to be
+    converted for the eye in a later step).
+  - A picture without a profile, in sRGB, or with a profile of another kind
+    (lookup tables, gray, CMYK) is sRGB, as before. The live preview on the
+    graphics card (UX-319) is for sRGB pictures; a wide-gamut one is
+    previewed by the processor.
 
 - **F-5 A Photoshop file's merged image reads in every compression.** The
   merged image may be stored raw, run-length, zip, or zip with prediction,

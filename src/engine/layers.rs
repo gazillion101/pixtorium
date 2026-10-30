@@ -239,6 +239,10 @@ pub struct Stack {
     /// F-13: the photo's details from the file it came from, written back
     /// on save; not a layer rule, so not in the spec.
     pub metadata: crate::formats::metadata::Metadata,
+    /// F-4: the picture's color space, an embedded ICC profile (an RGB
+    /// matrix/curve one that is not sRGB); `None` is sRGB. Not a layer
+    /// rule, so not in the spec.
+    pub profile: Option<std::sync::Arc<Vec<u8>>>,
 }
 
 /// Every byte is 255; eight at a time, as a large picture's alpha is
@@ -253,6 +257,42 @@ fn all_255(data: &[u8]) -> bool {
 }
 
 impl Stack {
+    /// F-4: the name of the picture's color space when it is not sRGB.
+    pub fn profile_name(&self) -> Option<String> {
+        let p = self.profile.as_ref()?;
+        Some(crate::formats::icc::name(p).unwrap_or_else(|| "RGB".into()))
+    }
+
+    /// F-4: the picture converted to sRGB (every pixel layer, 8 or 16 bits),
+    /// without its profile; itself when it is sRGB already.
+    pub fn in_srgb(&self) -> std::borrow::Cow<'_, Stack> {
+        let Some(t) = self
+            .profile
+            .as_ref()
+            .and_then(crate::formats::icc::to_screen)
+        else {
+            return std::borrow::Cow::Borrowed(self);
+        };
+        let mut out = self.clone();
+        out.profile = None;
+        for l in &mut out.layers {
+            let deep = l.deep.take();
+            if let Content::Pixels { img, .. } = &mut l.content {
+                match deep {
+                    Some(d) => {
+                        let v: Vec<crate::depth::Rgb16> =
+                            d.to_u16(img).into_iter().map(|p| t.pixel16(p)).collect();
+                        let (i, d) = crate::depth::Deep::from_u16(img.w, img.h, &v);
+                        *img = i;
+                        l.deep = Some(d);
+                    }
+                    None => *img = t.image(img),
+                }
+            }
+        }
+        std::borrow::Cow::Owned(out)
+    }
+
     /// W-24: a stack from its parts (a task's bytes), the next new
     /// layer's identity after the highest there.
     pub fn from_parts(w: usize, h: usize, layers: Vec<Layer>, active: usize) -> Stack {
@@ -264,6 +304,7 @@ impl Stack {
             active,
             next,
             metadata: Default::default(),
+            profile: None,
         }
     }
 }
@@ -304,6 +345,7 @@ impl Stack {
             active: 0,
             next: 1,
             metadata: Default::default(),
+            profile: None,
         }
     }
 
@@ -321,6 +363,7 @@ impl Stack {
             active,
             next,
             metadata: Default::default(),
+            profile: None,
         }
     }
 
@@ -745,6 +788,7 @@ impl Stack {
                 active: a - b,
                 next: 0,
                 metadata: Default::default(),
+                profile: None,
             };
             let (rgb, alpha, deep) = part.composite_with_depth();
             let g = &self.layers[a];
@@ -797,6 +841,7 @@ impl Stack {
             active: 0,
             next: 0,
             metadata: Default::default(),
+            profile: None,
         };
         let (rgb, alpha, deep) = pair.composite_with_depth();
         let below = &mut self.layers[lo];
@@ -1221,6 +1266,7 @@ impl Stack {
         *self = Stack {
             next: self.next,
             metadata: std::mem::take(&mut self.metadata),
+            profile: self.profile.take(),
             ..Stack::new(img)
         };
         self.layers[0].id = id;
@@ -2200,6 +2246,8 @@ impl Stack {
                     ));
                 }
                 let (w, h) = (self.w, self.h);
+                // F-4: a generated picture is sRGB; into this one's space.
+                let img = &crate::formats::icc::into_space(img.clone(), self.profile.as_ref());
                 let mut px = Image::new(w, h, [255, 255, 255]);
                 let mut cov = Mask::empty(w, h);
                 for y in 0..img.h.min(h - at.1) {
@@ -2363,6 +2411,7 @@ impl Stack {
             active: 0,
             next: 0,
             metadata: Default::default(),
+            profile: None,
         };
         let (scene, cover) = below.composite_rgba(None);
         let (mx, my) = (bounds.w / 2, bounds.h / 2);
@@ -2687,6 +2736,7 @@ impl Stack {
             active: self.active,
             next: self.next,
             metadata: self.metadata.clone(),
+            profile: self.profile.clone(),
         }
     }
 

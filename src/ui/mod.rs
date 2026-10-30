@@ -890,7 +890,12 @@ fn edge(e: tools::Edge) -> sel::Edge {
     }
 }
 
-fn fragment_texture(ctx: &egui::Context, f: &Fragment) -> TextureHandle {
+/// `profile`: the picture's color space, for the screen (F-4).
+fn fragment_texture(
+    ctx: &egui::Context,
+    f: &Fragment,
+    profile: Option<&std::sync::Arc<Vec<u8>>>,
+) -> TextureHandle {
     let max_side = ctx.input(|i| i.max_texture_side);
     let (img, alpha) = if f.img.w.max(f.img.h) > max_side {
         // Too big for the GPU: shown reduced (UX-17), its edges as they are.
@@ -906,6 +911,7 @@ fn fragment_texture(ctx: &egui::Context, f: &Fragment) -> TextureHandle {
     } else {
         (f.img.clone(), f.alpha.data.clone())
     };
+    let img = crate::formats::icc::out_of_space(img, profile);
     let rgba: Vec<u8> = img
         .px
         .iter()
@@ -2636,6 +2642,8 @@ impl App {
                 let _ = selected;
                 // UX-75: with its transparency.
                 let (img, alpha) = d.copied(roi);
+                // F-4: what leaves the app is sRGB.
+                let img = crate::formats::icc::out_of_space(img, d.stack.profile.as_ref());
                 match formats::encode_rgba(&img, &alpha, Format::Png) {
                     Ok(png) => self.files.copy_png(
                         png,
@@ -2651,6 +2659,8 @@ impl App {
             Cmd::Copy => {
                 // UX-75: with its transparency.
                 let (img, alpha) = d.copied(roi);
+                // F-4: what leaves the app is sRGB.
+                let img = crate::formats::icc::out_of_space(img, d.stack.profile.as_ref());
                 let raw: Vec<u8> = img
                     .px
                     .iter()
@@ -3306,6 +3316,16 @@ impl App {
         self.take_back_preview_said();
     }
 
+    /// F-4: Image › Color profile › Convert to sRGB.
+    fn convert_to_srgb(&mut self) {
+        if let Some(d) = self.docs.get_mut(self.active)
+            && d.to_srgb().is_some()
+        {
+            let until = self.egui.input(|i| i.time) + 4.0;
+            self.notice = Some((tr("Convert to sRGB").to_string(), until));
+        }
+    }
+
     fn start_place(&mut self, frag: Fragment) {
         if frag.img.w == 0 || frag.img.h == 0 {
             return;
@@ -3315,7 +3335,11 @@ impl App {
             pos2(frag.x as f32, frag.y as f32),
             vec2(frag.img.w as f32, frag.img.h as f32),
         );
-        let tex = fragment_texture(&self.egui, &frag);
+        let profile = self
+            .docs
+            .get(self.active)
+            .and_then(|d| d.stack.profile.clone());
+        let tex = fragment_texture(&self.egui, &frag, profile.as_ref());
         self.state = State::Place(Placing {
             frag,
             rect,
@@ -3325,7 +3349,11 @@ impl App {
     }
 
     /// L-10 (paste): a pasted picture, placed, then put on a new layer.
-    fn start_paste(&mut self, frag: Fragment) {
+    fn start_paste(&mut self, mut frag: Fragment) {
+        // F-4: a picture from outside is sRGB; into this picture's space.
+        if let Some(d) = self.docs.get(self.active) {
+            frag.img = crate::formats::icc::into_space(frag.img, d.stack.profile.as_ref());
+        }
         self.start_place(frag);
         if let State::Place(p) = &mut self.state {
             p.to_layer = true;
@@ -4175,6 +4203,8 @@ impl App {
                     } else {
                         shown
                     };
+                    // F-4: shown in sRGB.
+                    let shown = &*d.image_for_screen(shown);
                     match &mut self.preview.tex {
                         Some(t) => {
                             // W-21: no bigger than the GPU takes, like
@@ -4776,7 +4806,8 @@ impl App {
             };
             if st.transform_active(&t, q.cover.as_ref()).is_ok() {
                 let img = st.display(None);
-                let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                let mut raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                d.for_screen(&mut raw);
                 let ci = egui::ColorImage::from_rgb([img.w, img.h], &raw);
                 match &mut q.tex {
                     Some(t) => t.set(ci, egui::TextureOptions::LINEAR),
@@ -5318,6 +5349,7 @@ impl App {
                 });
                 // L-114: Image › Mode.
                 let mut depth_cmd: Option<LayerCmd> = None;
+                let mut to_srgb = false;
                 for (title, items) in commands::image_menus() {
                     ui.menu_button(tr(title), |ui| {
                         ui.add_enabled_ui(has_doc && self.job.is_none(), |ui| {
@@ -5428,6 +5460,25 @@ impl App {
                                             depth_cmd = Some(LayerCmd::SetBits(deep));
                                             ui.close();
                                         }
+                                    }
+                                });
+                                // F-4: the picture's color space.
+                                let profile = self.docs.get(self.active).and_then(|d| d.stack.profile_name());
+                                ui.menu_button(tr("Color profile"), |ui| {
+                                    let shown = profile.clone().unwrap_or_else(|| "sRGB".into());
+                                    ui.label(
+                                        RichText::new(tr_args("This picture: {profile}", &[("profile", &shown)]))
+                                            .weak(),
+                                    );
+                                    if ui
+                                        .add_enabled(profile.is_some(), egui::Button::new(tr("Convert to sRGB")))
+                                        .on_hover_text(tr(
+                                            "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile",
+                                        ))
+                                        .clicked()
+                                    {
+                                        to_srgb = true;
+                                        ui.close();
                                     }
                                 });
                                 ui.menu_button(tr("Combine with another image"), |ui| {
@@ -5541,6 +5592,9 @@ impl App {
                             }
                         });
                     });
+                }
+                if to_srgb {
+                    self.convert_to_srgb();
                 }
                 if let Some(c) = depth_cmd {
                     self.layer_cmd(c);

@@ -111,8 +111,15 @@ impl App {
             ));
         }
         if let Some(rx) = &self.looks.rx {
+            let profile = self
+                .docs
+                .get(self.active)
+                .and_then(|d| d.stack.profile.clone());
             for (i, img) in rx.try_iter() {
-                let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                let mut raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                if let Some(t) = profile.as_ref().and_then(crate::formats::icc::to_screen) {
+                    t.rgb_bytes(&mut raw);
+                }
                 let ci = egui::ColorImage::from_rgb([img.w, img.h], &raw);
                 if let Some(t) = self.looks.thumbs.get_mut(i) {
                     *t = Some(ui.ctx().load_texture(

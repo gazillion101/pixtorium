@@ -80,6 +80,12 @@ pub trait EditDoc {
     fn layers(&self) -> Vec<LayerInfo>;
     /// All the layers (for saving).
     fn stack(&self) -> super::layers::Stack;
+    /// F-4: the picture's color space when it is not sRGB: its profile's
+    /// name.
+    fn profile_name(&self) -> Option<String>;
+    /// F-4: Convert to sRGB, a History step; its label, or `None` when the
+    /// picture is sRGB already.
+    fn to_srgb(&mut self) -> Option<String>;
     /// A layer command; the History label when it was a step.
     fn layer(&mut self, cmd: &LayerCmd) -> Result<Option<String>, String>;
     /// Soft selection (0..255 coverage); `None` = whole image.
@@ -415,6 +421,12 @@ impl EditDoc for EngineDoc<'_> {
     }
     fn stack(&self) -> super::layers::Stack {
         self.0.stack.clone()
+    }
+    fn profile_name(&self) -> Option<String> {
+        self.0.stack.profile_name()
+    }
+    fn to_srgb(&mut self) -> Option<String> {
+        self.0.to_srgb()
     }
     fn layer(&mut self, cmd: &LayerCmd) -> Result<Option<String>, String> {
         self.0.layer(cmd)

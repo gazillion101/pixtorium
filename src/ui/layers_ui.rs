@@ -202,7 +202,8 @@ impl App {
                     img
                 };
                 let t = layer_thumb(src, alpha, 32);
-                let raw: Vec<u8> = t.px.iter().flatten().copied().collect();
+                let mut raw: Vec<u8> = t.px.iter().flatten().copied().collect();
+                d.for_screen(&mut raw);
                 let ci = egui::ColorImage::from_rgb([t.w, t.h], &raw);
                 let tex = ctx.load_texture(
                     format!("layer-{}-{}", d.id, l.id),
