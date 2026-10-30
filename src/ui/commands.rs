@@ -448,17 +448,16 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Op("patches"),
                 Op("pixel_storm"),
                 Op("cutout"),
+                c(n_("Pixelate…"), Mosaic),
                 Sep,
                 Op("relief"),
                 Op("color_relief"),
             ],
         ),
         (
-            n_("Mosaic & glass"),
+            n_("Mosaic & tiles"),
             vec![
-                c(n_("Pixelate…"), Mosaic),
                 Op("mosaic_3d"),
-                c(n_("Faceted glass…"), FacetedGlass),
                 Op("crystallize"),
                 Op("triangulate"),
                 c(n_("Scatter…"), Scatter),
@@ -483,6 +482,8 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             vec![
                 c(n_("Reflections…"), Deformations),
                 Op("pond_ripples"),
+                c(n_("Faceted glass…"), FacetedGlass),
+                Op("vitrage"),
                 Op("frost"),
                 Op("rippled_glass"),
                 Op("rain"),

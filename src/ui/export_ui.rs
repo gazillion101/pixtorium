@@ -186,7 +186,7 @@ impl App {
                         ui.label("");
                         ui.label(
                             RichText::new(tr(
-                                "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & glass › Triangulate)",
+                                "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)",
                             ))
                             .weak(),
                         );

@@ -2959,9 +2959,11 @@ issues closed).
   - **Effects**: Paper art (Watercolor, Pastel, Crayons, Hand drawing, Note
     paper, Page curl, Running paint), Paint & ink (Oil paint, Gouache,
     Painting, Graphic pen, Strokes, Engrave, Hot wax), Flat & graphic
-    (Flat color with Posterize in it, Patches, Pixel storm, Cutout, Relief,
-    Color relief), Mosaic & glass, Warp & liquify, Water & glass, Texture,
-    Explosions and collapses. (It had Artistic with 17 effects in a row,
+    (Flat color with Posterize in it, Patches, Pixel storm, Cutout, Pixelate,
+    Relief, Color relief), Mosaic & tiles (Mosaic 3D, Crystallize,
+    Triangulate, Scatter, Buttonize), Warp & liquify, Water & glass
+    (Reflections, Pond ripples, Faceted glass, Vitrage, Frosted window,
+    Rippled glass, Rain, Glass), Texture, Explosions and collapses. (It had Artistic with 17 effects in a row,
     Stylize and Distort with 16.)
   - The command search shows the same paths, and finds every effect by name
     wherever it is. Layer › New filter layer is laid out as Filters and
@@ -2969,7 +2971,10 @@ issues closed).
     one (a test checks), so a new operation has to be given a place.
   The owner, on the menus: "Some of them are long and kind of
   disorganized... perhaps we can combine watercolor, pastel and crayons -
-  they are all for on paper art."
+  they are all for on paper art." Owner, 2026-10-30: "mosaic & glass and
+  water & glass are overlapping. pixellate can go to Flat": all the glass
+  is in one submenu, Mosaic & glass became Mosaic & tiles, Pixelate is in
+  Flat & graphic.
 
 - **UX-316 Hand drawing is a drawing.** Effects › Paper art › Hand drawing
   draws the picture as a colored-pencil drawing: its edges are found and
@@ -2993,3 +2998,21 @@ issues closed).
     operation.
   The owner: "a cute one in the 90s, but it can be much improved: detecting
   the edges and drawing them with a correct color".
+
+- **UX-317 Effects › Water & glass › Vitrage.** The picture as a stained-glass
+  window (owner, 2026-10-30: "should we add something like Vitrage?"). The
+  picture is cut into pieces of glass, the cells of one jittered point per
+  grid square; each piece takes the picture's average color there, made
+  bolder and a little lighter or darker than its neighbors, brighter toward
+  its middle as if lit from behind, and streaked like real glass; the pieces
+  are held by a skeleton of metal (owner, 2026-10-30: "make sure Vitrage has
+  the metal skeleton between the glass pieces"): dark lead bars, rounded
+  across, lit from the upper left so each has a shaded side and a bright
+  highlight, soldered into small domes where three pieces meet, with a
+  shadow on the glass beside them. The lead's width follows the pieces' size
+  (never less than 2 pixels), so a window of large pieces has thick bars. Settings: Size (the pieces, in pixels, 4
+  to 150, 32), Lead (how thick the lines are, 0 to 100, 35; 0 has none),
+  Color (how bold, 0 to 100, 60), Light (0 to 100, 50), Texture (the
+  streaks, 0 to 100, 40), a seed; the same picture and settings give the same
+  pixels, and nothing outside the selection changes. The search finds it by
+  "stained glass", "window", "church", "leaded", "panes".

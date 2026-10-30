@@ -321,7 +321,7 @@ const MENUS: &[&[&str]] = &[
     &["Effects", "Paper art"],
     &["Effects", "Paint & ink"],
     &["Effects", "Flat & graphic"],
-    &["Effects", "Mosaic & glass"],
+    &["Effects", "Mosaic & tiles"],
     &["Effects", "Warp & liquify"],
     &["Effects", "Water & glass"],
     &["Effects", "Texture"],

@@ -582,12 +582,12 @@ fn every_older_panel_opens_and_applies_one_step() {
         ),
         (&["Effects", "Water & glass", "Reflections…"], "Reflections"),
         (&["Filters", "Outlines & edges", "Emboss"], "Emboss"),
-        (&["Effects", "Mosaic & glass", "Pixelate…"], "Pixelate"),
+        (&["Effects", "Flat & graphic", "Pixelate…"], "Pixelate"),
         (
-            &["Effects", "Mosaic & glass", "Faceted glass…"],
+            &["Effects", "Water & glass", "Faceted glass…"],
             "Faceted glass",
         ),
-        (&["Effects", "Mosaic & glass", "Scatter…"], "Scatter"),
+        (&["Effects", "Mosaic & tiles", "Scatter…"], "Scatter"),
         (&["Filters", "Outlines & edges", "Minimum…"], "Minimum"),
         (&["Filters", "Outlines & edges", "Maximum…"], "Maximum"),
     ] {
@@ -5251,6 +5251,33 @@ fn frosted_window_is_in_distort_and_applies() {
         r.h.state().observe().operation.as_deref(),
         Some("Frosted window")
     );
+}
+
+#[test]
+fn vitrage_is_in_water_and_glass_and_applies() {
+    // docs/requirements/usability.md UX-317.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Water & glass", "Vitrage…"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Vitrage"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    for key in [
+        "\"size\"",
+        "\"lead\"",
+        "\"color\"",
+        "\"light\"",
+        "\"texture\"",
+    ] {
+        assert!(params.contains(key), "{key} in {params}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.h.key_press(egui::Key::Escape);
+    r.palette("stained glass");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Vitrage"));
 }
 
 #[test]

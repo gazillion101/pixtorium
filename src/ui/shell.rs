@@ -503,9 +503,10 @@ impl Entry {
                     "picture hose stamp stamps tube nozzle flowers leaves grass trees",
                 ),
                 "cutout" => nc_("search words", "cutout hole inner shadow sunken recessed"),
-                "crystallize" => nc_(
+                "crystallize" => nc_("search words", "crystal cells polygons pixelate"),
+                "vitrage" => nc_(
                     "search words",
-                    "crystal cells stained glass polygons pixelate",
+                    "stained glass window church leaded lead mosaic panes",
                 ),
                 "hand_drawing" | "graphic_pen" => {
                     nc_("search words", "sketch drawing pencil cartoon")
@@ -2591,6 +2592,7 @@ mod tests {
         finds("make it smaller", "Size");
         finds("pixelate", "Pixelate");
         finds("sketch", "Hand drawing");
+        finds("stained glass", "Vitrage");
         finds("cartoon", "Posterize");
         finds("erase", "Remove object");
         finds("add text", "Text");
