@@ -195,6 +195,37 @@ fn kuwahara(
     an: &[f32],
     r: f32,
 ) -> Vec<[f32; 3]> {
+    // The same arithmetic, compiled for 256-bit vectors where the processor
+    // has them (no fused multiply-add: the picture is the same).
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        return unsafe { kuwahara_avx2(c, w, h, t, an, r) };
+    }
+    kuwahara_generic(c, w, h, t, an, r)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn kuwahara_avx2(
+    c: &[[f32; 3]],
+    w: usize,
+    h: usize,
+    t: &[[f32; 2]],
+    an: &[f32],
+    r: f32,
+) -> Vec<[f32; 3]> {
+    kuwahara_generic(c, w, h, t, an, r)
+}
+
+#[inline(always)]
+fn kuwahara_generic(
+    c: &[[f32; 3]],
+    w: usize,
+    h: usize,
+    t: &[[f32; 2]],
+    an: &[f32],
+    r: f32,
+) -> Vec<[f32; 3]> {
     const N: usize = 8;
     let zeta = 0.33f32;
     let (sn, cs) = (std::f32::consts::PI / N as f32).sin_cos();
@@ -214,7 +245,8 @@ fn kuwahara(
                 // Per sector: the weighted sums of color, of lightness
                 // squared (its flatness is judged on lightness alone), and
                 // of the weights.
-                let mut m = [[0.0f32; 4]; N];
+                // One array per channel, so the eight sectors update together.
+                let mut m = [[0.0f32; N]; 4];
                 let mut s = [0.0f32; N];
                 let mut ws = [0.0f32; N];
                 let mut dy = -ey;
@@ -249,14 +281,14 @@ fn kuwahara(
                             if sum > 0.0 {
                                 let g = (-3.125 * d2).exp() / sum;
                                 let lq = l * l;
+                                let q: [f32; N] = std::array::from_fn(|k| wk[k] * g);
                                 for k in 0..N {
-                                    let q = wk[k] * g;
-                                    ws[k] += q;
-                                    m[k][0] += col[0] * q;
-                                    m[k][1] += col[1] * q;
-                                    m[k][2] += col[2] * q;
-                                    m[k][3] += l * q;
-                                    s[k] += lq * q;
+                                    ws[k] += q[k];
+                                    m[0][k] += col[0] * q[k];
+                                    m[1][k] += col[1] * q[k];
+                                    m[2][k] += col[2] * q[k];
+                                    m[3][k] += l * q[k];
+                                    s[k] += lq * q[k];
                                 }
                             }
                         }
@@ -269,7 +301,7 @@ fn kuwahara(
                     if ws[k] <= 0.0 {
                         continue;
                     }
-                    let mean: [f32; 4] = std::array::from_fn(|ch| m[k][ch] / ws[k]);
+                    let mean: [f32; 4] = std::array::from_fn(|ch| m[ch][k] / ws[k]);
                     // Three channels' worth, as the per-channel sum was.
                     let var = 3.0 * (s[k] / ws[k] - mean[3] * mean[3]).abs();
                     let alpha = 1.0 / (1.0 + (255.0 * var).min(1e6).powi(4));

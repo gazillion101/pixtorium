@@ -200,6 +200,19 @@ pub fn dust_and_scratches(src: &Image, roi: Rect, radius: usize, threshold: u8) 
     out
 }
 
+/// Runs `f(row index, row)` over the `w`-wide rows of `buf`, in parallel where
+/// there are threads.
+fn par_rows(buf: &mut [f32], w: usize, f: impl Fn(usize, &mut [f32]) + Sync + Send) {
+    #[cfg(not(target_arch = "wasm32"))]
+    buf.par_chunks_mut(w.max(1))
+        .enumerate()
+        .for_each(|(y, row)| f(y, row));
+    #[cfg(target_arch = "wasm32")]
+    buf.chunks_mut(w.max(1))
+        .enumerate()
+        .for_each(|(y, row)| f(y, row));
+}
+
 /// Gaussian blur with standard deviation `sigma` pixels, inside `roi` (the
 /// picture around it is read; edges repeat). An exact separable kernel up
 /// to sigma 6; beyond, three box blurs of matched widths (Kovesi 2010),
@@ -227,23 +240,39 @@ pub fn gaussian_blur(src: &Image, roi: Rect, sigma: f32) -> Image {
                     .collect();
                 let sum: f32 = k.iter().sum();
                 let k: Vec<f32> = k.iter().map(|v| v / sum).collect();
+                // Each output row is worked out alone (in parallel where
+                // there are threads); taps are summed in the same order
+                // everywhere, so a pixel's value does not depend on the path.
                 let pass = |p: &[f32], horizontal: bool| -> Vec<f32> {
                     let mut o = vec![0f32; p.len()];
-                    for y in 0..h as i64 {
-                        for x in 0..w as i64 {
-                            let mut acc = 0.0;
-                            for (j, kv) in k.iter().enumerate() {
-                                let d = j as i64 - r;
-                                let (sx, sy) = if horizontal {
-                                    ((x + d).clamp(0, w as i64 - 1), y)
+                    par_rows(&mut o, w, |y, row| {
+                        if horizontal {
+                            let src = &p[y * w..(y + 1) * w];
+                            for (x, out) in row.iter_mut().enumerate() {
+                                let mut acc = 0.0;
+                                if x as i64 >= r && (x as i64) + r < w as i64 {
+                                    let win = &src[x - r as usize..=x + r as usize];
+                                    for (kv, v) in k.iter().zip(win) {
+                                        acc += kv * v;
+                                    }
                                 } else {
-                                    (x, (y + d).clamp(0, h as i64 - 1))
-                                };
-                                acc += kv * p[(sy * w as i64 + sx) as usize];
+                                    for (j, kv) in k.iter().enumerate() {
+                                        let sx = (x as i64 + j as i64 - r).clamp(0, w as i64 - 1);
+                                        acc += kv * src[sx as usize];
+                                    }
+                                }
+                                *out = acc;
                             }
-                            o[(y * w as i64 + x) as usize] = acc;
+                        } else {
+                            for (j, kv) in k.iter().enumerate() {
+                                let sy = (y as i64 + j as i64 - r).clamp(0, h as i64 - 1) as usize;
+                                let src = &p[sy * w..(sy + 1) * w];
+                                for (out, v) in row.iter_mut().zip(src) {
+                                    *out += kv * v;
+                                }
+                            }
                         }
-                    }
+                    });
                     o
                 };
                 pass(&pass(p, true), false)
