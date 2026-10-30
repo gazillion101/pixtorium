@@ -27,6 +27,23 @@ pub enum Job {
     Colors(Image),
 }
 
+/// A number setting, as given or else at its default (whole or fractional).
+fn number(
+    op: &Operation,
+    params: &serde_json::Map<String, serde_json::Value>,
+    name: &str,
+) -> Option<f64> {
+    use crate::engine::catalog::Kind;
+    if let Some(v) = params.get(name).and_then(|v| v.as_f64()) {
+        return Some(v);
+    }
+    match op.params.iter().find(|p| p.name == name)?.kind {
+        Kind::Int { default, .. } => Some(default as f64),
+        Kind::Float { default, .. } => Some(default),
+        _ => None,
+    }
+}
+
 /// The blur's standard deviation when the operation is a Gaussian blur.
 fn blur_sigma(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> Option<f32> {
     (op.name == "blur" && params.get("method").and_then(|v| v.as_str()) == Some("gaussian"))
@@ -114,28 +131,26 @@ impl GpuPreview {
             };
             return Some(Job::Glow(
                 (
-                    a.float("amount").ok()? as f32,
-                    a.float("spread").ok()? as f32,
-                    a.float("threshold").ok()? as f32,
+                    number(op, params, "amount")? as f32,
+                    number(op, params, "spread")? as f32,
+                    number(op, params, "threshold")? as f32,
                 ),
                 tint,
             ));
         }
         if op.name == "motion_blur" {
-            let num = |k: &str| params.get(k).and_then(|v| v.as_f64());
             return Some(Job::Motion(
-                num("angle")? as f32,
-                num("distance")?.max(1.0) as u32,
+                number(op, params, "angle")? as f32,
+                number(op, params, "distance")?.max(1.0) as u32,
             ));
         }
         if op.name == "unsharp_mask"
             && params.get("preset").and_then(|v| v.as_str()) == Some("custom")
         {
-            let num = |k: &str| params.get(k).and_then(|v| v.as_f64());
             return Some(Job::Unsharp(
-                num("amount")? as f32 / 100.0,
-                num("radius")? as f32,
-                num("threshold")?.clamp(0.0, 255.0) as u8,
+                number(op, params, "amount")? as f32 / 100.0,
+                number(op, params, "radius")? as f32,
+                number(op, params, "threshold")?.clamp(0.0, 255.0) as u8,
             ));
         }
         if !pointwise(op, params) {
