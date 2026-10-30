@@ -51,6 +51,7 @@ struct Pipes {
     to_texture: wgpu::ComputePipeline,
     apply_lut: wgpu::ComputePipeline,
     blend: wgpu::ComputePipeline,
+    unsharp: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
 }
@@ -146,6 +147,25 @@ fn blend(@builtin(global_invocation_id) id: vec3<u32>) {
     packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
 }
 
+// Sharpening against a blurred copy, as the processor does it: the picture
+// (binding 4) and its blur (binding 6, replaced by the result). The gain is
+// the uniform's `r` as the bits of a float, the threshold its `horizontal`.
+@compute @workgroup_size(16, 16)
+fn unsharp(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let gain = bitcast<f32>(u32(p.r));
+    let v = unpack(packed[i]).xyz;
+    let d = v - unpack(packed_dst[i]).xyz;
+    let light = 0.299 * d.x + 0.587 * d.y + 0.114 * d.z;
+    if (abs(light) < f32(p.horizontal)) {
+        packed_dst[i] = packed[i];
+        return;
+    }
+    let o = vec3<u32>(clamp(round(v + gain * d), vec3<f32>(0.0), vec3<f32>(255.0)));
+    packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
+}
+
 // Floats to packed pixels, rounded.
 @compute @workgroup_size(16, 16)
 fn to_packed(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -234,6 +254,7 @@ impl Compute {
             to_texture: pipe("to_texture"),
             apply_lut: pipe("apply_lut"),
             blend: pipe("blend"),
+            unsharp: pipe("unsharp"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
         };
@@ -270,6 +291,7 @@ impl Compute {
 
     /// A device of its own, for tests and tools: `None` without a card that
     /// computes.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn headless() -> Option<Compute> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -368,6 +390,24 @@ impl Compute {
         );
     }
 
+    /// Unsharp mask: the picture plus `gain` times its difference from a
+    /// blur of `sigma` pixels, where the lightness differs by at least
+    /// `threshold` levels.
+    pub fn unsharp_mask(&self, src: &GpuImage, gain: f32, sigma: f32, threshold: u8) -> GpuImage {
+        let blurred = self.gaussian_blur(src, sigma);
+        let (w, h) = (src.w as u32, src.h as u32);
+        let p = self.raw_params(w, h, gain.to_bits(), threshold as u32);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        self.pass(
+            &mut enc,
+            &self.pipes.unsharp,
+            (w, h),
+            &[(0, &p), (4, &src.buf), (6, &blurred.buf)],
+        );
+        self.queue.submit([enc.finish()]);
+        blurred
+    }
+
     /// Puts a selection's coverage on the card.
     pub fn upload_mask(&self, mask: &crate::core::Mask) -> GpuMask {
         let mut bytes = mask.data.clone();
@@ -460,7 +500,8 @@ impl Compute {
         out
     }
 
-    /// Waits until everything sent to the card is done.
+    /// Waits until everything sent to the card is done (not on the web).
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn finish(&self) {
         let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
     }
@@ -497,7 +538,9 @@ impl Compute {
         GpuImage { w, h, buf }
     }
 
-    /// Brings a picture back as pixels.
+    /// Brings a picture back as pixels (waits for the card, so not on the
+    /// web, where nothing may wait).
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn download(&self, img: &GpuImage) -> Image {
         let size = (img.w * img.h * 4) as u64;
         let read = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -570,7 +613,11 @@ impl Compute {
     }
 
     fn params(&self, w: u32, h: u32, r: i32, horizontal: bool) -> wgpu::Buffer {
-        let v: Vec<u8> = [w, h, r as u32, horizontal as u32]
+        self.raw_params(w, h, r as u32, horizontal as u32)
+    }
+
+    fn raw_params(&self, w: u32, h: u32, r: u32, horizontal: u32) -> wgpu::Buffer {
+        let v: Vec<u8> = [w, h, r, horizontal]
             .iter()
             .flat_map(|x| x.to_le_bytes())
             .collect();
@@ -649,7 +696,7 @@ impl Compute {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
     use crate::core::Rect;
@@ -815,6 +862,40 @@ mod tests {
                     "opacity {opacity}, masked {masked}"
                 );
             }
+        }
+    }
+
+    /// The card's unsharp mask agrees with the processor's to a level.
+    #[test]
+    fn the_cards_unsharp_mask_agrees_with_the_processors() {
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = crate::formats::load_bytes(
+            include_bytes!("../../assets/sample.jpg"),
+            Some(crate::formats::Format::Jpeg),
+        )
+        .unwrap();
+        let on_card = gpu.upload(&img);
+        for (gain, sigma, threshold) in [(0.8f32, 1.0f32, 0u8), (2.0, 2.5, 6), (1.5, 8.0, 0)] {
+            let cpu = crate::ops::fx::enhance_a::unsharp_gaussian(
+                &img,
+                img.rect(),
+                gain,
+                sigma,
+                threshold,
+            );
+            let card = gpu.download(&gpu.unsharp_mask(&on_card, gain, sigma, threshold));
+            let mut diffs: Vec<i32> = cpu
+                .px
+                .iter()
+                .zip(&card.px)
+                .flat_map(|(a, b)| (0..3).map(move |k| (a[k] as i32 - b[k] as i32).abs()))
+                .collect();
+            diffs.sort_unstable();
+            let p999 = diffs[diffs.len() * 999 / 1000];
+            assert!(p999 <= 2, "gain {gain} sigma {sigma}: 99.9th {p999}");
         }
     }
 }

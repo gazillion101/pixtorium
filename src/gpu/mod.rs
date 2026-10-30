@@ -4,7 +4,6 @@
 use eframe::egui_wgpu::wgpu;
 use std::sync::Arc;
 
-#[cfg(not(target_arch = "wasm32"))]
 pub mod compute;
 
 /// Textures this large where the GPU allows it (egui's own choice, for

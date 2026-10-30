@@ -29,7 +29,6 @@ mod drags;
 mod driver;
 mod export_ui;
 mod generative_ui;
-#[cfg(not(target_arch = "wasm32"))]
 mod gpu_preview;
 mod layers_ui;
 mod list_ui;
@@ -589,7 +588,6 @@ pub struct App {
     fonts: Option<Vec<FontEntry>>,
     preview: Preview,
     /// The graphics card's compute side, where there is one (UX-319).
-    #[cfg(not(target_arch = "wasm32"))]
     gpu: Option<gpu_preview::GpuPreview>,
     show_preview: bool,
     hover: Option<(usize, usize)>,
@@ -1183,7 +1181,6 @@ impl App {
             rng: LcgRand::default(),
             fonts: None,
             preview: Preview::default(),
-            #[cfg(not(target_arch = "wasm32"))]
             gpu: cc
                 .wgpu_render_state
                 .as_ref()
@@ -4039,7 +4036,6 @@ impl App {
     /// Keep the open dialog's live preview up to date (computed off the UI
     /// thread; the latest parameters win).
     fn update_preview(&mut self, ctx: &egui::Context) {
-        #[cfg(not(target_arch = "wasm32"))]
         if self.dialog.is_none()
             && let Some(g) = self.gpu.as_mut()
         {
@@ -4081,7 +4077,6 @@ impl App {
             return;
         }
         // UX-319: on the graphics card, where it can be.
-        #[cfg(not(target_arch = "wasm32"))]
         if self.gpu_preview_step(&key) {
             return;
         }

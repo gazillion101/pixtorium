@@ -15,6 +15,8 @@ use eframe::egui_wgpu::{RenderState, wgpu};
 pub enum Job {
     /// A Gaussian blur of this standard deviation.
     Blur(f32),
+    /// Unsharp mask: gain, blur radius, threshold.
+    Unsharp(f32, f32, u8),
     /// Every color replaced by what an operation made of it (the operation
     /// run on the table of colors).
     Colors(Image),
@@ -96,6 +98,16 @@ impl GpuPreview {
         if let Some(sigma) = blur_sigma(op, params) {
             return Some(Job::Blur(sigma));
         }
+        if op.name == "unsharp_mask"
+            && params.get("preset").and_then(|v| v.as_str()) == Some("custom")
+        {
+            let num = |k: &str| params.get(k).and_then(|v| v.as_f64());
+            return Some(Job::Unsharp(
+                num("amount")? as f32 / 100.0,
+                num("radius")? as f32,
+                num("threshold")?.clamp(0.0, 255.0) as u8,
+            ));
+        }
         if !pointwise(op, params) {
             return None;
         }
@@ -138,6 +150,10 @@ impl GpuPreview {
         let resident = self.resident.as_ref()?;
         let out = match job {
             Job::Blur(sigma) => self.compute.gaussian_blur(&resident.img, *sigma),
+            Job::Unsharp(gain, sigma, threshold) => {
+                self.compute
+                    .unsharp_mask(&resident.img, *gain, *sigma, *threshold)
+            }
             Job::Colors(made) => {
                 self.compute.set_colors(made);
                 self.compute.apply_colors(&resident.img)
@@ -270,7 +286,7 @@ impl super::App {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
     use crate::core::{Image, LcgRand};
@@ -384,6 +400,22 @@ mod tests {
             }
         }
         assert!(checked >= 30, "only {checked} checked");
+    }
+
+    /// Unsharp mask is taken with its own amount, radius and threshold, but
+    /// not as a preset.
+    #[test]
+    fn unsharp_mask_is_taken_as_custom_only() {
+        let op = catalog::find("unsharp_mask").unwrap();
+        let custom =
+            params(json!({"preset": "custom", "amount": 150, "radius": 1.5, "threshold": 4}));
+        match GpuPreview::job(op, &custom) {
+            Some(Job::Unsharp(gain, sigma, threshold)) => {
+                assert_eq!((gain, sigma, threshold), (1.5, 1.5, 4));
+            }
+            _ => panic!("not taken"),
+        }
+        assert!(GpuPreview::job(op, &params(json!({"preset": "mild"}))).is_none());
     }
 
     /// The ones that are not pointwise are left to the processor.
