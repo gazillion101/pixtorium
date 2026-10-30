@@ -3040,3 +3040,25 @@ issues closed).
   short good news (owner, 2026-10-30: "I don't like errors displaying in the
   status bar. This is very unconventional... The modern way is to use
   toasts").
+
+- **UX-319 Previews on the graphics card.** Where the computer has a graphics
+  card that can compute (desktop builds; the browser does not have one that
+  can), the live preview of an operation that the card does is made on the
+  card from a copy of the picture kept there, and drawn from a texture the card
+  writes: dragging a slider moves no pixels through the processor, so the
+  preview follows at the speed of the drag even on a large picture (owner,
+  2026-10-30: "let's do GPU work in a branch").
+  - The first operation is Blur (Gaussian), on one plain layer with nothing
+    selected and the blend at Normal 100 %; everything else is made by the
+    processor as before. The card computes as the processor does (an exact
+    kernel up to a radius of 6, three boxes beyond), so the two agree within
+    three levels.
+  - The picture that is applied is always the processor's: Apply makes the
+    result as it always did and the history is the same on any computer. The
+    card only draws the preview.
+  - The copy of the picture on the card is dropped when the panel closes or the
+    picture changes; a picture whose planes do not fit in one buffer (about 64
+    megapixels on a card that allows 1 GiB) is previewed by the processor.
+  - Where there is no such card the processor makes the preview; nothing
+    shows a difference but the speed. The driver's state says whether the
+    preview is on the card (`preview_on_card`).

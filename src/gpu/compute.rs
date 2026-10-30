@@ -20,8 +20,17 @@ pub struct Compute {
 struct Pipes {
     to_float: wgpu::ComputePipeline,
     to_packed: wgpu::ComputePipeline,
+    to_texture: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
+}
+
+/// A texture the window can draw, which a picture on the card is written
+/// into without leaving the card.
+pub struct Target {
+    pub w: usize,
+    pub h: usize,
+    pub view: wgpu::TextureView,
 }
 
 /// A picture on the card: RGB bytes packed one pixel to a 32-bit word.
@@ -38,6 +47,7 @@ struct P { w: u32, h: u32, r: i32, horizontal: u32 };
 @group(0) @binding(2) var<storage, read> src: array<vec4<f32>>;
 @group(0) @binding(3) var<storage, read_write> dst: array<vec4<f32>>;
 @group(0) @binding(4) var<storage, read_write> packed: array<u32>;
+@group(0) @binding(5) var out_tex: texture_storage_2d<rgba8unorm, write>;
 
 fn unpack(v: u32) -> vec4<f32> {
     return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), 0.0);
@@ -49,6 +59,14 @@ fn to_float(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= p.w || id.y >= p.h) { return; }
     let i = id.y * p.w + id.x;
     dst[i] = unpack(packed[i]);
+}
+
+// Packed pixels into a texture the window draws.
+@compute @workgroup_size(16, 16)
+fn to_texture(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let v = unpack(packed[id.y * p.w + id.x]);
+    textureStore(out_tex, vec2<i32>(id.xy), vec4<f32>(v.xyz / 255.0, 1.0));
 }
 
 // Floats to packed pixels, rounded.
@@ -136,6 +154,7 @@ impl Compute {
         let pipes = Pipes {
             to_float: pipe("to_float"),
             to_packed: pipe("to_packed"),
+            to_texture: pipe("to_texture"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
         };
@@ -168,14 +187,69 @@ impl Compute {
         Compute::new(device, queue, &adapter)
     }
 
+    /// A texture of this size to show pictures in.
+    pub fn target(&self, w: usize, h: usize) -> Target {
+        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("shown picture"),
+            size: wgpu::Extent3d {
+                width: w as u32,
+                height: h as u32,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&Default::default());
+        Target { w, h, view }
+    }
+
+    /// Writes a picture into a texture of the same size.
+    pub fn show(&self, img: &GpuImage, target: &Target) {
+        debug_assert_eq!((img.w, img.h), (target.w, target.h));
+        let (w, h) = (img.w as u32, img.h as u32);
+        let p = self.params(w, h, 0, true);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        let entries = [
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: p.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: img.buf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 5,
+                resource: wgpu::BindingResource::TextureView(&target.view),
+            },
+        ];
+        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.pipes.to_texture.get_bind_group_layout(0),
+            entries: &entries,
+        });
+        {
+            let mut pass = enc.begin_compute_pass(&Default::default());
+            pass.set_pipeline(&self.pipes.to_texture);
+            pass.set_bind_group(0, &group, &[]);
+            pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);
+        }
+        self.queue.submit([enc.finish()]);
+    }
+
     /// Waits until everything sent to the card is done.
     pub fn finish(&self) {
         let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
     }
 
-    /// Whether a picture of this size fits on the card.
+    /// Whether a picture of this size can be worked on here: its planes in
+    /// floating point (16 bytes a pixel) must fit in one buffer.
     pub fn fits(&self, w: usize, h: usize) -> bool {
-        (w * h * 4) as u64 <= self.max_bytes
+        (w * h * 16) as u64 <= self.max_bytes
     }
 
     /// Puts a picture on the card.

@@ -11,12 +11,23 @@ pub mod compute;
 /// 4K+ screens).
 const WANTED_TEXTURE: u32 = 8192;
 
+/// Buffers this large (1 GiB) where the GPU allows it.
+const WANTED_BUFFER: u64 = 1 << 30;
+
 /// The limits to request: the backend's base limits with the adapter's
 /// texture sizes, 2D capped at 8192. When even the base asks for more than
 /// the adapter has, the adapter's own limits (capped the same way).
 pub fn limits(base: wgpu::Limits, adapter: &wgpu::Limits) -> wgpu::Limits {
     let cap = |l: wgpu::Limits| wgpu::Limits {
         max_texture_dimension_2d: WANTED_TEXTURE.min(adapter.max_texture_dimension_2d),
+        // Room for a large picture's planes in one buffer (UX-319), where
+        // the card has it.
+        max_storage_buffer_binding_size: l
+            .max_storage_buffer_binding_size
+            .max(WANTED_BUFFER.min(adapter.max_storage_buffer_binding_size)),
+        max_buffer_size: l
+            .max_buffer_size
+            .max(WANTED_BUFFER.min(adapter.max_buffer_size)),
         ..l
     };
     let wanted = cap(base

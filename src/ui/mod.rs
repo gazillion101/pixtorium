@@ -29,6 +29,8 @@ mod drags;
 mod driver;
 mod export_ui;
 mod generative_ui;
+#[cfg(not(target_arch = "wasm32"))]
+mod gpu_preview;
 mod layers_ui;
 mod list_ui;
 mod looks_ui;
@@ -561,6 +563,9 @@ struct Preview {
     failed: String,
     /// When the job in `computing` started.
     started: f64,
+    /// The preview is on the graphics card (UX-319): this is its texture;
+    /// there is no `img`.
+    native: Option<egui::TextureId>,
 }
 
 pub struct App {
@@ -583,6 +588,9 @@ pub struct App {
     rng: LcgRand,
     fonts: Option<Vec<FontEntry>>,
     preview: Preview,
+    /// The graphics card's compute side, where there is one (UX-319).
+    #[cfg(not(target_arch = "wasm32"))]
+    gpu: Option<gpu_preview::GpuPreview>,
     show_preview: bool,
     hover: Option<(usize, usize)>,
     /// A problem, shown to the person as a toast (UX-318).
@@ -1175,6 +1183,11 @@ impl App {
             rng: LcgRand::default(),
             fonts: None,
             preview: Preview::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            gpu: cc
+                .wgpu_render_state
+                .as_ref()
+                .and_then(gpu_preview::GpuPreview::new),
             show_preview: true,
             hover: None,
             message: None,
@@ -4026,6 +4039,14 @@ impl App {
     /// Keep the open dialog's live preview up to date (computed off the UI
     /// thread; the latest parameters win).
     fn update_preview(&mut self, ctx: &egui::Context) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.dialog.is_none()
+            && let Some(g) = self.gpu.as_mut()
+        {
+            g.release();
+            g.forget();
+            self.preview.native = None;
+        }
         // A layer hidden for comparing comes back once its panel is gone.
         if !matches!(self.dialog, Some(Dialog::Adjust { .. })) {
             for d in &mut self.docs {
@@ -4049,9 +4070,9 @@ impl App {
         if !self.show_preview {
             return;
         }
-        let Some(d) = self.docs.get(self.active) else {
+        if self.docs.get(self.active).is_none() {
             return;
-        };
+        }
         // UX-195: no preview (and no "could not be made") until the other
         // picture it needs is chosen; the panel shows the picture as it is.
         if let Some(Dialog::Catalog(op, p)) = &self.dialog
@@ -4059,6 +4080,14 @@ impl App {
         {
             return;
         }
+        // UX-319: on the graphics card, where it can be.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.gpu_preview_step(&key) {
+            return;
+        }
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
         // A large picture seen small previews first on a smaller copy,
         // for operations that look the same at any size (UX-56).
         let quick = matches!(&self.dialog, Some(Dialog::Catalog(op, _)) if catalog::scale_free(op) || catalog::pixel_sized(op))
@@ -8047,6 +8076,8 @@ pub struct Observed {
     pub memory_mb: (u64, u64),
     /// A preview is shown, smoothed like the zoomed-out picture (UX-46).
     pub preview_smoothed: bool,
+    /// The preview is made and drawn on the graphics card (UX-319).
+    pub preview_on_card: bool,
     /// Gallery thumbnails ready / total.
     pub gallery: (usize, usize),
     /// Looks thumbnails ready / total.
@@ -8081,6 +8112,7 @@ impl Observed {
             "placing": self.placing,
             "memory_mb": {"held": self.memory_mb.0, "wasm": self.memory_mb.1, "peak": crate::mem::take_peak_mb()},
             "preview_smoothed": self.preview_smoothed,
+            "preview_on_card": self.preview_on_card,
             "gallery": [self.gallery.0, self.gallery.1],
             "looks": [self.looks.0, self.looks.1],
             "welcome": self.welcome,
@@ -8196,6 +8228,7 @@ impl App {
             placing: matches!(self.state, State::Place(_)),
             memory_mb: crate::mem::memory_mb(),
             preview_smoothed: self.preview.tex.is_some() && self.preview.linear,
+            preview_on_card: self.preview.native.is_some(),
             gallery: self.gallery.progress(),
             looks: self.looks.progress(),
         }
@@ -8726,9 +8759,16 @@ impl eframe::App for App {
             let display_size = self
                 .preview
                 .proxy_of
-                .or_else(|| self.preview.img.as_ref().map(|i| (i.w, i.h)));
+                .or_else(|| self.preview.img.as_ref().map(|i| (i.w, i.h)))
+                .or_else(|| {
+                    self.preview
+                        .native
+                        .and_then(|_| self.docs.get(self.active).map(|d| (d.img.w, d.img.h)))
+                });
             let display = if previewing {
-                self.preview.tex.as_ref().map(|t| t.id())
+                self.preview
+                    .native
+                    .or_else(|| self.preview.tex.as_ref().map(|t| t.id()))
             } else if matches!(&self.dialog, Some(Dialog::TextLayer(e)) if !e.as_selection) {
                 self.text_preview.as_ref().map(|(_, t)| t.id())
             } else {
