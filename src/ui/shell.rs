@@ -339,9 +339,6 @@ impl Entry {
                 "search words",
                 "mosaic pixelate pixelated pixels blocks censor redact hide",
             ),
-            Entry::Cmd(_, Cmd::HandDrawing, _) => {
-                nc_("search words", "sketch drawing pencil cartoon")
-            }
             // UX-219: each by its painter.
             Entry::Variant(o, v) if o.name == "flat_color" => match *v {
                 "matisse" => nc_(

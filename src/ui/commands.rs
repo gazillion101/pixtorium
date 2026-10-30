@@ -65,7 +65,6 @@ pub enum Cmd {
     SpotRemoving = 124,
     Minimum = 125,
     Maximum = 126,
-    HandDrawing = 128,
     CleaningBackground = 129,
     ContourOutlining = 130,
     Emboss = 131,
@@ -154,7 +153,6 @@ impl Cmd {
                 | SpotRemoving
                 | Minimum
                 | Maximum
-                | HandDrawing
                 | CleaningBackground
                 | ContourOutlining
                 | Emboss
@@ -205,7 +203,6 @@ impl Cmd {
             SpotRemoving => n_("Spot removing"),
             Minimum => n_("Minimum"),
             Maximum => n_("Maximum"),
-            HandDrawing => n_("Hand drawing"),
             CleaningBackground => n_("Cleaning background"),
             ContourOutlining => n_("Contour outlining"),
             Emboss => n_("Emboss"),
@@ -438,7 +435,7 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Op("gouache"),
                 Op("painting"),
                 Op("graphic_pen"),
-                c(n_("Hand drawing…"), HandDrawing),
+                Op("hand_drawing"),
                 Op("strokes"),
                 Op("engrave"),
                 Op("hot_wax"),
@@ -515,7 +512,6 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
 pub fn op_of(cmd: Cmd) -> Option<&'static str> {
     use Cmd::*;
     Some(match cmd {
-        HandDrawing => "hand_drawing",
         Mosaic => "mosaic",
         FacetedGlass => "faceted_glass",
         Scatter => "scatter",

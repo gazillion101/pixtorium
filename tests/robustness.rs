@@ -145,7 +145,13 @@ fn filters_and_effects_never_panic() {
                 );
                 f.check(
                     || format!("hand_drawing {}", ctx()),
-                    || drop(effects::hand_drawing(&img, roi, s.0, s.1)),
+                    || {
+                        drop(pixtorium::ops::pencil::hand_drawing(
+                            &img,
+                            roi,
+                            &Default::default(),
+                        ))
+                    },
                 );
                 f.check(
                     || format!("cleaning {}", ctx()),

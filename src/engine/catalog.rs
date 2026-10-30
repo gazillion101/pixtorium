@@ -274,14 +274,6 @@ pub const OPERATIONS: &[Operation] = &[
     },
     // Effects
     Operation {
-        name: "hand_drawing",
-        title: "Hand drawing",
-        group: "effects",
-        description: "Turns the picture into a pencil-like drawing.",
-        reach: Reach::Pixels,
-        params: &[WINDOW],
-    },
-    Operation {
         name: "clean_background",
         title: "Cleaning background",
         group: "filters",
@@ -1854,7 +1846,7 @@ fn run_pixels(
         }
         "auto_levels" => Cmd::Expand,
         "equalize" => Cmd::Equalization,
-        "smooth" | "despeckle" | "minimum" | "maximum" | "hand_drawing" | "clean_background" => {
+        "smooth" | "despeckle" | "minimum" | "maximum" | "clean_background" => {
             let s = a.int("size")? as usize;
             p.filter = FilterSize::new(s, s);
             match op.name {
@@ -1862,7 +1854,6 @@ fn run_pixels(
                 "despeckle" => Cmd::SpotRemoving,
                 "minimum" => Cmd::Minimum,
                 "maximum" => Cmd::Maximum,
-                "hand_drawing" => Cmd::HandDrawing,
                 _ => Cmd::CleaningBackground,
             }
         }

@@ -57,53 +57,6 @@ fn check(src: &Image, roi: Rect, sx: usize, sy: usize) -> bool {
     !(roi.is_empty() || src.w == 0 || src.h == 0 || sx == 0 || sy == 0)
 }
 
-/// Hand drawing (per channel).
-///
-/// For every pixel and channel: `mn`/`mx` = min/max over the `sx`×`sy`
-/// window (columns `x - sx/2 ..`, rows `y - sy/2 ..`), `c` = center,
-/// `half = mn >> 1`;
-/// `out = 255` if `mx == half` (only for an all-zero window), else
-/// `min(255, (c - half) * 255 / (mx - half))` (unsigned 16-bit, truncating).
-pub fn hand_drawing(src: &Image, roi: Rect, sx: usize, sy: usize) -> Image {
-    let mut out = src.clone();
-    if !check(src, roi, sx, sy) {
-        return out;
-    }
-    let win = Window::new(src, roi, sx);
-    let (hx, hy) = ((sx / 2) as isize, (sy / 2) as isize);
-    par_fill(&mut out, roi, |x, y| {
-        let (x, y) = (roi.x + x, roi.y + y);
-        {
-            let (xi, yi) = (x as isize, y as isize);
-            let mut mn = [255u16; 3];
-            let mut mx = [0u16; 3];
-            for k in 0..sy as isize {
-                let r = win.row(yi - hy + k);
-                for j in 0..sx as isize {
-                    let p = src.get(win.col(xi - hx + j), r);
-                    for ch in 0..3 {
-                        mn[ch] = mn[ch].min(p[ch] as u16);
-                        mx[ch] = mx[ch].max(p[ch] as u16);
-                    }
-                }
-            }
-            let c = src.get(win.col(xi), win.row(yi));
-            let mut o: Rgb = [0; 3];
-            for ch in 0..3 {
-                let half = mn[ch] >> 1;
-                o[ch] = if half == mx[ch] {
-                    255
-                } else {
-                    let v = (c[ch] as u16 - half).wrapping_mul(255) / (mx[ch] - half);
-                    v.min(255) as u8
-                };
-            }
-            Some(o)
-        }
-    });
-    out
-}
-
 /// Cleaning background (per channel): a sigma
 /// filter. Averages the window pixels `v` with `c-40 < v < c+40` (`c` = the
 /// center; the center itself always qualifies).
@@ -381,20 +334,6 @@ mod tests {
         let dy = (r.rand() % 3) as usize;
         let want = im.get((dx as isize - 1).max(0) as usize, 5 - 1 + dy);
         assert_eq!(a.get(0, 5), want);
-    }
-
-    #[test]
-    fn hand_drawing_flat_is_white() {
-        let im = Image::new(8, 8, [0, 100, 255]);
-        let out = hand_drawing(&im, im.rect(), 3, 3);
-        assert_eq!(out.get(4, 4), [255, 255, 255]);
-        // Step edge: center 100 next to 200 -> (100-50)*255/(200-50) = 85
-        let mut im = Image::new(8, 1, [100; 3]);
-        for x in 4..8 {
-            im.set(x, 0, [200; 3]);
-        }
-        let out = hand_drawing(&im, im.rect(), 3, 3);
-        assert_eq!(out.get(3, 0), [85; 3]);
     }
 
     #[test]

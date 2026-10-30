@@ -61,7 +61,6 @@ const CLASSIC: &[Cmd] = &[
     Cmd::SpotRemoving,
     Cmd::Minimum,
     Cmd::Maximum,
-    Cmd::HandDrawing,
     Cmd::CleaningBackground,
     Cmd::ContourOutlining,
     Cmd::Emboss,

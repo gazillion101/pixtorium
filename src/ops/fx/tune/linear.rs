@@ -107,7 +107,6 @@ pub struct SizeParams {
 }
 
 pub type SmoothingParams = SizeParams;
-pub type HandDrawingParams = SizeParams;
 pub type FacetedGlassParams = SizeParams;
 pub type MosaicParams = SizeParams;
 pub type GrahamParams = SizeParams;
@@ -660,35 +659,6 @@ pub fn outlining(src: &Image, roi: Rect, params: &OutliningParams) -> Image {
     })
 }
 
-/// **Effects/Hand drawing**. With `mn`/`mx` the
-/// window min/max, `c` the center and `half = mn/2`:
-/// `out = M` if `mx == 0`, else `(c - half)·M / (mx - half)` (truncating),
-/// where `M` is the component's own maximum: 255 for R/G/B/V, 1535 for H,
-/// 256 for S, so hue is not squeezed into 0..255.
-pub fn hand_drawing(src: &Image, roi: Rect, params: &HandDrawingParams) -> Image {
-    let (fx, fy) = sizes(src, params.size);
-    run(src, roi, params.channel, fx, fy, |pl, r, _| {
-        let mn = window_extreme(pl, r, fx, fy, false);
-        let mx = window_extreme(pl, r, fx, fy, true);
-        let m = pl.max as i64;
-        let mut out = Vec::with_capacity(r.w * r.h);
-        for dy in 0..r.h {
-            for dx in 0..r.w {
-                let i = dy * r.w + dx;
-                let c = pl.at((r.x + dx) as isize, (r.y + dy) as isize) as i64;
-                let half = (mn[i] / 2) as i64;
-                let hi = mx[i] as i64;
-                out.push(if hi == 0 {
-                    m as i32
-                } else {
-                    ((c - half) * m / (hi - half)) as i32
-                });
-            }
-        }
-        out
-    })
-}
-
 // ---------------------------------------------------------------------------
 // Sharpening / Heavy sharpening (fixed 3x3)
 // ---------------------------------------------------------------------------
@@ -889,7 +859,6 @@ mod tests {
         let cp = ChannelParams { channel: ch };
         vec![
             smoothing(src, roi, &sp),
-            hand_drawing(src, roi, &sp),
             scatter(
                 src,
                 roi,
@@ -1027,10 +996,6 @@ mod tests {
             assert_eq!(minimum(&im, r, &p), f_ref::minimum(&im, r, sz));
             assert_eq!(maximum(&im, r, &p), f_ref::maximum(&im, r, sz));
             assert_eq!(median(&im, r, &p), f_ref::spot_removing(&im, r, sz));
-            assert_eq!(
-                hand_drawing(&im, r, &p),
-                e_ref::hand_drawing(&im, r, s.0, s.1)
-            );
             assert_eq!(
                 graham_filter(&im, r, &p),
                 e_ref::cleaning_background(&im, r, s.0, s.1)

@@ -2965,3 +2965,26 @@ issues closed).
   The owner, on the menus: "Some of them are long and kind of
   disorganized... perhaps we can combine watercolor, pastel and crayons -
   they are all for on paper art."
+
+- **UX-316 Hand drawing is a drawing.** Effects › Paint & ink › Hand drawing
+  draws the picture as a colored-pencil drawing: its edges are found and
+  drawn as slightly wavering lines, heavier where the edge is sharper, each
+  in the color of what it bounds (deepened to the darkness of a pencil), over
+  paper that carries a faint wash of the picture's colors; the dark parts can
+  be shaded with light hatching. It replaces the old filter of the same name
+  (a local contrast stretch over a small window), which gave a rough sketch of
+  noise and texture rather than of the subject.
+  - Settings: Size (2 to 15, as before: the old macros that set `size` keep
+    working), Lines (how many edges are drawn), Color (0 graphite gray, 100
+    the picture's own colors), Wash, Shading, Wobble, Seed.
+  - The scale follows the picture's size (a phone photo and a scan look
+    alike), and the lines are judged against the picture's own strongest
+    edges, so a soft scan and a crisp photo both get their drawing.
+  - Only the selected area changes. The same settings and seed give the same
+    drawing.
+  - Checked by unit tests (a flat picture is paper, an edge becomes a dark
+    line, the line takes the color it bounds, more Lines draws more, the
+    selection and the seed are respected) and the golden fingerprint of every
+    operation.
+  The owner: "a cute one in the 90s, but it can be much improved: detecting
+  the edges and drawing them with a correct color".

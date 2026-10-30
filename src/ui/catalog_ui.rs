@@ -20,7 +20,6 @@ const CLASSIC: &[&str] = &[
     "minimum",
     "maximum",
     "outline",
-    "hand_drawing",
     "clean_background",
     "mosaic",
     "faceted_glass",

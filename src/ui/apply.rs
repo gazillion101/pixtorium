@@ -127,7 +127,6 @@ pub fn needs_dialog(cmd: Cmd) -> bool {
             | SpotRemoving
             | Minimum
             | Maximum
-            | HandDrawing
             | CleaningBackground
             | Mosaic
             | FacetedGlass
@@ -201,8 +200,8 @@ fn uses_tile_size(cmd: Cmd) -> bool {
 pub fn prepare(cmd: Cmd, p: &mut OpParams, img: Option<&Image>) {
     use Cmd::*;
     match cmd {
-        Smoothing | SpotRemoving | Minimum | Maximum | HandDrawing | CleaningBackground
-        | Mosaic | FacetedGlass | Scatter => p.filter = FilterSize::default(),
+        Smoothing | SpotRemoving | Minimum | Maximum | CleaningBackground | Mosaic
+        | FacetedGlass | Scatter => p.filter = FilterSize::default(),
         RgbTv => p.tv = (0, 0, 0),
         RgbLinear => p.linear = ColorMap::default(),
         Gamma => p.gamma = 1.0,
@@ -224,7 +223,6 @@ pub fn description(cmd: Cmd) -> &'static str {
         SpotRemoving => n_("Median filter: removes specks and scratches, keeps edges."),
         Minimum => n_("Spreads the dark parts of the image."),
         Maximum => n_("Spreads the bright parts of the image."),
-        HandDrawing => n_("Turns the picture into a pencil-like drawing."),
         CleaningBackground => n_("Smooths flat areas while keeping contrasty details."),
         Mosaic => n_("Divides the picture into flat tiles."),
         FacetedGlass => n_("Looks at the picture through faceted glass."),
@@ -357,7 +355,7 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
     match cmd {
         _ if matches!(
             cmd,
-            Smoothing | SpotRemoving | Minimum | Maximum | HandDrawing | CleaningBackground
+            Smoothing | SpotRemoving | Minimum | Maximum | CleaningBackground
         ) || uses_tile_size(cmd) =>
         {
             let tiles = uses_tile_size(cmd);
@@ -777,7 +775,6 @@ pub fn apply(cmd: Cmd, p: &OpParams, src: &Image, roi: Rect, ctx: &mut Ctx) -> I
         Maximum => filters::maximum(src, roi, f),
         ContourOutlining => filters::contour_outlining(src, roi),
         Emboss => filters::emboss(src, roi, p.color),
-        HandDrawing => effects::hand_drawing(src, roi, f.w, f.h),
         CleaningBackground => effects::cleaning_background(src, roi, f.w, f.h),
         Mosaic => effects::mosaic(src, roi, f.w, f.h),
         FacetedGlass => effects::faceted_glass(src, roi, f.w, f.h),
@@ -986,7 +983,6 @@ pub const WORKER_CMDS: &[Cmd] = &[
     Cmd::GradientH,
     Cmd::GradientRadial,
     Cmd::GradientV,
-    Cmd::HandDrawing,
     Cmd::HeavySharpening,
     Cmd::Maximum,
     Cmd::Minimum,
