@@ -1731,7 +1731,7 @@ fn layers_panel_and_shortcuts() {
     r.h.get_by_label(&format!("{} Adjustment", icon::SLIDERS))
         .click();
     r.h.run_steps(2);
-    r.h.get_by_label("Hue / saturation").click();
+    r.h.get_by_label_contains("Hue / saturation").click();
     r.h.run_steps(3);
     let o = r.h.state().observe();
     assert_eq!(o.layers.len(), 3, "{o:?}");
@@ -2687,7 +2687,7 @@ fn looks_apply_in_one_click_and_save_your_own() {
     r.h.get_by_label(&format!("{} Adjustment", icon::SLIDERS))
         .click();
     r.h.run_steps(2);
-    r.h.get_by_label("Vibrance / saturation").click();
+    r.h.get_by_label_contains("Vibrance / saturation").click();
     r.h.run_steps(3);
     r.h.get_by_label("Apply").click();
     r.settle();
