@@ -15,6 +15,9 @@ use eframe::egui_wgpu::{RenderState, wgpu};
 pub enum Job {
     /// A Gaussian blur of this standard deviation.
     Blur(f32),
+    /// Glow or halation: amount, spread, threshold (percent), and the
+    /// tint in linear light for halation.
+    Glow((f32, f32, f32), Option<[f32; 3]>),
     /// Motion blur: angle in degrees, distance in pixels.
     Motion(f32, u32),
     /// Unsharp mask: gain, blur radius, threshold.
@@ -100,6 +103,24 @@ impl GpuPreview {
         if let Some(sigma) = blur_sigma(op, params) {
             return Some(Job::Blur(sigma));
         }
+        if op.name == "glow" || op.name == "halation" {
+            let images = crate::engine::catalog::Images::new();
+            let a = crate::engine::catalog::Args::new(op, params, &images).ok()?;
+            let tint = if op.name == "halation" {
+                let c = a.color("tint").ok()?;
+                Some(c.map(|v| crate::ops::develop::color::srgb_to_linear(v as f32 / 255.0)))
+            } else {
+                None
+            };
+            return Some(Job::Glow(
+                (
+                    a.float("amount").ok()? as f32,
+                    a.float("spread").ok()? as f32,
+                    a.float("threshold").ok()? as f32,
+                ),
+                tint,
+            ));
+        }
         if op.name == "motion_blur" {
             let num = |k: &str| params.get(k).and_then(|v| v.as_f64());
             return Some(Job::Motion(
@@ -159,6 +180,7 @@ impl GpuPreview {
         let resident = self.resident.as_ref()?;
         let out = match job {
             Job::Blur(sigma) => self.compute.gaussian_blur(&resident.img, *sigma),
+            Job::Glow(settings, tint) => self.compute.glow(&resident.img, *settings, *tint),
             Job::Motion(angle, distance) => {
                 self.compute.motion_blur(&resident.img, *angle, *distance)
             }
@@ -445,6 +467,19 @@ mod tests {
             _ => panic!("not taken"),
         }
         assert!(GpuPreview::job(op, &params(json!({"preset": "mild"}))).is_none());
+    }
+
+    /// Glow and halation are taken with their settings; only halation is
+    /// tinted.
+    #[test]
+    fn glow_and_halation_are_taken() {
+        for (name, tinted) in [("glow", false), ("halation", true)] {
+            let op = catalog::find(name).unwrap();
+            match GpuPreview::job(op, &settings(op, false)) {
+                Some(Job::Glow(_, tint)) => assert_eq!(tint.is_some(), tinted, "{name}"),
+                _ => panic!("{name} not taken"),
+            }
+        }
     }
 
     /// Motion blur is taken with its angle and distance.

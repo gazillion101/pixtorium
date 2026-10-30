@@ -56,6 +56,8 @@ struct Pipes {
     blend: wgpu::ComputePipeline,
     unsharp: wgpu::ComputePipeline,
     along: wgpu::ComputePipeline,
+    glow_source: wgpu::ComputePipeline,
+    glow_screen: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
 }
@@ -206,6 +208,60 @@ fn along(@builtin(global_invocation_id) id: vec3<u32>) {
     dst[id.y * p.w + id.x] = acc / f32(p.r);
 }
 
+fn to_linear(v: f32) -> f32 {
+    if (v <= 0.04045) {
+        return v / 12.92;
+    }
+    return pow((v + 0.055) / 1.055, 2.4);
+}
+
+fn to_encoded(v: f32) -> f32 {
+    if (v <= 0.0031308) {
+        return v * 12.92;
+    }
+    return 1.055 * pow(v, 1.0 / 2.4) - 0.055;
+}
+
+// The light a glow is made of: each pixel's linear light, as much of it as
+// is bright (`q.a`: the threshold, as the encoded lightness where it
+// starts); with `p.r` 1, the lightness alone.
+@compute @workgroup_size(16, 16)
+fn glow_source(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let v = unpack(packed[i]).xyz / 255.0;
+    let lin = vec3<f32>(to_linear(v.x), to_linear(v.y), to_linear(v.z));
+    let y = 0.2126 * lin.x + 0.7152 * lin.y + 0.0722 * lin.z;
+    let l = to_encoded(clamp(y, 0.0, 1.0));
+    let x = clamp((l - q.a) / (1.0 - q.a), 0.0, 1.0);
+    let m = x * x * (3.0 - 2.0 * x);
+    if (p.r == 1) {
+        dst[i] = vec4<f32>(vec3<f32>(y * m), 0.0);
+    } else {
+        dst[i] = vec4<f32>(lin * m, 0.0);
+    }
+}
+
+// The picture with its blurred glow screened over it, in linear light:
+// light only adds and never passes white. `q.a` is the amount; with `p.r` 1
+// the glow is one color, the tint (in `kern`, as linear light).
+@compute @workgroup_size(16, 16)
+fn glow_screen(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let v = unpack(packed[i]).xyz / 255.0;
+    let lin = vec3<f32>(to_linear(v.x), to_linear(v.y), to_linear(v.z));
+    var glow = src[i].xyz;
+    if (p.r == 1) {
+        glow = vec3<f32>(src[i].x * kern[0], src[i].x * kern[1], src[i].x * kern[2]);
+    }
+    let g = min(glow * q.a, vec3<f32>(1.0));
+    let o = clamp(lin + g - lin * g, vec3<f32>(0.0), vec3<f32>(1.0));
+    let e = vec3<f32>(to_encoded(o.x), to_encoded(o.y), to_encoded(o.z)) * 255.0 + vec3<f32>(0.5);
+    let c = vec3<u32>(e);
+    packed_dst[i] = c.x | (c.y << 8u) | (c.z << 16u) | (255u << 24u);
+}
+
 // Floats to packed pixels, rounded.
 @compute @workgroup_size(16, 16)
 fn to_packed(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -296,6 +352,8 @@ impl Compute {
             blend: pipe("blend"),
             unsharp: pipe("unsharp"),
             along: pipe("along"),
+            glow_source: pipe("glow_source"),
+            glow_screen: pipe("glow_screen"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
         };
@@ -506,6 +564,75 @@ impl Compute {
             &self.pipes.to_packed,
             (w, h),
             &[(0, &p0), (2, &from), (4, &out.buf)],
+        );
+        self.queue.submit([enc.finish()]);
+        out
+    }
+
+    /// Glow (and halation, with a `tint`): the bright parts of the picture
+    /// bled into the dark, in linear light, as the processor does it:
+    /// `amount` and `threshold` in percent, `spread` in percent of the
+    /// picture's short side.
+    pub fn glow(
+        &self,
+        src: &GpuImage,
+        (amount, spread, threshold): (f32, f32, f32),
+        tint: Option<[f32; 3]>,
+    ) -> GpuImage {
+        if amount <= 0.0 {
+            return self.copy(src);
+        }
+        let (w, h) = (src.w as u32, src.h as u32);
+        let short = src.w.min(src.h) as f32;
+        let r = (spread / 100.0 * short * 0.08 / 3.0).round().max(1.0) as i32;
+        let t = (threshold / 100.0).clamp(0.0, 0.99);
+        let tinted = tint.is_some() as i32;
+        let floats = |v: [f32; 4]| {
+            let bytes: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+            self.filled(wgpu::BufferUsages::UNIFORM, &bytes)
+        };
+        let mut from = self.floats(src.w, src.h);
+        let mut to = self.floats(src.w, src.h);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        let p = self.params(w, h, tinted, true);
+        let q = floats([t, 0.0, 0.0, 0.0]);
+        self.pass(
+            &mut enc,
+            &self.pipes.glow_source,
+            (w, h),
+            &[(0, &p), (3, &from), (4, &src.buf), (10, &q)],
+        );
+        for _ in 0..3 {
+            for horizontal in [true, false] {
+                let pb = self.params(w, h, r, horizontal);
+                self.pass(
+                    &mut enc,
+                    &self.pipes.boxes,
+                    (w, h),
+                    &[(0, &pb), (2, &from), (3, &to)],
+                );
+                std::mem::swap(&mut from, &mut to);
+            }
+        }
+        let out = self.empty(src.w, src.h);
+        let t3 = tint.unwrap_or([0.0; 3]);
+        let tint_buf = self.filled(
+            wgpu::BufferUsages::STORAGE,
+            &t3.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>(),
+        );
+        let q2 = floats([amount / 100.0, 0.0, 0.0, 0.0]);
+        self.pass(
+            &mut enc,
+            &self.pipes.glow_screen,
+            (w, h),
+            &[
+                (0, &p),
+                (1, &tint_buf),
+                (2, &from),
+                (4, &src.buf),
+                (6, &out.buf),
+                (10, &q2),
+            ],
         );
         self.queue.submit([enc.finish()]);
         out
@@ -1051,6 +1178,51 @@ mod tests {
                 .max()
                 .unwrap();
             assert!(worst <= 1, "angle {angle}, distance {distance}: {worst}");
+        }
+    }
+
+    /// The card's glow and halation agree with the processor's within a
+    /// level or two.
+    #[test]
+    fn the_cards_glow_agrees_with_the_processors() {
+        use crate::ops::develop::film::{Bloom, bloom};
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = crate::formats::load_bytes(
+            include_bytes!("../../assets/sample.jpg"),
+            Some(crate::formats::Format::Jpeg),
+        )
+        .unwrap();
+        let on_card = gpu.upload(&img);
+        let lin = crate::ops::develop::color::srgb_to_linear;
+        for (amount, spread, threshold, tint) in [
+            (60.0f32, 30.0f32, 50.0f32, None),
+            (100.0, 60.0, 20.0, None),
+            (80.0, 40.0, 40.0, Some([255u8, 140, 60])),
+        ] {
+            let cpu = bloom(
+                &img,
+                img.rect(),
+                &Bloom {
+                    amount,
+                    spread,
+                    threshold,
+                    tint,
+                },
+            );
+            let linear_tint = tint.map(|c| c.map(|v| lin(v as f32 / 255.0)));
+            let card = gpu.download(&gpu.glow(&on_card, (amount, spread, threshold), linear_tint));
+            let mut diffs: Vec<i32> = cpu
+                .px
+                .iter()
+                .zip(&card.px)
+                .flat_map(|(a, b)| (0..3).map(move |k| (a[k] as i32 - b[k] as i32).abs()))
+                .collect();
+            diffs.sort_unstable();
+            let p999 = diffs[diffs.len() * 999 / 1000];
+            assert!(p999 <= 2, "amount {amount}, tint {tint:?}: 99.9th {p999}");
         }
     }
 }

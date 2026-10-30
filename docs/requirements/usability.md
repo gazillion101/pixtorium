@@ -3057,8 +3057,9 @@ issues closed).
       kernel up to a radius of 6, three boxes beyond), so the two agree
       within three levels.
     - Unsharp mask (custom amount, radius and threshold; the presets are
-      the processor's) and Motion blur: the card follows the processor's own
-      steps, so they agree within a level.
+      the processor's), Motion blur, Glow and Halation: the card follows
+      the processor's own steps (Glow and Halation in linear light, with
+      the same three box blurs), so they agree within a level or two.
     - The operations that change each color alone (Brightness / contrast,
       Curves, Hue / saturation, Colorize, Levels, Light without Highlights and
       Shadows, White balance but not its automatic method, Vibrance, Color
