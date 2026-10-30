@@ -13,6 +13,7 @@
 //! the upper left.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::{par_each, par_fill};
 use crate::ops::fx::texture_fill::craquelure::{hash, noise, unit};
 
 /// Rain's settings.
@@ -382,13 +383,14 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
         let amp = warp * sw * 420.0;
         let mut dx = vec![0.0f32; w * h];
         let mut dy = vec![0.0f32; w * h];
-        for y in 0..h {
-            for x in 0..w {
-                let (xi, yi) = (x as i64, y as i64);
-                dx[y * w + x] = -amp * (g(xi + 1, yi) - g(xi - 1, yi)) * 0.5;
-                dy[y * w + x] = -amp * 0.5 * (g(xi, yi + 1) - g(xi, yi - 1)) * 0.5;
-            }
-        }
+        par_each(&mut dx, |i, v| {
+            let (xi, yi) = ((i % w) as i64, (i / w) as i64);
+            *v = -amp * (g(xi + 1, yi) - g(xi - 1, yi)) * 0.5;
+        });
+        par_each(&mut dy, |i, v| {
+            let (xi, yi) = ((i % w) as i64, (i / w) as i64);
+            *v = -amp * 0.5 * (g(xi, yi + 1) - g(xi, yi - 1)) * 0.5;
+        });
         Some((dx, dy))
     } else {
         None
@@ -414,65 +416,70 @@ pub fn rain(src: &Image, roi: Rect, p: &Params) -> Image {
         let n = (l[0] * l[0] + l[1] * l[1] + l[2] * l[2]).sqrt();
         l.map(|v| v / n)
     };
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
-            let c = water.clear[i];
-            let (wx, wy) = bend.as_ref().map_or((0.0, 0.0), |(dx, dy)| (dx[i], dy[i]));
-            let (bx, by) = (x as f32 + wx, y as f32 + wy);
-            // The sheet's own unevenness: slow streaks of light and dark.
-            let film = 1.0
-                + 0.08
-                    * flood
-                    * noise(
-                        x as f32 / (30.0 * scale),
-                        y as f32 / (150.0 * scale),
-                        s ^ 0xf11,
-                    );
-            let (soft, sharp) = (sample(&fogged, bx, by), sample(&area, bx, by));
-            let behind: [f32; 3] = std::array::from_fn(|k| {
-                let f = soft[k] * film;
-                let f = f * (1.0 - haze) + 225.0 * haze;
-                f * (1.0 - c) + sharp[k] * c
-            });
-            let z = water.height[i];
-            let color = if z <= 0.0 {
-                behind
-            } else {
-                let (xi, yi) = (x as i64, y as i64);
-                let gx = (at(xi + 1, yi) - at(xi - 1, yi)) * 0.5;
-                let gy = (at(xi, yi + 1) - at(xi, yi - 1)) * 0.5;
-                // Bent through the water: a drop is a small lens showing
-                // the sharp picture behind it turned over (the offset
-                // grows with the drop's size and its slope).
-                let lens = -2.6 * water.radius[i];
-                let seen = sample(&area, bx + gx * lens, by + gy * lens);
-                let slope = (gx * gx + gy * gy).sqrt();
-                let n = {
-                    let v = [-gx, -gy, 1.0];
-                    let l = (v[0] * v[0] + v[1] * v[1] + 1.0).sqrt();
-                    v.map(|a| a / l)
+    par_fill(
+        &mut out,
+        Rect {
+            x: roi.x,
+            y: roi.y,
+            w,
+            h,
+        },
+        |x, y| {
+            {
+                let i = y * w + x;
+                let c = water.clear[i];
+                let (wx, wy) = bend.as_ref().map_or((0.0, 0.0), |(dx, dy)| (dx[i], dy[i]));
+                let (bx, by) = (x as f32 + wx, y as f32 + wy);
+                // The sheet's own unevenness: slow streaks of light and dark.
+                let film = 1.0
+                    + 0.08
+                        * flood
+                        * noise(
+                            x as f32 / (30.0 * scale),
+                            y as f32 / (150.0 * scale),
+                            s ^ 0xf11,
+                        );
+                let (soft, sharp) = (sample(&fogged, bx, by), sample(&area, bx, by));
+                let behind: [f32; 3] = std::array::from_fn(|k| {
+                    let f = soft[k] * film;
+                    let f = f * (1.0 - haze) + 225.0 * haze;
+                    f * (1.0 - c) + sharp[k] * c
+                });
+                let z = water.height[i];
+                let color = if z <= 0.0 {
+                    behind
+                } else {
+                    let (xi, yi) = (x as i64, y as i64);
+                    let gx = (at(xi + 1, yi) - at(xi - 1, yi)) * 0.5;
+                    let gy = (at(xi, yi + 1) - at(xi, yi - 1)) * 0.5;
+                    // Bent through the water: a drop is a small lens showing
+                    // the sharp picture behind it turned over (the offset
+                    // grows with the drop's size and its slope).
+                    let lens = -2.6 * water.radius[i];
+                    let seen = sample(&area, bx + gx * lens, by + gy * lens);
+                    let slope = (gx * gx + gy * gy).sqrt();
+                    let n = {
+                        let v = [-gx, -gy, 1.0];
+                        let l = (v[0] * v[0] + v[1] * v[1] + 1.0).sqrt();
+                        v.map(|a| a / l)
+                    };
+                    let diffuse = 0.9 + 0.2 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
+                    // Toward the eye: the light's reflection off the water.
+                    let rz = 2.0 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) * n[2]
+                        - light[2];
+                    let spec = rz.max(0.0).powi(40) * 230.0;
+                    let rim = 1.0 - 0.3 * (slope * 1.2).min(1.0).powi(2);
+                    // A soft edge over the first fraction of a pixel of water.
+                    let a = (z / (0.6 * scale.max(0.5))).min(1.0);
+                    std::array::from_fn(|k| {
+                        let d = (seen[k] * diffuse * rim + spec).min(255.0);
+                        behind[k] * (1.0 - a) + d * a
+                    })
                 };
-                let diffuse = 0.9 + 0.2 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
-                // Toward the eye: the light's reflection off the water.
-                let rz =
-                    2.0 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) * n[2] - light[2];
-                let spec = rz.max(0.0).powi(40) * 230.0;
-                let rim = 1.0 - 0.3 * (slope * 1.2).min(1.0).powi(2);
-                // A soft edge over the first fraction of a pixel of water.
-                let a = (z / (0.6 * scale.max(0.5))).min(1.0);
-                std::array::from_fn(|k| {
-                    let d = (seen[k] * diffuse * rim + spec).min(255.0);
-                    behind[k] * (1.0 - a) + d * a
-                })
-            };
-            out.set(
-                roi.x + x,
-                roi.y + y,
-                color.map(|v| v.round().clamp(0.0, 255.0) as u8),
-            );
-        }
-    }
+                Some(color.map(|v| v.round().clamp(0.0, 255.0) as u8))
+            }
+        },
+    );
     out
 }
 
