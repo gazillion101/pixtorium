@@ -3026,3 +3026,16 @@ issues closed).
     (the streaks, 0 to 100, 40), a seed; the same picture and settings give
     the same pixels, and nothing outside the selection changes. The search
     finds it by "stained glass", "window", "church", "leaded", "panes".
+
+- **UX-318 Problems are toasts, not a line of the status bar.** A problem
+  (a file that does not open, a setting that is missing, an operation that
+  cannot run) is shown as a toast: a card with a warning icon and the words,
+  over the lower right corner of the work area, above the status bar, as wide
+  as the words need up to about 460 points (the window's width less a margin
+  on a phone, the words wrapping). It stays for ten seconds, longer while the
+  pointer is on it, or until its dismiss button is pressed; a new problem
+  replaces it. The status bar keeps what belongs there: the hint, a running
+  job with Stop, the zoom, the size and the pixel under the pointer, and
+  short good news (owner, 2026-10-30: "I don't like errors displaying in the
+  status bar. This is very unconventional... The modern way is to use
+  toasts").

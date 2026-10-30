@@ -3560,6 +3560,33 @@ fn dropped_files_open_or_say_why_not() {
     assert!(o.message.is_some(), "the person is told: {o:?}");
 }
 
+/// docs/requirements/usability.md UX-318: a problem is a toast with a
+/// dismiss button, not a line of the status bar; it goes away when dismissed.
+#[test]
+fn a_problem_is_a_toast_that_can_be_dismissed() {
+    use egui_phosphor::regular as icon;
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    r.h.input_mut().dropped_files.push(egui::DroppedFile {
+        name: "broken.png".into(),
+        bytes: Some(b"not a picture".to_vec().into()),
+        ..Default::default()
+    });
+    r.h.run_steps(3);
+    let said = r.h.state().observe().message.expect("the person is told");
+    // Shown once, in a toast with a way to dismiss it.
+    assert_eq!(r.h.query_all_by_label(said.as_str()).count(), 1, "{said}");
+    let dismiss = r.h.get_by_label(icon::X);
+    let toast = r.h.get_by_label(said.as_str()).rect();
+    let status_top = r.h.get_by_label_contains("100%").rect().top();
+    assert!(
+        toast.bottom() < status_top,
+        "above the status bar: {toast:?}"
+    );
+    dismiss.click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.query_all_by_label(said.as_str()).count(), 0);
+}
+
 /// F-16: a device or a file too big dropped on the window is refused in
 /// words before it is read (an endless one was read until memory ran out).
 #[cfg(unix)]

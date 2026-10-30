@@ -585,9 +585,11 @@ pub struct App {
     preview: Preview,
     show_preview: bool,
     hover: Option<(usize, usize)>,
+    /// A problem, shown to the person as a toast (UX-318).
     message: Option<String>,
-    /// Good news for the status bar (normal color), until the time given;
-    /// `message` is for problems and shows in red.
+    /// The toast showing `message`.
+    toast: Option<Toast>,
+    /// Good news for the status bar (normal color), until the time given.
     notice: Option<(String, f64)>,
     /// When a Paste event or a V release last started a paste (UX-1).
     paste_at: f64,
@@ -1176,6 +1178,7 @@ impl App {
             show_preview: true,
             hover: None,
             message: None,
+            toast: None,
             about: false,
             release_notes: false,
             modify_amount: 4,
@@ -6498,6 +6501,66 @@ impl App {
         self.nudge_run = stepped.then(|| (doc, layer, now, d.undo_steps()));
     }
 
+    /// UX-318: a problem as a toast over the corner of the work area, not
+    /// a line in the status bar: it stays for a few seconds (longer while
+    /// the pointer is on it) or until it is dismissed.
+    fn show_toast(&mut self, ctx: &egui::Context, free: egui::Rect) {
+        const SECS: f64 = 10.0;
+        let now = ctx.input(|i| i.time);
+        let Some(text) = self.message.clone() else {
+            self.toast = None;
+            return;
+        };
+        if self.toast.as_ref().is_none_or(|t| t.text != text) {
+            self.toast = Some(Toast {
+                text: text.clone(),
+                since: now,
+                closed: false,
+            });
+        }
+        let Some(t) = self.toast.as_mut() else {
+            return;
+        };
+        if t.closed || now - t.since > SECS {
+            return;
+        }
+        let red = Color32::from_rgb(220, 90, 60);
+        let width = (free.width() - 24.0).clamp(160.0, 460.0);
+        let (mut close, mut hovered) = (false, false);
+        egui::Area::new(egui::Id::new("toast"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(free.right_bottom() - vec2(12.0, 12.0))
+            .pivot(egui::Align2::RIGHT_BOTTOM)
+            .show(ctx, |ui| {
+                let shown = egui::Frame::popup(ui.style())
+                    .stroke(egui::Stroke::new(1.5, red))
+                    .show(ui, |ui| {
+                        ui.set_max_width(width - 24.0);
+                        ui.horizontal_top(|ui| {
+                            ui.label(RichText::new(egui_phosphor::regular::WARNING).color(red));
+                            ui.add(egui::Label::new(RichText::new(&text)).wrap());
+                            if ui
+                                .small_button(egui_phosphor::regular::X)
+                                .on_hover_text(tr("Dismiss"))
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
+                    });
+                hovered = shown.response.hovered();
+            });
+        if close {
+            t.closed = true;
+        }
+        if hovered {
+            t.since += ctx.input(|i| i.stable_dt) as f64;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(
+            (SECS - (now - t.since)).clamp(0.05, 1.0),
+        ));
+    }
+
     fn status_bar(&mut self, ui: &mut egui::Ui) {
         let mut stop = false;
         let wide = status_is_wide(ui.available_width());
@@ -6572,8 +6635,6 @@ impl App {
                     ui.spinner();
                     let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.ui_title().to_string(), |(op, _)| catalog_ui::ui_title(op));
                     ui.label(tr_args("Preparing {what}…", &[("what", &what)]));
-                } else if let Some(m) = &self.message {
-                    say(ui, RichText::new(m).color(Color32::from_rgb(220, 90, 60)));
                 } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {
                     say(ui, RichText::new(m));
                     ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(
@@ -8373,6 +8434,13 @@ pub fn feedback_url() -> String {
 }
 
 /// A restart in software drawing says why (UX-13), for a while.
+/// A problem on its way off the screen (UX-318).
+struct Toast {
+    text: String,
+    since: f64,
+    closed: bool,
+}
+
 fn pixtorium_note() -> Option<(String, f64)> {
     crate::recovery::restart_note().map(|n| (n, 40.0))
 }
@@ -8525,6 +8593,8 @@ impl eframe::App for App {
             });
         }
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
+        let free = ui.available_rect_before_wrap();
+        self.show_toast(ui.ctx(), free);
         #[cfg(not(target_arch = "wasm32"))]
         egui::Panel::bottom("prompt").show(ui, |ui| {
             ui.add_space(4.0);
