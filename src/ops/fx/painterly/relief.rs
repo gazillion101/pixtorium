@@ -25,6 +25,7 @@
 //! emboss. See `specs/painterly.md`.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_fill;
 
 /// Contrast range, 0..=32.
 pub const CONTRAST_MAX: i32 = 32;
@@ -171,12 +172,19 @@ pub fn relief(src: &Image, roi: Rect, params: &ReliefParams) -> Image {
         return out;
     };
     let k = Kernel::new(params.contrast, params.cell_x, params.cell_y);
-    for y in y0..y1 {
-        for x in x0..x1 {
-            let v = k.level(src, x, y);
-            out.set(x, y, [v, v, v]);
-        }
-    }
+    par_fill(
+        &mut out,
+        Rect {
+            x: x0,
+            y: y0,
+            w: x1 - x0,
+            h: y1 - y0,
+        },
+        |x, y| {
+            let v = k.level(src, x0 + x, y0 + y);
+            Some([v, v, v])
+        },
+    );
     out
 }
 
@@ -189,16 +197,24 @@ pub fn color_relief(src: &Image, roi: Rect, params: &ColorReliefParams) -> Image
         return out;
     };
     let k = Kernel::new(params.contrast, params.cell_x, params.cell_y);
-    for y in y0..y1 {
-        for x in x0..x1 {
+    par_fill(
+        &mut out,
+        Rect {
+            x: x0,
+            y: y0,
+            w: x1 - x0,
+            h: y1 - y0,
+        },
+        |x, y| {
+            let (x, y) = (x0 + x, y0 + y);
             let v = k.level(src, x, y) as u32;
             let p = src.get(x, y);
             let d = p.iter().copied().max().unwrap_or(0) as u32 + 1;
             let bias = d / 2 + v / 2;
             let c = |c: u8| ((c as u32 * v + bias) / d).min(255) as u8;
-            out.set(x, y, [c(p[0]), c(p[1]), c(p[2])]);
-        }
-    }
+            Some([c(p[0]), c(p[1]), c(p[2])])
+        },
+    );
     out
 }
 

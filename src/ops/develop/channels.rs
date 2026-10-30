@@ -6,14 +6,13 @@
 
 use crate::core::{Image, Rect, Rgb};
 
-fn each(src: &Image, roi: Rect, f: impl Fn([f32; 3]) -> [f32; 3]) -> Image {
+fn each(src: &Image, roi: Rect, f: impl Fn([f32; 3]) -> [f32; 3] + Sync + Send) -> Image {
     let mut out = src.clone();
-    for y in roi.y..roi.y + roi.h {
-        for p in &mut out.row_mut(y)[roi.x..roi.x + roi.w] {
-            let v = f(p.map(|c| c as f32 / 255.0));
-            *p = v.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8);
-        }
-    }
+    crate::ops::develop::color::par_fill(&mut out, roi, |x, y| {
+        let p = src.get(roi.x + x, roi.y + y);
+        let v = f(p.map(|c| c as f32 / 255.0));
+        Some(v.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8))
+    });
     out
 }
 
