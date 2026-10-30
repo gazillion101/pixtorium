@@ -9739,7 +9739,7 @@ fn each_command_is_in_the_menus_once() {
         }
     }
     for want in [
-        "Effects › Mosaic & glass › Pixelate…",
+        "Effects › Flat & graphic › Pixelate…",
         "Effects › Paper art › Hand drawing…",
         "Effects › Water & glass › Reflections…",
         "Effects › Flat & graphic › Flat color › Posterize…",
