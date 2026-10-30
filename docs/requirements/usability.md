@@ -3030,7 +3030,8 @@ issues closed).
 - **UX-318 Problems are toasts, not a line of the status bar.** A problem
   (a file that does not open, a setting that is missing, an operation that
   cannot run) is shown as a toast: a card with a warning icon and the words,
-  over the lower right corner of the work area, above the status bar, as wide
+  over the lower right corner of the canvas (never over a panel, so it
+  hides no button), above the status bar, as wide
   as the words need up to about 460 points (the window's width less a margin
   on a phone, the words wrapping). It stays for ten seconds, longer while the
   pointer is on it, or until its dismiss button is pressed; a new problem

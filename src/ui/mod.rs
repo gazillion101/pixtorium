@@ -8593,8 +8593,6 @@ impl eframe::App for App {
             });
         }
         egui::Panel::bottom("status").show(ui, |ui| self.status_bar(ui));
-        let free = ui.available_rect_before_wrap();
-        self.show_toast(ui.ctx(), free);
         #[cfg(not(target_arch = "wasm32"))]
         egui::Panel::bottom("prompt").show(ui, |ui| {
             ui.add_space(4.0);
@@ -8677,7 +8675,7 @@ impl eframe::App for App {
                 .default_size(360.0)
                 .show(ui, |ui| self.second_view(ui));
         }
-        egui::CentralPanel::default().show(ui, |ui| {
+        let central = egui::CentralPanel::default().show(ui, |ui| {
             if self.docs.is_empty() {
                 self.welcome(ui);
                 return;
@@ -8814,6 +8812,7 @@ impl eframe::App for App {
             };
             self.handle_canvas(events);
         });
+        self.show_toast(ui.ctx(), central.response.rect);
         self.dialogs(&ctx);
         self.delete_group_prompt_ui(&ctx);
         self.macro_name_ui(&ctx);
