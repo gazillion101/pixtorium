@@ -10,6 +10,7 @@
 //! With the defaults (all 0) the filter is the identity.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_fill;
 use crate::ops::fx::enhance_b::common::{clamp_u8, clip_roi};
 use crate::ops::fx::enhance_b::sigma_common::{box_sums, bsum, normalize_cell};
 
@@ -69,10 +70,9 @@ pub fn smartsharp(src: &Image, roi: Rect, params: &SmartsharpParams) -> Image {
         }
     }
 
-    for dy in 0..roi.h {
-        let y = roi.y + dy;
-        for dx in 0..roi.w {
-            let x = roi.x + dx;
+    par_fill(&mut out, roi, |dx, dy| {
+        let (x, y) = (roi.x + dx, roi.y + dy);
+        {
             let p = src.get(x, y);
             let s = sums[dy * roi.w + dx];
             let mut m = [0i32; 3];
@@ -105,10 +105,12 @@ pub fn smartsharp(src: &Image, roi: Rect, params: &SmartsharpParams) -> Image {
                     let v = p[c] as i32;
                     o[c] = clamp_u8(v + (v - m[c]) * contrast / 50);
                 }
-                out.set(x, y, o);
+                Some(o)
+            } else {
+                None
             }
         }
-    }
+    });
     out
 }
 
