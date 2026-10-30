@@ -144,7 +144,19 @@ struct Tip {
 /// put out their own, down to twigs; every frond is fullest in the middle
 /// of its length. A tip that runs into the ice of another stem stops, so
 /// the fronds fill the glass without crossing, with clear glass between.
-fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -> Vec<f32> {
+///
+/// `zoom` (1 or more) is how many times wider the crystals are than the
+/// picture's own size gives: a bigger crystal is a bigger fern, its stems
+/// longer in step, not a fatter short one.
+fn ferns(
+    w: usize,
+    h: usize,
+    thick: &[f32],
+    size: f32,
+    zoom: f32,
+    amount: f32,
+    seed: u32,
+) -> Vec<f32> {
     let mut ice = vec![0.0f32; w * h];
     let mut owner = vec![0u16; w * h];
     let mut rng = Rng::new(seed ^ 0xfe12);
@@ -158,7 +170,7 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
     // outside), most where it is thickest. Each is a star of a few arms, in
     // a direction of its own.
     let out = 0.12 * m;
-    let wanted = ((w * h) as f32 * amount / (size * size * 120.0)) as usize;
+    let wanted = (((w * h) as f32 * amount / (size * size * 120.0)) as usize).max(4);
     let at = |x: f32, y: f32| {
         thick[(y.clamp(0.0, hf - 1.0) as usize) * w + x.clamp(0.0, wf - 1.0) as usize]
     };
@@ -197,7 +209,9 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
         };
         // Smaller crystals where the frost is thin; mostly small, a few big.
         let big = 0.5 + 1.6 * rng.next().powi(3);
-        let reach = m * (0.025 + 0.07 * rng.next()) * (0.6 + amount) * (0.5 + 0.5 * k) * big;
+        let reach = (m * (0.025 + 0.07 * rng.next()) * (0.6 + amount) * (0.5 + 0.5 * k) * big)
+            * zoom.powf(0.9);
+        let reach = reach.min(0.8 * m);
         for arm in 0..arms {
             let heading = if regular {
                 turn + arm as f32 * std::f32::consts::TAU / arms as f32 + (rng.next() - 0.5) * 0.3
@@ -219,7 +233,7 @@ fn ferns(w: usize, h: usize, thick: &[f32], size: f32, amount: f32, seed: u32) -
         while let Some(t) = stack.pop() {
             let (mut x, mut y, mut a) = (t.x, t.y, t.angle);
             let st = t.style;
-            let gap = size * st.gap * (1.0 - 0.1 * t.depth as f32);
+            let gap = size * zoom.sqrt() * st.gap * (1.0 - 0.1 * t.depth as f32);
             // Each frond bends its own way, slowly.
             let bend = (rng.next() - 0.5) * 0.02 + st.curl * if t.depth == 0 { 1.0 } else { 0.5 };
             let (mut run, mut since) = (0.0f32, 0.0f32);
@@ -383,7 +397,16 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
     });
     // The crystals: ferns of ice grown inward from the border where there is
     // frost, over a fine grain.
-    let ice = ferns(w, h, &thick, size, amount, s);
+    // A bigger crystal is a bigger fern (longer stems, wider spacing), but
+    // its lines grow only a little thicker and the glass bends no more than
+    // its finest detail asks.
+    let zoom = (size / (5.0 * scale)).max(1.0);
+    let size = if zoom > 1.0 {
+        5.0 * scale * zoom.powf(0.45)
+    } else {
+        size
+    };
+    let ice = ferns(w, h, &thick, size, zoom, amount, s);
     par_each(&mut crystal, |i, slot| {
         let (x, y) = (i % w, i / w);
         {
@@ -512,9 +535,9 @@ mod tests {
                 thick[y * w + x] = (1.0 - d / 60.0).clamp(0.0, 1.0);
             }
         }
-        let ice = ferns(w, h, &thick, 3.0, 0.8, 5);
-        assert_eq!(ice, ferns(w, h, &thick, 3.0, 0.8, 5));
-        assert_ne!(ice, ferns(w, h, &thick, 3.0, 0.8, 6));
+        let ice = ferns(w, h, &thick, 3.0, 1.0, 0.8, 5);
+        assert_eq!(ice, ferns(w, h, &thick, 3.0, 1.0, 0.8, 5));
+        assert_ne!(ice, ferns(w, h, &thick, 3.0, 1.0, 0.8, 6));
         let covered = ice.iter().filter(|&&v| v > 0.5).count() as f32 / (w * h) as f32;
         assert!(
             (0.04..0.6).contains(&covered),
@@ -546,10 +569,33 @@ mod tests {
     }
 
     /// No ice grows where there is no frost.
+    /// A large Size makes large ferns, not a few short fat blobs: the glass
+    /// is still covered by ice about as well as with small crystals.
+    #[test]
+    fn large_crystals_still_cover_the_glass() {
+        let (w, h) = (600, 400);
+        let thick = vec![1.0f32; w * h];
+        let cover = |size: f32| {
+            let zoom = (size / 5.0).max(1.0);
+            let size = if zoom > 1.0 {
+                5.0 * zoom.powf(0.45)
+            } else {
+                size
+            };
+            let ice = ferns(w, h, &thick, size, zoom, 0.64, 3);
+            ice.iter().filter(|&&v| v > 0.5).count() as f32 / (w * h) as f32
+        };
+        let small = cover(5.0);
+        for size in [20.0, 40.0, 80.0] {
+            let c = cover(size);
+            assert!(c > 0.35 * small, "size {size}: {c} against {small}");
+        }
+    }
+
     #[test]
     fn no_ice_where_there_is_no_frost() {
         let (w, h) = (200usize, 150usize);
-        let ice = ferns(w, h, &vec![0.0; w * h], 3.0, 1.0, 1);
+        let ice = ferns(w, h, &vec![0.0; w * h], 3.0, 1.0, 1.0, 1);
         assert!(ice.iter().all(|&v| v == 0.0));
     }
 

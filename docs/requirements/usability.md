@@ -2113,7 +2113,12 @@ issues closed).
   it was), Clear (how far the middle is clear of frost, 0 to 100, 30; 0 is
   frost all over), Wipes (how many strokes of a finger have wiped the
   glass clear, with frost heaped along their edges, 0 to 100, 30), Size
-  (the crystals' width in pixels, 0 from the picture's size), Chill (how
+  (how big the crystals are, in pixels, 0 from the picture's size; above
+  the picture's own size a crystal grows as a whole, owner, 2026-10-30:
+  "at high the effect is not interesting": longer stems and wider spacing
+  of the branches, the lines only a little thicker and the glass bent no
+  more than before, so large crystals are large ferns, not a few fat
+  blobs), Chill (how
   cold, blue-white the frost is, 0 to 100, 60), a seed; the same picture
   and settings give the same pixels. The search finds it by "frost",
   "frosted", "ice", "icy", "winter" and "cold window".
