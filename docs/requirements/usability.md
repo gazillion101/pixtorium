@@ -3124,3 +3124,17 @@ issues closed).
     snow on the ground and on the conifers. Settings: Size (of the crowns),
     Density (how closed the canopy is), Conifers (their share), Season, and
     a seed.
+  - **Landscape** (after a separator: it is seen from the side, the others
+    from above; owner, 2026-10-30: "let's try sideview", "we can also add
+    night sky, like milky way-ish", "and clouds"): ridges one behind another,
+    the far ones jagged peaks and the near ones rolling hills, each farther
+    one paler and closer to the sky's color at the horizon; mist lying level
+    in the valleys; pines along the near ridges, in tiers. The sky goes from
+    its top to the horizon in the colors of the time of day: Day (blue, the
+    sun high), Sunset (deep blue to orange, the sun's glow on the ridges),
+    Dusk (violet), Night (dark, the moon); clouds, flatter toward the
+    horizon, lit from above by day and from below at sunset; at night (and
+    fainter at dusk) stars and the Milky Way across the sky at a slant, a
+    soft band with darker dust in it and more stars. A lake at the bottom
+    mirrors the scene, rippled and darker. Settings: Time, Ridges (2 to 8),
+    Height, Ruggedness, Trees, Mist, Clouds, Stars, Lake, and a seed.

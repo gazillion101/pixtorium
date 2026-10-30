@@ -1,6 +1,7 @@
 //! UX-320: Edit › Fill › Nature: natural surfaces made from nothing, seen
 //! from above, in their own colors: Mountains (a relief map), Water
-//! (waves, ripples, or the floor of a pool), Grass and Forest (a canopy).
+//! (waves, ripples, or the floor of a pool), Grass and Forest (a canopy);
+//! and Landscape, seen from the side: ridges fading into the distance.
 //!
 //! Every surface is a pure function of its settings, its seed and the
 //! picture's size: features are sized from the picture's short side, so a
@@ -18,6 +19,16 @@ pub enum Palette {
     /// The tints of a printed relief map.
     Map,
 }
+
+/// A relief's colors: the land's by height, shallow and deep water, the
+/// beach, bare rock and snow.
+type Colors = (
+    Vec<(f32, [f32; 3])>,
+    [[f32; 3]; 2],
+    [f32; 3],
+    [f32; 3],
+    [f32; 3],
+);
 
 /// Mountains' settings.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -170,13 +181,7 @@ pub fn mountains(src: &Image, roi: Rect, p: &Mountains) -> Image {
         let n = (lx * lx + ly * ly + lz * lz).sqrt();
         (lx / n, ly / n, lz / n)
     };
-    let (land, water, sand, rock, ice): (
-        Vec<(f32, [f32; 3])>,
-        [[f32; 3]; 2],
-        [f32; 3],
-        [f32; 3],
-        [f32; 3],
-    ) = match p.palette {
+    let (land, water, sand, rock, ice): Colors = match p.palette {
         Palette::Natural => (
             vec![
                 (0.0, [72.0, 108.0, 50.0]),
@@ -859,6 +864,326 @@ pub fn forest(src: &Image, roi: Rect, p: &Forest) -> Image {
     out
 }
 
+/// The time of day a landscape is seen at.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TimeOfDay {
+    Day,
+    Sunset,
+    Dusk,
+    Night,
+}
+
+/// Landscape's settings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Landscape {
+    /// How many ridges, 2..=8.
+    pub ridges: u32,
+    /// How tall the mountains are, 0..=100.
+    pub height: u32,
+    /// How jagged their ridges are, 0..=100.
+    pub ruggedness: u32,
+    /// How much pine forest grows on the near ridges, 0..=100.
+    pub trees: u32,
+    /// How much mist lies between them, 0..=100.
+    pub mist: u32,
+    /// How much of the picture's bottom is a lake mirroring them, 0..=100.
+    pub lake: u32,
+    /// How much of the sky is clouded, 0..=100.
+    pub clouds: u32,
+    /// How starry the night sky is, with the Milky Way across it, 0..=100
+    /// (at night and, fainter, at dusk).
+    pub stars: u32,
+    pub time: TimeOfDay,
+    pub seed: u32,
+}
+
+impl Default for Landscape {
+    fn default() -> Self {
+        Landscape {
+            ridges: 5,
+            height: 50,
+            ruggedness: 50,
+            trees: 40,
+            mist: 40,
+            lake: 0,
+            clouds: 30,
+            stars: 60,
+            time: TimeOfDay::Sunset,
+            seed: 1,
+        }
+    }
+}
+
+/// Fills `roi` with a landscape seen from the side: ridges one behind
+/// another, paler and closer to the sky's color the farther they are, mist
+/// in the valleys, pines on the near ones, under a sky at a time of day,
+/// with clouds, and at night stars and the Milky Way; a lake below mirrors
+/// them.
+pub fn landscape(src: &Image, roi: Rect, p: &Landscape) -> Image {
+    use crate::ops::fx::texture_fill::craquelure::{hash, unit};
+    let mut out = src.clone();
+    let roi = crate::ops::fx::painterly::brush::intersect(roi, src.rect());
+    if roi.w == 0 || roi.h == 0 {
+        return out;
+    }
+    let (w, h) = (roi.w, roi.h);
+    let (wf, hf) = (w as f32, h as f32);
+    let s = p.seed;
+    let n = p.ridges.clamp(2, 8) as usize;
+    let tall = 0.3 + 1.4 * p.height.min(100) as f32 / 100.0;
+    let rugged = p.ruggedness.min(100) as f32 / 100.0;
+    let mist = p.mist.min(100) as f32 / 100.0;
+    let lake = p.lake.min(100) as f32 / 100.0;
+    let cover = p.clouds.min(100) as f32 / 100.0;
+    let stars = p.stars.min(100) as f32 / 100.0;
+    // Where the water begins (below it, the lake mirrors what is above).
+    let shore = if lake > 0.0 {
+        hf * (1.0 - 0.45 * lake)
+    } else {
+        hf * 2.0
+    };
+    // The sky, from its top to the horizon, and the color of what is near.
+    let (top, middle, horizon, near): ([f32; 3], [f32; 3], [f32; 3], [f32; 3]) = match p.time {
+        TimeOfDay::Day => (
+            [82.0, 140.0, 210.0],
+            [140.0, 186.0, 230.0],
+            [206.0, 226.0, 240.0],
+            [40.0, 62.0, 52.0],
+        ),
+        TimeOfDay::Sunset => (
+            [62.0, 64.0, 128.0],
+            [214.0, 122.0, 104.0],
+            [255.0, 196.0, 120.0],
+            [42.0, 30.0, 52.0],
+        ),
+        TimeOfDay::Dusk => (
+            [20.0, 26.0, 62.0],
+            [96.0, 78.0, 130.0],
+            [210.0, 140.0, 126.0],
+            [22.0, 20.0, 38.0],
+        ),
+        TimeOfDay::Night => (
+            [4.0, 8.0, 22.0],
+            [14.0, 22.0, 48.0],
+            [36.0, 48.0, 82.0],
+            [6.0, 8.0, 16.0],
+        ),
+    };
+    // Clouds: lit from above by day, from below at sunset, dim at dusk, dark
+    // against the stars at night.
+    let (cloud_lit, cloud_shade): ([f32; 3], [f32; 3]) = match p.time {
+        TimeOfDay::Day => ([252.0, 252.0, 252.0], [176.0, 188.0, 206.0]),
+        TimeOfDay::Sunset => ([255.0, 176.0, 120.0], [120.0, 82.0, 120.0]),
+        TimeOfDay::Dusk => ([186.0, 128.0, 150.0], [58.0, 50.0, 86.0]),
+        TimeOfDay::Night => ([40.0, 46.0, 70.0], [10.0, 12.0, 24.0]),
+    };
+    let lit_from_below = matches!(p.time, TimeOfDay::Sunset | TimeOfDay::Dusk);
+    // The horizon: where the farthest ridge stands.
+    let horizon_y = hf
+        * (0.62 - 0.12 * tall.min(1.2))
+            .min(shore / hf - 0.05)
+            .max(0.25);
+    // The sun low over the ridges, or the moon high in the night.
+    let (sun_x, sun_y, sun_r, glow, disc) = match p.time {
+        TimeOfDay::Day => (
+            wf * 0.72,
+            horizon_y * 0.25,
+            hf * 0.035,
+            [255.0, 250.0, 230.0],
+            [255.0, 255.0, 245.0],
+        ),
+        TimeOfDay::Sunset => (
+            wf * 0.62,
+            horizon_y * 0.86,
+            hf * 0.06,
+            [255.0, 170.0, 90.0],
+            [255.0, 236.0, 190.0],
+        ),
+        TimeOfDay::Dusk => (
+            wf * 0.3,
+            horizon_y * 0.35,
+            hf * 0.025,
+            [190.0, 170.0, 210.0],
+            [240.0, 236.0, 220.0],
+        ),
+        TimeOfDay::Night => (
+            wf * 0.3,
+            horizon_y * 0.3,
+            hf * 0.03,
+            [120.0, 140.0, 190.0],
+            [236.0, 236.0, 224.0],
+        ),
+    };
+    let starry = match p.time {
+        TimeOfDay::Night => stars,
+        TimeOfDay::Dusk => stars * 0.35,
+        _ => 0.0,
+    };
+    // The Milky Way: a band across the sky at a slant.
+    let band_x = wf * (0.35 + 0.3 * unit(hash(1, 2, s ^ 0x3b)));
+    let band_y = horizon_y * 0.45;
+    let band_angle = 0.5 + 0.5 * unit(hash(3, 4, s ^ 0x3b));
+    let (band_dx, band_dy) = (band_angle.cos(), band_angle.sin());
+    let sky = |x: f32, y: f32| -> [f32; 3] {
+        let t = (y / horizon_y.max(1.0)).clamp(0.0, 1.0);
+        let mut c = if t < 0.55 {
+            mix(top, middle, t / 0.55)
+        } else {
+            mix(middle, horizon, (t - 0.55) / 0.45)
+        };
+        // Stars and the Milky Way, fading toward the horizon's glow.
+        let starry = starry * (1.0 - smooth(0.6, 1.0, t));
+        if starry > 0.0 {
+            let along = (x - band_x) * band_dx + (y - band_y) * band_dy;
+            let across = -(x - band_x) * band_dy + (y - band_y) * band_dx;
+            let cloud = 0.6
+                + 0.6 * noise(along / (hf * 0.12), across / (hf * 0.08), s ^ 0x3c)
+                + 0.3 * noise(along / (hf * 0.04), across / (hf * 0.03), s ^ 0x3d);
+            // Dark lanes of dust along it.
+            let dust = smooth(
+                0.1,
+                0.5,
+                noise(along / (hf * 0.09), across / (hf * 0.05), s ^ 0x3e)
+                    + 0.5 * noise(along / (hf * 0.035), across / (hf * 0.025), s ^ 0x3f),
+            );
+            let core = (-(across / (hf * 0.22)).powi(2)).exp();
+            let band = core * cloud.max(0.0) * (1.0 - 0.7 * dust);
+            c = mix(c, [206.0, 200.0, 222.0], (band * 0.75 * starry).min(0.7));
+            // Stars: more of them in the band.
+            let hsh = hash(x as i64, y as i64, s ^ 0x57a);
+            if unit(hsh) < (0.0025 + 0.03 * band) * starry {
+                c = mix(
+                    c,
+                    [236.0, 238.0, 255.0],
+                    0.35 + 0.65 * unit(hsh.rotate_left(9)),
+                );
+            }
+        }
+        let d = ((x - sun_x).powi(2) + (y - sun_y).powi(2)).sqrt();
+        c = mix(c, glow, 0.6 * (-d / (hf * 0.18)).exp());
+        c = mix(c, disc, ((sun_r - d) + 1.0).clamp(0.0, 1.0));
+        // Clouds, flatter and smaller toward the horizon (farther away).
+        if cover > 0.0 && y < horizon_y {
+            let squash = 1.0 + 2.5 * t;
+            let (u, v) = (x / (hf * 0.35), y * squash / (hf * 0.12));
+            let body = 0.55 * noise(u, v, s ^ 0xc1)
+                + 0.3 * noise(u * 2.1, v * 2.1, s ^ 0xc2)
+                + 0.15 * noise(u * 4.3, v * 4.3, s ^ 0xc3);
+            let thick = smooth(0.32 - 0.5 * cover, 0.62 - 0.5 * cover, body + 0.25);
+            if thick > 0.0 {
+                // Lighter on the side facing the light, from the same noise
+                // a little higher (or lower at sunset).
+                let probe = if lit_from_below { 0.25 } else { -0.25 };
+                let other = 0.55 * noise(u, v + probe, s ^ 0xc1)
+                    + 0.3 * noise(u * 2.1, (v + probe) * 2.1, s ^ 0xc2);
+                let lit = smooth(-0.1, 0.25, body - other + 0.05);
+                let col = mix(cloud_shade, cloud_lit, lit);
+                c = mix(c, col, thick * (0.75 + 0.25 * cover));
+            }
+        }
+        c
+    };
+    // Each ridge's ground and its outline (with pines on the near ones),
+    // farthest first.
+    let trees = p.trees.min(100) as f32 / 100.0;
+    let lines: Vec<(Vec<f32>, Vec<f32>)> = (0..n)
+        .map(|k| {
+            let near01 = k as f32 / (n - 1) as f32;
+            let base = horizon_y + (shore.min(hf) - horizon_y) * near01.powf(1.3) * 0.85;
+            let amp = hf * tall * (0.22 - 0.13 * near01);
+            let wave = wf * (0.18 + 0.3 * near01);
+            let seed = s ^ (0x71 + k as u32 * 17);
+            let jag = rugged * (1.0 - 0.6 * near01);
+            let ground: Vec<f32> = (0..w)
+                .map(|x| {
+                    let u = x as f32 / wave;
+                    let round =
+                        0.5 + 0.5 * noise(u, 0.5, seed) + 0.25 * noise(u * 2.3, 1.5, seed ^ 1);
+                    let sharp = ridged(u * 1.7, k as f32 * 3.1, 5, 0.45 + 0.2 * rugged, seed ^ 2);
+                    base - amp * (round * (1.0 - jag) + sharp * jag * 1.4)
+                })
+                .collect();
+            let mut outline = ground.clone();
+            if trees > 0.0 && near01 > 0.45 {
+                let tree_h = hf * (0.025 + 0.06 * near01) * (0.6 + 0.4 * near01);
+                let step = (tree_h * 0.42 * (1.8 - 1.4 * trees)).max(1.5);
+                for t in 0..(wf / step) as usize + 2 {
+                    let r = |m: u32| unit(hash(t as i64, (k as i64) * 7 + m as i64, s ^ 0x9e));
+                    if r(1) > 0.35 + 0.65 * trees {
+                        continue;
+                    }
+                    let cx = (t as f32 + r(2) - 0.5) * step;
+                    let th = tree_h * (0.6 + 0.6 * r(3));
+                    let half = th * 0.21;
+                    let foot = ground[cx.clamp(0.0, wf - 1.0) as usize] + th * 0.08;
+                    let (x0, x1) = (
+                        (cx - half).floor().max(0.0) as usize,
+                        ((cx + half).ceil().max(0.0) as usize).min(w),
+                    );
+                    for x in x0..x1 {
+                        // A pine: narrow at its tip, in tiers.
+                        let off = (x as f32 + 0.5 - cx).abs() / half.max(0.5);
+                        let tiers = 0.82 + 0.18 * ((1.0 - off) * 9.0).sin().abs();
+                        let tip = foot - th * (1.0 - off).max(0.0) * tiers;
+                        outline[x] = outline[x].min(tip);
+                    }
+                }
+            }
+            (ground, outline)
+        })
+        .collect();
+    // The color of each ridge: the near one dark, the far ones paler and
+    // closer to the horizon's color.
+    let colors: Vec<[f32; 3]> = (0..n)
+        .map(|k| {
+            let far = 1.0 - k as f32 / (n - 1) as f32;
+            mix(
+                near,
+                horizon,
+                (far.powf(1.1) * (0.45 + 0.45 * mist)).min(0.9),
+            )
+        })
+        .collect();
+    // Where the mist lies in each valley: level, under the ridge's middle
+    // height (so it does not follow every peak).
+    let levels: Vec<f32> = lines
+        .iter()
+        .map(|(ground, _)| ground.iter().sum::<f32>() / ground.len().max(1) as f32)
+        .collect();
+    let scene = |x: usize, y: f32| -> [f32; 3] {
+        let mut c = sky(x as f32, y);
+        for (k, (_, outline)) in lines.iter().enumerate() {
+            if y >= outline[x] {
+                c = colors[k];
+                // Mist pooling in the valley below the ridge (measured from
+                // the ground, not the trees on it).
+                let depth = (y - levels[k]).max(0.0) / (hf * 0.12);
+                let haze =
+                    mist * 0.45 * smooth(0.3, 1.6, depth) * (1.0 - k as f32 / n as f32 * 0.5);
+                c = mix(c, horizon, haze);
+            }
+        }
+        c
+    };
+    par_fill(&mut out, roi, |x, y| {
+        let yf = y as f32 + 0.5;
+        let c = if yf >= shore {
+            // The lake: the scene mirrored about the shore, rippled, darker,
+            // with faint streaks across it.
+            let d = yf - shore;
+            let wobble = 2.0 * noise(x as f32 / (wf * 0.02), d / (hf * 0.006), s ^ 0x1a);
+            let mx = (x as f32 + wobble * (1.0 + d / hf * 6.0)).clamp(0.0, wf - 1.0) as usize;
+            let mirrored = scene(mx, shore - d);
+            let streak = 0.92 + 0.08 * noise(x as f32 / (wf * 0.3), d / (hf * 0.004), s ^ 0x1b);
+            mirrored.map(|v| v * 0.78 * streak)
+        } else {
+            scene(x, yf)
+        };
+        Some(c.map(|v| v.round().clamp(0.0, 255.0) as u8))
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1219,6 +1544,94 @@ mod tests {
         }
     }
 
+    /// A landscape has a sky above and ridges below, darker below than
+    /// above; a lake mirrors it; it follows its seed and fills only its
+    /// area.
+    #[test]
+    fn a_landscape_has_sky_and_ridges() {
+        let img = canvas();
+        let day = landscape(
+            &img,
+            img.rect(),
+            &Landscape {
+                time: TimeOfDay::Day,
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            day,
+            landscape(
+                &img,
+                img.rect(),
+                &Landscape {
+                    time: TimeOfDay::Day,
+                    ..Default::default()
+                }
+            )
+        );
+        assert_ne!(
+            day,
+            landscape(
+                &img,
+                img.rect(),
+                &Landscape {
+                    time: TimeOfDay::Day,
+                    seed: 5,
+                    ..Default::default()
+                }
+            )
+        );
+        let light = |img: &Image, y0: usize, y1: usize| {
+            let mut s = 0.0;
+            for y in y0..y1 {
+                for x in 0..img.w {
+                    s += img.get(x, y).iter().map(|&v| v as f32).sum::<f32>();
+                }
+            }
+            s / ((y1 - y0) * img.w) as f32
+        };
+        assert!(light(&day, 0, 20) > light(&day, 140, 160) + 60.0);
+        let night = landscape(
+            &img,
+            img.rect(),
+            &Landscape {
+                time: TimeOfDay::Night,
+                ..Default::default()
+            },
+        );
+        assert!(light(&night, 0, 160) < light(&day, 0, 160) * 0.4);
+        // A lake: the bottom mirrors the scene, so it is not the plain
+        // near ridge's color.
+        let lake = landscape(
+            &img,
+            img.rect(),
+            &Landscape {
+                lake: 60,
+                time: TimeOfDay::Day,
+                ..Default::default()
+            },
+        );
+        assert_ne!(lake, day);
+        let roi = Rect {
+            x: 30,
+            y: 10,
+            w: 120,
+            h: 80,
+        };
+        let part = landscape(&img, roi, &Landscape::default());
+        for y in 0..img.h {
+            for x in 0..img.w {
+                if !roi.contains(x, y) {
+                    assert_eq!(part.get(x, y), img.get(x, y));
+                }
+            }
+        }
+        for (w, h) in [(1, 1), (3, 2), (2, 9)] {
+            let img = Image::new(w, h, [0; 3]);
+            let _ = landscape(&img, img.rect(), &Landscape::default());
+        }
+    }
+
     #[test]
     #[ignore]
     fn render_samples() {
@@ -1254,6 +1667,37 @@ mod tests {
             ),
         ] {
             let out = mountains(&img, img.rect(), &p);
+            let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        }
+        for (name, l) in [
+            ("land_sunset", Landscape::default()),
+            (
+                "land_day",
+                Landscape {
+                    time: TimeOfDay::Day,
+                    mist: 60,
+                    ..Default::default()
+                },
+            ),
+            (
+                "land_lake",
+                Landscape {
+                    time: TimeOfDay::Dusk,
+                    lake: 50,
+                    ..Default::default()
+                },
+            ),
+            (
+                "land_night",
+                Landscape {
+                    time: TimeOfDay::Night,
+                    trees: 70,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let out = landscape(&img, img.rect(), &l);
             let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
             std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
         }
