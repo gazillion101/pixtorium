@@ -1511,119 +1511,123 @@ msgstr "Ungültige Parameter."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Fotodetails (Kamera, Copyright) werden in einer {format}-Datei nicht gespeichert."
 
-#: src/formats/mod.rs:66
+#: src/formats/mod.rs:67
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:67
+#: src/formats/mod.rs:68
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:68 src/ui/platform.rs:93
+#: src/formats/mod.rs:69 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:69 src/ui/platform.rs:89
+#: src/formats/mod.rs:70 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:70
+#: src/formats/mod.rs:71
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:71
+#: src/formats/mod.rs:72
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:72 src/ui/platform.rs:90
+#: src/formats/mod.rs:73 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:73
+#: src/formats/mod.rs:74
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:74 src/ui/platform.rs:91
+#: src/formats/mod.rs:75 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:75
+#: src/formats/mod.rs:76
 msgid "SVG, as triangles"
 msgstr "SVG, als Dreiecke"
 
-#: src/formats/mod.rs:164
+#: src/formats/mod.rs:165
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "es ist keine normale Datei (ein Ordner, ein Gerät oder eine Pipe)"
 
-#: src/formats/mod.rs:173
+#: src/formats/mod.rs:174
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "die Datei ist {size} GB groß, mehr als Pixtorium öffnet (höchstens {max} GB)"
 
-#: src/formats/mod.rs:233
+#: src/formats/mod.rs:234
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Die Kodierung dieses HEIF-Bildes kann noch nicht geöffnet werden. Exportieren Sie es als JPEG oder PNG aus dem Programm, das es erstellt hat (auf dem iPhone: Teilen › Als JPEG sichern oder Einstellungen › Kamera › Formate › Maximale Kompatibilität), und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:238
+#: src/formats/mod.rs:239
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "AVIF-Bilder können noch nicht geöffnet werden. Speichern Sie es als JPEG, PNG oder WebP (jeder Browser und jede Foto-App kann das) und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:255
+#: src/formats/mod.rs:256
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "Kamera-RAW-Dateien können noch nicht geöffnet werden, außer DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 und Olympus ORF. Wandeln Sie die Datei mit dem kostenlosen DNG Converter von Adobe in DNG um oder exportieren Sie ein JPEG oder TIFF aus der Software Ihrer Kamera (oder stellen Sie die Kamera so ein, dass sie auch JPEG aufnimmt) und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:260
+#: src/formats/mod.rs:261
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "PDF-Dokumente können noch nicht geöffnet werden; Pixtorium öffnet Bilder. Exportieren Sie die Seite als PNG und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:265
+#: src/formats/mod.rs:266
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "JPEG-XL-Bilder können noch nicht geöffnet werden. Speichern Sie es als JPEG oder PNG und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:271
+#: src/formats/mod.rs:272
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "SVG-Zeichnungen können noch nicht geöffnet werden; Pixtorium bearbeitet Bilder aus Pixeln. Exportieren Sie sie als PNG und öffnen Sie dann das Ergebnis."
 
-#: src/formats/mod.rs:817
+#: src/formats/mod.rs:818
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Diese {kind}-Datei ist unvollständig (sie wurde abgeschnitten): Der lesbare Teil wird angezeigt."
 
-#: src/formats/mod.rs:825
+#: src/formats/mod.rs:826
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "Dieses TIFF hat {pages} Seiten; Pixtorium öffnet die erste. Beim Speichern entsteht eine Datei mit nur einer Seite, speichern Sie also unter einem anderen Namen, um die übrigen zu behalten."
 
-#: src/formats/mod.rs:832
+#: src/formats/mod.rs:833
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Dieses {kind} ist eine Animation mit {frames} Einzelbildern; Pixtorium öffnet das erste. Beim Speichern entsteht ein Standbild, speichern Sie also unter einem anderen Namen, um die Animation zu behalten."
 
-#: src/formats/mod.rs:839
+#: src/formats/mod.rs:840
+msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
+msgstr ""
+
+#: src/formats/mod.rs:847
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "Diese Datei hat {bits} Bit pro Farbkanal; Pixtorium behält 16, das Speichern verringert sie also."
 
-#: src/formats/mod.rs:1040
+#: src/formats/mod.rs:1048
 msgid "Type a file name."
 msgstr "Geben Sie einen Dateinamen ein."
 
-#: src/formats/mod.rs:1067
+#: src/formats/mod.rs:1075
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium kann keine .{ext}-Dateien schreiben. Nutzen Sie {formats} oder .ora, um die Ebenen zu behalten."
 
-#: src/formats/mod.rs:1124
+#: src/formats/mod.rs:1132
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG, 2048 px)"
 
-#: src/formats/mod.rs:1136
+#: src/formats/mod.rs:1144
 msgid "Full quality (PNG)"
 msgstr "Volle Qualität (PNG)"
 
-#: src/formats/mod.rs:1148
+#: src/formats/mod.rs:1156
 msgid "Small (JPEG, 1080 px)"
 msgstr "Klein (JPEG, 1080 px)"
 
-#: src/formats/mod.rs:1160
+#: src/formats/mod.rs:1168
 msgid "Print (JPEG, best)"
 msgstr "Druck (JPEG, beste Qualität)"
 
-#: src/formats/mod.rs:1172
+#: src/formats/mod.rs:1180
 msgid "Web, transparent (WebP)"
 msgstr "Web, transparent (WebP)"
 

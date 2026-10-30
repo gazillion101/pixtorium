@@ -1512,119 +1512,123 @@ msgstr "Неверные параметры."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Сведения о снимке (камера, авторские права) не сохраняются в файле {format}."
 
-#: src/formats/mod.rs:66
+#: src/formats/mod.rs:67
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:67
+#: src/formats/mod.rs:68
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:68 src/ui/platform.rs:93
+#: src/formats/mod.rs:69 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:69 src/ui/platform.rs:89
+#: src/formats/mod.rs:70 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:70
+#: src/formats/mod.rs:71
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:71
+#: src/formats/mod.rs:72
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:72 src/ui/platform.rs:90
+#: src/formats/mod.rs:73 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:73
+#: src/formats/mod.rs:74
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:74 src/ui/platform.rs:91
+#: src/formats/mod.rs:75 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:75
+#: src/formats/mod.rs:76
 msgid "SVG, as triangles"
 msgstr "SVG, треугольниками"
 
-#: src/formats/mod.rs:164
+#: src/formats/mod.rs:165
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "это не обычный файл (папка, устройство или канал)"
 
-#: src/formats/mod.rs:173
+#: src/formats/mod.rs:174
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "размер файла {size} ГБ, больше, чем открывает Pixtorium (не более {max} ГБ)"
 
-#: src/formats/mod.rs:233
+#: src/formats/mod.rs:234
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Кодирование этого изображения HEIF пока не поддерживается. Экспортируйте его как JPEG или PNG из программы, в которой оно создано (на iPhone: «Поделиться» › «Сохранить как JPEG» или «Настройки» › «Камера» › «Форматы» › «Наиболее совместимый»), затем откройте результат."
 
-#: src/formats/mod.rs:238
+#: src/formats/mod.rs:239
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "Изображения AVIF пока не открываются. Сохраните его как JPEG, PNG или WebP (это умеет любой браузер или приложение для фото), затем откройте результат."
 
-#: src/formats/mod.rs:255
+#: src/formats/mod.rs:256
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "Файлы RAW камер пока не открываются, кроме DNG, CR2 от Canon, NEF от Nikon, ARW от Sony, RW2 от Panasonic и ORF от Olympus. Преобразуйте файл в DNG бесплатной программой Adobe DNG Converter или экспортируйте JPEG или TIFF из программы вашей камеры (или включите в камере съемку еще и в JPEG), затем откройте результат."
 
-#: src/formats/mod.rs:260
+#: src/formats/mod.rs:261
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "Документы PDF пока не открываются; Pixtorium открывает изображения. Экспортируйте страницу как PNG, затем откройте результат."
 
-#: src/formats/mod.rs:265
+#: src/formats/mod.rs:266
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "Изображения JPEG XL пока не открываются. Сохраните его как JPEG или PNG, затем откройте результат."
 
-#: src/formats/mod.rs:271
+#: src/formats/mod.rs:272
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "Рисунки SVG пока не открываются; Pixtorium правит изображения из пикселей. Экспортируйте его как PNG, затем откройте результат."
 
-#: src/formats/mod.rs:817
+#: src/formats/mod.rs:818
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Этот файл {kind} неполный (обрывается): показана часть, которую удалось прочитать."
 
-#: src/formats/mod.rs:825
+#: src/formats/mod.rs:826
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "В этом TIFF страниц: {pages}; Pixtorium открывает первую. При сохранении файл станет одностраничным, поэтому сохраните под другим именем, чтобы не потерять остальные."
 
-#: src/formats/mod.rs:832
+#: src/formats/mod.rs:833
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Этот файл {kind} — анимация из кадров: {frames}; Pixtorium открывает первый. При сохранении получится неподвижное изображение, поэтому сохраните под другим именем, чтобы не потерять анимацию."
 
-#: src/formats/mod.rs:839
+#: src/formats/mod.rs:840
+msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
+msgstr ""
+
+#: src/formats/mod.rs:847
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "В этом файле {bits} бит на цветовой канал; Pixtorium сохраняет 16, поэтому при сохранении глубина уменьшится."
 
-#: src/formats/mod.rs:1040
+#: src/formats/mod.rs:1048
 msgid "Type a file name."
 msgstr "Введите имя файла."
 
-#: src/formats/mod.rs:1067
+#: src/formats/mod.rs:1075
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium не умеет записывать файлы .{ext}. Выберите {formats} или .ora, чтобы сохранить слои."
 
-#: src/formats/mod.rs:1124
+#: src/formats/mod.rs:1132
 msgid "Web (JPEG, 2048 px)"
 msgstr "Для веба (JPEG, 2048 пикс.)"
 
-#: src/formats/mod.rs:1136
+#: src/formats/mod.rs:1144
 msgid "Full quality (PNG)"
 msgstr "Полное качество (PNG)"
 
-#: src/formats/mod.rs:1148
+#: src/formats/mod.rs:1156
 msgid "Small (JPEG, 1080 px)"
 msgstr "Маленький (JPEG, 1080 пикс.)"
 
-#: src/formats/mod.rs:1160
+#: src/formats/mod.rs:1168
 msgid "Print (JPEG, best)"
 msgstr "Для печати (JPEG, лучшее)"
 
-#: src/formats/mod.rs:1172
+#: src/formats/mod.rs:1180
 msgid "Web, transparent (WebP)"
 msgstr "Для веба, прозрачный (WebP)"
 

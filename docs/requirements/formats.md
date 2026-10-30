@@ -184,6 +184,21 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   more than 16 bits (floating point) says, in the status bar: "This file has
   32 bits per color channel; Pixtorium keeps 16, so saving reduces it."
   8-bit files say nothing.
+- **F-19 An HDR photo with a gain map says what Pixtorium does with it.**
+  A phone's HDR photo is an ordinary picture plus a gain map, a second
+  small picture that tells an HDR screen how much brighter to show each
+  part (Ultra HDR and Adobe gain-map JPEGs, Apple's HDR JPEGs and HEICs,
+  ISO 21496-1 in JPEG, HEIC and AVIF). Pixtorium does not read the gain map
+  yet (HDR milestone, #519). Opening one shows: "This JPEG (HEIC, AVIF) is
+  an HDR photo (it has a gain map, which HDR screens use to show its
+  highlights brighter). Pixtorium opens and edits its standard picture;
+  saving writes that alone, without the HDR part." Saving writes no gain
+  map, so the details kept with the photo (F-13) lose what described one:
+  the XMP packet's `hdrgm` properties, its container directory listing a
+  second picture, and Apple's `HDRGainMap` properties; the rest of the
+  packet stays. A file must never claim a gain map it does not have.
+  Checked on Apple's gain-map JPEGs and an ISO 21496-1 HEIC (Google's
+  libultrahdr test data) and on synthetic Ultra HDR files.
 - **F-3 An animated GIF, PNG or WebP says so.** Opening a GIF, an
   animated PNG (APNG) or an animated WebP with more than one
   frame shows, in the status bar: "This GIF (or PNG, WebP) is an animation of N frames;

@@ -4,6 +4,7 @@
 
 pub mod descriptor;
 mod eps;
+pub mod gainmap;
 mod heic;
 mod icc;
 pub mod metadata;
@@ -832,6 +833,13 @@ pub fn open_layers_noted(
         notes.push(crate::i18n::en_args(
             "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation.",
             &[("kind", &kind), ("frames", &frames)],
+        ));
+    }
+    if let Some(kind) = gainmap::detect(bytes) {
+        // F-19: the HDR part is not read yet.
+        notes.push(crate::i18n::en_args(
+            "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part.",
+            &[("kind", &kind)],
         ));
     }
     if let Some(bits) = deep_color(bytes, hint).filter(|&b| b > 16) {

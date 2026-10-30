@@ -234,6 +234,50 @@ fn a_heic_photo_opens_and_a_damaged_one_says_so() {
     );
 }
 
+/// F-19: an HDR photo with a gain map opens, and says what Pixtorium does
+/// with its HDR part.
+#[test]
+fn an_hdr_photo_says_its_hdr_part_is_not_kept() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    // An Ultra HDR JPEG: the picture with its gain-map XMP, then the gain
+    // map as a second JPEG.
+    let jpeg = |w, h, c| {
+        pixtorium::formats::encode(
+            &pixtorium::core::Image::new(w, h, c),
+            pixtorium::formats::Format::Jpeg,
+        )
+        .unwrap()
+    };
+    let mut file = jpeg(40, 30, [120, 130, 140]);
+    let mut seg = b"http://ns.adobe.com/xap/1.0/\0".to_vec();
+    seg.extend_from_slice(
+        br#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:hdrgm="http://ns.adobe.com/hdr-gain-map/1.0/" hdrgm:Version="1.0"/></rdf:RDF></x:xmpmeta>"#,
+    );
+    let mut app1 = vec![0xFF, 0xE1];
+    app1.extend_from_slice(&((seg.len() + 2) as u16).to_be_bytes());
+    app1.extend_from_slice(&seg);
+    file.splice(2..2, app1);
+    file.extend_from_slice(&jpeg(10, 8, [30, 30, 30]));
+    let path = dir.path().join("PXL_HDR.jpg");
+    std::fs::write(&path, file).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("This JPEG is an HDR photo") && m.contains("without the HDR part"),
+        "{m}"
+    );
+}
+
 /// UX-73: the model download offer is modal, and Esc closes it.
 #[test]
 fn the_model_download_offer_is_modal() {

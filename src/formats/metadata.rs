@@ -60,7 +60,11 @@ pub fn write(bytes: Vec<u8>, format: Format, m: &Metadata) -> Vec<u8> {
     let size = super::dimensions(&bytes, Some(format));
     let m = Metadata {
         exif: m.exif.as_deref().map(|e| saved(e, size)),
-        xmp: m.xmp.as_deref().map(without_thumbnails),
+        // F-19: no gain map is written, so none is described.
+        xmp: m
+            .xmp
+            .as_deref()
+            .map(|x| super::gainmap::strip_xmp(&without_thumbnails(x))),
     };
     match format {
         Format::Jpeg => write_jpeg(bytes, &m),
