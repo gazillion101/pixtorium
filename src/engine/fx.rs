@@ -1063,6 +1063,25 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-320.
+    op(
+        "forest",
+        "Forest",
+        "fill",
+        "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter.",
+        &[
+            int("size", 1, 100, 35, "How large the crowns are"),
+            int("density", 0, 100, 70, "How closed the canopy is"),
+            int("conifers", 0, 100, 30, "The share of conifers, %"),
+            choice(
+                "season",
+                &["summer", "autumn", "winter"],
+                "summer",
+                "summer: green; autumn: turning colors; winter: bare trees and snow",
+            ),
+            SEED,
+        ],
+    ),
     Operation {
         name: "fill_texture",
         title: "Fill with textured color",
@@ -2778,6 +2797,21 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     lean: p.int("lean")? as u32,
                     dryness: p.int("dryness")? as u32,
                     flowers: p.int("flowers")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "forest" => crate::ops::nature::forest(
+                src,
+                roi,
+                &crate::ops::nature::Forest {
+                    size: p.int("size")? as u32,
+                    density: p.int("density")? as u32,
+                    conifers: p.int("conifers")? as u32,
+                    season: match p.choice("season")? {
+                        "autumn" => crate::ops::nature::Season::Autumn,
+                        "winter" => crate::ops::nature::Season::Winter,
+                        _ => crate::ops::nature::Season::Summer,
+                    },
                     seed: p.int("seed")? as u32,
                 },
             ),

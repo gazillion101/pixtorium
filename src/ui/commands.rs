@@ -297,7 +297,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         // UX-320.
                         Sub(
                             n_("Nature"),
-                            vec![Op("mountains"), Op("water"), Op("grass")],
+                            vec![Op("mountains"), Op("water"), Op("grass"), Op("forest")],
                         ),
                         Op("rainbow"),
                         Sep,

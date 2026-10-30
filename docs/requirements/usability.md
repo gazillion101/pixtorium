@@ -3113,3 +3113,14 @@ issues closed).
     them; with Flowers, round flower heads (white, yellow, purple, pink)
     among them. Settings: Length, Density, Wind (where it lays them), Lean,
     Dryness (fresh green to dry straw), Flowers (0: a lawn), and a seed.
+  - **Forest:** a canopy seen from above: tree crowns of varied size on a
+    loose grid (clearings where it is open), each shaded as a dome lit from
+    the upper left and darker toward its rim; broadleaf crowns lumpy, in
+    clumps of leaves; conifers smaller, with branches radiating from their
+    tops; taller crowns over shorter ones, casting shadows down and to the
+    right. Summer is green; autumn turns the broadleaf trees red, orange,
+    yellow and brown (conifers stay green); winter leaves them bare (twigs
+    radiating from the trunk, snow below showing between them) and puts
+    snow on the ground and on the conifers. Settings: Size (of the crowns),
+    Density (how closed the canopy is), Conifers (their share), Season, and
+    a seed.

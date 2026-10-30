@@ -1,6 +1,6 @@
 //! UX-320: Edit › Fill › Nature: natural surfaces made from nothing, seen
 //! from above, in their own colors: Mountains (a relief map), Water
-//! (waves, ripples, or the floor of a pool) and Grass.
+//! (waves, ripples, or the floor of a pool), Grass and Forest (a canopy).
 //!
 //! Every surface is a pure function of its settings, its seed and the
 //! picture's size: features are sized from the picture's short side, so a
@@ -622,6 +622,243 @@ pub fn grass(src: &Image, roi: Rect, p: &Grass) -> Image {
     out
 }
 
+/// The season a forest is seen in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Season {
+    Summer,
+    Autumn,
+    /// Bare broadleaf trees and snow on the ground.
+    Winter,
+}
+
+/// Forest's settings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Forest {
+    /// How large the crowns are, 1..=100.
+    pub size: u32,
+    /// How closed the canopy is, 0..=100.
+    pub density: u32,
+    /// The share of conifers, 0..=100.
+    pub conifers: u32,
+    pub season: Season,
+    pub seed: u32,
+}
+
+impl Default for Forest {
+    fn default() -> Self {
+        Forest {
+            size: 35,
+            density: 70,
+            conifers: 30,
+            season: Season::Summer,
+            seed: 1,
+        }
+    }
+}
+
+/// One tree seen from above.
+#[derive(Clone, Copy)]
+struct Crown {
+    x: f32,
+    y: f32,
+    r: f32,
+    /// How tall it stands, so taller crowns cover shorter ones.
+    top: f32,
+    conifer: bool,
+    color: [f32; 3],
+    seed: u32,
+}
+
+/// Fills `roi` with a forest seen from above: crowns lit from the upper
+/// left, taller ones over shorter ones and shading them.
+pub fn forest(src: &Image, roi: Rect, p: &Forest) -> Image {
+    use crate::ops::fx::texture_fill::craquelure::{hash, unit};
+    let mut out = src.clone();
+    let roi = crate::ops::fx::painterly::brush::intersect(roi, src.rect());
+    if roi.w == 0 || roi.h == 0 {
+        return out;
+    }
+    let (w, h) = (roi.w, roi.h);
+    let short = src.w.min(src.h).max(1) as f32;
+    let size = (short * (0.01 + 0.12 * p.size.clamp(1, 100) as f32 / 100.0)).max(3.0);
+    let density = p.density.min(100) as f32 / 100.0;
+    let conifers = p.conifers.min(100) as f32 / 100.0;
+    let s = p.seed;
+    // Crowns on a jittered grid, closer together the denser the forest.
+    let step = size * (1.6 - 0.75 * density);
+    let (gw, gh) = (
+        ((w as f32) / step).ceil() as i64 + 2,
+        ((h as f32) / step).ceil() as i64 + 2,
+    );
+    let mut crowns = Vec::new();
+    for j in -1..gh {
+        for i in -1..gw {
+            let r = |m: u32| unit(hash(i, j, s ^ m));
+            // A clearing here and there in an open forest.
+            if r(0x11) > 0.35 + 0.65 * density + 0.1 {
+                continue;
+            }
+            let conifer = r(0x12) < conifers;
+            let radius = size
+                * if conifer {
+                    0.4 + 0.35 * r(0x13)
+                } else {
+                    0.55 + 0.6 * r(0x13)
+                };
+            let shade = 0.82 + 0.36 * r(0x14);
+            let color = match (p.season, conifer) {
+                (_, true) => [34.0, 74.0 + 20.0 * r(0x15), 46.0].map(|v| v * shade),
+                (Season::Summer, false) => [
+                    64.0 + 40.0 * r(0x15),
+                    112.0 + 36.0 * r(0x16),
+                    40.0 + 18.0 * r(0x17),
+                ]
+                .map(|v| v * shade),
+                (Season::Autumn, false) => {
+                    let tones = [
+                        [206.0, 92.0, 32.0],
+                        [226.0, 168.0, 46.0],
+                        [160.0, 52.0, 36.0],
+                        [176.0, 140.0, 54.0],
+                        [102.0, 124.0, 50.0],
+                    ];
+                    tones[(r(0x15) * tones.len() as f32) as usize % tones.len()].map(|v| v * shade)
+                }
+                (Season::Winter, false) => [104.0, 92.0, 82.0].map(|v| v * shade),
+            };
+            crowns.push(Crown {
+                x: roi.x as f32 + (i as f32 + 0.15 + 0.7 * r(0x18)) * step,
+                y: roi.y as f32 + (j as f32 + 0.15 + 0.7 * r(0x19)) * step,
+                r: radius,
+                top: radius * (0.6 + 1.0 * r(0x1a)) + if conifer { size * 0.3 } else { 0.0 },
+                conifer,
+                color,
+                seed: hash(i, j, s ^ 0x1b),
+            });
+        }
+    }
+    // Crowns in square buckets, to find those over a point quickly.
+    let cell = size * 1.4;
+    let (bw, bh) = (
+        ((w as f32 + 2.0 * cell) / cell).ceil() as i64 + 1,
+        ((h as f32 + 2.0 * cell) / cell).ceil() as i64 + 1,
+    );
+    let mut buckets: Vec<Vec<u32>> = vec![Vec::new(); (bw * bh) as usize];
+    let bucket_of = |x: f32, y: f32| {
+        (
+            (((x - roi.x as f32 + cell) / cell) as i64).clamp(0, bw - 1),
+            (((y - roi.y as f32 + cell) / cell) as i64).clamp(0, bh - 1),
+        )
+    };
+    for (k, c) in crowns.iter().enumerate() {
+        let (i, j) = bucket_of(c.x, c.y);
+        buckets[(j * bw + i) as usize].push(k as u32);
+    }
+    // The crown seen at a point, if any: the tallest there, its height and
+    // where on it the point is.
+    let seen = |x: f32, y: f32| -> Option<(usize, f32, f32, f32)> {
+        let (ci, cj) = bucket_of(x, y);
+        let mut best: Option<(usize, f32, f32, f32)> = None;
+        for j in (cj - 1).max(0)..=(cj + 1).min(bh - 1) {
+            for i in (ci - 1).max(0)..=(ci + 1).min(bw - 1) {
+                for &k in &buckets[(j * bw + i) as usize] {
+                    let c = &crowns[k as usize];
+                    let (dx, dy) = (x - c.x, y - c.y);
+                    let d = (dx * dx + dy * dy).sqrt();
+                    if d > c.r * 1.3 {
+                        continue;
+                    }
+                    // A ragged edge: lumpy leaves, or a conifer's branch tips.
+                    let a = dy.atan2(dx);
+                    let edge = if c.conifer {
+                        1.0 + 0.16 * (a * 9.0 + (c.seed % 7) as f32).sin().abs() - 0.08
+                    } else {
+                        1.0 + 0.14
+                            * noise(a.cos() * 2.2 + (c.seed % 97) as f32, a.sin() * 2.2, c.seed)
+                    };
+                    let rr = c.r * edge;
+                    if d >= rr {
+                        continue;
+                    }
+                    let q = d / rr;
+                    let z = c.top * (1.0 - q * q).sqrt();
+                    if best.is_none_or(|b| z > b.1) {
+                        best = Some((k as usize, z, dx / rr, dy / rr));
+                    }
+                }
+            }
+        }
+        best
+    };
+    let ground = match p.season {
+        Season::Winter => [228.0f32, 232.0, 238.0],
+        Season::Autumn => [58.0, 44.0, 26.0],
+        Season::Summer => [26.0, 36.0, 18.0],
+    };
+    // Light from the upper left.
+    let light = {
+        let (x, y, z) = (-0.55f32, -0.55f32, 0.63f32);
+        let n = (x * x + y * y + z * z).sqrt();
+        (x / n, y / n, z / n)
+    };
+    par_fill(&mut out, roi, |x, y| {
+        let (fx, fy) = ((roi.x + x) as f32 + 0.5, (roi.y + y) as f32 + 0.5);
+        let here = seen(fx, fy);
+        let z = here.map_or(0.0, |h| h.1);
+        // In the shadow of something taller toward the light?
+        let reach = size * 0.45;
+        let shadowed = (1..=3).any(|k| {
+            let t = reach * k as f32 / 3.0;
+            seen(fx + light.0 * t * 1.4, fy + light.1 * t * 1.4).is_some_and(|b| b.1 > z + t * 0.55)
+        });
+        let shadow = if shadowed { 0.55 } else { 1.0 };
+        let color = match here {
+            None => ground.map(|v| v * (0.6 + 0.4 * shadow)),
+            Some((k, _, ux, uy)) => {
+                let c = &crowns[k];
+                let uz = (1.0 - ux * ux - uy * uy).max(0.0).sqrt();
+                let lit = (ux * light.0 + uy * light.1 + uz * light.2).max(0.0);
+                // Leaves in clumps, or branches radiating from the top.
+                let texture = if c.conifer {
+                    let a = uy.atan2(ux);
+                    let q = (ux * ux + uy * uy).sqrt();
+                    0.8 + 0.35 * noise(a * 4.0, q * 3.0, c.seed)
+                } else {
+                    let n1 = noise(fx / (c.r * 0.35), fy / (c.r * 0.35), c.seed);
+                    let n2 = noise(fx / (c.r * 0.18), fy / (c.r * 0.18), c.seed ^ 0x5);
+                    0.9 + 0.6 * n1 + 0.25 * n2
+                };
+                // Darker toward its rim, where it meets its neighbors.
+                let rim = 0.3 + 0.7 * uz.powf(0.6);
+                let mut col = c
+                    .color
+                    .map(|v| v * (0.45 + 0.8 * lit) * texture * shadow * rim);
+                if p.season == Season::Winter {
+                    if c.conifer {
+                        // Snow lying on the branches facing the sky.
+                        let speck = noise(fx / 2.2, fy / 2.2, c.seed ^ 0x77);
+                        if speck > 0.25 && lit > 0.6 {
+                            col = mix(col, [236.0, 240.0, 246.0], 0.7);
+                        }
+                    } else {
+                        // A bare tree: twigs radiating from the trunk, the
+                        // snow below showing between them.
+                        let a = uy.atan2(ux);
+                        let q = (ux * ux + uy * uy).sqrt();
+                        let twigs = noise(a * 6.0 + q * 2.0, q * 4.0, c.seed)
+                            + 0.5 * noise(fx / 3.0, fy / 3.0, c.seed ^ 0x9);
+                        let open = smooth(-0.1, 0.35, twigs) * (0.35 + 0.65 * q);
+                        col = mix(col, ground.map(|v| v * (0.75 + 0.25 * shadow)), open);
+                    }
+                }
+                col
+            }
+        };
+        Some(color.map(|v| v.round().clamp(0.0, 255.0) as u8))
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -916,6 +1153,72 @@ mod tests {
         }
     }
 
+    /// A forest is green in summer, warmer in autumn and shows snow in
+    /// winter; it follows its seed and fills only its area.
+    #[test]
+    fn forest_follows_its_settings() {
+        let img = canvas();
+        let summer = forest(&img, img.rect(), &Forest::default());
+        assert_eq!(summer, forest(&img, img.rect(), &Forest::default()));
+        assert_ne!(
+            summer,
+            forest(
+                &img,
+                img.rect(),
+                &Forest {
+                    seed: 9,
+                    ..Default::default()
+                }
+            )
+        );
+        let warm = |img: &Image| {
+            img.px
+                .iter()
+                .map(|q| q[0] as f32 - q[1] as f32)
+                .sum::<f32>()
+                / img.px.len() as f32
+        };
+        let autumn = forest(
+            &img,
+            img.rect(),
+            &Forest {
+                season: Season::Autumn,
+                conifers: 0,
+                ..Default::default()
+            },
+        );
+        assert!(warm(&autumn) > warm(&summer) + 10.0);
+        let winter = forest(
+            &img,
+            img.rect(),
+            &Forest {
+                season: Season::Winter,
+                ..Default::default()
+            },
+        );
+        let white = |q: [u8; 3]| q.iter().all(|&v| v > 190);
+        assert!(share(&winter, white) > 0.05, "{}", share(&winter, white));
+        assert!(share(&summer, white) < 0.01);
+        let roi = Rect {
+            x: 40,
+            y: 20,
+            w: 90,
+            h: 70,
+        };
+        let part = forest(&img, roi, &Forest::default());
+        for y in 0..img.h {
+            for x in 0..img.w {
+                if !roi.contains(x, y) {
+                    assert_eq!(part.get(x, y), img.get(x, y));
+                }
+            }
+        }
+        for (w, h) in [(1, 1), (4, 2)] {
+            let img = Image::new(w, h, [0; 3]);
+            let _ = forest(&img, img.rect(), &Forest::default());
+        }
+    }
+
     #[test]
     #[ignore]
     fn render_samples() {
@@ -951,6 +1254,28 @@ mod tests {
             ),
         ] {
             let out = mountains(&img, img.rect(), &p);
+            let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        }
+        for (name, f) in [
+            ("forest", Forest::default()),
+            (
+                "autumn",
+                Forest {
+                    season: Season::Autumn,
+                    ..Default::default()
+                },
+            ),
+            (
+                "winter",
+                Forest {
+                    season: Season::Winter,
+                    density: 55,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let out = forest(&img, img.rect(), &f);
             let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
             std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
         }

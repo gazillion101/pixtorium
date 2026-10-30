@@ -504,6 +504,10 @@ impl Entry {
                 ),
                 "cutout" => nc_("search words", "cutout hole inner shadow sunken recessed"),
                 "crystallize" => nc_("search words", "crystal cells polygons pixelate"),
+                "forest" => nc_(
+                    "search words",
+                    "forest trees woods canopy aerial autumn fall winter",
+                ),
                 "grass" => nc_(
                     "search words",
                     "grass lawn meadow turf field flowers straw hay",
@@ -2608,6 +2612,7 @@ mod tests {
         finds("terrain", "Mountains");
         finds("ocean", "Water");
         finds("lawn", "Grass");
+        finds("woods", "Forest");
         finds("cartoon", "Posterize");
         finds("erase", "Remove object");
         finds("add text", "Text");
