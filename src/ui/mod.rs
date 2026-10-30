@@ -395,7 +395,10 @@ enum BrushPick {
 /// operation and its settings.
 type BrushWith = (
     Pending,
-    Option<(&'static Operation, serde_json::Map<String, serde_json::Value>)>,
+    Option<(
+        &'static Operation,
+        serde_json::Map<String, serde_json::Value>,
+    )>,
 );
 
 #[derive(Clone)]
@@ -653,8 +656,6 @@ pub struct App {
     /// What the brush painted with before the Clone stamp was taken up
     /// (UX-321).
     brush_before_clone: Option<BrushWith>,
-        )>,
-    )>,
     /// A catalog operation as the brush's effect instead (C-6).
     brush_op: Option<(
         &'static Operation,
