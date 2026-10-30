@@ -2495,13 +2495,19 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     }
                     // UX-234: "eroded" is the old name.
                     "slate" | "eroded" => {
+                        // The size sets the grain directly (the degrees of
+                        // the erosion table are not ordered by size).
                         let own = tx::ErodedTextureParams::default();
+                        let (gx, gy) = crate::ops::fx::texture_fill::strand::erosion_grains(own.scale);
                         tx::eroded(
                             src,
                             roi,
                             &tx::ErodedTextureParams {
                                 seed,
-                                scale: of(own.scale).min(14),
+                                // Finer than its own: grains of the field;
+                                // larger: the field enlarged.
+                                grains: (scale < 100).then(|| (of(gx), of(gy))),
+                                zoom: (scale as f32 / 100.0).max(1.0),
                                 ..own
                             },
                         )

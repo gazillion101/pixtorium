@@ -281,7 +281,9 @@ checked (e2e test unless said).
 
 - **UX-234 Slate.** Effects › Texture's eroded-stone surface is called
   Slate; the old option name `eroded` still works for macros and agents.
-  Fill's Eroded pattern keeps its name.
+  Fill's Eroded pattern keeps its name. Slate's Size (25 to 400 %) makes the grain finer or
+  coarser all the way: from 100 % up the texture is enlarged, so it never turns
+  into fine noise.
 
 - **UX-233 Gouache.** Effects › Artistic › Gouache (formerly
   Automatic brush; `automatic_brush` still resolves to it) repaints the picture in gouache without running paint over its
