@@ -199,7 +199,7 @@ impl Document {
 
     /// F-4: Convert to sRGB, one History step; its label, or `None` when
     /// the picture is sRGB already.
-    pub fn to_srgb(&mut self) -> Option<String> {
+    pub fn convert_to_srgb(&mut self) -> Option<String> {
         self.stack.profile.as_ref()?;
         let label = crate::i18n::n_("Convert to sRGB").to_string();
         let before = self.snapshot(&label);

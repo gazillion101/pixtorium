@@ -3319,7 +3319,7 @@ impl App {
     /// F-4: Image › Color profile › Convert to sRGB.
     fn convert_to_srgb(&mut self) {
         if let Some(d) = self.docs.get_mut(self.active)
-            && d.to_srgb().is_some()
+            && d.convert_to_srgb().is_some()
         {
             let until = self.egui.input(|i| i.time) + 4.0;
             self.notice = Some((tr("Convert to sRGB").to_string(), until));

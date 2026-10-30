@@ -34,6 +34,11 @@ const ALLOWED: &[&str] = &[
     "github.com",
     "www.w3.org",
     "ns.adobe.com",
+    // XMP namespace names of HDR gain maps and Dublin Core, in the photo
+    // details read and written (F-19): names, never contacted.
+    "ns.apple.com",
+    "ns.google.com",
+    "purl.org",
     // This computer and the local network: a picture server or a language
     // model the person runs.
     "127.0.0.1",

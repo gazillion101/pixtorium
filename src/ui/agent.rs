@@ -236,8 +236,8 @@ impl EditDoc for UiDoc<'_> {
         self.d.stack.profile_name()
     }
 
-    fn to_srgb(&mut self) -> Option<String> {
-        self.d.to_srgb()
+    fn convert_to_srgb(&mut self) -> Option<String> {
+        self.d.convert_to_srgb()
     }
 
     fn layer(&mut self, cmd: &LayerCmd) -> Result<Option<String>, String> {

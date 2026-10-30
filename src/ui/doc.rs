@@ -767,7 +767,7 @@ impl Doc {
     /// F-4: Image › Color profile › Convert to sRGB: every layer converted,
     /// the profile dropped, one History step; its label, or `None` when the
     /// picture is sRGB already.
-    pub fn to_srgb(&mut self) -> Option<String> {
+    pub fn convert_to_srgb(&mut self) -> Option<String> {
         self.stack.profile.as_ref()?;
         let label = crate::i18n::n_("Convert to sRGB");
         let converted = self.current_stack().in_srgb().into_owned();
@@ -1164,12 +1164,13 @@ impl Doc {
                 let small = reduce_by(&part, mip);
                 let mut raw: Vec<u8> = small.px.iter().flatten().copied().collect();
                 for_screen(&mut raw);
-                let t = self.tex.as_mut().unwrap();
-                t.set_partial(
-                    [a.x / mip, a.y / mip],
-                    ColorImage::from_rgb([small.w, small.h], &raw),
-                    opts,
-                );
+                if let Some(t) = self.tex.as_mut() {
+                    t.set_partial(
+                        [a.x / mip, a.y / mip],
+                        ColorImage::from_rgb([small.w, small.h], &raw),
+                        opts,
+                    );
+                }
             } else if !r.is_empty() {
                 let mut raw: Vec<u8> = if simple() {
                     (r.y..r.y + r.h)
@@ -1181,8 +1182,9 @@ impl Doc {
                     part.px.iter().flatten().copied().collect()
                 };
                 for_screen(&mut raw);
-                let t = self.tex.as_mut().unwrap();
-                t.set_partial([r.x, r.y], ColorImage::from_rgb([r.w, r.h], &raw), opts);
+                if let Some(t) = self.tex.as_mut() {
+                    t.set_partial([r.x, r.y], ColorImage::from_rgb([r.w, r.h], &raw), opts);
+                }
             }
         }
         self.tex.as_ref().unwrap()

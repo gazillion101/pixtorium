@@ -854,7 +854,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 // F-4: Image › Color profile › Convert to sRGB (a picture
                 // operation, not a layer one).
                 "convert_to_srgb" => {
-                    let done = d.to_srgb();
+                    let done = d.convert_to_srgb();
                     return Ok(vec![text(&match done {
                         Some(label) => format!("{label}: every layer is sRGB now."),
                         None => "The picture is sRGB already.".into(),

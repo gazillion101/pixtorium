@@ -545,12 +545,11 @@ fn embed_webp(bytes: Vec<u8>, profile: &[u8]) -> Vec<u8> {
     };
     let mut body = b"WEBP".to_vec();
     let first = &bytes[12..16];
-    let rest_at;
-    if first == b"VP8X" {
+    let rest_at = if first == b"VP8X" {
         let mut vp8x = bytes[20..30].to_vec();
         vp8x[0] |= 0x20;
         chunk(b"VP8X", &vp8x, &mut body);
-        rest_at = 30;
+        30
     } else {
         // The size, from the image's own header.
         let Some((w, h)) = super::dimensions(&bytes, Some(super::Format::WebP)) else {
@@ -563,8 +562,8 @@ fn embed_webp(bytes: Vec<u8>, profile: &[u8]) -> Vec<u8> {
             vp8x[0] |= 0x10;
         }
         chunk(b"VP8X", &vp8x, &mut body);
-        rest_at = 12;
-    }
+        12
+    };
     chunk(b"ICCP", profile, &mut body);
     body.extend_from_slice(&bytes[rest_at..]);
     let mut out = b"RIFF".to_vec();
