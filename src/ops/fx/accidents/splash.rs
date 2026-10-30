@@ -11,6 +11,7 @@
 //! smaller the farther they fly.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_each;
 use crate::ops::fx::texture_fill::craquelure::{fbm, hash, unit};
 
 /// Splash's settings.
@@ -70,8 +71,10 @@ pub fn splash(src: &Image, roi: Rect, p: &Params) -> Image {
         (1.0 - streaks) * 0.85 + streaks * (0.15 + 0.85 * ridged.powf(2.0))
     };
     let mut painted = vec![[0.0f32; 3]; area.w * area.h];
-    for y in 0..area.h {
-        for x in 0..area.w {
+    let aw = area.w;
+    par_each(&mut painted, |i, slot| {
+        let (x, y) = (i % aw, i / aw);
+        {
             let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
             let d = (dx * dx + dy * dy).sqrt().max(1e-3);
             let (ux, uy) = (dx / d, dy / d);
@@ -90,9 +93,9 @@ pub fn splash(src: &Image, roi: Rect, p: &Params) -> Image {
                     acc[j] += c[j];
                 }
             }
-            painted[y * area.w + x] = acc.map(|v| v / n as f32);
+            *slot = acc.map(|v| v / n as f32);
         }
-    }
+    });
     // Droplets flung along the rays: liquid, teardrop-shaped (the tail
     // toward the middle), each shaded as a little dome lit from the upper
     // left.

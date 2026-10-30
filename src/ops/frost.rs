@@ -9,6 +9,7 @@
 //! sharp.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_each;
 use crate::ops::fx::texture_fill::craquelure::{fbm, hash, noise, unit};
 use crate::ops::rain::{blur_field, sample};
 
@@ -360,9 +361,9 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
     // How thick the frost is, and the crystals' height.
     let mut thick = vec![0.0f32; w * h];
     let mut crystal = vec![0.0f32; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
+    par_each(&mut thick, |i, slot| {
+        let (x, y) = (i % w, i / w);
+        {
             let (fx, fy) = (x as f32, y as f32);
             // 0 at the border, 1 at the middle (wobbling).
             let d = (fx.min(w as f32 - 1.0 - fx).min(fy).min(h as f32 - 1.0 - fy)) / (0.5 * m);
@@ -377,15 +378,15 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
             let heap = 4.0 * wp * (1.0 - wp);
             let raw = amount * base * patchy * (1.0 - wp);
             let t = (smooth(0.08, 0.7, raw) + 0.35 * amount * heap).clamp(0.0, 1.0);
-            thick[i] = t;
+            *slot = t;
         }
-    }
+    });
     // The crystals: ferns of ice grown inward from the border where there is
     // frost, over a fine grain.
     let ice = ferns(w, h, &thick, size, amount, s);
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
+    par_each(&mut crystal, |i, slot| {
+        let (x, y) = (i % w, i / w);
+        {
             if thick[i] > 0.0 {
                 // Mealy frost between the ferns: a mottled film with holes,
                 // more of it where the frost is thick.
@@ -393,20 +394,21 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
                 let n = fbm(fx / (size * 3.0), fy / (size * 3.0), 3, s ^ 0x6a1)
                     + 0.4 * noise(fx / (size * 0.7), fy / (size * 0.7), s ^ 0x1a2);
                 let mealy = smooth(0.1, 0.5, n) * thick[i].powf(1.5);
-                crystal[i] = ice[i].max(0.6 * mealy).clamp(0.0, 1.0);
+                *slot = ice[i].max(0.6 * mealy).clamp(0.0, 1.0);
             }
         }
-    }
+    });
     let fuzz = blur_field(&ice, w, h, ((size * 1.3) as usize).max(1));
     // Behind the frost: the picture bent a little by the crystals, then
     // blurred more where the frost is thicker.
     let jitter = 2.4 * size;
     let bent = {
         let mut im = area.clone();
-        for y in 0..h {
-            for x in 0..w {
-                let t = thick[y * w + x];
-                let local = (fuzz[y * w + x] * 2.5).min(1.0);
+        par_each(&mut im.px, |i, slot| {
+            let (x, y) = (i % w, i / w);
+            {
+                let t = thick[i];
+                let local = (fuzz[i] * 2.5).min(1.0);
                 if t > 0.0 {
                     let (fx, fy) = (x as f32, y as f32);
                     let dx = noise(fx / (size * 0.9), fy / (size * 0.9), s ^ 0xa1);
@@ -416,10 +418,10 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
                         fx + dx * jitter * t * local,
                         fy + dy * jitter * t * local,
                     );
-                    im.set(x, y, q.map(|v| v.round().clamp(0.0, 255.0) as u8));
+                    *slot = q.map(|v| v.round().clamp(0.0, 255.0) as u8);
                 }
             }
-        }
+        });
         im
     };
     let full = Rect { x: 0, y: 0, w, h };
@@ -432,9 +434,10 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
     let at = |x: i64, y: i64| {
         crystal[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
     };
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
+    let mut shaded = vec![[0u8; 3]; w * h];
+    par_each(&mut shaded, |i, slot| {
+        let (x, y) = (i % w, i / w);
+        {
             let t = thick[i];
             let (xi, yi) = (x as i64, y as i64);
             let color: [f32; 3] = if t <= 0.0 {
@@ -470,12 +473,11 @@ pub fn frost(src: &Image, roi: Rect, p: &Params) -> Image {
                     through[k] * (1.0 - white_amt) + lit * white_amt
                 })
             };
-            out.set(
-                roi.x + x,
-                roi.y + y,
-                color.map(|v| v.round().clamp(0.0, 255.0) as u8),
-            );
+            *slot = color.map(|v| v.round().clamp(0.0, 255.0) as u8);
         }
+    });
+    for (i, c) in shaded.into_iter().enumerate() {
+        out.set(roi.x + i % w, roi.y + i / w, c);
     }
     out
 }
