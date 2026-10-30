@@ -12,6 +12,8 @@ keywords = ["image-editor", "image-processing", "mcp", "egui"]
 categories = ["multimedia::images", "graphics"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The picture on the graphics card (src/gpu/compute.rs) waits for the device.
+pollster = "0.4"
 arboard = "3.6.1"
 # LC-5: the system's language (Windows, macOS, Linux).
 sys-locale = "0.3"
@@ -44,7 +46,6 @@ wasm-bindgen = "0.2"
 # The spec conformance tests run natively (they start the compiled oracle).
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 pprof = { version = "0.14", default-features = false }
-pollster = "0.4"
 proptest = "1"
 # End-to-end tests of the real window, headless.
 egui_kittest = { version = "0.35", features = ["eframe"] }
