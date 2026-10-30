@@ -201,6 +201,11 @@ impl GpuPreview {
         Some(shown.id)
     }
 
+    /// What the card complained of, if it did.
+    pub fn trouble(&self) -> Option<String> {
+        self.compute.trouble()
+    }
+
     /// Lets go of the texture and the copy of the picture.
     pub fn forget(&mut self) {
         if let Some(s) = self.shown.take() {
@@ -219,6 +224,18 @@ impl super::App {
     /// true when it did (or already has) and nothing more is to be done,
     /// false when the processor must make it.
     pub(super) fn gpu_preview_step(&mut self, key: &str) -> bool {
+        // A card that has complained is not used again: the processor makes
+        // the previews, and the person is told once.
+        if let Some(why) = self.gpu.as_ref().and_then(|g| g.trouble()) {
+            self.gpu = None;
+            self.preview.native = None;
+            self.preview.key.clear();
+            self.message = Some(crate::i18n::tr_args(
+                "The graphics card could not be used for previews ({why}); the processor makes them.",
+                &[("why", &why)],
+            ));
+            return false;
+        }
         if self.gpu.is_none() {
             return false;
         }

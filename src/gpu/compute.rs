@@ -6,7 +6,7 @@
 
 use crate::core::Image;
 use eframe::egui_wgpu::wgpu;
-use wgpu::util::DeviceExt;
+use std::sync::{Arc, Mutex};
 
 /// Points of the table of colors along each channel: the values 0, 5, 10 ..
 /// 255.
@@ -43,6 +43,9 @@ pub struct Compute {
     lut_sampler: wgpu::Sampler,
     /// The largest picture (in bytes of pixels) a buffer can hold here.
     max_bytes: u64,
+    /// What the device last complained of, when it did: the card is not to
+    /// be trusted after that.
+    trouble: Arc<Mutex<Option<String>>>,
 }
 
 struct Pipes {
@@ -278,6 +281,15 @@ impl Compute {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        // An error from the card must not end the program: it is noted, and
+        // the card is not used again.
+        let trouble = Arc::new(Mutex::new(None));
+        let noted = trouble.clone();
+        device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
+            if let Ok(mut t) = noted.lock() {
+                t.get_or_insert(e.to_string());
+            }
+        }));
         Some(Compute {
             device,
             queue,
@@ -286,6 +298,7 @@ impl Compute {
             lut_view,
             lut_sampler,
             max_bytes,
+            trouble,
         })
     }
 
@@ -412,13 +425,7 @@ impl Compute {
     pub fn upload_mask(&self, mask: &crate::core::Mask) -> GpuMask {
         let mut bytes = mask.data.clone();
         bytes.resize(bytes.len().div_ceil(4) * 4, 0);
-        let buf = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("selection"),
-                contents: &bytes,
-                usage: wgpu::BufferUsages::STORAGE,
-            });
+        let buf = self.filled(wgpu::BufferUsages::STORAGE, &bytes);
         GpuMask { buf }
     }
 
@@ -514,13 +521,10 @@ impl Compute {
 
     /// Puts a picture on the card.
     pub fn upload(&self, img: &Image) -> GpuImage {
-        let buf = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("picture"),
-                contents: &words(img),
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-            });
+        let buf = self.filled(
+            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            &words(img),
+        );
         GpuImage {
             w: img.w,
             h: img.h,
@@ -576,13 +580,33 @@ impl Compute {
         })
     }
 
+    /// What the card complained of, if it did (once).
+    pub fn trouble(&self) -> Option<String> {
+        self.trouble.lock().ok().and_then(|t| t.clone())
+    }
+
+    /// A buffer holding `bytes`. Written after it is made, not as it is made
+    /// (the browser refuses large buffers made full).
+    fn filled(&self, usage: wgpu::BufferUsages, bytes: &[u8]) -> wgpu::Buffer {
+        let size = (bytes.len().max(4)).div_ceil(4) * 4;
+        let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: size as u64,
+            usage: usage | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        if bytes.len() % 4 == 0 && !bytes.is_empty() {
+            self.queue.write_buffer(&buf, 0, bytes);
+        } else {
+            let mut padded = bytes.to_vec();
+            padded.resize(size, 0);
+            self.queue.write_buffer(&buf, 0, &padded);
+        }
+        buf
+    }
+
     fn small(&self, usage: wgpu::BufferUsages, bytes: &[u8]) -> wgpu::Buffer {
-        self.device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: None,
-                contents: if bytes.is_empty() { &[0; 4] } else { bytes },
-                usage,
-            })
+        self.filled(usage, bytes)
     }
 
     /// Runs `pipe` over a `w` x `h` picture with these buffers at these
