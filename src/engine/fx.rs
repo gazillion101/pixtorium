@@ -1124,6 +1124,32 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-320.
+    op(
+        "dunes",
+        "Sand dunes",
+        "fill",
+        "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand.",
+        &[
+            int("size", 1, 100, 40, "How far apart the dunes are"),
+            int("wind", -180, 180, 20, "Where the wind blows from, degrees"),
+            int("wander", 0, 100, 50, "How much the crests bend and break"),
+            int(
+                "ripples",
+                0,
+                100,
+                50,
+                "How strong the small wind ripples are",
+            ),
+            choice(
+                "sand",
+                &["golden", "pale", "red"],
+                "golden",
+                "The sand's color",
+            ),
+            SEED,
+        ],
+    ),
     Operation {
         name: "fill_texture",
         title: "Fill with textured color",
@@ -2874,6 +2900,22 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                         "dusk" => crate::ops::nature::TimeOfDay::Dusk,
                         "night" => crate::ops::nature::TimeOfDay::Night,
                         _ => crate::ops::nature::TimeOfDay::Sunset,
+                    },
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "dunes" => crate::ops::nature::dunes(
+                src,
+                roi,
+                &crate::ops::nature::Dunes {
+                    size: p.int("size")? as u32,
+                    wind: p.int("wind")? as i32,
+                    wander: p.int("wander")? as u32,
+                    ripples: p.int("ripples")? as u32,
+                    sand: match p.choice("sand")? {
+                        "pale" => crate::ops::nature::Sand::Pale,
+                        "red" => crate::ops::nature::Sand::Red,
+                        _ => crate::ops::nature::Sand::Golden,
                     },
                     seed: p.int("seed")? as u32,
                 },

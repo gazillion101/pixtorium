@@ -3124,6 +3124,14 @@ issues closed).
     snow on the ground and on the conifers. Settings: Size (of the crowns),
     Density (how closed the canopy is), Conifers (their share), Season, and
     a seed.
+  - **Sand dunes** (owner, 2026-10-30: "sand dunes"): seen from above, long
+    gentle windward slopes up to sharp crests across the wind and steep
+    slip faces beyond them, the crests bending, splitting and joining, some
+    dunes high and some fading out, over broad swells; small wind ripples on
+    the slopes, gone by the crest; under a low sun from the wind's side, so
+    the slip faces are in shade. Settings: Size (how far apart), Wind,
+    Wander (how much the crests bend and break), Ripples, Sand (golden,
+    pale or red), and a seed.
   - **Landscape** (after a separator: it is seen from the side, the others
     from above; owner, 2026-10-30: "let's try sideview", "we can also add
     night sky, like milky way-ish", "and clouds"): ridges one behind another,

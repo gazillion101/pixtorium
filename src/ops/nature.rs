@@ -1,7 +1,8 @@
 //! UX-320: Edit › Fill › Nature: natural surfaces made from nothing, seen
 //! from above, in their own colors: Mountains (a relief map), Water
 //! (waves, ripples, or the floor of a pool), Grass and Forest (a canopy);
-//! and Landscape, seen from the side: ridges fading into the distance.
+//! Dunes; and Landscape, seen from the side: ridges fading into the
+//! distance.
 //!
 //! Every surface is a pure function of its settings, its seed and the
 //! picture's size: features are sized from the picture's short side, so a
@@ -1184,6 +1185,127 @@ pub fn landscape(src: &Image, roi: Rect, p: &Landscape) -> Image {
     out
 }
 
+/// The color of a desert's sand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sand {
+    Golden,
+    /// Nearly white.
+    Pale,
+    Red,
+}
+
+/// Dunes' settings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dunes {
+    /// How far apart the dunes are, 1..=100.
+    pub size: u32,
+    /// Where the wind blows from, degrees (0: from the left).
+    pub wind: i32,
+    /// How much the crests wander and break, 0..=100.
+    pub wander: u32,
+    /// How strong the small wind ripples are, 0..=100.
+    pub ripples: u32,
+    pub sand: Sand,
+    pub seed: u32,
+}
+
+impl Default for Dunes {
+    fn default() -> Self {
+        Dunes {
+            size: 40,
+            wind: 20,
+            wander: 50,
+            ripples: 50,
+            sand: Sand::Golden,
+            seed: 1,
+        }
+    }
+}
+
+/// Fills `roi` with sand dunes seen from above: long gentle slopes up to
+/// sharp crests across the wind and steep faces beyond them, small ripples
+/// on the slopes, under a low sun.
+pub fn dunes(src: &Image, roi: Rect, p: &Dunes) -> Image {
+    let mut out = src.clone();
+    let roi = crate::ops::fx::painterly::brush::intersect(roi, src.rect());
+    if roi.w == 0 || roi.h == 0 {
+        return out;
+    }
+    let (w, h) = (roi.w, roi.h);
+    let short = src.w.min(src.h).max(1) as f32;
+    let spacing = short * (0.05 + 0.45 * p.size.clamp(1, 100) as f32 / 100.0);
+    let wander = p.wander.min(100) as f32 / 100.0;
+    let ripples = p.ripples.min(100) as f32 / 100.0;
+    let s = p.seed;
+    let wind = (p.wind as f32).to_radians();
+    // Along the wind, and across it.
+    let (ax, ay) = (wind.cos(), wind.sin());
+    let mut height = vec![0f32; w * h];
+    par_each(&mut height, |i, v| {
+        let (x, y) = ((roi.x + i % w) as f32, (roi.y + i / w) as f32);
+        let along = x * ax + y * ay;
+        let across = -x * ay + y * ax;
+        // Crests bend, split and join: the phase wanders across the wind,
+        // and the spacing changes along it.
+        let bend = (0.3 + 1.2 * wander)
+            * (0.9 * noise(across / (spacing * 2.2), along / (spacing * 3.5), s ^ 0xd1)
+                + 0.4 * noise(across / (spacing * 0.8), along / (spacing * 1.4), s ^ 0xd2));
+        let stretch = 1.0 + 0.25 * noise(x / (spacing * 6.0), y / (spacing * 6.0), s ^ 0xd6);
+        let phase = along / (spacing * stretch) + bend;
+        let t = phase - phase.floor();
+        // A long windward slope up to the crest, then a steep slip face.
+        let profile = if t < 0.78 {
+            (t / 0.78).powf(1.3)
+        } else {
+            (1.0 - (t - 0.78) / 0.22).max(0.0).powf(1.6)
+        };
+        // Some dunes high, some low, some fading out.
+        let tall = (0.55 + 0.6 * noise(across / (spacing * 1.5), phase.floor() * 0.37, s ^ 0xd3))
+            .clamp(0.1, 1.2);
+        // Broad swells under the dunes.
+        let swell = noise(x / (spacing * 5.0), y / (spacing * 5.0), s ^ 0xd7);
+        // Ripples across the wind on the windward slopes, gone by the crest.
+        let on_slope = 1.0 - smooth(0.55, 0.76, t);
+        let ripple = ripples
+            * 0.012
+            * on_slope
+            * (along / (spacing * 0.035)
+                + 3.0 * noise(x / (spacing * 0.3), y / (spacing * 0.3), s ^ 0xd4))
+            .sin();
+        *v = spacing * (0.16 * profile * tall + 0.08 * swell + ripple);
+    });
+    let at = |x: isize, y: isize| {
+        height[(y.clamp(0, h as isize - 1) as usize) * w + x.clamp(0, w as isize - 1) as usize]
+    };
+    let (lit, shade): ([f32; 3], [f32; 3]) = match p.sand {
+        Sand::Golden => ([236.0, 192.0, 124.0], [150.0, 92.0, 58.0]),
+        Sand::Pale => ([246.0, 240.0, 226.0], [176.0, 166.0, 160.0]),
+        Sand::Red => ([226.0, 136.0, 82.0], [128.0, 58.0, 40.0]),
+    };
+    // A low sun from the wind's side, a little to one side of it.
+    let sun = {
+        let a = wind + std::f32::consts::PI + 0.6;
+        let (x, y, z) = (a.cos() * 0.8, a.sin() * 0.8, 0.45f32);
+        let n = (x * x + y * y + z * z).sqrt();
+        (x / n, y / n, z / n)
+    };
+    par_fill(&mut out, roi, |x, y| {
+        let (xi, yi) = (x as isize, y as isize);
+        let gx = (at(xi + 1, yi) - at(xi - 1, yi)) * 0.5;
+        let gy = (at(xi, yi + 1) - at(xi, yi - 1)) * 0.5;
+        let l = (gx * gx + gy * gy + 1.0).sqrt();
+        let n = (-gx / l, -gy / l, 1.0 / l);
+        let d = n.0 * sun.0 + n.1 * sun.1 + n.2 * sun.2;
+        let light = ((d - 0.05) / (sun.2 * 1.6)).clamp(0.0, 1.25);
+        let grain =
+            1.0 + 0.03 * noise((roi.x + x) as f32 / 1.7, (roi.y + y) as f32 / 1.7, s ^ 0xd5);
+        let c = mix(shade, lit, light.min(1.0))
+            .map(|v| v * grain * (1.0 + 0.12 * (light - 1.0).max(0.0)));
+        Some(c.map(|v| v.round().clamp(0.0, 255.0) as u8))
+    });
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1632,6 +1754,76 @@ mod tests {
         }
     }
 
+    /// Dunes have lit slopes and shaded faces, follow their seed and their
+    /// sand's color, and fill only their area.
+    #[test]
+    fn dunes_follow_their_settings() {
+        let img = canvas();
+        let a = dunes(&img, img.rect(), &Dunes::default());
+        assert_eq!(a, dunes(&img, img.rect(), &Dunes::default()));
+        assert_ne!(
+            a,
+            dunes(
+                &img,
+                img.rect(),
+                &Dunes {
+                    seed: 2,
+                    ..Default::default()
+                }
+            )
+        );
+        let l: Vec<f32> =
+            a.px.iter()
+                .map(|q| q.iter().map(|&v| v as f32).sum())
+                .collect();
+        let (lo, hi) = l
+            .iter()
+            .fold((f32::MAX, 0f32), |(a, b), &v| (a.min(v), b.max(v)));
+        assert!(hi - lo > 150.0, "{lo} {hi}");
+        let warm = |img: &Image| {
+            img.px
+                .iter()
+                .map(|q| q[0] as f32 - q[2] as f32)
+                .sum::<f32>()
+                / img.px.len() as f32
+        };
+        let pale = dunes(
+            &img,
+            img.rect(),
+            &Dunes {
+                sand: Sand::Pale,
+                ..Default::default()
+            },
+        );
+        let red = dunes(
+            &img,
+            img.rect(),
+            &Dunes {
+                sand: Sand::Red,
+                ..Default::default()
+            },
+        );
+        assert!(warm(&red) > warm(&a) && warm(&a) > warm(&pale));
+        let roi = Rect {
+            x: 30,
+            y: 30,
+            w: 70,
+            h: 50,
+        };
+        let part = dunes(&img, roi, &Dunes::default());
+        for y in 0..img.h {
+            for x in 0..img.w {
+                if !roi.contains(x, y) {
+                    assert_eq!(part.get(x, y), img.get(x, y));
+                }
+            }
+        }
+        for (w, h) in [(1, 1), (5, 2)] {
+            let img = Image::new(w, h, [0; 3]);
+            let _ = dunes(&img, img.rect(), &Dunes::default());
+        }
+    }
+
     #[test]
     #[ignore]
     fn render_samples() {
@@ -1698,6 +1890,29 @@ mod tests {
             ),
         ] {
             let out = landscape(&img, img.rect(), &l);
+            let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
+            std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
+        }
+        for (name, d) in [
+            ("dunes", Dunes::default()),
+            (
+                "dunes_red",
+                Dunes {
+                    sand: Sand::Red,
+                    size: 70,
+                    ..Default::default()
+                },
+            ),
+            (
+                "dunes_pale",
+                Dunes {
+                    sand: Sand::Pale,
+                    wander: 90,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let out = dunes(&img, img.rect(), &d);
             let bytes = crate::formats::encode(&out, crate::formats::Format::Png).unwrap();
             std::fs::write(format!("{dir}/{name}.png"), bytes).unwrap();
         }

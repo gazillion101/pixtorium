@@ -302,6 +302,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                                 Op("water"),
                                 Op("grass"),
                                 Op("forest"),
+                                Op("dunes"),
                                 Sep,
                                 Op("landscape"),
                             ],
