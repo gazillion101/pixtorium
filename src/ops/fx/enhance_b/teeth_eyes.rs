@@ -10,6 +10,7 @@
 
 use crate::core::{Image, Rect};
 use crate::ops::develop::color::{fit_gamut, linear_to_srgb, oklab, srgb_to_linear};
+use crate::ops::develop::color::{par_each, par_fill};
 
 fn to_lab(p: [u8; 3]) -> [f32; 3] {
     oklab([
@@ -37,22 +38,29 @@ pub fn whiten_teeth(src: &Image, roi: Rect, whiten: i32, brighten: i32) -> Image
         whiten.clamp(0, 100) as f32 / 100.0,
         brighten.clamp(0, 100) as f32 / 100.0,
     );
-    for y in roi.y..(roi.y + roi.h).min(src.h) {
-        for x in roi.x..(roi.x + roi.w).min(src.w) {
+    let area = Rect {
+        x: roi.x,
+        y: roi.y,
+        w: (roi.x + roi.w).min(src.w).saturating_sub(roi.x),
+        h: (roi.y + roi.h).min(src.h).saturating_sub(roi.y),
+    };
+    par_fill(&mut out, area, |x, y| {
+        let (x, y) = (roi.x + x, roi.y + y);
+        {
             let mut lab = to_lab(src.get(x, y));
             let chroma = lab[1].hypot(lab[2]);
             // Teeth are pale and not very colorful; lips and gums are
             // colorful, a gap between teeth is dark.
             let w = (1.0 - smooth(0.08, 0.16, chroma)) * smooth(0.35, 0.6, lab[0]);
             if w <= 0.0 {
-                continue;
+                return None;
             }
             lab[2] -= lab[2].max(0.0) * k * 0.85 * w;
             lab[1] *= 1.0 - 0.3 * k * w;
             lab[0] += (1.0 - lab[0]) * up * 0.35 * w;
-            out.set(x, y, from_lab(lab));
+            Some(from_lab(lab))
         }
-    }
+    });
     out
 }
 
@@ -70,12 +78,10 @@ pub fn brighten_eyes(src: &Image, roi: Rect, brighten: i32, detail: i32) -> Imag
         return out;
     }
     let (w, h) = (x1 - roi.x, y1 - roi.y);
-    let mut lab: Vec<[f32; 3]> = Vec::with_capacity(w * h);
-    for y in roi.y..y1 {
-        for x in roi.x..x1 {
-            lab.push(to_lab(src.get(x, y)));
-        }
-    }
+    let mut lab = vec![[0f32; 3]; w * h];
+    par_each(&mut lab, |i, v| {
+        *v = to_lab(src.get(roi.x + i % w, roi.y + i / w));
+    });
     // The lightness around each pixel (a 5 × 5 box), before anything changes.
     let before: Vec<f32> = lab.iter().map(|l| l[0]).collect();
     let around = |x: usize, y: usize| -> f32 {
@@ -88,21 +94,30 @@ pub fn brighten_eyes(src: &Image, roi: Rect, brighten: i32, detail: i32) -> Imag
         }
         sum / n
     };
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
-            let l = lab[i];
-            // The whites are light; the pupil and lashes are dark.
-            let white = smooth(0.4, 0.8, l[0]);
-            let mut v = l;
-            v[0] += (1.0 - l[0]) * 0.45 * up * white;
-            v[1] *= 1.0 - 0.35 * up * white;
-            v[2] *= 1.0 - 0.35 * up * white;
-            // Local contrast, strongest on the darker parts.
-            v[0] += (before[i] - around(x, y)) * 1.4 * det * (1.0 - 0.5 * white);
-            out.set(roi.x + x, roi.y + y, from_lab(v));
-        }
-    }
+    par_fill(
+        &mut out,
+        Rect {
+            x: roi.x,
+            y: roi.y,
+            w,
+            h,
+        },
+        |x, y| {
+            {
+                let i = y * w + x;
+                let l = lab[i];
+                // The whites are light; the pupil and lashes are dark.
+                let white = smooth(0.4, 0.8, l[0]);
+                let mut v = l;
+                v[0] += (1.0 - l[0]) * 0.45 * up * white;
+                v[1] *= 1.0 - 0.35 * up * white;
+                v[2] *= 1.0 - 0.35 * up * white;
+                // Local contrast, strongest on the darker parts.
+                v[0] += (before[i] - around(x, y)) * 1.4 * det * (1.0 - 0.5 * white);
+                Some(from_lab(v))
+            }
+        },
+    );
     out
 }
 
