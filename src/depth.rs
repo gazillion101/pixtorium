@@ -12,6 +12,28 @@ use crate::core::{Image, Rgb};
 /// A 16-bit sample.
 pub type Rgb16 = [u16; 3];
 
+/// What a pixel layer holds per channel (L-110, L-120; spec/Layers.agda
+/// `Bits`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Bits {
+    B8,
+    B16,
+    /// Half-float light (Image › Mode › 32 Bits/Channel, as Photoshop names
+    /// it).
+    B32,
+}
+
+impl Bits {
+    /// The number a person reads: 8, 16 or 32.
+    pub fn count(self) -> u8 {
+        match self {
+            Bits::B8 => 8,
+            Bits::B16 => 16,
+            Bits::B32 => 32,
+        }
+    }
+}
+
 /// The fraction byte of a sample that is exactly its level.
 pub const EXACT: u8 = 0;
 
@@ -244,6 +266,14 @@ impl Light {
             px,
         };
         (img, light)
+    }
+
+    /// Light that goes with `img` (moved with it, say).
+    pub fn for_image(img: &Image, px: Vec<RgbLight>) -> Light {
+        Light {
+            px,
+            stamp: stamp(img),
+        }
     }
 
     /// The light of an 8-bit picture, exactly its levels (L-121).

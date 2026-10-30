@@ -265,6 +265,50 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   layer and this event (`set-depth`), and how merging, duplicating and
   flattening carry it (L-113); the values are outside it.
 
+- **L-120 A pixel layer may hold floating-point light** (HDR, #520; owner,
+  2026-10-30: "go with half-float", against a 16-bit layer with a headroom
+  encoding: operations need to know about light above white either way, and
+  floats have no ceiling and are what gain maps and EXR hold). Its samples
+  are half-precision floats (16 bits each: about three significant digits
+  over a range far beyond white), in linear light (1.0 is the white of an
+  ordinary picture; an HDR highlight is 2, 4, 8 or more), in the picture's
+  own primaries (formats.md F-4). Coverage and masks stay 8-bit. As with 16
+  bits (L-110), the layer's 8-bit picture, what the screen, the 8-bit
+  operations and the tests see, is its light encoded with the sRGB curve and
+  cut at white; the light rides with it. Light above white is shown at white
+  until HDR screens are used (#522). A float layer is 6 bytes a pixel for
+  the light besides the 3 of its picture (24 megapixels: 216 MB), and Undo
+  counts it.
+- **L-121 Image › Mode › 32 Bits/Channel** (Photoshop's name; the tooltip
+  says the samples are floating-point light, for HDR) makes every pixel
+  layer a float layer, its light exactly what its 8- or 16-bit samples
+  were; 8 or 16 Bits from a float layer cut light above white to white. As
+  for L-114: a history step iff some layer changes depth (16 to 32 is one),
+  Undo gives the light back, the tick is on the depth every pixel layer has.
+  The spec's depth of a layer is one of 8, 16 and 32 bits (`Bits`), set by
+  `set-bits`, and merging and flattening carry the most of the layers they
+  combine; the values are outside it. The assistant's `set_depth` takes 32.
+- **L-122 Operations on light above white.** The operations that work in
+  linear light run on the light itself, without a ceiling: Light (Exposure,
+  Contrast, Highlights, Shadows, Whites, Blacks: nothing is squeezed under
+  white as it is on an 8-bit picture), White balance, Vibrance / saturation
+  and Clarity, through a selection too (with the Blend at Normal 100 %).
+  Any other operation works on the 8-bit picture, as for 16 bits: the pixels
+  it leaves alone keep their light, the ones it changes take the new color
+  at most white; so do painting and fills. Moving by whole pixels, cropping,
+  flipping and quarter turns move the light with the pixels; resampling
+  (resize, other turns, transforms) gives the new levels, at most white. The
+  live preview and adjustment layers over a float layer show the picture as
+  it is shown, up to white (for now).
+- **L-123 Compositing and saving.** A stack with a float layer composites
+  in floating point (each layer's light encoded with the sRGB curve carried
+  on above white, so Normal and opacity keep highlights), and Merge down,
+  Merge group and Flatten give a float layer when any layer they combine is
+  one. OpenRaster keeps a float layer's light (half floats beside its PNG,
+  which other readers show cut at white), so an unsaved session keeps it
+  too. Other formats get the picture cut at white (16-bit PNG and TIFF
+  write 16 bits); HDR files (OpenEXR, gain-map JPEG and AVIF) are #521.
+
 ## Outside the formal spec (unit-tested)
 
 Pixel and mask values, compositing (blend formulas, opacity, masks), text

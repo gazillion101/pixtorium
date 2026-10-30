@@ -11,6 +11,7 @@ pub mod layers;
 pub mod lessons;
 pub mod looks;
 pub mod macros;
+pub mod on_light;
 pub mod samples;
 pub mod work;
 pub mod workspace;
@@ -329,7 +330,17 @@ impl Document {
                     }
                     None => None,
                 };
-                if let Some((out, deep)) = deep_out {
+                // L-122: an operation that knows light, on a float layer.
+                let light_out = match self.stack.active_layer().light() {
+                    Some(light) if !fill && mix.is_plain() => {
+                        on_light::run(op, params, img, light, self.selection.as_ref(), images)
+                            .transpose()?
+                    }
+                    _ => None,
+                };
+                if let Some((out, light)) = light_out {
+                    self.stack.set_active_light(out, light)?;
+                } else if let Some((out, deep)) = deep_out {
                     self.stack.set_active_pixels_deep(out, deep)?;
                 } else {
                     let (out, before_px) = process(img)?;
@@ -1285,8 +1296,14 @@ mod deep_tests {
         let mut doc = Document::new(Image::new(8, 8, [10, 200, 30]), None);
         doc.layer(&layers::LayerCmd::New).unwrap();
         assert_eq!(doc.stack.deep_mode(), Some(false));
-        assert_eq!(doc.layer(&layers::LayerCmd::SetBits(false)).unwrap(), None);
-        let label = doc.layer(&layers::LayerCmd::SetBits(true)).unwrap();
+        assert_eq!(
+            doc.layer(&layers::LayerCmd::SetBits(crate::depth::Bits::B8))
+                .unwrap(),
+            None
+        );
+        let label = doc
+            .layer(&layers::LayerCmd::SetBits(crate::depth::Bits::B16))
+            .unwrap();
         assert_eq!(label.as_deref(), Some("16 Bits/Channel"));
         assert_eq!(doc.stack.deep_mode(), Some(true));
         assert!(doc.stack.layers.iter().all(|l| l.is_deep()));
@@ -1295,8 +1312,13 @@ mod deep_tests {
             samples_of(&doc.stack, 0)[0],
             [10 * 257, 200 * 257, 30 * 257]
         );
-        assert_eq!(doc.layer(&layers::LayerCmd::SetBits(true)).unwrap(), None);
-        doc.layer(&layers::LayerCmd::SetBits(false)).unwrap();
+        assert_eq!(
+            doc.layer(&layers::LayerCmd::SetBits(crate::depth::Bits::B16))
+                .unwrap(),
+            None
+        );
+        doc.layer(&layers::LayerCmd::SetBits(crate::depth::Bits::B8))
+            .unwrap();
         assert_eq!(doc.stack.deep_mode(), Some(false));
         doc.undo();
         assert_eq!(doc.stack.deep_mode(), Some(true));
@@ -1495,7 +1517,8 @@ mod deep_tests {
         let (w, h) = (100, 80);
         let eight = Document::new(Image::new(w, h, [1, 2, 3]), None);
         let mut deep = Document::new(Image::new(w, h, [1, 2, 3]), None);
-        deep.layer(&layers::LayerCmd::SetBits(true)).unwrap();
+        deep.layer(&layers::LayerCmd::SetBits(crate::depth::Bits::B16))
+            .unwrap();
         assert_eq!(eight.stack.bytes(), w * h * 4);
         assert_eq!(deep.stack.bytes(), w * h * 7);
         // 24 megapixels: 168 MB with coverage, against 96 MB.

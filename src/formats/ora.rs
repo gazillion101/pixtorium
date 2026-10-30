@@ -193,6 +193,18 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
                     Some(d) => png_rgba16(img, d, &shown)?,
                     None => png_rgba(img, &shown)?,
                 })?;
+                // L-123: a float layer's light, beside the PNG others read
+                // (which shows it cut at white).
+                if let Some(light) = l.light() {
+                    let lp = format!("data/layer{k}.light");
+                    z.start_file(lp.as_str(), deflate).map_err(zip_err)?;
+                    for p in &light.px {
+                        for v in p {
+                            z.write_all(&v.to_le_bytes())?;
+                        }
+                    }
+                    extra.push_str(&format!(" pixtorium:light=\"{lp}\""));
+                }
             }
             Content::Adjustment { op, params } => {
                 z.start_file(src.as_str(), png).map_err(zip_err)?;
@@ -442,6 +454,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             }
         });
         let mut deep = None;
+        let mut light = None;
         let content = if *group {
             Content::Group
         } else if let Some((op, params)) = adjustment {
@@ -491,6 +504,24 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
                 }
             }
             deep = lo.map(|lo| crate::depth::Deep::new(&img, lo));
+            // L-123: the light, when the layer had it.
+            if let Some(lp) = get("pixtorium:light") {
+                let b = read(lp)?;
+                if b.len() == w * h * 6 {
+                    let px: Vec<crate::depth::RgbLight> = b
+                        .chunks_exact(6)
+                        .map(|c| {
+                            std::array::from_fn(|k| {
+                                half::f16::from_le_bytes([c[2 * k], c[2 * k + 1]])
+                            })
+                        })
+                        .collect();
+                    let (shown, l) = crate::depth::Light::from_samples(w, h, px);
+                    img = shown;
+                    light = Some(l);
+                    deep = None;
+                }
+            }
             Content::Pixels { img, alpha }
         };
         let mask = match get("pixtorium:mask") {
@@ -541,6 +572,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             depth: *depth,
             expanded: get("pixtorium:expanded") != Some("false"),
             deep,
+            light,
         });
     }
     if layers.is_empty() {

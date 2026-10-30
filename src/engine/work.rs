@@ -403,13 +403,18 @@ fn put_stack<'a>(st: &'a Stack, blobs: &mut Vec<&'a [u8]>) -> Value {
                 Content::Pixels { img, alpha } => {
                     blobs.push(image_bytes(img));
                     blobs.push(&alpha.data);
-                    // L-110: a 16-bit layer's fractions follow.
-                    match l.fractions() {
-                        Some(d) => {
+                    // L-110: a 16-bit layer's fractions follow; L-120: a
+                    // float layer's light.
+                    match (l.fractions(), l.light()) {
+                        (_, Some(d)) => {
+                            blobs.push(bytemuck::cast_slice(d.px.as_flattened()));
+                            json!({"pixels": [img.w, img.h], "light": true})
+                        }
+                        (Some(d), None) => {
                             blobs.push(d.lo.as_flattened());
                             json!({"pixels": [img.w, img.h], "deep": true})
                         }
-                        None => json!({"pixels": [img.w, img.h]}),
+                        (None, None) => json!({"pixels": [img.w, img.h]}),
                     }
                 }
                 Content::Adjustment { op, params } => json!({"op": op, "params": params}),
@@ -430,6 +435,16 @@ fn put_stack<'a>(st: &'a Stack, blobs: &mut Vec<&'a [u8]>) -> Value {
     json!({"w": st.w, "h": st.h, "active": st.active, "layers": layers})
 }
 
+/// L-120: light from its bytes (half floats, three a pixel).
+fn light_from(w: usize, h: usize, b: &[u8]) -> Result<Vec<crate::depth::RgbLight>, String> {
+    if b.len() != w * h * 6 {
+        return Err("a damaged task".into());
+    }
+    Ok(b.chunks_exact(6)
+        .map(|c| std::array::from_fn(|k| half::f16::from_le_bytes([c[2 * k], c[2 * k + 1]])))
+        .collect())
+}
+
 fn get_stack<'a>(
     v: &Value,
     next: &mut impl FnMut() -> Result<&'a [u8], String>,
@@ -443,6 +458,7 @@ fn get_stack<'a>(
             None => None,
         };
         let mut deep = None;
+        let mut light = None;
         let content = if l["content"]["group"].as_bool() == Some(true) {
             Content::Group
         } else if let Some(p) = l["content"]["pixels"].as_array() {
@@ -452,6 +468,12 @@ fn get_stack<'a>(
             if l["content"]["deep"].as_bool() == Some(true) {
                 let lo = image_from(w, h, next()?)?;
                 deep = Some(crate::depth::Deep::new(&img, lo.px));
+            }
+            if l["content"]["light"].as_bool() == Some(true) {
+                light = Some(crate::depth::Light::for_image(
+                    &img,
+                    light_from(w, h, next()?)?,
+                ));
             }
             Content::Pixels { img, alpha }
         } else {
@@ -529,6 +551,7 @@ fn get_stack<'a>(
             depth: l["depth"].as_u64().unwrap_or(0) as u8,
             expanded: l["expanded"].as_bool().unwrap_or(true),
             deep,
+            light,
         });
     }
     Ok(Stack::from_parts(

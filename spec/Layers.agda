@@ -72,6 +72,25 @@ record Locks : Set where
 unlocked : Locks
 unlocked = locks false false false false
 
+-- L-110, L-120: how much a pixel layer holds per channel: 8 bits, 16 bits,
+-- or floating-point light (half floats, beyond white).
+data Bits : Set where
+  b8 b16 b32 : Bits
+
+-- The more of two (what merging and flattening carry, L-113, L-123).
+_⊔ᵇ_ : Bits → Bits → Bits
+b32 ⊔ᵇ _   = b32
+_   ⊔ᵇ b32 = b32
+b16 ⊔ᵇ _   = b16
+_   ⊔ᵇ b16 = b16
+b8  ⊔ᵇ b8  = b8
+
+sameBits : Bits → Bits → Bool
+sameBits b8  b8  = true
+sameBits b16 b16 = true
+sameBits b32 b32 = true
+sameBits _   _   = false
+
 record Layer : Set where
   constructor layer
   field
@@ -85,14 +104,14 @@ record Layer : Set where
     clipped : Bool   -- L-19: clipped to the nearest unclipped sibling below (its base)
     depth   : ℕ      -- L-100: how many groups it is inside (0: none)
     expanded : Bool  -- L-102: a group's contents shown in Layers (true for others)
-    deep    : Bool   -- L-110: a pixel layer holds 16 bits per channel (false for other kinds)
+    bits    : Bits   -- L-110, L-120: a pixel layer's samples (b8 for other kinds)
 
 open Layer public
 
 -- A layer as commands create it: visible, 100 %, Normal, unlocked, not
 -- clipped, in no group.
 made : ℕ → Kind → Bool → Layer
-made n k m = layer n true k m 100 normal unlocked false 0 true false
+made n k m = layer n true k m 100 normal unlocked false 0 true b8
 
 -- L-61 (move-tool.md M-8 to M-13): what a transform does to the shape
 -- of the content. A move alone, or a proportional scale (with a move),
@@ -161,7 +180,7 @@ data Event : Set where
   group-layer    : Event                 -- L-100: Group (Ctrl+G) the active layer or group
   ungroup        : Event                 -- L-101: Ungroup (Shift+Ctrl+G), or Delete › group only
   fold           : ℕ → Event             -- L-102: a group at a position opened or closed in Layers
-  set-deep       : Bool → Event          -- L-114: Image › Mode: every pixel layer 16-bit (true) or 8-bit
+  set-bits       : Bits → Event          -- L-114, L-121: Image › Mode: every pixel layer 8, 16 or 32 bits
 
 -- L-4: selecting and showing/hiding are not history steps.
 isStep : Event → Bool
@@ -370,17 +389,17 @@ clippedAt _       []       = false
 clippedAt zero    (x ∷ _)  = clipped x
 clippedAt (suc n) (_ ∷ xs) = clippedAt n xs
 
--- L-113: does any of the layers hold 16 bits? (what merging and
+-- L-113, L-123: the most any of the layers holds (what merging and
 -- flattening carry)
-anyDeep : List Layer → Bool
-anyDeep []       = false
-anyDeep (x ∷ xs) = deep x ∨ anyDeep xs
+maxBits : List Layer → Bits
+maxBits []       = b8
+maxBits (x ∷ xs) = bits x ⊔ᵇ maxBits xs
 
--- L-113: is the layer at a position 16-bit? (none there: no)
-deepAt : ℕ → List Layer → Bool
-deepAt _       []       = false
-deepAt zero    (x ∷ _)  = deep x
-deepAt (suc n) (_ ∷ xs) = deepAt n xs
+-- L-113: what the layer at a position holds (none there: 8 bits)
+bitsAt : ℕ → List Layer → Bits
+bitsAt _       []       = b8
+bitsAt zero    (x ∷ _)  = bits x
+bitsAt (suc n) (_ ∷ xs) = bitsAt n xs
 
 -- L-19 (owner, 2026-10-19): a layer made inside a clipping group (the
 -- active layer, or the sibling above it, is clipped) joins it.
@@ -560,14 +579,14 @@ step (stack ls a n) merge-down = unlessLocked (stack ls a n) allLocked (λ _ →
   mergeGroup : Stack
   mergeGroup with at a ls
   ... | []    = stack ls a n
-  ... | g ∷ _ = stack (take (start a ls) ls ++ record (made (ident g) pixels false) { clipped = clipped g ; depth = depth g ; deep = anyDeep (unitOf a ls) }
+  ... | g ∷ _ = stack (take (start a ls) ls ++ record (made (ident g) pixels false) { clipped = clipped g ; depth = depth g ; bits = maxBits (unitOf a ls) }
                        ∷ drop (suc a) ls) (start a ls) n
   ml : ℕ → Stack
   ml zero    = stack ls a n
   ml (suc c) with at c ls
   ... | []    = stack ls a n
   ... | x ∷ _ = if anyLock x ∨ isGroup (kind x) ∨ not (depth x ≡ᵇ depthAt a ls) then stack ls a n
-                else stack (tidy (mapAt c (λ l → record (made (ident l) pixels false) { clipped = clipped l ; depth = depth l ; deep = deep l ∨ deepAt a ls })
+                else stack (tidy (mapAt c (λ l → record (made (ident l) pixels false) { clipped = clipped l ; depth = depth l ; bits = bits l ⊔ᵇ bitsAt a ls })
                                      (removeAt a ls))) c n
   mergeLayer : Stack
   mergeLayer = ml a
@@ -576,7 +595,7 @@ step (stack ls a n) merge-down = unlessLocked (stack ls a n) allLocked (λ _ →
 step (stack ls a n) flatten = same (flat ls)
   where
   result : Stack
-  result = stack (record (made n pixels false) { deep = anyDeep ls } ∷ []) zero (suc n)
+  result = stack (record (made n pixels false) { bits = maxBits ls } ∷ []) zero (suc n)
   flat : List Layer → Stack
   flat []          = stack ls a n
   flat (l ∷ [])    = if plain l then stack ls a n else result
@@ -663,7 +682,7 @@ step (stack ls a n) group-layer with at a ls
 ... | l ∷ _ = same (stack (tidy (take (start a ls) ls ++ deeper (unitOf a ls) ++ g ∷ drop (suc a) ls)) (suc a) (suc n))
   where
   g : Layer
-  g = layer n true group false 100 pass-through unlocked false (depth l) true false
+  g = layer n true group false 100 pass-through unlocked false (depth l) true b8
 -- L-101 (Shift+Ctrl+G; Delete › group only): the group's entry goes, its
 -- contents rise a level in its place; the top of them is active.
 step (stack ls a n) ungroup =
@@ -676,8 +695,8 @@ step (stack ls a n) (fold k) =
 -- L-114: Image › Mode: every pixel layer gets the depth; text, adjustment
 -- and group layers have none of their own. No lock refuses it (it changes
 -- the image, not a layer).
-step (stack ls a n) (set-deep b) =
-  same (stack (map (λ l → if isPixels (kind l) then record l { deep = b } else l) ls) a n)
+step (stack ls a n) (set-bits b) =
+  same (stack (map (λ l → if isPixels (kind l) then record l { bits = b } else l) ls) a n)
 
 ------------------------------------------------------------------------
 -- Changes and history.
@@ -703,7 +722,7 @@ sameLayer x y =
   (ident x ≡ᵇ ident y) ∧ sameB (visible x) (visible y) ∧ sameKind (kind x) (kind y) ∧
   sameB (masked x) (masked y) ∧ (opacity x ≡ᵇ opacity y) ∧ (blendIndex (blend x) ≡ᵇ blendIndex (blend y)) ∧
   sameLocks (lock x) (lock y) ∧ sameB (clipped x) (clipped y) ∧ (depth x ≡ᵇ depth y) ∧ sameB (expanded x) (expanded y) ∧
-  sameB (deep x) (deep y)
+  sameBits (bits x) (bits y)
 
 sameLayers : List Layer → List Layer → Bool
 sameLayers []       []       = true
@@ -944,25 +963,36 @@ no-clip-out-of-group n = refl
 
 -- L-114: Image › Mode gives every pixel layer the depth and leaves the other
 -- kinds alone.
-set-deep-pixels : ∀ n b →
-  layers (proj₁ (step (stack (made 0 pixels false ∷ made 1 adjustment false ∷ made 2 text false ∷ []) 2 n) (set-deep b)))
-    ≡ record (made 0 pixels false) { deep = b } ∷ made 1 adjustment false ∷ made 2 text false ∷ []
-set-deep-pixels n b = refl
+set-bits-pixels : ∀ n b →
+  layers (proj₁ (step (stack (made 0 pixels false ∷ made 1 adjustment false ∷ made 2 text false ∷ []) 2 n) (set-bits b)))
+    ≡ record (made 0 pixels false) { bits = b } ∷ made 1 adjustment false ∷ made 2 text false ∷ []
+set-bits-pixels n b = refl
 
 -- L-114: it changes nothing when every pixel layer already has the depth
--- (no step), and is a step when one does not.
-set-deep-same : ∀ n → changed (stack (made 0 pixels false ∷ []) zero n) (step (stack (made 0 pixels false ∷ []) zero n) (set-deep false)) ≡ false
-set-deep-same n = refl
+-- (no step), and is a step when one does not (16 to 32 bits too, L-121).
+set-bits-same : ∀ n → changed (stack (made 0 pixels false ∷ []) zero n) (step (stack (made 0 pixels false ∷ []) zero n) (set-bits b8)) ≡ false
+set-bits-same n = refl
 
-set-deep-step : ∀ n → changed (stack (made 0 pixels false ∷ []) zero n) (step (stack (made 0 pixels false ∷ []) zero n) (set-deep true)) ≡ true
-set-deep-step n = refl
+set-bits-step : ∀ n → changed (stack (made 0 pixels false ∷ []) zero n) (step (stack (made 0 pixels false ∷ []) zero n) (set-bits b16)) ≡ true
+set-bits-step n = refl
+
+set-bits-16-to-32 : ∀ n →
+  changed (stack (record (made 0 pixels false) { bits = b16 } ∷ []) zero n)
+          (step (stack (record (made 0 pixels false) { bits = b16 } ∷ []) zero n) (set-bits b32)) ≡ true
+set-bits-16-to-32 n = refl
 
 -- L-113: merging a 16-bit layer into an 8-bit one, or the reverse, gives a
--- 16-bit layer; two 8-bit layers an 8-bit one.
+-- 16-bit layer; two 8-bit layers an 8-bit one; L-123: light and anything
+-- give light.
 merge-carries-deep : ∀ n →
-  layers (proj₁ (step (stack (made 0 pixels false ∷ record (made 1 pixels false) { deep = true } ∷ []) 1 n) merge-down))
-    ≡ record (made 0 pixels false) { deep = true } ∷ []
+  layers (proj₁ (step (stack (made 0 pixels false ∷ record (made 1 pixels false) { bits = b16 } ∷ []) 1 n) merge-down))
+    ≡ record (made 0 pixels false) { bits = b16 } ∷ []
 merge-carries-deep n = refl
+
+merge-carries-light : ∀ n →
+  layers (proj₁ (step (stack (record (made 0 pixels false) { bits = b32 } ∷ record (made 1 pixels false) { bits = b16 } ∷ []) 1 n) merge-down))
+    ≡ record (made 0 pixels false) { bits = b32 } ∷ []
+merge-carries-light n = refl
 
 merge-8-stays-8 : ∀ n →
   layers (proj₁ (step (stack (made 0 pixels false ∷ made 1 pixels false ∷ []) 1 n) merge-down))
@@ -971,11 +1001,11 @@ merge-8-stays-8 n = refl
 
 -- L-113: flattening a stack with a 16-bit layer gives a 16-bit layer.
 flatten-carries-deep : ∀ n →
-  step (stack (made 0 pixels false ∷ record (made 1 pixels false) { deep = true } ∷ []) 1 n) flatten
-    ≡ same (stack (record (made n pixels false) { deep = true } ∷ []) zero (suc n))
+  step (stack (made 0 pixels false ∷ record (made 1 pixels false) { bits = b16 } ∷ []) 1 n) flatten
+    ≡ same (stack (record (made n pixels false) { bits = b16 } ∷ []) zero (suc n))
 flatten-carries-deep n = refl
 
 -- L-110: a new layer is 8-bit; a copy is as deep as its original.
 duplicate-keeps-deep : ∀ n →
-  deepAt 1 (layers (proj₁ (step (stack (record (made 0 pixels false) { deep = true } ∷ []) zero n) duplicate))) ≡ true
+  bitsAt 1 (layers (proj₁ (step (stack (record (made 0 pixels false) { bits = b32 } ∷ []) zero n) duplicate))) ≡ b32
 duplicate-keeps-deep n = refl

@@ -338,6 +338,27 @@ fn a_display_p3_photo_keeps_its_colors() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// L-121: Image › Mode › 32 Bits/Channel makes the picture hold light, and
+/// Light's Exposure then keeps what goes above white (L-122).
+#[test]
+fn thirty_two_bits_hold_light() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    menu(&mut r, "Image", &["Mode", "32 Bits/Channel"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.bits, 32, "{o:?}");
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("32 Bits/Channel")
+    );
+    menu(&mut r, "Image", &["Mode", "8 Bits/Channel"]);
+    r.settle();
+    assert_eq!(r.h.state().observe().bits, 8);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(r.h.state().observe().bits, 32);
+}
+
 /// UX-73: the model download offer is modal, and Esc closes it.
 #[test]
 fn the_model_download_offer_is_modal() {

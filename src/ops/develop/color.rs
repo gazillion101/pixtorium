@@ -124,8 +124,70 @@ pub struct Planes {
     pub c: [Vec<f32>; 3],
 }
 
+/// L-122: an operation run on a float layer's light: its planes are read
+/// from the light, not the 8-bit picture, and what it writes is kept as
+/// light, beyond white, as well as written to the picture.
+struct LightIo {
+    w: usize,
+    h: usize,
+    input: Vec<[f32; 3]>,
+    output: Option<Vec<[f32; 3]>>,
+}
+
+thread_local! {
+    static LIGHT: std::cell::RefCell<Option<LightIo>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` (an operation on a picture `w` x `h`) on `light` (linear,
+/// one per pixel): the light it wrote, if it wrote any.
+pub fn on_light<T>(
+    w: usize,
+    h: usize,
+    light: Vec<[f32; 3]>,
+    f: impl FnOnce() -> T,
+) -> (T, Option<Vec<[f32; 3]>>) {
+    LIGHT.with(|l| {
+        *l.borrow_mut() = Some(LightIo {
+            w,
+            h,
+            input: light,
+            output: None,
+        })
+    });
+    let out = f();
+    let written = LIGHT
+        .with(|l| l.borrow_mut().take())
+        .and_then(|io| io.output);
+    (out, written)
+}
+
+/// Whether an operation runs on light (values above white are kept).
+pub fn light_mode() -> bool {
+    LIGHT.with(|l| l.borrow().is_some())
+}
+
 impl Planes {
     pub fn from_image(img: &Image, roi: Rect) -> Planes {
+        // L-122: on light, the light itself.
+        let from_light = LIGHT.with(|l| {
+            let l = l.borrow();
+            let io = l.as_ref().filter(|io| (io.w, io.h) == (img.w, img.h))?;
+            let n = roi.w * roi.h;
+            let w = roi.w.max(1);
+            let mut c = [vec![0f32; n], vec![0f32; n], vec![0f32; n]];
+            for i in 0..n {
+                let p = io.input[(roi.y + i / w) * io.w + roi.x + i % w];
+                (c[0][i], c[1][i], c[2][i]) = (p[0], p[1], p[2]);
+            }
+            Some(c)
+        });
+        if let Some(c) = from_light {
+            return Planes {
+                w: roi.w,
+                h: roi.h,
+                c,
+            };
+        }
         let lut = decode_lut();
         let n = roi.w * roi.h;
         let w = roi.w.max(1);
@@ -157,8 +219,20 @@ impl Planes {
         }
     }
 
-    /// Writes the planes back into `img` at `roi` (sRGB-encoded, clipped).
+    /// Writes the planes back into `img` at `roi` (sRGB-encoded, clipped);
+    /// on light (L-122) they are kept as light too, beyond white.
     pub fn write(&self, img: &mut Image, roi: Rect) {
+        LIGHT.with(|l| {
+            let mut l = l.borrow_mut();
+            if let Some(io) = l.as_mut().filter(|io| (io.w, io.h) == (img.w, img.h)) {
+                let out = io.output.get_or_insert_with(|| io.input.clone());
+                let w = roi.w.max(1);
+                for i in 0..self.len() {
+                    out[(roi.y + i / w) * io.w + roi.x + i % w] =
+                        [0, 1, 2].map(|k| self.c[k][i].max(0.0));
+                }
+            }
+        });
         let enc = Encoder::new();
         let mut px: Vec<crate::core::Rgb> = vec![[0; 3]; self.len()];
         par_each(&mut px, |i, p| {
@@ -266,7 +340,13 @@ pub fn oklab_to_linear(lab: [f32; 3]) -> [f32; 3] {
 /// OKLab with a chroma reduced until the color fits linear sRGB (keeps
 /// lightness and hue).
 pub fn fit_gamut(lab: [f32; 3]) -> [f32; 3] {
-    let inside = |c: [f32; 3]| c.iter().all(|v| (-1e-4..=1.0 + 1e-4).contains(v));
+    fit_gamut_open(lab, false)
+}
+
+/// [`fit_gamut`]; `open`: on light (L-122), with no ceiling at white.
+pub fn fit_gamut_open(lab: [f32; 3], open: bool) -> [f32; 3] {
+    let top = if open { f32::MAX } else { 1.0 + 1e-4 };
+    let inside = |c: [f32; 3]| c.iter().all(|v| (-1e-4..=top).contains(v));
     let rgb = oklab_to_linear(lab);
     if inside(rgb) {
         return rgb;
@@ -280,7 +360,8 @@ pub fn fit_gamut(lab: [f32; 3]) -> [f32; 3] {
             hi = k;
         }
     }
-    oklab_to_linear([lab[0], lab[1] * lo, lab[2] * lo]).map(|v| v.clamp(0.0, 1.0))
+    let ceiling = if open { f32::MAX } else { 1.0 };
+    oklab_to_linear([lab[0], lab[1] * lo, lab[2] * lo]).map(|v| v.clamp(0.0, ceiling))
 }
 
 #[cfg(test)]

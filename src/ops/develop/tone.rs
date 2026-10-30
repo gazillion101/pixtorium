@@ -290,7 +290,9 @@ pub fn light(src: &Image, roi: Rect, l: &Light) -> Image {
         let y = (2f32.powf(nb + detail * contrast + MID) - EPS).max(0.0);
         *out = ((y - black) / (white - black)).max(0.0);
     });
-    let shoulder = l.exposure > 0.0 || l.whites > 0.0 || l.highlights > 0.0 || l.shadows > 0.0;
+    // On light (L-122) nothing is squeezed under white.
+    let shoulder = (l.exposure > 0.0 || l.whites > 0.0 || l.highlights > 0.0 || l.shadows > 0.0)
+        && !super::color::light_mode();
     relight(&mut p, &lum, &new, shoulder);
     let mut out = src.clone();
     p.write(&mut out, roi);
@@ -314,7 +316,12 @@ pub fn clarity(src: &Image, roi: Rect, amount: f32) -> Image {
     par_each(&mut new, |i, v| {
         *v = (2f32.powf(x[i] + k * (x[i] - base[i])) - EPS).max(0.0)
     });
-    relight(&mut p, &lum, &new, amount > 0.0);
+    relight(
+        &mut p,
+        &lum,
+        &new,
+        amount > 0.0 && !super::color::light_mode(),
+    );
     let mut out = src.clone();
     p.write(&mut out, roi);
     out

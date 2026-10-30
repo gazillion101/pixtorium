@@ -5033,6 +5033,27 @@ impl App {
                 return;
             }
         };
+        // L-122: on a float layer, an operation that knows light runs here,
+        // on the light (the worker has only the picture).
+        if mix.is_plain()
+            && fill.is_none()
+            && crate::engine::on_light::ON_LIGHT.contains(&op.name)
+            && let Some(d) = self.docs.get_mut(self.active)
+            && d.stack.active_layer().light().is_some()
+        {
+            let backup = self.tools.backup;
+            match d.apply_catalog(op, &params, sel.as_ref(), &images, backup, mix) {
+                Ok(_) => {
+                    let until = self.egui.input(|i| i.time) + 4.0;
+                    self.notice = Some((
+                        tr_args("Applied {op}", &[("op", &catalog_ui::ui_title(op))]),
+                        until,
+                    ));
+                }
+                Err(e) => self.message = Some(shown(&e)),
+            }
+            return;
+        }
         // W-24: run away from the page.
         let task = crate::engine::work::Task::Op {
             op: op.name.to_string(),
@@ -5448,16 +5469,26 @@ impl App {
                             }
                             if title == "Image" {
                                 ui.separator();
-                                let depth = self.docs.get(self.active).and_then(|d| d.stack.deep_mode());
+                                let depth = self.docs.get(self.active).and_then(|d| d.stack.bits_mode());
                                 ui.menu_button(tr("Mode"), |ui| {
-                                    for (deep, label) in
-                                        [(false, tr("8 Bits/Channel")), (true, tr("16 Bits/Channel"))]
-                                    {
-                                        if ui
-                                            .add(egui::Button::new(label).selected(depth == Some(deep)))
-                                            .clicked()
-                                        {
-                                            depth_cmd = Some(LayerCmd::SetBits(deep));
+                                    use crate::depth::Bits;
+                                    for (bits, label, tip) in [
+                                        (Bits::B8, tr("8 Bits/Channel"), None),
+                                        (Bits::B16, tr("16 Bits/Channel"), None),
+                                        // L-121.
+                                        (
+                                            Bits::B32,
+                                            tr("32 Bits/Channel"),
+                                            Some(tr("Floating-point light (half floats): brighter than white where the picture is, for HDR")),
+                                        ),
+                                    ] {
+                                        let r = ui.add(egui::Button::new(label).selected(depth == Some(bits)));
+                                        let r = match tip {
+                                            Some(t) => r.on_hover_text(t),
+                                            None => r,
+                                        };
+                                        if r.clicked() {
+                                            depth_cmd = Some(LayerCmd::SetBits(bits));
                                             ui.close();
                                         }
                                     }
@@ -8299,11 +8330,7 @@ impl App {
             layer_depths: d
                 .map(|d| d.stack.layers.iter().map(|l| l.depth).collect())
                 .unwrap_or_default(),
-            bits: d.map_or(8, |d| match d.stack.deep_mode() {
-                Some(true) => 16,
-                Some(false) => 8,
-                None => 0,
-            }),
+            bits: d.map_or(8, |d| d.stack.bits_mode().map_or(0, |b| b.count())),
             active_layer: d.map_or(0, |d| d.stack.active),
             message: self.message.clone(),
             notice: self.notice.as_ref().map(|(m, _)| m.clone()),

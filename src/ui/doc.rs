@@ -37,6 +37,8 @@ enum Prior {
         alpha: Option<Mask>,
         /// L-110: a 16-bit layer's fractions.
         deep: Option<crate::depth::Deep>,
+        /// L-120: a float layer's light.
+        light: Option<crate::depth::Light>,
     },
     Selection(Option<Selection>),
     /// The whole stack, with the selection it had (a step that
@@ -54,11 +56,16 @@ impl Prior {
     fn bytes(&self) -> usize {
         match self {
             Prior::Pixels {
-                img, alpha, deep, ..
+                img,
+                alpha,
+                deep,
+                light,
+                ..
             } => {
                 img.px.len() * 3
                     + alpha.as_ref().map_or(0, |a| a.data.len())
                     + deep.as_ref().map_or(0, crate::depth::Deep::bytes)
+                    + light.as_ref().map_or(0, crate::depth::Light::bytes)
             }
             Prior::Selection(s) => s.as_ref().map_or(0, |s| s.mask.data.len()),
             Prior::Stack(s, _) => s.bytes(),
@@ -301,6 +308,7 @@ impl Doc {
             img: self.img.clone(),
             alpha,
             deep: self.stack.active_layer().fractions().cloned(),
+            light: self.stack.active_layer().light().cloned(),
         };
         self.record(label, prior);
     }
@@ -541,6 +549,27 @@ impl Doc {
                 let deep = self
                     .deep_fractions()
                     .filter(|_| !crate::engine::is_fill(op));
+                // L-122: an operation that knows light, on a float layer.
+                let on_light = match self.stack.active_layer().light() {
+                    Some(light)
+                        if !crate::engine::is_fill(op)
+                            && mix.is_plain()
+                            && self.stack.active_pixels() == Some(&self.img) =>
+                    {
+                        crate::engine::on_light::run(
+                            op, params, &self.img, light, selection, images,
+                        )
+                        .transpose()?
+                    }
+                    _ => None,
+                };
+                if let Some((out, light)) = on_light {
+                    if backup {
+                        self.push_undo(op.title);
+                    }
+                    self.set_image_light(out, light);
+                    return Ok(label);
+                }
                 let (out, merged) = match &deep {
                     Some(d) => {
                         let at = process(&self.img)?;
@@ -838,6 +867,7 @@ impl Doc {
                 img,
                 alpha,
                 deep,
+                light,
             } => {
                 self.sync_out();
                 let Some(k) = self.stack.layers.iter().position(|l| l.id == layer) else {
@@ -847,10 +877,12 @@ impl Doc {
                         img,
                         alpha,
                         deep,
+                        light,
                     };
                 };
                 let layer_ref = &mut self.stack.layers[k];
                 let old_deep = layer_ref.fractions().cloned();
+                let old_light = layer_ref.light().cloned();
                 let (old_img, old_alpha) = match &mut layer_ref.content {
                     Content::Pixels { img: i, alpha: a } => {
                         let oi = std::mem::replace(i, img);
@@ -863,6 +895,7 @@ impl Doc {
                     Content::Adjustment { .. } | Content::Group => (img, alpha),
                 };
                 layer_ref.deep = deep;
+                layer_ref.light = light;
                 self.sync_in();
                 self.after_replace();
                 Prior::Pixels {
@@ -870,6 +903,7 @@ impl Doc {
                     img: old_img,
                     alpha: old_alpha,
                     deep: old_deep,
+                    light: old_light,
                 }
             }
             Prior::Selection(sel) => Prior::Selection(std::mem::replace(&mut self.selection, sel)),
@@ -1021,6 +1055,14 @@ impl Doc {
     fn deep_fractions(&self) -> Option<crate::depth::Deep> {
         let d = self.stack.active_layer().fractions()?;
         (self.stack.active_pixels() == Some(&self.img)).then(|| d.clone())
+    }
+
+    /// [`set_image`](Self::set_image) for a float layer's new light (L-122).
+    pub fn set_image_light(&mut self, img: Image, light: crate::depth::Light) {
+        self.set_image(img.clone());
+        if self.active_is_pixels() && (img.w, img.h) == (self.stack.w, self.stack.h) {
+            let _ = self.stack.set_active_light(img, light);
+        }
     }
 
     /// [`set_image`](Self::set_image) for a 16-bit layer's new pixels.

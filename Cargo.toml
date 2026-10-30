@@ -81,7 +81,8 @@ eframe = { version = "0.35", features = ["persistence"] }
 epaint_default_fonts = "0.35"
 serde_json = "1"
 # L-120: floating-point layers hold half-precision light.
-half = "2"
+half = { version = "2", features = ["bytemuck"] }
+bytemuck = "1"
 # Icons: Phosphor (MIT), as a font.
 egui-phosphor = "0.13"
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "pnm", "tga", "tiff", "webp"] }

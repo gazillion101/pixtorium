@@ -145,6 +145,7 @@ pub fn vibrance(src: &Image, roi: Rect, vibrance: f32, saturation: f32) -> Image
     }
     let mut p = Planes::from_image(src, roi);
     let (v, s) = (vibrance / 100.0, saturation / 100.0);
+    let open = super::color::light_mode();
     p.map(|_, rgb| {
         let lab = oklab(rgb);
         let c = (lab[1] * lab[1] + lab[2] * lab[2]).sqrt();
@@ -166,7 +167,7 @@ pub fn vibrance(src: &Image, roi: Rect, vibrance: f32, saturation: f32) -> Image
             k *= 1.0 + gain;
         }
         let k = k.max(0.0);
-        fit_gamut([lab[0], lab[1] * k, lab[2] * k])
+        super::color::fit_gamut_open([lab[0], lab[1] * k, lab[2] * k], open)
     });
     let mut out = src.clone();
     p.write(&mut out, roi);

@@ -892,15 +892,21 @@ fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'stat
         ),
         (
             p_("Image › Mode › 8 Bits/Channel"),
-            LayerCmd::SetBits(false),
+            LayerCmd::SetBits(crate::depth::Bits::B8),
             None,
             "8 bit mode depth bits per channel",
         ),
         (
             p_("Image › Mode › 16 Bits/Channel"),
-            LayerCmd::SetBits(true),
+            LayerCmd::SetBits(crate::depth::Bits::B16),
             None,
             "16 bit mode depth bits per channel high bit deep",
+        ),
+        (
+            p_("Image › Mode › 32 Bits/Channel"),
+            LayerCmd::SetBits(crate::depth::Bits::B32),
+            None,
+            "32 bit mode float floating point hdr high dynamic range light",
         ),
     ]
 }

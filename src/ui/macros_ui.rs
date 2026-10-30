@@ -134,7 +134,7 @@ pub fn layer_step(cmd: &LayerCmd, after: &Stack) -> Option<Step> {
         LayerCmd::Group => action("group", json!({})),
         LayerCmd::Ungroup => action("ungroup", json!({})),
         LayerCmd::Fold(k) => action("fold", json!({"index": k})),
-        LayerCmd::SetBits(deep) => action("set_depth", json!({"bits": if *deep { 16 } else { 8 }})),
+        LayerCmd::SetBits(b) => action("set_depth", json!({"bits": b.count()})),
         LayerCmd::MoveTo(_) | LayerCmd::Paste { .. } | LayerCmd::Place { .. } => None,
     }
 }
