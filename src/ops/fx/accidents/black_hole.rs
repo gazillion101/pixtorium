@@ -13,6 +13,7 @@
 //! the picture darkens into the horizon over a soft edge.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_fill;
 
 /// Black hole's settings.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,15 +78,14 @@ pub fn black_hole(src: &Image, roi: Rect, p: &Params) -> Image {
     // beyond it.
     let te = rs * (1.05 + 1.6 * pull);
     let edge = (rs * 0.12).max(1.0);
-    for y in 0..area.h {
-        for x in 0..area.w {
+    par_fill(&mut out, roi, |x, y| {
+        {
             let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
             let d = (dx * dx + dy * dy).sqrt().max(1e-3);
             // Into the horizon: black, over a soft edge.
             let dark = ((d - rs) / edge).clamp(0.0, 1.0);
             if dark <= 0.0 {
-                out.set(roi.x + x, roi.y + y, [0, 0, 0]);
-                continue;
+                return Some([0, 0, 0]);
             }
             let beta = d - te * te / d;
             // Dragged round: more near the hole, fading as 1/d².
@@ -100,9 +100,9 @@ pub fn black_hole(src: &Image, roi: Rect, p: &Params) -> Image {
                 let v = c[k] * dark * (1.0 - 0.5 * ring) + warm[k] * ring;
                 v.round().clamp(0.0, 255.0) as u8
             });
-            out.set(roi.x + x, roi.y + y, px);
+            Some(px)
         }
-    }
+    });
     out
 }
 

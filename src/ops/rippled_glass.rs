@@ -8,6 +8,7 @@
 //! upper left: slopes facing it lighter, glints along the crests.
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::{par_each, par_fill};
 use crate::ops::fx::texture_fill::craquelure::{fbm, noise};
 use crate::ops::rain::sample;
 
@@ -53,15 +54,16 @@ fn glass(w: usize, h: usize, p: &Params) -> Vec<f32> {
     let stretch = 1.0 + p.stretch.min(100) as f32 / 100.0 * 4.0;
     let s = p.seed;
     let mut field = vec![0.0f32; w * h];
-    for y in 0..h {
-        for x in 0..w {
+    par_each(&mut field, |i, slot| {
+        let (x, y) = (i % w, i / w);
+        {
             let (u, v) = (x as f32 / size, y as f32 / (size * stretch));
             // Warped, so the ripples flow and fold instead of forming a grid.
             let wu = u + 0.9 * noise(u * 0.5 + 3.1, v * 0.5, s ^ 0x51);
             let wv = v + 0.9 * noise(u * 0.5, v * 0.5 + 7.7, s ^ 0x52);
-            field[y * w + x] = fbm(wu, wv, 3, s) + 0.12 * noise(u * 2.7, v * 2.7, s ^ 0x77);
+            *slot = fbm(wu, wv, 3, s) + 0.12 * noise(u * 2.7, v * 2.7, s ^ 0x77);
         }
-    }
+    });
     field
 }
 
@@ -114,8 +116,8 @@ pub fn rippled_glass(src: &Image, roi: Rect, p: &Params) -> Image {
     let at = |x: i64, y: i64| {
         field[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
     };
-    for y in 0..h {
-        for x in 0..w {
+    par_fill(&mut out, roi, |x, y| {
+        {
             let i = y * w + x;
             let mut c = sample(&area, x as f32 + dx[i], y as f32 + dy[i]);
             if shine > 0.0 {
@@ -136,13 +138,9 @@ pub fn rippled_glass(src: &Image, roi: Rect, p: &Params) -> Image {
                     *v = *v * tone + 255.0 * 0.6 * shine * glint;
                 }
             }
-            out.set(
-                roi.x + x,
-                roi.y + y,
-                c.map(|v| v.round().clamp(0.0, 255.0) as u8),
-            );
+            Some(c.map(|v| v.round().clamp(0.0, 255.0) as u8))
         }
-    }
+    });
     out
 }
 

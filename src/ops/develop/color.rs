@@ -83,6 +83,40 @@ pub fn par_each_heavy<T: Send>(data: &mut [T], f: impl Fn(usize, &mut T) + Sync 
     data.iter_mut().enumerate().for_each(|(i, v)| f(i, v));
 }
 
+/// Fills the part `roi` of `out` row by row, in parallel where there are
+/// threads: `f(x, y)` (relative to the region) gives a pixel, or `None` to
+/// leave it as it is.
+pub fn par_fill(
+    out: &mut crate::core::Image,
+    roi: crate::core::Rect,
+    f: impl Fn(usize, usize) -> Option<[u8; 3]> + Sync + Send,
+) {
+    let w = out.w.max(1);
+    let line = |y: usize, row: &mut [[u8; 3]]| {
+        if y < roi.y || y >= roi.y + roi.h {
+            return;
+        }
+        for x in 0..roi.w {
+            if let Some(px) = f(x, y - roi.y) {
+                row[roi.x + x] = px;
+            }
+        }
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use rayon::prelude::*;
+        out.px
+            .par_chunks_mut(w)
+            .enumerate()
+            .for_each(|(y, row)| line(y, row));
+    }
+    #[cfg(target_arch = "wasm32")]
+    out.px
+        .chunks_mut(w)
+        .enumerate()
+        .for_each(|(y, row)| line(y, row));
+}
+
 /// Linear-light RGB of a region, one plane per channel.
 pub struct Planes {
     pub w: usize,
