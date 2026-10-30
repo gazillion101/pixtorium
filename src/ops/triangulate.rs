@@ -17,6 +17,7 @@
 //!   blended across (smooth).
 
 use crate::core::{Image, Rect};
+use crate::ops::develop::color::par_each;
 
 /// Triangulate's settings.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,21 +100,19 @@ fn blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     let k: Vec<f32> = k.iter().map(|x| x / sum).collect();
     let at = |i: i64, n: usize| i.clamp(0, n as i64 - 1) as usize;
     let mut a = vec![0.0; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            a[y * w + x] = (-rad..=rad)
-                .map(|i| k[(i + rad) as usize] * v[y * w + at(x as i64 + i, w)])
-                .sum();
-        }
-    }
+    par_each(&mut a, |j, slot| {
+        let (x, y) = (j % w, j / w);
+        *slot = (-rad..=rad)
+            .map(|i| k[(i + rad) as usize] * v[y * w + at(x as i64 + i, w)])
+            .sum();
+    });
     let mut b = vec![0.0; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            b[y * w + x] = (-rad..=rad)
-                .map(|i| k[(i + rad) as usize] * a[at(y as i64 + i, h) * w + x])
-                .sum();
-        }
-    }
+    par_each(&mut b, |j, slot| {
+        let (x, y) = (j % w, j / w);
+        *slot = (-rad..=rad)
+            .map(|i| k[(i + rad) as usize] * a[at(y as i64 + i, h) * w + x])
+            .sum();
+    });
     b
 }
 
