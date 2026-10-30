@@ -3,6 +3,18 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.5.6 — 2026-10-30
+
+- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
+- Previews on the graphics card: in a browser with WebGPU (recent Chrome and Edge), the live preview of Blur, Unsharp mask, Motion blur, Glow, Halation and the color adjustments (Light, Levels, Curves, Hue / saturation, Vibrance, Color mixer, White balance, Color balance, Black & white and more) is made on the graphics card from a copy of the picture kept there, so it follows a slider even on a large picture, through a selection and at any opacity. Apply makes the result as before. Elsewhere the previews are made as they were.
+- Effects › Water & glass › Vitrage: the picture as a stained-glass window, pieces of bold, backlit glass held by rounded lead with soldered joints; Detail makes the pieces smaller and the lead thinner where the picture has small details.
+- Hand drawing is a colored-pencil drawing: the picture's edges are drawn as wavering lines in the colors of what they bound, with light hatching in the dark parts, on paper tinted with the picture's colors. It is in Effects › Paper art.
+- Frosted window: a large Size makes large ferns of ice instead of a few short, fat blobs.
+- Slate: sizes above 100 % enlarge the stone's pattern as they should.
+- The menus are tidier: all the glass effects are in Water & glass, Mosaic & glass is Mosaic & tiles, Pixelate is in Flat & graphic, and Layer › New adjustment layer (and the Layers panel's Adjustment button) is grouped as Adjust is, in Tone, Color and Creative.
+- Problems are shown as a toast over the picture, with a button to dismiss it, instead of a red line in the status bar; good news stays in the status bar.
+- Several effects are faster, Grain about four times.
+
 ## 0.5.5 — 2026-10-29
 
 - The desktop installers for Windows, macOS and Linux are back (the last ones were 0.5.2), and the web editor has all of this too.
