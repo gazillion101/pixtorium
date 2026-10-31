@@ -586,3 +586,37 @@ fn faces_are_found_and_retouched() {
         }
     }
 }
+
+/// OM-1: on the sample portrait, a click on the hair with the face
+/// excluded selects the hair and not the headband or the face; a click on
+/// the face selects skin, not the red top; the next click on the same
+/// picture is quick (its reading is kept).
+#[test]
+fn sam_selects_hair_and_skin_on_the_portrait() {
+    if !have(&ai::OBJECTS) {
+        return;
+    }
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/portrait_1.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let img = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let on = |m: &Mask, x: usize, y: usize| m.data[y * m.w + x] > 127;
+    let hair = ai::object_mask(&img, &[(450.0, 250.0, true), (450.0, 700.0, false)], None).unwrap();
+    assert!(on(&hair, 450, 150) && on(&hair, 120, 600), "the hair");
+    assert!(!on(&hair, 450, 700), "not the face");
+    assert!(!on(&hair, 560, 360), "not the headband");
+    let t = std::time::Instant::now();
+    let face = ai::object_mask(&img, &[(450.0, 700.0, true)], None).unwrap();
+    assert!(
+        t.elapsed().as_secs_f32() < 0.6,
+        "a second click took {:?}",
+        t.elapsed()
+    );
+    assert!(on(&face, 450, 700) && on(&face, 560, 800), "the face");
+    assert!(
+        !on(&face, 40, 1200) && !on(&face, 600, 1560),
+        "not the red top"
+    );
+}

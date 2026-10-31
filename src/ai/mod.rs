@@ -1,5 +1,5 @@
 //! On-device vision models, run with ONNX Runtime: subject selection
-//! (BiRefNet, MIT), click-to-select objects (MobileSAM, MIT exports) and
+//! (BiRefNet, MIT), click-to-select objects (SAM 2.1 tiny, Apache-2.0) and
 //! object removal (MI-GAN, MIT). Each is downloaded once, on first use.
 
 use std::collections::HashMap;
@@ -35,23 +35,35 @@ pub const SUBJECT: ModelSpec = ModelSpec {
     megabytes: 224,
 };
 
+/// OM-1: SAM 2.1 tiny (Meta, Apache-2.0): its graph and, beside it under
+/// the name the graph gives, its weights.
 pub const OBJECTS: ModelSpec = ModelSpec {
-    id: "mobilesam",
-    title: "MobileSAM",
+    id: "sam2",
+    title: "SAM 2.1 (tiny)",
     purpose: crate::i18n::n_("Selects the object you click."),
     files: &[
         ModelFile {
-            name: "mobilesam-encoder.onnx",
-            url: "https://huggingface.co/Acly/MobileSAM/resolve/0d3b403339b4674a82493d5e97964dd78089ddc8/mobile_sam_image_encoder.onnx",
-            sha256: "580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749",
+            name: "sam2.1-tiny/vision_encoder.onnx",
+            url: "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/vision_encoder.onnx",
+            sha256: "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c",
         },
         ModelFile {
-            name: "mobilesam-decoder.onnx",
-            url: "https://huggingface.co/Acly/MobileSAM/resolve/0d3b403339b4674a82493d5e97964dd78089ddc8/sam_mask_decoder_single.onnx",
-            sha256: "93915fc7c993ab9d59ab8c9ccd3bce37f7509c81ab4150a74abd4d2abbd8570d",
+            name: "sam2.1-tiny/vision_encoder.onnx_data",
+            url: "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/vision_encoder.onnx_data",
+            sha256: "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc",
+        },
+        ModelFile {
+            name: "sam2.1-tiny/prompt_encoder_mask_decoder.onnx",
+            url: "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/prompt_encoder_mask_decoder.onnx",
+            sha256: "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf",
+        },
+        ModelFile {
+            name: "sam2.1-tiny/prompt_encoder_mask_decoder.onnx_data",
+            url: "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/prompt_encoder_mask_decoder.onnx_data",
+            sha256: "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47",
         },
     ],
-    megabytes: 45,
+    megabytes: 155,
 };
 
 pub const INPAINT: ModelSpec = ModelSpec {
@@ -305,60 +317,50 @@ pub fn object_mask(
     if points.is_empty() && boxed.is_none() {
         return Err(crate::i18n::en_args("click on the object", &[]));
     }
-    const L: usize = 1024;
-    let k = L as f32 / img.w.max(img.h) as f32;
-    let (nw, nh) = (
-        ((img.w as f32 * k).round() as usize).max(1),
-        ((img.h as f32 * k).round() as usize).max(1),
-    );
-    let small = crate::ops::transform::resize(img, nw, nh);
-    let hwc: Vec<f32> = small.px.iter().flat_map(|p| p.map(|v| v as f32)).collect();
-    let emb = with_session(&OBJECTS, "mobilesam-encoder.onnx", |s| {
-        let t = Tensor::from_array(([nh, nw, 3usize], hwc)).map_err(err)?;
-        let out = s.run(ort::inputs!["input_image" => t]).map_err(err)?;
-        let (_, data) = out["image_embeddings"]
-            .try_extract_tensor::<f32>()
-            .map_err(err)?;
-        Ok(data.to_vec())
-    })?;
-    // Points in the resized frame; a box as its two corners (labels 2
-    // and 3); without a box, the padding point SAM expects.
-    let mut coords: Vec<f32> = Vec::new();
-    let mut labels: Vec<f32> = Vec::new();
-    for &(x, y, on) in points {
-        coords.extend([x * k, y * k]);
-        labels.push(if on { 1.0 } else { 0.0 });
-    }
-    match boxed {
-        Some(b) => {
-            coords.extend([b.x as f32 * k, b.y as f32 * k]);
-            labels.push(2.0);
-            coords.extend([(b.x + b.w) as f32 * k, (b.y + b.h) as f32 * k]);
-            labels.push(3.0);
-        }
-        None => {
-            coords.extend([0.0, 0.0]);
-            labels.push(-1.0);
-        }
-    }
-    let n = labels.len();
-    let logits = with_session(&OBJECTS, "mobilesam-decoder.onnx", |s| {
+    let emb = sam_embeddings(img)?;
+    // Points and the box in the model's 1024-square frame, the picture
+    // stretched to it.
+    let (kx, ky) = (SAM / img.w as f32, SAM / img.h as f32);
+    let coords: Vec<f32> = points
+        .iter()
+        .flat_map(|&(x, y, _)| [x * kx, y * ky])
+        .collect();
+    let labels: Vec<i64> = points.iter().map(|&(_, _, on)| on as i64).collect();
+    let boxes: Vec<f32> = boxed
+        .map(|b| {
+            vec![
+                b.x as f32 * kx,
+                b.y as f32 * ky,
+                (b.x + b.w) as f32 * kx,
+                (b.y + b.h) as f32 * ky,
+            ]
+        })
+        .unwrap_or_default();
+    let (n, nb) = (labels.len(), boxes.len() / 4);
+    let (scores, masks, side) = with_session(&OBJECTS, SAM_DECODER, |s| {
+        let [e0, e1, e2] = &*emb;
         let out = s
             .run(ort::inputs![
-                "image_embeddings" => Tensor::from_array(([1usize, 256, 64, 64], emb)).map_err(err)?,
-                "point_coords" => Tensor::from_array(([1usize, n, 2], coords)).map_err(err)?,
-                "point_labels" => Tensor::from_array(([1usize, n], labels)).map_err(err)?,
-                "mask_input" => Tensor::from_array(([1usize, 1, 256, 256], vec![0f32; 256 * 256])).map_err(err)?,
-                "has_mask_input" => Tensor::from_array(([1usize], vec![0f32])).map_err(err)?,
-                "orig_im_size" => Tensor::from_array(([2usize], vec![img.h as f32, img.w as f32])).map_err(err)?,
+                "input_points" => Tensor::from_array(([1usize, 1, n, 2], coords)).map_err(err)?,
+                "input_labels" => Tensor::from_array(([1usize, 1, n], labels)).map_err(err)?,
+                "input_boxes" => Tensor::from_array(([1usize, nb, 4], boxes)).map_err(err)?,
+                "image_embeddings.0" => Tensor::from_array(([1usize, 32, 256, 256], e0.clone())).map_err(err)?,
+                "image_embeddings.1" => Tensor::from_array(([1usize, 64, 128, 128], e1.clone())).map_err(err)?,
+                "image_embeddings.2" => Tensor::from_array(([1usize, 256, 64, 64], e2.clone())).map_err(err)?,
             ])
             .map_err(err)?;
-        let (shape, data) = out["masks"].try_extract_tensor::<f32>().map_err(err)?;
-        if shape.len() != 4 || shape[2] as usize != img.h || shape[3] as usize != img.w {
-            return Err(format!("model: unexpected mask shape {shape:?}"));
-        }
-        Ok(data[..img.w * img.h].to_vec())
+        let (_, iou) = out["iou_scores"].try_extract_tensor::<f32>().map_err(err)?;
+        let (shape, m) = out["pred_masks"].try_extract_tensor::<f32>().map_err(err)?;
+        let side = shape[shape.len() - 1] as usize;
+        Ok((iou.to_vec(), m.to_vec(), side))
     })?;
+    // The mask the model rates best (of the first prompt's three).
+    let k = (0..3.min(scores.len()))
+        .max_by(|&a, &b| scores[a].total_cmp(&scores[b]))
+        .unwrap_or(0);
+    let low = &masks[k * side * side..(k + 1) * side * side];
+    // Enlarged smoothly before it is cut, so the edge has no speckles.
+    let logits = resize_plane(low, side, side, img.w, img.h);
     Ok(Mask {
         w: img.w,
         h: img.h,
@@ -369,6 +371,55 @@ pub fn object_mask(
             .map(|v| (v * 255.0 + 0.5) as u8)
             .collect(),
     })
+}
+
+const SAM: f32 = 1024.0;
+const SAM_ENCODER: &str = "sam2.1-tiny/vision_encoder.onnx";
+const SAM_DECODER: &str = "sam2.1-tiny/prompt_encoder_mask_decoder.onnx";
+
+type SamEmbeddings = std::sync::Arc<[Vec<f32>; 3]>;
+
+/// OM-1: SAM 2.1's reading of `img`, kept for the last picture (by its
+/// pixels), so the next click on it answers at once.
+fn sam_embeddings(img: &Image) -> Result<SamEmbeddings, String> {
+    use std::hash::Hasher;
+    static KEPT: OnceLock<Mutex<Option<(u64, SamEmbeddings)>>> = OnceLock::new();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    h.write_usize(img.w);
+    h.write_usize(img.h);
+    h.write(img.px.as_flattened());
+    let key = h.finish();
+    let kept = KEPT.get_or_init(|| Mutex::new(None));
+    if let Some((k, e)) = &*kept.lock().map_err(|_| "model lock")?
+        && *k == key
+    {
+        return Ok(e.clone());
+    }
+    const S: usize = 1024;
+    let small = crate::ops::transform::resize(img, S, S);
+    let (mean, std) = ([0.485f32, 0.456, 0.406], [0.229f32, 0.224, 0.225]);
+    let mut input = vec![0f32; 3 * S * S];
+    for (i, p) in small.px.iter().enumerate() {
+        for c in 0..3 {
+            input[c * S * S + i] = (p[c] as f32 / 255.0 - mean[c]) / std[c];
+        }
+    }
+    let e = with_session(&OBJECTS, SAM_ENCODER, |s| {
+        let t = Tensor::from_array(([1usize, 3, S, S], input)).map_err(err)?;
+        let out = s.run(ort::inputs!["pixel_values" => t]).map_err(err)?;
+        let get = |name: &str| -> Result<Vec<f32>, String> {
+            let (_, d) = out[name].try_extract_tensor::<f32>().map_err(err)?;
+            Ok(d.to_vec())
+        };
+        Ok([
+            get("image_embeddings.0")?,
+            get("image_embeddings.1")?,
+            get("image_embeddings.2")?,
+        ])
+    })?;
+    let e: SamEmbeddings = std::sync::Arc::new(e);
+    *kept.lock().map_err(|_| "model lock")? = Some((key, e.clone()));
+    Ok(e)
 }
 
 /// Enlarges `img` 2, 3 or 4 times with Real-ESRGAN: 128-pixel tiles

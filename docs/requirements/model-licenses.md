@@ -26,7 +26,7 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
 | Model | File's source | Code | Weights | Training data | Note |
 |---|---|---|---|---|---|
 | BiRefNet (lite) | onnx-community/BiRefNet_lite-ONNX | MIT | card: MIT; upstream states none | not stated (DIS5K and similar, academic sets) | A different model built on BiRefNet, RMBG-2.0, is non-commercial; this is not that. |
-| MobileSAM | Acly/MobileSAM | Apache-2.0 upstream | card: MIT; upstream states none | a 1 % subset of SAM's images; not named | The card and upstream disagree (MIT, Apache-2.0); both permit commercial use. |
+| SAM 2.1 tiny (replaced MobileSAM, OM-1) | onnx-community/sam2.1-hiera-tiny-ONNX | Apache-2.0 (facebookresearch/sam2) | Apache-2.0 (the checkpoints, per the upstream repository) | SA-1B, whose own licence is for research (as for MobileSAM before it), and SA-V (CC-BY-4.0); both from memory, not re-read | An ONNX export by onnx-community, format only. |
 | MI-GAN | andraniksargsyan/migan | MIT (Picsart) | MIT, in `LICENSE-WEIGHTS` upstream | Places2 and FFHQ, terms not stated upstream | The file is a re-upload by a private account with an empty card. Verify it against Picsart's own release or take theirs. FFHQ is non-commercial; whether that reaches weights is untested. |
 | LaMa (big-lama) | Carve/LaMa-ONNX | Apache-2.0 | Apache-2.0 | Places; terms not stated | A conversion by a third party of the original weights. |
 | Depth Anything V2 (small) | onnx-community/depth-anything-v2-small | Apache-2.0 | Apache-2.0 (the small model's own card says so) | not stated | Only the small model is Apache-2.0; the larger sizes are non-commercial (from memory, not read). Never swap the size. |

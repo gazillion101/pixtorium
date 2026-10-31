@@ -58,7 +58,7 @@ drive the editor through MCP.
   tool (O), Remove background (as a layer mask), Remove object, Lens
   blur (depth of field from the scene's depth; click to focus), Enlarge
   (AI). The models are downloaded once, when first used (BiRefNet,
-  MobileSAM, LaMa or MI-GAN, Real-ESRGAN, Depth Anything).
+  SAM 2.1, LaMa or MI-GAN, Real-ESRGAN, Depth Anything).
 - **Ask in words**: the prompt bar under the picture. The assistant edits
   with the same tools you have; every step is in History and can be
   undone. By default it is Ollama's Gemma when Ollama runs here, else Gemma
@@ -200,7 +200,8 @@ Proprietary: © 2026 Igor Plotnikov, all rights reserved; development
 sponsored by Igor Plotnikov (see [LICENSE](LICENSE)).
 Third-party notices are in [NOTICE](NOTICE).
 Models are downloaded from their publishers and keep their own licenses:
-BiRefNet (MIT), MobileSAM (Apache-2.0; the ONNX exports MIT), LaMa
-(Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), Gemma 4 (Apache-2.0).
+BiRefNet (MIT), SAM 2.1 tiny (Apache-2.0), LaMa
+(Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), NAFNet (MIT),
+YuNet (MIT) and MediaPipe's face landmarks (Apache-2.0), Gemma 4 (Apache-2.0).
 
 © 2026 Igor Plotnikov

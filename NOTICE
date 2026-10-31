@@ -20,14 +20,16 @@ Downloaded by the program when first needed, from their publishers, under
 their own licenses:
 - Gemma 4 E4B (Apache-2.0), GGUF by ggml-org;
 - BiRefNet lite (MIT), ONNX by onnx-community;
-- MobileSAM (Apache-2.0), ONNX exports by Acly (MIT);
+- SAM 2.1 tiny (Apache-2.0), by Meta FAIR, ONNX by onnx-community;
 - MI-GAN (MIT), by Picsart AI Research;
 - LaMa (Apache-2.0), by Samsung AI Center, ONNX by Carve;
 - Depth Anything V2 small (Apache-2.0), ONNX by onnx-community;
 - Real-ESRGAN general x4v3 (BSD-3-Clause), ONNX by Qualcomm AI Hub;
 - NAFNet SIDD width 32 (code MIT, by Liangyu Chen et al., megvii-research;
   trained on the SIDD dataset, MIT, by Abdelhamed et al.), ONNX by ailia,
-  served from pixtorium.com.
+  served from pixtorium.com;
+- YuNet 2023mar (MIT), by the OpenCV Zoo, and MediaPipe's face landmark
+  model (Apache-2.0), by Google, ONNX by naklitechie (the face finder).
 
 The Rust crates the program is built from are under permissive licenses
 (MIT, Apache-2.0, BSD, Zlib and similar; where a crate offers a copyleft

@@ -231,6 +231,10 @@ fn download_into(dir: &Path, files: &[ModelFile], progress: &Progress) -> Result
             r?;
             continue;
         }
+        // OM-1: a model's files may sit in a folder of their own.
+        if let Some(parent) = dir.join(f.name).parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
         let part = dir.join(format!("{}.part", f.name));
         fetch(&agent, f.url, &part, progress)?;
         if let Err(e) = verify(&part, f) {
@@ -958,6 +962,13 @@ mod server_tests {
         };
         download_into(dir.path(), &[good], &Progress::default()).unwrap();
         assert_eq!(std::fs::read(dir.path().join("m.onnx")).unwrap(), body);
+        // OM-1: into a folder of its own.
+        let nested = ModelFile {
+            name: "sam/m.onnx",
+            ..good
+        };
+        download_into(dir.path(), &[nested], &Progress::default()).unwrap();
+        assert_eq!(std::fs::read(dir.path().join("sam/m.onnx")).unwrap(), body);
         // A known value.
         std::fs::write(dir.path().join("abc"), "abc").unwrap();
         assert_eq!(

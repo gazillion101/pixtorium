@@ -19,7 +19,7 @@ never looking at what it had done:
 - it left ghosts after Remove object and a hard line in a sky edit
  , because nothing checked the result;
 - it could not add or replace anything: there was no model that makes
-  pictures, only models that select (BiRefNet, MobileSAM), fill (LaMa,
+  pictures, only models that select (BiRefNet, SAM 2.1), fill (LaMa,
   MI-GAN), see depth and enlarge.
 
 ## The policy: what the assistant does with a request
@@ -70,7 +70,7 @@ never looking at what it had done:
   it too.
 - **AS-11 Pointing and checking the selection.** The assistant selects an
   object with `select {shape: object, box: [x, y, width, height]}` drawn
-  generously around it (MobileSAM's box prompt; points on it and
+  generously around it (SAM 2.1's box prompt, OM-1; points on it and
   `exclude` points off it refine), or the subject with `shape: subject`
   (BiRefNet). A selection a model found shows itself: the result carries
   a picture of the selection's area with the outside dimmed, so the
@@ -737,7 +737,7 @@ never looking at what it had done:
   the edges).
 
 - **AS-96 Model downloads are pinned and checked.** Every on-device model
-  file (the built-in chat model and its vision part, BiRefNet, MobileSAM,
+  file (the built-in chat model and its vision part, BiRefNet, SAM 2.1,
   MI-GAN, LaMa, Depth Anything, Real-ESRGAN) is downloaded from one fixed
   revision of where it is published (a commit, or a versioned release),
   never from a branch that can move, and its SHA-256 is checked before the
