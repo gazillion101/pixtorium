@@ -7756,13 +7756,19 @@ impl App {
         };
         match crate::i18n::as_person(|| formats::open_layers_noted(s.bytes, Some(Format::Jpeg))) {
             // The first keeps its old name, "Sample photo".
-            Ok((stack, _)) => {
+            Ok((stack, notes)) => {
                 let name = if i == 0 {
                     tr("Sample photo")
                 } else {
                     tr(s.title)
                 };
-                self.add_layered_doc(name.into(), None, stack)
+                self.add_layered_doc(name.into(), None, stack);
+                // As for a file: the HDR sample says it is one (UX-229).
+                if !notes.is_empty() {
+                    self.message =
+                        Some(notes.iter().map(|n| shown(n)).collect::<Vec<_>>().join(" "));
+                    self.open_note = self.message.clone();
+                }
             }
             Err(e) => self.message = Some(tr_args("Can't open the sample: {e}", &[("e", &e)])),
         }

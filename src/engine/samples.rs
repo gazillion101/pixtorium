@@ -47,6 +47,15 @@ pub const SAMPLES: &[Sample] = &[
         ),
         bytes: include_bytes!("../../assets/samples/notre_dame_night.jpg"),
     },
+    // An Ultra HDR JPEG: its lights shine brighter than white on an HDR
+    // screen (scripts/hdr_view.py and examples/hdr_sample.rs made it).
+    Sample {
+        title: crate::i18n::n_("Shanghai at night (HDR)"),
+        credit: crate::i18n::n_(
+            "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)",
+        ),
+        bytes: include_bytes!("../../assets/samples/shanghai_night_hdr.jpg"),
+    },
 ];
 
 /// The sample after `i`, round to the first (UX-269).
@@ -69,6 +78,24 @@ mod tests {
         }
         assert_eq!(seen.len(), n, "every sample comes up");
         assert_eq!(i, 0);
+    }
+
+    /// UX-229: the HDR sample opens with its light, far above white
+    /// where the city's lights are.
+    #[test]
+    fn the_hdr_sample_has_light_above_white() {
+        let s = super::SAMPLES.last().unwrap();
+        let (stack, _) = crate::formats::open_layers_noted(s.bytes, None).unwrap();
+        let l = stack.layers[0].light().expect("an HDR sample has light");
+        let lum = |p: &crate::depth::RgbLight| {
+            0.2126 * p[0].to_f32() + 0.7152 * p[1].to_f32() + 0.0722 * p[2].to_f32()
+        };
+        let above = l.px.iter().filter(|p| lum(p) > 1.0).count() as f32 / l.px.len() as f32;
+        let brightest = l.px.iter().map(lum).fold(0.0, f32::max);
+        assert!(
+            above > 0.02 && brightest > 8.0,
+            "{above} above white, brightest {brightest}"
+        );
     }
 
     #[test]

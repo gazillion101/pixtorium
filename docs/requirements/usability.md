@@ -309,10 +309,17 @@ checked (e2e test unless said).
   random-grain pattern is called Fractured ("Factured"
   was a typo); the old option name still works for macros and agents.
 
-- **UX-229 Sample pictures.** File › Open a sample offers six photos to
+- **UX-229 Sample pictures.** File › Open a sample offers seven photos to
   try the editor on: the mountain lake of UX-25 (still opened at once by
   "Try a sample", as "Sample photo"), two studio portraits, a group of
-  people around a fire, a painted Bavarian house and Notre-Dame at night.
+  people around a fire, a painted Bavarian house, Notre-Dame at night, and
+  Shanghai at night (HDR) (owner, 2026-10-31: "we want something
+  stunning"): the Bund's skyline from Poly Haven's CC0 HDR panorama made of
+  bracketed exposures, a 1620 × 1080 view cut out by
+  `scripts/hdr_view.py` and saved as an Ultra HDR JPEG by
+  `examples/hdr_sample.rs`, so on an HDR screen its lights shine up to
+  32 times brighter than white (UX-324, desktop and browser), and on an
+  ordinary screen it is a night photo with soft highlights.
   Each item's tooltip says where the photo is from (CC0 from Wikimedia
   Commons, or the author's own); a sample opens unmodified under its
   title.

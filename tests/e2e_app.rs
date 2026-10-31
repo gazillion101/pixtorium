@@ -5455,6 +5455,34 @@ fn file_open_a_sample_offers_people_and_architecture() {
     assert!(!o.modified);
 }
 
+/// UX-229: the HDR sample opens as an HDR photo, its light kept (32 bits
+/// per channel) and said so.
+#[test]
+fn the_hdr_sample_opens_with_its_light() {
+    let mut r = start(&[], "");
+    r.h.run_steps(2);
+    r.h.get_by_label("File").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Open a sample").hover();
+    r.h.run_steps(3);
+    r.h.get_by_label("Shanghai at night (HDR)").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.tabs,
+        vec![("Shanghai at night (HDR)".to_string(), 1620, 1080)],
+        "{o:?}"
+    );
+    assert_eq!(o.bits, 32, "{o:?}");
+    assert!(
+        o.message
+            .as_deref()
+            .is_some_and(|m| m.contains("HDR photo")),
+        "{:?}",
+        o.message
+    );
+}
+
 #[test]
 fn the_textured_fill_says_fractured() {
     // docs/requirements/usability.md UX-231.
