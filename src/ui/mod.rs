@@ -5873,6 +5873,31 @@ impl App {
                         .on_hover_text(tr(
                             "Paints the clipped highlights red and the clipped shadows blue over the picture",
                         ));
+                    // UX-323: what is above white, on an ordinary screen.
+                    let light = self.docs.get(self.active).is_some_and(|d| d.stack.has_light());
+                    ui.add_enabled_ui(light, |ui| {
+                        ui.menu_button(tr("HDR view"), |ui| {
+                            let now = self.docs.get(self.active).map_or(0, |d| d.view_ev);
+                            for ev in [0i8, -1, -2, -3, -4] {
+                                let label = if ev == 0 {
+                                    tr("As it is (up to white)").to_string()
+                                } else {
+                                    tr_args("{n} stops darker", &[("n", &-ev)])
+                                };
+                                if ui.add(egui::Button::new(label).selected(now == ev)).clicked() {
+                                    if let Some(d) = self.docs.get_mut(self.active) {
+                                        d.view_ev = ev;
+                                        d.mark_stale();
+                                    }
+                                    ui.close();
+                                }
+                            }
+                        })
+                        .response
+                        .on_hover_text(tr(
+                            "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged",
+                        ));
+                    });
                     if ui.button(tr("Add guide…")).clicked() {
                         self.dialog = Some(Dialog::AddGuide(true, String::new()));
                         ui.close();
@@ -8364,6 +8389,12 @@ impl App {
         use shell::DockTab::*;
         self.panel.tab = [Operation, Gallery, Layers, History, Assistant][n % 5];
         self.panel.visible = true;
+    }
+
+    /// UX-323: the active picture's HDR view, in stops, for tests.
+    #[doc(hidden)]
+    pub fn hdr_view_for_test(&self) -> Option<i8> {
+        self.docs.get(self.active).map(|d| d.view_ev)
     }
 
     /// What the brush paints with, as its selector names it, for tests.

@@ -359,6 +359,19 @@ fn thirty_two_bits_hold_light() {
     assert_eq!(r.h.state().observe().bits, 32);
 }
 
+/// UX-323: View › HDR view is off without light, and with light shows it
+/// darker by the stops chosen.
+#[test]
+fn the_hdr_view_shows_light_darker() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    menu(&mut r, "Image", &["Mode", "32 Bits/Channel"]);
+    r.settle();
+    menu(&mut r, "View", &["HDR view", "2 stops darker"]);
+    r.settle();
+    assert_eq!(r.h.state().hdr_view_for_test(), Some(-2));
+    assert!(r.h.state().observe().history.len() == 1, "only the mode");
+}
+
 /// UX-73: the model download offer is modal, and Esc closes it.
 #[test]
 fn the_model_download_offer_is_modal() {

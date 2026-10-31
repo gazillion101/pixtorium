@@ -73,6 +73,26 @@ impl Prior {
     }
 }
 
+/// UX-323: the picture's light shown `ev` stops darker (over white where
+/// transparent), encoded for the screen.
+pub fn hdr_view(stack: &Stack, ev: i8) -> Image {
+    let (light, _) = stack.composite_light(true);
+    let k = 2f32.powi(ev as i32);
+    Image {
+        w: stack.w,
+        h: stack.h,
+        px: light
+            .iter()
+            .map(|p| {
+                p.map(|v| {
+                    let e = crate::depth::encode((v.to_f32() * k).max(0.0)).min(1.0);
+                    (e * 255.0 + 0.5) as u8
+                })
+            })
+            .collect(),
+    }
+}
+
 /// `img` for a GPU texture: GPUs refuse textures with a side beyond their
 /// limit (egui panics), so a picture bigger than that is shown through a
 /// whole-number reduction of itself (UX-17).
@@ -186,6 +206,9 @@ pub struct Doc {
     pub edit_mask: bool,
     /// The active layer's mask is shown alone, in gray.
     pub view_mask: bool,
+    /// UX-323: a picture with light is shown this many stops darker (0 to
+    /// −4), so what is above white can be seen on an ordinary screen.
+    pub view_ev: i8,
     /// Drawn without this layer, for a moment (comparing an adjustment
     /// layer, UX-61); the stack itself is unchanged.
     hide_live: Option<u64>,
@@ -257,6 +280,7 @@ impl Doc {
             fit_mode: true,
             edit_mask: false,
             view_mask: false,
+            view_ev: 0,
             hide_live: None,
             last_avail: egui::Vec2::ZERO,
             modified: false,
@@ -1149,6 +1173,7 @@ impl Doc {
             || self.tex.is_none()
             || self.tex_mip != mip
             || (reduced && self.dirty.is_some())
+            || (self.view_ev != 0 && self.dirty.is_some() && self.stack.has_light())
         {
             let ci = self.texture_image(mip, max_side);
             match &mut self.tex {
@@ -1254,6 +1279,10 @@ impl Doc {
             }
             shown = st.display(Some(&self.img));
             &shown
+        } else if self.view_ev != 0 && self.stack.has_light() {
+            // UX-323: the light, darker by the view's stops.
+            shown = hdr_view(&self.stack, self.view_ev);
+            &shown
         } else if simple() {
             &self.img
         } else {
@@ -1343,6 +1372,28 @@ impl Doc {
 
     pub fn title(&self) -> String {
         format!("{}{}", self.name, if self.modified { " *" } else { "" })
+    }
+}
+
+#[cfg(test)]
+mod hdr_view_tests {
+    use super::*;
+
+    /// UX-323: a highlight at 4 times white shows at white as it is, and
+    /// below white two stops darker; what is below white darkens too.
+    #[test]
+    fn the_hdr_view_darkens_the_light() {
+        let px = vec![[half::f16::from_f32(4.0); 3], [half::f16::from_f32(0.5); 3]];
+        let (img, light) = crate::depth::Light::from_samples(2, 1, px);
+        let mut st = Stack::new(img);
+        st.layers[0].light = Some(light);
+        assert_eq!(hdr_view(&st, 0).px[0], [255; 3]);
+        let two = hdr_view(&st, -2);
+        // 4 x 1/4 = 1: white still; 0.5 x 1/4 = 0.125 linear: about 99.
+        assert!(two.px[0][0] >= 254, "{:?}", two.px[0]);
+        assert!(two.px[1][0].abs_diff(99) <= 2, "{:?}", two.px[1]);
+        let three = hdr_view(&st, -3);
+        assert!(three.px[0][0] < 240, "{:?}", three.px[0]);
     }
 }
 

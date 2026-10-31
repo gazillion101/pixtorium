@@ -3171,3 +3171,15 @@ issues closed).
   sepia, banknote green or security blue. Settings: Spacing, Angle, Bend,
   Hatching, Lightness (kept from before: it lightens the picture first, so
   older macros that set it still work), Ink.
+
+- **UX-323 View › HDR view** (#522, first step; owner, 2026-10-30). A picture
+  that holds light (layers.md L-120) is shown on an ordinary screen at
+  white where it is brighter; View › HDR view shows it 1 to 4 stops darker
+  (As it is, 1, 2, 3, 4 stops darker), so its highlights can be seen and
+  judged, as Photoshop's 32-bit preview exposure does. It is a way of
+  looking only: the picture, its light, History and saving are unchanged,
+  and it is per picture. The menu is off for a picture without light.
+  Showing the light itself on an HDR screen (macOS EDR, Windows scRGB, the
+  browser's HDR canvas) needs the drawing library to draw in floating point
+  to an extended-range surface, which it does not yet; that is the rest of
+  #522.
