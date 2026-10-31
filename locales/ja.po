@@ -177,11 +177,11 @@ msgstr ""
 msgid "The provider lists no models for this key."
 msgstr "このキーで使えるモデルがプロバイダーにありません。"
 
-#: src/assistant/eyes.rs:52
+#: src/assistant/eyes.rs:62
 msgid "This model does not take pictures: the finding models describe them to it."
 msgstr ""
 
-#: src/assistant/eyes.rs:56
+#: src/assistant/eyes.rs:66
 msgid "This model does not take pictures, so it works without seeing them."
 msgstr ""
 
@@ -2048,7 +2048,7 @@ msgstr "{done} / {total} MB"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/ui/ai_ui.rs:312 src/ui/assistant_ui.rs:288 src/ui/mod.rs:6928
+#: src/ui/ai_ui.rs:312 src/ui/assistant_ui.rs:318 src/ui/mod.rs:6928
 msgid "Download"
 msgstr "ダウンロード"
 
@@ -2418,95 +2418,95 @@ msgstr ""
 msgid "Download {model}"
 msgstr "{model} をダウンロード"
 
-#: src/ui/assistant_ui.rs:283
+#: src/ui/assistant_ui.rs:313
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:289
+#: src/ui/assistant_ui.rs:319
 msgid "Download the finding models"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:531 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:553 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "アシスタントに頼む"
 
-#: src/ui/assistant_ui.rs:534 src/ui/assistant_ui.rs:831
+#: src/ui/assistant_ui.rs:556 src/ui/assistant_ui.rs:853
 msgid "Working…"
 msgstr "作業中…"
 
-#: src/ui/assistant_ui.rs:538
+#: src/ui/assistant_ui.rs:560
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "Pixtorium に頼みましょう:「暖かくして」「赤目を直して」「正方形に切り抜いて」…"
 
-#: src/ui/assistant_ui.rs:545 src/ui/assistant_ui.rs:594
+#: src/ui/assistant_ui.rs:567 src/ui/assistant_ui.rs:616
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "送信"
 
-#: src/ui/assistant_ui.rs:546 src/ui/assistant_ui.rs:588 src/ui/batch.rs:332
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:332
 #: src/ui/mod.rs:6845 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "停止"
 
-#: src/ui/assistant_ui.rs:619 src/ui/assistant_ui.rs:620
+#: src/ui/assistant_ui.rs:641 src/ui/assistant_ui.rs:642
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "新しい会話"
 
-#: src/ui/assistant_ui.rs:626 src/ui/assistant_ui.rs:627
+#: src/ui/assistant_ui.rs:648 src/ui/assistant_ui.rs:649
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "モデルの設定"
 
-#: src/ui/assistant_ui.rs:671
+#: src/ui/assistant_ui.rs:693
 msgid "Look again"
 msgstr "再検索"
 
-#: src/ui/assistant_ui.rs:681 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:703 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "モデル"
 
-#: src/ui/assistant_ui.rs:689
+#: src/ui/assistant_ui.rs:711
 msgid "{model} (loaded)"
 msgstr "{model} (読み込み済み)"
 
-#: src/ui/assistant_ui.rs:719
+#: src/ui/assistant_ui.rs:741
 msgid "Looking for Ollama…"
 msgstr "Ollama を探しています…"
 
-#: src/ui/assistant_ui.rs:723
+#: src/ui/assistant_ui.rs:745
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "Ollama の {model} を使用します (読み込み済み)。"
 
-#: src/ui/assistant_ui.rs:725
+#: src/ui/assistant_ui.rs:747
 msgid "Uses {model} in Ollama."
 msgstr "Ollama の {model} を使用します。"
 
-#: src/ui/assistant_ui.rs:731
+#: src/ui/assistant_ui.rs:753
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama に Gemma モデルがないため、内蔵モデルを使用します。"
 
-#: src/ui/assistant_ui.rs:733
+#: src/ui/assistant_ui.rs:755
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "このコンピューターで Ollama が動作していないため、内蔵モデルを使用します。"
 
-#: src/ui/assistant_ui.rs:740
+#: src/ui/assistant_ui.rs:762
 msgid "No Ollama answers at {url}."
 msgstr "{url} で応答する Ollama がありません。"
 
-#: src/ui/assistant_ui.rs:749
+#: src/ui/assistant_ui.rs:771
 msgid "Ollama has no model {model}."
 msgstr "Ollama にモデル {model} がありません。"
 
-#: src/ui/assistant_ui.rs:768 src/ui/web_assist.rs:361
+#: src/ui/assistant_ui.rs:790 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr "ふだんの言葉で頼んでください"
 
-#: src/ui/assistant_ui.rs:770 src/ui/web_assist.rs:363
+#: src/ui/assistant_ui.rs:792 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "画像の下に入力してください。アシスタントはあなたと同じツールで編集します。すべての手順はヒストリーに残り、取り消せます。"
 
-#: src/ui/assistant_ui.rs:818 src/ui/web_assist.rs:394
+#: src/ui/assistant_ui.rs:840 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr "完了しました。"
 
@@ -4398,7 +4398,7 @@ msgstr "テーマ"
 msgid "Follow system"
 msgstr "システムに合わせる"
 
-#: src/ui/mod.rs:5866 src/ui/onboarding.rs:149
+#: src/ui/mod.rs:5866 src/ui/onboarding.rs:177
 msgid "Language"
 msgstr "言語"
 
@@ -5388,135 +5388,155 @@ msgstr "{name} を保存できません: {why}"
 msgid "The preview could not be made; Apply may say why."
 msgstr "プレビューを作成できませんでした。「適用」を押すと理由が分かるかもしれません。"
 
-#: src/ui/onboarding.rs:63
+#: src/ui/onboarding.rs:77
 msgid "Welcome to Pixtorium"
 msgstr "Pixtorium へようこそ"
 
-#: src/ui/onboarding.rs:69
+#: src/ui/onboarding.rs:83
 msgid "Step {n} of {total}"
 msgstr "ステップ {n} / {total}"
 
-#: src/ui/onboarding.rs:93
+#: src/ui/onboarding.rs:117
 msgid "Skip setup"
 msgstr "セットアップをスキップ"
 
-#: src/ui/onboarding.rs:103
+#: src/ui/onboarding.rs:127
 msgid "Next"
 msgstr "次へ"
 
-#: src/ui/onboarding.rs:106
+#: src/ui/onboarding.rs:130
 msgid "Start editing"
 msgstr "編集を始める"
 
-#: src/ui/onboarding.rs:109
+#: src/ui/onboarding.rs:133
 msgid "Back"
 msgstr "戻る"
 
-#: src/ui/onboarding.rs:153
+#: src/ui/onboarding.rs:181
 msgid "An image editor you can talk to"
 msgstr "話しかけられる画像エディター"
 
-#: src/ui/onboarding.rs:155
+#: src/ui/onboarding.rs:183
 msgid "Layers, real photo adjustments and retouching, with every step undoable. A few things worth knowing:"
 msgstr "レイヤー、本格的な写真の調整とレタッチ。すべての操作を取り消せます。知っておくと役立つことがいくつかあります:"
 
-#: src/ui/onboarding.rs:161
+#: src/ui/onboarding.rs:189
 msgid "Find anything"
 msgstr "何でも検索"
 
-#: src/ui/onboarding.rs:162
+#: src/ui/onboarding.rs:190
 msgid "Ctrl+K searches every command and operation."
 msgstr "Ctrl+K で、すべてのコマンドと操作を検索できます。"
 
-#: src/ui/onboarding.rs:165
+#: src/ui/onboarding.rs:193
 msgid "One-click looks"
 msgstr "ワンクリックのルック"
 
-#: src/ui/onboarding.rs:166
+#: src/ui/onboarding.rs:194
 msgid "The Gallery tab has styles for your photo: film, moody, pastel and more, each with a strength."
 msgstr "ギャラリータブには、フィルム、ムーディー、パステルなど、写真向けのスタイルがあり、それぞれ強さを選べます。"
 
-#: src/ui/onboarding.rs:171
+#: src/ui/onboarding.rs:199
 msgid "Ask in words"
 msgstr "言葉で頼む"
 
-#: src/ui/onboarding.rs:172
+#: src/ui/onboarding.rs:200
 msgid "Type under the picture, for example \"make it warmer\". The assistant uses the same tools you have."
 msgstr "画像の下に、たとえば「暖かくして」と入力してください。アシスタントはあなたと同じツールを使います。"
 
-#: src/ui/onboarding.rs:177
+#: src/ui/onboarding.rs:205
 msgid "Nothing is final"
 msgstr "確定ではありません"
 
-#: src/ui/onboarding.rs:178
+#: src/ui/onboarding.rs:206
 msgid "Ctrl+Z undoes; the History tab goes back to any step."
 msgstr "Ctrl+Z で取り消せます。ヒストリータブでは、どの手順にも戻れます。"
 
-#: src/ui/onboarding.rs:181
+#: src/ui/onboarding.rs:209
 msgid "Bring pictures in"
 msgstr "画像を取り込む"
 
-#: src/ui/onboarding.rs:182
+#: src/ui/onboarding.rs:210
 msgid "Drop a file on the window, or paste with Ctrl+V."
 msgstr "ファイルをウィンドウにドロップするか、Ctrl+V でペーストしてください。"
 
-#: src/ui/onboarding.rs:198
+#: src/ui/onboarding.rs:230
+msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
+msgstr ""
+
+#: src/ui/onboarding.rs:241
 msgid "Set up the assistant (optional)"
 msgstr "アシスタントのセットアップ (省略可)"
 
-#: src/ui/onboarding.rs:200
+#: src/ui/onboarding.rs:243
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr "アシスタントには言語モデルが必要です。Pixtorium のほかの機能は、なくても使えます。あとでアシスタントタブから設定することもできます。"
 
-#: src/ui/onboarding.rs:206
+#: src/ui/onboarding.rs:249
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr "「自動」がオンです。このコンピューターで Ollama の Gemma が動いていればそれを使い、なければ内蔵モデルを使います (初回のみダウンロードが必要で、その後はオフラインで動きます)。代わりに自分のキーでプロバイダーを使うには、ここで選んでください。"
 
-#: src/ui/onboarding.rs:211
+#: src/ui/onboarding.rs:256
+msgid "Finding things by name is set up on this computer."
+msgstr ""
+
+#: src/ui/onboarding.rs:259
+msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
+msgstr ""
+
+#: src/ui/onboarding.rs:264
+msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
+msgstr ""
+
+#: src/ui/onboarding.rs:267
+msgid "Download the finding models (about {gb} GB)"
+msgstr ""
+
+#: src/ui/onboarding.rs:284
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr "ブラウザーでは、プロバイダーを選んで自分のキーを貼り付けるか、このコンピューター上のモデルサーバーを使います。"
 
-#: src/ui/onboarding.rs:225
+#: src/ui/onboarding.rs:299
 msgid "{icon} Connected: {n} models available."
 msgstr "{icon} 接続しました: 利用できるモデルは {n} 個です。"
 
-#: src/ui/onboarding.rs:236
+#: src/ui/onboarding.rs:310
 msgid "Checking the connection…"
 msgstr "接続を確認中…"
 
-#: src/ui/onboarding.rs:240
+#: src/ui/onboarding.rs:314
 msgid "Paste your key, then click away: it is checked at once."
 msgstr "キーを貼り付けて、ほかをクリックしてください。すぐに確認されます。"
 
-#: src/ui/onboarding.rs:252
+#: src/ui/onboarding.rs:326
 msgid "You're set"
 msgstr "設定完了"
 
-#: src/ui/onboarding.rs:254
+#: src/ui/onboarding.rs:328
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr "ファイル › 開く で画像を開くか、ウィンドウにドロップするか、サンプル写真をお試しください。"
 
-#: src/ui/onboarding.rs:258
+#: src/ui/onboarding.rs:332
 msgid "The assistant will use Ollama or the built-in model."
 msgstr "アシスタントは Ollama か内蔵モデルを使います。"
 
-#: src/ui/onboarding.rs:259
+#: src/ui/onboarding.rs:333
 msgid "The assistant will use the built-in model."
 msgstr "アシスタントは内蔵モデルを使います。"
 
-#: src/ui/onboarding.rs:265
+#: src/ui/onboarding.rs:339
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr "アシスタントはキーを待っています (アシスタントタブ)。"
 
-#: src/ui/onboarding.rs:267
+#: src/ui/onboarding.rs:341
 msgid "The assistant will use {model}."
 msgstr "アシスタントは {model} を使います。"
 
-#: src/ui/onboarding.rs:274
+#: src/ui/onboarding.rs:348
 msgid "Open the sample photo"
 msgstr "サンプル写真を開く"
 
-#: src/ui/onboarding.rs:279
+#: src/ui/onboarding.rs:353
 msgid "Welcome and setup is always in the Help menu."
 msgstr "「ようこそとセットアップ」は、いつでもヘルプメニューにあります。"
 
@@ -6675,7 +6695,7 @@ msgstr "プロバイダーを選択"
 msgid "Provider and key"
 msgstr "プロバイダーとキー"
 
-#: src/ui/web_assist.rs:377
+#: src/ui/web_assist.rs:383
 msgid "You: {text}"
 msgstr "あなた: {text}"
 

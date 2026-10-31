@@ -6294,6 +6294,13 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
     // Step 2: the assistant, with a provider choice and what Automatic does.
     assert!(h.query_by_label_contains("Set up the assistant").is_some());
     assert!(h.query_by_label_contains("Automatic is on").is_some());
+    // AS-104: the finding models are offered, or said to be here.
+    assert!(
+        h.query_by_label_contains("Download the finding models (about")
+            .is_some()
+            || h.query_by_label_contains("Finding things by name is set up")
+                .is_some()
+    );
     h.get_by_label("Next").click();
     h.run_steps(3);
     // Step 3: ready, with the sample photo.

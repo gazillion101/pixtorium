@@ -868,3 +868,19 @@ choice of model turns them off, and none needs them.
   button; when the download is done Gemma's files are deleted. Automatic
   still prefers Ollama's Gemma when Ollama runs here: that is a model the
   person installed themselves.
+- **AS-104 The finding models are offered in the welcome.** On the
+  desktop, the welcome's assistant step (UX-44) says, whichever model is
+  chosen, "Florence-2 and SAM 2.1 find what you name in a picture, on this
+  computer: for Select › By words, and for the assistant, whichever model it
+  uses." with one button, "Download the finding models (about 1 GB)" (the
+  size is what is left to fetch). They need nothing but the download: no
+  server, key or account. They do not make an assistant alone, since they
+  find and describe but do not choose the edits; the built-in model's own
+  download stays in the Assistant panel (AS-83). The download goes on after
+  the welcome closes; its progress, Cancel and any error are in the
+  Assistant panel, as when it is started there (AS-100). Once they are there
+  the step says "Finding things by name is set up on this computer." The
+  browser's welcome and its Assistant settings say instead, in one line,
+  "Finding things in a picture by name runs on your computer in the
+  desktop app, for any model; in the browser the model itself has to see
+  the picture."

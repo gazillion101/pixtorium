@@ -51,6 +51,20 @@ impl App {
         let esc = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         let mut sample = false;
         let step = self.onboarding.step;
+        // AS-104: what of the finding models is still to download, in GB
+        // (None: all there, or the browser).
+        #[cfg(not(target_arch = "wasm32"))]
+        let left = {
+            let mb = crate::assistant::eyes::missing_megabytes();
+            (mb > 0).then_some(mb as f32 / 1000.0)
+        };
+        #[cfg(target_arch = "wasm32")]
+        let left: Option<f32> = None;
+        #[cfg(not(target_arch = "wasm32"))]
+        let downloading = self.assist.downloading_eyes();
+        #[cfg(target_arch = "wasm32")]
+        let downloading = false;
+        let mut download = false;
         let (ob, disc, model, language) = (
             &mut self.onboarding,
             &mut self.discovery,
@@ -83,7 +97,17 @@ impl App {
             // The page scrolls if the window is short; Skip and Next stay put.
             super::widgets::tall(ui, |ui| match step {
                 0 => welcome_page(ui),
-                1 => assistant_page(ui, disc, model, desktop),
+                1 => assistant_page(
+                    ui,
+                    disc,
+                    model,
+                    desktop,
+                    Local {
+                        left,
+                        downloading,
+                        download: &mut download,
+                    },
+                ),
                 _ => ready_page(ui, model, &mut sample),
             });
             ui.add_space(10.0);
@@ -112,6 +136,10 @@ impl App {
                 });
             });
         });
+        #[cfg(not(target_arch = "wasm32"))]
+        if download {
+            self.assist.download_eyes();
+        }
         if sample {
             self.open_sample();
             finish = true;
@@ -189,11 +217,26 @@ fn welcome_page(ui: &mut egui::Ui) {
     }
 }
 
+/// AS-104: the finding models, for the welcome.
+struct Local<'a> {
+    /// What is left to download, GB (None: nothing).
+    left: Option<f32>,
+    downloading: bool,
+    /// Set when the Download button is pressed.
+    download: &'a mut bool,
+}
+
+/// The browser's line on finding things (AS-104).
+pub const FIND_IN_BROWSER: &str = n_(
+    "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture.",
+);
+
 fn assistant_page(
     ui: &mut egui::Ui,
     disc: &mut super::provider_ui::Discovery,
     model: &mut ModelSettings,
     desktop: bool,
+    local: Local,
 ) {
     heading(ui, tr("Set up the assistant (optional)"));
     ui.add_space(4.0);
@@ -206,11 +249,42 @@ fn assistant_page(
             RichText::new(tr("Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."))
                 .weak(),
         );
+        // AS-104: the finding models, whichever model is chosen.
+        ui.add_space(6.0);
+        match local.left {
+            None => {
+                ui.label(tr("Finding things by name is set up on this computer."));
+            }
+            Some(_) if local.downloading => {
+                ui.label(tr(
+                    "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab.",
+                ));
+            }
+            Some(gb) => {
+                ui.label(tr(
+                    "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses.",
+                ));
+                let text = tr_args(
+                    "Download the finding models (about {gb} GB)",
+                    &[("gb", &format!("{:.0}", gb.max(1.0)))],
+                );
+                if ui
+                    .button(format!(
+                        "{} {text}",
+                        egui_phosphor::regular::DOWNLOAD_SIMPLE
+                    ))
+                    .clicked()
+                {
+                    *local.download = true;
+                }
+            }
+        }
     } else {
         ui.label(
             RichText::new(tr("In the browser, pick a provider and paste your own key, or use a model server on this computer."))
                 .weak(),
         );
+        ui.label(RichText::new(tr(FIND_IN_BROWSER)).weak());
     }
     ui.add_space(6.0);
     disc.provider_combo(ui, model, desktop);

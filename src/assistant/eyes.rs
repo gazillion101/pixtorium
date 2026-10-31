@@ -46,6 +46,16 @@ pub fn missing_files() -> Vec<super::local::ModelFile> {
         .collect()
 }
 
+/// The finding models' download still to do, in megabytes.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn missing_megabytes() -> u32 {
+    MODELS
+        .iter()
+        .filter(|m| !crate::ai::ready(m))
+        .map(|m| m.megabytes)
+        .sum()
+}
+
 /// AS-101: said once in the transcript when a model turns out not to
 /// take pictures.
 pub const NOT_SEEING: &str =

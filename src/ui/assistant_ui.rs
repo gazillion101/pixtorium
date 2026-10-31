@@ -256,15 +256,45 @@ impl Assist {
             ))
             .clicked()
         {
-            let p = Arc::new(local::Progress::default());
-            let (tx, rx) = mpsc::channel();
-            let q = p.clone();
-            std::thread::spawn(move || {
-                let _ = tx.send(local::download(&q));
-            });
-            self.download = Some((p, rx));
-            self.download_error = None;
+            self.download_model();
         }
+    }
+
+    /// Starts the built-in model's download, unless it runs.
+    fn download_model(&mut self) {
+        use crate::assistant::local;
+        if self.download.is_some() {
+            return;
+        }
+        let p = Arc::new(local::Progress::default());
+        let (tx, rx) = mpsc::channel();
+        let q = p.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(local::download(&q));
+        });
+        self.download = Some((p, rx));
+        self.download_error = None;
+    }
+
+    /// AS-100: starts the finding models' download, unless it runs.
+    pub fn download_eyes(&mut self) {
+        if self.eyes_download.is_some() {
+            return;
+        }
+        let p = Arc::new(crate::assistant::local::Progress::default());
+        let (tx, rx) = mpsc::channel();
+        let q = p.clone();
+        std::thread::spawn(move || {
+            let files = crate::assistant::eyes::missing_files();
+            let _ = tx.send(crate::assistant::local::download_files(&files, &q));
+        });
+        self.eyes_download = Some((p, rx));
+        self.eyes_error = None;
+    }
+
+    /// AS-104: is the finding models' download running?
+    pub fn downloading_eyes(&self) -> bool {
+        self.eyes_download.is_some()
     }
 
     /// AS-100: the finding models, offered whichever model answers, while
@@ -287,15 +317,7 @@ impl Assist {
                 );
                 let b = ui.button(format!("{} {}", icon::DOWNLOAD_SIMPLE, tr("Download")));
                 if super::widgets::named(b, tr("Download the finding models")).clicked() {
-                    let p = Arc::new(crate::assistant::local::Progress::default());
-                    let (tx, rx) = mpsc::channel();
-                    let q = p.clone();
-                    std::thread::spawn(move || {
-                        let files = crate::assistant::eyes::missing_files();
-                        let _ = tx.send(crate::assistant::local::download_files(&files, &q));
-                    });
-                    self.eyes_download = Some((p, rx));
-                    self.eyes_error = None;
+                    self.download_eyes();
                 }
             });
         }

@@ -351,6 +351,12 @@ impl App {
             self.discovery.provider_combo(ui, m, false);
             self.discovery.hosted(ui, m);
             super::provider_ui::pictures_row(ui, m);
+            // AS-104: where finding things by name runs.
+            ui.label(
+                RichText::new(tr(super::onboarding::FIND_IN_BROWSER))
+                    .weak()
+                    .small(),
+            );
             ui.separator();
         }
         let mut lesson = None;
