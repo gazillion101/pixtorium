@@ -1371,6 +1371,49 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 r.w, r.h, r.x, r.y
             ))])
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        "find" => {
+            use crate::ai::florence::{Task, ask, pick, place_in};
+            let words = str_arg(a, "words")?;
+            let (id, d) = ws.doc(doc_id)?;
+            let img = d.image();
+            let found = ask(&img, Task::Ground(words))?.found;
+            let chosen = pick(&found, place_in(words), img.w, img.h);
+            if chosen.is_empty() {
+                return Ok(vec![text(&format!(
+                    "Nothing found for \"{words}\" in \"{id}\"."
+                ))]);
+            }
+            let lines: Vec<String> = chosen.iter().map(found_line).collect();
+            Ok(vec![text(&format!(
+                "Found in \"{id}\" ({} x {}):\n{}",
+                img.w,
+                img.h,
+                lines.join("\n")
+            ))])
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        "describe" => {
+            use crate::ai::florence::{Task, ask};
+            let (_, d) = ws.doc(doc_id)?;
+            let img = d.image();
+            let task = match a.get("detail").and_then(Value::as_str) {
+                None | Some("brief") => Task::Caption,
+                Some("detailed") => Task::Detailed,
+                Some("paragraph") => Task::Paragraph,
+                Some(o) => return Err(format!("detail: brief, detailed or paragraph, not {o}")),
+            };
+            let mut out = ask(&img, task)?.text;
+            if a.get("objects").and_then(Value::as_bool) == Some(true) {
+                let objects = ask(&img, Task::Objects)?.found;
+                out.push_str(&format!("\nThings in it ({} x {}):", img.w, img.h));
+                for f in &objects {
+                    out.push('\n');
+                    out.push_str(&found_line(f));
+                }
+            }
+            Ok(vec![text(&out)])
+        }
         "pick_color" => {
             let (_, d) = ws.doc(doc_id)?;
             let (x, y) = (int_arg(a, "x")?, int_arg(a, "y")?);
@@ -1744,8 +1787,20 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         workspace::combine(d.selection(), m, how, feather),
                     )
                 }
+                // OM-2: what the words name.
+                #[cfg(not(target_arch = "wasm32"))]
+                "words" => {
+                    let words = a.get("words").and_then(Value::as_str).ok_or(
+                        "words: say what to select, like \"the sky\" or \"the person on the left\"",
+                    )?;
+                    let m = crate::ai::florence::words_mask(&d.image(), words)?;
+                    (
+                        format!("Select {words}"),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
                 #[cfg(target_arch = "wasm32")]
-                "subject" | "object" => {
+                "subject" | "object" | "words" => {
                     return Err(format!(
                         "selecting the {shape} needs the desktop app (it runs a model on this computer)"
                     ));
@@ -1789,7 +1844,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             let mut out = vec![text(&msg)];
             // AS-11: a selection a model found shows itself, so the caller
             // sees what it got without a second call.
-            if matches!(shape, "object" | "subject" | "color" | "sky")
+            if matches!(shape, "object" | "subject" | "color" | "sky" | "words")
                 && let Some((m, r)) = sel
                     .as_ref()
                     .and_then(|m| catalog::mask_bounds(m).map(|r| (m, r)))
@@ -2549,17 +2604,28 @@ fn tools() -> Vec<Value> {
 
 /// UX-188: the browser has no on-device models, so `select` does
 /// not offer subject or object there.
-fn for_the_web(tools: &mut [Value]) {
+/// Tools that run a model on this computer (OM-2), left out in the browser.
+const DESKTOP_TOOLS: [&str; 2] = ["find", "describe"];
+
+fn for_the_web(tools: &mut Vec<Value>) {
+    tools.retain(|t| !DESKTOP_TOOLS.iter().any(|n| t["name"] == *n));
     for t in tools.iter_mut().filter(|t| t["name"] == "select") {
         if let Some(e) = t["inputSchema"]["properties"]["shape"]["enum"].as_array_mut() {
-            e.retain(|s| s != "subject" && s != "object");
+            e.retain(|s| s != "subject" && s != "object" && s != "words");
         }
         if let Some(d) = t["description"].as_str() {
             t["description"] = Value::from(format!(
-                "{d} (In the browser subject and object are not available: they need the desktop app.)"
+                "{d} (In the browser subject, object and words are not available: they need the desktop app.)"
             ));
         }
     }
+}
+
+/// A thing found: its name and its box [x, y, width, height].
+#[cfg(not(target_arch = "wasm32"))]
+fn found_line(f: &crate::ai::florence::Found) -> String {
+    let [x0, y0, x1, y1] = f.rect.map(|v| v.round() as i64);
+    format!("{} [{x0}, {y0}, {}, {}]", f.label, x1 - x0, y1 - y0)
 }
 
 fn all_tools() -> Vec<Value> {
@@ -2608,13 +2674,20 @@ fn all_tools() -> Vec<Value> {
                    "prompt": {"type": "string", "description": "What was generated; names the layer"},
                    "match_grain": {"type": "boolean", "description": "For an area longer than about 1400 pixels (the model saw it scaled down): add the fine texture of the photo around the selection, so the result is not softer. Default false."}})),
                    "required": ["png", "x", "y", "width", "height"]}}),
+        json!({"name": "find", "description": "Finds what a few words name in the picture, by an on-device model, without selecting it: each thing found with its box [x, y, width, height] in pixels. Words of place (left, right, top, bottom, middle, largest, smallest) pick one of several. Use select with shape words to select it.",
+               "inputSchema": {"type": "object", "properties": {"image": image, "words": {"type": "string", "description": "What to find, like \"person\", \"the red car\", \"window\""}}, "required": ["words"]}}),
+        json!({"name": "describe", "description": "Describes the picture in words, by an on-device model: `detail` brief (a sentence, default), detailed, or paragraph; with `objects` true, also lists the things in it with their boxes.",
+               "inputSchema": {"type": "object", "properties": {"image": image,
+                   "detail": {"type": "string", "enum": ["brief", "detailed", "paragraph"]},
+                   "objects": {"type": "boolean"}}}}),
         json!({"name": "pick_color", "description": "The color of one pixel.",
                "inputSchema": {"type": "object", "properties": {"image": image, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}),
-        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
+        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); words (what a few `words` name, by on-device models: \"the sky\", \"the person on the left\" (left, right, top, bottom, middle, largest, smallest pick one of several), \"all the windows\"); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
                "inputSchema": {"type": "object", "properties": rect_props(json!({
                    "box": {"type": "array", "items": {"type": "number"}, "description": "object: [x, y, width, height] around the object"},
                    "cells": {"type": "array", "items": {"type": "string"}, "description": "object: the ruler cells the object covers, like [\"F2\", \"F3\"]"},
-                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "linear_gradient", "radial_gradient", "subject", "sky", "object", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
+                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "linear_gradient", "radial_gradient", "subject", "sky", "object", "words", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
+                   "words": {"type": "string", "description": "words: what to select, in a few words (\"the sky\", \"the person on the left\", \"all the windows\")"},
                    "name": {"type": "string", "description": "The saved selection's name, for save and load"},
                    "color": {"type": "string", "description": "#rrggbb, for color_range (else the color at x, y)"},
                    "fuzziness": {"type": "integer", "minimum": 1, "maximum": 255, "description": "How far a color may be from `color` and still count, for color_range (default 40)"},
@@ -2855,8 +2928,19 @@ mod tests {
         let shapes = select["inputSchema"]["properties"]["shape"]["enum"]
             .as_array()
             .unwrap();
-        assert!(!shapes.iter().any(|s| s == "subject" || s == "object"));
+        assert!(
+            !shapes
+                .iter()
+                .any(|s| s == "subject" || s == "object" || s == "words")
+        );
         assert!(shapes.iter().any(|s| s == "sky"));
+        // OM-2: finding and describing need the desktop app too.
+        assert!(
+            !all.iter()
+                .any(|t| t["name"] == "find" || t["name"] == "describe")
+        );
+        let desktop = all_tools();
+        assert!(desktop.iter().any(|t| t["name"] == "find"));
         assert!(
             select["description"]
                 .as_str()

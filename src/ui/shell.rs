@@ -174,6 +174,9 @@ impl Palette {
 enum Act {
     #[cfg(not(target_arch = "wasm32"))]
     Batch,
+    /// OM-2.
+    #[cfg(not(target_arch = "wasm32"))]
+    SelectWords,
     SaveSelection,
     AddGuide,
     ClearGuides,
@@ -732,6 +735,8 @@ fn entries() -> Vec<Entry> {
         Entry::Cmd("File › Reload".into(), Cmd::Reload, None),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("File › Batch convert…", Act::Batch),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action("Select › By words…", Act::SelectWords),
         Entry::Action("Select › Save selection…", Act::SaveSelection),
         Entry::Action("View › Add guide…", Act::AddGuide),
         Entry::Action("View › Clear guides", Act::ClearGuides),
@@ -2750,6 +2755,10 @@ impl App {
         match act {
             #[cfg(not(target_arch = "wasm32"))]
             Act::Batch => self.batch = Some(super::batch::Dialog::default()),
+            #[cfg(not(target_arch = "wasm32"))]
+            Act::SelectWords if has_doc => {
+                self.dialog = Some(super::Dialog::SelectWords(String::new()));
+            }
             Act::SaveSelection => {
                 let has_sel = self
                     .docs
@@ -2779,6 +2788,8 @@ impl App {
             Act::Snap => self.tools.snap = !self.tools.snap,
             Act::OperationPanel => self.panel.visible = !self.panel.visible,
             Act::AddGuide => {}
+            #[cfg(not(target_arch = "wasm32"))]
+            Act::SelectWords => self.message = Some(tr("Open a picture first.").into()),
         }
     }
 }

@@ -372,6 +372,9 @@ fn step_words_in(show: bool, tool: &str, args: &str) -> String {
             "all" => tl(show, "Selecting everything").into(),
             "invert" => tl(show, "Inverting the selection").into(),
             "subject" => tl(show, "Finding the subject").into(),
+            "words" if !s("words").is_empty() => {
+                tl_args(show, "Finding {words}", &[("words", &s("words"))])
+            }
             "object" | ""
                 if v.get("cells").is_some()
                     || v.get("box").is_some()
@@ -384,6 +387,10 @@ fn step_words_in(show: bool, tool: &str, args: &str) -> String {
             "" => tl(show, "Selecting").into(),
             shape => tl_args(show, "Selecting a {shape}", &[("shape", &shape)]),
         },
+        "find" if !s("words").is_empty() => {
+            tl_args(show, "Finding {words}", &[("words", &s("words"))])
+        }
+        "describe" => tl(show, "Looking at the picture").into(),
         "view_image" if v.get("x").is_some() => tl(show, "Looking closer").into(),
         "view_image" => tl(show, "Looking at the picture").into(),
         "check" => tl(show, "Checking the result").into(),

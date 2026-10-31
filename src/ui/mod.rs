@@ -488,6 +488,8 @@ enum Dialog {
     ModifySelection(crate::engine::Modify, usize),
     /// UX-151: Select › Save selection…: the name.
     SaveSelection(String),
+    /// OM-2: Select › By words…: the words.
+    SelectWords(String),
     /// UX-159: View › Add guide…: vertical or horizontal, and where.
     AddGuide(bool, String),
     /// UX-150: Select › Color Range…: the color and the fuzziness.
@@ -5248,6 +5250,8 @@ impl App {
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut select_sky = false;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut select_words = false;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut refine_edge = false;
         let mut modify_sel: Option<crate::engine::Modify> = None;
         let mut save_selection = false;
@@ -5605,6 +5609,16 @@ impl App {
                                     .clicked()
                                 {
                                     select_subject = true;
+                                    ui.close();
+                                }
+                                if ui
+                                    .button(tr("By words…"))
+                                    .on_hover_text(tr(
+                                        "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)",
+                                    ))
+                                    .clicked()
+                                {
+                                    select_words = true;
                                     ui.close();
                                 }
                                 if ui
@@ -6006,6 +6020,9 @@ impl App {
         if select_sky {
             self.select_sky(crate::engine::Combine::Replace);
         }
+        if select_words {
+            self.dialog = Some(Dialog::SelectWords(String::new()));
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if select_subject {
             self.select_subject(crate::engine::Combine::Replace);
@@ -6037,7 +6054,7 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         let _ = refine_edge;
         #[cfg(target_arch = "wasm32")]
-        let _ = (select_subject, select_sky);
+        let _ = (select_subject, select_sky, select_words);
         if open_export {
             self.dialog = Some(Dialog::Export(formats::Export::PRESETS[0].1));
         }
@@ -7044,6 +7061,47 @@ impl App {
                     }
                     Some(false) => {}
                     None => self.dialog = Some(Dialog::AddGuide(vertical, at)),
+                }
+            }
+            Some(Dialog::SelectWords(mut words)) => {
+                // OM-2: a few words, Select or Cancel (Enter, Esc).
+                let mut result = None;
+                egui::Modal::new(egui::Id::new("select-words")).show(ctx, |ui| {
+                    ui.heading(tr("Select by words"));
+                    ui.label(
+                        RichText::new(tr(
+                            "Name what to select: “the sky”, “the person on the left”, “all the windows”.",
+                        ))
+                        .weak(),
+                    );
+                    let edit = ui.add(
+                        egui::TextEdit::singleline(&mut words).hint_text(tr("What to select")),
+                    );
+                    if !edit.has_focus() && words.is_empty() {
+                        edit.request_focus();
+                    }
+                    ui.horizontal(|ui| {
+                        if ui
+                            .add_enabled(!words.trim().is_empty(), egui::Button::new(tr("Select")))
+                            .clicked()
+                            || (ui.input(|i| i.key_pressed(egui::Key::Enter)) && !words.trim().is_empty())
+                        {
+                            result = Some(true);
+                        }
+                        if ui.button(tr("Cancel")).clicked()
+                            || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                        {
+                            result = Some(false);
+                        }
+                    });
+                });
+                match result {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    Some(true) => {
+                        self.select_words(words.trim().to_string(), crate::engine::Combine::Replace)
+                    }
+                    Some(_) => {}
+                    None => self.dialog = Some(Dialog::SelectWords(words)),
                 }
             }
             Some(Dialog::SaveSelection(mut name)) => {

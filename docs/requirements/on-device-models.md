@@ -23,3 +23,28 @@ checksum. The web editor does not offer them unless a requirement says so.
   mask is enlarged smoothly before it is cut, so its edge is soft over about
   a pixel and has no speckles. A model folder may hold files in a folder of
   their own (SAM 2.1's weights sit beside its graph under their own names).
+
+## Selecting by words
+
+- **OM-2 Select › By words…** (#527). A box takes a few words ("the sky",
+  "earring", "the person on the left", "all the windows") and selects what
+  they name, found by Florence-2 base-ft (Microsoft, MIT; onnx-community's
+  ONNX export: the picture reader and the decoder at full precision, the
+  two parts between them at 8 bits, about 840 MB, since at 8 bits the
+  picture reader found the wrong window and the decoder's captions lost
+  detail) and outlined by SAM 2.1 (OM-1) from each box Florence-2 draws.
+  Words that name a place among several things (left, right, top, bottom,
+  middle, largest, smallest, nearest) are resolved by the editor from the
+  boxes, not trusted to the model: "the person on the left" takes the
+  leftmost of the people found. Without a word of place ("window", "all
+  the windows") every box found is taken.
+  When nothing is found the selection stays as it was and the message says
+  so: "Nothing found for “…”." The selection is one History step, as
+  Select subject is, and combines with the selection as the menu's Shift
+  and Alt do (add, subtract). The picture is read once and kept while its
+  pixels stay the same; on a laptop the first answer takes a few seconds,
+  the next about one. Agents and the assistant: `select {shape: words,
+  words: "…"}`; `find {words}` answers with the boxes (labels and
+  [x, y, width, height]) without selecting, and `describe {detail:
+  brief|detailed|paragraph}` with a caption, so a model on this computer
+  can see the picture (#539).

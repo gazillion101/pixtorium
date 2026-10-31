@@ -508,6 +508,40 @@ fn beauty_and_reshape_face_are_in_face_and_skin() {
     }
 }
 
+/// OM-2: Select › By words… asks for the words; Select is offered once
+/// there are some, and with the models missing it offers Florence-2's
+/// download and selects nothing. The command search finds it too.
+#[test]
+fn select_by_words_asks_for_words_and_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("By words…").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Select by words").is_some(),
+        "the dialog"
+    );
+    r.h.event(egui::Event::Text("the sky".into()));
+    r.h.run_steps(2);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Florence-2 (base-ft)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("by words");
+    r.settle();
+    assert!(
+        r.h.query_by_label("Select by words").is_some(),
+        "found by the search"
+    );
+}
+
 /// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]

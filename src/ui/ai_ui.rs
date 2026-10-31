@@ -200,6 +200,28 @@ impl App {
         );
     }
 
+    /// OM-2: what the words name, found by Florence-2 and outlined by
+    /// SAM 2.1 (each downloaded first if missing).
+    pub(super) fn select_words(&mut self, words: String, how: crate::engine::Combine) {
+        if self.job.is_some() {
+            return;
+        }
+        for spec in [&ai::VISION, &ai::OBJECTS] {
+            if !self.model_ready(spec) {
+                let again =
+                    AfterDownload::Run(Box::new(move |app: &mut App| app.select_words(words, how)));
+                self.have_model(spec, Some(again));
+                return;
+            }
+        }
+        self.run_picture_job(crate::i18n::n_("Select by words"), move |img| {
+            Ok(Output::Selection(
+                ai::florence::words_mask(&img, &words)?,
+                how,
+            ))
+        });
+    }
+
     /// UX-135: the open sky, found without a model.
     pub(super) fn select_sky(&mut self, how: crate::engine::Combine) {
         self.run_picture_job(crate::i18n::n_("Select sky"), move |img| {

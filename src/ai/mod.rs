@@ -164,10 +164,48 @@ pub const FACES: ModelSpec = ModelSpec {
     megabytes: 5,
 };
 
+pub mod bpe;
 pub mod faces;
+pub mod florence;
 
-pub const ALL: [&ModelSpec; 8] = [
-    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES,
+/// OM-2: Florence-2 base-ft (Microsoft, MIT): the picture reader and the
+/// decoder at full precision, the parts between at 8 bits.
+pub const VISION: ModelSpec = ModelSpec {
+    id: "florence2",
+    title: "Florence-2 (base-ft)",
+    purpose: crate::i18n::n_("Finds what your words name in a picture and describes the picture."),
+    files: &[
+        ModelFile {
+            name: "florence-2-base-ft/vision_encoder.onnx",
+            url: "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f/onnx/vision_encoder.onnx",
+            sha256: "d67258cdfdebfa21285dad9e7bd4bd99725236d0aaef9e474a1b24a6ec471351",
+        },
+        ModelFile {
+            name: "florence-2-base-ft/embed_tokens_quantized.onnx",
+            url: "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f/onnx/embed_tokens_quantized.onnx",
+            sha256: "6b2258db1c8ee9b160576ccde3cd3814d83a2edaed0dd1c6ca9ff3c38fa62214",
+        },
+        ModelFile {
+            name: "florence-2-base-ft/encoder_model_quantized.onnx",
+            url: "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f/onnx/encoder_model_quantized.onnx",
+            sha256: "f4ad7a68f1fb875d3bcf735ea14a7021b7ba7e83baf7cf10289881b4ed6d9b85",
+        },
+        ModelFile {
+            name: "florence-2-base-ft/decoder_model_merged.onnx",
+            url: "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f/onnx/decoder_model_merged.onnx",
+            sha256: "5207affad8815294233b8679ee9ecb614906f819a1890d95a01b9ca68c392a79",
+        },
+        ModelFile {
+            name: "florence-2-base-ft/tokenizer.json",
+            url: "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f/tokenizer.json",
+            sha256: "d69dcdb2323e124ac4f800cb9863ddccea0d7bb11e16125e8df3bd60f2f8aeac",
+        },
+    ],
+    megabytes: 840,
+};
+
+pub const ALL: [&ModelSpec; 9] = [
+    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {
@@ -235,6 +273,32 @@ fn with_session<T>(
         all.insert(file, s);
     }
     f(all.get_mut(file).unwrap())
+}
+
+/// Runs `f` with the sessions for two files of `spec` at once (a model in
+/// parts that take turns, as Florence-2's decoder and its embeddings do).
+fn with_sessions<T>(
+    spec: &ModelSpec,
+    files: [&'static str; 2],
+    f: impl FnOnce(&mut Session, &mut Session) -> Result<T, String>,
+) -> Result<T, String> {
+    if !ready(spec) {
+        return Err(missing(spec));
+    }
+    let mut all = sessions().lock().map_err(|_| "model lock")?;
+    for file in files {
+        if !all.contains_key(file) {
+            let p = path(file).ok_or("no models folder")?;
+            let s = Session::builder()
+                .and_then(|mut b| b.commit_from_file(&p))
+                .map_err(|e| format!("cannot load {}: {e}", p.display()))?;
+            all.insert(file, s);
+        }
+    }
+    match all.get_disjoint_mut(files.each_ref()) {
+        [Some(a), Some(b)] => f(a, b),
+        _ => Err("model sessions".into()),
+    }
 }
 
 fn err(e: impl std::fmt::Display) -> String {

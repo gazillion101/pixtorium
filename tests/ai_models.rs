@@ -620,3 +620,83 @@ fn sam_selects_hair_and_skin_on_the_portrait() {
         "not the red top"
     );
 }
+
+/// OM-2: the tokenizer gives Florence-2's own ids (as Hugging Face's
+/// tokenizers library gives them for the same file).
+#[test]
+fn florence_tokenizer_matches_the_reference() {
+    if !have(&ai::VISION) {
+        return;
+    }
+    let dir = pixtorium::assistant::local::models_dir().unwrap();
+    let text = std::fs::read_to_string(dir.join("florence-2-base-ft/tokenizer.json")).unwrap();
+    let t = ai::bpe::Bpe::from_json(&text).unwrap();
+    for (s, ids) in [
+        (
+            "Locate the phrases in the caption: the person on the left",
+            &[
+                0, 574, 22486, 5, 22810, 11, 5, 3747, 35, 5, 621, 15, 5, 314, 2,
+            ][..],
+        ),
+        (
+            "What is the text in the image, with regions?",
+            &[0, 2264, 16, 5, 2788, 11, 5, 2274, 6, 19, 3806, 116, 2],
+        ),
+        (
+            "it's 2 cars!  ok",
+            &[0, 405, 18, 132, 1677, 328, 1437, 15983, 2],
+        ),
+        (
+            "Ünïcödé café — naïve",
+            &[
+                0, 3849, 48, 282, 29667, 438, 3671, 417, 1140, 26059, 93, 39300, 2,
+            ],
+        ),
+        ("<loc_5> hair", &[0, 50274, 2549, 2]),
+    ] {
+        assert_eq!(t.encode(s), ids, "{s:?}");
+        assert_eq!(t.decode(&t.encode(s)), format!("<s>{s}</s>"), "{s:?}");
+    }
+}
+
+/// OM-2: on the sample photos Florence-2 finds and describes what is
+/// there (as the reference run found it), and the words select it.
+#[test]
+fn florence_finds_and_describes() {
+    if !have(&ai::VISION) || !have(&ai::OBJECTS) {
+        return;
+    }
+    use ai::florence::{Task, ask, words_mask};
+    let load = |f: &str| {
+        let bytes =
+            std::fs::read(format!("{}/assets/samples/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        pixtorium::formats::load_bytes(&bytes, None).unwrap()
+    };
+    let house = load("bavarian_house.jpg");
+    let t = std::time::Instant::now();
+    let windows = ask(&house, Task::Ground("window")).unwrap().found;
+    eprintln!("window: {windows:?} in {:?}", t.elapsed());
+    assert!(windows.len() >= 3, "{windows:?}");
+    let fire = load("campfire.jpg");
+    let caption = ask(&fire, Task::Caption).unwrap().text;
+    assert!(caption.to_lowercase().contains("fire"), "{caption}");
+    let left = ask(&fire, Task::Ground("the person on the left"))
+        .unwrap()
+        .found;
+    assert!(
+        !left.is_empty() && left[0].rect[0] < fire.w as f32 * 0.1,
+        "{left:?}"
+    );
+    let portrait = load("portrait_1.jpg");
+    let earring = ask(&portrait, Task::Ground("earring")).unwrap().found;
+    assert!(earring.iter().any(|f| f.rect[0] > 600.0), "{earring:?}");
+    // The words select it: the earring on the right, not the face.
+    let m = words_mask(&portrait, "the earring on the right").unwrap();
+    let on = |x: usize, y: usize| m.data[y * m.w + x] > 127;
+    assert!(!on(450, 700), "not the face");
+    let selected = m.data.iter().filter(|v| **v > 127).count();
+    assert!(
+        selected > 2000 && selected < portrait.w * portrait.h / 10,
+        "{selected} pixels"
+    );
+}
