@@ -94,7 +94,13 @@ fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
             .any(|p| matches!(p.kind, Kind::Image | Kind::Points { .. }))
             || matches!(
                 op.name,
-                "denoise" | "upscale" | "remove_object" | "heal" | "lens_blur"
+                "denoise"
+                    | "upscale"
+                    | "remove_object"
+                    | "heal"
+                    | "lens_blur"
+                    | "beauty"
+                    | "reshape_face"
             )
         {
             continue;
