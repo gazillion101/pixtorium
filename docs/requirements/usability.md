@@ -3192,6 +3192,11 @@ issues closed).
   ordinary view shows it, and the light comes back when the pointer is
   released. Live previews, the mask view and a layer hidden for comparison
   show the ordinary view. `PIXTORIUM_SDR=1` keeps the ordinary surface.
-  Screenshots of an HDR window are cut at white. Windows (scRGB), Linux and
-  the browser's HDR canvas are later: their surfaces need linear values or
-  are not offered by the drawing library yet.
+  Screenshots of an HDR window are cut at white. In the browser (owner,
+  2026-10-31) the same holds where the page draws with WebGPU and the screen
+  says it is HDR (the `(dynamic-range: high)` media query): the canvas is
+  half-float with extended tone mapping (Chrome and Edge show it; a browser
+  without it shows the light at white), and `?sdr` in the address keeps the
+  ordinary canvas, as WebGL (`?webgl`) always does. Windows (scRGB) and
+  Linux are later: their surfaces need linear values or are not offered by
+  the drawing library yet.

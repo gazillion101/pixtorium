@@ -40,7 +40,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Blob", "Headers", "Request", "RequestInit", "RequestMode", "Response", "Document", "DomException", "DomRect", "Element", "Event", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "IdbDatabase", "IdbFactory", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode", "Storage", "Url", "Window", "AbortController", "AbortSignal", "DedicatedWorkerGlobalScope", "WorkerGlobalScope", "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Navigator", "CssStyleDeclaration", "AddEventListenerOptions", "UiEvent", "PointerEvent"] }
+web-sys = { version = "0.3", features = ["Blob", "Headers", "Request", "RequestInit", "RequestMode", "Response", "Document", "DomException", "DomRect", "Element", "Event", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "IdbDatabase", "IdbFactory", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode", "Storage", "Url", "Window", "AbortController", "AbortSignal", "DedicatedWorkerGlobalScope", "WorkerGlobalScope", "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Navigator", "CssStyleDeclaration", "AddEventListenerOptions", "UiEvent", "PointerEvent", "MediaQueryList"] }
 wasm-bindgen = "0.2"
 
 # The spec conformance tests run natively (they start the compiled oracle).

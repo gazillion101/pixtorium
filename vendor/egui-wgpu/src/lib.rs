@@ -412,7 +412,8 @@ impl Default for WgpuConfiguration {
 
 /// Pixtorium: set before the first window is made to draw into a
 /// half-float surface where the platform offers one with extended range
-/// (macOS EDR), so colors brighter than white reach an HDR screen. The UI
+/// (macOS EDR; in the browser the page asks the canvas for extended tone
+/// mapping), so colors brighter than white reach an HDR screen. The UI
 /// is drawn as before (sRGB-encoded values; the surface's color space is
 /// extended sRGB), and values above 1 are brighter than white.
 pub static PREFER_HDR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -424,7 +425,7 @@ pub static PREFER_HDR: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 pub fn preferred_framebuffer_format(
     formats: &[wgpu::TextureFormat],
 ) -> Result<wgpu::TextureFormat, WgpuError> {
-    if cfg!(target_vendor = "apple")
+    if (cfg!(target_vendor = "apple") || cfg!(target_arch = "wasm32"))
         && PREFER_HDR.load(std::sync::atomic::Ordering::Relaxed)
         && formats.contains(&wgpu::TextureFormat::Rgba16Float)
     {

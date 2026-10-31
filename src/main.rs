@@ -107,6 +107,15 @@ fn main() {
         let search = web_sys::window()
             .and_then(|w| w.location().search().ok())
             .unwrap_or_default();
+        // UX-324: a half-float canvas on an HDR screen (web/start.js asks
+        // the browser for extended tone mapping on it).
+        let high_range = web_sys::window()
+            .and_then(|w| w.match_media("(dynamic-range: high)").ok().flatten())
+            .is_some_and(|m| m.matches());
+        eframe::egui_wgpu::PREFER_HDR.store(
+            pixtorium::web_start::wants_hdr(&search, high_range),
+            std::sync::atomic::Ordering::Relaxed,
+        );
         // W-21: never ask the GPU for bigger textures than it has (many
         // Android tablets stop at 4096).
         if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup

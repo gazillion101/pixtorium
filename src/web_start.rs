@@ -20,6 +20,14 @@ pub fn wants_webgl(search: &str) -> bool {
     has_param(search, "webgl")
 }
 
+/// UX-324: draw into a half-float canvas, so a picture's light above white
+/// reaches an HDR screen: when the screen says it is HDR (`high_range`, the
+/// `(dynamic-range: high)` media query), the page may use WebGPU, and the
+/// address has no `?sdr`.
+pub fn wants_hdr(search: &str, high_range: bool) -> bool {
+    high_range && !wants_webgl(search) && !has_param(search, "sdr")
+}
+
 /// `/app/?driver` or `/app/?test` (W-22): install the GUI driver as
 /// `window.pixtorium`, for automated tests. Ordinary visitors pay nothing.
 pub fn wants_driver(search: &str) -> bool {
@@ -29,6 +37,17 @@ pub fn wants_driver(search: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{wants_driver, wants_webgl};
+
+    #[test]
+    fn hdr_is_used_on_hdr_screens_unless_the_address_says_otherwise() {
+        use super::wants_hdr;
+        assert!(wants_hdr("", true));
+        assert!(wants_hdr("?from=hero", true));
+        assert!(!wants_hdr("", false));
+        assert!(!wants_hdr("?sdr", true));
+        assert!(!wants_hdr("?webgl", true));
+        assert!(!wants_hdr("?from=hero&sdr=1", true));
+    }
 
     #[test]
     fn webgl_is_asked_for_by_the_address() {

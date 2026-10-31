@@ -695,6 +695,45 @@ mod tests {
         assert_eq!(apple_headroom(&exif), Some(8.0));
     }
 
+    /// `tests/data/ultra_hdr.jpg` (the web smoke test's HDR picture, UX-324):
+    /// grays at 0.5 on the left, light 4 times white on the right.
+    fn ultra_hdr_fixture() -> Vec<u8> {
+        use crate::depth::Light;
+        let (w, h) = (256, 192);
+        let px: Vec<crate::depth::RgbLight> = (0..w * h)
+            .map(|i| [half::f16::from_f32(if i % w < w / 2 { 0.5 } else { 4.0 }); 3])
+            .collect();
+        let (img, light) = Light::from_samples(w, h, px);
+        let mut st = crate::engine::layers::Stack::new(img);
+        st.layers[0].light = Some(light);
+        crate::formats::encode_stack(&st, crate::formats::Format::Jpeg).unwrap()
+    }
+
+    /// Writes the fixture again: `cargo test write_ultra_hdr_fixture -- --ignored`.
+    #[test]
+    #[ignore]
+    fn write_ultra_hdr_fixture() {
+        std::fs::write(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/ultra_hdr.jpg"),
+            ultra_hdr_fixture(),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn the_ultra_hdr_fixture_holds_light_above_white() {
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/data/ultra_hdr.jpg"
+        ))
+        .unwrap();
+        let (stack, _) = crate::formats::open_layers_noted(&bytes, None).unwrap();
+        let l = stack.layers[0].light().expect("light");
+        let at = |x: usize| l.px[96 * 256 + x][1].to_f32();
+        assert!((at(40) - 0.5).abs() < 0.05, "left {}", at(40));
+        assert!((at(200) / 4.0 - 1.0).abs() < 0.2, "right {}", at(200));
+    }
+
     /// F-21: a picture with light saved as JPEG is an Ultra HDR JPEG that
     /// opens again with its light (within the map's precision); one with
     /// nothing above white is an ordinary JPEG.

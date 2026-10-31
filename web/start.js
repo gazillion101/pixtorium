@@ -10,6 +10,20 @@ const STALL_MS = 20000;
 const START_MS = 25000;
 const TRIED = 'pixtorium:tried-webgl';
 
+// UX-324: a half-float canvas (the editor asks for one on an HDR screen)
+// shows values above 1 brighter than white only with extended tone
+// mapping, which the drawing library does not ask for; a browser that does
+// not know it ignores it.
+if (typeof GPUCanvasContext !== 'undefined') {
+  const configure = GPUCanvasContext.prototype.configure;
+  GPUCanvasContext.prototype.configure = function (config) {
+    if (config && config.format === 'rgba16float' && !config.toneMapping) {
+      config = { ...config, toneMapping: { mode: 'extended' } };
+    }
+    return configure.call(this, config);
+  };
+}
+
 const status = document.getElementById('loading');
 const mb = (n) => (n / 1e6).toFixed(1);
 

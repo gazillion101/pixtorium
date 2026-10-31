@@ -12,13 +12,14 @@
 // `?driver` and answers on window.pixtorium (a snapshot lists the File menu,
 // clicking File shows its items, Escape closes it, a malformed call is a
 // rejected promise); and the editor starts on a GPU whose textures stop at
-// 4096 px and that has no WebGPU (W-21).
+// 4096 px and that has no WebGPU (W-21); and, in a Chrome with the software
+// WebGPU, an HDR screen's canvas holds light above white (UX-324).
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
-import { root, ONBOARDED, VIEW, findChrome, serve, decodePng, sleep, PAGE_SETUP, connect, openPage, started } from "./web_lib.mjs";
+import { root, ONBOARDED, VIEW, findChrome, serve, decodePng, sleep, PAGE_SETUP, connect, openPage, started, launchChrome } from "./web_lib.mjs";
 
 // A quiet app asks for a frame now and then (a blinking caret, a tooltip);
 // a loop asks for sixty a second. Far below the second, far above the first.
@@ -584,6 +585,136 @@ async function noWorkerCase(port, base) {
 const failures = [];
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failures.push(what); };
 
+// UX-324: the screen says it is HDR (the media query answers so), and
+// the canvas's configurations are recorded as the browser gets them.
+const HDR_SCREEN = (high) => `(() => {
+  const mm = window.matchMedia.bind(window);
+  window.matchMedia = (q) => /dynamic-range:\\s*high/.test(q)
+    ? { matches: ${high}, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+    : mm(q);
+  window.__canvasConfigs = [];
+  if (typeof GPUCanvasContext !== 'undefined') {
+    const c = GPUCanvasContext.prototype.configure;
+    GPUCanvasContext.prototype.configure = function (config) {
+      window.__canvasConfigs.push({ format: config.format, toneMapping: config.toneMapping ? config.toneMapping.mode : null });
+      window.__device = config.device;
+      return c.call(this, { ...config, usage: (config.usage ?? 0x10) | 0x01 });
+    };
+    const t = GPUCanvasContext.prototype.getCurrentTexture;
+    GPUCanvasContext.prototype.getCurrentTexture = function () {
+      return (window.__tex = t.call(this));
+    };
+    // window.__readCanvas(): the largest red value of the next frame drawn,
+    // copied before the browser shows it (a WebGPU canvas keeps nothing).
+    const submit = GPUQueue.prototype.submit;
+    const half = (h) => {
+      const e = (h >> 10) & 31, m = h & 1023, v = e === 0 ? m / 1024 * 2 ** -14 : e === 31 ? Infinity : (1 + m / 1024) * 2 ** (e - 15);
+      return h & 0x8000 ? -v : v;
+    };
+    let want = null;
+    window.__readCanvas = () => new Promise((ok) => { want = ok; });
+    GPUQueue.prototype.submit = function (...a) {
+      const r = submit.apply(this, a);
+      const tex = window.__tex, dev = window.__device, done = want;
+      if (done && tex && dev && dev.queue === this) {
+        want = null;
+        const half16 = tex.format === 'rgba16float';
+        const bpp = half16 ? 8 : 4, row = Math.ceil(tex.width * bpp / 256) * 256;
+        const buf = dev.createBuffer({ size: row * tex.height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+        const enc = dev.createCommandEncoder();
+        enc.copyTextureToBuffer({ texture: tex }, { buffer: buf, bytesPerRow: row }, [tex.width, tex.height]);
+        submit.call(this, [enc.finish()]);
+        buf.mapAsync(GPUMapMode.READ).then(() => {
+          const d = buf.getMappedRange();
+          let max = 0;
+          for (let y = 0; y < tex.height; y++) {
+            if (half16) {
+              const u = new Uint16Array(d, y * row, tex.width * 4);
+              for (let i = 0; i < u.length; i += 4) max = Math.max(max, half(u[i]));
+            } else {
+              const u = new Uint8Array(d, y * row, tex.width * 4);
+              for (let i = 0; i < u.length; i += 4) max = Math.max(max, u[i] / 255);
+            }
+          }
+          buf.unmap();
+          done(max);
+        });
+      }
+      return r;
+    };
+  }
+})();`;
+
+// UX-324: on an HDR screen the canvas is half-float with extended tone
+// mapping; on another screen, or with ?sdr, it is the ordinary one. In a
+// Chrome of its own whose WebGPU is the software one (the other cases
+// draw with WebGL).
+const WEBGPU_FLAGS = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-webgpu-adapter=swiftshader"];
+async function hdrCase(chrome, base) {
+  const { port, cleanup } = await launchChrome(chrome, VIEW, WEBGPU_FLAGS);
+  try {
+    // The GPU process's first adapter can come late; the editor would
+    // start with WebGL then.
+    const warm = await openPage(port, `${base}/`, []);
+    let adapter = false;
+    for (let i = 0; i < 20 && !adapter; i++) {
+      await sleep(500);
+      adapter = (await warm.run("navigator.gpu ? navigator.gpu.requestAdapter().then((a) => !!a) : false")).value === true;
+    }
+    await warm.close();
+    check(adapter, "UX-324: this Chrome has a WebGPU adapter (the software one)");
+    for (const [high, query, want] of [[true, "?driver", "hdr"], [false, "?driver", "sdr"], [true, "?sdr&driver", "sdr"]]) {
+      const what = `${high ? "an HDR screen" : "an ordinary screen"}${query.includes("sdr") ? " with ?sdr" : ""}`;
+      const page = await openPage(port, `${base}/app/${query}`, [PAGE_SETUP, HDR_SCREEN(high)]);
+      try {
+        const st = await started(page);
+        check(st.ok, `UX-324: on ${what} the app starts${st.ok ? "" : `: ${st.note}`}`);
+        await sleep(1000);
+        const configs = (await page.evaluate("window.__canvasConfigs")) ?? [];
+        const last = configs[configs.length - 1];
+        const ok = !!last && (want === "hdr"
+          ? last.format === "rgba16float" && last.toneMapping === "extended"
+          : last.format !== "rgba16float" && last.toneMapping === null);
+        check(ok, `UX-324: on ${what} the WebGPU canvas is ${want === "hdr" ? "half-float with extended tone mapping" : "the ordinary one"} (${last ? JSON.stringify(last) : "WebGPU was not used"})`);
+        if (!query.includes("sdr")) {
+          // An Ultra HDR JPEG (light 4 times white on its right half): the
+          // canvas gets values above 1 on an HDR screen, at most 1 on
+          // another.
+          for (let i = 0; i < 100; i++) {
+            if ((await page.evaluate("typeof window.pixtorium === 'object' && typeof window.pixtorium.snapshot === 'function'")) === true) break;
+            await sleep(100);
+          }
+          await page.run("window.pixtorium.key('Ctrl+O')");
+          await sleep(300);
+          await page.send("DOM.enable");
+          const doc = (await page.send("DOM.getDocument")).result;
+          const q = (await page.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#pixtorium-file" })).result;
+          await page.send("DOM.setFileInputFiles", { nodeId: q.nodeId, files: [path.join(root, "tests/data/ultra_hdr.jpg")] });
+          await page.evaluate("document.getElementById('pixtorium-file').dispatchEvent(new Event('change')), 1");
+          let tabs = [];
+          for (let i = 0; i < 40 && !tabs.length; i++) { await sleep(250); tabs = (await page.run("window.pixtorium.state()")).value?.tabs ?? []; }
+          check(tabs.length === 1, `UX-324: on ${what} the Ultra HDR picture opens (${JSON.stringify(tabs)})`);
+          await page.run("window.pixtorium.idle()");
+          const read = page.run("Promise.race([window.__readCanvas(), new Promise((ok) => setTimeout(() => ok(null), 5000))])");
+          // A frame: the pointer moves over the window.
+          for (let x = 300; x < 340; x += 10) {
+            await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: 300 });
+            await sleep(50);
+          }
+          const max = (await read).value;
+          const ok = typeof max === "number" && (want === "hdr" ? max > 1.5 : max <= 1);
+          check(ok, `UX-324: with an Ultra HDR picture open the canvas's brightest red is ${typeof max === "number" ? max.toFixed(2) : "not read"} (${want === "hdr" ? "above white: more than 1.5" : "at most 1"})`);
+        }
+        check(page.errors.length === 0, `UX-324: no errors logged on ${what}${page.errors.length ? `: ${page.errors.slice(0, 3).join(" | ").slice(0, 300)}` : ""}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await cleanup();
+  }
+}
+
 async function main() {
   const chrome = findChrome();
   if (!chrome) { console.log("SKIP: no Chrome or Chromium found (set CHROME)"); return 0; }
@@ -691,6 +822,7 @@ async function main() {
     ws.close();
 
     await driverCase(port, base);
+    await hdrCase(chrome, base);
     await a11yCase(port, base);
     await smallGpuCase(port, base);
     await keepCase(port, base);

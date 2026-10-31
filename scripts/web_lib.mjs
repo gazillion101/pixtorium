@@ -116,6 +116,11 @@ export const PAGE_SETUP = `window.__frames = 0;
       C.prototype[name] = function (...a) { window.__frames++; return real.apply(this, a); };
     }
   }
+  // With WebGPU a frame is a submit to the queue.
+  if (window.GPUQueue) {
+    const submit = GPUQueue.prototype.submit;
+    GPUQueue.prototype.submit = function (...a) { window.__frames++; return submit.apply(this, a); };
+  }
   try { localStorage.setItem('pixtorium:settings', '${ONBOARDED}'); } catch (e) {}`;
 
 // A DevTools connection to one page: send(method, params), evaluate(js)
@@ -177,14 +182,14 @@ export async function started(page, seconds = 60) {
 }
 
 // Starts headless Chrome (software GL, a profile of its own) at `view`'s
-// size; its DevTools port, and a cleanup that stops it.
-export async function launchChrome(chrome, view = VIEW) {
+// size, with `extra` flags; its DevTools port, and a cleanup that stops it.
+export async function launchChrome(chrome, view = VIEW, extra = []) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "pixtorium-chrome-"));
   const proc = spawn(chrome, [
     "--headless=new", "--no-sandbox", "--disable-gpu-sandbox", `--user-data-dir=${profile}`,
     "--remote-debugging-port=0", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
     "--ignore-gpu-blocklist", "--enable-webgl", "--no-first-run", "--disable-extensions",
-    `--window-size=${view.width},${view.height}`, "about:blank",
+    `--window-size=${view.width},${view.height}`, ...extra, "about:blank",
   ], { stdio: "ignore" });
   const cleanup = async () => {
     const exited = new Promise((ok) => proc.once("exit", ok));
