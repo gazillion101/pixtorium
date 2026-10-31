@@ -416,6 +416,8 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Sub(
                     n_("Restore"),
                     vec![
+                        Op("colorize_ai"),
+                        Sep,
                         Op("dust_and_scratches"),
                         Op("dust_cleaner"),
                         Op("scratch_removal"),

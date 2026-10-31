@@ -78,6 +78,7 @@ pub fn model_for(
         "upscale" => Some(&ai::UPSCALE),
         "lens_blur" => Some(&ai::DEPTH),
         "denoise" => Some(&ai::DENOISE),
+        "colorize_ai" => Some(&ai::COLORIZE),
         "beauty" | "reshape_face" => Some(&ai::FACES),
         _ => None,
     }

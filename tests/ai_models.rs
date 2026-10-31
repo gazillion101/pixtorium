@@ -826,3 +826,54 @@ fn a_model_that_does_not_see_is_told_the_pictures_in_words() {
         "the check finds the person again"
     );
 }
+
+/// OM-4: a black-and-white copy of the sample portrait and of the mountain
+/// lake are colored back: the face warm, the sky blue, the lightness the
+/// photo's own.
+#[test]
+fn colorize_puts_back_natural_color() {
+    if !have(&ai::COLORIZE) {
+        return;
+    }
+    use ai::colorize::{apply, colors, lab};
+    let load = |f: &str| {
+        let bytes = std::fs::read(format!("{}/assets/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        pixtorium::formats::load_bytes(&bytes, None).unwrap()
+    };
+    let gray = |img: &Image| {
+        let mut g = img.clone();
+        for p in &mut g.px {
+            let l = lab(*p)[0];
+            *p = ai::colorize::srgb([l, 0.0, 0.0]);
+        }
+        g
+    };
+    // The mean a and b of a box.
+    let mean_ab = |img: &Image, x0: usize, y0: usize, x1: usize, y1: usize| {
+        let (mut a, mut b, mut n) = (0f32, 0f32, 0f32);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let c = lab(img.px[y * img.w + x]);
+                a += c[1];
+                b += c[2];
+                n += 1.0;
+            }
+        }
+        (a / n, b / n)
+    };
+    let portrait = gray(&load("samples/portrait_1.jpg"));
+    let t = std::time::Instant::now();
+    let c = colors(&portrait).unwrap();
+    eprintln!("colors in {:?}", t.elapsed());
+    let out = apply(&portrait, &c, 1.0, 1.0);
+    let (a, b) = mean_ab(&out, 400, 650, 500, 750);
+    assert!(a > 4.0 && b > 6.0, "the face is warm: a {a}, b {b}");
+    // The lightness is the photo's own.
+    for i in (0..out.px.len()).step_by(997) {
+        assert!((lab(out.px[i])[0] - lab(portrait.px[i])[0]).abs() < 2.5);
+    }
+    let lake = gray(&load("sample.jpg"));
+    let out = apply(&lake, &colors(&lake).unwrap(), 1.0, 1.0);
+    let (_, b) = mean_ab(&out, lake.w / 4, 10, lake.w * 3 / 4, 60);
+    assert!(b < -4.0, "the sky is blue: b {b}");
+}

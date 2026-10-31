@@ -66,3 +66,26 @@ checksum. The web editor does not offer them unless a requirement says so.
   add and subtract as for the other Select commands. Agents: `select
   {shape: person_part, part: person|hair|skin|face_skin|body_skin|clothes|
   accessories}`. The web editor does not offer it.
+
+## Restoring photos
+
+- **OM-4 Filters › Restore › Colorize (AI)** (#528, `colorize_ai`): puts
+  natural color into a black-and-white photo with DDColor tiny (Alibaba
+  DAMO, Apache-2.0, trained on ImageNet; Qualcomm AI Hub's ONNX export,
+  pinned by version and checksum, 228 MB). The model sees the photo's
+  lightness at 256 × 256 and answers with the two color channels of CIELAB;
+  they are enlarged to the photo's size, their edges made to follow the
+  photo's own (a guided filter with the lightness as the guide, over about
+  one model pixel), and put on the photo's own lightness, so its detail and
+  tones stay its own (the lightness moves by less than 2.5 of 100). On a
+  gray copy of the sample portrait the face comes back warm and the top
+  red; on the mountain lake the sky comes back blue. **Strength** (0 to
+  100, default 100) is how far the colors go from the photo's own to the
+  model's (0 leaves the photo alone without running the model; less keeps
+  more of a color photo's colors); **Vividness** (0 to 200, default 100)
+  scales the model's colors. A selection is colored alone, the model seeing
+  the whole photo. No live preview (it runs on Apply, as Denoise does);
+  about a second on a laptop. One History step. The web editor does not
+  offer it. Found by search with "colorize", "black and white", "old
+  photo".
+

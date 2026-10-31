@@ -814,7 +814,7 @@ const PROXY_SIDE: usize = 2048;
 /// Does `op`'s panel show a live preview (UX-54): every operation except
 /// the slow, model-driven Enlarge and Denoise, which run on Apply (AE-8).
 pub(crate) fn previews(op: &Operation) -> bool {
-    !matches!(op.name, "upscale" | "denoise")
+    !matches!(op.name, "upscale" | "denoise" | "colorize_ai")
 }
 
 fn catalog_key(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> String {

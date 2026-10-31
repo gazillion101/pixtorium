@@ -925,6 +925,7 @@ pub fn suits_a_look(op: &Operation) -> bool {
                 | "lens_distortion"
                 | "lens_blur"
                 | "denoise"
+                | "colorize_ai"
         )
 }
 

@@ -471,6 +471,43 @@ fn denoise_ai_is_found_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-4: Filters › Restore › Colorize (AI) is found by its name and by
+/// what people type, has its two sliders, and asks for its model when it
+/// is missing, applying nothing.
+#[test]
+fn colorize_ai_is_in_restore_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Filters", &["Restore"]);
+    r.h.run_steps(3);
+    r.h.get_by_label("Colorize (AI)…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Colorize (AI)")
+    );
+    for typed in [
+        "colorize old photo",
+        "colourise",
+        "colorize black and white",
+    ] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Colorize (AI)"),
+            "found by {typed:?}"
+        );
+    }
+    for slider in ["Strength", "Vividness"] {
+        assert!(r.h.query_all_by_label(slider).count() > 0, "{slider}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().model_offered_for_test(), Some("DDColor (tiny)"));
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// BE-4 to BE-7: Filters › Face & skin lists Beauty… and Reshape face…,
 /// each opens its panel, the search finds them by what people type, and
 /// each asks for the face finder when it is missing, applying nothing.

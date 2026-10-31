@@ -39,6 +39,7 @@ pub fn filter_ops() -> FilterTree {
                         | "red_eye"
                         | "lens_blur"
                         | "denoise"
+                        | "colorize_ai"
                         | "beauty"
                         | "reshape_face"
                 )

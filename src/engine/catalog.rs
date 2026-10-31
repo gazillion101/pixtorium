@@ -978,6 +978,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "lens_blur",
     "remove_object",
     "denoise",
+    "colorize_ai",
     "beauty",
     "reshape_face",
 ];
@@ -3507,7 +3508,7 @@ mod tests {
             // These run downloaded models (tests/ai_models.rs).
             if matches!(
                 op.name,
-                "upscale" | "lens_blur" | "denoise" | "beauty" | "reshape_face"
+                "upscale" | "lens_blur" | "denoise" | "colorize_ai" | "beauty" | "reshape_face"
             ) {
                 continue;
             }

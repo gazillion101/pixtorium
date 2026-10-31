@@ -95,6 +95,7 @@ fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
             || matches!(
                 op.name,
                 "denoise"
+                    | "colorize_ai"
                     | "upscale"
                     | "remove_object"
                     | "heal"

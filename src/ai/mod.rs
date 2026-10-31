@@ -219,8 +219,33 @@ pub const PARTS: ModelSpec = ModelSpec {
 
 pub mod parts;
 
-pub const ALL: [&ModelSpec; 10] = [
+/// OM-4: DDColor tiny (Alibaba DAMO, Apache-2.0, trained on ImageNet),
+/// Qualcomm AI Hub's ONNX export at 256 x 256.
+pub const COLORIZE: ModelSpec = ModelSpec {
+    id: "ddcolor",
+    title: "DDColor (tiny)",
+    purpose: crate::i18n::n_("Puts natural color into black-and-white photos."),
+    files: &[
+        ModelFile {
+            name: "ddcolor.onnx",
+            url: DDCOLOR_ZIP,
+            sha256: "310d0c66a38cd8cfd7d9d93fdb5500fef79d584fe59e25a417aea5915a6b3733",
+        },
+        ModelFile {
+            name: "ddcolor.data",
+            url: DDCOLOR_ZIP,
+            sha256: "5b65cb3eab9fa4ae9ecacd539b148fa51157655732022913b1cf47346f93940c",
+        },
+    ],
+    megabytes: 228,
+};
+const DDCOLOR_ZIP: &str = "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/ddcolor/releases/v0.65.0/ddcolor-onnx-float.zip";
+
+pub mod colorize;
+
+pub const ALL: [&ModelSpec; 11] = [
     &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION, &PARTS,
+    &COLORIZE,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

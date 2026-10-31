@@ -36,7 +36,35 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
 | YuNet (2023mar), face finder | opencv/face_detection_yunet (OpenCV's own) | MIT | MIT (OpenCV Zoo: every file in the model's folder) | WIDER Face; terms not stated | 233 KB. |
 | MediaPipe face landmarks (Face Landmarker v1, float16), face finder | naklitechie/face-landmarks-onnx | Apache-2.0 | Apache-2.0 (Google's model card; the conversion keeps it) | not stated (Google's own) | An ONNX conversion by a third party, format only. Checked 2026-10-31: the bundle it names is Google's (same SHA-256), and on the two sample portraits its 478 points match Google's TFLite file within 0.0003 pixels. |
 | Qwen3-VL 4B Instruct (assistant, AS-103) and its image projector | Qwen/Qwen3-VL-4B-Instruct-GGUF (Qwen's own conversion) | Apache-2.0 (Alibaba Qwen) | Apache-2.0 on the repository's card | not stated (Qwen's own); unverified | 3 GB (Q4_K_M and the projector at Q8_0). |
+| DDColor tiny (OM-4) | Qualcomm AI Hub export (qai-hub-models v0.65.0), of piddnad/ddcolor_paper_tiny | Apache-2.0 | Apache-2.0 (the authors' and Qualcomm's cards) | ImageNet (tolerated, see the training-data rule below) | 228 MB; input 256 × 256. |
 | Gemma 4 E4B (the earlier built-in model, still run where downloaded, AS-103) and its image projector | ggml-org/gemma-4-E4B-it-GGUF | Apache-2.0 | Apache-2.0 on the Google and the ggml-org cards | n/a | Accepted by the owner. |
+
+## The training-data rule (owner, 2026-10-31)
+
+- **ML-4** A model trained mainly on datasets whose terms say
+  non-commercial or research-only (P3M-10k, AM-2k, Distinctions-646,
+  BG-20k, FFHQ, AVA, CelebAMask-HQ, ADE20K, WikiArt and the like) is not
+  offered, whatever its weights' license. Ubiquitous backbone-style
+  research sets (ImageNet, Places) are tolerated. A model held back only by
+  its training data may be retrained by us on commercially clean data
+  (owner: "we can train those models ourselves"); `training-data.md` lists
+  the corpora that allow it. Held back so far: BiRefNet-matting (#530).
+- **ML-5 The owner's rulings on the audit of 2026-10-31** (every model the
+  app downloads or may, checked against ML-4):
+  - SA-1B (SAM 2.1, and Depth Anything V2's pseudo-labels) is tolerated
+    like ImageNet: Meta releases SAM's weights for commercial use and every
+    SAM is trained on it.
+  - BiRefNet lite (Remove background, Select subject; trained on DIS5K and
+    P3M-10k, both non-commercial) stays as a known exception until our own
+    matting model (#530) replaces it.
+  - A main training set with no license stated (PP-OCR's, LOL, ExpandNet's,
+    Restormer's, RESIDE, UHDM, DocRes's) does not block a model.
+  - DIV2K (academic only) as a minority of the data (Real-ESRGAN x4v3 and
+    x2plus, FBCNN) does not block; those are retrained on CC0 photos early.
+  - Blocked: YuNet (WIDER FACE is CC BY-NC-ND; to be replaced by
+    MediaPipe's BlazeFace), TEED (BIPED), DCT-Net (FFHQ), the AdaIN and
+    EFDM style sets (WikiArt), Depth Anything 3 (CO3D, Map-free): those
+    tasks are trained by us or done otherwise.
 
 ## Findings for the owner
 

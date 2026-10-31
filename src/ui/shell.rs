@@ -404,6 +404,10 @@ impl Entry {
                 "reduce_noise" => nc_("search words", "denoise noise grain"),
                 "reduce_color_noise" => nc_("search words", "chroma blotches blotchy"),
                 "denoise" => nc_("search words", "noisy grain high iso night ai"),
+                "colorize_ai" => nc_(
+                    "search words",
+                    "colorize old colourise colorise restore color ai",
+                ),
                 "motion_blur" => nc_("search words", "motion movement panning speed moving"),
                 "black_and_white" => nc_(
                     "search words",

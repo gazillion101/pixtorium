@@ -184,6 +184,18 @@ pub const OPERATIONS: &[Operation] = &[
         reach: Reach::Pixels,
         params: &[int("strength", 0, 100, 75, "Strength, %")],
     },
+    // OM-4: color for a black-and-white photo (on-device-models.md).
+    Operation {
+        name: "colorize_ai",
+        title: "Colorize (AI)",
+        group: "filters",
+        description: "Puts natural color into a black-and-white photo with an on-device model that knows what skin, sky, grass and the like look like; the photo's lightness, and so its detail, stays its own. Strength: how much of the model's color replaces the photo's own (on a color photo, less keeps more of its colors); Vividness: how saturated the model's colors are. A selection is colored alone.",
+        reach: Reach::Pixels,
+        params: &[
+            int("strength", 0, 100, 100, "Strength, %"),
+            int("vividness", 0, 200, 100, "Vividness, %"),
+        ],
+    },
     // BE-4, BE-6: portrait retouches that find the face (beauty.md).
     Operation {
         name: "beauty",
@@ -852,6 +864,32 @@ fn denoise_of(_: &Image, _: Rect, _: f32) -> Result<Image, String> {
     ))
 }
 
+/// OM-4: the model's colors for the whole picture (for context), put on
+/// the selection's area.
+#[cfg(not(target_arch = "wasm32"))]
+fn colorize_of(src: &Image, roi: Rect, strength: f32, vividness: f32) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    let colors = crate::ai::colorize::colors(src)?;
+    let colored = crate::ai::colorize::apply(src, &colors, strength, vividness);
+    let mut out = src.clone();
+    for y in roi.y..roi.y + roi.h {
+        let row = y * src.w;
+        out.px[row + roi.x..row + roi.x + roi.w]
+            .copy_from_slice(&colored.px[row + roi.x..row + roi.x + roi.w]);
+    }
+    Ok(out)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn colorize_of(_: &Image, _: Rect, _: f32, _: f32) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Colorize (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 /// BE-1, BE-3: the faces in `src` (found once per picture).
 #[cfg(not(target_arch = "wasm32"))]
 fn faces_of(src: &Image) -> Result<Vec<face::Face>, String> {
@@ -932,6 +970,9 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 f("protect")? / 100.0,
             ),
             "denoise" => denoise_of(src, roi, f("strength")? / 100.0)?,
+            "colorize_ai" => {
+                colorize_of(src, roi, f("strength")? / 100.0, f("vividness")? / 100.0)?
+            }
             "beauty" => {
                 let k = f("strength")? / 100.0;
                 let b = face::Beauty {

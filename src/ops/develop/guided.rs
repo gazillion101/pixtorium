@@ -159,6 +159,33 @@ fn coefficients(p: &[f32], w: usize, h: usize, r: usize, eps: f32) -> (Vec<f32>,
     (box_mean(&a, w, h, r), box_mean(&b, w, h, r))
 }
 
+/// The guided filter of `p` guided by one plane `guide` (He et al., §3):
+/// `p` smoothed where the guide is flat, its edges where the guide's are.
+pub fn guided_gray(guide: &[f32], p: &[f32], w: usize, h: usize, r: usize, eps: f32) -> Vec<f32> {
+    use super::color::par_each;
+    let n = p.len();
+    let prod = |a: &[f32], b: &[f32]| -> Vec<f32> {
+        let mut o = vec![0f32; n];
+        par_each(&mut o, |i, v| *v = a[i] * b[i]);
+        o
+    };
+    let mean_i = box_mean(guide, w, h, r);
+    let mean_p = box_mean(p, w, h, r);
+    let corr_ii = box_mean(&prod(guide, guide), w, h, r);
+    let corr_ip = box_mean(&prod(guide, p), w, h, r);
+    let mut a = vec![0f32; n];
+    par_each(&mut a, |i, v| {
+        let var = corr_ii[i] - mean_i[i] * mean_i[i];
+        *v = (corr_ip[i] - mean_i[i] * mean_p[i]) / (var + eps);
+    });
+    let mut b = vec![0f32; n];
+    par_each(&mut b, |i, v| *v = mean_p[i] - a[i] * mean_i[i]);
+    let (ma, mb) = (box_mean(&a, w, h, r), box_mean(&b, w, h, r));
+    let mut q = vec![0f32; n];
+    par_each(&mut q, |i, v| *v = ma[i] * guide[i] + mb[i]);
+    q
+}
+
 /// The guided filter of `p` guided by a color image (He et al., §3.5):
 /// `p`'s edges follow the guide's color edges. `guide` is three planes
 /// (0..1), `p` one.
