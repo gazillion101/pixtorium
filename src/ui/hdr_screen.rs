@@ -4,6 +4,7 @@
 //! brighter on the screen; elsewhere the ordinary texture shows it at white.
 
 use super::doc::Doc;
+use eframe::egui;
 use std::collections::HashMap;
 
 /// When a picture's texture was made: its revision, HDR view, reduction,
