@@ -531,10 +531,15 @@ never looking at what it had done:
   reworded). `scripts/assistant_bench.py` runs a fixed list of plain
   requests (warmer, cooler, brighter, darker, contrast, black and white,
   sharpen, rotate, flip, square crop, border, old film, colors pop, and a
-  question that must change nothing) on a fresh scratch app each, a chosen
+  question that must change nothing; and, for the finding models of
+  AS-99, darker hair and a brighter face on the portrait and removing the
+  person on the left of the campfire) on a fresh scratch app each, a chosen
   number of times, checks what was called and what the picture became,
   keeps the result per model, and says what got better or worse since the
   last run. On demand only (it needs Ollama and minutes), never in the gate.
+  `BENCH_PROVIDER=custom BENCH_URL=…` measures a llama-server started by
+  hand, so a model can be compared without installing it in Ollama, and
+  `PIXTORIUM_DATA` names where the finding models are.
 
 - **AS-72 A misplaced parameter says whose it is.** When a call gives an
   operation a parameter it does not have, the error also says if that name
@@ -639,17 +644,18 @@ never looking at what it had done:
 
 - **AS-81 The built-in model's hardware is checked before the download, and
   the benchmark has a floor.** The Assistant panel, where it offers
-  the 5 GB download of the built-in model, first looks at this computer:
+  the 3 GB download of the built-in model, first looks at this computer:
   with less than 12 GB of memory it says so ("This computer has 8 GB of
-  memory; the built-in model needs about 8 GB free to run well, so it will
+  memory; the built-in model needs about 6 GB free to run well, so it will
   be slow here. Use Ollama on a stronger computer, or your own key with a
   hosted model, under Settings."), and with fewer than 4 processor cores
   that replies will take minutes. The download stays available: the choice
   is the person's. Where the memory cannot be read nothing is said. The
-  threshold (12 GB) is ours: the model's weights take about 5 GB and the
+  threshold (12 GB) is ours: the model's weights and context take about 4 GB and the
   rest of the editor a few more, and an 8 GB laptop swaps. The release
-  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=37` (the
-  floor is the best full run so far, 37 of 42, on the default model) on a
+  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=36` (the
+  floor is the best full run of the 21 cases of AS-71 and AS-99, 36 of 42,
+  by the built-in model of AS-103) on a
   machine whose window is not throttled, and the script exits non-zero
   below the floor, so a prompt change that lost ground does not ship.
 
@@ -790,3 +796,75 @@ never looking at what it had done:
   `lesson` without a lesson asks which; points missing say how many and
   of what form; a selection of a few pixels gives their number (not
   "0.0% of the image"). Found by the headless stress test of 0.2.1.
+
+## Eyes on this computer (#539, owner, 2026-10-31)
+
+The assistant finds and sees things the same way whichever model answers:
+built in, Ollama, a server, or a hosted model with the person's key. The
+finding is done on this computer by Florence-2 and SAM 2.1 (OM-1, OM-2) and
+the person parts model (OM-3), together "the finding models" (about 1 GB);
+the model that answers only decides what to do with what they found. No
+choice of model turns them off, and none needs them.
+
+- **AS-99 Things named in words are found by the finding models.** When
+  Florence-2 and SAM 2.1 are downloaded, the system prompt tells every
+  model to select a thing the person names with `select {shape: words,
+  words}` in the person's own words, translated to English when they wrote
+  in another language ("the man on the left", "the red car"); words of
+  place are resolved by the editor (OM-2), never by the model. Hair, skin,
+  clothes and accessories of people are `select {shape: person_part,
+  part}` when the person parts model is downloaded too. `find {words}`
+  answers with the boxes without selecting, and `describe` with a caption.
+  When the words find nothing, or the selection shows the wrong thing,
+  the model falls back to the ruler (AS-10, AS-11). Without the finding
+  models, `find` and `describe` are not offered and the prompt keeps the
+  ruler's recipe alone, as before. The steps in the transcript and the
+  record in History are the same either way.
+- **AS-100 The finding models are offered in the Assistant panel.** On the
+  desktop, while Florence-2 or SAM 2.1 is missing, the panel shows, for
+  every model choice, one line under the model's own: "Find things by name
+  on this computer: about 1 GB, once." with a Download button; the download
+  takes all three finding models, with the progress and Cancel of the
+  built-in model's download, and errors in words (AS-96). Once they are
+  there the line is gone. The browser does not show it (it has no
+  on-device models).
+- **AS-101 A model that does not take pictures gets them in words.** A
+  picture a tool returns (view_image, a selection showing itself, the check
+  of AS-20) goes to a model as a picture. When the provider refuses a
+  request because it carries a picture (its error names images, vision or
+  multimodal input: a text-only model in Ollama, on a server or a hosted
+  one), the model is taken to be one that does not see for the rest of the
+  conversation: the request is sent again with every picture replaced by
+  words, and the transcript says once "This model does not take pictures:
+  the finding models describe them to it." The words are Florence-2's:
+  for view_image, a detailed caption of the picture and the things in it
+  with their boxes in image pixels (describe with objects); for a
+  selection, a detailed caption of what lies inside its bounds (not
+  dimmed), with the bounds; for a check, a detailed caption of the area
+  shown. Without the finding models the picture is replaced by "[This
+  model cannot see the picture, and the finding models are not
+  downloaded.]", so the model can say so instead of guessing. The browser
+  has no finding models: there the transcript says "This model does not
+  take pictures, so it works without seeing them."
+- **AS-102 A removal is checked by finding the thing again.** When the
+  thing removed (AS-3) was selected by words, the check of AS-20 also asks
+  Florence-2 for those words again and says what it found inside the
+  changed area ("Still found there: person [x, y, w, h]" or "Not found
+  there any more."), for every model, so a model that sees and one that
+  does not judge the removal by the same measure.
+- **AS-103 The built-in model is Qwen3-VL 4B.** Measured with the
+  benchmark (AS-71, two runs of its 21 cases, each model in the same
+  llama-server, with the finding models there, 2026-10-31): Qwen3-VL 4B
+  Instruct (Alibaba, Apache-2.0, Qwen's own GGUF at 4 bits with its
+  picture part at 8, about 3 GB) passed 36 of 42, Qwen3-4B Instruct 2507
+  (text only, so it had the pictures in words, AS-101) 33, and Gemma 4 E4B,
+  the built-in model until now (5 GB), 30, with stray `open_image` calls.
+  Qwen3-VL sees pictures, so it needs no words for them, and passed all
+  six cases of things named in words. A computer where Gemma 4 E4B was
+  downloaded and Qwen3-VL is not keeps running Gemma (nothing is taken
+  away without a word), and the panel says under its state "Qwen3-VL 4B
+  is the built-in model now: it answers better and is smaller (3 GB).
+  Once it is downloaded, Gemma 4 E4B is removed." with the Download
+  button; when the download is done Gemma's files are deleted. Automatic
+  still prefers Ollama's Gemma when Ollama runs here: that is a model the
+  person installed themselves.

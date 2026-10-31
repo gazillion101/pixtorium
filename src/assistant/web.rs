@@ -419,9 +419,12 @@ pub async fn run(
     };
     let can_generate = pictures.is_some() && !guided;
     let r = rpc(send, 1, "tools/list", json!({})).await?;
-    let tools = model_tools(&parse_tools(&r), can_generate);
+    let tools = model_tools(&parse_tools(&r), can_generate, super::Eyes::default());
     if history.is_empty() {
-        history.push(Turn::System(system_prompt(can_generate)));
+        history.push(Turn::System(system_prompt(
+            can_generate,
+            super::Eyes::default(),
+        )));
     }
     let state = rpc(
         send,
@@ -462,7 +465,25 @@ pub async fn run(
         if repeats.gave_up() {
             return Err(super::REPEATING.into());
         }
-        let reply = model.chat(history, &tools).await?;
+        // AS-101: in the browser there are no finding models to describe
+        // a picture, so a model that refuses pictures is told it cannot
+        // see them.
+        if super::eyes::is_blind(history) {
+            super::eyes::in_words(history, &mut |_, _, _| super::eyes::NO_EYES.into());
+        }
+        let reply = match model.chat(history, &tools).await {
+            Ok(r) => r,
+            Err(e)
+                if !super::eyes::is_blind(history)
+                    && super::eyes::has_pictures(history)
+                    && super::eyes::refuses_pictures(&e) =>
+            {
+                report(Step::Said(super::eyes::NOT_SEEING_WEB.into()));
+                super::eyes::in_words(history, &mut |_, _, _| super::eyes::NO_EYES.into());
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         history.push(Turn::Assistant(reply.clone()));
         if reply.calls.is_empty() {
             if !nudged

@@ -734,3 +734,95 @@ fn person_parts_select_hair_skin_and_clothes() {
     let e = part_mask(&lawn, Part::Hair).unwrap_err();
     assert!(e.contains("No hair found"), "{e}");
 }
+
+/// AS-101, AS-102: a model that does not take pictures is told them in
+/// words by the finding models (the picture with its things and boxes, the
+/// selection's area in a caption), and the removal of a thing selected by
+/// words is checked by finding it again.
+#[test]
+fn a_model_that_does_not_see_is_told_the_pictures_in_words() {
+    if !have(&ai::VISION) || !have(&ai::OBJECTS) || !have(&ai::INPAINT) {
+        return;
+    }
+    use pixtorium::assistant::eyes::{IN_WORDS, has_pictures};
+    use pixtorium::assistant::provider::{Provider, Reply, ToolCall, ToolDef, Turn};
+    use serde_json::json;
+    struct TextOnly {
+        replies: Vec<Reply>,
+        last: Vec<Turn>,
+    }
+    impl Provider for TextOnly {
+        fn chat(&mut self, turns: &[Turn], _: &[ToolDef]) -> Result<Reply, String> {
+            if has_pictures(turns) {
+                return Err("500: image input is not supported".into());
+            }
+            self.last = turns.to_vec();
+            Ok(if self.replies.is_empty() {
+                Reply {
+                    text: "Removed.".into(),
+                    calls: vec![],
+                }
+            } else {
+                self.replies.remove(0)
+            })
+        }
+        fn describe(&self) -> String {
+            "text only".into()
+        }
+    }
+    let call = |name: &str, arguments: serde_json::Value| Reply {
+        text: String::new(),
+        calls: vec![ToolCall {
+            id: format!("id-{name}"),
+            name: name.into(),
+            arguments,
+        }],
+    };
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/campfire.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let fire = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let mut session = pixtorium::engine::Session::default();
+    session.add(pixtorium::engine::Document::new(fire, None));
+    let mut model = TextOnly {
+        replies: vec![
+            call("view_image", json!({"max_size": 800})),
+            call(
+                "select",
+                json!({"shape": "words", "words": "the person on the left"}),
+            ),
+            call("apply", json!({"operation": "remove_object"})),
+        ],
+        last: vec![],
+    };
+    let mut history = Vec::new();
+    let mut mcp = |body: &str| pixtorium::mcp::handle(&mut session, body);
+    pixtorium::assistant::run(
+        &mut model,
+        &mut history,
+        "remove the person on the left",
+        &mut mcp,
+        &mut |_| {},
+        &std::sync::atomic::AtomicBool::new(false),
+    )
+    .unwrap();
+    let words: Vec<&String> = model
+        .last
+        .iter()
+        .filter_map(|t| match t {
+            Turn::User(u) if u.contains(IN_WORDS) => Some(u),
+            _ => None,
+        })
+        .collect();
+    eprintln!("{words:#?}");
+    assert!(words.len() >= 3, "the view, the selection, the check");
+    let view = words[0].to_lowercase();
+    assert!(view.contains("people") && view.contains("man ["), "{view}");
+    assert!(words[1].contains("The selected area"), "{}", words[1]);
+    assert!(
+        words.iter().any(|w| w.contains("Finding it again")),
+        "the check finds the person again"
+    );
+}

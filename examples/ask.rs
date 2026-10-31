@@ -11,7 +11,7 @@ fn main() {
     let img = pixtorium::formats::load(std::path::Path::new(&a[1])).expect("load");
     let mut session = Session::default();
     session.add(Document::new(img, Some(a[1].clone().into())));
-    // "local": the built-in model (llama-server + Gemma 4 E4B).
+    // "local": the built-in model (llama-server + Qwen3-VL 4B).
     let mut model: Box<dyn Provider> = match a.get(4).map(String::as_str) {
         Some("local") => Box::new(Builtin),
         m => Box::new(OpenAiCompatible {

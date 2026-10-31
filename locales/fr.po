@@ -137,7 +137,7 @@ msgstr "{title} n’est pas encore téléchargé ({mb} Mo). {purpose_en} La fen�
 msgid "click on the object"
 msgstr "cliquez sur l’objet"
 
-#: src/ai/mod.rs:514
+#: src/ai/mod.rs:522
 msgid "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
 msgstr "{w} x {h} est trop grand pour être agrandi 4 fois ; recadrez-le ou réduisez-le d’abord"
 
@@ -176,6 +176,14 @@ msgstr ""
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
 msgstr "Le fournisseur n’indique aucun modèle pour cette clé."
+
+#: src/assistant/eyes.rs:52
+msgid "This model does not take pictures: the finding models describe them to it."
+msgstr ""
+
+#: src/assistant/eyes.rs:56
+msgid "This model does not take pictures, so it works without seeing them."
+msgstr ""
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:223
 msgid "Generative fill"
@@ -218,201 +226,201 @@ msgstr "Portrait"
 msgid "Wide"
 msgstr "Large"
 
-#: src/assistant/local.rs:93
+#: src/assistant/local.rs:156
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr "Prêt sur cet ordinateur ; il démarre quand vous le demandez (quelques secondes la première fois)"
 
-#: src/assistant/local.rs:96
+#: src/assistant/local.rs:159
 msgid "Starting the model…"
 msgstr "Démarrage du modèle…"
 
-#: src/assistant/local.rs:97
+#: src/assistant/local.rs:160
 msgid "Running on this computer"
 msgstr "Fonctionne sur cet ordinateur"
 
-#: src/assistant/local.rs:330
+#: src/assistant/local.rs:395
 msgid "Download canceled."
 msgstr "Téléchargement annulé."
 
-#: src/assistant/local.rs:824
-msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
-msgstr "Cet ordinateur dispose de {gb} Go de mémoire ; {model} nécessite environ 8 Go libres pour bien fonctionner, il sera donc lent ici."
+#: src/assistant/local.rs:891
+msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
+msgstr ""
 
-#: src/assistant/local.rs:831
+#: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "Avec {n} cœur de processeur, les réponses prendront des minutes."
 msgstr[1] "Avec {n} cœurs de processeur, les réponses prendront des minutes."
 
-#: src/assistant/local.rs:840
+#: src/assistant/local.rs:907
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "Utilisez Ollama sur un ordinateur plus puissant, ou votre propre clé avec un modèle hébergé, dans les Réglages."
 
-#: src/assistant/mod.rs:157
+#: src/assistant/mod.rs:159
 msgid "Runs on this computer: your words and pictures stay here."
 msgstr "Fonctionne sur cet ordinateur : vos mots et vos images y restent."
 
-#: src/assistant/mod.rs:162
+#: src/assistant/mod.rs:164
 msgid "Uses the server you entered: your words and a small preview of the picture go there."
 msgstr "Utilise le serveur que vous avez saisi : vos mots et un petit aperçu de l’image y sont envoyés."
 
-#: src/assistant/mod.rs:171
+#: src/assistant/mod.rs:173
 msgid "Paste an {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "Collez ci-dessous une clé {name} pour l’utiliser ; rien n’est envoyé d’ici là. Avec une clé, vos mots et un petit aperçu de l’image sont envoyés à ce service."
 
-#: src/assistant/mod.rs:177
+#: src/assistant/mod.rs:179
 msgid "Paste a {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "Collez ci-dessous une clé {name} pour l’utiliser ; rien n’est envoyé d’ici là. Avec une clé, vos mots et un petit aperçu de l’image sont envoyés à ce service."
 
-#: src/assistant/mod.rs:184
+#: src/assistant/mod.rs:186
 msgid "Uses {name} with your key: your words and a small preview of the picture go to them."
 msgstr "Utilise {name} avec votre clé : vos mots et un petit aperçu de l’image y sont envoyés."
 
-#: src/assistant/mod.rs:189
+#: src/assistant/mod.rs:191
 msgid "Choose where the assistant's model runs."
 msgstr "Choisissez où fonctionne le modèle de l’assistant."
 
-#: src/assistant/mod.rs:197
+#: src/assistant/mod.rs:199
 msgid "Guide me: on"
 msgstr "Guidez-moi : activé"
 
-#: src/assistant/mod.rs:199
+#: src/assistant/mod.rs:201
 msgid "Guide me"
 msgstr "Guidez-moi"
 
-#: src/assistant/mod.rs:204
+#: src/assistant/mod.rs:206
 msgid "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me."
 msgstr "Envoie ce que vous avez saisi (ou appuyez sur Entrée) à l’assistant. Il effectue la modification pour vous, avec les mêmes outils que vous ; chaque étape figure dans l’Historique et peut être annulée. Pour qu’on vous montre comment faire, activez Guidez-moi."
 
-#: src/assistant/mod.rs:208
+#: src/assistant/mod.rs:210
 msgid "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you."
 msgstr "Montrez-moi comment : chaque étape s’ouvre dans son panneau avec un aperçu, que vous ajustez et appliquez, et l’assistant l’explique. Rien n’est appliqué à votre place."
 
-#: src/assistant/mod.rs:213
+#: src/assistant/mod.rs:215
 msgid "Guide me is on: ask, and each step opens for you to adjust and apply"
 msgstr "Guidez-moi est activé : posez votre demande, et chaque étape s’ouvre pour que vous l’ajustiez et l’appliquiez"
 
-#: src/assistant/mod.rs:364
+#: src/assistant/mod.rs:391
 msgid "Applying {title}"
 msgstr "Application de {title}"
 
-#: src/assistant/mod.rs:369
+#: src/assistant/mod.rs:396
 msgid "Applying an operation"
 msgstr "Application d’une opération"
 
-#: src/assistant/mod.rs:371
+#: src/assistant/mod.rs:398
 msgid "Clearing the selection"
 msgstr "Suppression de la sélection"
 
-#: src/assistant/mod.rs:372
+#: src/assistant/mod.rs:399
 msgid "Selecting everything"
 msgstr "Sélection de tout"
 
-#: src/assistant/mod.rs:373
+#: src/assistant/mod.rs:400
 msgid "Inverting the selection"
 msgstr "Inversion de la sélection"
 
-#: src/assistant/mod.rs:374
+#: src/assistant/mod.rs:401
 msgid "Finding the subject"
 msgstr "Recherche du sujet"
 
-#: src/assistant/mod.rs:375
+#: src/assistant/mod.rs:402
 msgid "Finding the {part}"
 msgstr ""
 
-#: src/assistant/mod.rs:381 src/assistant/mod.rs:396
+#: src/assistant/mod.rs:408 src/assistant/mod.rs:423
 msgid "Finding {words}"
 msgstr ""
 
-#: src/assistant/mod.rs:388
+#: src/assistant/mod.rs:415
 msgid "Finding the object"
 msgstr "Recherche de l’objet"
 
-#: src/assistant/mod.rs:390
+#: src/assistant/mod.rs:417
 msgid "Selecting similar colors"
 msgstr "Sélection de couleurs similaires"
 
-#: src/assistant/mod.rs:391
+#: src/assistant/mod.rs:418
 msgid "Refining the selection's edge"
 msgstr "Affinage des bords de la sélection"
 
-#: src/assistant/mod.rs:392
+#: src/assistant/mod.rs:419
 msgid "Selecting"
 msgstr "Sélection"
 
-#: src/assistant/mod.rs:393
+#: src/assistant/mod.rs:420
 msgid "Selecting a {shape}"
 msgstr "Sélection : {shape}"
 
-#: src/assistant/mod.rs:398 src/assistant/mod.rs:400
+#: src/assistant/mod.rs:425 src/assistant/mod.rs:427
 msgid "Looking at the picture"
 msgstr "Observation de l’image"
 
-#: src/assistant/mod.rs:399
+#: src/assistant/mod.rs:426
 msgid "Looking closer"
 msgstr "Observation de plus près"
 
-#: src/assistant/mod.rs:401
+#: src/assistant/mod.rs:428
 msgid "Checking the result"
 msgstr "Vérification du résultat"
 
-#: src/assistant/mod.rs:409
+#: src/assistant/mod.rs:436
 msgid "Generating"
 msgstr "Génération"
 
-#: src/assistant/mod.rs:411
+#: src/assistant/mod.rs:438
 msgid "Generating: {prompt}"
 msgstr "Génération : {prompt}"
 
-#: src/assistant/mod.rs:415
+#: src/assistant/mod.rs:442
 msgid "Applying the look {name}"
 msgstr "Application du style {name}"
 
-#: src/assistant/mod.rs:417
+#: src/assistant/mod.rs:444
 msgid "Layers: {action}"
 msgstr "Calques : {action}"
 
-#: src/assistant/mod.rs:422
+#: src/assistant/mod.rs:449
 msgid "Looking at the layers"
 msgstr "Observation des calques"
 
-#: src/assistant/mod.rs:423
+#: src/assistant/mod.rs:450
 msgid "Undoing"
 msgstr "Annulation"
 
-#: src/assistant/mod.rs:424
+#: src/assistant/mod.rs:451
 msgid "Redoing"
 msgstr "Rétablissement"
 
-#: src/assistant/mod.rs:425
+#: src/assistant/mod.rs:452
 msgid "Measuring the picture"
 msgstr "Mesure de l’image"
 
-#: src/assistant/mod.rs:426
+#: src/assistant/mod.rs:453
 msgid "Checking a color"
 msgstr "Vérification d’une couleur"
 
-#: src/assistant/mod.rs:427
+#: src/assistant/mod.rs:454
 msgid "Looking up the operations"
 msgstr "Recherche des opérations"
 
-#: src/assistant/mod.rs:428
+#: src/assistant/mod.rs:455
 msgid "Looking at the open pictures"
 msgstr "Observation des images ouvertes"
 
-#: src/assistant/mod.rs:429
+#: src/assistant/mod.rs:456
 msgid "Opening {title} for you"
 msgstr "Ouverture de {title} pour vous"
 
-#: src/assistant/mod.rs:434
+#: src/assistant/mod.rs:461
 msgid "Opening a panel for you"
 msgstr "Ouverture d’un panneau pour vous"
 
-#: src/assistant/mod.rs:845
+#: src/assistant/mod.rs:872
 msgid "That didn't work; trying another way."
 msgstr "Cela n’a pas fonctionné ; essai d’une autre méthode."
 
-#: src/assistant/mod.rs:1124 src/assistant/web.rs:591
+#: src/assistant/mod.rs:1179 src/assistant/web.rs:612
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Arrêté après {steps} étapes ; redemandez pour continuer. Ce qui a déjà été fait reste : annulez-le dans l’onglet Historique si vous n’en voulez pas."
 
@@ -2033,7 +2041,7 @@ msgstr "Cette fonction nécessite {title}. {purpose} Il s’exécute sur cet ord
 msgid "{done} of {total} MB"
 msgstr "{done} sur {total} Mo"
 
-#: src/ui/ai_ui.rs:298 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
+#: src/ui/ai_ui.rs:298 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:346
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6164
 #: src/ui/mod.rs:6176 src/ui/mod.rs:6380 src/ui/mod.rs:6933 src/ui/mod.rs:6976
@@ -2043,7 +2051,7 @@ msgstr "{done} sur {total} Mo"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: src/ui/ai_ui.rs:312 src/ui/mod.rs:6928
+#: src/ui/ai_ui.rs:312 src/ui/assistant_ui.rs:288 src/ui/mod.rs:6928
 msgid "Download"
 msgstr "Télécharger"
 
@@ -2393,103 +2401,115 @@ msgstr "tolérance"
 msgid "Stopped. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Arrêté. Ce qui a déjà été fait reste : annulez-le dans l’onglet Historique si vous n’en voulez pas."
 
-#: src/ui/assistant_ui.rs:160
+#: src/ui/assistant_ui.rs:94
 msgid "{done} of {total} GB"
 msgstr "{done} sur {total} Go"
 
-#: src/ui/assistant_ui.rs:182
-msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB."
-msgstr "{model} fonctionne sur cet ordinateur : privé, gratuit, sans compte. Un téléchargement unique d’environ 5 Go est nécessaire."
+#: src/ui/assistant_ui.rs:192
+msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
+msgstr ""
 
-#: src/ui/assistant_ui.rs:203
-msgid "Download {model}"
-msgstr "Télécharger {model}"
-
-#: src/ui/assistant_ui.rs:221
+#: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr "Le modèle est là, mais llama-server (qui l’exécute) est introuvable."
 
-#: src/ui/assistant_ui.rs:462 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:230
+msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:255
+msgid "Download {model}"
+msgstr "Télécharger {model}"
+
+#: src/ui/assistant_ui.rs:283
+msgid "Find things by name on this computer: about 1 GB, once."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:289
+msgid "Download the finding models"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:531 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "Demander à l’assistant"
 
-#: src/ui/assistant_ui.rs:465 src/ui/assistant_ui.rs:759
+#: src/ui/assistant_ui.rs:534 src/ui/assistant_ui.rs:831
 msgid "Working…"
 msgstr "En cours…"
 
-#: src/ui/assistant_ui.rs:469
+#: src/ui/assistant_ui.rs:538
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "Demandez à Pixtorium : « réchauffez l’image », « supprimez les yeux rouges », « recadrez en carré »…"
 
-#: src/ui/assistant_ui.rs:476 src/ui/assistant_ui.rs:525
+#: src/ui/assistant_ui.rs:545 src/ui/assistant_ui.rs:594
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "Demander"
 
-#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:332
+#: src/ui/assistant_ui.rs:546 src/ui/assistant_ui.rs:588 src/ui/batch.rs:332
 #: src/ui/mod.rs:6845 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Arrêter"
 
-#: src/ui/assistant_ui.rs:548 src/ui/assistant_ui.rs:549
+#: src/ui/assistant_ui.rs:619 src/ui/assistant_ui.rs:620
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "Nouvelle conversation"
 
-#: src/ui/assistant_ui.rs:555 src/ui/assistant_ui.rs:556
+#: src/ui/assistant_ui.rs:626 src/ui/assistant_ui.rs:627
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "Réglages du modèle"
 
-#: src/ui/assistant_ui.rs:600
+#: src/ui/assistant_ui.rs:671
 msgid "Look again"
 msgstr "Chercher à nouveau"
 
-#: src/ui/assistant_ui.rs:610 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:681 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "Modèle"
 
-#: src/ui/assistant_ui.rs:618
+#: src/ui/assistant_ui.rs:689
 msgid "{model} (loaded)"
 msgstr "{model} (chargé)"
 
-#: src/ui/assistant_ui.rs:648
+#: src/ui/assistant_ui.rs:719
 msgid "Looking for Ollama…"
 msgstr "Recherche d’Ollama…"
 
-#: src/ui/assistant_ui.rs:652
+#: src/ui/assistant_ui.rs:723
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "Utilise {model} dans Ollama, déjà chargé."
 
-#: src/ui/assistant_ui.rs:654
+#: src/ui/assistant_ui.rs:725
 msgid "Uses {model} in Ollama."
 msgstr "Utilise {model} dans Ollama."
 
-#: src/ui/assistant_ui.rs:660
+#: src/ui/assistant_ui.rs:731
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama n’a pas de modèle Gemma : utilise le modèle intégré."
 
-#: src/ui/assistant_ui.rs:662
+#: src/ui/assistant_ui.rs:733
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama ne fonctionne pas ici : utilise le modèle intégré."
 
-#: src/ui/assistant_ui.rs:669
+#: src/ui/assistant_ui.rs:740
 msgid "No Ollama answers at {url}."
 msgstr "Aucun Ollama ne répond à l’adresse {url}."
 
-#: src/ui/assistant_ui.rs:678
+#: src/ui/assistant_ui.rs:749
 msgid "Ollama has no model {model}."
 msgstr "Ollama n’a pas le modèle {model}."
 
-#: src/ui/assistant_ui.rs:696 src/ui/web_assist.rs:361
+#: src/ui/assistant_ui.rs:768 src/ui/web_assist.rs:361
 msgid "Ask in your own words"
 msgstr "Demandez avec vos propres mots"
 
-#: src/ui/assistant_ui.rs:698 src/ui/web_assist.rs:363
+#: src/ui/assistant_ui.rs:770 src/ui/web_assist.rs:363
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "Saisissez sous l’image. L’assistant modifie avec les mêmes outils que vous ; chaque étape figure dans l’Historique et peut être annulée."
 
-#: src/ui/assistant_ui.rs:746 src/ui/web_assist.rs:394
+#: src/ui/assistant_ui.rs:818 src/ui/web_assist.rs:394
 msgid "Done."
 msgstr "Terminé."
 
@@ -5599,8 +5619,8 @@ msgid "Automatic"
 msgstr "Automatique"
 
 #: src/ui/provider_ui.rs:46
-msgid "Built in (Gemma 4)"
-msgstr "Intégré (Gemma 4)"
+msgid "Built in (Qwen3-VL)"
+msgstr ""
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -13692,6 +13712,15 @@ msgstr "Redresser"
 #: src/engine/develop.rs:738
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Met d’aplomb une image penchée : la fait pivoter de l’angle (sens antihoraire, en degrés) et, avec recadrage, la coupe au plus grand rectangle de mêmes proportions sans coins vides. Avec auto, l’inclinaison est déduite des longs bords droits de l’image (un horizon, les côtés d’un immeuble) et l’angle n’est pas utilisé ; il le signale s’il n’y en a aucun."
+
+#~ msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
+#~ msgstr "Cet ordinateur dispose de {gb} Go de mémoire ; {model} nécessite environ 8 Go libres pour bien fonctionner, il sera donc lent ici."
+
+#~ msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB."
+#~ msgstr "{model} fonctionne sur cet ordinateur : privé, gratuit, sans compte. Un téléchargement unique d’environ 5 Go est nécessaire."
+
+#~ msgid "Built in (Gemma 4)"
+#~ msgstr "Intégré (Gemma 4)"
 
 #~ msgctxt "parameter help"
 #~ msgid "Lightness"

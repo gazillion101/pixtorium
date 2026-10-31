@@ -441,7 +441,7 @@ impl Provider for Builtin {
     fn describe(&self) -> String {
         crate::i18n::en_args(
             "{model} (built in)",
-            &[("model", &super::local::MODEL_NAME)],
+            &[("model", &super::local::running_model().0)],
         )
     }
 }

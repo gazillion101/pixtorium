@@ -137,7 +137,7 @@ msgstr "لم يتم تنزيل {title} بعد ({mb} MB). {purpose_en} تعرض �
 msgid "click on the object"
 msgstr "انقر على الكائن"
 
-#: src/ai/mod.rs:514
+#: src/ai/mod.rs:522
 msgid "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
 msgstr "الحجم {w} x {h} أكبر من أن يكبر 4 مرات؛ اقتصه أو صغره أولا"
 
@@ -176,6 +176,14 @@ msgstr ""
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
 msgstr "لا يعرض المزود أي نماذج لهذا المفتاح."
+
+#: src/assistant/eyes.rs:52
+msgid "This model does not take pictures: the finding models describe them to it."
+msgstr ""
+
+#: src/assistant/eyes.rs:56
+msgid "This model does not take pictures, so it works without seeing them."
+msgstr ""
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:223
 msgid "Generative fill"
@@ -218,27 +226,27 @@ msgstr "عمودي"
 msgid "Wide"
 msgstr "عريض"
 
-#: src/assistant/local.rs:93
+#: src/assistant/local.rs:156
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr "جاهز على هذا الكمبيوتر؛ يبدأ عند طلبك (بضع ثوان في المرة الأولى)"
 
-#: src/assistant/local.rs:96
+#: src/assistant/local.rs:159
 msgid "Starting the model…"
 msgstr "جار تشغيل النموذج…"
 
-#: src/assistant/local.rs:97
+#: src/assistant/local.rs:160
 msgid "Running on this computer"
 msgstr "يعمل على هذا الكمبيوتر"
 
-#: src/assistant/local.rs:330
+#: src/assistant/local.rs:395
 msgid "Download canceled."
 msgstr "أُلغي التنزيل."
 
-#: src/assistant/local.rs:824
-msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
-msgstr "يحتوي هذا الكمبيوتر على {gb} GB من الذاكرة؛ ويحتاج {model} إلى نحو 8 GB فارغة ليعمل جيدا، لذا سيكون بطيئا هنا."
+#: src/assistant/local.rs:891
+msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
+msgstr ""
 
-#: src/assistant/local.rs:831
+#: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
@@ -248,175 +256,175 @@ msgstr[3] "مع {n} أنوية معالج، توقع أن تستغرق الرد�
 msgstr[4] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
 msgstr[5] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
 
-#: src/assistant/local.rs:840
+#: src/assistant/local.rs:907
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "استخدم Ollama على كمبيوتر أقوى، أو مفتاحك الخاص مع نموذج مستضاف، من الإعدادات."
 
-#: src/assistant/mod.rs:157
+#: src/assistant/mod.rs:159
 msgid "Runs on this computer: your words and pictures stay here."
 msgstr "يعمل على هذا الكمبيوتر: تبقى كلماتك وصورك هنا."
 
-#: src/assistant/mod.rs:162
+#: src/assistant/mod.rs:164
 msgid "Uses the server you entered: your words and a small preview of the picture go there."
 msgstr "يستخدم الخادم الذي أدخلته: تذهب كلماتك ومعاينة صغيرة للصورة إليه."
 
-#: src/assistant/mod.rs:171
+#: src/assistant/mod.rs:173
 msgid "Paste an {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "الصق مفتاح {name} أدناه لاستخدامه؛ لا يرسل شيء قبل ذلك. مع المفتاح، تذهب كلماتك ومعاينة صغيرة للصورة إليهم."
 
-#: src/assistant/mod.rs:177
+#: src/assistant/mod.rs:179
 msgid "Paste a {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "الصق مفتاح {name} أدناه لاستخدامه؛ لا يرسل شيء قبل ذلك. مع المفتاح، تذهب كلماتك ومعاينة صغيرة للصورة إليهم."
 
-#: src/assistant/mod.rs:184
+#: src/assistant/mod.rs:186
 msgid "Uses {name} with your key: your words and a small preview of the picture go to them."
 msgstr "يستخدم {name} بمفتاحك: تذهب كلماتك ومعاينة صغيرة للصورة إليهم."
 
-#: src/assistant/mod.rs:189
+#: src/assistant/mod.rs:191
 msgid "Choose where the assistant's model runs."
 msgstr "اختر المكان الذي يعمل فيه نموذج المساعد."
 
-#: src/assistant/mod.rs:197
+#: src/assistant/mod.rs:199
 msgid "Guide me: on"
 msgstr "أرشدني: مفعل"
 
-#: src/assistant/mod.rs:199
+#: src/assistant/mod.rs:201
 msgid "Guide me"
 msgstr "أرشدني"
 
-#: src/assistant/mod.rs:204
+#: src/assistant/mod.rs:206
 msgid "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me."
 msgstr "أرسل ما كتبته (أو اضغط Enter) إلى المساعد. ينفذ التعديل عنك بالأدوات نفسها التي لديك؛ وكل خطوة في السجل ويمكن التراجع عنها. لتعرف الطريقة بدلا من ذلك، فعل أرشدني."
 
-#: src/assistant/mod.rs:208
+#: src/assistant/mod.rs:210
 msgid "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you."
 msgstr "أرني الطريقة: تفتح كل خطوة في لوحتها مع معاينة لتعدلها وتطبقها، ويشرحها المساعد. لا يطبق شيء عنك."
 
-#: src/assistant/mod.rs:213
+#: src/assistant/mod.rs:215
 msgid "Guide me is on: ask, and each step opens for you to adjust and apply"
 msgstr "أرشدني مفعل: اطلب، وتفتح كل خطوة لتعدلها وتطبقها"
 
-#: src/assistant/mod.rs:364
+#: src/assistant/mod.rs:391
 msgid "Applying {title}"
 msgstr "جار تطبيق {title}"
 
-#: src/assistant/mod.rs:369
+#: src/assistant/mod.rs:396
 msgid "Applying an operation"
 msgstr "جار تطبيق عملية"
 
-#: src/assistant/mod.rs:371
+#: src/assistant/mod.rs:398
 msgid "Clearing the selection"
 msgstr "جار مسح التحديد"
 
-#: src/assistant/mod.rs:372
+#: src/assistant/mod.rs:399
 msgid "Selecting everything"
 msgstr "جار تحديد الكل"
 
-#: src/assistant/mod.rs:373
+#: src/assistant/mod.rs:400
 msgid "Inverting the selection"
 msgstr "جار عكس التحديد"
 
-#: src/assistant/mod.rs:374
+#: src/assistant/mod.rs:401
 msgid "Finding the subject"
 msgstr "جار البحث عن الموضوع"
 
-#: src/assistant/mod.rs:375
+#: src/assistant/mod.rs:402
 msgid "Finding the {part}"
 msgstr ""
 
-#: src/assistant/mod.rs:381 src/assistant/mod.rs:396
+#: src/assistant/mod.rs:408 src/assistant/mod.rs:423
 msgid "Finding {words}"
 msgstr ""
 
-#: src/assistant/mod.rs:388
+#: src/assistant/mod.rs:415
 msgid "Finding the object"
 msgstr "جار البحث عن الكائن"
 
-#: src/assistant/mod.rs:390
+#: src/assistant/mod.rs:417
 msgid "Selecting similar colors"
 msgstr "جار تحديد الألوان المشابهة"
 
-#: src/assistant/mod.rs:391
+#: src/assistant/mod.rs:418
 msgid "Refining the selection's edge"
 msgstr "جار تحسين حافة التحديد"
 
-#: src/assistant/mod.rs:392
+#: src/assistant/mod.rs:419
 msgid "Selecting"
 msgstr "جار التحديد"
 
-#: src/assistant/mod.rs:393
+#: src/assistant/mod.rs:420
 msgid "Selecting a {shape}"
 msgstr "جار تحديد {shape}"
 
-#: src/assistant/mod.rs:398 src/assistant/mod.rs:400
+#: src/assistant/mod.rs:425 src/assistant/mod.rs:427
 msgid "Looking at the picture"
 msgstr "جار النظر في الصورة"
 
-#: src/assistant/mod.rs:399
+#: src/assistant/mod.rs:426
 msgid "Looking closer"
 msgstr "جار التدقيق عن قرب"
 
-#: src/assistant/mod.rs:401
+#: src/assistant/mod.rs:428
 msgid "Checking the result"
 msgstr "جار فحص النتيجة"
 
-#: src/assistant/mod.rs:409
+#: src/assistant/mod.rs:436
 msgid "Generating"
 msgstr "جار التوليد"
 
-#: src/assistant/mod.rs:411
+#: src/assistant/mod.rs:438
 msgid "Generating: {prompt}"
 msgstr "جار التوليد: {prompt}"
 
-#: src/assistant/mod.rs:415
+#: src/assistant/mod.rs:442
 msgid "Applying the look {name}"
 msgstr "جار تطبيق المظهر {name}"
 
-#: src/assistant/mod.rs:417
+#: src/assistant/mod.rs:444
 msgid "Layers: {action}"
 msgstr "الطبقات: {action}"
 
-#: src/assistant/mod.rs:422
+#: src/assistant/mod.rs:449
 msgid "Looking at the layers"
 msgstr "جار النظر في الطبقات"
 
-#: src/assistant/mod.rs:423
+#: src/assistant/mod.rs:450
 msgid "Undoing"
 msgstr "جار التراجع"
 
-#: src/assistant/mod.rs:424
+#: src/assistant/mod.rs:451
 msgid "Redoing"
 msgstr "جار الإعادة"
 
-#: src/assistant/mod.rs:425
+#: src/assistant/mod.rs:452
 msgid "Measuring the picture"
 msgstr "جار قياس الصورة"
 
-#: src/assistant/mod.rs:426
+#: src/assistant/mod.rs:453
 msgid "Checking a color"
 msgstr "جار فحص لون"
 
-#: src/assistant/mod.rs:427
+#: src/assistant/mod.rs:454
 msgid "Looking up the operations"
 msgstr "جار البحث في العمليات"
 
-#: src/assistant/mod.rs:428
+#: src/assistant/mod.rs:455
 msgid "Looking at the open pictures"
 msgstr "جار النظر في الصور المفتوحة"
 
-#: src/assistant/mod.rs:429
+#: src/assistant/mod.rs:456
 msgid "Opening {title} for you"
 msgstr "جار فتح {title} لك"
 
-#: src/assistant/mod.rs:434
+#: src/assistant/mod.rs:461
 msgid "Opening a panel for you"
 msgstr "جار فتح لوحة لك"
 
-#: src/assistant/mod.rs:845
+#: src/assistant/mod.rs:872
 msgid "That didn't work; trying another way."
 msgstr "لم تنجح المحاولة؛ تجرى محاولة بطريقة أخرى."
 
-#: src/assistant/mod.rs:1124 src/assistant/web.rs:591
+#: src/assistant/mod.rs:1179 src/assistant/web.rs:612
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "توقف بعد {steps} خطوات؛ اطلب مرة أخرى للمتابعة. ما أنجزه يبقى: تراجع عنه في تبويب السجل إن لم ترده."
 
@@ -2045,7 +2053,7 @@ msgstr "يتطلب هذا {title}. {purpose} يعمل على هذا الكمبي
 msgid "{done} of {total} MB"
 msgstr "{done} من {total} MB"
 
-#: src/ui/ai_ui.rs:298 src/ui/assistant_ui.rs:169 src/ui/collage_ui.rs:169
+#: src/ui/ai_ui.rs:298 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:346
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6164
 #: src/ui/mod.rs:6176 src/ui/mod.rs:6380 src/ui/mod.rs:6933 src/ui/mod.rs:6976
@@ -2055,7 +2063,7 @@ msgstr "{done} من {total} MB"
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: src/ui/ai_ui.rs:312 src/ui/mod.rs:6928
+#: src/ui/ai_ui.rs:312 src/ui/assistant_ui.rs:288 src/ui/mod.rs:6928
 msgid "Download"
 msgstr "تنزيل"
 
@@ -2405,103 +2413,115 @@ msgstr "التسامح"
 msgid "Stopped. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "تم الإيقاف. ما أنجزه يبقى: تراجع عنه في تبويب السجل إن لم تكن تريده."
 
-#: src/ui/assistant_ui.rs:160
+#: src/ui/assistant_ui.rs:94
 msgid "{done} of {total} GB"
 msgstr "{done} من {total} GB"
 
-#: src/ui/assistant_ui.rs:182
-msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB."
-msgstr "يعمل {model} على هذا الكمبيوتر: خاص ومجاني وبلا حساب. يحتاج إلى تنزيل لمرة واحدة بنحو 5 GB."
+#: src/ui/assistant_ui.rs:192
+msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
+msgstr ""
 
-#: src/ui/assistant_ui.rs:203
-msgid "Download {model}"
-msgstr "تنزيل {model}"
-
-#: src/ui/assistant_ui.rs:221
+#: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr "النموذج موجود، لكن llama-server (الذي يشغله) غير موجود."
 
-#: src/ui/assistant_ui.rs:462 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:230
+msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:255
+msgid "Download {model}"
+msgstr "تنزيل {model}"
+
+#: src/ui/assistant_ui.rs:283
+msgid "Find things by name on this computer: about 1 GB, once."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:289
+msgid "Download the finding models"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:531 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "اسأل المساعد"
 
-#: src/ui/assistant_ui.rs:465 src/ui/assistant_ui.rs:759
+#: src/ui/assistant_ui.rs:534 src/ui/assistant_ui.rs:831
 msgid "Working…"
 msgstr "جار العمل…"
 
-#: src/ui/assistant_ui.rs:469
+#: src/ui/assistant_ui.rs:538
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين الحمراء\"، \"اقتص إلى مربع\"…"
 
-#: src/ui/assistant_ui.rs:476 src/ui/assistant_ui.rs:525
+#: src/ui/assistant_ui.rs:545 src/ui/assistant_ui.rs:594
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:477 src/ui/assistant_ui.rs:519 src/ui/batch.rs:332
+#: src/ui/assistant_ui.rs:546 src/ui/assistant_ui.rs:588 src/ui/batch.rs:332
 #: src/ui/mod.rs:6845 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "إيقاف"
 
-#: src/ui/assistant_ui.rs:548 src/ui/assistant_ui.rs:549
+#: src/ui/assistant_ui.rs:619 src/ui/assistant_ui.rs:620
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "محادثة جديدة"
 
-#: src/ui/assistant_ui.rs:555 src/ui/assistant_ui.rs:556
+#: src/ui/assistant_ui.rs:626 src/ui/assistant_ui.rs:627
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "إعدادات النموذج"
 
-#: src/ui/assistant_ui.rs:600
+#: src/ui/assistant_ui.rs:671
 msgid "Look again"
 msgstr "انظر مجددا"
 
-#: src/ui/assistant_ui.rs:610 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:681 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "النموذج"
 
-#: src/ui/assistant_ui.rs:618
+#: src/ui/assistant_ui.rs:689
 msgid "{model} (loaded)"
 msgstr "{model} (محمل)"
 
-#: src/ui/assistant_ui.rs:648
+#: src/ui/assistant_ui.rs:719
 msgid "Looking for Ollama…"
 msgstr "جار البحث عن Ollama…"
 
-#: src/ui/assistant_ui.rs:652
+#: src/ui/assistant_ui.rs:723
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "يستخدم {model} في Ollama، وهو محمل بالفعل."
 
-#: src/ui/assistant_ui.rs:654
+#: src/ui/assistant_ui.rs:725
 msgid "Uses {model} in Ollama."
 msgstr "يستخدم {model} في Ollama."
 
-#: src/ui/assistant_ui.rs:660
+#: src/ui/assistant_ui.rs:731
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "لا يوجد نموذج Gemma في Ollama: يستخدم النموذج المدمج."
 
-#: src/ui/assistant_ui.rs:662
+#: src/ui/assistant_ui.rs:733
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama لا يعمل هنا: يستخدم النموذج المدمج."
 
-#: src/ui/assistant_ui.rs:669
+#: src/ui/assistant_ui.rs:740
 msgid "No Ollama answers at {url}."
 msgstr "لا يرد Ollama على {url}."
 
-#: src/ui/assistant_ui.rs:678
+#: src/ui/assistant_ui.rs:749
 msgid "Ollama has no model {model}."
 msgstr "لا يوجد في Ollama النموذج {model}."
 
-#: src/ui/assistant_ui.rs:696 src/ui/web_assist.rs:361
+#: src/ui/assistant_ui.rs:768 src/ui/web_assist.rs:361
 msgid "Ask in your own words"
 msgstr "اسأل بكلماتك"
 
-#: src/ui/assistant_ui.rs:698 src/ui/web_assist.rs:363
+#: src/ui/assistant_ui.rs:770 src/ui/web_assist.rs:363
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "اكتب أسفل الصورة. يعدل المساعد بالأدوات نفسها التي لديك؛ وكل خطوة في السجل ويمكن التراجع عنها."
 
-#: src/ui/assistant_ui.rs:746 src/ui/web_assist.rs:394
+#: src/ui/assistant_ui.rs:818 src/ui/web_assist.rs:394
 msgid "Done."
 msgstr "تم."
 
@@ -5639,8 +5659,8 @@ msgid "Automatic"
 msgstr "تلقائي"
 
 #: src/ui/provider_ui.rs:46
-msgid "Built in (Gemma 4)"
-msgstr "مدمج (Gemma 4)"
+msgid "Built in (Qwen3-VL)"
+msgstr ""
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -13740,6 +13760,15 @@ msgstr "تقويم"
 #: src/engine/develop.rs:738
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "يقوم صورة مائلة: يديرها بالزاوية (عكس عقارب الساعة، بالدرجات) ومع الاقتصاص يقصها إلى أكبر مستطيل بالنسب نفسها بلا زوايا فارغة. مع التلقائي يعثر على الميل من الحواف المستقيمة الطويلة للصورة (أفق، جوانب مبنى) ولا تستخدم الزاوية؛ ويخبرك إن لم يجد ما يعتمد عليه."
+
+#~ msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
+#~ msgstr "يحتوي هذا الكمبيوتر على {gb} GB من الذاكرة؛ ويحتاج {model} إلى نحو 8 GB فارغة ليعمل جيدا، لذا سيكون بطيئا هنا."
+
+#~ msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB."
+#~ msgstr "يعمل {model} على هذا الكمبيوتر: خاص ومجاني وبلا حساب. يحتاج إلى تنزيل لمرة واحدة بنحو 5 GB."
+
+#~ msgid "Built in (Gemma 4)"
+#~ msgstr "مدمج (Gemma 4)"
 
 #~ msgctxt "parameter help"
 #~ msgid "Lightness"

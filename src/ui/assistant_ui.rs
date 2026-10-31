@@ -77,6 +77,37 @@ type Download = (
     Receiver<Result<(), String>>,
 );
 
+/// A download's progress bar and Cancel; its outcome once it ended.
+fn progress_row(ui: &mut egui::Ui, (p, rx): &Download) -> Option<Result<(), String>> {
+    let (done, total) = (
+        p.done.load(Ordering::Relaxed),
+        p.total.load(Ordering::Relaxed),
+    );
+    let frac = if total > 0 {
+        done as f32 / total as f32
+    } else {
+        0.0
+    };
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::ProgressBar::new(frac)
+                .text(tr_args(
+                    "{done} of {total} GB",
+                    &[
+                        ("done", &format!("{:.1}", done as f64 / 1e9)),
+                        ("total", &format!("{:.1}", total as f64 / 1e9)),
+                    ],
+                ))
+                .desired_width(200.0),
+        );
+        if ui.button(tr("Cancel")).clicked() {
+            p.cancel.store(true, Ordering::Relaxed);
+        }
+    });
+    ui.ctx().request_repaint_after(Duration::from_millis(250));
+    rx.try_recv().ok()
+}
+
 /// The assistant's state in the app.
 pub struct Assist {
     pub lines: Vec<Line>,
@@ -95,6 +126,9 @@ pub struct Assist {
     /// The built-in model's download, while it runs.
     download: Option<Download>,
     download_error: Option<String>,
+    /// AS-100: the finding models' download, while it runs.
+    eyes_download: Option<Download>,
+    eyes_error: Option<String>,
     /// AS-81: what this computer can run, looked up once.
     hardware_advice: Option<(Option<u64>, usize)>,
     /// What a local Ollama offers (installed, loaded), looked up in the
@@ -135,6 +169,8 @@ impl Assist {
             chips: None,
             download: None,
             download_error: None,
+            eyes_download: None,
+            eyes_error: None,
             hardware_advice: None,
             ollama: None,
             ollama_rx: None,
@@ -144,34 +180,8 @@ impl Assist {
     /// The built-in model: downloaded? found? A download button if not.
     fn local_status(&mut self, ui: &mut egui::Ui) {
         use crate::assistant::local;
-        if let Some((p, rx)) = &self.download {
-            let (done, total) = (
-                p.done.load(Ordering::Relaxed),
-                p.total.load(Ordering::Relaxed),
-            );
-            let frac = if total > 0 {
-                done as f32 / total as f32
-            } else {
-                0.0
-            };
-            ui.horizontal(|ui| {
-                ui.add(
-                    egui::ProgressBar::new(frac)
-                        .text(tr_args(
-                            "{done} of {total} GB",
-                            &[
-                                ("done", &format!("{:.1}", done as f64 / 1e9)),
-                                ("total", &format!("{:.1}", total as f64 / 1e9)),
-                            ],
-                        ))
-                        .desired_width(200.0),
-                );
-                if ui.button(tr("Cancel")).clicked() {
-                    p.cancel.store(true, Ordering::Relaxed);
-                }
-            });
-            ui.ctx().request_repaint_after(Duration::from_millis(250));
-            if let Ok(r) = rx.try_recv() {
+        if let Some(d) = &self.download {
+            if let Some(r) = progress_row(ui, d) {
                 self.download_error = r.err();
                 self.download = None;
             }
@@ -180,8 +190,8 @@ impl Assist {
         if !local::model_ready() {
             ui.label(
                 RichText::new(tr_args(
-                    "{model} runs on this computer: private, free, no account. It needs a one-time download of about 5 GB.",
-                    &[("model", &local::MODEL_NAME)],
+                    "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB.",
+                    &[("model", &local::MODEL_NAME), ("gb", &local::DOWNLOAD_GB)],
                 ))
                 .weak(),
             );
@@ -196,23 +206,7 @@ impl Assist {
             if let Some(a) = local::hardware_advice_shown(memory, cores) {
                 ui.label(RichText::new(a).color(Color32::from_rgb(220, 120, 60)));
             }
-            if ui
-                .button(format!(
-                    "{} {}",
-                    icon::DOWNLOAD_SIMPLE,
-                    tr_args("Download {model}", &[("model", &local::MODEL_NAME)])
-                ))
-                .clicked()
-            {
-                let p = Arc::new(local::Progress::default());
-                let (tx, rx) = mpsc::channel();
-                let q = p.clone();
-                std::thread::spawn(move || {
-                    let _ = tx.send(local::download(&q));
-                });
-                self.download = Some((p, rx));
-                self.download_error = None;
-            }
+            self.download_button(ui);
         } else {
             // AS-83: always say where the model stands.
             let status = local::status();
@@ -229,8 +223,83 @@ impl Assist {
             if status == local::Status::Starting {
                 ui.ctx().request_repaint_after(Duration::from_millis(500));
             }
+            // AS-103: the earlier built-in model still runs; the new one
+            // is offered in its place.
+            if local::runs_earlier() {
+                ui.label(
+                    RichText::new(tr_args(
+                        "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed.",
+                        &[
+                            ("new", &local::MODEL_NAME),
+                            ("old", &local::EARLIER_NAME),
+                            ("gb", &local::DOWNLOAD_GB),
+                        ],
+                    ))
+                    .weak(),
+                );
+                self.download_button(ui);
+            }
         }
         if let Some(e) = &self.download_error {
+            ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
+        }
+    }
+
+    /// The built-in model's Download button.
+    fn download_button(&mut self, ui: &mut egui::Ui) {
+        use crate::assistant::local;
+        if ui
+            .button(format!(
+                "{} {}",
+                icon::DOWNLOAD_SIMPLE,
+                tr_args("Download {model}", &[("model", &local::MODEL_NAME)])
+            ))
+            .clicked()
+        {
+            let p = Arc::new(local::Progress::default());
+            let (tx, rx) = mpsc::channel();
+            let q = p.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(local::download(&q));
+            });
+            self.download = Some((p, rx));
+            self.download_error = None;
+        }
+    }
+
+    /// AS-100: the finding models, offered whichever model answers, while
+    /// they are not `here`.
+    fn eyes_offer(&mut self, ui: &mut egui::Ui, here: bool) {
+        if let Some(d) = &self.eyes_download {
+            if let Some(r) = progress_row(ui, d) {
+                self.eyes_error = r.err();
+                self.eyes_download = None;
+            }
+            return;
+        }
+        if !here {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new(tr(
+                        "Find things by name on this computer: about 1 GB, once.",
+                    ))
+                    .weak(),
+                );
+                let b = ui.button(format!("{} {}", icon::DOWNLOAD_SIMPLE, tr("Download")));
+                if super::widgets::named(b, tr("Download the finding models")).clicked() {
+                    let p = Arc::new(crate::assistant::local::Progress::default());
+                    let (tx, rx) = mpsc::channel();
+                    let q = p.clone();
+                    std::thread::spawn(move || {
+                        let files = crate::assistant::eyes::missing_files();
+                        let _ = tx.send(crate::assistant::local::download_files(&files, &q));
+                    });
+                    self.eyes_download = Some((p, rx));
+                    self.eyes_error = None;
+                }
+            });
+        }
+        if let Some(e) = &self.eyes_error {
             ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
         }
     }
@@ -538,6 +607,8 @@ impl App {
 
     /// The Assistant panel: transcript and model settings.
     pub(super) fn assistant_panel(&mut self, ui: &mut egui::Ui) {
+        let eyes_here =
+            self.model_ready(&crate::ai::VISION) && self.model_ready(&crate::ai::OBJECTS);
         let a = &mut self.assist;
         let disc = &mut self.discovery;
         let model = &mut self.tools.model;
@@ -688,6 +759,7 @@ impl App {
         if model.provider == "local" {
             a.local_status(ui);
         }
+        a.eyes_offer(ui, eyes_here);
         ui.separator();
         if a.lines.is_empty() {
             ui.add_space(12.0);

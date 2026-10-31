@@ -11302,3 +11302,35 @@ fn a_repeated_key_cycles_a_toolbox_group() {
     assert_eq!(r.h.state().observe().tool, "Brush");
     assert!(r.h.query_by_label("Magic wand (W)").is_some());
 }
+
+/// AS-100: the finding models are offered in the Assistant panel whichever
+/// model answers, the built-in one or a hosted one, while they are missing.
+#[test]
+fn the_finding_models_are_offered_for_every_model() {
+    for ini in [
+        "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+        "[ASSISTANT]\nPROVIDER=anthropic\n[ONBOARDING]\nDONE=1\n",
+    ] {
+        let mut r = start(&[("a.png", 24, 16)], ini);
+        r.h.state_mut().hide_models_for_test(true);
+        r.h.get_by_label_contains("Assistant").click();
+        r.h.run_steps(3);
+        assert!(
+            r.h.query_by_label_contains("Find things by name on this computer")
+                .is_some(),
+            "{ini}"
+        );
+        r.h.get_by_label("Download the finding models");
+        // Once they are here the line is gone.
+        r.h.state_mut().hide_models_for_test(false);
+        r.h.run_steps(2);
+        let here = pixtorium::ai::ready(&pixtorium::ai::VISION)
+            && pixtorium::ai::ready(&pixtorium::ai::OBJECTS);
+        assert_eq!(
+            r.h.query_by_label_contains("Find things by name on this computer")
+                .is_none(),
+            here,
+            "{ini}"
+        );
+    }
+}

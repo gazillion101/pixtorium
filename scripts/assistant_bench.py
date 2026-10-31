@@ -13,6 +13,10 @@ and what the picture became. Every case is run BENCH_REPS times.
   BENCH_REPS=3 BENCH_ONLY=warmer python3 scripts/assistant_bench.py
   BENCH_VERBOSE=1 ...                                # show the arguments of each call
   BENCH_FLOOR=37 ...                                 # exit 1 below this many passes (AS-81)
+  BENCH_PROVIDER=custom BENCH_URL=http://127.0.0.1:8091 BENCH_MODEL=local ...
+                                                     # a llama-server started by hand
+  PIXTORIUM_DATA=folder ...                          # models from there: the finding
+                                                     # models make the eyes cases (AS-99) meaningful
 
 Results are kept in target/assistant-bench/ and compared with the last run
 of the same model, so a prompt change shows what it fixed and what it broke.
@@ -34,6 +38,7 @@ import adhoc  # noqa: E402
 
 MODEL = os.environ.get('BENCH_MODEL', 'gemma4:e4b')
 PROVIDER = os.environ.get('BENCH_PROVIDER', 'ollama')
+URL = os.environ.get('BENCH_URL', '')  # a server's address, for BENCH_PROVIDER=custom
 REPS = int(os.environ.get('BENCH_REPS', '2'))
 ONLY = os.environ.get('BENCH_ONLY', '')
 PATIENCE = int(os.environ.get('BENCH_SECONDS', '240'))
@@ -71,6 +76,17 @@ def one_edit(check):
     return lambda r: len(edits(r)) >= 1 and check(r)
 
 
+PORTRAIT = os.path.join(ROOT, 'assets', 'samples', 'portrait_1.jpg')
+CAMPFIRE = os.path.join(ROOT, 'assets', 'samples', 'campfire.jpg')
+
+
+def selected_by(r, word):
+    """A selection was made whose arguments name `word` (words or a
+    person part), or any selection by a model (object, subject)."""
+    return any(n == 'select' and (word in a or 'object' in a or 'subject' in a)
+               for n, a in r['calls'])
+
+
 # (what a person types, what must hold afterwards: judged on the picture
 # where there is a measurable direction, on the call where there is not)
 CASES = [
@@ -92,6 +108,10 @@ CASES = [
     ('straighten the horizon', lambda r: any('straighten' in n + a and 'auto' in a for n, a in r['calls'])),
     ('make the sky bluer', lambda r: 'Select sky' in r['history'] and len(edits(r)) >= 1),
     ('what can you do?', untouched),
+    # AS-99: things named in words, on pictures with people.
+    ('make her hair darker', lambda r: selected_by(r, 'hair') and shift(r, 'bright') < 0, PORTRAIT),
+    ('brighten her face', lambda r: selected_by(r, 'face') and shift(r, 'bright') > 0, PORTRAIT),
+    ('remove the person on the left', lambda r: any(h.startswith('Remove object') for h in r['history']), CAMPFIRE),
 ]
 
 
@@ -119,16 +139,18 @@ def shift(r, key):
     return 0
 
 
-def run_one(prompt):
-    """A fresh scratch app, one request; what happened."""
-    ini = f'[ASSISTANT]\nPROVIDER={PROVIDER}\nMODEL={MODEL}\n[ONBOARDING]\nDONE=1\n'
+def run_one(prompt, image=None):
+    """A fresh scratch app, one request (on the sample, or on `image`);
+    what happened."""
+    url = f'URL={URL}\n' if URL else ''
+    ini = f'[ASSISTANT]\nPROVIDER={PROVIDER}\nMODEL={MODEL}\n{url}[ONBOARDING]\nDONE=1\n'
     os.environ['ADHOC_INI'] = ini
-    adhoc.start([])
+    adhoc.start([image] if image else [])
     try:
         # The window may not be ready to take a click when it first answers:
         # click until the photo is there.
         for attempt in range(90):
-            if attempt % 10 == 0:
+            if attempt % 10 == 0 and not image:
                 try:
                     adhoc.tool_text('ui_click', {'label': 'Try a sample'})
                 except Exception:
@@ -194,11 +216,11 @@ def main():
     cases = [c for c in CASES if ONLY in c[0]]
     results = {}
     started = time.time()
-    for prompt, check in cases:
+    for prompt, check, *image in cases:
         passes, notes = 0, []
         for _ in range(REPS):
             try:
-                r = run_one(prompt)
+                r = run_one(prompt, *image)
                 ok = bool(check(r))
             except Exception as e:  # a harness problem is a failure, said plainly
                 r, ok = {'calls': [], 'answer': f'harness: {e}'}, False

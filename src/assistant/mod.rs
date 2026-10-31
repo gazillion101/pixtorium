@@ -5,6 +5,7 @@
 //! docs/requirements/assistant.md and spec/Assistant.agda.
 
 pub mod discover;
+pub mod eyes;
 pub mod generative;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod local;
@@ -20,6 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde_json::{Value, json};
 
 use crate::core::Rect;
+pub use eyes::Eyes;
 use picture::Generator;
 use policy::{Event, Policy};
 use provider::{Provider, Reply, ToolDef, Turn, truncate};
@@ -289,10 +291,12 @@ pub fn parse_tools(r: &Value) -> Vec<ToolDef> {
 /// The tools the model sees: the editor's, without the two halves of
 /// generating, plus `generate` when a picture model is set up (AS-30,
 /// AS-31) and the mode allows it (AS-7).
-pub fn model_tools(defs: &[ToolDef], can_generate: bool) -> Vec<ToolDef> {
+/// `find` and `describe` only when the finding models are here (AS-99).
+pub fn model_tools(defs: &[ToolDef], can_generate: bool, eyes: Eyes) -> Vec<ToolDef> {
     let mut t: Vec<ToolDef> = defs
         .iter()
         .filter(|d| d.name != "generate_material" && d.name != "generate_place")
+        .filter(|d| eyes.words || !matches!(d.name.as_str(), "find" | "describe"))
         .cloned()
         .collect();
     if can_generate {
@@ -308,14 +312,37 @@ pub fn model_tools(defs: &[ToolDef], can_generate: bool) -> Vec<ToolDef> {
     t
 }
 
-/// The system prompt for a request: the policy, and what to say when
-/// generating is not set up.
-pub fn system_prompt(can_generate: bool) -> String {
-    let policy = if can_generate {
-        SYSTEM.to_string()
-    } else {
-        format!("{SYSTEM}{NO_GENERATE}\"{}\"", picture::NO_KEY)
-    };
+/// The ruler's way of finding a thing (AS-10), the whole recipe without
+/// the finding models.
+pub const RULER_LOOK: &str = "- A request that depends on what is in the picture (where something is, what is wrong with it, 'the sky', 'the man on the left'): look first. Never guess coordinates: call view_image {ruler: true, max_size: 800} and read the thing's position off the ruler's labels (they are image pixels).\n";
+
+/// AS-99: with the finding models, words first and the ruler after.
+pub const EYES_LOOK: &str = "- A request that depends on what is in the picture (where something is, what is wrong with it, 'the sky', 'the man on the left'): look first, and never guess coordinates. To select a thing the person names, call select {shape: words, words: '...'} with their words in English (translate them if they wrote in another language): 'the man on the left', 'the red car', 'all the windows'. The editor finds it, picks left, right, largest and the like itself, and the result shows you the selection. find {words} gives the boxes without selecting; describe {detail: detailed, objects: true} says what is in the picture. Only when the words find nothing or the wrong thing, call view_image {ruler: true, max_size: 800} and read the thing's position off the ruler's labels (they are image pixels).\n";
+
+/// The removal recipe's first step, by the ruler and by words.
+pub const RULER_FIRST: &str = "1. view_image {ruler: true, max_size: 800} and find it. 2.";
+pub const EYES_FIRST: &str = "1. select {shape: words, words: 'the thing'} (in English); it shows you the selection: go on with step 3. Only if it finds nothing or the wrong thing: view_image {ruler: true, max_size: 800}, find it, and 2.";
+
+/// AS-99: people's parts, with the person parts model.
+pub const PARTS_LINE: &str = "- Hair, skin, a face's skin, clothes or accessories of the people in the picture ('darker hair', 'smooth her skin', 'a brighter shirt', 'brighten her face'): select {shape: person_part, part: hair | skin | face_skin | body_skin | clothes | accessories, feather: 4}, then make the edit: darker is light {exposure: -0.5}, brighter light {exposure: 0.4} (not white_balance, which changes the color).\n";
+
+/// The system prompt for a request: the policy, the way of finding things
+/// that the finding models allow (AS-99), and what to say when generating
+/// is not set up.
+pub fn system_prompt(can_generate: bool, eyes: Eyes) -> String {
+    let mut policy = SYSTEM.to_string();
+    if eyes.words {
+        policy = policy
+            .replace(RULER_LOOK, EYES_LOOK)
+            .replace(RULER_FIRST, EYES_FIRST);
+    }
+    if eyes.parts {
+        policy = policy.replace(RULER_LOOK, &format!("{RULER_LOOK}{PARTS_LINE}"));
+        policy = policy.replace(EYES_LOOK, &format!("{EYES_LOOK}{PARTS_LINE}"));
+    }
+    if !can_generate {
+        policy = format!("{policy}{NO_GENERATE}\"{}\"", picture::NO_KEY);
+    }
     policy + &interface_language(crate::i18n::current())
 }
 
@@ -934,10 +961,16 @@ pub fn run_with(
     };
     let prompt = prompt.as_str();
     let can_generate = generator.is_some() && !guided;
-    let tools = model_tools(&tool_defs(mcp)?, can_generate);
+    let sight = Eyes::here();
+    let tools = model_tools(&tool_defs(mcp)?, can_generate, sight);
     if history.is_empty() {
-        history.push(Turn::System(system_prompt(can_generate)));
+        history.push(Turn::System(system_prompt(can_generate, sight)));
     }
+    // AS-101: a model that does not take pictures, found earlier in the
+    // conversation, gets them in words from the start.
+    let mut words_only = eyes::is_blind(history);
+    // AS-102: the words the last selection was found by.
+    let mut found_by: Option<String> = None;
     // What is open now, so the model need not ask.
     let state = rpc(
         mcp,
@@ -978,7 +1011,19 @@ pub fn run_with(
         if repeats.gave_up() {
             return Err(REPEATING.into());
         }
-        let reply: Reply = provider.chat(history, &tools)?;
+        if words_only {
+            eyes::in_words(history, &mut |c, p, r| picture_words(mcp, sight, c, p, r));
+        }
+        let reply: Reply = match provider.chat(history, &tools) {
+            Ok(r) => r,
+            // AS-101: refused for its pictures: in words, once more.
+            Err(e) if !words_only && eyes::has_pictures(history) && eyes::refuses_pictures(&e) => {
+                words_only = true;
+                report(Step::Said(eyes::NOT_SEEING.into()));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         history.push(Turn::Assistant(reply.clone()));
         if reply.calls.is_empty() {
             if !nudged
@@ -1084,6 +1129,9 @@ pub fn run_with(
             if o.selected.is_some() {
                 selected = o.selected;
             }
+            if call.name == "select" && !o.error {
+                found_by = eyes::words_of_select(&call.name, &call.arguments);
+            }
             last_error = o.error.then(|| o.text.clone());
             history.push(Turn::ToolResult {
                 id: call.id.clone(),
@@ -1101,7 +1149,14 @@ pub fn run_with(
                     // AS-20: the changed area, before the model may answer.
                     next_id += 2;
                     report(Step::Calling("check".into(), "the result".into()));
-                    let c = check_view(mcp, next_id, o.region)?;
+                    let mut c = check_view(mcp, next_id, o.region)?;
+                    if eyes::is_removal(&call.name, &call.arguments)
+                        && let Some(words) = &found_by
+                    {
+                        next_id += 2;
+                        c.text =
+                            format!("{} {}", c.text, find_again(mcp, next_id, words, o.region));
+                    }
                     report(Step::Result(
                         "check".into(),
                         truncate(&c.text, 200),
@@ -1125,6 +1180,58 @@ pub fn run_with(
         "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it.",
         &[("steps", &MAX_STEPS)],
     ))
+}
+
+/// AS-101: the words that stand for a picture: for view_image the
+/// picture's description with its things and boxes, for an area its
+/// caption; without the finding models, that the model cannot see it.
+fn picture_words(mcp: &mut Mcp, sight: Eyes, caption: &str, png: &str, result: &str) -> String {
+    if !sight.words {
+        return eyes::NO_EYES.into();
+    }
+    // A selection: what is inside its bounds, not dimmed.
+    if eyes::is_selection(caption)
+        && let Some(b) = eyes::selection_bounds(result)
+        && let Ok(r) = rpc(
+            mcp,
+            8,
+            "tools/call",
+            json!({"name": "view_image", "arguments": {"x": b.x, "y": b.y, "width": b.w, "height": b.h, "max_size": 768, "show_selection": false}}),
+        )
+        && let Some(p) = outcome(&r).pictures.first()
+        && let Some(c) = eyes::caption_of(p)
+    {
+        return format!(
+            "The selected area (x={} y={} {}x{}) shows: {c}",
+            b.x, b.y, b.w, b.h
+        );
+    }
+    if eyes::is_view(caption)
+        && let Ok(r) = rpc(
+            mcp,
+            7,
+            "tools/call",
+            json!({"name": "describe", "arguments": {"detail": "detailed", "objects": true}}),
+        )
+        && let o = outcome(&r)
+        && !o.error
+    {
+        return o.text;
+    }
+    eyes::caption_of(png).unwrap_or_else(|| eyes::NO_EYES.into())
+}
+
+/// AS-102: the removed thing looked for again, in the changed area.
+fn find_again(mcp: &mut Mcp, id: u64, words: &str, area: Option<Rect>) -> String {
+    match rpc(
+        mcp,
+        id,
+        "tools/call",
+        json!({"name": "find", "arguments": {"words": words}}),
+    ) {
+        Ok(r) if !outcome(&r).error => eyes::found_again(&outcome(&r).text, area),
+        _ => String::new(),
+    }
 }
 
 /// AS-58: said with the request when a selection is active: every edit
@@ -1536,7 +1643,7 @@ mod tests {
     /// AS-48: the prompt says how to change all but a thing.
     #[test]
     fn the_prompt_says_to_invert_to_change_all_but_a_thing() {
-        let p = system_prompt(false);
+        let p = system_prompt(false, Eyes::default());
         assert!(p.contains("select {shape: invert}"), "{p}");
         assert!(p.contains("undo everything -> undo {steps: 50}"), "{p}");
         // AS-70: flip, rotate and crop-what-stays examples.
@@ -1691,6 +1798,144 @@ mod tests {
         assert!(refused("apply", &ok, None).is_none());
         assert!(refused("lens_blur", &json!({"focus": [[250, 650]]}), None).is_none());
         assert!(refused("apply", &json!({"operation": "blur"}), None).is_none());
+    }
+
+    /// A model whose provider refuses pictures, as llama-server without a
+    /// vision part does.
+    struct TextOnly {
+        replies: Vec<Reply>,
+        refused: usize,
+        last: Vec<Turn>,
+    }
+
+    impl Provider for TextOnly {
+        fn chat(&mut self, turns: &[Turn], _tools: &[ToolDef]) -> Result<Reply, String> {
+            if eyes::has_pictures(turns) {
+                self.refused += 1;
+                return Err("500: image input is not supported - hint: if this is unexpected, you may need to provide the mmproj".into());
+            }
+            self.last = turns.to_vec();
+            Ok(if self.replies.is_empty() {
+                Reply {
+                    text: "It is a dark picture.".into(),
+                    calls: vec![],
+                }
+            } else {
+                self.replies.remove(0)
+            })
+        }
+        fn describe(&self) -> String {
+            "text only".into()
+        }
+    }
+
+    /// AS-101: a provider that refuses a picture is asked again with the
+    /// picture in words, once, and the rest of the conversation stays in
+    /// words without being refused again.
+    #[test]
+    fn a_model_that_refuses_pictures_gets_them_in_words() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut model = TextOnly {
+            replies: vec![call("view_image", json!({"max_size": 64}))],
+            refused: 0,
+            last: vec![],
+        };
+        let mut history = Vec::new();
+        let mut said = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let answer = run(
+            &mut model,
+            &mut history,
+            "what is in the picture?",
+            &mut mcp,
+            &mut |s| {
+                if let Step::Said(t) = s {
+                    said.push(t)
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert!(answer.starts_with("It is a dark picture."), "{answer}");
+        assert_eq!(model.refused, 1, "refused once, then in words");
+        assert_eq!(said, vec![eyes::NOT_SEEING.to_string()]);
+        assert!(eyes::is_blind(&history) && !eyes::has_pictures(&history));
+        assert!(model.last.iter().any(
+            |t| matches!(t, Turn::User(u) if u.starts_with("The picture from view_image") && u.contains(eyes::IN_WORDS))
+        ));
+        // The next request of the conversation is in words from the start.
+        model.replies = vec![call("view_image", json!({"max_size": 64}))];
+        run(
+            &mut model,
+            &mut history,
+            "and now?",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(model.refused, 1);
+    }
+
+    /// AS-99: the finding models change how things are found, and only
+    /// then are find and describe offered.
+    #[test]
+    fn the_finding_models_change_the_recipe_and_the_tools() {
+        assert!(SYSTEM.contains(RULER_LOOK) && SYSTEM.contains(RULER_FIRST));
+        let none = system_prompt(true, Eyes::default());
+        assert!(none.contains(RULER_LOOK) && !none.contains("shape: words"));
+        assert!(!none.contains(PARTS_LINE));
+        let words = system_prompt(
+            true,
+            Eyes {
+                words: true,
+                parts: false,
+            },
+        );
+        assert!(words.contains(EYES_LOOK) && words.contains(EYES_FIRST));
+        assert!(!words.contains(RULER_LOOK) && !words.contains(RULER_FIRST));
+        let all = system_prompt(
+            true,
+            Eyes {
+                words: true,
+                parts: true,
+            },
+        );
+        assert!(all.contains(&format!("{EYES_LOOK}{PARTS_LINE}")));
+        let parts = system_prompt(
+            true,
+            Eyes {
+                words: false,
+                parts: true,
+            },
+        );
+        assert!(parts.contains(&format!("{RULER_LOOK}{PARTS_LINE}")));
+        let defs: Vec<ToolDef> = ["apply", "find", "describe", "select"]
+            .iter()
+            .map(|n| ToolDef {
+                name: (*n).into(),
+                description: String::new(),
+                schema: json!({}),
+            })
+            .collect();
+        let names = |e: Eyes| -> Vec<String> {
+            model_tools(&defs, false, e)
+                .into_iter()
+                .map(|t| t.name)
+                .collect()
+        };
+        assert_eq!(names(Eyes::default()), ["apply", "select"]);
+        assert_eq!(
+            names(Eyes {
+                words: true,
+                parts: false
+            }),
+            ["apply", "find", "describe", "select"]
+        );
     }
 
     /// AS-45: a model that answers right after a failed call is sent back to

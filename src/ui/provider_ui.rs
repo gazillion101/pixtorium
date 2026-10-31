@@ -43,7 +43,7 @@ impl Discovery {
         let name = |id: &str| -> String {
             match id {
                 "auto" => tr("Automatic").into(),
-                "local" => tr("Built in (Gemma 4)").into(),
+                "local" => tr("Built in (Qwen3-VL)").into(),
                 "ollama" => tr("Ollama (on this computer)").into(),
                 "custom" => tr("Custom endpoint").into(),
                 presets::LOCAL => tr("Local server (this computer)").into(),

@@ -61,8 +61,8 @@ drive the editor through MCP.
   SAM 2.1, LaMa or MI-GAN, Real-ESRGAN, Depth Anything).
 - **Ask in words**: the prompt bar under the picture. The assistant edits
   with the same tools you have; every step is in History and can be
-  undone. By default it is Ollama's Gemma when Ollama runs here, else Gemma
-  4 E4B running on this computer (through a bundled llama.cpp); or any
+  undone. By default it is Ollama's Gemma when Ollama runs here, else
+  Qwen3-VL 4B running on this computer (through a bundled llama.cpp); or any
   OpenAI-compatible server (Ollama, LM Studio, llama.cpp), or a hosted
   model with your own key: Anthropic (Claude), OpenAI, Google Gemini,
   OpenRouter, DeepSeek, Qwen, Kimi or GLM. Add or replace things with a
@@ -108,7 +108,7 @@ server for agents are desktop-only.
 ### The assistant's model
 
 The default is the built-in model: open the Assistant panel (the ✨ tab)
-and download Gemma 4 E4B (about 5 GB, once). It runs in llama.cpp's
+and download Qwen3-VL 4B (about 3 GB, once). It runs in llama.cpp's
 `llama-server`, which release packages ship next to Pixtorium; for a
 development build, unpack a [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases)
 into the data folder's `llama/` (`~/.local/share/pixtorium/llama`,
@@ -202,6 +202,6 @@ Third-party notices are in [NOTICE](NOTICE).
 Models are downloaded from their publishers and keep their own licenses:
 BiRefNet (MIT), SAM 2.1 tiny (Apache-2.0), Florence-2 (MIT), MediaPipe Selfie Multiclass (Apache-2.0), LaMa
 (Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), NAFNet (MIT),
-YuNet (MIT) and MediaPipe's face landmarks (Apache-2.0), Gemma 4 (Apache-2.0).
+YuNet (MIT) and MediaPipe's face landmarks (Apache-2.0), Qwen3-VL (Apache-2.0).
 
 © 2026 Igor Plotnikov

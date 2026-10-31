@@ -1042,11 +1042,16 @@ mod license_page_tests {
             let row = rows.iter().find(|r| r["id"] == m.id).unwrap();
             assert_eq!(row["name"], m.title, "{}", m.id);
         }
-        // The assistant's language model is downloaded too.
-        assert!(has("gemma"), "the assistant's model");
-        assert!(
-            rows.iter()
-                .any(|r| r["name"].as_str() == Some(crate::assistant::local::MODEL_NAME))
-        );
+        // The assistant's language models are downloaded too (AS-103).
+        assert!(has("qwen3vl") && has("gemma"), "the assistant's models");
+        for name in [
+            crate::assistant::local::MODEL_NAME,
+            crate::assistant::local::EARLIER_NAME,
+        ] {
+            assert!(
+                rows.iter().any(|r| r["name"].as_str() == Some(name)),
+                "{name}"
+            );
+        }
     }
 }
