@@ -31,6 +31,8 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
 | LaMa (big-lama) | Carve/LaMa-ONNX | Apache-2.0 | Apache-2.0 | Places; terms not stated | A conversion by a third party of the original weights. |
 | Depth Anything V2 (small) | onnx-community/depth-anything-v2-small | Apache-2.0 | Apache-2.0 (the small model's own card says so) | not stated | Only the small model is Apache-2.0; the larger sizes are non-commercial (from memory, not read). Never swap the size. |
 | Real-ESRGAN general x4v3 | Qualcomm AI Hub export | BSD-3-Clause | card: BSD-3-Clause; upstream states none separately | synthetic data, per upstream | Low risk. |
+| YuNet (2023mar), face finder | opencv/face_detection_yunet (OpenCV's own) | MIT | MIT (OpenCV Zoo: every file in the model's folder) | WIDER Face; terms not stated | 233 KB. |
+| MediaPipe face landmarks (Face Landmarker v1, float16), face finder | naklitechie/face-landmarks-onnx | Apache-2.0 | Apache-2.0 (Google's model card; the conversion keeps it) | not stated (Google's own) | An ONNX conversion by a third party, format only. Checked 2026-10-31: the bundle it names is Google's (same SHA-256), and on the two sample portraits its 478 points match Google's TFLite file within 0.0003 pixels. |
 | Gemma 4 E4B (assistant) and its image projector | ggml-org/gemma-4-E4B-it-GGUF | Apache-2.0 | Apache-2.0 on the Google and the ggml-org cards | n/a | Accepted by the owner. |
 
 ## Findings for the owner

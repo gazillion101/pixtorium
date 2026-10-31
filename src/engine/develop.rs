@@ -2,7 +2,7 @@
 
 use super::catalog::{Args, Kind, Operation, Param, Reach};
 use crate::core::{Image, Rect};
-use crate::ops::develop::{auto, channels, chroma, film, grade, retouch, tone};
+use crate::ops::develop::{auto, channels, chroma, face, film, grade, retouch, tone};
 
 const fn op(
     name: &'static str,
@@ -183,6 +183,83 @@ pub const OPERATIONS: &[Operation] = &[
         description: "Removes the noise of a high-ISO or night photo with an on-device model, keeping edges. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (a few seconds per megapixel); a selection is processed alone. It can invent detail, so look at the result at full size.",
         reach: Reach::Pixels,
         params: &[int("strength", 0, 100, 75, "Strength, %")],
+    },
+    // BE-4, BE-6: portrait retouches that find the face (beauty.md).
+    Operation {
+        name: "beauty",
+        title: "Beauty",
+        group: "filters",
+        description: "Retouches each face in a portrait, found by an on-device model: smooths the skin (blemishes out, its texture kept), evens its tone, brightens the eyes and whitens the teeth, each only in its part of the face. Strength scales all four; 0 changes nothing. Faces narrower than 40 pixels are left alone.",
+        reach: Reach::Pixels,
+        params: &[
+            int("strength", 0, 100, 70, "Strength, %"),
+            int(
+                "smooth_skin",
+                0,
+                100,
+                50,
+                "How much the skin is smoothed and its blemishes taken out, %",
+            ),
+            int(
+                "even_tone",
+                0,
+                100,
+                30,
+                "How much blotches of redness and shadow are evened out, %",
+            ),
+            int(
+                "brighten_eyes",
+                0,
+                100,
+                30,
+                "How much the whites of the eyes are brightened, %",
+            ),
+            int(
+                "whiten_teeth",
+                0,
+                100,
+                30,
+                "How much the teeth are whitened, %",
+            ),
+        ],
+    },
+    Operation {
+        name: "reshape_face",
+        title: "Reshape face",
+        group: "filters",
+        description: "Moves each face's features a little, found by an on-device model: a narrower or wider face, a longer or shorter chin, larger or smaller eyes, a narrower or wider nose and mouth. The picture is warped smoothly around each feature; the background stays. All at 0 changes nothing.",
+        reach: Reach::Pixels,
+        params: &[
+            int(
+                "face_width",
+                -50,
+                50,
+                0,
+                "Narrower (less than 0) or wider face",
+            ),
+            int("chin", -50, 50, 0, "Shorter (less than 0) or longer chin"),
+            int(
+                "eye_size",
+                -50,
+                50,
+                0,
+                "Smaller (less than 0) or larger eyes",
+            ),
+            int(
+                "nose_width",
+                -50,
+                50,
+                0,
+                "Narrower (less than 0) or wider nose",
+            ),
+            int(
+                "mouth_width",
+                -50,
+                50,
+                0,
+                "Narrower (less than 0) or wider mouth",
+            ),
+        ],
     },
     op(
         "color_mixer",
@@ -775,6 +852,20 @@ fn denoise_of(_: &Image, _: Rect, _: f32) -> Result<Image, String> {
     ))
 }
 
+/// BE-1, BE-3: the faces in `src` (found once per picture).
+#[cfg(not(target_arch = "wasm32"))]
+fn faces_of(src: &Image) -> Result<Vec<face::Face>, String> {
+    crate::ai::faces::cached(src)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn faces_of(_: &Image) -> Result<Vec<face::Face>, String> {
+    Err(crate::i18n::en_args(
+        "Beauty and Reshape face need the desktop app (they run a model on this computer).",
+        &[],
+    ))
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn depth_of(src: &Image) -> Result<Vec<f32>, String> {
     crate::ai::depth(src)
@@ -841,6 +932,34 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 f("protect")? / 100.0,
             ),
             "denoise" => denoise_of(src, roi, f("strength")? / 100.0)?,
+            "beauty" => {
+                let k = f("strength")? / 100.0;
+                let b = face::Beauty {
+                    skin: k * f("smooth_skin")? / 100.0,
+                    tone: k * f("even_tone")? / 100.0,
+                    eyes: k * f("brighten_eyes")? / 100.0,
+                    teeth: k * f("whiten_teeth")? / 100.0,
+                };
+                if b == face::Beauty::default() {
+                    src.clone()
+                } else {
+                    face::beauty(src, roi, &faces_of(src)?, &b)?
+                }
+            }
+            "reshape_face" => {
+                let r = face::Reshape {
+                    width: f("face_width")? / 50.0,
+                    chin: f("chin")? / 50.0,
+                    eyes: f("eye_size")? / 50.0,
+                    nose: f("nose_width")? / 50.0,
+                    mouth: f("mouth_width")? / 50.0,
+                };
+                if r == face::Reshape::default() {
+                    src.clone()
+                } else {
+                    face::reshape(src, roi, &faces_of(src)?, &r)?
+                }
+            }
             "color_mixer" => {
                 let mut adj = [[0f32; 3]; 8];
                 for (i, r) in [

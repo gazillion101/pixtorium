@@ -7,6 +7,7 @@ pub mod channels;
 pub mod chroma;
 pub mod color;
 pub mod detail;
+pub mod face;
 pub mod film;
 pub mod geometry;
 pub mod grade;

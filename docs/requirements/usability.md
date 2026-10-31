@@ -2953,7 +2953,8 @@ issues closed).
   - **Filters**: Looks…, Blur (Blur, Motion blur, Lens blur, Soft focus),
     Unsharp mask, Noise & artifacts, Outlines & edges, then the retouching
     that was in Enhance: Retouch (Heal spots, Remove object, Red eye
-    removal), Face & skin (Skin makeup, Whiten teeth, Brighten eyes), Restore
+    removal), Face & skin (Beauty, Reshape face, then Skin makeup, Whiten
+    teeth, Brighten eyes; beauty.md), Restore
     (Dust & scratches, Dust cleaner, Scratch removal, Remove reel scratches,
     Demoire), and Custom filter.
   - **Effects**: Paper art (Watercolor, Pastel, Crayons, Hand drawing, Note

@@ -404,7 +404,14 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 ),
                 Sub(
                     n_("Face & skin"),
-                    vec![Op("skin_makeup"), Op("whiten_teeth"), Op("brighten_eyes")],
+                    vec![
+                        Op("beauty"),
+                        Op("reshape_face"),
+                        Sep,
+                        Op("skin_makeup"),
+                        Op("whiten_teeth"),
+                        Op("brighten_eyes"),
+                    ],
                 ),
                 Sub(
                     n_("Restore"),

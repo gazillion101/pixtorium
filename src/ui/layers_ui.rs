@@ -34,7 +34,13 @@ pub fn filter_ops() -> FilterTree {
             .filter(|o| {
                 !matches!(
                     o.name,
-                    "remove_object" | "heal" | "red_eye" | "lens_blur" | "denoise"
+                    "remove_object"
+                        | "heal"
+                        | "red_eye"
+                        | "lens_blur"
+                        | "denoise"
+                        | "beauty"
+                        | "reshape_face"
                 )
             })
     };

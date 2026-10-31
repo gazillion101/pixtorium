@@ -418,6 +418,14 @@ impl Entry {
                     "search words",
                     "skin portrait face smooth retouch blemish complexion",
                 ),
+                "beauty" => nc_(
+                    "search words",
+                    "beauty beautify portrait skin retouch face smooth blemish selfie",
+                ),
+                "reshape_face" => nc_(
+                    "search words",
+                    "reshape slim face jaw chin eyes nose mouth liquify thinner",
+                ),
                 "brightness_contrast" => nc_("search words", "brighter darker brightness"),
                 "light" => nc_(
                     "search words",

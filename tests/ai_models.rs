@@ -515,3 +515,74 @@ fn denoise_strength_and_selection() {
         "the area ends at its edge"
     );
 }
+
+/// BE-1: the sample portraits each have one face, its eyes where they are
+/// (within 3 % of the face's width; measured once and checked by eye), and
+/// Beauty and Reshape face change the face, not the background.
+#[test]
+fn faces_are_found_and_retouched() {
+    if !have(&ai::FACES) {
+        return;
+    }
+    use pixtorium::ops::develop::face;
+    for (file, right, left) in [
+        ("portrait_1.jpg", [298.6, 664.1], [558.3, 633.9]),
+        ("portrait_2.jpg", [500.5, 463.0], [689.3, 508.1]),
+    ] {
+        let bytes = std::fs::read(format!(
+            "{}/assets/samples/{file}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        let img = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+        let faces = ai::faces::find(&img).unwrap();
+        assert_eq!(faces.len(), 1, "{file}");
+        let f = &faces[0];
+        let near = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.03 * f.width();
+        assert!(
+            near(f.eye(false), right),
+            "{file}: right eye at {:?}",
+            f.eye(false)
+        );
+        assert!(
+            near(f.eye(true), left),
+            "{file}: left eye at {:?}",
+            f.eye(true)
+        );
+        let all = pixtorium::core::Rect {
+            x: 0,
+            y: 0,
+            w: img.w,
+            h: img.h,
+        };
+        let b = face::Beauty {
+            skin: 0.35,
+            tone: 0.2,
+            eyes: 0.2,
+            teeth: 0.2,
+        };
+        let r = face::Reshape {
+            width: -0.5,
+            eyes: 0.5,
+            ..Default::default()
+        };
+        for out in [
+            face::beauty(&img, all, &faces, &b).unwrap(),
+            face::reshape(&img, all, &faces, &r).unwrap(),
+        ] {
+            let c = f.eye(true);
+            let changed = (0..40).any(|d| {
+                out.get(c[0] as usize + d, c[1] as usize + 60)
+                    != img.get(c[0] as usize + d, c[1] as usize + 60)
+            });
+            assert!(changed, "{file}: the cheek changes");
+            for (x, y) in [(5, 5), (img.w - 5, 5), (5, img.h - 5)] {
+                assert_eq!(
+                    out.get(x, y),
+                    img.get(x, y),
+                    "{file}: background at {x},{y}"
+                );
+            }
+        }
+    }
+}

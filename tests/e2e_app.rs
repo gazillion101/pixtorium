@@ -471,6 +471,43 @@ fn denoise_ai_is_found_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// BE-4 to BE-7: Filters › Face & skin lists Beauty… and Reshape face…,
+/// each opens its panel, the search finds them by what people type, and
+/// each asks for the face finder when it is missing, applying nothing.
+#[test]
+fn beauty_and_reshape_face_are_in_face_and_skin() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_label("Filters").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Face & skin").hover();
+    r.h.run_steps(3);
+    r.h.get_by_label("Beauty…").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Beauty"));
+    for slider in ["Smooth skin", "Even tone", "Brighten eyes", "Whiten teeth"] {
+        assert!(
+            r.h.query_all_by_label(slider).count() > 0,
+            "{slider} is there"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().model_offered_for_test(), Some("Face finder"));
+    assert!(r.h.state().observe().history.is_empty());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    for (typed, op) in [("beautify", "Beauty"), ("slim face", "Reshape face")] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some(op),
+            "found by {typed:?}"
+        );
+    }
+}
+
 /// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]

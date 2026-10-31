@@ -130,8 +130,32 @@ pub const DENOISE: ModelSpec = ModelSpec {
     megabytes: 117,
 };
 
-pub const ALL: [&ModelSpec; 7] = [
-    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE,
+/// BE-1: YuNet (OpenCV Zoo, MIT) finds faces, MediaPipe's face landmark
+/// model (Google, Apache-2.0; an ONNX conversion of the float16 Face
+/// Landmarker) places their points.
+pub const FACES: ModelSpec = ModelSpec {
+    id: "faces",
+    title: "Face finder",
+    purpose: crate::i18n::n_("Finds faces and their features, for Beauty and Reshape face."),
+    files: &[
+        ModelFile {
+            name: "yunet-2023mar.onnx",
+            url: "https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx",
+            sha256: "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+        },
+        ModelFile {
+            name: "face-landmarks.onnx",
+            url: "https://huggingface.co/naklitechie/face-landmarks-onnx/resolve/575c33816c840c5b156398adb485e4f8d138adc2/face_landmarks.onnx",
+            sha256: "f38c3321ceffbc9e95103480ad38cc3f52e7e1bde2bcee7cd9355d0b9138ac0c",
+        },
+    ],
+    megabytes: 5,
+};
+
+pub mod faces;
+
+pub const ALL: [&ModelSpec; 8] = [
+    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

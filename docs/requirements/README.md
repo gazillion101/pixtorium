@@ -27,6 +27,7 @@ Requirement ids (`L-12`) are cited in the Agda modules and the tests.
 | [storage.md](storage.md) | Settings, your looks and the open images kept between sessions (files on the desktop, browser storage on the web) | unit tests, browser test |
 | [inpainting.md](inpainting.md) | Remove object on large areas | model tests (numeric) |
 | [commands-audit.md](commands-audit.md) | Every command and operation: keep, merge or retire | — |
+| [beauty.md](beauty.md) | Beauty and Reshape face: portrait retouch from on-device face points (Filters › Face & skin) | unit, model and e2e tests |
 | [formats.md](formats.md) | Opening and saving files: orientation, animation, color profiles, formats we cannot read | unit tests |
 | [geometry.md](geometry.md) | Resampling when rotating, straightening and resizing | unit tests (numeric) |
 | [assistant.md](assistant.md) | The assistant's policy: tools for adjustments, on-device models to find and remove, a picture model to add or replace, a check after every content edit, and an honest record | `spec/Assistant.agda`, `spec/Layers.agda` (L-90) |
