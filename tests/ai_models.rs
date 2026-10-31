@@ -700,3 +700,35 @@ fn florence_finds_and_describes() {
         "{selected} pixels"
     );
 }
+
+/// OM-3: on the sample portrait, Hair is the hair and not the face, Face
+/// skin the face and not the hair, Clothes the red top; on the campfire
+/// photo every person counts; a part that is not there is said.
+#[test]
+fn person_parts_select_hair_skin_and_clothes() {
+    if !have(&ai::PARTS) {
+        return;
+    }
+    use ai::parts::{Part, part_mask};
+    let load = |f: &str| {
+        let bytes =
+            std::fs::read(format!("{}/assets/samples/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        pixtorium::formats::load_bytes(&bytes, None).unwrap()
+    };
+    let p = load("portrait_1.jpg");
+    let on = |m: &Mask, x: usize, y: usize| m.data[y * m.w + x] > 127;
+    let hair = part_mask(&p, Part::Hair).unwrap();
+    assert!(on(&hair, 450, 150) && on(&hair, 120, 600) && !on(&hair, 450, 700));
+    let face = part_mask(&p, Part::FaceSkin).unwrap();
+    assert!(on(&face, 450, 700) && !on(&face, 450, 150));
+    let top = part_mask(&p, Part::Clothes).unwrap();
+    assert!(on(&top, 40, 1200) && !on(&top, 450, 700));
+    let fire = load("campfire.jpg");
+    let people = part_mask(&fire, Part::Person).unwrap();
+    let share = people.data.iter().filter(|v| **v > 127).count() as f32 / (fire.w * fire.h) as f32;
+    assert!(share > 0.15 && share < 0.8, "people cover {share}");
+    // A picture with no one in it.
+    let lawn = Image::new(200, 150, [60, 140, 60]);
+    let e = part_mask(&lawn, Part::Hair).unwrap_err();
+    assert!(e.contains("No hair found"), "{e}");
+}

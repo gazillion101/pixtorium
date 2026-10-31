@@ -222,6 +222,22 @@ impl App {
         });
     }
 
+    /// OM-3: a part of every person in the picture.
+    pub(super) fn select_part(&mut self, part: ai::parts::Part, how: crate::engine::Combine) {
+        let title = match part {
+            ai::parts::Part::Person => crate::i18n::n_("Select person"),
+            ai::parts::Part::Hair => crate::i18n::n_("Select hair"),
+            ai::parts::Part::Skin => crate::i18n::n_("Select skin"),
+            ai::parts::Part::FaceSkin => crate::i18n::n_("Select face skin"),
+            ai::parts::Part::BodySkin => crate::i18n::n_("Select body skin"),
+            ai::parts::Part::Clothes => crate::i18n::n_("Select clothes"),
+            ai::parts::Part::Accessories => crate::i18n::n_("Select accessories"),
+        };
+        self.run_model_job(title, &ai::PARTS, move |img| {
+            Ok(Output::Selection(ai::parts::part_mask(&img, part)?, how))
+        });
+    }
+
     /// UX-135: the open sky, found without a model.
     pub(super) fn select_sky(&mut self, how: crate::engine::Combine) {
         self.run_picture_job(crate::i18n::n_("Select sky"), move |img| {

@@ -204,8 +204,23 @@ pub const VISION: ModelSpec = ModelSpec {
     megabytes: 840,
 };
 
-pub const ALL: [&ModelSpec; 9] = [
-    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION,
+/// OM-3: MediaPipe's Selfie Multiclass (Google, Apache-2.0).
+pub const PARTS: ModelSpec = ModelSpec {
+    id: "person_parts",
+    title: "Person parts (MediaPipe)",
+    purpose: crate::i18n::n_("Selects hair, skin, clothes and accessories."),
+    files: &[ModelFile {
+        name: "selfie-multiclass-256.onnx",
+        url: "https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/resolve/6db8421a7150ac20558f2c24675078eb3a1a04d0/onnx/model.onnx",
+        sha256: "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+    }],
+    megabytes: 17,
+};
+
+pub mod parts;
+
+pub const ALL: [&ModelSpec; 10] = [
+    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION, &PARTS,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

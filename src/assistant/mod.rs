@@ -372,6 +372,11 @@ fn step_words_in(show: bool, tool: &str, args: &str) -> String {
             "all" => tl(show, "Selecting everything").into(),
             "invert" => tl(show, "Inverting the selection").into(),
             "subject" => tl(show, "Finding the subject").into(),
+            "person_part" => tl_args(
+                show,
+                "Finding the {part}",
+                &[("part", &s("part").replace('_', " "))],
+            ),
             "words" if !s("words").is_empty() => {
                 tl_args(show, "Finding {words}", &[("words", &s("words"))])
             }

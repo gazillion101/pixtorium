@@ -48,3 +48,20 @@ checksum. The web editor does not offer them unless a requirement says so.
   [x, y, width, height]) without selecting, and `describe {detail:
   brief|detailed|paragraph}` with a caption, so a model on this computer
   can see the picture (#539).
+
+## Person parts
+
+- **OM-3 Select › Person ›** (#540): **Person**, **Hair**, **Skin**, **Face
+  skin**, **Body skin**, **Clothes** and **Accessories** (hats, glasses,
+  jewelry), each in one click, from MediaPipe's Selfie Multiclass model
+  (Google, Apache-2.0, trained on Google's own consented pictures; an ONNX
+  conversion pinned by checksum, which on the sample photos gives Google's
+  own file's answers within 0.0001; 16 MB). The model sees the picture at
+  256 × 256; its answer is enlarged smoothly and its edges follow the
+  picture (as Refine edge does, over a radius set by the picture's size),
+  so hair keeps its outline. Every person in the picture counts (a group
+  photo selects every person's hair); a part that is not there selects
+  nothing and says so ("No hair found."). One History step; Shift and Alt
+  add and subtract as for the other Select commands. Agents: `select
+  {shape: person_part, part: person|hair|skin|face_skin|body_skin|clothes|
+  accessories}`. The web editor does not offer it.

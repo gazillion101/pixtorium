@@ -542,6 +542,28 @@ fn select_by_words_asks_for_words_and_its_model() {
     );
 }
 
+/// OM-3: Select › Person lists the parts; choosing one with the model
+/// missing offers its download and selects nothing.
+#[test]
+fn select_person_parts_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Person").hover();
+    r.h.run_steps(3);
+    for part in ["Hair", "Face skin", "Body skin", "Clothes", "Accessories"] {
+        assert!(r.h.query_by_label(part).is_some(), "{part}");
+    }
+    r.h.get_by_label("Hair").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Person parts (MediaPipe)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]

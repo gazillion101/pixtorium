@@ -177,6 +177,9 @@ enum Act {
     /// OM-2.
     #[cfg(not(target_arch = "wasm32"))]
     SelectWords,
+    /// OM-3: Select › Person › a part.
+    #[cfg(not(target_arch = "wasm32"))]
+    SelectPart(crate::ai::parts::Part),
     SaveSelection,
     AddGuide,
     ClearGuides,
@@ -737,6 +740,41 @@ fn entries() -> Vec<Entry> {
         Entry::Action("File › Batch convert…", Act::Batch),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("Select › By words…", Act::SelectWords),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Person",
+            Act::SelectPart(crate::ai::parts::Part::Person),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Hair",
+            Act::SelectPart(crate::ai::parts::Part::Hair),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Skin",
+            Act::SelectPart(crate::ai::parts::Part::Skin),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Face skin",
+            Act::SelectPart(crate::ai::parts::Part::FaceSkin),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Body skin",
+            Act::SelectPart(crate::ai::parts::Part::BodySkin),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Clothes",
+            Act::SelectPart(crate::ai::parts::Part::Clothes),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action(
+            "Select › Person › Accessories",
+            Act::SelectPart(crate::ai::parts::Part::Accessories),
+        ),
         Entry::Action("Select › Save selection…", Act::SaveSelection),
         Entry::Action("View › Add guide…", Act::AddGuide),
         Entry::Action("View › Clear guides", Act::ClearGuides),
@@ -2756,6 +2794,10 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             Act::Batch => self.batch = Some(super::batch::Dialog::default()),
             #[cfg(not(target_arch = "wasm32"))]
+            Act::SelectPart(part) if has_doc => {
+                self.select_part(part, crate::engine::Combine::Replace)
+            }
+            #[cfg(not(target_arch = "wasm32"))]
             Act::SelectWords if has_doc => {
                 self.dialog = Some(super::Dialog::SelectWords(String::new()));
             }
@@ -2789,7 +2831,9 @@ impl App {
             Act::OperationPanel => self.panel.visible = !self.panel.visible,
             Act::AddGuide => {}
             #[cfg(not(target_arch = "wasm32"))]
-            Act::SelectWords => self.message = Some(tr("Open a picture first.").into()),
+            Act::SelectWords | Act::SelectPart(_) => {
+                self.message = Some(tr("Open a picture first.").into())
+            }
         }
     }
 }

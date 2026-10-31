@@ -5251,6 +5251,8 @@ impl App {
         let mut select_sky = false;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut select_words = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut select_part: Option<crate::ai::parts::Part> = None;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut refine_edge = false;
         let mut modify_sel: Option<crate::engine::Modify> = None;
@@ -5611,6 +5613,18 @@ impl App {
                                     select_subject = true;
                                     ui.close();
                                 }
+                                ui.menu_button(tr("Person"), |ui| {
+                                    for part in crate::ai::parts::Part::ALL {
+                                        if ui.button(tr(part.title())).clicked() {
+                                            select_part = Some(part);
+                                            ui.close();
+                                        }
+                                    }
+                                })
+                                .response
+                                .on_hover_text(tr(
+                                    "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)",
+                                ));
                                 if ui
                                     .button(tr("By words…"))
                                     .on_hover_text(tr(
@@ -6022,6 +6036,10 @@ impl App {
         }
         if select_words {
             self.dialog = Some(Dialog::SelectWords(String::new()));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(part) = select_part {
+            self.select_part(part, crate::engine::Combine::Replace);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if select_subject {
