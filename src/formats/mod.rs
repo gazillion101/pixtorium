@@ -836,11 +836,19 @@ pub fn open_layers_noted(
         ));
     }
     if let Some(kind) = gainmap::detect(bytes) {
-        // F-19: the HDR part is not read yet.
-        notes.push(crate::i18n::en_args(
-            "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part.",
-            &[("kind", &kind)],
-        ));
+        if stack.has_light() {
+            // F-20: opened with its light.
+            notes.push(crate::i18n::en_args(
+                "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR).",
+                &[("kind", &kind)],
+            ));
+        } else {
+            // F-19: the HDR part is not read.
+            notes.push(crate::i18n::en_args(
+                "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part.",
+                &[("kind", &kind)],
+            ));
+        }
     }
     if let Some(bits) = deep_color(bytes, hint).filter(|&b| b > 16) {
         // F-7: up to 16 bits are kept (L-110).
@@ -1019,12 +1027,24 @@ fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine:
         return ora::decode(bytes);
     }
     // F-4: a wide-gamut picture keeps its numbers and its profile.
-    if let Some(p) = wide_profile(bytes, hint) {
-        let mut s = icc::keeping(|| open_plain_stack(bytes, hint))?;
-        s.profile = Some(std::sync::Arc::new(p));
-        return Ok(s);
+    let mut s = match wide_profile(bytes, hint) {
+        Some(p) => {
+            let mut s = icc::keeping(|| open_plain_stack(bytes, hint))?;
+            s.profile = Some(std::sync::Arc::new(p));
+            s
+        }
+        None => open_plain_stack(bytes, hint)?,
+    };
+    // F-20: a gain-map JPEG opens with its HDR light.
+    if gainmap::detect(bytes) == Some("JPEG")
+        && let [l] = &mut s.layers[..]
+        && l.deep.is_none()
+        && let crate::engine::layers::Content::Pixels { img, .. } = &l.content
+        && let Some(px) = gainmap::read_light(bytes, img)
+    {
+        l.light = Some(crate::depth::Light::for_image(img, px));
     }
-    open_plain_stack(bytes, hint)
+    Ok(s)
 }
 
 fn open_plain_stack(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine::layers::Stack> {
@@ -1363,8 +1383,8 @@ pub fn export_marked(
     mark: Option<&crate::watermark::Watermark>,
     fit: Option<(usize, usize)>,
 ) -> Result<Vec<u8>> {
-    // F-4: as encode_stack.
-    if stack.profile.is_some() {
+    // F-4: as encode_stack (an Ultra HDR JPEG carries the profile itself).
+    if stack.profile.is_some() && !(e.format == Format::Jpeg && stack.has_light()) {
         if !icc::embeds(e.format) {
             return export_marked(&stack.in_srgb(), e, mark, fit);
         }
@@ -1381,6 +1401,18 @@ pub fn export_marked(
     if e.frame_ms > 0
         && matches!(e.format, Format::Gif | Format::WebP)
         && let Some(bytes) = export_animation(stack, e)?
+    {
+        return Ok(bytes);
+    }
+    // F-21: not scaled, sharpened or marked, a JPEG of a picture with
+    // light is Ultra HDR.
+    if fit.is_none()
+        && e.sharpen == 0
+        && mark.is_none()
+        && e.format == Format::Jpeg
+        && stack.has_light()
+        && export_size(stack.w, stack.h, e.long_side) == (stack.w, stack.h)
+        && let Some(bytes) = ultra_hdr(stack, e.quality, !e.strip_metadata)
     {
         return Ok(bytes);
     }
@@ -1569,9 +1601,39 @@ fn encode_stack_16(
     encode_16(&rgb, clear.then_some(&alpha), (stack.w, stack.h), format).map(Some)
 }
 
+/// F-21: the picture as an Ultra HDR JPEG (its details with it when
+/// `details`), or `None` when nothing is brighter than white.
+fn ultra_hdr(stack: &crate::engine::layers::Stack, quality: u8, details: bool) -> Option<Vec<u8>> {
+    let (light, _) = stack.composite_light(true);
+    let sdr = stack.flattened();
+    let exif = details
+        .then(|| {
+            stack
+                .metadata
+                .exif
+                .as_deref()
+                .map(|e| metadata::saved_exif(e, (sdr.w, sdr.h)))
+        })
+        .flatten();
+    gainmap::encode_ultra_hdr(
+        &sdr,
+        &light,
+        quality,
+        exif.as_deref(),
+        stack.profile.as_deref().map(|p| p.as_slice()),
+    )
+}
+
 /// The visible result in `format`: with transparency where the format
 /// keeps it and the picture has any, else over white.
 pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Result<Vec<u8>> {
+    // F-21: a picture with light, as JPEG, is an Ultra HDR JPEG.
+    if format == Format::Jpeg
+        && stack.has_light()
+        && let Some(bytes) = ultra_hdr(stack, 90, true)
+    {
+        return Ok(bytes);
+    }
     // F-4: a format that carries the profile keeps the numbers and the
     // profile; any other gets the picture in sRGB.
     if stack.profile.is_some() {

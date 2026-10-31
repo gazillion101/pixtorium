@@ -3783,9 +3783,9 @@ fn the_clone_stamp_clones_and_gives_the_brush_back() {
     r.h.key_press(egui::Key::B);
     r.h.run_steps(3);
     assert_eq!(r.h.state().observe().tool, "Brush");
-    assert!(
-        r.h.query_by_label_contains("choose Clone in Effect")
-            .is_some(),
+    assert_eq!(
+        r.h.state().brush_effect_for_test(),
+        "Color",
         "the brush is back to its own effect"
     );
     // The search finds the tool by name.

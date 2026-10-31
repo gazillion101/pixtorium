@@ -199,6 +199,38 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   packet stays. A file must never claim a gain map it does not have.
   Checked on Apple's gain-map JPEGs and an ISO 21496-1 HEIC (Google's
   libultrahdr test data) and on synthetic Ultra HDR files.
+- **F-20 A gain-map JPEG opens with its HDR light** (#519; owner,
+  2026-10-30). An Ultra HDR or Adobe gain-map JPEG (`hdrgm` in the gain
+  map's XMP: GainMapMin, GainMapMax, Gamma, OffsetSDR, OffsetHDR, as log2
+  where the format says) and an Apple HDR JPEG (`HDRGainMap` headroom) open
+  as a float layer (layers.md L-120): the base as it was, and its light the
+  full HDR rendition, the gain map stretched over the base (bilinear) and
+  applied as the format says (Ultra HDR: (SDR + OffsetSDR) × 2^boost −
+  OffsetHDR, the boost between GainMapMin and GainMapMax by the map raised
+  to 1/Gamma; Apple: SDR × (1 + (headroom − 1) × gain)), in the base's own
+  color space. It says: "This JPEG is an HDR photo: Pixtorium opened it with
+  its HDR light, brighter than white where the photo is (Image › Mode › 32
+  Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the
+  HDR (Ultra HDR)." A gain map that cannot be read (metadata missing or out
+  of range, a base that is itself HDR, a damaged map) opens the base alone
+  with F-19's note; so does a HEIC or AVIF with a gain map (not read yet).
+  Checked on Apple's gain-map JPEGs (light up to their headroom) and on
+  Pixtorium's own Ultra HDR files.
+- **F-21 A picture with light is saved as an Ultra HDR JPEG** (#521). Saving
+  or exporting a picture that holds light as JPEG (not scaled, sharpened or
+  watermarked) writes an Ultra HDR JPEG, which HDR screens and browsers show
+  bright and every other reader shows as the picture as seen here: the first
+  picture is the picture cut at white, followed by a single-channel gain
+  map a quarter of its size each way (each block the average of its pixels'
+  log2 gain, from the luminance of the light over that of the picture), its
+  XMP giving GainMapMin and GainMapMax (the darkest and brightest gain),
+  Gamma 1, offsets 1/64 and HDRCapacityMax, the first picture's XMP the
+  container directory that names the gain map and its length, and an MPF
+  index of both (checked with an independent reader). The EXIF block and
+  the color profile go with the first picture; the rest of the photo's XMP
+  packet does not (the packet describes the HDR). A picture whose light is
+  nowhere above white is written as an ordinary JPEG. HDR AVIF and OpenEXR
+  are not written yet.
 - **F-3 An animated GIF, PNG or WebP says so.** Opening a GIF, an
   animated PNG (APNG) or an animated WebP with more than one
   frame shows, in the status bar: "This GIF (or PNG, WebP) is an animation of N frames;

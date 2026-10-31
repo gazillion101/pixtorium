@@ -77,6 +77,11 @@ pub fn write(bytes: Vec<u8>, format: Format, m: &Metadata) -> Vec<u8> {
 /// The EXIF block as the saved picture needs it: upright, with no thumbnail
 /// of what the picture was (a crop or a retouch would show through it) and
 /// with the picture's real size in its dimension tags.
+/// [`saved`] for a picture of this size (F-21's Ultra HDR writer).
+pub fn saved_exif(exif: &[u8], size: (usize, usize)) -> Vec<u8> {
+    saved(exif, Some(size))
+}
+
 fn saved(exif: &[u8], size: Option<(usize, usize)>) -> Vec<u8> {
     let mut out = upright(exif);
     drop_thumbnail(&mut out);

@@ -1602,39 +1602,43 @@ msgstr ""
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr ""
 
-#: src/formats/mod.rs:840
-msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
+#: src/formats/mod.rs:841
+msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr ""
 
 #: src/formats/mod.rs:847
+msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
+msgstr ""
+
+#: src/formats/mod.rs:855
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr ""
 
-#: src/formats/mod.rs:1081
+#: src/formats/mod.rs:1101
 msgid "Type a file name."
 msgstr ""
 
-#: src/formats/mod.rs:1108
+#: src/formats/mod.rs:1128
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr ""
 
-#: src/formats/mod.rs:1165
+#: src/formats/mod.rs:1185
 msgid "Web (JPEG, 2048 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1177
+#: src/formats/mod.rs:1197
 msgid "Full quality (PNG)"
 msgstr ""
 
-#: src/formats/mod.rs:1189
+#: src/formats/mod.rs:1209
 msgid "Small (JPEG, 1080 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1201
+#: src/formats/mod.rs:1221
 msgid "Print (JPEG, best)"
 msgstr ""
 
-#: src/formats/mod.rs:1213
+#: src/formats/mod.rs:1233
 msgid "Web, transparent (WebP)"
 msgstr ""
 
@@ -5159,80 +5163,80 @@ msgstr ""
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr ""
 
-#: src/ui/mod.rs:8899 src/ui/shell.rs:2396
+#: src/ui/mod.rs:8905 src/ui/shell.rs:2396
 msgid "updating…"
 msgstr ""
 
-#: src/ui/mod.rs:8902 src/ui/mod.rs:8905
+#: src/ui/mod.rs:8908 src/ui/mod.rs:8911
 msgid "Apply or Cancel in the panel"
 msgstr ""
 
-#: src/ui/mod.rs:8908 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:8914 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr ""
 
-#: src/ui/mod.rs:8908
+#: src/ui/mod.rs:8914
 msgid "OK or Cancel in the window"
 msgstr ""
 
-#: src/ui/mod.rs:8910
+#: src/ui/mod.rs:8916
 msgid "Apply or Cancel"
 msgstr ""
 
-#: src/ui/mod.rs:9056
+#: src/ui/mod.rs:9062
 msgid "Can't open {name}: {detail}."
 msgstr ""
 
-#: src/ui/mod.rs:9061
+#: src/ui/mod.rs:9067
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr ""
 
-#: src/ui/mod.rs:9070
+#: src/ui/mod.rs:9076
 msgid "Can't open {name}: {detail}"
 msgstr ""
 
-#: src/ui/mod.rs:9075
+#: src/ui/mod.rs:9081
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr ""
 
-#: src/ui/mod.rs:9080
+#: src/ui/mod.rs:9086
 msgid "Can't open {name}: the file is empty."
 msgstr ""
 
-#: src/ui/mod.rs:9082
+#: src/ui/mod.rs:9088
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr ""
 
-#: src/ui/mod.rs:9091
+#: src/ui/mod.rs:9097
 msgid "{name} (empty)"
 msgstr ""
 
-#: src/ui/mod.rs:9098
+#: src/ui/mod.rs:9104
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr ""
 
-#: src/ui/mod.rs:9142
+#: src/ui/mod.rs:9148
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr ""
 
-#: src/ui/mod.rs:9145
+#: src/ui/mod.rs:9151
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr ""
 
-#: src/ui/mod.rs:9148
+#: src/ui/mod.rs:9154
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr ""
 
-#: src/ui/mod.rs:9155
+#: src/ui/mod.rs:9161
 msgid "{plain}."
 msgstr ""
 
-#: src/ui/mod.rs:9157
+#: src/ui/mod.rs:9163
 msgid "Can't save {name}: {why}"
 msgstr ""
 
-#: src/ui/mod.rs:9199
+#: src/ui/mod.rs:9205
 msgid "The preview could not be made; Apply may say why."
 msgstr ""
 

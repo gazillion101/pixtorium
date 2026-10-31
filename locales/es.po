@@ -1604,39 +1604,43 @@ msgstr "Este TIFF tiene {pages} páginas; Pixtorium abre la primera. Al guardar 
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Este {kind} es una animación de {frames} fotogramas; Pixtorium abre el primero. Al guardar se convierte en una imagen fija, así que guárdalo con otro nombre para conservar la animación."
 
-#: src/formats/mod.rs:840
-msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
+#: src/formats/mod.rs:841
+msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr ""
 
 #: src/formats/mod.rs:847
+msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
+msgstr ""
+
+#: src/formats/mod.rs:855
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "Este archivo tiene {bits} bits por canal de color; Pixtorium conserva 16, así que al guardar se reducen."
 
-#: src/formats/mod.rs:1081
+#: src/formats/mod.rs:1101
 msgid "Type a file name."
 msgstr "Escribe un nombre de archivo."
 
-#: src/formats/mod.rs:1108
+#: src/formats/mod.rs:1128
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium no puede escribir archivos .{ext}. Usa {formats}, o .ora para conservar las capas."
 
-#: src/formats/mod.rs:1165
+#: src/formats/mod.rs:1185
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG, 2048 px)"
 
-#: src/formats/mod.rs:1177
+#: src/formats/mod.rs:1197
 msgid "Full quality (PNG)"
 msgstr "Calidad total (PNG)"
 
-#: src/formats/mod.rs:1189
+#: src/formats/mod.rs:1209
 msgid "Small (JPEG, 1080 px)"
 msgstr "Pequeña (JPEG, 1080 px)"
 
-#: src/formats/mod.rs:1201
+#: src/formats/mod.rs:1221
 msgid "Print (JPEG, best)"
 msgstr "Impresión (JPEG, la mejor)"
 
-#: src/formats/mod.rs:1213
+#: src/formats/mod.rs:1233
 msgid "Web, transparent (WebP)"
 msgstr "Web, transparente (WebP)"
 
@@ -5161,80 +5165,80 @@ msgstr "Espacio (mantener)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Mover la imagen en la ventana: arrastra (el botón central también)"
 
-#: src/ui/mod.rs:8899 src/ui/shell.rs:2396
+#: src/ui/mod.rs:8905 src/ui/shell.rs:2396
 msgid "updating…"
 msgstr "actualizando…"
 
-#: src/ui/mod.rs:8902 src/ui/mod.rs:8905
+#: src/ui/mod.rs:8908 src/ui/mod.rs:8911
 msgid "Apply or Cancel in the panel"
 msgstr "Aplicar o Cancelar en el panel"
 
-#: src/ui/mod.rs:8908 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:8914 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr "Texto"
 
-#: src/ui/mod.rs:8908
+#: src/ui/mod.rs:8914
 msgid "OK or Cancel in the window"
 msgstr "Aceptar o Cancelar en la ventana"
 
-#: src/ui/mod.rs:8910
+#: src/ui/mod.rs:8916
 msgid "Apply or Cancel"
 msgstr "Aplicar o Cancelar"
 
-#: src/ui/mod.rs:9056
+#: src/ui/mod.rs:9062
 msgid "Can't open {name}: {detail}."
 msgstr "No se puede abrir {name}: {detail}."
 
-#: src/ui/mod.rs:9061
+#: src/ui/mod.rs:9067
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "No se puede abrir {name}: supera los {mp} megapíxeles, el máximo que Pixtorium puede editar."
 
-#: src/ui/mod.rs:9070
+#: src/ui/mod.rs:9076
 msgid "Can't open {name}: {detail}"
 msgstr "No se puede abrir {name}: {detail}"
 
-#: src/ui/mod.rs:9075
+#: src/ui/mod.rs:9081
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "No se puede abrir {name}: es una imagen HEIC, pero está dañada o incompleta."
 
-#: src/ui/mod.rs:9080
+#: src/ui/mod.rs:9086
 msgid "Can't open {name}: the file is empty."
 msgstr "No se puede abrir {name}: el archivo está vacío."
 
-#: src/ui/mod.rs:9082
+#: src/ui/mod.rs:9088
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "No se puede abrir {name}: no es una imagen que Pixtorium pueda leer, o está dañada."
 
-#: src/ui/mod.rs:9091
+#: src/ui/mod.rs:9097
 msgid "{name} (empty)"
 msgstr "{name} (vacío)"
 
-#: src/ui/mod.rs:9098
+#: src/ui/mod.rs:9104
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "No se puede abrir {list}: no son imágenes que Pixtorium pueda leer, o están dañadas."
 
-#: src/ui/mod.rs:9142
+#: src/ui/mod.rs:9148
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "el archivo o su carpeta es de solo lectura. Usa Archivo › Guardar como… para guardarlo en otro sitio."
 
-#: src/ui/mod.rs:9145
+#: src/ui/mod.rs:9151
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "el disco está lleno. Libera espacio, o usa Archivo › Guardar como… para guardarlo en otro sitio."
 
-#: src/ui/mod.rs:9148
+#: src/ui/mod.rs:9154
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "su carpeta ya no existe. Usa Archivo › Guardar como… para elegir otra."
 
-#: src/ui/mod.rs:9155
+#: src/ui/mod.rs:9161
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:9157
+#: src/ui/mod.rs:9163
 msgid "Can't save {name}: {why}"
 msgstr "No se puede guardar {name}: {why}"
 
-#: src/ui/mod.rs:9199
+#: src/ui/mod.rs:9205
 msgid "The preview could not be made; Apply may say why."
 msgstr "No se pudo crear la vista previa; puede que Aplicar explique el motivo."
 

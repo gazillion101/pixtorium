@@ -8366,6 +8366,12 @@ impl App {
         self.panel.visible = true;
     }
 
+    /// What the brush paints with, as its selector names it, for tests.
+    #[doc(hidden)]
+    pub fn brush_effect_for_test(&self) -> String {
+        self.brush_effect_name()
+    }
+
     /// The canvas pixel as drawn (all visible layers), for tests.
     #[doc(hidden)]
     pub fn shown_pixel_for_test(&self, x: usize, y: usize) -> Option<[u8; 3]> {
