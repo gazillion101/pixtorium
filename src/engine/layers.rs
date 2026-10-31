@@ -2937,7 +2937,8 @@ impl Stack {
                         depth: l.depth,
                         expanded: l.expanded,
                         deep,
-                        light: None,
+                        // L-122: the pixels left alone keep their light.
+                        light: l.light.as_ref().and_then(|d| d.after_edit(img, &new)),
                     }
                 }
                 _ => l.clone(),

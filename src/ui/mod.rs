@@ -30,6 +30,7 @@ mod driver;
 mod export_ui;
 mod generative_ui;
 mod gpu_preview;
+mod hdr_screen;
 mod layers_ui;
 mod list_ui;
 mod looks_ui;
@@ -599,6 +600,8 @@ pub struct App {
     preview: Preview,
     /// The graphics card's compute side, where there is one (UX-319).
     gpu: Option<gpu_preview::GpuPreview>,
+    /// UX-324: the canvas on an HDR screen.
+    hdr: Option<hdr_screen::HdrScreen>,
     show_preview: bool,
     hover: Option<(usize, usize)>,
     /// A problem, shown to the person as a toast (UX-318).
@@ -1204,6 +1207,10 @@ impl App {
                 .wgpu_render_state
                 .as_ref()
                 .and_then(gpu_preview::GpuPreview::new),
+            hdr: cc
+                .wgpu_render_state
+                .as_ref()
+                .and_then(hdr_screen::HdrScreen::new),
             show_preview: true,
             hover: None,
             message: None,
@@ -8962,6 +8969,26 @@ impl eframe::App for App {
                     self.docs.get(self.active).map(|d| (d.img.w, d.img.h)),
                 ),
                 _ => (display, display_size),
+            };
+            // UX-324: on an HDR screen, the picture's light.
+            let hdr = match (&mut self.hdr, display, self.docs.get_mut(self.active)) {
+                (Some(h), None, Some(d)) => {
+                    // The ordinary texture is kept up to date too.
+                    d.texture(&ctx);
+                    let max_side = ctx.input(|i| i.max_texture_side);
+                    let busy = ctx.input(|i| i.pointer.any_down());
+                    h.texture(d, max_side, busy)
+                        .map(|t| (t, (d.img.w, d.img.h)))
+                }
+                _ => None,
+            };
+            if let Some(h) = &mut self.hdr {
+                let open: Vec<u64> = self.docs.iter().map(|d| d.id).collect();
+                h.keep_only(&open);
+            }
+            let (display, display_size) = match hdr {
+                Some((t, size)) => (Some(t), Some(size)),
+                None => (display, display_size),
             };
             let clipping = self.clipping_texture(&ctx, previewing);
             let (arrows, nodes) = self.drag_overlay();

@@ -73,6 +73,29 @@ impl Prior {
     }
 }
 
+/// Linear light averaged in `f` × `f` blocks.
+fn box_reduce(px: &[[f32; 3]], w: usize, h: usize, f: usize) -> (Vec<[f32; 3]>, usize, usize) {
+    let (ow, oh) = (w.div_ceil(f), h.div_ceil(f));
+    let mut out = vec![[0f32; 3]; ow * oh];
+    for y in 0..oh {
+        for x in 0..ow {
+            let (x0, y0) = (x * f, y * f);
+            let (x1, y1) = ((x0 + f).min(w), (y0 + f).min(h));
+            let mut sum = [0f32; 3];
+            for yy in y0..y1 {
+                for p in &px[yy * w + x0..yy * w + x1] {
+                    for c in 0..3 {
+                        sum[c] += p[c];
+                    }
+                }
+            }
+            let n = ((x1 - x0) * (y1 - y0)) as f32;
+            out[y * ow + x] = sum.map(|v| v / n);
+        }
+    }
+    (out, ow, oh)
+}
+
 /// UX-323: the picture's light shown `ev` stops darker (over white where
 /// transparent), encoded for the screen.
 pub fn hdr_view(stack: &Stack, ev: i8) -> Image {
@@ -594,6 +617,14 @@ impl Doc {
                     self.set_image_light(out, light);
                     return Ok(label);
                 }
+                // L-122: any other operation on a float layer works on the
+                // 8-bit picture; the pixels it leaves alone keep their light.
+                let light_was = self
+                    .stack
+                    .active_layer()
+                    .light()
+                    .filter(|_| self.stack.active_pixels() == Some(&self.img))
+                    .cloned();
                 let (out, merged) = match &deep {
                     Some(d) => {
                         let at = process(&self.img)?;
@@ -618,6 +649,8 @@ impl Doc {
                     self.set_image(painted);
                 } else if let Some(dp) = merged {
                     self.set_image_deep(out, dp);
+                } else if let Some(l) = light_was.and_then(|l| l.after_edit(&before, &out)) {
+                    self.set_image_light(out, l);
                 } else {
                     self.set_image(out);
                 }
@@ -1132,6 +1165,75 @@ impl Doc {
         self.rev = self.rev.wrapping_add(1);
     }
 
+    /// A number that changes whenever what is shown does.
+    pub fn rev(&self) -> u64 {
+        self.rev
+    }
+
+    /// The canvas texture's reduction at the picture's zoom (UX-161), 1 for
+    /// a picture beyond the GPU's limit (reduced to fit instead, UX-17).
+    pub fn texture_mip(&self, max_side: usize) -> usize {
+        if self.stack.w.max(self.stack.h) > max_side {
+            1
+        } else {
+            mip_factor(self.zoom)
+        }
+    }
+
+    /// UX-324: the picture's light for an HDR screen, as RGBA half floats
+    /// encoded with the sRGB curve extended (above 1 brighter than white,
+    /// below 0 outside sRGB's colors), in sRGB's primaries, darker by the
+    /// HDR view's stops, reduced as the canvas texture is. `None` when the
+    /// canvas shows something else (a mask, a layer hidden) or there is no
+    /// light.
+    pub fn hdr_pixels(
+        &self,
+        mip: usize,
+        max_side: usize,
+    ) -> Option<(usize, usize, Vec<[half::f16; 4]>)> {
+        if self.view_mask || self.hide_live.is_some() || !self.stack.has_light() {
+            return None;
+        }
+        let (light, _) = self.stack.composite_light(true);
+        let k = 2f32.powi(self.view_ev as i32);
+        let to_srgb = self
+            .stack
+            .profile
+            .as_ref()
+            .and_then(crate::formats::icc::to_screen);
+        let mut px: Vec<[f32; 3]> = light
+            .iter()
+            .map(|p| {
+                let l = p.map(|v| v.to_f32() * k);
+                match &to_srgb {
+                    Some(t) => t.linear_to_srgb(l),
+                    None => l,
+                }
+            })
+            .collect();
+        let (mut w, mut h) = (self.stack.w, self.stack.h);
+        // As the 8-bit texture: reduced by `mip`, then to the GPU's limit.
+        for f in [
+            mip,
+            w.div_ceil(mip)
+                .max(h.div_ceil(mip))
+                .div_ceil(max_side.max(1)),
+        ] {
+            if f > 1 {
+                (px, w, h) = box_reduce(&px, w, h, f);
+            }
+        }
+        let enc = |v: f32| {
+            let e = crate::depth::encode(v.abs());
+            half::f16::from_f32(if v < 0.0 { -e } else { e })
+        };
+        let out = px
+            .iter()
+            .map(|p| [enc(p[0]), enc(p[1]), enc(p[2]), half::f16::ONE])
+            .collect();
+        Some((w, h, out))
+    }
+
     /// Only `r` changed.
     pub fn touch_rect(&mut self, r: Rect) {
         self.modified = true;
@@ -1378,6 +1480,90 @@ impl Doc {
 #[cfg(test)]
 mod hdr_view_tests {
     use super::*;
+
+    /// UX-324: an HDR screen gets the light as it is (4 times white is the
+    /// sRGB curve's value for 4, above 1), darker by the HDR view, reduced
+    /// as the canvas texture, and nothing for a picture without light.
+    #[test]
+    fn hdr_screen_pixels_carry_light_above_white() {
+        let px = vec![[half::f16::from_f32(4.0); 3]; 4 * 2];
+        let (img, light) = crate::depth::Light::from_samples(4, 2, px);
+        let mut st = Stack::new(img.clone());
+        st.layers[0].light = Some(light);
+        let mut d = Doc::from_stack(1, "a.png".into(), None, st);
+        let (w, h, out) = d.hdr_pixels(1, 4096).unwrap();
+        assert_eq!((w, h), (4, 2));
+        let v = out[0][0].to_f32();
+        assert!(
+            (v - crate::depth::encode(4.0)).abs() < 0.01 && v > 1.5,
+            "{v}"
+        );
+        assert_eq!(out[0][3].to_f32(), 1.0);
+        d.view_ev = -2;
+        let (_, _, out) = d.hdr_pixels(1, 4096).unwrap();
+        assert!((out[0][0].to_f32() - 1.0).abs() < 0.01);
+        // Reduced by 2, and to the GPU's limit of 1 pixel.
+        assert_eq!(d.hdr_pixels(2, 4096).map(|p| (p.0, p.1)), Some((2, 1)));
+        assert_eq!(d.hdr_pixels(1, 1).map(|p| (p.0, p.1)), Some((1, 1)));
+        // A mask shown, or no light: the ordinary texture.
+        d.view_mask = true;
+        assert!(d.hdr_pixels(1, 4096).is_none());
+        let plain = Doc::new(2, "b.png".into(), None, img);
+        assert!(plain.hdr_pixels(1, 4096).is_none());
+    }
+
+    /// L-122: an operation that does not know light, on a float layer,
+    /// leaves it a float layer: Levels as they are change nothing (the
+    /// light above white stays), Invert gives exact new colors.
+    #[test]
+    fn eight_bit_operations_keep_a_float_layer() {
+        let px = vec![[half::f16::from_f32(3.0); 3]; 4];
+        let (img, light) = crate::depth::Light::from_samples(2, 2, px);
+        let mut st = Stack::new(img);
+        st.layers[0].light = Some(light);
+        let mut d = Doc::from_stack(1, "a.png".into(), None, st);
+        assert_eq!(d.current_stack().layers[0].bits(), crate::depth::Bits::B32);
+        let images = crate::ui::catalog::Images::new();
+        for name in ["levels", "invert"] {
+            let op = crate::ui::catalog::find(name).unwrap();
+            d.apply_catalog(
+                op,
+                &Default::default(),
+                None,
+                &images,
+                true,
+                Default::default(),
+            )
+            .unwrap();
+            let st = d.current_stack();
+            assert_eq!(st.layers[0].bits(), crate::depth::Bits::B32, "{name}");
+            let top = st.layers[0].light().unwrap().px[0][0].to_f32();
+            if name == "levels" {
+                assert!((top - 3.0).abs() < 0.01, "{top}");
+            } else {
+                assert!(top < 0.01, "{top}");
+            }
+        }
+    }
+
+    /// UX-324: a Display P3 picture's light reaches the screen in sRGB's
+    /// primaries: P3's pure green is outside sRGB (red below 0) and keeps
+    /// its brightness.
+    #[test]
+    fn hdr_screen_pixels_convert_wide_gamut() {
+        let p3 = crate::formats::icc::tests::display_p3();
+        let px = vec![[half::f16::ZERO, half::f16::from_f32(2.0), half::f16::ZERO]];
+        let (img, light) = crate::depth::Light::from_samples(1, 1, px);
+        let mut st = Stack::new(img);
+        st.layers[0].light = Some(light);
+        st.profile = Some(std::sync::Arc::new(p3));
+        let d = Doc::from_stack(1, "a.jpg".into(), None, st);
+        let (_, _, out) = d.hdr_pixels(1, 4096).unwrap();
+        let [r, g, b, _] = out[0].map(|v| v.to_f32());
+        assert!(r < -0.1, "red {r}");
+        assert!(g > 1.0, "green {g}");
+        assert!(b < 0.0, "blue {b}");
+    }
 
     /// UX-323: a highlight at 4 times white shows at white as it is, and
     /// below white two stops darker; what is below white darkens too.

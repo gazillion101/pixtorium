@@ -207,8 +207,17 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   full HDR rendition, the gain map stretched over the base (bilinear) and
   applied as the format says (Ultra HDR: (SDR + OffsetSDR) × 2^boost −
   OffsetHDR, the boost between GainMapMin and GainMapMax by the map raised
-  to 1/Gamma; Apple: SDR × (1 + (headroom − 1) × gain)), in the base's own
-  color space. It says: "This JPEG is an HDR photo: Pixtorium opened it with
+  to 1/Gamma; Apple: SDR × (1 + (headroom − 1) × gain^2.2)), in the base's
+  own color space. Apple's headroom is the one Apple's article on applying
+  its gain map gives from the maker note's keys 33 and 48 (2 to the stops of
+  its piecewise rule), which is also what Apple's decoder uses where the
+  XMP's `HDRGainMapHeadroom` differs or is missing (8 against 4.53 on one
+  sample); the XMP's is used only without the maker note. The gain curve
+  2.2 is what Apple's decoder (Core Image) was measured to do on Apple's
+  files, within 0.0005 stops; the article says Rec. 709, which is 0.1 to 0.2
+  stops off those measurements, so Pixtorium matches what Apple's own
+  software shows. Among several pictures after the first, the gain map is
+  the one marked as such. It says: "This JPEG is an HDR photo: Pixtorium opened it with
   its HDR light, brighter than white where the photo is (Image › Mode › 32
   Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the
   HDR (Ultra HDR)." A gain map that cannot be read (metadata missing or out

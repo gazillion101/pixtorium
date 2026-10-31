@@ -3178,8 +3178,20 @@ issues closed).
   (As it is, 1, 2, 3, 4 stops darker), so its highlights can be seen and
   judged, as Photoshop's 32-bit preview exposure does. It is a way of
   looking only: the picture, its light, History and saving are unchanged,
-  and it is per picture. The menu is off for a picture without light.
-  Showing the light itself on an HDR screen (macOS EDR, Windows scRGB, the
-  browser's HDR canvas) needs the drawing library to draw in floating point
-  to an extended-range surface, which it does not yet; that is the rest of
-  #522.
+  and it is per picture. The menu is off for a picture without light. On
+  an HDR screen (UX-324) it darkens the light shown there.
+- **UX-324 HDR screens show light above white** (#522; owner, 2026-10-30:
+  "this is a must"). On macOS the window draws into a half-float surface in
+  extended sRGB with extended dynamic range (EDR), on every Mac that offers
+  it (the interface looks as before: its colors are the same values), and a
+  picture that holds light shows it there: brighter than white where it is,
+  as far as the screen's current headroom goes (beyond that the system
+  clips it), in sRGB's primaries with colors outside sRGB kept (a Display P3
+  photo's), darker by View › HDR view's stops, reduced as the ordinary view
+  is. While the picture changes under the pointer (a stroke, a drag) the
+  ordinary view shows it, and the light comes back when the pointer is
+  released. Live previews, the mask view and a layer hidden for comparison
+  show the ordinary view. `PIXTORIUM_SDR=1` keeps the ordinary surface.
+  Screenshots of an HDR window are cut at white. Windows (scRGB), Linux and
+  the browser's HDR canvas are later: their surfaces need linear values or
+  are not offered by the drawing library yet.

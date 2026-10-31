@@ -48,6 +48,13 @@ fn main() -> eframe::Result {
                 .ok_or_else(|| "no software adapter".to_string())
         }));
     }
+    // UX-324: on macOS the window draws into an extended-range surface, so
+    // light above white is brighter on an HDR screen (PIXTORIUM_SDR=1 keeps
+    // the ordinary one).
+    eframe::egui_wgpu::PREFER_HDR.store(
+        std::env::var_os("PIXTORIUM_SDR").is_none(),
+        std::sync::atomic::Ordering::Relaxed,
+    );
     let options = eframe::NativeOptions {
         wgpu_options,
         viewport: eframe::egui::ViewportBuilder::default()

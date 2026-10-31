@@ -241,6 +241,12 @@ impl ToSrgb {
         (worst > 1).then_some(t)
     }
 
+    /// Linear light of the profile's channels to linear sRGB, unclipped
+    /// (above 1 brighter than white, below 0 outside sRGB's colors).
+    pub fn linear_to_srgb(&self, l: [f32; 3]) -> [f32; 3] {
+        std::array::from_fn(|i| self.m[i][0] * l[0] + self.m[i][1] * l[1] + self.m[i][2] * l[2])
+    }
+
     pub fn pixel(&self, rgb: [u8; 3]) -> [u8; 3] {
         let l = [
             self.linear[0][rgb[0] as usize],
@@ -729,7 +735,7 @@ pub fn tiff_profile(bytes: &[u8]) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn put32(v: &mut Vec<u8>, x: u32) {
@@ -913,13 +919,19 @@ mod tests {
     /// primaries stay saturated, a pastel moves the way a color-managed
     /// viewer shows it (P3 is wider, so its colors map to more saturated
     /// sRGB ones).
+    const P3: [[f64; 3]; 3] = [
+        [0.51512, 0.24120, -0.00105],
+        [0.29198, 0.69225, 0.04189],
+        [0.15710, 0.06657, 0.78407],
+    ];
+
+    /// A Display P3 profile, for other modules' tests.
+    pub(crate) fn display_p3() -> Vec<u8> {
+        profile(P3, 0.0)
+    }
+
     #[test]
     fn display_p3_converts_to_srgb() {
-        const P3: [[f64; 3]; 3] = [
-            [0.51512, 0.24120, -0.00105],
-            [0.29198, 0.69225, 0.04189],
-            [0.15710, 0.06657, 0.78407],
-        ];
         let t = ToSrgb::from_profile(&profile(P3, 0.0)).expect("not sRGB");
         for v in [0u8, 64, 128, 200, 255] {
             let g = t.pixel([v, v, v]);

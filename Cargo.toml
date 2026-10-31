@@ -68,6 +68,8 @@ opt-level = 3
 
 [patch.crates-io]
 zune-heic = { path = "vendor/zune-heic" }
+# UX-324: HDR screens (vendor/egui-wgpu/PATCHES.md).
+egui-wgpu = { path = "vendor/egui-wgpu" }
 
 [features]
 # D-2: the Linux installers run on glibc 2.28 (src/glibc_compat.rs).

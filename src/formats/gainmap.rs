@@ -126,8 +126,8 @@ pub enum Recipe {
         offset_sdr: [f32; 3],
         offset_hdr: [f32; 3],
     },
-    /// Apple: HDR = SDR × (1 + (headroom − 1) × gain), the gain map decoded
-    /// with the sRGB curve.
+    /// Apple: HDR = SDR × (1 + (headroom − 1) × gain), the gain map's
+    /// values raised to 2.2 (what Apple's own decoder does).
     Apple { headroom: f32 },
 }
 
@@ -222,16 +222,121 @@ pub fn recipe(xmp: &str) -> Option<Recipe> {
     None
 }
 
+/// Apple's headroom from the maker note in a photo's EXIF block (keys 33
+/// and 48), by Apple's published rule, or `None` when the note or its keys
+/// are missing.
+pub fn apple_headroom(exif: &[u8]) -> Option<f32> {
+    let at = find(exif, b"Apple iOS\0")?;
+    let mn = &exif[at..];
+    let big = match mn.get(12..14)? {
+        b"MM" => true,
+        b"II" => false,
+        _ => return None,
+    };
+    let u16_at = |i: usize| -> Option<u16> {
+        let b = [*mn.get(i)?, *mn.get(i + 1)?];
+        Some(if big {
+            u16::from_be_bytes(b)
+        } else {
+            u16::from_le_bytes(b)
+        })
+    };
+    let u32_at = |i: usize| -> Option<u32> {
+        let b = [
+            *mn.get(i)?,
+            *mn.get(i + 1)?,
+            *mn.get(i + 2)?,
+            *mn.get(i + 3)?,
+        ];
+        Some(if big {
+            u32::from_be_bytes(b)
+        } else {
+            u32::from_le_bytes(b)
+        })
+    };
+    // The entries follow the header; values beyond 4 bytes are at offsets
+    // from the note's start.
+    let value = |tag: u16| -> Option<f32> {
+        let n = u16_at(14)? as usize;
+        (0..n.min(512)).find_map(|k| {
+            let e = 16 + 12 * k;
+            (u16_at(e)? == tag).then_some(())?;
+            match u16_at(e + 2)? {
+                // Rational, unsigned or signed.
+                5 | 10 => {
+                    let off = u32_at(e + 8)? as usize;
+                    let (a, b) = (u32_at(off)?, u32_at(off + 4)?);
+                    let signed = u16_at(e + 2)? == 10;
+                    let (a, b) = if signed {
+                        (a as i32 as f64, b as i32 as f64)
+                    } else {
+                        (a as f64, b as f64)
+                    };
+                    (b != 0.0).then(|| (a / b) as f32)
+                }
+                // A float.
+                11 => Some(f32::from_bits(u32_at(e + 8)?)),
+                _ => None,
+            }
+        })
+    };
+    let (m33, m48) = (value(33)?, value(48)?);
+    if !m33.is_finite() || !m48.is_finite() {
+        return None;
+    }
+    let stops = match (m33 < 1.0, m48 <= 0.01) {
+        (true, true) => -20.0 * m48 + 1.8,
+        (true, false) => -0.101 * m48 + 1.601,
+        (false, true) => -70.0 * m48 + 3.0,
+        (false, false) => -0.303 * m48 + 2.303,
+    };
+    Some(stops.max(0.0).exp2())
+}
+
+/// The gain map among the pictures after the first: the one its own XMP
+/// marks as one (`hdrgm`, Apple's gain-map type), else the second picture.
+fn gain_map_jpeg(bytes: &[u8]) -> Option<&[u8]> {
+    let first = second_jpeg(bytes)?;
+    let mut at = first;
+    for _ in 0..8 {
+        let head = &at[..at.len().min(64 * 1024)];
+        if find(head, b"hdrgm:").is_some() || find(head, b"hdrgainmap").is_some() {
+            return Some(at);
+        }
+        match second_jpeg(at) {
+            Some(next) => at = next,
+            None => break,
+        }
+    }
+    Some(first)
+}
+
 /// F-20: the HDR light of a gain-map JPEG whose base is `base` (its 8-bit
 /// picture as opened), or `None` when the gain map cannot be read (then the
 /// base is opened alone, as before). The full HDR rendition: the gain map
 /// applied in full.
 pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::depth::RgbLight>> {
-    let gm = second_jpeg(bytes)?;
-    let xmp = super::metadata::read(gm)
-        .xmp
-        .or_else(|| super::metadata::read(bytes).xmp)?;
-    let recipe = recipe(&String::from_utf8_lossy(&xmp))?;
+    let gm = gain_map_jpeg(bytes)?;
+    let primary = super::metadata::read(bytes);
+    let xmp = super::metadata::read(gm).xmp.or(primary.xmp.clone());
+    let xmp = xmp
+        .map(|x| String::from_utf8_lossy(&x).into_owned())
+        .unwrap_or_default();
+    let apple_note = primary.exif.as_deref().and_then(apple_headroom);
+    let recipe = match recipe(&xmp) {
+        // Apple: the maker note's headroom is the one Apple's decoder uses
+        // (the XMP's may differ, or be missing).
+        Some(Recipe::Apple { headroom }) => Recipe::Apple {
+            headroom: apple_note.unwrap_or(headroom),
+        },
+        Some(r) => r,
+        None => {
+            let apple = xmp.contains("HDRGainMap") || find(gm, b"hdrgainmap").is_some();
+            Recipe::Apple {
+                headroom: apple.then_some(apple_note).flatten()?,
+            }
+        }
+    };
     let map = super::load_bytes(gm, Some(super::Format::Jpeg)).ok()?;
     if map.w == 0 || map.h == 0 {
         return None;
@@ -270,7 +375,7 @@ pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::
                     let boost = min[c] * (1.0 - r) + max[c] * r;
                     (sdr[c] + offset_sdr[c]) * boost.exp2() - offset_hdr[c]
                 }
-                Recipe::Apple { headroom } => sdr[c] * (1.0 + (headroom - 1.0) * decode(g[c])),
+                Recipe::Apple { headroom } => sdr[c] * (1.0 + (headroom - 1.0) * g[c].powf(2.2)),
             };
             half::f16::from_f32(v.max(0.0))
         });
@@ -560,9 +665,34 @@ mod tests {
         };
         let (stack, notes) = crate::formats::open_layers_noted(&bytes, None).unwrap();
         let light = stack.layers[0].light().expect("light");
-        let top = light.px.iter().map(|p| p[1].to_f32()).fold(0f32, f32::max);
-        assert!(top > 1.2 && top < 4.6, "{top}");
+        // The most a pixel is brightened: headroom 8 (the maker note's, not
+        // the XMP's 4.53) where the map is at its top.
+        let crate::engine::layers::Content::Pixels { img, .. } = &stack.layers[0].content else {
+            panic!("pixels")
+        };
+        let gain = light
+            .px
+            .iter()
+            .zip(&img.px)
+            .filter(|(_, p)| p[1] > 40)
+            .map(|(l, p)| l[1].to_f32() / crate::depth::decode(p[1] as f32 / 255.0))
+            .fold(0f32, f32::max);
+        // The map's top value gives the most: 1 + 7 × (top/255)^2.2 (with
+        // the XMP's headroom it would be 1 + 3.53 × that, far less).
+        let map = crate::formats::load_bytes(gain_map_jpeg(&bytes).unwrap(), None).unwrap();
+        let top = map.px.iter().map(|p| p[1]).max().unwrap() as f32 / 255.0;
+        let want = 1.0 + 7.0 * top.powf(2.2);
+        assert!(
+            gain <= want + 0.02 && gain > want * 0.95,
+            "{gain} vs {want}"
+        );
         assert!(notes.iter().any(|n| n.contains("HDR light")), "{notes:?}");
+        // The older file has no headroom in its XMP: the maker note's.
+        let old = std::fs::read(dir.join("apple_gainmap_old.jpg")).unwrap();
+        let (stack, _) = crate::formats::open_layers_noted(&old, None).unwrap();
+        assert!(stack.layers[0].light().is_some(), "old Apple file read");
+        let exif = crate::formats::metadata::read(&old).exif.unwrap();
+        assert_eq!(apple_headroom(&exif), Some(8.0));
     }
 
     /// F-21: a picture with light saved as JPEG is an Ultra HDR JPEG that
@@ -601,5 +731,41 @@ mod tests {
         plain.set_bits(crate::depth::Bits::B32);
         let jpeg = crate::formats::encode_stack(&plain, crate::formats::Format::Jpeg).unwrap();
         assert_eq!(detect(&jpeg), None);
+    }
+
+    /// F-20: Apple's rule from the maker note's keys 33 and 48, and its
+    /// gain: a map value of 128 with headroom 8 is 1 + 7 × (128/255)^2.2,
+    /// about 2.54 times the base, as Apple's decoder gives.
+    #[test]
+    fn apple_headroom_follows_apple_rule() {
+        // A note with key 33 = 1.5 and 48 = 0.0 (rationals, big-endian).
+        let mut mn = b"Apple iOS\0\0\x01MM".to_vec();
+        mn.extend_from_slice(&2u16.to_be_bytes());
+        let data = 16 + 2 * 12 + 4;
+        for (k, (tag, num)) in [(33u16, 3i32), (48, 0)].iter().enumerate() {
+            mn.extend_from_slice(&tag.to_be_bytes());
+            mn.extend_from_slice(&10u16.to_be_bytes());
+            mn.extend_from_slice(&1u32.to_be_bytes());
+            mn.extend_from_slice(&((data + 8 * k) as u32).to_be_bytes());
+            let _ = num;
+        }
+        mn.extend_from_slice(&[0; 4]);
+        for num in [3i32, 0] {
+            mn.extend_from_slice(&num.to_be_bytes());
+            mn.extend_from_slice(&2i32.to_be_bytes());
+        }
+        let mut exif = b"MM\0*junk".to_vec();
+        exif.extend_from_slice(&mn);
+        assert_eq!(apple_headroom(&exif), Some(8.0));
+        // 33 below 1 and 48 = 0.2: -0.101 x 0.2 + 1.601 stops.
+        let mut low = exif.clone();
+        let base = low.len() - 16;
+        low[base..base + 8].copy_from_slice(&[0, 0, 0, 1, 0, 0, 0, 2]);
+        low[base + 8..base + 16].copy_from_slice(&[0, 0, 0, 1, 0, 0, 0, 5]);
+        let h = apple_headroom(&low).unwrap();
+        assert!((h - (1.601f32 - 0.0202).exp2()).abs() < 1e-4, "{h}");
+        assert_eq!(apple_headroom(b"no note here"), None);
+        let g = 1.0 + 7.0 * (128.0f32 / 255.0).powf(2.2);
+        assert!((g - 2.537).abs() < 0.01, "{g}");
     }
 }
