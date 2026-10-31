@@ -456,21 +456,25 @@ const SAM: f32 = 1024.0;
 const SAM_ENCODER: &str = "sam2.1-tiny/vision_encoder.onnx";
 const SAM_DECODER: &str = "sam2.1-tiny/prompt_encoder_mask_decoder.onnx";
 
-type SamEmbeddings = std::sync::Arc<[Vec<f32>; 3]>;
+pub type SamEmbeddings = std::sync::Arc<[Vec<f32>; 3]>;
 
-/// OM-1: SAM 2.1's reading of `img`, kept for the last picture (by its
-/// pixels), so the next click on it answers at once.
-fn sam_embeddings(img: &Image) -> Result<SamEmbeddings, String> {
+/// OM-1: SAM 2.1's reading of `img`, kept for the last few pictures (by
+/// their pixels), so the next click on one answers at once.
+pub fn sam_embeddings(img: &Image) -> Result<SamEmbeddings, String> {
     use std::hash::Hasher;
-    static KEPT: OnceLock<Mutex<Option<(u64, SamEmbeddings)>>> = OnceLock::new();
+    type Kept = Mutex<Vec<(u64, SamEmbeddings)>>;
+    static KEPT: OnceLock<Kept> = OnceLock::new();
     let mut h = std::collections::hash_map::DefaultHasher::new();
     h.write_usize(img.w);
     h.write_usize(img.h);
     h.write(img.px.as_flattened());
     let key = h.finish();
-    let kept = KEPT.get_or_init(|| Mutex::new(None));
-    if let Some((k, e)) = &*kept.lock().map_err(|_| "model lock")?
-        && *k == key
+    let kept = KEPT.get_or_init(|| Mutex::new(Vec::new()));
+    if let Some((_, e)) = kept
+        .lock()
+        .map_err(|_| "model lock")?
+        .iter()
+        .find(|(k, _)| *k == key)
     {
         return Ok(e.clone());
     }
@@ -497,7 +501,11 @@ fn sam_embeddings(img: &Image) -> Result<SamEmbeddings, String> {
         ])
     })?;
     let e: SamEmbeddings = std::sync::Arc::new(e);
-    *kept.lock().map_err(|_| "model lock")? = Some((key, e.clone()));
+    let mut all = kept.lock().map_err(|_| "model lock")?;
+    all.push((key, e.clone()));
+    if all.len() > 4 {
+        all.remove(0);
+    }
     Ok(e)
 }
 

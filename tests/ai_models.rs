@@ -590,7 +590,7 @@ fn faces_are_found_and_retouched() {
 /// OM-1: on the sample portrait, a click on the hair with the face
 /// excluded selects the hair and not the headband or the face; a click on
 /// the face selects skin, not the red top; the next click on the same
-/// picture is quick (its reading is kept).
+/// picture does not read it again.
 #[test]
 fn sam_selects_hair_and_skin_on_the_portrait() {
     if !have(&ai::OBJECTS) {
@@ -607,12 +607,14 @@ fn sam_selects_hair_and_skin_on_the_portrait() {
     assert!(on(&hair, 450, 150) && on(&hair, 120, 600), "the hair");
     assert!(!on(&hair, 450, 700), "not the face");
     assert!(!on(&hair, 560, 360), "not the headband");
-    let t = std::time::Instant::now();
+    // The picture's reading was kept from the first click: the next click
+    // gets the same one (a time would measure the model tests running
+    // beside this one).
+    let first = ai::sam_embeddings(&img).unwrap();
     let face = ai::object_mask(&img, &[(450.0, 700.0, true)], None).unwrap();
     assert!(
-        t.elapsed().as_secs_f32() < 0.6,
-        "a second click took {:?}",
-        t.elapsed()
+        std::sync::Arc::ptr_eq(&first, &ai::sam_embeddings(&img).unwrap()),
+        "the picture was read again"
     );
     assert!(on(&face, 450, 700) && on(&face, 560, 800), "the face");
     assert!(

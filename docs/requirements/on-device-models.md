@@ -18,7 +18,8 @@ checksum. The web editor does not offer them unless a requirement says so.
   strands, where MobileSAM took in the headband and rounded the strands
   off, and a click on the face selects the skin, not the whole person. The
   picture is read once (about a second) and kept while its pixels stay the
-  same, so the next click or box answers in a tenth of a second. Of the
+  same (the last four pictures are kept), so the next click or box answers
+  in a tenth of a second. Of the
   model's three masks the one it rates best is taken; its low-resolution
   mask is enlarged smoothly before it is cut, so its edge is soft over about
   a pixel and has no speckles. A model folder may hold files in a folder of
