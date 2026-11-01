@@ -648,24 +648,29 @@ pub fn unasked(tool: &str, prompt: &str) -> Option<Outcome> {
 /// of that `apply`, when `tool` and `args` are only a half turn that the
 /// words did not ask for.
 pub fn flip_for_half_turn(tool: &str, args: &Value, prompt: &str) -> Option<Value> {
-    // Turned 180 degrees, or both axes mirrored (`scale: -1`): the same.
+    // Turned 180 degrees, or both axes mirrored (`scale: -1`, or both
+    // `scale_x` and `scale_y` -1, which the model writes beside it): the
+    // same. `x` and `y` are not the transform's (the model writes the
+    // picture's center there): they are no move.
     let zero = |k: &str| {
         args.get(k)
             .is_none_or(|v| v.is_null() || v.as_f64() == Some(0.0))
     };
+    let num = |k: &str| args.get(k).and_then(Value::as_f64);
+    let (sx, sy) = (
+        num("scale_x").or(num("scale")),
+        num("scale_y").or(num("scale")),
+    );
     let degrees = args["degrees"].as_f64().filter(|d| *d != 0.0);
-    let half = match (degrees, args["scale"].as_f64()) {
-        (Some(d), None) => d.abs() == 180.0,
-        (None, Some(s)) => s == -1.0,
+    let half = match (degrees, sx, sy) {
+        (Some(d), None, None) => d.abs() == 180.0,
+        (None, Some(a), Some(b)) => a == -1.0 && b == -1.0,
         _ => false,
     };
     let turns_only = tool == "layer"
         && args["action"] == "transform"
         && half
-        && ["scale_x", "scale_y"]
-            .iter()
-            .all(|k| args.get(*k).is_none_or(Value::is_null))
-        && ["x", "y", "dx", "dy"].iter().all(|k| zero(k));
+        && ["dx", "dy"].iter().all(|k| zero(k));
     let p = prompt.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| p.contains(w));
     if !turns_only
@@ -2125,6 +2130,13 @@ mod tests {
         // Both axes mirrored is the same half turn.
         let both_axes = json!({"action": "transform", "scale": -1, "dx": 0, "dy": 0});
         assert!(flip_for_half_turn("layer", &both_axes, "flip it upside down").is_some());
+        // The model's habits: the picture's center in `x` and `y`, and the
+        // scale written on both axes beside `scale`.
+        let centered =
+            json!({"action": "transform", "dx": 0, "dy": 0, "scale": -1, "x": 700, "y": 466});
+        assert!(flip_for_half_turn("layer", &centered, "flip it upside down").is_some());
+        let written = json!({"action": "transform", "scale": -1, "scale_x": -1, "scale_y": -1, "dx": 0, "dy": 0});
+        assert!(flip_for_half_turn("layer", &written, "flip it upside down").is_some());
         // Not a half turn, or a mirror (a negative scale), or another tool.
         let quarter = json!({"action": "transform", "degrees": 90});
         assert!(flip_for_half_turn("layer", &quarter, "flip it").is_none());

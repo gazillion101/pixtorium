@@ -915,6 +915,10 @@ choice of model turns them off, and none needs them.
   adjustment layer, and `layer transform` where `apply rotate` was meant),
   "make the colors pop" and "straighten the horizon" in one try each, and
   "remove the background" in one (it removes the object after the mask).
+  The flip's rewrite reads the model's habits too: the picture's center
+  written in `x` and `y` (not a move: they are not the transform's) and the
+  scale written on both axes beside `scale` (all -1) are the same half turn;
+  "flip it upside down" went from 2 of 6 to 6 of 6.
   The same holds for a model's work asked for as an adjustment layer
   (`layer add_adjustment` of `denoise`, `line_drawing`, `remove_object` and
   the others that are never adjustment layers, AE-11, the Layer menu not
