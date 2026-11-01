@@ -308,12 +308,13 @@ fn object_tool_and_remove_background_in_the_app() {
 
 #[test]
 fn enlarging_keeps_the_picture_and_its_size_rules() {
-    if !have(&ai::UPSCALE) {
+    if !have(&ai::UPSCALE) || !have(&ai::UPSCALE_2X) {
         return;
     }
     let (img, _) = scene();
     let small = pixtorium::ops::transform::resize(&img, 100, 75);
-    for f in [2, 4] {
+    // OM-7: 2 times from x2plus, 3 and 4 times from the compact model.
+    for f in [2, 3, 4] {
         let big = ai::upscale(&small, f).unwrap();
         assert_eq!((big.w, big.h), (100 * f, 75 * f));
         // Same picture: close to a plain enlargement on average, with no

@@ -129,6 +129,20 @@ pub const UPSCALE: ModelSpec = ModelSpec {
     megabytes: 5,
 };
 
+/// Real-ESRGAN x2plus: enlarges 2 times directly (OM-7). A third party's
+/// ONNX conversion of the authors' weights.
+pub const UPSCALE_2X: ModelSpec = ModelSpec {
+    id: "realesrgan-x2",
+    title: "Real-ESRGAN (2 times)",
+    purpose: crate::i18n::n_("Enlarges pictures 2 times with sharp, natural detail."),
+    files: &[ModelFile {
+        name: "real_esrgan_x2plus.onnx",
+        url: "https://huggingface.co/JoPmt/Real_Esrgan_x2_Onnx_Tflite_Tfjs/resolve/6f8b8b64f28bb8a75bb6637e209584a3d39b8a6a/model.onnx",
+        sha256: "4b650e0f8cc10057635e24ac411902a54307401fb6c9f265bf6e1eaf9ae7c949",
+    }],
+    megabytes: 67,
+};
+
 /// NAFNet (SIDD, width 32): removes the noise of high-ISO and night photos.
 pub const DENOISE: ModelSpec = ModelSpec {
     id: "nafnet",
@@ -284,9 +298,21 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 13] = [
-    &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION, &PARTS,
-    &COLORIZE, &TEXT, &UVDOC,
+pub const ALL: [&ModelSpec; 14] = [
+    &SUBJECT,
+    &OBJECTS,
+    &INPAINT,
+    &LAMA,
+    &UPSCALE,
+    &UPSCALE_2X,
+    &DEPTH,
+    &DENOISE,
+    &FACES,
+    &VISION,
+    &PARTS,
+    &COLORIZE,
+    &TEXT,
+    &UVDOC,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {
@@ -575,19 +601,32 @@ pub fn sam_embeddings(img: &Image) -> Result<SamEmbeddings, String> {
     Ok(e)
 }
 
-/// Enlarges `img` 2, 3 or 4 times with Real-ESRGAN: 128-pixel tiles
-/// overlapping by 16 pixels, each contributing only its center.
+/// Enlarges `img` 2, 3 or 4 times with Real-ESRGAN: 2 times by x2plus, the
+/// others by the compact 4 times model, in 128-pixel tiles overlapping by
+/// 16 pixels, each contributing only its center.
 pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
     const T: usize = 128;
     const M: usize = 16; // margin kept from each tile's edges
     const STEP: usize = T - 2 * M;
     let factor = factor.clamp(2, 4);
+    // The model's own scale, its graph and its tensor names.
+    let (native, spec, file, input_name, output_name) = if factor == 2 {
+        (2, &UPSCALE_2X, "real_esrgan_x2plus.onnx", "input", "output")
+    } else {
+        (
+            4,
+            &UPSCALE,
+            "real_esrgan_general_x4v3.onnx",
+            "image",
+            "upscaled_image",
+        )
+    };
     let (w, h) = (img.w, img.h);
-    let (bw, bh) = (w * 4, h * 4);
+    let (bw, bh) = (w * native, h * native);
     if crate::core::checked_area(bw, bh).is_none() || bw * bh > 200_000_000 {
         return Err(crate::i18n::en_args(
-            "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first",
-            &[("w", &w), ("h", &h)],
+            "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first",
+            &[("w", &w), ("h", &h), ("n", &native)],
         ));
     }
     let px = |x: i64, y: i64| -> [u8; 3] {
@@ -606,7 +645,7 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
         img.get(fx(x, w), fx(y, h))
     };
     let mut big = Image::new(bw, bh, [0, 0, 0]);
-    with_session(&UPSCALE, "real_esrgan_general_x4v3.onnx", |s| {
+    with_session(spec, file, |s| {
         for ty in (0..h).step_by(STEP) {
             for tx in (0..w).step_by(STEP) {
                 let (x0, y0) = (tx as i64 - M as i64, ty as i64 - M as i64);
@@ -620,19 +659,17 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
                     }
                 }
                 let t = Tensor::from_array(([1usize, 3, T, T], input)).map_err(err)?;
-                let out = s.run(ort::inputs!["image" => t]).map_err(err)?;
-                let (_, data) = out["upscaled_image"]
-                    .try_extract_tensor::<f32>()
-                    .map_err(err)?;
-                let o = 4 * T;
+                let out = s.run(ort::inputs![input_name => t]).map_err(err)?;
+                let (_, data) = out[output_name].try_extract_tensor::<f32>().map_err(err)?;
+                let o = native * T;
                 // The tile's center (STEP × STEP source pixels) goes in.
-                for y in 0..4 * STEP.min(h - ty) {
-                    for x in 0..4 * STEP.min(w - tx) {
-                        let (sx, sy) = (4 * M + x, 4 * M + y);
+                for y in 0..native * STEP.min(h - ty) {
+                    for x in 0..native * STEP.min(w - tx) {
+                        let (sx, sy) = (native * M + x, native * M + y);
                         let v: [u8; 3] = std::array::from_fn(|c| {
                             (data[c * o * o + sy * o + sx].clamp(0.0, 1.0) * 255.0 + 0.5) as u8
                         });
-                        big.set(4 * tx + x, 4 * ty + y, v);
+                        big.set(native * tx + x, native * ty + y, v);
                     }
                 }
             }
@@ -643,9 +680,9 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
     // enlargement's range (skipped for very large results: memory).
     if bw * bh <= 40_000_000 {
         let plain = crate::ops::transform::resize(img, bw, bh);
-        big = limit_to_reference(&big, &plain, 4, 0.2);
+        big = limit_to_reference(&big, &plain, native, 0.2);
     }
-    Ok(if factor == 4 {
+    Ok(if factor == native {
         big
     } else {
         crate::ops::transform::resize(&big, w * factor, h * factor)

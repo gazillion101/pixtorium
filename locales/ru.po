@@ -113,49 +113,53 @@ msgstr "Определяет, насколько близко или далек�
 msgid "Enlarges pictures with sharp, natural detail."
 msgstr "Увеличивает изображения с четкими, естественными деталями."
 
-#: src/ai/mod.rs:136
+#: src/ai/mod.rs:137
+msgid "Enlarges pictures 2 times with sharp, natural detail."
+msgstr ""
+
+#: src/ai/mod.rs:150
 msgid "Removes the noise of high-ISO and night photos."
 msgstr "Убирает шум на снимках с высоким ISO и ночных снимках."
 
-#: src/ai/mod.rs:153
+#: src/ai/mod.rs:167
 msgid "Finds faces and their features, for Beauty and Reshape face."
 msgstr ""
 
-#: src/ai/mod.rs:178
+#: src/ai/mod.rs:192
 msgid "Finds what your words name in a picture and describes the picture."
 msgstr ""
 
-#: src/ai/mod.rs:213
+#: src/ai/mod.rs:227
 msgid "Selects hair, skin, clothes and accessories."
 msgstr ""
 
-#: src/ai/mod.rs:229
+#: src/ai/mod.rs:243
 msgid "Puts natural color into black-and-white photos."
 msgstr ""
 
-#: src/ai/mod.rs:253
+#: src/ai/mod.rs:267
 msgid "Finds and reads the text in a picture."
 msgstr ""
 
-#: src/ai/mod.rs:276
+#: src/ai/mod.rs:290
 msgid "Flattens a photographed page: its curves and perspective undone."
 msgstr ""
 
-#: src/ai/mod.rs:311
+#: src/ai/mod.rs:337
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
 msgstr "Окно Pixtorium предложит загрузку, когда команда понадобится впервые; после загрузки повторите запрос."
 
-#: src/ai/mod.rs:317
+#: src/ai/mod.rs:343
 msgid "{title} is not downloaded yet ({mb} MB). {purpose_en} Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
 msgstr "{title} ещё не загружена ({mb} МБ). {purpose_en} Окно Pixtorium предложит загрузку, когда команда понадобится впервые; после загрузки повторите запрос."
 
-#: src/ai/mod.rs:463
+#: src/ai/mod.rs:489
 msgid "click on the object"
 msgstr "щелкните предмет"
 
-#: src/ai/mod.rs:588
-msgid "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
-msgstr "{w} × {h} — слишком много для увеличения в 4 раза; сначала кадрируйте изображение или уменьшите его"
+#: src/ai/mod.rs:627
+msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
+msgstr ""
 
 #: src/ai/ocr.rs:328
 msgid "No text found."
@@ -1625,7 +1629,7 @@ msgstr ""
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
 msgstr ""
 
-#: src/engine/work.rs:159 src/ui/ai_ui.rs:161
+#: src/engine/work.rs:159 src/ui/ai_ui.rs:165
 msgid "Unknown error."
 msgstr "Неизвестная ошибка."
 
@@ -2023,80 +2027,80 @@ msgstr "Для «Убрать царапины от катушки» нужна 
 msgid "Scratch removal needs an area at least {min} pixels each way."
 msgstr "Для удаления царапин нужна область не менее {min} пикселей в каждую сторону."
 
-#: src/ui/ai_ui.rs:184
+#: src/ui/ai_ui.rs:188
 msgid "Make a selection first (Select > Subject works well), then refine its edge."
 msgstr "Сначала создайте выделение (хорошо подходит «Выделение» › «Объект»), затем уточните его край."
 
-#: src/ui/ai_ui.rs:191 src/ui/mod.rs:5664 src/ui/mod.rs:5734
+#: src/ui/ai_ui.rs:195 src/ui/mod.rs:5664 src/ui/mod.rs:5734
 #: src/ui/shell.rs:909
 msgid "Refine edge"
 msgstr "Уточнить край"
 
-#: src/ui/ai_ui.rs:201 src/ui/mod.rs:5612
+#: src/ui/ai_ui.rs:205 src/ui/mod.rs:5612
 msgid "Select subject"
 msgstr "Выделить объект"
 
-#: src/ui/ai_ui.rs:221 src/ui/mod.rs:7107
+#: src/ui/ai_ui.rs:225 src/ui/mod.rs:7107
 msgid "Select by words"
 msgstr ""
 
-#: src/ui/ai_ui.rs:232
+#: src/ui/ai_ui.rs:236
 msgid "Select person"
 msgstr ""
 
-#: src/ui/ai_ui.rs:233
+#: src/ui/ai_ui.rs:237
 msgid "Select hair"
 msgstr ""
 
-#: src/ui/ai_ui.rs:234
+#: src/ui/ai_ui.rs:238
 msgid "Select skin"
 msgstr ""
 
-#: src/ui/ai_ui.rs:235
+#: src/ui/ai_ui.rs:239
 msgid "Select face skin"
 msgstr ""
 
-#: src/ui/ai_ui.rs:236
+#: src/ui/ai_ui.rs:240
 msgid "Select body skin"
 msgstr ""
 
-#: src/ui/ai_ui.rs:237
+#: src/ui/ai_ui.rs:241
 msgid "Select clothes"
 msgstr ""
 
-#: src/ui/ai_ui.rs:238
+#: src/ui/ai_ui.rs:242
 msgid "Select accessories"
 msgstr ""
 
-#: src/ui/ai_ui.rs:247
+#: src/ui/ai_ui.rs:251
 msgid "Select all text"
 msgstr ""
 
-#: src/ui/ai_ui.rs:254 src/ui/mod.rs:5654
+#: src/ui/ai_ui.rs:258 src/ui/mod.rs:5654
 msgid "Select sky"
 msgstr "Выделить небо"
 
-#: src/ui/ai_ui.rs:263
+#: src/ui/ai_ui.rs:267
 msgid "Select object"
 msgstr "Выделить предмет"
 
-#: src/ui/ai_ui.rs:274 src/ui/mod.rs:5774 src/ui/shell.rs:273
+#: src/ui/ai_ui.rs:278 src/ui/mod.rs:5774 src/ui/shell.rs:273
 msgid "Remove background"
 msgstr "Удалить фон"
 
-#: src/ui/ai_ui.rs:291
+#: src/ui/ai_ui.rs:295
 msgid "Download {title}"
 msgstr "Загрузить: {title}"
 
-#: src/ui/ai_ui.rs:292
+#: src/ui/ai_ui.rs:296
 msgid "This needs {title}. {purpose} It runs on this computer: your pictures stay here. One-time download: about {mb} MB."
 msgstr "Для этого нужна {title}. {purpose} Она работает на этом компьютере: ваши изображения остаются здесь. Единовременная загрузка: около {mb} МБ."
 
-#: src/ui/ai_ui.rs:305
+#: src/ui/ai_ui.rs:309
 msgid "{done} of {total} MB"
 msgstr "{done} из {total} МБ"
 
-#: src/ui/ai_ui.rs:309 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
+#: src/ui/ai_ui.rs:313 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:348
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6183
 #: src/ui/mod.rs:6195 src/ui/mod.rs:6399 src/ui/mod.rs:6952 src/ui/mod.rs:6995
@@ -2106,15 +2110,15 @@ msgstr "{done} из {total} МБ"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/ui/ai_ui.rs:323 src/ui/assistant_ui.rs:318 src/ui/mod.rs:6947
+#: src/ui/ai_ui.rs:327 src/ui/assistant_ui.rs:318 src/ui/mod.rs:6947
 msgid "Download"
 msgstr "Загрузить"
 
-#: src/ui/ai_ui.rs:336 src/ui/ai_ui.rs:338
+#: src/ui/ai_ui.rs:340 src/ui/ai_ui.rs:342
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: src/ui/ai_ui.rs:377
+#: src/ui/ai_ui.rs:381
 msgid "{title} is ready."
 msgstr "{title} готова."
 
@@ -13900,6 +13904,9 @@ msgstr "Выровнять"
 #: src/engine/develop.rs:773
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Выравнивает наклоненное изображение: поворачивает его на «Угол» (против часовой стрелки, градусов) и, при включенном «Кадрировании», обрезает до наибольшего прямоугольника тех же пропорций без пустых углов. При включенном «Авто» наклон определяется по длинным прямым краям изображения (горизонт, стороны здания), а «Угол» не используется; если опереться не на что, об этом сообщается."
+
+#~ msgid "{w} x {h} is too large to enlarge 4 times; crop or make it smaller first"
+#~ msgstr "{w} × {h} — слишком много для увеличения в 4 раза; сначала кадрируйте изображение или уменьшите его"
 
 #~ msgid "This computer has {gb} GB of memory; {model} needs about 8 GB free to run well, so it will be slow here."
 #~ msgstr "На этом компьютере {gb} ГБ памяти; для хорошей работы {model} нужно около 8 ГБ свободной памяти, поэтому здесь она будет медленной."

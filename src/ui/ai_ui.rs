@@ -77,6 +77,10 @@ pub fn model_for(
         "remove_object" => Some(&ai::LAMA),
         // OM-5: the text model first; the filling model is asked for next.
         "remove_text" => Some(&ai::TEXT),
+        // OM-7: 2 times has its own model; 3 and 4 times use the compact one.
+        "upscale" if params.get("factor").and_then(|v| v.as_i64()).unwrap_or(2) == 2 => {
+            Some(&ai::UPSCALE_2X)
+        }
         "upscale" => Some(&ai::UPSCALE),
         "lens_blur" => Some(&ai::DEPTH),
         "denoise" => Some(&ai::DENOISE),
@@ -376,5 +380,27 @@ impl App {
             Some(AfterDownload::Run(f)) => f(self),
             None => self.message = Some(tr_args("{title} is ready.", &[("title", &spec.title)])),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// OM-7: 2 times (the default) needs the x2plus model; 3 and 4 times the
+    /// compact one.
+    #[test]
+    fn enlarging_picks_its_model_by_factor() {
+        let with = |f: Option<i64>| {
+            let mut m = serde_json::Map::new();
+            if let Some(f) = f {
+                m.insert("factor".into(), f.into());
+            }
+            model_for("upscale", &m).map(|s| s.id)
+        };
+        assert_eq!(with(None), Some("realesrgan-x2"));
+        assert_eq!(with(Some(2)), Some("realesrgan-x2"));
+        assert_eq!(with(Some(3)), Some("realesrgan"));
+        assert_eq!(with(Some(4)), Some("realesrgan"));
     }
 }

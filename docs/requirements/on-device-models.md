@@ -151,3 +151,73 @@ checksum. The web editor does not offer them unless a requirement says so.
   model's minimum; the web editor does not offer it. Deshadowing
   and cleaning (DocRes) are not part of it.
 
+
+## Enlarging
+
+- **OM-7 Enlarge (AI) at 2 times is made by Real-ESRGAN x2plus** (#535,
+  `upscale`, factor 2): the model draws the detail at twice the size
+  directly, where 2 times from the compact 4 times model drew it at four
+  times and shrank it. Real-ESRGAN x2plus (the Real-ESRGAN authors,
+  BSD-3-Clause; a third party's ONNX conversion pinned by commit and
+  checksum, 67 MB) is offered at the first 2 times enlargement (UX-259),
+  separately from the compact model, which keeps 3 and 4 times; the
+  assistant's and agents' `apply upscale {factor: 2}` need it too. The
+  result has no halos or over-dark strokes beyond a plain enlargement
+  (UX-105), tiles of 128 pixels overlap by 16 and show no seam, and a
+  picture whose result would pass 200 megapixels is refused as the 4 times
+  is, saying "2 times". The web editor does not offer it.
+
+## Classic and AI side by side
+
+Status: **proposed** (owner, 2026-10-31: "figure out how we reconcile in
+UI the classic algos with the neural nets doing the same"; the owner
+decides before OM-8 to OM-12 are built). Several jobs now have a classic
+algorithm and a neural model: noise (Reduce noise, Reduce color noise and
+Denoise (AI)), enlarging (Size and Enlarge (AI)), blocks of a JPEG (Remove
+JPEG artifacts, and FBCNN, #545), sharpening (Unsharp mask, and the AI
+deblurs, #532 and #547), removing things (Heal and Remove object), color
+(Colorize tints, Colorize (AI) paints), haze (#548), selecting (Magic wand
+and Select subject). Both are in the product for good reasons: the classic
+one is instant, previews live, runs in the web editor, needs no download
+and does exactly what its sliders say; the model repairs what no formula
+can (real blur, old film, heavy noise) at the price of a download, waiting,
+and detail that is invented. The person should not have to know which is
+which before choosing.
+
+- **OM-8 One job, one neighborhood.** The AI command sits beside its
+  classic in the same menu group, named like the job with "(AI)" after it
+  ("Denoise (AI)", "Enlarge (AI)"), never a model's or a brand's name.
+  Command search finds both from the job's plain words ("denoise",
+  "sharpen", "enlarge", "blocks"); the classic comes first, and the AI one
+  is the first for words that ask for it ("AI", "neural", "restore",
+  "old"). The web editor lists only the classic one and, in command search
+  for a word that has an AI command, one line: "Better with AI in the
+  desktop app."
+- **OM-9 A Method switch in the panel.** The panel of either command of a
+  pair opens with **Method: Classic | AI**. Choosing the other swaps the
+  panel for the other command's, in place, keeping what the two share (the
+  selection, Strength or Amount as a blend, the preview toggle) and
+  dropping the rest. The AI side says what it costs before it is chosen:
+  "Uses a 67 MB model (not downloaded yet) · applies in about 20 s · no live
+  preview"; choosing it is the offer to download (UX-259), so the model is
+  not asked for after Apply. On the web, AI is dimmed with "Desktop app
+  only". The classic panel keeps its live preview; the AI one previews on
+  a small crop (when the operation allows one) or on Apply (AE-8).
+- **OM-10 The default is the one that is ready.** A panel opens on the
+  method last used for that job, and on Classic the first time or when the
+  model is missing; Pixtorium never downloads or runs a model without being
+  asked, and never picks AI because it is "better".
+- **OM-11 The assistant and agents keep two commands.** `apply` names the
+  command that runs (`reduce_noise`, `denoise`), so an agent says exactly
+  what happens, and each description ends with its sibling ("For real
+  blur or film grain, `denoise` (AI) does more"). The assistant's prompt
+  says: classic for a small touch and for "quick", "slight", "a bit";
+  AI for "restore", "fix the blur", "old photo", "make it look like new",
+  or after a classic was applied and the person said it was not enough; the
+  AI one only where its model is on this computer, else the classic one,
+  with a line offering the download (AS-100).
+- **OM-12 History and Undo are the same.** Each is one step with its own
+  name ("Reduce noise", "Denoise (AI)"); trying the other method after
+  Apply is Undo then the other, and the panel's Before/After works for
+  both. Nothing runs both at once, and nothing falls back from one to the
+  other silently.
