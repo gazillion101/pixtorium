@@ -3561,7 +3561,10 @@ fn a_model_effect_previews_like_every_other_effect() {
     r.palette("Line drawing");
     r.settle();
     for label in ["Preview", "Hold to compare", "Split"] {
-        assert!(r.h.query_by_label_contains(label).is_some(), "{label} is there");
+        assert!(
+            r.h.query_by_label_contains(label).is_some(),
+            "{label} is there"
+        );
     }
     assert!(
         r.h.query_by_label_contains("No live preview").is_none(),
