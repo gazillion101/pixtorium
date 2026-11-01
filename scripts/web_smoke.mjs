@@ -414,6 +414,33 @@ async function desktopOnlyCase(port, base) {
     await page.close();
   }
 }
+// UX-325: Vectorize needs no model, so the browser has it: the sample photo
+// is traced into shapes and drawn back, and applies.
+async function vectorCase(port, base) {
+  const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP]);
+  try {
+    const st = await started(page);
+    check(st.ok, `UX-325: the app starts${st.ok ? "" : `: ${st.note}`}`);
+    for (let i = 0; i < 100; i++) {
+      if ((await page.evaluate("typeof window.pixtorium === 'object' && typeof window.pixtorium.snapshot === 'function'")) === true) break;
+      await sleep(100);
+    }
+    await page.run("window.pixtorium.click('Try a sample')");
+    let s = null;
+    for (let i = 0; i < 60; i++) { await sleep(500); s = (await page.run("window.pixtorium.state()")).value; if (s?.tabs?.length) break; }
+    check(s?.tabs?.length === 1, `UX-325: the sample photo is open (${JSON.stringify(s?.tabs)})`);
+    const t0 = Date.now();
+    const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "apply", arguments: { operation: "vectorize" } } });
+    const answered = await page.run(`window.pixtorium.toolCall(${JSON.stringify(call)})`);
+    s = (await page.run("window.pixtorium.state()")).value;
+    const took = Date.now() - t0;
+    check(!answered.error && !String(answered.value).includes('"isError":true') && s?.history?.includes("Vectorize"), `UX-325: Vectorize applies in the browser (${took} ms; history ${JSON.stringify(s?.history)}; ${answered.error || String(answered.value).slice(0, 80)})`);
+    check(took < 90000, `UX-325: Vectorize on the sample photo takes under 90 s (${took} ms)`);
+    check(page.errors.length === 0, `UX-325: no errors logged${page.errors.length ? `: ${page.errors.slice(0, 3).join(" | ").slice(0, 300)}` : ""}`);
+  } finally {
+    await page.close();
+  }
+}
 // a large photo (30 megapixels) opens without taking the page's
 // memory past what it holds (it never shrinks back): the editor holds it
 // once, makes no throwaway copies, and keeps the session in a worker.
@@ -827,6 +854,7 @@ async function main() {
     await smallGpuCase(port, base);
     await keepCase(port, base);
     await noWorkerCase(port, base);
+    await vectorCase(port, base);
     await workerCase(port, base);
     await bigPhotoCase(port, base);
     await desktopOnlyCase(port, base);
