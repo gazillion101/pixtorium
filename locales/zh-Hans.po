@@ -161,7 +161,7 @@ msgstr "尚未下载 {title}（{mb} MB）。{purpose_en}首次使用相关命令
 msgid "click on the object"
 msgstr "点击对象"
 
-#: src/ai/mod.rs:650
+#: src/ai/mod.rs:652
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
 msgstr ""
 
@@ -443,11 +443,11 @@ msgstr "正在为您打开 {title}"
 msgid "Opening a panel for you"
 msgstr "正在为您打开面板"
 
-#: src/assistant/mod.rs:980
+#: src/assistant/mod.rs:1007
 msgid "That didn't work; trying another way."
 msgstr "没有成功，正在换种方式。"
 
-#: src/assistant/mod.rs:1292 src/assistant/web.rs:617
+#: src/assistant/mod.rs:1319 src/assistant/web.rs:617
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "执行 {steps} 步后停止；再次提问即可继续。已完成的操作会保留：如果不需要，请在“历史记录”标签页中撤销。"
 
@@ -621,7 +621,7 @@ msgstr "饱和度"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:416 src/ui/apply.rs:485
 #: src/ui/collage_ui.rs:144 src/ui/commands.rs:192 src/ui/commands.rs:278
-#: src/ui/layers_ui.rs:134 src/ui/mod.rs:149 src/ui/mod.rs:5429
+#: src/ui/layers_ui.rs:120 src/ui/mod.rs:149 src/ui/mod.rs:5429
 #: src/ui/mod.rs:6984 src/ui/text_ui.rs:228 src/ui/text_ui.rs:295
 msgid "Color"
 msgstr "颜色"
@@ -662,79 +662,79 @@ msgstr "排除"
 msgid "Pass through"
 msgstr "穿透"
 
-#: src/engine/catalog.rs:1271
+#: src/engine/catalog.rs:1287
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "双通道的 gamma 已停用；请使用色阶或曲线"
 
-#: src/engine/catalog.rs:1848
+#: src/engine/catalog.rs:1864
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "这张图片没有显示 JPEG 方块网格，因此没有可去除的方块。"
 
-#: src/engine/catalog.rs:2181
+#: src/engine/catalog.rs:2197
 msgid "resize: give width, height or both"
 msgstr "调整大小：请给出宽度、高度或两者"
 
-#: src/engine/catalog.rs:2197
+#: src/engine/catalog.rs:2213
 msgid "resize: {w}x{h} is too large"
 msgstr "调整大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2217
+#: src/engine/catalog.rs:2233
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "画布大小：{w}x{h} 会使画布消失"
 
-#: src/engine/catalog.rs:2224
+#: src/engine/catalog.rs:2240
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "画布大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2275
+#: src/engine/catalog.rs:2291
 msgid "border: {w}x{h} is too large"
 msgstr "边框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2292
+#: src/engine/catalog.rs:2308
 msgid "rotate: the result would be too large"
 msgstr "旋转：结果会太大"
 
-#: src/engine/catalog.rs:2324
+#: src/engine/catalog.rs:2340
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "裁剪：{rect} 超出了 {w}x{h} 的图片"
 
-#: src/engine/catalog.rs:2331 src/engine/catalog.rs:2363
+#: src/engine/catalog.rs:2347 src/engine/catalog.rs:2379
 msgid "crop: too large"
 msgstr "裁剪：太大"
 
-#: src/engine/catalog.rs:2445
+#: src/engine/catalog.rs:2461
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "没有可绘制的内容：宽度为 0 且没有填充"
 
-#: src/engine/catalog.rs:2509
+#: src/engine/catalog.rs:2525
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "无法让最底层的内部透明：请为“内部”选择“填充”或“保留”，或在其上方的图层中操作。"
 
-#: src/engine/catalog.rs:2567
+#: src/engine/catalog.rs:2583
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "相框：请选择相框或衬纸（什么都不选，或图片小于 32 像素时，没有可绘制的内容）"
 
-#: src/engine/catalog.rs:2574
+#: src/engine/catalog.rs:2590
 msgid "frame: {w}x{h} is too large"
 msgstr "相框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2735
+#: src/engine/catalog.rs:2751
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2765
+#: src/engine/catalog.rs:2781
 msgid "No text found in the selection."
 msgstr ""
 
-#: src/engine/catalog.rs:2773
+#: src/engine/catalog.rs:2789
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2793
+#: src/engine/catalog.rs:2809
 msgid "remove object: the selection is empty"
 msgstr "移除对象：选区为空"
 
-#: src/engine/catalog.rs:2830
+#: src/engine/catalog.rs:2846
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "“移除对象”需要桌面版（它在这台电脑上运行模型）。"
 
@@ -854,7 +854,7 @@ msgstr "图层 {n}"
 msgid "{name} copy"
 msgstr "{name} 副本"
 
-#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:857 src/ui/mod.rs:5709
+#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:843 src/ui/mod.rs:5709
 #: src/ui/mod.rs:8090 src/ui/shell.rs:877
 msgid "New layer"
 msgstr "新建图层"
@@ -864,12 +864,12 @@ msgstr "新建图层"
 msgid "Paste"
 msgstr "粘贴"
 
-#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:869 src/ui/mod.rs:5710
+#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:855 src/ui/mod.rs:5710
 #: src/ui/mod.rs:8091 src/ui/shell.rs:883
 msgid "Duplicate layer"
 msgstr "复制图层"
 
-#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:901 src/ui/mod.rs:5711
+#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:887 src/ui/mod.rs:5711
 #: src/ui/shell.rs:889
 msgid "Delete layer"
 msgstr "删除图层"
@@ -878,12 +878,12 @@ msgstr "删除图层"
 msgid "Layer order"
 msgstr "图层顺序"
 
-#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:890 src/ui/mod.rs:5746
+#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:876 src/ui/mod.rs:5746
 #: src/ui/shell.rs:943
 msgid "Merge down"
 msgstr "向下合并"
 
-#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:897 src/ui/mod.rs:5751
+#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:883 src/ui/mod.rs:5751
 #: src/ui/shell.rs:949
 msgid "Flatten image"
 msgstr "拼合图像"
@@ -900,7 +900,7 @@ msgstr "图层可见性"
 msgid "Rename layer"
 msgstr "重命名图层"
 
-#: src/engine/layers.rs:2146 src/ui/layers_ui.rs:551
+#: src/engine/layers.rs:2146 src/ui/layers_ui.rs:537
 msgid "Layer opacity"
 msgstr "图层不透明度"
 
@@ -912,7 +912,7 @@ msgstr "混合模式"
 msgid "New adjustment layer"
 msgstr "新建调整图层"
 
-#: src/engine/layers.rs:2155 src/ui/layers_ui.rs:904
+#: src/engine/layers.rs:2155 src/ui/layers_ui.rs:890
 msgid "Adjustment"
 msgstr "调整"
 
@@ -2103,7 +2103,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:314 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:349
+#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6183
 #: src/ui/mod.rs:6195 src/ui/mod.rs:6399 src/ui/mod.rs:6952 src/ui/mod.rs:6995
 #: src/ui/mod.rs:7048 src/ui/mod.rs:7084 src/ui/mod.rs:7128 src/ui/mod.rs:7157
@@ -3115,7 +3115,7 @@ msgstr "调整"
 msgid "Brightness / contrast (basic)…"
 msgstr "亮度 / 对比度（基本）…"
 
-#: src/ui/commands.rs:368 src/ui/layers_ui.rs:80 src/ui/shell.rs:708
+#: src/ui/commands.rs:368 src/ui/layers_ui.rs:66 src/ui/shell.rs:708
 msgid "Filters"
 msgstr "滤镜"
 
@@ -3495,161 +3495,161 @@ msgstr "图片已关闭。"
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
 msgstr ""
 
-#: src/ui/layers_ui.rs:80 src/ui/mod.rs:5806 src/ui/shell.rs:709
+#: src/ui/layers_ui.rs:66 src/ui/mod.rs:5806 src/ui/shell.rs:709
 #: src/ui/shell.rs:2090
 msgid "Effects"
 msgstr "效果"
 
-#: src/ui/layers_ui.rs:133 src/ui/mod.rs:5423
+#: src/ui/layers_ui.rs:119 src/ui/mod.rs:5423
 msgid "Tone"
 msgstr "色调"
 
-#: src/ui/layers_ui.rs:135 src/ui/mod.rs:5433
+#: src/ui/layers_ui.rs:121 src/ui/mod.rs:5433
 msgid "Creative"
 msgstr "创意"
 
-#: src/ui/layers_ui.rs:338
+#: src/ui/layers_ui.rs:324
 msgid "Delete the group “{name}”?"
 msgstr "删除组“{name}”？"
 
-#: src/ui/layers_ui.rs:340
+#: src/ui/layers_ui.rs:326
 msgid "Its layers can go with it, or stay where they are."
 msgstr "其中的图层可以一并删除，也可以保留在原处。"
 
-#: src/ui/layers_ui.rs:343
+#: src/ui/layers_ui.rs:329
 msgid "Group and contents"
 msgstr "组及其内容"
 
-#: src/ui/layers_ui.rs:346
+#: src/ui/layers_ui.rs:332
 msgid "Group only"
 msgstr "仅组"
 
-#: src/ui/layers_ui.rs:361
+#: src/ui/layers_ui.rs:347
 msgid "Delete group"
 msgstr "删除组"
 
-#: src/ui/layers_ui.rs:363
+#: src/ui/layers_ui.rs:349
 msgid "Delete group only"
 msgstr "仅删除组"
 
-#: src/ui/layers_ui.rs:458
+#: src/ui/layers_ui.rs:444
 msgid "{title} (adjustment layer)"
 msgstr "{title}（调整图层）"
 
-#: src/ui/layers_ui.rs:469 src/ui/shell.rs:1783 src/ui/shell.rs:1959
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1783 src/ui/shell.rs:1959
 msgid "Apply"
 msgstr "应用"
 
-#: src/ui/layers_ui.rs:518 src/ui/shell.rs:2158
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2158
 msgid "No image open."
 msgstr "没有打开的图像。"
 
-#: src/ui/layers_ui.rs:545
+#: src/ui/layers_ui.rs:531
 msgid "Blend mode: how this layer mixes with those below"
 msgstr "混合模式：此图层与下方图层的混合方式"
 
-#: src/ui/layers_ui.rs:546
+#: src/ui/layers_ui.rs:532
 msgid "Layer blend mode"
 msgstr "图层混合模式"
 
-#: src/ui/layers_ui.rs:550
+#: src/ui/layers_ui.rs:536
 msgid "Opacity"
 msgstr "不透明度"
 
-#: src/ui/layers_ui.rs:569
+#: src/ui/layers_ui.rs:555
 msgid "Lock"
 msgstr "锁定"
 
-#: src/ui/layers_ui.rs:580
+#: src/ui/layers_ui.rs:566
 msgid "{lock}: for pixel layers"
 msgstr "{lock}：用于像素图层"
 
-#: src/ui/layers_ui.rs:631
+#: src/ui/layers_ui.rs:617
 msgid "Hide layer"
 msgstr "隐藏图层"
 
-#: src/ui/layers_ui.rs:633
+#: src/ui/layers_ui.rs:619
 msgid "Show layer"
 msgstr "显示图层"
 
-#: src/ui/layers_ui.rs:649
+#: src/ui/layers_ui.rs:635
 msgid "Close group"
 msgstr "关闭组"
 
-#: src/ui/layers_ui.rs:651
+#: src/ui/layers_ui.rs:637
 msgid "Open group"
 msgstr "打开组"
 
-#: src/ui/layers_ui.rs:675
+#: src/ui/layers_ui.rs:661
 msgid "Paint on the picture"
 msgstr "在图片上绘制"
 
-#: src/ui/layers_ui.rs:736
+#: src/ui/layers_ui.rs:722
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "图层蒙版：黑色隐藏，白色显示。点击可在其上绘制，按住 Alt 点击可单独查看。"
 
-#: src/ui/layers_ui.rs:737 src/ui/mod.rs:5724 src/ui/shell.rs:895
+#: src/ui/layers_ui.rs:723 src/ui/mod.rs:5724 src/ui/shell.rs:895
 #: src/ui/shell.rs:901 src/ui/shell.rs:907 src/ui/shell.rs:913
 msgid "Layer mask"
 msgstr "图层蒙版"
 
-#: src/ui/layers_ui.rs:794
+#: src/ui/layers_ui.rs:780
 msgid "Double-click to change the adjustment"
 msgstr "双击可更改调整"
 
-#: src/ui/layers_ui.rs:796
+#: src/ui/layers_ui.rs:782
 msgid "Double-click to edit the text"
 msgstr "双击可编辑文字"
 
-#: src/ui/layers_ui.rs:862 src/ui/mod.rs:5741 src/ui/shell.rs:931
+#: src/ui/layers_ui.rs:848 src/ui/mod.rs:5741 src/ui/shell.rs:931
 msgid "Group layer"
 msgstr "图层组"
 
-#: src/ui/layers_ui.rs:876
+#: src/ui/layers_ui.rs:862
 msgid "Move up"
 msgstr "上移"
 
-#: src/ui/layers_ui.rs:883
+#: src/ui/layers_ui.rs:869
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/layers_ui.rs:911
+#: src/ui/layers_ui.rs:897
 msgid "A non-destructive adjustment of the layers below, changeable any time"
 msgstr "对下方图层的非破坏性调整，随时可以更改"
 
-#: src/ui/layers_ui.rs:912
+#: src/ui/layers_ui.rs:898
 msgid "Filter"
 msgstr "滤镜"
 
-#: src/ui/layers_ui.rs:918
+#: src/ui/layers_ui.rs:904
 msgid "A live filter: an effect on the layers below that you can change or remove any time"
 msgstr "实时滤镜：对下方图层的效果，随时可以更改或移除"
 
-#: src/ui/layers_ui.rs:919
+#: src/ui/layers_ui.rs:905
 msgid "Mask"
 msgstr "蒙版"
 
-#: src/ui/layers_ui.rs:920
+#: src/ui/layers_ui.rs:906
 msgid "Add mask from selection"
 msgstr "从选区添加蒙版"
 
-#: src/ui/layers_ui.rs:925
+#: src/ui/layers_ui.rs:911
 msgid "Invert mask"
 msgstr "反相蒙版"
 
-#: src/ui/layers_ui.rs:932
+#: src/ui/layers_ui.rs:918
 msgid "Delete mask"
 msgstr "删除蒙版"
 
-#: src/ui/layers_ui.rs:947 src/ui/macros_ui.rs:431 src/ui/mod.rs:6394
+#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:431 src/ui/mod.rs:6394
 msgid "Name"
 msgstr "名称"
 
-#: src/ui/layers_ui.rs:947
+#: src/ui/layers_ui.rs:933
 msgid "Layer name"
 msgstr "图层名称"
 
-#: src/ui/layers_ui.rs:961
+#: src/ui/layers_ui.rs:947
 msgid "Double-click an adjustment layer to change it."
 msgstr "双击调整图层可更改。"
 

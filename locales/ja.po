@@ -161,7 +161,7 @@ msgstr "{title} はまだダウンロードされていません（{mb} MB）。
 msgid "click on the object"
 msgstr "オブジェクトをクリック"
 
-#: src/ai/mod.rs:650
+#: src/ai/mod.rs:652
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
 msgstr ""
 
@@ -443,11 +443,11 @@ msgstr "{title} を開いています"
 msgid "Opening a panel for you"
 msgstr "パネルを開いています"
 
-#: src/assistant/mod.rs:980
+#: src/assistant/mod.rs:1007
 msgid "That didn't work; trying another way."
 msgstr "うまくいかなかったため、別の方法を試しています。"
 
-#: src/assistant/mod.rs:1292 src/assistant/web.rs:617
+#: src/assistant/mod.rs:1319 src/assistant/web.rs:617
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "{steps} 手順で停止しました。続けるにはもう一度頼んでください。すでに行った操作は残ります。不要なら「ヒストリー」タブで元に戻してください。"
 
@@ -621,7 +621,7 @@ msgstr "彩度"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:416 src/ui/apply.rs:485
 #: src/ui/collage_ui.rs:144 src/ui/commands.rs:192 src/ui/commands.rs:278
-#: src/ui/layers_ui.rs:134 src/ui/mod.rs:149 src/ui/mod.rs:5429
+#: src/ui/layers_ui.rs:120 src/ui/mod.rs:149 src/ui/mod.rs:5429
 #: src/ui/mod.rs:6984 src/ui/text_ui.rs:228 src/ui/text_ui.rs:295
 msgid "Color"
 msgstr "カラー"
@@ -662,79 +662,79 @@ msgstr "除外"
 msgid "Pass through"
 msgstr "通過"
 
-#: src/engine/catalog.rs:1271
+#: src/engine/catalog.rs:1287
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "2 チャンネルのガンマは廃止されました。レベル補正またはトーンカーブをお使いください"
 
-#: src/engine/catalog.rs:1848
+#: src/engine/catalog.rs:1864
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "この画像には JPEG のブロックの格子が見られないため、取り除くブロックはありません。"
 
-#: src/engine/catalog.rs:2181
+#: src/engine/catalog.rs:2197
 msgid "resize: give width, height or both"
 msgstr "resize: 幅、高さ、またはその両方を指定してください"
 
-#: src/engine/catalog.rs:2197
+#: src/engine/catalog.rs:2213
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2217
+#: src/engine/catalog.rs:2233
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: {w}x{h} ではカンバスがなくなります"
 
-#: src/engine/catalog.rs:2224
+#: src/engine/catalog.rs:2240
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2275
+#: src/engine/catalog.rs:2291
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2292
+#: src/engine/catalog.rs:2308
 msgid "rotate: the result would be too large"
 msgstr "rotate: 結果が大きくなりすぎます"
 
-#: src/engine/catalog.rs:2324
+#: src/engine/catalog.rs:2340
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} は {w}x{h} の画像の外です"
 
-#: src/engine/catalog.rs:2331 src/engine/catalog.rs:2363
+#: src/engine/catalog.rs:2347 src/engine/catalog.rs:2379
 msgid "crop: too large"
 msgstr "crop: 大きすぎます"
 
-#: src/engine/catalog.rs:2445
+#: src/engine/catalog.rs:2461
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "描画するものがありません: 幅が 0 で、塗りつぶしもありません"
 
-#: src/engine/catalog.rs:2509
+#: src/engine/catalog.rs:2525
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "最下層のレイヤーの内側は透明にできません。内側に「塗りつぶし」か「そのまま」を選ぶか、上のレイヤーで作業してください。"
 
-#: src/engine/catalog.rs:2567
+#: src/engine/catalog.rs:2583
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: フレームかマットを選んでください (何も指定しない場合や、32 ピクセル未満の画像では、描画するものがありません)"
 
-#: src/engine/catalog.rs:2574
+#: src/engine/catalog.rs:2590
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2735
+#: src/engine/catalog.rs:2751
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2765
+#: src/engine/catalog.rs:2781
 msgid "No text found in the selection."
 msgstr ""
 
-#: src/engine/catalog.rs:2773
+#: src/engine/catalog.rs:2789
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2793
+#: src/engine/catalog.rs:2809
 msgid "remove object: the selection is empty"
 msgstr "オブジェクトの削除: 選択範囲が空です"
 
-#: src/engine/catalog.rs:2830
+#: src/engine/catalog.rs:2846
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "オブジェクトの削除にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
 
@@ -854,7 +854,7 @@ msgstr "レイヤー {n}"
 msgid "{name} copy"
 msgstr "{name} のコピー"
 
-#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:857 src/ui/mod.rs:5709
+#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:843 src/ui/mod.rs:5709
 #: src/ui/mod.rs:8090 src/ui/shell.rs:877
 msgid "New layer"
 msgstr "新規レイヤー"
@@ -864,12 +864,12 @@ msgstr "新規レイヤー"
 msgid "Paste"
 msgstr "ペースト"
 
-#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:869 src/ui/mod.rs:5710
+#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:855 src/ui/mod.rs:5710
 #: src/ui/mod.rs:8091 src/ui/shell.rs:883
 msgid "Duplicate layer"
 msgstr "レイヤーを複製"
 
-#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:901 src/ui/mod.rs:5711
+#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:887 src/ui/mod.rs:5711
 #: src/ui/shell.rs:889
 msgid "Delete layer"
 msgstr "レイヤーを削除"
@@ -878,12 +878,12 @@ msgstr "レイヤーを削除"
 msgid "Layer order"
 msgstr "レイヤーの順序"
 
-#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:890 src/ui/mod.rs:5746
+#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:876 src/ui/mod.rs:5746
 #: src/ui/shell.rs:943
 msgid "Merge down"
 msgstr "下のレイヤーと統合"
 
-#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:897 src/ui/mod.rs:5751
+#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:883 src/ui/mod.rs:5751
 #: src/ui/shell.rs:949
 msgid "Flatten image"
 msgstr "画像を統合"
@@ -900,7 +900,7 @@ msgstr "レイヤーの表示"
 msgid "Rename layer"
 msgstr "レイヤー名を変更"
 
-#: src/engine/layers.rs:2146 src/ui/layers_ui.rs:551
+#: src/engine/layers.rs:2146 src/ui/layers_ui.rs:537
 msgid "Layer opacity"
 msgstr "レイヤーの不透明度"
 
@@ -912,7 +912,7 @@ msgstr "描画モード"
 msgid "New adjustment layer"
 msgstr "新規調整レイヤー"
 
-#: src/engine/layers.rs:2155 src/ui/layers_ui.rs:904
+#: src/engine/layers.rs:2155 src/ui/layers_ui.rs:890
 msgid "Adjustment"
 msgstr "調整"
 
@@ -2103,7 +2103,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:314 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:349
+#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6183
 #: src/ui/mod.rs:6195 src/ui/mod.rs:6399 src/ui/mod.rs:6952 src/ui/mod.rs:6995
 #: src/ui/mod.rs:7048 src/ui/mod.rs:7084 src/ui/mod.rs:7128 src/ui/mod.rs:7157
@@ -3115,7 +3115,7 @@ msgstr "調整"
 msgid "Brightness / contrast (basic)…"
 msgstr "明るさ・コントラスト (基本)…"
 
-#: src/ui/commands.rs:368 src/ui/layers_ui.rs:80 src/ui/shell.rs:708
+#: src/ui/commands.rs:368 src/ui/layers_ui.rs:66 src/ui/shell.rs:708
 msgid "Filters"
 msgstr "フィルター"
 
@@ -3495,161 +3495,161 @@ msgstr "画像が閉じられました。"
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
 msgstr ""
 
-#: src/ui/layers_ui.rs:80 src/ui/mod.rs:5806 src/ui/shell.rs:709
+#: src/ui/layers_ui.rs:66 src/ui/mod.rs:5806 src/ui/shell.rs:709
 #: src/ui/shell.rs:2090
 msgid "Effects"
 msgstr "エフェクト"
 
-#: src/ui/layers_ui.rs:133 src/ui/mod.rs:5423
+#: src/ui/layers_ui.rs:119 src/ui/mod.rs:5423
 msgid "Tone"
 msgstr "階調"
 
-#: src/ui/layers_ui.rs:135 src/ui/mod.rs:5433
+#: src/ui/layers_ui.rs:121 src/ui/mod.rs:5433
 msgid "Creative"
 msgstr "クリエイティブ"
 
-#: src/ui/layers_ui.rs:338
+#: src/ui/layers_ui.rs:324
 msgid "Delete the group “{name}”?"
 msgstr "グループ「{name}」を削除しますか?"
 
-#: src/ui/layers_ui.rs:340
+#: src/ui/layers_ui.rs:326
 msgid "Its layers can go with it, or stay where they are."
 msgstr "グループ内のレイヤーも一緒に削除するか、そのまま残すかを選べます。"
 
-#: src/ui/layers_ui.rs:343
+#: src/ui/layers_ui.rs:329
 msgid "Group and contents"
 msgstr "グループと内容"
 
-#: src/ui/layers_ui.rs:346
+#: src/ui/layers_ui.rs:332
 msgid "Group only"
 msgstr "グループのみ"
 
-#: src/ui/layers_ui.rs:361
+#: src/ui/layers_ui.rs:347
 msgid "Delete group"
 msgstr "グループを削除"
 
-#: src/ui/layers_ui.rs:363
+#: src/ui/layers_ui.rs:349
 msgid "Delete group only"
 msgstr "グループのみ削除"
 
-#: src/ui/layers_ui.rs:458
+#: src/ui/layers_ui.rs:444
 msgid "{title} (adjustment layer)"
 msgstr "{title} (調整レイヤー)"
 
-#: src/ui/layers_ui.rs:469 src/ui/shell.rs:1783 src/ui/shell.rs:1959
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1783 src/ui/shell.rs:1959
 msgid "Apply"
 msgstr "適用"
 
-#: src/ui/layers_ui.rs:518 src/ui/shell.rs:2158
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2158
 msgid "No image open."
 msgstr "開いている画像がありません。"
 
-#: src/ui/layers_ui.rs:545
+#: src/ui/layers_ui.rs:531
 msgid "Blend mode: how this layer mixes with those below"
 msgstr "描画モード: このレイヤーを下のレイヤーとどう合成するか"
 
-#: src/ui/layers_ui.rs:546
+#: src/ui/layers_ui.rs:532
 msgid "Layer blend mode"
 msgstr "レイヤーの描画モード"
 
-#: src/ui/layers_ui.rs:550
+#: src/ui/layers_ui.rs:536
 msgid "Opacity"
 msgstr "不透明度"
 
-#: src/ui/layers_ui.rs:569
+#: src/ui/layers_ui.rs:555
 msgid "Lock"
 msgstr "ロック"
 
-#: src/ui/layers_ui.rs:580
+#: src/ui/layers_ui.rs:566
 msgid "{lock}: for pixel layers"
 msgstr "{lock}: ピクセルレイヤー用"
 
-#: src/ui/layers_ui.rs:631
+#: src/ui/layers_ui.rs:617
 msgid "Hide layer"
 msgstr "レイヤーを非表示"
 
-#: src/ui/layers_ui.rs:633
+#: src/ui/layers_ui.rs:619
 msgid "Show layer"
 msgstr "レイヤーを表示"
 
-#: src/ui/layers_ui.rs:649
+#: src/ui/layers_ui.rs:635
 msgid "Close group"
 msgstr "グループを閉じる"
 
-#: src/ui/layers_ui.rs:651
+#: src/ui/layers_ui.rs:637
 msgid "Open group"
 msgstr "グループを開く"
 
-#: src/ui/layers_ui.rs:675
+#: src/ui/layers_ui.rs:661
 msgid "Paint on the picture"
 msgstr "画像にペイント"
 
-#: src/ui/layers_ui.rs:736
+#: src/ui/layers_ui.rs:722
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "レイヤーマスク: 黒で隠し、白で表示します。クリックでペイント、Alt キーを押しながらクリックでマスクだけを表示します。"
 
-#: src/ui/layers_ui.rs:737 src/ui/mod.rs:5724 src/ui/shell.rs:895
+#: src/ui/layers_ui.rs:723 src/ui/mod.rs:5724 src/ui/shell.rs:895
 #: src/ui/shell.rs:901 src/ui/shell.rs:907 src/ui/shell.rs:913
 msgid "Layer mask"
 msgstr "レイヤーマスク"
 
-#: src/ui/layers_ui.rs:794
+#: src/ui/layers_ui.rs:780
 msgid "Double-click to change the adjustment"
 msgstr "ダブルクリックで調整を変更"
 
-#: src/ui/layers_ui.rs:796
+#: src/ui/layers_ui.rs:782
 msgid "Double-click to edit the text"
 msgstr "ダブルクリックでテキストを編集"
 
-#: src/ui/layers_ui.rs:862 src/ui/mod.rs:5741 src/ui/shell.rs:931
+#: src/ui/layers_ui.rs:848 src/ui/mod.rs:5741 src/ui/shell.rs:931
 msgid "Group layer"
 msgstr "グループレイヤー"
 
-#: src/ui/layers_ui.rs:876
+#: src/ui/layers_ui.rs:862
 msgid "Move up"
 msgstr "上へ移動"
 
-#: src/ui/layers_ui.rs:883
+#: src/ui/layers_ui.rs:869
 msgid "Move down"
 msgstr "下へ移動"
 
-#: src/ui/layers_ui.rs:911
+#: src/ui/layers_ui.rs:897
 msgid "A non-destructive adjustment of the layers below, changeable any time"
 msgstr "下のレイヤーに対する非破壊の調整で、いつでも変更できます"
 
-#: src/ui/layers_ui.rs:912
+#: src/ui/layers_ui.rs:898
 msgid "Filter"
 msgstr "フィルター"
 
-#: src/ui/layers_ui.rs:918
+#: src/ui/layers_ui.rs:904
 msgid "A live filter: an effect on the layers below that you can change or remove any time"
 msgstr "ライブフィルター: 下のレイヤーにかかるエフェクトで、いつでも変更や削除ができます"
 
-#: src/ui/layers_ui.rs:919
+#: src/ui/layers_ui.rs:905
 msgid "Mask"
 msgstr "マスク"
 
-#: src/ui/layers_ui.rs:920
+#: src/ui/layers_ui.rs:906
 msgid "Add mask from selection"
 msgstr "選択範囲からマスクを追加"
 
-#: src/ui/layers_ui.rs:925
+#: src/ui/layers_ui.rs:911
 msgid "Invert mask"
 msgstr "マスクを反転"
 
-#: src/ui/layers_ui.rs:932
+#: src/ui/layers_ui.rs:918
 msgid "Delete mask"
 msgstr "マスクを削除"
 
-#: src/ui/layers_ui.rs:947 src/ui/macros_ui.rs:431 src/ui/mod.rs:6394
+#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:431 src/ui/mod.rs:6394
 msgid "Name"
 msgstr "名前"
 
-#: src/ui/layers_ui.rs:947
+#: src/ui/layers_ui.rs:933
 msgid "Layer name"
 msgstr "レイヤー名"
 
-#: src/ui/layers_ui.rs:961
+#: src/ui/layers_ui.rs:947
 msgid "Double-click an adjustment layer to change it."
 msgstr "調整レイヤーをダブルクリックすると変更できます。"
 

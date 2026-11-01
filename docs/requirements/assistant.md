@@ -914,6 +914,14 @@ choice of model turns them off, and none needs them.
   adjustment layer, and `layer transform` where `apply rotate` was meant),
   "make the colors pop" and "straighten the horizon" in one try each, and
   "remove the background" in one (it removes the object after the mask).
+  The same holds for a model's work asked for as an adjustment layer
+  (`layer add_adjustment` of `denoise`, `line_drawing`, `remove_object` and
+  the others that are never adjustment layers, AE-11, the Layer menu not
+  listing them): the model made one for "turn it into a pen drawing" four
+  times in four, so the call is made as `apply` of the same operation unless
+  the person said "adjustment layer" or "non-destructive"; and the tool
+  itself now refuses such a layer, saying "Use apply … instead", where it
+  had made a layer that ran the model again at every change below it.
   Measured on 2026-11-01 (three runs of the 21 cases, a server started by
   hand with the app's arguments): 54 of 63; rotate, sharpen, straighten and
   flip 3 of 3. "Crop it to a square" was 1 of 3 (the model selected a

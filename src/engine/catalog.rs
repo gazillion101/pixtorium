@@ -1034,6 +1034,22 @@ pub fn here_on(op: &Operation, web: bool) -> bool {
     !(web && NEEDS_DESKTOP.contains(&op.name))
 }
 
+/// AE-11: operations that are slow or work on the picture itself (a model,
+/// a click on a spot), so they are made as a step and never as an
+/// adjustment layer, which would run them again at every change below it.
+pub const NOT_ADJUSTMENTS: &[&str] = &[
+    "remove_object",
+    "remove_text",
+    "heal",
+    "red_eye",
+    "lens_blur",
+    "denoise",
+    "colorize_ai",
+    "line_drawing",
+    "beauty",
+    "reshape_face",
+];
+
 pub fn find(name: &str) -> Option<&'static Operation> {
     all().find(|o| o.name == name)
 }

@@ -223,7 +223,7 @@ pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image edito
 You edit the user's open images by calling its tools; the user watches the result live.\n\
 How to decide:\n\
 - An adjustment (brighter, darker, warmer, cooler, more contrast, more colorful, sharper, a style, black and white, a vignette, a caption, a look): one call, then answer. Do not look at the picture first. Pick a reasonable amount; the user can undo or ask for more or less. \
-Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon or drawing look -> hand_drawing or posterize (there is no look called cartoon); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; a vignette (darker edges) -> vignette {amount: -30} (negative darkens the corners; positive lightens them); tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical} (not layer transform: turning it 180 degrees also swaps left and right); mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a square -> crop {x, y, width: S, height: S} with S the shorter side of the picture, centered (x = (width - S) / 2, y = (height - S) / 2), no selection; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
+Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon look -> hand_drawing or posterize (there is no look called cartoon); a pen drawing, line art or sketch of the photo -> line_drawing {style: fine} (bold: heavy contours; it needs its model, like remove_object); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; a vignette (darker edges) -> vignette {amount: -30} (negative darkens the corners; positive lightens them); tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical} (not layer transform: turning it 180 degrees also swaps left and right); mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a square -> crop {x, y, width: S, height: S} with S the shorter side of the picture, centered (x = (width - S) / 2, y = (height - S) / 2), no selection; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
 - Reply in the language the person wrote in (English for English, Russian for Russian, German for German; never switch); tool names and parameters stay as they are.\n\
 - A request that depends on what is in the picture (where something is, what is wrong with it, 'the sky', 'the man on the left'): look first. Never guess coordinates: call view_image {ruler: true, max_size: 800} and read the thing's position off the ruler's labels (they are image pixels).\n\
 - For an ordinary edit use apply (or the operation's own tool); it can be undone. Make an adjustment layer (layer add_adjustment) only when the person asks for an adjustment layer or for a non-destructive edit: each one is a new layer in their Layers panel, and a failed attempt leaves it behind.\n\
@@ -723,10 +723,37 @@ pub fn rotate_for_layer_turn(tool: &str, args: &Value, prompt: &str) -> Option<V
     })
 }
 
-/// The whole-picture call that a `layer transform` the words did not ask
-/// for stands for (AS-105): a flip, or a quarter turn.
+/// AS-105: an operation that is never an adjustment layer (a model's work:
+/// it would run again at every change below it), asked for as one by the
+/// built-in model (it did, for "turn it into a pen drawing"), is made as the
+/// step it is, unless the person asked for an adjustment layer.
+pub fn step_for_model_adjustment(tool: &str, args: &Value, prompt: &str) -> Option<Value> {
+    let op = args["operation"].as_str()?;
+    let p = prompt.to_lowercase();
+    (tool == "layer"
+        && args["action"] == "add_adjustment"
+        && crate::engine::catalog::NOT_ADJUSTMENTS.contains(&op)
+        && !p.contains("adjustment layer")
+        && !p.contains("non-destructive"))
+    .then(|| {
+        let mut a = json!({"operation": op});
+        if let Some(v) = args.get("parameters").filter(|v| v.is_object()) {
+            a["parameters"] = v.clone();
+        }
+        if let Some(i) = args.get("image").filter(|v| v.is_string()) {
+            a["image"] = i.clone();
+        }
+        a
+    })
+}
+
+/// The whole-picture call that a `layer` call the words did not ask for
+/// stands for (AS-105): a flip, a quarter turn, or a step where the model
+/// made an adjustment layer of a model's work.
 pub fn picture_call_for_layer_turn(tool: &str, args: &Value, prompt: &str) -> Option<Value> {
-    flip_for_half_turn(tool, args, prompt).or_else(|| rotate_for_layer_turn(tool, args, prompt))
+    flip_for_half_turn(tool, args, prompt)
+        .or_else(|| rotate_for_layer_turn(tool, args, prompt))
+        .or_else(|| step_for_model_adjustment(tool, args, prompt))
 }
 
 /// AS-76: replacing a file needs the person's word for it. The model adds
@@ -2129,6 +2156,19 @@ mod tests {
         assert!(picture_call_for_layer_turn("layer", &moved, "rotate it").is_none());
         let apply = json!({"operation": "rotate", "parameters": {"degrees": 90}});
         assert!(picture_call_for_layer_turn("apply", &apply, "rotate it").is_none());
+        // A model's work asked for as an adjustment layer is made as a step.
+        let adj = json!({"action": "add_adjustment", "operation": "line_drawing", "parameters": {"style": "fine"}});
+        let made = picture_call_for_layer_turn("layer", &adj, "turn it into a pen drawing");
+        assert_eq!(
+            made,
+            Some(json!({"operation": "line_drawing", "parameters": {"style": "fine"}}))
+        );
+        assert!(
+            picture_call_for_layer_turn("layer", &adj, "add a line drawing adjustment layer")
+                .is_none()
+        );
+        let classic = json!({"action": "add_adjustment", "operation": "unsharp_mask"});
+        assert!(picture_call_for_layer_turn("layer", &classic, "sharpen it").is_none());
     }
 
     /// AS-45: a model that answers right after a failed call is sent back to

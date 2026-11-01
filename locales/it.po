@@ -161,7 +161,7 @@ msgstr "{title} non è ancora stato scaricato ({mb} MB). {purpose_en} La finestr
 msgid "click on the object"
 msgstr "fai clic sull'oggetto"
 
-#: src/ai/mod.rs:650
+#: src/ai/mod.rs:652
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
 msgstr ""
 
@@ -444,11 +444,11 @@ msgstr "Apertura di {title} per te"
 msgid "Opening a panel for you"
 msgstr "Apertura di un pannello per te"
 
-#: src/assistant/mod.rs:980
+#: src/assistant/mod.rs:1007
 msgid "That didn't work; trying another way."
 msgstr "Non ha funzionato; provo in un altro modo."
 
-#: src/assistant/mod.rs:1292 src/assistant/web.rs:617
+#: src/assistant/mod.rs:1319 src/assistant/web.rs:617
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Interrotto dopo {steps} passaggi; chiedi di nuovo per continuare. Quello che ha già fatto resta: annullalo nella scheda Cronologia se non lo vuoi."
 
@@ -622,7 +622,7 @@ msgstr "Saturazione"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:416 src/ui/apply.rs:485
 #: src/ui/collage_ui.rs:144 src/ui/commands.rs:192 src/ui/commands.rs:278
-#: src/ui/layers_ui.rs:134 src/ui/mod.rs:149 src/ui/mod.rs:5429
+#: src/ui/layers_ui.rs:120 src/ui/mod.rs:149 src/ui/mod.rs:5429
 #: src/ui/mod.rs:6984 src/ui/text_ui.rs:228 src/ui/text_ui.rs:295
 msgid "Color"
 msgstr "Colore"
@@ -663,79 +663,79 @@ msgstr "Esclusione"
 msgid "Pass through"
 msgstr "Passa attraverso"
 
-#: src/engine/catalog.rs:1271
+#: src/engine/catalog.rs:1287
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "gamma su due canali è stato rimosso; usa Livelli o Curve"
 
-#: src/engine/catalog.rs:1848
+#: src/engine/catalog.rs:1864
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "Questa immagine non mostra alcuna griglia di blocchi JPEG, quindi non ci sono blocchi da rimuovere."
 
-#: src/engine/catalog.rs:2181
+#: src/engine/catalog.rs:2197
 msgid "resize: give width, height or both"
 msgstr "resize: indica larghezza, altezza o entrambe"
 
-#: src/engine/catalog.rs:2197
+#: src/engine/catalog.rs:2213
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2217
+#: src/engine/catalog.rs:2233
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: {w}x{h} non lascia alcuna area di disegno"
 
-#: src/engine/catalog.rs:2224
+#: src/engine/catalog.rs:2240
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2275
+#: src/engine/catalog.rs:2291
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2292
+#: src/engine/catalog.rs:2308
 msgid "rotate: the result would be too large"
 msgstr "rotate: il risultato sarebbe troppo grande"
 
-#: src/engine/catalog.rs:2324
+#: src/engine/catalog.rs:2340
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} è fuori dall'immagine di {w}x{h}"
 
-#: src/engine/catalog.rs:2331 src/engine/catalog.rs:2363
+#: src/engine/catalog.rs:2347 src/engine/catalog.rs:2379
 msgid "crop: too large"
 msgstr "crop: troppo grande"
 
-#: src/engine/catalog.rs:2445
+#: src/engine/catalog.rs:2461
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "niente da disegnare: la larghezza è 0 e non c'è riempimento"
 
-#: src/engine/catalog.rs:2509
+#: src/engine/catalog.rs:2525
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "Non si può rendere trasparente l'interno sul livello più in basso: scegli Riempi o Mantieni per Interno, oppure lavora su un livello sopra di esso."
 
-#: src/engine/catalog.rs:2567
+#: src/engine/catalog.rs:2583
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: scegli una cornice o un passepartout (senza nulla, o con un'immagine sotto i 32 pixel, non c'è niente da disegnare)"
 
-#: src/engine/catalog.rs:2574
+#: src/engine/catalog.rs:2590
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2735
+#: src/engine/catalog.rs:2751
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2765
+#: src/engine/catalog.rs:2781
 msgid "No text found in the selection."
 msgstr ""
 
-#: src/engine/catalog.rs:2773
+#: src/engine/catalog.rs:2789
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2793
+#: src/engine/catalog.rs:2809
 msgid "remove object: the selection is empty"
 msgstr "remove object: la selezione è vuota"
 
-#: src/engine/catalog.rs:2830
+#: src/engine/catalog.rs:2846
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi oggetto richiede l'app per computer (esegue un modello su questo computer)."
 
@@ -855,7 +855,7 @@ msgstr "Livello {n}"
 msgid "{name} copy"
 msgstr "{name} copia"
 
-#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:857 src/ui/mod.rs:5709
+#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:843 src/ui/mod.rs:5709
 #: src/ui/mod.rs:8090 src/ui/shell.rs:877
 msgid "New layer"
 msgstr "Nuovo livello"
@@ -865,12 +865,12 @@ msgstr "Nuovo livello"
 msgid "Paste"
 msgstr "Incolla"
 
-#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:869 src/ui/mod.rs:5710
+#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:855 src/ui/mod.rs:5710
 #: src/ui/mod.rs:8091 src/ui/shell.rs:883
 msgid "Duplicate layer"
 msgstr "Duplica livello"
 
-#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:901 src/ui/mod.rs:5711
+#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:887 src/ui/mod.rs:5711
 #: src/ui/shell.rs:889
 msgid "Delete layer"
 msgstr "Elimina livello"
@@ -879,12 +879,12 @@ msgstr "Elimina livello"
 msgid "Layer order"
 msgstr "Ordine dei livelli"
 
-#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:890 src/ui/mod.rs:5746
+#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:876 src/ui/mod.rs:5746
 #: src/ui/shell.rs:943
 msgid "Merge down"
 msgstr "Unisci sotto"
 
-#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:897 src/ui/mod.rs:5751
+#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:883 src/ui/mod.rs:5751
 #: src/ui/shell.rs:949
 msgid "Flatten image"
 msgstr "Appiattisci immagine"
@@ -901,7 +901,7 @@ msgstr "Visibilità del livello"
 msgid "Rename layer"
 msgstr "Rinomina livello"
 
-#: src/engine/layers.rs:2146 src/ui/layers_ui.rs:551
+#: src/engine/layers.rs:2146 src/ui/layers_ui.rs:537
 msgid "Layer opacity"
 msgstr "Opacità del livello"
 
@@ -913,7 +913,7 @@ msgstr "Metodo di fusione"
 msgid "New adjustment layer"
 msgstr "Nuovo livello di regolazione"
 
-#: src/engine/layers.rs:2155 src/ui/layers_ui.rs:904
+#: src/engine/layers.rs:2155 src/ui/layers_ui.rs:890
 msgid "Adjustment"
 msgstr "Regolazione"
 
@@ -2106,7 +2106,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} di {total} MB"
 
 #: src/ui/ai_ui.rs:314 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:349
+#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6183
 #: src/ui/mod.rs:6195 src/ui/mod.rs:6399 src/ui/mod.rs:6952 src/ui/mod.rs:6995
 #: src/ui/mod.rs:7048 src/ui/mod.rs:7084 src/ui/mod.rs:7128 src/ui/mod.rs:7157
@@ -3120,7 +3120,7 @@ msgstr "Regolazioni"
 msgid "Brightness / contrast (basic)…"
 msgstr "Luminosità / contrasto (base)…"
 
-#: src/ui/commands.rs:368 src/ui/layers_ui.rs:80 src/ui/shell.rs:708
+#: src/ui/commands.rs:368 src/ui/layers_ui.rs:66 src/ui/shell.rs:708
 msgid "Filters"
 msgstr "Filtri"
 
@@ -3500,161 +3500,161 @@ msgstr "L'immagine è stata chiusa."
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
 msgstr ""
 
-#: src/ui/layers_ui.rs:80 src/ui/mod.rs:5806 src/ui/shell.rs:709
+#: src/ui/layers_ui.rs:66 src/ui/mod.rs:5806 src/ui/shell.rs:709
 #: src/ui/shell.rs:2090
 msgid "Effects"
 msgstr "Effetti"
 
-#: src/ui/layers_ui.rs:133 src/ui/mod.rs:5423
+#: src/ui/layers_ui.rs:119 src/ui/mod.rs:5423
 msgid "Tone"
 msgstr "Tono"
 
-#: src/ui/layers_ui.rs:135 src/ui/mod.rs:5433
+#: src/ui/layers_ui.rs:121 src/ui/mod.rs:5433
 msgid "Creative"
 msgstr "Creativo"
 
-#: src/ui/layers_ui.rs:338
+#: src/ui/layers_ui.rs:324
 msgid "Delete the group “{name}”?"
 msgstr "Eliminare il gruppo “{name}”?"
 
-#: src/ui/layers_ui.rs:340
+#: src/ui/layers_ui.rs:326
 msgid "Its layers can go with it, or stay where they are."
 msgstr "I suoi livelli possono essere eliminati con lui, oppure restare dove sono."
 
-#: src/ui/layers_ui.rs:343
+#: src/ui/layers_ui.rs:329
 msgid "Group and contents"
 msgstr "Gruppo e contenuto"
 
-#: src/ui/layers_ui.rs:346
+#: src/ui/layers_ui.rs:332
 msgid "Group only"
 msgstr "Solo il gruppo"
 
-#: src/ui/layers_ui.rs:361
+#: src/ui/layers_ui.rs:347
 msgid "Delete group"
 msgstr "Elimina gruppo"
 
-#: src/ui/layers_ui.rs:363
+#: src/ui/layers_ui.rs:349
 msgid "Delete group only"
 msgstr "Elimina solo il gruppo"
 
-#: src/ui/layers_ui.rs:458
+#: src/ui/layers_ui.rs:444
 msgid "{title} (adjustment layer)"
 msgstr "{title} (livello di regolazione)"
 
-#: src/ui/layers_ui.rs:469 src/ui/shell.rs:1783 src/ui/shell.rs:1959
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1783 src/ui/shell.rs:1959
 msgid "Apply"
 msgstr "Applica"
 
-#: src/ui/layers_ui.rs:518 src/ui/shell.rs:2158
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2158
 msgid "No image open."
 msgstr "Nessuna immagine aperta."
 
-#: src/ui/layers_ui.rs:545
+#: src/ui/layers_ui.rs:531
 msgid "Blend mode: how this layer mixes with those below"
 msgstr "Metodo di fusione: come questo livello si mescola con quelli sottostanti"
 
-#: src/ui/layers_ui.rs:546
+#: src/ui/layers_ui.rs:532
 msgid "Layer blend mode"
 msgstr "Metodo di fusione del livello"
 
-#: src/ui/layers_ui.rs:550
+#: src/ui/layers_ui.rs:536
 msgid "Opacity"
 msgstr "Opacità"
 
-#: src/ui/layers_ui.rs:569
+#: src/ui/layers_ui.rs:555
 msgid "Lock"
 msgstr "Blocca"
 
-#: src/ui/layers_ui.rs:580
+#: src/ui/layers_ui.rs:566
 msgid "{lock}: for pixel layers"
 msgstr "{lock}: per i livelli di pixel"
 
-#: src/ui/layers_ui.rs:631
+#: src/ui/layers_ui.rs:617
 msgid "Hide layer"
 msgstr "Nascondi livello"
 
-#: src/ui/layers_ui.rs:633
+#: src/ui/layers_ui.rs:619
 msgid "Show layer"
 msgstr "Mostra livello"
 
-#: src/ui/layers_ui.rs:649
+#: src/ui/layers_ui.rs:635
 msgid "Close group"
 msgstr "Chiudi gruppo"
 
-#: src/ui/layers_ui.rs:651
+#: src/ui/layers_ui.rs:637
 msgid "Open group"
 msgstr "Apri gruppo"
 
-#: src/ui/layers_ui.rs:675
+#: src/ui/layers_ui.rs:661
 msgid "Paint on the picture"
 msgstr "Dipingi sull'immagine"
 
-#: src/ui/layers_ui.rs:736
+#: src/ui/layers_ui.rs:722
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "Maschera di livello: il nero nasconde, il bianco mostra. Fai clic per dipingerci sopra, Alt+clic per vederla da sola."
 
-#: src/ui/layers_ui.rs:737 src/ui/mod.rs:5724 src/ui/shell.rs:895
+#: src/ui/layers_ui.rs:723 src/ui/mod.rs:5724 src/ui/shell.rs:895
 #: src/ui/shell.rs:901 src/ui/shell.rs:907 src/ui/shell.rs:913
 msgid "Layer mask"
 msgstr "Maschera di livello"
 
-#: src/ui/layers_ui.rs:794
+#: src/ui/layers_ui.rs:780
 msgid "Double-click to change the adjustment"
 msgstr "Fai doppio clic per cambiare la regolazione"
 
-#: src/ui/layers_ui.rs:796
+#: src/ui/layers_ui.rs:782
 msgid "Double-click to edit the text"
 msgstr "Fai doppio clic per modificare il testo"
 
-#: src/ui/layers_ui.rs:862 src/ui/mod.rs:5741 src/ui/shell.rs:931
+#: src/ui/layers_ui.rs:848 src/ui/mod.rs:5741 src/ui/shell.rs:931
 msgid "Group layer"
 msgstr "Livello di gruppo"
 
-#: src/ui/layers_ui.rs:876
+#: src/ui/layers_ui.rs:862
 msgid "Move up"
 msgstr "Sposta su"
 
-#: src/ui/layers_ui.rs:883
+#: src/ui/layers_ui.rs:869
 msgid "Move down"
 msgstr "Sposta giù"
 
-#: src/ui/layers_ui.rs:911
+#: src/ui/layers_ui.rs:897
 msgid "A non-destructive adjustment of the layers below, changeable any time"
 msgstr "Una regolazione non distruttiva dei livelli sottostanti, modificabile in qualsiasi momento"
 
-#: src/ui/layers_ui.rs:912
+#: src/ui/layers_ui.rs:898
 msgid "Filter"
 msgstr "Filtro"
 
-#: src/ui/layers_ui.rs:918
+#: src/ui/layers_ui.rs:904
 msgid "A live filter: an effect on the layers below that you can change or remove any time"
 msgstr "Un filtro attivo: un effetto sui livelli sottostanti che puoi cambiare o rimuovere in qualsiasi momento"
 
-#: src/ui/layers_ui.rs:919
+#: src/ui/layers_ui.rs:905
 msgid "Mask"
 msgstr "Maschera"
 
-#: src/ui/layers_ui.rs:920
+#: src/ui/layers_ui.rs:906
 msgid "Add mask from selection"
 msgstr "Aggiungi maschera dalla selezione"
 
-#: src/ui/layers_ui.rs:925
+#: src/ui/layers_ui.rs:911
 msgid "Invert mask"
 msgstr "Inverti maschera"
 
-#: src/ui/layers_ui.rs:932
+#: src/ui/layers_ui.rs:918
 msgid "Delete mask"
 msgstr "Elimina maschera"
 
-#: src/ui/layers_ui.rs:947 src/ui/macros_ui.rs:431 src/ui/mod.rs:6394
+#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:431 src/ui/mod.rs:6394
 msgid "Name"
 msgstr "Nome"
 
-#: src/ui/layers_ui.rs:947
+#: src/ui/layers_ui.rs:933
 msgid "Layer name"
 msgstr "Nome del livello"
 
-#: src/ui/layers_ui.rs:961
+#: src/ui/layers_ui.rs:947
 msgid "Double-click an adjustment layer to change it."
 msgstr "Fai doppio clic su un livello di regolazione per modificarlo."
 

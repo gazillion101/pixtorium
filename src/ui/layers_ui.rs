@@ -31,21 +31,7 @@ pub fn filter_ops() -> FilterTree {
                     .iter()
                     .any(|p| matches!(p.kind, catalog::Kind::Points { .. }))
             })
-            .filter(|o| {
-                !matches!(
-                    o.name,
-                    "remove_object"
-                        | "remove_text"
-                        | "heal"
-                        | "red_eye"
-                        | "lens_blur"
-                        | "denoise"
-                        | "colorize_ai"
-                        | "line_drawing"
-                        | "beauty"
-                        | "reshape_face"
-                )
-            })
+            .filter(|o| !catalog::NOT_ADJUSTMENTS.contains(&o.name))
     };
     let ops = |items: &[MenuItem]| -> Vec<&'static Operation> {
         commands::ops_in_items(items)

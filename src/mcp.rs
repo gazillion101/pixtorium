@@ -967,6 +967,12 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         .get("operation")
                         .and_then(Value::as_str)
                         .ok_or("add_adjustment: give an operation")?;
+                    if catalog::NOT_ADJUSTMENTS.contains(&name) {
+                        let title = catalog::find(name).map_or(name, |o| o.title);
+                        return Err(format!(
+                            "{title} can't be an adjustment layer: it is slow and works on the picture itself. Use apply {name} instead."
+                        ));
+                    }
                     let (op, params, _) = catalog::resolve(
                         name,
                         &a.get("parameters")
@@ -3915,6 +3921,16 @@ mod tests {
             json!({"action": "add_adjustment", "operation": "no_such_op"}),
         );
         assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        // AE-11: a model's work is a step, never an adjustment layer.
+        for op in crate::engine::catalog::NOT_ADJUSTMENTS {
+            let r = tool(
+                &mut s,
+                "layer",
+                json!({"action": "add_adjustment", "operation": op}),
+            );
+            assert_eq!(r["isError"], json!(true), "{op}: {}", said(&r));
+            assert!(said(&r).contains("Use apply"), "{op}: {}", said(&r));
+        }
 
         tool(
             &mut s,
