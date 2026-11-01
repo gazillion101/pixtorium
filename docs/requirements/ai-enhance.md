@@ -71,6 +71,16 @@ feathered blend; its licenses are in `model-licenses.md`.
   with a Gaussian it makes the result worse (27.4 to 20.9 dB at sigma 1; 23.2
   to 22.5 dB at sigma 2), because it was trained on motion blur. The GoPro
   dataset's terms are unknown.
+- **Deblur re-measured on camera shake (2026-10-31, #532).** NAFNet
+  GoPro width32 (ailia's ONNX, 70 MB) on six sample photos (512-pixel
+  crops), each blurred by four random camera-shake paths of 11 to 35 pixels
+  (kernels centered, 8-bit): the mean change is +0.06 dB, 10 of 24 pictures
+  improve and the worst loses 2.1 dB, while edge strength rises 4 to 56 %
+  (it draws crisper edges, not the picture that was shaken). It needs tiles
+  of at least 384 pixels. OpenCV's NAFNet deblurring file is the same kind
+  of result with ghosting on text. The issue's bar (ship only if it passes
+  on shaken photos) is not met, so **Deblur (AI) is not built**; the
+  verdict below stands.
 - **Verdict.** Denoise (AI) is viable as an optional download and worth
   offering with a strength slider, but the gain over Reduce noise is modest.
   Deblur is not recommended: it only helps the kind of blur it was trained
