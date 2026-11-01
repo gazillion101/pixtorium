@@ -12,7 +12,7 @@ and what the picture became. Every case is run BENCH_REPS times.
   BENCH_MODEL=gemma4:26b python3 scripts/assistant_bench.py
   BENCH_REPS=3 BENCH_ONLY=warmer python3 scripts/assistant_bench.py
   BENCH_VERBOSE=1 ...                                # show the arguments of each call
-  BENCH_FLOOR=40 ...                                 # exit 1 below this many passes (AS-81)
+  BENCH_FLOOR=38 ...                                 # exit 1 below this many passes (AS-81)
   BENCH_PROVIDER=custom BENCH_URL=http://127.0.0.1:8091 BENCH_MODEL=local ...
                                                      # a llama-server started by hand
   PIXTORIUM_DATA=folder ...                          # models from there: the finding

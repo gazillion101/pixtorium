@@ -653,9 +653,10 @@ never looking at what it had done:
   is the person's. Where the memory cannot be read nothing is said. The
   threshold (12 GB) is ours: the model's weights and context take about 4 GB and the
   rest of the editor a few more, and an 8 GB laptop swaps. The release
-  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=40` (the
-  floor is just under the best full runs of the 22 cases of AS-71, AS-99 and
-  OM-13, 42 of 44 with all the finding models downloaded, by the built-in model of
+  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=38` (the
+  floor is below the full runs of the 22 cases of AS-71, AS-99 and OM-13
+  with all the finding models downloaded (40 to 42 of 44 in two runs; each
+  case is a coin the model flips again every run), by the built-in model of
   AS-103 after AS-105; run with `PIXTORIUM_DATA` naming a folder that
   holds the models) on a
   machine whose window is not throttled, and the script exits non-zero
