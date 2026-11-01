@@ -2984,7 +2984,12 @@ impl Stack {
         let l = &mut self.layers[at];
         match &mut l.content {
             Content::Pixels { img, .. } if (img.w, img.h) == (new.w, new.h) => {
-                if *img != new {
+                // W-24: a layer that keeps nothing about its pixels (no
+                // fractions, no light, no text) takes them as they are,
+                // without comparing a large picture with its old self.
+                if l.deep.is_none() && l.light.is_none() && l.text.is_none() {
+                    *img = new;
+                } else if *img != new {
                     // L-110: the pixels the edit left alone keep their
                     // fractions, the others are exact levels.
                     l.deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &new));
