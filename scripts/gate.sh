@@ -16,6 +16,11 @@
 #
 #   scripts/gate.sh          the checks the change needs (native tests; web
 #                            checks too with --web)
+#   scripts/gate.sh --quick  for a commit on a branch: format, clean, clippy
+#                            (native and wasm), the python checks and the
+#                            changed test files only: no full test run and no
+#                            browser checks; run the full gate once, before the
+#                            branch is merged to main
 #   scripts/gate.sh --all    every check whatever changed (releases)
 #   scripts/gate.sh --spec   also the Agda spec check (needs nix)
 #   scripts/gate.sh --web    also build the web app and smoke-test it in headless
@@ -28,12 +33,13 @@
 # One gate at a time per checkout: two at once share the machine and the
 # browser timing checks (W-24) fail from the load.
 cd "$(dirname "$0")/.." || exit 2
+exec 3>&1  # the step times, whatever a step's own output is redirected to
 fail=0
 log=$(mktemp -d)
 has() { case " $* " in *" $flag "*) return 0;; esac; return 1; }
-flag_all=0; flag_spec=0; flag_web=0
+flag_all=0; flag_spec=0; flag_web=0; flag_quick=0
 for a in "$@"; do
-  case "$a" in --all) flag_all=1;; --spec) flag_spec=1;; --web) flag_web=1;; esac
+  case "$a" in --all) flag_all=1;; --spec) flag_spec=1;; --web) flag_web=1;; --quick) flag_quick=1;; esac
 done
 [ $flag_all = 1 ] && flag_web=1
 
@@ -58,13 +64,21 @@ else
   any '^(src/|site/|web/|assets/|locales/|Cargo\.(toml|lock)$|vendor/|scripts/(build-site\.sh|web_lib\.mjs|web_smoke\.mjs|pixel_check\.mjs|screens\.mjs))' \
     && echo "$changed" | grep -Ev '^(src/ai/|src/mcp\.rs$|tests/|docs/|examples/)' | grep -Eq '^(src/|site/|web/|assets/|locales/|Cargo|vendor/|scripts/)' && web=1
 fi
+# --quick: for a commit on a branch: no full test run and no browser
+# checks (the full gate runs once before the branch is merged).
+if [ $flag_quick = 1 ]; then
+  all_tests=0; flag_web=0
+  # The test files that changed, and the tests whose names the commit
+  # message or the changed test files hold, are run: only the changed files.
+  if [ -z "$only_tests" ]; then only_tests=""; fi
+fi
 echo "gate: $(echo "$changed" | grep -c .) changed files; rust=$rust wasm=$wasm tests=$([ $all_tests = 1 ] && echo all || echo "${only_tests:-none}") web=$([ $flag_web = 1 ] && echo $web || echo off)"
 
 step() { # step NAME COMMAND...: run, time, and report
   local name=$1; shift
   local t0=$(date +%s)
   "$@"; local rc=$?
-  echo "time $name: $(( $(date +%s) - t0 )) s"
+  echo "time $name: $(( $(date +%s) - t0 )) s" >&3
   return $rc
 }
 
@@ -99,6 +113,8 @@ elif [ -n "$only_tests" ]; then
   step tests cargo test $only_tests >"$log/test" 2>&1 \
     || { echo "TESTS FAILED"; grep -E "FAILED|panicked" -A4 "$log/test" | head -30; fail=1; }
   grep -E "^test result" "$log/test" | sort | uniq -c
+elif [ $flag_quick = 1 ] && [ $rust = 1 ]; then
+  echo "quick: cargo test not run (the full gate runs it before the merge)"
 else
   echo "skip cargo test (no Rust, assets or locales changed)"
 fi
