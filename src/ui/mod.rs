@@ -4323,6 +4323,7 @@ impl App {
                     {
                         brush_error = Some(e);
                     }
+                    #[cfg(not(target_arch = "wasm32"))]
                     if let Some(lazy) = &mut s.lazy {
                         lazy.prefetch(r, &s.backup);
                     }
