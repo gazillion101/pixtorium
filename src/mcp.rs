@@ -2539,12 +2539,23 @@ fn shape_rect(a: &Map<String, Value>) -> Result<(i64, i64, i64, i64), String> {
                 Ok(0)
             }
         };
-        (
-            at("x")?,
-            at("y")?,
-            int_arg(a, "width")?,
-            int_arg(a, "height")?,
-        )
+        // Everything that is missing, said at once: the built-in model
+        // adds one named value to each retry and drops the others.
+        let got = [at("x"), at("y"), int_arg(a, "width"), int_arg(a, "height")];
+        let missing: Vec<&str> = ["x", "y", "width", "height"]
+            .into_iter()
+            .zip(&got)
+            .filter(|(_, g)| g.is_err())
+            .map(|(k, _)| k)
+            .collect();
+        if !missing.is_empty() {
+            return Err(format!(
+                "a rectangle needs width and height (x and y default to 0): give all you mean in one call; missing {}",
+                missing.join(" and ")
+            ));
+        }
+        let [x, y, w, h] = got.map(|g| g.unwrap_or(0));
+        (x, y, w, h)
     };
     const FAR: i64 = 1 << 30;
     if w < 1 || h < 1 {
@@ -5949,6 +5960,23 @@ mod tests {
         assert_eq!(r["isError"], true);
         let r = tool(&mut s, "split_channels", json!({"image": "untitled-1"}));
         assert_eq!(r["isError"], false, "{r}");
+    }
+
+    #[test]
+    fn a_rectangle_names_everything_it_lacks_at_once() {
+        let rect = |v: Value| shape_rect(v.as_object().unwrap());
+        let e = rect(json!({"x": 233, "y": 0})).unwrap_err();
+        assert!(e.ends_with("missing width and height"), "{e}");
+        let e = rect(json!({"x": 233, "y": 0, "width": 933})).unwrap_err();
+        assert!(e.ends_with("missing height"), "{e}");
+        assert_eq!(
+            rect(json!({"width": 9, "height": 7})).unwrap(),
+            (0, 0, 9, 7)
+        );
+        assert_eq!(
+            rect(json!({"x": 2, "y": 3, "width": 9, "height": 7})).unwrap(),
+            (2, 3, 9, 7)
+        );
     }
 
     #[test]
