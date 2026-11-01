@@ -898,7 +898,11 @@ choice of model turns them off, and none needs them.
   horizontal when they said mirror, horizontal or left to right without
   "upside down"; the transcript and History say Flip. A half turn that was
   asked for ("rotate it 180 degrees"), a mirroring scale, and every other
-  call are untouched. The prompt's removal recipe now says it is not for the
+  call are untouched. The same holds for a quarter turn: a `layer transform`
+  that only turns by 90 or 270 degrees, for words that name a turn of the
+  picture ("rotate it a quarter turn": no "layer", no direction, no flip's
+  words), is made as `apply rotate` with the same degrees, since the layer
+  would turn inside the same canvas with its corners cut off. The prompt's removal recipe now says it is not for the
   background, which is select subject and add_mask and nothing else (the
   model went on to remove_object after the mask in one try of one, and in
   one of three after the change).

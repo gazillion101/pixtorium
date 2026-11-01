@@ -548,7 +548,8 @@ pub async fn run(
                     }
                     ("show_panel".to_string(), a)
                 } else if !guided
-                    && let Some(a) = super::flip_for_half_turn(&call.name, &call.arguments, &prompt)
+                    && let Some(a) =
+                        super::picture_call_for_layer_turn(&call.name, &call.arguments, &prompt)
                 {
                     ("apply".to_string(), a)
                 } else {

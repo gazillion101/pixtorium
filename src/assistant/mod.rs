@@ -688,6 +688,47 @@ pub fn flip_for_half_turn(tool: &str, args: &Value, prompt: &str) -> Option<Valu
     Some(a)
 }
 
+/// AS-105: a quarter turn of the picture is `apply rotate`. Asked to
+/// "rotate it a quarter turn" the built-in model turns the layer by 90
+/// degrees with `layer transform` in one try of two: the layer turns inside
+/// the same canvas, a landscape stays a landscape and its corners are cut
+/// off (`apply rotate` turns the whole picture and swaps its sides). When
+/// the words name a turn of the picture (no "layer", no direction, which
+/// the two tools might not read alike), the call is made as `apply rotate`
+/// with the same degrees.
+pub fn rotate_for_layer_turn(tool: &str, args: &Value, prompt: &str) -> Option<Value> {
+    let d = args["degrees"].as_f64()?;
+    let only = tool == "layer"
+        && args["action"] == "transform"
+        && args["scale"].is_null()
+        && ["scale_x", "scale_y"]
+            .iter()
+            .all(|k| args.get(*k).is_none_or(Value::is_null))
+        && ["x", "y", "dx", "dy"].iter().all(|k| {
+            args.get(*k)
+                .is_none_or(|v| v.is_null() || v.as_f64() == Some(0.0))
+        });
+    let p = prompt.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| p.contains(w));
+    (only
+        && [90.0, 270.0].contains(&d.abs())
+        && has(&["rotate", "turn", "quarter"])
+        && !has(&["layer", "clock", "upside", "flip", "mirror"]))
+    .then(|| {
+        let mut a = json!({"operation": "rotate", "parameters": {"degrees": d}});
+        if let Some(i) = args.get("image").filter(|v| v.is_string()) {
+            a["image"] = i.clone();
+        }
+        a
+    })
+}
+
+/// The whole-picture call that a `layer transform` the words did not ask
+/// for stands for (AS-105): a flip, or a quarter turn.
+pub fn picture_call_for_layer_turn(tool: &str, args: &Value, prompt: &str) -> Option<Value> {
+    flip_for_half_turn(tool, args, prompt).or_else(|| rotate_for_layer_turn(tool, args, prompt))
+}
+
 /// AS-76: replacing a file needs the person's word for it. The model adds
 /// `overwrite: true` by itself (for "save it as a jpeg on my desktop" it
 /// wrote `overwrite: true` to a path it had made up); the tool already
@@ -1159,7 +1200,8 @@ pub fn run_with(
                     }
                     ("show_panel".to_string(), a)
                 } else if !guided
-                    && let Some(a) = flip_for_half_turn(&call.name, &call.arguments, prompt)
+                    && let Some(a) =
+                        picture_call_for_layer_turn(&call.name, &call.arguments, prompt)
                 {
                     ("apply".to_string(), a)
                 } else {
@@ -2064,6 +2106,29 @@ mod tests {
         let both = json!({"action": "transform", "degrees": 180, "scale_x": -1});
         assert!(flip_for_half_turn("layer", &both, "flip it").is_none());
         assert!(flip_for_half_turn("apply", &json!({"operation": "flip"}), "flip it").is_none());
+    }
+
+    /// AS-105: a quarter turn of the picture is made as `apply rotate`; a
+    /// layer turned on purpose, a direction named, or another angle is not.
+    #[test]
+    fn a_quarter_turn_of_the_picture_is_apply_rotate() {
+        let turn = json!({"action": "transform", "degrees": 90, "image": "a-1"});
+        let call = |p: &str| picture_call_for_layer_turn("layer", &turn, p);
+        assert_eq!(
+            call("rotate it a quarter turn"),
+            Some(json!({"operation": "rotate", "parameters": {"degrees": 90.0}, "image": "a-1"}))
+        );
+        assert!(call("turn the picture").is_some());
+        // The layer, a direction, or a flip's words: left as the model made it.
+        assert!(call("rotate this layer").is_none());
+        assert!(call("rotate it clockwise").is_none());
+        assert!(call("make it warmer").is_none());
+        let other = json!({"action": "transform", "degrees": 45});
+        assert!(picture_call_for_layer_turn("layer", &other, "rotate it").is_none());
+        let moved = json!({"action": "transform", "degrees": 90, "dx": 30});
+        assert!(picture_call_for_layer_turn("layer", &moved, "rotate it").is_none());
+        let apply = json!({"operation": "rotate", "parameters": {"degrees": 90}});
+        assert!(picture_call_for_layer_turn("apply", &apply, "rotate it").is_none());
     }
 
     /// AS-45: a model that answers right after a failed call is sent back to
