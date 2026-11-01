@@ -3523,6 +3523,71 @@ fn jpeg_artifacts_ai_is_beside_the_classic_one_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// UX-327: the browser lists what only the desktop app does, marked
+/// "Desktop", and choosing one says what the desktop app does and where to
+/// get it instead of opening a panel; Help has a window on all of it, and
+/// the search finds the commands marked.
+#[test]
+fn the_browser_teases_what_only_the_desktop_app_does() {
+    use pixtorium::engine::catalog;
+    catalog::set_web_view_for_test(true);
+    let mut r = start(&[("a.png", 24, 16)], "");
+    // The menu lists Denoise (AI) and Remove JPEG artifacts (AI), marked.
+    menu(&mut r, "Filters", &["Noise & artifacts"]);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Remove JPEG artifacts (AI)")
+            .is_some()
+    );
+    assert!(
+        r.h.query_all_by_label_contains("Desktop").count() > 0,
+        "marked"
+    );
+    r.h.get_by_label_contains("Denoise (AI)").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().observe().operation, None, "no panel opens");
+    assert!(r.h.query_all_by_label("Only in the desktop app").count() > 0);
+    assert!(r.h.query_by_label_contains("Get the desktop app").is_some());
+    assert!(
+        r.h.query_by_label_contains("Denoise (AI)").is_some(),
+        "its line"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    assert!(r.h.query_all_by_label("Only in the desktop app").count() == 0);
+    // The search finds it, marked, and choosing it says the same.
+    r.palette("line drawing");
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_all_by_label("Only in the desktop app").count() > 0,
+        "from the search"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    // Help has the window on all of it.
+    menu(&mut r, "Help", &[]);
+    r.h.run_steps(3);
+    r.h.get_by_label("What the desktop app adds…").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_all_by_label("Only in the desktop app").count() > 0,
+        "from Help"
+    );
+    for f in ["Object selection tool", "Layer › Remove background"] {
+        assert!(r.h.query_by_label_contains(f).is_some(), "{f} is listed");
+    }
+    catalog::set_web_view_for_test(false);
+}
+
+/// UX-327: the desktop app has no such window or marks.
+#[test]
+fn the_desktop_app_does_not_tease_itself() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    menu(&mut r, "Help", &[]);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("What the desktop app adds…").is_none());
+}
+
 /// OM-14: Line drawing (AI) can be the brush's effect: it asks for its model
 /// first, and with the model it is made only where the brush goes.
 #[test]

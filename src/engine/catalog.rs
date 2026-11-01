@@ -1026,9 +1026,36 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "reshape_face",
 ];
 
+thread_local! {
+    /// Tests: this thread's app shows what the browser shows.
+    static WEB_VIEW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Does this build show what the browser shows (no model commands)? The
+/// web build does; a test can ask the same of the desktop one.
+pub fn web_view() -> bool {
+    // PIXTORIUM_WEB_VIEW=1 shows the desktop app as the browser shows it,
+    // for looking at the browser's menus without a browser.
+    static ENV: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    cfg!(target_arch = "wasm32")
+        || WEB_VIEW.with(std::cell::Cell::get)
+        || *ENV.get_or_init(|| std::env::var_os("PIXTORIUM_WEB_VIEW").is_some())
+}
+
+#[doc(hidden)]
+pub fn set_web_view_for_test(on: bool) {
+    WEB_VIEW.with(|w| w.set(on));
+}
+
 /// UX-188: is `op` offered in this build's menus and search?
 pub fn here(op: &Operation) -> bool {
-    here_on(op, cfg!(target_arch = "wasm32"))
+    here_on(op, web_view())
+}
+
+/// UX-327: is `op` one the browser only teases: listed in the menus and the
+/// search, marked "Desktop", and choosing it says what the desktop app does?
+pub fn teaser(op: &Operation) -> bool {
+    web_view() && NEEDS_DESKTOP.contains(&op.name)
 }
 
 pub fn here_on(op: &Operation, web: bool) -> bool {

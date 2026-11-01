@@ -45,6 +45,7 @@ pub(crate) mod settings;
 mod shell;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod spec_conformance;
+mod teaser;
 mod text_ui;
 mod tone_ui;
 mod tools;
@@ -904,6 +905,9 @@ pub struct App {
     /// Whether a V key press is awaiting its release (UX-1).
     v_down: bool,
     about: bool,
+    /// UX-327: the window on what only the desktop app does is open (at
+    /// the feature named).
+    desktop_teaser: Option<Option<&'static str>>,
     /// D-13: the release notes window is open.
     release_notes: bool,
     /// UX-148: the last Select › Modify amount, offered again.
@@ -1519,6 +1523,7 @@ impl App {
             message: None,
             toast: None,
             about: false,
+            desktop_teaser: None,
             release_notes: false,
             modify_amount: 4,
             color_range_fuzz: 40,
@@ -2622,6 +2627,7 @@ impl App {
                     | Cmd::Feedback
                     | Cmd::Welcome
                     | Cmd::ReleaseNotes
+                    | Cmd::DesktopApp
             ) {
                 self.transform_close(true);
             }
@@ -2771,6 +2777,7 @@ impl App {
             Cmd::MagicWandOptions => self.dialog = Some(Dialog::WandOptions),
             Cmd::About => self.about = true,
             Cmd::ReleaseNotes => self.release_notes = true,
+            Cmd::DesktopApp => self.show_desktop_teaser(None),
             Cmd::Shortcuts => self.show_shortcuts = true,
             Cmd::Welcome => self.onboarding.show(),
             Cmd::Feedback => ctx.open_url(egui::OpenUrl::new_tab(feedback_url())),
@@ -5179,6 +5186,11 @@ impl App {
     }
 
     fn open_catalog(&mut self, op: &'static Operation) {
+        // UX-327: the browser says what the desktop app does with it.
+        if catalog::teaser(op) {
+            self.show_desktop_teaser(Some(op.name));
+            return;
+        }
         // UX-211: the effect chosen in a menu or the search.
         if let Some(v) = catalog_ui::take_variant(&self.egui, op)
             && let Some((name, _)) = catalog::variants(op)
@@ -5944,7 +5956,7 @@ impl App {
                             // The best starting points first, then the classic
                             // commands, then the rest (UX-10).
                             let (first, then) =
-                                catalog_ui::split_for_menu(title, catalog_ui::ops_in(extra));
+                                catalog_ui::split_for_menu(title, catalog_ui::menu_ops_in(extra));
                             // UX-198: Adjust is grouped, as Photoshop's
                             // Image › Adjustments: the starting points and
                             // the three most used at the top, the rest in
@@ -6078,7 +6090,7 @@ impl App {
                                 ui.menu_button(tr("Combine with another image"), |ui| {
                                     chosen_op = chosen_op.or(catalog_ui::menu_items(
                                         ui,
-                                        &catalog_ui::ops_in(&["combine"]),
+                                        &catalog_ui::menu_ops_in(&["combine"]),
                                     ));
                                 });
                             }
@@ -6569,6 +6581,10 @@ impl App {
                         &mut chosen,
                     );
                     item(ui, tr("Release notes…"), None, Cmd::ReleaseNotes, true, &mut chosen);
+                    // UX-327: the browser says what the desktop app adds.
+                    if catalog::web_view() {
+                        item(ui, tr("What the desktop app adds…"), None, Cmd::DesktopApp, true, &mut chosen);
+                    }
                     ui.separator();
                     item(ui, tr("About Pixtorium…"), None, Cmd::About, true, &mut chosen);
                 });
@@ -7780,6 +7796,8 @@ impl App {
             None => {}
         }
 
+        self.desktop_teaser_window(ctx);
+
         // D-13.
         if self.release_notes {
             let mut open = true;
@@ -8432,6 +8450,19 @@ impl App {
                 Some(3) => self.invoke(Cmd::Paste, &ctx),
                 _ => {}
             }
+            // UX-327: the browser says there is more in the desktop app.
+            if catalog::web_view() {
+                ui.add_space(20.0);
+                ui.label(
+                    RichText::new(tr(
+                        "On-device AI and much faster effects are in the desktop app.",
+                    ))
+                    .weak(),
+                );
+                if ui.link(tr("See what the desktop app adds")).clicked() {
+                    self.desktop_teaser = Some(None);
+                }
+            }
             if !self.recent.is_empty() {
                 ui.add_space(24.0);
                 ui.label(RichText::new(tr("Recent")).weak());
@@ -8801,9 +8832,9 @@ fn menu_list(
             MenuItem::Op(_) => {
                 let mut ops = Vec::new();
                 while let Some(MenuItem::Op(n)) = items.get(i) {
-                    if let Some(op) =
-                        catalog::find(n).filter(|o| catalog::here(o) && catalog_ui::offered(o))
-                    {
+                    if let Some(op) = catalog::find(n).filter(|o| {
+                        (catalog::here(o) || catalog::teaser(o)) && catalog_ui::offered(o)
+                    }) {
                         ops.push(op);
                     }
                     i += 1;

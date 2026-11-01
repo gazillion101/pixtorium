@@ -246,10 +246,18 @@ impl Entry {
         match self {
             Entry::Cmd(l, ..) => path(l),
             // UX-230: inside its parent's submenu.
-            Entry::Op(o) => match catalog_ui::parent_of(o.name) {
-                Some(p) => format!("{} › {} › {}", group(p), title(p), title(o)),
-                None => format!("{} › {}", group(o), title(o)),
-            },
+            Entry::Op(o) => {
+                let base = match catalog_ui::parent_of(o.name) {
+                    Some(p) => format!("{} › {} › {}", group(p), title(p), title(o)),
+                    None => format!("{} › {}", group(o), title(o)),
+                };
+                // UX-327: found in the browser too, marked.
+                if catalog::teaser(o) {
+                    format!("{base} {}", tr("(desktop app)"))
+                } else {
+                    base
+                }
+            }
             Entry::Variant(o, v) if catalog_ui::inline_variants(o) => {
                 format!("{} › {}", group(o), choice(v))
             }
@@ -267,7 +275,7 @@ impl Entry {
             Entry::Interface(_) => path(p_("View › Normal interface size")),
             // UX-188: found in the browser too, saying it needs the
             // desktop app.
-            Entry::RemoveBackground if cfg!(target_arch = "wasm32") => {
+            Entry::RemoveBackground if catalog::web_view() => {
                 path(p_("Layer › Remove background (needs the desktop app)"))
             }
             Entry::RemoveBackground => path(p_("Layer › Remove background")),
@@ -294,6 +302,10 @@ impl Entry {
     /// People's words for it (UX-58).
     fn words(&self) -> &'static str {
         match self {
+            Entry::Cmd(_, Cmd::DesktopApp, _) => nc_(
+                "search words",
+                "desktop app native download install faster ai models offline",
+            ),
             Entry::Cmd(_, Cmd::Size, _) => nc_(
                 "search words",
                 "resize scale dimensions shrink smaller bigger",
@@ -831,7 +843,10 @@ fn entries() -> Vec<Entry> {
         walk(&format!("Effects › {title}"), &items, &mut v);
     }
     for op in catalog::all() {
-        if catalog_ui::is_new(op) && catalog::here(op) && catalog_ui::offered(op) {
+        if catalog_ui::is_new(op)
+            && (catalog::here(op) || catalog::teaser(op))
+            && catalog_ui::offered(op)
+        {
             match catalog::variants(op) {
                 // The operation's own default first, the one a search for
                 // the operation offers.
@@ -866,6 +881,14 @@ fn entries() -> Vec<Entry> {
         Entry::Interface(0),
     ]);
     v.push(Entry::RemoveBackground);
+    // UX-327.
+    if catalog::web_view() {
+        v.push(Entry::Cmd(
+            "Help › What the desktop app adds…".into(),
+            Cmd::DesktopApp,
+            None,
+        ));
+    }
     // After the tools, so "text" finds the Text tool first.
     #[cfg(not(target_arch = "wasm32"))]
     v.push(Entry::Action("Select › All text", Act::SelectText));
@@ -2481,18 +2504,16 @@ impl App {
             Some(Entry::Interface(step)) => super::change_interface(ctx, step),
             #[cfg(not(target_arch = "wasm32"))]
             Some(Entry::RemoveBackground) => {
-                if !self.docs.is_empty() {
+                if catalog::web_view() {
+                    self.show_desktop_teaser(Some("remove_background"));
+                } else if !self.docs.is_empty() {
                     self.remove_background();
                 }
             }
-            // UX-188: said, rather than nothing happening.
+            // UX-188, UX-327: said, with what the desktop app does, rather
+            // than nothing happening.
             #[cfg(target_arch = "wasm32")]
-            Some(Entry::RemoveBackground) => {
-                self.message = Some(
-                    tr("Remove background needs the desktop app (it runs a model on this computer).")
-                        .into(),
-                );
-            }
+            Some(Entry::RemoveBackground) => self.show_desktop_teaser(Some("remove_background")),
             None => {}
         }
     }

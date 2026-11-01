@@ -2827,7 +2827,9 @@ issues closed).
   and toolbox, and its key (O) does nothing there; asked for by name (an
   agent, an old preset), it still says it needs the desktop app.
   Ctrl+K still finds Layer › Remove background in the browser, marked
-  "(needs the desktop app)", and choosing it says so.
+  "(needs the desktop app)", and choosing it says so. Since UX-327 the
+  commands are listed after all, marked, as a teaser: what is left out
+  here is what cannot work, the Object selection tool's key and the panels.
 
 - **UX-189 An operation never widens the side panel for good.** The
   side panel keeps the width it has (or the person gives it by dragging its
@@ -3228,3 +3230,29 @@ issues closed).
   only when chosen. The SVG has the picture's size and a view box of the
   traced copy's, one path per shape with holes, coordinates to two
   decimals; it is written only, not read.
+
+- **UX-327 The browser teases what only the desktop app does** (owner,
+  2026-11-01: "make it clear for the user what is available only in the
+  native version, this has to be a teaser"). In the browser, the commands
+  that run a model on this computer (Enlarge (AI), Denoise (AI), Remove JPEG
+  artifacts (AI), Colorize (AI), Line drawing (AI), Lens blur, Remove object,
+  Remove text, Scan document, Beauty, Reshape face) are listed in the menus
+  and found by the search, dimmed and marked "Desktop" (a tooltip says what
+  each does, "Desktop app only: …"); the search shows "(desktop app)" after
+  their path. Choosing one opens no panel: it opens a window, **Only in the
+  desktop app**, at that feature, which says what the desktop app adds (AI
+  that runs on the computer with no upload, no account and no per-picture
+  cost; heavy effects 5 to 25 times faster; no browser memory limit), lists
+  every such feature with one line on what it does (the commands above, the
+  Object selection tool, Layer › Remove background, Select › By words,
+  Select › Person and All text, File › Batch convert), and has **Get the
+  desktop app**, which opens the download page, and Close (Escape).
+  Help has **What the desktop app adds…** (the browser only), the search
+  finds it by "desktop", "native", "download", "faster" and "AI", and the
+  welcome screen, with nothing open, says "On-device AI and much faster
+  effects are in the desktop app." with a link to the same window. The
+  desktop app shows none of this. The gallery and the adjustment layers do
+  not list the commands (they could not run them). Tested by showing the
+  desktop app as the browser shows it (`PIXTORIUM_WEB_VIEW=1`, or a test's
+  switch).
+

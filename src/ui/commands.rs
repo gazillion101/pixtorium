@@ -92,6 +92,8 @@ pub enum Cmd {
     NewFromClipboard = 3143,
     /// D-13: Help › Release notes (CHANGELOG.md, built in).
     ReleaseNotes = 3144,
+    /// UX-327: Help › What the desktop app adds (the browser only).
+    DesktopApp = 3170,
     /// AS-89: Edit › Generative fill: the picture model in the selection.
     GenerativeFill = 3145,
     /// AS-90: Image › Generative expand: a border the picture model fills.

@@ -2,7 +2,7 @@
 //! operations that have no hand-made dialog: one control per declared
 //! parameter.
 
-use crate::i18n::{n_, tr, tr_str, tr_str_ctx};
+use crate::i18n::{n_, tr, tr_args, tr_str, tr_str_ctx};
 use eframe::egui::{self, RichText};
 use serde_json::{Map, Value, json};
 
@@ -246,6 +246,19 @@ pub fn ops_in(groups: &[&str]) -> Vec<&'static Operation> {
         .collect()
 }
 
+/// [`ops_in`] for a menu: the browser lists the operations it only teases
+/// too (UX-327), marked.
+pub fn menu_ops_in(groups: &[&str]) -> Vec<&'static Operation> {
+    catalog::all()
+        .filter(|o| {
+            groups.contains(&o.group)
+                && !CLASSIC.contains(&o.name)
+                && (catalog::here(o) || catalog::teaser(o))
+                && offered(o)
+        })
+        .collect()
+}
+
 /// Where a menu's generated operations go (UX-10): `(first, then)`, in this
 /// order; the hand-made commands sit between the two. Operations not listed
 /// follow the rest.
@@ -429,12 +442,36 @@ pub fn menu_items(ui: &mut egui::Ui, ops: &[&'static Operation]) -> Option<&'sta
         } else {
             format!("{}…", ui_title(op))
         };
-        if ui.button(label).on_hover_text(ui_description(op)).clicked() {
+        // UX-327: what only the desktop app does is listed, dimmed, with
+        // "Desktop" where a shortcut would be; choosing it says what it is.
+        let clicked = if catalog::teaser(op) {
+            ui.add(
+                egui::Button::new(egui::RichText::new(label).weak())
+                    .shortcut_text(egui::RichText::new(tr("Desktop")).weak()),
+            )
+            .on_hover_text(tr_args(
+                "Desktop app only: {what}",
+                &[("what", &first_sentence(&ui_description(op)))],
+            ))
+            .clicked()
+        } else {
+            ui.button(label).on_hover_text(ui_description(op)).clicked()
+        };
+        if clicked {
             chosen = Some(*op);
             ui.close();
         }
     }
     chosen
+}
+
+/// The first sentence of `text` (up to the first full stop followed by a
+/// space), for a line that has room for one.
+pub fn first_sentence(text: &str) -> String {
+    match text.find(". ") {
+        Some(i) => text[..=i].to_string(),
+        None => text.to_string(),
+    }
 }
 
 /// The parameters as stored: every declared parameter with its default
