@@ -19,10 +19,16 @@ pub fn input_size(w: usize, h: usize, long_side: usize) -> (usize, usize) {
     )
 }
 
+/// The smallest side of a picture that can be a page: the model's own.
+pub const MIN_SIDE: usize = 64;
+
 /// The page in `img` flattened, its longest side at most `long_side`.
 pub fn scan(img: &Image, long_side: usize) -> Result<Image, String> {
-    if img.w == 0 || img.h == 0 {
-        return Err("the picture is empty".into());
+    if img.w.min(img.h) < MIN_SIDE {
+        return Err(crate::i18n::en_args(
+            "The picture is too small to be a page: it needs at least {n} pixels on both sides.",
+            &[("n", &MIN_SIDE)],
+        ));
     }
     let (w, h) = input_size(img.w, img.h, long_side);
     let small = if (w, h) == (img.w, img.h) {
@@ -57,7 +63,20 @@ pub fn scan(img: &Image, long_side: usize) -> Result<Image, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::input_size;
+    use super::{MIN_SIDE, input_size, scan};
+    use crate::core::Image;
+
+    /// A picture too small to be a page is said so, not enlarged.
+    #[test]
+    fn a_tiny_picture_is_not_a_page() {
+        for (w, h) in [(1, 1), (63, 500), (500, 63), (3000, 40)] {
+            let e = scan(&Image::new(w, h, [9, 9, 9]), 2048).unwrap_err();
+            assert!(
+                e.contains("too small") && e.contains(&MIN_SIDE.to_string()),
+                "{e}"
+            );
+        }
+    }
 
     /// The picture goes in at the size asked, never enlarged.
     #[test]

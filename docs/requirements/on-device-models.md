@@ -144,6 +144,9 @@ checksum. The web editor does not offer them unless a requirement says so.
   sharp (0.22 to 0.47), in 0.2 seconds. The layers are merged into the
   page (a geometry operation that gives the picture back made anew), one
   History step that undo reverses with the layers. The model is offered at
-  its first use (UX-259); the web editor does not offer it. Deshadowing
+  its first use (UX-259); a picture with a side under 64 pixels is not a
+  page and says so ("The picture is too small to be a page: it needs at
+  least 64 pixels on both sides.") instead of being enlarged to the
+  model's minimum; the web editor does not offer it. Deshadowing
   and cleaning (DocRes) are not part of it.
 
