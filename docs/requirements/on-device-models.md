@@ -292,3 +292,30 @@ which before choosing.
   (and its context): Denoise did for a selection already, and the fine Line
   drawing now does too, at the scale the whole picture would have been
   drawn at, so its lines are the same weight whatever the selection.
+
+- **OM-15 A model effect behaves like every other effect** (owner,
+  2026-11-01, after choosing Line drawing and seeing nothing happen: "Apply
+  for preview is unacceptable. The operation should behave the same. Split
+  optional, etc."). Its panel has Preview, Hold to compare and Split, the
+  picture shows the effect as soon as the panel is open and again as the
+  settings change, and the status line's spinner shows while it is made. The
+  model's own result is kept for the pixels it ran on (the last two), so
+  moving a slider that only mixes it in (Strength, ink, paper, vividness)
+  does not run the model again, and the Apply after a preview of the same
+  pixels is instant. How the preview is made: Colorize and Line drawing read
+  the picture at a small fixed size, so they preview on the reduced copy of
+  a large picture like any scale-free effect (UX-56); Denoise works on small
+  neighborhoods at full size, so on a picture of more than about a megapixel
+  and a half it previews on a square of 768 pixels around the middle of the
+  view (moved when the view moves by more than a quarter of a square), and
+  the panel says so. Enlarge and Scan document change the picture's size or
+  shape with a model, so they have no live preview; their panel says so and
+  that Apply makes it, with the spinner in the status line.
+- **OM-16 The brush waits with a spinner, not a frozen window** (owner,
+  2026-11-01: "there is no visual feedback, no spinner as in other
+  operations"). A stroke over squares that are not made yet (OM-14) waits
+  for them without stopping the window: the status line shows the spinner
+  and "Preparing Line drawing (AI)…", the dabs held back are painted in
+  order as their squares arrive, and the squares around the stroke are made
+  ahead.
+

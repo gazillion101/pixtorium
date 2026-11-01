@@ -882,13 +882,39 @@ pub struct App {
 const PROXY_PIXELS: usize = 4_000_000;
 const PROXY_SIDE: usize = 2048;
 
-/// Does `op`'s panel show a live preview (UX-54): every operation except
-/// the slow, model-driven Enlarge and Denoise, which run on Apply (AE-8).
+/// Does `op`'s panel show a live preview (UX-54, OM-15): every operation
+/// except the two that change the picture's size or shape with a model,
+/// Enlarge and Scan document, which run on Apply.
 pub(crate) fn previews(op: &Operation) -> bool {
-    !matches!(
-        op.name,
-        "upscale" | "denoise" | "colorize_ai" | "scan_document" | "line_drawing"
-    )
+    !matches!(op.name, "upscale" | "scan_document")
+}
+
+/// OM-15: the side of the square of the picture a model effect that works
+/// on small neighborhoods (Denoise) is previewed on, around the middle of
+/// what the view shows, at full size; it takes seconds to make, not the
+/// minute of the whole picture.
+const MODEL_PREVIEW_SIDE: usize = 768;
+
+/// OM-15: where `op`'s preview is made, when not on the whole picture: the
+/// square around `center`, its position rounded so that a small pan keeps
+/// the preview that is there.
+fn preview_region(op: &Operation, center: (f32, f32), w: usize, h: usize) -> Option<Rect> {
+    if op.name != "denoise" || w * h <= MODEL_PREVIEW_SIDE * MODEL_PREVIEW_SIDE * 2 {
+        return None;
+    }
+    let side_w = MODEL_PREVIEW_SIDE.min(w);
+    let side_h = MODEL_PREVIEW_SIDE.min(h);
+    let snap = |c: f32, side: usize, len: usize| -> usize {
+        let cell = 256.0;
+        let c = (c / cell).round() * cell;
+        ((c - side as f32 / 2.0).max(0.0) as usize).min(len - side)
+    };
+    Some(Rect {
+        x: snap(center.0, side_w, w),
+        y: snap(center.1, side_h, h),
+        w: side_w,
+        h: side_h,
+    })
 }
 
 fn catalog_key(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> String {
@@ -4241,7 +4267,16 @@ impl App {
             _ => return,
         };
         let mix = self.panel.mix;
-        let key = format!("{key} | {mix:?}");
+        let region = match (&self.dialog, self.docs.get(self.active)) {
+            (Some(Dialog::Catalog(op, _)), Some(d)) => {
+                let c = d
+                    .view_center
+                    .map_or((d.img.w as f32 / 2.0, d.img.h as f32 / 2.0), |p| (p.x, p.y));
+                preview_region(op, c, d.img.w, d.img.h)
+            }
+            _ => None,
+        };
+        let key = format!("{key} | {mix:?} | {region:?}");
         if !self.show_preview {
             return;
         }
@@ -4490,9 +4525,29 @@ impl App {
                             mix,
                             proxy: proxy.then_some(PROXY_SIDE),
                         },
+                        sel: {
+                            let chosen =
+                                self.selection().map(|s| s.coverage(edge(self.tools.edge)));
+                            match region {
+                                // OM-15: only the square is made; what the
+                                // selection leaves out stays out of it.
+                                Some(r) => {
+                                    let mut m = Mask::empty(src.w, src.h);
+                                    for y in r.y..r.y + r.h {
+                                        for x in r.x..r.x + r.w {
+                                            let keep = chosen
+                                                .as_ref()
+                                                .map_or(255, |c| c.data[y * src.w + x]);
+                                            m.data[y * src.w + x] = keep;
+                                        }
+                                    }
+                                    Some(m)
+                                }
+                                None => chosen,
+                            }
+                        },
                         img: src,
                         alpha: None,
-                        sel: self.selection().map(|s| s.coverage(edge(self.tools.edge))),
                         images: self.referenced_images(op, params),
                         stack: None,
                     });
@@ -9685,5 +9740,32 @@ mod classic_task_tests {
                 assert_eq!(state, rng.state(), "{cmd:?}: the random state");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod preview_region_tests {
+    use super::*;
+
+    /// OM-15: Denoise previews on a square around the middle of the view,
+    /// kept inside the picture, and on the whole picture when that is small.
+    #[test]
+    fn denoise_previews_on_a_square_around_the_view() {
+        let op = catalog::find("denoise").unwrap();
+        assert_eq!(preview_region(op, (50.0, 50.0), 800, 600), None, "small");
+        let r = preview_region(op, (2000.0, 1500.0), 4000, 3000).unwrap();
+        assert_eq!((r.w, r.h), (MODEL_PREVIEW_SIDE, MODEL_PREVIEW_SIDE));
+        assert!(r.x + r.w <= 4000 && r.y + r.h <= 3000);
+        // A small pan keeps the same square; a large one moves it.
+        let near = preview_region(op, (2040.0, 1480.0), 4000, 3000).unwrap();
+        assert_eq!((near.x, near.y), (r.x, r.y));
+        let far = preview_region(op, (3500.0, 1500.0), 4000, 3000).unwrap();
+        assert_ne!(far.x, r.x);
+        // At the corner it stays on the picture.
+        let c = preview_region(op, (3990.0, 2990.0), 4000, 3000).unwrap();
+        assert_eq!((c.x + c.w, c.y + c.h), (4000, 3000));
+        // Other operations preview on the whole picture.
+        let other = catalog::find("line_drawing").unwrap();
+        assert_eq!(preview_region(other, (2000.0, 1500.0), 4000, 3000), None);
     }
 }

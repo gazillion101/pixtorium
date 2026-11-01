@@ -2032,7 +2032,11 @@ fn run_pixels(
 pub fn scale_free(op: &Operation) -> bool {
     matches!(
         op.name,
-        "brightness_contrast"
+        // The model effects that read the picture at a fixed small size
+        // (OM-15).
+        "colorize_ai"
+            | "line_drawing"
+            | "brightness_contrast"
             | "auto_levels"
             | "equalize"
             | "curves"

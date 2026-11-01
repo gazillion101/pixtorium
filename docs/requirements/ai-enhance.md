@@ -94,10 +94,13 @@ feathered blend; its licenses are in `model-licenses.md`.
   default 75: the result is blended with the original by it; 0 returns the
   original unchanged without running the model. It honors the selection
   (only the selection and 32 pixels of context around it are processed) and
-  keeps the picture's size. It has no live preview (a slider change would
-  rerun the model for seconds per megapixel, and a preview on a reduced copy
-  would show different noise); it runs when Apply is pressed, and Undo takes
-  it back. The brush cannot paint with it.
+  keeps the picture's size. It previews live like every other operation
+  (OM-15): on a picture of more than about a megapixel and a half, on a
+  square of 768 pixels around the middle of the view at full size (a
+  preview on a reduced copy would show different noise), and the model's
+  result for those pixels is kept, so Strength and the blend move it at
+  once; Apply does the whole picture, and Undo takes it back. The brush
+  paints with it (OM-14).
 - **AE-9** The model (117 MB) is offered for download the first time, as the
   other models are (checksum, progress, consent). The web editor does not
   list the operation (it needs the desktop app).

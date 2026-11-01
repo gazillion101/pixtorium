@@ -785,8 +785,56 @@ pub fn tiled(
     Ok(result)
 }
 
+/// The results of the last few model runs, by what they were run on: a
+/// slider's preview and the Apply after it do not run a model again for
+/// the same pixels (OM-15).
+pub fn kept<T: Clone + Send + 'static>(
+    slot: &'static str,
+    key: u64,
+    make: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    type Slots = Mutex<HashMap<&'static str, Vec<(u64, Box<dyn std::any::Any + Send>)>>>;
+    static KEPT: OnceLock<Slots> = OnceLock::new();
+    let kept = KEPT.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(k) = kept.lock()
+        && let Some(v) = k
+            .get(slot)
+            .and_then(|v| v.iter().find(|(x, _)| *x == key))
+            .and_then(|(_, b)| b.downcast_ref::<T>())
+    {
+        return Ok(v.clone());
+    }
+    let made = make()?;
+    if let Ok(mut k) = kept.lock() {
+        let v = k.entry(slot).or_default();
+        v.push((key, Box::new(made.clone())));
+        // A result can be tens of megabytes: two are kept.
+        if v.len() > 2 {
+            v.remove(0);
+        }
+    }
+    Ok(made)
+}
+
+/// A key for [`kept`]: the picture's size and pixels, and `extra`.
+pub fn pixels_key(img: &Image, extra: &[u64]) -> u64 {
+    use std::hash::Hasher;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    h.write_usize(img.w);
+    h.write_usize(img.h);
+    h.write(img.px.as_flattened());
+    for e in extra {
+        h.write_u64(*e);
+    }
+    h.finish()
+}
+
 /// AE-8: `img` with its noise removed by NAFNet, at full strength.
 pub fn denoise(img: &Image) -> Result<Image, String> {
+    kept("denoise", pixels_key(img, &[]), || denoise_run(img))
+}
+
+fn denoise_run(img: &Image) -> Result<Image, String> {
     const T: usize = 256;
     with_session(&DENOISE, "nafnet-sidd-width32.onnx", |s| {
         tiled(img, T, 32, |input| {
@@ -1181,5 +1229,33 @@ mod license_page_tests {
                 "{name}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod kept_tests {
+    use super::*;
+
+    /// OM-15: the same pixels do not run a model twice; other pixels do.
+    #[test]
+    fn a_model_is_not_run_twice_for_the_same_pixels() {
+        let mut a = Image::new(8, 8, [10, 20, 30]);
+        let runs = std::cell::Cell::new(0);
+        let go = |img: &Image| {
+            kept("test-slot", pixels_key(img, &[]), || {
+                runs.set(runs.get() + 1);
+                Ok(img.px[0][0] as u32 * 2)
+            })
+        };
+        assert_eq!(go(&a), Ok(20));
+        assert_eq!(go(&a), Ok(20));
+        assert_eq!(runs.get(), 1, "the second time it was kept");
+        a.set(3, 3, [200, 0, 0]);
+        assert_eq!(go(&a), Ok(20));
+        assert_eq!(runs.get(), 2, "other pixels ran it again");
+        // A failure is not kept.
+        let bad: Result<u32, String> = kept("test-slot", 1, || Err("no".into()));
+        assert!(bad.is_err());
+        assert_eq!(kept("test-slot", 1, || Ok(5u32)), Ok(5));
     }
 }

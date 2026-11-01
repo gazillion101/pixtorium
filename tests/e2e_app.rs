@@ -3549,6 +3549,55 @@ fn the_brush_paints_with_a_model_effect_where_it_goes() {
     );
 }
 
+/// OM-15: the model effects preview like every other effect: Preview,
+/// Hold to compare and Split are there, and a preview is made.
+#[test]
+fn a_model_effect_previews_like_every_other_effect() {
+    use pixtorium::ai;
+    if !ai::ready(&ai::LINEART) {
+        return;
+    }
+    let mut r = start(&[("a.png", 700, 300)], "");
+    r.palette("Line drawing");
+    r.settle();
+    for label in ["Preview", "Hold to compare", "Split"] {
+        assert!(r.h.query_by_label_contains(label).is_some(), "{label} is there");
+    }
+    assert!(
+        r.h.query_by_label_contains("No live preview").is_none(),
+        "it has a live preview, so it does not say it has none"
+    );
+    let start = std::time::Instant::now();
+    while r.h.state().preview_size_for_test().is_none()
+        && start.elapsed() < std::time::Duration::from_secs(60)
+    {
+        r.h.run_steps(1);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(
+        r.h.state().preview_size_for_test(),
+        Some((700, 300)),
+        "the preview is made"
+    );
+}
+
+/// OM-15: Enlarge changes the picture's size with a model, so it has no
+/// live preview, and its panel says so and what Apply does.
+#[test]
+fn enlarge_says_it_has_no_live_preview() {
+    use pixtorium::ai;
+    if !ai::ready(&ai::UPSCALE_2X) {
+        return;
+    }
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.palette("Enlarge");
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("No live preview").is_some(),
+        "the panel says there is no live preview"
+    );
+}
+
 /// UX-115: with a kept session and a first-run welcome, the welcome shows
 /// alone; the offer to restore follows it.
 #[test]

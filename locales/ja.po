@@ -169,7 +169,7 @@ msgstr ""
 msgid "No text found."
 msgstr ""
 
-#: src/ai/parts.rs:56 src/ui/mod.rs:5736
+#: src/ai/parts.rs:56 src/ui/mod.rs:5795
 msgid "Person"
 msgstr ""
 
@@ -238,7 +238,7 @@ msgid "Choose at least one side."
 msgstr "少なくとも1辺を選んでください。"
 
 #: src/assistant/generative.rs:333 src/engine/collage.rs:143
-#: src/ui/apply.rs:382 src/ui/mod.rs:6400
+#: src/ui/apply.rs:382 src/ui/mod.rs:6459
 msgid "Square"
 msgstr "正方形"
 
@@ -611,18 +611,18 @@ msgstr "加算"
 msgid "Subtract"
 msgstr "減算"
 
-#: src/engine/blend.rs:77 src/ui/mod.rs:6448
+#: src/engine/blend.rs:77 src/ui/mod.rs:6507
 msgid "Hue"
 msgstr "色相"
 
-#: src/engine/blend.rs:78 src/ui/apply.rs:442 src/ui/mod.rs:6448
+#: src/engine/blend.rs:78 src/ui/apply.rs:442 src/ui/mod.rs:6507
 msgid "Saturation"
 msgstr "彩度"
 
 #: src/engine/blend.rs:79 src/ui/apply.rs:416 src/ui/apply.rs:485
 #: src/ui/collage_ui.rs:144 src/ui/commands.rs:192 src/ui/commands.rs:278
-#: src/ui/layers_ui.rs:120 src/ui/mod.rs:149 src/ui/mod.rs:5544
-#: src/ui/mod.rs:7099 src/ui/text_ui.rs:228 src/ui/text_ui.rs:295
+#: src/ui/layers_ui.rs:120 src/ui/mod.rs:149 src/ui/mod.rs:5603
+#: src/ui/mod.rs:7158 src/ui/text_ui.rs:228 src/ui/text_ui.rs:295
 msgid "Color"
 msgstr "カラー"
 
@@ -670,71 +670,71 @@ msgstr "2 チャンネルのガンマは廃止されました。レベル補正�
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "この画像には JPEG のブロックの格子が見られないため、取り除くブロックはありません。"
 
-#: src/engine/catalog.rs:2233
+#: src/engine/catalog.rs:2237
 msgid "resize: give width, height or both"
 msgstr "resize: 幅、高さ、またはその両方を指定してください"
 
-#: src/engine/catalog.rs:2249
+#: src/engine/catalog.rs:2253
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2269
+#: src/engine/catalog.rs:2273
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: {w}x{h} ではカンバスがなくなります"
 
-#: src/engine/catalog.rs:2276
+#: src/engine/catalog.rs:2280
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2327
+#: src/engine/catalog.rs:2331
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2344
+#: src/engine/catalog.rs:2348
 msgid "rotate: the result would be too large"
 msgstr "rotate: 結果が大きくなりすぎます"
 
-#: src/engine/catalog.rs:2376
+#: src/engine/catalog.rs:2380
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} は {w}x{h} の画像の外です"
 
-#: src/engine/catalog.rs:2383 src/engine/catalog.rs:2415
+#: src/engine/catalog.rs:2387 src/engine/catalog.rs:2419
 msgid "crop: too large"
 msgstr "crop: 大きすぎます"
 
-#: src/engine/catalog.rs:2497
+#: src/engine/catalog.rs:2501
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "描画するものがありません: 幅が 0 で、塗りつぶしもありません"
 
-#: src/engine/catalog.rs:2561
+#: src/engine/catalog.rs:2565
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "最下層のレイヤーの内側は透明にできません。内側に「塗りつぶし」か「そのまま」を選ぶか、上のレイヤーで作業してください。"
 
-#: src/engine/catalog.rs:2619
+#: src/engine/catalog.rs:2623
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: フレームかマットを選んでください (何も指定しない場合や、32 ピクセル未満の画像では、描画するものがありません)"
 
-#: src/engine/catalog.rs:2626
+#: src/engine/catalog.rs:2630
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} は大きすぎます"
 
-#: src/engine/catalog.rs:2787
+#: src/engine/catalog.rs:2791
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2817
+#: src/engine/catalog.rs:2821
 msgid "No text found in the selection."
 msgstr ""
 
-#: src/engine/catalog.rs:2825
+#: src/engine/catalog.rs:2829
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/engine/catalog.rs:2845
+#: src/engine/catalog.rs:2849
 msgid "remove object: the selection is empty"
 msgstr "オブジェクトの削除: 選択範囲が空です"
 
-#: src/engine/catalog.rs:2882
+#: src/engine/catalog.rs:2886
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "オブジェクトの削除にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
 
@@ -854,22 +854,22 @@ msgstr "レイヤー {n}"
 msgid "{name} copy"
 msgstr "{name} のコピー"
 
-#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:843 src/ui/mod.rs:5824
-#: src/ui/mod.rs:8205 src/ui/shell.rs:877
+#: src/engine/layers.rs:2134 src/ui/layers_ui.rs:843 src/ui/mod.rs:5883
+#: src/ui/mod.rs:8264 src/ui/shell.rs:877
 msgid "New layer"
 msgstr "新規レイヤー"
 
 #: src/engine/layers.rs:2135 src/ui/commands.rs:217 src/ui/commands.rs:267
-#: src/ui/mod.rs:7955 src/ui/mod.rs:8199
+#: src/ui/mod.rs:8014 src/ui/mod.rs:8258
 msgid "Paste"
 msgstr "ペースト"
 
-#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:855 src/ui/mod.rs:5825
-#: src/ui/mod.rs:8206 src/ui/shell.rs:883
+#: src/engine/layers.rs:2136 src/ui/layers_ui.rs:855 src/ui/mod.rs:5884
+#: src/ui/mod.rs:8265 src/ui/shell.rs:883
 msgid "Duplicate layer"
 msgstr "レイヤーを複製"
 
-#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:887 src/ui/mod.rs:5826
+#: src/engine/layers.rs:2137 src/ui/layers_ui.rs:887 src/ui/mod.rs:5885
 #: src/ui/shell.rs:889
 msgid "Delete layer"
 msgstr "レイヤーを削除"
@@ -878,12 +878,12 @@ msgstr "レイヤーを削除"
 msgid "Layer order"
 msgstr "レイヤーの順序"
 
-#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:876 src/ui/mod.rs:5861
+#: src/engine/layers.rs:2141 src/ui/layers_ui.rs:876 src/ui/mod.rs:5920
 #: src/ui/shell.rs:943
 msgid "Merge down"
 msgstr "下のレイヤーと統合"
 
-#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:883 src/ui/mod.rs:5866
+#: src/engine/layers.rs:2142 src/ui/layers_ui.rs:883 src/ui/mod.rs:5925
 #: src/ui/shell.rs:949
 msgid "Flatten image"
 msgstr "画像を統合"
@@ -908,7 +908,7 @@ msgstr "レイヤーの不透明度"
 msgid "Blend mode"
 msgstr "描画モード"
 
-#: src/engine/layers.rs:2151 src/ui/mod.rs:5828
+#: src/engine/layers.rs:2151 src/ui/mod.rs:5887
 msgid "New adjustment layer"
 msgstr "新規調整レイヤー"
 
@@ -976,15 +976,15 @@ msgstr "レイヤーのグループ解除"
 msgid "Open or close group"
 msgstr "グループを開く/閉じる"
 
-#: src/engine/layers.rs:2177 src/ui/mod.rs:5614 src/ui/shell.rs:979
+#: src/engine/layers.rs:2177 src/ui/mod.rs:5673 src/ui/shell.rs:979
 msgid "32 Bits/Channel"
 msgstr ""
 
-#: src/engine/layers.rs:2178 src/ui/mod.rs:5610 src/ui/shell.rs:973
+#: src/engine/layers.rs:2178 src/ui/mod.rs:5669 src/ui/shell.rs:973
 msgid "16 Bits/Channel"
 msgstr "16 bit/チャンネル"
 
-#: src/engine/layers.rs:2179 src/ui/mod.rs:5609 src/ui/shell.rs:967
+#: src/engine/layers.rs:2179 src/ui/mod.rs:5668 src/ui/shell.rs:967
 msgid "8 Bits/Channel"
 msgstr "8 bit/チャンネル"
 
@@ -1530,8 +1530,8 @@ msgstr "濃い白のほこり"
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr "マクロは自分自身を再生できませんが、「{name}」は再生してしまいます ({path})"
 
-#: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3405
-#: src/ui/mod.rs:5638
+#: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3434
+#: src/ui/mod.rs:5697
 msgid "Convert to sRGB"
 msgstr ""
 
@@ -1639,7 +1639,7 @@ msgstr ""
 msgid "Unknown error."
 msgstr "不明なエラーです。"
 
-#: src/engine/work.rs:312 src/ui/mod.rs:2638 src/ui/mod.rs:2679
+#: src/engine/work.rs:312 src/ui/mod.rs:2667 src/ui/mod.rs:2708
 msgid "Incorrect parameters."
 msgstr "パラメーターが正しくありません。"
 
@@ -2033,16 +2033,16 @@ msgstr "傷の除去には、縦横とも {min} ピクセル以上の範囲が�
 msgid "Make a selection first (Select > Subject works well), then refine its edge."
 msgstr "先に選択範囲を作ってください (選択範囲 > 被写体 がおすすめです)。そのあとエッジを調整します。"
 
-#: src/ui/ai_ui.rs:196 src/ui/mod.rs:5779 src/ui/mod.rs:5849
+#: src/ui/ai_ui.rs:196 src/ui/mod.rs:5838 src/ui/mod.rs:5908
 #: src/ui/shell.rs:913
 msgid "Refine edge"
 msgstr "エッジを調整"
 
-#: src/ui/ai_ui.rs:206 src/ui/mod.rs:5727
+#: src/ui/ai_ui.rs:206 src/ui/mod.rs:5786
 msgid "Select subject"
 msgstr "被写体を選択"
 
-#: src/ui/ai_ui.rs:226 src/ui/mod.rs:7222
+#: src/ui/ai_ui.rs:226 src/ui/mod.rs:7281
 msgid "Select by words"
 msgstr ""
 
@@ -2078,7 +2078,7 @@ msgstr ""
 msgid "Select all text"
 msgstr ""
 
-#: src/ui/ai_ui.rs:259 src/ui/mod.rs:5769
+#: src/ui/ai_ui.rs:259 src/ui/mod.rs:5828
 msgid "Select sky"
 msgstr "空を選択"
 
@@ -2086,7 +2086,7 @@ msgstr "空を選択"
 msgid "Select object"
 msgstr "オブジェクトを選択"
 
-#: src/ui/ai_ui.rs:279 src/ui/mod.rs:5889 src/ui/shell.rs:273
+#: src/ui/ai_ui.rs:279 src/ui/mod.rs:5948 src/ui/shell.rs:273
 msgid "Remove background"
 msgstr "背景を削除"
 
@@ -2104,15 +2104,15 @@ msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:314 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
-#: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6298
-#: src/ui/mod.rs:6310 src/ui/mod.rs:6514 src/ui/mod.rs:7067 src/ui/mod.rs:7110
-#: src/ui/mod.rs:7163 src/ui/mod.rs:7199 src/ui/mod.rs:7243 src/ui/mod.rs:7272
-#: src/ui/mod.rs:7302 src/ui/mod.rs:8044 src/ui/shell.rs:1636
+#: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6357
+#: src/ui/mod.rs:6369 src/ui/mod.rs:6573 src/ui/mod.rs:7126 src/ui/mod.rs:7169
+#: src/ui/mod.rs:7222 src/ui/mod.rs:7258 src/ui/mod.rs:7302 src/ui/mod.rs:7331
+#: src/ui/mod.rs:7361 src/ui/mod.rs:8103 src/ui/shell.rs:1636
 #: src/ui/shell.rs:1644 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/ui/ai_ui.rs:328 src/ui/assistant_ui.rs:318 src/ui/mod.rs:7062
+#: src/ui/ai_ui.rs:328 src/ui/assistant_ui.rs:318 src/ui/mod.rs:7121
 msgid "Download"
 msgstr "ダウンロード"
 
@@ -2313,7 +2313,7 @@ msgid "Window"
 msgstr "ウィンドウ"
 
 #: src/ui/apply.rs:371 src/ui/apply.rs:640 src/ui/catalog_ui.rs:656
-#: src/ui/generative_ui.rs:144 src/ui/mod.rs:6557
+#: src/ui/generative_ui.rs:144 src/ui/mod.rs:6616
 msgid "Width"
 msgstr "幅"
 
@@ -2326,7 +2326,7 @@ msgstr "高さ"
 msgid "Contrast"
 msgstr "コントラスト"
 
-#: src/ui/apply.rs:412 src/ui/apply.rs:441 src/ui/mod.rs:6448
+#: src/ui/apply.rs:412 src/ui/apply.rs:441 src/ui/mod.rs:6507
 msgid "Brightness"
 msgstr "明るさ"
 
@@ -2508,7 +2508,7 @@ msgid "Ask"
 msgstr "送信"
 
 #: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:332
-#: src/ui/mod.rs:6979 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
+#: src/ui/mod.rs:7038 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "停止"
 
@@ -2625,7 +2625,7 @@ msgid "Macro"
 msgstr "マクロ"
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:324
-#: src/ui/export_ui.rs:403 src/ui/export_ui.rs:410 src/ui/mod.rs:6723
+#: src/ui/export_ui.rs:403 src/ui/export_ui.rs:410 src/ui/mod.rs:6782
 msgid "None"
 msgstr "なし"
 
@@ -2673,7 +2673,7 @@ msgstr "{done} / {total}"
 msgid "Convert"
 msgstr "変換"
 
-#: src/ui/batch.rs:329 src/ui/mod.rs:5461 src/ui/mod.rs:7767
+#: src/ui/batch.rs:329 src/ui/mod.rs:5520 src/ui/mod.rs:7826
 #: src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "閉じる"
@@ -2823,7 +2823,7 @@ msgstr "間隔"
 msgid "Margin"
 msgstr "余白"
 
-#: src/ui/collage_ui.rs:135 src/ui/mod.rs:6570
+#: src/ui/collage_ui.rs:135 src/ui/mod.rs:6629
 msgid "Corners"
 msgstr "角"
 
@@ -2844,7 +2844,7 @@ msgid "Collage {n}"
 msgstr "コラージュ {n}"
 
 #: src/ui/commands.rs:179 src/ui/export_ui.rs:73 src/ui/generative_ui.rs:130
-#: src/ui/mod.rs:6382 src/ui/mod.rs:6596 src/ui/text_ui.rs:219
+#: src/ui/mod.rs:6441 src/ui/mod.rs:6655 src/ui/text_ui.rs:219
 msgid "Size"
 msgstr "サイズ"
 
@@ -2864,7 +2864,7 @@ msgstr "左右反転"
 msgid "Flip vertical"
 msgstr "上下反転"
 
-#: src/ui/commands.rs:184 src/ui/commands.rs:502 src/ui/mod.rs:6305
+#: src/ui/commands.rs:184 src/ui/commands.rs:502 src/ui/mod.rs:6364
 msgid "Rubber"
 msgstr "ゴム"
 
@@ -2976,16 +2976,16 @@ msgstr "散らし"
 msgid "Revert area"
 msgstr "領域を元に戻す"
 
-#: src/ui/commands.rs:214 src/ui/commands.rs:265 src/ui/mod.rs:2554
+#: src/ui/commands.rs:214 src/ui/commands.rs:265 src/ui/mod.rs:2583
 msgid "Cut"
 msgstr "カット"
 
-#: src/ui/commands.rs:215 src/ui/commands.rs:271 src/ui/mod.rs:2556
-#: src/ui/mod.rs:6589 src/ui/shell.rs:1945
+#: src/ui/commands.rs:215 src/ui/commands.rs:271 src/ui/mod.rs:2585
+#: src/ui/mod.rs:6648 src/ui/shell.rs:1972
 msgid "Clear"
 msgstr "消去"
 
-#: src/ui/commands.rs:216 src/ui/commands.rs:266 src/ui/mod.rs:8198
+#: src/ui/commands.rs:216 src/ui/commands.rs:266 src/ui/mod.rs:8257
 msgid "Copy"
 msgstr "コピー"
 
@@ -2997,15 +2997,15 @@ msgstr "ファイルからペースト"
 msgid "Paste with options"
 msgstr "オプション指定でペースト"
 
-#: src/ui/commands.rs:220 src/ui/mod.rs:8190
+#: src/ui/commands.rs:220 src/ui/mod.rs:8249
 msgid "New image"
 msgstr "新規画像"
 
-#: src/ui/commands.rs:221 src/ui/mod.rs:5417 src/ui/shell.rs:722
+#: src/ui/commands.rs:221 src/ui/mod.rs:5476 src/ui/shell.rs:722
 msgid "New from clipboard"
 msgstr "クリップボードから新規作成"
 
-#: src/ui/commands.rs:222 src/ui/mod.rs:7321
+#: src/ui/commands.rs:222 src/ui/mod.rs:7380
 msgid "Magic wand options"
 msgstr "自動選択ツールのオプション"
 
@@ -3013,11 +3013,11 @@ msgstr "自動選択ツールのオプション"
 msgid "Edit"
 msgstr "編集"
 
-#: src/ui/commands.rs:262 src/ui/mod.rs:8194
+#: src/ui/commands.rs:262 src/ui/mod.rs:8253
 msgid "Undo"
 msgstr "取り消し"
 
-#: src/ui/commands.rs:263 src/ui/mod.rs:8195
+#: src/ui/commands.rs:263 src/ui/mod.rs:8254
 msgid "Redo"
 msgstr "やり直し"
 
@@ -3029,7 +3029,7 @@ msgstr "オプション指定でペースト…"
 msgid "Paste from…"
 msgstr "ペースト元…"
 
-#: src/ui/commands.rs:276 src/ui/mod.rs:6563 src/ui/shell.rs:710
+#: src/ui/commands.rs:276 src/ui/mod.rs:6622 src/ui/shell.rs:710
 msgid "Fill"
 msgstr "塗りつぶし"
 
@@ -3073,15 +3073,15 @@ msgstr ""
 msgid "Generative fill…"
 msgstr "生成塗りつぶし…"
 
-#: src/ui/commands.rs:321 src/ui/mod.rs:7237
+#: src/ui/commands.rs:321 src/ui/mod.rs:7296
 msgid "Select"
 msgstr "選択範囲"
 
-#: src/ui/commands.rs:323 src/ui/looks_ui.rs:192 src/ui/mod.rs:6726
+#: src/ui/commands.rs:323 src/ui/looks_ui.rs:192 src/ui/mod.rs:6785
 msgid "All"
 msgstr "すべて"
 
-#: src/ui/commands.rs:325 src/ui/mod.rs:5847 src/ui/mod.rs:6720
+#: src/ui/commands.rs:325 src/ui/mod.rs:5906 src/ui/mod.rs:6779
 #: src/ui/shell.rs:901
 msgid "Invert"
 msgstr "反転"
@@ -3207,7 +3207,7 @@ msgstr "爆発と崩壊"
 msgid "Free"
 msgstr "フリー"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2183
+#: src/ui/crop.rs:20 src/ui/shell.rs:2210
 msgid "Original"
 msgstr "元の比率"
 
@@ -3287,11 +3287,11 @@ msgstr "透かしの文字"
 msgid "Watermark place"
 msgstr "透かしの位置"
 
-#: src/ui/export_ui.rs:69 src/ui/mod.rs:5984
+#: src/ui/export_ui.rs:69 src/ui/mod.rs:6043
 msgid "Light"
 msgstr "ライト"
 
-#: src/ui/export_ui.rs:70 src/ui/mod.rs:5983
+#: src/ui/export_ui.rs:70 src/ui/mod.rs:6042
 msgid "Dark"
 msgstr "ダーク"
 
@@ -3299,7 +3299,7 @@ msgstr "ダーク"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "透かしのフォントでは表示できない文字:{letters}"
 
-#: src/ui/export_ui.rs:129 src/ui/export_ui.rs:359 src/ui/mod.rs:8193
+#: src/ui/export_ui.rs:129 src/ui/export_ui.rs:359 src/ui/mod.rs:8252
 msgid "Export"
 msgstr "書き出し"
 
@@ -3379,7 +3379,7 @@ msgstr "約 {size}"
 msgid "working it out…"
 msgstr "計算中…"
 
-#: src/ui/export_ui.rs:266 src/ui/mod.rs:5475 src/ui/shell.rs:740
+#: src/ui/export_ui.rs:266 src/ui/mod.rs:5534 src/ui/shell.rs:740
 msgid "Export…"
 msgstr "書き出し…"
 
@@ -3479,7 +3479,7 @@ msgstr "新しい領域を選択"
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr "1 辺を 1 から {max} ピクセルの間で指定してください。"
 
-#: src/ui/generative_ui.rs:346 src/ui/mod.rs:2683
+#: src/ui/generative_ui.rs:346 src/ui/mod.rs:2712
 msgid "Untitled {n}"
 msgstr "名称未設定 {n}"
 
@@ -3495,16 +3495,16 @@ msgstr "画像が閉じられました。"
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
 msgstr ""
 
-#: src/ui/layers_ui.rs:66 src/ui/mod.rs:5921 src/ui/shell.rs:709
-#: src/ui/shell.rs:2090
+#: src/ui/layers_ui.rs:66 src/ui/mod.rs:5980 src/ui/shell.rs:709
+#: src/ui/shell.rs:2117
 msgid "Effects"
 msgstr "エフェクト"
 
-#: src/ui/layers_ui.rs:119 src/ui/mod.rs:5538
+#: src/ui/layers_ui.rs:119 src/ui/mod.rs:5597
 msgid "Tone"
 msgstr "階調"
 
-#: src/ui/layers_ui.rs:121 src/ui/mod.rs:5548
+#: src/ui/layers_ui.rs:121 src/ui/mod.rs:5607
 msgid "Creative"
 msgstr "クリエイティブ"
 
@@ -3536,11 +3536,11 @@ msgstr "グループのみ削除"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (調整レイヤー)"
 
-#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1783 src/ui/shell.rs:1959
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1783 src/ui/shell.rs:1986
 msgid "Apply"
 msgstr "適用"
 
-#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2158
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2185
 msgid "No image open."
 msgstr "開いている画像がありません。"
 
@@ -3588,7 +3588,7 @@ msgstr "画像にペイント"
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "レイヤーマスク: 黒で隠し、白で表示します。クリックでペイント、Alt キーを押しながらクリックでマスクだけを表示します。"
 
-#: src/ui/layers_ui.rs:723 src/ui/mod.rs:5839 src/ui/shell.rs:895
+#: src/ui/layers_ui.rs:723 src/ui/mod.rs:5898 src/ui/shell.rs:895
 #: src/ui/shell.rs:901 src/ui/shell.rs:907 src/ui/shell.rs:913
 msgid "Layer mask"
 msgstr "レイヤーマスク"
@@ -3601,7 +3601,7 @@ msgstr "ダブルクリックで調整を変更"
 msgid "Double-click to edit the text"
 msgstr "ダブルクリックでテキストを編集"
 
-#: src/ui/layers_ui.rs:848 src/ui/mod.rs:5856 src/ui/shell.rs:931
+#: src/ui/layers_ui.rs:848 src/ui/mod.rs:5915 src/ui/shell.rs:931
 msgid "Group layer"
 msgstr "グループレイヤー"
 
@@ -3641,7 +3641,7 @@ msgstr "マスクを反転"
 msgid "Delete mask"
 msgstr "マスクを削除"
 
-#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:431 src/ui/mod.rs:6509
+#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:431 src/ui/mod.rs:6568
 msgid "Name"
 msgstr "名前"
 
@@ -3769,8 +3769,8 @@ msgstr "ルック「{name}」を削除しました"
 msgid "Name of the look"
 msgstr "ルックの名前"
 
-#: src/ui/looks_ui.rs:333 src/ui/mod.rs:5489 src/ui/mod.rs:6512
-#: src/ui/mod.rs:8038 src/ui/mod.rs:8191 src/ui/shell.rs:733
+#: src/ui/looks_ui.rs:333 src/ui/mod.rs:5548 src/ui/mod.rs:6571
+#: src/ui/mod.rs:8097 src/ui/mod.rs:8250 src/ui/shell.rs:733
 msgid "Save"
 msgstr "保存"
 
@@ -3848,7 +3848,7 @@ msgstr "マクロを記録"
 msgid "Play {name}"
 msgstr "{name} を再生"
 
-#: src/ui/macros_ui.rs:389 src/ui/mod.rs:5848 src/ui/shell.rs:907
+#: src/ui/macros_ui.rs:389 src/ui/mod.rs:5907 src/ui/shell.rs:907
 msgid "Delete"
 msgstr "削除"
 
@@ -3933,469 +3933,469 @@ msgstr "クローンは、画像のある場所を別の場所にコピーしま
 msgid "Paint with the effect · right-drag restores the original · choose Clone in Effect to copy one spot onto another"
 msgstr "エフェクトを付けてペイントします · 右ドラッグで元に戻ります · 「エフェクト」でクローンを選ぶと、ある場所を別の場所にコピーできます"
 
-#: src/ui/mod.rs:899
+#: src/ui/mod.rs:928
 msgid "Fill with color"
 msgstr "色で塗りつぶし"
 
-#: src/ui/mod.rs:901
+#: src/ui/mod.rs:930
 msgid "Processing"
 msgstr "処理中"
 
-#: src/ui/mod.rs:1421
+#: src/ui/mod.rs:1450
 msgid "Can't start the GUI driver on port {port}: {e}"
 msgstr "ポート {port} で GUI ドライバーを起動できません: {e}"
 
-#: src/ui/mod.rs:1463
+#: src/ui/mod.rs:1492
 msgid "Can't listen on port {port} for agents: {e}"
 msgstr "エージェント用のポート {port} で待ち受けできません: {e}"
 
-#: src/ui/mod.rs:1486
+#: src/ui/mod.rs:1515
 msgid "Connect"
 msgstr "接続"
 
-#: src/ui/mod.rs:1490 src/ui/mod.rs:1501
+#: src/ui/mod.rs:1519 src/ui/mod.rs:1530
 msgid "Copy command"
 msgstr "コマンドをコピー"
 
-#: src/ui/mod.rs:1493
+#: src/ui/mod.rs:1522
 msgid "Claude Code command copied: paste it in a terminal"
 msgstr "Claude Code のコマンドをコピーしました。ターミナルに貼り付けてください"
 
-#: src/ui/mod.rs:1504
+#: src/ui/mod.rs:1533
 msgid "For the Codex app, CLI and IDE extension alike"
 msgstr "Codex アプリ、CLI、IDE 拡張のどれでも使えます"
 
-#: src/ui/mod.rs:1508
+#: src/ui/mod.rs:1537
 msgid "Codex command copied: paste it in a terminal"
 msgstr "Codex のコマンドをコピーしました。ターミナルに貼り付けてください"
 
-#: src/ui/mod.rs:1519
+#: src/ui/mod.rs:1548
 msgid "Add to Claude Desktop"
 msgstr "Claude Desktop に追加"
 
-#: src/ui/mod.rs:1522
+#: src/ui/mod.rs:1551
 msgid "Adds Pixtorium to {path}"
 msgstr "{path} に Pixtorium を追加します"
 
-#: src/ui/mod.rs:1529
+#: src/ui/mod.rs:1558
 msgid "Added. Restart Claude Desktop to connect."
 msgstr "追加しました。接続するには Claude Desktop を再起動してください。"
 
-#: src/ui/mod.rs:1535
+#: src/ui/mod.rs:1564
 msgid "Copy settings"
 msgstr "設定をコピー"
 
-#: src/ui/mod.rs:1538
+#: src/ui/mod.rs:1567
 msgid "Settings copied: add them to claude_desktop_config.json"
 msgstr "設定をコピーしました。claude_desktop_config.json に追加してください"
 
-#: src/ui/mod.rs:1544
+#: src/ui/mod.rs:1573
 msgid "needs pixtorium-mcp beside Pixtorium"
 msgstr "Pixtorium と同じ場所に pixtorium-mcp が必要です"
 
-#: src/ui/mod.rs:1554
+#: src/ui/mod.rs:1583
 msgid "connects only to servers on the internet, not to this computer"
 msgstr "インターネット上のサーバーにのみ接続し、このコンピューターには接続しません"
 
-#: src/ui/mod.rs:1565 src/ui/mod.rs:2770
+#: src/ui/mod.rs:1594 src/ui/mod.rs:2799
 msgid "Can't copy to the clipboard: {e}"
 msgstr "クリップボードにコピーできません: {e}"
 
-#: src/ui/mod.rs:1738
+#: src/ui/mod.rs:1767
 msgid "Select color range"
 msgstr "色域指定"
 
-#: src/ui/mod.rs:1759
+#: src/ui/mod.rs:1788
 msgid "Select radial gradient"
 msgstr "放射状グラデーションを選択"
 
-#: src/ui/mod.rs:1761
+#: src/ui/mod.rs:1790
 msgid "Select gradient"
 msgstr "グラデーションを選択"
 
-#: src/ui/mod.rs:1781
+#: src/ui/mod.rs:1810
 msgid "Saved the selection as \"{name}\" (Select › Load selection)."
 msgstr "選択範囲を「{name}」として保存しました (選択範囲 › 選択範囲を読み込む)。"
 
-#: src/ui/mod.rs:1797 src/ui/mod.rs:5713
+#: src/ui/mod.rs:1826 src/ui/mod.rs:5772
 msgid "Load selection"
 msgstr "選択範囲を読み込む"
 
-#: src/ui/mod.rs:1945
+#: src/ui/mod.rs:1974
 msgid "Settings can't be kept here: {e}"
 msgstr "ここでは設定を保存できません: {e}"
 
-#: src/ui/mod.rs:1963
+#: src/ui/mod.rs:1992
 msgid "{name} holds only identity curves: nothing to load."
 msgstr "{name} には初期状態のカーブしかなく、読み込むものがありません。"
 
-#: src/ui/mod.rs:1977
+#: src/ui/mod.rs:2006
 msgid "Loaded the {channel} curve of {name}. Its {left} curve can be loaded one at a time from an agent (add_curves_file adds them all as layers)."
 msgid_plural "Loaded the {channel} curve of {name}. Its {left} curves can be loaded one at a time from an agent (add_curves_file adds them all as layers)."
 msgstr[0] "{name} の {channel} カーブを読み込みました。残りの {left} 本のカーブは、エージェントから 1 本ずつ読み込めます (add_curves_file ですべてをレイヤーとして追加できます)。"
 
-#: src/ui/mod.rs:1990 src/ui/mod.rs:2036 src/ui/mod.rs:2084
+#: src/ui/mod.rs:2019 src/ui/mod.rs:2065 src/ui/mod.rs:2113
 msgid "{name}: {e}"
 msgstr "{name}: {e}"
 
-#: src/ui/mod.rs:2014
+#: src/ui/mod.rs:2043
 msgid "Loaded {title} (1 of {n} in {name}; pick another from the list)"
 msgstr "{title} を読み込みました ({name} の {n} 件中 1 件。一覧から別のものを選べます)"
 
-#: src/ui/mod.rs:2019
+#: src/ui/mod.rs:2048
 msgid "Loaded {title} from {name}"
 msgstr "{name} から {title} を読み込みました"
 
-#: src/ui/mod.rs:2028
+#: src/ui/mod.rs:2057
 msgid "{said}. Not kept: {kept}."
 msgstr "{said}。保存されなかったもの: {kept}。"
 
-#: src/ui/mod.rs:2056
+#: src/ui/mod.rs:2085
 msgid "{name} holds only default levels: nothing to load."
 msgstr "{name} には初期状態のレベルしかなく、読み込むものがありません。"
 
-#: src/ui/mod.rs:2071
+#: src/ui/mod.rs:2100
 msgid "Loaded the {channel} set of {name}. Its {left} set can be loaded one at a time from an agent (add_levels_file adds them all as layers)."
 msgid_plural "Loaded the {channel} set of {name}. Its {left} sets can be loaded one at a time from an agent (add_levels_file adds them all as layers)."
 msgstr[0] "{name} の {channel} のセットを読み込みました。残りの {left} セットは、エージェントから 1 セットずつ読み込めます (add_levels_file ですべてをレイヤーとして追加できます)。"
 
-#: src/ui/mod.rs:2107
+#: src/ui/mod.rs:2136
 msgid "{name} is not a 3D color lookup table (.cube) that Pixtorium can read."
 msgstr "{name} は、Pixtorium が読める 3D カラールックアップテーブル (.cube) ではありません。"
 
-#: src/ui/mod.rs:2200 src/ui/mod.rs:2358 src/ui/mod.rs:2422
+#: src/ui/mod.rs:2229 src/ui/mod.rs:2387 src/ui/mod.rs:2451
 msgid "Pasted {n}"
 msgstr "ペースト {n}"
 
-#: src/ui/mod.rs:2256 src/ui/mod.rs:2300
+#: src/ui/mod.rs:2285 src/ui/mod.rs:2329
 msgid "Saved the visible result, flattened; save as .ora to keep the layers."
 msgstr "表示されている結果を統合して保存しました。レイヤーを残すには .ora で保存してください。"
 
-#: src/ui/mod.rs:2282 src/ui/mod.rs:7053
+#: src/ui/mod.rs:2311 src/ui/mod.rs:7112
 msgid "Save As"
 msgstr "別名で保存"
 
-#: src/ui/mod.rs:2285
+#: src/ui/mod.rs:2314
 msgid "OpenRaster (keeps layers)"
 msgstr "OpenRaster (レイヤーを保持)"
 
-#: src/ui/mod.rs:2311
+#: src/ui/mod.rs:2340
 msgid "Photo details (camera, copyright) are not kept in an OpenRaster file."
 msgstr "写真の詳細 (カメラ、著作権) は OpenRaster ファイルには保存されません。"
 
-#: src/ui/mod.rs:2344 src/ui/mod.rs:2427 src/ui/mod.rs:2661
+#: src/ui/mod.rs:2373 src/ui/mod.rs:2456 src/ui/mod.rs:2690
 #: src/ui/platform.rs:219
 msgid "The clipboard holds no picture."
 msgstr "クリップボードに画像がありません。"
 
-#: src/ui/mod.rs:2445 src/ui/mod.rs:8189
+#: src/ui/mod.rs:2474 src/ui/mod.rs:8248
 msgid "Open"
 msgstr "開く"
 
-#: src/ui/mod.rs:2466 src/ui/mod.rs:5471
+#: src/ui/mod.rs:2495 src/ui/mod.rs:5530
 msgid "Reload"
 msgstr "再読み込み"
 
-#: src/ui/mod.rs:2502 src/ui/mod.rs:8200
+#: src/ui/mod.rs:2531 src/ui/mod.rs:8259
 msgid "Select all"
 msgstr "すべてを選択"
 
-#: src/ui/mod.rs:2509 src/ui/mod.rs:3538 src/ui/mod.rs:3682 src/ui/mod.rs:8201
+#: src/ui/mod.rs:2538 src/ui/mod.rs:3567 src/ui/mod.rs:3711 src/ui/mod.rs:8260
 msgid "Deselect"
 msgstr "選択を解除"
 
-#: src/ui/mod.rs:2523 src/ui/mod.rs:8202
+#: src/ui/mod.rs:2552 src/ui/mod.rs:8261
 msgid "Invert selection"
 msgstr "選択範囲を反転"
 
-#: src/ui/mod.rs:2668
+#: src/ui/mod.rs:2697
 msgid "Paste from"
 msgstr "ペースト元"
 
-#: src/ui/mod.rs:2730 src/ui/mod.rs:2761
+#: src/ui/mod.rs:2759 src/ui/mod.rs:2790
 msgid "Copied {w} × {h} to the clipboard"
 msgstr "{w} × {h} をクリップボードにコピーしました"
 
-#: src/ui/mod.rs:2735
+#: src/ui/mod.rs:2764
 msgid "Can't copy: {e}"
 msgstr "コピーできません: {e}"
 
-#: src/ui/mod.rs:2775
+#: src/ui/mod.rs:2804
 msgid "Select the area to crop to first."
 msgstr "先に切り抜く領域を選択してください。"
 
-#: src/ui/mod.rs:2800
+#: src/ui/mod.rs:2829
 msgid "Select the area to duplicate first."
 msgstr "先に複製する領域を選択してください。"
 
-#: src/ui/mod.rs:2896
+#: src/ui/mod.rs:2925
 msgid "Drag the frame's edges or corners to crop, or outside it to straighten."
 msgstr "フレームの辺や角をドラッグして切り抜き、フレームの外側をドラッグして傾きを補正します。"
 
-#: src/ui/mod.rs:3245
+#: src/ui/mod.rs:3274
 msgid "Slow"
 msgstr "低速"
 
-#: src/ui/mod.rs:3276
+#: src/ui/mod.rs:3305
 msgid "Stopped"
 msgstr "停止しました"
 
-#: src/ui/mod.rs:3378
+#: src/ui/mod.rs:3407
 msgid "Operation failed."
 msgstr "操作に失敗しました。"
 
-#: src/ui/mod.rs:3444 src/ui/mod.rs:6293
+#: src/ui/mod.rs:3473 src/ui/mod.rs:6352
 msgid "Place"
 msgstr "配置"
 
-#: src/ui/mod.rs:3462
+#: src/ui/mod.rs:3491
 msgid "Fragment too large."
 msgstr "断片が大きすぎます。"
 
-#: src/ui/mod.rs:3578
+#: src/ui/mod.rs:3607
 msgid "Nothing to draw: Width is 0 and Fill is off. Set a width or turn Fill on."
 msgstr "描画するものがありません: 幅が 0 で、塗りつぶしもオフです。幅を設定するか、塗りつぶしをオンにしてください。"
 
-#: src/ui/mod.rs:3616
+#: src/ui/mod.rs:3645
 msgid "Object selection needs the desktop app (it runs a model on this computer)."
 msgstr "オブジェクト選択にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
 
-#: src/ui/mod.rs:3645
+#: src/ui/mod.rs:3674
 msgid "Ellipse selection"
 msgstr "楕円選択"
 
-#: src/ui/mod.rs:3646
+#: src/ui/mod.rs:3675
 msgid "Polygon selection"
 msgstr "多角形選択"
 
-#: src/ui/mod.rs:3647
+#: src/ui/mod.rs:3676
 msgid "Lasso selection"
 msgstr "投げ縄選択"
 
-#: src/ui/mod.rs:3648
+#: src/ui/mod.rs:3677
 msgid "Rectangle selection"
 msgstr "長方形選択"
 
-#: src/ui/mod.rs:3675 src/ui/tools.rs:62
+#: src/ui/mod.rs:3704 src/ui/tools.rs:62
 msgid "Magic wand"
 msgstr "自動選択ツール"
 
-#: src/ui/mod.rs:3680
+#: src/ui/mod.rs:3709
 msgid "Move selection"
 msgstr "選択範囲を移動"
 
-#: src/ui/mod.rs:3910
+#: src/ui/mod.rs:3939
 msgid "Brush stroke"
 msgstr "ブラシストローク"
 
-#: src/ui/mod.rs:3930
+#: src/ui/mod.rs:3959
 msgid "Paint mask"
 msgstr "マスクをペイント"
 
-#: src/ui/mod.rs:4019
+#: src/ui/mod.rs:4048
 msgid "Shift-click the spot to clone from first"
 msgstr "先に Shift キーを押しながらクリックして、クローン元を決めてください"
 
-#: src/ui/mod.rs:4639
+#: src/ui/mod.rs:4698
 msgid "Shift-click the spot to clone from, then paint"
 msgstr "Shift キーを押しながらクリックしてクローン元を決め、ペイントします"
 
-#: src/ui/mod.rs:4699
+#: src/ui/mod.rs:4758
 msgid "Saved the brush as \"{name}\""
 msgstr "ブラシを「{name}」として保存しました"
 
-#: src/ui/mod.rs:4797
+#: src/ui/mod.rs:4856
 msgid "Text selection"
 msgstr "テキスト選択"
 
-#: src/ui/mod.rs:4799
+#: src/ui/mod.rs:4858
 msgid "Can't render this text."
 msgstr "このテキストを描画できません。"
 
-#: src/ui/mod.rs:5022
+#: src/ui/mod.rs:5081
 msgid "The layer's position is locked: it cannot be moved or transformed (Lock position in Layers)"
 msgstr "このレイヤーの位置はロックされています。移動も変形もできません (レイヤーパネルの「位置をロック」)"
 
-#: src/ui/mod.rs:5028
+#: src/ui/mod.rs:5087
 msgid "The layer's pixels are locked: it can be moved but not scaled or turned (Lock image pixels in Layers)"
 msgstr "このレイヤーのピクセルはロックされています。移動はできますが、拡大縮小や回転はできません (レイヤーパネルの「画像ピクセルをロック」)"
 
-#: src/ui/mod.rs:5031
+#: src/ui/mod.rs:5090
 msgid "Drag to move the group with its contents · arrow keys nudge it (a group has no transform handles)"
 msgstr "ドラッグでグループを内容ごと移動します · 矢印キーで微調整できます (グループには変形ハンドルがありません)"
 
-#: src/ui/mod.rs:5039
+#: src/ui/mod.rs:5098
 msgid "Turning or scaling one way makes the text a pixel layer; moving and corner-dragging keep it editable"
 msgstr "回転や一方向の拡大縮小をすると、テキストがピクセルレイヤーになります。移動と角のドラッグなら、編集可能なままです"
 
-#: src/ui/mod.rs:5042
+#: src/ui/mod.rs:5101
 msgid "Transforming: drag the handles again to adjust, inside to move · Enter applies as one step, Esc cancels"
 msgstr "変形中: ハンドルをもう一度ドラッグして調整、内側をドラッグして移動 · Enter キーで 1 ステップとして適用、Esc キーでキャンセル"
 
-#: src/ui/mod.rs:5046
+#: src/ui/mod.rs:5105
 msgid "An adjustment layer without a mask has nothing to move or transform (add one with Layer › Layer mask)"
 msgstr "マスクのない調整レイヤーには、移動や変形の対象がありません (レイヤー › レイヤーマスク で追加してください)"
 
-#: src/ui/mod.rs:5054
+#: src/ui/mod.rs:5113
 msgid "The layer is empty: there is nothing to move or transform"
 msgstr "レイヤーが空のため、移動や変形の対象がありません"
 
-#: src/ui/mod.rs:5057
+#: src/ui/mod.rs:5116
 msgid "Drag to turn about the center · Shift turns in 15° steps"
 msgstr "ドラッグで中心を軸に回転 · Shift キーで 15° ずつ回転"
 
-#: src/ui/mod.rs:5058
+#: src/ui/mod.rs:5117
 msgid "Drag to scale this way only"
 msgstr "ドラッグでこの方向だけ拡大縮小"
 
-#: src/ui/mod.rs:5059
+#: src/ui/mod.rs:5118
 msgid "Drag to scale, keeping the proportions · Shift scales freely"
 msgstr "ドラッグで縦横比を保って拡大縮小 · Shift キーで自由に拡大縮小"
 
-#: src/ui/mod.rs:5060
+#: src/ui/mod.rs:5119
 msgid "Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10"
 msgstr "ドラッグでレイヤーを移動 · 角で拡大縮小、辺で伸縮、角のすぐ外側で回転 · 矢印キーで微調整、Shift キーで 10 ずつ"
 
-#: src/ui/mod.rs:5176
+#: src/ui/mod.rs:5235
 msgid "Applied {op}"
 msgstr ""
 
-#: src/ui/mod.rs:5413 src/ui/shell.rs:720 src/ui/shell.rs:722
+#: src/ui/mod.rs:5472 src/ui/shell.rs:720 src/ui/shell.rs:722
 #: src/ui/shell.rs:727 src/ui/shell.rs:731 src/ui/shell.rs:732
 #: src/ui/shell.rs:733 src/ui/shell.rs:735 src/ui/shell.rs:740
 msgid "File"
 msgstr "ファイル"
 
-#: src/ui/mod.rs:5414 src/ui/shell.rs:720
+#: src/ui/mod.rs:5473 src/ui/shell.rs:720
 msgid "New…"
 msgstr "新規…"
 
-#: src/ui/mod.rs:5426 src/ui/shell.rs:727
+#: src/ui/mod.rs:5485 src/ui/shell.rs:727
 msgid "New from a description…"
 msgstr "説明から新規作成…"
 
-#: src/ui/mod.rs:5433 src/ui/shell.rs:731
+#: src/ui/mod.rs:5492 src/ui/shell.rs:731
 msgid "New collage…"
 msgstr "新しいコラージュ…"
 
-#: src/ui/mod.rs:5434 src/ui/shell.rs:732
+#: src/ui/mod.rs:5493 src/ui/shell.rs:732
 msgid "Open…"
 msgstr "開く…"
 
-#: src/ui/mod.rs:5436
+#: src/ui/mod.rs:5495
 msgid "Open a sample"
 msgstr "サンプルを開く"
 
-#: src/ui/mod.rs:5442
+#: src/ui/mod.rs:5501
 msgid "Open recent"
 msgstr "最近使ったファイルを開く"
 
-#: src/ui/mod.rs:5484
+#: src/ui/mod.rs:5543
 msgid "Batch convert…"
 msgstr "一括変換…"
 
-#: src/ui/mod.rs:5492 src/ui/shell.rs:735
+#: src/ui/mod.rs:5551 src/ui/shell.rs:735
 msgid "Save As…"
 msgstr "別名で保存…"
 
-#: src/ui/mod.rs:5501
+#: src/ui/mod.rs:5560
 msgid "Exit"
 msgstr "終了"
 
-#: src/ui/mod.rs:5573
+#: src/ui/mod.rs:5632
 msgid "Looks…"
 msgstr "ルック…"
 
-#: src/ui/mod.rs:5574
+#: src/ui/mod.rs:5633
 msgid "One-tap styles for the whole picture: color, warm & cool, film, mood, mono"
 msgstr "画像全体にワンタップで適用するスタイル:カラー、暖色と寒色、フィルム、ムード、モノ"
 
-#: src/ui/mod.rs:5606 src/ui/shell.rs:967 src/ui/shell.rs:973
+#: src/ui/mod.rs:5665 src/ui/shell.rs:967 src/ui/shell.rs:973
 #: src/ui/shell.rs:979
 msgid "Mode"
 msgstr "モード"
 
-#: src/ui/mod.rs:5615
+#: src/ui/mod.rs:5674
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
 msgstr ""
 
-#: src/ui/mod.rs:5631
+#: src/ui/mod.rs:5690
 msgid "Color profile"
 msgstr ""
 
-#: src/ui/mod.rs:5634
+#: src/ui/mod.rs:5693
 msgid "This picture: {profile}"
 msgstr ""
 
-#: src/ui/mod.rs:5639
+#: src/ui/mod.rs:5698
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
 msgstr ""
 
-#: src/ui/mod.rs:5648
+#: src/ui/mod.rs:5707
 msgid "Combine with another image"
 msgstr "ほかの画像と合成"
 
-#: src/ui/mod.rs:5659
+#: src/ui/mod.rs:5718
 msgid "Modify"
 msgstr "変更"
 
-#: src/ui/mod.rs:5675
+#: src/ui/mod.rs:5734
 msgid "Color Range…"
 msgstr "色域指定…"
 
-#: src/ui/mod.rs:5677
+#: src/ui/mod.rs:5736
 msgid "Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)"
 msgstr "画像全体から、ある色に近いすべてのピクセルを、近さに応じてやわらかく選択します (初期値はスポイトの色)"
 
-#: src/ui/mod.rs:5687
+#: src/ui/mod.rs:5746
 msgid "Gradient…"
 msgstr "グラデーション…"
 
-#: src/ui/mod.rs:5689
+#: src/ui/mod.rs:5748
 msgid "Selects the area of a graduated or radial filter, softly: darken a sky, or lift a face, with the adjustment that follows"
 msgstr "段階フィルターや放射状フィルターが効く範囲をやわらかく選択します。続く調整で、空を暗くしたり顔を明るくしたりできます"
 
-#: src/ui/mod.rs:5700
+#: src/ui/mod.rs:5759
 msgid "Save selection…"
 msgstr "選択範囲を保存…"
 
-#: src/ui/mod.rs:5701
+#: src/ui/mod.rs:5760
 msgid "Keeps the selection under a name, to load again later"
 msgstr "選択範囲に名前を付けて保存し、あとで読み込めるようにします"
 
-#: src/ui/mod.rs:5729
+#: src/ui/mod.rs:5788
 msgid "Selects the main subject of the photo (on-device model)"
 msgstr "写真の主な被写体を選択します (端末内のモデル)"
 
-#: src/ui/mod.rs:5745
+#: src/ui/mod.rs:5804
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
 msgstr ""
 
-#: src/ui/mod.rs:5749
+#: src/ui/mod.rs:5808
 msgid "All text"
 msgstr ""
 
-#: src/ui/mod.rs:5750
+#: src/ui/mod.rs:5809
 msgid "Selects every line of text in the picture (on-device model)"
 msgstr ""
 
-#: src/ui/mod.rs:5759
+#: src/ui/mod.rs:5818
 msgid "By words…"
 msgstr ""
 
-#: src/ui/mod.rs:5760
+#: src/ui/mod.rs:5819
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
 msgstr ""
 
-#: src/ui/mod.rs:5771
+#: src/ui/mod.rs:5830
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
 msgstr "開けた空を選択します。画像の上端に達するなめらかな青い部分や明るい部分です。枝やスカイラインは含まれません。"
 
-#: src/ui/mod.rs:5781
+#: src/ui/mod.rs:5840
 msgid "The selection's edges follow the picture: hair, fur, leaves"
 msgstr "選択範囲の縁が画像に沿います。髪、毛皮、葉など"
 
-#: src/ui/mod.rs:5802 src/ui/shell.rs:271 src/ui/shell.rs:273
+#: src/ui/mod.rs:5861 src/ui/shell.rs:271 src/ui/shell.rs:273
 #: src/ui/shell.rs:877 src/ui/shell.rs:883 src/ui/shell.rs:889
 #: src/ui/shell.rs:895 src/ui/shell.rs:901 src/ui/shell.rs:907
 #: src/ui/shell.rs:913 src/ui/shell.rs:919 src/ui/shell.rs:925
@@ -4404,1071 +4404,1071 @@ msgstr "選択範囲の縁が画像に沿います。髪、毛皮、葉など"
 msgid "Layer"
 msgstr "レイヤー"
 
-#: src/ui/mod.rs:5834
+#: src/ui/mod.rs:5893
 msgid "New filter layer"
 msgstr "新規フィルターレイヤー"
 
-#: src/ui/mod.rs:5842 src/ui/shell.rs:895
+#: src/ui/mod.rs:5901 src/ui/shell.rs:895
 msgid "Add from selection"
 msgstr "選択範囲から追加"
 
-#: src/ui/mod.rs:5852 src/ui/shell.rs:919
+#: src/ui/mod.rs:5911 src/ui/shell.rs:919
 msgid "Bring forward"
 msgstr "前面へ"
 
-#: src/ui/mod.rs:5853 src/ui/shell.rs:925
+#: src/ui/mod.rs:5912 src/ui/shell.rs:925
 msgid "Send backward"
 msgstr "背面へ"
 
-#: src/ui/mod.rs:5857 src/ui/mod.rs:8210 src/ui/shell.rs:937
+#: src/ui/mod.rs:5916 src/ui/mod.rs:8269 src/ui/shell.rs:937
 msgid "Ungroup"
 msgstr "グループ解除"
 
-#: src/ui/mod.rs:5861
+#: src/ui/mod.rs:5920
 msgid "Merge group"
 msgstr "グループを統合"
 
-#: src/ui/mod.rs:5871
+#: src/ui/mod.rs:5930
 msgid "Release clipping mask"
 msgstr "クリッピングマスクを解除"
 
-#: src/ui/mod.rs:5873
+#: src/ui/mod.rs:5932
 msgid "Create clipping mask"
 msgstr "クリッピングマスクを作成"
 
-#: src/ui/mod.rs:5882 src/ui/shell.rs:961
+#: src/ui/mod.rs:5941 src/ui/shell.rs:961
 msgid "Match colors to layers below"
 msgstr "下のレイヤーにカラーを一致"
 
-#: src/ui/mod.rs:5891
+#: src/ui/mod.rs:5950
 msgid "Hides everything but the subject with a layer mask (on-device model)"
 msgstr "レイヤーマスクで被写体以外をすべて隠します (端末内のモデル)"
 
-#: src/ui/mod.rs:5899
+#: src/ui/mod.rs:5958
 msgid "Layers panel"
 msgstr "レイヤーパネル"
 
-#: src/ui/mod.rs:5930 src/ui/shell.rs:257 src/ui/shell.rs:265
+#: src/ui/mod.rs:5989 src/ui/shell.rs:257 src/ui/shell.rs:265
 #: src/ui/shell.rs:266 src/ui/shell.rs:267 src/ui/shell.rs:744
 #: src/ui/shell.rs:745 src/ui/shell.rs:747
 msgid "View"
 msgstr "表示"
 
-#: src/ui/mod.rs:5934 src/ui/shell.rs:744 src/ui/shell.rs:2244
+#: src/ui/mod.rs:5993 src/ui/shell.rs:744 src/ui/shell.rs:2271
 msgid "Zoom in"
 msgstr "拡大"
 
-#: src/ui/mod.rs:5942 src/ui/shell.rs:745 src/ui/shell.rs:2254
+#: src/ui/mod.rs:6001 src/ui/shell.rs:745 src/ui/shell.rs:2281
 msgid "Zoom out"
 msgstr "縮小"
 
-#: src/ui/mod.rs:5950 src/ui/mod.rs:8211 src/ui/shell.rs:747
+#: src/ui/mod.rs:6009 src/ui/mod.rs:8270 src/ui/shell.rs:747
 msgid "Fit in window"
 msgstr "ウィンドウに合わせる"
 
-#: src/ui/mod.rs:5958
+#: src/ui/mod.rs:6017
 msgid "Original size [1:1]"
 msgstr "実寸表示 [1:1]"
 
-#: src/ui/mod.rs:5964 src/ui/mod.rs:8213
+#: src/ui/mod.rs:6023 src/ui/mod.rs:8272
 msgid "Zoom"
 msgstr "ズーム"
 
-#: src/ui/mod.rs:5980
+#: src/ui/mod.rs:6039
 msgid "Theme"
 msgstr "テーマ"
 
-#: src/ui/mod.rs:5985
+#: src/ui/mod.rs:6044
 msgid "Follow system"
 msgstr "システムに合わせる"
 
-#: src/ui/mod.rs:5996 src/ui/onboarding.rs:177
+#: src/ui/mod.rs:6055 src/ui/onboarding.rs:177
 msgid "Language"
 msgstr "言語"
 
-#: src/ui/mod.rs:6014
+#: src/ui/mod.rs:6073
 msgid "Interface size"
 msgstr "インターフェイスのサイズ"
 
-#: src/ui/mod.rs:6016
+#: src/ui/mod.rs:6075
 msgid "Now {n}%"
 msgstr "現在 {n}%"
 
-#: src/ui/mod.rs:6017 src/ui/shell.rs:265
+#: src/ui/mod.rs:6076 src/ui/shell.rs:265
 msgid "Larger interface"
 msgstr "インターフェイスを大きく"
 
-#: src/ui/mod.rs:6020 src/ui/shell.rs:266
+#: src/ui/mod.rs:6079 src/ui/shell.rs:266
 msgid "Smaller interface"
 msgstr "インターフェイスを小さく"
 
-#: src/ui/mod.rs:6023 src/ui/shell.rs:267
+#: src/ui/mod.rs:6082 src/ui/shell.rs:267
 msgid "Normal interface size"
 msgstr "インターフェイスを標準サイズに"
 
-#: src/ui/mod.rs:6030
+#: src/ui/mod.rs:6089
 msgid "Animate selection"
 msgstr "選択範囲をアニメーション表示"
 
-#: src/ui/mod.rs:6036
+#: src/ui/mod.rs:6095
 msgid "Show rulers"
 msgstr "定規を表示"
 
-#: src/ui/mod.rs:6037
+#: src/ui/mod.rs:6096
 msgid "Show clipping"
 msgstr "クリッピングを表示"
 
-#: src/ui/mod.rs:6038
+#: src/ui/mod.rs:6097
 msgid "Paints the clipped highlights red and the clipped shadows blue over the picture"
 msgstr "クリップしたハイライトを赤、クリップしたシャドウを青で画像の上に表示します"
 
-#: src/ui/mod.rs:6044
+#: src/ui/mod.rs:6103
 msgid "HDR view"
 msgstr ""
 
-#: src/ui/mod.rs:6048
+#: src/ui/mod.rs:6107
 msgid "As it is (up to white)"
 msgstr ""
 
-#: src/ui/mod.rs:6050
+#: src/ui/mod.rs:6109
 msgid "{n} stops darker"
 msgstr ""
 
-#: src/ui/mod.rs:6062
+#: src/ui/mod.rs:6121
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
 msgstr ""
 
-#: src/ui/mod.rs:6066
+#: src/ui/mod.rs:6125
 msgid "Add guide…"
 msgstr "ガイドを追加…"
 
-#: src/ui/mod.rs:6072
+#: src/ui/mod.rs:6131
 msgid "Clear guides"
 msgstr "ガイドを消去"
 
-#: src/ui/mod.rs:6080
+#: src/ui/mod.rs:6139
 msgid "Show grid"
 msgstr "グリッドを表示"
 
-#: src/ui/mod.rs:6081
+#: src/ui/mod.rs:6140
 msgid "Snap to grid and guides"
 msgstr "グリッドとガイドにスナップ"
 
-#: src/ui/mod.rs:6082
+#: src/ui/mod.rs:6141
 msgid "Grid spacing"
 msgstr "グリッドの間隔"
 
-#: src/ui/mod.rs:6085
+#: src/ui/mod.rs:6144
 msgid "{n} px"
 msgstr "{n} px"
 
-#: src/ui/mod.rs:6092
+#: src/ui/mod.rs:6151
 msgid "Toolbox"
 msgstr "ツールボックス"
 
-#: src/ui/mod.rs:6093
+#: src/ui/mod.rs:6152
 msgid "Operation panel"
 msgstr "操作パネル"
 
-#: src/ui/mod.rs:6095 src/ui/mod.rs:8214 src/ui/shell.rs:257
-#: src/ui/shell.rs:2231
+#: src/ui/mod.rs:6154 src/ui/mod.rs:8273 src/ui/shell.rs:257
+#: src/ui/shell.rs:2258
 msgid "Second view"
 msgstr "2 つ目のビュー"
 
-#: src/ui/mod.rs:6100
+#: src/ui/mod.rs:6159
 msgid "Command palette…"
 msgstr "コマンドパレット…"
 
-#: src/ui/mod.rs:6106
+#: src/ui/mod.rs:6165
 msgid "Agents"
 msgstr "エージェント"
 
-#: src/ui/mod.rs:6110
+#: src/ui/mod.rs:6169
 msgid "Let AI agents edit (MCP)"
 msgstr "AI エージェントによる編集を許可 (MCP)"
 
-#: src/ui/mod.rs:6114
+#: src/ui/mod.rs:6173
 msgid "Endpoint: {url}"
 msgstr "エンドポイント: {url}"
 
-#: src/ui/mod.rs:6116
+#: src/ui/mod.rs:6175
 msgid "Local connections only; agents can open and save files."
 msgstr "ローカル接続のみ。エージェントはファイルを開いたり保存したりできます。"
 
-#: src/ui/mod.rs:6123
+#: src/ui/mod.rs:6182
 msgid "Help"
 msgstr "ヘルプ"
 
-#: src/ui/mod.rs:6126
+#: src/ui/mod.rs:6185
 msgid "Welcome and setup…"
 msgstr "ようこそとセットアップ…"
 
-#: src/ui/mod.rs:6132
+#: src/ui/mod.rs:6191
 msgid "Send feedback…"
 msgstr "フィードバックを送信…"
 
-#: src/ui/mod.rs:6135
+#: src/ui/mod.rs:6194
 msgid "Keyboard shortcuts…"
 msgstr "キーボードショートカット…"
 
-#: src/ui/mod.rs:6141
+#: src/ui/mod.rs:6200
 msgid "Release notes…"
 msgstr "リリースノート…"
 
-#: src/ui/mod.rs:6143
+#: src/ui/mod.rs:6202
 msgid "About Pixtorium…"
 msgstr "Pixtorium について…"
 
-#: src/ui/mod.rs:6147
+#: src/ui/mod.rs:6206
 msgid "Menu"
 msgstr "メニュー"
 
-#: src/ui/mod.rs:6153 src/ui/shell.rs:259 src/ui/shell.rs:260
+#: src/ui/mod.rs:6212 src/ui/shell.rs:259 src/ui/shell.rs:260
 #: src/ui/shell.rs:261
 msgid "Panel"
 msgstr "パネル"
 
-#: src/ui/mod.rs:6294
+#: src/ui/mod.rs:6353
 msgid "Drag to move, drag the corners to resize (Ctrl keeps proportions, Shift-click = original size)"
 msgstr "ドラッグで移動、角をドラッグでサイズ変更 (Ctrl キーで縦横比を保持、Shift キーを押しながらクリックで元のサイズ)"
 
-#: src/ui/mod.rs:6295 src/ui/mod.rs:6307
+#: src/ui/mod.rs:6354 src/ui/mod.rs:6366
 msgid "✔ Apply"
 msgstr "✔ 適用"
 
-#: src/ui/mod.rs:6306
+#: src/ui/mod.rs:6365
 msgid "Drag a point to where it should go"
 msgstr "点を行き先までドラッグしてください"
 
-#: src/ui/mod.rs:6323 src/ui/mod.rs:7010
+#: src/ui/mod.rs:6382 src/ui/mod.rs:7069
 msgid "Crop waits until the open panel is applied or cancelled"
 msgstr "開いているパネルを適用またはキャンセルするまで、切り抜きは待機します"
 
-#: src/ui/mod.rs:6329
+#: src/ui/mod.rs:6388
 msgid "Painting the mask:"
 msgstr "マスクをペイント中:"
 
-#: src/ui/mod.rs:6330
+#: src/ui/mod.rs:6389
 msgid "Hide"
 msgstr "隠す"
 
-#: src/ui/mod.rs:6331
+#: src/ui/mod.rs:6390
 msgid "Reveal"
 msgstr "表示"
 
-#: src/ui/mod.rs:6334
+#: src/ui/mod.rs:6393
 msgid "Paints with"
 msgstr "ペイントする内容"
 
-#: src/ui/mod.rs:6355
+#: src/ui/mod.rs:6414
 msgid "Any operation…"
 msgstr "任意の操作…"
 
-#: src/ui/mod.rs:6362 src/ui/mod.rs:6363
+#: src/ui/mod.rs:6421 src/ui/mod.rs:6422
 msgid "Brush color"
 msgstr "ブラシの色"
 
-#: src/ui/mod.rs:6375
+#: src/ui/mod.rs:6434
 msgid "Settings…"
 msgstr "設定…"
 
-#: src/ui/mod.rs:6375
+#: src/ui/mod.rs:6434
 msgid "Change the effect's settings"
 msgstr "エフェクトの設定を変更します"
 
-#: src/ui/mod.rs:6386 src/ui/mod.rs:6557 src/ui/mod.rs:6570 src/ui/mod.rs:6596
+#: src/ui/mod.rs:6445 src/ui/mod.rs:6616 src/ui/mod.rs:6629 src/ui/mod.rs:6655
 msgid " px"
 msgstr "px"
 
-#: src/ui/mod.rs:6388
+#: src/ui/mod.rs:6447
 msgid "Brush size ([ and ] change it)"
 msgstr "ブラシのサイズ ([ キーと ] キーで変更)"
 
-#: src/ui/mod.rs:6399
+#: src/ui/mod.rs:6458
 msgid "Round"
 msgstr "円形"
 
-#: src/ui/mod.rs:6402 src/ui/tools.rs:73
+#: src/ui/mod.rs:6461 src/ui/tools.rs:73
 msgid "Shape"
 msgstr "シェイプ"
 
-#: src/ui/mod.rs:6403
+#: src/ui/mod.rs:6462
 msgid "Softness"
 msgstr "ぼかし具合"
 
-#: src/ui/mod.rs:6405
+#: src/ui/mod.rs:6464
 msgid "What makes the brush thinner: nothing, a fast stroke, or a pen's or trackpad's light touch"
 msgstr "ブラシを細くするもの：なし、速いストローク、またはペンやトラックパッドの軽いタッチ"
 
-#: src/ui/mod.rs:6408 src/ui/mod.rs:6416
+#: src/ui/mod.rs:6467 src/ui/mod.rs:6475
 msgid "Pressure"
 msgstr "筆圧"
 
-#: src/ui/mod.rs:6418
+#: src/ui/mod.rs:6477
 msgid "Least"
 msgstr "最小"
 
-#: src/ui/mod.rs:6422
+#: src/ui/mod.rs:6481
 msgid "How small a dab gets with no pressure, as a share of the brush"
 msgstr "筆圧がないときの点の小ささ（ブラシに対する割合）"
 
-#: src/ui/mod.rs:6436
+#: src/ui/mod.rs:6495
 msgid "Brush mode"
 msgstr "ブラシモード"
 
-#: src/ui/mod.rs:6443 src/ui/mod.rs:6443
+#: src/ui/mod.rs:6502 src/ui/mod.rs:6502
 msgid "Variation"
 msgstr "バリエーション"
 
-#: src/ui/mod.rs:6447
+#: src/ui/mod.rs:6506
 msgid "How far each dab's color may vary"
 msgstr "ダブごとの色をどこまで変化させるか"
 
-#: src/ui/mod.rs:6448
+#: src/ui/mod.rs:6507
 msgid "Hue variation"
 msgstr "色相のバリエーション"
 
-#: src/ui/mod.rs:6448
+#: src/ui/mod.rs:6507
 msgid "Saturation variation"
 msgstr "彩度のバリエーション"
 
-#: src/ui/mod.rs:6448
+#: src/ui/mod.rs:6507
 msgid "Brightness variation"
 msgstr "明るさのバリエーション"
 
-#: src/ui/mod.rs:6460 src/ui/mod.rs:6468 src/ui/mod.rs:6470
+#: src/ui/mod.rs:6519 src/ui/mod.rs:6527 src/ui/mod.rs:6529
 msgid "Angle"
 msgstr "角度"
 
-#: src/ui/mod.rs:6460
+#: src/ui/mod.rs:6519
 msgid "Brush angle"
 msgstr "ブラシの角度"
 
-#: src/ui/mod.rs:6476
+#: src/ui/mod.rs:6535
 msgid "Jitter"
 msgstr "ジッター"
 
-#: src/ui/mod.rs:6478
+#: src/ui/mod.rs:6537
 msgid "Angle jitter"
 msgstr "角度のジッター"
 
-#: src/ui/mod.rs:6481
+#: src/ui/mod.rs:6540
 msgid "Along the stroke"
 msgstr "ストロークに沿う"
 
-#: src/ui/mod.rs:6482
+#: src/ui/mod.rs:6541
 msgid "Each dab turns to the stroke's direction"
 msgstr "ダブがストロークの方向を向きます"
 
-#: src/ui/mod.rs:6489
+#: src/ui/mod.rs:6548
 msgid "Saved"
 msgstr "保存済み"
 
-#: src/ui/mod.rs:6497
+#: src/ui/mod.rs:6556
 msgid "Delete this brush"
 msgstr "このブラシを削除"
 
-#: src/ui/mod.rs:6498
+#: src/ui/mod.rs:6557
 msgid "Delete {name}"
 msgstr "{name} を削除"
 
-#: src/ui/mod.rs:6504
+#: src/ui/mod.rs:6563
 msgid "Saved brushes"
 msgstr "保存したブラシ"
 
-#: src/ui/mod.rs:6510
+#: src/ui/mod.rs:6569
 msgid "Brush name"
 msgstr "ブラシ名"
 
-#: src/ui/mod.rs:6519
+#: src/ui/mod.rs:6578
 msgid "Save brush…"
 msgstr "ブラシを保存…"
 
-#: src/ui/mod.rs:6519
+#: src/ui/mod.rs:6578
 msgid "Keep this brush under a name"
 msgstr "このブラシに名前を付けて保存します"
 
-#: src/ui/mod.rs:6527 src/ui/mod.rs:6528
+#: src/ui/mod.rs:6586 src/ui/mod.rs:6587
 msgid "Start color"
 msgstr "開始色"
 
-#: src/ui/mod.rs:6529
+#: src/ui/mod.rs:6588
 msgid "Swap the colors"
 msgstr "色を入れ替え"
 
-#: src/ui/mod.rs:6532 src/ui/mod.rs:6533
+#: src/ui/mod.rs:6591 src/ui/mod.rs:6592
 msgid "End color"
 msgstr "終了色"
 
-#: src/ui/mod.rs:6535 src/ui/mod.rs:7139
+#: src/ui/mod.rs:6594 src/ui/mod.rs:7198
 msgid "Linear"
 msgstr "線形"
 
-#: src/ui/mod.rs:6535 src/ui/mod.rs:7140
+#: src/ui/mod.rs:6594 src/ui/mod.rs:7199
 msgid "Radial"
 msgstr "円形"
 
-#: src/ui/mod.rs:6535
+#: src/ui/mod.rs:6594
 msgid "Reflected"
 msgstr "反射形"
 
-#: src/ui/mod.rs:6553
+#: src/ui/mod.rs:6612
 msgid "Kind"
 msgstr "種類"
 
-#: src/ui/mod.rs:6553
+#: src/ui/mod.rs:6612
 msgid "What to draw"
 msgstr "描くもの"
 
-#: src/ui/mod.rs:6558
+#: src/ui/mod.rs:6617
 msgid "Stroke width"
 msgstr "線の幅"
 
-#: src/ui/mod.rs:6559
+#: src/ui/mod.rs:6618
 msgid "Stroke width; 0 draws no stroke"
 msgstr "線の幅。0 だと線を描きません"
 
-#: src/ui/mod.rs:6559
+#: src/ui/mod.rs:6618
 msgid "Line width"
 msgstr "線の幅"
 
-#: src/ui/mod.rs:6560 src/ui/mod.rs:6561
+#: src/ui/mod.rs:6619 src/ui/mod.rs:6620
 msgid "Stroke color"
 msgstr "線の色"
 
-#: src/ui/mod.rs:6563
+#: src/ui/mod.rs:6622
 msgid "Fill the inside"
 msgstr "内側を塗りつぶす"
 
-#: src/ui/mod.rs:6565 src/ui/mod.rs:6566
+#: src/ui/mod.rs:6624 src/ui/mod.rs:6625
 msgid "Fill color"
 msgstr "塗りつぶしの色"
 
-#: src/ui/mod.rs:6571
+#: src/ui/mod.rs:6630
 msgid "Corner radius"
 msgstr "角の半径"
 
-#: src/ui/mod.rs:6572
+#: src/ui/mod.rs:6631
 msgid "Radius of the rounded corners"
 msgstr "角丸の半径"
 
-#: src/ui/mod.rs:6575
+#: src/ui/mod.rs:6634
 msgid "Head {n} px"
 msgstr "矢じり {n} px"
 
-#: src/ui/mod.rs:6579
+#: src/ui/mod.rs:6638
 msgid "The head at the end of the drag follows the width"
 msgstr "ドラッグの終点の矢じりは、幅に合わせて変わります"
 
-#: src/ui/mod.rs:6586 src/ui/mod.rs:6659
+#: src/ui/mod.rs:6645 src/ui/mod.rs:6718
 msgid "Straighten"
 msgstr "傾き補正"
 
-#: src/ui/mod.rs:6587
+#: src/ui/mod.rs:6646
 msgid "Turn the picture so the line is level or upright"
 msgstr "線が水平または垂直になるように画像を回転します"
 
-#: src/ui/mod.rs:6591
+#: src/ui/mod.rs:6650
 msgid "Drag on the picture to measure"
 msgstr "画像上をドラッグして測定"
 
-#: src/ui/mod.rs:6598
+#: src/ui/mod.rs:6657
 msgid "[ and ] change the size"
 msgstr "[ キーと ] キーでサイズを変更"
 
-#: src/ui/mod.rs:6612
+#: src/ui/mod.rs:6671
 msgid "Proportions"
 msgstr "縦横比"
 
-#: src/ui/mod.rs:6615
+#: src/ui/mod.rs:6674
 msgid "Portrait / landscape"
 msgstr "縦 / 横"
 
-#: src/ui/mod.rs:6624 src/ui/mod.rs:6637
+#: src/ui/mod.rs:6683 src/ui/mod.rs:6696
 msgid "Fit for"
 msgstr "用途に合わせる"
 
-#: src/ui/mod.rs:6630
+#: src/ui/mod.rs:6689
 msgid "Any size"
 msgstr "自由なサイズ"
 
-#: src/ui/mod.rs:6636
+#: src/ui/mod.rs:6695
 msgid "Crop to the proportions and size a post, story or thumbnail needs"
 msgstr "投稿、ストーリーズ、サムネイルに必要な比率とサイズで切り抜きます"
 
-#: src/ui/mod.rs:6660
+#: src/ui/mod.rs:6719
 msgid "Or drag outside the frame"
 msgstr "またはフレームの外側をドラッグ"
 
-#: src/ui/mod.rs:6669
+#: src/ui/mod.rs:6728
 msgid "✔ Crop"
 msgstr "✔ 切り抜き"
 
-#: src/ui/mod.rs:6669
+#: src/ui/mod.rs:6728
 msgid "Enter or double-click"
 msgstr "Enter キーまたはダブルクリック"
 
-#: src/ui/mod.rs:6672 src/ui/shell.rs:1643 src/ui/shell.rs:1651
+#: src/ui/mod.rs:6731 src/ui/shell.rs:1643 src/ui/shell.rs:1651
 #: src/ui/shell.rs:1668
 msgid "Reset"
 msgstr "リセット"
 
-#: src/ui/mod.rs:6682
+#: src/ui/mod.rs:6741
 msgid "R {r}  G {g}  B {b}"
 msgstr "R {r}  G {g}  B {b}"
 
-#: src/ui/mod.rs:6684
+#: src/ui/mod.rs:6743
 msgid "Sample"
 msgstr "サンプル"
 
-#: src/ui/mod.rs:6685
+#: src/ui/mod.rs:6744
 msgid "1 pixel"
 msgstr "1 ピクセル"
 
-#: src/ui/mod.rs:6690
+#: src/ui/mod.rs:6749
 msgid "Edge"
 msgstr "エッジ"
 
-#: src/ui/mod.rs:6695 src/ui/mod.rs:7323
+#: src/ui/mod.rs:6754 src/ui/mod.rs:7382
 msgid "Tolerance"
 msgstr "許容値"
 
-#: src/ui/mod.rs:6698
+#: src/ui/mod.rs:6757
 msgid "RGB"
 msgstr "RGB"
 
-#: src/ui/mod.rs:6700
+#: src/ui/mod.rs:6759
 msgid "HSV"
 msgstr "HSV"
 
-#: src/ui/mod.rs:6702 src/ui/mod.rs:7333
+#: src/ui/mod.rs:6761 src/ui/mod.rs:7392
 msgid "Contiguous"
 msgstr "隣接"
 
-#: src/ui/mod.rs:6708
+#: src/ui/mod.rs:6767
 msgid "Selection {w} × {h}"
 msgstr "選択範囲 {w} × {h}"
 
-#: src/ui/mod.rs:6709 src/ui/shell.rs:1505
+#: src/ui/mod.rs:6768 src/ui/shell.rs:1505
 msgid "Whole image"
 msgstr "画像全体"
 
-#: src/ui/mod.rs:6804
+#: src/ui/mod.rs:6863
 msgid "{label}: select an area first; it works inside the selection."
 msgstr "{label}: 先に領域を選択してください。選択範囲の内側で働きます。"
 
-#: src/ui/mod.rs:6892
+#: src/ui/mod.rs:6951
 msgid "Dismiss"
 msgstr ""
 
-#: src/ui/mod.rs:6926
+#: src/ui/mod.rs:6985
 msgid "Agent: {what}"
 msgstr "エージェント: {what}"
 
-#: src/ui/mod.rs:6927
+#: src/ui/mod.rs:6986
 msgid "Agents on"
 msgstr "エージェントオン"
 
-#: src/ui/mod.rs:6934
+#: src/ui/mod.rs:6993
 msgid "AI agents can edit the open images through MCP at {url}"
 msgstr "AI エージェントは、{url} の MCP を通じて、開いている画像を編集できます"
 
-#: src/ui/mod.rs:6972
+#: src/ui/mod.rs:7031
 msgid "● Recording a macro ({n})"
 msgstr "● マクロを記録中 ({n})"
 
-#: src/ui/mod.rs:6979
+#: src/ui/mod.rs:7038
 msgid "Cancel this and keep the picture as it was"
 msgstr "これをキャンセルして、画像を元のままにします"
 
-#: src/ui/mod.rs:6985
+#: src/ui/mod.rs:7044
 msgid "Preparing {what}…"
 msgstr "{what}を準備中…"
 
-#: src/ui/mod.rs:6992
+#: src/ui/mod.rs:7051
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
 msgstr "画像を開くには Ctrl+O を押すか、ウィンドウにファイルをドロップしてください"
 
-#: src/ui/mod.rs:6994
+#: src/ui/mod.rs:7053
 msgid "the selection"
 msgstr "選択範囲"
 
-#: src/ui/mod.rs:6994
+#: src/ui/mod.rs:7053
 msgid "the whole image"
 msgstr "画像全体"
 
-#: src/ui/mod.rs:6996
+#: src/ui/mod.rs:7055
 msgid "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply"
 msgstr "ドラッグで移動、角をドラッグでサイズ変更 (Ctrl キーで縦横比を保持) · ダブルクリックまたは適用"
 
-#: src/ui/mod.rs:6997
+#: src/ui/mod.rs:7056
 msgid "Drag a point to where it should go, then Apply"
 msgstr "点を行き先までドラッグしてから、適用してください"
 
-#: src/ui/mod.rs:6999
+#: src/ui/mod.rs:7058
 msgid "Drag from where the gradient starts to where it ends · in {what}"
 msgstr "グラデーションの始点から終点までドラッグ · 対象: {what}"
 
-#: src/ui/mod.rs:7000
+#: src/ui/mod.rs:7059
 msgid "Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"
 msgstr "1 つの角から対角までドラッグ · Shift キーで正方形 (円) に固定 · 対象: {what}"
 
-#: src/ui/mod.rs:7001
+#: src/ui/mod.rs:7060
 msgid "Drag from where the {shape} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}"
 msgstr "{shape}の始点から終点までドラッグ · Shift キーで 45° の倍数に固定 · 対象: {what}"
 
-#: src/ui/mod.rs:7004
+#: src/ui/mod.rs:7063
 msgid "Drag on the picture to measure a distance and an angle"
 msgstr "画像上をドラッグして距離と角度を測定"
 
-#: src/ui/mod.rs:7006
+#: src/ui/mod.rs:7065
 msgid "Click the image to pick the current color"
 msgstr "画像をクリックして現在の色を拾います"
 
-#: src/ui/mod.rs:7008
+#: src/ui/mod.rs:7067
 msgid "Click an object to select it · Shift-click adds · Alt-click subtracts"
 msgstr "オブジェクトをクリックして選択 · Shift キーを押しながらクリックで追加 · Alt キーを押しながらクリックで削除"
 
-#: src/ui/mod.rs:7009
+#: src/ui/mod.rs:7068
 msgid "Click a blemish, or brush along a scratch; it heals from the texture around it"
 msgstr "しみをクリックするか、傷に沿ってブラシでなぞります。周囲のテクスチャから修復されます"
 
-#: src/ui/mod.rs:7011
+#: src/ui/mod.rs:7070
 msgid "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops"
 msgstr "エッジや角をドラッグして切り抜き · 内側をドラッグして移動 · 外側をドラッグして傾き補正 · Enter キーまたはダブルクリックで切り抜き"
 
-#: src/ui/mod.rs:7014
+#: src/ui/mod.rs:7073
 msgid "Click the corners, double-click to close"
 msgstr "角をクリックし、ダブルクリックで閉じます"
 
-#: src/ui/mod.rs:7015
+#: src/ui/mod.rs:7074
 msgid "Click where the text starts"
 msgstr "テキストの開始位置をクリック"
 
-#: src/ui/mod.rs:7016
+#: src/ui/mod.rs:7075
 msgid "Click a color"
 msgstr "色をクリック"
 
-#: src/ui/mod.rs:7017
+#: src/ui/mod.rs:7076
 msgid "Drag to select"
 msgstr "ドラッグして選択"
 
-#: src/ui/mod.rs:7019
+#: src/ui/mod.rs:7078
 msgid "{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}"
 msgstr "{how} · Shift キーで追加 · Alt キーで削除 · 内側をドラッグして移動 · コマンドは{what}に適用されます"
 
-#: src/ui/mod.rs:7054
+#: src/ui/mod.rs:7113
 msgid "File name (the extension picks the format)"
 msgstr "ファイル名 (拡張子で形式が決まります)"
 
-#: src/ui/mod.rs:7091
+#: src/ui/mod.rs:7150
 msgid "Color Range"
 msgstr "色域指定"
 
-#: src/ui/mod.rs:7093
+#: src/ui/mod.rs:7152
 msgid "Selects every pixel close to the color, all over the picture, softly by how close it is."
 msgstr "画像全体から、その色に近いすべてのピクセルを、近さに応じてやわらかく選択します。"
 
-#: src/ui/mod.rs:7101
+#: src/ui/mod.rs:7160
 msgid "(pick one with the Eyedropper first)"
 msgstr "(先にスポイトで色を拾ってください)"
 
-#: src/ui/mod.rs:7103
+#: src/ui/mod.rs:7162
 msgid "Fuzziness"
 msgstr "許容量"
 
-#: src/ui/mod.rs:7104
+#: src/ui/mod.rs:7163
 msgid "How far a color may be from it and still count"
 msgstr "その色からどこまで離れても対象に含めるか"
 
-#: src/ui/mod.rs:7106 src/ui/mod.rs:7159 src/ui/mod.rs:7195 src/ui/mod.rs:7267
-#: src/ui/mod.rs:7297 src/ui/mod.rs:7335 src/ui/mod.rs:7408
+#: src/ui/mod.rs:7165 src/ui/mod.rs:7218 src/ui/mod.rs:7254 src/ui/mod.rs:7326
+#: src/ui/mod.rs:7356 src/ui/mod.rs:7394 src/ui/mod.rs:7467
 #: src/ui/text_ui.rs:358
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/mod.rs:7131
+#: src/ui/mod.rs:7190
 msgid "Gradient selection"
 msgstr "グラデーション選択"
 
-#: src/ui/mod.rs:7133
+#: src/ui/mod.rs:7192
 msgid "Selects the area a graduated or radial filter would cover, fading out softly. Then adjust: only the selected area changes, fading with it."
 msgstr "段階フィルターや放射状フィルターが覆う範囲を、やわらかくぼかして選択します。続けて調整すると、選択した範囲だけが、ぼかしに沿って変わります。"
 
-#: src/ui/mod.rs:7143
+#: src/ui/mod.rs:7202
 msgid "Center x, %"
 msgstr "中心 x、%"
 
-#: src/ui/mod.rs:7144
+#: src/ui/mod.rs:7203
 msgid "Center y, %"
 msgstr "中心 y、%"
 
-#: src/ui/mod.rs:7145
+#: src/ui/mod.rs:7204
 msgid "Width, %"
 msgstr "幅、%"
 
-#: src/ui/mod.rs:7146
+#: src/ui/mod.rs:7205
 msgid "Height, %"
 msgstr "高さ、%"
 
-#: src/ui/mod.rs:7147 src/ui/mod.rs:7151
+#: src/ui/mod.rs:7206 src/ui/mod.rs:7210
 msgid "Angle, degrees"
 msgstr "角度、度"
 
-#: src/ui/mod.rs:7148 src/ui/mod.rs:7155
+#: src/ui/mod.rs:7207 src/ui/mod.rs:7214
 msgid "Feather, %"
 msgstr "ぼかし、%"
 
-#: src/ui/mod.rs:7149
+#: src/ui/mod.rs:7208
 msgid "Outside the oval"
 msgstr "楕円の外側"
 
-#: src/ui/mod.rs:7152
+#: src/ui/mod.rs:7211
 msgid "0 selects the top and fades downward; 90 selects the left"
 msgstr "0 は上を選択して下へ薄れ、90 は左を選択します"
 
-#: src/ui/mod.rs:7153
+#: src/ui/mod.rs:7212
 msgid "Position, %"
 msgstr "位置、%"
 
-#: src/ui/mod.rs:7154
+#: src/ui/mod.rs:7213
 msgid "Where the middle of the fall-off lies"
 msgstr "変化の中間がある場所"
 
-#: src/ui/mod.rs:7156
+#: src/ui/mod.rs:7215
 msgid "The width of the fall-off"
 msgstr "変化の幅"
 
-#: src/ui/mod.rs:7183
+#: src/ui/mod.rs:7242
 msgid "Add guide"
 msgstr "ガイドを追加"
 
-#: src/ui/mod.rs:7185
+#: src/ui/mod.rs:7244
 msgid "Vertical"
 msgstr "縦"
 
-#: src/ui/mod.rs:7186
+#: src/ui/mod.rs:7245
 msgid "Horizontal"
 msgstr "横"
 
-#: src/ui/mod.rs:7189 src/ui/text_ui.rs:264
+#: src/ui/mod.rs:7248 src/ui/text_ui.rs:264
 msgid "Position"
 msgstr "位置"
 
-#: src/ui/mod.rs:7191
+#: src/ui/mod.rs:7250
 msgid "px"
 msgstr "px"
 
-#: src/ui/mod.rs:7224
+#: src/ui/mod.rs:7283
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
 msgstr ""
 
-#: src/ui/mod.rs:7230
+#: src/ui/mod.rs:7289
 msgid "What to select"
 msgstr ""
 
-#: src/ui/mod.rs:7263
+#: src/ui/mod.rs:7322
 msgid "Save selection"
 msgstr "選択範囲を保存"
 
-#: src/ui/mod.rs:7264
+#: src/ui/mod.rs:7323
 msgid "Name (one already kept under it is replaced)"
 msgstr "名前 (同じ名前で保存済みのものは置き換えられます)"
 
-#: src/ui/mod.rs:7289
+#: src/ui/mod.rs:7348
 msgid "{how} selection"
 msgstr "{how}選択"
 
-#: src/ui/mod.rs:7294
+#: src/ui/mod.rs:7353
 msgid "Amount"
 msgstr "量"
 
-#: src/ui/mod.rs:7327
+#: src/ui/mod.rs:7386
 msgid "Matching"
 msgstr "一致"
 
-#: src/ui/mod.rs:7348 src/ui/mod.rs:7353
+#: src/ui/mod.rs:7407 src/ui/mod.rs:7412
 msgid "Release notes"
 msgstr "リリースノート"
 
-#: src/ui/mod.rs:7379
+#: src/ui/mod.rs:7438
 msgid "An approachable, AI-native image editor"
 msgstr "親しみやすい、AI ネイティブの画像エディター"
 
-#: src/ui/mod.rs:7381
+#: src/ui/mod.rs:7440
 msgid "Version {version}"
 msgstr "バージョン {version}"
 
-#: src/ui/mod.rs:7386
+#: src/ui/mod.rs:7445
 msgid "Open beta: expect rough edges, and keep copies of pictures that matter"
 msgstr "オープンベータ: 不完全な部分があるため、大切な画像はコピーを残しておいてください"
 
-#: src/ui/mod.rs:7395
+#: src/ui/mod.rs:7454
 msgid "Paint with just about any effect, filter or transformation: choose the Brush, then any command."
 msgstr "ほとんどどんなエフェクト、フィルター、変形でもペイントできます。ブラシを選んでから、好きなコマンドを選んでください。"
 
-#: src/ui/mod.rs:7397
+#: src/ui/mod.rs:7456
 msgid "Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."
 msgstr "Pixtorium は、90 年代の人気画像エディター Picture Man を理念上のルーツとしています。Pixtorium の作者 Igor Plotnikov は、キャリアの初期にその開発に携わりました。"
 
-#: src/ui/mod.rs:7398
+#: src/ui/mod.rs:7457
 msgid "Picture Man on GitHub"
 msgstr "Picture Man on GitHub"
 
-#: src/ui/mod.rs:7400
+#: src/ui/mod.rs:7459
 msgid "Third-party components and licenses"
 msgstr "サードパーティ製コンポーネントとライセンス"
 
-#: src/ui/mod.rs:7402
+#: src/ui/mod.rs:7461
 msgid "© 2026 Igor Plotnikov"
 msgstr "© 2026 Igor Plotnikov"
 
-#: src/ui/mod.rs:7697
+#: src/ui/mod.rs:7756
 msgid "Can't read {name}: {e}"
 msgstr "{name} を読み込めません: {e}"
 
-#: src/ui/mod.rs:7824
+#: src/ui/mod.rs:7883
 msgid "Tools"
 msgstr "ツール"
 
-#: src/ui/mod.rs:7834
+#: src/ui/mod.rs:7893
 msgid "Commands"
 msgstr "コマンド"
 
-#: src/ui/mod.rs:7843 src/ui/mod.rs:7852
+#: src/ui/mod.rs:7902 src/ui/mod.rs:7911
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
-#: src/ui/mod.rs:7855
+#: src/ui/mod.rs:7914
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "Mac では Ctrl の代わりに ⌘ を使います。"
 
-#: src/ui/mod.rs:7857 src/ui/shell.rs:1257
+#: src/ui/mod.rs:7916 src/ui/shell.rs:1257
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "使用中のツールのキーをもう一度押すと、同じグループの次のツールに切り替わります。"
 
-#: src/ui/mod.rs:7895
+#: src/ui/mod.rs:7954
 msgid "Sample photo"
 msgstr "サンプル写真"
 
-#: src/ui/mod.rs:7907
+#: src/ui/mod.rs:7966
 msgid "Can't open the sample: {e}"
 msgstr "サンプルを開けません: {e}"
 
-#: src/ui/mod.rs:7930
+#: src/ui/mod.rs:7989
 msgid "Open a picture to start"
 msgstr "画像を開いて始めましょう"
 
-#: src/ui/mod.rs:7936
+#: src/ui/mod.rs:7995
 msgid "or drop a file anywhere on this window"
 msgstr "またはファイルをこのウィンドウのどこかにドロップ"
 
-#: src/ui/mod.rs:7951
+#: src/ui/mod.rs:8010
 msgid "Open a picture…"
 msgstr "画像を開く…"
 
-#: src/ui/mod.rs:7952
+#: src/ui/mod.rs:8011
 msgid "New image…"
 msgstr "新規画像…"
 
-#: src/ui/mod.rs:7953
+#: src/ui/mod.rs:8012
 msgid "Try a sample"
 msgstr "サンプルを試す"
 
-#: src/ui/mod.rs:7956
+#: src/ui/mod.rs:8015
 msgid "Make a new image of the picture on the clipboard"
 msgstr "クリップボードにある画像から新しい画像を作成します"
 
-#: src/ui/mod.rs:7962
+#: src/ui/mod.rs:8021
 msgid "Opens a different sample photo each time. Next: {title}. More in File › Open a sample"
 msgstr "押すたびに別のサンプル写真を開きます。次は {title}。ほかは ファイル › サンプルを開く から"
 
-#: src/ui/mod.rs:7999
+#: src/ui/mod.rs:8058
 msgid "Recent"
 msgstr "最近使った項目"
 
-#: src/ui/mod.rs:8032
+#: src/ui/mod.rs:8091
 msgid "Save changes to {name}?"
 msgstr "{name} への変更を保存しますか?"
 
-#: src/ui/mod.rs:8036
+#: src/ui/mod.rs:8095
 msgid "Your changes will be lost if you don't save them."
 msgstr "保存しないと、変更内容は失われます。"
 
-#: src/ui/mod.rs:8041
+#: src/ui/mod.rs:8100
 msgid "Don't save"
 msgstr "保存しない"
 
-#: src/ui/mod.rs:8074
+#: src/ui/mod.rs:8133
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr "どこまで違う色を選択に含めるか。低いと非常に近い色だけ、高いとより多くの色合いを含めます。"
 
-#: src/ui/mod.rs:8077
+#: src/ui/mod.rs:8136
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr "赤、緑、青で色を比較します。同じ色の暗いものや明るいものは、別の色として扱われます。"
 
-#: src/ui/mod.rs:8080
+#: src/ui/mod.rs:8139
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr "まず色相で色を比較します。明暗の影響が小さくなるため、日なたと日かげの空がまとめて選択されます。"
 
-#: src/ui/mod.rs:8083
+#: src/ui/mod.rs:8142
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr "オン: クリックした場所とつながっている領域だけ。オフ: 画像全体で一致するすべての色。"
 
-#: src/ui/mod.rs:8088
+#: src/ui/mod.rs:8147
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr "選択範囲の縁のなじませ方です。シャープは選択したピクセルだけを変更します。ソフト、よりソフト、最もソフトは、縁の周囲のより広い帯に変更を徐々に薄めて、画像になじませます。"
 
-#: src/ui/mod.rs:8091
+#: src/ui/mod.rs:8150
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr "ブラシの縁のぼかし方です。シャープは硬い縁で描きます。ソフト、よりソフト、最もソフトは、ますます縁がぼけます。"
 
-#: src/ui/mod.rs:8192
+#: src/ui/mod.rs:8251
 msgid "Save as"
 msgstr "別名で保存"
 
-#: src/ui/mod.rs:8196
+#: src/ui/mod.rs:8255
 msgid "Cut: copy the selection, then clear it"
 msgstr "カット: 選択範囲をコピーしてから消去します"
 
-#: src/ui/mod.rs:8197
+#: src/ui/mod.rs:8256
 msgid "Clear the selected area"
 msgstr "選択した領域を消去します"
 
-#: src/ui/mod.rs:8203
+#: src/ui/mod.rs:8262
 msgid "Search commands"
 msgstr "コマンドを検索"
 
-#: src/ui/mod.rs:8204
+#: src/ui/mod.rs:8263
 msgid "Close the picture"
 msgstr "画像を閉じる"
 
-#: src/ui/mod.rs:8207
+#: src/ui/mod.rs:8266
 msgid "Merge layer down"
 msgstr "下のレイヤーと統合"
 
-#: src/ui/mod.rs:8208 src/ui/shell.rs:955
+#: src/ui/mod.rs:8267 src/ui/shell.rs:955
 msgid "Create or release clipping mask"
 msgstr "クリッピングマスクを作成または解除"
 
-#: src/ui/mod.rs:8209
+#: src/ui/mod.rs:8268
 msgid "Group the layer"
 msgstr "レイヤーをグループ化"
 
-#: src/ui/mod.rs:8212
+#: src/ui/mod.rs:8271
 msgid "Actual size"
 msgstr "実際のサイズ"
 
-#: src/ui/mod.rs:8213
+#: src/ui/mod.rs:8272
 msgid "Ctrl+Plus / Minus"
 msgstr "Ctrl+プラス / マイナス"
 
-#: src/ui/mod.rs:8215
+#: src/ui/mod.rs:8274
 msgid "[ and ]"
 msgstr "[ と ]"
 
-#: src/ui/mod.rs:8215
+#: src/ui/mod.rs:8274
 msgid "Brush size"
 msgstr "ブラシのサイズ"
 
-#: src/ui/mod.rs:8218
+#: src/ui/mod.rs:8277
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr "切り抜き、配置した画像の確定、変形の適用"
 
-#: src/ui/mod.rs:8222
+#: src/ui/mod.rs:8281
 msgid "Close the operation panel, or cancel a transform"
 msgstr "操作パネルを閉じる、または変形をキャンセル"
 
-#: src/ui/mod.rs:8224
+#: src/ui/mod.rs:8283
 msgid "\\ (hold)"
 msgstr "\\ (押し続ける)"
 
-#: src/ui/mod.rs:8224
+#: src/ui/mod.rs:8283
 msgid "Compare a preview with the original"
 msgstr "プレビューと元の画像を比較"
 
-#: src/ui/mod.rs:8226
+#: src/ui/mod.rs:8285
 msgid "Space (hold)"
 msgstr "スペース(押し続ける)"
 
-#: src/ui/mod.rs:8227
+#: src/ui/mod.rs:8286
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "ウィンドウ内で画像を動かす:ドラッグ(マウスの中ボタンでも可)"
 
-#: src/ui/mod.rs:9168 src/ui/shell.rs:2477
+#: src/ui/mod.rs:9227 src/ui/shell.rs:2504
 msgid "updating…"
 msgstr "更新中…"
 
-#: src/ui/mod.rs:9171 src/ui/mod.rs:9174
+#: src/ui/mod.rs:9230 src/ui/mod.rs:9233
 msgid "Apply or Cancel in the panel"
 msgstr "パネルで「適用」または「キャンセル」"
 
-#: src/ui/mod.rs:9177 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:9236 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr "テキスト"
 
-#: src/ui/mod.rs:9177
+#: src/ui/mod.rs:9236
 msgid "OK or Cancel in the window"
 msgstr "ウィンドウで「OK」または「キャンセル」"
 
-#: src/ui/mod.rs:9179
+#: src/ui/mod.rs:9238
 msgid "Apply or Cancel"
 msgstr "「適用」または「キャンセル」"
 
-#: src/ui/mod.rs:9345
+#: src/ui/mod.rs:9404
 msgid "Can't open {name}: {detail}."
 msgstr "{name} を開けません: {detail}。"
 
-#: src/ui/mod.rs:9350
+#: src/ui/mod.rs:9409
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "{name} を開けません: Pixtorium で編集できる上限の {mp} メガピクセルを超えています。"
 
-#: src/ui/mod.rs:9359
+#: src/ui/mod.rs:9418
 msgid "Can't open {name}: {detail}"
 msgstr "{name} を開けません: {detail}"
 
-#: src/ui/mod.rs:9364
+#: src/ui/mod.rs:9423
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "{name} を開けません: HEIC 画像ですが、破損しているか途中で切れています。"
 
-#: src/ui/mod.rs:9369
+#: src/ui/mod.rs:9428
 msgid "Can't open {name}: the file is empty."
 msgstr "{name} を開けません: ファイルが空です。"
 
-#: src/ui/mod.rs:9371
+#: src/ui/mod.rs:9430
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "{name} を開けません: Pixtorium が読める画像ではないか、破損しています。"
 
-#: src/ui/mod.rs:9380
+#: src/ui/mod.rs:9439
 msgid "{name} (empty)"
 msgstr "{name} (空)"
 
-#: src/ui/mod.rs:9387
+#: src/ui/mod.rs:9446
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "{list} を開けません: Pixtorium が読める画像ではないか、破損しています。"
 
-#: src/ui/mod.rs:9431
+#: src/ui/mod.rs:9490
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "ファイルまたはそのフォルダーが読み取り専用です。ファイル › 別名で保存… で別の場所に保存してください。"
 
-#: src/ui/mod.rs:9434
+#: src/ui/mod.rs:9493
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "ディスクがいっぱいです。空き容量を作るか、ファイル › 別名で保存… で別の場所に保存してください。"
 
-#: src/ui/mod.rs:9437
+#: src/ui/mod.rs:9496
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "そのフォルダーがなくなりました。ファイル › 別名で保存… で別の場所を選んでください。"
 
-#: src/ui/mod.rs:9444
+#: src/ui/mod.rs:9503
 msgid "{plain}."
 msgstr "{plain}。"
 
-#: src/ui/mod.rs:9446
+#: src/ui/mod.rs:9505
 msgid "Can't save {name}: {why}"
 msgstr "{name} を保存できません: {why}"
 
-#: src/ui/mod.rs:9488
+#: src/ui/mod.rs:9547
 msgid "The preview could not be made; Apply may say why."
 msgstr "プレビューを作成できませんでした。「適用」を押すと理由が分かるかもしれません。"
 
@@ -6515,11 +6515,11 @@ msgstr "開いている操作はありません"
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "メニューかギャラリーから選ぶか、Ctrl+K で検索してください。ここでライブプレビューとともに開きます。"
 
-#: src/ui/shell.rs:1778 src/ui/shell.rs:1954
+#: src/ui/shell.rs:1778 src/ui/shell.rs:1981
 msgid "Sets the brush's effect"
 msgstr "ブラシのエフェクトを設定します"
 
-#: src/ui/shell.rs:1781 src/ui/shell.rs:1957
+#: src/ui/shell.rs:1781 src/ui/shell.rs:1984
 msgid "Use for brush"
 msgstr "ブラシに使用"
 
@@ -6527,119 +6527,127 @@ msgstr "ブラシに使用"
 msgid "Choose a pattern image first."
 msgstr "先にパターン画像を選んでください。"
 
-#: src/ui/shell.rs:1855
+#: src/ui/shell.rs:1857
+msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
+msgstr ""
+
+#: src/ui/shell.rs:1871
+msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
+msgstr ""
+
+#: src/ui/shell.rs:1882
 msgid "Load .acv…"
 msgstr ".acv を読み込み…"
 
-#: src/ui/shell.rs:1858
+#: src/ui/shell.rs:1885
 msgid "Photoshop curves file"
 msgstr "Photoshop カーブファイル"
 
-#: src/ui/shell.rs:1861
+#: src/ui/shell.rs:1888
 msgid "a curves preset from Photoshop"
 msgstr "Photoshop のカーブプリセット"
 
-#: src/ui/shell.rs:1867
+#: src/ui/shell.rs:1894
 msgid "Load .grd…"
 msgstr ".grd を読み込み…"
 
-#: src/ui/shell.rs:1870
+#: src/ui/shell.rs:1897
 msgid "Photoshop gradients file"
 msgstr "Photoshop グラデーションファイル"
 
-#: src/ui/shell.rs:1873
+#: src/ui/shell.rs:1900
 msgid "gradients from Photoshop"
 msgstr "Photoshop のグラデーション"
 
-#: src/ui/shell.rs:1879
+#: src/ui/shell.rs:1906
 msgid "Gradients in {file}"
 msgstr "{file} のグラデーション"
 
-#: src/ui/shell.rs:1883
+#: src/ui/shell.rs:1910
 msgid "Choose a gradient"
 msgstr "グラデーションを選択"
 
-#: src/ui/shell.rs:1899
+#: src/ui/shell.rs:1926
 msgid "Load .alv…"
 msgstr ".alv を読み込み…"
 
-#: src/ui/shell.rs:1902
+#: src/ui/shell.rs:1929
 msgid "Photoshop levels file"
 msgstr "Photoshop レベル補正ファイル"
 
-#: src/ui/shell.rs:1905
+#: src/ui/shell.rs:1932
 msgid "a levels preset from Photoshop"
 msgstr "Photoshop のレベル補正プリセット"
 
-#: src/ui/shell.rs:1915
+#: src/ui/shell.rs:1942
 msgid "Load .cube…"
 msgstr ".cube を読み込み…"
 
-#: src/ui/shell.rs:1918
+#: src/ui/shell.rs:1945
 msgid "Color lookup table"
 msgstr "カラールックアップテーブル"
 
-#: src/ui/shell.rs:1922
+#: src/ui/shell.rs:1949
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ 色)"
 
-#: src/ui/shell.rs:1926
+#: src/ui/shell.rs:1953
 msgid "No table loaded: nothing changes"
 msgstr "テーブルが読み込まれていません。何も変わりません"
 
-#: src/ui/shell.rs:1942
+#: src/ui/shell.rs:1969
 msgid "Undo last"
 msgstr "直前の操作を取り消し"
 
-#: src/ui/shell.rs:2057
+#: src/ui/shell.rs:2084
 msgid "Open an image to see the effects on it."
 msgstr "画像を開くと、エフェクトの結果を確認できます。"
 
-#: src/ui/shell.rs:2092
+#: src/ui/shell.rs:2119
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "画像に対するすべてのエフェクトを初期設定で表示します。クリックして調整し、適用してください。"
 
-#: src/ui/shell.rs:2117
+#: src/ui/shell.rs:2144
 msgid "{title} preview"
 msgstr "{title} のプレビュー"
 
-#: src/ui/shell.rs:2164
+#: src/ui/shell.rs:2191
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "手順をクリックすると、そこまで戻ります。それ以降の手順は、やり直せます。"
 
-#: src/ui/shell.rs:2234 src/ui/shell.rs:2235
+#: src/ui/shell.rs:2261 src/ui/shell.rs:2262
 msgid "Close the second view"
 msgstr "2 つ目のビューを閉じる"
 
-#: src/ui/shell.rs:2242
+#: src/ui/shell.rs:2269
 msgid "Zoom in (second view)"
 msgstr "拡大 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2252
+#: src/ui/shell.rs:2279
 msgid "Zoom out (second view)"
 msgstr "縮小 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2397
+#: src/ui/shell.rs:2424
 msgid "Nothing matches."
 msgstr "一致するものがありません。"
 
-#: src/ui/shell.rs:2461
+#: src/ui/shell.rs:2488
 msgid "Remove background needs the desktop app (it runs a model on this computer)."
 msgstr "背景の削除にはデスクトップアプリが必要です (このコンピューター上でモデルを実行します)。"
 
-#: src/ui/shell.rs:2478
+#: src/ui/shell.rs:2505
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} プレビュー: {title}"
 
-#: src/ui/shell.rs:2483
+#: src/ui/shell.rs:2510
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} プレビュー: {title} — {how}"
 
-#: src/ui/shell.rs:2849
+#: src/ui/shell.rs:2876
 msgid "Select an area first."
 msgstr "先に範囲を選択してください。"
 
-#: src/ui/shell.rs:2867
+#: src/ui/shell.rs:2894
 msgid "Open a picture first."
 msgstr ""
 

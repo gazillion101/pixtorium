@@ -1848,6 +1848,33 @@ impl App {
                 if let Some(d) = self.docs.get(self.active) {
                     catalog_ui::set_image_size(ui, (d.img.w, d.img.h));
                 }
+                // OM-15: what the preview of a model effect shows, or why it
+                // has none and what Apply does.
+                if !previewing {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(icon::INFO).weak());
+                        ui.label(
+                            RichText::new(tr(
+                                "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works.",
+                            ))
+                            .weak(),
+                        );
+                    });
+                } else if op.name == "denoise"
+                    && self.docs.get(self.active).is_some_and(|d| {
+                        super::preview_region(op, (0.0, 0.0), d.img.w, d.img.h).is_some()
+                    })
+                {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(icon::INFO).weak());
+                        ui.label(
+                            RichText::new(tr(
+                                "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture.",
+                            ))
+                            .weak(),
+                        );
+                    });
+                }
                 let runnable = catalog_ui::dialog_ui(ui, op, &mut params, &images, hist.as_deref());
                 // UX-154: a Photoshop curves file fills the curve.
                 if op.name == "curves" {

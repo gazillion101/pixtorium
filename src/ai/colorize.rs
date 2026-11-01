@@ -107,6 +107,10 @@ fn enlarge(plane: &[f32], w: usize, h: usize) -> Vec<f32> {
 /// The colors DDColor gives `img`: its a and b planes at the picture's
 /// size, following its edges.
 pub fn colors(img: &Image) -> Result<[Vec<f32>; 2], String> {
+    super::kept("colorize", super::pixels_key(img, &[]), || colors_run(img))
+}
+
+fn colors_run(img: &Image) -> Result<[Vec<f32>; 2], String> {
     let (w, h) = (img.w, img.h);
     if w == 0 || h == 0 {
         return Err("the picture is empty".into());

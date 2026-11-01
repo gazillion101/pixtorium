@@ -33,6 +33,14 @@ fn scaled(v: usize, k: f32) -> usize {
 const CONTEXT: usize = 64;
 
 fn run(model: &'static str, img: &Image) -> Result<Vec<f32>, String> {
+    super::kept(
+        "lineart",
+        super::pixels_key(img, &[model.len() as u64]),
+        || run_model(model, img),
+    )
+}
+
+fn run_model(model: &'static str, img: &Image) -> Result<Vec<f32>, String> {
     let (w, h) = (img.w, img.h);
     let mut input = vec![0f32; 3 * w * h];
     for y in 0..h {
