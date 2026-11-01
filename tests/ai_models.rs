@@ -1010,3 +1010,82 @@ fn remove_text_takes_the_text_out() {
     let e = run(op, &Default::default(), &none, None, &Images::new()).unwrap_err();
     assert!(e.contains("No text"), "{e}");
 }
+
+/// OM-6: a curved page (lines of text bent by the paper) comes back flat:
+/// its lines are rows again, so the rows' darkness profile is twice as
+/// sharp; the result is at the size asked and keeps the page's shape.
+#[test]
+fn scan_document_flattens_a_curved_page() {
+    if !have(&ai::UVDOC) {
+        return;
+    }
+    use pixtorium::engine::catalog::{Images, find, run};
+    let bytes = std::fs::read(format!(
+        "{}/tests/data/warped_page.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let img = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    // How sharply the lines stand out: the spread of the rows' mean
+    // darkness over its mean, in the middle columns.
+    let sharpness = |im: &Image| {
+        let (x0, x1) = (im.w / 4, im.w * 3 / 4);
+        let rows: Vec<f32> = (im.h * 8 / 100..im.h * 92 / 100)
+            .map(|y| {
+                (x0..x1)
+                    .map(|x| 255.0 - im.get(x, y).iter().map(|&v| v as f32).sum::<f32>() / 3.0)
+                    .sum::<f32>()
+                    / (x1 - x0) as f32
+            })
+            .collect();
+        let mean = rows.iter().sum::<f32>() / rows.len() as f32;
+        let var = rows.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / rows.len() as f32;
+        var.sqrt() / mean
+    };
+    let t = std::time::Instant::now();
+    let op = find("scan_document").unwrap();
+    let flat = run(op, &Default::default(), &img, None, &Images::new()).unwrap();
+    eprintln!("scanned in {:?}", t.elapsed());
+    let (before, after) = (sharpness(&img), sharpness(&flat));
+    eprintln!("sharpness {before} -> {after}");
+    assert!(after > 1.6 * before, "{before} -> {after}");
+    assert_eq!((flat.w, flat.h), (img.w, img.h), "no larger than the photo");
+    // The longest side asked for.
+    let mut p = serde_json::Map::new();
+    p.insert("long_side".into(), 600.into());
+    let small = run(op, &p, &img, None, &Images::new()).unwrap();
+    assert_eq!(small.h, 600);
+    assert!(small.w > 400 && small.w < 600, "{}", small.w);
+    assert!(sharpness(&small) > 1.6 * before);
+}
+
+/// OM-6: through the engine, Scan document merges the layers into one
+/// flattened page, one History step, and undo brings the layers back.
+#[test]
+fn scan_document_merges_the_layers_and_undoes() {
+    if !have(&ai::UVDOC) {
+        return;
+    }
+    use pixtorium::engine::Document;
+    use pixtorium::engine::catalog::Images;
+    let bytes = std::fs::read(format!(
+        "{}/tests/data/warped_page.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let img = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let mut d = Document::new(img.clone(), None);
+    d.apply(
+        "scan_document",
+        &Default::default(),
+        &Images::new(),
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(d.history.len(), 1);
+    assert_eq!(d.history[0], "Scan document");
+    assert_eq!(d.stack.layers.len(), 1);
+    assert_ne!(d.stack.flattened(), img, "the page was flattened");
+    d.undo();
+    assert_eq!(d.stack.flattened(), img);
+}

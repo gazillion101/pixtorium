@@ -268,9 +268,25 @@ pub const TEXT: ModelSpec = ModelSpec {
 
 pub mod ocr;
 
-pub const ALL: [&ModelSpec; 12] = [
+/// OM-6: UVDoc (MIT), flattens a photographed page; the ONNX file of
+/// PaddlePaddle's PaddleOCR (Apache-2.0).
+pub const UVDOC: ModelSpec = ModelSpec {
+    id: "uvdoc",
+    title: "UVDoc (documents)",
+    purpose: crate::i18n::n_("Flattens a photographed page: its curves and perspective undone."),
+    files: &[ModelFile {
+        name: "uvdoc.onnx",
+        url: "https://huggingface.co/PaddlePaddle/UVDoc_onnx/resolve/3bcf535371727d11e783101f79a504c68848aae3/inference.onnx",
+        sha256: "54cab30dc2cf347b4f3d6971c833b1c3d84f5ef17280f1f6d15796bff20e63d6",
+    }],
+    megabytes: 32,
+};
+
+pub mod document;
+
+pub const ALL: [&ModelSpec; 13] = [
     &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION, &PARTS,
-    &COLORIZE, &TEXT,
+    &COLORIZE, &TEXT, &UVDOC,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

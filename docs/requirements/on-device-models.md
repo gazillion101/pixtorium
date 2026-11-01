@@ -125,3 +125,21 @@ checksum. The web editor does not offer them unless a requirement says so.
     (AS-21).
   - The web editor does not offer any of it.
 
+## Documents
+
+- **OM-6 Image › Scan document** (#546, `scan_document`): flattens a
+  photographed page with UVDoc (Tanguy Magne and Pau Ghaffari, MIT, trained
+  on its own synthetic and Doc3D pages, both MIT; PaddlePaddle's ONNX file
+  of it, Apache-2.0, pinned by commit and checksum, 32 MB): the curves and
+  folds of the paper straightened and its perspective undone, the page
+  filling the result, as a scanner would give it. The model works at any
+  size, so the picture goes in at the size asked and the page comes out at
+  it: **Longest side** (256 to 4096, 2048 to start) is the longest side of
+  the result, never more than the photo's. A curved page's lines become
+  rows again: on the test page the rows' darkness profile is twice as
+  sharp (0.22 to 0.47), in 0.2 seconds. The layers are merged into the
+  page (a geometry operation that gives the picture back made anew), one
+  History step that undo reverses with the layers. The model is offered at
+  its first use (UX-259); the web editor does not offer it. Deshadowing
+  and cleaning (DocRes) are not part of it.
+

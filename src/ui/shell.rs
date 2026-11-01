@@ -573,6 +573,10 @@ impl Entry {
                     "outline circle ring box underline draw line edge outline",
                 ),
                 "remove_object" => nc_("search words", "erase delete remove object"),
+                "scan_document" => nc_(
+                    "search words",
+                    "document page paper flatten unwarp dewarp straighten curved photo of a page receipt book",
+                ),
                 "remove_text" => nc_(
                     "search words",
                     "erase delete caption watermark date stamp subtitle words letters sign ocr",

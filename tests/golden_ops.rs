@@ -99,6 +99,7 @@ fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
                     | "upscale"
                     | "remove_object"
                     | "remove_text"
+                    | "scan_document"
                     | "heal"
                     | "lens_blur"
                     | "beauty"

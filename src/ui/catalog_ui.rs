@@ -119,6 +119,9 @@ fn people_text(name: &str) -> Option<&'static str> {
         "remove_object" => n_(
             "Removes what you have selected (a person, a sign, a wire) and fills in what was probably behind it, using a model that runs on this computer. Select the object first (the Object selection tool works well); Expand grows the selection to catch edges and shadows.",
         ),
+        "scan_document" => n_(
+            "Flattens a photographed page with a model that runs on this computer: the curves and folds of the paper straightened and its perspective undone. The layers are merged into the result; Longest side is how large it is.",
+        ),
         "remove_text" => n_(
             "Finds the text in the picture (captions, dates, watermarks, signs) with a model that runs on this computer and fills it in with what was probably behind it. With a selection, only the text inside it goes; Expand grows each line to catch the letters' edges.",
         ),

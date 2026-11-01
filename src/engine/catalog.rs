@@ -645,6 +645,21 @@ pub const OPERATIONS: &[Operation] = &[
             int("height", 0, 30000, 0, "New height (0 = from width)"),
         ],
     },
+    // OM-6.
+    Operation {
+        name: "scan_document",
+        title: "Scan document",
+        group: "image",
+        description: "Flattens a photographed page with an on-device model: the curves and folds of the paper straightened and its perspective undone, as a scanner would give it. The layers are merged into the result, which has the page's proportions; give the longest side of the result (a larger photo is reduced to it).",
+        reach: Reach::Geometry,
+        params: &[int(
+            "long_side",
+            256,
+            4096,
+            2048,
+            "Longest side of the result, pixels",
+        )],
+    },
     Operation {
         name: "border",
         title: "Add border",
@@ -1002,6 +1017,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "lens_blur",
     "remove_object",
     "remove_text",
+    "scan_document",
     "denoise",
     "colorize_ai",
     "beauty",
@@ -2269,6 +2285,8 @@ pub fn run_mixed(
                 }
                 Ok(out)
             }
+            // OM-6: the flattened page replaces the picture.
+            "scan_document" => scan_document(img, a.int("long_side")? as usize),
             "rotate" => transform::rotate(img, a.float("degrees")?, a.color("background")?)
                 .ok_or_else(|| crate::i18n::en_args("rotate: the result would be too large", &[])),
             "crop" => {
@@ -2704,6 +2722,26 @@ pub fn stroke_band(sel: &Mask, width: f32, position: &str) -> Vec<u8> {
             ((width / 2.0 - off + 0.5).clamp(0.0, 1.0) * 255.0) as u8
         })
         .collect()
+}
+
+/// Scan document: the page in `img` flattened.
+fn scan_document(img: &Image, long_side: usize) -> Result<Image, String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    return crate::ai::document::scan(img, long_side);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (img, long_side);
+        Err(crate::i18n::en_args(
+            "Scan document needs the desktop app (it runs a model on this computer).",
+            &[],
+        ))
+    }
+}
+
+/// Is `op` one that gives the whole picture back made anew (the layers
+/// merged), though it has no other picture as a parameter?
+pub fn replaces_picture(op: &Operation) -> bool {
+    op.name == "scan_document"
 }
 
 /// Remove text: the text the model finds (within the selection, if any) is
@@ -3586,6 +3624,7 @@ mod tests {
                     | "beauty"
                     | "reshape_face"
                     | "remove_text"
+                    | "scan_document"
             ) {
                 continue;
             }

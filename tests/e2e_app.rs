@@ -638,6 +638,37 @@ fn text_selection_and_removal_offer_the_text_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-6: Image › Scan document is in its menu, found by what people type,
+/// has its size, and asks for its model when it is missing, applying
+/// nothing.
+#[test]
+fn scan_document_is_in_image_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Image", &["Scan document"]);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Scan document")
+    );
+    assert!(r.h.query_all_by_label_contains("Longest side").count() > 0);
+    for typed in ["dewarp", "flatten page"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Scan document"),
+            "found by {typed:?}"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("UVDoc (documents)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]

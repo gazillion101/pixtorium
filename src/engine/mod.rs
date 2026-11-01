@@ -359,7 +359,9 @@ impl Document {
                     self.stack.clear_active(Some(c))?;
                 }
             }
-            catalog::Reach::Geometry if catalog::image_refs(op, params).is_empty() => {
+            catalog::Reach::Geometry
+                if catalog::image_refs(op, params).is_empty() && !catalog::replaces_picture(op) =>
+            {
                 self.stack.transform(op, params, self.selection.as_ref())?;
                 if self
                     .selection
