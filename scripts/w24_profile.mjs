@@ -47,7 +47,23 @@ try {
     const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "apply", arguments: { operation: op } } });
     return page.run(`window.pixtorium.toolCall(${JSON.stringify(call)})`);
   };
-  for (let i = 0; i < before; i++) { await tool(["oil_paint", "invert", "light"][i % 3]); await sleep(500); }
+  if (process.env.W24_UI) {
+    // The smoke test's own steps through the panels (Oil paint, Rotate image, Reflections), as the page is left after them.
+    const step = async (name, wait, n) => {
+      await page.run("window.pixtorium.key('Ctrl+K')");
+      await page.run(`window.pixtorium.type(${JSON.stringify(name)})`);
+      await page.evaluate("window.pixtorium.key('Enter'), 1");
+      await sleep(wait);
+      await page.evaluate("window.pixtorium.click('Apply'), 1");
+      for (let i = 0; i < 240; i++) { await sleep(250); const s = (await page.run("window.pixtorium.state()")).value; if (s?.history?.length >= n && !s.busy) break; }
+    };
+    await step("Oil paint", 6000, 1);
+    await step("Rotate image", 3000, 2);
+    await step("Reflections", 4000, 3);
+    await sleep(1000);
+  } else {
+    for (let i = 0; i < before; i++) { await tool(["oil_paint", "invert", "light"][i % 3]); await sleep(500); }
+  }
   await page.send("Profiler.enable");
   await page.send("Profiler.setSamplingInterval", { interval: 200 });
   await page.evaluate("window.__gap = 0, window.__gaps = [], 1");
