@@ -653,9 +653,11 @@ never looking at what it had done:
   is the person's. Where the memory cannot be read nothing is said. The
   threshold (12 GB) is ours: the model's weights and context take about 4 GB and the
   rest of the editor a few more, and an 8 GB laptop swaps. The release
-  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=37` (the
-  floor is the best full run of the 21 cases of AS-71 and AS-99, 37 of 42,
-  by the built-in model of AS-103 after AS-105) on a
+  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=38` (the
+  floor is just under the best full runs of the 21 cases of AS-71 and AS-99,
+  40 of 42 with all the finding models downloaded, by the built-in model of
+  AS-103 after AS-105; run with `PIXTORIUM_DATA` naming a folder that
+  holds the models) on a
   machine whose window is not throttled, and the script exits non-zero
   below the floor, so a prompt change that lost ground does not ship.
 
@@ -917,6 +919,9 @@ choice of model turns them off, and none needs them.
   flip 3 of 3. "Crop it to a square" was 1 of 3 (the model selected a
   subject, then flailed): the prompt now says how a square is cropped (a
   `crop` with both sides the shorter side, centered, no selection), and it
-  is 4 of 4. "Make her hair darker" is 0 of 3 where the person-parts model
-  is not downloaded, which is the model's absence, not the prompt.
+  is 4 of 4. "Make her hair darker" and "remove the person on the left" are
+  0 of 3 where the person-parts and by-words models are not downloaded (the
+  assistant says so and stops: right) and 3 of 3 where they are, so a run
+  that counts them needs the models (`PIXTORIUM_DATA` names the folder that
+  holds them): with them, about 40 of 42.
 
