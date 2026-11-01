@@ -165,7 +165,11 @@ checksum. The web editor does not offer them unless a requirement says so.
   result has no halos or over-dark strokes beyond a plain enlargement
   (UX-105), tiles of 128 pixels overlap by 16 and show no seam, and a
   picture whose result would pass 200 megapixels is refused as the 4 times
-  is, saying "2 times". The web editor does not offer it.
+  is, saying "2 times". The web editor does not offer it. Measured on the
+  development computer's CPU for a 1.7 megapixel portrait: 2 times by x2plus
+  takes 150 seconds, where the compact model took 78 seconds for 4 times
+  (and, shrunk, for 2 times before), so the better 2 times costs about
+  twice the time; Line drawing (OM-13) takes 2 seconds on the same picture.
 
 ## Classic and AI side by side
 
