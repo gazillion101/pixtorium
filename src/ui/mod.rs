@@ -451,7 +451,35 @@ struct LazySquares {
     op: &'static Operation,
     params: serde_json::Map<String, serde_json::Value>,
     cols: usize,
+    rows: usize,
     done: Vec<bool>,
+    /// Make the squares next to the stroke ahead (off only in a test that
+    /// counts the squares a stroke touches).
+    prefetching: bool,
+    /// The squares next to the stroke, made ahead by a worker while the
+    /// brush moves (the newest wish replaces the older one).
+    ahead: Option<Ahead>,
+}
+
+/// A worker making squares ahead of the brush (OM-14).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+struct Ahead {
+    wanted: std::sync::Arc<(std::sync::Mutex<Option<Vec<usize>>>, std::sync::Condvar)>,
+    made: Receiver<(usize, Result<Image, String>)>,
+    /// Squares asked for and not yet taken back.
+    pending: std::collections::HashSet<usize>,
+}
+
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+impl Drop for Ahead {
+    fn drop(&mut self) {
+        // An empty wish ends the worker.
+        let (lock, cv) = &*self.wanted;
+        if let Ok(mut w) = lock.lock() {
+            *w = Some(Vec::new());
+            cv.notify_all();
+        }
+    }
 }
 
 /// The side of a square of a locally made effect, in pixels.
@@ -471,8 +499,140 @@ impl LazySquares {
             op,
             params,
             cols,
+            rows,
             done: vec![false; cols * rows],
+            prefetching: true,
+            ahead: None,
         }
+    }
+
+    /// The rectangle of square `i`.
+    fn square_at(cols: usize, i: usize, w: usize, h: usize) -> crate::core::Rect {
+        let (tx, ty) = (i % cols, i / cols);
+        crate::core::Rect {
+            x: tx * SQUARE,
+            y: ty * SQUARE,
+            w: SQUARE.min(w - tx * SQUARE),
+            h: SQUARE.min(h - ty * SQUARE),
+        }
+    }
+
+    /// Asks the worker (started on the first call) for the squares around
+    /// those `r` touches, nearest first, dropping what it had not begun.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn prefetch(&mut self, r: crate::core::Rect, backup: &Image) {
+        if r.w == 0 || r.h == 0 || !self.prefetching {
+            return;
+        }
+        let (x0, x1) = (r.x / SQUARE, (r.x + r.w - 1) / SQUARE);
+        let (y0, y1) = (r.y / SQUARE, (r.y + r.h - 1) / SQUARE);
+        let mut list: Vec<usize> = Vec::new();
+        for ty in y0.saturating_sub(1)..=(y1 + 1).min(self.rows - 1) {
+            for tx in x0.saturating_sub(1)..=(x1 + 1).min(self.cols - 1) {
+                let i = ty * self.cols + tx;
+                if !self.done[i] {
+                    list.push(i);
+                }
+            }
+        }
+        if list.is_empty() {
+            return;
+        }
+        // The squares under the dab first, then the ring around them.
+        let (cx, cy) = ((x0 + x1) as f32 / 2.0, (y0 + y1) as f32 / 2.0);
+        let cols = self.cols;
+        list.sort_by(|&a, &b| {
+            let d = |i: usize| {
+                let (dx, dy) = ((i % cols) as f32 - cx, (i / cols) as f32 - cy);
+                dx * dx + dy * dy
+            };
+            d(a).total_cmp(&d(b))
+        });
+        if self.ahead.is_none() {
+            let wanted = std::sync::Arc::new((
+                std::sync::Mutex::new(None::<Vec<usize>>),
+                std::sync::Condvar::new(),
+            ));
+            let (tx, made) = mpsc::channel();
+            let (op, params, cols) = (self.op, self.params.clone(), self.cols);
+            let (src, w) = (backup.clone(), wanted.clone());
+            std::thread::spawn(move || {
+                let (lock, cv) = &*w;
+                loop {
+                    let next = {
+                        let Ok(mut g) = lock.lock() else { return };
+                        loop {
+                            match g.take() {
+                                Some(v) if v.is_empty() => return,
+                                Some(mut v) => {
+                                    let first = v.remove(0);
+                                    if !v.is_empty() {
+                                        *g = Some(v);
+                                    }
+                                    break first;
+                                }
+                                None => match cv.wait(g) {
+                                    Ok(x) => g = x,
+                                    Err(_) => return,
+                                },
+                            }
+                        }
+                    };
+                    let sq = Self::square_at(cols, next, src.w, src.h);
+                    let made = catalog::local_region(op, &params, &src, sq);
+                    if tx.send((next, made)).is_err() {
+                        return;
+                    }
+                }
+            });
+            self.ahead = Some(Ahead {
+                wanted,
+                made,
+                pending: Default::default(),
+            });
+        }
+        if let Some(a) = &mut self.ahead {
+            a.pending = list.iter().copied().collect();
+            let (lock, cv) = &*a.wanted;
+            if let Ok(mut g) = lock.lock() {
+                *g = Some(list);
+                cv.notify_all();
+            }
+        }
+    }
+
+    /// Takes the squares the worker has made into `processed`; how many.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn take_ahead(
+        &mut self,
+        backup: &Image,
+        processed: &mut Image,
+        mode: crate::engine::blend::BlendMode,
+    ) -> usize {
+        let Some(a) = &mut self.ahead else { return 0 };
+        let mut n = 0;
+        while let Ok((i, made)) = a.made.try_recv() {
+            a.pending.remove(&i);
+            let Ok(made) = made else { continue };
+            if self.done[i] {
+                continue;
+            }
+            let sq = Self::square_at(self.cols, i, backup.w, backup.h);
+            let blended =
+                crate::engine::blend::Mix { mode, opacity: 100 }.apply(&backup.crop(sq), made);
+            for y in 0..sq.h {
+                processed.row_mut(sq.y + y)[sq.x..sq.x + sq.w].copy_from_slice(blended.row(y));
+            }
+            self.done[i] = true;
+            n += 1;
+        }
+        n
+    }
+
+    /// Is the worker still making squares?
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn working(&self) -> bool {
+        self.ahead.as_ref().is_some_and(|a| !a.pending.is_empty())
     }
 
     /// Makes the squares `r` touches that are not made yet, from `backup`,
@@ -493,12 +653,7 @@ impl LazySquares {
                 if self.done[ty * self.cols + tx] {
                     continue;
                 }
-                let sq = crate::core::Rect {
-                    x: tx * SQUARE,
-                    y: ty * SQUARE,
-                    w: SQUARE.min(backup.w - tx * SQUARE),
-                    h: SQUARE.min(backup.h - ty * SQUARE),
-                };
+                let sq = Self::square_at(self.cols, ty * self.cols + tx, backup.w, backup.h);
                 let made = catalog::local_region(self.op, &self.params, backup, sq)?;
                 let blended =
                     crate::engine::blend::Mix { mode, opacity: 100 }.apply(&backup.crop(sq), made);
@@ -732,6 +887,8 @@ pub struct App {
     /// What the brush painted with before the Clone stamp was taken up
     /// (UX-321).
     brush_before_clone: Option<BrushWith>,
+    /// Off only in a test that counts the squares a stroke touches (OM-14).
+    brush_no_prefetch: bool,
     /// A catalog operation as the brush's effect instead (C-6).
     brush_op: Option<(
         &'static Operation,
@@ -1338,6 +1495,7 @@ impl App {
             paste_params: None,
             brush_effect,
             brush_before_clone: None,
+            brush_no_prefetch: false,
             brush_op: None,
             brush_recent: Vec::new(),
             brush_name: String::new(),
@@ -3792,7 +3950,11 @@ impl App {
                     version: d.version,
                     effect: self.effect_gen,
                     processed: Some(backup.clone()),
-                    lazy: Some(LazySquares::new(op, p, backup.w, backup.h)),
+                    lazy: Some({
+                        let mut l = LazySquares::new(op, p, backup.w, backup.h);
+                        l.prefetching = !self.brush_no_prefetch;
+                        l
+                    }),
                     backup,
                     preparing: None,
                     stroke: None,
@@ -3905,6 +4067,18 @@ impl App {
 
     fn poll_brush(&mut self, ctx: &egui::Context) {
         let mode = self.tools.brush_mode;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(s) = &mut self.brush
+            && let (Some(lazy), Some(pre)) = (&mut s.lazy, &mut s.processed)
+            && lazy.ahead.is_some()
+        {
+            if lazy.take_ahead(&s.backup, pre, mode) > 0 {
+                ctx.request_repaint();
+            }
+            if lazy.working() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
         if let Some(s) = &mut self.brush
             && let Some(rx) = &s.preparing
         {
@@ -4148,6 +4322,9 @@ impl App {
                         && let Err(e) = lazy.fill(r, &s.backup, pre, self.tools.brush_mode)
                     {
                         brush_error = Some(e);
+                    }
+                    if let Some(lazy) = &mut s.lazy {
+                        lazy.prefetch(r, &s.backup);
                     }
                     pre.crop(r)
                 } else {
@@ -7042,6 +7219,10 @@ impl App {
                     ui.spinner();
                     let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.ui_title().to_string(), |(op, _)| catalog_ui::ui_title(op));
                     ui.label(tr_args("Preparing {what}…", &[("what", &what)]));
+                } else if self.brush.as_ref().and_then(|s| s.lazy.as_ref()).is_some_and(|l| l.working()) {
+                    ui.spinner();
+                    let what = self.brush_op.as_ref().map_or(String::new(), |(op, _)| catalog_ui::ui_title(op));
+                    ui.label(tr_args("Preparing {what} around the brush…", &[("what", &what)]));
                 } else if let Some((m, until)) = self.notice.clone().filter(|(_, t)| *t > ui.input(|i| i.time)) {
                     say(ui, RichText::new(m));
                     ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(
@@ -8653,6 +8834,24 @@ impl App {
             gallery: self.gallery.progress(),
             looks: self.looks.progress(),
         }
+    }
+
+    /// Stops the brush from making squares ahead, for tests that count the
+    /// squares a stroke touches.
+    #[doc(hidden)]
+    pub fn brush_prefetch_off_for_test(&mut self) {
+        self.brush_no_prefetch = true;
+        self.brush = None;
+    }
+
+    /// How many squares the worker still has to make for the brush.
+    #[doc(hidden)]
+    pub fn brush_squares_ahead_for_test(&self) -> usize {
+        self.brush
+            .as_ref()
+            .and_then(|b| b.lazy.as_ref())
+            .and_then(|l| l.ahead.as_ref())
+            .map_or(0, |a| a.pending.len())
     }
 
     /// How many squares of a locally made brush effect (OM-14) are made.

@@ -3524,6 +3524,7 @@ fn the_brush_paints_with_a_model_effect_where_it_goes() {
     let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
     let before = r.h.state().pixel(60, 40).unwrap();
     let far = r.h.state().pixel(600, 250).unwrap();
+    r.h.state_mut().brush_prefetch_off_for_test();
     r.h.hover_at(at(40.0, 40.0));
     r.settle();
     r.h.drag_at(at(40.0, 40.0));
@@ -3599,6 +3600,46 @@ fn enlarge_says_it_has_no_live_preview() {
         r.h.query_by_label_contains("No live preview").is_some(),
         "the panel says there is no live preview"
     );
+}
+
+/// OM-14: while the brush paints, the squares next to the stroke are made
+/// ahead, so that it rarely waits for one.
+#[test]
+fn the_brush_makes_the_squares_next_to_the_stroke_ahead() {
+    use pixtorium::ai;
+    if !ai::ready(&ai::LINEART) {
+        return;
+    }
+    let mut r = start(&[("a.png", 700, 300)], "");
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.palette("Line drawing");
+    r.settle();
+    r.h.get_by_label("Use for brush").click();
+    r.h.run_steps(3);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 700.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    r.h.hover_at(at(40.0, 40.0));
+    r.settle();
+    r.h.drag_at(at(40.0, 40.0));
+    r.h.run_steps(1);
+    r.h.drop_at(at(60.0, 40.0));
+    // The worker makes the squares around the first one: its right and
+    // lower neighbors and the one between them; the far column is not asked.
+    let start = std::time::Instant::now();
+    while r.h.state().brush_squares_made_for_test() < 4
+        && start.elapsed() < std::time::Duration::from_secs(60)
+    {
+        r.h.run_steps(1);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(
+        r.h.state().brush_squares_made_for_test(),
+        4,
+        "the first square and its three neighbors are made, not the far column"
+    );
+    assert_eq!(r.h.state().brush_squares_ahead_for_test(), 0);
 }
 
 /// UX-115: with a kept session and a first-run welcome, the welcome shows

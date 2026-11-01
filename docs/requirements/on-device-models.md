@@ -281,8 +281,12 @@ which before choosing.
     selection), then kept for the session, so painting over it again is
     instant. A square takes one to two seconds to make for Denoise (the
     first one also loads the model) and a seventh of a second for the fine
-    drawing; a stroke over new ground waits for the squares under it (the
-    window stops drawing while one is made).
+    drawing. A stroke over new ground waits for the squares under it (the
+    window stops drawing while one is made), so while the brush paints a
+    worker makes the squares around the ones it touches, nearest first,
+    keeping only the newest wish; the status bar says "Preparing Denoise
+    (AI) around the brush…" while it works, and a square the brush reaches
+    first is made at once, as before.
   - **Global effects are made once for the whole picture** as before
     (Colorize reads the whole picture at 256 by 256, the bold drawing at
     512 by 512), in the background, and the dabs wait for it.
