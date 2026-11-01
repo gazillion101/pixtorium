@@ -474,7 +474,10 @@ impl Entry {
                     "search words",
                     "scratch scratches scan print slide negative lines restore",
                 ),
-                "colorize" => nc_("search words", "old photo vintage sepia tint"),
+                "colorize" => nc_(
+                    "search words",
+                    "colorize old photo vintage sepia tint duotone one color",
+                ),
                 "white_balance" => nc_("search words", "warm warmer cool cooler temperature"),
                 "straighten" => nc_("search words", "level horizon tilt"),
                 "lens_distortion" => nc_(
@@ -2781,7 +2784,7 @@ mod tests {
         assert!(
             matches!(
                 first("vintage").as_deref(),
-                Some("Adjust › Look" | "Adjust › Colorize")
+                Some("Adjust › Look" | "Adjust › Monochrome")
             ),
             "{:?}",
             first("vintage")

@@ -572,7 +572,7 @@ issues closed).
   title ("&" read as "and") or one of these words ranks above a match in
   a description. Everyday words find the same commands: brighter, lighter
   and darker (Light, Brightness / contrast), sharper and blurry (Unsharp
-  mask, Smartsharp), vintage and old photo (Look, Colorize), smaller
+  mask, Smartsharp), vintage and old photo (Look, Monochrome), smaller
   (Image › Size…). A title that has every word typed ("black white" for
   Black & white) ranks first. A command whose whole name is what was
   typed ranks above every other match: "Levels" and Enter opens Levels,
@@ -2906,7 +2906,7 @@ issues closed).
   and Levels, Curves and Hue / saturation, then three submenus: **Tone**
   (Brightness / contrast (basic), Auto levels, Equalization, Clarity, Dodge
   and burn, Threshold, Invert), **Color** (Color balance, Color mixer, Selective color,
-  Channel mixer, Color grading, Colorize, Gradient map, Match colors, Color
+  Channel mixer, Color grading, Monochrome, Gradient map, Match colors, Color
   lookup) and **Creative** (Vignette, Film grain, Glow, Halation). An
   adjustment not yet in a group follows at the end. The owner: "adjust
   opens a menu which is too long" (32 rows ran past a short screen); it is
@@ -3071,7 +3071,7 @@ issues closed).
       the processor's own steps (Glow and Halation in linear light, with
       the same three box blurs), so they agree within a level or two.
     - The operations that change each color alone (Brightness / contrast,
-      Curves, Hue / saturation, Colorize, Levels, Light without Highlights and
+      Curves, Hue / saturation, Monochrome, Levels, Light without Highlights and
       Shadows, White balance but not its automatic method, Vibrance, Color
       mixer, Black & white, Color grade, Dodge & burn, Color balance, Channel
       mixer, Selective color, Gradient map, Threshold): the processor runs
@@ -3255,4 +3255,12 @@ issues closed).
   not list the commands (they could not run them). Tested by showing the
   desktop app as the browser shows it (`PIXTORIUM_WEB_VIEW=1`, or a test's
   switch).
+
+- **UX-328 The one-color tint is Monochrome** (owner, 2026-11-01: "Old
+  Colorize should be changed to Monochrome"). Adjust › Monochrome (the
+  operation `colorize`, whose name stays for agents, presets and imported
+  adjustments) tints the picture with one color, a duotone or a sepia print;
+  its description points to Colorize (AI) for natural colors. The search
+  still finds it by "colorize", "sepia", "tint" and "duotone", and a
+  History step is called Monochrome.
 

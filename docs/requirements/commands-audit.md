@@ -40,7 +40,7 @@ preset of the named operation. **Retire**: removed, with its successor.
 | Edit | Undo, Redo, Cut, Copy, Clear (UX-122), Paste, Paste from, Revert area |
 | Select | All, None, Invert, Magic wand options, Refine edge, Subject, Object |
 | Image | Size (`resize`), Crop to selection (`crop`), Rotate (`rotate`), Flip (`flip`), Move (Image › Move: the selection's content), Deformations (`deform`), Rubber (`rubber`), Warp (`warp`), Custom / Random / Pure deformation, Distort, Rotate area, Straighten, Perspective (keystone and corners), Enlarge (AI), Add border (`border`, UX-109) |
-| Adjust | Brightness / contrast (`brightness_contrast`; Photoshop keeps one), Equalize, Curves, Levels, Light, Clarity, White balance, Vibrance / saturation, Hue / saturation, Colorize, Black & white, Invert, Posterize, Match colors, Color grading, Vignette, Look, Auto enhance |
+| Adjust | Brightness / contrast (`brightness_contrast`; Photoshop keeps one), Equalize, Curves, Levels, Light, Clarity, White balance, Vibrance / saturation, Hue / saturation, Monochrome (`colorize`), Black & white, Invert, Posterize, Match colors, Color grading, Vignette, Look, Auto enhance |
 | Enhance | Unsharp mask, Smartsharp, Custom filter, Demoire (scans), Heal spots, Remove object, Red eye removal, Lens blur |
 | Filters | Minimum, Maximum, Contour outlining (`outline`), Emboss, Cleaning background (`clean_background`, for scanned pages: rename "Clean up scan") |
 | Fill | Color, Fluctuated color, Textured color, Gradient (all three), Rainbow, Pattern (tiled, scaled, fitted), Stroke selection (`stroke`, UX-123) |
