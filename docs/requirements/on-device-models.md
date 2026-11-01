@@ -113,8 +113,9 @@ checksum. The web editor does not offer them unless a requirement says so.
     fills it in as Remove object does (LaMa or MI-GAN, **Expand** 0 to 50,
     4 to start, **Model** best or fast), so a caption, a date stamp or a
     watermark goes with what was behind it. With a selection only the text
-    inside it goes ("No text found in the selection." if none); no live
-    preview; the text model is offered first and the filling model after,
+    inside it goes ("No text found in the selection." if none); its panel
+    shows the removal as a live preview, as Remove object's does (seen in
+    the real window: the picture is clean before Apply); the text model is offered first and the filling model after,
     each at its first use (UX-259). On the test photo the three lines go,
     even where a branch crosses them, and the pixels away from them stay
     exactly as they were.
