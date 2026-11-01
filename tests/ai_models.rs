@@ -580,6 +580,41 @@ fn jpeg_artifacts_are_removed() {
     assert_eq!(out.get(10, 10), damaged.get(10, 10), "outside is untouched");
 }
 
+/// OM-17: Remove JPEG artifacts (AI) gives every tiny picture back at its
+/// size, whole or through a selection (the model reads 512-pixel tiles and
+/// the picture is mirrored into them).
+#[test]
+fn jpeg_artifacts_ai_survives_tiny_pictures() {
+    use pixtorium::engine::catalog;
+    if !have(&ai::JPEG) {
+        return;
+    }
+    let op = catalog::find("jpeg_ai").unwrap();
+    let mut p = serde_json::Map::new();
+    p.insert("strength".into(), 100.into());
+    for (w, h) in [
+        (1usize, 1usize),
+        (2, 3),
+        (5, 3),
+        (9, 9),
+        (33, 17),
+        (64, 200),
+    ] {
+        let mut img = Image::new(w, h, [90, 120, 200]);
+        for (i, px) in img.px.iter_mut().enumerate() {
+            px[0] = (i * 37 % 256) as u8;
+        }
+        let out = catalog::run(op, &p, &img, None, &catalog::Images::new())
+            .unwrap_or_else(|e| panic!("{w}x{h}: {e}"));
+        assert_eq!((out.w, out.h), (w, h), "{w}x{h}");
+        let mut sel = Mask::empty(w, h);
+        sel.data[(h / 2) * w + w / 2] = 255;
+        let part = catalog::run(op, &p, &img, Some(&sel), &catalog::Images::new())
+            .unwrap_or_else(|e| panic!("{w}x{h} selected: {e}"));
+        assert_eq!((part.w, part.h), (w, h), "{w}x{h} selected");
+    }
+}
+
 /// BE-1: the sample portraits each have one face, its eyes where they are
 /// (within 3 % of the face's width; measured once and checked by eye), and
 /// Beauty and Reshape face change the face, not the background.
