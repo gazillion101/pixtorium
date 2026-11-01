@@ -216,23 +216,20 @@ pub fn plain(text: &str) -> String {
         .collect()
 }
 
-/// Can the brush paint with `op` (B-3): a pixel operation needing no
-/// other image and no model?
+/// Can the brush paint with `op` (B-3, OM-14): a pixel operation needing no
+/// other image and no spot or point to work at (the model operations that
+/// work on the picture as a whole or around a pixel can: they are made
+/// once, or where the brush goes).
 pub fn paints(op: &Operation) -> bool {
     op.reach == crate::engine::catalog::Reach::Pixels
+        && catalog::here(op)
         && !op
             .params
             .iter()
             .any(|p| matches!(p.kind, crate::engine::catalog::Kind::Image))
         && !matches!(
             op.name,
-            "remove_object"
-                | "remove_text"
-                | "lens_blur"
-                | "heal"
-                | "denoise"
-                | "colorize_ai"
-                | "line_drawing"
+            "remove_object" | "remove_text" | "lens_blur" | "heal"
         )
 }
 

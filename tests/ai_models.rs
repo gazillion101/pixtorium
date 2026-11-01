@@ -1156,3 +1156,58 @@ fn line_drawing_draws_the_portrait() {
     assert_ne!(out.get(300, 300), photo.get(300, 300), "inside is drawn");
     assert_eq!(out.get(10, 10), photo.get(10, 10), "outside is untouched");
 }
+
+/// OM-14: the local effects (Denoise, the fine Line drawing) made for a
+/// square only give what the whole picture's run gives there, up to the
+/// model's own edge effects.
+#[test]
+fn a_local_effect_made_for_a_square_matches_the_whole_picture() {
+    use pixtorium::core::Rect;
+    use pixtorium::engine::catalog;
+    if !have(&ai::DENOISE) || !have(&ai::LINEART) {
+        return;
+    }
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/portrait_1.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let photo = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let square = Rect {
+        x: 256,
+        y: 512,
+        w: 256,
+        h: 256,
+    };
+    for (name, tolerance) in [("denoise", 3.0), ("line_drawing", 12.0)] {
+        let op = catalog::find(name).unwrap();
+        let mut p = serde_json::Map::new();
+        p.insert("strength".into(), 100.into());
+        assert!(catalog::is_local(op, &p), "{name}");
+        let t = std::time::Instant::now();
+        let part = catalog::local_region(op, &p, &photo, square).unwrap();
+        eprintln!("{name}: one square in {:?}", t.elapsed());
+        assert_eq!((part.w, part.h), (256, 256));
+        let whole = catalog::run(op, &p, &photo, None, &catalog::Images::new()).unwrap();
+        let mut diff = 0u64;
+        for y in 0..square.h {
+            for x in 0..square.w {
+                let (a, b) = (part.get(x, y), whole.get(square.x + x, square.y + y));
+                diff += (0..3).map(|c| a[c].abs_diff(b[c]) as u64).sum::<u64>();
+            }
+        }
+        let mean = diff as f64 / (square.w * square.h * 3) as f64;
+        assert!(mean < tolerance, "{name}: mean difference {mean}");
+    }
+    // The bold style and Colorize are global: not made a square at a time.
+    let mut bold = serde_json::Map::new();
+    bold.insert("style".into(), "bold".into());
+    assert!(!catalog::is_local(
+        catalog::find("line_drawing").unwrap(),
+        &bold
+    ));
+    assert!(!catalog::is_local(
+        catalog::find("colorize_ai").unwrap(),
+        &serde_json::Map::new()
+    ));
+}

@@ -1050,6 +1050,42 @@ pub const NOT_ADJUSTMENTS: &[&str] = &[
     "reshape_face",
 ];
 
+/// OM-14: is the effect of `op` (with `params`) made from a small
+/// neighborhood, so that the brush can make it where it paints (Denoise and
+/// the fine Line drawing) instead of for the whole picture?
+pub fn is_local(op: &Operation, params: &Map<String, Value>) -> bool {
+    match op.name {
+        "denoise" => true,
+        "line_drawing" => params.get("style").and_then(Value::as_str) != Some("bold"),
+        _ => false,
+    }
+}
+
+/// OM-14: the effect of a local operation (see [`is_local`]) on `rect` of
+/// `src` only, at full strength of its settings: `rect.w` by `rect.h`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn local_region(
+    op: &Operation,
+    params: &Map<String, Value>,
+    src: &Image,
+    rect: Rect,
+) -> Result<Image, String> {
+    let images = Images::new();
+    let a = Args::new(op, params, &images)?;
+    match op.name {
+        "denoise" => super::develop::denoise_region(src, rect, a.int("strength")? as f32 / 100.0),
+        "line_drawing" => super::develop::line_drawing_region(
+            src,
+            rect,
+            a.choice("style")? == "bold",
+            a.color("ink")?,
+            a.color("paper")?,
+            a.int("strength")? as f32 / 100.0,
+        ),
+        other => Err(format!("{other} is not made a region at a time")),
+    }
+}
+
 pub fn find(name: &str) -> Option<&'static Operation> {
     all().find(|o| o.name == name)
 }

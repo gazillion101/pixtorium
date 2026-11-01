@@ -868,6 +868,18 @@ fn denoise_of(src: &Image, roi: Rect, strength: f32) -> Result<Image, String> {
     if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
         return Ok(src.clone());
     }
+    let part = denoise_region(src, roi, strength)?;
+    let mut out = src.clone();
+    for y in 0..roi.h {
+        out.row_mut(roi.y + y)[roi.x..roi.x + roi.w].copy_from_slice(part.row(y));
+    }
+    Ok(out)
+}
+
+/// OM-14: only `roi`'s pixels, cleaned by the model (with 32 pixels of
+/// context around it) and mixed into `src`'s by `strength`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn denoise_region(src: &Image, roi: Rect, strength: f32) -> Result<Image, String> {
     const CONTEXT: usize = 32;
     let (x0, y0) = (roi.x.saturating_sub(CONTEXT), roi.y.saturating_sub(CONTEXT));
     let around = Rect {
@@ -877,10 +889,13 @@ fn denoise_of(src: &Image, roi: Rect, strength: f32) -> Result<Image, String> {
         h: (roi.y + roi.h + CONTEXT).min(src.h) - y0,
     };
     let clean = crate::ai::denoise(&src.crop(around))?;
-    let mut out = src.clone();
-    for y in roi.y..roi.y + roi.h {
-        for x in roi.x..roi.x + roi.w {
-            let (a, b) = (src.get(x, y), clean.get(x - x0, y - y0));
+    let mut out = Image::new(roi.w, roi.h, [0; 3]);
+    for y in 0..roi.h {
+        for x in 0..roi.w {
+            let (a, b) = (
+                src.get(roi.x + x, roi.y + y),
+                clean.get(roi.x + x - x0, roi.y + y - y0),
+            );
             out.set(
                 x,
                 y,
@@ -940,15 +955,32 @@ fn line_drawing_of(
     if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
         return Ok(src.clone());
     }
-    let lines = crate::ai::lineart::paper(src, bold)?;
-    let drawn = crate::ai::lineart::apply(src, &lines, ink, paper, strength);
+    let drawn = line_drawing_region(src, roi, bold, ink, paper, strength)?;
     let mut out = src.clone();
-    for y in roi.y..roi.y + roi.h {
-        let row = y * src.w;
-        out.px[row + roi.x..row + roi.x + roi.w]
-            .copy_from_slice(&drawn.px[row + roi.x..row + roi.x + roi.w]);
+    for y in 0..roi.h {
+        out.row_mut(roi.y + y)[roi.x..roi.x + roi.w].copy_from_slice(drawn.row(y));
     }
     Ok(out)
+}
+
+/// OM-14: the drawing of `roi` only (`roi.w` by `roi.h`).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn line_drawing_region(
+    src: &Image,
+    roi: Rect,
+    bold: bool,
+    ink: [u8; 3],
+    paper: [u8; 3],
+    strength: f32,
+) -> Result<Image, String> {
+    let lines = crate::ai::lineart::paper_region(src, roi, bold)?;
+    Ok(crate::ai::lineart::apply(
+        &src.crop(roi),
+        &lines,
+        ink,
+        paper,
+        strength,
+    ))
 }
 
 #[cfg(target_arch = "wasm32")]

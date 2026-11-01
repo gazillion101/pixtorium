@@ -4,7 +4,7 @@
 //! it and the drawing stretched back).
 
 use super::{LINEART, err, with_session};
-use crate::core::Image;
+use crate::core::{Image, Rect};
 use ort::value::Tensor;
 
 /// The longest side the fine style reads, in pixels.
@@ -15,10 +15,22 @@ const BOLD_SIDE: usize = 512;
 /// The side of the picture the fine style reads: at most [`FINE_SIDE`] on
 /// the longest side, each a multiple of 8 (the model halves it three times).
 pub fn fine_size(w: usize, h: usize) -> (usize, usize) {
-    let k = (FINE_SIDE as f32 / w.max(h) as f32).min(1.0);
-    let snap = |v: usize| ((v as f32 * k / 8.0).round() as usize * 8).max(64);
-    (snap(w), snap(h))
+    let k = fine_scale(w, h);
+    (scaled(w, k), scaled(h, k))
 }
+
+/// How much the fine style shrinks a picture of `w` by `h`.
+fn fine_scale(w: usize, h: usize) -> f32 {
+    (FINE_SIDE as f32 / w.max(h) as f32).min(1.0)
+}
+
+/// `v` pixels shrunk by `k`, to a multiple of 8 (at least 64).
+fn scaled(v: usize, k: f32) -> usize {
+    ((v as f32 * k / 8.0).round() as usize * 8).max(64)
+}
+
+/// The source pixels around a region the fine style reads with it.
+const CONTEXT: usize = 64;
 
 fn run(model: &'static str, img: &Image) -> Result<Vec<f32>, String> {
     let (w, h) = (img.w, img.h);
@@ -69,29 +81,65 @@ fn resized(plane: &[f32], w: usize, h: usize, w2: usize, h2: usize) -> Vec<f32> 
 /// How much paper shows at each pixel of `img` (1 paper, 0 line), in the
 /// bold style or the fine one.
 pub fn paper(img: &Image, bold: bool) -> Result<Vec<f32>, String> {
+    paper_region(img, img.rect(), bold)
+}
+
+/// [`paper`] for the pixels of `roi` only (row by row, `roi.w` by `roi.h`).
+/// The fine style reads the region with [`CONTEXT`] pixels around it, at the
+/// scale the whole picture is drawn at, so its lines are as heavy as the
+/// whole picture's; the bold style reads the whole picture at 512 by 512
+/// (it cannot do less) and gives the region of that.
+pub fn paper_region(img: &Image, roi: Rect, bold: bool) -> Result<Vec<f32>, String> {
     let (w, h) = (img.w, img.h);
-    if w == 0 || h == 0 {
+    if w == 0 || h == 0 || roi.w == 0 || roi.h == 0 {
         return Err("the picture is empty".into());
     }
+    let cut = |plane: &[f32], pw: usize, at: Rect| -> Vec<f32> {
+        let mut out = Vec::with_capacity(at.w * at.h);
+        for y in at.y..at.y + at.h {
+            out.extend_from_slice(&plane[y * pw + at.x..y * pw + at.x + at.w]);
+        }
+        out
+    };
     if bold {
         let small = crate::ops::transform::resize(img, BOLD_SIDE, BOLD_SIDE);
         let out = run("informative-drawings-contour-512.onnx", &small)?;
         // The 512-pixel drawing is enlarged smoothly, which softens its
         // heavy contours: a steep curve through the middle makes them
         // crisp again.
-        return Ok(resized(&out, BOLD_SIDE, BOLD_SIDE, w, h)
+        let plane: Vec<f32> = resized(&out, BOLD_SIDE, BOLD_SIDE, w, h)
             .into_iter()
             .map(crisp)
-            .collect());
+            .collect();
+        return Ok(cut(&plane, w, roi));
     }
-    let (ww, hh) = fine_size(w, h);
-    let small = if (ww, hh) == (w, h) {
-        img.clone()
+    let k = fine_scale(w, h);
+    let (x0, y0) = (roi.x.saturating_sub(CONTEXT), roi.y.saturating_sub(CONTEXT));
+    let around = Rect {
+        x: x0,
+        y: y0,
+        w: (roi.x + roi.w + CONTEXT).min(w) - x0,
+        h: (roi.y + roi.h + CONTEXT).min(h) - y0,
+    };
+    let (ww, hh) = (scaled(around.w, k), scaled(around.h, k));
+    let part = img.crop(around);
+    let small = if (ww, hh) == (part.w, part.h) {
+        part
     } else {
-        crate::ops::transform::resize(img, ww, hh)
+        crate::ops::transform::resize(&part, ww, hh)
     };
     let out = run("informative-drawings-fine.onnx", &small)?;
-    Ok(resized(&out, ww, hh, w, h))
+    let plane = resized(&out, ww, hh, around.w, around.h);
+    Ok(cut(
+        &plane,
+        around.w,
+        Rect {
+            x: roi.x - x0,
+            y: roi.y - y0,
+            w: roi.w,
+            h: roi.h,
+        },
+    ))
 }
 
 /// The drawing: each pixel between `ink` (a line) and `paper_color` (none)

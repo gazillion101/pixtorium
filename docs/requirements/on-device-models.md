@@ -224,6 +224,19 @@ which before choosing.
   or after a classic was applied and the person said it was not enough; the
   AI one only where its model is on this computer, else the classic one,
   with a line offering the download (AS-100).
+- **OM-8a The parity rule** (owner, 2026-11-01: "if the neural operation
+  works not slower than the classic one, there is no point in presenting
+  the classic one"). A classic command stays in the menus while its AI twin
+  is slower, needs a download, has no live preview or can't paint. When an
+  AI command is as fast and as good (measured on the same pictures, see the
+  table below) the classic one leaves the menus and search for a **Legacy**
+  submenu of its menu, still reachable, still the name `apply` and macros
+  use. Measured 2026-11-01 on a 1.7 megapixel portrait: Reduce noise 0.21
+  s, Reduce color noise 0.24 s, Unsharp mask 0.17 s, against Denoise (AI)
+  17.5 s (80 times slower), Enlarge 2 times 47 s against a plain resize
+  that is instant, so no pair is near parity yet; a model that did the
+  job in a fraction of a second on the CPU, or a GPU provider (#305), is
+  what would move one.
 - **OM-12 History and Undo are the same.** Each is one step with its own
   name ("Reduce noise", "Denoise (AI)"); trying the other method after
   Apply is Undo then the other, and the panel's Before/After works for
@@ -248,3 +261,34 @@ which before choosing.
   no live preview, not an adjustment layer. The web editor does not offer
   it. The authors do not publish their training data's terms; the
   pictures are photographs and the drawings an artist's (ML-5).
+
+## Painting with the effects
+
+- **OM-14 The brush paints with the model effects too** (owner,
+  2026-11-01: orthogonality, any effect under the brush; "computing only a
+  small area on each application does speed up the operation").
+  **Denoise (AI)**, **Colorize (AI)** and **Line drawing (AI)** leave the
+  list of operations the brush cannot paint with; Remove object, Remove
+  text, Lens blur and Heal stay out (they work on a selected spot or a
+  clicked point, not on a stroke). Choosing one as the brush's effect asks
+  for its model first (UX-259). The effect is made the way the brush
+  already makes any effect, once per picture version and per effect, and
+  the dabs reveal it, with two differences:
+  - **Local effects are made where the brush goes.** Denoise and the fine
+    Line drawing work on a small neighborhood, so the picture is cut into
+    256-pixel squares and a square is made the first time a dab touches it
+    (with the 32 pixels of context around it the operation uses on a
+    selection), then kept for the session, so painting over it again is
+    instant. A square takes one to two seconds to make for Denoise (the
+    first one also loads the model) and a seventh of a second for the fine
+    drawing; a stroke over new ground waits for the squares under it (the
+    window stops drawing while one is made).
+  - **Global effects are made once for the whole picture** as before
+    (Colorize reads the whole picture at 256 by 256, the bold drawing at
+    512 by 512), in the background, and the dabs wait for it.
+  The result is what the operation gives at 100 %, blended onto the picture
+  by the brush's mode (UX-176) as every effect. Through a selection
+  or the brush alike, the local effects compute only the area asked for
+  (and its context): Denoise did for a selection already, and the fine Line
+  drawing now does too, at the scale the whole picture would have been
+  drawn at, so its lines are the same weight whatever the selection.

@@ -430,6 +430,10 @@ struct BrushSession {
     backup: Image,
     processed: Option<Image>,
     preparing: Option<Receiver<Image>>,
+    /// OM-14: an effect made where the brush goes, a square at a time
+    /// (`processed` starts as the picture and a square becomes the effect
+    /// the first time a dab touches it).
+    lazy: Option<LazySquares>,
     stroke: Option<sel::Stroke>,
     last: Option<egui::Pos2>,
     /// The pressure at `last` (UX-274).
@@ -439,6 +443,73 @@ struct BrushSession {
     clone_offset: Option<(i64, i64)>,
     /// The layer painted on is fully opaque (no coverage to lay down).
     opaque: bool,
+}
+
+/// OM-14: the squares of a picture, made when a dab first reaches them.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+struct LazySquares {
+    op: &'static Operation,
+    params: serde_json::Map<String, serde_json::Value>,
+    cols: usize,
+    done: Vec<bool>,
+}
+
+/// The side of a square of a locally made effect, in pixels.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+const SQUARE: usize = 256;
+
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+impl LazySquares {
+    fn new(
+        op: &'static Operation,
+        params: serde_json::Map<String, serde_json::Value>,
+        w: usize,
+        h: usize,
+    ) -> Self {
+        let (cols, rows) = (w.div_ceil(SQUARE), h.div_ceil(SQUARE));
+        LazySquares {
+            op,
+            params,
+            cols,
+            done: vec![false; cols * rows],
+        }
+    }
+
+    /// Makes the squares `r` touches that are not made yet, from `backup`,
+    /// blended by `mode` into `processed`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn fill(
+        &mut self,
+        r: crate::core::Rect,
+        backup: &Image,
+        processed: &mut Image,
+        mode: crate::engine::blend::BlendMode,
+    ) -> Result<(), String> {
+        if r.w == 0 || r.h == 0 {
+            return Ok(());
+        }
+        for ty in r.y / SQUARE..=(r.y + r.h - 1) / SQUARE {
+            for tx in r.x / SQUARE..=(r.x + r.w - 1) / SQUARE {
+                if self.done[ty * self.cols + tx] {
+                    continue;
+                }
+                let sq = crate::core::Rect {
+                    x: tx * SQUARE,
+                    y: ty * SQUARE,
+                    w: SQUARE.min(backup.w - tx * SQUARE),
+                    h: SQUARE.min(backup.h - ty * SQUARE),
+                };
+                let made = catalog::local_region(self.op, &self.params, backup, sq)?;
+                let blended =
+                    crate::engine::blend::Mix { mode, opacity: 100 }.apply(&backup.crop(sq), made);
+                for y in 0..sq.h {
+                    processed.row_mut(sq.y + y)[sq.x..sq.x + sq.w].copy_from_slice(blended.row(y));
+                }
+                self.done[ty * self.cols + tx] = true;
+            }
+        }
+        Ok(())
+    }
 }
 
 struct Placing {
@@ -3686,6 +3757,28 @@ impl App {
         let backup = d.img.clone();
         let fx = &self.brush_effect;
         if let Some((op, p)) = self.brush_op.clone() {
+            // OM-14: an effect made from a small neighborhood is made
+            // where the brush goes, a square at a time.
+            #[cfg(not(target_arch = "wasm32"))]
+            if catalog::is_local(op, &p) {
+                self.brush = Some(BrushSession {
+                    doc: d.id,
+                    version: d.version,
+                    effect: self.effect_gen,
+                    processed: Some(backup.clone()),
+                    lazy: Some(LazySquares::new(op, p, backup.w, backup.h)),
+                    backup,
+                    preparing: None,
+                    stroke: None,
+                    last: None,
+                    last_pressure: 1.0,
+                    erase: false,
+                    clone_ref: None,
+                    clone_offset: None,
+                    opaque: true,
+                });
+                return;
+            }
             // A catalog operation: computed once, for the whole picture;
             // W-24: away from the page.
             let src = backup.clone();
@@ -3718,6 +3811,7 @@ impl App {
                 backup,
                 processed: None,
                 preparing,
+                lazy: None,
                 stroke: None,
                 last: None,
                 last_pressure: 1.0,
@@ -3772,6 +3866,7 @@ impl App {
             backup,
             processed: None,
             preparing,
+            lazy: None,
             stroke: None,
             last: None,
             last_pressure: 1.0,
@@ -3939,6 +4034,8 @@ impl App {
         } else {
             s.last_pressure
         };
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut brush_error: Option<String> = None;
         for i in 1..=n {
             let c = if s.last.is_none() {
                 p
@@ -4017,7 +4114,15 @@ impl App {
                         }
                     }
                     img
-                } else if let Some(pre) = &s.processed {
+                } else if let Some(pre) = &mut s.processed {
+                    // OM-14: the squares under this dab, made now if the
+                    // brush has not been here.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if let Some(lazy) = &mut s.lazy
+                        && let Err(e) = lazy.fill(r, &s.backup, pre, self.tools.brush_mode)
+                    {
+                        brush_error = Some(e);
+                    }
                     pre.crop(r)
                 } else {
                     let full = Mask::full(r.w, r.h);
@@ -4102,6 +4207,9 @@ impl App {
         }
         s.last = Some(p);
         s.last_pressure = pressure;
+        if let Some(e) = brush_error {
+            self.message = Some(shown(&e));
+        }
     }
 
     /// Keep the open dialog's live preview up to date (computed off the UI
@@ -4470,6 +4578,17 @@ impl App {
             self.brush_recent.retain(|(o, _)| o.name != op.name);
             self.brush_recent.insert(0, (op, params.clone()));
             self.brush_recent.truncate(5);
+        }
+        // OM-14: a model effect asks for its model first (UX-259).
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(spec) = ai_ui::model_for(op.name, &params) {
+            let again = params.clone();
+            let then = ai_ui::AfterDownload::Run(Box::new(move |app: &mut App| {
+                app.set_brush_op(op, again)
+            }));
+            if !self.have_model(spec, Some(then)) {
+                return;
+            }
         }
         self.brush_op = Some((op, params));
         self.effect_gen += 1;
@@ -8479,6 +8598,15 @@ impl App {
             gallery: self.gallery.progress(),
             looks: self.looks.progress(),
         }
+    }
+
+    /// How many squares of a locally made brush effect (OM-14) are made.
+    #[doc(hidden)]
+    pub fn brush_squares_made_for_test(&self) -> usize {
+        self.brush
+            .as_ref()
+            .and_then(|b| b.lazy.as_ref())
+            .map_or(0, |l| l.done.iter().filter(|d| **d).count())
     }
 
     /// Opens an operation's panel by name, as an agent's show_panel does,
