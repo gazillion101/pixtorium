@@ -8965,6 +8965,15 @@ impl eframe::App for App {
         }
         self.ensure_brush();
         self.poll_brush(&ctx);
+        // W-24: a large message to or from a worker is copied a part per
+        // frame.
+        #[cfg(target_arch = "wasm32")]
+        {
+            worker::pump();
+            if worker::copying() {
+                ctx.request_repaint();
+            }
+        }
         self.shortcuts(&ctx);
         self.update_preview(&ctx);
 

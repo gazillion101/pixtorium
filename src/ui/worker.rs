@@ -26,7 +26,35 @@ struct Worker {
     waiting: HashMap<u32, Done>,
 }
 
+/// A task being copied into its message a part of a frame at a time (W-24):
+/// copying a 24-megapixel picture into the message in one go keeps the page
+/// from drawing for about 90 ms, so it is done in parts of [`PART`] bytes.
+struct Outgoing {
+    id: u32,
+    lane: Lane,
+    ctx: egui::Context,
+    input: Input,
+    done: Done,
+    arr: js_sys::Uint8Array,
+    at: usize,
+}
+
+/// A result being copied out of its message the same way.
+struct Incoming {
+    lane: Lane,
+    id: u32,
+    arr: js_sys::Uint8Array,
+    bytes: Vec<u8>,
+    at: usize,
+}
+
+/// Bytes copied between the page and a worker in one frame; a message of
+/// no more than this is copied at once.
+const PART: usize = 4 << 20;
+
 thread_local! {
+    static OUTGOING: RefCell<std::collections::VecDeque<Outgoing>> = const { RefCell::new(std::collections::VecDeque::new()) };
+    static INCOMING: RefCell<std::collections::VecDeque<Incoming>> = const { RefCell::new(std::collections::VecDeque::new()) };
     static WORKERS: RefCell<HashMap<Lane, Worker>> = RefCell::new(HashMap::new());
     static NEXT: std::cell::Cell<u32> = const { std::cell::Cell::new(1) };
     /// No worker could be started here (then tasks run on the page).
@@ -46,7 +74,36 @@ pub fn submit(input: Input, lane: Lane, ctx: &egui::Context, done: Done) {
         n.set(v.wrapping_add(1).max(1));
         v
     });
-    let bytes = to_js(&input);
+    let (total, ..) = work::encode_input_pieces(&input);
+    if total <= PART {
+        let bytes = to_js(&input, 0, total);
+        return send(input, lane, ctx, id, done, bytes);
+    }
+    // A large picture: copied a part per frame, behind what is queued.
+    let arr = js_sys::Uint8Array::new_with_length(total as u32);
+    OUTGOING.with(|o| {
+        o.borrow_mut().push_back(Outgoing {
+            id,
+            lane,
+            ctx: ctx.clone(),
+            input,
+            done,
+            arr,
+            at: 0,
+        })
+    });
+    ctx.request_repaint();
+}
+
+/// Hands the finished message to the lane's worker.
+fn send(
+    input: Input,
+    lane: Lane,
+    ctx: &egui::Context,
+    id: u32,
+    done: Done,
+    bytes: js_sys::Uint8Array,
+) {
     let refused = WORKERS.with(|w| {
         let mut w = w.borrow_mut();
         // A newer preview: the unfinished one is not wanted any more (its
@@ -79,6 +136,88 @@ pub fn submit(input: Input, lane: Lane, ctx: &egui::Context, done: Done) {
     }
 }
 
+/// Called every frame: copies the next part of a large message in or out.
+pub fn pump() {
+    let next = OUTGOING.with(|o| o.borrow_mut().pop_front());
+    if let Some(mut out) = next {
+        let (total, ..) = work::encode_input_pieces(&out.input);
+        let end = (out.at + PART).min(total);
+        copy_in(&out.input, &out.arr, out.at, end);
+        out.at = end;
+        if end < total {
+            OUTGOING.with(|o| o.borrow_mut().push_front(out));
+            return;
+        }
+        let Outgoing {
+            id,
+            lane,
+            ctx,
+            input,
+            done,
+            arr,
+            ..
+        } = out;
+        send(input, lane, &ctx, id, done, arr);
+        return;
+    }
+    let next = INCOMING.with(|o| o.borrow_mut().pop_front());
+    if let Some(mut inc) = next {
+        let end = (inc.at + PART).min(inc.bytes.len());
+        inc.arr
+            .subarray(inc.at as u32, end as u32)
+            .copy_to(&mut inc.bytes[inc.at..end]);
+        inc.at = end;
+        if end < inc.bytes.len() {
+            INCOMING.with(|o| o.borrow_mut().push_front(inc));
+            return;
+        }
+        finish(inc.lane, inc.id, &inc.bytes);
+    }
+}
+
+/// Is a large message still being copied?
+pub fn copying() -> bool {
+    OUTGOING.with(|o| !o.borrow().is_empty()) || INCOMING.with(|o| !o.borrow().is_empty())
+}
+
+/// A result arrived: its bytes are copied out a part per frame when large.
+fn arrived(lane: Lane, id: u32, arr: js_sys::Uint8Array, ctx: &egui::Context) {
+    let n = arr.length() as usize;
+    if n <= PART {
+        return finish(lane, id, &arr.to_vec());
+    }
+    INCOMING.with(|o| {
+        o.borrow_mut().push_back(Incoming {
+            lane,
+            id,
+            arr,
+            bytes: vec![0u8; n],
+            at: 0,
+        })
+    });
+    ctx.request_repaint();
+}
+
+/// Gives a result to whoever waits for it.
+fn finish(lane: Lane, id: u32, bytes: &[u8]) {
+    let done = WORKERS.with(|w| {
+        let mut w = w.borrow_mut();
+        let done = w.get_mut(&lane).and_then(|x| x.waiting.remove(&id));
+        // The session's worker gives its memory back when it is
+        // done (a worker's memory, like the page's, never shrinks).
+        if lane == Lane::Keep
+            && w.get(&lane).is_some_and(|x| x.waiting.is_empty())
+            && let Some(x) = w.remove(&lane)
+        {
+            x.js.terminate();
+        }
+        done
+    });
+    if let Some(done) = done {
+        done(work::decode_output(bytes));
+    }
+}
+
 /// Starts the worker; None where the browser cannot.
 fn start(lane: Lane, ctx: &egui::Context) -> Option<Worker> {
     let js = web_sys::Worker::new(LOADER).ok()?;
@@ -99,23 +238,7 @@ fn start(lane: Lane, ctx: &egui::Context) -> Option<Worker> {
             }
             let msg = js_sys::Array::from(&data);
             let id = msg.get(0).as_f64().unwrap_or(0.0) as u32;
-            let bytes = js_sys::Uint8Array::new(&msg.get(1)).to_vec();
-            let done = WORKERS.with(|w| {
-                let mut w = w.borrow_mut();
-                let done = w.get_mut(&lane).and_then(|x| x.waiting.remove(&id));
-                // The session's worker gives its memory back when it is
-                // done (a worker's memory, like the page's, never shrinks).
-                if lane == Lane::Keep
-                    && w.get(&lane).is_some_and(|x| x.waiting.is_empty())
-                    && let Some(x) = w.remove(&lane)
-                {
-                    x.js.terminate();
-                }
-                done
-            });
-            if let Some(done) = done {
-                done(work::decode_output(&bytes));
-            }
+            arrived(lane, id, js_sys::Uint8Array::new(&msg.get(1)), &ctx_msg);
             ctx_msg.request_repaint();
         });
     js.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
@@ -159,21 +282,21 @@ fn start(lane: Lane, ctx: &egui::Context) -> Option<Worker> {
 
 /// The task's bytes, written straight into a JS array (one copy of the
 /// pictures, W-24).
-fn to_js(input: &Input) -> js_sys::Uint8Array {
-    let (total, small, blobs) = work::encode_input_pieces(input);
+fn to_js(input: &Input, from: usize, to: usize) -> js_sys::Uint8Array {
+    let (total, ..) = work::encode_input_pieces(input);
     let arr = js_sys::Uint8Array::new_with_length(total as u32);
-    let mut at = 0u32;
-    let mut put = |b: &[u8]| {
-        let end = at + b.len() as u32;
-        arr.subarray(at, end).copy_from(b);
-        at = end;
-    };
-    put(&small[0]);
-    for (n, b) in small[1..].iter().zip(&blobs) {
-        put(n);
-        put(b);
-    }
+    copy_in(input, &arr, from, to);
     arr
+}
+
+/// Writes bytes `from..to` of the task's message into `arr`.
+fn copy_in(input: &Input, arr: &js_sys::Uint8Array, from: usize, to: usize) {
+    let (_, small, blobs) = work::encode_input_pieces(input);
+    let pieces = work::input_message_pieces(&small, &blobs);
+    for (at, bytes) in work::window(&pieces, from, to) {
+        arr.subarray(at as u32, (at + bytes.len()) as u32)
+            .copy_from(bytes);
+    }
 }
 
 fn post(js: &web_sys::Worker, id: u32, arr: &js_sys::Uint8Array) {

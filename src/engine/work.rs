@@ -585,6 +585,32 @@ pub fn encode_input_pieces(input: &Input) -> (usize, Vec<Vec<u8>>, Vec<&[u8]>) {
     (total, small, blobs)
 }
 
+/// The pieces of [`encode_input`]'s bytes in order (the small ones and the
+/// pictures), for copying them a part at a time (W-24).
+pub fn input_message_pieces<'a>(small: &'a [Vec<u8>], blobs: &[&'a [u8]]) -> Vec<&'a [u8]> {
+    let mut pieces: Vec<&[u8]> = vec![&small[0]];
+    for (n, b) in small[1..].iter().zip(blobs) {
+        pieces.push(n);
+        pieces.push(b);
+    }
+    pieces
+}
+
+/// The parts of `pieces` (one message, end to end) that fall in bytes
+/// `from..to` of it, each with where it goes in the message.
+pub fn window<'a>(pieces: &[&'a [u8]], from: usize, to: usize) -> Vec<(usize, &'a [u8])> {
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    for b in pieces {
+        let (lo, hi) = (at.max(from), (at + b.len()).min(to));
+        if lo < hi {
+            out.push((lo, &b[lo - at..hi - at]));
+        }
+        at += b.len();
+    }
+    out
+}
+
 fn input_parts(input: &Input) -> (Value, Vec<&[u8]>) {
     let size = |w: usize, h: usize| json!([w, h]);
     let mut blobs: Vec<&[u8]> = vec![image_bytes(&input.img)];
@@ -872,6 +898,40 @@ mod tests {
             *p = [(i * 7) as u8, (i * 3) as u8, (i / 5) as u8];
         }
         img
+    }
+
+    /// W-24: a message copied a part at a time is the message.
+    #[test]
+    fn a_message_copied_in_parts_is_whole() {
+        let input = Input {
+            task: Task::Op {
+                op: "invert".into(),
+                params: Default::default(),
+                mix: Mix::default(),
+                proxy: None,
+            },
+            img: picture(40, 30),
+            alpha: Some(Mask::full(40, 30)),
+            sel: None,
+            images: Images::new(),
+            stack: None,
+        };
+        let whole = encode_input(&input);
+        let (total, small, blobs) = encode_input_pieces(&input);
+        assert_eq!(total, whole.len());
+        let pieces = input_message_pieces(&small, &blobs);
+        for part in [1usize, 7, 64, 1000, total, total + 5] {
+            let mut copy = vec![0u8; total];
+            let mut at = 0;
+            while at < total {
+                let end = (at + part).min(total);
+                for (to, bytes) in window(&pieces, at, end) {
+                    copy[to..to + bytes.len()].copy_from_slice(bytes);
+                }
+                at = end;
+            }
+            assert_eq!(copy, whole, "parts of {part} bytes");
+        }
     }
 
     /// W-24: a task survives the trip to the worker and back, and running

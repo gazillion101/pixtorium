@@ -428,7 +428,10 @@ Japanese.
   the picture and the layers it replaces are moved into Undo, never
   copied on the page (two copies of a 24-megapixel picture paused the
   page for 120–750 ms; the longest pause is now under 70 ms on a quiet
-  machine, issue #477).
+  machine, issue #477). A picture going to a worker, and a result coming
+  back, is copied in parts of 4 MB, one part per frame (copying 72 MB in
+  one go kept the page from drawing for 90 ms and then again for 50 ms;
+  #552): a message of no more than 4 MB is copied at once.
 
   Each worker is started with one object, as wasm-bindgen asks (started
   with the path alone it warned "using deprecated parameters for the
