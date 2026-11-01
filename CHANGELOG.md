@@ -3,6 +3,18 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.6.0 — 2026-11-01
+
+- On-device AI, with nothing uploaded: Select › By words (type what to select), Select › Person (hair, skin, clothes and more), Select › All text, Remove text, Image › Scan document, Filters › Face & skin (Beauty and Reshape face), Filters › Restore › Colorize (AI), Effects › Paper art › Line drawing (AI), Filters › Noise & artifacts › Remove JPEG artifacts (AI), and Enlarge (AI) that draws sharper detail at 2 times. Each model downloads the first time you use it; pixtorium.com/licenses lists them all with their licenses.
+- The AI effects behave like every other effect: a live preview with Hold to compare and Split, and the Brush paints with Denoise (AI), Colorize (AI) and Line drawing (AI), with a spinner while it makes the next part of the picture. Pictures never leave your computer.
+- An assistant that runs on your computer, with no Ollama and no key: a built-in model (a 3 GB download the first time) sees your picture, calls the editor's tools and uses the finding models to select by words.
+- HDR photos: Ultra HDR and Apple and Adobe gain-map JPEGs open with their HDR light (Image › Mode › 32 Bits/Channel), Light and other adjustments work above white, View › HDR view shows it on an ordinary screen, HDR screens show it bright (macOS, and browsers with WebGPU), and saving as JPEG keeps it as an Ultra HDR file. File › Open a sample has Shanghai at night in HDR.
+- Wide-gamut photos (Display P3, Adobe RGB) keep their colors and profile.
+- Faster: Gaussian blur, Smart sharpen, Relief, the channel adjustments, Crystallize, Hand drawing, Dust cleaner and many other effects use every core of your computer, and Grain is about four times faster.
+- New effects: Vitrage (a stained-glass window), Hand drawing as a colored-pencil drawing, Engrave, Vectorize (the picture traced into flat-color shapes with smooth outlines; also in the browser), and Edit › Fill › Nature (Mountains, Water, Grass, Forest, Landscape, Sand dunes). The Clone stamp is a tool of its own (S).
+- In the browser, what only the desktop app does is listed in the menus and the search, marked Desktop; choosing it opens a window that says what the desktop app adds and links the download.
+- The page keeps drawing while an operation on a very large picture is handed to its worker, and the Remove JPEG artifacts, Denoise and Colorize panels show their effect as soon as they open.
+
 ## 0.5.6 — 2026-10-30
 
 - This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
