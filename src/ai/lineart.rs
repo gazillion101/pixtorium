@@ -43,6 +43,13 @@ fn run(model: &'static str, img: &Image) -> Result<Vec<f32>, String> {
     Ok(out)
 }
 
+/// Steepens the middle of the range: 0.3 and below is ink, 0.7 and above is
+/// paper, smooth between.
+fn crisp(v: f32) -> f32 {
+    let t = ((v - 0.3) / 0.4).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
 /// A gray plane (0 to 1) of `w` by `h` as `w2` by `h2`.
 fn resized(plane: &[f32], w: usize, h: usize, w2: usize, h2: usize) -> Vec<f32> {
     if (w, h) == (w2, h2) {
@@ -69,7 +76,13 @@ pub fn paper(img: &Image, bold: bool) -> Result<Vec<f32>, String> {
     if bold {
         let small = crate::ops::transform::resize(img, BOLD_SIDE, BOLD_SIDE);
         let out = run("informative-drawings-contour-512.onnx", &small)?;
-        return Ok(resized(&out, BOLD_SIDE, BOLD_SIDE, w, h));
+        // The 512-pixel drawing is enlarged smoothly, which softens its
+        // heavy contours: a steep curve through the middle makes them
+        // crisp again.
+        return Ok(resized(&out, BOLD_SIDE, BOLD_SIDE, w, h)
+            .into_iter()
+            .map(crisp)
+            .collect());
     }
     let (ww, hh) = fine_size(w, h);
     let small = if (ww, hh) == (w, h) {
@@ -123,6 +136,16 @@ mod tests {
         }
         assert_eq!(fine_size(1024, 768), (1024, 768));
         assert_eq!(fine_size(6000, 4000), (1024, 680));
+    }
+
+    #[test]
+    fn crisp_keeps_the_ends_and_steepens_the_middle() {
+        assert_eq!(crisp(0.0), 0.0);
+        assert_eq!(crisp(1.0), 1.0);
+        assert_eq!(crisp(0.3), 0.0);
+        assert_eq!(crisp(0.7), 1.0);
+        assert!((crisp(0.5) - 0.5).abs() < 1e-6);
+        assert!(crisp(0.4) < 0.4 && crisp(0.6) > 0.6);
     }
 
     #[test]

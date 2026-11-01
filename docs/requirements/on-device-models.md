@@ -233,7 +233,7 @@ which before choosing.
   Chan et al., MIT) in two styles: **Fine** (thin, many lines; the model
   reads any size) and **Bold** (few, heavy contours; the model reads 512
   by 512 pixels, so the picture is squeezed to a square for it and the
-  drawing stretched back). **Ink** and **Paper** are colors (black and
+  drawing stretched back, its edges steepened so the heavy contours stay crisp). **Ink** and **Paper** are colors (black and
   white to start) the drawing is made in, and **Strength** mixes it with
   the picture (100 % is the drawing alone). The picture goes in at most
   1024 pixels on its longest side, so a large photo's lines are enlarged
