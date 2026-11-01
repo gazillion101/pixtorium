@@ -653,9 +653,9 @@ never looking at what it had done:
   is the person's. Where the memory cannot be read nothing is said. The
   threshold (12 GB) is ours: the model's weights and context take about 4 GB and the
   rest of the editor a few more, and an 8 GB laptop swaps. The release
-  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=36` (the
-  floor is the best full run of the 21 cases of AS-71 and AS-99, 36 of 42,
-  by the built-in model of AS-103) on a
+  checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=37` (the
+  floor is the best full run of the 21 cases of AS-71 and AS-99, 37 of 42,
+  by the built-in model of AS-103 after AS-105) on a
   machine whose window is not throttled, and the script exits non-zero
   below the floor, so a prompt change that lost ground does not ship.
 
@@ -902,3 +902,10 @@ choice of model turns them off, and none needs them.
   background, which is select subject and add_mask and nothing else (the
   model went on to remove_object after the mask in one try of one, and in
   one of three after the change).
+  Measured again on 2026-10-31 after AS-105 (two runs of all 21 cases, the
+  built-in model started by the app itself): 37 of 42. What it still gets
+  wrong: "sharpen it" and "rotate it a quarter turn" in one try each (an
+  adjustment layer, and `layer transform` where `apply rotate` was meant),
+  "make the colors pop" and "straighten the horizon" in one try each, and
+  "remove the background" in one (it removes the object after the mask).
+
