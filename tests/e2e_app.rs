@@ -6818,6 +6818,44 @@ fn export_offers_svg_as_triangles() {
     }
 }
 
+/// UX-325: Effects › Mosaic & tiles › Vectorize applies, and File › Export
+/// offers SVG as traced shapes, saying what it is and how large it is.
+#[test]
+fn vectorize_applies_and_export_offers_traced_shapes() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    menu(&mut r, "Effects", &["Mosaic & tiles", "Vectorize"]);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Vectorize")
+    );
+    for slider in ["Detail", "Smoothness"] {
+        assert!(
+            r.h.query_all_by_label_contains(slider).count() > 0,
+            "{slider}"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Vectorize".to_string()]);
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r.h.run_steps(3);
+    r.h.get_by_label("SVG, as traced shapes").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Vectors: the picture traced into shapes")
+            .is_some()
+    );
+    let t = Instant::now();
+    while r.h.query_by_label_contains("about ").is_none() {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(t.elapsed() < Duration::from_secs(20), "no file size");
+    }
+}
+
 #[test]
 fn split_view_shows_before_and_after_with_a_divider_to_drag() {
     // docs/requirements/usability.md UX-61.

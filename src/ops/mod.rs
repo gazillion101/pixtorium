@@ -26,5 +26,6 @@ pub mod shapes;
 pub mod transform;
 pub mod triangulate;
 pub mod tune;
+pub mod vectorize;
 pub mod vitrage;
 pub mod watercolor;

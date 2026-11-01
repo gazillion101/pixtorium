@@ -3208,3 +3208,23 @@ issues closed).
   ordinary canvas, as WebGL (`?webgl`) always does. Windows (scRGB) and
   Linux are later: their surfaces need linear values or are not offered by
   the drawing library yet.
+- **UX-325 Vectorize, and SVG as traced shapes (#536).** Effects › Mosaic
+  & tiles › Vectorize (next to Triangulate) traces the picture into shapes
+  of flat color whose outlines are smooth curves, as a vector drawing is
+  made (visioncortex's color clustering and curve fitting, MIT or
+  Apache-2.0, the library of vtracer; no model, so the web editor has it
+  too), and draws them back onto the picture so the look is seen before
+  export. **Detail** (1 to 100, 60): how small a shape and how small a step
+  of color is kept (100: shapes of 3 × 3 pixels, steps of 12 levels; 1:
+  12 × 12 and 48). **Smoothness** (0 to 100, 70): how round the outlines
+  are (0 keeps every corner). Colors are told apart to the last level (with
+  fewer levels a warm portrait merged into one tan shape). A picture larger
+  than 1000 pixels on its long side is traced from a copy of that size and
+  the shapes are scaled up, so a picture takes about 2 seconds on a laptop
+  (1.7 megapixels traced whole took 12 to 16). A selection is drawn alone.
+  File › Export offers "SVG, as traced shapes" before "SVG, as triangles"
+  (UX-236), with a line saying what it is; a file named .svg (an agent's
+  `save_image`, a typed name) is written as traced shapes, the triangles
+  only when chosen. The SVG has the picture's size and a view box of the
+  traced copy's, one path per shape with holes, coordinates to two
+  decimals; it is written only, not read.

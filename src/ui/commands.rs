@@ -482,6 +482,7 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Op("mosaic_3d"),
                 Op("crystallize"),
                 Op("triangulate"),
+                Op("vectorize"),
                 c(n_("Scatter…"), Scatter),
                 Op("buttonize"),
             ],

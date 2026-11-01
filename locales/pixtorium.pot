@@ -637,67 +637,67 @@ msgstr ""
 msgid "Pass through"
 msgstr ""
 
-#: src/engine/catalog.rs:1229
+#: src/engine/catalog.rs:1253
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr ""
 
-#: src/engine/catalog.rs:1796
+#: src/engine/catalog.rs:1830
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr ""
 
-#: src/engine/catalog.rs:2125
+#: src/engine/catalog.rs:2159
 msgid "resize: give width, height or both"
 msgstr ""
 
-#: src/engine/catalog.rs:2141
+#: src/engine/catalog.rs:2175
 msgid "resize: {w}x{h} is too large"
 msgstr ""
 
-#: src/engine/catalog.rs:2161
+#: src/engine/catalog.rs:2195
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr ""
 
-#: src/engine/catalog.rs:2168
+#: src/engine/catalog.rs:2202
 msgid "canvas_size: {w}x{h} is too large"
 msgstr ""
 
-#: src/engine/catalog.rs:2219
+#: src/engine/catalog.rs:2253
 msgid "border: {w}x{h} is too large"
 msgstr ""
 
-#: src/engine/catalog.rs:2234
+#: src/engine/catalog.rs:2268
 msgid "rotate: the result would be too large"
 msgstr ""
 
-#: src/engine/catalog.rs:2266
+#: src/engine/catalog.rs:2300
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr ""
 
-#: src/engine/catalog.rs:2273 src/engine/catalog.rs:2305
+#: src/engine/catalog.rs:2307 src/engine/catalog.rs:2339
 msgid "crop: too large"
 msgstr ""
 
-#: src/engine/catalog.rs:2387
+#: src/engine/catalog.rs:2421
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr ""
 
-#: src/engine/catalog.rs:2451
+#: src/engine/catalog.rs:2485
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr ""
 
-#: src/engine/catalog.rs:2509
+#: src/engine/catalog.rs:2543
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr ""
 
-#: src/engine/catalog.rs:2516
+#: src/engine/catalog.rs:2550
 msgid "frame: {w}x{h} is too large"
 msgstr ""
 
-#: src/engine/catalog.rs:2683
+#: src/engine/catalog.rs:2717
 msgid "remove object: the selection is empty"
 msgstr ""
 
-#: src/engine/catalog.rs:2720
+#: src/engine/catalog.rs:2754
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
@@ -1606,127 +1606,131 @@ msgstr ""
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr ""
 
-#: src/formats/mod.rs:67
+#: src/formats/mod.rs:71
 msgid "Windows Bitmap"
 msgstr ""
 
-#: src/formats/mod.rs:68
+#: src/formats/mod.rs:72
 msgid "CompuServe GIF"
 msgstr ""
 
-#: src/formats/mod.rs:69 src/ui/platform.rs:93
+#: src/formats/mod.rs:73 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr ""
 
-#: src/formats/mod.rs:70 src/ui/platform.rs:89
+#: src/formats/mod.rs:74 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr ""
 
-#: src/formats/mod.rs:71
+#: src/formats/mod.rs:75
 msgid "TARGA"
 msgstr ""
 
-#: src/formats/mod.rs:72
+#: src/formats/mod.rs:76
 msgid "ZSoft PaintBrush PCX"
 msgstr ""
 
-#: src/formats/mod.rs:73 src/ui/platform.rs:90
+#: src/formats/mod.rs:77 src/ui/platform.rs:90
 msgid "PNG"
 msgstr ""
 
-#: src/formats/mod.rs:74
+#: src/formats/mod.rs:78
 msgid "PostScript EPI"
 msgstr ""
 
-#: src/formats/mod.rs:75 src/ui/platform.rs:91
+#: src/formats/mod.rs:79 src/ui/platform.rs:91
 msgid "WebP"
 msgstr ""
 
-#: src/formats/mod.rs:76
+#: src/formats/mod.rs:80
 msgid "SVG, as triangles"
 msgstr ""
 
-#: src/formats/mod.rs:165
+#: src/formats/mod.rs:81
+msgid "SVG, as traced shapes"
+msgstr ""
+
+#: src/formats/mod.rs:170
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr ""
 
-#: src/formats/mod.rs:174
+#: src/formats/mod.rs:179
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr ""
 
-#: src/formats/mod.rs:234
+#: src/formats/mod.rs:239
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr ""
 
-#: src/formats/mod.rs:239
+#: src/formats/mod.rs:244
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr ""
 
-#: src/formats/mod.rs:256
+#: src/formats/mod.rs:261
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr ""
 
-#: src/formats/mod.rs:261
+#: src/formats/mod.rs:266
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr ""
 
-#: src/formats/mod.rs:266
+#: src/formats/mod.rs:271
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr ""
 
-#: src/formats/mod.rs:272
+#: src/formats/mod.rs:277
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr ""
 
-#: src/formats/mod.rs:818
+#: src/formats/mod.rs:823
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr ""
 
-#: src/formats/mod.rs:826
+#: src/formats/mod.rs:831
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr ""
 
-#: src/formats/mod.rs:833
+#: src/formats/mod.rs:838
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr ""
 
-#: src/formats/mod.rs:841
+#: src/formats/mod.rs:846
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr ""
 
-#: src/formats/mod.rs:847
+#: src/formats/mod.rs:852
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr ""
 
-#: src/formats/mod.rs:855
+#: src/formats/mod.rs:860
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr ""
 
-#: src/formats/mod.rs:1101
+#: src/formats/mod.rs:1106
 msgid "Type a file name."
 msgstr ""
 
-#: src/formats/mod.rs:1128
+#: src/formats/mod.rs:1133
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr ""
 
-#: src/formats/mod.rs:1185
+#: src/formats/mod.rs:1190
 msgid "Web (JPEG, 2048 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1197
+#: src/formats/mod.rs:1202
 msgid "Full quality (PNG)"
 msgstr ""
 
-#: src/formats/mod.rs:1209
+#: src/formats/mod.rs:1214
 msgid "Small (JPEG, 1080 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1221
+#: src/formats/mod.rs:1226
 msgid "Print (JPEG, best)"
 msgstr ""
 
-#: src/formats/mod.rs:1233
+#: src/formats/mod.rs:1238
 msgid "Web, transparent (WebP)"
 msgstr ""
 
@@ -2056,7 +2060,7 @@ msgid "{done} of {total} MB"
 msgstr ""
 
 #: src/ui/ai_ui.rs:299 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:262 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:347
+#: src/ui/export_ui.rs:274 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:347
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6164
 #: src/ui/mod.rs:6176 src/ui/mod.rs:6380 src/ui/mod.rs:6933 src/ui/mod.rs:6976
 #: src/ui/mod.rs:7029 src/ui/mod.rs:7065 src/ui/mod.rs:7109 src/ui/mod.rs:7138
@@ -2363,7 +2367,7 @@ msgstr ""
 msgid "Whirlpools"
 msgstr ""
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:72
+#: src/ui/apply.rs:574 src/ui/export_ui.rs:74
 msgid "Strength"
 msgstr ""
 
@@ -2580,7 +2584,7 @@ msgid "Macro"
 msgstr ""
 
 #: src/ui/batch.rs:254 src/ui/batch.rs:256 src/ui/commands.rs:324
-#: src/ui/export_ui.rs:391 src/ui/export_ui.rs:398 src/ui/mod.rs:6589
+#: src/ui/export_ui.rs:403 src/ui/export_ui.rs:410 src/ui/mod.rs:6589
 msgid "None"
 msgstr ""
 
@@ -2600,7 +2604,7 @@ msgstr ""
 msgid "Batch setting"
 msgstr ""
 
-#: src/ui/batch.rs:276 src/ui/export_ui.rs:156
+#: src/ui/batch.rs:276 src/ui/export_ui.rs:158
 msgid "Format"
 msgstr ""
 
@@ -2608,11 +2612,11 @@ msgstr ""
 msgid "Batch format"
 msgstr ""
 
-#: src/ui/batch.rs:288 src/ui/export_ui.rs:197
+#: src/ui/batch.rs:288 src/ui/export_ui.rs:209
 msgid "Quality"
 msgstr ""
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:213
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:225
 msgid "Longest side"
 msgstr ""
 
@@ -2753,7 +2757,7 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:143
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:145
 #: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:251
 msgid "Custom"
 msgstr ""
@@ -2790,7 +2794,7 @@ msgstr ""
 msgid "Collage {n}"
 msgstr ""
 
-#: src/ui/commands.rs:179 src/ui/export_ui.rs:71 src/ui/generative_ui.rs:130
+#: src/ui/commands.rs:179 src/ui/export_ui.rs:73 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:6248 src/ui/mod.rs:6462 src/ui/text_ui.rs:219
 msgid "Size"
 msgstr ""
@@ -2811,7 +2815,7 @@ msgstr ""
 msgid "Flip vertical"
 msgstr ""
 
-#: src/ui/commands.rs:184 src/ui/commands.rs:494 src/ui/mod.rs:6171
+#: src/ui/commands.rs:184 src/ui/commands.rs:495 src/ui/mod.rs:6171
 msgid "Rubber"
 msgstr ""
 
@@ -3122,31 +3126,31 @@ msgstr ""
 msgid "Mosaic & tiles"
 msgstr ""
 
-#: src/ui/commands.rs:485
+#: src/ui/commands.rs:486
 msgid "Scatter…"
 msgstr ""
 
-#: src/ui/commands.rs:490
+#: src/ui/commands.rs:491
 msgid "Warp & liquify"
 msgstr ""
 
-#: src/ui/commands.rs:503
+#: src/ui/commands.rs:504
 msgid "Water & glass"
 msgstr ""
 
-#: src/ui/commands.rs:505
+#: src/ui/commands.rs:506
 msgid "Reflections…"
 msgstr ""
 
-#: src/ui/commands.rs:507
+#: src/ui/commands.rs:508
 msgid "Faceted glass…"
 msgstr ""
 
-#: src/ui/commands.rs:516
+#: src/ui/commands.rs:517
 msgid "Texture"
 msgstr ""
 
-#: src/ui/commands.rs:520
+#: src/ui/commands.rs:521
 msgid "Explosions and collapses"
 msgstr ""
 
@@ -3214,143 +3218,147 @@ msgstr ""
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr ""
 
-#: src/ui/export_ui.rs:43
+#: src/ui/export_ui.rs:45
 msgid "Watermark"
 msgstr ""
 
-#: src/ui/export_ui.rs:45
+#: src/ui/export_ui.rs:47
 msgid "Add a watermark"
 msgstr ""
 
-#: src/ui/export_ui.rs:51
+#: src/ui/export_ui.rs:53
 msgid "© Your name, or a web address"
 msgstr ""
 
-#: src/ui/export_ui.rs:55
+#: src/ui/export_ui.rs:57
 msgid "Watermark text"
 msgstr ""
 
-#: src/ui/export_ui.rs:66
+#: src/ui/export_ui.rs:68
 msgid "Watermark place"
 msgstr ""
 
-#: src/ui/export_ui.rs:67 src/ui/mod.rs:5854
+#: src/ui/export_ui.rs:69 src/ui/mod.rs:5854
 msgid "Light"
 msgstr ""
 
-#: src/ui/export_ui.rs:68 src/ui/mod.rs:5853
+#: src/ui/export_ui.rs:70 src/ui/mod.rs:5853
 msgid "Dark"
 msgstr ""
 
-#: src/ui/export_ui.rs:84
+#: src/ui/export_ui.rs:86
 msgid "The watermark's font cannot draw: {letters}"
 msgstr ""
 
-#: src/ui/export_ui.rs:127 src/ui/export_ui.rs:347 src/ui/mod.rs:8059
+#: src/ui/export_ui.rs:129 src/ui/export_ui.rs:359 src/ui/mod.rs:8059
 msgid "Export"
 msgstr ""
 
-#: src/ui/export_ui.rs:129
+#: src/ui/export_ui.rs:131
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr ""
 
-#: src/ui/export_ui.rs:139
+#: src/ui/export_ui.rs:141
 msgid "Preset"
 msgstr ""
 
-#: src/ui/export_ui.rs:154
+#: src/ui/export_ui.rs:156
 msgid "Export preset"
 msgstr ""
 
-#: src/ui/export_ui.rs:165
+#: src/ui/export_ui.rs:167
 msgid "Animation"
 msgstr ""
 
-#: src/ui/export_ui.rs:168
+#: src/ui/export_ui.rs:170
 msgid "Animate the layers"
 msgstr ""
 
-#: src/ui/export_ui.rs:174
+#: src/ui/export_ui.rs:176
 msgid "Each frame"
 msgstr ""
 
-#: src/ui/export_ui.rs:178
+#: src/ui/export_ui.rs:180
 msgid "{n} frames"
 msgstr ""
 
-#: src/ui/export_ui.rs:188
+#: src/ui/export_ui.rs:190
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
 msgstr ""
 
-#: src/ui/export_ui.rs:201
+#: src/ui/export_ui.rs:200
+msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
+msgstr ""
+
+#: src/ui/export_ui.rs:213
 msgid "100 = lossless"
 msgstr ""
 
-#: src/ui/export_ui.rs:206
+#: src/ui/export_ui.rs:218
 msgid "Photo details"
 msgstr ""
 
-#: src/ui/export_ui.rs:208
+#: src/ui/export_ui.rs:220
 msgid "Keep camera, copyright, location"
 msgstr ""
 
-#: src/ui/export_ui.rs:219
+#: src/ui/export_ui.rs:231
 msgid "(0 = as is)"
 msgstr ""
 
-#: src/ui/export_ui.rs:225
+#: src/ui/export_ui.rs:237
 msgid "Result"
 msgstr ""
 
-#: src/ui/export_ui.rs:227
+#: src/ui/export_ui.rs:239
 msgid ", transparency kept"
 msgstr ""
 
-#: src/ui/export_ui.rs:234
+#: src/ui/export_ui.rs:246
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr ""
 
-#: src/ui/export_ui.rs:244
+#: src/ui/export_ui.rs:256
 msgid "File size"
 msgstr ""
 
-#: src/ui/export_ui.rs:246
+#: src/ui/export_ui.rs:258
 msgid "about {size}"
 msgstr ""
 
-#: src/ui/export_ui.rs:247
+#: src/ui/export_ui.rs:259
 msgid "working it out…"
 msgstr ""
 
-#: src/ui/export_ui.rs:254 src/ui/mod.rs:5355 src/ui/shell.rs:725
+#: src/ui/export_ui.rs:266 src/ui/mod.rs:5355 src/ui/shell.rs:725
 msgid "Export…"
 msgstr ""
 
-#: src/ui/export_ui.rs:337 src/ui/export_ui.rs:375 src/ui/export_ui.rs:380
+#: src/ui/export_ui.rs:349 src/ui/export_ui.rs:387 src/ui/export_ui.rs:392
 msgid "Can't export: {err}"
 msgstr ""
 
-#: src/ui/export_ui.rs:359
+#: src/ui/export_ui.rs:371
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr ""
 
-#: src/ui/export_ui.rs:366
+#: src/ui/export_ui.rs:378
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr ""
 
-#: src/ui/export_ui.rs:388 src/ui/export_ui.rs:406 src/ui/mod.rs:158
+#: src/ui/export_ui.rs:400 src/ui/export_ui.rs:418 src/ui/mod.rs:158
 msgid "Sharpen"
 msgstr ""
 
-#: src/ui/export_ui.rs:392 src/ui/export_ui.rs:399
+#: src/ui/export_ui.rs:404 src/ui/export_ui.rs:411
 msgid "Low"
 msgstr ""
 
-#: src/ui/export_ui.rs:393 src/ui/export_ui.rs:400
+#: src/ui/export_ui.rs:405 src/ui/export_ui.rs:412
 msgid "Standard"
 msgstr ""
 
-#: src/ui/export_ui.rs:394 src/ui/export_ui.rs:401
+#: src/ui/export_ui.rs:406 src/ui/export_ui.rs:413
 msgid "High"
 msgstr ""
 
@@ -6746,9 +6754,9 @@ msgstr ""
 msgid "The operation stopped: the browser ran out of memory for it, or it failed."
 msgstr ""
 
-#: src/engine/catalog.rs:144 src/engine/catalog.rs:490
-#: src/engine/catalog.rs:631 src/engine/catalog.rs:861
-#: src/engine/catalog.rs:902 src/engine/fx.rs:24 src/engine/fx.rs:31
+#: src/engine/catalog.rs:144 src/engine/catalog.rs:514
+#: src/engine/catalog.rs:655 src/engine/catalog.rs:885
+#: src/engine/catalog.rs:926 src/engine/fx.rs:24 src/engine/fx.rs:31
 #: src/engine/fx.rs:246 src/engine/fx.rs:444 src/engine/fx.rs:462
 #: src/engine/fx.rs:493 src/engine/fx.rs:532 src/engine/fx.rs:570
 #: src/engine/fx.rs:643 src/engine/fx.rs:744 src/engine/fx.rs:762
@@ -6777,8 +6785,8 @@ msgctxt "parameter help"
 msgid "Tile size, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:170 src/engine/catalog.rs:350
-#: src/engine/catalog.rs:911 src/engine/fx.rs:1372 src/engine/fx.rs:1379
+#: src/engine/catalog.rs:170 src/engine/catalog.rs:374
+#: src/engine/catalog.rs:935 src/engine/fx.rs:1372 src/engine/fx.rs:1379
 #: src/engine/fx.rs:1520 src/engine/fx.rs:1653 src/engine/fx.rs:1714
 #: src/engine/fx.rs:1743 src/engine/develop.rs:106
 msgctxt "parameter"
@@ -6867,53 +6875,68 @@ msgctxt "parameter help"
 msgid "How strong a step across a block edge may be smoothed"
 msgstr ""
 
-#: src/engine/catalog.rs:306
-msgctxt "parameter"
-msgid "Cell"
-msgstr ""
-
-#: src/engine/catalog.rs:306
-msgctxt "parameter help"
-msgid "Cell size, pixels"
-msgstr ""
-
-#: src/engine/catalog.rs:316 src/engine/fx.rs:539 src/engine/fx.rs:921
-#: src/engine/fx.rs:1347 src/engine/fx.rs:1830
+#: src/engine/catalog.rs:308 src/engine/catalog.rs:340 src/engine/fx.rs:539
+#: src/engine/fx.rs:921 src/engine/fx.rs:1347 src/engine/fx.rs:1830
 msgctxt "parameter"
 msgid "Detail"
 msgstr ""
 
-#: src/engine/catalog.rs:316
+#: src/engine/catalog.rs:308
+msgctxt "parameter help"
+msgid "How small a shape and how small a step of color is kept"
+msgstr ""
+
+#: src/engine/catalog.rs:315 src/engine/fx.rs:849
+msgctxt "parameter"
+msgid "Smoothness"
+msgstr ""
+
+#: src/engine/catalog.rs:315
+msgctxt "parameter help"
+msgid "How round the outlines are (0 keeps every corner)"
+msgstr ""
+
+#: src/engine/catalog.rs:330
+msgctxt "parameter"
+msgid "Cell"
+msgstr ""
+
+#: src/engine/catalog.rs:330
+msgctxt "parameter help"
+msgid "Cell size, pixels"
+msgstr ""
+
+#: src/engine/catalog.rs:340
 msgctxt "parameter help"
 msgid "How fine the triangles are"
 msgstr ""
 
-#: src/engine/catalog.rs:317 src/engine/fx.rs:507
+#: src/engine/catalog.rs:341 src/engine/fx.rs:507
 msgctxt "parameter"
 msgid "Edges"
 msgstr ""
 
-#: src/engine/catalog.rs:317
+#: src/engine/catalog.rs:341
 msgctxt "parameter help"
 msgid "How many of the picture's edges the triangles follow"
 msgstr ""
 
-#: src/engine/catalog.rs:332 src/engine/catalog.rs:406
-#: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
+#: src/engine/catalog.rs:356 src/engine/catalog.rs:430
+#: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1298
 #: src/engine/fx.rs:1441 src/engine/fx.rs:2019 src/engine/develop.rs:497
 msgctxt "parameter"
 msgid "Seed"
 msgstr ""
 
-#: src/engine/catalog.rs:332 src/engine/catalog.rs:406
-#: src/engine/catalog.rs:535 src/engine/fx.rs:104 src/engine/fx.rs:1298
+#: src/engine/catalog.rs:356 src/engine/catalog.rs:430
+#: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1298
 #: src/engine/fx.rs:1441 src/engine/fx.rs:2019
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr ""
 
-#: src/engine/catalog.rs:342 src/engine/catalog.rs:367
-#: src/engine/catalog.rs:813 src/engine/catalog.rs:872 src/engine/fx.rs:122
+#: src/engine/catalog.rs:366 src/engine/catalog.rs:391
+#: src/engine/catalog.rs:837 src/engine/catalog.rs:896 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1289
 #: src/engine/fx.rs:1568 src/engine/fx.rs:1986 src/engine/develop.rs:757
@@ -6921,214 +6944,214 @@ msgctxt "parameter"
 msgid "Angle"
 msgstr ""
 
-#: src/engine/catalog.rs:342
+#: src/engine/catalog.rs:366
 msgctxt "parameter help"
 msgid "Light from, degrees counter-clockwise from the right"
 msgstr ""
 
-#: src/engine/catalog.rs:349 src/engine/fx.rs:404
+#: src/engine/catalog.rs:373 src/engine/fx.rs:404
 msgctxt "parameter"
 msgid "Border"
 msgstr ""
 
-#: src/engine/catalog.rs:349
+#: src/engine/catalog.rs:373
 msgctxt "parameter help"
 msgid "Width of the beveled edge, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:350
+#: src/engine/catalog.rs:374
 msgctxt "parameter help"
 msgid "How strong the light and shade are, %"
 msgstr ""
 
-#: src/engine/catalog.rs:367
+#: src/engine/catalog.rs:391
 msgctxt "parameter help"
 msgid "Light from, degrees: 0 the top, 90 the left, 45 the upper left"
 msgstr ""
 
-#: src/engine/catalog.rs:374 src/engine/fx.rs:1781
+#: src/engine/catalog.rs:398 src/engine/fx.rs:1781
 msgctxt "parameter"
 msgid "Shift"
 msgstr ""
 
-#: src/engine/catalog.rs:374
+#: src/engine/catalog.rs:398
 msgctxt "parameter help"
 msgid "How far the shadow falls, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:375
+#: src/engine/catalog.rs:399
 msgctxt "parameter"
 msgid "Blur"
 msgstr ""
 
-#: src/engine/catalog.rs:375
+#: src/engine/catalog.rs:399
 msgctxt "parameter help"
 msgid "How soft its edge is, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:376 src/engine/catalog.rs:505 src/engine/fx.rs:312
+#: src/engine/catalog.rs:400 src/engine/catalog.rs:529 src/engine/fx.rs:312
 msgctxt "parameter"
 msgid "Opacity"
 msgstr ""
 
-#: src/engine/catalog.rs:376
+#: src/engine/catalog.rs:400
 msgctxt "parameter help"
 msgid "How dark the shadow is, %"
 msgstr ""
 
-#: src/engine/catalog.rs:377
+#: src/engine/catalog.rs:401
 msgctxt "parameter"
 msgid "Interior"
 msgstr ""
 
-#: src/engine/catalog.rs:377
+#: src/engine/catalog.rs:401
 msgctxt "parameter help"
 msgid "Inside the hole: the picture as it is, a color, or transparent"
 msgstr ""
 
-#: src/engine/catalog.rs:377
+#: src/engine/catalog.rs:401
 msgctxt "choice"
 msgid "Keep"
 msgstr ""
 
-#: src/engine/catalog.rs:377
+#: src/engine/catalog.rs:401
 msgctxt "choice"
 msgid "Fill"
 msgstr ""
 
-#: src/engine/catalog.rs:377
+#: src/engine/catalog.rs:401
 msgctxt "choice"
 msgid "Transparent"
 msgstr ""
 
-#: src/engine/catalog.rs:383 src/engine/catalog.rs:595
+#: src/engine/catalog.rs:407 src/engine/catalog.rs:619
 msgctxt "parameter"
 msgid "Fill color"
 msgstr ""
 
-#: src/engine/catalog.rs:383
+#: src/engine/catalog.rs:407
 msgctxt "parameter help"
 msgid "Color inside the hole"
 msgstr ""
 
-#: src/engine/catalog.rs:384
+#: src/engine/catalog.rs:408
 msgctxt "parameter"
 msgid "Shadow color"
 msgstr ""
 
-#: src/engine/catalog.rs:384
+#: src/engine/catalog.rs:408
 msgctxt "parameter help"
 msgid "Shadow color"
 msgstr ""
 
-#: src/engine/catalog.rs:386 src/engine/catalog.rs:643
+#: src/engine/catalog.rs:410 src/engine/catalog.rs:667
 msgctxt "parameter"
 msgid "Frame"
 msgstr ""
 
-#: src/engine/catalog.rs:386
+#: src/engine/catalog.rs:410
 msgctxt "parameter help"
 msgid "With nothing selected: the frame's width, % of the picture's short side"
 msgstr ""
 
-#: src/engine/catalog.rs:393
+#: src/engine/catalog.rs:417
 msgctxt "parameter"
 msgid "Frame color"
 msgstr ""
 
-#: src/engine/catalog.rs:393
+#: src/engine/catalog.rs:417
 msgctxt "parameter help"
 msgid "With nothing selected: the frame's color"
 msgstr ""
 
-#: src/engine/catalog.rs:415 src/engine/catalog.rs:573 src/engine/fx.rs:1427
+#: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1427
 #: src/engine/fx.rs:671
 msgctxt "parameter"
 msgid "Kind"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "parameter help"
 msgid "Deformation"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Elliptic convex mirror"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Elliptic concave mirror"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Cylindric concave vertical"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Cylindric convex vertical"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Cylindric concave horizontal"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Cylindric convex horizontal"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Horizontal wave"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Vertical wave"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Circular wave"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Whirlpool clockwise"
 msgstr ""
 
-#: src/engine/catalog.rs:415
+#: src/engine/catalog.rs:439
 msgctxt "choice"
 msgid "Whirlpool counterclockwise"
 msgstr ""
 
-#: src/engine/catalog.rs:421 src/engine/fx.rs:842 src/engine/fx.rs:1469
+#: src/engine/catalog.rs:445 src/engine/fx.rs:842 src/engine/fx.rs:1469
 msgctxt "parameter"
 msgid "Distortion"
 msgstr ""
 
-#: src/engine/catalog.rs:421 src/engine/fx.rs:292 src/engine/fx.rs:1469
+#: src/engine/catalog.rs:445 src/engine/fx.rs:292 src/engine/fx.rs:1469
 msgctxt "parameter help"
 msgid "Strength"
 msgstr ""
 
-#: src/engine/catalog.rs:422
+#: src/engine/catalog.rs:446
 msgctxt "parameter"
 msgid "Waves"
 msgstr ""
 
-#: src/engine/catalog.rs:422
+#: src/engine/catalog.rs:446
 msgctxt "parameter help"
 msgid "Number of waves (waves only)"
 msgstr ""
 
-#: src/engine/catalog.rs:438 src/engine/catalog.rs:516
-#: src/engine/catalog.rs:532 src/engine/catalog.rs:589 src/engine/fx.rs:929
+#: src/engine/catalog.rs:462 src/engine/catalog.rs:540
+#: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:929
 #: src/engine/fx.rs:1321 src/engine/fx.rs:1355 src/engine/fx.rs:1020
 #: src/engine/fx.rs:1174 src/engine/fx.rs:1389 src/engine/fx.rs:1553
 #: src/engine/fx.rs:1575 src/engine/fx.rs:1958 src/engine/develop.rs:496
@@ -7136,1053 +7159,1053 @@ msgctxt "parameter"
 msgid "Color"
 msgstr ""
 
-#: src/engine/catalog.rs:438 src/engine/catalog.rs:516
-#: src/engine/catalog.rs:532 src/engine/fx.rs:1174
+#: src/engine/catalog.rs:462 src/engine/catalog.rs:540
+#: src/engine/catalog.rs:556 src/engine/fx.rs:1174
 msgctxt "parameter help"
 msgid "Color"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "parameter"
 msgid "Set"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "parameter help"
 msgid "The stamps"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Flowers"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Leaves 1"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Leaves 3"
 msgstr ""
 
-#: src/engine/catalog.rs:457 src/engine/catalog.rs:643
+#: src/engine/catalog.rs:481 src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Grass"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Trees 1"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Trees 3"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Fruits"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Vegetables"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Coffee"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Cookies"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Sport"
 msgstr ""
 
-#: src/engine/catalog.rs:457
+#: src/engine/catalog.rs:481
 msgctxt "choice"
 msgid "Chairs and sofas"
 msgstr ""
 
-#: src/engine/catalog.rs:476
+#: src/engine/catalog.rs:500
 msgctxt "parameter"
 msgid "Stamp"
 msgstr ""
 
-#: src/engine/catalog.rs:476
+#: src/engine/catalog.rs:500
 msgctxt "parameter help"
 msgid "The stamp to start from (Constant and Incremental)"
 msgstr ""
 
-#: src/engine/catalog.rs:483 src/engine/fx.rs:872 src/engine/fx.rs:900
+#: src/engine/catalog.rs:507 src/engine/fx.rs:872 src/engine/fx.rs:900
 #: src/engine/fx.rs:1450 src/engine/fx.rs:1479
 msgctxt "parameter"
 msgid "Style"
 msgstr ""
 
-#: src/engine/catalog.rs:483
+#: src/engine/catalog.rs:507
 msgctxt "parameter help"
 msgid "How each stamp is chosen"
 msgstr ""
 
-#: src/engine/catalog.rs:483
+#: src/engine/catalog.rs:507
 msgctxt "choice"
 msgid "Incremental"
 msgstr ""
 
-#: src/engine/catalog.rs:483
+#: src/engine/catalog.rs:507
 msgctxt "choice"
 msgid "Constant"
 msgstr ""
 
-#: src/engine/catalog.rs:483
+#: src/engine/catalog.rs:507
 msgctxt "choice"
 msgid "Random"
 msgstr ""
 
-#: src/engine/catalog.rs:483
+#: src/engine/catalog.rs:507
 msgctxt "choice"
 msgid "Angular"
 msgstr ""
 
-#: src/engine/catalog.rs:489 src/engine/fx.rs:1985
+#: src/engine/catalog.rs:513 src/engine/fx.rs:1985
 msgctxt "parameter"
 msgid "Spacing"
 msgstr ""
 
-#: src/engine/catalog.rs:489
+#: src/engine/catalog.rs:513
 msgctxt "parameter help"
 msgid "Distance between stamps, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:490
+#: src/engine/catalog.rs:514
 msgctxt "parameter help"
 msgid "Size of the stamps, %"
 msgstr ""
 
-#: src/engine/catalog.rs:491
+#: src/engine/catalog.rs:515
 msgctxt "parameter"
 msgid "Size jitter"
 msgstr ""
 
-#: src/engine/catalog.rs:491
+#: src/engine/catalog.rs:515
 msgctxt "parameter help"
 msgid "Each stamp up to this much smaller, at random, %"
 msgstr ""
 
-#: src/engine/catalog.rs:498
+#: src/engine/catalog.rs:522
 msgctxt "parameter"
 msgid "Angle jitter"
 msgstr ""
 
-#: src/engine/catalog.rs:498
+#: src/engine/catalog.rs:522
 msgctxt "parameter help"
 msgid "Each stamp turned at random, up to this share of a half turn, %"
 msgstr ""
 
-#: src/engine/catalog.rs:505
+#: src/engine/catalog.rs:529
 msgctxt "parameter help"
 msgid "Opacity of the strokes, %"
 msgstr ""
 
-#: src/engine/catalog.rs:515 src/engine/catalog.rs:588
-#: src/engine/catalog.rs:620 src/engine/catalog.rs:749
-#: src/engine/catalog.rs:811
+#: src/engine/catalog.rs:539 src/engine/catalog.rs:612
+#: src/engine/catalog.rs:644 src/engine/catalog.rs:773
+#: src/engine/catalog.rs:835
 msgctxt "parameter"
 msgid "Width"
 msgstr ""
 
-#: src/engine/catalog.rs:515
+#: src/engine/catalog.rs:539
 msgctxt "parameter help"
 msgid "Line width, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:517
+#: src/engine/catalog.rs:541
 msgctxt "parameter"
 msgid "Position"
 msgstr ""
 
-#: src/engine/catalog.rs:517
+#: src/engine/catalog.rs:541
 msgctxt "parameter help"
 msgid "center = on the edge, inside, outside"
 msgstr ""
 
-#: src/engine/catalog.rs:517 src/engine/catalog.rs:728
-#: src/engine/catalog.rs:763
+#: src/engine/catalog.rs:541 src/engine/catalog.rs:752
+#: src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Center"
 msgstr ""
 
-#: src/engine/catalog.rs:517
+#: src/engine/catalog.rs:541
 msgctxt "choice"
 msgid "Inside"
 msgstr ""
 
-#: src/engine/catalog.rs:517
+#: src/engine/catalog.rs:541
 msgctxt "choice"
 msgid "Outside"
 msgstr ""
 
-#: src/engine/catalog.rs:533 src/engine/fx.rs:1433 src/engine/fx.rs:2018
+#: src/engine/catalog.rs:557 src/engine/fx.rs:1433 src/engine/fx.rs:2018
 msgctxt "parameter"
 msgid "Grain"
 msgstr ""
 
-#: src/engine/catalog.rs:533
+#: src/engine/catalog.rs:557
 msgctxt "parameter help"
 msgid "Grain size, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:534 src/engine/fx.rs:646 src/engine/fx.rs:1181
+#: src/engine/catalog.rs:558 src/engine/fx.rs:646 src/engine/fx.rs:1181
 #: src/engine/fx.rs:1440
 msgctxt "parameter"
 msgid "Depth"
 msgstr ""
 
-#: src/engine/catalog.rs:534
+#: src/engine/catalog.rs:558
 msgctxt "parameter help"
 msgid "Variation, percent"
 msgstr ""
 
-#: src/engine/catalog.rs:554 src/engine/catalog.rs:681 src/engine/fx.rs:266
+#: src/engine/catalog.rs:578 src/engine/catalog.rs:705 src/engine/fx.rs:266
 #: src/engine/fx.rs:649
 msgctxt "parameter"
 msgid "Shape"
 msgstr ""
 
-#: src/engine/catalog.rs:554
+#: src/engine/catalog.rs:578
 msgctxt "parameter help"
 msgid "Gradient shape"
 msgstr ""
 
-#: src/engine/catalog.rs:554
+#: src/engine/catalog.rs:578
 msgctxt "choice"
 msgid "Linear"
 msgstr ""
 
-#: src/engine/catalog.rs:554 src/engine/fx.rs:280 src/engine/fx.rs:1456
+#: src/engine/catalog.rs:578 src/engine/fx.rs:280 src/engine/fx.rs:1456
 #: src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Radial"
 msgstr ""
 
-#: src/engine/catalog.rs:554
+#: src/engine/catalog.rs:578
 msgctxt "choice"
 msgid "Reflected"
 msgstr ""
 
-#: src/engine/catalog.rs:560 src/engine/fx.rs:1193
+#: src/engine/catalog.rs:584 src/engine/fx.rs:1193
 msgctxt "parameter"
 msgid "From"
 msgstr ""
 
-#: src/engine/catalog.rs:560
+#: src/engine/catalog.rs:584
 msgctxt "parameter help"
 msgid "Start color"
 msgstr ""
 
-#: src/engine/catalog.rs:561 src/engine/fx.rs:1198
+#: src/engine/catalog.rs:585 src/engine/fx.rs:1198
 msgctxt "parameter"
 msgid "To"
 msgstr ""
 
-#: src/engine/catalog.rs:561 src/engine/fx.rs:1198
+#: src/engine/catalog.rs:585 src/engine/fx.rs:1198
 msgctxt "parameter help"
 msgid "End color"
 msgstr ""
 
-#: src/engine/catalog.rs:573
+#: src/engine/catalog.rs:597
 msgctxt "parameter help"
 msgid "The shape"
 msgstr ""
 
-#: src/engine/catalog.rs:573 src/engine/fx.rs:266
+#: src/engine/catalog.rs:597 src/engine/fx.rs:266
 msgctxt "choice"
 msgid "Rectangle"
 msgstr ""
 
-#: src/engine/catalog.rs:573
+#: src/engine/catalog.rs:597
 msgctxt "choice"
 msgid "Rounded"
 msgstr ""
 
-#: src/engine/catalog.rs:573 src/engine/fx.rs:266
+#: src/engine/catalog.rs:597 src/engine/fx.rs:266
 msgctxt "choice"
 msgid "Ellipse"
 msgstr ""
 
-#: src/engine/catalog.rs:573
+#: src/engine/catalog.rs:597
 msgctxt "choice"
 msgid "Line"
 msgstr ""
 
-#: src/engine/catalog.rs:573
+#: src/engine/catalog.rs:597
 msgctxt "choice"
 msgid "Arrow"
 msgstr ""
 
-#: src/engine/catalog.rs:588
+#: src/engine/catalog.rs:612
 msgctxt "parameter help"
 msgid "Stroke width, pixels (0 = no stroke)"
 msgstr ""
 
-#: src/engine/catalog.rs:589
+#: src/engine/catalog.rs:613
 msgctxt "parameter help"
 msgid "Stroke color"
 msgstr ""
 
-#: src/engine/catalog.rs:590
+#: src/engine/catalog.rs:614
 msgctxt "parameter"
 msgid "Fill"
 msgstr ""
 
-#: src/engine/catalog.rs:590
+#: src/engine/catalog.rs:614
 msgctxt "parameter help"
 msgid "Fill the inside (rectangle, rounded, ellipse)"
 msgstr ""
 
-#: src/engine/catalog.rs:595
+#: src/engine/catalog.rs:619
 msgctxt "parameter help"
 msgid "Fill color"
 msgstr ""
 
-#: src/engine/catalog.rs:596 src/engine/catalog.rs:854
-#: src/engine/catalog.rs:927 src/engine/fx.rs:1629 src/engine/develop.rs:175
+#: src/engine/catalog.rs:620 src/engine/catalog.rs:878
+#: src/engine/catalog.rs:951 src/engine/fx.rs:1629 src/engine/develop.rs:175
 msgctxt "parameter"
 msgid "Radius"
 msgstr ""
 
-#: src/engine/catalog.rs:596
+#: src/engine/catalog.rs:620
 msgctxt "parameter help"
 msgid "rounded: corner radius, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:606
+#: src/engine/catalog.rs:630
 msgctxt "parameter"
 msgid "Axis"
 msgstr ""
 
-#: src/engine/catalog.rs:606
+#: src/engine/catalog.rs:630
 msgctxt "parameter help"
 msgid "horizontal = left-right"
 msgstr ""
 
-#: src/engine/catalog.rs:606 src/engine/fx.rs:280 src/engine/fx.rs:1456
+#: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1456
 #: src/engine/fx.rs:1900 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Horizontal"
 msgstr ""
 
-#: src/engine/catalog.rs:606 src/engine/fx.rs:280 src/engine/fx.rs:1456
+#: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1456
 #: src/engine/fx.rs:1900 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Vertical"
 msgstr ""
 
-#: src/engine/catalog.rs:620
+#: src/engine/catalog.rs:644
 msgctxt "parameter help"
 msgid "New width (0 = from height)"
 msgstr ""
 
-#: src/engine/catalog.rs:621 src/engine/catalog.rs:756
-#: src/engine/catalog.rs:812 src/engine/fx.rs:704 src/engine/fx.rs:1099
+#: src/engine/catalog.rs:645 src/engine/catalog.rs:780
+#: src/engine/catalog.rs:836 src/engine/fx.rs:704 src/engine/fx.rs:1099
 msgctxt "parameter"
 msgid "Height"
 msgstr ""
 
-#: src/engine/catalog.rs:621
+#: src/engine/catalog.rs:645
 msgctxt "parameter help"
 msgid "New height (0 = from width)"
 msgstr ""
 
-#: src/engine/catalog.rs:631
+#: src/engine/catalog.rs:655
 msgctxt "parameter help"
 msgid "Border width on each side, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:632 src/engine/catalog.rs:784
-#: src/engine/catalog.rs:795 src/engine/catalog.rs:820 src/engine/fx.rs:368
+#: src/engine/catalog.rs:656 src/engine/catalog.rs:808
+#: src/engine/catalog.rs:819 src/engine/catalog.rs:844 src/engine/fx.rs:368
 #: src/engine/fx.rs:1412 src/engine/develop.rs:413 src/engine/develop.rs:431
 #: src/engine/develop.rs:764
 msgctxt "parameter"
 msgid "Background"
 msgstr ""
 
-#: src/engine/catalog.rs:632
+#: src/engine/catalog.rs:656
 msgctxt "parameter help"
 msgid "Color of the border"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "parameter help"
 msgid "Frame texture: wood and nature (bark_1 … winter), paper (bonedry … rainform), stone (agate … stone), or none"
 msgstr ""
 
-#: src/engine/catalog.rs:643 src/engine/catalog.rs:693
+#: src/engine/catalog.rs:667 src/engine/catalog.rs:717
 msgctxt "choice"
 msgid "None"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Oak"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Walnut"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Cherry"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Maple"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Mahogany"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Ebony"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Driftwood"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Bark 1"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Bark 2"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Frost"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Grains"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Ice"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Pine"
 msgstr ""
 
-#: src/engine/catalog.rs:643 src/engine/fx.rs:1076
+#: src/engine/catalog.rs:667 src/engine/fx.rs:1076
 msgctxt "choice"
 msgid "Winter"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Bonedry"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Crinkle"
 msgstr ""
 
-#: src/engine/catalog.rs:643 src/engine/catalog.rs:699
+#: src/engine/catalog.rs:667 src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Crumple"
 msgstr ""
 
-#: src/engine/catalog.rs:643 src/engine/fx.rs:189 src/engine/fx.rs:2002
+#: src/engine/catalog.rs:667 src/engine/fx.rs:189 src/engine/fx.rs:2002
 #: src/engine/develop.rs:86
 msgctxt "choice"
 msgid "Green"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Mirage"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Mohave"
 msgstr ""
 
-#: src/engine/catalog.rs:643 src/engine/catalog.rs:699
+#: src/engine/catalog.rs:667 src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Rainform"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Agate"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Amethyst"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Anthracite"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Clay"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Granite"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Malachite"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Marble"
 msgstr ""
 
-#: src/engine/catalog.rs:643
+#: src/engine/catalog.rs:667
 msgctxt "choice"
 msgid "Stone"
 msgstr ""
 
-#: src/engine/catalog.rs:681
+#: src/engine/catalog.rs:705
 msgctxt "parameter help"
 msgid "The frame's profile"
 msgstr ""
 
-#: src/engine/catalog.rs:681 src/engine/catalog.rs:324
+#: src/engine/catalog.rs:705 src/engine/catalog.rs:348
 msgctxt "choice"
 msgid "Flat"
 msgstr ""
 
-#: src/engine/catalog.rs:681
+#: src/engine/catalog.rs:705
 msgctxt "choice"
 msgid "Notched"
 msgstr ""
 
-#: src/engine/catalog.rs:681
+#: src/engine/catalog.rs:705
 msgctxt "choice"
 msgid "Round"
 msgstr ""
 
-#: src/engine/catalog.rs:687
+#: src/engine/catalog.rs:711
 msgctxt "parameter"
 msgid "Frame size"
 msgstr ""
 
-#: src/engine/catalog.rs:687
+#: src/engine/catalog.rs:711
 msgctxt "parameter help"
 msgid "Frame width: 1/32, 1/16 or 1/8 of the long side"
 msgstr ""
 
-#: src/engine/catalog.rs:687 src/engine/catalog.rs:693
+#: src/engine/catalog.rs:711 src/engine/catalog.rs:717
 msgctxt "choice"
 msgid "Small"
 msgstr ""
 
-#: src/engine/catalog.rs:687 src/engine/catalog.rs:693
+#: src/engine/catalog.rs:711 src/engine/catalog.rs:717
 msgctxt "choice"
 msgid "Medium"
 msgstr ""
 
-#: src/engine/catalog.rs:687 src/engine/catalog.rs:693
+#: src/engine/catalog.rs:711 src/engine/catalog.rs:717
 msgctxt "choice"
 msgid "Large"
 msgstr ""
 
-#: src/engine/catalog.rs:693
+#: src/engine/catalog.rs:717
 msgctxt "parameter"
 msgid "Mat size"
 msgstr ""
 
-#: src/engine/catalog.rs:693
+#: src/engine/catalog.rs:717
 msgctxt "parameter help"
 msgid "Mat width: none, 1/32, 1/16 or 1/8 of the long side"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "parameter"
 msgid "Mat"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "parameter help"
 msgid "Mat texture"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Bondery"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Bubbles"
 msgstr ""
 
-#: src/engine/catalog.rs:699 src/engine/fx.rs:850 src/engine/fx.rs:671
+#: src/engine/catalog.rs:723 src/engine/fx.rs:850 src/engine/fx.rs:671
 msgctxt "choice"
 msgid "Canvas"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Ceramic"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Clash"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Goldleaf"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Heatmap"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Leather"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Linen"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Mesh"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Oil"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Painting 1"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Painting 2"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Painting 3"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Plain"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Saw"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Scotch"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Shagreen"
 msgstr ""
 
-#: src/engine/catalog.rs:699
+#: src/engine/catalog.rs:723
 msgctxt "choice"
 msgid "Textile"
 msgstr ""
 
-#: src/engine/catalog.rs:727
+#: src/engine/catalog.rs:751
 msgctxt "parameter"
 msgid "Mat color"
 msgstr ""
 
-#: src/engine/catalog.rs:727
+#: src/engine/catalog.rs:751
 msgctxt "parameter help"
 msgid "Mat color"
 msgstr ""
 
-#: src/engine/catalog.rs:728
+#: src/engine/catalog.rs:752
 msgctxt "parameter"
 msgid "Light from"
 msgstr ""
 
-#: src/engine/catalog.rs:728
+#: src/engine/catalog.rs:752
 msgctxt "parameter help"
 msgid "Light from"
 msgstr ""
 
-#: src/engine/catalog.rs:728 src/engine/catalog.rs:763
+#: src/engine/catalog.rs:752 src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Top left"
 msgstr ""
 
-#: src/engine/catalog.rs:728 src/engine/catalog.rs:763
+#: src/engine/catalog.rs:752 src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Top right"
 msgstr ""
 
-#: src/engine/catalog.rs:728 src/engine/catalog.rs:763
+#: src/engine/catalog.rs:752 src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Bottom right"
 msgstr ""
 
-#: src/engine/catalog.rs:728 src/engine/catalog.rs:763
+#: src/engine/catalog.rs:752 src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Bottom left"
 msgstr ""
 
-#: src/engine/catalog.rs:749
+#: src/engine/catalog.rs:773
 msgctxt "parameter help"
 msgid "New width, pixels (0 keeps it); with relative, pixels added"
 msgstr ""
 
-#: src/engine/catalog.rs:756
+#: src/engine/catalog.rs:780
 msgctxt "parameter help"
 msgid "New height, pixels (0 keeps it); with relative, pixels added"
 msgstr ""
 
-#: src/engine/catalog.rs:763
+#: src/engine/catalog.rs:787
 msgctxt "parameter"
 msgid "Anchor"
 msgstr ""
 
-#: src/engine/catalog.rs:763
+#: src/engine/catalog.rs:787
 msgctxt "parameter help"
 msgid "Where the picture stays"
 msgstr ""
 
-#: src/engine/catalog.rs:763
+#: src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Top"
 msgstr ""
 
-#: src/engine/catalog.rs:763 src/engine/fx.rs:347
+#: src/engine/catalog.rs:787 src/engine/fx.rs:347
 msgctxt "choice"
 msgid "Left"
 msgstr ""
 
-#: src/engine/catalog.rs:763 src/engine/fx.rs:347
+#: src/engine/catalog.rs:787 src/engine/fx.rs:347
 msgctxt "choice"
 msgid "Right"
 msgstr ""
 
-#: src/engine/catalog.rs:763
+#: src/engine/catalog.rs:787
 msgctxt "choice"
 msgid "Bottom"
 msgstr ""
 
-#: src/engine/catalog.rs:779
+#: src/engine/catalog.rs:803
 msgctxt "parameter"
 msgid "Relative"
 msgstr ""
 
-#: src/engine/catalog.rs:779
+#: src/engine/catalog.rs:803
 msgctxt "parameter help"
 msgid "Width and height are added to the current size"
 msgstr ""
 
-#: src/engine/catalog.rs:784
+#: src/engine/catalog.rs:808
 msgctxt "parameter help"
 msgid "Color of new area"
 msgstr ""
 
-#: src/engine/catalog.rs:794 src/engine/fx.rs:1496
+#: src/engine/catalog.rs:818 src/engine/fx.rs:1496
 msgctxt "parameter"
 msgid "Degrees"
 msgstr ""
 
-#: src/engine/catalog.rs:794 src/engine/fx.rs:1496
+#: src/engine/catalog.rs:818 src/engine/fx.rs:1496
 msgctxt "parameter help"
 msgid "Angle, counter-clockwise"
 msgstr ""
 
-#: src/engine/catalog.rs:795
+#: src/engine/catalog.rs:819
 msgctxt "parameter help"
 msgid "Color of the uncovered corners"
 msgstr ""
 
-#: src/engine/catalog.rs:809 src/engine/fx.rs:304
+#: src/engine/catalog.rs:833 src/engine/fx.rs:304
 msgctxt "parameter"
 msgid "X"
 msgstr ""
 
-#: src/engine/catalog.rs:809
+#: src/engine/catalog.rs:833
 msgctxt "parameter help"
 msgid "Left"
 msgstr ""
 
-#: src/engine/catalog.rs:810 src/engine/fx.rs:311
+#: src/engine/catalog.rs:834 src/engine/fx.rs:311
 msgctxt "parameter"
 msgid "Y"
 msgstr ""
 
-#: src/engine/catalog.rs:810
+#: src/engine/catalog.rs:834
 msgctxt "parameter help"
 msgid "Top"
 msgstr ""
 
-#: src/engine/catalog.rs:811
+#: src/engine/catalog.rs:835
 msgctxt "parameter help"
 msgid "Width (0 = selection bounds)"
 msgstr ""
 
-#: src/engine/catalog.rs:812
+#: src/engine/catalog.rs:836
 msgctxt "parameter help"
 msgid "Height (0 = selection bounds)"
 msgstr ""
 
-#: src/engine/catalog.rs:813
+#: src/engine/catalog.rs:837
 msgctxt "parameter help"
 msgid "Turn inside the crop, degrees counter-clockwise"
 msgstr ""
 
-#: src/engine/catalog.rs:820
+#: src/engine/catalog.rs:844
 msgctxt "parameter help"
 msgid "Where the turned picture leaves gaps"
 msgstr ""
 
-#: src/engine/catalog.rs:825
+#: src/engine/catalog.rs:849
 msgctxt "parameter"
 msgid "Out width"
 msgstr ""
 
-#: src/engine/catalog.rs:825
+#: src/engine/catalog.rs:849
 msgctxt "parameter help"
 msgid "Then resize to this width (0 = as cropped)"
 msgstr ""
 
-#: src/engine/catalog.rs:832
+#: src/engine/catalog.rs:856
 msgctxt "parameter"
 msgid "Out height"
 msgstr ""
 
-#: src/engine/catalog.rs:832
+#: src/engine/catalog.rs:856
 msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr ""
 
-#: src/engine/catalog.rs:848 src/engine/catalog.rs:889 src/engine/fx.rs:1160
+#: src/engine/catalog.rs:872 src/engine/catalog.rs:913 src/engine/fx.rs:1160
 #: src/engine/develop.rs:130 src/engine/develop.rs:664
 msgctxt "parameter"
 msgid "Method"
 msgstr ""
 
-#: src/engine/catalog.rs:848
+#: src/engine/catalog.rs:872
 msgctxt "parameter help"
 msgid "How to blur"
 msgstr ""
 
-#: src/engine/catalog.rs:848
+#: src/engine/catalog.rs:872
 msgctxt "choice"
 msgid "Gaussian"
 msgstr ""
 
-#: src/engine/catalog.rs:848
+#: src/engine/catalog.rs:872
 msgctxt "choice"
 msgid "Box"
 msgstr ""
 
-#: src/engine/catalog.rs:848
+#: src/engine/catalog.rs:872
 msgctxt "choice"
 msgid "Focus"
 msgstr ""
 
-#: src/engine/catalog.rs:854
+#: src/engine/catalog.rs:878
 msgctxt "parameter help"
 msgid "gaussian: radius (standard deviation), pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:861
+#: src/engine/catalog.rs:885
 msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:862 src/engine/fx.rs:1913 src/engine/develop.rs:544
+#: src/engine/catalog.rs:886 src/engine/fx.rs:1913 src/engine/develop.rs:544
 msgctxt "parameter"
 msgid "Focus"
 msgstr ""
 
-#: src/engine/catalog.rs:862
+#: src/engine/catalog.rs:886
 msgctxt "parameter help"
 msgid "focus: how strongly it blurs"
 msgstr ""
 
-#: src/engine/catalog.rs:872
+#: src/engine/catalog.rs:896
 msgctxt "parameter help"
 msgid "Direction, degrees counter-clockwise from horizontal"
 msgstr ""
 
-#: src/engine/catalog.rs:879
+#: src/engine/catalog.rs:903
 msgctxt "parameter"
 msgid "Distance"
 msgstr ""
 
-#: src/engine/catalog.rs:879
+#: src/engine/catalog.rs:903
 msgctxt "parameter help"
 msgid "Length of the movement, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:889
+#: src/engine/catalog.rs:913
 msgctxt "parameter help"
 msgid "How to find and remove noise"
 msgstr ""
 
-#: src/engine/catalog.rs:889
+#: src/engine/catalog.rs:913
 msgctxt "choice"
 msgid "Median"
 msgstr ""
 
-#: src/engine/catalog.rs:889
+#: src/engine/catalog.rs:913
 msgctxt "choice"
 msgid "Specks"
 msgstr ""
 
-#: src/engine/catalog.rs:889
+#: src/engine/catalog.rs:913
 msgctxt "choice"
 msgid "Harmonic"
 msgstr ""
 
-#: src/engine/catalog.rs:889
+#: src/engine/catalog.rs:913
 msgctxt "choice"
 msgid "Edge preserving"
 msgstr ""
 
-#: src/engine/catalog.rs:889
+#: src/engine/catalog.rs:913
 msgctxt "choice"
 msgid "Edge preserving contrast"
 msgstr ""
 
-#: src/engine/catalog.rs:902
+#: src/engine/catalog.rs:926
 msgctxt "parameter help"
 msgid "Window, pixels (median: at most 15)"
 msgstr ""
 
-#: src/engine/catalog.rs:903 src/engine/fx.rs:1597 src/engine/fx.rs:1675
+#: src/engine/catalog.rs:927 src/engine/fx.rs:1597 src/engine/fx.rs:1675
 #: src/engine/fx.rs:1707 src/engine/fx.rs:1724 src/engine/fx.rs:1745
 #: src/engine/fx.rs:1852
 msgctxt "parameter"
 msgid "Gap"
 msgstr ""
 
-#: src/engine/catalog.rs:903
+#: src/engine/catalog.rs:927
 msgctxt "parameter help"
 msgid "specks, edge preserving: how many levels count as similar"
 msgstr ""
 
-#: src/engine/catalog.rs:910 src/engine/fx.rs:1604 src/engine/fx.rs:1682
+#: src/engine/catalog.rs:934 src/engine/fx.rs:1604 src/engine/fx.rs:1682
 #: src/engine/fx.rs:1744
 msgctxt "parameter"
 msgid "Degree"
 msgstr ""
 
-#: src/engine/catalog.rs:910
+#: src/engine/catalog.rs:934
 msgctxt "parameter help"
 msgid "specks: how aggressive, %"
 msgstr ""
 
-#: src/engine/catalog.rs:911
+#: src/engine/catalog.rs:935
 msgctxt "parameter help"
 msgid "edge_preserving_contrast: contrast boost, %"
 msgstr ""
 
-#: src/engine/catalog.rs:927
+#: src/engine/catalog.rs:951
 msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:928 src/engine/fx.rs:1291 src/engine/fx.rs:1638
+#: src/engine/catalog.rs:952 src/engine/fx.rs:1291 src/engine/fx.rs:1638
 #: src/engine/develop.rs:507 src/engine/develop.rs:517
 msgctxt "parameter"
 msgid "Threshold"
 msgstr ""
 
-#: src/engine/catalog.rs:928
+#: src/engine/catalog.rs:952
 msgctxt "parameter help"
 msgid "How different a pixel must be to count as dust"
 msgstr ""
 
-#: src/engine/catalog.rs:324 src/engine/fx.rs:1335
+#: src/engine/catalog.rs:348 src/engine/fx.rs:1335
 msgctxt "parameter"
 msgid "Shading"
 msgstr ""
 
-#: src/engine/catalog.rs:324
+#: src/engine/catalog.rs:348
 msgctxt "parameter help"
 msgid "Each triangle one color, or blended between its corners"
 msgstr ""
 
-#: src/engine/catalog.rs:324
+#: src/engine/catalog.rs:348
 msgctxt "choice"
 msgid "Smooth"
 msgstr ""
 
-#: src/engine/catalog.rs:448 src/engine/fx.rs:225 src/engine/fx.rs:1264
+#: src/engine/catalog.rs:472 src/engine/fx.rs:225 src/engine/fx.rs:1264
 msgctxt "parameter"
 msgid "Strokes"
 msgstr ""
 
-#: src/engine/catalog.rs:448
+#: src/engine/catalog.rs:472
 msgctxt "parameter help"
 msgid "Points [x, y, stroke] of the strokes, image pixels, in order"
 msgstr ""
 
-#: src/engine/catalog.rs:545 src/engine/catalog.rs:579 src/engine/fx.rs:188
+#: src/engine/catalog.rs:569 src/engine/catalog.rs:603 src/engine/fx.rs:188
 msgctxt "parameter"
 msgid "Points"
 msgstr ""
 
-#: src/engine/catalog.rs:545
+#: src/engine/catalog.rs:569
 msgctxt "parameter help"
 msgid "Start and end, pixels"
 msgstr ""
 
-#: src/engine/catalog.rs:579
+#: src/engine/catalog.rs:603
 msgctxt "parameter help"
 msgid "Opposite corners of the box, or a line's start and end, pixels"
 msgstr ""
@@ -8310,202 +8333,211 @@ msgstr ""
 msgid "Looks as if seen through faceted glass."
 msgstr ""
 
-#: src/engine/catalog.rs:300
+#: src/engine/catalog.rs:301
+msgctxt "operation"
+msgid "Vectorize"
+msgstr ""
+
+#: src/engine/catalog.rs:301
+msgid "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors."
+msgstr ""
+
+#: src/engine/catalog.rs:324
 msgctxt "operation"
 msgid "Crystallize"
 msgstr ""
 
-#: src/engine/catalog.rs:300
+#: src/engine/catalog.rs:324
 msgid "Turns the picture into irregular flat-colored cells about cell pixels across, each the average color of its pixels (like stained glass; Mosaic makes squares)."
 msgstr ""
 
-#: src/engine/catalog.rs:309
+#: src/engine/catalog.rs:333
 msgctxt "operation"
 msgid "Triangulate"
 msgstr ""
 
-#: src/engine/catalog.rs:309
+#: src/engine/catalog.rs:333
 msgid "Turns the picture into triangles whose sides follow its edges, each the average color under it (or smoothly shaded between its corners): small and many where there is detail, large where it is plain. File › Export as SVG keeps them as vectors."
 msgstr ""
 
-#: src/engine/catalog.rs:335
+#: src/engine/catalog.rs:359
 msgctxt "operation"
 msgid "Buttonize"
 msgstr ""
 
-#: src/engine/catalog.rs:335
+#: src/engine/catalog.rs:359
 msgid "Raises the selection like a button: a soft bevel along its edge, lighter on the side facing the light and darker opposite. With nothing selected the whole picture becomes the button."
 msgstr ""
 
-#: src/engine/catalog.rs:360
+#: src/engine/catalog.rs:384
 msgctxt "operation"
 msgid "Cutout"
 msgstr ""
 
-#: src/engine/catalog.rs:360
+#: src/engine/catalog.rs:384
 msgid "Cuts the selection out like a hole: the picture's edge casts a shadow into it, from the light's side. The inside is kept, filled with a color, or made transparent (only the shadow stays). With nothing selected it makes a 3D frame: a rim around the picture, the picture showing through the cut-out with the rim's shadow on it."
 msgstr ""
 
-#: src/engine/catalog.rs:400
+#: src/engine/catalog.rs:424
 msgctxt "operation"
 msgid "Scatter"
 msgstr ""
 
-#: src/engine/catalog.rs:400
+#: src/engine/catalog.rs:424
 msgid "Scatters pixels randomly within a window (frosted glass)."
 msgstr ""
 
-#: src/engine/catalog.rs:408
+#: src/engine/catalog.rs:432
 msgctxt "operation"
 msgid "Reflections"
 msgstr ""
 
-#: src/engine/catalog.rs:408
+#: src/engine/catalog.rs:432
 msgid "Reflections in curved mirrors, waves and whirlpools. Best applied to a selection."
 msgstr ""
 
-#: src/engine/catalog.rs:432
+#: src/engine/catalog.rs:456
 msgctxt "operation"
 msgid "Fill with color"
 msgstr ""
 
-#: src/engine/catalog.rs:432
+#: src/engine/catalog.rs:456
 msgid "Fills the selection (or image) with a flat color."
 msgstr ""
 
-#: src/engine/catalog.rs:441
+#: src/engine/catalog.rs:465
 msgctxt "operation"
 msgid "Picture hose"
 msgstr ""
 
-#: src/engine/catalog.rs:441
+#: src/engine/catalog.rs:465
 msgid "Lays small pictures along strokes drawn on the picture, like a stamp brush: a set (flowers, leaves, grass, trees, fruit, vegetables, coffee, cookies, sport, chairs and sofas), each stamp over what is there by its own transparency. Each stroke [x, y, stroke number] point lists the path the pointer traced; a stamp lands where the stroke starts and then every Spacing pixels (straight distance from the last one). Style: constant (the chosen stamp), incremental (the chosen one, then the next), random, angular (by the stroke's direction)."
 msgstr ""
 
-#: src/engine/catalog.rs:508
+#: src/engine/catalog.rs:532
 msgctxt "operation"
 msgid "Stroke selection"
 msgstr ""
 
-#: src/engine/catalog.rs:508
+#: src/engine/catalog.rs:532
 msgid "Draws a line along the edge of the selection: its width in pixels, its color, and whether it sits on the edge, inside it or outside it. Needs a selection (a circle or rectangle around something, an underline)."
 msgstr ""
 
-#: src/engine/catalog.rs:525
+#: src/engine/catalog.rs:549
 msgctxt "operation"
 msgid "Fluctuated color"
 msgstr ""
 
-#: src/engine/catalog.rs:525
+#: src/engine/catalog.rs:549
 msgid "Fills with a natural, grainy variation of a color."
 msgstr ""
 
-#: src/engine/catalog.rs:538
+#: src/engine/catalog.rs:562
 msgctxt "operation"
 msgid "Gradient between points"
 msgstr ""
 
-#: src/engine/catalog.rs:538
+#: src/engine/catalog.rs:562
 msgid "Fills with a gradient from one point to another, as the Gradient tool draws it: from the from color at the first point to the to color at the second; linear along the line, radial outward from the first point, reflected both ways from it."
 msgstr ""
 
-#: src/engine/catalog.rs:566
+#: src/engine/catalog.rs:590
 msgctxt "operation"
 msgid "Shape"
 msgstr ""
 
-#: src/engine/catalog.rs:566
+#: src/engine/catalog.rs:590
 msgid "Draws a shape between two points, as the Shape tool does: a rectangle, a rounded rectangle or an ellipse in the box the points span, or a line or an arrow (its head at the second point) from the first point to the second. Antialiased, with a stroke of the given width and color (a width of 0 draws no stroke on the closed shapes) and, with fill on, the inside in the fill color. For marking up a screenshot: a box around something, an arrow pointing at it."
 msgstr ""
 
-#: src/engine/catalog.rs:600
+#: src/engine/catalog.rs:624
 msgctxt "operation"
 msgid "Flip"
 msgstr ""
 
-#: src/engine/catalog.rs:600
+#: src/engine/catalog.rs:624
 msgid "Mirrors the selection or image."
 msgstr ""
 
-#: src/engine/catalog.rs:613
+#: src/engine/catalog.rs:637
 msgctxt "operation"
 msgid "Resize image"
 msgstr ""
 
-#: src/engine/catalog.rs:613
+#: src/engine/catalog.rs:637
 msgid "Changes the image size. Give width and/or height; a missing one keeps the proportions."
 msgstr ""
 
-#: src/engine/catalog.rs:624
+#: src/engine/catalog.rs:648
 msgctxt "operation"
 msgid "Add border"
 msgstr ""
 
-#: src/engine/catalog.rs:624
+#: src/engine/catalog.rs:648
 msgid "Adds a frame around the picture, the same width on every side, in the background color. On layers above the bottom one the frame is transparent."
 msgstr ""
 
-#: src/engine/catalog.rs:636
+#: src/engine/catalog.rs:660
 msgctxt "operation"
 msgid "Frames"
 msgstr ""
 
-#: src/engine/catalog.rs:636
+#: src/engine/catalog.rs:660
 msgid "Puts a textured frame and a mat around the picture, growing the canvas for them, on a new layer \"Frame\" with a hole over the picture: oak, walnut, cherry, maple, mahogany, ebony and driftwood, bark, frost, paper, agate, malachite, marble, granite and other materials, drawn for the frame's size in each texture's colors, each side its own piece meeting the next at a mitered corner, shaded so they look lit from the light's side; a mat in a color, with a beveled cut edge. Sizes are relative to the picture's long side (Small 1/32, Medium 1/16, Large 1/8)."
 msgstr ""
 
-#: src/engine/catalog.rs:742
+#: src/engine/catalog.rs:766
 msgctxt "operation"
 msgid "Canvas size"
 msgstr ""
 
-#: src/engine/catalog.rs:742
+#: src/engine/catalog.rs:766
 msgid "Changes the canvas without resampling the picture: a new width and height (0 keeps one), with the picture kept at the anchor, so the canvas grows or is trimmed on the other sides. Relative: width and height are pixels added (negative trims). New area is the background color on the bottom layer and transparent above."
 msgstr ""
 
-#: src/engine/catalog.rs:787
+#: src/engine/catalog.rs:811
 msgctxt "operation"
 msgid "Rotate image"
 msgstr ""
 
-#: src/engine/catalog.rs:787
+#: src/engine/catalog.rs:811
 msgid "Rotates the whole image counter-clockwise; the canvas grows to fit."
 msgstr ""
 
-#: src/engine/catalog.rs:802
+#: src/engine/catalog.rs:826
 msgctxt "operation"
 msgid "Crop"
 msgstr ""
 
-#: src/engine/catalog.rs:802
+#: src/engine/catalog.rs:826
 msgid "Crops to a rectangle (or, with no rectangle, to the selection's bounds). Angle turns the picture inside the crop (counter-clockwise, about the crop's center), to straighten while cropping."
 msgstr ""
 
-#: src/engine/catalog.rs:841
+#: src/engine/catalog.rs:865
 msgctxt "operation"
 msgid "Blur"
 msgstr ""
 
-#: src/engine/catalog.rs:865
+#: src/engine/catalog.rs:889
 msgctxt "operation"
 msgid "Motion blur"
 msgstr ""
 
-#: src/engine/catalog.rs:865
+#: src/engine/catalog.rs:889
 msgid "Blurs along a straight line, as if the camera or the subject moved: each pixel becomes the average along distance pixels at angle degrees (counter-clockwise from horizontal)."
 msgstr ""
 
-#: src/engine/catalog.rs:882
+#: src/engine/catalog.rs:906
 msgctxt "operation"
 msgid "Reduce noise"
 msgstr ""
 
-#: src/engine/catalog.rs:920
+#: src/engine/catalog.rs:944
 msgctxt "operation"
 msgid "Dust & scratches"
 msgstr ""
 
-#: src/engine/catalog.rs:920
+#: src/engine/catalog.rs:944
 msgid "Removes dust, specks and thin scratches, as on a scan: a pixel is replaced by the median of the square radius pixels around it, but only where it differs from that median by more than threshold. Raise radius until the dust goes, then threshold until the texture comes back."
 msgstr ""
 
@@ -9489,11 +9521,6 @@ msgstr ""
 #: src/engine/fx.rs:842
 msgctxt "parameter help"
 msgid "How strongly the glass bends the picture"
-msgstr ""
-
-#: src/engine/fx.rs:849
-msgctxt "parameter"
-msgid "Smoothness"
 msgstr ""
 
 #: src/engine/fx.rs:849

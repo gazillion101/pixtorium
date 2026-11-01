@@ -40,10 +40,13 @@ pub enum Format {
     WebP,
     /// UX-236: the picture as Triangulate's triangles (written only).
     Svg,
+    /// UX-325: the picture traced into shapes (written only); .svg's
+    /// first choice.
+    SvgShapes,
 }
 
 impl Format {
-    pub const ALL: [Format; 10] = [
+    pub const ALL: [Format; 11] = [
         Format::Tiff,
         Format::Pcx,
         Format::Bmp,
@@ -53,6 +56,7 @@ impl Format {
         Format::Png,
         Format::WebP,
         Format::Eps,
+        Format::SvgShapes,
         Format::Svg,
     ];
 
@@ -74,6 +78,7 @@ impl Format {
             Format::Eps => crate::i18n::n_("PostScript EPI"),
             Format::WebP => crate::i18n::n_("WebP"),
             Format::Svg => crate::i18n::n_("SVG, as triangles"),
+            Format::SvgShapes => crate::i18n::n_("SVG, as traced shapes"),
         }
     }
 
@@ -88,12 +93,12 @@ impl Format {
             Format::Png => &["png"],
             Format::Eps => &["eps", "epi"],
             Format::WebP => &["webp"],
-            Format::Svg => &["svg"],
+            Format::Svg | Format::SvgShapes => &["svg"],
         }
     }
 
     pub fn can_read(self) -> bool {
-        !matches!(self, Format::Eps | Format::Svg)
+        !matches!(self, Format::Eps | Format::Svg | Format::SvgShapes)
     }
 
     pub fn from_path(path: &Path) -> Option<Format> {
@@ -1684,6 +1689,7 @@ pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
         Format::Eps => eps::encode(img, 72),
         // UX-236: vectors, Triangulate's triangles at its first settings.
         Format::Svg => crate::ops::triangulate::svg(img, &Default::default()).into_bytes(),
+        Format::SvgShapes => crate::ops::vectorize::svg(img, &Default::default()).into_bytes(),
         Format::Jpeg => {
             let mut out = Vec::new();
             let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85);

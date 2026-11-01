@@ -7,12 +7,14 @@ use super::{App, widgets};
 use crate::formats::{self, Export, Format};
 use crate::i18n::{tr, tr_args};
 
-/// UX-236: SVG too, the picture as Triangulate's triangles.
-const FORMATS: [Format; 5] = [
+/// UX-236, UX-325: SVG too, the picture traced into shapes or as
+/// Triangulate's triangles.
+const FORMATS: [Format; 6] = [
     Format::Jpeg,
     Format::Png,
     Format::WebP,
     Format::Gif,
+    Format::SvgShapes,
     Format::Svg,
 ];
 
@@ -187,6 +189,16 @@ impl App {
                         ui.label(
                             RichText::new(tr(
                                 "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)",
+                            ))
+                            .weak(),
+                        );
+                        ui.end_row();
+                    }
+                    if e.format == Format::SvgShapes {
+                        ui.label("");
+                        ui.label(
+                            RichText::new(tr(
+                                "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)",
                             ))
                             .weak(),
                         );

@@ -297,6 +297,30 @@ pub const OPERATIONS: &[Operation] = &[
         reach: Reach::Pixels,
         params: &[TILE],
     },
+    // UX-325.
+    Operation {
+        name: "vectorize",
+        title: "Vectorize",
+        group: "effects",
+        description: "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors.",
+        reach: Reach::Pixels,
+        params: &[
+            int(
+                "detail",
+                1,
+                100,
+                60,
+                "How small a shape and how small a step of color is kept",
+            ),
+            int(
+                "smoothness",
+                0,
+                100,
+                70,
+                "How round the outlines are (0 keeps every corner)",
+            ),
+        ],
+    },
     Operation {
         name: "crystallize",
         title: "Crystallize",
@@ -1732,6 +1756,16 @@ fn run_pixels(
                 edges: a.int("edges")? as u32,
                 smooth: a.choice("shading")? == "smooth",
                 seed: a.int("seed")? as u32,
+            },
+        ));
+    }
+    if op.name == "vectorize" {
+        return Ok(crate::ops::vectorize::vectorize(
+            src,
+            roi,
+            &crate::ops::vectorize::Params {
+                detail: a.int("detail")? as u8,
+                smoothness: a.int("smoothness")? as u8,
             },
         ));
     }

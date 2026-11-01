@@ -795,9 +795,10 @@ mod tests {
             "{}",
             &s[..80.min(s.len())]
         );
+        // UX-325: a file named .svg is traced shapes; triangles are chosen.
         assert_eq!(
             crate::formats::Format::from_path(std::path::Path::new("a.svg")),
-            Some(crate::formats::Format::Svg)
+            Some(crate::formats::Format::SvgShapes)
         );
         assert!(!crate::formats::Format::Svg.can_read());
     }
