@@ -33,7 +33,7 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
 | LaMa (big-lama) | Carve/LaMa-ONNX | Apache-2.0 | Apache-2.0 | Places; terms not stated | A conversion by a third party of the original weights. |
 | Depth Anything V2 (small) | onnx-community/depth-anything-v2-small | Apache-2.0 | Apache-2.0 (the small model's own card says so) | not stated | Only the small model is Apache-2.0; the larger sizes are non-commercial (from memory, not read). Never swap the size. |
 | Real-ESRGAN general x4v3 | Qualcomm AI Hub export | BSD-3-Clause | card: BSD-3-Clause; upstream states none separately | synthetic data, per upstream | Low risk. |
-| YuNet (2023mar), face finder | opencv/face_detection_yunet (OpenCV's own) | MIT | MIT (OpenCV Zoo: every file in the model's folder) | WIDER Face; terms not stated | 233 KB. |
+| MediaPipe BlazeFace short-range, face finder | fernandotonon/QtMeshEditor-blazeface-onnx | Apache-2.0 (Google) | Apache-2.0 (Google's model card; the conversion keeps it) | Google's own | An ONNX conversion of the detector in Google's Face Landmarker bundle; checked 2026-10-31: on the sample portraits and the campfire its answers match Google's TFLite file within 0.0003. Replaced YuNet (WIDER FACE, CC BY-NC-ND; ML-5). |
 | MediaPipe face landmarks (Face Landmarker v1, float16), face finder | naklitechie/face-landmarks-onnx | Apache-2.0 | Apache-2.0 (Google's model card; the conversion keeps it) | not stated (Google's own) | An ONNX conversion by a third party, format only. Checked 2026-10-31: the bundle it names is Google's (same SHA-256), and on the two sample portraits its 478 points match Google's TFLite file within 0.0003 pixels. |
 | Qwen3-VL 4B Instruct (assistant, AS-103) and its image projector | Qwen/Qwen3-VL-4B-Instruct-GGUF (Qwen's own conversion) | Apache-2.0 (Alibaba Qwen) | Apache-2.0 on the repository's card | not stated (Qwen's own); unverified | 3 GB (Q4_K_M and the projector at Q8_0). |
 | DDColor tiny (OM-4) | Qualcomm AI Hub export (qai-hub-models v0.65.0), of piddnad/ddcolor_paper_tiny | Apache-2.0 | Apache-2.0 (the authors' and Qualcomm's cards) | ImageNet (tolerated, see the training-data rule below) | 228 MB; input 256 × 256. |
@@ -61,8 +61,8 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
     Restormer's, RESIDE, UHDM, DocRes's) does not block a model.
   - DIV2K (academic only) as a minority of the data (Real-ESRGAN x4v3 and
     x2plus, FBCNN) does not block; those are retrained on CC0 photos early.
-  - Blocked: YuNet (WIDER FACE is CC BY-NC-ND; to be replaced by
-    MediaPipe's BlazeFace), TEED (BIPED), DCT-Net (FFHQ), the AdaIN and
+  - Blocked: YuNet (WIDER FACE is CC BY-NC-ND; replaced by MediaPipe's
+    BlazeFace, #556), TEED (BIPED), DCT-Net (FFHQ), the AdaIN and
     EFDM style sets (WikiArt), Depth Anything 3 (CO3D, Map-free): those
     tasks are trained by us or done otherwise.
 

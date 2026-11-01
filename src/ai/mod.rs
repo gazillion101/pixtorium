@@ -142,18 +142,20 @@ pub const DENOISE: ModelSpec = ModelSpec {
     megabytes: 117,
 };
 
-/// BE-1: YuNet (OpenCV Zoo, MIT) finds faces, MediaPipe's face landmark
-/// model (Google, Apache-2.0; an ONNX conversion of the float16 Face
-/// Landmarker) places their points.
+/// BE-1: MediaPipe's BlazeFace short-range detector finds faces and its
+/// face landmark model places their points (Google, Apache-2.0; ONNX
+/// conversions of the float16 Face Landmarker's two parts, checked against
+/// Google's own files). YuNet was dropped: its training set, WIDER FACE,
+/// is non-commercial (ML-5).
 pub const FACES: ModelSpec = ModelSpec {
     id: "faces",
     title: "Face finder",
     purpose: crate::i18n::n_("Finds faces and their features, for Beauty and Reshape face."),
     files: &[
         ModelFile {
-            name: "yunet-2023mar.onnx",
-            url: "https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx",
-            sha256: "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+            name: "face-detector-short.onnx",
+            url: "https://huggingface.co/fernandotonon/QtMeshEditor-blazeface-onnx/resolve/50f2c66ffbdf84beae8c267df2b49e5c5a5162e9/face_detector.onnx",
+            sha256: "02a04d5d37c3558dc4d5274f7f8f0f0f01ac94e46c5ffb2cee82395d47e23181",
         },
         ModelFile {
             name: "face-landmarks.onnx",

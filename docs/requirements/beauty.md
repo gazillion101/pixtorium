@@ -8,15 +8,25 @@ they are; the two operations here find each face themselves.
 
 - **BE-1 Faces are found on the device.** Two small models, downloaded once
   together like the other models (UX-73, UX-259) as **Face finder** (about
-  5 MB): YuNet (OpenCV Zoo, MIT) finds each face and its eyes, and
-  MediaPipe's face landmark model (Google, Apache-2.0, an ONNX conversion
-  of the float16 Face Landmarker, pinned by commit and checksum) places 478
-  points on it: the face's outline, brows, eyes and irises, nose and lips.
-  The landmark model sees a square crop around the face, turned so the eyes
+  5 MB), both Google's MediaPipe Face Landmarker (Apache-2.0, trained on
+  Google's own pictures; ONNX conversions of its two parts, pinned by
+  commit and checksum, whose answers match Google's own files within
+  0.0003): BlazeFace (the short-range detector) finds each face and its
+  eyes, and the face landmark model places 478 points on it: the face's
+  outline, brows, eyes and irises, nose and lips. BlazeFace sees 128 × 128
+  squares, so it looks at the whole picture and at tiles of it, half the
+  side each time down to 160 pixels, overlapping by half, and a face seen
+  twice counts once: the campfire sample's three faces of 40 pixels or
+  more are found (YuNet, used until 2026-10-31 and dropped because its
+  training set WIDER FACE is non-commercial, ML-5, found two). The
+  landmark model sees a square crop around the face, turned so the eyes
   are level, and is run three times, each crop made from the last points,
   so a tilted or turned head is fitted closely. Faces narrower than 40
-  pixels, or that the landmark model does not take for a face (presence
-  under 0.5), are left alone. The web editor does not offer it (as Denoise
+  pixels are left alone, and so is what both models are not sure is a
+  face: the landmark model's presence under 0.95, or BlazeFace, looking
+  again at a square around the points, under 0.65 (a hand on the sample
+  portrait and a shirt on the campfire were taken for faces on small
+  tiles). The web editor does not offer it (as Denoise
   (AI), UX-188).
 - **BE-2 No face, no change.** When no face is found in the picture, or none
   in the selection, the operation changes nothing, adds no History step and

@@ -525,6 +525,30 @@ fn faces_are_found_and_retouched() {
         return;
     }
     use pixtorium::ops::develop::face;
+    // A group: the faces of the people around the fire 40 pixels wide or
+    // more are found too (the detector looks at tiles of the picture),
+    // each face once.
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/campfire.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let group = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let t = std::time::Instant::now();
+    let faces = ai::faces::find(&group).unwrap();
+    eprintln!("{} faces in the group in {:?}", faces.len(), t.elapsed());
+    // Three are 40 pixels wide or more (YuNet, before, found two); a shirt
+    // the detector took for a face on a small tile is not confirmed.
+    assert!(faces.len() >= 3, "{} faces", faces.len());
+    for (i, a) in faces.iter().enumerate() {
+        for b in &faces[i + 1..] {
+            let d = |f: &face::Face| f.eye(false);
+            assert!(
+                (d(a)[0] - d(b)[0]).hypot(d(a)[1] - d(b)[1]) > 0.3 * a.width(),
+                "a face found twice"
+            );
+        }
+    }
     for (file, right, left) in [
         ("portrait_1.jpg", [298.6, 664.1], [558.3, 633.9]),
         ("portrait_2.jpg", [500.5, 463.0], [689.3, 508.1]),

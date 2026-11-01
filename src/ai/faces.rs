@@ -1,6 +1,7 @@
-//! BE-1: faces and their 478 points, with YuNet (finds faces and their
-//! eyes) and MediaPipe's face landmark model (places the points on a
-//! square crop around one face, its eyes level).
+//! BE-1: faces and their 478 points, with MediaPipe's BlazeFace (finds
+//! faces and their eyes, over the picture and over tiles of it so small
+//! faces are found too) and MediaPipe's face landmark model (places the
+//! points on a square crop around one face, its eyes level).
 
 use ort::value::Tensor;
 
@@ -8,16 +9,19 @@ use super::{FACES, err, with_session};
 use crate::core::Image;
 use crate::ops::develop::face::{Face, LEFT_EYE_CORNER, RIGHT_EYE_CORNER};
 
-const DETECTOR: &str = "yunet-2023mar.onnx";
+const DETECTOR: &str = "face-detector-short.onnx";
 const LANDMARKS: &str = "face-landmarks.onnx";
-/// YuNet's input side.
-const Y: usize = 640;
+/// BlazeFace's input side.
+const B: usize = 128;
+/// The smallest tile looked at: a face of [`MIN_FACE`] fills a quarter of
+/// it, as BlazeFace (made for faces near the camera) needs.
+const MIN_TILE: usize = 160;
 /// The landmark model's input side.
 const L: usize = 256;
 /// BE-1: faces narrower than this are left alone.
 pub const MIN_FACE: f32 = 40.0;
 
-/// A face YuNet found: its box and its eyes (in the picture).
+/// A face BlazeFace found: its box and its eyes (in the picture).
 #[derive(Clone, Copy, Debug)]
 struct Found {
     score: f32,
@@ -36,64 +40,150 @@ fn overlap(a: &Found, b: &Found) -> f32 {
     i / (a.w * a.h + b.w * b.h - i)
 }
 
-/// YuNet's faces in `img`, best first, overlapping ones dropped.
-fn detect(img: &Image) -> Result<Vec<Found>, String> {
-    let k = Y as f32 / img.w.max(img.h) as f32;
-    let (nw, nh) = (
-        ((img.w as f32 * k).round() as usize).clamp(1, Y),
-        ((img.h as f32 * k).round() as usize).clamp(1, Y),
-    );
-    let small = crate::ops::transform::resize(img, nw, nh);
-    // BGR, 0 to 255, the rest of the square black.
-    let mut input = vec![0f32; 3 * Y * Y];
-    for y in 0..nh {
-        for x in 0..nw {
-            let p = small.get(x, y);
-            for c in 0..3 {
-                input[c * Y * Y + y * Y + x] = p[2 - c] as f32;
+/// How much of the smaller of two boxes the other covers.
+fn covered(a: &Found, b: &Found) -> f32 {
+    let ix = ((a.x + a.w).min(b.x + b.w) - a.x.max(b.x)).max(0.0);
+    let iy = ((a.y + a.h).min(b.y + b.h) - a.y.max(b.y)).max(0.0);
+    ix * iy / (a.w * a.h).min(b.w * b.h).max(1e-6)
+}
+
+/// BlazeFace's 896 anchors (MediaPipe's short-range face detector: 16 x 16
+/// cells of 2 anchors, then 8 x 8 cells of 6), as centers 0..1.
+fn anchors() -> Vec<[f32; 2]> {
+    let mut a = Vec::with_capacity(896);
+    for (stride, per) in [(8usize, 2usize), (16, 6)] {
+        let n = B / stride;
+        for y in 0..n {
+            for x in 0..n {
+                for _ in 0..per {
+                    a.push([(x as f32 + 0.5) / n as f32, (y as f32 + 0.5) / n as f32]);
+                }
             }
         }
     }
-    let outs = with_session(&FACES, DETECTOR, |s| {
-        let t = Tensor::from_array(([1usize, 3, Y, Y], input)).map_err(err)?;
-        let out = s.run(ort::inputs!["input" => t]).map_err(err)?;
-        let mut all = Vec::new();
-        for stride in [8usize, 16, 32] {
-            let get = |name: &str| -> Result<Vec<f32>, String> {
-                let (_, d) = out[format!("{name}_{stride}").as_str()]
-                    .try_extract_tensor::<f32>()
-                    .map_err(err)?;
-                Ok(d.to_vec())
-            };
-            all.push((stride, get("cls")?, get("obj")?, get("bbox")?, get("kps")?));
+    a
+}
+
+/// The squares BlazeFace looks at: the whole picture, then tiles of half
+/// the side and so on down to [`MIN_TILE`], each overlapping its
+/// neighbors by half.
+fn tiles(w: usize, h: usize) -> Vec<(usize, usize, usize)> {
+    let mut out = Vec::new();
+    let mut t = w.max(h);
+    loop {
+        let starts = |len: usize| -> Vec<usize> {
+            if len <= t {
+                return vec![0];
+            }
+            let mut v: Vec<usize> = (0..)
+                .map(|k| k * t / 2)
+                .take_while(|&s| s + t < len)
+                .collect();
+            v.push(len - t);
+            v
+        };
+        for y in starts(h) {
+            for x in starts(w) {
+                out.push((x, y, t));
+            }
         }
-        Ok(all)
-    })?;
+        if t / 2 < MIN_TILE {
+            break;
+        }
+        t /= 2;
+    }
+    out
+}
+
+/// BlazeFace on one 128 x 128 square (RGB, -1..1): its boxes and scores.
+fn run_detector(input: Vec<f32>) -> Result<(Vec<f32>, Vec<f32>), String> {
+    with_session(&FACES, DETECTOR, |s| {
+        let t = Tensor::from_array(([1usize, B, B, 3], input)).map_err(err)?;
+        let out = s.run(ort::inputs!["input" => t]).map_err(err)?;
+        let (_, r) = out["regressors"].try_extract_tensor::<f32>().map_err(err)?;
+        let (_, c) = out["classificators"]
+            .try_extract_tensor::<f32>()
+            .map_err(err)?;
+        Ok((r.to_vec(), c.to_vec()))
+    })
+}
+
+/// BlazeFace's best score on the square of side `side` centered at `c`:
+/// a face found on a small tile is confirmed where it is, at the size the
+/// detector knows (a hand or a pattern seen as a face on a tile is not).
+fn confirm(img: &Image, c: [f32; 2], side: f32) -> Result<f32, String> {
+    let k = side / B as f32;
+    let mut input = vec![-1f32; B * B * 3];
+    for v in 0..B {
+        for u in 0..B {
+            let x = c[0] + (u as f32 + 0.5 - B as f32 / 2.0) * k;
+            let y = c[1] + (v as f32 + 0.5 - B as f32 / 2.0) * k;
+            let p = bilinear(img, x - 0.5, y - 0.5);
+            let i = (v * B + u) * 3;
+            for ch in 0..3 {
+                input[i + ch] = p[ch] / 127.5 - 1.0;
+            }
+        }
+    }
+    let (_, scores) = run_detector(input)?;
+    let best = scores.iter().copied().fold(f32::MIN, f32::max);
+    Ok(1.0 / (1.0 + (-best.clamp(-100.0, 100.0)).exp()))
+}
+
+/// BlazeFace's faces in `img`, best first, overlapping ones dropped.
+fn detect(img: &Image) -> Result<Vec<Found>, String> {
+    let anchors = anchors();
     let mut found = Vec::new();
-    for (stride, cls, obj, bbox, kps) in outs {
-        let cols = Y / stride;
-        let s = stride as f32;
-        for i in 0..cls.len() {
-            let score = (cls[i].clamp(0.0, 1.0) * obj[i].clamp(0.0, 1.0)).sqrt();
-            if score < 0.6 {
+    for (x0, y0, t) in tiles(img.w, img.h) {
+        // The tile shrunk to the model's side, at the top left of a black
+        // square where it is cut by the picture's edge.
+        let (cw, ch) = ((img.w - x0).min(t), (img.h - y0).min(t));
+        let k = B as f32 / t as f32;
+        let (nw, nh) = (
+            ((cw as f32 * k).round() as usize).clamp(1, B),
+            ((ch as f32 * k).round() as usize).clamp(1, B),
+        );
+        let crop = img.crop(crate::core::Rect {
+            x: x0,
+            y: y0,
+            w: cw,
+            h: ch,
+        });
+        let small = crate::ops::transform::resize(&crop, nw, nh);
+        let mut input = vec![-1f32; B * B * 3];
+        for y in 0..nh {
+            for x in 0..nw {
+                let p = small.get(x, y);
+                let i = (y * B + x) * 3;
+                for c in 0..3 {
+                    input[i + c] = p[c] as f32 / 127.5 - 1.0;
+                }
+            }
+        }
+        let (boxes, scores) = run_detector(input)?;
+        // From the model's square to the picture.
+        let to_img = |u: f32, v: f32| [x0 as f32 + u * B as f32 / k, y0 as f32 + v * B as f32 / k];
+        for (i, a) in anchors.iter().enumerate() {
+            let score = 1.0 / (1.0 + (-scores[i].clamp(-100.0, 100.0)).exp());
+            if score < 0.55 {
                 continue;
             }
-            let (r, c) = ((i / cols) as f32, (i % cols) as f32);
-            let b = &bbox[4 * i..4 * i + 4];
-            let (cx, cy) = ((c + b[0]) * s, (r + b[1]) * s);
-            let (w, h) = (b[2].exp() * s, b[3].exp() * s);
+            let r = &boxes[16 * i..16 * i + 16];
+            let (cx, cy) = (a[0] + r[0] / B as f32, a[1] + r[1] / B as f32);
+            let (bw, bh) = (r[2] / B as f32, r[3] / B as f32);
+            let [x, y] = to_img(cx - bw / 2.0, cy - bh / 2.0);
             let eye = |j: usize| {
-                [
-                    (kps[10 * i + 2 * j] + c) * s / k,
-                    (kps[10 * i + 2 * j + 1] + r) * s / k,
-                ]
+                to_img(
+                    a[0] + r[4 + 2 * j] / B as f32,
+                    a[1] + r[5 + 2 * j] / B as f32,
+                )
             };
             found.push(Found {
                 score,
-                x: (cx - w / 2.0) / k,
-                y: (cy - h / 2.0) / k,
-                w: w / k,
-                h: h / k,
+                x,
+                y,
+                w: bw * B as f32 / k,
+                h: bh * B as f32 / k,
                 eyes: [eye(0), eye(1)],
             });
         }
@@ -101,7 +191,12 @@ fn detect(img: &Image) -> Result<Vec<Found>, String> {
     found.sort_by(|a, b| b.score.total_cmp(&a.score));
     let mut kept: Vec<Found> = Vec::new();
     for f in found {
-        if kept.iter().all(|g| overlap(&f, g) < 0.3) {
+        // A face seen from two tiles, or part of it from a tile's edge,
+        // counts once.
+        if kept
+            .iter()
+            .all(|g| overlap(&f, g) < 0.3 && covered(&f, g) < 0.6)
+        {
             kept.push(f);
         }
     }
@@ -161,19 +256,21 @@ fn bilinear(img: &Image, x: f32, y: f32) -> [f32; 3] {
     })
 }
 
-/// BE-1: the faces in `img` with their points: YuNet's box gives the first
-/// crop, then twice a crop around the last points, turned so the eye
-/// corners are level.
+/// BE-1: the faces in `img` with their points: BlazeFace's box, grown by
+/// half as MediaPipe does, gives the first crop, then twice a crop around
+/// the last points, turned so the eye corners are level.
 pub fn find(img: &Image) -> Result<Vec<Face>, String> {
     let mut faces = Vec::new();
     for f in detect(img)? {
-        if f.w < MIN_FACE {
+        // BlazeFace's box is the face from brows to chin; the face's
+        // width is checked again on its points.
+        if f.w * 1.5 < MIN_FACE {
             continue;
         }
         let [r, l] = f.eyes;
         let mut angle = (l[1] - r[1]).atan2(l[0] - r[0]);
         let mut c = [f.x + f.w / 2.0, f.y + f.h / 2.0];
-        let mut side = f.w.max(f.h) * 1.1;
+        let mut side = f.w.max(f.h) * 1.5;
         let mut placed = place(img, c, side, angle)?;
         for _ in 0..2 {
             let p = &placed.0;
@@ -192,11 +289,21 @@ pub fn find(img: &Image) -> Result<Vec<Face>, String> {
             side = (hi[0] - lo[0]).max(hi[1] - lo[1]) * 1.5;
             placed = place(img, c, side, angle)?;
         }
-        if placed.1 < 0.5 {
+        // The landmark model's presence and the detector, looking again
+        // where the points are, must both be sure: real faces in the
+        // sample photos score 0.998 and 0.72 or more, a hand and a patch
+        // of leaves that a small tile took for a face 0.9 and 0.56 at most.
+        if placed.1 < 0.95 || confirm(img, c, side * 1.4)? < 0.65 {
             continue;
         }
         let face = Face { points: placed.0 };
-        if face.width() >= MIN_FACE {
+        // The same face found at two sizes of tile lands on the same
+        // points: it counts once.
+        let same = |g: &Face| {
+            let (a, b) = (face.eye(false), g.eye(false));
+            (a[0] - b[0]).hypot(a[1] - b[1]) < 0.3 * face.width().max(g.width())
+        };
+        if face.width() >= MIN_FACE && !faces.iter().any(same) {
             faces.push(face);
         }
     }
