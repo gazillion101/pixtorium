@@ -392,6 +392,29 @@ pub const OPERATIONS: &[Operation] = &[
             ),
         ],
     },
+    // OM-5.
+    Operation {
+        name: "remove_text",
+        title: "Remove text",
+        group: "enhance",
+        description: "Finds the text in the picture (captions, dates, watermarks, signs) with an on-device model and fills it in with what plausibly was behind it. With a selection, only the text inside it goes; expand grows each line to catch the letters' edges.",
+        reach: Reach::Pixels,
+        params: &[
+            int(
+                "expand",
+                0,
+                50,
+                4,
+                "Grow the text's area by this many pixels",
+            ),
+            choice(
+                "model",
+                &["best", "fast"],
+                "best",
+                "best: LaMa, for large areas and texture; fast: MI-GAN, a smaller download",
+            ),
+        ],
+    },
     Operation {
         name: "red_eye",
         // UX-237.

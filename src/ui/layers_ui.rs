@@ -35,6 +35,7 @@ pub fn filter_ops() -> FilterTree {
                 !matches!(
                     o.name,
                     "remove_object"
+                        | "remove_text"
                         | "heal"
                         | "red_eye"
                         | "lens_blur"

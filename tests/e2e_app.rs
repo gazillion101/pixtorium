@@ -601,6 +601,43 @@ fn select_person_parts_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-5: Select › All text and Retouch › Remove text are in their menus,
+/// found by what people type, and ask for the text model when it is
+/// missing, applying nothing.
+#[test]
+fn text_selection_and_removal_offer_the_text_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("All text").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("PP-OCRv4 (text)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+    r.h.state_mut().finish_model_download_for_test();
+    r.h.state_mut().hide_models_for_test(true);
+    for typed in ["remove text", "watermark"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Remove text"),
+            "found by {typed:?}"
+        );
+    }
+    assert!(r.h.query_all_by_label_contains("Expand").count() > 0);
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("PP-OCRv4 (text)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-259: an agent's call that needs a missing model makes the window
 /// offer the download, and the agent is told that, not sent to a list.
 #[test]

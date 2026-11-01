@@ -400,7 +400,12 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Sep,
                 Sub(
                     n_("Retouch"),
-                    vec![Op("heal"), Op("remove_object"), Op("red_eye")],
+                    vec![
+                        Op("heal"),
+                        Op("remove_object"),
+                        Op("remove_text"),
+                        Op("red_eye"),
+                    ],
                 ),
                 Sub(
                     n_("Face & skin"),

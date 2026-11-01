@@ -1001,6 +1001,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "upscale",
     "lens_blur",
     "remove_object",
+    "remove_text",
     "denoise",
     "colorize_ai",
     "beauty",
@@ -2107,6 +2108,10 @@ pub fn run_mixed(
     if op.name == "remove_object" {
         return Ok(mix.apply(img, remove_object(params, img, selection, images, op)?));
     }
+    // OM-5: the text, inside the selection if there is one.
+    if op.name == "remove_text" {
+        return Ok(mix.apply(img, remove_text(params, img, selection, images, op)?));
+    }
     if op.name == "stroke" {
         // The line may lie outside the selection, so the selection does not
         // mask it (UX-123).
@@ -2699,6 +2704,38 @@ pub fn stroke_band(sel: &Mask, width: f32, position: &str) -> Vec<u8> {
             ((width / 2.0 - off + 0.5).clamp(0.0, 1.0) * 255.0) as u8
         })
         .collect()
+}
+
+/// Remove text: the text the model finds (within the selection, if any) is
+/// the selection Remove object fills.
+fn remove_text(
+    params: &Map<String, Value>,
+    img: &Image,
+    selection: Option<&Mask>,
+    images: &Images,
+    op: &Operation,
+) -> Result<Image, String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut text = crate::ai::ocr::text_mask(img)?;
+        if let Some(sel) = selection.filter(|m| mask_bounds(m).is_some()) {
+            for (t, s) in text.data.iter_mut().zip(&sel.data) {
+                *t = (*t).min(*s);
+            }
+            if text.data.iter().all(|&v| v < 128) {
+                return Err(crate::i18n::en_args("No text found in the selection.", &[]));
+            }
+        }
+        remove_object(params, img, Some(&text), images, op)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (params, img, selection, images, op);
+        Err(crate::i18n::en_args(
+            "Remove text needs the desktop app (it runs a model on this computer).",
+            &[],
+        ))
+    }
 }
 
 /// Remove object: the selection, grown, is the hole a model fills (it
@@ -3542,7 +3579,13 @@ mod tests {
             // These run downloaded models (tests/ai_models.rs).
             if matches!(
                 op.name,
-                "upscale" | "lens_blur" | "denoise" | "colorize_ai" | "beauty" | "reshape_face"
+                "upscale"
+                    | "lens_blur"
+                    | "denoise"
+                    | "colorize_ai"
+                    | "beauty"
+                    | "reshape_face"
+                    | "remove_text"
             ) {
                 continue;
             }

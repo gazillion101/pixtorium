@@ -792,6 +792,7 @@ fn catalog_operations_never_panic() {
         // remove_object runs a downloaded neural model (tested on its own).
         if op.reach != Reach::Pixels
             || op.name == "remove_object"
+            || op.name == "remove_text"
             || op.params.iter().any(|p| matches!(p.kind, Kind::Image))
         {
             continue;

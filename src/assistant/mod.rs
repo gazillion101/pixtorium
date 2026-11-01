@@ -230,6 +230,7 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 - Edits change the ACTIVE layer only. After add_text or a new layer, that layer is the active one: to change the photo, first layer {action: select, index: 0}, or use layer {action: add_adjustment} (it affects everything below). The apply result names the layer it changed.\n\
 - Change everything except a thing ('blur the background but keep the tree sharp', 'darken all but the sky', 'black and white but keep the lake blue' = select the lake, invert, black_and_white): select the thing first, then select {shape: invert} (mode stays replace; never use shape all with mode subtract, that selects nothing), then apply; for a background blur, lens_blur with focus on the thing also works.\n\
 - Remove something, in this order: 1. view_image {ruler: true, max_size: 800} and find it. 2. select {shape: object, cells: [...]} naming every ruler cell the thing covers (the cell names are written in the picture, like F2); or, if you can read exact coordinates, box: [x, y, width, height] drawn generously around it. The model finds the thing inside. Add points on parts it missed, or exclude points on what it should not take. 3. Read the select result: it says how much of the image is selected; one thing is rarely more than 15%, so a larger figure means a point landed on something else: select again with points only on the thing. Then view_image to see the selection (outside it is dimmed): if parts are missing, select again with mode add and points on them; if it covers the wrong thing, add exclude points. 4. apply remove_object {expand: 18}. 5. You are shown the result: if parts, smears or a seam remain, apply remove_object once more with expand 25; then say plainly what you see, even if it is not clean.\n\
+- Remove text, a caption, a date stamp or a watermark: apply remove_text (it finds the text itself and fills it in; select an area first to take out only the text inside it).\n\
 - Add, replace or change something (put, add, insert, replace the sky, make the wall brick): select where the same way (the object, the subject, or a rectangle with select), look at the selection, then generate {prompt} with a full description of what should be there and how it fits (light, colors, perspective). You are shown the result: if it does not fit, generate once more with a better prompt; then say plainly what you see.\n\
 - Change the sky ('make the sky bluer', 'darken the sky'): select {shape: sky, feather: 20}, then darken it with light {exposure: -0.5}, more dramatic with light {exposure: -0.4, contrast: 40} and vibrance {vibrance: 30}, bluer with white_balance {method: manual, temperature: -30} (it finds the open sky by its smooth look; never shape subject for the sky; if it says there is none, select the sky by hand), then apply to it.\n\
 - Adjust a selection ('grow the selection a little', 'shrink it', 'soften the jaggies', 'a border around it'): select {shape: expand | contract | smooth | border, amount: 4}; it works on the current selection. Select by color ('everything that red', 'all the green'): select {shape: color_range, x, y} on a pixel of that color (or color: #rrggbb), fuzziness 40 by default, higher for more shades. Keep a selection to use again: select {shape: save, name}, bring it back with select {shape: load, name}.\n\
@@ -297,6 +298,7 @@ pub fn model_tools(defs: &[ToolDef], can_generate: bool, eyes: Eyes) -> Vec<Tool
         .iter()
         .filter(|d| d.name != "generate_material" && d.name != "generate_place")
         .filter(|d| eyes.words || !matches!(d.name.as_str(), "find" | "describe"))
+        .filter(|d| eyes.text || d.name != "read_text")
         .cloned()
         .collect();
     if can_generate {
@@ -323,6 +325,12 @@ pub const EYES_LOOK: &str = "- A request that depends on what is in the picture 
 pub const RULER_FIRST: &str = "1. view_image {ruler: true, max_size: 800} and find it. 2.";
 pub const EYES_FIRST: &str = "1. select {shape: words, words: 'the thing'} (in English); it shows you the selection: go on with step 3. Only if it finds nothing or the wrong thing: view_image {ruler: true, max_size: 800}, find it, and 2.";
 
+/// The remove_text recipe's end, where reading it is added (AS-104).
+pub const REMOVE_TEXT_END: &str = "take out only the text inside it).\n";
+
+/// AS-104: reading text, with the text model.
+pub const READ_TEXT_LINE: &str = "- To read the text in the picture (a sign, a label, a document), call read_text: each line comes with its box. Translate it or answer from it when asked.\n";
+
 /// AS-99: people's parts, with the person parts model.
 pub const PARTS_LINE: &str = "- Hair, skin, a face's skin, clothes or accessories of the people in the picture ('darker hair', 'smooth her skin', 'a brighter shirt', 'brighten her face'): select {shape: person_part, part: hair | skin | face_skin | body_skin | clothes | accessories, feather: 4}, then make the edit: darker is light {exposure: -0.5}, brighter light {exposure: 0.4} (not white_balance, which changes the color).\n";
 
@@ -339,6 +347,12 @@ pub fn system_prompt(can_generate: bool, eyes: Eyes) -> String {
     if eyes.parts {
         policy = policy.replace(RULER_LOOK, &format!("{RULER_LOOK}{PARTS_LINE}"));
         policy = policy.replace(EYES_LOOK, &format!("{EYES_LOOK}{PARTS_LINE}"));
+    }
+    if eyes.text {
+        policy = policy.replace(
+            REMOVE_TEXT_END,
+            &format!("{REMOVE_TEXT_END}{READ_TEXT_LINE}"),
+        );
     }
     if !can_generate {
         policy = format!("{policy}{NO_GENERATE}\"{}\"", picture::NO_KEY);
@@ -701,7 +715,12 @@ pub const ONE_REDO: &str = "This was already redone once (AS-21 allows one more 
 
 /// A content edit: one AS-21 allows one redo of.
 fn content_edit(tool: &str, args: &Value) -> bool {
-    tool == "generate" || (tool == "apply" && args["operation"] == "remove_object")
+    tool == "generate"
+        || (tool == "apply"
+            && matches!(
+                args["operation"].as_str(),
+                Some("remove_object" | "remove_text")
+            ))
 }
 
 /// Refusals tolerated before the run stops.
@@ -1893,7 +1912,7 @@ mod tests {
             true,
             Eyes {
                 words: true,
-                parts: false,
+                ..Eyes::default()
             },
         );
         assert!(words.contains(EYES_LOOK) && words.contains(EYES_FIRST));
@@ -1903,14 +1922,15 @@ mod tests {
             Eyes {
                 words: true,
                 parts: true,
+                ..Eyes::default()
             },
         );
         assert!(all.contains(&format!("{EYES_LOOK}{PARTS_LINE}")));
         let parts = system_prompt(
             true,
             Eyes {
-                words: false,
                 parts: true,
+                ..Eyes::default()
             },
         );
         assert!(parts.contains(&format!("{RULER_LOOK}{PARTS_LINE}")));
@@ -1932,10 +1952,33 @@ mod tests {
         assert_eq!(
             names(Eyes {
                 words: true,
-                parts: false
+                ..Eyes::default()
             }),
             ["apply", "find", "describe", "select"]
         );
+        // OM-5: read_text and its line only with the text model.
+        let mut with_read = defs.clone();
+        with_read.push(ToolDef {
+            name: "read_text".into(),
+            description: String::new(),
+            schema: json!({}),
+        });
+        let tools = |e: Eyes| -> Vec<String> {
+            model_tools(&with_read, false, e)
+                .into_iter()
+                .map(|t| t.name)
+                .collect()
+        };
+        assert!(!tools(Eyes::default()).contains(&"read_text".to_string()));
+        let text = Eyes {
+            text: true,
+            ..Eyes::default()
+        };
+        assert!(tools(text).contains(&"read_text".to_string()));
+        assert!(system_prompt(true, text).contains(READ_TEXT_LINE));
+        assert!(!system_prompt(true, Eyes::default()).contains("call read_text"));
+        // The removal of text is in every model's prompt (the editor finds it).
+        assert!(SYSTEM.contains("apply remove_text"));
     }
 
     /// AS-45: a model that answers right after a failed call is sent back to

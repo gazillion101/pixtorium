@@ -919,6 +919,7 @@ pub fn suits_a_look(op: &Operation) -> bool {
         && !matches!(
             op.name,
             "remove_object"
+                | "remove_text"
                 | "red_eye"
                 | "heal"
                 | "keystone"

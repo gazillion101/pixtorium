@@ -901,3 +901,112 @@ fn colorize_puts_back_natural_color() {
     let (_, b) = mean_ab(&out, lake.w / 4, 10, lake.w * 3 / 4, 60);
     assert!(b < -4.0, "the sky is blue: b {b}");
 }
+
+/// OM-5: the text on a photo (three lines drawn on the mountain lake, one
+/// of them slanted) is found, read, and made a selection.
+#[test]
+fn text_is_found_read_and_selected() {
+    if !have(&ai::TEXT) {
+        return;
+    }
+    let bytes = std::fs::read(format!(
+        "{}/tests/data/text_sign.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let img = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let t = std::time::Instant::now();
+    let lines = ai::ocr::read(&img).unwrap();
+    eprintln!("{} lines in {:?}", lines.len(), t.elapsed());
+    // Within a few letters: spaces and ligatures are what it gets wrong.
+    let close = |a: &str, b: &str| {
+        let (a, b): (Vec<char>, Vec<char>) = (
+            a.chars().filter(|c| !c.is_whitespace()).collect(),
+            b.chars().filter(|c| !c.is_whitespace()).collect(),
+        );
+        let mut row: Vec<usize> = (0..=b.len()).collect();
+        for i in 1..=a.len() {
+            let mut prev = row[0];
+            row[0] = i;
+            for j in 1..=b.len() {
+                let cur = row[j];
+                row[j] = (prev + (a[i - 1] != b[j - 1]) as usize)
+                    .min(row[j] + 1)
+                    .min(row[j - 1] + 1);
+                prev = cur;
+            }
+        }
+        row[b.len()] <= 3
+    };
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    // In reading order.
+    for (line, want) in lines.iter().zip([
+        "OPEN 24 HOURS",
+        "Fresh coffee and bread, 3.50",
+        "Hello world 2026",
+    ]) {
+        assert!(close(&line.text, want), "{:?} for {want:?}", line.text);
+        assert!(line.score > 0.7, "{line:?}");
+    }
+    // Where they are: the first at the top left, the slanted one lower right.
+    let [x, y, w, h] = lines[0].bounds();
+    assert!(
+        x < 120 && y < 140 && w > 300 && h < 140,
+        "{:?}",
+        lines[0].bounds()
+    );
+    assert!(lines[2].bounds()[0] > 600, "{:?}", lines[2].bounds());
+    // The selection covers the letters and not the lake.
+    let m = ai::ocr::text_mask(&img).unwrap();
+    let on = |x: usize, y: usize| m.data[y * m.w + x] > 127;
+    let [x, y, w, h] = lines[1].bounds();
+    assert!(on(x as usize + w as usize / 2, y as usize + h as usize / 2));
+    assert!(!on(700, 850) && !on(1300, 100));
+    let share = m.data.iter().filter(|v| **v > 127).count() as f32 / m.data.len() as f32;
+    assert!(share > 0.02 && share < 0.25, "{share}");
+    // A picture with no text says so.
+    let none = Image::new(200, 150, [90, 120, 160]);
+    assert!(ai::ocr::text_mask(&none).unwrap_err().contains("No text"));
+}
+
+/// OM-5: Remove text takes the three lines off the photo (the lake behind
+/// them filled in), leaves the rest as it was, and a selection limits it.
+#[test]
+fn remove_text_takes_the_text_out() {
+    if !have(&ai::TEXT) || !have(&ai::LAMA) {
+        return;
+    }
+    use pixtorium::engine::catalog::{Images, find, run};
+    let bytes = std::fs::read(format!(
+        "{}/tests/data/text_sign.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let img = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let op = find("remove_text").unwrap();
+    // With a selection around the first line alone, only that line goes.
+    let lines = ai::ocr::read(&img).unwrap();
+    let [x, y, w, h] = lines[0].bounds();
+    let mut sel = Mask::empty(img.w, img.h);
+    for yy in (y - 20).max(0) as usize..((y + h + 20) as usize).min(img.h) {
+        for xx in (x - 20).max(0) as usize..((x + w + 20) as usize).min(img.w) {
+            sel.data[yy * img.w + xx] = 255;
+        }
+    }
+    let t = std::time::Instant::now();
+    let one = run(op, &Default::default(), &img, Some(&sel), &Images::new()).unwrap();
+    eprintln!("one line removed in {:?}", t.elapsed());
+    let left = ai::ocr::read(&one).unwrap();
+    assert_eq!(left.len(), 2, "{left:?}");
+    assert!(left.iter().all(|l| l.bounds()[1] > 150));
+    // Everywhere: the text is gone, and the pictures far from it are as
+    // they were.
+    let all = run(op, &Default::default(), &img, None, &Images::new()).unwrap();
+    assert!(ai::ocr::read(&all).unwrap().is_empty());
+    let far = |p: (usize, usize)| img.get(p.0, p.1) == all.get(p.0, p.1);
+    assert!(far((1300, 850)) && far((200, 800)) && far((900, 300)));
+    // A picture with no text says so instead of changing.
+    let none = Image::new(200, 150, [90, 120, 160]);
+    let e = run(op, &Default::default(), &none, None, &Images::new()).unwrap_err();
+    assert!(e.contains("No text"), "{e}");
+}

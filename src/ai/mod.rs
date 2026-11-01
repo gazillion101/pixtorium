@@ -245,9 +245,32 @@ const DDCOLOR_ZIP: &str = "https://qaihub-public-assets.s3.us-west-2.amazonaws.c
 
 pub mod colorize;
 
-pub const ALL: [&ModelSpec; 11] = [
+/// OM-5: PP-OCRv4 text detector and recognizer (Baidu PaddlePaddle,
+/// Apache-2.0), the ONNX files of RapidOCR's model repository.
+pub const TEXT: ModelSpec = ModelSpec {
+    id: "ppocr",
+    title: "PP-OCRv4 (text)",
+    purpose: crate::i18n::n_("Finds and reads the text in a picture."),
+    files: &[
+        ModelFile {
+            name: "ppocr-v4-det.onnx",
+            url: "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx",
+            sha256: "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+        },
+        ModelFile {
+            name: "ppocr-v4-rec.onnx",
+            url: "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+            sha256: "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+        },
+    ],
+    megabytes: 16,
+};
+
+pub mod ocr;
+
+pub const ALL: [&ModelSpec; 12] = [
     &SUBJECT, &OBJECTS, &INPAINT, &LAMA, &UPSCALE, &DEPTH, &DENOISE, &FACES, &VISION, &PARTS,
-    &COLORIZE,
+    &COLORIZE, &TEXT,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

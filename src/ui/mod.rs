@@ -5254,6 +5254,8 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         let mut select_part: Option<crate::ai::parts::Part> = None;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut select_text = false;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut refine_edge = false;
         let mut modify_sel: Option<crate::engine::Modify> = None;
         let mut save_selection = false;
@@ -5625,6 +5627,16 @@ impl App {
                                 .on_hover_text(tr(
                                     "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)",
                                 ));
+                                if ui
+                                    .button(tr("All text"))
+                                    .on_hover_text(tr(
+                                        "Selects every line of text in the picture (on-device model)",
+                                    ))
+                                    .clicked()
+                                {
+                                    select_text = true;
+                                    ui.close();
+                                }
                                 if ui
                                     .button(tr("By words…"))
                                     .on_hover_text(tr(
@@ -6038,6 +6050,10 @@ impl App {
             self.dialog = Some(Dialog::SelectWords(String::new()));
         }
         #[cfg(not(target_arch = "wasm32"))]
+        if select_text {
+            self.select_text(crate::engine::Combine::Replace);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(part) = select_part {
             self.select_part(part, crate::engine::Combine::Replace);
         }
@@ -6072,7 +6088,7 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         let _ = refine_edge;
         #[cfg(target_arch = "wasm32")]
-        let _ = (select_subject, select_sky, select_words);
+        let _ = (select_subject, select_sky, select_words, select_text);
         if open_export {
             self.dialog = Some(Dialog::Export(formats::Export::PRESETS[0].1));
         }

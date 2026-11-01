@@ -89,3 +89,39 @@ checksum. The web editor does not offer them unless a requirement says so.
   offer it. Found by search with "colorize", "black and white", "old
   photo".
 
+## Text in photos
+
+- **OM-5 Select › All text, Retouch › Remove text, and `read_text`**
+  (#529). PP-OCRv4 (Baidu PaddlePaddle, Apache-2.0; the ONNX files of
+  RapidOCR's model repository, pinned by commit and checksum, 16 MB): a
+  detector finds each line of text as a slanted rectangle (a probability
+  map, its pieces turned into the smallest rectangles around them and grown
+  by DB's unclip ratio 1.6; lines under a score of 0.5 are left out) and a
+  recognizer reads each line from its straightened crop (CTC, with the
+  character list the model carries: Chinese, English and symbols). Upright
+  text is laid down; text turned upside down is not told from right side up.
+  The picture is looked at up to 1920 pixels on its long side. A picture
+  takes about half a second; the lines are kept for the last four pictures.
+  - **Select › All text** selects every line's rectangle; Shift and Alt add
+    and subtract as for the other Select commands; a picture with no text
+    says "No text found." and keeps its selection. One History step.
+  - **Filters › Retouch › Remove text** (`remove_text`): finds the text and
+    fills it in as Remove object does (LaMa or MI-GAN, **Expand** 0 to 50,
+    4 to start, **Model** best or fast), so a caption, a date stamp or a
+    watermark goes with what was behind it. With a selection only the text
+    inside it goes ("No text found in the selection." if none); no live
+    preview; the text model is offered first and the filling model after,
+    each at its first use (UX-259). On the test photo the three lines go,
+    even where a branch crosses them, and the pixels away from them stay
+    exactly as they were.
+  - Agents: `select {shape: text}`; `read_text` answers with each line and
+    its box [x, y, width, height] in reading order (handwriting and
+    decorative lettering are often missed: the house sample's Fraktur sign
+    is found but read badly); the assistant's prompt names `remove_text`
+    for text, a caption or a watermark, and, once the text model is
+    downloaded, `read_text` for reading a sign or a label (AS-99). The text
+    model is one of the finding models (AS-100). A removal by `remove_text`
+    is a content edit (AS-20): it is checked, and once redone at most
+    (AS-21).
+  - The web editor does not offer any of it.
+

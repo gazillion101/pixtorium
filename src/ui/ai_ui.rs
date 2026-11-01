@@ -75,6 +75,8 @@ pub fn model_for(
             Some(&ai::INPAINT)
         }
         "remove_object" => Some(&ai::LAMA),
+        // OM-5: the text model first; the filling model is asked for next.
+        "remove_text" => Some(&ai::TEXT),
         "upscale" => Some(&ai::UPSCALE),
         "lens_blur" => Some(&ai::DEPTH),
         "denoise" => Some(&ai::DENOISE),
@@ -236,6 +238,13 @@ impl App {
         };
         self.run_model_job(title, &ai::PARTS, move |img| {
             Ok(Output::Selection(ai::parts::part_mask(&img, part)?, how))
+        });
+    }
+
+    /// OM-5: every line of text in the picture.
+    pub(super) fn select_text(&mut self, how: crate::engine::Combine) {
+        self.run_model_job(crate::i18n::n_("Select all text"), &ai::TEXT, move |img| {
+            Ok(Output::Selection(ai::ocr::text_mask(&img)?, how))
         });
     }
 

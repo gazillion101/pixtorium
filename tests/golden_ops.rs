@@ -98,6 +98,7 @@ fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
                     | "colorize_ai"
                     | "upscale"
                     | "remove_object"
+                    | "remove_text"
                     | "heal"
                     | "lens_blur"
                     | "beauty"

@@ -160,10 +160,13 @@ pub(crate) fn is_selection_step(label: &str) -> bool {
 pub fn is_content_edit(tool: &str, args: &Value) -> bool {
     match tool {
         // The operation's name as the tool (the editor applies it).
-        "generate" | "generate_place" | "remove_object" => true,
+        "generate" | "generate_place" | "remove_object" | "remove_text" => true,
         // A stroke is drawn where the model pointed: it is shown the result
         // (AS-69), as after a removal.
-        "apply" => matches!(args["operation"].as_str(), Some("remove_object" | "stroke")),
+        "apply" => matches!(
+            args["operation"].as_str(),
+            Some("remove_object" | "remove_text" | "stroke")
+        ),
         _ => false,
     }
 }

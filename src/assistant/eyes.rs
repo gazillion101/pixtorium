@@ -12,6 +12,8 @@ use crate::core::Rect;
 pub struct Eyes {
     pub words: bool,
     pub parts: bool,
+    /// OM-5: the text model.
+    pub text: bool,
 }
 
 impl Eyes {
@@ -19,10 +21,11 @@ impl Eyes {
     pub fn here() -> Eyes {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            use crate::ai::{OBJECTS, PARTS, VISION, ready};
+            use crate::ai::{OBJECTS, PARTS, TEXT, VISION, ready};
             Eyes {
                 words: ready(&VISION) && ready(&OBJECTS),
                 parts: ready(&PARTS),
+                text: ready(&TEXT),
             }
         }
         #[cfg(target_arch = "wasm32")]
@@ -33,8 +36,12 @@ impl Eyes {
 /// The finding models, downloaded together from the Assistant panel
 /// (AS-100).
 #[cfg(not(target_arch = "wasm32"))]
-pub const MODELS: [&crate::ai::ModelSpec; 3] =
-    [&crate::ai::VISION, &crate::ai::OBJECTS, &crate::ai::PARTS];
+pub const MODELS: [&crate::ai::ModelSpec; 4] = [
+    &crate::ai::VISION,
+    &crate::ai::OBJECTS,
+    &crate::ai::PARTS,
+    &crate::ai::TEXT,
+];
 
 /// The files of the finding models not downloaded yet.
 #[cfg(not(target_arch = "wasm32"))]

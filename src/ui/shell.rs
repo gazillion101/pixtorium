@@ -180,6 +180,9 @@ enum Act {
     /// OM-3: Select › Person › a part.
     #[cfg(not(target_arch = "wasm32"))]
     SelectPart(crate::ai::parts::Part),
+    /// OM-5: Select › All text.
+    #[cfg(not(target_arch = "wasm32"))]
+    SelectText,
     SaveSelection,
     AddGuide,
     ClearGuides,
@@ -570,6 +573,10 @@ impl Entry {
                     "outline circle ring box underline draw line edge outline",
                 ),
                 "remove_object" => nc_("search words", "erase delete remove object"),
+                "remove_text" => nc_(
+                    "search words",
+                    "erase delete caption watermark date stamp subtitle words letters sign ocr",
+                ),
                 "dust_and_scratches" => {
                     nc_("search words", "dust scratches scratch specks scan film")
                 }
@@ -847,6 +854,9 @@ fn entries() -> Vec<Entry> {
         Entry::Interface(0),
     ]);
     v.push(Entry::RemoveBackground);
+    // After the tools, so "text" finds the Text tool first.
+    #[cfg(not(target_arch = "wasm32"))]
+    v.push(Entry::Action("Select › All text", Act::SelectText));
     v
 }
 
@@ -1036,6 +1046,14 @@ fn search(all: &[Entry], query: &str) -> Vec<Entry> {
                         format!("{} {}", catalog_ui::ui_title(o), catalog_ui::ui_choice(v))
                             .to_lowercase()
                     }
+                    // A tool is named by its name alone ("text" opens the
+                    // Text tool before an operation with "text" in its title).
+                    Entry::Tool(_) if english => label
+                        .rsplit(" › ")
+                        .next()
+                        .unwrap_or(&label)
+                        .trim_end_matches(" tool")
+                        .to_string(),
                     _ => label.rsplit(" › ").next().unwrap_or(&label).to_string(),
                 };
                 // Whole words of the title or people's words first, then the
@@ -2802,6 +2820,8 @@ impl App {
                 self.select_part(part, crate::engine::Combine::Replace)
             }
             #[cfg(not(target_arch = "wasm32"))]
+            Act::SelectText if has_doc => self.select_text(crate::engine::Combine::Replace),
+            #[cfg(not(target_arch = "wasm32"))]
             Act::SelectWords if has_doc => {
                 self.dialog = Some(super::Dialog::SelectWords(String::new()));
             }
@@ -2835,7 +2855,7 @@ impl App {
             Act::OperationPanel => self.panel.visible = !self.panel.visible,
             Act::AddGuide => {}
             #[cfg(not(target_arch = "wasm32"))]
-            Act::SelectWords | Act::SelectPart(_) => {
+            Act::SelectWords | Act::SelectPart(_) | Act::SelectText => {
                 self.message = Some(tr("Open a picture first.").into())
             }
         }
