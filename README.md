@@ -53,12 +53,23 @@ drive the editor through MCP.
   streams running down a flooded pane, and Frosted window), textures,
   "accidents" and more, each with a live preview, a blend mode and
   opacity, through the selection's soft edge.
-- **On this computer, no account**: Select subject, Select sky (by its smooth
-  blue or bright look, no model), the Object selection
-  tool (O), Remove background (as a layer mask), Remove object, Lens
-  blur (depth of field from the scene's depth; click to focus), Enlarge
-  (AI). The models are downloaded once, when first used (BiRefNet,
-  SAM 2.1, LaMa or MI-GAN, Real-ESRGAN, Depth Anything).
+- **On this computer, no account**: models run on your own computer and
+  are downloaded once, when first used.
+  - *Select*: Select subject, the Object selection tool (O) with SAM 2.1,
+    **By words** ("the person on the left", "all the windows": Florence-2
+    finds, SAM 2.1 outlines), **Person** (hair, skin, clothes,
+    accessories), **All text**, Select sky (by its smooth blue or bright
+    look, no model).
+  - *Retouch*: Remove background (as a layer mask), Remove object, **Remove
+    text** (captions, dates, watermarks), **Beauty** and **Reshape face**,
+    **Colorize (AI)** for black-and-white photos, **Scan document**
+    (a photographed page flattened), Denoise (AI), Enlarge (AI), Lens blur
+    (depth of field from the scene's depth; click to focus).
+  - *Vectors*: **Vectorize** traces a picture into smooth shapes (it runs in
+    the browser too) and File › Export writes them as SVG.
+  - The assistant and agents can find, read and describe what is in a
+    picture (`find`, `read_text`, `describe`), so even a model that cannot
+    see pictures edits "the man on the left".
 - **Ask in words**: the prompt bar under the picture. The assistant edits
   with the same tools you have; every step is in History and can be
   undone. By default it is Ollama's Gemma when Ollama runs here, else
