@@ -1019,6 +1019,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "remove_text",
     "scan_document",
     "denoise",
+    "jpeg_ai",
     "colorize_ai",
     "line_drawing",
     "beauty",
@@ -1044,6 +1045,7 @@ pub const NOT_ADJUSTMENTS: &[&str] = &[
     "red_eye",
     "lens_blur",
     "denoise",
+    "jpeg_ai",
     "colorize_ai",
     "line_drawing",
     "beauty",
@@ -1055,7 +1057,7 @@ pub const NOT_ADJUSTMENTS: &[&str] = &[
 /// the fine Line drawing) instead of for the whole picture?
 pub fn is_local(op: &Operation, params: &Map<String, Value>) -> bool {
     match op.name {
-        "denoise" => true,
+        "denoise" | "jpeg_ai" => true,
         "line_drawing" => params.get("style").and_then(Value::as_str) != Some("bold"),
         _ => false,
     }
@@ -1074,6 +1076,7 @@ pub fn local_region(
     let a = Args::new(op, params, &images)?;
     match op.name {
         "denoise" => super::develop::denoise_region(src, rect, a.int("strength")? as f32 / 100.0),
+        "jpeg_ai" => super::develop::jpeg_region(src, rect, a.int("strength")? as f32 / 100.0),
         "line_drawing" => super::develop::line_drawing_region(
             src,
             rect,
@@ -3677,6 +3680,7 @@ mod tests {
                 "upscale"
                     | "lens_blur"
                     | "denoise"
+                    | "jpeg_ai"
                     | "colorize_ai"
                     | "line_drawing"
                     | "beauty"

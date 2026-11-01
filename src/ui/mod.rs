@@ -1098,7 +1098,9 @@ const MODEL_PREVIEW_SIDE: usize = 768;
 /// square around `center`, its position rounded so that a small pan keeps
 /// the preview that is there.
 fn preview_region(op: &Operation, center: (f32, f32), w: usize, h: usize) -> Option<Rect> {
-    if op.name != "denoise" || w * h <= MODEL_PREVIEW_SIDE * MODEL_PREVIEW_SIDE * 2 {
+    if !matches!(op.name, "denoise" | "jpeg_ai")
+        || w * h <= MODEL_PREVIEW_SIDE * MODEL_PREVIEW_SIDE * 2
+    {
         return None;
     }
     let side_w = MODEL_PREVIEW_SIDE.min(w);
@@ -10153,6 +10155,15 @@ mod preview_region_tests {
     #[test]
     fn denoise_previews_on_a_square_around_the_view() {
         let op = catalog::find("denoise").unwrap();
+        assert!(
+            preview_region(
+                catalog::find("jpeg_ai").unwrap(),
+                (2000.0, 1500.0),
+                4000,
+                3000
+            )
+            .is_some()
+        );
         assert_eq!(preview_region(op, (50.0, 50.0), 800, 600), None, "small");
         let r = preview_region(op, (2000.0, 1500.0), 4000, 3000).unwrap();
         assert_eq!((r.w, r.h), (MODEL_PREVIEW_SIDE, MODEL_PREVIEW_SIDE));

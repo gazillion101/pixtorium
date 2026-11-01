@@ -322,4 +322,32 @@ which before choosing.
   and "Preparing Line drawing (AI)…", the dabs held back are painted in
   order as their squares arrive, and the squares around the stroke are made
   ahead.
+- **OM-17 Filters › Noise & artifacts › Remove JPEG artifacts (AI)** (#545,
+  `jpeg_ai`): removes the blocks, mosquito ringing and banding of a
+  compressed JPEG with FBCNN (Jiang et al., Apache-2.0), beside the classic
+  Remove JPEG artifacts (OM-8). Parameter **Strength**, 0 to 100, default
+  100: the result is blended with the picture by it; 0 returns the picture
+  unchanged without running the model. How damaged the picture is comes
+  from the model itself: its estimate of the picture's JPEG quality is read
+  from the middle of the picture and fed back (measured on a photograph
+  compressed at qualities 10, 20 and 40, it read 0.90, 0.80 and 0.60, the
+  damage 1 minus the quality, and the error to the original fell by about
+  2 dB at each), so the person sets nothing but the strength. The model
+  reads tiles of 512 by 512 pixels that overlap by 32 and start on the 8-pixel
+  block grid, so a picture of any size is cleaned with no seam; the file is
+  140 MB (a mixed-precision conversion by a third party, pinned by commit
+  and checksum, ML-4). It works on small neighborhoods, so it previews
+  (OM-15), paints (OM-14) and honors a selection like Denoise (AE-8). It is
+  not offered as an adjustment layer (AE-11), and the web editor does not
+  list it (UX-188). Its picture can be a JPEG or anything that was one: on
+  a picture that was never compressed it smooths a little.
+- **OM-18 Low light and haze (#533, #548): not built, and why** (2026-11-01).
+  The one commercially clean low-light model with a ready ONNX file, IAT
+  (Apache-2.0, trained on the LOL sets), gave a washed-out, greenish picture
+  on a photograph darkened to 12 % (12.4 dB against 16.5 dB for a plain
+  gamma curve); its sibling that works (IAT's exposure model) is trained on
+  data made from MIT-Adobe FiveK, a research-only set (ML-5). DehazeFormer
+  has no ONNX file anywhere; its weights are on a file-sharing drive, so it
+  needs our own export and a copy on our server (the owner's call). Both
+  stay open as issues with this evidence.
 

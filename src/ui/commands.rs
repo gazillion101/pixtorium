@@ -385,6 +385,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         Op("reduce_color_noise"),
                         Op("denoise"),
                         Op("jpeg_artifacts"),
+                        Op("jpeg_ai"),
                     ],
                 ),
                 Sub(

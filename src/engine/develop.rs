@@ -184,6 +184,15 @@ pub const OPERATIONS: &[Operation] = &[
         reach: Reach::Pixels,
         params: &[int("strength", 0, 100, 75, "Strength, %")],
     },
+    // OM-17: the blocks and ringing of a compressed JPEG (on-device-models.md).
+    Operation {
+        name: "jpeg_ai",
+        title: "Remove JPEG artifacts (AI)",
+        group: "filters",
+        description: "Removes the blocks, mosquito ringing and banding of a compressed JPEG with an on-device model that reads how damaged the picture is from its pixels. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (several seconds per megapixel); a selection is processed alone. It can smooth fine texture, so look at the result at full size.",
+        reach: Reach::Pixels,
+        params: &[int("strength", 0, 100, 100, "Strength, %")],
+    },
     // OM-4: color for a black-and-white photo (on-device-models.md).
     Operation {
         name: "colorize_ai",
@@ -908,6 +917,63 @@ pub fn denoise_region(src: &Image, roi: Rect, strength: f32) -> Result<Image, St
     Ok(out)
 }
 
+/// OM-17: only `roi`'s pixels, cleaned of JPEG artifacts by the model (with
+/// 32 pixels of context around it) and mixed into `src`'s by `strength`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn jpeg_region(src: &Image, roi: Rect, strength: f32) -> Result<Image, String> {
+    const CONTEXT: usize = 32;
+    let (x0, y0) = (roi.x.saturating_sub(CONTEXT), roi.y.saturating_sub(CONTEXT));
+    // Tiles start on the block grid of the picture: the crop's corner is a
+    // multiple of 8 (the context is).
+    let (x0, y0) = (x0 / 8 * 8, y0 / 8 * 8);
+    let around = Rect {
+        x: x0,
+        y: y0,
+        w: (roi.x + roi.w + CONTEXT).min(src.w) - x0,
+        h: (roi.y + roi.h + CONTEXT).min(src.h) - y0,
+    };
+    let clean = crate::ai::jpeg::clean(&src.crop(around))?;
+    let mut out = Image::new(roi.w, roi.h, [0; 3]);
+    for y in 0..roi.h {
+        for x in 0..roi.w {
+            let (a, b) = (
+                src.get(roi.x + x, roi.y + y),
+                clean.get(roi.x + x - x0, roi.y + y - y0),
+            );
+            out.set(
+                x,
+                y,
+                std::array::from_fn(|c| {
+                    (a[c] as f32 + (b[c] as f32 - a[c] as f32) * strength).round() as u8
+                }),
+            );
+        }
+    }
+    Ok(out)
+}
+
+/// OM-17: the cleaned picture, put on the selection's area.
+#[cfg(not(target_arch = "wasm32"))]
+fn jpeg_of(src: &Image, roi: Rect, strength: f32) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    let cleaned = jpeg_region(src, roi, strength)?;
+    let mut out = src.clone();
+    for y in 0..roi.h {
+        out.row_mut(roi.y + y)[roi.x..roi.x + roi.w].copy_from_slice(cleaned.row(y));
+    }
+    Ok(out)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn jpeg_of(_: &Image, _: Rect, _: f32) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 #[cfg(target_arch = "wasm32")]
 fn denoise_of(_: &Image, _: Rect, _: f32) -> Result<Image, String> {
     Err(crate::i18n::en_args(
@@ -1078,6 +1144,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 f("protect")? / 100.0,
             ),
             "denoise" => denoise_of(src, roi, f("strength")? / 100.0)?,
+            "jpeg_ai" => jpeg_of(src, roi, f("strength")? / 100.0)?,
             "line_drawing" => line_drawing_of(
                 src,
                 roi,

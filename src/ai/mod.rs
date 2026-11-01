@@ -281,6 +281,23 @@ pub const LINEART: ModelSpec = ModelSpec {
 };
 pub mod lineart;
 
+/// OM-17: FBCNN (Jiang et al., Apache-2.0; trained on DIV2K, Flickr2K and
+/// other public photo sets): removes the blocks and ringing of a
+/// compressed JPEG. A third party's ONNX conversion (mixed precision, one
+/// fixed 512 by 512 tile), pinned by commit and checksum.
+pub const JPEG: ModelSpec = ModelSpec {
+    id: "jpeg",
+    title: "FBCNN (JPEG artifacts)",
+    purpose: crate::i18n::n_("Removes the blocks and ringing of a compressed JPEG."),
+    files: &[ModelFile {
+        name: "fbcnn-color-512.onnx",
+        url: "https://huggingface.co/artiva-ai/modelos/resolve/2f5528556abb9a543bc2af8f7405b0466bdca82b/fbcnn_color_512_mixto.onnx",
+        sha256: "0b96fa980bae7f0fd0d017521113b4a414d327fb39a52d27d3fdfd4a5d0f84da",
+    }],
+    megabytes: 140,
+};
+pub mod jpeg;
+
 /// OM-5: PP-OCRv4 text detector and recognizer (Baidu PaddlePaddle,
 /// Apache-2.0), the ONNX files of RapidOCR's model repository.
 pub const TEXT: ModelSpec = ModelSpec {
@@ -320,7 +337,7 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 15] = [
+pub const ALL: [&ModelSpec; 16] = [
     &SUBJECT,
     &OBJECTS,
     &INPAINT,
@@ -336,6 +353,7 @@ pub const ALL: [&ModelSpec; 15] = [
     &TEXT,
     &UVDOC,
     &LINEART,
+    &JPEG,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

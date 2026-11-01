@@ -407,6 +407,10 @@ impl Entry {
                 "reduce_noise" => nc_("search words", "denoise noise grain"),
                 "reduce_color_noise" => nc_("search words", "chroma blotches blotchy"),
                 "denoise" => nc_("search words", "noisy grain high iso night ai"),
+                "jpeg_ai" => nc_(
+                    "search words",
+                    "jpeg artifacts blocks blocky compression ringing mosquito deblock ai",
+                ),
                 "line_drawing" => nc_(
                     "search words",
                     "line drawing pen ink sketch outline contour lineart line art ai",
@@ -1860,7 +1864,7 @@ impl App {
                             .weak(),
                         );
                     });
-                } else if op.name == "denoise"
+                } else if matches!(op.name, "denoise" | "jpeg_ai")
                     && self.docs.get(self.active).is_some_and(|d| {
                         super::preview_region(op, (0.0, 0.0), d.img.w, d.img.h).is_some()
                     })

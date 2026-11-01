@@ -3489,6 +3489,40 @@ fn any_operation_can_be_the_brush_effect() {
     assert!(far.iter().any(|v| v % 51 != 0), "{far:?} untouched");
 }
 
+/// OM-17: Remove JPEG artifacts (AI) sits beside the classic one in
+/// Filters › Noise & artifacts, is found by what people type, and asks for
+/// its model when it is missing, applying nothing.
+#[test]
+fn jpeg_artifacts_ai_is_beside_the_classic_one_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Filters", &["Noise & artifacts"]);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Remove JPEG artifacts…").is_some());
+    r.h.get_by_label("Remove JPEG artifacts (AI)…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Remove JPEG artifacts (AI)")
+    );
+    for typed in ["jpeg blocks ai", "deblock", "mosquito"] {
+        r.palette(typed);
+        r.settle();
+        let found = r.h.state().observe().operation;
+        assert!(
+            found.as_deref().is_some_and(|f| f.contains("JPEG")),
+            "found by {typed:?}: {found:?}"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("FBCNN (JPEG artifacts)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// OM-14: Line drawing (AI) can be the brush's effect: it asks for its model
 /// first, and with the model it is made only where the brush goes.
 #[test]

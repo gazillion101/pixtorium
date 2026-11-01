@@ -517,6 +517,69 @@ fn denoise_strength_and_selection() {
     );
 }
 
+/// OM-17: FBCNN reads how damaged a JPEG is from its pixels, and cleans
+/// it: the error to the picture before it was compressed falls, for two
+/// qualities, and a selection is cleaned alone.
+#[test]
+fn jpeg_artifacts_are_removed() {
+    use pixtorium::engine::catalog;
+    if !have(&ai::JPEG) {
+        return;
+    }
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/campfire.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let whole = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let original = whole.crop(pixtorium::core::Rect {
+        x: 400,
+        y: 300,
+        w: 512,
+        h: 384,
+    });
+    let op = catalog::find("jpeg_ai").unwrap();
+    let mut p = serde_json::Map::new();
+    p.insert("strength".into(), 100.into());
+    let mut guesses = Vec::new();
+    for quality in [10u8, 30] {
+        let damaged = pixtorium::formats::load_bytes(
+            &pixtorium::formats::encode_jpeg(&original, quality).unwrap(),
+            None,
+        )
+        .unwrap();
+        guesses.push(ai::jpeg::damage(&damaged).unwrap());
+        let out = catalog::run(op, &p, &damaged, None, &catalog::Images::new()).unwrap();
+        assert_eq!((out.w, out.h), (damaged.w, damaged.h));
+        let (before, after) = (mean_error(&damaged, &original), mean_error(&out, &original));
+        assert!(
+            after < before,
+            "quality {quality}: error to the original {before} before, {after} after"
+        );
+    }
+    // The model's own reading: worse damage reads higher.
+    assert!(guesses[0] > guesses[1], "damage read {guesses:?}");
+    // Strength 0 leaves the picture alone; a selection is cleaned alone.
+    let damaged = pixtorium::formats::load_bytes(
+        &pixtorium::formats::encode_jpeg(&original, 10).unwrap(),
+        None,
+    )
+    .unwrap();
+    let mut zero = p.clone();
+    zero.insert("strength".into(), 0.into());
+    let same = catalog::run(op, &zero, &damaged, None, &catalog::Images::new()).unwrap();
+    assert_eq!(same.px, damaged.px);
+    let mut part = Mask::empty(damaged.w, damaged.h);
+    for y in 80..200 {
+        for x in 100..260 {
+            part.data[y * damaged.w + x] = 255;
+        }
+    }
+    let out = catalog::run(op, &p, &damaged, Some(&part), &catalog::Images::new()).unwrap();
+    assert_ne!(out.get(180, 140), damaged.get(180, 140), "inside changes");
+    assert_eq!(out.get(10, 10), damaged.get(10, 10), "outside is untouched");
+}
+
 /// BE-1: the sample portraits each have one face, its eyes where they are
 /// (within 3 % of the face's width; measured once and checked by eye), and
 /// Beauty and Reshape face change the face, not the background.

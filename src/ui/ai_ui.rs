@@ -84,6 +84,7 @@ pub fn model_for(
         "upscale" => Some(&ai::UPSCALE),
         "lens_blur" => Some(&ai::DEPTH),
         "denoise" => Some(&ai::DENOISE),
+        "jpeg_ai" => Some(&ai::JPEG),
         "colorize_ai" => Some(&ai::COLORIZE),
         "line_drawing" => Some(&ai::LINEART),
         "scan_document" => Some(&ai::UVDOC),
