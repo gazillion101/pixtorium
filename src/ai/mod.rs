@@ -628,9 +628,7 @@ pub fn sam_embeddings(img: &Image) -> Result<SamEmbeddings, String> {
 /// others by the compact 4 times model, in 128-pixel tiles overlapping by
 /// 16 pixels, each contributing only its center.
 pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
-    const T: usize = 128;
     const M: usize = 16; // margin kept from each tile's edges
-    const STEP: usize = T - 2 * M;
     let factor = factor.clamp(2, 4);
     // The model's own scale, its graph and its tensor names.
     let (native, spec, file, input_name, output_name) = if factor == 2 {
@@ -644,6 +642,10 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
             "upscaled_image",
         )
     };
+    // The 2 times model costs about a fifth less per picture pixel in
+    // 192-pixel tiles (less of each tile is margin) than in 128-pixel ones.
+    let t_side: usize = if native == 2 { 192 } else { 128 };
+    let step = t_side - 2 * M;
     let (w, h) = (img.w, img.h);
     let (bw, bh) = (w * native, h * native);
     if crate::core::checked_area(bw, bh).is_none() || bw * bh > 200_000_000 {
@@ -669,25 +671,25 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
     };
     let mut big = Image::new(bw, bh, [0, 0, 0]);
     with_session(spec, file, |s| {
-        for ty in (0..h).step_by(STEP) {
-            for tx in (0..w).step_by(STEP) {
+        for ty in (0..h).step_by(step) {
+            for tx in (0..w).step_by(step) {
                 let (x0, y0) = (tx as i64 - M as i64, ty as i64 - M as i64);
-                let mut input = vec![0f32; 3 * T * T];
-                for y in 0..T {
-                    for x in 0..T {
+                let mut input = vec![0f32; 3 * t_side * t_side];
+                for y in 0..t_side {
+                    for x in 0..t_side {
                         let p = px(x0 + x as i64, y0 + y as i64);
                         for c in 0..3 {
-                            input[c * T * T + y * T + x] = p[c] as f32 / 255.0;
+                            input[c * t_side * t_side + y * t_side + x] = p[c] as f32 / 255.0;
                         }
                     }
                 }
-                let t = Tensor::from_array(([1usize, 3, T, T], input)).map_err(err)?;
+                let t = Tensor::from_array(([1usize, 3, t_side, t_side], input)).map_err(err)?;
                 let out = s.run(ort::inputs![input_name => t]).map_err(err)?;
                 let (_, data) = out[output_name].try_extract_tensor::<f32>().map_err(err)?;
-                let o = native * T;
-                // The tile's center (STEP × STEP source pixels) goes in.
-                for y in 0..native * STEP.min(h - ty) {
-                    for x in 0..native * STEP.min(w - tx) {
+                let o = native * t_side;
+                // The tile's center (step × step source pixels) goes in.
+                for y in 0..native * step.min(h - ty) {
+                    for x in 0..native * step.min(w - tx) {
                         let (sx, sy) = (native * M + x, native * M + y);
                         let v: [u8; 3] = std::array::from_fn(|c| {
                             (data[c * o * o + sy * o + sx].clamp(0.0, 1.0) * 255.0 + 0.5) as u8

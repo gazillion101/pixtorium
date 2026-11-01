@@ -163,13 +163,17 @@ checksum. The web editor does not offer them unless a requirement says so.
   separately from the compact model, which keeps 3 and 4 times; the
   assistant's and agents' `apply upscale {factor: 2}` need it too. The
   result has no halos or over-dark strokes beyond a plain enlargement
-  (UX-105), tiles of 128 pixels overlap by 16 and show no seam, and a
+  (UX-105), tiles overlap by 16 pixels (192-pixel tiles for 2 times, 128 for
+  the compact model) and show no seam, and a
   picture whose result would pass 200 megapixels is refused as the 4 times
   is, saying "2 times". The web editor does not offer it. Measured on the
-  development computer's CPU for a 1.7 megapixel portrait: 2 times by x2plus
-  takes 150 seconds, where the compact model took 78 seconds for 4 times
-  (and, shrunk, for 2 times before), so the better 2 times costs about
-  twice the time; Line drawing (OM-13) takes 2 seconds on the same picture.
+  development computer's CPU (24 threads) in the library, for a 1.7
+  megapixel portrait: 2 times by x2plus takes 47 seconds, where the compact
+  model takes 18 seconds for 4 times (and took 18 for 2 times before), so the
+  better 2 times costs about 2.6 times the time; Line drawing (OM-13) takes 2
+  seconds on the same picture. (A window drawn by software, as a test
+  machine without a graphics card does, takes the cores the model wants and
+  doubles these times.)
 
 ## Classic and AI side by side
 
