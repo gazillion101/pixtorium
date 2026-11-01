@@ -389,7 +389,7 @@ async function addressLanguageCase(port, base) {
   }
 }
 // UX-188: Ctrl+K finds Remove background in the browser too, and
-// choosing it says it needs the desktop app.
+// choosing it opens the window on what only the desktop app does (UX-327).
 async function desktopOnlyCase(port, base) {
   const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP]);
   try {
@@ -407,9 +407,10 @@ async function desktopOnlyCase(port, base) {
     await sleep(500);
     await page.run("window.pixtorium.key('Enter')");
     await sleep(800);
-    const s = await page.run("window.pixtorium.state()");
-    const said = s.value?.message ?? "";
-    check(/Remove background needs the desktop app/.test(said), `UX-188: Remove background says it needs the desktop app (message: ${said || s.error || "none"})`);
+    // UX-327: it opens the window on what only the desktop app does.
+    const snap = await page.run("window.pixtorium.snapshot()");
+    const shown = String(snap.value ?? snap.error ?? "");
+    check(/Only in the desktop app/.test(shown) && /Get the desktop app/.test(shown), `UX-188, UX-327: choosing Remove background opens the window on the desktop app (${shown.includes("Only in the desktop app") ? "window shown" : "no window"})`);
   } finally {
     await page.close();
   }
