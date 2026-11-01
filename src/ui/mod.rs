@@ -434,6 +434,9 @@ struct BrushSession {
     /// (`processed` starts as the picture and a square becomes the effect
     /// the first time a dab touches it).
     lazy: Option<LazySquares>,
+    /// Brush events held back, in order, until the squares the first of
+    /// them paints on are made.
+    deferred: std::collections::VecDeque<Deferred>,
     stroke: Option<sel::Stroke>,
     last: Option<egui::Pos2>,
     /// The pressure at `last` (UX-274).
@@ -445,6 +448,15 @@ struct BrushSession {
     opaque: bool,
 }
 
+/// A brush event held back while the squares it paints on are made.
+#[derive(Clone, Copy, Debug)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+enum Deferred {
+    Down(bool),
+    Dab(egui::Pos2, f32),
+    Up,
+}
+
 /// OM-14: the squares of a picture, made when a dab first reaches them.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 struct LazySquares {
@@ -453,6 +465,8 @@ struct LazySquares {
     cols: usize,
     rows: usize,
     done: Vec<bool>,
+    /// Why a square could not be made (said once).
+    failed: Option<String>,
     /// Make the squares next to the stroke ahead (off only in a test that
     /// counts the squares a stroke touches).
     prefetching: bool,
@@ -502,6 +516,7 @@ impl LazySquares {
             rows,
             done: vec![false; cols * rows],
             prefetching: true,
+            failed: None,
             ahead: None,
         }
     }
@@ -517,37 +532,56 @@ impl LazySquares {
         }
     }
 
-    /// Asks the worker (started on the first call) for the squares around
-    /// those `r` touches, nearest first, dropping what it had not begun.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn prefetch(&mut self, r: crate::core::Rect, backup: &Image) {
-        if r.w == 0 || r.h == 0 || !self.prefetching {
-            return;
+    /// The squares `r` touches that are not made yet.
+    fn missing(&self, r: crate::core::Rect) -> Vec<usize> {
+        if r.w == 0 || r.h == 0 {
+            return Vec::new();
         }
-        let (x0, x1) = (r.x / SQUARE, (r.x + r.w - 1) / SQUARE);
-        let (y0, y1) = (r.y / SQUARE, (r.y + r.h - 1) / SQUARE);
-        let mut list: Vec<usize> = Vec::new();
-        for ty in y0.saturating_sub(1)..=(y1 + 1).min(self.rows - 1) {
-            for tx in x0.saturating_sub(1)..=(x1 + 1).min(self.cols - 1) {
+        let mut list = Vec::new();
+        for ty in r.y / SQUARE..=((r.y + r.h - 1) / SQUARE).min(self.rows - 1) {
+            for tx in r.x / SQUARE..=((r.x + r.w - 1) / SQUARE).min(self.cols - 1) {
                 let i = ty * self.cols + tx;
                 if !self.done[i] {
                     list.push(i);
                 }
             }
         }
+        list
+    }
+
+    /// Asks the worker (started on the first call) for `needed`, then for
+    /// the squares around `around` (nearest first, when prefetching),
+    /// dropping what it had not begun.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn want(&mut self, needed: Vec<usize>, around: Option<crate::core::Rect>, backup: &Image) {
+        let mut list = needed;
+        if let Some(r) = around.filter(|r| r.w > 0 && r.h > 0 && self.prefetching) {
+            let (x0, x1) = (r.x / SQUARE, (r.x + r.w - 1) / SQUARE);
+            let (y0, y1) = (r.y / SQUARE, (r.y + r.h - 1) / SQUARE);
+            let mut ring: Vec<usize> = Vec::new();
+            for ty in y0.saturating_sub(1)..=(y1 + 1).min(self.rows - 1) {
+                for tx in x0.saturating_sub(1)..=(x1 + 1).min(self.cols - 1) {
+                    let i = ty * self.cols + tx;
+                    if !self.done[i] && !list.contains(&i) {
+                        ring.push(i);
+                    }
+                }
+            }
+            // The ring around the dab, nearest first.
+            let (cx, cy) = ((x0 + x1) as f32 / 2.0, (y0 + y1) as f32 / 2.0);
+            let cols = self.cols;
+            ring.sort_by(|&a, &b| {
+                let d = |i: usize| {
+                    let (dx, dy) = ((i % cols) as f32 - cx, (i / cols) as f32 - cy);
+                    dx * dx + dy * dy
+                };
+                d(a).total_cmp(&d(b))
+            });
+            list.extend(ring);
+        }
         if list.is_empty() {
             return;
         }
-        // The squares under the dab first, then the ring around them.
-        let (cx, cy) = ((x0 + x1) as f32 / 2.0, (y0 + y1) as f32 / 2.0);
-        let cols = self.cols;
-        list.sort_by(|&a, &b| {
-            let d = |i: usize| {
-                let (dx, dy) = ((i % cols) as f32 - cx, (i / cols) as f32 - cy);
-                dx * dx + dy * dy
-            };
-            d(a).total_cmp(&d(b))
-        });
         if self.ahead.is_none() {
             let wanted = std::sync::Arc::new((
                 std::sync::Mutex::new(None::<Vec<usize>>),
@@ -613,10 +647,18 @@ impl LazySquares {
         let mut n = 0;
         while let Ok((i, made)) = a.made.try_recv() {
             a.pending.remove(&i);
-            let Ok(made) = made else { continue };
             if self.done[i] {
                 continue;
             }
+            let made = match made {
+                Ok(m) => m,
+                Err(e) => {
+                    // The square stays as the picture was; the stroke goes on.
+                    self.done[i] = true;
+                    self.failed = Some(e);
+                    continue;
+                }
+            };
             let sq = Self::square_at(self.cols, i, backup.w, backup.h);
             let blended =
                 crate::engine::blend::Mix { mode, opacity: 100 }.apply(&backup.crop(sq), made);
@@ -3867,19 +3909,16 @@ impl App {
                     self.set_selection(n_("Move selection"), s);
                 }
                 Event::Deselect => self.set_selection(n_("Deselect"), None),
-                Event::BrushDown { erase } => self.brush_down(erase),
+                Event::BrushDown { erase } => self.brush_event(Deferred::Down(erase)),
                 Event::BrushDab(p, pressure)
                     if self.docs.get(self.active).is_some_and(|d| d.edit_mask) =>
                 {
                     self.mask_dab(p, pressure)
                 }
-                Event::BrushDab(p, pressure) => self.brush_dab(p, pressure),
+                Event::BrushDab(p, pressure) => self.brush_event(Deferred::Dab(p, pressure)),
                 Event::BrushUp => {
                     self.mask_stroke = None;
-                    if let Some(s) = &mut self.brush {
-                        s.stroke = None;
-                        s.last = None;
-                    }
+                    self.brush_event(Deferred::Up);
                 }
                 Event::CloneRef(p) => {
                     self.ensure_brush();
@@ -3950,6 +3989,7 @@ impl App {
                     version: d.version,
                     effect: self.effect_gen,
                     processed: Some(backup.clone()),
+                    deferred: Default::default(),
                     lazy: Some({
                         let mut l = LazySquares::new(op, p, backup.w, backup.h);
                         l.prefetching = !self.brush_no_prefetch;
@@ -4000,6 +4040,7 @@ impl App {
                 processed: None,
                 preparing,
                 lazy: None,
+                deferred: Default::default(),
                 stroke: None,
                 last: None,
                 last_pressure: 1.0,
@@ -4055,6 +4096,7 @@ impl App {
             processed: None,
             preparing,
             lazy: None,
+            deferred: Default::default(),
             stroke: None,
             last: None,
             last_pressure: 1.0,
@@ -4075,9 +4117,34 @@ impl App {
             if lazy.take_ahead(&s.backup, pre, mode) > 0 {
                 ctx.request_repaint();
             }
-            if lazy.working() {
-                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            if let Some(e) = lazy.failed.take() {
+                self.message = Some(shown(&e));
             }
+            if lazy.working() || !s.deferred.is_empty() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(30));
+            }
+        }
+        // Held-back brush events go on, in order, as their squares come.
+        #[cfg(not(target_arch = "wasm32"))]
+        loop {
+            let Some(front) = self
+                .brush
+                .as_ref()
+                .and_then(|s| s.deferred.front().copied())
+            else {
+                break;
+            };
+            if let Deferred::Dab(p, pressure) = front {
+                let from = self.brush.as_ref().and_then(|s| s.last);
+                if !self.squares_for(p, pressure, from).is_empty() {
+                    break;
+                }
+            }
+            if let Some(s) = &mut self.brush {
+                s.deferred.pop_front();
+            }
+            self.brush_do(front);
+            ctx.request_repaint();
         }
         if let Some(s) = &mut self.brush
             && let Some(rx) = &s.preparing
@@ -4095,6 +4162,128 @@ impl App {
                     ctx.request_repaint_after(std::time::Duration::from_millis(30))
                 }
                 Err(mpsc::TryRecvError::Disconnected) => s.preparing = None,
+            }
+        }
+    }
+
+    /// A brush event: held back, with those after it, while the squares it
+    /// paints on are made (OM-14), so the window keeps drawing and says so.
+    fn brush_event(&mut self, e: Deferred) {
+        if self.brush_waits_for(&e) {
+            if let Some(s) = &mut self.brush {
+                s.deferred.push_back(e);
+            }
+            self.want_squares();
+            return;
+        }
+        self.brush_do(e);
+    }
+
+    fn brush_do(&mut self, e: Deferred) {
+        match e {
+            Deferred::Down(erase) => self.brush_down(erase),
+            Deferred::Dab(p, pressure) => self.brush_dab(p, pressure),
+            Deferred::Up => {
+                if let Some(s) = &mut self.brush {
+                    s.stroke = None;
+                    s.last = None;
+                }
+            }
+        }
+    }
+
+    /// The squares a dab at `p` paints on that are not made yet, reaching
+    /// from the point `from` (or none).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn squares_for(&self, p: egui::Pos2, pressure: f32, from: Option<egui::Pos2>) -> Vec<usize> {
+        let Some(s) = &self.brush else {
+            return Vec::new();
+        };
+        let Some(l) = &s.lazy else {
+            return Vec::new();
+        };
+        let size = pressure::dab_size(self.tools.pen_size, pressure, self.tools.pressure_least);
+        // A turned square reaches a half again as far as its side.
+        let reach = (size as f32 * 0.75).ceil() + 2.0;
+        let from = from.unwrap_or(p);
+        let (w, h) = (s.backup.w as f32, s.backup.h as f32);
+        let x0 = (from.x.min(p.x) - reach).floor().clamp(0.0, w - 1.0) as usize;
+        let y0 = (from.y.min(p.y) - reach).floor().clamp(0.0, h - 1.0) as usize;
+        let x1 = (from.x.max(p.x) + reach).ceil().clamp(1.0, w) as usize;
+        let y1 = (from.y.max(p.y) + reach).ceil().clamp(1.0, h) as usize;
+        l.missing(crate::core::Rect {
+            x: x0,
+            y: y0,
+            w: x1.saturating_sub(x0),
+            h: y1.saturating_sub(y0),
+        })
+    }
+
+    /// Does `e` have to wait: for the events before it, or for squares?
+    fn brush_waits_for(&self, e: &Deferred) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let Some(s) = &self.brush else { return false };
+            if s.lazy.is_none() {
+                return false;
+            }
+            if !s.deferred.is_empty() {
+                return true;
+            }
+            if let Deferred::Dab(p, pressure) = e
+                && !s.erase
+                && self.brush_op.is_some()
+            {
+                return !self.squares_for(*p, *pressure, s.last).is_empty();
+            }
+        }
+        let _ = e;
+        false
+    }
+
+    /// Asks for the squares the held-back dabs need, and those around the
+    /// last of them.
+    fn want_squares(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let Some(s) = &self.brush else { return };
+            let mut from = s.last;
+            let mut needed: Vec<usize> = Vec::new();
+            let mut last_dab = None;
+            for e in &s.deferred {
+                if let Deferred::Dab(p, pressure) = e {
+                    for i in self.squares_for(*p, *pressure, from) {
+                        if !needed.contains(&i) {
+                            needed.push(i);
+                        }
+                    }
+                    from = Some(*p);
+                    last_dab = Some((*p, *pressure));
+                }
+            }
+            let around = last_dab.map(|(p, pressure)| {
+                let size =
+                    pressure::dab_size(self.tools.pen_size, pressure, self.tools.pressure_least)
+                        as f32;
+                let r = size.ceil() as usize + 2;
+                crate::core::Rect {
+                    x: (p.x.max(0.0) as usize).saturating_sub(r),
+                    y: (p.y.max(0.0) as usize).saturating_sub(r),
+                    w: 2 * r,
+                    h: 2 * r,
+                }
+            });
+            if let Some(s) = &mut self.brush
+                && let Some(l) = &mut s.lazy
+            {
+                let backup = &s.backup;
+                let (bw, bh) = (backup.w, backup.h);
+                let around = around.map(|mut r| {
+                    r.w = r.w.min(bw.saturating_sub(r.x));
+                    r.h = r.h.min(bh.saturating_sub(r.y));
+                    r
+                });
+                l.want(needed, around, backup);
             }
         }
     }
@@ -4325,7 +4514,9 @@ impl App {
                     }
                     #[cfg(not(target_arch = "wasm32"))]
                     if let Some(lazy) = &mut s.lazy {
-                        lazy.prefetch(r, &s.backup);
+                        let around = Some(r);
+                        let backup = &s.backup;
+                        lazy.want(Vec::new(), around, backup);
                     }
                     pre.crop(r)
                 } else {
@@ -7220,6 +7411,10 @@ impl App {
                     ui.spinner();
                     let what = self.brush_op.as_ref().map_or(self.brush_effect.cmd.ui_title().to_string(), |(op, _)| catalog_ui::ui_title(op));
                     ui.label(tr_args("Preparing {what}…", &[("what", &what)]));
+                } else if self.brush.as_ref().is_some_and(|s| !s.deferred.is_empty()) {
+                    ui.spinner();
+                    let what = self.brush_op.as_ref().map_or(String::new(), |(op, _)| catalog_ui::ui_title(op));
+                    ui.label(tr_args("Preparing {what}…", &[("what", &what)]));
                 } else if self.brush.as_ref().and_then(|s| s.lazy.as_ref()).is_some_and(|l| l.working()) {
                     ui.spinner();
                     let what = self.brush_op.as_ref().map_or(String::new(), |(op, _)| catalog_ui::ui_title(op));
@@ -8783,7 +8978,7 @@ impl App {
                 // AS-88: the picture model is working.
                 || self.generative.as_ref().is_some_and(|g| g.busy())
                 // A brush effect still being prepared paints nothing yet.
-                || self.brush.as_ref().is_some_and(|b| b.preparing.is_some())
+                || self.brush.as_ref().is_some_and(|b| b.preparing.is_some() || !b.deferred.is_empty())
                 || {
                     #[cfg(not(target_arch = "wasm32"))]
                     let b = self.batch.as_ref().is_some_and(|d| d.busy());
@@ -8843,6 +9038,12 @@ impl App {
     pub fn brush_prefetch_off_for_test(&mut self) {
         self.brush_no_prefetch = true;
         self.brush = None;
+    }
+
+    /// How many brush events are held back for squares being made (OM-16).
+    #[doc(hidden)]
+    pub fn brush_events_waiting_for_test(&self) -> usize {
+        self.brush.as_ref().map_or(0, |b| b.deferred.len())
     }
 
     /// How many squares the worker still has to make for the brush.

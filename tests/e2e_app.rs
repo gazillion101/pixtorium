@@ -3602,6 +3602,46 @@ fn enlarge_says_it_has_no_live_preview() {
     );
 }
 
+/// OM-16: a stroke over squares that are not made yet waits for them with
+/// the window drawing (the status line says so), and is painted when they
+/// are made.
+#[test]
+fn a_stroke_waits_for_its_squares_without_freezing_the_window() {
+    use pixtorium::ai;
+    if !ai::ready(&ai::LINEART) {
+        return;
+    }
+    let mut r = start(&[("a.png", 700, 300)], "");
+    r.h.state_mut().brush_prefetch_off_for_test();
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.palette("Line drawing");
+    r.settle();
+    r.h.get_by_label("Use for brush").click();
+    r.h.run_steps(3);
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 700.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let before = r.h.state().pixel(60, 40).unwrap();
+    r.h.hover_at(at(40.0, 40.0));
+    r.h.drag_at(at(40.0, 40.0));
+    r.h.run_steps(1);
+    for k in 1..=8 {
+        r.h.hover_at(at(40.0 + 5.0 * k as f32, 40.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(at(80.0, 40.0));
+    // The stroke is over, and its dabs are held back or already painted.
+    r.h.run_steps(2);
+    let held = r.h.state().brush_events_waiting_for_test();
+    let made = r.h.state().brush_squares_made_for_test();
+    assert!(held > 0 || made > 0, "held {held}, made {made}");
+    r.settle();
+    assert_eq!(r.h.state().brush_events_waiting_for_test(), 0);
+    assert_eq!(r.h.state().observe().history, vec!["Brush stroke"]);
+    assert_ne!(r.h.state().pixel(60, 40).unwrap(), before, "drawn");
+}
+
 /// OM-14: while the brush paints, the squares next to the stroke are made
 /// ahead, so that it rarely waits for one.
 #[test]
