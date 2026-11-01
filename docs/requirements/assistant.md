@@ -912,4 +912,11 @@ choice of model turns them off, and none needs them.
   adjustment layer, and `layer transform` where `apply rotate` was meant),
   "make the colors pop" and "straighten the horizon" in one try each, and
   "remove the background" in one (it removes the object after the mask).
+  Measured on 2026-11-01 (three runs of the 21 cases, a server started by
+  hand with the app's arguments): 54 of 63; rotate, sharpen, straighten and
+  flip 3 of 3. "Crop it to a square" was 1 of 3 (the model selected a
+  subject, then flailed): the prompt now says how a square is cropped (a
+  `crop` with both sides the shorter side, centered, no selection), and it
+  is 4 of 4. "Make her hair darker" is 0 of 3 where the person-parts model
+  is not downloaded, which is the model's absence, not the prompt.
 
