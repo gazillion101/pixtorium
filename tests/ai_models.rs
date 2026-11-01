@@ -1096,3 +1096,63 @@ fn scan_document_merges_the_layers_and_undoes() {
     d.undo();
     assert_eq!(d.stack.flattened(), img);
 }
+
+/// OM-13: Line drawing (AI) draws the portrait as lines on paper in both
+/// styles (mostly paper, some real lines, at the picture's size), in the
+/// colors asked, strength 0 changes nothing, and a selection is drawn alone.
+#[test]
+fn line_drawing_draws_the_portrait() {
+    use pixtorium::engine::catalog;
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/portrait_1.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let photo = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let op = catalog::find("line_drawing").unwrap();
+    let run = |style: &str, strength: i64, selection: Option<&Mask>| {
+        let mut p = serde_json::Map::new();
+        p.insert("style".into(), style.into());
+        p.insert("strength".into(), strength.into());
+        catalog::run(op, &p, &photo, selection, &catalog::Images::new())
+    };
+    assert_eq!(run("fine", 0, None).unwrap().px, photo.px);
+    if !have(&ai::LINEART) {
+        return;
+    }
+    let dark = |img: &Image| {
+        let n = img.px.len();
+        let lines = img.px.iter().filter(|p| p[0] < 160).count();
+        let paper = img.px.iter().filter(|p| p[0] > 230).count();
+        (lines as f32 / n as f32, paper as f32 / n as f32)
+    };
+    let mut share = vec![];
+    for style in ["fine", "bold"] {
+        let t = std::time::Instant::now();
+        let out = run(style, 100, None).unwrap();
+        eprintln!("{style} drawing in {:?}", t.elapsed());
+        assert_eq!((out.w, out.h), (photo.w, photo.h));
+        let (lines, paper) = dark(&out);
+        assert!(paper > 0.6, "{style}: mostly paper ({paper})");
+        assert!(lines > 0.01, "{style}: there are lines ({lines})");
+        share.push(lines);
+    }
+    assert!(share[1] > share[0], "bold has heavier lines: {share:?}");
+    // The colors asked for.
+    let mut p = serde_json::Map::new();
+    p.insert("ink".into(), serde_json::json!("#ffffff"));
+    p.insert("paper".into(), serde_json::json!("#0000ff"));
+    let blue = catalog::run(op, &p, &photo, None, &catalog::Images::new()).unwrap();
+    let blues = blue.px.iter().filter(|p| p[2] > 200 && p[0] < 60).count();
+    assert!(blues * 2 > blue.px.len(), "blue paper");
+    // A selection is drawn alone.
+    let mut part = Mask::empty(photo.w, photo.h);
+    for y in 200..400 {
+        for x in 200..400 {
+            part.data[y * photo.w + x] = 255;
+        }
+    }
+    let out = run("fine", 100, Some(&part)).unwrap();
+    assert_ne!(out.get(300, 300), photo.get(300, 300), "inside is drawn");
+    assert_eq!(out.get(10, 10), photo.get(10, 10), "outside is untouched");
+}

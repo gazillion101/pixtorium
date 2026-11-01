@@ -65,6 +65,7 @@ drive the editor through MCP.
     **Colorize (AI)** for black-and-white photos, **Scan document**
     (a photographed page flattened), Denoise (AI), Enlarge (AI), Lens blur
     (depth of field from the scene's depth; click to focus).
+    **Line drawing (AI)** turns a photo into a pen drawing (Effects › Paper art).
   - *Vectors*: **Vectorize** traces a picture into smooth shapes (it runs in
     the browser too) and File › Export writes them as SVG.
   - The assistant and agents can find, read and describe what is in a
@@ -212,7 +213,7 @@ sponsored by Igor Plotnikov (see [LICENSE](LICENSE)).
 Third-party notices are in [NOTICE](NOTICE).
 Models are downloaded from their publishers and keep their own licenses:
 BiRefNet (MIT), SAM 2.1 tiny (Apache-2.0), Florence-2 (MIT), MediaPipe Selfie Multiclass (Apache-2.0), DDColor (Apache-2.0), PP-OCRv4 (Apache-2.0), UVDoc (MIT), LaMa
-(Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), NAFNet (MIT),
+(Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), Informative Drawings (MIT), NAFNet (MIT),
 MediaPipe's BlazeFace and face landmarks (Apache-2.0), Qwen3-VL (Apache-2.0).
 
 © 2026 Igor Plotnikov

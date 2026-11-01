@@ -162,7 +162,14 @@ def run_one(prompt, image=None):
             raise RuntimeError('the sample photo did not open')
         time.sleep(1)
         before = info()
-        ref = re.search(r'textinput.*?\[ref=(e\d+)\]', adhoc.tool_text('ui_snapshot', {}))
+        # The prompt box may not be in the tree for a moment after the photo opens.
+        for _ in range(10):
+            ref = re.search(r'textinput.*?\[ref=(e\d+)\]', adhoc.tool_text('ui_snapshot', {}))
+            if ref:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError('the prompt box did not appear')
         adhoc.tool_text('ui_click', {'ref': ref.group(1)})
         adhoc.tool_text('ui_type', {'text': prompt})
         adhoc.tool_text('ui_press', {'key': 'Enter', 'modifiers': ''})

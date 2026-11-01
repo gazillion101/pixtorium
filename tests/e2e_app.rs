@@ -508,6 +508,42 @@ fn colorize_ai_is_in_restore_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-13: Effects › Paper art lists Line drawing (AI)…, the search finds
+/// it by what people type, its panel has the style, the colors and the
+/// strength, and it asks for its model when it is missing, applying nothing.
+#[test]
+fn line_drawing_is_in_paper_art_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Effects", &["Paper art"]);
+    r.h.run_steps(3);
+    r.h.get_by_label("Line drawing (AI)…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Line drawing (AI)")
+    );
+    for typed in ["line drawing", "line art", "lineart"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Line drawing (AI)"),
+            "found by {typed:?}"
+        );
+    }
+    for label in ["Strength", "Ink", "Paper"] {
+        assert!(r.h.query_all_by_label(label).count() > 0, "{label}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Informative Drawings")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// BE-4 to BE-7: Filters › Face & skin lists Beauty… and Reshape face…,
 /// each opens its panel, the search finds them by what people type, and
 /// each asks for the face finder when it is missing, applying nothing.
@@ -3729,6 +3765,18 @@ fn saving_in_place_works_and_a_failure_is_reported() {
         "{o:?}"
     );
     assert!(o.modified, "still marked as changed: {o:?}");
+}
+
+/// Opens menu `top` and clicks its item named exactly `label` (where
+/// another item's name contains it: "All" and "All text").
+fn menu_exact(r: &mut Run, top: &str, label: &str) {
+    r.h.get_by_label(top).click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label(label)
+        .last()
+        .unwrap_or_else(|| panic!("no menu item {label}"))
+        .click();
+    r.h.run_steps(2);
 }
 
 /// Opens menu `top`, then follows `path` through its items (by label).
@@ -7213,7 +7261,7 @@ fn remove_background_is_named_in_history() {
 #[test]
 fn select_modify_contracts_the_selection() {
     let mut r = start(&[("photo.png", 120, 80)], "");
-    menu(&mut r, "Select", &["All"]);
+    menu_exact(&mut r, "Select", "All");
     let o = r.h.state().observe();
     assert_eq!(o.selection, Some((0, 0, 120, 80)), "{:?}", o.selection);
     menu(&mut r, "Select", &["Modify", "Contract…"]);
@@ -7473,7 +7521,7 @@ fn jpeg_artifacts_says_when_there_are_no_blocks() {
 #[test]
 fn save_and_load_selection() {
     let mut r = start(&[("photo.png", 120, 80)], "");
-    menu(&mut r, "Select", &["All"]);
+    menu_exact(&mut r, "Select", "All");
     menu(&mut r, "Select", &["Modify", "Contract…"]);
     r.h.get_by_label("OK").click();
     r.settle();

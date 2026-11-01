@@ -1020,6 +1020,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "scan_document",
     "denoise",
     "colorize_ai",
+    "line_drawing",
     "beauty",
     "reshape_face",
 ];
@@ -3621,6 +3622,7 @@ mod tests {
                     | "lens_blur"
                     | "denoise"
                     | "colorize_ai"
+                    | "line_drawing"
                     | "beauty"
                     | "reshape_face"
                     | "remove_text"

@@ -41,6 +41,7 @@ pub fn filter_ops() -> FilterTree {
                         | "lens_blur"
                         | "denoise"
                         | "colorize_ai"
+                        | "line_drawing"
                         | "beauty"
                         | "reshape_face"
                 )

@@ -816,7 +816,7 @@ const PROXY_SIDE: usize = 2048;
 pub(crate) fn previews(op: &Operation) -> bool {
     !matches!(
         op.name,
-        "upscale" | "denoise" | "colorize_ai" | "scan_document"
+        "upscale" | "denoise" | "colorize_ai" | "scan_document" | "line_drawing"
     )
 }
 

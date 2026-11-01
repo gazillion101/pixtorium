@@ -407,6 +407,10 @@ impl Entry {
                 "reduce_noise" => nc_("search words", "denoise noise grain"),
                 "reduce_color_noise" => nc_("search words", "chroma blotches blotchy"),
                 "denoise" => nc_("search words", "noisy grain high iso night ai"),
+                "line_drawing" => nc_(
+                    "search words",
+                    "line drawing pen ink sketch outline contour lineart line art ai",
+                ),
                 "colorize_ai" => nc_(
                     "search words",
                     "colorize old colourise colorise restore color ai",
@@ -575,7 +579,7 @@ impl Entry {
                 "remove_object" => nc_("search words", "erase delete remove object"),
                 "scan_document" => nc_(
                     "search words",
-                    "document page paper flatten unwarp dewarp straighten curved photo of a page receipt book",
+                    "document page paper unwarp dewarp straighten curved photo of a page receipt book",
                 ),
                 "remove_text" => nc_(
                     "search words",

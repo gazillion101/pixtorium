@@ -85,6 +85,7 @@ pub fn model_for(
         "lens_blur" => Some(&ai::DEPTH),
         "denoise" => Some(&ai::DENOISE),
         "colorize_ai" => Some(&ai::COLORIZE),
+        "line_drawing" => Some(&ai::LINEART),
         "scan_document" => Some(&ai::UVDOC),
         "beauty" | "reshape_face" => Some(&ai::FACES),
         _ => None,

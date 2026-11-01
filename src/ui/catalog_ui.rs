@@ -226,7 +226,13 @@ pub fn paints(op: &Operation) -> bool {
             .any(|p| matches!(p.kind, crate::engine::catalog::Kind::Image))
         && !matches!(
             op.name,
-            "remove_object" | "remove_text" | "lens_blur" | "heal" | "denoise" | "colorize_ai"
+            "remove_object"
+                | "remove_text"
+                | "lens_blur"
+                | "heal"
+                | "denoise"
+                | "colorize_ai"
+                | "line_drawing"
         )
 }
 

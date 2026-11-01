@@ -221,3 +221,22 @@ which before choosing.
   Apply is Undo then the other, and the panel's Before/After works for
   both. Nothing runs both at once, and nothing falls back from one to the
   other silently.
+
+## Drawings
+
+- **OM-13 Effects › Paper art › Line drawing (AI)** (#549, `line_drawing`):
+  draws the picture as a pen drawing, with Informative Drawings (Caroline
+  Chan et al., MIT) in two styles: **Fine** (thin, many lines; the model
+  reads any size) and **Bold** (few, heavy contours; the model reads 512
+  by 512 pixels, so the picture is squeezed to a square for it and the
+  drawing stretched back). **Ink** and **Paper** are colors (black and
+  white to start) the drawing is made in, and **Strength** mixes it with
+  the picture (100 % is the drawing alone). The picture goes in at most
+  1024 pixels on its longest side, so a large photo's lines are enlarged
+  with the drawing. The selection is drawn alone. Both models are one
+  download of 34 MB (UX-259), conversions to ONNX of the authors'
+  weights by third parties pinned by commit and checksum (MIT stated by one
+  of them), and the operation is a step like the other model operations:
+  no live preview, not an adjustment layer. The web editor does not offer
+  it. The authors do not publish their training data's terms; the
+  pictures are photographs and the drawings an artist's (ML-5).

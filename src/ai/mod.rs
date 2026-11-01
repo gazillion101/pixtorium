@@ -259,6 +259,28 @@ const DDCOLOR_ZIP: &str = "https://qaihub-public-assets.s3.us-west-2.amazonaws.c
 
 pub mod colorize;
 
+/// OM-13: Informative Drawings, two styles of pen drawing (third parties'
+/// ONNX conversions of the authors' weights).
+pub const LINEART: ModelSpec = ModelSpec {
+    id: "lineart",
+    title: "Informative Drawings",
+    purpose: crate::i18n::n_("Draws a picture as a pen drawing, in a fine or a bold style."),
+    files: &[
+        ModelFile {
+            name: "informative-drawings-fine.onnx",
+            url: "https://huggingface.co/rocca/informative-drawings-line-art-onnx/resolve/d38eccbd448cdcd228fb81d708506e5e60b41ccb/model.onnx",
+            sha256: "1fef40b8f7126d827e30fbebccf95ae9b0b391795df926bf9366a821bad4f498",
+        },
+        ModelFile {
+            name: "informative-drawings-contour-512.onnx",
+            url: "https://huggingface.co/x-Liola-x/informative-drawings-onnx/resolve/f6030b3ad1e84c5ebcf1e508a67b8d4ae697ccda/informative-drawings_contour_512x512.onnx",
+            sha256: "be530d9363da7082879a536189e72d79524ec35ba4478640d832fc26daf733c4",
+        },
+    ],
+    megabytes: 34,
+};
+pub mod lineart;
+
 /// OM-5: PP-OCRv4 text detector and recognizer (Baidu PaddlePaddle,
 /// Apache-2.0), the ONNX files of RapidOCR's model repository.
 pub const TEXT: ModelSpec = ModelSpec {
@@ -298,7 +320,7 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 14] = [
+pub const ALL: [&ModelSpec; 15] = [
     &SUBJECT,
     &OBJECTS,
     &INPAINT,
@@ -313,6 +335,7 @@ pub const ALL: [&ModelSpec; 14] = [
     &COLORIZE,
     &TEXT,
     &UVDOC,
+    &LINEART,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

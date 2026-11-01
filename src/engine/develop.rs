@@ -196,6 +196,20 @@ pub const OPERATIONS: &[Operation] = &[
             int("vividness", 0, 200, 100, "Vividness, %"),
         ],
     },
+    // OM-13: a pen drawing of the picture (on-device-models.md).
+    Operation {
+        name: "line_drawing",
+        title: "Line drawing (AI)",
+        group: "artistic",
+        description: "Draws the picture as a pen drawing with an on-device model. style: fine (thin, many lines) or bold (few, heavy contours); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone.",
+        reach: Reach::Pixels,
+        params: &[
+            choice("style", &["fine", "bold"], "fine", "The kind of lines"),
+            color("ink", [0, 0, 0], "The color of the lines"),
+            color("paper", [255, 255, 255], "The color of the paper"),
+            int("strength", 0, 100, 100, "Strength, %"),
+        ],
+    },
     // BE-4, BE-6: portrait retouches that find the face (beauty.md).
     Operation {
         name: "beauty",
@@ -913,6 +927,45 @@ fn colorize_of(_: &Image, _: Rect, _: f32, _: f32) -> Result<Image, String> {
     ))
 }
 
+/// OM-13: the drawing of the whole picture, put on the selection's area.
+#[cfg(not(target_arch = "wasm32"))]
+fn line_drawing_of(
+    src: &Image,
+    roi: Rect,
+    bold: bool,
+    ink: [u8; 3],
+    paper: [u8; 3],
+    strength: f32,
+) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    let lines = crate::ai::lineart::paper(src, bold)?;
+    let drawn = crate::ai::lineart::apply(src, &lines, ink, paper, strength);
+    let mut out = src.clone();
+    for y in roi.y..roi.y + roi.h {
+        let row = y * src.w;
+        out.px[row + roi.x..row + roi.x + roi.w]
+            .copy_from_slice(&drawn.px[row + roi.x..row + roi.x + roi.w]);
+    }
+    Ok(out)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn line_drawing_of(
+    _: &Image,
+    _: Rect,
+    _: bool,
+    _: [u8; 3],
+    _: [u8; 3],
+    _: f32,
+) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Line drawing (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 /// BE-1, BE-3: the faces in `src` (found once per picture).
 #[cfg(not(target_arch = "wasm32"))]
 fn faces_of(src: &Image) -> Result<Vec<face::Face>, String> {
@@ -993,6 +1046,14 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 f("protect")? / 100.0,
             ),
             "denoise" => denoise_of(src, roi, f("strength")? / 100.0)?,
+            "line_drawing" => line_drawing_of(
+                src,
+                roi,
+                p.choice("style")? == "bold",
+                p.color("ink")?,
+                p.color("paper")?,
+                f("strength")? / 100.0,
+            )?,
             "colorize_ai" => {
                 colorize_of(src, roi, f("strength")? / 100.0, f("vividness")? / 100.0)?
             }
