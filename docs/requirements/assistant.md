@@ -884,3 +884,21 @@ choice of model turns them off, and none needs them.
   "Finding things in a picture by name runs on your computer in the
   desktop app, for any model; in the browser the model itself has to see
   the picture."
+- **AS-105 A flip is not a half turn; "remove the background" is the mask
+  alone.** Measured with the benchmark (AS-71) on the built-in Qwen3-VL
+  (AS-103): asked to flip a picture "upside down" the model turned the
+  layer 180 degrees with `layer transform` every time, or mirrored both
+  axes with `scale: -1`, the same (a half turn also
+  swaps left and right; the prompt's `flip {axis: vertical}` was ignored,
+  and so was a refusal that named the right call, ten times in one
+  conversation), so a `layer transform` that only turns by 180 degrees (or
+  scales by -1) is
+  made as the flip instead, when the person asked for a flip, a mirror or
+  "upside down" and not for a turn: `apply flip {axis: vertical}`, or
+  horizontal when they said mirror, horizontal or left to right without
+  "upside down"; the transcript and History say Flip. A half turn that was
+  asked for ("rotate it 180 degrees"), a mirroring scale, and every other
+  call are untouched. The prompt's removal recipe now says it is not for the
+  background, which is select subject and add_mask and nothing else (the
+  model went on to remove_object after the mask in one try of one, and in
+  one of three after the change).

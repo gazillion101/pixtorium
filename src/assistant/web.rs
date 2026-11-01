@@ -547,6 +547,10 @@ pub async fn run(
                         a["parameters"] = p.clone();
                     }
                     ("show_panel".to_string(), a)
+                } else if !guided
+                    && let Some(a) = super::flip_for_half_turn(&call.name, &call.arguments, &prompt)
+                {
+                    ("apply".to_string(), a)
                 } else {
                     (call.name.clone(), call.arguments.clone())
                 };

@@ -407,9 +407,11 @@ fn crop(img: &Image, q: &[[f32; 2]; 4]) -> (Vec<f32>, usize) {
 /// CTC's greedy reading of `probs` (`steps` x `classes`): the best class
 /// at each step, repeats merged, the blank (class 0) dropped; classes 1 to
 /// `chars.len()` are `chars`, the one after is a space. The text and the
-/// mean probability of its characters.
+/// mean probability of its characters. The recognizer seldom says the
+/// spaces, so one is put where the distance between two letters is a word's
+/// (see [`with_spaces`]).
 fn ctc(probs: &[f32], steps: usize, classes: usize, chars: &[String]) -> (String, f32) {
-    let (mut text, mut sum, mut n, mut last) = (String::new(), 0f32, 0usize, 0usize);
+    let (mut emitted, mut sum, mut last) = (Vec::new(), 0f32, 0usize);
     for t in 0..steps {
         let row = &probs[t * classes..(t + 1) * classes];
         let (best, p) = row
@@ -418,16 +420,51 @@ fn ctc(probs: &[f32], steps: usize, classes: usize, chars: &[String]) -> (String
             .enumerate()
             .fold((0, f32::MIN), |m, (i, v)| if v > m.1 { (i, v) } else { m });
         if best != 0 && best != last {
-            match chars.get(best - 1) {
-                Some(c) => text.push_str(c),
-                None => text.push(' '),
-            }
+            let c = chars.get(best - 1).map_or(" ", String::as_str);
+            emitted.push((t, c.to_string()));
             sum += p;
-            n += 1;
         }
         last = best;
     }
-    (text, if n == 0 { 0.0 } else { sum / n as f32 })
+    let mean = if emitted.is_empty() {
+        0.0
+    } else {
+        sum / emitted.len() as f32
+    };
+    (with_spaces(&emitted), mean)
+}
+
+/// The characters (each with the step it was read at) as text, with a
+/// space between two letters whose distance is at least 1.5 times the
+/// median distance of the line and at least 6 steps (a word's gap is 6 to 9
+/// steps of the recognizer, a letter's 2 to 5). Lines of fewer than four
+/// characters are left as read; spaces the recognizer said stay.
+fn with_spaces(emitted: &[(usize, String)]) -> String {
+    let gaps: Vec<usize> = emitted
+        .windows(2)
+        .filter(|w| w[0].1 != " " && w[1].1 != " ")
+        .map(|w| w[1].0 - w[0].0)
+        .collect();
+    let limit = if emitted.len() < 4 || gaps.is_empty() {
+        usize::MAX
+    } else {
+        let mut sorted = gaps.clone();
+        sorted.sort_unstable();
+        let median = sorted[sorted.len() / 2];
+        (median * 3).div_ceil(2).max(6)
+    };
+    let mut text = String::new();
+    for (i, (step, c)) in emitted.iter().enumerate() {
+        if let Some((prev, p)) = i.checked_sub(1).map(|j| &emitted[j])
+            && p != " "
+            && c != " "
+            && step - prev >= limit
+        {
+            text.push(' ');
+        }
+        text.push_str(c);
+    }
+    text
 }
 
 /// The recognizer's characters, from its own metadata.
@@ -620,5 +657,34 @@ mod tests {
         assert_eq!(text, "aab c");
         assert!((score - 0.9).abs() < 1e-5);
         assert_eq!(ctc(&step(0), 1, classes, &chars), (String::new(), 0.0));
+    }
+
+    /// A space goes where two letters are a word's distance apart, not
+    /// between letters of a word, not in a short line, and not twice.
+    #[test]
+    fn spaces_go_where_the_words_gap_is() {
+        let at = |s: &str, steps: &[usize]| -> Vec<(usize, String)> {
+            s.chars()
+                .map(|c| c.to_string())
+                .zip(steps.iter().copied())
+                .map(|(c, t)| (t, c))
+                .collect()
+        };
+        // Four steps a letter, then eight between the words.
+        let e = at("hellothere", &[0, 4, 8, 12, 16, 24, 28, 32, 36, 40]);
+        assert_eq!(with_spaces(&e), "hello there");
+        // Evenly spaced: no space.
+        let e = at("helloworld", &[0, 4, 8, 12, 16, 20, 24, 28, 32, 36]);
+        assert_eq!(with_spaces(&e), "helloworld");
+        // The gap must be six steps at least, whatever the median.
+        let e = at("abcdefgh", &[0, 2, 4, 6, 8, 13, 15, 17]);
+        assert_eq!(with_spaces(&e), "abcdefgh");
+        // Too short to judge.
+        assert_eq!(with_spaces(&at("ab", &[0, 20])), "ab");
+        // The recognizer's own space is kept, and none is put beside it.
+        let mut e = at("abcd", &[0, 4, 8, 12]);
+        e.push((20, " ".into()));
+        e.extend(at("ef", &[28, 32]));
+        assert_eq!(with_spaces(&e), "abcd ef");
     }
 }

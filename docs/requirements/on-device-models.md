@@ -100,7 +100,11 @@ checksum. The web editor does not offer them unless a requirement says so.
   recognizer reads each line from its straightened crop (CTC, with the
   character list the model carries: Chinese, English and symbols). Upright
   text is laid down; text turned upside down is not told from right side up.
-  The picture is looked at up to 1920 pixels on its long side. A picture
+  The recognizer seldom says a space, so one is put between two letters
+  that are a word's distance apart (at least 6 recognizer steps and 1.5
+  times the line's median distance; lines of under four letters are left as
+  read): "Fresh coffee and bread" and not "Freshcoffeeandbread". The picture
+  is looked at up to 1920 pixels on its long side. A picture
   takes about half a second; the lines are kept for the last four pictures.
   - **Select › All text** selects every line's rectangle; Shift and Alt add
     and subtract as for the other Select commands; a picture with no text

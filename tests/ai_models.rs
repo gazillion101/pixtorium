@@ -918,12 +918,10 @@ fn text_is_found_read_and_selected() {
     let t = std::time::Instant::now();
     let lines = ai::ocr::read(&img).unwrap();
     eprintln!("{} lines in {:?}", lines.len(), t.elapsed());
-    // Within a few letters: spaces and ligatures are what it gets wrong.
+    // Within a few letters (the spaces count): ligatures like "ff" are
+    // what it gets wrong.
     let close = |a: &str, b: &str| {
-        let (a, b): (Vec<char>, Vec<char>) = (
-            a.chars().filter(|c| !c.is_whitespace()).collect(),
-            b.chars().filter(|c| !c.is_whitespace()).collect(),
-        );
+        let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
         let mut row: Vec<usize> = (0..=b.len()).collect();
         for i in 1..=a.len() {
             let mut prev = row[0];
@@ -946,6 +944,14 @@ fn text_is_found_read_and_selected() {
         "Hello world 2026",
     ]) {
         assert!(close(&line.text, want), "{:?} for {want:?}", line.text);
+        // The words are told apart (a space where the gap is a word's).
+        let words = |t: &str| t.split_whitespace().count();
+        assert!(
+            words(&line.text) + 1 >= words(want),
+            "{:?} for {want:?}",
+            line.text
+        );
+        assert!(words(&line.text) > 1, "{:?} has spaces", line.text);
         assert!(line.score > 0.7, "{line:?}");
     }
     // Where they are: the first at the top left, the slanted one lower right.

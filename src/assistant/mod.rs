@@ -223,13 +223,13 @@ pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image edito
 You edit the user's open images by calling its tools; the user watches the result live.\n\
 How to decide:\n\
 - An adjustment (brighter, darker, warmer, cooler, more contrast, more colorful, sharper, a style, black and white, a vignette, a caption, a look): one call, then answer. Do not look at the picture first. Pick a reasonable amount; the user can undo or ask for more or less. \
-Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon or drawing look -> hand_drawing or posterize (there is no look called cartoon); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; a vignette (darker edges) -> vignette {amount: -30} (negative darkens the corners; positive lightens them); tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical}; mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
+Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30; not light, not color_balance); a color cast -> white_balance {method: auto}; brighter -> light {exposure: 0.5}; dark shadows -> light {shadows: 50}; blown highlights -> light {highlights: -50}; more contrast -> light {contrast: 30}; dull -> auto_enhance; more colorful -> vibrance {vibrance: 40}; too saturated -> vibrance {saturation: -30}; a cartoon or drawing look -> hand_drawing or posterize (there is no look called cartoon); a thing redder, bluer or greener (select it first) -> color_balance {midtones_cyan_red: 30}, {midtones_yellow_blue: 30} or {midtones_magenta_green: 30} (negative goes the other way: more cyan, yellower, more magenta); sharper -> unsharp_mask; a vignette (darker edges) -> vignette {amount: -30} (negative darkens the corners; positive lightens them); tilted, crooked or a slanted horizon -> straighten {auto: true} (it measures the tilt; never guess an angle); upside down -> flip {axis: vertical} (not layer transform: turning it 180 degrees also swaps left and right); mirrored -> flip {axis: horizontal}; turn it -> rotate {degrees: 90} (counter-clockwise); keep only part of the picture ('delete the left half' keeps the right half) -> crop {x, y, width, height} of what stays; a circle, box or underline around a thing -> select it (shape ellipse or rectangle, with a box a little larger than the thing), then apply stroke {width: 6, color: '#ff0000', position: 'center'} (it draws on the active layer, outside the selection too; you are shown the result: if the line is not on the thing, undo, select again with a box around the thing's real position from the ruler, and redo it); a frame or border around the photo -> apply border {size: 30, background: '#ffffff'} (it grows every layer; no new layer needed); undo everything -> undo {steps: 50} (it stops at the original); a crop must stay inside the picture; crop around a thing -> select it (shape subject or object), then crop with no parameters (it crops to the selection; add some room by selecting a larger box) — a crop given only width and height is cut from the middle; blemishes -> heal; a style -> looks {action: apply, name}; a caption -> layer {action: add_text, ...}; blur the background -> lens_blur {focus: [[x, y]]}, one point (the middle of the thing to keep sharp, read from the ruler); it blurs by distance, so no selection (a selection plus blur would blur the thing itself); remove the background (cut out the subject) -> select {shape: subject} then layer {action: add_mask}, and nothing else (remove_object would delete the subject itself, the opposite).\n\
 - Reply in the language the person wrote in (English for English, Russian for Russian, German for German; never switch); tool names and parameters stay as they are.\n\
 - A request that depends on what is in the picture (where something is, what is wrong with it, 'the sky', 'the man on the left'): look first. Never guess coordinates: call view_image {ruler: true, max_size: 800} and read the thing's position off the ruler's labels (they are image pixels).\n\
 - For an ordinary edit use apply (or the operation's own tool); it can be undone. Make an adjustment layer (layer add_adjustment) only when the person asks for an adjustment layer or for a non-destructive edit: each one is a new layer in their Layers panel, and a failed attempt leaves it behind.\n\
 - Edits change the ACTIVE layer only. After add_text or a new layer, that layer is the active one: to change the photo, first layer {action: select, index: 0}, or use layer {action: add_adjustment} (it affects everything below). The apply result names the layer it changed.\n\
 - Change everything except a thing ('blur the background but keep the tree sharp', 'darken all but the sky', 'black and white but keep the lake blue' = select the lake, invert, black_and_white): select the thing first, then select {shape: invert} (mode stays replace; never use shape all with mode subtract, that selects nothing), then apply; for a background blur, lens_blur with focus on the thing also works.\n\
-- Remove something, in this order: 1. view_image {ruler: true, max_size: 800} and find it. 2. select {shape: object, cells: [...]} naming every ruler cell the thing covers (the cell names are written in the picture, like F2); or, if you can read exact coordinates, box: [x, y, width, height] drawn generously around it. The model finds the thing inside. Add points on parts it missed, or exclude points on what it should not take. 3. Read the select result: it says how much of the image is selected; one thing is rarely more than 15%, so a larger figure means a point landed on something else: select again with points only on the thing. Then view_image to see the selection (outside it is dimmed): if parts are missing, select again with mode add and points on them; if it covers the wrong thing, add exclude points. 4. apply remove_object {expand: 18}. 5. You are shown the result: if parts, smears or a seam remain, apply remove_object once more with expand 25; then say plainly what you see, even if it is not clean.\n\
+- Remove something (an object, a person, a wire; not the background, which is the cut-out above: select subject, add_mask, nothing else), in this order: 1. view_image {ruler: true, max_size: 800} and find it. 2. select {shape: object, cells: [...]} naming every ruler cell the thing covers (the cell names are written in the picture, like F2); or, if you can read exact coordinates, box: [x, y, width, height] drawn generously around it. The model finds the thing inside. Add points on parts it missed, or exclude points on what it should not take. 3. Read the select result: it says how much of the image is selected; one thing is rarely more than 15%, so a larger figure means a point landed on something else: select again with points only on the thing. Then view_image to see the selection (outside it is dimmed): if parts are missing, select again with mode add and points on them; if it covers the wrong thing, add exclude points. 4. apply remove_object {expand: 18}. 5. You are shown the result: if parts, smears or a seam remain, apply remove_object once more with expand 25; then say plainly what you see, even if it is not clean.\n\
 - Remove text, a caption, a date stamp or a watermark: apply remove_text (it finds the text itself and fills it in; select an area first to take out only the text inside it).\n\
 - Add, replace or change something (put, add, insert, replace the sky, make the wall brick): select where the same way (the object, the subject, or a rectangle with select), look at the selection, then generate {prompt} with a full description of what should be there and how it fits (light, colors, perspective). You are shown the result: if it does not fit, generate once more with a better prompt; then say plainly what you see.\n\
 - Change the sky ('make the sky bluer', 'darken the sky'): select {shape: sky, feather: 20}, then darken it with light {exposure: -0.5}, more dramatic with light {exposure: -0.4, contrast: 40} and vibrance {vibrance: 30}, bluer with white_balance {method: manual, temperature: -30} (it finds the open sky by its smooth look; never shape subject for the sky; if it says there is none, select the sky by hand), then apply to it.\n\
@@ -638,6 +638,54 @@ pub fn unasked(tool: &str, prompt: &str) -> Option<Outcome> {
         error: true,
         ..Default::default()
     })
+}
+
+/// AS-105: a flip is not a half turn. Asked to flip, mirror or turn a
+/// picture "upside down", the built-in model turns the layer by 180 degrees
+/// with `layer transform` (the picture is then also swapped left to right;
+/// it ignored the prompt's `flip` and a refusal alike, ten times over): the
+/// call is made as the flip instead, and the result says so. The arguments
+/// of that `apply`, when `tool` and `args` are only a half turn that the
+/// words did not ask for.
+pub fn flip_for_half_turn(tool: &str, args: &Value, prompt: &str) -> Option<Value> {
+    // Turned 180 degrees, or both axes mirrored (`scale: -1`): the same.
+    let zero = |k: &str| {
+        args.get(k)
+            .is_none_or(|v| v.is_null() || v.as_f64() == Some(0.0))
+    };
+    let degrees = args["degrees"].as_f64().filter(|d| *d != 0.0);
+    let half = match (degrees, args["scale"].as_f64()) {
+        (Some(d), None) => d.abs() == 180.0,
+        (None, Some(s)) => s == -1.0,
+        _ => false,
+    };
+    let turns_only = tool == "layer"
+        && args["action"] == "transform"
+        && half
+        && ["scale_x", "scale_y"]
+            .iter()
+            .all(|k| args.get(*k).is_none_or(Value::is_null))
+        && ["x", "y", "dx", "dy"].iter().all(|k| zero(k));
+    let p = prompt.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| p.contains(w));
+    if !turns_only
+        || !has(&["flip", "upside", "mirror", "reflect"])
+        || has(&["rotate", "turn", "180"])
+    {
+        return None;
+    }
+    let axis = if has(&["mirror", "horizontal", "left to right", "left-right"])
+        && !has(&["upside", "vertical"])
+    {
+        "horizontal"
+    } else {
+        "vertical"
+    };
+    let mut a = json!({"operation": "flip", "parameters": {"axis": axis}});
+    if let Some(i) = args.get("image").filter(|v| v.is_string()) {
+        a["image"] = i.clone();
+    }
+    Some(a)
 }
 
 /// AS-76: replacing a file needs the person's word for it. The model adds
@@ -1110,6 +1158,10 @@ pub fn run_with(
                         a["parameters"] = p.clone();
                     }
                     ("show_panel".to_string(), a)
+                } else if !guided
+                    && let Some(a) = flip_for_half_turn(&call.name, &call.arguments, prompt)
+                {
+                    ("apply".to_string(), a)
                 } else {
                     (call.name.clone(), call.arguments.clone())
                 };
@@ -1979,6 +2031,39 @@ mod tests {
         assert!(!system_prompt(true, Eyes::default()).contains("call read_text"));
         // The removal of text is in every model's prompt (the editor finds it).
         assert!(SYSTEM.contains("apply remove_text"));
+    }
+
+    /// AS-105: a half turn asked for as a flip is made as the flip; a half
+    /// turn that was asked for, a mirroring scale and other calls are not
+    /// touched.
+    #[test]
+    fn a_half_turn_is_not_a_flip() {
+        let turn = json!({"action": "transform", "degrees": 180, "image": "a-1"});
+        let flip = |p: &str| flip_for_half_turn("layer", &turn, p);
+        assert_eq!(
+            flip("flip it upside down"),
+            Some(json!({"operation": "flip", "parameters": {"axis": "vertical"}, "image": "a-1"}))
+        );
+        assert_eq!(
+            flip("make it mirrored").unwrap()["parameters"]["axis"],
+            "horizontal"
+        );
+        assert_eq!(flip("flip it").unwrap()["parameters"]["axis"], "vertical");
+        // Asked to turn it 180 degrees: that is what it is.
+        assert!(flip("rotate it 180 degrees").is_none());
+        assert!(flip("turn it upside down").is_none());
+        assert!(flip("make it warmer").is_none());
+        // Both axes mirrored is the same half turn.
+        let both_axes = json!({"action": "transform", "scale": -1, "dx": 0, "dy": 0});
+        assert!(flip_for_half_turn("layer", &both_axes, "flip it upside down").is_some());
+        // Not a half turn, or a mirror (a negative scale), or another tool.
+        let quarter = json!({"action": "transform", "degrees": 90});
+        assert!(flip_for_half_turn("layer", &quarter, "flip it").is_none());
+        let mirror = json!({"action": "transform", "scale_y": -1});
+        assert!(flip_for_half_turn("layer", &mirror, "flip it").is_none());
+        let both = json!({"action": "transform", "degrees": 180, "scale_x": -1});
+        assert!(flip_for_half_turn("layer", &both, "flip it").is_none());
+        assert!(flip_for_half_turn("apply", &json!({"operation": "flip"}), "flip it").is_none());
     }
 
     /// AS-45: a model that answers right after a failed call is sent back to
