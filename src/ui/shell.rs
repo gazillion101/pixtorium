@@ -476,7 +476,7 @@ impl Entry {
                 ),
                 "colorize" => nc_(
                     "search words",
-                    "colorize old photo vintage sepia tint duotone one color",
+                    "old photo vintage sepia tint duotone one color",
                 ),
                 "white_balance" => nc_("search words", "warm warmer cool cooler temperature"),
                 "straighten" => nc_("search words", "level horizon tilt"),

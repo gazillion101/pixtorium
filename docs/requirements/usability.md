@@ -3260,7 +3260,9 @@ issues closed).
   Colorize should be changed to Monochrome"). Adjust › Monochrome (the
   operation `colorize`, whose name stays for agents, presets and imported
   adjustments) tints the picture with one color, a duotone or a sepia print;
-  its description points to Colorize (AI) for natural colors. The search
-  still finds it by "colorize", "sepia", "tint" and "duotone", and a
-  History step is called Monochrome.
+  its description does not mention Colorize (AI), so that a search for
+  Colorize finds the AI's first. The search
+  finds it by "sepia", "tint", "duotone", "vintage" and "old photo", not by
+  "colorize", which is Colorize (AI)'s word, and a History step is called
+  Monochrome.
 

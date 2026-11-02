@@ -1548,7 +1548,7 @@ pub const OPERATIONS: &[Operation] = &[
         name: "colorize",
         title: "Monochrome",
         group: "adjust",
-        description: "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia). For natural colors in a black-and-white photo, see Colorize (AI).",
+        description: "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia).",
         reach: Reach::Pixels,
         params: &[Param {
             name: "color",
