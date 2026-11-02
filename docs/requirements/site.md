@@ -151,7 +151,11 @@ that reason.
   per search Pixtorium answers, built by `scripts/topic_pages.py`: a free
   Photoshop alternative, painting with any effect, an image editor an AI
   agent can drive (MCP), removing a background offline, an image editor
-  for Linux. Each has a heading and text answering that search, a
+  for Linux, an editor for HDR photos (2026-11-02: opening an iPhone's or
+  an Android phone's HDR photo with its HDR light, editing above white,
+  saving an Ultra HDR JPEG; it says only what Pixtorium does, with no
+  claim about other editors, and names what is not done yet: AVIF, HDR
+  AVIF and OpenEXR, HDR screens on Windows and Linux). Each has a heading and text answering that search, a
   screenshot, the editor and the download, and links to the others; the
   landing page's footer links them all, and the sitemap lists them. They
   say only what the app does now (open beta, the desktop app free until it
@@ -312,7 +316,7 @@ Spanish, Russian, French, German, Italian, Arabic, Simplified Chinese and
 Japanese.
 
 - **W-34 One page per language.** The landing page, the download page and
-  the five search pages (W-32) exist in every language, at
+  the six search pages (W-32) exist in every language, at
   `/<lang>/<page>/`: `/es/`, `/ru/`, `/fr/`, `/de/`, `/it/`, `/ar/`, `/zh/`
   (Simplified Chinese), `/ja/`; English stays where it was (`/`,
   `/download/`, `/free-photoshop-alternative/`…). Each is a page of its own

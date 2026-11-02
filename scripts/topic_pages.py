@@ -20,6 +20,7 @@ SHOTS = {
     'ai-agent-image-editor': 'grading',
     'remove-background-offline': 'background',
     'linux-image-editor': 'looks',
+    'hdr-photo-editor': 'grading',
 }
 assert list(SHOTS) == L.TOPICS
 
