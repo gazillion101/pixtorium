@@ -20,11 +20,11 @@
  "see.p": "Cada operación se abre en un panel con vista previa en vivo sobre tu foto, un modo de fusión y opacidad, y actúa respetando el borde suave de la selección. Mantén pulsado para comparar y luego aplica.",
  "q3.p3": "En la aplicación de escritorio, los modelos de búsqueda (Florence-2 y SAM 2.1, una sola descarga de 1 GB aproximadamente) encuentran las cosas de la imagen en tu ordenador para cualquier modelo que uses, incluso uno que no ve imágenes. En el navegador el propio modelo tiene que poder ver imágenes; en nuestras pruebas DeepSeek y Gemma 4 pudieron, y los modelos grandes señalan con más precisión que los pequeños.",
  "cut.p": "Quitar fondo deja el sujeto sobre una máscara de capa, así puedes perfeccionar el borde con un pincel o recuperar el fondo en cualquier momento. Incluidos el pelo y las joyas.",
- "q5.p2": "Ninguno de ellos envía nada a ninguna parte. La versión del navegador todavía no los ejecuta; Seleccionar cielo, Perfeccionar borde y el procesamiento por lotes también son, por ahora, solo para escritorio.",
+ "q5.p2": "Ninguno de ellos envía nada a ninguna parte. La versión del navegador no los ejecuta: muestra esos comandos marcados como Desktop y explica qué hace con ellos la aplicación de escritorio. Seleccionar cielo, Perfeccionar borde y el procesamiento por lotes también son, por ahora, solo para escritorio.",
  "where.note": "En el navegador, un modelo o servidor de imágenes en tu propio equipo solo funciona cuando el navegador permite que la página acceda a tu red local (Chrome y Edge preguntan primero).",
- "f3.p": "Luz, Niveles, Curvas, balance de blancos, claridad, gradación de color y más, en un flujo de luz lineal y coma flotante. Estilos de un clic con la intensidad que quieras.",
- "f4.p": "Selecciona un sujeto, quita un fondo o un objeto, añade profundidad de campo, amplía. Los modelos se ejecutan en tu equipo; tus imágenes nunca salen de él.",
- "price.lead": "Úsalo en tu navegador tanto como quieras: sin cuenta, sin suscripción, sin prueba. La aplicación de escritorio será una compra única, nunca una suscripción.",
+ "f3.p": "Luz, Niveles, Curvas, balance de blancos, claridad, gradación de color y más, en un flujo de luz lineal y coma flotante. Estilos de un clic con la intensidad que quieras. Las fotos HDR (Ultra HDR y los JPEG con mapa de ganancia de Apple) se abren con su luz HDR y se guardan de nuevo como Ultra HDR.",
+ "f4.p": "Selecciona un sujeto o lo que nombres con unas pocas palabras; encuentra el pelo, la piel y la ropa de una persona; quita un fondo, un objeto o un texto; colorea una foto en blanco y negro; dibuja una foto como un boceto a lápiz; quita los bloques del JPEG; retoca rostros; aplana una página fotografiada; añade profundidad de campo; amplía. Los efectos de IA tienen vista previa como cualquier otro y se pueden pintar con el pincel. Los modelos se ejecutan en tu equipo; tus imágenes nunca salen de él.",
+ "price.lead": "Úsalo en tu navegador tanto como quieras: sin cuenta, sin suscripción, sin prueba. La aplicación de escritorio será una compra única, nunca una suscripción. Añade la IA en el equipo y ejecuta los efectos pesados de 5 a 25 veces más rápido; el navegador muestra esos comandos marcados como Desktop.",
  "f5.p": "«Hazla más cálida», «recorta en cuadrado». El asistente edita con las mismas herramientas que tienes tú y cada paso queda en el Historial, listo para deshacer.",
  "q4.p1": "<b>Google Gemini</b> u <b>OpenAI</b>: pega tu clave en Imágenes. Una imagen cuesta unos centavos, los cobran ellos, pago por uso.",
  "hero.alt": "Pixtorium con un paisaje de montaña abierto y la galería de Estilos mostrando la foto en una docena de estilos: Vívido, Hora dorada, Cinematográfico, Noir y más.",
@@ -234,5 +234,6 @@
  "nf.title": "Página no encontrada",
  "nf.description": "No hay ninguna página en esta dirección de pixtorium.com.",
  "nf.lead": "No hay ninguna página en esta dirección. Puede que se haya movido o que el enlace tenga un error.",
- "nf.home": "Ir a la página de inicio"
+ "nf.home": "Ir a la página de inicio",
+ "q5.i7": "<b>Y más</b>, cada uno se descarga una vez cuando un comando lo necesita: Florence-2 (Select by words), PP-OCR (All text, Remove text), DDColor (Colorize (AI)), UVDoc (Scan document), FBCNN (Remove JPEG artifacts (AI)), NAFNet (Reducir ruido (IA)), Informative Drawings (Line drawing (AI)) y un detector de rostros (Beauty, Reshape face)."
 }

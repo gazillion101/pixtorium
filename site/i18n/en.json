@@ -20,11 +20,11 @@
  "see.p": "Every operation opens in a panel with a live preview on your photo, a blend mode and opacity, and works through the selection's soft edge. Hold to compare, then apply.",
  "q3.p3": "In the desktop app, the finding models (Florence-2 and SAM 2.1, a one-time download of about 1 GB) find things in the picture on your computer for whichever model you use, even one that cannot see pictures. In the browser the model itself has to see pictures; in our tests DeepSeek and Gemma 4 did, and bigger models point more precisely than small ones.",
  "cut.p": "Remove background puts the subject on a layer mask, so you can refine the edge with a brush or bring the background back at any time. Hair and jewelry included.",
- "q5.p2": "None of these sends anything anywhere. The browser version does not run them yet; Select sky, Refine edge and batch processing are desktop-only for now too.",
+ "q5.p2": "None of these sends anything anywhere. The browser version does not run them: it lists those commands marked Desktop and says what the desktop app does with them. Select sky, Refine edge and batch processing are desktop-only for now too.",
  "where.note": "In the browser, a model or picture server on your own computer works only when the browser lets the page reach your local network (Chrome and Edge ask first).",
- "f3.p": "Light, Levels, Curves, white balance, clarity, color grading and more, in a floating-point, linear-light pipeline. One-click looks at any strength.",
- "f4.p": "Select a subject, remove a background or an object, add depth of field, enlarge. The models run on your computer; your images never leave it.",
- "price.lead": "Use it in your browser as much as you like: no account, no subscription, no trial. The desktop app will be a single purchase, never a subscription.",
+ "f3.p": "Light, Levels, Curves, white balance, clarity, color grading and more, in a floating-point, linear-light pipeline. One-click looks at any strength. HDR photos (Ultra HDR and Apple gain-map JPEGs) open with their HDR light and save back as Ultra HDR.",
+ "f4.p": "Select a subject, or anything you name in a few words; find a person's hair, skin and clothes; remove a background, an object or text; colorize a black-and-white photo; draw a photo as a pen sketch; remove JPEG blocks; retouch faces; flatten a photographed page; add depth of field; enlarge. The AI effects preview like any other and can be painted with the brush. The models run on your computer; your images never leave it.",
+ "price.lead": "Use it in your browser as much as you like: no account, no subscription, no trial. The desktop app will be a single purchase, never a subscription. It adds the on-device AI and runs the heavy effects 5 to 25 times faster; the browser lists those commands, marked Desktop.",
  "f5.p": "“Make it warmer”, “crop to a square”. The assistant edits with the same tools you have, and every step lands in History, ready to undo.",
  "q4.p1": "<b>Google Gemini</b> or <b>OpenAI</b>: paste your key under Pictures. A picture costs a few cents, billed by them, pay as you go.",
  "hero.alt": "Pixtorium with a mountain landscape open and the Looks gallery showing the photo in a dozen styles: Vivid, Golden hour, Cinematic, Noir and more.",
@@ -234,5 +234,6 @@
  "nf.title": "Page not found",
  "nf.description": "There is no page at this address on pixtorium.com.",
  "nf.lead": "There is no page at this address. It may have moved, or the link may be mistyped.",
- "nf.home": "Go to the home page"
+ "nf.home": "Go to the home page",
+ "q5.i7": "<b>And more</b>, each downloaded once when a command needs it: Florence-2 (Select by words), PP-OCR (All text, Remove text), DDColor (Colorize (AI)), UVDoc (Scan document), FBCNN (Remove JPEG artifacts (AI)), NAFNet (Denoise (AI)), Informative Drawings (Line drawing (AI)) and a face finder (Beauty, Reshape face)."
 }
