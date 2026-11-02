@@ -219,6 +219,29 @@ checked by the translation of the English original), and the benchmark gets
 a case in each language per kind of request. Words for the finding models
 stay English (the model translates them: AS-99).
 
+### 5.7 Graphics-card tiers and picture generation
+
+The small model also decides what a card with little memory can do. The
+figures below are estimates until the spike measures them.
+
+| Graphics memory | Assistant | Local picture generation |
+|---|---|---|
+| 8 GB and more | Qwen3-VL 4B (as now) | yes, one at a time with the assistant unloaded |
+| 4 to 6 GB | the small model, or the 4B squeezed (8k window, 8-bit cache, about 4 GB) | yes, with the text encoder on the processor |
+| under 4 GB, or integrated graphics | the small model (about 1.8 GB with its cache) | none; the panel says so |
+
+- Generation needs about 6 GB and does not fit beside the assistant (about
+  5.7 GB measured). The editor unloads the assistant while a picture is
+  generated and loads it again afterwards.
+- On a processor alone, generation takes an estimated 1 to 2 minutes at 512
+  pixels and 4 to 8 minutes at 1024 pixels; the panel shows an estimate
+  before it starts.
+- Idea, not verified: the small model and the 4B model share one tool-call
+  format, so the same traces and the same prompt state could serve both.
+- The spike measures the real footprint and speed of the picture generator
+  (memory at each size, seconds per picture on the graphics card and on four
+  threads), so the table above is replaced by numbers.
+
 ## 6. Data
 
 ### 6.1 The teacher and the rule about outputs
@@ -347,7 +370,7 @@ keep phase 0): below 36 of 44 after one round of rejection sampling.
 | 0 | Phase 0: persisted prompt state, compact tool list; the benchmark decides the list | 1 to 2 days |
 | 1 | The 150-case held-out set and the generalized checks | 1 day |
 | 2 | Teacher traces through the real editor, verification | 1 day, mostly machine time |
-| 3 | The spike: LoRA of Qwen3-1.7B and a second candidate, benchmarks | 1 day |
+| 3 | The spike: LoRA of Qwen3-1.7B and a second candidate, benchmarks; the real footprint of picture generation (5.7) | 1 day |
 | 4 | Go or no-go (section 8) | |
 | 5 | Panel: model choice, download, licence rows, requirements AS-106 and on, tests | 2 days |
 | 6 | Release with the benchmark and speed numbers in the notes | |
