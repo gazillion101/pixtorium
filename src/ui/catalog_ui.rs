@@ -277,6 +277,7 @@ fn menu_order(menu: &str) -> (&'static [&'static str], &'static [&'static str]) 
                 "levels",
                 "curves",
                 "clarity",
+                "dehaze",
                 "hue_saturation",
                 "color_balance",
                 "color_mixer",

@@ -464,6 +464,10 @@ impl Entry {
                     "search words",
                     "exposure brighten darken brighter lighter darker dim",
                 ),
+                "dehaze" => nc_(
+                    "search words",
+                    "haze fog mist smog dehaze defog clarity contrast atmosphere distance",
+                ),
                 "look" => nc_("search words", "vintage retro old photo film style"),
                 "reel_scratches" => nc_("search words", "scratch scratches film reel lines scan"),
                 "dust_cleaner" => nc_(

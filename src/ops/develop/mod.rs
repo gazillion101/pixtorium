@@ -6,6 +6,7 @@ pub mod auto;
 pub mod channels;
 pub mod chroma;
 pub mod color;
+pub mod dehaze;
 pub mod detail;
 pub mod face;
 pub mod film;

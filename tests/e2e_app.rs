@@ -4171,6 +4171,7 @@ fn the_layer_menu_items_change_the_layers() {
 fn new_adjustment_layer_menu_is_grouped_like_adjust() {
     for (path, layer) in [
         (&["New adjustment layer", "Tone", "Clarity"][..], "Clarity"),
+        (&["New adjustment layer", "Tone", "Dehaze"][..], "Dehaze"),
         (
             &["New adjustment layer", "Color", "Color mixer"][..],
             "Color mixer",
@@ -7897,6 +7898,39 @@ fn dodge_and_burn_is_in_the_adjust_menu() {
         "its panel opened"
     );
     r.h.get_by_label("Cancel").click();
+    r.settle();
+}
+
+/// UX-329: Dehaze is in Adjust › Tone, its panel has Amount, it previews
+/// live, and "fog" finds it.
+#[test]
+fn dehaze_is_in_the_adjust_menu_previews_and_is_found_by_fog() {
+    let mut r = start(&[("photo.png", 120, 80)], "");
+    menu(&mut r, "Adjust", &["Tone", "Dehaze"]);
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Amount");
+    assert!(
+        r.h.query_by_label_contains("No live preview").is_none(),
+        "it has a live preview"
+    );
+    let start = std::time::Instant::now();
+    while r.h.state().preview_size_for_test().is_none()
+        && start.elapsed() < std::time::Duration::from_secs(30)
+    {
+        r.h.run_steps(1);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(
+        r.h.state().preview_size_for_test(),
+        Some((120, 80)),
+        "the preview is made"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    r.palette("fog");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Dehaze"));
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
     r.settle();
 }
 

@@ -8765,8 +8765,14 @@ fn check(ui: &mut egui::Ui, label: &str, on: bool, cmd: Cmd, chosen: &mut Option
 
 /// UX-198: the Adjust menu's groups (after its starting points).
 pub(crate) const ADJUST_TOP: &[&str] = &["levels", "curves", "hue_saturation"];
-pub(crate) const ADJUST_TONE: &[&str] =
-    &["smart_tune", "clarity", "dodge_burn", "threshold", "invert"];
+pub(crate) const ADJUST_TONE: &[&str] = &[
+    "smart_tune",
+    "clarity",
+    "dehaze",
+    "dodge_burn",
+    "threshold",
+    "invert",
+];
 pub(crate) const ADJUST_COLOR: &[&str] = &[
     "color_balance",
     "color_mixer",

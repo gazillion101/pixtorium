@@ -3266,3 +3266,27 @@ issues closed).
   "colorize", which is Colorize (AI)'s word, and a History step is called
   Monochrome.
 
+
+- **UX-329 Dehaze** (owner, 2026-11-01: a classic Dehaze now, since it works
+  in the browser too; a neural one may come later as its AI sibling, so this
+  one keeps the plain name and the id `dehaze` and leaves `dehaze_ai` free).
+  Adjust › Tone › Dehaze (next to Clarity; an adjustment layer too, found
+  by "haze", "fog", "mist", "smog", "defog", "atmosphere" and "distance")
+  takes haze, fog and mist out of the picture: distant areas get their
+  contrast and color back. One slider, **Amount**, 0 to 100 % (default 40):
+  the share of the haze taken away; 0 changes nothing. It is the dark
+  channel prior with the transmission refined by a guided filter, in linear
+  light, with these rules: the haze is measured on a copy of at most 512
+  pixels with patches a fixed fraction of its size, so the live preview on
+  a smaller copy looks like the full picture; the atmosphere's light is the
+  mean color of the brighter half of the haziest 0.1 % of the dark channel
+  (a tiny bright point does not set it); the transmission never falls
+  under 0.4, so a sky or a white wall are only mildly changed and noise is
+  not blown up in the distance; the guided filter follows the picture's
+  edges, so there is no halo. A picture with no haze is nearly unchanged.
+  It works in 8, 16 and 32 bits (on a float layer on its light, above
+  white as well, as in L-122), through a selection, with a live preview, in
+  the browser and as an adjustment layer. Tested on synthetic haze
+  (`I = J t + A (1 - t)` over a clear photo: closer to the original in
+  PSNR), a haze-free picture, a sky and a white wall, edges, 1 x 1 and
+  3 x 3 pictures, a smaller copy, light above white and in the menu.

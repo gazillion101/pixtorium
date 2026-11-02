@@ -123,6 +123,18 @@ pub const OPERATIONS: &[Operation] = &[
         &[int("amount", -100, 100, 30, "Clarity")],
     ),
     op(
+        "dehaze",
+        "Dehaze",
+        "Takes haze, fog and mist out of the picture: far-away areas get their contrast and color back. Skies and white objects are only mildly changed, and edges get no halos. 0 changes nothing.",
+        &[int(
+            "amount",
+            0,
+            100,
+            40,
+            "How much of the haze is taken away, in percent",
+        )],
+    ),
+    op(
         "white_balance",
         "White balance",
         "Removes a color cast. auto estimates the light from the picture; neutral makes the given color (pick a gray in the picture) neutral; manual sets temperature (+ warmer, − cooler) and tint (+ magenta, − green).",
@@ -1124,6 +1136,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 },
             ),
             "clarity" => tone::clarity(src, roi, f("amount")?),
+            "dehaze" => crate::ops::develop::dehaze::dehaze(src, roi, f("amount")?),
             "white_balance" => {
                 let b = match p.choice("method")? {
                     "neutral" => chroma::Balance::Neutral(p.color("neutral")?),

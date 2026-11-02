@@ -291,8 +291,8 @@ An image has a **stack** of layers, bottom to top, never empty, and one
 - **L-122 Operations on light above white.** The operations that work in
   linear light run on the light itself, without a ceiling: Light (Exposure,
   Contrast, Highlights, Shadows, Whites, Blacks: nothing is squeezed under
-  white as it is on an 8-bit picture), White balance, Vibrance / saturation
-  and Clarity, through a selection too (with the Blend at Normal 100 %).
+  white as it is on an 8-bit picture), White balance, Vibrance / saturation,
+  Clarity and Dehaze, through a selection too (with the Blend at Normal 100 %).
   Any other operation works on the 8-bit picture, as for 16 bits: the pixels
   it leaves alone keep their light, the ones it changes take the new color
   at most white; so do painting and fills. Moving by whole pixels, cropping,

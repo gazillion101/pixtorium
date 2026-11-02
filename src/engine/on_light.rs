@@ -8,7 +8,7 @@ use crate::depth::Light;
 
 /// The operations that work on the light itself (they work in linear light
 /// and keep values above white).
-pub const ON_LIGHT: &[&str] = &["light", "white_balance", "vibrance", "clarity"];
+pub const ON_LIGHT: &[&str] = &["light", "white_balance", "vibrance", "clarity", "dehaze"];
 
 /// `op` on the layer's `light` (its 8-bit picture `img`), through
 /// `selection`: the new picture and light, or `None` when the operation

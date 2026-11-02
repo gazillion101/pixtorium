@@ -2076,6 +2076,7 @@ pub fn scale_free(op: &Operation) -> bool {
             | "levels"
             | "light"
             | "clarity"
+            | "dehaze"
             | "white_balance"
             | "vibrance"
             | "color_mixer"
