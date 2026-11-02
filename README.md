@@ -38,7 +38,7 @@ drive the editor through MCP.
   opens in the language of the page you came from.
 - **Photo adjustments** in a floating-point, linear-light pipeline: Light
   (exposure, contrast, highlights, shadows, whites, blacks, with guided
-  filter tone mapping), Levels and Curves on the histogram, Clarity, White
+  filter tone mapping), Levels and Curves on the histogram, Clarity, Dehaze, White
   balance (auto, a neutral color, temperature/tint), Vibrance, Black &
   white with per-color filters, Color grading (split toning, fade),
   Color balance, Channel mixer, Selective color, Gradient map, Color

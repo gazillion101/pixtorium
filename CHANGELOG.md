@@ -3,9 +3,11 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
-## Unreleased
+## 0.6.1 — 2026-11-02
 
-- iPhone HDR photos (HEIC with an HDR gain map, and HEIC with an ISO 21496-1 gain map) open with their HDR light, like Ultra HDR JPEGs (Image › Mode › 32 Bits/Channel). A photo whose gain map cannot be read opens as before.
+- Adjust › Tone › Dehaze takes haze, fog and mist out of a picture: one Amount slider, gentle on skies, the same result in the live preview as on the whole picture. It works in 8, 16 and 32 bits, on a selection, and as an adjustment layer (Layer › New adjustment layer › Tone).
+- iPhone HDR photos (HEIC with Apple's HDR gain map, and HEIC with an ISO 21496-1 gain map) open with their HDR light, like Ultra HDR JPEGs (Image › Mode › 32 Bits/Channel). A photo whose gain map cannot be read opens as before.
+- Everything new in 0.6.0 (the on-device AI commands, their settings and notes, the paper-art and landscape effects) is now translated in all eight languages.
 
 ## 0.6.0 — 2026-11-01
 
