@@ -966,6 +966,33 @@ mod tests {
     /// An iPhone-style HEIC opens as a float layer with its light: the right
     /// half (gain map 255) is the base's light times the headroom, the left
     /// (gain map 0) the base's own, and the note says so.
+    /// A real iPhone 13 Pro photo (MIT-licensed test sample, see
+    /// tests/data/hdr-iphone13pro.LICENSE.txt) opens in 32-bit mode with
+    /// highlights brighter than white, and says so.
+    #[test]
+    fn a_real_iphone_photo_opens_with_its_hdr_light() {
+        let bytes = include_bytes!("../../tests/data/hdr-iphone13pro.heic");
+        let (stack, notes) = crate::formats::open_layers_noted(bytes, None).unwrap();
+        assert!(stack.has_light(), "32-bit mode");
+        let l = stack.layers[0].light().expect("light");
+        let max =
+            l.px.iter()
+                .flat_map(|p| p.iter())
+                .map(|v| v.to_f32())
+                .fold(0.0f32, f32::max);
+        assert!(max > 1.2, "highlights above white: {max}");
+        assert!(
+            l.px.iter()
+                .all(|p| p.iter().all(|v| v.to_f32().is_finite()))
+        );
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("opened it with its HDR light")),
+            "{notes:?}"
+        );
+    }
+
     #[test]
     fn an_apple_heic_opens_with_its_hdr_light() {
         let (stack, notes) = crate::formats::open_layers_noted(HDR_APPLE, None).unwrap();

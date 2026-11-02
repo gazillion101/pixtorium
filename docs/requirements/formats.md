@@ -244,9 +244,10 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   damaged, cut short) opens the base alone with F-19's note, never an
   error. AVIF is not opened at all yet (F-2). Checked on synthetic files
   (`scripts/make_hdr_heic.py`: an Apple-style and a `tmap` HEIC with a gain
-  map of 0 on one half and 255 on the other); no iPhone file was available
-  to the author, so check one before relying on the Apple orientation of
-  the gain map.
+  map of 0 on one half and 255 on the other) and on a real iPhone 13 Pro
+  photo (`tests/data/hdr-iphone13pro.heic`, an MIT-licensed test sample: it
+  opens in 32-bit mode with highlights above white). Gain maps of other
+  iPhones, and a portrait photo's rotation, are not checked.
 - **F-21 A picture with light is saved as an Ultra HDR JPEG** (#521). Saving
   or exporting a picture that holds light as JPEG (not scaled, sharpened or
   watermarked) writes an Ultra HDR JPEG, which HDR screens and browsers show
