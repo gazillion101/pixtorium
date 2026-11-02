@@ -222,7 +222,8 @@ stay English (the model translates them: AS-99).
 ### 5.7 Graphics-card tiers and picture generation
 
 The small model also decides what a card with little memory can do. The
-figures below are estimates until the spike measures them.
+assistant figures below are estimates; the picture generator's are measured
+(below the table).
 
 | Graphics memory | Assistant | Local picture generation |
 |---|---|---|
@@ -238,9 +239,16 @@ figures below are estimates until the spike measures them.
   before it starts.
 - Idea, not verified: the small model and the 4B model share one tool-call
   format, so the same traces and the same prompt state could serve both.
-- The spike measures the real footprint and speed of the picture generator
-  (memory at each size, seconds per picture on the graphics card and on four
-  threads), so the table above is replaced by numbers.
+- **Measured 2026-11-02** (FLUX.2 klein 4B at 4 bits through sd-server, 4
+  steps, RTX 4090): the weights take 5.3 GB once loaded; a picture adds
+  almost nothing at 512 pixels (5.6 GB in all), 0.6 GB more at 768 (5.9 GB)
+  and 2.8 GB more at 1024 (8.1 GB, the decoder's working memory). Time on
+  the card: 0.6 s at 512, 1.0 s at 768, 1.7 s at 1024. So "about 6 GB" holds
+  up to 768 pixels; 1024 pixels needs 8 GB. Still to measure: four threads
+  without a card (estimated 1 to 2 minutes at 512), and a 4 to 6 GB card
+  with the text encoder on the processor.
+- The assistant itself still has to be measured at the tiers' sizes (the
+  squeezed 4B, the small model).
 
 ## 6. Data
 
@@ -406,3 +414,25 @@ it and is worth doing first.
    an open teacher (compute only; no paid API).
 3. Later: the upload of the weights, and whether the small model becomes
    the default on computers without a graphics card.
+
+## 12. Findings so far (2026-11-02)
+
+- **Baseline.** Qwen3-1.7B, untuned, with the editor's real prompt: 15 of 44
+  on the benchmark (the 4B model: 42 of 44). It names operations as if they
+  were tools ("warmer", "bright") and does not call `apply`. The tuning has to
+  teach the tool format and the operation names, which is what traces are for.
+- **Teacher's terms.** DeepSeek's API terms (section 4.2) assign the outputs
+  to the user and list "training other models (such as model distillation)"
+  among the uses. A third-party summary mentions an anti-distillation clause
+  in the licence of the open R1 weights; use the API, not those weights.
+  Read the current terms again on the day.
+- **The pipeline works end to end** on a toy set: a 14,000-token example
+  trains at about 3.4 s per epoch on the RTX 4090 within 20 GB; the merged
+  model converts to GGUF and quantizes to Q4_K_M (1.107 GB, as the base).
+  Tools: `trace_proxy.py` (records the teacher with a hard spend cap),
+  `trace_runner.py` (drives the real editor, collect and eval),
+  `slm_make_tasks.py`, `slm_make_sft.py`, `slm_tune.py`, `slm_export.sh`.
+- **Plan for the run.** About 400 training tasks (a third of them lost to
+  failed checks), 150 held-out tasks including six whole families the
+  training never shows, three epochs (about an hour and a quarter), then the
+  tuned file on the held-out set and the speed on four threads.
