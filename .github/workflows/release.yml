@@ -7,9 +7,16 @@ name: release
 # builds with NSIS there too (scripts/publish_downloads.sh).
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "What to build (macOS only is for a test on a Mac: 10x minutes, no Windows)"
+        type: choice
+        options: [all, macos, windows]
+        default: all
 
 jobs:
   windows:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'windows' }}
     strategy:
       fail-fast: false
       matrix:
@@ -38,6 +45,7 @@ jobs:
           retention-days: 7
 
   macos:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'macos' }}
     strategy:
       fail-fast: false
       matrix:
