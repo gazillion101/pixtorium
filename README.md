@@ -1,7 +1,7 @@
 # Pixtorium
 
 An approachable image editor for people who find Photoshop or GIMP too
-much: layers, real photo adjustments, retouching and a few hundred effects,
+much: layers, real photo adjustments, retouching and more than 150 effects,
 with a modern docked interface, on Linux, macOS, Windows and in the
 browser. It is **AI-native**: you can ask for an edit in your own words,
 on-device models select subjects and remove objects, and any AI agent can

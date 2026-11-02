@@ -359,7 +359,9 @@ Japanese.
   editor in the browser has features the installers do not, a line under the
   lead says so ("a little ahead of these installers … newer installers are on
   the way"), in every language. It is removed when new installers are
-  published (`dl.ahead` in site/i18n and its line in scripts/download_page.py).
+  published. It was removed with 0.6.0 (the key `dl.ahead` and its line in
+  scripts/download_page.py): a web-only release adds it back, with its
+  translations, and the next installers remove it again.
 
 - **W-36 Choosing the language.** The top bar has a language menu (a
   `<details>` element: it works without script, and `site/lang.js` also closes it
