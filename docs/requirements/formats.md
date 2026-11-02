@@ -222,9 +222,31 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the
   HDR (Ultra HDR)." A gain map that cannot be read (metadata missing or out
   of range, a base that is itself HDR, a damaged map) opens the base alone
-  with F-19's note; so does a HEIC or AVIF with a gain map (not read yet).
+  with F-19's note; so does an AVIF with a gain map (not read yet). A HEIC
+  is read by F-22.
   Checked on Apple's gain-map JPEGs (light up to their headroom) and on
   Pixtorium's own Ultra HDR files.
+- **F-22 An iPhone's HDR photo (HEIC with a gain map) opens with its HDR
+  light** (#519). A HEIC whose gain map is an auxiliary image of Apple's
+  type (`urn:com:apple:photo:2020:aux:hdrgainmap`, what iPhones write)
+  opens as F-20 says a gain-map JPEG does: a float layer, the base as it
+  was (its Display P3 or other profile handled as F-4 says), and its light
+  the full HDR rendition by the same rule as Apple's HDR JPEG (SDR × (1 +
+  (headroom − 1) × gain^2.2)), the headroom from the maker note's keys 33
+  and 48 in the photo's EXIF block, the gain map stretched over the base
+  (bilinear). A HEIC whose gain map is an ISO 21496-1 `tmap` item (an item
+  derived from the base and the gain map, holding the metadata) opens the
+  same way by the Ultra HDR rule of F-20 with the metadata's gain minimum
+  and maximum, gamma and offsets. Only a single-channel gain map on an SDR
+  base is read. The note is F-20's, naming "HEIC". A file with no gain map
+  opens as it did; one whose gain map cannot be used (missing headroom,
+  more than 8 bits, several channels, another shape than the picture,
+  damaged, cut short) opens the base alone with F-19's note, never an
+  error. AVIF is not opened at all yet (F-2). Checked on synthetic files
+  (`scripts/make_hdr_heic.py`: an Apple-style and a `tmap` HEIC with a gain
+  map of 0 on one half and 255 on the other); no iPhone file was available
+  to the author, so check one before relying on the Apple orientation of
+  the gain map.
 - **F-21 A picture with light is saved as an Ultra HDR JPEG** (#521). Saving
   or exporting a picture that holds light as JPEG (not scaled, sharpened or
   watermarked) writes an Ultra HDR JPEG, which HDR screens and browsers show

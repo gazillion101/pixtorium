@@ -1040,8 +1040,8 @@ fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine:
         }
         None => open_plain_stack(bytes, hint)?,
     };
-    // F-20: a gain-map JPEG opens with its HDR light.
-    if gainmap::detect(bytes) == Some("JPEG")
+    // F-20: a gain-map JPEG or HEIC opens with its HDR light.
+    if matches!(gainmap::detect(bytes), Some("JPEG" | "HEIC"))
         && let [l] = &mut s.layers[..]
         && l.deep.is_none()
         && let crate::engine::layers::Content::Pixels { img, .. } = &l.content

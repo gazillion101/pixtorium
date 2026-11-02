@@ -11,7 +11,8 @@
 //! 21496-1 in JPEG (`urn:iso:std:iso:ts:21496:-1` APP2), each with the gain
 //! map as a second picture after the first (MPF); and HEIC or AVIF files
 //! whose gain map is a `tmap` item (ISO 21496-1) or an Apple auxiliary
-//! gain-map image.
+//! gain-map image. A HEIC with either opens with its light too (F-22); an
+//! AVIF does not open yet.
 
 /// Where `needle` is in `hay`, if it is.
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
@@ -316,6 +317,9 @@ fn gain_map_jpeg(bytes: &[u8]) -> Option<&[u8]> {
 /// base is opened alone, as before). The full HDR rendition: the gain map
 /// applied in full.
 pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::depth::RgbLight>> {
+    if super::heic::is_heic(bytes) {
+        return read_light_heic(bytes, base);
+    }
     let gm = gain_map_jpeg(bytes)?;
     let primary = super::metadata::read(bytes);
     let xmp = super::metadata::read(gm).xmp.or(primary.xmp.clone());
@@ -338,6 +342,92 @@ pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::
         }
     };
     let map = super::load_bytes(gm, Some(super::Format::Jpeg)).ok()?;
+    light_from_map(base, &map, &recipe)
+}
+
+/// F-20 for HEIC: the HDR light of an iPhone's photo (the gain map is an
+/// auxiliary image, Apple's headroom is in the EXIF maker note) or of a
+/// photo whose gain map is an ISO 21496-1 `tmap` item, or `None` when
+/// there is none or it cannot be read (then the base opens alone).
+fn read_light_heic(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::depth::RgbLight>> {
+    let (map, recipe) = super::heic::gain_map(bytes)?;
+    // A gain map that is not the base's shape (another orientation or
+    // aspect) cannot be laid over it.
+    let (mw, mh, bw, bh) = (map.w as u64, map.h as u64, base.w as u64, base.h as u64);
+    if mw == 0 || mh == 0 || bw == 0 || bh == 0 {
+        return None;
+    }
+    let (lhs, rhs) = (mw * bh, mh * bw);
+    // Within 5 percent: the map is a rounded-down, scaled copy.
+    if lhs.abs_diff(rhs) * 20 > lhs.max(rhs) {
+        return None;
+    }
+    light_from_map(base, &map, &recipe)
+}
+
+/// The recipe of an ISO 21496-1 gain map from its metadata as a HEIF `tmap`
+/// item holds it: a version byte, then the metadata (minimum and writer
+/// versions, flags, the base and alternate HDR headroom, then per channel
+/// the gain's minimum and maximum, gamma and the two offsets, each a
+/// fraction). `None` when it is not version 0, is cut short, has a zero
+/// denominator, has several channels (the map is read as one), or maps an
+/// HDR base to SDR (this reads SDR bases).
+pub fn iso_recipe(payload: &[u8]) -> Option<Recipe> {
+    let mut at = 0usize;
+    let mut take = |n: usize| -> Option<&[u8]> {
+        let r = payload.get(at..at.checked_add(n)?)?;
+        at += n;
+        Some(r)
+    };
+    let u32_of = |b: &[u8]| u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
+    if take(1)?[0] != 0 {
+        return None;
+    }
+    // Minimum version 0 (what this reads), then the writer's.
+    if take(2)? != [0, 0] {
+        return None;
+    }
+    take(2)?;
+    let flags = take(1)?[0];
+    let channels = if flags & 0x80 != 0 { 3 } else { 1 };
+    let mut frac = |signed: bool| -> Option<f32> {
+        let n = take(4)?;
+        let d = u32_of(take(4)?);
+        let n = if signed {
+            i32::from_be_bytes([n[0], n[1], n[2], n[3]]) as f64
+        } else {
+            u32_of(n) as f64
+        };
+        (d != 0).then(|| (n / d as f64) as f32)
+    };
+    let (base_hr, alt_hr) = (frac(false)?, frac(false)?);
+    if channels != 1 || base_hr >= alt_hr {
+        return None;
+    }
+    let (min, max) = (frac(true)?, frac(true)?);
+    let gamma = frac(false)?;
+    let (off_sdr, off_hdr) = (frac(true)?, frac(true)?);
+    let all_finite = [min, max, gamma, off_sdr, off_hdr, base_hr, alt_hr]
+        .iter()
+        .all(|v| v.is_finite());
+    (all_finite && gamma > 0.0 && max >= min).then_some(Recipe::Adobe {
+        min: [min; 3],
+        max: [max; 3],
+        gamma: [gamma; 3],
+        offset_sdr: [off_sdr; 3],
+        offset_hdr: [off_hdr; 3],
+    })
+}
+
+/// The HDR light of `base` (its 8-bit picture as opened) from a gain map
+/// `map` stretched over it and the `recipe` that says what the map's values
+/// mean: the one piece of math every gain-map format shares (JPEG, HEIC).
+/// `None` when the map is empty.
+fn light_from_map(
+    base: &crate::core::Image,
+    map: &crate::core::Image,
+    recipe: &Recipe,
+) -> Option<Vec<crate::depth::RgbLight>> {
     if map.w == 0 || map.h == 0 {
         return None;
     }
@@ -363,7 +453,7 @@ pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::
         let g = gain_at(x, y);
         let sdr = base.px[i].map(|v| decode(v as f32 / 255.0));
         *o = std::array::from_fn(|c| {
-            let v = match &recipe {
+            let v = match recipe {
                 Recipe::Adobe {
                     min,
                     max,
@@ -806,5 +896,165 @@ mod tests {
         assert_eq!(apple_headroom(b"no note here"), None);
         let g = 1.0 + 7.0 * (128.0f32 / 255.0).powf(2.2);
         assert!((g - 2.537).abs() < 0.01, "{g}");
+    }
+
+    // F-22: HDR HEIC photos.
+
+    const HDR_APPLE: &[u8] = include_bytes!("../../tests/data/hdr-apple.heic");
+    const HDR_TMAP: &[u8] = include_bytes!("../../tests/data/hdr-tmap.heic");
+
+    /// The `tmap` metadata of `tests/data/hdr-tmap.heic`: version 0, flags 0,
+    /// base headroom 0, alternate 2 (log2), gain 0 to 2, gamma 1, offsets 1/64.
+    fn tmap_metadata() -> Vec<u8> {
+        let u = |n: u32, d: u32| [n.to_be_bytes(), d.to_be_bytes()].concat();
+        let s = |n: i32, d: u32| [n.to_be_bytes(), d.to_be_bytes()].concat();
+        [
+            vec![0, 0, 0, 0, 0, 0],
+            u(0, 1),
+            u(2, 1),
+            s(0, 1),
+            s(2, 1),
+            u(1, 1),
+            s(1, 64),
+            s(1, 64),
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn iso_metadata_becomes_a_recipe() {
+        let m = tmap_metadata();
+        assert_eq!(
+            iso_recipe(&m),
+            Some(Recipe::Adobe {
+                min: [0.0; 3],
+                max: [2.0; 3],
+                gamma: [1.0; 3],
+                offset_sdr: [1.0 / 64.0; 3],
+                offset_hdr: [1.0 / 64.0; 3],
+            })
+        );
+        // Cut short anywhere: nothing, no panic.
+        for n in 0..m.len() {
+            assert_eq!(iso_recipe(&m[..n]), None, "cut at {n}");
+        }
+        // Another version, several channels, a zero denominator, an HDR base,
+        // a gamma of zero, a maximum below the minimum.
+        let mut v = m.clone();
+        v[0] = 1;
+        assert_eq!(iso_recipe(&v), None);
+        let mut v = m.clone();
+        v[2] = 1;
+        assert_eq!(iso_recipe(&v), None, "minimum version 1");
+        let mut v = m.clone();
+        v[5] = 0x80;
+        assert_eq!(iso_recipe(&v), None, "several channels");
+        let mut v = m.clone();
+        v[13] = 0;
+        assert_eq!(iso_recipe(&v), None, "zero denominator");
+        let mut v = m.clone();
+        v[9] = 3;
+        assert_eq!(iso_recipe(&v), None, "base brighter than the alternate");
+        let mut v = m.clone();
+        v[41] = 0;
+        assert_eq!(iso_recipe(&v), None, "gamma 0");
+        let mut v = m.clone();
+        v[25] = 9;
+        assert_eq!(iso_recipe(&v), None, "min above max");
+    }
+
+    /// An iPhone-style HEIC opens as a float layer with its light: the right
+    /// half (gain map 255) is the base's light times the headroom, the left
+    /// (gain map 0) the base's own, and the note says so.
+    #[test]
+    fn an_apple_heic_opens_with_its_hdr_light() {
+        let (stack, notes) = crate::formats::open_layers_noted(HDR_APPLE, None).unwrap();
+        assert!(stack.has_light(), "32-bit mode");
+        let l = stack.layers[0].light().expect("light");
+        let crate::engine::layers::Content::Pixels { img, .. } = &stack.layers[0].content else {
+            panic!("a pixel layer");
+        };
+        assert_eq!((img.w, img.h), (64, 48));
+        let headroom = 4.883;
+        let at = |x: usize, y: usize| l.px[y * 64 + x].map(|v| v.to_f32());
+        let lin =
+            |x: usize, y: usize| img.px[y * 64 + x].map(|v| crate::depth::decode(v as f32 / 255.0));
+        // Green block, right half: the green channel (200) goes above 1.
+        let (g, base) = (at(48, 12), lin(48, 12));
+        assert!(g[1] > 1.5, "{g:?}");
+        for c in 0..3 {
+            assert!(
+                (g[c] / (base[c] * headroom) - 1.0).abs() < 0.02 || base[c] < 0.01,
+                "{g:?} {base:?}"
+            );
+        }
+        // Red block, left half: as the base.
+        let (r, base) = (at(16, 12), lin(16, 12));
+        for c in 0..3 {
+            assert!((r[c] - base[c]).abs() < 0.01, "{r:?} {base:?}");
+        }
+        assert!(r[0] < 1.0);
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("opened it with its HDR light")),
+            "{notes:?}"
+        );
+    }
+
+    /// An ISO 21496-1 HEIC: (SDR + 1/64) x 4 - 1/64 on the right.
+    #[test]
+    fn a_tone_mapped_heic_opens_with_its_hdr_light() {
+        let (stack, _) = crate::formats::open_layers_noted(HDR_TMAP, None).unwrap();
+        let l = stack.layers[0].light().expect("light");
+        let crate::engine::layers::Content::Pixels { img, .. } = &stack.layers[0].content else {
+            panic!("a pixel layer");
+        };
+        let base = img.px[12 * 64 + 48].map(|v| crate::depth::decode(v as f32 / 255.0));
+        let got = l.px[12 * 64 + 48].map(|v| v.to_f32());
+        for c in 0..3 {
+            let want = (base[c] + 1.0 / 64.0) * 4.0 - 1.0 / 64.0;
+            assert!((got[c] / want - 1.0).abs() < 0.02, "{got:?} {want}");
+        }
+        assert!(got[1] > 1.5);
+    }
+
+    /// A HEIC without a gain map, and one whose gain map cannot be used,
+    /// open as before: no light, no error.
+    #[test]
+    fn a_heic_without_a_usable_gain_map_opens_as_sdr() {
+        let plain = include_bytes!("../../tests/data/blocks.heic");
+        let (stack, notes) = crate::formats::open_layers_noted(plain, None).unwrap();
+        assert!(!stack.has_light());
+        assert!(notes.iter().all(|n| !n.contains("HDR photo")), "{notes:?}");
+        // No headroom (the maker note's name changed).
+        let mut b = HDR_APPLE.to_vec();
+        let at = b.windows(10).position(|w| w == b"Apple iOS\0").unwrap();
+        b[at] = b'X';
+        let (stack, notes) = crate::formats::open_layers_noted(&b, None).unwrap();
+        assert!(!stack.has_light());
+        assert!(
+            notes.iter().any(|n| n.contains("without the HDR part")),
+            "{notes:?}"
+        );
+        // A damaged gain map picture.
+        for file in [HDR_APPLE, HDR_TMAP] {
+            let mdat = file.windows(4).position(|w| w == b"mdat").unwrap() + 4;
+            let mut b = file.to_vec();
+            for v in &mut b[mdat + 277 + 8..mdat + 277 + 40] {
+                *v = 0xFF;
+            }
+            let (stack, _) = crate::formats::open_layers_noted(&b, None).unwrap();
+            assert_eq!(stack.layers.len(), 1);
+        }
+        // A gain map of another shape than the picture is not laid over it.
+        let mut b = HDR_APPLE.to_vec();
+        let at = b
+            .windows(8)
+            .position(|w| w == [0, 0, 0, 32, 0, 0, 0, 24])
+            .unwrap();
+        b[at + 7] = 60;
+        let (stack, _) = crate::formats::open_layers_noted(&b, None).unwrap();
+        assert!(!stack.has_light());
     }
 }

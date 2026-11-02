@@ -3,6 +3,10 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## Unreleased
+
+- iPhone HDR photos (HEIC with an HDR gain map, and HEIC with an ISO 21496-1 gain map) open with their HDR light, like Ultra HDR JPEGs (Image › Mode › 32 Bits/Channel). A photo whose gain map cannot be read opens as before.
+
 ## 0.6.0 — 2026-11-01
 
 - On-device AI, with nothing uploaded: Select › By words (type what to select), Select › Person (hair, skin, clothes and more), Select › All text, Remove text, Image › Scan document, Filters › Face & skin (Beauty and Reshape face), Filters › Restore › Colorize (AI), Effects › Paper art › Line drawing (AI), Filters › Noise & artifacts › Remove JPEG artifacts (AI), and Enlarge (AI) that draws sharper detail at 2 times. Each model downloads the first time you use it; pixtorium.com/licenses lists them all with their licenses.

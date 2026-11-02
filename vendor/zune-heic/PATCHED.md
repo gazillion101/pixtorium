@@ -6,3 +6,10 @@ the caller cannot recover from. The worker now catches the panic and takes
 the decoder's own error path (sets `abort`, records the error, publishes
 the row as finished). To be reported upstream; drop this copy when a
 release has the fix (remove the `[patch.crates-io]` entry in Cargo.toml).
+
+`src/decoder.rs`, `src/lib.rs`: added `HeifDecoder::aux_plane` (the luma
+plane of an auxiliary image chosen by its `auxC` URN, such as an HDR gain
+map), `item_plane` (the luma plane of any image item), `derived_item` (the
+payload and inputs of a derived item such as `tmap`) and the `AuxPlane`
+type. `find_alpha` shares its lookup with them. Additive; nothing existing
+changes.

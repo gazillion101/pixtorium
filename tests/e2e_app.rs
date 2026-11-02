@@ -278,6 +278,53 @@ fn an_hdr_photo_says_its_hdr_part_is_not_kept() {
     );
 }
 
+/// F-22: an iPhone's HDR photo (a HEIC with a gain map) opens with its HDR
+/// light, and says so; a HEIC whose gain map is unusable opens as before,
+/// with F-19's note.
+#[test]
+fn an_iphone_hdr_photo_opens_with_its_hdr_light() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let good = dir.path().join("IMG_0002.HEIC");
+    std::fs::write(&good, include_bytes!("data/hdr-apple.heic")).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe({
+            let good = good.clone();
+            move |cc| App::new(cc, vec![good], false)
+        });
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("This HEIC is an HDR photo: Pixtorium opened it with its HDR light"),
+        "{m}"
+    );
+    drop(h);
+    // The same photo without its headroom: the standard picture, F-19's note.
+    let mut bad = include_bytes!("data/hdr-apple.heic").to_vec();
+    let at = bad.windows(10).position(|w| w == b"Apple iOS\0").unwrap();
+    bad[at] = b'X';
+    let path = dir.path().join("IMG_0003.HEIC");
+    std::fs::write(&path, bad).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("This HEIC is an HDR photo") && m.contains("without the HDR part"),
+        "{m}"
+    );
+}
+
 /// F-4: a Display P3 photo keeps its colors: its numbers are as stored
 /// (the pixel readout), it is shown converted to sRGB, Image › Color
 /// profile names its space, and Convert to sRGB is one History step that

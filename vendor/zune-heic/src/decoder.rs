@@ -71,6 +71,18 @@ pub struct HeifDecoder<T> {
     pub(crate) alpha_premultiplied: bool,
 }
 
+/// The luma samples of an auxiliary image (see
+/// [`HeifDecoder::aux_plane`]): `luma` is `width * height` bytes.
+#[derive(Clone, Debug)]
+pub struct AuxPlane {
+    /// Width in pixels
+    pub width:  usize,
+    /// Height in pixels
+    pub height: usize,
+    /// The samples, row by row
+    pub luma:   Vec<u8>
+}
+
 /// How a coded image item is put together: a single HEVC picture, or a grid
 /// of them, plus its size and orientation.
 #[derive(Clone, Debug)]
@@ -522,30 +534,10 @@ where
         let Some(meta) = self.meta_section.as_ref() else {
             return;
         };
-        let (Some(iref), Some(iprp)) = (&meta.iref, &meta.iprp) else {
+        let Some(iref) = &meta.iref else {
             return;
         };
-        let (Some(ipma), Some(ipco)) = (&iprp.ipma, &iprp.ipco) else {
-            return;
-        };
-        let is_alpha = |item_id: u32| {
-            ipma.entries.iter().filter(|e| e.item_id == item_id).any(|entry| {
-                entry.associations.iter().any(|a| {
-                    let index = usize::from(a.property_index).checked_sub(1);
-                    matches!(
-                        index.and_then(|i| ipco.properties.get(i)),
-                        Some(ItemProperty::AuxC { aux_type, .. })
-                            if ALPHA_URNS.contains(&aux_type.trim_end_matches('\0'))
-                    )
-                })
-            })
-        };
-        let alpha_id = iref
-            .references
-            .iter()
-            .filter(|r| &r.reference_type.0 == b"auxl" && r.to_item_ids.contains(&primary_id))
-            .map(|r| r.from_item_id)
-            .find(|&id| is_alpha(id));
+        let alpha_id = Self::find_aux_id(meta, primary_id, &ALPHA_URNS);
         // `prem`: the colour image's samples are premultiplied by alpha
         let premultiplied = iref
             .references
@@ -568,6 +560,113 @@ where
             }
             Err(e) => warn!("Ignoring alpha image {alpha_id}: {e}"),
         }
+    }
+
+    /// The auxiliary image of `primary_id` (an `auxl` reference to it) whose
+    /// `auxC` type is one of `urns`.
+    fn find_aux_id(meta: &MetaSection, primary_id: u32, urns: &[&str]) -> Option<u32> {
+        let iref = meta.iref.as_ref()?;
+        let iprp = meta.iprp.as_ref()?;
+        let (ipma, ipco) = (iprp.ipma.as_ref()?, iprp.ipco.as_ref()?);
+        let is_wanted = |item_id: u32| {
+            ipma.entries.iter().filter(|e| e.item_id == item_id).any(|entry| {
+                entry.associations.iter().any(|a| {
+                    let index = usize::from(a.property_index).checked_sub(1);
+                    matches!(
+                        index.and_then(|i| ipco.properties.get(i)),
+                        Some(ItemProperty::AuxC { aux_type, .. })
+                            if urns.contains(&aux_type.trim_end_matches('\0'))
+                    )
+                })
+            })
+        };
+        iref.references
+            .iter()
+            .filter(|r| &r.reference_type.0 == b"auxl" && r.to_item_ids.contains(&primary_id))
+            .map(|r| r.from_item_id)
+            .find(|&id| is_wanted(id))
+    }
+
+    /// The luma plane of the auxiliary image of the primary image whose
+    /// `auxC` type is one of `urns` (for example Apple's HDR gain map,
+    /// `urn:com:apple:photo:2020:aux:hdrgainmap`), decoded in software, at
+    /// its own size, with its own orientation applied. `Ok(None)` when the
+    /// file has no such image or it is not a coded HEVC picture or grid.
+    ///
+    /// # Errors
+    /// The headers are damaged, or the image cannot be decoded (for
+    /// example it has more than 8 bits per sample).
+    pub fn aux_plane(&mut self, urns: &[&str]) -> Result<Option<AuxPlane>, HeicErrors> {
+        self.decode_headers()?;
+        let Some(primary_id) = self.primary.as_ref().map(|p| p.item_id) else {
+            return Ok(None);
+        };
+        let id = self
+            .meta_section
+            .as_ref()
+            .and_then(|m| Self::find_aux_id(m, primary_id, urns));
+        match id {
+            Some(id) => self.item_plane(id),
+            None => Ok(None),
+        }
+    }
+
+    /// The luma plane of image item `id`, as [`aux_plane`](Self::aux_plane).
+    ///
+    /// # Errors
+    /// As [`aux_plane`](Self::aux_plane).
+    pub fn item_plane(&mut self, id: u32) -> Result<Option<AuxPlane>, HeicErrors> {
+        self.decode_headers()?;
+        let kind = self.get_item_type(id);
+        if &kind != b"hvc1" && &kind != b"grid" {
+            return Ok(None);
+        }
+        let layout = self.read_layout(id)?;
+        self.check_dimensions(&layout)?;
+        let (width, height) = layout.output_dimensions();
+        let mut luma = vec![0; (layout.width * layout.height).max(width * height)];
+        self.decode_layout(&layout, 1, &mut luma, false)?;
+        luma.truncate(width * height);
+        Ok(Some(AuxPlane { width, height, luma }))
+    }
+
+    /// The payload of the first item of type `item_type` that is derived
+    /// from other images (`dimg` reference), with the ids of those images,
+    /// in order: for `tmap`, the base image then the gain map, and the
+    /// ISO 21496-1 metadata as the payload. `None` when there is no such
+    /// item or its data is not in the file's `mdat`.
+    pub fn derived_item(&self, item_type: &[u8; 4]) -> Option<(Vec<u8>, Vec<u32>)> {
+        let meta = self.meta_section.as_ref()?;
+        let id = meta
+            .iinf
+            .as_ref()?
+            .entries
+            .iter()
+            .find(|e| &e.item_type.0 == item_type)?
+            .item_id;
+        let inputs = meta
+            .iref
+            .as_ref()?
+            .references
+            .iter()
+            .find(|r| &r.reference_type.0 == b"dimg" && r.from_item_id == id)?
+            .to_item_ids
+            .clone();
+        let loc = meta.iloc.as_ref()?.items.iter().find(|i| i.item_id == id)?;
+        let mdat = self.mdat_section.as_ref()?;
+        if loc.construction_method != 0 || loc.extents.len() != 1 {
+            return None;
+        }
+        let e = &loc.extents[0];
+        let start = loc
+            .base_offset
+            .checked_add(e.offset)?
+            .checked_sub(mdat.start_offset)?;
+        let end = start.checked_add(e.length)?;
+        let data = mdat
+            .raw_data
+            .get(usize::try_from(start).ok()?..usize::try_from(end).ok()?)?;
+        Some((data.to_vec(), inputs))
     }
 
     /// Width of the decoded image in pixels, or `None` before

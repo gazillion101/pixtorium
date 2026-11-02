@@ -65,6 +65,54 @@ pub fn profile(bytes: &[u8]) -> Option<Vec<u8>> {
     .flatten()
 }
 
+/// The URN of Apple's HDR gain map, an auxiliary image of the photo.
+const APPLE_GAIN_MAP: &str = "urn:com:apple:photo:2020:aux:hdrgainmap";
+
+/// The gain map of an HDR photo and what its values mean (F-20): Apple's
+/// auxiliary image with the headroom of the EXIF maker note, or the second
+/// input of an ISO 21496-1 `tmap` item with its metadata. `None` when the
+/// file has none, it cannot be read (damaged, more than 8 bits, several
+/// channels) or the headroom is missing: the picture then opens as SDR.
+/// Never panics (a decoder panic is caught here).
+pub fn gain_map(bytes: &[u8]) -> Option<(crate::core::Image, super::gainmap::Recipe)> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| gain_map_inner(bytes)))
+        .ok()
+        .flatten()
+}
+
+fn gain_map_inner(bytes: &[u8]) -> Option<(crate::core::Image, super::gainmap::Recipe)> {
+    use super::gainmap::{Recipe, apple_headroom, iso_recipe};
+    let options = DecoderOptions::default()
+        .set_max_width(32_768)
+        .set_max_height(32_768);
+    let mut dec = HeifDecoder::new_with_options(ZCursor::new(bytes), options);
+    dec.decode_headers().ok()?;
+    let (plane, recipe) = if let Ok(Some(p)) = dec.aux_plane(&[APPLE_GAIN_MAP]) {
+        let headroom = dec.exif_data().and_then(|e| apple_headroom(e))?;
+        (p, Recipe::Apple { headroom })
+    } else {
+        let (payload, inputs) = dec.derived_item(b"tmap")?;
+        let recipe = iso_recipe(&payload)?;
+        // The base image, then the gain map.
+        let [_, gain] = inputs[..] else {
+            return None;
+        };
+        (dec.item_plane(gain).ok().flatten()?, recipe)
+    };
+    if plane.width == 0 || plane.height == 0 || checked_area(plane.width, plane.height).is_none() {
+        return None;
+    }
+    let px: Vec<[u8; 3]> = plane.luma.iter().map(|&v| [v, v, v]).collect();
+    (px.len() == plane.width * plane.height).then_some((
+        crate::core::Image {
+            w: plane.width,
+            h: plane.height,
+            px,
+        },
+        recipe,
+    ))
+}
+
 fn decode_inner(bytes: &[u8]) -> Result<DynamicImage> {
     let bad = |what: &str, e: &dyn std::fmt::Debug| {
         Error::Corrupt(format!("HEIC picture: {what} ({e:?})"))
@@ -314,6 +362,100 @@ mod tests {
                 }
                 let r = std::panic::catch_unwind(|| decode(&b));
                 assert!(r.is_ok(), "a damaged file panicked the decoder");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod gain_map_tests {
+    use super::*;
+    use crate::formats::gainmap::{Recipe, apple_headroom};
+
+    /// Built by `scripts/make_hdr_heic.py` from the pictures of `blocks.heic`
+    /// (64x48) and a 32x24 gain map that is 0 on its left half and 255 on its
+    /// right: Apple's auxiliary image with the maker note's headroom, and an
+    /// ISO 21496-1 `tmap` item.
+    const APPLE: &[u8] = include_bytes!("../../tests/data/hdr-apple.heic");
+    const TMAP: &[u8] = include_bytes!("../../tests/data/hdr-tmap.heic");
+    const BLOCKS: &[u8] = include_bytes!("../../tests/data/blocks.heic");
+    const ALPHA: &[u8] = include_bytes!("../../tests/data/alpha.heic");
+
+    /// F-22: Apple's gain map is the auxiliary image of its URN, read at its
+    /// own size, and the headroom is the maker note's.
+    #[test]
+    fn apple_gain_map_is_read_from_the_auxiliary_image() {
+        let (map, recipe) = gain_map(APPLE).expect("a gain map");
+        assert_eq!((map.w, map.h), (32, 24));
+        assert_eq!(map.px[0], [0, 0, 0], "left half");
+        assert_eq!(map.px[31], [255, 255, 255], "right half");
+        let mut dec = HeifDecoder::new(ZCursor::new(APPLE));
+        dec.decode_headers().unwrap();
+        let want = apple_headroom(dec.exif_data().unwrap()).unwrap();
+        assert!((want - 4.883).abs() < 0.01, "{want}");
+        assert_eq!(recipe, Recipe::Apple { headroom: want });
+        // The base opens as before.
+        assert_eq!(decode(APPLE).unwrap().to_rgb8().dimensions(), (64, 48));
+    }
+
+    /// F-22: an ISO 21496-1 `tmap` item gives the gain map (its second
+    /// input) and the metadata.
+    #[test]
+    fn iso_gain_map_is_read_from_the_tone_map_item() {
+        let (map, recipe) = gain_map(TMAP).expect("a gain map");
+        assert_eq!((map.w, map.h), (32, 24));
+        assert_eq!(map.px[31], [255, 255, 255]);
+        let Recipe::Adobe {
+            min,
+            max,
+            gamma,
+            offset_sdr,
+            offset_hdr,
+        } = recipe
+        else {
+            panic!("{recipe:?}");
+        };
+        assert_eq!((min[0], max[0], gamma[0]), (0.0, 2.0, 1.0));
+        assert_eq!((offset_sdr[0], offset_hdr[0]), (1.0 / 64.0, 1.0 / 64.0));
+    }
+
+    /// F-22: a HEIC without a gain map has none; an alpha plane is not one.
+    #[test]
+    fn a_heic_without_a_gain_map_has_none() {
+        assert!(gain_map(BLOCKS).is_none());
+        assert!(gain_map(ALPHA).is_none());
+        assert!(gain_map(b"").is_none());
+    }
+
+    /// F-22: an Apple gain map without the maker note's headroom is not
+    /// used (the HDR amount is unknown), and nothing panics.
+    #[test]
+    fn apple_gain_map_without_headroom_is_not_used() {
+        let mut b = APPLE.to_vec();
+        let at = b.windows(10).position(|w| w == b"Apple iOS\0").unwrap();
+        b[at] = b'X';
+        assert!(gain_map(&b).is_none());
+    }
+
+    /// F-22: damaged gain maps (cut short, bytes changed) and files cut
+    /// anywhere never panic; the gain map is either read or absent.
+    #[test]
+    fn damaged_gain_maps_never_panic() {
+        for file in [APPLE, TMAP] {
+            // The gain map's picture is in the mdat after the base's 277 bytes.
+            let mdat = file.windows(4).position(|w| w == b"mdat").unwrap() + 4;
+            let gm = mdat + 277;
+            for cut in (0..file.len()).step_by(7) {
+                let _ = gain_map(&file[..cut]);
+            }
+            for at in gm..gm + 60 {
+                for v in [0x00, 0xFF, 0x55] {
+                    let mut b = file.to_vec();
+                    b[at] = v;
+                    if let Some((m, _)) = gain_map(&b) {
+                        assert_eq!(m.px.len(), m.w * m.h);
+                    }
+                }
             }
         }
     }

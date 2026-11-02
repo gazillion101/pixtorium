@@ -280,7 +280,7 @@ mod utils;
 
 pub extern crate zune_core;
 
-pub use decoder::HeifDecoder;
+pub use decoder::{AuxPlane, HeifDecoder};
 #[cfg(feature = "dump-tiles")]
 pub use decoder::DecodedTile;
 pub use errors::HeicErrors;
