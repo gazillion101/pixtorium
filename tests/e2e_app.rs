@@ -11932,7 +11932,10 @@ fn the_graphics_card_choice_is_offered_and_kept() {
     assert!(kept.contains("AIGPU=1"), "{kept}");
     // ... and a later start finds it chosen.
     let r2 = panel("[MODE]\nAIGPU=1\n[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n");
-    assert!(pixtorium::ai::device::chosen());
+    assert_eq!(
+        r2.h.get_by_label(label).accesskit_node().toggled(),
+        Some(egui::accesskit::Toggled::True)
+    );
     drop(r2);
     pixtorium::ai::device::set_wanted(false);
     pixtorium::ai::device::pretend_offered(false);

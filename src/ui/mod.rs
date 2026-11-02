@@ -1468,6 +1468,7 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         settings::pin_path();
         let loaded = settings::load(&mut tools, &mut params);
+        #[cfg(not(target_arch = "wasm32"))]
         crate::ai::device::set_wanted(tools.ai_gpu);
         cc.egui_ctx.set_theme(tools.theme);
         // LC-5: the chosen language, else the system's; a page of the site
