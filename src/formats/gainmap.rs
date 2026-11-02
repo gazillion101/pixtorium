@@ -281,7 +281,8 @@ pub fn apple_headroom(exif: &[u8]) -> Option<f32> {
             }
         })
     };
-    let (m33, m48) = (value(33)?, value(48)?);
+    // Photos from older iOS versions have no key 48: it counts as 0.
+    let (m33, m48) = (value(33)?, value(48).unwrap_or(0.0));
     if !m33.is_finite() || !m48.is_finite() {
         return None;
     }
@@ -894,6 +895,19 @@ mod tests {
         let h = apple_headroom(&low).unwrap();
         assert!((h - (1.601f32 - 0.0202).exp2()).abs() < 1e-4, "{h}");
         assert_eq!(apple_headroom(b"no note here"), None);
+        // An older photo's note has key 33 only (here 0.5): 48 counts as 0.
+        let mut old = b"Apple iOS\0\0\x01MM".to_vec();
+        old.extend_from_slice(&1u16.to_be_bytes());
+        old.extend_from_slice(&33u16.to_be_bytes());
+        old.extend_from_slice(&10u16.to_be_bytes());
+        old.extend_from_slice(&1u32.to_be_bytes());
+        old.extend_from_slice(&(16 + 12 + 4u32).to_be_bytes());
+        old.extend_from_slice(&[0; 4]);
+        old.extend_from_slice(&[0, 0, 0, 1, 0, 0, 0, 2]);
+        let mut exif_old = b"MM\0*junk".to_vec();
+        exif_old.extend_from_slice(&old);
+        let h = apple_headroom(&exif_old).unwrap();
+        assert!((h - 1.8f32.exp2()).abs() < 1e-4, "{h}");
         let g = 1.0 + 7.0 * (128.0f32 / 255.0).powf(2.2);
         assert!((g - 2.537).abs() < 0.01, "{g}");
     }

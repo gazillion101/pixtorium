@@ -233,7 +233,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   was (its Display P3 or other profile handled as F-4 says), and its light
   the full HDR rendition by the same rule as Apple's HDR JPEG (SDR × (1 +
   (headroom − 1) × gain^2.2)), the headroom from the maker note's keys 33
-  and 48 in the photo's EXIF block, the gain map stretched over the base
+  and 48 in the photo's EXIF block (a photo from an older iOS version has no
+  key 48: it counts as 0), the gain map stretched over the base
   (bilinear). A HEIC whose gain map is an ISO 21496-1 `tmap` item (an item
   derived from the base and the gain map, holding the metadata) opens the
   same way by the Ultra HDR rule of F-20 with the metadata's gain minimum
@@ -246,8 +247,11 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   (`scripts/make_hdr_heic.py`: an Apple-style and a `tmap` HEIC with a gain
   map of 0 on one half and 255 on the other) and on a real iPhone 13 Pro
   photo (`tests/data/hdr-iphone13pro.heic`, an MIT-licensed test sample: it
-  opens in 32-bit mode with highlights above white). Gain maps of other
-  iPhones, and a portrait photo's rotation, are not checked.
+  opens in 32-bit mode with highlights above white). A second real iPhone 13 Pro photo with
+  only key 33 in its note (an older iOS) opened as a plain picture until key 48
+  counted as 0 when it is missing; it now opens with its light (not kept in
+  the repository, 1.3 MB). Gain maps of other iPhones, and a portrait photo's
+  rotation, are not checked.
 - **F-21 A picture with light is saved as an Ultra HDR JPEG** (#521). Saving
   or exporting a picture that holds light as JPEG (not scaled, sharpened or
   watermarked) writes an Ultra HDR JPEG, which HDR screens and browsers show
