@@ -248,6 +248,9 @@ pub struct Tools {
     /// dab gets at no pressure (percent of the brush).
     pub pressure: super::pressure::Pressure,
     pub pressure_least: u8,
+    /// OM-19: the on-device models are run on the graphics card (where the
+    /// build has a way to use one).
+    pub ai_gpu: bool,
     /// The eyedropper averages this many pixels square (1, 3 or 5).
     pub sample: u8,
     /// Painting a mask shows the layer (white) rather than hides it (black).
@@ -323,6 +326,7 @@ impl Default for Tools {
             pen_size: 24,
             pen_user: false,
             pressure: super::pressure::Pressure::Off,
+            ai_gpu: false,
             pressure_least: 20,
             sample: 1,
             mask_reveal: false,

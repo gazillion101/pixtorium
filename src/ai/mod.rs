@@ -397,6 +397,15 @@ pub fn missing_in(text: &str) -> Option<&'static ModelSpec> {
         .find(|s| text.contains(&format!("{} is not downloaded yet", s.title)))
 }
 
+pub mod device;
+
+/// Forgets the loaded models, so each loads again (on the device now chosen).
+fn forget_sessions() {
+    if let Ok(mut all) = sessions().lock() {
+        all.clear();
+    }
+}
+
 /// Loaded sessions, by file.
 fn sessions() -> &'static Mutex<HashMap<&'static str, Session>> {
     static S: OnceLock<Mutex<HashMap<&'static str, Session>>> = OnceLock::new();
@@ -415,10 +424,7 @@ fn with_session<T>(
     let mut all = sessions().lock().map_err(|_| "model lock")?;
     if !all.contains_key(file) {
         let p = path(file).ok_or("no models folder")?;
-        let s = Session::builder()
-            .and_then(|mut b| b.commit_from_file(&p))
-            .map_err(|e| format!("cannot load {}: {e}", p.display()))?;
-        all.insert(file, s);
+        all.insert(file, device::load(&p)?);
     }
     f(all.get_mut(file).unwrap())
 }
@@ -437,10 +443,7 @@ fn with_sessions<T>(
     for file in files {
         if !all.contains_key(file) {
             let p = path(file).ok_or("no models folder")?;
-            let s = Session::builder()
-                .and_then(|mut b| b.commit_from_file(&p))
-                .map_err(|e| format!("cannot load {}: {e}", p.display()))?;
-            all.insert(file, s);
+            all.insert(file, device::load(&p)?);
         }
     }
     match all.get_disjoint_mut(files.each_ref()) {

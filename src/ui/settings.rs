@@ -245,6 +245,10 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             _ => super::pressure::Pressure::Off,
         };
     }
+    // OM-19: the graphics card for the on-device models.
+    if let Some(v) = flag("MODE", "AIGPU") {
+        tools.ai_gpu = v;
+    }
     if let Some(v) = num("MODE", "PRESSURELEAST").filter(|v| (0..=100).contains(v)) {
         tools.pressure_least = v as u8;
     }
@@ -400,8 +404,11 @@ pub fn serialize(
     let b = |v: bool| v as u8;
     let _ = writeln!(
         s,
-        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}",
-        tools.brush_edge as u8, tools.pressure as u8, tools.pressure_least
+        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}\nAIGPU={}",
+        tools.brush_edge as u8,
+        tools.pressure as u8,
+        tools.pressure_least,
+        u8::from(tools.ai_gpu)
     );
     if tools.heal_user {
         let _ = writeln!(s, "HEALSIZE={}", tools.heal_size);
@@ -747,6 +754,28 @@ mod tests {
         let ini = parse(&serialize(&t, &p, true, &[]));
         assert_eq!(ini["MODE"]["PRESSURE"], "2");
         assert_eq!(ini["MODE"]["PRESSURELEAST"], "35");
+    }
+
+    /// OM-19: the graphics-card choice is kept; off by default, and the key
+    /// is written so a later change of the default does not move anybody.
+    #[test]
+    fn the_graphics_card_choice_is_kept() {
+        let p = OpParams::default();
+        let ini = parse(&serialize(&Tools::default(), &p, true, &[]));
+        assert_eq!(ini["MODE"]["AIGPU"], "0");
+        let t = Tools {
+            ai_gpu: true,
+            ..Default::default()
+        };
+        let text = serialize(&t, &p, true, &[]);
+        assert_eq!(parse(&text)["MODE"]["AIGPU"], "1");
+        let mut back = Tools::default();
+        let mut params = OpParams::default();
+        pin_for_test(std::env::temp_dir().join("pixtorium-aigpu-test.ini"));
+        std::fs::write(path().unwrap(), &text).unwrap();
+        load(&mut back, &mut params);
+        assert!(back.ai_gpu);
+        let _ = std::fs::remove_file(path().unwrap());
     }
 
     #[test]

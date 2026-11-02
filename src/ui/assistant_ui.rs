@@ -634,6 +634,7 @@ impl App {
         let a = &mut self.assist;
         let disc = &mut self.discovery;
         let model = &mut self.tools.model;
+        let ai_gpu = &mut self.tools.ai_gpu;
         // UX-279: the two buttons take their room first; the words wrap in
         // what is left, so they never run under the buttons.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
@@ -782,6 +783,7 @@ impl App {
             a.local_status(ui);
         }
         a.eyes_offer(ui, eyes_here);
+        device_row(ui, ai_gpu);
         ui.separator();
         if a.lines.is_empty() {
             ui.add_space(12.0);
@@ -854,6 +856,31 @@ impl App {
             });
         }
     }
+}
+
+/// OM-19: the graphics card for the on-device models, where this build
+/// has a way to use one, and where they run.
+fn device_row(ui: &mut egui::Ui, wanted: &mut bool) {
+    use crate::ai::device::{self, Status};
+    if !device::offered() {
+        return;
+    }
+    let label = tr("Use the graphics card for the on-device models (experimental)");
+    let r = ui.checkbox(wanted, label);
+    if r.changed() {
+        device::set_wanted(*wanted);
+    }
+    let said = match device::status() {
+        Status::Card(p) => tr_args(
+            "Models run on the graphics card ({device}).",
+            &[("device", &p.name())],
+        ),
+        Status::CardFailed => {
+            tr("Models run on the processor (no graphics card could be used).").into()
+        }
+        Status::Processor => tr("Models run on the processor.").into(),
+    };
+    ui.label(RichText::new(said).weak());
 }
 
 #[cfg(test)]

@@ -351,3 +351,32 @@ which before choosing.
   needs our own export and a copy on our server (the owner's call). Both
   stay open as issues with this evidence.
 
+- **OM-19 The on-device models can run on the graphics card** (#305,
+  2026-11-02). Every model (`src/ai/`) is loaded through one place, which
+  runs it on the processor unless the person has asked for the graphics card
+  and this build contains a way to use one: CoreML (macOS), DirectML
+  (Windows) or CUDA (Linux and Windows), each behind a build feature
+  (`gpu-coreml`, `gpu-directml`, `gpu-cuda`) and off in the default build,
+  so nothing changes for anybody until a release is built with one.
+  - **The choice.** The Assistant panel, in a build that has a provider,
+    shows "Use the graphics card for the on-device models (experimental)",
+    off by default and kept in the settings (`MODE` › `AIGPU`), and under it
+    where the models run: "Models run on the graphics card ({device}).",
+    "Models run on the processor.", or "Models run on the processor (no graphics card could be
+    used)." Changing it makes each model load again on the new device the
+    next time it is used. `PIXTORIUM_AI_DEVICE=cpu` or `gpu` decides over the
+    setting.
+  - **A card that cannot be used is not an error.** A provider that is not
+    installed, an old driver or a card without room leaves the model on the
+    processor; the reason is kept for the log and the tests, and the person
+    is told only the last line above.
+  - **Not claimed until measured.** The default stays off until each provider
+    has run every model on its platform with the same answers as the
+    processor (`tests/ai_device.rs`, which also prints the times; with
+    `PIXTORIUM_REQUIRE_GPU=1` a card that cannot be used fails it). Checked
+    on Linux: the choice, the settings, the panel and the fall back to the
+    processor (the prebuilt CUDA provider needs the CUDA 13 runtime, so a
+    driver older than 580 cannot use it). Not yet checked on a card: CUDA,
+    DirectML, CoreML. The graphics memory a model takes beside the
+    assistant's is not measured either (docs/design/assistant-small-model.md,
+    5.7).

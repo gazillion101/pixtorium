@@ -74,6 +74,11 @@ egui-wgpu = { path = "vendor/egui-wgpu" }
 [features]
 # D-2: the Linux installers run on glibc 2.28 (src/glibc_compat.rs).
 glibc-2-28 = []
+# OM-19: the graphics card for the on-device models. Off in the default
+# build; CUDA needs the CUDA runtime and cuDNN on the computer.
+gpu-cuda = ["ort/cuda"]
+gpu-directml = ["ort/directml"]
+gpu-coreml = ["ort/coreml"]
 
 [dependencies]
 visioncortex = "0.8.10"

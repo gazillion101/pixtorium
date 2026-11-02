@@ -11902,6 +11902,42 @@ fn a_repeated_key_cycles_a_toolbox_group() {
     assert!(r.h.query_by_label("Magic wand (W)").is_some());
 }
 
+/// OM-19: where a build can use the graphics card for the on-device models,
+/// the Assistant panel offers the choice, says where the models run, and the
+/// choice is kept; the default build offers nothing.
+#[test]
+fn the_graphics_card_choice_is_offered_and_kept() {
+    let label = "Use the graphics card for the on-device models (experimental)";
+    let panel = |ini: &str| {
+        let mut r = start(&[("a.png", 24, 16)], ini);
+        r.h.get_by_label_contains("Assistant").click();
+        r.h.run_steps(3);
+        r
+    };
+    let ini = "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n";
+    // A build without a provider shows nothing about it.
+    pixtorium::ai::device::pretend_offered(false);
+    if pixtorium::ai::device::compiled().is_empty() {
+        let r = panel(ini);
+        assert!(r.h.query_by_label(label).is_none());
+        assert!(r.h.query_by_label_contains("Models run on").is_none());
+    }
+    pixtorium::ai::device::pretend_offered(true);
+    let mut r = panel(ini);
+    r.h.get_by_label(label);
+    r.h.get_by_label_contains("Models run on the processor");
+    r.h.get_by_label(label).click();
+    r.h.run_steps(4);
+    let kept = std::fs::read_to_string(r._dir.path().join("pixtorium.ini")).unwrap();
+    assert!(kept.contains("AIGPU=1"), "{kept}");
+    // ... and a later start finds it chosen.
+    let r2 = panel("[MODE]\nAIGPU=1\n[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n");
+    assert!(pixtorium::ai::device::chosen());
+    drop(r2);
+    pixtorium::ai::device::set_wanted(false);
+    pixtorium::ai::device::pretend_offered(false);
+}
+
 /// AS-100: the finding models are offered in the Assistant panel whichever
 /// model answers, the built-in one or a hosted one, while they are missing.
 #[test]
