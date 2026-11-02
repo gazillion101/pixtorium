@@ -79,15 +79,15 @@ msgstr "По центру"
 
 #: src/ai/document.rs:28
 msgid "The picture is too small to be a page: it needs at least {n} pixels on both sides."
-msgstr ""
+msgstr "Изображение слишком мало для страницы: нужно не менее {n} пикселей с каждой стороны."
 
 #: src/ai/florence.rs:396
 msgid "Say what to select."
-msgstr ""
+msgstr "Скажите, что выделить."
 
 #: src/ai/florence.rs:401
 msgid "Nothing found for “{words}”."
-msgstr ""
+msgstr "По запросу «{words}» ничего не найдено."
 
 #: src/ai/mod.rs:29
 msgid "Selects the subject of a photo and removes backgrounds."
@@ -115,7 +115,7 @@ msgstr "Увеличивает изображения с четкими, ест�
 
 #: src/ai/mod.rs:137
 msgid "Enlarges pictures 2 times with sharp, natural detail."
-msgstr ""
+msgstr "Увеличивает изображения в 2 раза, сохраняя четкие, естественные детали."
 
 #: src/ai/mod.rs:150
 msgid "Removes the noise of high-ISO and night photos."
@@ -123,35 +123,35 @@ msgstr "Убирает шум на снимках с высоким ISO и но�
 
 #: src/ai/mod.rs:167
 msgid "Finds faces and their features, for Beauty and Reshape face."
-msgstr ""
+msgstr "Находит лица и их черты, для функций «Красота» и «Изменить лицо»."
 
 #: src/ai/mod.rs:192
 msgid "Finds what your words name in a picture and describes the picture."
-msgstr ""
+msgstr "Находит в изображении то, что вы назвали словами, и описывает изображение."
 
 #: src/ai/mod.rs:227
 msgid "Selects hair, skin, clothes and accessories."
-msgstr ""
+msgstr "Выделяет волосы, кожу, одежду и аксессуары."
 
 #: src/ai/mod.rs:243
 msgid "Puts natural color into black-and-white photos."
-msgstr ""
+msgstr "Добавляет естественные цвета в черно-белые фотографии."
 
 #: src/ai/mod.rs:267
 msgid "Draws a picture as a pen drawing, in a fine or a bold style."
-msgstr ""
+msgstr "Рисует изображение пером: тонким или жирным стилем."
 
 #: src/ai/mod.rs:291
 msgid "Removes the blocks and ringing of a compressed JPEG."
-msgstr ""
+msgstr "Убирает блоки и ореолы сжатого JPEG."
 
 #: src/ai/mod.rs:306
 msgid "Finds and reads the text in a picture."
-msgstr ""
+msgstr "Находит и читает текст на изображении."
 
 #: src/ai/mod.rs:329
 msgid "Flattens a photographed page: its curves and perspective undone."
-msgstr ""
+msgstr "Выравнивает сфотографированную страницу: убирает ее изгибы и перспективу."
 
 #: src/ai/mod.rs:378
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
@@ -167,43 +167,43 @@ msgstr "щелкните предмет"
 
 #: src/ai/mod.rs:670
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
-msgstr ""
+msgstr "{w} x {h}: слишком велико для увеличения в {n} раз; сначала кадрируйте или уменьшите изображение"
 
 #: src/ai/ocr.rs:328
 msgid "No text found."
-msgstr ""
+msgstr "Текст не найден."
 
 #: src/ai/parts.rs:56 src/ui/mod.rs:6178
 msgid "Person"
-msgstr ""
+msgstr "Человек"
 
 #: src/ai/parts.rs:57
 msgid "Hair"
-msgstr ""
+msgstr "Волосы"
 
 #: src/ai/parts.rs:58
 msgid "Skin"
-msgstr ""
+msgstr "Кожа"
 
 #: src/ai/parts.rs:59
 msgid "Face skin"
-msgstr ""
+msgstr "Кожа лица"
 
 #: src/ai/parts.rs:60
 msgid "Body skin"
-msgstr ""
+msgstr "Кожа тела"
 
 #: src/ai/parts.rs:61
 msgid "Clothes"
-msgstr ""
+msgstr "Одежда"
 
 #: src/ai/parts.rs:62
 msgid "Accessories"
-msgstr ""
+msgstr "Аксессуары"
 
 #: src/ai/parts.rs:148
 msgid "No {part} found."
-msgstr ""
+msgstr "Не найдено: {part}."
 
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
@@ -211,11 +211,11 @@ msgstr "Для этого ключа поставщик не показывае�
 
 #: src/assistant/eyes.rs:69
 msgid "This model does not take pictures: the finding models describe them to it."
-msgstr ""
+msgstr "Эта модель не принимает изображения: модели поиска описывают их для нее."
 
 #: src/assistant/eyes.rs:73
 msgid "This model does not take pictures, so it works without seeing them."
-msgstr ""
+msgstr "Эта модель не принимает изображения, поэтому работает, не видя их."
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:225
 msgid "Generative fill"
@@ -276,7 +276,7 @@ msgstr "Загрузка отменена."
 
 #: src/assistant/local.rs:891
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
-msgstr ""
+msgstr "На этом компьютере {gb} ГБ памяти; для {model} нужно около 6 ГБ свободной памяти, поэтому здесь модель будет работать медленно."
 
 #: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
@@ -359,11 +359,11 @@ msgstr "Ищу главный объект"
 
 #: src/assistant/mod.rs:416
 msgid "Finding the {part}"
-msgstr ""
+msgstr "Поиск: {part}"
 
 #: src/assistant/mod.rs:422 src/assistant/mod.rs:437
 msgid "Finding {words}"
-msgstr ""
+msgstr "Поиск: {words}"
 
 #: src/assistant/mod.rs:429
 msgid "Finding the object"
@@ -726,15 +726,15 @@ msgstr "frame: {w}x{h} — слишком большой размер"
 
 #: src/engine/catalog.rs:2821
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Функция «Сканировать документ» требует настольного приложения (она запускает модель на этом компьютере)."
 
 #: src/engine/catalog.rs:2851
 msgid "No text found in the selection."
-msgstr ""
+msgstr "В выделении текст не найден."
 
 #: src/engine/catalog.rs:2859
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Функция «Удалить текст» требует настольного приложения (она запускает модель на этом компьютере)."
 
 #: src/engine/catalog.rs:2879
 msgid "remove object: the selection is empty"
@@ -794,7 +794,7 @@ msgstr "Увеличить (ИИ) требует настольного прил
 
 #: src/engine/develop.rs:971
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Функция «Удалить артефакты JPEG (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
 #: src/engine/develop.rs:979
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
@@ -802,15 +802,15 @@ msgstr "«Удалить шум (ИИ)» работает только в нас
 
 #: src/engine/develop.rs:1005
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Функция «Раскрасить (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
 #: src/engine/develop.rs:1061
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Функция «Линейный рисунок (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
 #: src/engine/develop.rs:1075
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
-msgstr ""
+msgstr "Функции «Красота» и «Изменить лицо» требуют настольного приложения (они запускают модель на этом компьютере)."
 
 #: src/engine/develop.rs:1088
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
@@ -988,7 +988,7 @@ msgstr "Открыть или закрыть группу"
 
 #: src/engine/layers.rs:2177 src/ui/mod.rs:6056 src/ui/shell.rs:1009
 msgid "32 Bits/Channel"
-msgstr ""
+msgstr "32 бита/канал"
 
 #: src/engine/layers.rs:2178 src/ui/mod.rs:6052 src/ui/shell.rs:1003
 msgid "16 Bits/Channel"
@@ -1543,7 +1543,7 @@ msgstr "макрос не может запускать сам себя, а «{n
 #: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3643
 #: src/ui/mod.rs:6080
 msgid "Convert to sRGB"
-msgstr ""
+msgstr "Преобразовать в sRGB"
 
 #: src/engine/mod.rs:469
 msgid "Expand"
@@ -1639,11 +1639,11 @@ msgstr "Нотр-Дам-де-Пари после наступления темн
 
 #: src/engine/samples.rs:53
 msgid "Shanghai at night (HDR)"
-msgstr ""
+msgstr "Шанхай ночью (HDR)"
 
 #: src/engine/samples.rs:54
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
-msgstr ""
+msgstr "Набережная Бунд ночью, HDR-фотография из снимков с вилкой экспозиций (Poly Haven, CC0)"
 
 #: src/engine/work.rs:159 src/ui/ai_ui.rs:167
 msgid "Unknown error."
@@ -1699,7 +1699,7 @@ msgstr "SVG, треугольниками"
 
 #: src/formats/mod.rs:81
 msgid "SVG, as traced shapes"
-msgstr ""
+msgstr "SVG, как векторные фигуры"
 
 #: src/formats/mod.rs:170
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
@@ -1747,11 +1747,11 @@ msgstr "Этот файл {kind} — анимация из кадров: {frames
 
 #: src/formats/mod.rs:846
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
-msgstr ""
+msgstr "Это {kind} — HDR-фотография: Pixtorium открыл ее с HDR-светом, ярче белого там, где он есть на фото (Изображение › Режим › 32 бита/канал); на этом экране он показан белым. При сохранении в JPEG HDR сохраняется (Ultra HDR)."
 
 #: src/formats/mod.rs:852
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
-msgstr ""
+msgstr "Это {kind} — HDR-фотография (в ней есть карта усиления, по которой HDR-экраны показывают света ярче). Pixtorium открывает и редактирует ее обычное изображение; при сохранении записывается только оно, без HDR-части."
 
 #: src/formats/mod.rs:860
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
@@ -1957,7 +1957,7 @@ msgstr "Водоворот против часовой стрелки"
 
 #: src/ops/develop/face.rs:219
 msgid "No face found (faces narrower than 40 pixels are not retouched)."
-msgstr ""
+msgstr "Лицо не найдено (лица уже 40 пикселей не ретушируются)."
 
 #: src/ops/develop/sky.rs:34
 msgid "This picture is too small to find a sky in."
@@ -2058,39 +2058,39 @@ msgstr "Выделить объект"
 
 #: src/ui/ai_ui.rs:227 src/ui/mod.rs:7676
 msgid "Select by words"
-msgstr ""
+msgstr "Выделить по словам"
 
 #: src/ui/ai_ui.rs:238
 msgid "Select person"
-msgstr ""
+msgstr "Выделить человека"
 
 #: src/ui/ai_ui.rs:239
 msgid "Select hair"
-msgstr ""
+msgstr "Выделить волосы"
 
 #: src/ui/ai_ui.rs:240
 msgid "Select skin"
-msgstr ""
+msgstr "Выделить кожу"
 
 #: src/ui/ai_ui.rs:241
 msgid "Select face skin"
-msgstr ""
+msgstr "Выделить кожу лица"
 
 #: src/ui/ai_ui.rs:242
 msgid "Select body skin"
-msgstr ""
+msgstr "Выделить кожу тела"
 
 #: src/ui/ai_ui.rs:243
 msgid "Select clothes"
-msgstr ""
+msgstr "Выделить одежду"
 
 #: src/ui/ai_ui.rs:244
 msgid "Select accessories"
-msgstr ""
+msgstr "Выделить аксессуары"
 
 #: src/ui/ai_ui.rs:253
 msgid "Select all text"
-msgstr ""
+msgstr "Выделить весь текст"
 
 #: src/ui/ai_ui.rs:260 src/ui/mod.rs:6211
 msgid "Select sky"
@@ -2482,7 +2482,7 @@ msgstr "{done} из {total} ГБ"
 
 #: src/ui/assistant_ui.rs:192
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
-msgstr ""
+msgstr "{model} работает на этом компьютере: конфиденциально, бесплатно, без учетной записи. Нужна однократная загрузка примерно {gb} ГБ."
 
 #: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
@@ -2490,7 +2490,7 @@ msgstr "Модель на месте, но llama-server (который ее з�
 
 #: src/ui/assistant_ui.rs:230
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
-msgstr ""
+msgstr "Теперь {new} — встроенная модель: она отвечает лучше и занимает меньше места ({gb} ГБ). После ее загрузки {old} будет удалена."
 
 #: src/ui/assistant_ui.rs:255
 msgid "Download {model}"
@@ -2498,11 +2498,11 @@ msgstr "Загрузить {model}"
 
 #: src/ui/assistant_ui.rs:313
 msgid "Find things by name on this computer: about 1 GB, once."
-msgstr ""
+msgstr "Поиск объектов по названию на этом компьютере: около 1 ГБ, один раз."
 
 #: src/ui/assistant_ui.rs:319
 msgid "Download the finding models"
-msgstr ""
+msgstr "Загрузить модели поиска"
 
 #: src/ui/assistant_ui.rs:553 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
@@ -2730,11 +2730,11 @@ msgstr "Удаляет выделенное (человека, вывеску, �
 
 #: src/ui/catalog_ui.rs:122
 msgid "Flattens a photographed page with a model that runs on this computer: the curves and folds of the paper straightened and its perspective undone. The layers are merged into the result; Longest side is how large it is."
-msgstr ""
+msgstr "Выравнивает сфотографированную страницу с помощью модели, которая работает на этом компьютере: изгибы и складки бумаги разглаживаются, перспектива убирается. Слои объединяются в результат; «Длинная сторона» задает его размер."
 
 #: src/ui/catalog_ui.rs:125
 msgid "Finds the text in the picture (captions, dates, watermarks, signs) with a model that runs on this computer and fills it in with what was probably behind it. With a selection, only the text inside it goes; Expand grows each line to catch the letters' edges."
-msgstr ""
+msgstr "Находит текст на изображении (подписи, даты, водяные знаки, вывески) с помощью модели, которая работает на этом компьютере, и заполняет это место тем, что, вероятно, было за ним. При наличии выделения удаляется только текст внутри него; «Расширить» увеличивает каждую строку, чтобы захватить края букв."
 
 #: src/ui/catalog_ui.rs:128
 msgid "Bends the selection with a grid: drag on the picture to pull the nearest grid point."
@@ -2794,11 +2794,11 @@ msgstr "Растекающаяся краска"
 
 #: src/ui/catalog_ui.rs:450
 msgid "Desktop"
-msgstr ""
+msgstr "Настольное приложение"
 
 #: src/ui/catalog_ui.rs:452
 msgid "Desktop app only: {what}"
-msgstr ""
+msgstr "Только в настольном приложении: {what}"
 
 #: src/ui/catalog_ui.rs:757 src/ui/catalog_ui.rs:830 src/ui/catalog_ui.rs:837
 msgid "Auto"
@@ -3093,7 +3093,7 @@ msgstr "По формату…"
 
 #: src/ui/commands.rs:301
 msgid "Nature"
-msgstr ""
+msgstr "Природа"
 
 #: src/ui/commands.rs:319
 msgid "Generative fill…"
@@ -3199,7 +3199,7 @@ msgstr "Пикселизация…"
 
 #: src/ui/commands.rs:490
 msgid "Mosaic & tiles"
-msgstr ""
+msgstr "Мозаика и плитки"
 
 #: src/ui/commands.rs:496
 msgid "Scatter…"
@@ -3359,11 +3359,11 @@ msgstr "Кадров: {n}"
 
 #: src/ui/export_ui.rs:190
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
-msgstr ""
+msgstr "Векторы: изображение в виде треугольников, следующих за его краями (Эффекты › Мозаика и плитки › Триангуляция)"
 
 #: src/ui/export_ui.rs:200
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
-msgstr ""
+msgstr "Векторы: изображение, преобразованное в фигуры плоского цвета с гладкими контурами (их показывает Эффекты › Мозаика и плитки › Векторизация)"
 
 #: src/ui/export_ui.rs:213
 msgid "100 = lossless"
@@ -3519,7 +3519,7 @@ msgstr "Изображение было закрыто."
 
 #: src/ui/gpu_preview.rs:282
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
-msgstr ""
+msgstr "Видеокарту не удалось использовать для просмотра ({why}); просмотр строит процессор."
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6363 src/ui/shell.rs:728
 #: src/ui/shell.rs:2147
@@ -4294,7 +4294,7 @@ msgstr "Перетащите, чтобы переместить слой · уг
 
 #: src/ui/mod.rs:5618
 msgid "Applied {op}"
-msgstr ""
+msgstr "Применено: {op}"
 
 #: src/ui/mod.rs:5855 src/ui/shell.rs:739 src/ui/shell.rs:741
 #: src/ui/shell.rs:746 src/ui/shell.rs:750 src/ui/shell.rs:751
@@ -4353,19 +4353,19 @@ msgstr "Режим"
 
 #: src/ui/mod.rs:6057
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
-msgstr ""
+msgstr "Свет с плавающей запятой (половинная точность): ярче белого там, где он есть на изображении, для HDR"
 
 #: src/ui/mod.rs:6073
 msgid "Color profile"
-msgstr ""
+msgstr "Цветовой профиль"
 
 #: src/ui/mod.rs:6076
 msgid "This picture: {profile}"
-msgstr ""
+msgstr "Это изображение: {profile}"
 
 #: src/ui/mod.rs:6081
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
-msgstr ""
+msgstr "Преобразует цвета всех слоев в sRGB, пространство, которое предполагают большинство экранов и веб, и удаляет профиль"
 
 #: src/ui/mod.rs:6090
 msgid "Combine with another image"
@@ -4405,23 +4405,23 @@ msgstr "Выделяет главный объект на фото (локаль
 
 #: src/ui/mod.rs:6187
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
-msgstr ""
+msgstr "Выделяет часть каждого человека на изображении: волосы, кожу, одежду, аксессуары (модель на устройстве)"
 
 #: src/ui/mod.rs:6191
 msgid "All text"
-msgstr ""
+msgstr "Весь текст"
 
 #: src/ui/mod.rs:6192
 msgid "Selects every line of text in the picture (on-device model)"
-msgstr ""
+msgstr "Выделяет каждую строку текста на изображении (модель на устройстве)"
 
 #: src/ui/mod.rs:6201
 msgid "By words…"
-msgstr ""
+msgstr "По словам…"
 
 #: src/ui/mod.rs:6202
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
-msgstr ""
+msgstr "Выделяет то, что вы назвали: «небо», «человек слева», «все окна» (модели на устройстве)"
 
 #: src/ui/mod.rs:6213
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
@@ -4560,19 +4560,19 @@ msgstr "Закрашивает обрезанные света красным, �
 
 #: src/ui/mod.rs:6486
 msgid "HDR view"
-msgstr ""
+msgstr "Просмотр HDR"
 
 #: src/ui/mod.rs:6490
 msgid "As it is (up to white)"
-msgstr ""
+msgstr "Как есть (до белого)"
 
 #: src/ui/mod.rs:6492
 msgid "{n} stops darker"
-msgstr ""
+msgstr "Темнее на {n} ступ."
 
 #: src/ui/mod.rs:6504
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
-msgstr ""
+msgstr "Показывает изображение с HDR-светом темнее, чтобы то, что ярче белого, было видно на этом экране; изображение не меняется"
 
 #: src/ui/mod.rs:6508
 msgid "Add guide…"
@@ -4653,7 +4653,7 @@ msgstr "Что нового…"
 
 #: src/ui/mod.rs:6586
 msgid "What the desktop app adds…"
-msgstr ""
+msgstr "Что добавляет настольное приложение…"
 
 #: src/ui/mod.rs:6589
 msgid "About Pixtorium…"
@@ -4999,7 +4999,7 @@ msgstr "{label}: сначала выделите область; действу�
 
 #: src/ui/mod.rs:7338
 msgid "Dismiss"
-msgstr ""
+msgstr "Закрыть"
 
 #: src/ui/mod.rs:7372
 msgid "Agent: {what}"
@@ -5027,7 +5027,7 @@ msgstr "Подготовка: {what}…"
 
 #: src/ui/mod.rs:7439
 msgid "Preparing {what} around the brush…"
-msgstr ""
+msgstr "Подготовка: {what} вокруг кисти…"
 
 #: src/ui/mod.rs:7446
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
@@ -5205,11 +5205,11 @@ msgstr "пикс."
 
 #: src/ui/mod.rs:7678
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
-msgstr ""
+msgstr "Назовите, что выделить: «небо», «человек слева», «все окна»."
 
 #: src/ui/mod.rs:7684
 msgid "What to select"
-msgstr ""
+msgstr "Что выделить"
 
 #: src/ui/mod.rs:7717
 msgid "Save selection"
@@ -5329,11 +5329,11 @@ msgstr "Каждый раз открывает другое фото-приме�
 
 #: src/ui/mod.rs:8457
 msgid "On-device AI and much faster effects are in the desktop app."
-msgstr ""
+msgstr "ИИ на устройстве и намного более быстрые эффекты — в настольном приложении."
 
 #: src/ui/mod.rs:8462
 msgid "See what the desktop app adds"
-msgstr ""
+msgstr "Посмотреть, что добавляет настольное приложение"
 
 #: src/ui/mod.rs:8468
 msgid "Recent"
@@ -5598,7 +5598,7 @@ msgstr "Перетащите файл в окно или вставьте чер
 
 #: src/ui/onboarding.rs:230
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
-msgstr ""
+msgstr "Поиск объектов в изображении по названию выполняется на вашем компьютере в настольном приложении, для любой модели; в браузере саму картинку должна видеть модель."
 
 #: src/ui/onboarding.rs:241
 msgid "Set up the assistant (optional)"
@@ -5614,19 +5614,19 @@ msgstr "Включен автоматический режим: использу
 
 #: src/ui/onboarding.rs:256
 msgid "Finding things by name is set up on this computer."
-msgstr ""
+msgstr "Поиск по названию настроен на этом компьютере."
 
 #: src/ui/onboarding.rs:259
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
-msgstr ""
+msgstr "Загрузка моделей поиска: она продолжится после закрытия этого окна, ход загрузки виден на вкладке «Помощник»."
 
 #: src/ui/onboarding.rs:264
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
-msgstr ""
+msgstr "Florence-2 и SAM 2.1 находят названное вами на изображении на этом компьютере: для Выделение › По словам и для помощника, какую бы модель он ни использовал."
 
 #: src/ui/onboarding.rs:267
 msgid "Download the finding models (about {gb} GB)"
-msgstr ""
+msgstr "Загрузить модели поиска (около {gb} ГБ)"
 
 #: src/ui/onboarding.rs:284
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
@@ -5766,7 +5766,7 @@ msgstr "Автоматически"
 
 #: src/ui/provider_ui.rs:46
 msgid "Built in (Qwen3-VL)"
-msgstr ""
+msgstr "Встроенная (Qwen3-VL)"
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -5920,7 +5920,7 @@ msgstr[2] "Не удалось прочитать {n} изображений и�
 
 #: src/ui/shell.rs:256
 msgid "(desktop app)"
-msgstr ""
+msgstr "(настольное приложение)"
 
 #: src/ui/shell.rs:267
 msgid "Looks and effects gallery"
@@ -5945,7 +5945,7 @@ msgstr "Удалить фон (нужно настольное приложен�
 #: src/ui/shell.rs:305
 msgctxt "search words"
 msgid "desktop app native download install faster ai models offline"
-msgstr ""
+msgstr "настольное приложение десктоп нативное загрузка установка быстрее ии модели офлайн desktop app native download install faster ai models offline"
 
 #: src/ui/shell.rs:309
 msgctxt "search words"
@@ -6100,17 +6100,17 @@ msgstr "шумное зерно высокое iso ночь ии"
 #: src/ui/shell.rs:422
 msgctxt "search words"
 msgid "jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
-msgstr ""
+msgstr "артефакты jpeg блоки блочность сжатие ореолы муар деблок ии jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
 
 #: src/ui/shell.rs:426
 msgctxt "search words"
 msgid "line drawing pen ink sketch outline contour lineart line art ai"
-msgstr ""
+msgstr "линейный рисунок перо тушь набросок контур штрих ии line drawing pen ink sketch outline contour lineart line art ai"
 
 #: src/ui/shell.rs:430
 msgctxt "search words"
 msgid "colorize old colourise colorise restore color ai"
-msgstr ""
+msgstr "раскрасить колоризация старое цвет восстановить цвет ии colorize old colourise colorise restore color ai"
 
 #: src/ui/shell.rs:434
 msgctxt "search words"
@@ -6145,12 +6145,12 @@ msgstr "кожа портрет лицо сгладить ретушь дефе�
 #: src/ui/shell.rs:454
 msgctxt "search words"
 msgid "beauty beautify portrait skin retouch face smooth blemish selfie"
-msgstr ""
+msgstr "красота ретушь портрет кожа лицо сгладить дефекты селфи beauty beautify portrait skin retouch face smooth blemish selfie"
 
 #: src/ui/shell.rs:458
 msgctxt "search words"
 msgid "reshape slim face jaw chin eyes nose mouth liquify thinner"
-msgstr ""
+msgstr "изменить лицо уменьшить худее челюсть подбородок глаза нос рот пластика тоньше reshape slim face jaw chin eyes nose mouth liquify thinner"
 
 #: src/ui/shell.rs:462
 msgctxt "search words"
@@ -6185,7 +6185,7 @@ msgstr "царапина царапины скан отпечаток слайд
 #: src/ui/shell.rs:477
 msgctxt "search words"
 msgid "old photo vintage sepia tint duotone one color"
-msgstr ""
+msgstr "старое фото винтаж сепия тонирование двухцветный один цвет old photo vintage sepia tint duotone one color"
 
 #: src/ui/shell.rs:481
 msgctxt "search words"
@@ -6310,42 +6310,42 @@ msgstr "вырез дыра внутренняя тень утопленный �
 #: src/ui/shell.rs:550
 msgctxt "search words"
 msgid "crystal cells polygons pixelate"
-msgstr ""
+msgstr "кристаллы ячейки многоугольники пикселизация crystal cells polygons pixelate"
 
 #: src/ui/shell.rs:551
 msgctxt "search words"
 msgid "dunes sand desert sahara dune ripples beach"
-msgstr ""
+msgstr "дюны песок пустыня сахара рябь пляж dunes sand desert sahara dune ripples beach"
 
 #: src/ui/shell.rs:555
 msgctxt "search words"
 msgid "landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
-msgstr ""
+msgstr "пейзаж природа горизонт холмы хребты закат ночь небо звезды млечный путь облака озеро обои landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
 
 #: src/ui/shell.rs:559
 msgctxt "search words"
 msgid "forest trees woods canopy aerial autumn fall winter"
-msgstr ""
+msgstr "лес деревья чаща кроны вид сверху осень зима forest trees woods canopy aerial autumn fall winter"
 
 #: src/ui/shell.rs:563
 msgctxt "search words"
 msgid "grass lawn meadow turf field flowers straw hay"
-msgstr ""
+msgstr "трава газон луг дерн поле цветы солома сено grass lawn meadow turf field flowers straw hay"
 
 #: src/ui/shell.rs:567
 msgctxt "search words"
 msgid "water sea ocean waves ripples pond lake pool caustics swimming"
-msgstr ""
+msgstr "вода море океан волны рябь пруд озеро бассейн каустика плавание water sea ocean waves ripples pond lake pool caustics swimming"
 
 #: src/ui/shell.rs:571
 msgctxt "search words"
 msgid "mountains terrain relief map landscape peaks snow islands aerial"
-msgstr ""
+msgstr "горы рельеф карта вершины пики снег острова вид сверху mountains terrain relief map landscape peaks snow islands aerial"
 
 #: src/ui/shell.rs:575
 msgctxt "search words"
 msgid "stained glass window church leaded lead mosaic panes"
-msgstr ""
+msgstr "витраж стекло окно церковь свинец мозаика стекла stained glass window church leaded lead mosaic panes"
 
 #: src/ui/shell.rs:580
 msgctxt "search words"
@@ -6395,12 +6395,12 @@ msgstr "стереть удалить убрать предмет объект"
 #: src/ui/shell.rs:599
 msgctxt "search words"
 msgid "document page paper unwarp dewarp straighten curved photo of a page receipt book"
-msgstr ""
+msgstr "документ страница бумага выровнять исправить искажение фото страницы чек книга document page paper unwarp dewarp straighten curved photo of a page receipt book"
 
 #: src/ui/shell.rs:603
 msgctxt "search words"
 msgid "erase delete caption watermark date stamp subtitle words letters sign ocr"
-msgstr ""
+msgstr "стереть удалить подпись водяной знак дата штамп субтитры слова буквы вывеска распознавание erase delete caption watermark date stamp subtitle words letters sign ocr"
 
 #: src/ui/shell.rs:608
 msgctxt "search words"
@@ -6599,11 +6599,11 @@ msgstr "Сначала выберите изображение для узора
 
 #: src/ui/shell.rs:1887
 msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr ""
+msgstr "Просмотр в реальном времени недоступен: операция меняет размер или форму изображения с помощью модели. Нажмите «Применить»; пока она работает, в строке состояния виден индикатор."
 
 #: src/ui/shell.rs:1901
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
-msgstr ""
+msgstr "В просмотре показан квадрат изображения вокруг середины вида в полном размере. Прокрутите, чтобы проверить другое место; «Применить» обработает все изображение."
 
 #: src/ui/shell.rs:1912
 msgid "Load .acv…"
@@ -6715,71 +6715,71 @@ msgstr "Сначала выделите область."
 
 #: src/ui/shell.rs:2922
 msgid "Open a picture first."
-msgstr ""
+msgstr "Сначала откройте изображение."
 
 #: src/ui/teaser.rs:43
 msgid "Object selection tool"
-msgstr ""
+msgstr "Инструмент «Выделение объекта»"
 
 #: src/ui/teaser.rs:44
 msgid "Click or draw around what you want and get its outline."
-msgstr ""
+msgstr "Щелкните или обведите нужное и получите его контур."
 
 #: src/ui/teaser.rs:48
 msgid "Layer › Remove background"
-msgstr ""
+msgstr "Слой › Удалить фон"
 
 #: src/ui/teaser.rs:49
 msgid "Cuts out the main subject onto a transparent layer."
-msgstr ""
+msgstr "Вырезает главный объект на прозрачный слой."
 
 #: src/ui/teaser.rs:53
 msgid "Select › By words"
-msgstr ""
+msgstr "Выделение › По словам"
 
 #: src/ui/teaser.rs:54
 msgid "Type what to select (\"the dog\", \"the blue car\") and get its outline."
-msgstr ""
+msgstr "Введите, что выделить («собака», «синяя машина»), и получите ее контур."
 
 #: src/ui/teaser.rs:58
 msgid "Select › Person, and All text"
-msgstr ""
+msgstr "Выделение › Человек и Весь текст"
 
 #: src/ui/teaser.rs:59
 msgid "Selects a person, their hair, skin or clothes, or every piece of text in the picture."
-msgstr ""
+msgstr "Выделяет человека, его волосы, кожу или одежду либо весь текст на изображении."
 
 #: src/ui/teaser.rs:63
 msgid "File › Batch convert"
-msgstr ""
+msgstr "Файл › Пакетное преобразование"
 
 #: src/ui/teaser.rs:64
 msgid "Converts or resizes a whole folder of pictures in one go."
-msgstr ""
+msgstr "Преобразует или изменяет размер целой папки изображений за один раз."
 
 #: src/ui/teaser.rs:81 src/ui/teaser.rs:87
 msgid "Only in the desktop app"
-msgstr ""
+msgstr "Только в настольном приложении"
 
 #: src/ui/teaser.rs:90
 msgid "The browser has the whole editor. The desktop app adds what needs your computer's own power, and your pictures never leave it:"
-msgstr ""
+msgstr "В браузере доступен весь редактор. Настольное приложение добавляет то, для чего нужна мощность вашего компьютера, а ваши изображения никогда с него не уходят:"
 
 #: src/ui/teaser.rs:95
 msgid "AI that runs on your computer: no upload, no account, no per-picture cost."
-msgstr ""
+msgstr "ИИ работает на вашем компьютере: без загрузки в сеть, без учетной записи, без платы за каждое изображение."
 
 #: src/ui/teaser.rs:96
 msgid "Much faster: the heavy effects run 5 to 25 times faster than in the browser."
-msgstr ""
+msgstr "Намного быстрее: тяжелые эффекты работают в 5–25 раз быстрее, чем в браузере."
 
 #: src/ui/teaser.rs:97
 msgid "Larger pictures: no browser memory limit."
-msgstr ""
+msgstr "Большие изображения: нет ограничения памяти браузера."
 
 #: src/ui/teaser.rs:127
 msgid "Get the desktop app"
-msgstr ""
+msgstr "Скачать настольное приложение"
 
 #: src/ui/text_ui.rs:11
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
@@ -6859,7 +6859,7 @@ msgstr "Кисть"
 
 #: src/ui/tools.rs:65
 msgid "Clone stamp"
-msgstr ""
+msgstr "Штамп"
 
 #: src/ui/tools.rs:66
 msgid "Eyedropper"
@@ -7088,7 +7088,7 @@ msgstr "Детализация"
 #: src/engine/catalog.rs:308
 msgctxt "parameter help"
 msgid "How small a shape and how small a step of color is kept"
-msgstr ""
+msgstr "Насколько мелкие фигуры и насколько малые различия цвета сохраняются"
 
 #: src/engine/catalog.rs:315 src/engine/fx.rs:849
 msgctxt "parameter"
@@ -7098,7 +7098,7 @@ msgstr "Гладкость"
 #: src/engine/catalog.rs:315
 msgctxt "parameter help"
 msgid "How round the outlines are (0 keeps every corner)"
-msgstr ""
+msgstr "Насколько скруглены контуры (0 сохраняет все углы)"
 
 #: src/engine/catalog.rs:330
 msgctxt "parameter"
@@ -7733,12 +7733,12 @@ msgstr "Новая высота (0 — по ширине)"
 #: src/engine/catalog.rs:655
 msgctxt "parameter"
 msgid "Long side"
-msgstr ""
+msgstr "Длинная сторона"
 
 #: src/engine/catalog.rs:655
 msgctxt "parameter help"
 msgid "Longest side of the result, pixels"
-msgstr ""
+msgstr "Длинная сторона результата, в пикселях"
 
 #: src/engine/catalog.rs:670
 msgctxt "parameter help"
@@ -8550,11 +8550,11 @@ msgstr "Показывает изображение сквозь гранено�
 #: src/engine/catalog.rs:301
 msgctxt "operation"
 msgid "Vectorize"
-msgstr ""
+msgstr "Векторизация"
 
 #: src/engine/catalog.rs:301
 msgid "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors."
-msgstr ""
+msgstr "Преобразует изображение в фигуры плоского цвета с гладкими контурами, как делается векторный рисунок, и показывает их: чем меньше и крупнее фигуры, тем меньше деталей. Файл › Экспорт как «SVG, как векторные фигуры» сохраняет их векторами."
 
 #: src/engine/catalog.rs:324
 msgctxt "operation"
@@ -8685,7 +8685,7 @@ msgstr "Меняет размер изображения. Укажите шир�
 #: src/engine/catalog.rs:649
 msgctxt "operation"
 msgid "Scan document"
-msgstr ""
+msgstr "Сканировать документ"
 
 #: src/engine/catalog.rs:663
 msgctxt "operation"
@@ -9986,7 +9986,7 @@ msgstr "Насколько светлы трещины"
 #: src/engine/fx.rs:978
 msgctxt "parameter help"
 msgid "How large the ranges are"
-msgstr ""
+msgstr "Насколько велики хребты"
 
 #: src/engine/fx.rs:979 src/engine/fx.rs:1012 src/engine/develop.rs:541
 msgctxt "parameter"
@@ -9996,52 +9996,52 @@ msgstr "Грубость"
 #: src/engine/fx.rs:979
 msgctxt "parameter help"
 msgid "How broken the ridges are"
-msgstr ""
+msgstr "Насколько прерывисты хребты"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter"
 msgid "Snow"
-msgstr ""
+msgstr "Снег"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter help"
 msgid "How much of the land is under snow (0: none)"
-msgstr ""
+msgstr "Какая часть суши покрыта снегом (0: нет)"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter"
 msgid "Sea"
-msgstr ""
+msgstr "Море"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter help"
 msgid "How much of it is under water (0: none)"
-msgstr ""
+msgstr "Какая часть покрыта водой (0: нет)"
 
 #: src/engine/fx.rs:988
 msgctxt "parameter help"
 msgid "How strong the hill shading is"
-msgstr ""
+msgstr "Насколько сильна светотеневая проработка холмов"
 
 #: src/engine/fx.rs:989
 msgctxt "parameter help"
 msgid "Colors: natural, desert, or the tints of a printed relief map"
-msgstr ""
+msgstr "Цвета: естественные, пустынные или оттенки печатной карты рельефа"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Natural"
-msgstr ""
+msgstr "Естественные"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Desert"
-msgstr ""
+msgstr "Пустынные"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Map"
-msgstr ""
+msgstr "Карта"
 
 #: src/engine/fx.rs:1005 src/engine/develop.rs:572
 msgctxt "parameter"
@@ -10051,12 +10051,12 @@ msgstr "Стиль"
 #: src/engine/fx.rs:1005
 msgctxt "parameter help"
 msgid "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light"
-msgstr ""
+msgstr "waves: открытая вода; ripples: круги на спокойном пруду; pool: дно бассейна под светом"
 
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Waves"
-msgstr ""
+msgstr "Волны"
 
 #: src/engine/fx.rs:1005 src/engine/fx.rs:1427
 msgctxt "choice"
@@ -10066,122 +10066,122 @@ msgstr "Рябь"
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Pool"
-msgstr ""
+msgstr "Бассейн"
 
 #: src/engine/fx.rs:1011
 msgctxt "parameter help"
 msgid "How large the waves are"
-msgstr ""
+msgstr "Насколько велики волны"
 
 #: src/engine/fx.rs:1012
 msgctxt "parameter help"
 msgid "How rough the water is"
-msgstr ""
+msgstr "Насколько неспокойна вода"
 
 #: src/engine/fx.rs:1013 src/engine/fx.rs:1041 src/engine/fx.rs:1135
 msgctxt "parameter"
 msgid "Wind"
-msgstr ""
+msgstr "Ветер"
 
 #: src/engine/fx.rs:1013
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees (waves)"
-msgstr ""
+msgstr "Откуда дует ветер, в градусах (волны)"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter"
 msgid "Sky"
-msgstr ""
+msgstr "Небо"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter help"
 msgid "How much of the sky it reflects"
-msgstr ""
+msgstr "Какую часть неба она отражает"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter"
 msgid "Glints"
-msgstr ""
+msgstr "Блики"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter help"
 msgid "How much the sun glints on it"
-msgstr ""
+msgstr "Насколько сильно на ней бликует солнце"
 
 #: src/engine/fx.rs:1039
 msgctxt "parameter help"
 msgid "How long the blades are"
-msgstr ""
+msgstr "Какой длины стебли"
 
 #: src/engine/fx.rs:1040
 msgctxt "parameter help"
 msgid "How thick the grass is"
-msgstr ""
+msgstr "Насколько густа трава"
 
 #: src/engine/fx.rs:1041
 msgctxt "parameter help"
 msgid "Where the wind lays the blades, degrees"
-msgstr ""
+msgstr "Куда ветер клонит стебли, в градусах"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter"
 msgid "Lean"
-msgstr ""
+msgstr "Наклон"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter help"
 msgid "How much the blades lean with it"
-msgstr ""
+msgstr "Насколько стебли наклоняются по ветру"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter"
 msgid "Dryness"
-msgstr ""
+msgstr "Сухость"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter help"
 msgid "From fresh green (0) to dry straw (100)"
-msgstr ""
+msgstr "От свежей зелени (0) до сухой соломы (100)"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter"
 msgid "Flowers"
-msgstr ""
+msgstr "Цветы"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter help"
 msgid "How many flowers grow among it (0: a lawn)"
-msgstr ""
+msgstr "Сколько среди нее растет цветов (0: газон)"
 
 #: src/engine/fx.rs:1073
 msgctxt "parameter help"
 msgid "How large the crowns are"
-msgstr ""
+msgstr "Насколько велики кроны"
 
 #: src/engine/fx.rs:1074
 msgctxt "parameter help"
 msgid "How closed the canopy is"
-msgstr ""
+msgstr "Насколько сомкнут полог леса"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter"
 msgid "Conifers"
-msgstr ""
+msgstr "Хвойные"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter help"
 msgid "The share of conifers, %"
-msgstr ""
+msgstr "Доля хвойных деревьев, %"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter"
 msgid "Season"
-msgstr ""
+msgstr "Сезон"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter help"
 msgid "summer: green; autumn: turning colors; winter: bare trees and snow"
-msgstr ""
+msgstr "summer: зелень; autumn: меняющиеся цвета; winter: голые деревья и снег"
 
 #: src/engine/fx.rs:1076 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10196,17 +10196,17 @@ msgstr "Осень"
 #: src/engine/fx.rs:1092
 msgctxt "parameter"
 msgid "Time"
-msgstr ""
+msgstr "Время"
 
 #: src/engine/fx.rs:1092
 msgctxt "parameter help"
 msgid "Time of day"
-msgstr ""
+msgstr "Время суток"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Day"
-msgstr ""
+msgstr "День"
 
 #: src/engine/fx.rs:1092 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10216,132 +10216,132 @@ msgstr "Закат"
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Dusk"
-msgstr ""
+msgstr "Сумерки"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Night"
-msgstr ""
+msgstr "Ночь"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter"
 msgid "Ridges"
-msgstr ""
+msgstr "Хребты"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter help"
 msgid "How many ridges"
-msgstr ""
+msgstr "Сколько хребтов"
 
 #: src/engine/fx.rs:1099
 msgctxt "parameter help"
 msgid "How tall the mountains are"
-msgstr ""
+msgstr "Насколько высоки горы"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter"
 msgid "Ruggedness"
-msgstr ""
+msgstr "Неровность"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter help"
 msgid "How jagged their ridges are"
-msgstr ""
+msgstr "Насколько зазубрены их хребты"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter"
 msgid "Trees"
-msgstr ""
+msgstr "Деревья"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter help"
 msgid "How much pine forest grows on the near ridges"
-msgstr ""
+msgstr "Сколько соснового леса растет на ближних хребтах"
 
 #: src/engine/fx.rs:1108
 msgctxt "parameter help"
 msgid "How much mist lies between them"
-msgstr ""
+msgstr "Сколько тумана лежит между ними"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter"
 msgid "Clouds"
-msgstr ""
+msgstr "Облака"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter help"
 msgid "How much of the sky is clouded"
-msgstr ""
+msgstr "Какая часть неба затянута облаками"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter"
 msgid "Stars"
-msgstr ""
+msgstr "Звезды"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter help"
 msgid "How starry the night is, with the Milky Way"
-msgstr ""
+msgstr "Насколько звездна ночь, с Млечным Путем"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter"
 msgid "Lake"
-msgstr ""
+msgstr "Озеро"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter help"
 msgid "How much of the bottom is a lake mirroring it (0: none)"
-msgstr ""
+msgstr "Какая часть низа занята озером, которое отражает все (0: нет)"
 
 #: src/engine/fx.rs:1134
 msgctxt "parameter help"
 msgid "How far apart the dunes are"
-msgstr ""
+msgstr "Как далеко друг от друга дюны"
 
 #: src/engine/fx.rs:1135
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees"
-msgstr ""
+msgstr "Откуда дует ветер, в градусах"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter"
 msgid "Wander"
-msgstr ""
+msgstr "Извилистость"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter help"
 msgid "How much the crests bend and break"
-msgstr ""
+msgstr "Насколько гребни изгибаются и ломаются"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter"
 msgid "Ripples"
-msgstr ""
+msgstr "Рябь"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter help"
 msgid "How strong the small wind ripples are"
-msgstr ""
+msgstr "Насколько сильна мелкая рябь от ветра"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter"
 msgid "Sand"
-msgstr ""
+msgstr "Песок"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter help"
 msgid "The sand's color"
-msgstr ""
+msgstr "Цвет песка"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Golden"
-msgstr ""
+msgstr "Золотистый"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Pale"
-msgstr ""
+msgstr "Бледный"
 
 #: src/engine/fx.rs:1181
 msgctxt "parameter help"
@@ -10421,92 +10421,92 @@ msgstr "Темнота, начиная с которой рисуются маз
 #: src/engine/fx.rs:1307
 msgctxt "parameter help"
 msgid "How coarse the drawing is: line width and detail"
-msgstr ""
+msgstr "Насколько грубый рисунок: толщина линий и детализация"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter"
 msgid "Lines"
-msgstr ""
+msgstr "Линии"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter help"
 msgid "How many lines: more takes in fainter edges"
-msgstr ""
+msgstr "Сколько линий: больше — захватываются более слабые края"
 
 #: src/engine/fx.rs:1321
 msgctxt "parameter help"
 msgid "Pencil color: 0 graphite gray, 100 the picture's own colors"
-msgstr ""
+msgstr "Цвет карандаша: 0 — графитовый серый, 100 — собственные цвета изображения"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter"
 msgid "Wash"
-msgstr ""
+msgstr "Заливка"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter help"
 msgid "How much of the picture's colors tint the paper"
-msgstr ""
+msgstr "Насколько цвета изображения тонируют бумагу"
 
 #: src/engine/fx.rs:1335
 msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
-msgstr ""
+msgstr "Карандашная штриховка в темных частях"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter"
 msgid "Wobble"
-msgstr ""
+msgstr "Дрожание"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter help"
 msgid "How much the hand wavers"
-msgstr ""
+msgstr "Насколько дрожит рука"
 
 #: src/engine/fx.rs:1346
 msgctxt "parameter help"
 msgid "The pieces' size, pixels"
-msgstr ""
+msgstr "Размер фрагментов, в пикселях"
 
 #: src/engine/fx.rs:1347
 msgctxt "parameter help"
 msgid "Finer pieces and thinner lead where the picture has small details"
-msgstr ""
+msgstr "Более мелкие фрагменты и более тонкий грифель там, где в изображении мелкие детали"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter"
 msgid "Lead"
-msgstr ""
+msgstr "Грифель"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter help"
 msgid "How thick the lead lines are (0: none)"
-msgstr ""
+msgstr "Какой толщины линии грифеля (0: нет)"
 
 #: src/engine/fx.rs:1355
 msgctxt "parameter help"
 msgid "How bold the colors are"
-msgstr ""
+msgstr "Насколько насыщены цвета"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter"
 msgid "Light"
-msgstr ""
+msgstr "Свет"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter help"
 msgid "Light shining through the middle of each piece"
-msgstr ""
+msgstr "Свет, проходящий через середину каждого фрагмента"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter"
 msgid "Texture"
-msgstr ""
+msgstr "Текстура"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter help"
 msgid "How streaked the glass is"
-msgstr ""
+msgstr "Насколько стекло в потеках"
 
 #: src/engine/fx.rs:1372 src/engine/fx.rs:1379
 msgctxt "parameter help"
@@ -11040,32 +11040,32 @@ msgstr "Допуск цвета для мазка, уровней"
 #: src/engine/fx.rs:1985
 msgctxt "parameter help"
 msgid "How far apart the lines are"
-msgstr ""
+msgstr "Как далеко друг от друга линии"
 
 #: src/engine/fx.rs:1986
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
-msgstr ""
+msgstr "Направление линий, в градусах"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter"
 msgid "Bend"
-msgstr ""
+msgstr "Изгиб"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
-msgstr ""
+msgstr "Насколько линии изгибаются по формам изображения"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter"
 msgid "Hatching"
-msgstr ""
+msgstr "Штриховка"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
-msgstr ""
+msgstr "Перекрестная штриховка в темных участках"
 
 #: src/engine/fx.rs:1995
 msgctxt "parameter"
@@ -11075,7 +11075,7 @@ msgstr "Светлота"
 #: src/engine/fx.rs:1995
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
-msgstr ""
+msgstr "Осветляет изображение перед гравировкой"
 
 #: src/engine/fx.rs:2002 src/engine/fx.rs:1281 src/engine/develop.rs:217
 msgctxt "parameter"
@@ -11085,12 +11085,12 @@ msgstr "Чернила"
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
-msgstr ""
+msgstr "черный, сепия, зелень банкноты или защитный синий"
 
 #: src/engine/fx.rs:2002
 msgctxt "choice"
 msgid "Black"
-msgstr ""
+msgstr "Черный"
 
 #: src/engine/fx.rs:2002 src/engine/develop.rs:572
 msgctxt "choice"
@@ -11235,7 +11235,7 @@ msgstr "Впадины вместо выступов"
 #: src/engine/fx.rs:1020
 msgctxt "parameter help"
 msgid "The water's color where it is deep"
-msgstr ""
+msgstr "Цвет воды в глубоких местах"
 
 #: src/engine/fx.rs:1160
 msgctxt "parameter help"
@@ -11812,56 +11812,56 @@ msgstr "Сеть трещин старой краски поверх изобр�
 #: src/engine/fx.rs:972
 msgctxt "operation"
 msgid "Mountains"
-msgstr ""
+msgstr "Горы"
 
 #: src/engine/fx.rs:972
 msgid "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set."
-msgstr ""
+msgstr "Заполняет горами, увиденными сверху, как рельефная карта с тенями: хребты и долины, освещенные слева сверху, зеленые долины, бурые склоны, серая скала на крутизне, снег на вершинах и вода в самых низких местах, если задано «Море»."
 
 #: src/engine/fx.rs:999
 msgctxt "operation"
 msgid "Water"
-msgstr ""
+msgstr "Вода"
 
 #: src/engine/fx.rs:999
 msgid "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight."
-msgstr ""
+msgstr "Заполняет водой, увиденной сверху: волны под ветром с бликами солнца, круги, расходящиеся от капель на спокойном пруду, или дно бассейна под яркими волнистыми линиями солнечного света."
 
 #: src/engine/fx.rs:1033
 msgctxt "operation"
 msgid "Grass"
-msgstr ""
+msgstr "Трава"
 
 #: src/engine/fx.rs:1033
 msgid "Fills with grass seen from above: thousands of blades laid by the wind, each darker at its base and lighter at its tip, over the shadowed ground between them; fresh green to dry straw, with meadow flowers if asked."
-msgstr ""
+msgstr "Заполняет травой, увиденной сверху: тысячи стеблей, уложенных ветром, каждый темнее у основания и светлее на кончике, над затененной землей между ними; от свежей зелени до сухой соломы, при желании с луговыми цветами."
 
 #: src/engine/fx.rs:1067
 msgctxt "operation"
 msgid "Forest"
-msgstr ""
+msgstr "Лес"
 
 #: src/engine/fx.rs:1067
 msgid "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter."
-msgstr ""
+msgstr "Заполняет лесом, увиденным сверху: кроны деревьев разного размера, освещенные слева сверху; лиственные кроны — кучками листвы, у хвойных ветви расходятся лучами от вершин; высокие деревья над низкими и затеняют их; летом, осенью или зимой."
 
 #: src/engine/fx.rs:1086
 msgctxt "operation"
 msgid "Landscape"
-msgstr ""
+msgstr "Пейзаж"
 
 #: src/engine/fx.rs:1086
 msgid "Fills with a landscape seen from the side: ridges one behind another, paler the farther they are, mist in the valleys and pines on the near ones, under a sky at day, sunset, dusk or night, with clouds, and at night stars and the Milky Way; a lake below can mirror it all."
-msgstr ""
+msgstr "Заполняет пейзажем, увиденным сбоку: хребты один за другим, тем бледнее, чем дальше, туман в долинах и сосны на ближних, под небом днем, на закате, в сумерках или ночью, с облаками, а ночью со звездами и Млечным Путем; озеро внизу может отражать все это."
 
 #: src/engine/fx.rs:1128
 msgctxt "operation"
 msgid "Sand dunes"
-msgstr ""
+msgstr "Песчаные дюны"
 
 #: src/engine/fx.rs:1128
 msgid "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand."
-msgstr ""
+msgstr "Заполняет песчаными дюнами, увиденными сверху: длинные пологие склоны до острых гребней поперек ветра, за ними крутые затененные стороны, на склонах мелкая рябь от ветра, под низким солнцем; песок золотистый, бледный или красный."
 
 #: src/engine/fx.rs:1215
 msgctxt "operation"
@@ -11906,16 +11906,16 @@ msgstr "Рисунок от руки"
 
 #: src/engine/fx.rs:1301
 msgid "Draws the picture by hand in colored pencil: its edges as wavering lines in the colors of what they bound, light hatching in the dark parts, on a paper tinted with the picture's colors."
-msgstr ""
+msgstr "Рисует изображение от руки цветным карандашом: его края — дрожащими линиями цвета того, что они ограничивают, в темных частях легкая штриховка, на бумаге, тонированной цветами изображения."
 
 #: src/engine/fx.rs:1340
 msgctxt "operation"
 msgid "Vitrage"
-msgstr ""
+msgstr "Витраж"
 
 #: src/engine/fx.rs:1340
 msgid "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines."
-msgstr ""
+msgstr "Изображение как витражное окно: кусочки стекла цветов изображения, более насыщенные, освещенные сзади и в потеках, удерживаемые темными линиями свинца."
 
 #: src/engine/fx.rs:1367
 msgctxt "operation"
@@ -12149,7 +12149,7 @@ msgstr "Гравюра"
 
 #: src/engine/fx.rs:1979
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
-msgstr ""
+msgstr "Изображение как линейная гравюра, как на банкноте или старой книжной иллюстрации: параллельные линии, изгибающиеся по формам изображения, утолщающиеся в темных местах и сходящие на нет в светлых, пересеченные вторым рядом в самых глубоких тенях, напечатанные краской на бумаге."
 
 #: src/engine/fx.rs:2010
 msgctxt "operation"
@@ -12222,7 +12222,7 @@ msgstr "Поворачивает выделенную область на мес
 #: src/engine/fx.rs:1547
 msgctxt "operation"
 msgid "Monochrome"
-msgstr ""
+msgstr "Монохром"
 
 #: src/engine/fx.rs:1547
 msgid "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia)."
@@ -12462,127 +12462,127 @@ msgstr "Защита краёв, %"
 #: src/engine/develop.rs:205
 msgctxt "parameter"
 msgid "Vividness"
-msgstr ""
+msgstr "Насыщенность"
 
 #: src/engine/develop.rs:205
 msgctxt "parameter help"
 msgid "Vividness, %"
-msgstr ""
+msgstr "Насыщенность, %"
 
 #: src/engine/develop.rs:216
 msgctxt "parameter help"
 msgid "The kind of lines"
-msgstr ""
+msgstr "Тип линий"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Fine"
-msgstr ""
+msgstr "Тонкий"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Bold"
-msgstr ""
+msgstr "Жирный"
 
 #: src/engine/develop.rs:217
 msgctxt "parameter help"
 msgid "The color of the lines"
-msgstr ""
+msgstr "Цвет линий"
 
 #: src/engine/develop.rs:218
 msgctxt "parameter help"
 msgid "The color of the paper"
-msgstr ""
+msgstr "Цвет бумаги"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter"
 msgid "Smooth skin"
-msgstr ""
+msgstr "Гладкая кожа"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter help"
 msgid "How much the skin is smoothed and its blemishes taken out, %"
-msgstr ""
+msgstr "Насколько сглаживается кожа и убираются ее дефекты, %"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter"
 msgid "Even tone"
-msgstr ""
+msgstr "Ровный тон"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter help"
 msgid "How much blotches of redness and shadow are evened out, %"
-msgstr ""
+msgstr "Насколько выравниваются пятна покраснений и теней, %"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter"
 msgid "Brighten eyes"
-msgstr ""
+msgstr "Осветление глаз"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter help"
 msgid "How much the whites of the eyes are brightened, %"
-msgstr ""
+msgstr "Насколько осветляются белки глаз, %"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter"
 msgid "Whiten teeth"
-msgstr ""
+msgstr "Отбеливание зубов"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter help"
 msgid "How much the teeth are whitened, %"
-msgstr ""
+msgstr "Насколько отбеливаются зубы, %"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter"
 msgid "Face width"
-msgstr ""
+msgstr "Ширина лица"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider face"
-msgstr ""
+msgstr "Более узкое (меньше 0) или более широкое лицо"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter"
 msgid "Chin"
-msgstr ""
+msgstr "Подбородок"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter help"
 msgid "Shorter (less than 0) or longer chin"
-msgstr ""
+msgstr "Более короткий (меньше 0) или более длинный подбородок"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter"
 msgid "Eye size"
-msgstr ""
+msgstr "Размер глаз"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter help"
 msgid "Smaller (less than 0) or larger eyes"
-msgstr ""
+msgstr "Меньшие (меньше 0) или большие глаза"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter"
 msgid "Nose width"
-msgstr ""
+msgstr "Ширина носа"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider nose"
-msgstr ""
+msgstr "Более узкий (меньше 0) или более широкий нос"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter"
 msgid "Mouth width"
-msgstr ""
+msgstr "Ширина рта"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider mouth"
-msgstr ""
+msgstr "Более узкий (меньше 0) или более широкий рот"
 
 #: src/engine/develop.rs:304
 msgctxt "parameter"
@@ -12987,12 +12987,12 @@ msgstr "Быстрое"
 #: src/engine/develop.rs:426
 msgctxt "parameter help"
 msgid "Grow the text's area by this many pixels"
-msgstr ""
+msgstr "На столько пикселей увеличить область текста"
 
 #: src/engine/develop.rs:433
 msgctxt "parameter help"
 msgid "best: LaMa, for large areas and texture; fast: MI-GAN, a smaller download"
-msgstr ""
+msgstr "best: LaMa, для больших областей и текстур; fast: MI-GAN, меньшая загрузка"
 
 #: src/engine/develop.rs:457
 msgctxt "parameter"
@@ -13946,47 +13946,47 @@ msgstr "Убирает шум на снимке с высоким ISO или н�
 #: src/engine/develop.rs:188
 msgctxt "operation"
 msgid "Remove JPEG artifacts (AI)"
-msgstr ""
+msgstr "Удалить артефакты JPEG (ИИ)"
 
 #: src/engine/develop.rs:188
 msgid "Removes the blocks, mosquito ringing and banding of a compressed JPEG with an on-device model that reads how damaged the picture is from its pixels. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (several seconds per megapixel); a selection is processed alone. It can smooth fine texture, so look at the result at full size."
-msgstr ""
+msgstr "Убирает блоки, муаровые ореолы и полосы сжатого JPEG с помощью модели на устройстве, которая определяет по пикселям, насколько изображение повреждено. «Сила»: какая часть очищенного изображения заменяет оригинал; 0 оставляет его как есть. На большом изображении работает медленно (несколько секунд на мегапиксель); выделение обрабатывается отдельно. Может сгладить мелкую текстуру, поэтому проверьте результат в полном размере."
 
 #: src/engine/develop.rs:197
 msgctxt "operation"
 msgid "Colorize (AI)"
-msgstr ""
+msgstr "Раскрасить (ИИ)"
 
 #: src/engine/develop.rs:197
 msgid "Puts natural color into a black-and-white photo with an on-device model that knows what skin, sky, grass and the like look like; the photo's lightness, and so its detail, stays its own. Strength: how much of the model's color replaces the photo's own (on a color photo, less keeps more of its colors); Vividness: how saturated the model's colors are. A selection is colored alone."
-msgstr ""
+msgstr "Добавляет естественные цвета в черно-белую фотографию с помощью модели на устройстве, которая знает, как выглядят кожа, небо, трава и тому подобное; яркость фотографии, а значит, и ее детали остаются прежними. «Сила»: какая часть цвета модели заменяет собственный цвет фотографии (на цветной фотографии меньшее значение сохраняет больше ее цветов); «Насыщенность»: насколько насыщены цвета модели. Выделение раскрашивается отдельно."
 
 #: src/engine/develop.rs:209
 msgctxt "operation"
 msgid "Line drawing (AI)"
-msgstr ""
+msgstr "Линейный рисунок (ИИ)"
 
 #: src/engine/develop.rs:209
 msgid "Draws the picture as a pen drawing with an on-device model. Style: fine (thin, many lines) or bold (few, heavy contours); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone."
-msgstr ""
+msgstr "Рисует изображение пером с помощью модели на устройстве. «Способ»: тонкий (тонкие, частые линии) или жирный (редкие, плотные контуры); тушь и бумага: цвета линий и бумаги; сила: какая часть рисунка заменяет изображение (100 — только рисунок). Выделение рисуется отдельно."
 
 #: src/engine/develop.rs:223
 msgctxt "operation"
 msgid "Beauty"
-msgstr ""
+msgstr "Красота"
 
 #: src/engine/develop.rs:223
 msgid "Retouches each face in a portrait, found by an on-device model: smooths the skin (blemishes out, its texture kept), evens its tone, brightens the eyes and whitens the teeth, each only in its part of the face. Strength scales all four; 0 changes nothing. Faces narrower than 40 pixels are left alone."
-msgstr ""
+msgstr "Ретуширует каждое лицо на портрете, найденное моделью на устройстве: сглаживает кожу (дефекты убираются, текстура сохраняется), выравнивает тон, осветляет глаза и отбеливает зубы, каждое только в своей части лица. «Сила» масштабирует все четыре; 0 ничего не меняет. Лица уже 40 пикселей не обрабатываются."
 
 #: src/engine/develop.rs:261
 msgctxt "operation"
 msgid "Reshape face"
-msgstr ""
+msgstr "Изменить лицо"
 
 #: src/engine/develop.rs:261
 msgid "Moves each face's features a little, found by an on-device model: a narrower or wider face, a longer or shorter chin, larger or smaller eyes, a narrower or wider nose and mouth. The picture is warped smoothly around each feature; the background stays. All at 0 changes nothing."
-msgstr ""
+msgstr "Немного смещает черты каждого лица, найденного моделью на устройстве: более узкое или широкое лицо, более длинный или короткий подбородок, большие или меньшие глаза, более узкий или широкий нос и рот. Изображение плавно деформируется вокруг каждой черты; фон остается. При всех значениях 0 ничего не меняется."
 
 #: src/engine/develop.rs:358
 msgctxt "operation"
@@ -14006,7 +14006,7 @@ msgstr "Удалить предмет"
 #: src/engine/develop.rs:419
 msgctxt "operation"
 msgid "Remove text"
-msgstr ""
+msgstr "Удалить текст"
 
 #: src/engine/develop.rs:441
 msgctxt "operation"

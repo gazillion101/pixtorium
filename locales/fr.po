@@ -79,15 +79,15 @@ msgstr "Centre"
 
 #: src/ai/document.rs:28
 msgid "The picture is too small to be a page: it needs at least {n} pixels on both sides."
-msgstr ""
+msgstr "L’image est trop petite pour être une page : il faut au moins {n} pixels de chaque côté."
 
 #: src/ai/florence.rs:396
 msgid "Say what to select."
-msgstr ""
+msgstr "Dites quoi sélectionner."
 
 #: src/ai/florence.rs:401
 msgid "Nothing found for “{words}”."
-msgstr ""
+msgstr "Aucun résultat pour “{words}”."
 
 #: src/ai/mod.rs:29
 msgid "Selects the subject of a photo and removes backgrounds."
@@ -115,7 +115,7 @@ msgstr "Agrandit les images avec des détails nets et naturels."
 
 #: src/ai/mod.rs:137
 msgid "Enlarges pictures 2 times with sharp, natural detail."
-msgstr ""
+msgstr "Agrandit les images 2 fois avec des détails nets et naturels."
 
 #: src/ai/mod.rs:150
 msgid "Removes the noise of high-ISO and night photos."
@@ -123,35 +123,35 @@ msgstr "Supprime le bruit des photos à ISO élevé et de nuit."
 
 #: src/ai/mod.rs:167
 msgid "Finds faces and their features, for Beauty and Reshape face."
-msgstr ""
+msgstr "Repère les visages et leurs traits, pour Embellir et Remodeler le visage."
 
 #: src/ai/mod.rs:192
 msgid "Finds what your words name in a picture and describes the picture."
-msgstr ""
+msgstr "Repère ce que vos mots désignent dans une image et décrit l’image."
 
 #: src/ai/mod.rs:227
 msgid "Selects hair, skin, clothes and accessories."
-msgstr ""
+msgstr "Sélectionne les cheveux, la peau, les vêtements et les accessoires."
 
 #: src/ai/mod.rs:243
 msgid "Puts natural color into black-and-white photos."
-msgstr ""
+msgstr "Donne des couleurs naturelles aux photos en noir et blanc."
 
 #: src/ai/mod.rs:267
 msgid "Draws a picture as a pen drawing, in a fine or a bold style."
-msgstr ""
+msgstr "Dessine une image comme un dessin à la plume, au trait fin ou épais."
 
 #: src/ai/mod.rs:291
 msgid "Removes the blocks and ringing of a compressed JPEG."
-msgstr ""
+msgstr "Supprime les blocs et les halos d’un JPEG compressé."
 
 #: src/ai/mod.rs:306
 msgid "Finds and reads the text in a picture."
-msgstr ""
+msgstr "Repère et lit le texte d’une image."
 
 #: src/ai/mod.rs:329
 msgid "Flattens a photographed page: its curves and perspective undone."
-msgstr ""
+msgstr "Aplatit une page photographiée : ses courbes et sa perspective sont corrigées."
 
 #: src/ai/mod.rs:378
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
@@ -167,43 +167,43 @@ msgstr "cliquez sur l’objet"
 
 #: src/ai/mod.rs:670
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
-msgstr ""
+msgstr "{w} x {h} est trop grand pour agrandir {n} fois ; recadrez ou réduisez d’abord l’image"
 
 #: src/ai/ocr.rs:328
 msgid "No text found."
-msgstr ""
+msgstr "Aucun texte trouvé."
 
 #: src/ai/parts.rs:56 src/ui/mod.rs:6178
 msgid "Person"
-msgstr ""
+msgstr "Personne"
 
 #: src/ai/parts.rs:57
 msgid "Hair"
-msgstr ""
+msgstr "Cheveux"
 
 #: src/ai/parts.rs:58
 msgid "Skin"
-msgstr ""
+msgstr "Peau"
 
 #: src/ai/parts.rs:59
 msgid "Face skin"
-msgstr ""
+msgstr "Peau du visage"
 
 #: src/ai/parts.rs:60
 msgid "Body skin"
-msgstr ""
+msgstr "Peau du corps"
 
 #: src/ai/parts.rs:61
 msgid "Clothes"
-msgstr ""
+msgstr "Vêtements"
 
 #: src/ai/parts.rs:62
 msgid "Accessories"
-msgstr ""
+msgstr "Accessoires"
 
 #: src/ai/parts.rs:148
 msgid "No {part} found."
-msgstr ""
+msgstr "Aucun élément « {part} » trouvé."
 
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
@@ -211,11 +211,11 @@ msgstr "Le fournisseur n’indique aucun modèle pour cette clé."
 
 #: src/assistant/eyes.rs:69
 msgid "This model does not take pictures: the finding models describe them to it."
-msgstr ""
+msgstr "Ce modèle ne prend pas d’images : les modèles de recherche les lui décrivent."
 
 #: src/assistant/eyes.rs:73
 msgid "This model does not take pictures, so it works without seeing them."
-msgstr ""
+msgstr "Ce modèle ne prend pas d’images, il travaille donc sans les voir."
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:225
 msgid "Generative fill"
@@ -276,7 +276,7 @@ msgstr "Téléchargement annulé."
 
 #: src/assistant/local.rs:891
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
-msgstr ""
+msgstr "Cet ordinateur dispose de {gb} Go de mémoire ; {model} a besoin d’environ 6 Go libres pour bien fonctionner, il sera donc lent ici."
 
 #: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
@@ -358,11 +358,11 @@ msgstr "Recherche du sujet"
 
 #: src/assistant/mod.rs:416
 msgid "Finding the {part}"
-msgstr ""
+msgstr "Recherche : {part}"
 
 #: src/assistant/mod.rs:422 src/assistant/mod.rs:437
 msgid "Finding {words}"
-msgstr ""
+msgstr "Recherche : {words}"
 
 #: src/assistant/mod.rs:429
 msgid "Finding the object"
@@ -725,15 +725,15 @@ msgstr "frame : {w}x{h} est trop grand"
 
 #: src/engine/catalog.rs:2821
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Numériser un document nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
 #: src/engine/catalog.rs:2851
 msgid "No text found in the selection."
-msgstr ""
+msgstr "Aucun texte trouvé dans la sélection."
 
 #: src/engine/catalog.rs:2859
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Supprimer le texte nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
 #: src/engine/catalog.rs:2879
 msgid "remove object: the selection is empty"
@@ -793,7 +793,7 @@ msgstr "Agrandir (IA) nécessite l’application de bureau (elle exécute un mod
 
 #: src/engine/develop.rs:971
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Supprimer les artefacts JPEG (IA) nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
 #: src/engine/develop.rs:979
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
@@ -801,15 +801,15 @@ msgstr "Débruiter (IA) nécessite l'application de bureau (elle exécute un mod
 
 #: src/engine/develop.rs:1005
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Coloriser (IA) nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
 #: src/engine/develop.rs:1061
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "Dessin au trait (IA) nécessite l’application de bureau (elle exécute un modèle sur cet ordinateur)."
 
 #: src/engine/develop.rs:1075
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
-msgstr ""
+msgstr "Embellir et Remodeler le visage nécessitent l’application de bureau (elles exécutent un modèle sur cet ordinateur)."
 
 #: src/engine/develop.rs:1088
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
@@ -987,7 +987,7 @@ msgstr "Ouvrir ou fermer le groupe"
 
 #: src/engine/layers.rs:2177 src/ui/mod.rs:6056 src/ui/shell.rs:1009
 msgid "32 Bits/Channel"
-msgstr ""
+msgstr "32 bits/couche"
 
 #: src/engine/layers.rs:2178 src/ui/mod.rs:6052 src/ui/shell.rs:1003
 msgid "16 Bits/Channel"
@@ -1542,7 +1542,7 @@ msgstr "une macro ne peut pas se lire elle-même, et « {name} » le ferait ({
 #: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3643
 #: src/ui/mod.rs:6080
 msgid "Convert to sRGB"
-msgstr ""
+msgstr "Convertir en sRVB"
 
 #: src/engine/mod.rs:469
 msgid "Expand"
@@ -1638,11 +1638,11 @@ msgstr "Notre-Dame de Paris après la tombée de la nuit (Real Dreaming Reality,
 
 #: src/engine/samples.rs:53
 msgid "Shanghai at night (HDR)"
-msgstr ""
+msgstr "Shanghai de nuit (HDR)"
 
 #: src/engine/samples.rs:54
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
-msgstr ""
+msgstr "Le Bund de nuit, une photo HDR issue d’expositions bracketées (Poly Haven, CC0)"
 
 #: src/engine/work.rs:159 src/ui/ai_ui.rs:167
 msgid "Unknown error."
@@ -1698,7 +1698,7 @@ msgstr "SVG, en triangles"
 
 #: src/formats/mod.rs:81
 msgid "SVG, as traced shapes"
-msgstr ""
+msgstr "SVG, en formes vectorisées"
 
 #: src/formats/mod.rs:170
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
@@ -1746,11 +1746,11 @@ msgstr "Ce {kind} est une animation de {frames} images ; Pixtorium ouvre la pre
 
 #: src/formats/mod.rs:846
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
-msgstr ""
+msgstr "Ce {kind} est une photo HDR : Pixtorium l’a ouverte avec sa lumière HDR, plus claire que le blanc là où la photo l’est (Image › Mode › 32 bits/couche), affichée au blanc sur cet écran. L’enregistrer en JPEG conserve le HDR (Ultra HDR)."
 
 #: src/formats/mod.rs:852
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
-msgstr ""
+msgstr "Ce {kind} est une photo HDR (elle contient une carte de gain, que les écrans HDR utilisent pour afficher ses hautes lumières plus brillantes). Pixtorium ouvre et modifie son image standard ; l’enregistrement n’écrit que celle-ci, sans la partie HDR."
 
 #: src/formats/mod.rs:860
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
@@ -1954,7 +1954,7 @@ msgstr "Tourbillon, sens antihoraire"
 
 #: src/ops/develop/face.rs:219
 msgid "No face found (faces narrower than 40 pixels are not retouched)."
-msgstr ""
+msgstr "Aucun visage trouvé (les visages de moins de 40 pixels de large ne sont pas retouchés)."
 
 #: src/ops/develop/sky.rs:34
 msgid "This picture is too small to find a sky in."
@@ -2055,39 +2055,39 @@ msgstr "Sélectionner le sujet"
 
 #: src/ui/ai_ui.rs:227 src/ui/mod.rs:7676
 msgid "Select by words"
-msgstr ""
+msgstr "Sélectionner par mots"
 
 #: src/ui/ai_ui.rs:238
 msgid "Select person"
-msgstr ""
+msgstr "Sélectionner la personne"
 
 #: src/ui/ai_ui.rs:239
 msgid "Select hair"
-msgstr ""
+msgstr "Sélectionner les cheveux"
 
 #: src/ui/ai_ui.rs:240
 msgid "Select skin"
-msgstr ""
+msgstr "Sélectionner la peau"
 
 #: src/ui/ai_ui.rs:241
 msgid "Select face skin"
-msgstr ""
+msgstr "Sélectionner la peau du visage"
 
 #: src/ui/ai_ui.rs:242
 msgid "Select body skin"
-msgstr ""
+msgstr "Sélectionner la peau du corps"
 
 #: src/ui/ai_ui.rs:243
 msgid "Select clothes"
-msgstr ""
+msgstr "Sélectionner les vêtements"
 
 #: src/ui/ai_ui.rs:244
 msgid "Select accessories"
-msgstr ""
+msgstr "Sélectionner les accessoires"
 
 #: src/ui/ai_ui.rs:253
 msgid "Select all text"
-msgstr ""
+msgstr "Sélectionner tout le texte"
 
 #: src/ui/ai_ui.rs:260 src/ui/mod.rs:6211
 msgid "Select sky"
@@ -2479,7 +2479,7 @@ msgstr "{done} sur {total} Go"
 
 #: src/ui/assistant_ui.rs:192
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
-msgstr ""
+msgstr "{model} s’exécute sur cet ordinateur : privé, gratuit, sans compte. Il nécessite un téléchargement unique d’environ {gb} Go."
 
 #: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
@@ -2487,7 +2487,7 @@ msgstr "Le modèle est là, mais llama-server (qui l’exécute) est introuvable
 
 #: src/ui/assistant_ui.rs:230
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
-msgstr ""
+msgstr "{new} est désormais le modèle intégré : il répond mieux et est plus petit ({gb} Go). Une fois téléchargé, {old} est supprimé."
 
 #: src/ui/assistant_ui.rs:255
 msgid "Download {model}"
@@ -2495,11 +2495,11 @@ msgstr "Télécharger {model}"
 
 #: src/ui/assistant_ui.rs:313
 msgid "Find things by name on this computer: about 1 GB, once."
-msgstr ""
+msgstr "Rechercher des éléments par leur nom sur cet ordinateur : environ 1 Go, une seule fois."
 
 #: src/ui/assistant_ui.rs:319
 msgid "Download the finding models"
-msgstr ""
+msgstr "Télécharger les modèles de recherche"
 
 #: src/ui/assistant_ui.rs:553 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
@@ -2725,11 +2725,11 @@ msgstr "Supprime ce que vous avez sélectionné (une personne, un panneau, un fi
 
 #: src/ui/catalog_ui.rs:122
 msgid "Flattens a photographed page with a model that runs on this computer: the curves and folds of the paper straightened and its perspective undone. The layers are merged into the result; Longest side is how large it is."
-msgstr ""
+msgstr "Aplatit une page photographiée avec un modèle qui s’exécute sur cet ordinateur : les courbes et les plis du papier sont redressés et sa perspective corrigée. Les calques sont fusionnés dans le résultat ; Plus grand côté en fixe la taille."
 
 #: src/ui/catalog_ui.rs:125
 msgid "Finds the text in the picture (captions, dates, watermarks, signs) with a model that runs on this computer and fills it in with what was probably behind it. With a selection, only the text inside it goes; Expand grows each line to catch the letters' edges."
-msgstr ""
+msgstr "Repère le texte de l’image (légendes, dates, filigranes, panneaux) avec un modèle qui s’exécute sur cet ordinateur et le remplit avec ce qui se trouvait probablement derrière. Avec une sélection, seul le texte qu’elle contient est supprimé ; Dilater étend chaque ligne pour atteindre le bord des lettres."
 
 #: src/ui/catalog_ui.rs:128
 msgid "Bends the selection with a grid: drag on the picture to pull the nearest grid point."
@@ -2789,11 +2789,11 @@ msgstr "Peinture en cours"
 
 #: src/ui/catalog_ui.rs:450
 msgid "Desktop"
-msgstr ""
+msgstr "Bureau"
 
 #: src/ui/catalog_ui.rs:452
 msgid "Desktop app only: {what}"
-msgstr ""
+msgstr "Application de bureau uniquement : {what}"
 
 #: src/ui/catalog_ui.rs:757 src/ui/catalog_ui.rs:830 src/ui/catalog_ui.rs:837
 msgid "Auto"
@@ -3088,7 +3088,7 @@ msgstr "Ajusté…"
 
 #: src/ui/commands.rs:301
 msgid "Nature"
-msgstr ""
+msgstr "Nature"
 
 #: src/ui/commands.rs:319
 msgid "Generative fill…"
@@ -3194,7 +3194,7 @@ msgstr "Pixellisation…"
 
 #: src/ui/commands.rs:490
 msgid "Mosaic & tiles"
-msgstr ""
+msgstr "Mosaïque et pavage"
 
 #: src/ui/commands.rs:496
 msgid "Scatter…"
@@ -3354,11 +3354,11 @@ msgstr "{n} images"
 
 #: src/ui/export_ui.rs:190
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
-msgstr ""
+msgstr "Vecteurs : l’image en triangles qui suivent ses contours (Effets › Mosaïque et pavage › Triangulation)"
 
 #: src/ui/export_ui.rs:200
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
-msgstr ""
+msgstr "Vecteurs : l’image tracée en formes de couleur unie aux contours lisses (Effets › Mosaïque et pavage › Vectorisation les affiche)"
 
 #: src/ui/export_ui.rs:213
 msgid "100 = lossless"
@@ -3514,7 +3514,7 @@ msgstr "L’image a été fermée."
 
 #: src/ui/gpu_preview.rs:282
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
-msgstr ""
+msgstr "La carte graphique n’a pas pu servir aux aperçus ({why}) ; le processeur les calcule."
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6363 src/ui/shell.rs:728
 #: src/ui/shell.rs:2147
@@ -4284,7 +4284,7 @@ msgstr "Faites glisser pour déplacer le calque · les coins mettent à l’éch
 
 #: src/ui/mod.rs:5618
 msgid "Applied {op}"
-msgstr ""
+msgstr "{op} appliqué"
 
 #: src/ui/mod.rs:5855 src/ui/shell.rs:739 src/ui/shell.rs:741
 #: src/ui/shell.rs:746 src/ui/shell.rs:750 src/ui/shell.rs:751
@@ -4343,19 +4343,19 @@ msgstr "Mode"
 
 #: src/ui/mod.rs:6057
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
-msgstr ""
+msgstr "Lumière à virgule flottante (demi-flottants) : plus claire que le blanc là où l’image l’est, pour le HDR"
 
 #: src/ui/mod.rs:6073
 msgid "Color profile"
-msgstr ""
+msgstr "Profil colorimétrique"
 
 #: src/ui/mod.rs:6076
 msgid "This picture: {profile}"
-msgstr ""
+msgstr "Cette image : {profile}"
 
 #: src/ui/mod.rs:6081
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
-msgstr ""
+msgstr "Convertit les couleurs de chaque calque en sRVB, l’espace que la plupart des écrans et le web supposent, et supprime le profil"
 
 #: src/ui/mod.rs:6090
 msgid "Combine with another image"
@@ -4395,23 +4395,23 @@ msgstr "Sélectionne le sujet principal de la photo (modèle local)"
 
 #: src/ui/mod.rs:6187
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
-msgstr ""
+msgstr "Sélectionne une partie de chaque personne de l’image : cheveux, peau, vêtements, accessoires (modèle local)"
 
 #: src/ui/mod.rs:6191
 msgid "All text"
-msgstr ""
+msgstr "Tout le texte"
 
 #: src/ui/mod.rs:6192
 msgid "Selects every line of text in the picture (on-device model)"
-msgstr ""
+msgstr "Sélectionne chaque ligne de texte de l’image (modèle local)"
 
 #: src/ui/mod.rs:6201
 msgid "By words…"
-msgstr ""
+msgstr "Par mots…"
 
 #: src/ui/mod.rs:6202
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
-msgstr ""
+msgstr "Sélectionne ce que vous nommez : « le ciel », « la personne à gauche », « toutes les fenêtres » (modèles locaux)"
 
 #: src/ui/mod.rs:6213
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
@@ -4550,19 +4550,19 @@ msgstr "Peint en rouge les hautes lumières écrêtées et en bleu les ombres é
 
 #: src/ui/mod.rs:6486
 msgid "HDR view"
-msgstr ""
+msgstr "Affichage HDR"
 
 #: src/ui/mod.rs:6490
 msgid "As it is (up to white)"
-msgstr ""
+msgstr "Tel quel (jusqu’au blanc)"
 
 #: src/ui/mod.rs:6492
 msgid "{n} stops darker"
-msgstr ""
+msgstr "{n} diaphragmes plus sombre"
 
 #: src/ui/mod.rs:6504
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
-msgstr ""
+msgstr "Affiche une image à lumière HDR plus sombre, pour voir sur cet écran ce qui est plus clair que le blanc ; l’image n’est pas modifiée"
 
 #: src/ui/mod.rs:6508
 msgid "Add guide…"
@@ -4643,7 +4643,7 @@ msgstr "Notes de version…"
 
 #: src/ui/mod.rs:6586
 msgid "What the desktop app adds…"
-msgstr ""
+msgstr "Ce qu’apporte l’application de bureau…"
 
 #: src/ui/mod.rs:6589
 msgid "About Pixtorium…"
@@ -4989,7 +4989,7 @@ msgstr "{label} : sélectionnez d’abord une zone ; cela agit à l’intérie
 
 #: src/ui/mod.rs:7338
 msgid "Dismiss"
-msgstr ""
+msgstr "Fermer"
 
 #: src/ui/mod.rs:7372
 msgid "Agent: {what}"
@@ -5017,7 +5017,7 @@ msgstr "Préparation de {what}…"
 
 #: src/ui/mod.rs:7439
 msgid "Preparing {what} around the brush…"
-msgstr ""
+msgstr "Préparation de {what} autour du pinceau…"
 
 #: src/ui/mod.rs:7446
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
@@ -5195,11 +5195,11 @@ msgstr "px"
 
 #: src/ui/mod.rs:7678
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
-msgstr ""
+msgstr "Nommez ce qu’il faut sélectionner : « le ciel », « la personne à gauche », « toutes les fenêtres »."
 
 #: src/ui/mod.rs:7684
 msgid "What to select"
-msgstr ""
+msgstr "Quoi sélectionner"
 
 #: src/ui/mod.rs:7717
 msgid "Save selection"
@@ -5319,11 +5319,11 @@ msgstr "Ouvre une photo d’exemple différente à chaque fois. Suivante : {titl
 
 #: src/ui/mod.rs:8457
 msgid "On-device AI and much faster effects are in the desktop app."
-msgstr ""
+msgstr "L’IA locale et des effets bien plus rapides sont dans l’application de bureau."
 
 #: src/ui/mod.rs:8462
 msgid "See what the desktop app adds"
-msgstr ""
+msgstr "Voir ce qu’apporte l’application de bureau"
 
 #: src/ui/mod.rs:8468
 msgid "Recent"
@@ -5588,7 +5588,7 @@ msgstr "Déposez un fichier sur la fenêtre, ou collez avec Ctrl+V."
 
 #: src/ui/onboarding.rs:230
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
-msgstr ""
+msgstr "La recherche d’éléments par leur nom dans une image s’exécute sur votre ordinateur dans l’application de bureau, pour tous les modèles ; dans le navigateur, le modèle doit voir lui-même l’image."
 
 #: src/ui/onboarding.rs:241
 msgid "Set up the assistant (optional)"
@@ -5604,19 +5604,19 @@ msgstr "Le mode automatique est activé : il utilise Gemma d’Ollama s’il fo
 
 #: src/ui/onboarding.rs:256
 msgid "Finding things by name is set up on this computer."
-msgstr ""
+msgstr "La recherche par nom est configurée sur cet ordinateur."
 
 #: src/ui/onboarding.rs:259
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
-msgstr ""
+msgstr "Téléchargement des modèles de recherche : il se poursuit après la fermeture de cette fenêtre, et sa progression se trouve dans l’onglet Assistant."
 
 #: src/ui/onboarding.rs:264
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
-msgstr ""
+msgstr "Florence-2 et SAM 2.1 trouvent ce que vous nommez dans une image, sur cet ordinateur : pour Sélection › Par mots, et pour l’assistant, quel que soit le modèle qu’il utilise."
 
 #: src/ui/onboarding.rs:267
 msgid "Download the finding models (about {gb} GB)"
-msgstr ""
+msgstr "Télécharger les modèles de recherche (environ {gb} Go)"
 
 #: src/ui/onboarding.rs:284
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
@@ -5756,7 +5756,7 @@ msgstr "Automatique"
 
 #: src/ui/provider_ui.rs:46
 msgid "Built in (Qwen3-VL)"
-msgstr ""
+msgstr "Intégré (Qwen3-VL)"
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -5908,7 +5908,7 @@ msgstr[1] "{n} images de la dernière session n’ont pas pu être lues."
 
 #: src/ui/shell.rs:256
 msgid "(desktop app)"
-msgstr ""
+msgstr "(application de bureau)"
 
 #: src/ui/shell.rs:267
 msgid "Looks and effects gallery"
@@ -5933,7 +5933,7 @@ msgstr "Supprimer l’arrière-plan (nécessite l’application de bureau)"
 #: src/ui/shell.rs:305
 msgctxt "search words"
 msgid "desktop app native download install faster ai models offline"
-msgstr ""
+msgstr "application de bureau native téléchargement installer plus rapide ia modèles hors ligne desktop app native download install faster ai models offline"
 
 #: src/ui/shell.rs:309
 msgctxt "search words"
@@ -6088,17 +6088,17 @@ msgstr "bruitée grain iso élevé nuit ia"
 #: src/ui/shell.rs:422
 msgctxt "search words"
 msgid "jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
-msgstr ""
+msgstr "artefacts jpeg blocs blocs compression halos moustique déblocage ia jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
 
 #: src/ui/shell.rs:426
 msgctxt "search words"
 msgid "line drawing pen ink sketch outline contour lineart line art ai"
-msgstr ""
+msgstr "dessin au trait plume encre croquis contour lineart ia line drawing pen ink sketch outline contour lineart line art ai"
 
 #: src/ui/shell.rs:430
 msgctxt "search words"
 msgid "colorize old colourise colorise restore color ai"
-msgstr ""
+msgstr "coloriser colorisation ancien restaurer couleur ia colorize old colourise colorise restore color ai"
 
 #: src/ui/shell.rs:434
 msgctxt "search words"
@@ -6133,12 +6133,12 @@ msgstr "peau portrait visage lisser retouche imperfection teint"
 #: src/ui/shell.rs:454
 msgctxt "search words"
 msgid "beauty beautify portrait skin retouch face smooth blemish selfie"
-msgstr ""
+msgstr "embellir beauté portrait peau retouche visage lisser imperfections selfie beauty beautify portrait skin retouch face smooth blemish selfie"
 
 #: src/ui/shell.rs:458
 msgctxt "search words"
 msgid "reshape slim face jaw chin eyes nose mouth liquify thinner"
-msgstr ""
+msgstr "remodeler visage mince mâchoire menton yeux nez bouche fluidité plus fin reshape slim face jaw chin eyes nose mouth liquify thinner"
 
 #: src/ui/shell.rs:462
 msgctxt "search words"
@@ -6173,7 +6173,7 @@ msgstr "rayure rayures numérisation tirage diapositive négatif lignes restaure
 #: src/ui/shell.rs:477
 msgctxt "search words"
 msgid "old photo vintage sepia tint duotone one color"
-msgstr ""
+msgstr "vieille photo vintage sépia teinte bichromie une couleur old photo vintage sepia tint duotone one color"
 
 #: src/ui/shell.rs:481
 msgctxt "search words"
@@ -6298,42 +6298,42 @@ msgstr "découpe trou ombre intérieure enfoncé en creux"
 #: src/ui/shell.rs:550
 msgctxt "search words"
 msgid "crystal cells polygons pixelate"
-msgstr ""
+msgstr "cristal cellules polygones pixeliser crystal cells polygons pixelate"
 
 #: src/ui/shell.rs:551
 msgctxt "search words"
 msgid "dunes sand desert sahara dune ripples beach"
-msgstr ""
+msgstr "dunes sable désert sahara ondulations plage dunes sand desert sahara dune ripples beach"
 
 #: src/ui/shell.rs:555
 msgctxt "search words"
 msgid "landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
-msgstr ""
+msgstr "paysage décor horizon collines crêtes coucher de soleil nuit ciel étoiles voie lactée nuages lac fond d’écran landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
 
 #: src/ui/shell.rs:559
 msgctxt "search words"
 msgid "forest trees woods canopy aerial autumn fall winter"
-msgstr ""
+msgstr "forêt arbres bois cime canopée vue aérienne automne hiver forest trees woods canopy aerial autumn fall winter"
 
 #: src/ui/shell.rs:563
 msgctxt "search words"
 msgid "grass lawn meadow turf field flowers straw hay"
-msgstr ""
+msgstr "herbe pelouse prairie gazon champ fleurs paille foin grass lawn meadow turf field flowers straw hay"
 
 #: src/ui/shell.rs:567
 msgctxt "search words"
 msgid "water sea ocean waves ripples pond lake pool caustics swimming"
-msgstr ""
+msgstr "eau mer océan vagues ondulations étang lac piscine caustiques baignade water sea ocean waves ripples pond lake pool caustics swimming"
 
 #: src/ui/shell.rs:571
 msgctxt "search words"
 msgid "mountains terrain relief map landscape peaks snow islands aerial"
-msgstr ""
+msgstr "montagnes terrain relief carte paysage sommets neige îles vue aérienne mountains terrain relief map landscape peaks snow islands aerial"
 
 #: src/ui/shell.rs:575
 msgctxt "search words"
 msgid "stained glass window church leaded lead mosaic panes"
-msgstr ""
+msgstr "vitrail vitrage fenêtre église plomb mosaïque verrières stained glass window church leaded lead mosaic panes"
 
 #: src/ui/shell.rs:580
 msgctxt "search words"
@@ -6383,12 +6383,12 @@ msgstr "effacer supprimer retirer objet"
 #: src/ui/shell.rs:599
 msgctxt "search words"
 msgid "document page paper unwarp dewarp straighten curved photo of a page receipt book"
-msgstr ""
+msgstr "document page papier redresser déformer courbée photo d’une page reçu livre document page paper unwarp dewarp straighten curved photo of a page receipt book"
 
 #: src/ui/shell.rs:603
 msgctxt "search words"
 msgid "erase delete caption watermark date stamp subtitle words letters sign ocr"
-msgstr ""
+msgstr "effacer supprimer légende filigrane date tampon sous-titre mots lettres panneau ocr erase delete caption watermark date stamp subtitle words letters sign ocr"
 
 #: src/ui/shell.rs:608
 msgctxt "search words"
@@ -6587,11 +6587,11 @@ msgstr "Choisissez d’abord une image de motif."
 
 #: src/ui/shell.rs:1887
 msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr ""
+msgstr "Pas d’aperçu en direct : cela modifie la taille ou la forme de l’image avec un modèle. Cliquez sur Appliquer ; la barre d’état affiche un indicateur pendant le calcul."
 
 #: src/ui/shell.rs:1901
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
-msgstr ""
+msgstr "L’aperçu montre un carré de l’image autour du milieu de la vue, en taille réelle. Déplacez l’image pour vérifier un autre endroit ; Appliquer traite toute l’image."
 
 #: src/ui/shell.rs:1912
 msgid "Load .acv…"
@@ -6703,71 +6703,71 @@ msgstr "Sélectionnez d’abord une zone."
 
 #: src/ui/shell.rs:2922
 msgid "Open a picture first."
-msgstr ""
+msgstr "Ouvrez d’abord une image."
 
 #: src/ui/teaser.rs:43
 msgid "Object selection tool"
-msgstr ""
+msgstr "Outil de sélection d’objet"
 
 #: src/ui/teaser.rs:44
 msgid "Click or draw around what you want and get its outline."
-msgstr ""
+msgstr "Cliquez ou dessinez autour de ce que vous voulez et obtenez son contour."
 
 #: src/ui/teaser.rs:48
 msgid "Layer › Remove background"
-msgstr ""
+msgstr "Calque › Supprimer l’arrière-plan"
 
 #: src/ui/teaser.rs:49
 msgid "Cuts out the main subject onto a transparent layer."
-msgstr ""
+msgstr "Détoure le sujet principal sur un calque transparent."
 
 #: src/ui/teaser.rs:53
 msgid "Select › By words"
-msgstr ""
+msgstr "Sélection › Par mots"
 
 #: src/ui/teaser.rs:54
 msgid "Type what to select (\"the dog\", \"the blue car\") and get its outline."
-msgstr ""
+msgstr "Tapez ce qu’il faut sélectionner (\"le chien\", \"la voiture bleue\") et obtenez son contour."
 
 #: src/ui/teaser.rs:58
 msgid "Select › Person, and All text"
-msgstr ""
+msgstr "Sélection › Personne, et Tout le texte"
 
 #: src/ui/teaser.rs:59
 msgid "Selects a person, their hair, skin or clothes, or every piece of text in the picture."
-msgstr ""
+msgstr "Sélectionne une personne, ses cheveux, sa peau ou ses vêtements, ou chaque morceau de texte de l’image."
 
 #: src/ui/teaser.rs:63
 msgid "File › Batch convert"
-msgstr ""
+msgstr "Fichier › Conversion par lot"
 
 #: src/ui/teaser.rs:64
 msgid "Converts or resizes a whole folder of pictures in one go."
-msgstr ""
+msgstr "Convertit ou redimensionne tout un dossier d’images d’un seul coup."
 
 #: src/ui/teaser.rs:81 src/ui/teaser.rs:87
 msgid "Only in the desktop app"
-msgstr ""
+msgstr "Uniquement dans l’application de bureau"
 
 #: src/ui/teaser.rs:90
 msgid "The browser has the whole editor. The desktop app adds what needs your computer's own power, and your pictures never leave it:"
-msgstr ""
+msgstr "Le navigateur offre l’éditeur complet. L’application de bureau ajoute ce qui demande la puissance de votre ordinateur, et vos images ne le quittent jamais :"
 
 #: src/ui/teaser.rs:95
 msgid "AI that runs on your computer: no upload, no account, no per-picture cost."
-msgstr ""
+msgstr "Une IA qui s’exécute sur votre ordinateur : sans envoi, sans compte, sans coût par image."
 
 #: src/ui/teaser.rs:96
 msgid "Much faster: the heavy effects run 5 to 25 times faster than in the browser."
-msgstr ""
+msgstr "Bien plus rapide : les effets lourds s’exécutent de 5 à 25 fois plus vite que dans le navigateur."
 
 #: src/ui/teaser.rs:97
 msgid "Larger pictures: no browser memory limit."
-msgstr ""
+msgstr "Images plus grandes : pas de limite de mémoire du navigateur."
 
 #: src/ui/teaser.rs:127
 msgid "Get the desktop app"
-msgstr ""
+msgstr "Obtenir l’application de bureau"
 
 #: src/ui/text_ui.rs:11
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
@@ -6847,7 +6847,7 @@ msgstr "Pinceau"
 
 #: src/ui/tools.rs:65
 msgid "Clone stamp"
-msgstr ""
+msgstr "Tampon de duplication"
 
 #: src/ui/tools.rs:66
 msgid "Eyedropper"
@@ -7076,7 +7076,7 @@ msgstr "Détail"
 #: src/engine/catalog.rs:308
 msgctxt "parameter help"
 msgid "How small a shape and how small a step of color is kept"
-msgstr ""
+msgstr "La taille minimale d’une forme et d’un écart de couleur conservés"
 
 #: src/engine/catalog.rs:315 src/engine/fx.rs:849
 msgctxt "parameter"
@@ -7086,7 +7086,7 @@ msgstr "Lissage"
 #: src/engine/catalog.rs:315
 msgctxt "parameter help"
 msgid "How round the outlines are (0 keeps every corner)"
-msgstr ""
+msgstr "Le degré d’arrondi des contours (0 conserve tous les angles)"
 
 #: src/engine/catalog.rs:330
 msgctxt "parameter"
@@ -7721,12 +7721,12 @@ msgstr "Nouvelle hauteur (0 = d’après la largeur)"
 #: src/engine/catalog.rs:655
 msgctxt "parameter"
 msgid "Long side"
-msgstr ""
+msgstr "Plus grand côté"
 
 #: src/engine/catalog.rs:655
 msgctxt "parameter help"
 msgid "Longest side of the result, pixels"
-msgstr ""
+msgstr "Plus grand côté du résultat, en pixels"
 
 #: src/engine/catalog.rs:670
 msgctxt "parameter help"
@@ -8538,11 +8538,11 @@ msgstr "Regarde à travers un verre à facettes."
 #: src/engine/catalog.rs:301
 msgctxt "operation"
 msgid "Vectorize"
-msgstr ""
+msgstr "Vectorisation"
 
 #: src/engine/catalog.rs:301
 msgid "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors."
-msgstr ""
+msgstr "Trace l’image en formes de couleur unie aux contours lisses, comme on réalise un dessin vectoriel, et les affiche : moins nombreuses et plus grandes quand le détail diminue. Fichier › Exporter en \"SVG, en formes vectorisées\" les conserve en vecteurs."
 
 #: src/engine/catalog.rs:324
 msgctxt "operation"
@@ -8673,7 +8673,7 @@ msgstr "Change la taille de l’image. Indiquez la largeur et/ou la hauteur ; l
 #: src/engine/catalog.rs:649
 msgctxt "operation"
 msgid "Scan document"
-msgstr ""
+msgstr "Numériser un document"
 
 #: src/engine/catalog.rs:663
 msgctxt "operation"
@@ -9974,7 +9974,7 @@ msgstr "Clarté des fissures"
 #: src/engine/fx.rs:978
 msgctxt "parameter help"
 msgid "How large the ranges are"
-msgstr ""
+msgstr "La taille des chaînes"
 
 #: src/engine/fx.rs:979 src/engine/fx.rs:1012 src/engine/develop.rs:541
 msgctxt "parameter"
@@ -9984,52 +9984,52 @@ msgstr "Rugosité"
 #: src/engine/fx.rs:979
 msgctxt "parameter help"
 msgid "How broken the ridges are"
-msgstr ""
+msgstr "Le degré de fracture des crêtes"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter"
 msgid "Snow"
-msgstr ""
+msgstr "Neige"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter help"
 msgid "How much of the land is under snow (0: none)"
-msgstr ""
+msgstr "La part des terres sous la neige (0 : aucune)"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter"
 msgid "Sea"
-msgstr ""
+msgstr "Mer"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter help"
 msgid "How much of it is under water (0: none)"
-msgstr ""
+msgstr "La part immergée (0 : aucune)"
 
 #: src/engine/fx.rs:988
 msgctxt "parameter help"
 msgid "How strong the hill shading is"
-msgstr ""
+msgstr "L’intensité de l’ombrage des collines"
 
 #: src/engine/fx.rs:989
 msgctxt "parameter help"
 msgid "Colors: natural, desert, or the tints of a printed relief map"
-msgstr ""
+msgstr "Couleurs : naturelles, désert, ou teintes d’une carte en relief imprimée"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Natural"
-msgstr ""
+msgstr "Naturel"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Desert"
-msgstr ""
+msgstr "Désert"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Map"
-msgstr ""
+msgstr "Carte"
 
 #: src/engine/fx.rs:1005 src/engine/develop.rs:572
 msgctxt "parameter"
@@ -10039,12 +10039,12 @@ msgstr "Ambiance"
 #: src/engine/fx.rs:1005
 msgctxt "parameter help"
 msgid "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light"
-msgstr ""
+msgstr "vagues : eau libre ; ondulations : cercles sur un étang calme ; piscine : le fond d’une piscine sous la lumière"
 
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Waves"
-msgstr ""
+msgstr "Vagues"
 
 #: src/engine/fx.rs:1005 src/engine/fx.rs:1427
 msgctxt "choice"
@@ -10054,122 +10054,122 @@ msgstr "Ondulations"
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Pool"
-msgstr ""
+msgstr "Piscine"
 
 #: src/engine/fx.rs:1011
 msgctxt "parameter help"
 msgid "How large the waves are"
-msgstr ""
+msgstr "La taille des vagues"
 
 #: src/engine/fx.rs:1012
 msgctxt "parameter help"
 msgid "How rough the water is"
-msgstr ""
+msgstr "Le degré d’agitation de l’eau"
 
 #: src/engine/fx.rs:1013 src/engine/fx.rs:1041 src/engine/fx.rs:1135
 msgctxt "parameter"
 msgid "Wind"
-msgstr ""
+msgstr "Vent"
 
 #: src/engine/fx.rs:1013
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees (waves)"
-msgstr ""
+msgstr "La direction d’où souffle le vent, en degrés (vagues)"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter"
 msgid "Sky"
-msgstr ""
+msgstr "Ciel"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter help"
 msgid "How much of the sky it reflects"
-msgstr ""
+msgstr "La part du ciel qu’elle reflète"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter"
 msgid "Glints"
-msgstr ""
+msgstr "Reflets"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter help"
 msgid "How much the sun glints on it"
-msgstr ""
+msgstr "L’intensité des reflets du soleil dessus"
 
 #: src/engine/fx.rs:1039
 msgctxt "parameter help"
 msgid "How long the blades are"
-msgstr ""
+msgstr "La longueur des brins"
 
 #: src/engine/fx.rs:1040
 msgctxt "parameter help"
 msgid "How thick the grass is"
-msgstr ""
+msgstr "L’épaisseur de l’herbe"
 
 #: src/engine/fx.rs:1041
 msgctxt "parameter help"
 msgid "Where the wind lays the blades, degrees"
-msgstr ""
+msgstr "La direction dans laquelle le vent couche les brins, en degrés"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter"
 msgid "Lean"
-msgstr ""
+msgstr "Inclinaison"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter help"
 msgid "How much the blades lean with it"
-msgstr ""
+msgstr "Le degré d’inclinaison des brins avec lui"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter"
 msgid "Dryness"
-msgstr ""
+msgstr "Sécheresse"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter help"
 msgid "From fresh green (0) to dry straw (100)"
-msgstr ""
+msgstr "Du vert frais (0) à la paille sèche (100)"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter"
 msgid "Flowers"
-msgstr ""
+msgstr "Fleurs"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter help"
 msgid "How many flowers grow among it (0: a lawn)"
-msgstr ""
+msgstr "Le nombre de fleurs qui y poussent (0 : une pelouse)"
 
 #: src/engine/fx.rs:1073
 msgctxt "parameter help"
 msgid "How large the crowns are"
-msgstr ""
+msgstr "La taille des cimes"
 
 #: src/engine/fx.rs:1074
 msgctxt "parameter help"
 msgid "How closed the canopy is"
-msgstr ""
+msgstr "Le degré de fermeture de la canopée"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter"
 msgid "Conifers"
-msgstr ""
+msgstr "Conifères"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter help"
 msgid "The share of conifers, %"
-msgstr ""
+msgstr "La part de conifères, en %"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter"
 msgid "Season"
-msgstr ""
+msgstr "Saison"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter help"
 msgid "summer: green; autumn: turning colors; winter: bare trees and snow"
-msgstr ""
+msgstr "été : vert ; automne : couleurs changeantes ; hiver : arbres nus et neige"
 
 #: src/engine/fx.rs:1076 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10184,17 +10184,17 @@ msgstr "Automne"
 #: src/engine/fx.rs:1092
 msgctxt "parameter"
 msgid "Time"
-msgstr ""
+msgstr "Moment"
 
 #: src/engine/fx.rs:1092
 msgctxt "parameter help"
 msgid "Time of day"
-msgstr ""
+msgstr "Moment de la journée"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Day"
-msgstr ""
+msgstr "Jour"
 
 #: src/engine/fx.rs:1092 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10204,132 +10204,132 @@ msgstr "Couchant"
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Dusk"
-msgstr ""
+msgstr "Crépuscule"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Night"
-msgstr ""
+msgstr "Nuit"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter"
 msgid "Ridges"
-msgstr ""
+msgstr "Crêtes"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter help"
 msgid "How many ridges"
-msgstr ""
+msgstr "Le nombre de crêtes"
 
 #: src/engine/fx.rs:1099
 msgctxt "parameter help"
 msgid "How tall the mountains are"
-msgstr ""
+msgstr "La hauteur des montagnes"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter"
 msgid "Ruggedness"
-msgstr ""
+msgstr "Escarpement"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter help"
 msgid "How jagged their ridges are"
-msgstr ""
+msgstr "Le degré de déchiquetage de leurs crêtes"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter"
 msgid "Trees"
-msgstr ""
+msgstr "Arbres"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter help"
 msgid "How much pine forest grows on the near ridges"
-msgstr ""
+msgstr "La quantité de forêt de pins sur les crêtes proches"
 
 #: src/engine/fx.rs:1108
 msgctxt "parameter help"
 msgid "How much mist lies between them"
-msgstr ""
+msgstr "La quantité de brume entre elles"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter"
 msgid "Clouds"
-msgstr ""
+msgstr "Nuages"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter help"
 msgid "How much of the sky is clouded"
-msgstr ""
+msgstr "La part du ciel couverte de nuages"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter"
 msgid "Stars"
-msgstr ""
+msgstr "Étoiles"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter help"
 msgid "How starry the night is, with the Milky Way"
-msgstr ""
+msgstr "Le degré d’étoilement de la nuit, avec la Voie lactée"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter"
 msgid "Lake"
-msgstr ""
+msgstr "Lac"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter help"
 msgid "How much of the bottom is a lake mirroring it (0: none)"
-msgstr ""
+msgstr "La part du bas occupée par un lac qui la reflète (0 : aucune)"
 
 #: src/engine/fx.rs:1134
 msgctxt "parameter help"
 msgid "How far apart the dunes are"
-msgstr ""
+msgstr "L’écartement des dunes"
 
 #: src/engine/fx.rs:1135
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees"
-msgstr ""
+msgstr "La direction d’où souffle le vent, en degrés"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter"
 msgid "Wander"
-msgstr ""
+msgstr "Méandres"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter help"
 msgid "How much the crests bend and break"
-msgstr ""
+msgstr "Le degré de courbure et de cassure des crêtes"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter"
 msgid "Ripples"
-msgstr ""
+msgstr "Ondulations"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter help"
 msgid "How strong the small wind ripples are"
-msgstr ""
+msgstr "L’intensité des petites ondulations du vent"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter"
 msgid "Sand"
-msgstr ""
+msgstr "Sable"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter help"
 msgid "The sand's color"
-msgstr ""
+msgstr "La couleur du sable"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Golden"
-msgstr ""
+msgstr "Doré"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Pale"
-msgstr ""
+msgstr "Pâle"
 
 #: src/engine/fx.rs:1181
 msgctxt "parameter help"
@@ -10409,92 +10409,92 @@ msgstr "Obscurité au-delà de laquelle les traits sont tracés"
 #: src/engine/fx.rs:1307
 msgctxt "parameter help"
 msgid "How coarse the drawing is: line width and detail"
-msgstr ""
+msgstr "Le degré de grossièreté du dessin : épaisseur et détail des traits"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter"
 msgid "Lines"
-msgstr ""
+msgstr "Traits"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter help"
 msgid "How many lines: more takes in fainter edges"
-msgstr ""
+msgstr "Le nombre de traits : plus il y en a, plus les contours faibles sont pris en compte"
 
 #: src/engine/fx.rs:1321
 msgctxt "parameter help"
 msgid "Pencil color: 0 graphite gray, 100 the picture's own colors"
-msgstr ""
+msgstr "Couleur du crayon : 0 gris graphite, 100 les couleurs de l’image"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter"
 msgid "Wash"
-msgstr ""
+msgstr "Lavis"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter help"
 msgid "How much of the picture's colors tint the paper"
-msgstr ""
+msgstr "La part des couleurs de l’image qui teinte le papier"
 
 #: src/engine/fx.rs:1335
 msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
-msgstr ""
+msgstr "Hachures au crayon dans les parties sombres"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter"
 msgid "Wobble"
-msgstr ""
+msgstr "Tremblement"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter help"
 msgid "How much the hand wavers"
-msgstr ""
+msgstr "Le degré de tremblement de la main"
 
 #: src/engine/fx.rs:1346
 msgctxt "parameter help"
 msgid "The pieces' size, pixels"
-msgstr ""
+msgstr "La taille des morceaux, en pixels"
 
 #: src/engine/fx.rs:1347
 msgctxt "parameter help"
 msgid "Finer pieces and thinner lead where the picture has small details"
-msgstr ""
+msgstr "Morceaux plus fins et plombs plus minces là où l’image a de petits détails"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter"
 msgid "Lead"
-msgstr ""
+msgstr "Plomb"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter help"
 msgid "How thick the lead lines are (0: none)"
-msgstr ""
+msgstr "L’épaisseur des plombs (0 : aucun)"
 
 #: src/engine/fx.rs:1355
 msgctxt "parameter help"
 msgid "How bold the colors are"
-msgstr ""
+msgstr "L’intensité des couleurs"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter"
 msgid "Light"
-msgstr ""
+msgstr "Lumière"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter help"
 msgid "Light shining through the middle of each piece"
-msgstr ""
+msgstr "Lumière traversant le centre de chaque morceau"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter"
 msgid "Texture"
-msgstr ""
+msgstr "Texture"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter help"
 msgid "How streaked the glass is"
-msgstr ""
+msgstr "Le degré de striation du verre"
 
 #: src/engine/fx.rs:1372 src/engine/fx.rs:1379
 msgctxt "parameter help"
@@ -11028,32 +11028,32 @@ msgstr "Tolérance de couleur d’un trait, en niveaux"
 #: src/engine/fx.rs:1985
 msgctxt "parameter help"
 msgid "How far apart the lines are"
-msgstr ""
+msgstr "L’écartement des traits"
 
 #: src/engine/fx.rs:1986
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
-msgstr ""
+msgstr "La direction des traits, en degrés"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter"
 msgid "Bend"
-msgstr ""
+msgstr "Courbure"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
-msgstr ""
+msgstr "Le degré de courbure des traits selon les formes de l’image"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter"
 msgid "Hatching"
-msgstr ""
+msgstr "Hachures"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
-msgstr ""
+msgstr "Hachures croisées dans les tons foncés"
 
 #: src/engine/fx.rs:1995
 msgctxt "parameter"
@@ -11063,7 +11063,7 @@ msgstr "Clarté"
 #: src/engine/fx.rs:1995
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
-msgstr ""
+msgstr "Éclaircit l’image avant de la graver"
 
 #: src/engine/fx.rs:2002 src/engine/fx.rs:1281 src/engine/develop.rs:217
 msgctxt "parameter"
@@ -11073,12 +11073,12 @@ msgstr "Encre"
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
-msgstr ""
+msgstr "noir, sépia, vert billet de banque ou bleu sécurité"
 
 #: src/engine/fx.rs:2002
 msgctxt "choice"
 msgid "Black"
-msgstr ""
+msgstr "Noir"
 
 #: src/engine/fx.rs:2002 src/engine/develop.rs:572
 msgctxt "choice"
@@ -11223,7 +11223,7 @@ msgstr "Creux à la place des bosses"
 #: src/engine/fx.rs:1020
 msgctxt "parameter help"
 msgid "The water's color where it is deep"
-msgstr ""
+msgstr "La couleur de l’eau là où elle est profonde"
 
 #: src/engine/fx.rs:1160
 msgctxt "parameter help"
@@ -11800,56 +11800,56 @@ msgstr "Le réseau de fissures d’une vieille peinture sur l’image, comme Cra
 #: src/engine/fx.rs:972
 msgctxt "operation"
 msgid "Mountains"
-msgstr ""
+msgstr "Montagnes"
 
 #: src/engine/fx.rs:972
 msgid "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set."
-msgstr ""
+msgstr "Remplit avec des montagnes vues d’en haut, comme une carte en relief ombrée : chaînes et vallées éclairées depuis le haut à gauche, vallées vertes, pentes brunes, roche grise là où c’est escarpé, neige sur les sommets, et eau dans les terrains les plus bas quand Mer est réglé."
 
 #: src/engine/fx.rs:999
 msgctxt "operation"
 msgid "Water"
-msgstr ""
+msgstr "Eau"
 
 #: src/engine/fx.rs:999
 msgid "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight."
-msgstr ""
+msgstr "Remplit avec de l’eau vue d’en haut : des vagues sous le vent avec des reflets du soleil, des cercles qui s’étendent depuis des gouttes sur un étang calme, ou le fond d’une piscine sous de vives lignes de lumière ondulantes."
 
 #: src/engine/fx.rs:1033
 msgctxt "operation"
 msgid "Grass"
-msgstr ""
+msgstr "Herbe"
 
 #: src/engine/fx.rs:1033
 msgid "Fills with grass seen from above: thousands of blades laid by the wind, each darker at its base and lighter at its tip, over the shadowed ground between them; fresh green to dry straw, with meadow flowers if asked."
-msgstr ""
+msgstr "Remplit avec de l’herbe vue d’en haut : des milliers de brins couchés par le vent, chacun plus sombre à la base et plus clair à la pointe, sur le sol ombré entre eux ; du vert frais à la paille sèche, avec des fleurs des prés si vous le demandez."
 
 #: src/engine/fx.rs:1067
 msgctxt "operation"
 msgid "Forest"
-msgstr ""
+msgstr "Forêt"
 
 #: src/engine/fx.rs:1067
 msgid "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter."
-msgstr ""
+msgstr "Remplit avec une forêt vue d’en haut : des cimes d’arbres de tailles variées éclairées depuis le haut à gauche, des feuillus en touffes feuillues et des conifères aux branches rayonnant depuis leur sommet, les grands arbres dominant les petits et les ombrant ; en été, en automne ou en hiver."
 
 #: src/engine/fx.rs:1086
 msgctxt "operation"
 msgid "Landscape"
-msgstr ""
+msgstr "Paysage"
 
 #: src/engine/fx.rs:1086
 msgid "Fills with a landscape seen from the side: ridges one behind another, paler the farther they are, mist in the valleys and pines on the near ones, under a sky at day, sunset, dusk or night, with clouds, and at night stars and the Milky Way; a lake below can mirror it all."
-msgstr ""
+msgstr "Remplit avec un paysage vu de côté : des crêtes les unes derrière les autres, plus pâles à mesure qu’elles s’éloignent, de la brume dans les vallées et des pins sur les plus proches, sous un ciel de jour, de coucher de soleil, de crépuscule ou de nuit, avec des nuages, et la nuit des étoiles et la Voie lactée ; un lac en contrebas peut tout refléter."
 
 #: src/engine/fx.rs:1128
 msgctxt "operation"
 msgid "Sand dunes"
-msgstr ""
+msgstr "Dunes de sable"
 
 #: src/engine/fx.rs:1128
 msgid "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand."
-msgstr ""
+msgstr "Remplit avec des dunes de sable vues d’en haut : de longues pentes douces jusqu’à des crêtes vives en travers du vent, des faces abruptes ombrées au-delà, de petites ondulations du vent sur les pentes, sous un soleil bas ; sable doré, pâle ou rouge."
 
 #: src/engine/fx.rs:1215
 msgctxt "operation"
@@ -11894,16 +11894,16 @@ msgstr "Dessin à la main"
 
 #: src/engine/fx.rs:1301
 msgid "Draws the picture by hand in colored pencil: its edges as wavering lines in the colors of what they bound, light hatching in the dark parts, on a paper tinted with the picture's colors."
-msgstr ""
+msgstr "Dessine l’image à la main au crayon de couleur : ses contours en traits tremblants aux couleurs de ce qu’ils délimitent, de légères hachures dans les parties sombres, sur un papier teinté des couleurs de l’image."
 
 #: src/engine/fx.rs:1340
 msgctxt "operation"
 msgid "Vitrage"
-msgstr ""
+msgstr "Vitrage"
 
 #: src/engine/fx.rs:1340
 msgid "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines."
-msgstr ""
+msgstr "L’image en vitrail : des morceaux de verre aux couleurs de l’image, renforcées, éclairés par derrière et striés, tenus par de sombres plombs."
 
 #: src/engine/fx.rs:1367
 msgctxt "operation"
@@ -12137,7 +12137,7 @@ msgstr "Gravure"
 
 #: src/engine/fx.rs:1979
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
-msgstr ""
+msgstr "L’image en gravure au trait, comme sur un billet de banque ou une ancienne planche : des lignes parallèles qui suivent ses formes, s’épaississant dans les tons foncés et s’amincissant jusqu’à disparaître dans les clairs, croisées par un second jeu dans les ombres les plus profondes, imprimées à l’encre sur papier."
 
 #: src/engine/fx.rs:2010
 msgctxt "operation"
@@ -12210,7 +12210,7 @@ msgstr "Fait pivoter la zone sélectionnée sur place autour de son centre (l’
 #: src/engine/fx.rs:1547
 msgctxt "operation"
 msgid "Monochrome"
-msgstr ""
+msgstr "Monochrome"
 
 #: src/engine/fx.rs:1547
 msgid "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia)."
@@ -12450,127 +12450,127 @@ msgstr "Protection des bords, %"
 #: src/engine/develop.rs:205
 msgctxt "parameter"
 msgid "Vividness"
-msgstr ""
+msgstr "Vivacité"
 
 #: src/engine/develop.rs:205
 msgctxt "parameter help"
 msgid "Vividness, %"
-msgstr ""
+msgstr "Vivacité, %"
 
 #: src/engine/develop.rs:216
 msgctxt "parameter help"
 msgid "The kind of lines"
-msgstr ""
+msgstr "Le type de traits"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Fine"
-msgstr ""
+msgstr "Fin"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Bold"
-msgstr ""
+msgstr "Épais"
 
 #: src/engine/develop.rs:217
 msgctxt "parameter help"
 msgid "The color of the lines"
-msgstr ""
+msgstr "La couleur des traits"
 
 #: src/engine/develop.rs:218
 msgctxt "parameter help"
 msgid "The color of the paper"
-msgstr ""
+msgstr "La couleur du papier"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter"
 msgid "Smooth skin"
-msgstr ""
+msgstr "Lisser la peau"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter help"
 msgid "How much the skin is smoothed and its blemishes taken out, %"
-msgstr ""
+msgstr "Le degré de lissage de la peau et d’élimination de ses imperfections, en %"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter"
 msgid "Even tone"
-msgstr ""
+msgstr "Uniformiser le teint"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter help"
 msgid "How much blotches of redness and shadow are evened out, %"
-msgstr ""
+msgstr "Le degré d’uniformisation des plaques de rougeur et d’ombre, en %"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter"
 msgid "Brighten eyes"
-msgstr ""
+msgstr "Illuminer les yeux"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter help"
 msgid "How much the whites of the eyes are brightened, %"
-msgstr ""
+msgstr "Le degré d’éclaircissement du blanc des yeux, en %"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter"
 msgid "Whiten teeth"
-msgstr ""
+msgstr "Blanchir les dents"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter help"
 msgid "How much the teeth are whitened, %"
-msgstr ""
+msgstr "Le degré de blanchiment des dents, en %"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter"
 msgid "Face width"
-msgstr ""
+msgstr "Largeur du visage"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider face"
-msgstr ""
+msgstr "Visage plus étroit (moins de 0) ou plus large"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter"
 msgid "Chin"
-msgstr ""
+msgstr "Menton"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter help"
 msgid "Shorter (less than 0) or longer chin"
-msgstr ""
+msgstr "Menton plus court (moins de 0) ou plus long"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter"
 msgid "Eye size"
-msgstr ""
+msgstr "Taille des yeux"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter help"
 msgid "Smaller (less than 0) or larger eyes"
-msgstr ""
+msgstr "Yeux plus petits (moins de 0) ou plus grands"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter"
 msgid "Nose width"
-msgstr ""
+msgstr "Largeur du nez"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider nose"
-msgstr ""
+msgstr "Nez plus étroit (moins de 0) ou plus large"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter"
 msgid "Mouth width"
-msgstr ""
+msgstr "Largeur de la bouche"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider mouth"
-msgstr ""
+msgstr "Bouche plus étroite (moins de 0) ou plus large"
 
 #: src/engine/develop.rs:304
 msgctxt "parameter"
@@ -12975,12 +12975,12 @@ msgstr "Rapide"
 #: src/engine/develop.rs:426
 msgctxt "parameter help"
 msgid "Grow the text's area by this many pixels"
-msgstr ""
+msgstr "Étend la zone du texte de ce nombre de pixels"
 
 #: src/engine/develop.rs:433
 msgctxt "parameter help"
 msgid "best: LaMa, for large areas and texture; fast: MI-GAN, a smaller download"
-msgstr ""
+msgstr "meilleur : LaMa, pour les grandes zones et les textures ; rapide : MI-GAN, un téléchargement plus léger"
 
 #: src/engine/develop.rs:457
 msgctxt "parameter"
@@ -13934,47 +13934,47 @@ msgstr "Supprime le bruit d'une photo à ISO élevé ou de nuit avec un modèle 
 #: src/engine/develop.rs:188
 msgctxt "operation"
 msgid "Remove JPEG artifacts (AI)"
-msgstr ""
+msgstr "Supprimer les artefacts JPEG (IA)"
 
 #: src/engine/develop.rs:188
 msgid "Removes the blocks, mosquito ringing and banding of a compressed JPEG with an on-device model that reads how damaged the picture is from its pixels. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (several seconds per megapixel); a selection is processed alone. It can smooth fine texture, so look at the result at full size."
-msgstr ""
+msgstr "Supprime les blocs, les halos et les bandes d’un JPEG compressé avec un modèle local qui évalue le degré de dégradation de l’image d’après ses pixels. Intensité : la part de l’image nettoyée qui remplace l’original ; 0 la laisse intacte. Lent sur une grande image (plusieurs secondes par mégapixel) ; une sélection est traitée seule. Il peut lisser les textures fines, regardez donc le résultat en taille réelle."
 
 #: src/engine/develop.rs:197
 msgctxt "operation"
 msgid "Colorize (AI)"
-msgstr ""
+msgstr "Coloriser (IA)"
 
 #: src/engine/develop.rs:197
 msgid "Puts natural color into a black-and-white photo with an on-device model that knows what skin, sky, grass and the like look like; the photo's lightness, and so its detail, stays its own. Strength: how much of the model's color replaces the photo's own (on a color photo, less keeps more of its colors); Vividness: how saturated the model's colors are. A selection is colored alone."
-msgstr ""
+msgstr "Donne des couleurs naturelles à une photo en noir et blanc avec un modèle local qui sait à quoi ressemblent la peau, le ciel, l’herbe et le reste ; la luminosité de la photo, et donc son détail, reste la sienne. Intensité : la part des couleurs du modèle qui remplace celles de la photo (sur une photo couleur, moins conserve davantage de ses couleurs) ; Vivacité : le degré de saturation des couleurs du modèle. Une sélection est colorisée seule."
 
 #: src/engine/develop.rs:209
 msgctxt "operation"
 msgid "Line drawing (AI)"
-msgstr ""
+msgstr "Dessin au trait (IA)"
 
 #: src/engine/develop.rs:209
 msgid "Draws the picture as a pen drawing with an on-device model. Style: fine (thin, many lines) or bold (few, heavy contours); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone."
-msgstr ""
+msgstr "Dessine l’image comme un dessin à la plume avec un modèle local. Style : fin (traits minces et nombreux) ou épais (contours rares et lourds) ; encre et papier : les couleurs des traits et du papier ; intensité : la part du dessin qui remplace l’image (100 est le dessin seul). Une sélection est dessinée seule."
 
 #: src/engine/develop.rs:223
 msgctxt "operation"
 msgid "Beauty"
-msgstr ""
+msgstr "Embellir"
 
 #: src/engine/develop.rs:223
 msgid "Retouches each face in a portrait, found by an on-device model: smooths the skin (blemishes out, its texture kept), evens its tone, brightens the eyes and whitens the teeth, each only in its part of the face. Strength scales all four; 0 changes nothing. Faces narrower than 40 pixels are left alone."
-msgstr ""
+msgstr "Retouche chaque visage d’un portrait, repéré par un modèle local : lisse la peau (imperfections supprimées, texture conservée), uniformise son teint, illumine les yeux et blanchit les dents, chacun uniquement dans sa zone du visage. Intensité agit sur les quatre ; 0 ne change rien. Les visages de moins de 40 pixels de large sont laissés intacts."
 
 #: src/engine/develop.rs:261
 msgctxt "operation"
 msgid "Reshape face"
-msgstr ""
+msgstr "Remodeler le visage"
 
 #: src/engine/develop.rs:261
 msgid "Moves each face's features a little, found by an on-device model: a narrower or wider face, a longer or shorter chin, larger or smaller eyes, a narrower or wider nose and mouth. The picture is warped smoothly around each feature; the background stays. All at 0 changes nothing."
-msgstr ""
+msgstr "Déplace légèrement les traits de chaque visage, repérés par un modèle local : visage plus étroit ou plus large, menton plus long ou plus court, yeux plus grands ou plus petits, nez et bouche plus étroits ou plus larges. L’image est déformée en douceur autour de chaque trait ; l’arrière-plan reste. Tout à 0 ne change rien."
 
 #: src/engine/develop.rs:358
 msgctxt "operation"
@@ -13994,7 +13994,7 @@ msgstr "Supprimer l’objet"
 #: src/engine/develop.rs:419
 msgctxt "operation"
 msgid "Remove text"
-msgstr ""
+msgstr "Supprimer le texte"
 
 #: src/engine/develop.rs:441
 msgctxt "operation"

@@ -79,15 +79,15 @@ msgstr "中央"
 
 #: src/ai/document.rs:28
 msgid "The picture is too small to be a page: it needs at least {n} pixels on both sides."
-msgstr ""
+msgstr "画像が小さすぎてページとして扱えません。縦横とも {n} ピクセル以上が必要です。"
 
 #: src/ai/florence.rs:396
 msgid "Say what to select."
-msgstr ""
+msgstr "選択する対象を言葉で指定してください。"
 
 #: src/ai/florence.rs:401
 msgid "Nothing found for “{words}”."
-msgstr ""
+msgstr "“{words}” は見つかりませんでした。"
 
 #: src/ai/mod.rs:29
 msgid "Selects the subject of a photo and removes backgrounds."
@@ -115,7 +115,7 @@ msgstr "鮮明で自然なディテールで画像を拡大します。"
 
 #: src/ai/mod.rs:137
 msgid "Enlarges pictures 2 times with sharp, natural detail."
-msgstr ""
+msgstr "画像を 2 倍に拡大し、シャープで自然なディテールを保ちます。"
 
 #: src/ai/mod.rs:150
 msgid "Removes the noise of high-ISO and night photos."
@@ -123,35 +123,35 @@ msgstr "高ISO感度の写真や夜景のノイズを除去します。"
 
 #: src/ai/mod.rs:167
 msgid "Finds faces and their features, for Beauty and Reshape face."
-msgstr ""
+msgstr "顔とそのパーツを検出します（美肌と顔の整形で使用）。"
 
 #: src/ai/mod.rs:192
 msgid "Finds what your words name in a picture and describes the picture."
-msgstr ""
+msgstr "言葉で指定したものを画像から探し、画像の内容を説明します。"
 
 #: src/ai/mod.rs:227
 msgid "Selects hair, skin, clothes and accessories."
-msgstr ""
+msgstr "髪、肌、服、アクセサリーを選択します。"
 
 #: src/ai/mod.rs:243
 msgid "Puts natural color into black-and-white photos."
-msgstr ""
+msgstr "白黒写真に自然な色を付けます。"
 
 #: src/ai/mod.rs:267
 msgid "Draws a picture as a pen drawing, in a fine or a bold style."
-msgstr ""
+msgstr "画像をペン画にします。細い線と太い線のスタイルから選べます。"
 
 #: src/ai/mod.rs:291
 msgid "Removes the blocks and ringing of a compressed JPEG."
-msgstr ""
+msgstr "圧縮された JPEG のブロックノイズとリンギングを除去します。"
 
 #: src/ai/mod.rs:306
 msgid "Finds and reads the text in a picture."
-msgstr ""
+msgstr "画像内の文字を検出して読み取ります。"
 
 #: src/ai/mod.rs:329
 msgid "Flattens a photographed page: its curves and perspective undone."
-msgstr ""
+msgstr "撮影したページを平らにします。曲がりと遠近のゆがみを補正します。"
 
 #: src/ai/mod.rs:378
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
@@ -167,43 +167,43 @@ msgstr "オブジェクトをクリック"
 
 #: src/ai/mod.rs:670
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
-msgstr ""
+msgstr "{w} x {h} は大きすぎて {n} 倍に拡大できません。先に切り抜くか、小さくしてください。"
 
 #: src/ai/ocr.rs:328
 msgid "No text found."
-msgstr ""
+msgstr "文字が見つかりませんでした。"
 
 #: src/ai/parts.rs:56 src/ui/mod.rs:6178
 msgid "Person"
-msgstr ""
+msgstr "人物"
 
 #: src/ai/parts.rs:57
 msgid "Hair"
-msgstr ""
+msgstr "髪"
 
 #: src/ai/parts.rs:58
 msgid "Skin"
-msgstr ""
+msgstr "肌"
 
 #: src/ai/parts.rs:59
 msgid "Face skin"
-msgstr ""
+msgstr "顔の肌"
 
 #: src/ai/parts.rs:60
 msgid "Body skin"
-msgstr ""
+msgstr "体の肌"
 
 #: src/ai/parts.rs:61
 msgid "Clothes"
-msgstr ""
+msgstr "服"
 
 #: src/ai/parts.rs:62
 msgid "Accessories"
-msgstr ""
+msgstr "アクセサリー"
 
 #: src/ai/parts.rs:148
 msgid "No {part} found."
-msgstr ""
+msgstr "{part} は見つかりませんでした。"
 
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
@@ -211,11 +211,11 @@ msgstr "このキーで使えるモデルがプロバイダーにありません
 
 #: src/assistant/eyes.rs:69
 msgid "This model does not take pictures: the finding models describe them to it."
-msgstr ""
+msgstr "このモデルは画像を受け取れません。検出モデルが画像の内容を説明してモデルに伝えます。"
 
 #: src/assistant/eyes.rs:73
 msgid "This model does not take pictures, so it works without seeing them."
-msgstr ""
+msgstr "このモデルは画像を受け取れないため、画像を見ずに動作します。"
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:225
 msgid "Generative fill"
@@ -276,7 +276,7 @@ msgstr "ダウンロードをキャンセルしました。"
 
 #: src/assistant/local.rs:891
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
-msgstr ""
+msgstr "このコンピューターのメモリーは {gb} GB です。{model} を快適に動かすには約 6 GB の空きが必要なため、動作が遅くなります。"
 
 #: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
@@ -357,11 +357,11 @@ msgstr "被写体を検出中"
 
 #: src/assistant/mod.rs:416
 msgid "Finding the {part}"
-msgstr ""
+msgstr "{part} を検出中"
 
 #: src/assistant/mod.rs:422 src/assistant/mod.rs:437
 msgid "Finding {words}"
-msgstr ""
+msgstr "{words} を検出中"
 
 #: src/assistant/mod.rs:429
 msgid "Finding the object"
@@ -724,15 +724,15 @@ msgstr "frame: {w}x{h} は大きすぎます"
 
 #: src/engine/catalog.rs:2821
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "ドキュメントのスキャンにはデスクトップアプリが必要です（このコンピューターでモデルを実行します）。"
 
 #: src/engine/catalog.rs:2851
 msgid "No text found in the selection."
-msgstr ""
+msgstr "選択範囲内に文字が見つかりませんでした。"
 
 #: src/engine/catalog.rs:2859
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "テキストの削除にはデスクトップアプリが必要です（このコンピューターでモデルを実行します）。"
 
 #: src/engine/catalog.rs:2879
 msgid "remove object: the selection is empty"
@@ -792,7 +792,7 @@ msgstr "拡大 (AI) にはデスクトップアプリが必要です（このコ
 
 #: src/engine/develop.rs:971
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "JPEG ノイズ除去 (AI) にはデスクトップアプリが必要です（このコンピューターでモデルを実行します）。"
 
 #: src/engine/develop.rs:979
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
@@ -800,15 +800,15 @@ msgstr "ノイズ除去 (AI) にはデスクトップアプリが必要です (�
 
 #: src/engine/develop.rs:1005
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "カラー化 (AI) にはデスクトップアプリが必要です（このコンピューターでモデルを実行します）。"
 
 #: src/engine/develop.rs:1061
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "線画 (AI) にはデスクトップアプリが必要です（このコンピューターでモデルを実行します）。"
 
 #: src/engine/develop.rs:1075
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
-msgstr ""
+msgstr "美肌と顔の整形にはデスクトップアプリが必要です（このコンピューターでモデルを実行します）。"
 
 #: src/engine/develop.rs:1088
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
@@ -986,7 +986,7 @@ msgstr "グループを開く/閉じる"
 
 #: src/engine/layers.rs:2177 src/ui/mod.rs:6056 src/ui/shell.rs:1009
 msgid "32 Bits/Channel"
-msgstr ""
+msgstr "32 ビット/チャンネル"
 
 #: src/engine/layers.rs:2178 src/ui/mod.rs:6052 src/ui/shell.rs:1003
 msgid "16 Bits/Channel"
@@ -1541,7 +1541,7 @@ msgstr "マクロは自分自身を再生できませんが、「{name}」は再
 #: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3643
 #: src/ui/mod.rs:6080
 msgid "Convert to sRGB"
-msgstr ""
+msgstr "sRGB に変換"
 
 #: src/engine/mod.rs:469
 msgid "Expand"
@@ -1637,11 +1637,11 @@ msgstr "日没後のノートルダム大聖堂 (Real Dreaming Reality, Wikimedi
 
 #: src/engine/samples.rs:53
 msgid "Shanghai at night (HDR)"
-msgstr ""
+msgstr "夜の上海 (HDR)"
 
 #: src/engine/samples.rs:54
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
-msgstr ""
+msgstr "夜の外灘。ブラケット撮影した露出から作った HDR 写真です (Poly Haven、CC0)"
 
 #: src/engine/work.rs:159 src/ui/ai_ui.rs:167
 msgid "Unknown error."
@@ -1697,7 +1697,7 @@ msgstr "SVG (三角形)"
 
 #: src/formats/mod.rs:81
 msgid "SVG, as traced shapes"
-msgstr ""
+msgstr "SVG（トレースした図形）"
 
 #: src/formats/mod.rs:170
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
@@ -1745,11 +1745,11 @@ msgstr "この {kind} は {frames} フレームのアニメーションで、Pix
 
 #: src/formats/mod.rs:846
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
-msgstr ""
+msgstr "この {kind} は HDR 写真です。Pixtorium は HDR のライトを保ったまま開きました。写真の明るい部分は白より明るく、この画面では白で表示されます (画像 › モード › 32 ビット/チャンネル)。JPEG で保存すると HDR (Ultra HDR) が保たれます。"
 
 #: src/formats/mod.rs:852
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
-msgstr ""
+msgstr "この {kind} は HDR 写真です（HDR 画面でハイライトをより明るく表示するためのゲインマップを持っています）。Pixtorium は標準の画像を開いて編集します。保存すると、HDR の部分を含まない標準の画像だけが書き込まれます。"
 
 #: src/formats/mod.rs:860
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
@@ -1951,7 +1951,7 @@ msgstr "渦巻き (反時計回り)"
 
 #: src/ops/develop/face.rs:219
 msgid "No face found (faces narrower than 40 pixels are not retouched)."
-msgstr ""
+msgstr "顔が見つかりませんでした（幅が 40 ピクセル未満の顔はレタッチされません）。"
 
 #: src/ops/develop/sky.rs:34
 msgid "This picture is too small to find a sky in."
@@ -2052,39 +2052,39 @@ msgstr "被写体を選択"
 
 #: src/ui/ai_ui.rs:227 src/ui/mod.rs:7676
 msgid "Select by words"
-msgstr ""
+msgstr "言葉で選択"
 
 #: src/ui/ai_ui.rs:238
 msgid "Select person"
-msgstr ""
+msgstr "人物を選択"
 
 #: src/ui/ai_ui.rs:239
 msgid "Select hair"
-msgstr ""
+msgstr "髪を選択"
 
 #: src/ui/ai_ui.rs:240
 msgid "Select skin"
-msgstr ""
+msgstr "肌を選択"
 
 #: src/ui/ai_ui.rs:241
 msgid "Select face skin"
-msgstr ""
+msgstr "顔の肌を選択"
 
 #: src/ui/ai_ui.rs:242
 msgid "Select body skin"
-msgstr ""
+msgstr "体の肌を選択"
 
 #: src/ui/ai_ui.rs:243
 msgid "Select clothes"
-msgstr ""
+msgstr "服を選択"
 
 #: src/ui/ai_ui.rs:244
 msgid "Select accessories"
-msgstr ""
+msgstr "アクセサリーを選択"
 
 #: src/ui/ai_ui.rs:253
 msgid "Select all text"
-msgstr ""
+msgstr "すべての文字を選択"
 
 #: src/ui/ai_ui.rs:260 src/ui/mod.rs:6211
 msgid "Select sky"
@@ -2476,7 +2476,7 @@ msgstr "{done} / {total} GB"
 
 #: src/ui/assistant_ui.rs:192
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
-msgstr ""
+msgstr "{model} はこのコンピューターで動作します。プライベートで無料、アカウントも不要です。初回のみ約 {gb} GB のダウンロードが必要です。"
 
 #: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
@@ -2484,7 +2484,7 @@ msgstr "モデルはありますが、実行に使う llama-server が見つか�
 
 #: src/ui/assistant_ui.rs:230
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
-msgstr ""
+msgstr "{new} が新しい内蔵モデルになりました。回答の質が上がり、サイズも小さくなっています ({gb} GB)。ダウンロードが終わると {old} は削除されます。"
 
 #: src/ui/assistant_ui.rs:255
 msgid "Download {model}"
@@ -2492,11 +2492,11 @@ msgstr "{model} をダウンロード"
 
 #: src/ui/assistant_ui.rs:313
 msgid "Find things by name on this computer: about 1 GB, once."
-msgstr ""
+msgstr "このコンピューターで名前から対象を探します。約 1 GB、初回のみです。"
 
 #: src/ui/assistant_ui.rs:319
 msgid "Download the finding models"
-msgstr ""
+msgstr "検出モデルをダウンロード"
 
 #: src/ui/assistant_ui.rs:553 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
@@ -2720,11 +2720,11 @@ msgstr "選択したもの (人、看板、電線など) を取り除き、そ�
 
 #: src/ui/catalog_ui.rs:122
 msgid "Flattens a photographed page with a model that runs on this computer: the curves and folds of the paper straightened and its perspective undone. The layers are merged into the result; Longest side is how large it is."
-msgstr ""
+msgstr "このコンピューターで動作するモデルで、撮影したページを平らにします。紙の曲がりや折れを伸ばし、遠近のゆがみを補正します。レイヤーは結合されて結果になります。長辺は結果の大きさです。"
 
 #: src/ui/catalog_ui.rs:125
 msgid "Finds the text in the picture (captions, dates, watermarks, signs) with a model that runs on this computer and fills it in with what was probably behind it. With a selection, only the text inside it goes; Expand grows each line to catch the letters' edges."
-msgstr ""
+msgstr "このコンピューターで動作するモデルで、画像内の文字（キャプション、日付、透かし、看板など）を検出し、おそらく背後にあった絵で埋めます。選択範囲がある場合は、その中の文字だけを消します。拡張は、文字の縁まで含めるために各行を広げます。"
 
 #: src/ui/catalog_ui.rs:128
 msgid "Bends the selection with a grid: drag on the picture to pull the nearest grid point."
@@ -2784,11 +2784,11 @@ msgstr "ペイント実行中"
 
 #: src/ui/catalog_ui.rs:450
 msgid "Desktop"
-msgstr ""
+msgstr "デスクトップ"
 
 #: src/ui/catalog_ui.rs:452
 msgid "Desktop app only: {what}"
-msgstr ""
+msgstr "デスクトップアプリ専用: {what}"
 
 #: src/ui/catalog_ui.rs:757 src/ui/catalog_ui.rs:830 src/ui/catalog_ui.rs:837
 msgid "Auto"
@@ -3083,7 +3083,7 @@ msgstr "フィット…"
 
 #: src/ui/commands.rs:301
 msgid "Nature"
-msgstr ""
+msgstr "自然"
 
 #: src/ui/commands.rs:319
 msgid "Generative fill…"
@@ -3189,7 +3189,7 @@ msgstr "モザイク…"
 
 #: src/ui/commands.rs:490
 msgid "Mosaic & tiles"
-msgstr ""
+msgstr "モザイクとタイル"
 
 #: src/ui/commands.rs:496
 msgid "Scatter…"
@@ -3349,11 +3349,11 @@ msgstr "{n}フレーム"
 
 #: src/ui/export_ui.rs:190
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
-msgstr ""
+msgstr "ベクター: 画像のエッジに沿った三角形で表します (エフェクト › モザイクとタイル › 三角形分割)"
 
 #: src/ui/export_ui.rs:200
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
-msgstr ""
+msgstr "ベクター: 画像を、なめらかな輪郭を持つ単色の図形にトレースします (エフェクト › モザイクとタイル › ベクター化で表示されます)"
 
 #: src/ui/export_ui.rs:213
 msgid "100 = lossless"
@@ -3509,7 +3509,7 @@ msgstr "画像が閉じられました。"
 
 #: src/ui/gpu_preview.rs:282
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
-msgstr ""
+msgstr "グラフィックスカードをプレビューに使えませんでした ({why})。プロセッサーで処理します。"
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6363 src/ui/shell.rs:728
 #: src/ui/shell.rs:2147
@@ -4274,7 +4274,7 @@ msgstr "ドラッグでレイヤーを移動 · 角で拡大縮小、辺で伸�
 
 #: src/ui/mod.rs:5618
 msgid "Applied {op}"
-msgstr ""
+msgstr "{op} を適用しました"
 
 #: src/ui/mod.rs:5855 src/ui/shell.rs:739 src/ui/shell.rs:741
 #: src/ui/shell.rs:746 src/ui/shell.rs:750 src/ui/shell.rs:751
@@ -4333,19 +4333,19 @@ msgstr "モード"
 
 #: src/ui/mod.rs:6057
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
-msgstr ""
+msgstr "浮動小数点のライト（半精度）: 画像の白より明るい部分を表せるため、HDR に使います"
 
 #: src/ui/mod.rs:6073
 msgid "Color profile"
-msgstr ""
+msgstr "カラープロファイル"
 
 #: src/ui/mod.rs:6076
 msgid "This picture: {profile}"
-msgstr ""
+msgstr "この画像: {profile}"
 
 #: src/ui/mod.rs:6081
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
-msgstr ""
+msgstr "すべてのレイヤーの色を sRGB に変換し、プロファイルを削除します。sRGB は、ほとんどの画面とウェブが前提とする色空間です"
 
 #: src/ui/mod.rs:6090
 msgid "Combine with another image"
@@ -4385,23 +4385,23 @@ msgstr "写真の主な被写体を選択します (端末内のモデル)"
 
 #: src/ui/mod.rs:6187
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
-msgstr ""
+msgstr "画像内のすべての人物について、髪、肌、服、アクセサリーなどの部分を選択します（オンデバイスモデル）"
 
 #: src/ui/mod.rs:6191
 msgid "All text"
-msgstr ""
+msgstr "すべての文字"
 
 #: src/ui/mod.rs:6192
 msgid "Selects every line of text in the picture (on-device model)"
-msgstr ""
+msgstr "画像内のすべての文字の行を選択します（オンデバイスモデル）"
 
 #: src/ui/mod.rs:6201
 msgid "By words…"
-msgstr ""
+msgstr "言葉で…"
 
 #: src/ui/mod.rs:6202
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
-msgstr ""
+msgstr "名前を指定したものを選択します: “空”、“左の人物”、“すべての窓”（オンデバイスモデル）"
 
 #: src/ui/mod.rs:6213
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
@@ -4540,19 +4540,19 @@ msgstr "クリップしたハイライトを赤、クリップしたシャドウ
 
 #: src/ui/mod.rs:6486
 msgid "HDR view"
-msgstr ""
+msgstr "HDR 表示"
 
 #: src/ui/mod.rs:6490
 msgid "As it is (up to white)"
-msgstr ""
+msgstr "そのまま（白まで）"
 
 #: src/ui/mod.rs:6492
 msgid "{n} stops darker"
-msgstr ""
+msgstr "{n} 段暗く"
 
 #: src/ui/mod.rs:6504
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
-msgstr ""
+msgstr "HDR のライトを持つ画像を暗めに表示して、白より明るい部分をこの画面で見えるようにします。画像自体は変わりません"
 
 #: src/ui/mod.rs:6508
 msgid "Add guide…"
@@ -4633,7 +4633,7 @@ msgstr "リリースノート…"
 
 #: src/ui/mod.rs:6586
 msgid "What the desktop app adds…"
-msgstr ""
+msgstr "デスクトップアプリでできること…"
 
 #: src/ui/mod.rs:6589
 msgid "About Pixtorium…"
@@ -4979,7 +4979,7 @@ msgstr "{label}: 先に領域を選択してください。選択範囲の内側
 
 #: src/ui/mod.rs:7338
 msgid "Dismiss"
-msgstr ""
+msgstr "閉じる"
 
 #: src/ui/mod.rs:7372
 msgid "Agent: {what}"
@@ -5007,7 +5007,7 @@ msgstr "{what}を準備中…"
 
 #: src/ui/mod.rs:7439
 msgid "Preparing {what} around the brush…"
-msgstr ""
+msgstr "ブラシの周囲の {what} を準備中…"
 
 #: src/ui/mod.rs:7446
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
@@ -5185,11 +5185,11 @@ msgstr "px"
 
 #: src/ui/mod.rs:7678
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
-msgstr ""
+msgstr "選択するものを指定してください: “空”、“左の人物”、“すべての窓”。"
 
 #: src/ui/mod.rs:7684
 msgid "What to select"
-msgstr ""
+msgstr "選択するもの"
 
 #: src/ui/mod.rs:7717
 msgid "Save selection"
@@ -5309,11 +5309,11 @@ msgstr "押すたびに別のサンプル写真を開きます。次は {title}�
 
 #: src/ui/mod.rs:8457
 msgid "On-device AI and much faster effects are in the desktop app."
-msgstr ""
+msgstr "オンデバイス AI と大幅に高速なエフェクトは、デスクトップアプリで使えます。"
 
 #: src/ui/mod.rs:8462
 msgid "See what the desktop app adds"
-msgstr ""
+msgstr "デスクトップアプリでできること"
 
 #: src/ui/mod.rs:8468
 msgid "Recent"
@@ -5578,7 +5578,7 @@ msgstr "ファイルをウィンドウにドロップするか、Ctrl+V でペ�
 
 #: src/ui/onboarding.rs:230
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
-msgstr ""
+msgstr "名前から画像内のものを探す処理は、デスクトップアプリではどのモデルでもこのコンピューター上で動作します。ブラウザーでは、モデル自身が画像を見られる必要があります。"
 
 #: src/ui/onboarding.rs:241
 msgid "Set up the assistant (optional)"
@@ -5594,19 +5594,19 @@ msgstr "「自動」がオンです。このコンピューターで Ollama の 
 
 #: src/ui/onboarding.rs:256
 msgid "Finding things by name is set up on this computer."
-msgstr ""
+msgstr "名前から対象を探す機能は、このコンピューターで設定済みです。"
 
 #: src/ui/onboarding.rs:259
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
-msgstr ""
+msgstr "検出モデルをダウンロード中です。このウィンドウを閉じても続行され、進行状況はアシスタントのタブで確認できます。"
 
 #: src/ui/onboarding.rs:264
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
-msgstr ""
+msgstr "Florence-2 と SAM 2.1 が、このコンピューター上で名前を指定したものを画像から探します。選択範囲 › 言葉でと、アシスタント（使用するモデルを問わず）で使われます。"
 
 #: src/ui/onboarding.rs:267
 msgid "Download the finding models (about {gb} GB)"
-msgstr ""
+msgstr "検出モデルをダウンロード (約 {gb} GB)"
 
 #: src/ui/onboarding.rs:284
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
@@ -5746,7 +5746,7 @@ msgstr "自動"
 
 #: src/ui/provider_ui.rs:46
 msgid "Built in (Qwen3-VL)"
-msgstr ""
+msgstr "内蔵 (Qwen3-VL)"
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -5896,7 +5896,7 @@ msgstr[0] "前回の {n} 枚の画像を読み込めませんでした。"
 
 #: src/ui/shell.rs:256
 msgid "(desktop app)"
-msgstr ""
+msgstr "（デスクトップアプリ）"
 
 #: src/ui/shell.rs:267
 msgid "Looks and effects gallery"
@@ -5921,7 +5921,7 @@ msgstr "背景を削除 (デスクトップアプリが必要)"
 #: src/ui/shell.rs:305
 msgctxt "search words"
 msgid "desktop app native download install faster ai models offline"
-msgstr ""
+msgstr "デスクトップアプリ デスクトップ ネイティブ ダウンロード インストール 高速 AI モデル オフライン desktop app native download install faster ai models offline"
 
 #: src/ui/shell.rs:309
 msgctxt "search words"
@@ -6076,17 +6076,17 @@ msgstr "ノイズ ざらつき 高感度 夜景 ai"
 #: src/ui/shell.rs:422
 msgctxt "search words"
 msgid "jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
-msgstr ""
+msgstr "JPEG ノイズ ブロックノイズ 圧縮 リンギング モスキートノイズ ブロック除去 AI jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
 
 #: src/ui/shell.rs:426
 msgctxt "search words"
 msgid "line drawing pen ink sketch outline contour lineart line art ai"
-msgstr ""
+msgstr "線画 ペン画 インク スケッチ 輪郭 アウトライン 下絵 AI line drawing pen ink sketch outline contour lineart line art ai"
 
 #: src/ui/shell.rs:430
 msgctxt "search words"
 msgid "colorize old colourise colorise restore color ai"
-msgstr ""
+msgstr "カラー化 着色 白黒 古い写真 色を付ける 色の復元 AI colorize old colourise colorise restore color ai"
 
 #: src/ui/shell.rs:434
 msgctxt "search words"
@@ -6121,12 +6121,12 @@ msgstr "肌 ポートレート 顔 なめらか レタッチ しみ にきび �
 #: src/ui/shell.rs:454
 msgctxt "search words"
 msgid "beauty beautify portrait skin retouch face smooth blemish selfie"
-msgstr ""
+msgstr "美肌 美しく ポートレート 肌 レタッチ 顔 なめらか シミ 自撮り beauty beautify portrait skin retouch face smooth blemish selfie"
 
 #: src/ui/shell.rs:458
 msgctxt "search words"
 msgid "reshape slim face jaw chin eyes nose mouth liquify thinner"
-msgstr ""
+msgstr "顔の整形 小顔 細く 顔 あご 目 鼻 口 ゆがみ reshape slim face jaw chin eyes nose mouth liquify thinner"
 
 #: src/ui/shell.rs:462
 msgctxt "search words"
@@ -6161,7 +6161,7 @@ msgstr "傷 キズ スキャン プリント スライド ネガ 線 修復"
 #: src/ui/shell.rs:477
 msgctxt "search words"
 msgid "old photo vintage sepia tint duotone one color"
-msgstr ""
+msgstr "古い写真 ビンテージ セピア 色調 デュオトーン 単色 old photo vintage sepia tint duotone one color"
 
 #: src/ui/shell.rs:481
 msgctxt "search words"
@@ -6286,42 +6286,42 @@ msgstr "切り抜き くり抜き 穴 内側 影 へこみ 凹み"
 #: src/ui/shell.rs:550
 msgctxt "search words"
 msgid "crystal cells polygons pixelate"
-msgstr ""
+msgstr "クリスタル セル 多角形 ポリゴン ピクセル化 crystal cells polygons pixelate"
 
 #: src/ui/shell.rs:551
 msgctxt "search words"
 msgid "dunes sand desert sahara dune ripples beach"
-msgstr ""
+msgstr "砂丘 砂 砂漠 サハラ 風紋 波紋 ビーチ dunes sand desert sahara dune ripples beach"
 
 #: src/ui/shell.rs:555
 msgctxt "search words"
 msgid "landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
-msgstr ""
+msgstr "風景 景色 地平線 丘 尾根 夕焼け 夜空 星 天の川 雲 湖 壁紙 landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
 
 #: src/ui/shell.rs:559
 msgctxt "search words"
 msgid "forest trees woods canopy aerial autumn fall winter"
-msgstr ""
+msgstr "森 木 林 樹冠 上空 空撮 秋 冬 forest trees woods canopy aerial autumn fall winter"
 
 #: src/ui/shell.rs:563
 msgctxt "search words"
 msgid "grass lawn meadow turf field flowers straw hay"
-msgstr ""
+msgstr "草 芝生 草原 牧草地 野原 花 わら 干し草 grass lawn meadow turf field flowers straw hay"
 
 #: src/ui/shell.rs:567
 msgctxt "search words"
 msgid "water sea ocean waves ripples pond lake pool caustics swimming"
-msgstr ""
+msgstr "水 海 大洋 波 波紋 池 湖 プール 水底の光 水泳 water sea ocean waves ripples pond lake pool caustics swimming"
 
 #: src/ui/shell.rs:571
 msgctxt "search words"
 msgid "mountains terrain relief map landscape peaks snow islands aerial"
-msgstr ""
+msgstr "山 山々 地形 起伏 地図 風景 山頂 雪 島 空撮 mountains terrain relief map landscape peaks snow islands aerial"
 
 #: src/ui/shell.rs:575
 msgctxt "search words"
 msgid "stained glass window church leaded lead mosaic panes"
-msgstr ""
+msgstr "ステンドグラス 窓 教会 鉛 モザイク ガラス stained glass window church leaded lead mosaic panes"
 
 #: src/ui/shell.rs:580
 msgctxt "search words"
@@ -6371,12 +6371,12 @@ msgstr "消す 削除 取り除く オブジェクト 消しゴム"
 #: src/ui/shell.rs:599
 msgctxt "search words"
 msgid "document page paper unwarp dewarp straighten curved photo of a page receipt book"
-msgstr ""
+msgstr "ドキュメント ページ 紙 歪み補正 平らにする 曲がり 傾き補正 ページの写真 レシート 本 document page paper unwarp dewarp straighten curved photo of a page receipt book"
 
 #: src/ui/shell.rs:603
 msgctxt "search words"
 msgid "erase delete caption watermark date stamp subtitle words letters sign ocr"
-msgstr ""
+msgstr "消す 削除 キャプション 透かし 日付 字幕 文字 看板 OCR erase delete caption watermark date stamp subtitle words letters sign ocr"
 
 #: src/ui/shell.rs:608
 msgctxt "search words"
@@ -6575,11 +6575,11 @@ msgstr "先にパターン画像を選んでください。"
 
 #: src/ui/shell.rs:1887
 msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr ""
+msgstr "ライブプレビューはありません。モデルを使って画像のサイズや形を変えるためです。適用を押してください。処理中はステータスバーにスピナーが表示されます。"
 
 #: src/ui/shell.rs:1901
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
-msgstr ""
+msgstr "プレビューには、表示の中央付近にある画像の正方形の範囲が、等倍で表示されます。別の場所を確認するにはパンしてください。適用すると画像全体に反映されます。"
 
 #: src/ui/shell.rs:1912
 msgid "Load .acv…"
@@ -6691,71 +6691,71 @@ msgstr "先に範囲を選択してください。"
 
 #: src/ui/shell.rs:2922
 msgid "Open a picture first."
-msgstr ""
+msgstr "先に画像を開いてください。"
 
 #: src/ui/teaser.rs:43
 msgid "Object selection tool"
-msgstr ""
+msgstr "オブジェクト選択ツール"
 
 #: src/ui/teaser.rs:44
 msgid "Click or draw around what you want and get its outline."
-msgstr ""
+msgstr "クリックするか、対象の周りを囲むと、その輪郭が得られます。"
 
 #: src/ui/teaser.rs:48
 msgid "Layer › Remove background"
-msgstr ""
+msgstr "レイヤー › 背景を削除"
 
 #: src/ui/teaser.rs:49
 msgid "Cuts out the main subject onto a transparent layer."
-msgstr ""
+msgstr "主な被写体を切り抜いて、透明なレイヤーにします。"
 
 #: src/ui/teaser.rs:53
 msgid "Select › By words"
-msgstr ""
+msgstr "選択範囲 › 言葉で"
 
 #: src/ui/teaser.rs:54
 msgid "Type what to select (\"the dog\", \"the blue car\") and get its outline."
-msgstr ""
+msgstr "選択するものを入力する (\"犬\"、\"青い車\") と、その輪郭が得られます。"
 
 #: src/ui/teaser.rs:58
 msgid "Select › Person, and All text"
-msgstr ""
+msgstr "選択範囲 › 人物、およびすべての文字"
 
 #: src/ui/teaser.rs:59
 msgid "Selects a person, their hair, skin or clothes, or every piece of text in the picture."
-msgstr ""
+msgstr "人物とその髪、肌、服、または画像内のすべての文字を選択します。"
 
 #: src/ui/teaser.rs:63
 msgid "File › Batch convert"
-msgstr ""
+msgstr "ファイル › 一括変換"
 
 #: src/ui/teaser.rs:64
 msgid "Converts or resizes a whole folder of pictures in one go."
-msgstr ""
+msgstr "フォルダー内のすべての画像を一度に変換またはサイズ変更します。"
 
 #: src/ui/teaser.rs:81 src/ui/teaser.rs:87
 msgid "Only in the desktop app"
-msgstr ""
+msgstr "デスクトップアプリ専用"
 
 #: src/ui/teaser.rs:90
 msgid "The browser has the whole editor. The desktop app adds what needs your computer's own power, and your pictures never leave it:"
-msgstr ""
+msgstr "ブラウザーでもエディターの機能はすべて使えます。デスクトップアプリでは、お使いのコンピューター自身の処理能力が必要な機能が加わり、画像がコンピューターの外に出ることはありません:"
 
 #: src/ui/teaser.rs:95
 msgid "AI that runs on your computer: no upload, no account, no per-picture cost."
-msgstr ""
+msgstr "お使いのコンピューターで動作する AI: アップロード不要、アカウント不要、画像ごとの費用もかかりません。"
 
 #: src/ui/teaser.rs:96
 msgid "Much faster: the heavy effects run 5 to 25 times faster than in the browser."
-msgstr ""
+msgstr "大幅に高速: 負荷の高いエフェクトがブラウザーより 5 〜 25 倍速く動作します。"
 
 #: src/ui/teaser.rs:97
 msgid "Larger pictures: no browser memory limit."
-msgstr ""
+msgstr "より大きな画像: ブラウザーのメモリー制限がありません。"
 
 #: src/ui/teaser.rs:127
 msgid "Get the desktop app"
-msgstr ""
+msgstr "デスクトップアプリを入手"
 
 #: src/ui/text_ui.rs:11
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
@@ -6835,7 +6835,7 @@ msgstr "ブラシ"
 
 #: src/ui/tools.rs:65
 msgid "Clone stamp"
-msgstr ""
+msgstr "コピースタンプ"
 
 #: src/ui/tools.rs:66
 msgid "Eyedropper"
@@ -7064,7 +7064,7 @@ msgstr "ディテール"
 #: src/engine/catalog.rs:308
 msgctxt "parameter help"
 msgid "How small a shape and how small a step of color is kept"
-msgstr ""
+msgstr "どれくらい小さな図形や色の段差まで残すか"
 
 #: src/engine/catalog.rs:315 src/engine/fx.rs:849
 msgctxt "parameter"
@@ -7074,7 +7074,7 @@ msgstr "なめらかさ"
 #: src/engine/catalog.rs:315
 msgctxt "parameter help"
 msgid "How round the outlines are (0 keeps every corner)"
-msgstr ""
+msgstr "輪郭の丸さ (0 ですべての角を残します)"
 
 #: src/engine/catalog.rs:330
 msgctxt "parameter"
@@ -7709,12 +7709,12 @@ msgstr "新しい高さ (0 = 幅から決定)"
 #: src/engine/catalog.rs:655
 msgctxt "parameter"
 msgid "Long side"
-msgstr ""
+msgstr "長辺"
 
 #: src/engine/catalog.rs:655
 msgctxt "parameter help"
 msgid "Longest side of the result, pixels"
-msgstr ""
+msgstr "結果の長辺 (ピクセル)"
 
 #: src/engine/catalog.rs:670
 msgctxt "parameter help"
@@ -8526,11 +8526,11 @@ msgstr "ファセットガラス越しに見たようにします。"
 #: src/engine/catalog.rs:301
 msgctxt "operation"
 msgid "Vectorize"
-msgstr ""
+msgstr "ベクター化"
 
 #: src/engine/catalog.rs:301
 msgid "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors."
-msgstr ""
+msgstr "画像を、ベクター画像の作り方と同じように、なめらかな輪郭を持つ単色の図形にトレースして表示します。ディテールが少ないほど、図形は少なく大きくなります。ファイル › 書き出しの “SVG（トレースした図形）” で、ベクターとして保存できます。"
 
 #: src/engine/catalog.rs:324
 msgctxt "operation"
@@ -8661,7 +8661,7 @@ msgstr "画像のサイズを変更します。幅か高さ、またはその両
 #: src/engine/catalog.rs:649
 msgctxt "operation"
 msgid "Scan document"
-msgstr ""
+msgstr "ドキュメントのスキャン"
 
 #: src/engine/catalog.rs:663
 msgctxt "operation"
@@ -9962,7 +9962,7 @@ msgstr "ひび割れの明るさ"
 #: src/engine/fx.rs:978
 msgctxt "parameter help"
 msgid "How large the ranges are"
-msgstr ""
+msgstr "山脈の大きさ"
 
 #: src/engine/fx.rs:979 src/engine/fx.rs:1012 src/engine/develop.rs:541
 msgctxt "parameter"
@@ -9972,52 +9972,52 @@ msgstr "粗さ"
 #: src/engine/fx.rs:979
 msgctxt "parameter help"
 msgid "How broken the ridges are"
-msgstr ""
+msgstr "尾根の崩れ具合"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter"
 msgid "Snow"
-msgstr ""
+msgstr "雪"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter help"
 msgid "How much of the land is under snow (0: none)"
-msgstr ""
+msgstr "陸地のどれだけが雪に覆われるか (0: なし)"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter"
 msgid "Sea"
-msgstr ""
+msgstr "海"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter help"
 msgid "How much of it is under water (0: none)"
-msgstr ""
+msgstr "どれだけが水に覆われるか (0: なし)"
 
 #: src/engine/fx.rs:988
 msgctxt "parameter help"
 msgid "How strong the hill shading is"
-msgstr ""
+msgstr "丘の陰影の強さ"
 
 #: src/engine/fx.rs:989
 msgctxt "parameter help"
 msgid "Colors: natural, desert, or the tints of a printed relief map"
-msgstr ""
+msgstr "色: 自然、砂漠、または印刷された起伏地図の色合い"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Natural"
-msgstr ""
+msgstr "自然"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Desert"
-msgstr ""
+msgstr "砂漠"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Map"
-msgstr ""
+msgstr "地図"
 
 #: src/engine/fx.rs:1005 src/engine/develop.rs:572
 msgctxt "parameter"
@@ -10027,12 +10027,12 @@ msgstr "ルック"
 #: src/engine/fx.rs:1005
 msgctxt "parameter help"
 msgid "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light"
-msgstr ""
+msgstr "波: 開けた水面、波紋: 静かな池の輪、プール: 光を受けるプールの底"
 
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Waves"
-msgstr ""
+msgstr "波"
 
 #: src/engine/fx.rs:1005 src/engine/fx.rs:1427
 msgctxt "choice"
@@ -10042,122 +10042,122 @@ msgstr "さざ波"
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Pool"
-msgstr ""
+msgstr "プール"
 
 #: src/engine/fx.rs:1011
 msgctxt "parameter help"
 msgid "How large the waves are"
-msgstr ""
+msgstr "波の大きさ"
 
 #: src/engine/fx.rs:1012
 msgctxt "parameter help"
 msgid "How rough the water is"
-msgstr ""
+msgstr "水面の荒れ具合"
 
 #: src/engine/fx.rs:1013 src/engine/fx.rs:1041 src/engine/fx.rs:1135
 msgctxt "parameter"
 msgid "Wind"
-msgstr ""
+msgstr "風"
 
 #: src/engine/fx.rs:1013
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees (waves)"
-msgstr ""
+msgstr "風が吹いてくる方向 (度、波)"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter"
 msgid "Sky"
-msgstr ""
+msgstr "空"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter help"
 msgid "How much of the sky it reflects"
-msgstr ""
+msgstr "空をどれだけ映すか"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter"
 msgid "Glints"
-msgstr ""
+msgstr "きらめき"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter help"
 msgid "How much the sun glints on it"
-msgstr ""
+msgstr "太陽がどれだけきらめくか"
 
 #: src/engine/fx.rs:1039
 msgctxt "parameter help"
 msgid "How long the blades are"
-msgstr ""
+msgstr "葉の長さ"
 
 #: src/engine/fx.rs:1040
 msgctxt "parameter help"
 msgid "How thick the grass is"
-msgstr ""
+msgstr "草の密度"
 
 #: src/engine/fx.rs:1041
 msgctxt "parameter help"
 msgid "Where the wind lays the blades, degrees"
-msgstr ""
+msgstr "風が葉をなびかせる方向 (度)"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter"
 msgid "Lean"
-msgstr ""
+msgstr "傾き"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter help"
 msgid "How much the blades lean with it"
-msgstr ""
+msgstr "葉が風にどれだけ傾くか"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter"
 msgid "Dryness"
-msgstr ""
+msgstr "乾燥"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter help"
 msgid "From fresh green (0) to dry straw (100)"
-msgstr ""
+msgstr "みずみずしい緑 (0) から乾いたわら (100) まで"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter"
 msgid "Flowers"
-msgstr ""
+msgstr "花"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter help"
 msgid "How many flowers grow among it (0: a lawn)"
-msgstr ""
+msgstr "草の間に咲く花の量 (0: 芝生)"
 
 #: src/engine/fx.rs:1073
 msgctxt "parameter help"
 msgid "How large the crowns are"
-msgstr ""
+msgstr "樹冠の大きさ"
 
 #: src/engine/fx.rs:1074
 msgctxt "parameter help"
 msgid "How closed the canopy is"
-msgstr ""
+msgstr "樹冠の閉じ具合"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter"
 msgid "Conifers"
-msgstr ""
+msgstr "針葉樹"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter help"
 msgid "The share of conifers, %"
-msgstr ""
+msgstr "針葉樹の割合 (%)"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter"
 msgid "Season"
-msgstr ""
+msgstr "季節"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter help"
 msgid "summer: green; autumn: turning colors; winter: bare trees and snow"
-msgstr ""
+msgstr "夏: 緑、秋: 色づく木々、冬: 葉のない木と雪"
 
 #: src/engine/fx.rs:1076 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10172,17 +10172,17 @@ msgstr "秋"
 #: src/engine/fx.rs:1092
 msgctxt "parameter"
 msgid "Time"
-msgstr ""
+msgstr "時間帯"
 
 #: src/engine/fx.rs:1092
 msgctxt "parameter help"
 msgid "Time of day"
-msgstr ""
+msgstr "時間帯"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Day"
-msgstr ""
+msgstr "昼"
 
 #: src/engine/fx.rs:1092 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10192,132 +10192,132 @@ msgstr "サンセット"
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Dusk"
-msgstr ""
+msgstr "夕暮れ"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Night"
-msgstr ""
+msgstr "夜"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter"
 msgid "Ridges"
-msgstr ""
+msgstr "尾根"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter help"
 msgid "How many ridges"
-msgstr ""
+msgstr "尾根の数"
 
 #: src/engine/fx.rs:1099
 msgctxt "parameter help"
 msgid "How tall the mountains are"
-msgstr ""
+msgstr "山の高さ"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter"
 msgid "Ruggedness"
-msgstr ""
+msgstr "険しさ"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter help"
 msgid "How jagged their ridges are"
-msgstr ""
+msgstr "尾根のぎざぎざ具合"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter"
 msgid "Trees"
-msgstr ""
+msgstr "木"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter help"
 msgid "How much pine forest grows on the near ridges"
-msgstr ""
+msgstr "手前の尾根に生える松林の量"
 
 #: src/engine/fx.rs:1108
 msgctxt "parameter help"
 msgid "How much mist lies between them"
-msgstr ""
+msgstr "尾根の間にかかる霧の量"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter"
 msgid "Clouds"
-msgstr ""
+msgstr "雲"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter help"
 msgid "How much of the sky is clouded"
-msgstr ""
+msgstr "空が雲に覆われる量"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter"
 msgid "Stars"
-msgstr ""
+msgstr "星"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter help"
 msgid "How starry the night is, with the Milky Way"
-msgstr ""
+msgstr "天の川を含め、夜空にどれだけ星があるか"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter"
 msgid "Lake"
-msgstr ""
+msgstr "湖"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter help"
 msgid "How much of the bottom is a lake mirroring it (0: none)"
-msgstr ""
+msgstr "下側のどれだけが全体を映す湖か (0: なし)"
 
 #: src/engine/fx.rs:1134
 msgctxt "parameter help"
 msgid "How far apart the dunes are"
-msgstr ""
+msgstr "砂丘の間隔"
 
 #: src/engine/fx.rs:1135
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees"
-msgstr ""
+msgstr "風が吹いてくる方向 (度)"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter"
 msgid "Wander"
-msgstr ""
+msgstr "蛇行"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter help"
 msgid "How much the crests bend and break"
-msgstr ""
+msgstr "稜線の曲がり方と崩れ方"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter"
 msgid "Ripples"
-msgstr ""
+msgstr "風紋"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter help"
 msgid "How strong the small wind ripples are"
-msgstr ""
+msgstr "小さな風紋の強さ"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter"
 msgid "Sand"
-msgstr ""
+msgstr "砂"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter help"
 msgid "The sand's color"
-msgstr ""
+msgstr "砂の色"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Golden"
-msgstr ""
+msgstr "黄金色"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Pale"
-msgstr ""
+msgstr "淡い色"
 
 #: src/engine/fx.rs:1181
 msgctxt "parameter help"
@@ -10397,92 +10397,92 @@ msgstr "ストロークを描く暗さのしきい値"
 #: src/engine/fx.rs:1307
 msgctxt "parameter help"
 msgid "How coarse the drawing is: line width and detail"
-msgstr ""
+msgstr "描き方の粗さ: 線の太さとディテール"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter"
 msgid "Lines"
-msgstr ""
+msgstr "線"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter help"
 msgid "How many lines: more takes in fainter edges"
-msgstr ""
+msgstr "線の数: 多いほどかすかなエッジも拾います"
 
 #: src/engine/fx.rs:1321
 msgctxt "parameter help"
 msgid "Pencil color: 0 graphite gray, 100 the picture's own colors"
-msgstr ""
+msgstr "鉛筆の色: 0 は黒鉛のグレー、100 は画像そのものの色"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter"
 msgid "Wash"
-msgstr ""
+msgstr "淡彩"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter help"
 msgid "How much of the picture's colors tint the paper"
-msgstr ""
+msgstr "画像の色がどれだけ紙に色を付けるか"
 
 #: src/engine/fx.rs:1335
 msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
-msgstr ""
+msgstr "暗い部分の鉛筆の斜線"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter"
 msgid "Wobble"
-msgstr ""
+msgstr "ゆらぎ"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter help"
 msgid "How much the hand wavers"
-msgstr ""
+msgstr "手がどれだけ震えるか"
 
 #: src/engine/fx.rs:1346
 msgctxt "parameter help"
 msgid "The pieces' size, pixels"
-msgstr ""
+msgstr "ピースの大きさ (ピクセル)"
 
 #: src/engine/fx.rs:1347
 msgctxt "parameter help"
 msgid "Finer pieces and thinner lead where the picture has small details"
-msgstr ""
+msgstr "画像に細かい部分があるところでは、ピースが細かく、鉛が細くなります"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter"
 msgid "Lead"
-msgstr ""
+msgstr "鉛線"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter help"
 msgid "How thick the lead lines are (0: none)"
-msgstr ""
+msgstr "鉛線の太さ (0: なし)"
 
 #: src/engine/fx.rs:1355
 msgctxt "parameter help"
 msgid "How bold the colors are"
-msgstr ""
+msgstr "色の濃さ"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter"
 msgid "Light"
-msgstr ""
+msgstr "ライト"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter help"
 msgid "Light shining through the middle of each piece"
-msgstr ""
+msgstr "各ピースの中央を透かして差す光"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter"
 msgid "Texture"
-msgstr ""
+msgstr "テクスチャ"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter help"
 msgid "How streaked the glass is"
-msgstr ""
+msgstr "ガラスの筋の入り具合"
 
 #: src/engine/fx.rs:1372 src/engine/fx.rs:1379
 msgctxt "parameter help"
@@ -11016,32 +11016,32 @@ msgstr "ストロークの色の許容値 (階調)"
 #: src/engine/fx.rs:1985
 msgctxt "parameter help"
 msgid "How far apart the lines are"
-msgstr ""
+msgstr "線の間隔"
 
 #: src/engine/fx.rs:1986
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
-msgstr ""
+msgstr "線の向き (度)"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter"
 msgid "Bend"
-msgstr ""
+msgstr "曲がり"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
-msgstr ""
+msgstr "画像の形に沿って線がどれだけ曲がるか"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter"
 msgid "Hatching"
-msgstr ""
+msgstr "ハッチング"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
-msgstr ""
+msgstr "暗い部分のクロスハッチング"
 
 #: src/engine/fx.rs:1995
 msgctxt "parameter"
@@ -11051,7 +11051,7 @@ msgstr "明度"
 #: src/engine/fx.rs:1995
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
-msgstr ""
+msgstr "彫る前に画像を明るくします"
 
 #: src/engine/fx.rs:2002 src/engine/fx.rs:1281 src/engine/develop.rs:217
 msgctxt "parameter"
@@ -11061,12 +11061,12 @@ msgstr "インク"
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
-msgstr ""
+msgstr "黒、セピア、紙幣の緑、またはセキュリティブルー"
 
 #: src/engine/fx.rs:2002
 msgctxt "choice"
 msgid "Black"
-msgstr ""
+msgstr "黒"
 
 #: src/engine/fx.rs:2002 src/engine/develop.rs:572
 msgctxt "choice"
@@ -11211,7 +11211,7 @@ msgstr "凹凸を入れ替えます"
 #: src/engine/fx.rs:1020
 msgctxt "parameter help"
 msgid "The water's color where it is deep"
-msgstr ""
+msgstr "水が深い部分の色"
 
 #: src/engine/fx.rs:1160
 msgctxt "parameter help"
@@ -11788,56 +11788,56 @@ msgstr "Photoshop の「クラクリュール」のように、古い絵の具�
 #: src/engine/fx.rs:972
 msgctxt "operation"
 msgid "Mountains"
-msgstr ""
+msgstr "山"
 
 #: src/engine/fx.rs:972
 msgid "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set."
-msgstr ""
+msgstr "真上から見た山を、陰影付きの起伏地図として塗りつぶします。山脈と谷が左上から照らされ、谷は緑、斜面は茶色、急な所は灰色の岩、山頂は雪、海を設定すると最も低い土地は水になります。"
 
 #: src/engine/fx.rs:999
 msgctxt "operation"
 msgid "Water"
-msgstr ""
+msgstr "水"
 
 #: src/engine/fx.rs:999
 msgid "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight."
-msgstr ""
+msgstr "真上から見た水面で塗りつぶします。風にうねる波と太陽のきらめき、静かな池に落ちた雫から広がる輪、または明るく波打つ日差しの線が揺れるプールの底です。"
 
 #: src/engine/fx.rs:1033
 msgctxt "operation"
 msgid "Grass"
-msgstr ""
+msgstr "草"
 
 #: src/engine/fx.rs:1033
 msgid "Fills with grass seen from above: thousands of blades laid by the wind, each darker at its base and lighter at its tip, over the shadowed ground between them; fresh green to dry straw, with meadow flowers if asked."
-msgstr ""
+msgstr "真上から見た草で塗りつぶします。風になびく何千もの葉が、根元は暗く先は明るく、間にある影の落ちた地面の上に広がります。みずみずしい緑から乾いたわらまで選べ、指定すれば野の花も咲きます。"
 
 #: src/engine/fx.rs:1067
 msgctxt "operation"
 msgid "Forest"
-msgstr ""
+msgstr "森"
 
 #: src/engine/fx.rs:1067
 msgid "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter."
-msgstr ""
+msgstr "真上から見た森で塗りつぶします。大きさのさまざまな樹冠が左上から照らされ、広葉樹は葉の茂みに、針葉樹は頂から枝が放射状に広がります。高い木は低い木の上に重なって影を落とします。夏、秋、冬から選べます。"
 
 #: src/engine/fx.rs:1086
 msgctxt "operation"
 msgid "Landscape"
-msgstr ""
+msgstr "風景"
 
 #: src/engine/fx.rs:1086
 msgid "Fills with a landscape seen from the side: ridges one behind another, paler the farther they are, mist in the valleys and pines on the near ones, under a sky at day, sunset, dusk or night, with clouds, and at night stars and the Milky Way; a lake below can mirror it all."
-msgstr ""
+msgstr "横から見た風景で塗りつぶします。尾根が何重にも重なり、遠いほど淡く、谷には霧、手前には松が立ちます。空は昼、夕焼け、夕暮れ、夜から選べ、雲があり、夜は星と天の川も現れます。下側の湖が全体を映すこともできます。"
 
 #: src/engine/fx.rs:1128
 msgctxt "operation"
 msgid "Sand dunes"
-msgstr ""
+msgstr "砂丘"
 
 #: src/engine/fx.rs:1128
 msgid "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand."
-msgstr ""
+msgstr "真上から見た砂丘で塗りつぶします。風と直角に、ゆるやかな長い斜面が鋭い稜線へと続き、その向こうに陰になった急な面があります。斜面には小さな風紋が付き、低い太陽に照らされます。砂は黄金色、淡い色、赤から選べます。"
 
 #: src/engine/fx.rs:1215
 msgctxt "operation"
@@ -11882,16 +11882,16 @@ msgstr "手描き風"
 
 #: src/engine/fx.rs:1301
 msgid "Draws the picture by hand in colored pencil: its edges as wavering lines in the colors of what they bound, light hatching in the dark parts, on a paper tinted with the picture's colors."
-msgstr ""
+msgstr "画像を色鉛筆で手描きしたようにします。エッジは、境界の色に染まった揺れる線になり、暗い部分には軽いハッチングが入ります。紙は画像の色で色付けされます。"
 
 #: src/engine/fx.rs:1340
 msgctxt "operation"
 msgid "Vitrage"
-msgstr ""
+msgstr "ステンドグラス"
 
 #: src/engine/fx.rs:1340
 msgid "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines."
-msgstr ""
+msgstr "画像をステンドグラスの窓にします。画像の色のガラス片が、より鮮やかになり、裏から光を受けて筋が入り、暗い鉛線で留められます。"
 
 #: src/engine/fx.rs:1367
 msgctxt "operation"
@@ -12125,7 +12125,7 @@ msgstr "エングレーブ"
 
 #: src/engine/fx.rs:1979
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
-msgstr ""
+msgstr "画像を、紙幣や古い本の挿絵のような線彫りにします。画像の形に沿って曲がる平行線が、暗い所では太く、明るい所では消えるまで細くなり、最も深い影では二つ目の線の組が交差します。紙にインクで刷ったようになります。"
 
 #: src/engine/fx.rs:2010
 msgctxt "operation"
@@ -12198,7 +12198,7 @@ msgstr "選択した領域を、その中心を軸にその場で回転します
 #: src/engine/fx.rs:1547
 msgctxt "operation"
 msgid "Monochrome"
-msgstr ""
+msgstr "モノクロ"
 
 #: src/engine/fx.rs:1547
 msgid "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia)."
@@ -12438,127 +12438,127 @@ msgstr "エッジ保護、%"
 #: src/engine/develop.rs:205
 msgctxt "parameter"
 msgid "Vividness"
-msgstr ""
+msgstr "鮮やかさ"
 
 #: src/engine/develop.rs:205
 msgctxt "parameter help"
 msgid "Vividness, %"
-msgstr ""
+msgstr "鮮やかさ (%)"
 
 #: src/engine/develop.rs:216
 msgctxt "parameter help"
 msgid "The kind of lines"
-msgstr ""
+msgstr "線の種類"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Fine"
-msgstr ""
+msgstr "細"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Bold"
-msgstr ""
+msgstr "太"
 
 #: src/engine/develop.rs:217
 msgctxt "parameter help"
 msgid "The color of the lines"
-msgstr ""
+msgstr "線の色"
 
 #: src/engine/develop.rs:218
 msgctxt "parameter help"
 msgid "The color of the paper"
-msgstr ""
+msgstr "紙の色"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter"
 msgid "Smooth skin"
-msgstr ""
+msgstr "肌をなめらかに"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter help"
 msgid "How much the skin is smoothed and its blemishes taken out, %"
-msgstr ""
+msgstr "肌をどれだけなめらかにし、シミを取り除くか (%)"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter"
 msgid "Even tone"
-msgstr ""
+msgstr "肌のトーンを整える"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter help"
 msgid "How much blotches of redness and shadow are evened out, %"
-msgstr ""
+msgstr "赤みや影のむらをどれだけ均すか (%)"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter"
 msgid "Brighten eyes"
-msgstr ""
+msgstr "目を明るく"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter help"
 msgid "How much the whites of the eyes are brightened, %"
-msgstr ""
+msgstr "白目をどれだけ明るくするか (%)"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter"
 msgid "Whiten teeth"
-msgstr ""
+msgstr "歯を白く"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter help"
 msgid "How much the teeth are whitened, %"
-msgstr ""
+msgstr "歯をどれだけ白くするか (%)"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter"
 msgid "Face width"
-msgstr ""
+msgstr "顔の幅"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider face"
-msgstr ""
+msgstr "顔を細く (0 未満) または広く"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter"
 msgid "Chin"
-msgstr ""
+msgstr "あご"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter help"
 msgid "Shorter (less than 0) or longer chin"
-msgstr ""
+msgstr "あごを短く (0 未満) または長く"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter"
 msgid "Eye size"
-msgstr ""
+msgstr "目の大きさ"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter help"
 msgid "Smaller (less than 0) or larger eyes"
-msgstr ""
+msgstr "目を小さく (0 未満) または大きく"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter"
 msgid "Nose width"
-msgstr ""
+msgstr "鼻の幅"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider nose"
-msgstr ""
+msgstr "鼻を細く (0 未満) または広く"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter"
 msgid "Mouth width"
-msgstr ""
+msgstr "口の幅"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider mouth"
-msgstr ""
+msgstr "口を細く (0 未満) または広く"
 
 #: src/engine/develop.rs:304
 msgctxt "parameter"
@@ -12963,12 +12963,12 @@ msgstr "高速"
 #: src/engine/develop.rs:426
 msgctxt "parameter help"
 msgid "Grow the text's area by this many pixels"
-msgstr ""
+msgstr "文字の範囲をこのピクセル数だけ広げます"
 
 #: src/engine/develop.rs:433
 msgctxt "parameter help"
 msgid "best: LaMa, for large areas and texture; fast: MI-GAN, a smaller download"
-msgstr ""
+msgstr "best: LaMa（広い範囲とテクスチャ向き）、fast: MI-GAN（ダウンロードが小さい）"
 
 #: src/engine/develop.rs:457
 msgctxt "parameter"
@@ -13922,47 +13922,47 @@ msgstr "このコンピューター上のモデルで、高ISO感度の写真や
 #: src/engine/develop.rs:188
 msgctxt "operation"
 msgid "Remove JPEG artifacts (AI)"
-msgstr ""
+msgstr "JPEG ノイズ除去 (AI)"
 
 #: src/engine/develop.rs:188
 msgid "Removes the blocks, mosquito ringing and banding of a compressed JPEG with an on-device model that reads how damaged the picture is from its pixels. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (several seconds per megapixel); a selection is processed alone. It can smooth fine texture, so look at the result at full size."
-msgstr ""
+msgstr "圧縮された JPEG のブロック、モスキートノイズ、バンディングを、画素から画像の劣化具合を読み取るオンデバイスモデルで除去します。強さ: きれいにした画像で元の画像をどれだけ置き換えるか。0 では何もしません。大きな画像では遅くなります（1 メガピクセルあたり数秒）。選択範囲がある場合は、その部分だけを処理します。細かいテクスチャがなめらかになることがあるので、結果は等倍で確認してください。"
 
 #: src/engine/develop.rs:197
 msgctxt "operation"
 msgid "Colorize (AI)"
-msgstr ""
+msgstr "カラー化 (AI)"
 
 #: src/engine/develop.rs:197
 msgid "Puts natural color into a black-and-white photo with an on-device model that knows what skin, sky, grass and the like look like; the photo's lightness, and so its detail, stays its own. Strength: how much of the model's color replaces the photo's own (on a color photo, less keeps more of its colors); Vividness: how saturated the model's colors are. A selection is colored alone."
-msgstr ""
+msgstr "肌、空、草などがどんな色かを知っているオンデバイスモデルで、白黒写真に自然な色を付けます。写真の明るさ、つまりディテールはそのまま残ります。強さ: モデルの色で写真本来の色をどれだけ置き換えるか（カラー写真では、小さいほど元の色が残ります）。鮮やかさ: モデルの色の彩度。選択範囲がある場合は、その部分だけに色を付けます。"
 
 #: src/engine/develop.rs:209
 msgctxt "operation"
 msgid "Line drawing (AI)"
-msgstr ""
+msgstr "線画 (AI)"
 
 #: src/engine/develop.rs:209
 msgid "Draws the picture as a pen drawing with an on-device model. Style: fine (thin, many lines) or bold (few, heavy contours); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone."
-msgstr ""
+msgstr "オンデバイスモデルで、画像をペン画にします。スタイル: 細（細い線を多く）または太（少数の力強い輪郭）。インクと紙: 線の色と紙の色。強さ: 描いた絵で画像をどれだけ置き換えるか（100 では絵だけになります）。選択範囲がある場合は、その部分だけを描きます。"
 
 #: src/engine/develop.rs:223
 msgctxt "operation"
 msgid "Beauty"
-msgstr ""
+msgstr "美肌"
 
 #: src/engine/develop.rs:223
 msgid "Retouches each face in a portrait, found by an on-device model: smooths the skin (blemishes out, its texture kept), evens its tone, brightens the eyes and whitens the teeth, each only in its part of the face. Strength scales all four; 0 changes nothing. Faces narrower than 40 pixels are left alone."
-msgstr ""
+msgstr "ポートレートの各顔をオンデバイスモデルで検出してレタッチします。肌をなめらかにし（シミを消し、質感は残します）、トーンを整え、目を明るくし、歯を白くします。いずれも顔のそれぞれの部分だけに適用されます。強さは 4 つすべてに効き、0 では何も変わりません。幅が 40 ピクセル未満の顔は処理されません。"
 
 #: src/engine/develop.rs:261
 msgctxt "operation"
 msgid "Reshape face"
-msgstr ""
+msgstr "顔の整形"
 
 #: src/engine/develop.rs:261
 msgid "Moves each face's features a little, found by an on-device model: a narrower or wider face, a longer or shorter chin, larger or smaller eyes, a narrower or wider nose and mouth. The picture is warped smoothly around each feature; the background stays. All at 0 changes nothing."
-msgstr ""
+msgstr "オンデバイスモデルで検出した各顔のパーツを少し動かします。顔を細く・広く、あごを長く・短く、目を大きく・小さく、鼻と口を細く・広くできます。画像は各パーツの周りでなめらかにゆがみ、背景は変わりません。すべて 0 では何も変わりません。"
 
 #: src/engine/develop.rs:358
 msgctxt "operation"
@@ -13982,7 +13982,7 @@ msgstr "オブジェクトの削除"
 #: src/engine/develop.rs:419
 msgctxt "operation"
 msgid "Remove text"
-msgstr ""
+msgstr "テキストの削除"
 
 #: src/engine/develop.rs:441
 msgctxt "operation"

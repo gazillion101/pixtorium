@@ -25,6 +25,12 @@ gazillion101/pixtorium.
 - Keep the build clean: `cargo fmt`, `cargo clippy --all-targets -- -D
   warnings -A clippy::needless_range_loop`, and the web build
   `cargo build --target wasm32-unknown-unknown --lib`.
+- Full translation is mandatory before a release: every message in
+  `locales/*.po` has a translation in all eight languages, and the site's
+  `site/i18n/*.json` are complete. New or changed `tr()` text is translated
+  in the same change that adds it, not left for later. `scripts/release.sh`
+  refuses to run while `scripts/check_translated.py` finds a gap. Report the
+  translation state to the owner before cutting a release.
 - No subscriptions in the business model; pay once, prepaid credits only for
   cloud costs.
 

@@ -79,15 +79,15 @@ msgstr "وسط"
 
 #: src/ai/document.rs:28
 msgid "The picture is too small to be a page: it needs at least {n} pixels on both sides."
-msgstr ""
+msgstr "الصورة أصغر من أن تكون صفحة: تحتاج إلى {n} بكسل على الأقل في كلا الضلعين."
 
 #: src/ai/florence.rs:396
 msgid "Say what to select."
-msgstr ""
+msgstr "اكتب ما تريد تحديده."
 
 #: src/ai/florence.rs:401
 msgid "Nothing found for “{words}”."
-msgstr ""
+msgstr "لم يُعثر على شيء لـ “{words}”."
 
 #: src/ai/mod.rs:29
 msgid "Selects the subject of a photo and removes backgrounds."
@@ -115,7 +115,7 @@ msgstr "يكبّر الصور بتفاصيل حادة وطبيعية."
 
 #: src/ai/mod.rs:137
 msgid "Enlarges pictures 2 times with sharp, natural detail."
-msgstr ""
+msgstr "يكبّر الصور مرتين بتفاصيل حادة وطبيعية."
 
 #: src/ai/mod.rs:150
 msgid "Removes the noise of high-ISO and night photos."
@@ -123,35 +123,35 @@ msgstr "يزيل الضوضاء من الصور ذات حساسية ISO العا
 
 #: src/ai/mod.rs:167
 msgid "Finds faces and their features, for Beauty and Reshape face."
-msgstr ""
+msgstr "يجد الوجوه وملامحها، من أجل التجميل وإعادة تشكيل الوجه."
 
 #: src/ai/mod.rs:192
 msgid "Finds what your words name in a picture and describes the picture."
-msgstr ""
+msgstr "يجد ما تسميه كلماتك في الصورة ويصف الصورة."
 
 #: src/ai/mod.rs:227
 msgid "Selects hair, skin, clothes and accessories."
-msgstr ""
+msgstr "يحدد الشعر والبشرة والملابس والإكسسوارات."
 
 #: src/ai/mod.rs:243
 msgid "Puts natural color into black-and-white photos."
-msgstr ""
+msgstr "يضفي لونا طبيعيا على الصور بالأبيض والأسود."
 
 #: src/ai/mod.rs:267
 msgid "Draws a picture as a pen drawing, in a fine or a bold style."
-msgstr ""
+msgstr "يرسم الصورة كرسم بالقلم، بنمط رفيع أو عريض."
 
 #: src/ai/mod.rs:291
 msgid "Removes the blocks and ringing of a compressed JPEG."
-msgstr ""
+msgstr "يزيل الكتل والهالات من صورة JPEG مضغوطة."
 
 #: src/ai/mod.rs:306
 msgid "Finds and reads the text in a picture."
-msgstr ""
+msgstr "يجد النص في الصورة ويقرؤه."
 
 #: src/ai/mod.rs:329
 msgid "Flattens a photographed page: its curves and perspective undone."
-msgstr ""
+msgstr "يسوّي صفحة مصورة: تُزال انحناءاتها ومنظورها."
 
 #: src/ai/mod.rs:378
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
@@ -167,43 +167,43 @@ msgstr "انقر على الكائن"
 
 #: src/ai/mod.rs:670
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
-msgstr ""
+msgstr "الحجم {w} x {h} أكبر من أن يُكبَّر {n} مرات؛ اقتصّ الصورة أو صغّرها أولا"
 
 #: src/ai/ocr.rs:328
 msgid "No text found."
-msgstr ""
+msgstr "لم يُعثر على نص."
 
 #: src/ai/parts.rs:56 src/ui/mod.rs:6178
 msgid "Person"
-msgstr ""
+msgstr "شخص"
 
 #: src/ai/parts.rs:57
 msgid "Hair"
-msgstr ""
+msgstr "الشعر"
 
 #: src/ai/parts.rs:58
 msgid "Skin"
-msgstr ""
+msgstr "البشرة"
 
 #: src/ai/parts.rs:59
 msgid "Face skin"
-msgstr ""
+msgstr "بشرة الوجه"
 
 #: src/ai/parts.rs:60
 msgid "Body skin"
-msgstr ""
+msgstr "بشرة الجسم"
 
 #: src/ai/parts.rs:61
 msgid "Clothes"
-msgstr ""
+msgstr "الملابس"
 
 #: src/ai/parts.rs:62
 msgid "Accessories"
-msgstr ""
+msgstr "الإكسسوارات"
 
 #: src/ai/parts.rs:148
 msgid "No {part} found."
-msgstr ""
+msgstr "لم يُعثر على {part}."
 
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
@@ -211,11 +211,11 @@ msgstr "لا يعرض المزود أي نماذج لهذا المفتاح."
 
 #: src/assistant/eyes.rs:69
 msgid "This model does not take pictures: the finding models describe them to it."
-msgstr ""
+msgstr "هذا النموذج لا يقبل الصور: تصفها له نماذج البحث."
 
 #: src/assistant/eyes.rs:73
 msgid "This model does not take pictures, so it works without seeing them."
-msgstr ""
+msgstr "هذا النموذج لا يقبل الصور، لذا يعمل دون أن يراها."
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:225
 msgid "Generative fill"
@@ -276,7 +276,7 @@ msgstr "أُلغي التنزيل."
 
 #: src/assistant/local.rs:891
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
-msgstr ""
+msgstr "في هذا الحاسوب {gb} GB من الذاكرة؛ يحتاج {model} إلى نحو 6 GB حرة ليعمل جيدا، لذا سيكون بطيئا هنا."
 
 #: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
@@ -362,11 +362,11 @@ msgstr "جار البحث عن الموضوع"
 
 #: src/assistant/mod.rs:416
 msgid "Finding the {part}"
-msgstr ""
+msgstr "جارٍ البحث عن {part}"
 
 #: src/assistant/mod.rs:422 src/assistant/mod.rs:437
 msgid "Finding {words}"
-msgstr ""
+msgstr "جارٍ البحث عن {words}"
 
 #: src/assistant/mod.rs:429
 msgid "Finding the object"
@@ -729,15 +729,15 @@ msgstr "frame: الحجم {w}x{h} كبير جدا"
 
 #: src/engine/catalog.rs:2821
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "مسح المستند يحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
 
 #: src/engine/catalog.rs:2851
 msgid "No text found in the selection."
-msgstr ""
+msgstr "لم يُعثر على نص في التحديد."
 
 #: src/engine/catalog.rs:2859
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "إزالة النص تحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
 
 #: src/engine/catalog.rs:2879
 msgid "remove object: the selection is empty"
@@ -797,7 +797,7 @@ msgstr "تكبير (ذكاء اصطناعي) يحتاج إلى تطبيق سطح
 
 #: src/engine/develop.rs:971
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "إزالة عيوب JPEG (ذكاء اصطناعي) تحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
 
 #: src/engine/develop.rs:979
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
@@ -805,15 +805,15 @@ msgstr "تتطلب إزالة الضوضاء (ذكاء اصطناعي) تطبي�
 
 #: src/engine/develop.rs:1005
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "التلوين (ذكاء اصطناعي) يحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
 
 #: src/engine/develop.rs:1061
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "رسم الخطوط (ذكاء اصطناعي) يحتاج إلى تطبيق سطح المكتب (يشغّل نموذجا على هذا الحاسوب)."
 
 #: src/engine/develop.rs:1075
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
-msgstr ""
+msgstr "التجميل وإعادة تشكيل الوجه يحتاجان إلى تطبيق سطح المكتب (يشغّلان نموذجا على هذا الحاسوب)."
 
 #: src/engine/develop.rs:1088
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
@@ -991,7 +991,7 @@ msgstr "فتح المجموعة أو إغلاقها"
 
 #: src/engine/layers.rs:2177 src/ui/mod.rs:6056 src/ui/shell.rs:1009
 msgid "32 Bits/Channel"
-msgstr ""
+msgstr "32 بت/قناة"
 
 #: src/engine/layers.rs:2178 src/ui/mod.rs:6052 src/ui/shell.rs:1003
 msgid "16 Bits/Channel"
@@ -1546,7 +1546,7 @@ msgstr "لا يمكن للماكرو أن يشغل نفسه، و\"{name}\" سي�
 #: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3643
 #: src/ui/mod.rs:6080
 msgid "Convert to sRGB"
-msgstr ""
+msgstr "تحويل إلى sRGB"
 
 #: src/engine/mod.rs:469
 msgid "Expand"
@@ -1642,11 +1642,11 @@ msgstr "نوتردام دو باري بعد الغروب (Real Dreaming Reality,
 
 #: src/engine/samples.rs:53
 msgid "Shanghai at night (HDR)"
-msgstr ""
+msgstr "شنغهاي ليلا (HDR)"
 
 #: src/engine/samples.rs:54
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
-msgstr ""
+msgstr "ذا باند ليلا، صورة HDR من تعريضات متدرجة (Poly Haven، CC0)"
 
 #: src/engine/work.rs:159 src/ui/ai_ui.rs:167
 msgid "Unknown error."
@@ -1702,7 +1702,7 @@ msgstr "SVG، كمثلثات"
 
 #: src/formats/mod.rs:81
 msgid "SVG, as traced shapes"
-msgstr ""
+msgstr "SVG، كأشكال مرسومة بالتتبع"
 
 #: src/formats/mod.rs:170
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
@@ -1750,11 +1750,11 @@ msgstr "هذا {kind} رسم متحرك من {frames} إطارا؛ يفتح Pixt
 
 #: src/formats/mod.rs:846
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
-msgstr ""
+msgstr "هذا الـ {kind} صورة HDR: فتحها Pixtorium بضوئها HDR، أسطع من الأبيض حيث تكون في الصورة (صورة › الوضع › 32 بت/قناة)، ويظهر أبيض على هذه الشاشة. حفظها بصيغة JPEG يبقي HDR (Ultra HDR)."
 
 #: src/formats/mod.rs:852
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
-msgstr ""
+msgstr "هذا الـ {kind} صورة HDR (فيها خريطة كسب تستخدمها شاشات HDR لإظهار إضاءاتها أسطع). يفتح Pixtorium صورتها القياسية ويحررها؛ والحفظ يكتبها وحدها دون جزء HDR."
 
 #: src/formats/mod.rs:860
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
@@ -1966,7 +1966,7 @@ msgstr "دوامة، عكس اتجاه عقارب الساعة"
 
 #: src/ops/develop/face.rs:219
 msgid "No face found (faces narrower than 40 pixels are not retouched)."
-msgstr ""
+msgstr "لم يُعثر على وجه (الوجوه الأضيق من 40 بكسل لا تُنقَّح)."
 
 #: src/ops/develop/sky.rs:34
 msgid "This picture is too small to find a sky in."
@@ -2067,39 +2067,39 @@ msgstr "تحديد الموضوع"
 
 #: src/ui/ai_ui.rs:227 src/ui/mod.rs:7676
 msgid "Select by words"
-msgstr ""
+msgstr "تحديد بالكلمات"
 
 #: src/ui/ai_ui.rs:238
 msgid "Select person"
-msgstr ""
+msgstr "تحديد شخص"
 
 #: src/ui/ai_ui.rs:239
 msgid "Select hair"
-msgstr ""
+msgstr "تحديد الشعر"
 
 #: src/ui/ai_ui.rs:240
 msgid "Select skin"
-msgstr ""
+msgstr "تحديد البشرة"
 
 #: src/ui/ai_ui.rs:241
 msgid "Select face skin"
-msgstr ""
+msgstr "تحديد بشرة الوجه"
 
 #: src/ui/ai_ui.rs:242
 msgid "Select body skin"
-msgstr ""
+msgstr "تحديد بشرة الجسم"
 
 #: src/ui/ai_ui.rs:243
 msgid "Select clothes"
-msgstr ""
+msgstr "تحديد الملابس"
 
 #: src/ui/ai_ui.rs:244
 msgid "Select accessories"
-msgstr ""
+msgstr "تحديد الإكسسوارات"
 
 #: src/ui/ai_ui.rs:253
 msgid "Select all text"
-msgstr ""
+msgstr "تحديد كل النص"
 
 #: src/ui/ai_ui.rs:260 src/ui/mod.rs:6211
 msgid "Select sky"
@@ -2491,7 +2491,7 @@ msgstr "{done} من {total} GB"
 
 #: src/ui/assistant_ui.rs:192
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
-msgstr ""
+msgstr "يعمل {model} على هذا الحاسوب: خاص ومجاني وبلا حساب. يحتاج إلى تنزيل لمرة واحدة بنحو {gb} GB."
 
 #: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
@@ -2499,7 +2499,7 @@ msgstr "النموذج موجود، لكن llama-server (الذي يشغله) غ
 
 #: src/ui/assistant_ui.rs:230
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
-msgstr ""
+msgstr "{new} هو النموذج المدمج الآن: إجاباته أفضل وحجمه أصغر ({gb} GB). بعد تنزيله يُزال {old}."
 
 #: src/ui/assistant_ui.rs:255
 msgid "Download {model}"
@@ -2507,11 +2507,11 @@ msgstr "تنزيل {model}"
 
 #: src/ui/assistant_ui.rs:313
 msgid "Find things by name on this computer: about 1 GB, once."
-msgstr ""
+msgstr "البحث عن الأشياء بالاسم على هذا الحاسوب: نحو 1 GB، لمرة واحدة."
 
 #: src/ui/assistant_ui.rs:319
 msgid "Download the finding models"
-msgstr ""
+msgstr "تنزيل نماذج البحث"
 
 #: src/ui/assistant_ui.rs:553 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
@@ -2745,11 +2745,11 @@ msgstr "يزيل ما حددته (شخصا أو لافتة أو سلكا) ويم
 
 #: src/ui/catalog_ui.rs:122
 msgid "Flattens a photographed page with a model that runs on this computer: the curves and folds of the paper straightened and its perspective undone. The layers are merged into the result; Longest side is how large it is."
-msgstr ""
+msgstr "يسوّي صفحة مصورة بنموذج يعمل على هذا الحاسوب: تُقوَّم انحناءات الورقة وطياتها ويُزال منظورها. تُدمج الطبقات في الناتج؛ أطول ضلع هو حجمه."
 
 #: src/ui/catalog_ui.rs:125
 msgid "Finds the text in the picture (captions, dates, watermarks, signs) with a model that runs on this computer and fills it in with what was probably behind it. With a selection, only the text inside it goes; Expand grows each line to catch the letters' edges."
-msgstr ""
+msgstr "يجد النص في الصورة (تعليقات وتواريخ وعلامات مائية ولافتات) بنموذج يعمل على هذا الحاسوب ويملأه بما كان خلفه على الأرجح. مع وجود تحديد، يُزال النص داخله فقط؛ التوسيع ينمّي كل سطر ليلتقط حواف الحروف."
 
 #: src/ui/catalog_ui.rs:128
 msgid "Bends the selection with a grid: drag on the picture to pull the nearest grid point."
@@ -2809,11 +2809,11 @@ msgstr "طلاء سائل"
 
 #: src/ui/catalog_ui.rs:450
 msgid "Desktop"
-msgstr ""
+msgstr "سطح المكتب"
 
 #: src/ui/catalog_ui.rs:452
 msgid "Desktop app only: {what}"
-msgstr ""
+msgstr "لتطبيق سطح المكتب فقط: {what}"
 
 #: src/ui/catalog_ui.rs:757 src/ui/catalog_ui.rs:830 src/ui/catalog_ui.rs:837
 msgid "Auto"
@@ -3108,7 +3108,7 @@ msgstr "مطابق…"
 
 #: src/ui/commands.rs:301
 msgid "Nature"
-msgstr ""
+msgstr "الطبيعة"
 
 #: src/ui/commands.rs:319
 msgid "Generative fill…"
@@ -3214,7 +3214,7 @@ msgstr "تحويل إلى بكسلات…"
 
 #: src/ui/commands.rs:490
 msgid "Mosaic & tiles"
-msgstr ""
+msgstr "فسيفساء وبلاط"
 
 #: src/ui/commands.rs:496
 msgid "Scatter…"
@@ -3374,11 +3374,11 @@ msgstr "{n} إطارات"
 
 #: src/ui/export_ui.rs:190
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
-msgstr ""
+msgstr "متجهات: الصورة كمثلثات تتبع حوافها (التأثيرات › فسيفساء وبلاط › تثليث)"
 
 #: src/ui/export_ui.rs:200
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
-msgstr ""
+msgstr "متجهات: الصورة مرسومة بالتتبع في أشكال بلون مسطح وخطوط محيطية ناعمة (التأثيرات › فسيفساء وبلاط › تحويل إلى متجهات تعرضها)"
 
 #: src/ui/export_ui.rs:213
 msgid "100 = lossless"
@@ -3534,7 +3534,7 @@ msgstr "أغلقت الصورة."
 
 #: src/ui/gpu_preview.rs:282
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
-msgstr ""
+msgstr "تعذر استخدام بطاقة الرسوميات للمعاينات ({why})؛ يصنعها المعالج."
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6363 src/ui/shell.rs:728
 #: src/ui/shell.rs:2147
@@ -4324,7 +4324,7 @@ msgstr "اسحب لتحريك الطبقة · الزوايا تحجم والجو
 
 #: src/ui/mod.rs:5618
 msgid "Applied {op}"
-msgstr ""
+msgstr "تم تطبيق {op}"
 
 #: src/ui/mod.rs:5855 src/ui/shell.rs:739 src/ui/shell.rs:741
 #: src/ui/shell.rs:746 src/ui/shell.rs:750 src/ui/shell.rs:751
@@ -4383,19 +4383,19 @@ msgstr "الوضع"
 
 #: src/ui/mod.rs:6057
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
-msgstr ""
+msgstr "ضوء بفاصلة عائمة (أنصاف عائمة): أسطع من الأبيض حيث تكون في الصورة، من أجل HDR"
 
 #: src/ui/mod.rs:6073
 msgid "Color profile"
-msgstr ""
+msgstr "ملف تعريف الألوان"
 
 #: src/ui/mod.rs:6076
 msgid "This picture: {profile}"
-msgstr ""
+msgstr "هذه الصورة: {profile}"
 
 #: src/ui/mod.rs:6081
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
-msgstr ""
+msgstr "يحوّل ألوان كل طبقة إلى sRGB، الفضاء الذي تفترضه معظم الشاشات والويب، ويسقط ملف التعريف"
 
 #: src/ui/mod.rs:6090
 msgid "Combine with another image"
@@ -4435,23 +4435,23 @@ msgstr "يحدد الموضوع الرئيسي في الصورة (نموذج ع�
 
 #: src/ui/mod.rs:6187
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
-msgstr ""
+msgstr "يحدد جزءا من كل شخص في الصورة: الشعر والبشرة والملابس والإكسسوارات (نموذج على الجهاز)"
 
 #: src/ui/mod.rs:6191
 msgid "All text"
-msgstr ""
+msgstr "كل النص"
 
 #: src/ui/mod.rs:6192
 msgid "Selects every line of text in the picture (on-device model)"
-msgstr ""
+msgstr "يحدد كل سطر نص في الصورة (نموذج على الجهاز)"
 
 #: src/ui/mod.rs:6201
 msgid "By words…"
-msgstr ""
+msgstr "بالكلمات…"
 
 #: src/ui/mod.rs:6202
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
-msgstr ""
+msgstr "يحدد ما تسميه: “السماء”، “الشخص على اليسار”، “كل النوافذ” (نماذج على الجهاز)"
 
 #: src/ui/mod.rs:6213
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
@@ -4590,19 +4590,19 @@ msgstr "يلوّن الإضاءات المقصوصة بالأحمر والظلا
 
 #: src/ui/mod.rs:6486
 msgid "HDR view"
-msgstr ""
+msgstr "عرض HDR"
 
 #: src/ui/mod.rs:6490
 msgid "As it is (up to white)"
-msgstr ""
+msgstr "كما هي (حتى الأبيض)"
 
 #: src/ui/mod.rs:6492
 msgid "{n} stops darker"
-msgstr ""
+msgstr "أغمق بمقدار {n} درجات إضاءة"
 
 #: src/ui/mod.rs:6504
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
-msgstr ""
+msgstr "يعرض الصورة بضوء HDR أغمق، ليُرى ما هو أسطع من الأبيض على هذه الشاشة؛ والصورة لا تتغير"
 
 #: src/ui/mod.rs:6508
 msgid "Add guide…"
@@ -4683,7 +4683,7 @@ msgstr "ملاحظات الإصدار…"
 
 #: src/ui/mod.rs:6586
 msgid "What the desktop app adds…"
-msgstr ""
+msgstr "ما يضيفه تطبيق سطح المكتب…"
 
 #: src/ui/mod.rs:6589
 msgid "About Pixtorium…"
@@ -5029,7 +5029,7 @@ msgstr "{label}: حدد منطقة أولا؛ فهو يعمل داخل التح�
 
 #: src/ui/mod.rs:7338
 msgid "Dismiss"
-msgstr ""
+msgstr "إغلاق"
 
 #: src/ui/mod.rs:7372
 msgid "Agent: {what}"
@@ -5057,7 +5057,7 @@ msgstr "جار تجهيز {what}…"
 
 #: src/ui/mod.rs:7439
 msgid "Preparing {what} around the brush…"
-msgstr ""
+msgstr "جارٍ تجهيز {what} حول الفرشاة…"
 
 #: src/ui/mod.rs:7446
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
@@ -5235,11 +5235,11 @@ msgstr "px"
 
 #: src/ui/mod.rs:7678
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
-msgstr ""
+msgstr "سمِّ ما تريد تحديده: “السماء”، “الشخص على اليسار”، “كل النوافذ”."
 
 #: src/ui/mod.rs:7684
 msgid "What to select"
-msgstr ""
+msgstr "ما الذي تحدده"
 
 #: src/ui/mod.rs:7717
 msgid "Save selection"
@@ -5359,11 +5359,11 @@ msgstr "يفتح صورة عينة مختلفة في كل مرة. التالية
 
 #: src/ui/mod.rs:8457
 msgid "On-device AI and much faster effects are in the desktop app."
-msgstr ""
+msgstr "الذكاء الاصطناعي على الجهاز والتأثيرات الأسرع بكثير في تطبيق سطح المكتب."
 
 #: src/ui/mod.rs:8462
 msgid "See what the desktop app adds"
-msgstr ""
+msgstr "اطلع على ما يضيفه تطبيق سطح المكتب"
 
 #: src/ui/mod.rs:8468
 msgid "Recent"
@@ -5628,7 +5628,7 @@ msgstr "أفلت ملفا على النافذة، أو الصق ب Ctrl+V."
 
 #: src/ui/onboarding.rs:230
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
-msgstr ""
+msgstr "يعمل البحث عن الأشياء في الصورة بالاسم على حاسوبك في تطبيق سطح المكتب، لأي نموذج؛ وفي المتصفح يجب أن يرى النموذج نفسه الصورة."
 
 #: src/ui/onboarding.rs:241
 msgid "Set up the assistant (optional)"
@@ -5644,19 +5644,19 @@ msgstr "الوضع التلقائي مفعل: يستخدم Gemma من Ollama إ�
 
 #: src/ui/onboarding.rs:256
 msgid "Finding things by name is set up on this computer."
-msgstr ""
+msgstr "البحث عن الأشياء بالاسم مُعدّ على هذا الحاسوب."
 
 #: src/ui/onboarding.rs:259
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
-msgstr ""
+msgstr "جارٍ تنزيل نماذج البحث: يستمر بعد إغلاق هذه النافذة، وتجد تقدمه في تبويب المساعد."
 
 #: src/ui/onboarding.rs:264
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
-msgstr ""
+msgstr "يجد Florence-2 وSAM 2.1 ما تسميه في الصورة، على هذا الحاسوب: من أجل تحديد › بالكلمات، ومن أجل المساعد، أيا كان النموذج الذي يستخدمه."
 
 #: src/ui/onboarding.rs:267
 msgid "Download the finding models (about {gb} GB)"
-msgstr ""
+msgstr "تنزيل نماذج البحث (نحو {gb} GB)"
 
 #: src/ui/onboarding.rs:284
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
@@ -5796,7 +5796,7 @@ msgstr "تلقائي"
 
 #: src/ui/provider_ui.rs:46
 msgid "Built in (Qwen3-VL)"
-msgstr ""
+msgstr "مدمج (Qwen3-VL)"
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -5956,7 +5956,7 @@ msgstr[5] "تعذرت قراءة {n} صورة من الجلسة الأخيرة."
 
 #: src/ui/shell.rs:256
 msgid "(desktop app)"
-msgstr ""
+msgstr "(تطبيق سطح المكتب)"
 
 #: src/ui/shell.rs:267
 msgid "Looks and effects gallery"
@@ -5981,7 +5981,7 @@ msgstr "إزالة الخلفية (تحتاج إلى تطبيق سطح المك�
 #: src/ui/shell.rs:305
 msgctxt "search words"
 msgid "desktop app native download install faster ai models offline"
-msgstr ""
+msgstr "تطبيق سطح المكتب أصلي تنزيل تثبيت أسرع ذكاء اصطناعي نماذج دون اتصال desktop app native download install faster ai models offline"
 
 #: src/ui/shell.rs:309
 msgctxt "search words"
@@ -6136,17 +6136,17 @@ msgstr "ضوضاء حبيبات iso عالي ليل ذكاء اصطناعي"
 #: src/ui/shell.rs:422
 msgctxt "search words"
 msgid "jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
-msgstr ""
+msgstr "عيوب JPEG كتل تكتل ضغط هالات تشوهات إزالة ذكاء اصطناعي jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
 
 #: src/ui/shell.rs:426
 msgctxt "search words"
 msgid "line drawing pen ink sketch outline contour lineart line art ai"
-msgstr ""
+msgstr "رسم خطوط قلم حبر مخطط حدود محيط رسم خطي ذكاء اصطناعي line drawing pen ink sketch outline contour lineart line art ai"
 
 #: src/ui/shell.rs:430
 msgctxt "search words"
 msgid "colorize old colourise colorise restore color ai"
-msgstr ""
+msgstr "تلوين ألوان تلوين الصور القديمة استعادة اللون ذكاء اصطناعي colorize old colourise colorise restore color ai"
 
 #: src/ui/shell.rs:434
 msgctxt "search words"
@@ -6181,12 +6181,12 @@ msgstr "بشرة وجه بورتريه تنعيم تنقيح عيوب نضارة
 #: src/ui/shell.rs:454
 msgctxt "search words"
 msgid "beauty beautify portrait skin retouch face smooth blemish selfie"
-msgstr ""
+msgstr "تجميل جمال بورتريه صورة شخصية بشرة تنقيح وجه تنعيم شوائب سيلفي beauty beautify portrait skin retouch face smooth blemish selfie"
 
 #: src/ui/shell.rs:458
 msgctxt "search words"
 msgid "reshape slim face jaw chin eyes nose mouth liquify thinner"
-msgstr ""
+msgstr "إعادة تشكيل تنحيف وجه فك ذقن عيون أنف فم تسييل أنحف reshape slim face jaw chin eyes nose mouth liquify thinner"
 
 #: src/ui/shell.rs:462
 msgctxt "search words"
@@ -6221,7 +6221,7 @@ msgstr "خدش خدوش مسح ضوئي طبعة شريحة نيجاتيف خط�
 #: src/ui/shell.rs:477
 msgctxt "search words"
 msgid "old photo vintage sepia tint duotone one color"
-msgstr ""
+msgstr "صورة قديمة عتيقة سيبيا تلوين لونين لون واحد old photo vintage sepia tint duotone one color"
 
 #: src/ui/shell.rs:481
 msgctxt "search words"
@@ -6346,42 +6346,42 @@ msgstr "قص ثقب ظل داخلي غائر cutout inner shadow"
 #: src/ui/shell.rs:550
 msgctxt "search words"
 msgid "crystal cells polygons pixelate"
-msgstr ""
+msgstr "بلور خلايا مضلعات تحويل إلى بكسلات crystal cells polygons pixelate"
 
 #: src/ui/shell.rs:551
 msgctxt "search words"
 msgid "dunes sand desert sahara dune ripples beach"
-msgstr ""
+msgstr "كثبان رمل صحراء الصحراء الكبرى كثيب تموجات شاطئ dunes sand desert sahara dune ripples beach"
 
 #: src/ui/shell.rs:555
 msgctxt "search words"
 msgid "landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
-msgstr ""
+msgstr "منظر طبيعي مشهد أفق تلال سلاسل غروب ليل سماء نجوم درب التبانة غيوم بحيرة خلفية landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
 
 #: src/ui/shell.rs:559
 msgctxt "search words"
 msgid "forest trees woods canopy aerial autumn fall winter"
-msgstr ""
+msgstr "غابة أشجار أحراش مظلة منظر جوي خريف سقوط شتاء forest trees woods canopy aerial autumn fall winter"
 
 #: src/ui/shell.rs:563
 msgctxt "search words"
 msgid "grass lawn meadow turf field flowers straw hay"
-msgstr ""
+msgstr "عشب مرج مروج حديقة حقل أزهار قش تبن grass lawn meadow turf field flowers straw hay"
 
 #: src/ui/shell.rs:567
 msgctxt "search words"
 msgid "water sea ocean waves ripples pond lake pool caustics swimming"
-msgstr ""
+msgstr "ماء بحر محيط أمواج تموجات بركة بحيرة مسبح تكاليس سباحة water sea ocean waves ripples pond lake pool caustics swimming"
 
 #: src/ui/shell.rs:571
 msgctxt "search words"
 msgid "mountains terrain relief map landscape peaks snow islands aerial"
-msgstr ""
+msgstr "جبال تضاريس خريطة منظر طبيعي قمم ثلج جزر منظر جوي mountains terrain relief map landscape peaks snow islands aerial"
 
 #: src/ui/shell.rs:575
 msgctxt "search words"
 msgid "stained glass window church leaded lead mosaic panes"
-msgstr ""
+msgstr "زجاج ملون نافذة كنيسة رصاص مبطن فسيفساء ألواح stained glass window church leaded lead mosaic panes"
 
 #: src/ui/shell.rs:580
 msgctxt "search words"
@@ -6431,12 +6431,12 @@ msgstr "مسح حذف إزالة كائن erase delete remove"
 #: src/ui/shell.rs:599
 msgctxt "search words"
 msgid "document page paper unwarp dewarp straighten curved photo of a page receipt book"
-msgstr ""
+msgstr "مستند صفحة ورق تسوية إزالة التشوه تقويم صورة منحنية لصفحة إيصال كتاب document page paper unwarp dewarp straighten curved photo of a page receipt book"
 
 #: src/ui/shell.rs:603
 msgctxt "search words"
 msgid "erase delete caption watermark date stamp subtitle words letters sign ocr"
-msgstr ""
+msgstr "مسح حذف تعليق علامة مائية ختم تاريخ ترجمة كلمات حروف لافتة التعرف على النص erase delete caption watermark date stamp subtitle words letters sign ocr"
 
 #: src/ui/shell.rs:608
 msgctxt "search words"
@@ -6635,11 +6635,11 @@ msgstr "اختر صورة النمط أولا."
 
 #: src/ui/shell.rs:1887
 msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr ""
+msgstr "لا معاينة حية: هذا يغيّر حجم الصورة أو شكلها بنموذج. اضغط تطبيق؛ يعرض شريط الحالة مؤشر دوران أثناء العمل."
 
 #: src/ui/shell.rs:1901
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
-msgstr ""
+msgstr "تعرض المعاينة مربعا من الصورة حول منتصف العرض، بالحجم الكامل. حرّك العرض لتتحقق من موضع آخر؛ التطبيق يعالج الصورة كلها."
 
 #: src/ui/shell.rs:1912
 msgid "Load .acv…"
@@ -6751,71 +6751,71 @@ msgstr "حدّد منطقة أولاً."
 
 #: src/ui/shell.rs:2922
 msgid "Open a picture first."
-msgstr ""
+msgstr "افتح صورة أولا."
 
 #: src/ui/teaser.rs:43
 msgid "Object selection tool"
-msgstr ""
+msgstr "أداة تحديد الكائن"
 
 #: src/ui/teaser.rs:44
 msgid "Click or draw around what you want and get its outline."
-msgstr ""
+msgstr "انقر أو ارسم حول ما تريد واحصل على محيطه."
 
 #: src/ui/teaser.rs:48
 msgid "Layer › Remove background"
-msgstr ""
+msgstr "الطبقات › إزالة الخلفية"
 
 #: src/ui/teaser.rs:49
 msgid "Cuts out the main subject onto a transparent layer."
-msgstr ""
+msgstr "يقص الموضوع الرئيسي إلى طبقة شفافة."
 
 #: src/ui/teaser.rs:53
 msgid "Select › By words"
-msgstr ""
+msgstr "تحديد › بالكلمات"
 
 #: src/ui/teaser.rs:54
 msgid "Type what to select (\"the dog\", \"the blue car\") and get its outline."
-msgstr ""
+msgstr "اكتب ما تريد تحديده (\"الكلب\"، \"السيارة الزرقاء\") واحصل على محيطه."
 
 #: src/ui/teaser.rs:58
 msgid "Select › Person, and All text"
-msgstr ""
+msgstr "تحديد › شخص، وكل النص"
 
 #: src/ui/teaser.rs:59
 msgid "Selects a person, their hair, skin or clothes, or every piece of text in the picture."
-msgstr ""
+msgstr "يحدد شخصا أو شعره أو بشرته أو ملابسه، أو كل نص في الصورة."
 
 #: src/ui/teaser.rs:63
 msgid "File › Batch convert"
-msgstr ""
+msgstr "ملف › تحويل دفعي"
 
 #: src/ui/teaser.rs:64
 msgid "Converts or resizes a whole folder of pictures in one go."
-msgstr ""
+msgstr "يحوّل مجلدا كاملا من الصور أو يغيّر حجمها دفعة واحدة."
 
 #: src/ui/teaser.rs:81 src/ui/teaser.rs:87
 msgid "Only in the desktop app"
-msgstr ""
+msgstr "في تطبيق سطح المكتب فقط"
 
 #: src/ui/teaser.rs:90
 msgid "The browser has the whole editor. The desktop app adds what needs your computer's own power, and your pictures never leave it:"
-msgstr ""
+msgstr "المتصفح فيه المحرر كاملا. ويضيف تطبيق سطح المكتب ما يحتاج إلى قدرة حاسوبك نفسه، ولا تغادره صورك أبدا:"
 
 #: src/ui/teaser.rs:95
 msgid "AI that runs on your computer: no upload, no account, no per-picture cost."
-msgstr ""
+msgstr "ذكاء اصطناعي يعمل على حاسوبك: بلا رفع وبلا حساب وبلا تكلفة لكل صورة."
 
 #: src/ui/teaser.rs:96
 msgid "Much faster: the heavy effects run 5 to 25 times faster than in the browser."
-msgstr ""
+msgstr "أسرع بكثير: التأثيرات الثقيلة تعمل أسرع من المتصفح بـ 5 إلى 25 مرة."
 
 #: src/ui/teaser.rs:97
 msgid "Larger pictures: no browser memory limit."
-msgstr ""
+msgstr "صور أكبر: بلا حد لذاكرة المتصفح."
 
 #: src/ui/teaser.rs:127
 msgid "Get the desktop app"
-msgstr ""
+msgstr "احصل على تطبيق سطح المكتب"
 
 #: src/ui/text_ui.rs:11
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
@@ -6895,7 +6895,7 @@ msgstr "فرشاة"
 
 #: src/ui/tools.rs:65
 msgid "Clone stamp"
-msgstr ""
+msgstr "ختم الاستنساخ"
 
 #: src/ui/tools.rs:66
 msgid "Eyedropper"
@@ -7124,7 +7124,7 @@ msgstr "التفاصيل"
 #: src/engine/catalog.rs:308
 msgctxt "parameter help"
 msgid "How small a shape and how small a step of color is kept"
-msgstr ""
+msgstr "ما مدى صغر الشكل وصغر درجة اللون المحتفظ بهما"
 
 #: src/engine/catalog.rs:315 src/engine/fx.rs:849
 msgctxt "parameter"
@@ -7134,7 +7134,7 @@ msgstr "النعومة"
 #: src/engine/catalog.rs:315
 msgctxt "parameter help"
 msgid "How round the outlines are (0 keeps every corner)"
-msgstr ""
+msgstr "مدى استدارة الخطوط المحيطية (0 يبقي كل زاوية)"
 
 #: src/engine/catalog.rs:330
 msgctxt "parameter"
@@ -7769,12 +7769,12 @@ msgstr "الارتفاع الجديد (0 = من العرض)"
 #: src/engine/catalog.rs:655
 msgctxt "parameter"
 msgid "Long side"
-msgstr ""
+msgstr "الضلع الأطول"
 
 #: src/engine/catalog.rs:655
 msgctxt "parameter help"
 msgid "Longest side of the result, pixels"
-msgstr ""
+msgstr "أطول ضلع في الناتج، بالبكسل"
 
 #: src/engine/catalog.rs:670
 msgctxt "parameter help"
@@ -8586,11 +8586,11 @@ msgstr "ينظر عبر زجاج متعدد الأوجه."
 #: src/engine/catalog.rs:301
 msgctxt "operation"
 msgid "Vectorize"
-msgstr ""
+msgstr "تحويل إلى متجهات"
 
 #: src/engine/catalog.rs:301
 msgid "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors."
-msgstr ""
+msgstr "يرسم الصورة بالتتبع في أشكال بلون مسطح وخطوط محيطية ناعمة، كما يُصنع الرسم المتجه، ويعرضها: أقل وأكبر مع تفاصيل أقل. ملف › تصدير باسم \"SVG، كأشكال مرسومة بالتتبع\" يبقيها متجهات."
 
 #: src/engine/catalog.rs:324
 msgctxt "operation"
@@ -8721,7 +8721,7 @@ msgstr "يغير حجم الصورة. حدد العرض و/أو الارتفاع
 #: src/engine/catalog.rs:649
 msgctxt "operation"
 msgid "Scan document"
-msgstr ""
+msgstr "مسح مستند"
 
 #: src/engine/catalog.rs:663
 msgctxt "operation"
@@ -10022,7 +10022,7 @@ msgstr "مدى فتح الشقوق"
 #: src/engine/fx.rs:978
 msgctxt "parameter help"
 msgid "How large the ranges are"
-msgstr ""
+msgstr "مدى اتساع السلاسل"
 
 #: src/engine/fx.rs:979 src/engine/fx.rs:1012 src/engine/develop.rs:541
 msgctxt "parameter"
@@ -10032,52 +10032,52 @@ msgstr "الخشونة"
 #: src/engine/fx.rs:979
 msgctxt "parameter help"
 msgid "How broken the ridges are"
-msgstr ""
+msgstr "مدى تكسر القمم"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter"
 msgid "Snow"
-msgstr ""
+msgstr "ثلج"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter help"
 msgid "How much of the land is under snow (0: none)"
-msgstr ""
+msgstr "مقدار الأرض تحت الثلج (0: لا شيء)"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter"
 msgid "Sea"
-msgstr ""
+msgstr "بحر"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter help"
 msgid "How much of it is under water (0: none)"
-msgstr ""
+msgstr "مقدار ما هو تحت الماء (0: لا شيء)"
 
 #: src/engine/fx.rs:988
 msgctxt "parameter help"
 msgid "How strong the hill shading is"
-msgstr ""
+msgstr "مدى قوة تظليل التلال"
 
 #: src/engine/fx.rs:989
 msgctxt "parameter help"
 msgid "Colors: natural, desert, or the tints of a printed relief map"
-msgstr ""
+msgstr "الألوان: طبيعية، أو صحراوية، أو درجات خريطة تضاريس مطبوعة"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Natural"
-msgstr ""
+msgstr "طبيعي"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Desert"
-msgstr ""
+msgstr "صحراء"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Map"
-msgstr ""
+msgstr "خريطة"
 
 #: src/engine/fx.rs:1005 src/engine/develop.rs:572
 msgctxt "parameter"
@@ -10087,12 +10087,12 @@ msgstr "المظهر"
 #: src/engine/fx.rs:1005
 msgctxt "parameter help"
 msgid "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light"
-msgstr ""
+msgstr "أمواج: مياه مفتوحة؛ تموجات: حلقات على بركة هادئة؛ مسبح: قاع مسبح تحت الضوء"
 
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Waves"
-msgstr ""
+msgstr "أمواج"
 
 #: src/engine/fx.rs:1005 src/engine/fx.rs:1427
 msgctxt "choice"
@@ -10102,122 +10102,122 @@ msgstr "تموجات"
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Pool"
-msgstr ""
+msgstr "مسبح"
 
 #: src/engine/fx.rs:1011
 msgctxt "parameter help"
 msgid "How large the waves are"
-msgstr ""
+msgstr "مدى كبر الأمواج"
 
 #: src/engine/fx.rs:1012
 msgctxt "parameter help"
 msgid "How rough the water is"
-msgstr ""
+msgstr "مدى خشونة الماء"
 
 #: src/engine/fx.rs:1013 src/engine/fx.rs:1041 src/engine/fx.rs:1135
 msgctxt "parameter"
 msgid "Wind"
-msgstr ""
+msgstr "الريح"
 
 #: src/engine/fx.rs:1013
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees (waves)"
-msgstr ""
+msgstr "الاتجاه الذي تهب منه الريح، بالدرجات (أمواج)"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter"
 msgid "Sky"
-msgstr ""
+msgstr "السماء"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter help"
 msgid "How much of the sky it reflects"
-msgstr ""
+msgstr "مقدار ما يعكسه من السماء"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter"
 msgid "Glints"
-msgstr ""
+msgstr "لمعات"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter help"
 msgid "How much the sun glints on it"
-msgstr ""
+msgstr "مقدار لمعان الشمس عليه"
 
 #: src/engine/fx.rs:1039
 msgctxt "parameter help"
 msgid "How long the blades are"
-msgstr ""
+msgstr "مدى طول الشفرات"
 
 #: src/engine/fx.rs:1040
 msgctxt "parameter help"
 msgid "How thick the grass is"
-msgstr ""
+msgstr "مدى كثافة العشب"
 
 #: src/engine/fx.rs:1041
 msgctxt "parameter help"
 msgid "Where the wind lays the blades, degrees"
-msgstr ""
+msgstr "الاتجاه الذي تطرح فيه الريح الشفرات، بالدرجات"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter"
 msgid "Lean"
-msgstr ""
+msgstr "ميلان"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter help"
 msgid "How much the blades lean with it"
-msgstr ""
+msgstr "مدى ميلان الشفرات معها"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter"
 msgid "Dryness"
-msgstr ""
+msgstr "الجفاف"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter help"
 msgid "From fresh green (0) to dry straw (100)"
-msgstr ""
+msgstr "من الأخضر الطازج (0) إلى القش الجاف (100)"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter"
 msgid "Flowers"
-msgstr ""
+msgstr "أزهار"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter help"
 msgid "How many flowers grow among it (0: a lawn)"
-msgstr ""
+msgstr "عدد الأزهار التي تنمو بينه (0: مرج)"
 
 #: src/engine/fx.rs:1073
 msgctxt "parameter help"
 msgid "How large the crowns are"
-msgstr ""
+msgstr "مدى كبر التيجان"
 
 #: src/engine/fx.rs:1074
 msgctxt "parameter help"
 msgid "How closed the canopy is"
-msgstr ""
+msgstr "مدى انغلاق المظلة"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter"
 msgid "Conifers"
-msgstr ""
+msgstr "الصنوبريات"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter help"
 msgid "The share of conifers, %"
-msgstr ""
+msgstr "نسبة الصنوبريات، %"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter"
 msgid "Season"
-msgstr ""
+msgstr "الموسم"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter help"
 msgid "summer: green; autumn: turning colors; winter: bare trees and snow"
-msgstr ""
+msgstr "صيف: أخضر؛ خريف: ألوان متحولة؛ شتاء: أشجار عارية وثلج"
 
 #: src/engine/fx.rs:1076 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10232,17 +10232,17 @@ msgstr "خريف"
 #: src/engine/fx.rs:1092
 msgctxt "parameter"
 msgid "Time"
-msgstr ""
+msgstr "الوقت"
 
 #: src/engine/fx.rs:1092
 msgctxt "parameter help"
 msgid "Time of day"
-msgstr ""
+msgstr "وقت اليوم"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Day"
-msgstr ""
+msgstr "نهار"
 
 #: src/engine/fx.rs:1092 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10252,132 +10252,132 @@ msgstr "الغروب"
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Dusk"
-msgstr ""
+msgstr "الغسق"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Night"
-msgstr ""
+msgstr "ليل"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter"
 msgid "Ridges"
-msgstr ""
+msgstr "السلاسل"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter help"
 msgid "How many ridges"
-msgstr ""
+msgstr "عدد السلاسل"
 
 #: src/engine/fx.rs:1099
 msgctxt "parameter help"
 msgid "How tall the mountains are"
-msgstr ""
+msgstr "مدى ارتفاع الجبال"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter"
 msgid "Ruggedness"
-msgstr ""
+msgstr "الوعورة"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter help"
 msgid "How jagged their ridges are"
-msgstr ""
+msgstr "مدى تعرّج قممها"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter"
 msgid "Trees"
-msgstr ""
+msgstr "أشجار"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter help"
 msgid "How much pine forest grows on the near ridges"
-msgstr ""
+msgstr "مقدار غابة الصنوبر التي تنمو على السلاسل القريبة"
 
 #: src/engine/fx.rs:1108
 msgctxt "parameter help"
 msgid "How much mist lies between them"
-msgstr ""
+msgstr "مقدار الضباب بينها"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter"
 msgid "Clouds"
-msgstr ""
+msgstr "الغيوم"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter help"
 msgid "How much of the sky is clouded"
-msgstr ""
+msgstr "مقدار ما تغطيه الغيوم من السماء"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter"
 msgid "Stars"
-msgstr ""
+msgstr "النجوم"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter help"
 msgid "How starry the night is, with the Milky Way"
-msgstr ""
+msgstr "مدى تنجّم الليل، مع درب التبانة"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter"
 msgid "Lake"
-msgstr ""
+msgstr "بحيرة"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter help"
 msgid "How much of the bottom is a lake mirroring it (0: none)"
-msgstr ""
+msgstr "مقدار ما في القاع من بحيرة تعكسه (0: لا شيء)"
 
 #: src/engine/fx.rs:1134
 msgctxt "parameter help"
 msgid "How far apart the dunes are"
-msgstr ""
+msgstr "مدى تباعد الكثبان"
 
 #: src/engine/fx.rs:1135
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees"
-msgstr ""
+msgstr "الاتجاه الذي تهب منه الريح، بالدرجات"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter"
 msgid "Wander"
-msgstr ""
+msgstr "تعرّج"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter help"
 msgid "How much the crests bend and break"
-msgstr ""
+msgstr "مدى انحناء القمم وانكسارها"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter"
 msgid "Ripples"
-msgstr ""
+msgstr "تموجات"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter help"
 msgid "How strong the small wind ripples are"
-msgstr ""
+msgstr "مدى قوة تموجات الريح الصغيرة"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter"
 msgid "Sand"
-msgstr ""
+msgstr "رمل"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter help"
 msgid "The sand's color"
-msgstr ""
+msgstr "لون الرمل"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Golden"
-msgstr ""
+msgstr "ذهبي"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Pale"
-msgstr ""
+msgstr "شاحب"
 
 #: src/engine/fx.rs:1181
 msgctxt "parameter help"
@@ -10457,92 +10457,92 @@ msgstr "درجة الغمق التي ترسم فوقها الضربات"
 #: src/engine/fx.rs:1307
 msgctxt "parameter help"
 msgid "How coarse the drawing is: line width and detail"
-msgstr ""
+msgstr "مدى خشونة الرسم: عرض الخط والتفاصيل"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter"
 msgid "Lines"
-msgstr ""
+msgstr "الخطوط"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter help"
 msgid "How many lines: more takes in fainter edges"
-msgstr ""
+msgstr "عدد الخطوط: الأكثر يشمل حوافا أخفت"
 
 #: src/engine/fx.rs:1321
 msgctxt "parameter help"
 msgid "Pencil color: 0 graphite gray, 100 the picture's own colors"
-msgstr ""
+msgstr "لون القلم: 0 رمادي الغرافيت، 100 ألوان الصورة نفسها"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter"
 msgid "Wash"
-msgstr ""
+msgstr "تلوين خفيف"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter help"
 msgid "How much of the picture's colors tint the paper"
-msgstr ""
+msgstr "مقدار ما تصبغ به ألوان الصورة الورق"
 
 #: src/engine/fx.rs:1335
 msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
-msgstr ""
+msgstr "تهشير بالقلم في الأجزاء الداكنة"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter"
 msgid "Wobble"
-msgstr ""
+msgstr "اهتزاز"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter help"
 msgid "How much the hand wavers"
-msgstr ""
+msgstr "مدى ارتعاش اليد"
 
 #: src/engine/fx.rs:1346
 msgctxt "parameter help"
 msgid "The pieces' size, pixels"
-msgstr ""
+msgstr "حجم القطع، بالبكسل"
 
 #: src/engine/fx.rs:1347
 msgctxt "parameter help"
 msgid "Finer pieces and thinner lead where the picture has small details"
-msgstr ""
+msgstr "قطع أدق ورصاص أرفع حيث في الصورة تفاصيل صغيرة"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter"
 msgid "Lead"
-msgstr ""
+msgstr "رصاص القلم"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter help"
 msgid "How thick the lead lines are (0: none)"
-msgstr ""
+msgstr "مدى سماكة خطوط الرصاص (0: لا شيء)"
 
 #: src/engine/fx.rs:1355
 msgctxt "parameter help"
 msgid "How bold the colors are"
-msgstr ""
+msgstr "مدى جرأة الألوان"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter"
 msgid "Light"
-msgstr ""
+msgstr "الضوء"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter help"
 msgid "Light shining through the middle of each piece"
-msgstr ""
+msgstr "ضوء ينفذ عبر منتصف كل قطعة"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter"
 msgid "Texture"
-msgstr ""
+msgstr "الملمس"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter help"
 msgid "How streaked the glass is"
-msgstr ""
+msgstr "مدى تخطط الزجاج"
 
 #: src/engine/fx.rs:1372 src/engine/fx.rs:1379
 msgctxt "parameter help"
@@ -11076,32 +11076,32 @@ msgstr "تسامح اللون للضربة، بالمستويات"
 #: src/engine/fx.rs:1985
 msgctxt "parameter help"
 msgid "How far apart the lines are"
-msgstr ""
+msgstr "مدى تباعد الخطوط"
 
 #: src/engine/fx.rs:1986
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
-msgstr ""
+msgstr "اتجاه الخطوط، بالدرجات"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter"
 msgid "Bend"
-msgstr ""
+msgstr "انحناء"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
-msgstr ""
+msgstr "مدى انحناء الخطوط مع أشكال الصورة"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter"
 msgid "Hatching"
-msgstr ""
+msgstr "التهشير"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
-msgstr ""
+msgstr "تهشير متقاطع في العتمات"
 
 #: src/engine/fx.rs:1995
 msgctxt "parameter"
@@ -11111,7 +11111,7 @@ msgstr "الإضاءة"
 #: src/engine/fx.rs:1995
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
-msgstr ""
+msgstr "يفتّح الصورة قبل نقشها"
 
 #: src/engine/fx.rs:2002 src/engine/fx.rs:1281 src/engine/develop.rs:217
 msgctxt "parameter"
@@ -11121,12 +11121,12 @@ msgstr "الحبر"
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
-msgstr ""
+msgstr "أسود، أو سيبيا، أو أخضر الأوراق النقدية، أو أزرق الأمان"
 
 #: src/engine/fx.rs:2002
 msgctxt "choice"
 msgid "Black"
-msgstr ""
+msgstr "أسود"
 
 #: src/engine/fx.rs:2002 src/engine/develop.rs:572
 msgctxt "choice"
@@ -11271,7 +11271,7 @@ msgstr "تجاويف مكان النتوءات"
 #: src/engine/fx.rs:1020
 msgctxt "parameter help"
 msgid "The water's color where it is deep"
-msgstr ""
+msgstr "لون الماء حيث يكون عميقا"
 
 #: src/engine/fx.rs:1160
 msgctxt "parameter help"
@@ -11848,56 +11848,56 @@ msgstr "شبكة شقوق الطلاء القديم فوق الصورة، كما
 #: src/engine/fx.rs:972
 msgctxt "operation"
 msgid "Mountains"
-msgstr ""
+msgstr "جبال"
 
 #: src/engine/fx.rs:972
 msgid "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set."
-msgstr ""
+msgstr "يملأ بجبال ترى من الأعلى، كخريطة تضاريس مظللة: سلاسل ووديان مضاءة من أعلى اليسار، ووديان خضراء، ومنحدرات بنية، وصخر رمادي حيث تشتد الانحدارات، وثلج على القمم، وماء في أخفض أرض عند ضبط البحر."
 
 #: src/engine/fx.rs:999
 msgctxt "operation"
 msgid "Water"
-msgstr ""
+msgstr "ماء"
 
 #: src/engine/fx.rs:999
 msgid "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight."
-msgstr ""
+msgstr "يملأ بماء يرى من الأعلى: أمواج تحت الريح مع لمعات الشمس، أو حلقات تنتشر من القطرات على بركة هادئة، أو قاع مسبح تحت خطوط ضوء متموجة ساطعة."
 
 #: src/engine/fx.rs:1033
 msgctxt "operation"
 msgid "Grass"
-msgstr ""
+msgstr "عشب"
 
 #: src/engine/fx.rs:1033
 msgid "Fills with grass seen from above: thousands of blades laid by the wind, each darker at its base and lighter at its tip, over the shadowed ground between them; fresh green to dry straw, with meadow flowers if asked."
-msgstr ""
+msgstr "يملأ بعشب يرى من الأعلى: آلاف الشفرات تطرحها الريح، كل منها أغمق عند قاعدتها وأفتح عند طرفها، فوق الأرض المظللة بينها؛ من الأخضر الطازج إلى القش الجاف، مع أزهار المروج إن طُلب."
 
 #: src/engine/fx.rs:1067
 msgctxt "operation"
 msgid "Forest"
-msgstr ""
+msgstr "غابة"
 
 #: src/engine/fx.rs:1067
 msgid "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter."
-msgstr ""
+msgstr "يملأ بغابة ترى من الأعلى: تيجان أشجار متنوعة الحجم مضاءة من أعلى اليسار، وتيجان عريضة الأوراق في كتل مورقة وصنوبريات تتفرع أغصانها من قممها، وأشجار أطول فوق أقصر تظللها؛ في الصيف أو الخريف أو الشتاء."
 
 #: src/engine/fx.rs:1086
 msgctxt "operation"
 msgid "Landscape"
-msgstr ""
+msgstr "منظر طبيعي"
 
 #: src/engine/fx.rs:1086
 msgid "Fills with a landscape seen from the side: ridges one behind another, paler the farther they are, mist in the valleys and pines on the near ones, under a sky at day, sunset, dusk or night, with clouds, and at night stars and the Milky Way; a lake below can mirror it all."
-msgstr ""
+msgstr "يملأ بمنظر طبيعي يرى من الجانب: سلاسل جبلية الواحدة خلف الأخرى، أشحب كلما بعدت، وضباب في الوديان وصنوبر على القريبة، تحت سماء في النهار أو الغروب أو الغسق أو الليل، مع غيوم، وفي الليل نجوم ودرب التبانة؛ وبحيرة في الأسفل قد تعكس كل ذلك."
 
 #: src/engine/fx.rs:1128
 msgctxt "operation"
 msgid "Sand dunes"
-msgstr ""
+msgstr "كثبان رملية"
 
 #: src/engine/fx.rs:1128
 msgid "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand."
-msgstr ""
+msgstr "يملأ بكثبان رملية ترى من الأعلى: منحدرات طويلة لطيفة تصعد إلى قمم حادة عبر الريح، ووجوه شديدة الانحدار مظللة خلفها، وتموجات ريح صغيرة على المنحدرات، تحت شمس منخفضة؛ رمل ذهبي أو شاحب أو أحمر."
 
 #: src/engine/fx.rs:1215
 msgctxt "operation"
@@ -11942,16 +11942,16 @@ msgstr "رسم يدوي"
 
 #: src/engine/fx.rs:1301
 msgid "Draws the picture by hand in colored pencil: its edges as wavering lines in the colors of what they bound, light hatching in the dark parts, on a paper tinted with the picture's colors."
-msgstr ""
+msgstr "يرسم الصورة باليد بقلم رصاص ملون: حوافها كخطوط مرتعشة بألوان ما تحده، وتهشير خفيف في الأجزاء الداكنة، على ورق مصبوغ بألوان الصورة."
 
 #: src/engine/fx.rs:1340
 msgctxt "operation"
 msgid "Vitrage"
-msgstr ""
+msgstr "زجاج ملوّن"
 
 #: src/engine/fx.rs:1340
 msgid "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines."
-msgstr ""
+msgstr "الصورة كنافذة زجاج ملون: قطع زجاج بألوان الصورة، مجعولة أجرأ، مضاءة من الخلف ومخططة، تمسكها خطوط رصاص داكنة."
 
 #: src/engine/fx.rs:1367
 msgctxt "operation"
@@ -12185,7 +12185,7 @@ msgstr "نقش"
 
 #: src/engine/fx.rs:1979
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
-msgstr ""
+msgstr "الصورة كنقش خطي، كما على ورقة نقدية أو لوحة كتاب قديم: خطوط متوازية تنحني مع أشكالها، وتنتفخ في العتمات وتدق حتى تختفي في الأضواء، ويعبرها طقم ثان في أعمق الظلال، مطبوعة بحبر على ورق."
 
 #: src/engine/fx.rs:2010
 msgctxt "operation"
@@ -12258,7 +12258,7 @@ msgstr "يدور المنطقة المحددة في مكانها حول مركز
 #: src/engine/fx.rs:1547
 msgctxt "operation"
 msgid "Monochrome"
-msgstr ""
+msgstr "أحادي اللون"
 
 #: src/engine/fx.rs:1547
 msgid "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia)."
@@ -12498,127 +12498,127 @@ msgstr "حماية الحواف، %"
 #: src/engine/develop.rs:205
 msgctxt "parameter"
 msgid "Vividness"
-msgstr ""
+msgstr "الحيوية"
 
 #: src/engine/develop.rs:205
 msgctxt "parameter help"
 msgid "Vividness, %"
-msgstr ""
+msgstr "الحيوية، %"
 
 #: src/engine/develop.rs:216
 msgctxt "parameter help"
 msgid "The kind of lines"
-msgstr ""
+msgstr "نوع الخطوط"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Fine"
-msgstr ""
+msgstr "رفيع"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Bold"
-msgstr ""
+msgstr "عريض"
 
 #: src/engine/develop.rs:217
 msgctxt "parameter help"
 msgid "The color of the lines"
-msgstr ""
+msgstr "لون الخطوط"
 
 #: src/engine/develop.rs:218
 msgctxt "parameter help"
 msgid "The color of the paper"
-msgstr ""
+msgstr "لون الورق"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter"
 msgid "Smooth skin"
-msgstr ""
+msgstr "تنعيم البشرة"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter help"
 msgid "How much the skin is smoothed and its blemishes taken out, %"
-msgstr ""
+msgstr "مقدار تنعيم البشرة وإزالة شوائبها، %"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter"
 msgid "Even tone"
-msgstr ""
+msgstr "توحيد اللون"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter help"
 msgid "How much blotches of redness and shadow are evened out, %"
-msgstr ""
+msgstr "مقدار توحيد بقع الاحمرار والظل، %"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter"
 msgid "Brighten eyes"
-msgstr ""
+msgstr "تفتيح العيون"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter help"
 msgid "How much the whites of the eyes are brightened, %"
-msgstr ""
+msgstr "مقدار تفتيح بياض العيون، %"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter"
 msgid "Whiten teeth"
-msgstr ""
+msgstr "تبييض الأسنان"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter help"
 msgid "How much the teeth are whitened, %"
-msgstr ""
+msgstr "مقدار تبييض الأسنان، %"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter"
 msgid "Face width"
-msgstr ""
+msgstr "عرض الوجه"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider face"
-msgstr ""
+msgstr "وجه أضيق (أقل من 0) أو أعرض"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter"
 msgid "Chin"
-msgstr ""
+msgstr "الذقن"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter help"
 msgid "Shorter (less than 0) or longer chin"
-msgstr ""
+msgstr "ذقن أقصر (أقل من 0) أو أطول"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter"
 msgid "Eye size"
-msgstr ""
+msgstr "حجم العيون"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter help"
 msgid "Smaller (less than 0) or larger eyes"
-msgstr ""
+msgstr "عيون أصغر (أقل من 0) أو أكبر"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter"
 msgid "Nose width"
-msgstr ""
+msgstr "عرض الأنف"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider nose"
-msgstr ""
+msgstr "أنف أضيق (أقل من 0) أو أعرض"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter"
 msgid "Mouth width"
-msgstr ""
+msgstr "عرض الفم"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider mouth"
-msgstr ""
+msgstr "فم أضيق (أقل من 0) أو أعرض"
 
 #: src/engine/develop.rs:304
 msgctxt "parameter"
@@ -13023,12 +13023,12 @@ msgstr "سريع"
 #: src/engine/develop.rs:426
 msgctxt "parameter help"
 msgid "Grow the text's area by this many pixels"
-msgstr ""
+msgstr "ينمّي منطقة النص بهذا العدد من البكسلات"
 
 #: src/engine/develop.rs:433
 msgctxt "parameter help"
 msgid "best: LaMa, for large areas and texture; fast: MI-GAN, a smaller download"
-msgstr ""
+msgstr "الأفضل: LaMa، للمناطق الكبيرة والملمس؛ السريع: MI-GAN، تنزيل أصغر"
 
 #: src/engine/develop.rs:457
 msgctxt "parameter"
@@ -13982,47 +13982,47 @@ msgstr "يزيل الضوضاء من صورة ذات حساسية ISO عالية
 #: src/engine/develop.rs:188
 msgctxt "operation"
 msgid "Remove JPEG artifacts (AI)"
-msgstr ""
+msgstr "إزالة عيوب JPEG (ذكاء اصطناعي)"
 
 #: src/engine/develop.rs:188
 msgid "Removes the blocks, mosquito ringing and banding of a compressed JPEG with an on-device model that reads how damaged the picture is from its pixels. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (several seconds per megapixel); a selection is processed alone. It can smooth fine texture, so look at the result at full size."
-msgstr ""
+msgstr "يزيل الكتل وهالات البعوض والتدرج الحاد من صورة JPEG مضغوطة بنموذج على الجهاز يقرأ مدى تلف الصورة من بكسلاتها. القوة: مقدار ما تحل به الصورة المنظفة محل الأصل؛ 0 يتركها كما هي. بطيء في الصورة الكبيرة (عدة ثوان لكل ميغابكسل)؛ ويُعالج التحديد وحده. قد ينعّم الملمس الدقيق، فانظر إلى الناتج بالحجم الكامل."
 
 #: src/engine/develop.rs:197
 msgctxt "operation"
 msgid "Colorize (AI)"
-msgstr ""
+msgstr "تلوين (ذكاء اصطناعي)"
 
 #: src/engine/develop.rs:197
 msgid "Puts natural color into a black-and-white photo with an on-device model that knows what skin, sky, grass and the like look like; the photo's lightness, and so its detail, stays its own. Strength: how much of the model's color replaces the photo's own (on a color photo, less keeps more of its colors); Vividness: how saturated the model's colors are. A selection is colored alone."
-msgstr ""
+msgstr "يضفي لونا طبيعيا على صورة بالأبيض والأسود بنموذج على الجهاز يعرف شكل البشرة والسماء والعشب ونحوها؛ وتبقى إضاءة الصورة، وبالتالي تفاصيلها، لها. القوة: مقدار ما تحل به ألوان النموذج محل ألوان الصورة (في صورة ملونة، الأقل يُبقي أكثر من ألوانها)؛ الحيوية: مدى تشبع ألوان النموذج. يُلوَّن التحديد وحده."
 
 #: src/engine/develop.rs:209
 msgctxt "operation"
 msgid "Line drawing (AI)"
-msgstr ""
+msgstr "رسم الخطوط (ذكاء اصطناعي)"
 
 #: src/engine/develop.rs:209
 msgid "Draws the picture as a pen drawing with an on-device model. Style: fine (thin, many lines) or bold (few, heavy contours); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone."
-msgstr ""
+msgstr "يرسم الصورة كرسم بالقلم بنموذج على الجهاز. النمط: رفيع (خطوط رفيعة كثيرة) أو عريض (خطوط محيطية قليلة وثقيلة)؛ الحبر والورق: لونا الخطوط والورق؛ القوة: مقدار ما يحل به الرسم محل الصورة (100 هو الرسم وحده). يُرسم التحديد وحده."
 
 #: src/engine/develop.rs:223
 msgctxt "operation"
 msgid "Beauty"
-msgstr ""
+msgstr "تجميل"
 
 #: src/engine/develop.rs:223
 msgid "Retouches each face in a portrait, found by an on-device model: smooths the skin (blemishes out, its texture kept), evens its tone, brightens the eyes and whitens the teeth, each only in its part of the face. Strength scales all four; 0 changes nothing. Faces narrower than 40 pixels are left alone."
-msgstr ""
+msgstr "ينقّح كل وجه في بورتريه، يجده نموذج على الجهاز: ينعّم البشرة (تزول الشوائب ويبقى ملمسها)، ويوحّد لونها، ويفتّح العيون ويبيّض الأسنان، كلا في جزئه من الوجه فقط. القوة تضبط الأربعة كلها؛ 0 لا يغيّر شيئا. الوجوه الأضيق من 40 بكسل تُترك."
 
 #: src/engine/develop.rs:261
 msgctxt "operation"
 msgid "Reshape face"
-msgstr ""
+msgstr "إعادة تشكيل الوجه"
 
 #: src/engine/develop.rs:261
 msgid "Moves each face's features a little, found by an on-device model: a narrower or wider face, a longer or shorter chin, larger or smaller eyes, a narrower or wider nose and mouth. The picture is warped smoothly around each feature; the background stays. All at 0 changes nothing."
-msgstr ""
+msgstr "يحرك ملامح كل وجه قليلا، يجدها نموذج على الجهاز: وجه أضيق أو أعرض، وذقن أطول أو أقصر، وعيون أكبر أو أصغر، وأنف وفم أضيق أو أعرض. تُلوى الصورة بنعومة حول كل ملمح؛ وتبقى الخلفية. الكل عند 0 لا يغيّر شيئا."
 
 #: src/engine/develop.rs:358
 msgctxt "operation"
@@ -14042,7 +14042,7 @@ msgstr "إزالة كائن"
 #: src/engine/develop.rs:419
 msgctxt "operation"
 msgid "Remove text"
-msgstr ""
+msgstr "إزالة النص"
 
 #: src/engine/develop.rs:441
 msgctxt "operation"

@@ -31,6 +31,8 @@ o, n = (tuple(map(int, v.split('.'))) for v in sys.argv[1:])
 sys.exit(0 if n > o else f"{sys.argv[2]} is not newer than {sys.argv[1]}")
 PY
 ! git rev-parse -q --verify "v$new" >/dev/null || { echo "v$new exists" >&2; exit 1; }
+# Every message translated in every language (CLAUDE.md rule).
+python3 scripts/check_translated.py
 # The entry for people: there, with something in it, and naming no old
 # engine or predecessor (W-5).
 python3 - "$new" <<'PY'

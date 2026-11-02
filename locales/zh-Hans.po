@@ -79,15 +79,15 @@ msgstr "中"
 
 #: src/ai/document.rs:28
 msgid "The picture is too small to be a page: it needs at least {n} pixels on both sides."
-msgstr ""
+msgstr "图片太小，无法作为一页：两边都至少需要 {n} 像素。"
 
 #: src/ai/florence.rs:396
 msgid "Say what to select."
-msgstr ""
+msgstr "请说明要选择什么。"
 
 #: src/ai/florence.rs:401
 msgid "Nothing found for “{words}”."
-msgstr ""
+msgstr "没有找到“{words}”。"
 
 #: src/ai/mod.rs:29
 msgid "Selects the subject of a photo and removes backgrounds."
@@ -115,7 +115,7 @@ msgstr "放大图片，保留清晰自然的细节。"
 
 #: src/ai/mod.rs:137
 msgid "Enlarges pictures 2 times with sharp, natural detail."
-msgstr ""
+msgstr "以清晰自然的细节将图片放大 2 倍。"
 
 #: src/ai/mod.rs:150
 msgid "Removes the noise of high-ISO and night photos."
@@ -123,35 +123,35 @@ msgstr "去除高 ISO 照片和夜景照片的噪点。"
 
 #: src/ai/mod.rs:167
 msgid "Finds faces and their features, for Beauty and Reshape face."
-msgstr ""
+msgstr "找到人脸及其五官，供“美颜”和“面部重塑”使用。"
 
 #: src/ai/mod.rs:192
 msgid "Finds what your words name in a picture and describes the picture."
-msgstr ""
+msgstr "找到您的文字所指的内容，并描述图片。"
 
 #: src/ai/mod.rs:227
 msgid "Selects hair, skin, clothes and accessories."
-msgstr ""
+msgstr "选择头发、皮肤、衣服和配饰。"
 
 #: src/ai/mod.rs:243
 msgid "Puts natural color into black-and-white photos."
-msgstr ""
+msgstr "为黑白照片添上自然的色彩。"
 
 #: src/ai/mod.rs:267
 msgid "Draws a picture as a pen drawing, in a fine or a bold style."
-msgstr ""
+msgstr "将图片画成钢笔画，笔触纤细或粗重。"
 
 #: src/ai/mod.rs:291
 msgid "Removes the blocks and ringing of a compressed JPEG."
-msgstr ""
+msgstr "去除压缩 JPEG 的块状和振铃痕迹。"
 
 #: src/ai/mod.rs:306
 msgid "Finds and reads the text in a picture."
-msgstr ""
+msgstr "找到并识别图片中的文字。"
 
 #: src/ai/mod.rs:329
 msgid "Flattens a photographed page: its curves and perspective undone."
-msgstr ""
+msgstr "展平拍摄的书页：消除弯曲和透视变形。"
 
 #: src/ai/mod.rs:378
 msgid "Pixtorium's window offers the download the first time a command needs it; once it is downloaded, ask again."
@@ -167,43 +167,43 @@ msgstr "点击对象"
 
 #: src/ai/mod.rs:670
 msgid "{w} x {h} is too large to enlarge {n} times; crop or make it smaller first"
-msgstr ""
+msgstr "{w} x {h} 太大，无法放大 {n} 倍；请先裁剪或缩小"
 
 #: src/ai/ocr.rs:328
 msgid "No text found."
-msgstr ""
+msgstr "没有找到文字。"
 
 #: src/ai/parts.rs:56 src/ui/mod.rs:6178
 msgid "Person"
-msgstr ""
+msgstr "人物"
 
 #: src/ai/parts.rs:57
 msgid "Hair"
-msgstr ""
+msgstr "头发"
 
 #: src/ai/parts.rs:58
 msgid "Skin"
-msgstr ""
+msgstr "皮肤"
 
 #: src/ai/parts.rs:59
 msgid "Face skin"
-msgstr ""
+msgstr "面部皮肤"
 
 #: src/ai/parts.rs:60
 msgid "Body skin"
-msgstr ""
+msgstr "身体皮肤"
 
 #: src/ai/parts.rs:61
 msgid "Clothes"
-msgstr ""
+msgstr "衣服"
 
 #: src/ai/parts.rs:62
 msgid "Accessories"
-msgstr ""
+msgstr "配饰"
 
 #: src/ai/parts.rs:148
 msgid "No {part} found."
-msgstr ""
+msgstr "没有找到{part}。"
 
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
@@ -211,11 +211,11 @@ msgstr "服务商没有为此密钥列出任何模型。"
 
 #: src/assistant/eyes.rs:69
 msgid "This model does not take pictures: the finding models describe them to it."
-msgstr ""
+msgstr "此模型不接收图片：由查找模型向它描述图片。"
 
 #: src/assistant/eyes.rs:73
 msgid "This model does not take pictures, so it works without seeing them."
-msgstr ""
+msgstr "此模型不接收图片，因此看不到图片也能工作。"
 
 #: src/assistant/generative.rs:24 src/ui/commands.rs:225
 msgid "Generative fill"
@@ -276,7 +276,7 @@ msgstr "下载已取消。"
 
 #: src/assistant/local.rs:891
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
-msgstr ""
+msgstr "这台电脑有 {gb} GB 内存；{model} 需要约 6 GB 可用内存才能流畅运行，所以在这里会很慢。"
 
 #: src/assistant/local.rs:898
 msgid "With {n} processor core, expect replies to take minutes."
@@ -357,11 +357,11 @@ msgstr "正在查找主体"
 
 #: src/assistant/mod.rs:416
 msgid "Finding the {part}"
-msgstr ""
+msgstr "正在查找{part}"
 
 #: src/assistant/mod.rs:422 src/assistant/mod.rs:437
 msgid "Finding {words}"
-msgstr ""
+msgstr "正在查找{words}"
 
 #: src/assistant/mod.rs:429
 msgid "Finding the object"
@@ -724,15 +724,15 @@ msgstr "相框：{w}x{h} 太大"
 
 #: src/engine/catalog.rs:2821
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "扫描文档需要桌面版应用（它在这台电脑上运行模型）。"
 
 #: src/engine/catalog.rs:2851
 msgid "No text found in the selection."
-msgstr ""
+msgstr "选区中没有找到文字。"
 
 #: src/engine/catalog.rs:2859
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "移除文字需要桌面版应用（它在这台电脑上运行模型）。"
 
 #: src/engine/catalog.rs:2879
 msgid "remove object: the selection is empty"
@@ -792,7 +792,7 @@ msgstr "放大（AI）需要桌面版应用（它会在这台电脑上运行模�
 
 #: src/engine/develop.rs:971
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "去除 JPEG 伪影（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
 #: src/engine/develop.rs:979
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
@@ -800,15 +800,15 @@ msgstr "去噪（AI）需要桌面版应用（它在这台电脑上运行模型�
 
 #: src/engine/develop.rs:1005
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "上色（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
 #: src/engine/develop.rs:1061
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
-msgstr ""
+msgstr "线稿（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
 #: src/engine/develop.rs:1075
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
-msgstr ""
+msgstr "“美颜”和“面部重塑”需要桌面版应用（它们在这台电脑上运行模型）。"
 
 #: src/engine/develop.rs:1088
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
@@ -986,7 +986,7 @@ msgstr "展开或折叠组"
 
 #: src/engine/layers.rs:2177 src/ui/mod.rs:6056 src/ui/shell.rs:1009
 msgid "32 Bits/Channel"
-msgstr ""
+msgstr "32 位/通道"
 
 #: src/engine/layers.rs:2178 src/ui/mod.rs:6052 src/ui/shell.rs:1003
 msgid "16 Bits/Channel"
@@ -1541,7 +1541,7 @@ msgstr "宏不能播放自己，而“{name}”会这样做（{path}）"
 #: src/engine/mod.rs:205 src/ui/doc.rs:858 src/ui/mod.rs:3643
 #: src/ui/mod.rs:6080
 msgid "Convert to sRGB"
-msgstr ""
+msgstr "转换为 sRGB"
 
 #: src/engine/mod.rs:469
 msgid "Expand"
@@ -1637,11 +1637,11 @@ msgstr "天黑后的巴黎圣母院（Real Dreaming Reality，维基共享资源
 
 #: src/engine/samples.rs:53
 msgid "Shanghai at night (HDR)"
-msgstr ""
+msgstr "夜上海（HDR）"
 
 #: src/engine/samples.rs:54
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
-msgstr ""
+msgstr "夜晚的外滩，由包围曝光合成的 HDR 照片（Poly Haven，CC0）"
 
 #: src/engine/work.rs:159 src/ui/ai_ui.rs:167
 msgid "Unknown error."
@@ -1697,7 +1697,7 @@ msgstr "SVG（三角形）"
 
 #: src/formats/mod.rs:81
 msgid "SVG, as traced shapes"
-msgstr ""
+msgstr "SVG，描摹的形状"
 
 #: src/formats/mod.rs:170
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
@@ -1745,11 +1745,11 @@ msgstr "这个 {kind} 是 {frames} 帧的动画；Pixtorium 打开第一帧。�
 
 #: src/formats/mod.rs:846
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
-msgstr ""
+msgstr "这张 {kind} 是 HDR 照片：Pixtorium 以其 HDR 光线打开，照片中比白色更亮的部分保持更亮（图像 › 模式 › 32 位/通道），在此屏幕上以白色显示。存储为 JPEG 会保留 HDR（Ultra HDR）。"
 
 #: src/formats/mod.rs:852
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
-msgstr ""
+msgstr "这张 {kind} 是 HDR 照片（它带有增益图，HDR 屏幕用它把高光显示得更亮）。Pixtorium 打开并编辑它的标准图片；存储时只写入标准图片，不含 HDR 部分。"
 
 #: src/formats/mod.rs:860
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
@@ -1951,7 +1951,7 @@ msgstr "旋涡，逆时针"
 
 #: src/ops/develop/face.rs:219
 msgid "No face found (faces narrower than 40 pixels are not retouched)."
-msgstr ""
+msgstr "没有找到人脸（宽度小于 40 像素的人脸不会被修饰）。"
 
 #: src/ops/develop/sky.rs:34
 msgid "This picture is too small to find a sky in."
@@ -2052,39 +2052,39 @@ msgstr "选择主体"
 
 #: src/ui/ai_ui.rs:227 src/ui/mod.rs:7676
 msgid "Select by words"
-msgstr ""
+msgstr "按文字选择"
 
 #: src/ui/ai_ui.rs:238
 msgid "Select person"
-msgstr ""
+msgstr "选择人物"
 
 #: src/ui/ai_ui.rs:239
 msgid "Select hair"
-msgstr ""
+msgstr "选择头发"
 
 #: src/ui/ai_ui.rs:240
 msgid "Select skin"
-msgstr ""
+msgstr "选择皮肤"
 
 #: src/ui/ai_ui.rs:241
 msgid "Select face skin"
-msgstr ""
+msgstr "选择面部皮肤"
 
 #: src/ui/ai_ui.rs:242
 msgid "Select body skin"
-msgstr ""
+msgstr "选择身体皮肤"
 
 #: src/ui/ai_ui.rs:243
 msgid "Select clothes"
-msgstr ""
+msgstr "选择衣服"
 
 #: src/ui/ai_ui.rs:244
 msgid "Select accessories"
-msgstr ""
+msgstr "选择配饰"
 
 #: src/ui/ai_ui.rs:253
 msgid "Select all text"
-msgstr ""
+msgstr "选择全部文字"
 
 #: src/ui/ai_ui.rs:260 src/ui/mod.rs:6211
 msgid "Select sky"
@@ -2476,7 +2476,7 @@ msgstr "{done} / {total} GB"
 
 #: src/ui/assistant_ui.rs:192
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
-msgstr ""
+msgstr "{model} 在这台电脑上运行：私密、免费、无需账号。需要一次性下载约 {gb} GB。"
 
 #: src/ui/assistant_ui.rs:215
 msgid "The model is here, but llama-server (which runs it) was not found."
@@ -2484,7 +2484,7 @@ msgstr "模型已就绪，但找不到运行它的 llama-server。"
 
 #: src/ui/assistant_ui.rs:230
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
-msgstr ""
+msgstr "{new} 现在是内置模型：回答更好，体积更小（{gb} GB）。下载完成后，{old} 将被移除。"
 
 #: src/ui/assistant_ui.rs:255
 msgid "Download {model}"
@@ -2492,11 +2492,11 @@ msgstr "下载 {model}"
 
 #: src/ui/assistant_ui.rs:313
 msgid "Find things by name on this computer: about 1 GB, once."
-msgstr ""
+msgstr "在这台电脑上按名称查找内容：约 1 GB，只需下载一次。"
 
 #: src/ui/assistant_ui.rs:319
 msgid "Download the finding models"
-msgstr ""
+msgstr "下载查找模型"
 
 #: src/ui/assistant_ui.rs:553 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
@@ -2720,11 +2720,11 @@ msgstr "移除您选中的内容（人、标牌、电线），并填补其后可
 
 #: src/ui/catalog_ui.rs:122
 msgid "Flattens a photographed page with a model that runs on this computer: the curves and folds of the paper straightened and its perspective undone. The layers are merged into the result; Longest side is how large it is."
-msgstr ""
+msgstr "用在这台电脑上运行的模型展平拍摄的书页：拉直纸张的弯曲和折痕，消除透视变形。图层会合并到结果中；长边决定结果的大小。"
 
 #: src/ui/catalog_ui.rs:125
 msgid "Finds the text in the picture (captions, dates, watermarks, signs) with a model that runs on this computer and fills it in with what was probably behind it. With a selection, only the text inside it goes; Expand grows each line to catch the letters' edges."
-msgstr ""
+msgstr "用在这台电脑上运行的模型找到图片中的文字（标题、日期、水印、标志），并按其背后可能的内容填补。有选区时，只处理选区内的文字；“扩展”会让每一行向外扩大，以覆盖字母的边缘。"
 
 #: src/ui/catalog_ui.rs:128
 msgid "Bends the selection with a grid: drag on the picture to pull the nearest grid point."
@@ -2784,11 +2784,11 @@ msgstr "流动的颜料"
 
 #: src/ui/catalog_ui.rs:450
 msgid "Desktop"
-msgstr ""
+msgstr "桌面版"
 
 #: src/ui/catalog_ui.rs:452
 msgid "Desktop app only: {what}"
-msgstr ""
+msgstr "仅限桌面版应用：{what}"
 
 #: src/ui/catalog_ui.rs:757 src/ui/catalog_ui.rs:830 src/ui/catalog_ui.rs:837
 msgid "Auto"
@@ -3083,7 +3083,7 @@ msgstr "适合…"
 
 #: src/ui/commands.rs:301
 msgid "Nature"
-msgstr ""
+msgstr "自然"
 
 #: src/ui/commands.rs:319
 msgid "Generative fill…"
@@ -3189,7 +3189,7 @@ msgstr "像素化…"
 
 #: src/ui/commands.rs:490
 msgid "Mosaic & tiles"
-msgstr ""
+msgstr "马赛克与拼贴"
 
 #: src/ui/commands.rs:496
 msgid "Scatter…"
@@ -3349,11 +3349,11 @@ msgstr "{n} 帧"
 
 #: src/ui/export_ui.rs:190
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
-msgstr ""
+msgstr "矢量：图片变成沿边缘分布的三角形（效果 › 马赛克与拼贴 › 三角化）"
 
 #: src/ui/export_ui.rs:200
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
-msgstr ""
+msgstr "矢量：图片被描摹成平涂色块和平滑轮廓的形状（效果 › 马赛克与拼贴 › 矢量化 可以显示它们）"
 
 #: src/ui/export_ui.rs:213
 msgid "100 = lossless"
@@ -3509,7 +3509,7 @@ msgstr "图片已关闭。"
 
 #: src/ui/gpu_preview.rs:282
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
-msgstr ""
+msgstr "无法使用显卡生成预览（{why}）；改由处理器生成。"
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6363 src/ui/shell.rs:728
 #: src/ui/shell.rs:2147
@@ -4274,7 +4274,7 @@ msgstr "拖动可移动图层 · 角点缩放，边中点拉伸，角点外侧�
 
 #: src/ui/mod.rs:5618
 msgid "Applied {op}"
-msgstr ""
+msgstr "已应用{op}"
 
 #: src/ui/mod.rs:5855 src/ui/shell.rs:739 src/ui/shell.rs:741
 #: src/ui/shell.rs:746 src/ui/shell.rs:750 src/ui/shell.rs:751
@@ -4333,19 +4333,19 @@ msgstr "模式"
 
 #: src/ui/mod.rs:6057
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
-msgstr ""
+msgstr "浮点光线（半精度浮点）：图片中比白色更亮的部分保持更亮，用于 HDR"
 
 #: src/ui/mod.rs:6073
 msgid "Color profile"
-msgstr ""
+msgstr "颜色配置文件"
 
 #: src/ui/mod.rs:6076
 msgid "This picture: {profile}"
-msgstr ""
+msgstr "此图片：{profile}"
 
 #: src/ui/mod.rs:6081
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
-msgstr ""
+msgstr "将每个图层的颜色转换为 sRGB（大多数屏幕和网页采用的色彩空间），并丢弃配置文件"
 
 #: src/ui/mod.rs:6090
 msgid "Combine with another image"
@@ -4385,23 +4385,23 @@ msgstr "选择照片的主要主体（使用本机模型）"
 
 #: src/ui/mod.rs:6187
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
-msgstr ""
+msgstr "选择图片中每个人的一部分：头发、皮肤、衣服、配饰（设备端模型）"
 
 #: src/ui/mod.rs:6191
 msgid "All text"
-msgstr ""
+msgstr "全部文字"
 
 #: src/ui/mod.rs:6192
 msgid "Selects every line of text in the picture (on-device model)"
-msgstr ""
+msgstr "选择图片中的每一行文字（设备端模型）"
 
 #: src/ui/mod.rs:6201
 msgid "By words…"
-msgstr ""
+msgstr "按文字…"
 
 #: src/ui/mod.rs:6202
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
-msgstr ""
+msgstr "选择您说出的内容：“天空”“左边的人”“所有的窗户”（设备端模型）"
 
 #: src/ui/mod.rs:6213
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
@@ -4540,19 +4540,19 @@ msgstr "在图片上将溢出的高光标为红色,溢出的暗部标为蓝色"
 
 #: src/ui/mod.rs:6486
 msgid "HDR view"
-msgstr ""
+msgstr "HDR 视图"
 
 #: src/ui/mod.rs:6490
 msgid "As it is (up to white)"
-msgstr ""
+msgstr "保持原样（最亮为白色）"
 
 #: src/ui/mod.rs:6492
 msgid "{n} stops darker"
-msgstr ""
+msgstr "暗 {n} 档"
 
 #: src/ui/mod.rs:6504
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
-msgstr ""
+msgstr "将带有 HDR 光线的图片显示得更暗，以便在此屏幕上看到比白色更亮的部分；图片本身不变"
 
 #: src/ui/mod.rs:6508
 msgid "Add guide…"
@@ -4633,7 +4633,7 @@ msgstr "发行说明…"
 
 #: src/ui/mod.rs:6586
 msgid "What the desktop app adds…"
-msgstr ""
+msgstr "桌面版应用的更多功能…"
 
 #: src/ui/mod.rs:6589
 msgid "About Pixtorium…"
@@ -4979,7 +4979,7 @@ msgstr "{label}：请先选好区域；它只在选区内起作用。"
 
 #: src/ui/mod.rs:7338
 msgid "Dismiss"
-msgstr ""
+msgstr "关闭"
 
 #: src/ui/mod.rs:7372
 msgid "Agent: {what}"
@@ -5007,7 +5007,7 @@ msgstr "正在准备{what}…"
 
 #: src/ui/mod.rs:7439
 msgid "Preparing {what} around the brush…"
-msgstr ""
+msgstr "正在画笔周围准备{what}…"
 
 #: src/ui/mod.rs:7446
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
@@ -5185,11 +5185,11 @@ msgstr "px"
 
 #: src/ui/mod.rs:7678
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
-msgstr ""
+msgstr "说出要选择的内容：“天空”“左边的人”“所有的窗户”。"
 
 #: src/ui/mod.rs:7684
 msgid "What to select"
-msgstr ""
+msgstr "要选择的内容"
 
 #: src/ui/mod.rs:7717
 msgid "Save selection"
@@ -5309,11 +5309,11 @@ msgstr "每次打开不同的示例照片。下一张：{title}。更多请见 �
 
 #: src/ui/mod.rs:8457
 msgid "On-device AI and much faster effects are in the desktop app."
-msgstr ""
+msgstr "设备端 AI 和快得多的效果都在桌面版应用中。"
 
 #: src/ui/mod.rs:8462
 msgid "See what the desktop app adds"
-msgstr ""
+msgstr "查看桌面版应用的更多功能"
 
 #: src/ui/mod.rs:8468
 msgid "Recent"
@@ -5578,7 +5578,7 @@ msgstr "把文件拖到窗口上，或用 Ctrl+V 粘贴。"
 
 #: src/ui/onboarding.rs:230
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
-msgstr ""
+msgstr "在图片中按名称查找内容，在桌面版应用中由您的电脑运行，适用于任何模型；在浏览器中，模型必须自己看到图片。"
 
 #: src/ui/onboarding.rs:241
 msgid "Set up the assistant (optional)"
@@ -5594,19 +5594,19 @@ msgstr "“自动”已开启：如果这台电脑上运行着 Ollama 的 Gemma�
 
 #: src/ui/onboarding.rs:256
 msgid "Finding things by name is set up on this computer."
-msgstr ""
+msgstr "已在这台电脑上设置好按名称查找。"
 
 #: src/ui/onboarding.rs:259
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
-msgstr ""
+msgstr "正在下载查找模型：关闭此窗口后会继续下载，进度显示在“助手”标签页中。"
 
 #: src/ui/onboarding.rs:264
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
-msgstr ""
+msgstr "Florence-2 和 SAM 2.1 在这台电脑上查找您在图片中说出的内容：用于“选择 › 按文字”，也用于助手，无论它使用哪个模型。"
 
 #: src/ui/onboarding.rs:267
 msgid "Download the finding models (about {gb} GB)"
-msgstr ""
+msgstr "下载查找模型（约 {gb} GB）"
 
 #: src/ui/onboarding.rs:284
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
@@ -5746,7 +5746,7 @@ msgstr "自动"
 
 #: src/ui/provider_ui.rs:46
 msgid "Built in (Qwen3-VL)"
-msgstr ""
+msgstr "内置（Qwen3-VL）"
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -5896,7 +5896,7 @@ msgstr[0] "上次使用时有 {n} 张图像无法读取。"
 
 #: src/ui/shell.rs:256
 msgid "(desktop app)"
-msgstr ""
+msgstr "（桌面版应用）"
 
 #: src/ui/shell.rs:267
 msgid "Looks and effects gallery"
@@ -5921,7 +5921,7 @@ msgstr "移除背景（需要桌面版）"
 #: src/ui/shell.rs:305
 msgctxt "search words"
 msgid "desktop app native download install faster ai models offline"
-msgstr ""
+msgstr "桌面版应用 desktop app 本机 原生 native 下载 download 安装 install 更快 faster AI 人工智能 模型 models 离线 offline"
 
 #: src/ui/shell.rs:309
 msgctxt "search words"
@@ -6076,17 +6076,17 @@ msgstr "噪点 颗粒 高感光度 夜景 ai"
 #: src/ui/shell.rs:422
 msgctxt "search words"
 msgid "jpeg artifacts blocks blocky compression ringing mosquito deblock ai"
-msgstr ""
+msgstr "JPEG 伪影 jpeg artifacts 块状 blocks blocky 压缩 compression 振铃 ringing 蚊式噪声 mosquito 去块 deblock AI 人工智能"
 
 #: src/ui/shell.rs:426
 msgctxt "search words"
 msgid "line drawing pen ink sketch outline contour lineart line art ai"
-msgstr ""
+msgstr "线稿 line drawing 钢笔 pen 墨水 ink 素描 sketch 轮廓 outline contour lineart line art AI 人工智能"
 
 #: src/ui/shell.rs:430
 msgctxt "search words"
 msgid "colorize old colourise colorise restore color ai"
-msgstr ""
+msgstr "上色 colorize 老照片 old 着色 colourise colorise 还原色彩 restore color AI 人工智能"
 
 #: src/ui/shell.rs:434
 msgctxt "search words"
@@ -6121,12 +6121,12 @@ msgstr "皮肤 人像 脸 磨皮 修饰 污点 肤色"
 #: src/ui/shell.rs:454
 msgctxt "search words"
 msgid "beauty beautify portrait skin retouch face smooth blemish selfie"
-msgstr ""
+msgstr "美颜 beauty beautify 人像 portrait 皮肤 skin 修饰 retouch 面部 face 磨皮 smooth 斑点 blemish 自拍 selfie"
 
 #: src/ui/shell.rs:458
 msgctxt "search words"
 msgid "reshape slim face jaw chin eyes nose mouth liquify thinner"
-msgstr ""
+msgstr "重塑 reshape 瘦脸 slim face 下巴 jaw chin 眼睛 eyes 鼻子 nose 嘴 mouth 液化 liquify 变瘦 thinner"
 
 #: src/ui/shell.rs:462
 msgctxt "search words"
@@ -6161,7 +6161,7 @@ msgstr "划痕 刮痕 扫描 打印 幻灯片 底片 线条 修复"
 #: src/ui/shell.rs:477
 msgctxt "search words"
 msgid "old photo vintage sepia tint duotone one color"
-msgstr ""
+msgstr "老照片 old photo 复古 vintage 棕褐色 sepia 色调 tint 双色调 duotone 单色 one color"
 
 #: src/ui/shell.rs:481
 msgctxt "search words"
@@ -6286,42 +6286,42 @@ msgstr "抠空 孔 内阴影 凹陷"
 #: src/ui/shell.rs:550
 msgctxt "search words"
 msgid "crystal cells polygons pixelate"
-msgstr ""
+msgstr "水晶 crystal 晶格 cells 多边形 polygons 像素化 pixelate"
 
 #: src/ui/shell.rs:551
 msgctxt "search words"
 msgid "dunes sand desert sahara dune ripples beach"
-msgstr ""
+msgstr "沙丘 dunes 沙 sand 沙漠 desert 撒哈拉 sahara dune 波纹 ripples 沙滩 beach"
 
 #: src/ui/shell.rs:555
 msgctxt "search words"
 msgid "landscape scenery horizon hills ridges sunset night sky stars milky way clouds lake wallpaper"
-msgstr ""
+msgstr "风景 landscape 景色 scenery 地平线 horizon 山丘 hills 山脊 ridges 日落 sunset 夜 night 天空 sky 星星 stars 银河 milky way 云 clouds 湖 lake 壁纸 wallpaper"
 
 #: src/ui/shell.rs:559
 msgctxt "search words"
 msgid "forest trees woods canopy aerial autumn fall winter"
-msgstr ""
+msgstr "森林 forest 树 trees 树林 woods 树冠 canopy 航拍 aerial 秋天 autumn fall 冬天 winter"
 
 #: src/ui/shell.rs:563
 msgctxt "search words"
 msgid "grass lawn meadow turf field flowers straw hay"
-msgstr ""
+msgstr "草 grass 草坪 lawn 草地 meadow 草皮 turf 田野 field 花 flowers 稻草 straw 干草 hay"
 
 #: src/ui/shell.rs:567
 msgctxt "search words"
 msgid "water sea ocean waves ripples pond lake pool caustics swimming"
-msgstr ""
+msgstr "水 water 海 sea 海洋 ocean 波浪 waves 波纹 ripples 池塘 pond 湖 lake 泳池 pool 焦散 caustics 游泳 swimming"
 
 #: src/ui/shell.rs:571
 msgctxt "search words"
 msgid "mountains terrain relief map landscape peaks snow islands aerial"
-msgstr ""
+msgstr "山 mountains 地形 terrain 浮雕 relief 地图 map 风景 landscape 山峰 peaks 雪 snow 岛屿 islands 航拍 aerial"
 
 #: src/ui/shell.rs:575
 msgctxt "search words"
 msgid "stained glass window church leaded lead mosaic panes"
-msgstr ""
+msgstr "彩色玻璃 stained glass 窗 window 教堂 church 铅条 leaded lead 马赛克 mosaic 玻璃片 panes"
 
 #: src/ui/shell.rs:580
 msgctxt "search words"
@@ -6371,12 +6371,12 @@ msgstr "擦除 删除 移除 对象"
 #: src/ui/shell.rs:599
 msgctxt "search words"
 msgid "document page paper unwarp dewarp straighten curved photo of a page receipt book"
-msgstr ""
+msgstr "文档 document 页面 page 纸 paper 展平 unwarp dewarp straighten 弯曲 curved 书页照片 photo of a page 收据 receipt 书 book"
 
 #: src/ui/shell.rs:603
 msgctxt "search words"
 msgid "erase delete caption watermark date stamp subtitle words letters sign ocr"
-msgstr ""
+msgstr "擦除 erase 删除 delete 标题 caption 水印 watermark 日期 date 印章 stamp 字幕 subtitle 文字 words 字母 letters 标志 sign 文字识别 ocr"
 
 #: src/ui/shell.rs:608
 msgctxt "search words"
@@ -6575,11 +6575,11 @@ msgstr "请先选择图案图片。"
 
 #: src/ui/shell.rs:1887
 msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr ""
+msgstr "无实时预览：这会用模型改变图片的大小或形状。请按“应用”；处理期间状态栏会显示旋转图标。"
 
 #: src/ui/shell.rs:1901
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
-msgstr ""
+msgstr "预览显示视图中央周围一块按原始大小的方形图片。平移可检查其他位置；“应用”会处理整张图片。"
 
 #: src/ui/shell.rs:1912
 msgid "Load .acv…"
@@ -6691,71 +6691,71 @@ msgstr "请先选择一个区域。"
 
 #: src/ui/shell.rs:2922
 msgid "Open a picture first."
-msgstr ""
+msgstr "请先打开一张图片。"
 
 #: src/ui/teaser.rs:43
 msgid "Object selection tool"
-msgstr ""
+msgstr "对象选择工具"
 
 #: src/ui/teaser.rs:44
 msgid "Click or draw around what you want and get its outline."
-msgstr ""
+msgstr "点击或围绕想要的对象绘制，即可得到它的轮廓。"
 
 #: src/ui/teaser.rs:48
 msgid "Layer › Remove background"
-msgstr ""
+msgstr "图层 › 移除背景"
 
 #: src/ui/teaser.rs:49
 msgid "Cuts out the main subject onto a transparent layer."
-msgstr ""
+msgstr "将主体抠出到透明图层上。"
 
 #: src/ui/teaser.rs:53
 msgid "Select › By words"
-msgstr ""
+msgstr "选择 › 按文字"
 
 #: src/ui/teaser.rs:54
 msgid "Type what to select (\"the dog\", \"the blue car\") and get its outline."
-msgstr ""
+msgstr "输入要选择的内容（“那只狗”“蓝色的车”），即可得到它的轮廓。"
 
 #: src/ui/teaser.rs:58
 msgid "Select › Person, and All text"
-msgstr ""
+msgstr "选择 › 人物 和 全部文字"
 
 #: src/ui/teaser.rs:59
 msgid "Selects a person, their hair, skin or clothes, or every piece of text in the picture."
-msgstr ""
+msgstr "选择一个人、其头发、皮肤或衣服，或图片中的所有文字。"
 
 #: src/ui/teaser.rs:63
 msgid "File › Batch convert"
-msgstr ""
+msgstr "文件 › 批量转换"
 
 #: src/ui/teaser.rs:64
 msgid "Converts or resizes a whole folder of pictures in one go."
-msgstr ""
+msgstr "一次转换或调整整个文件夹中图片的大小。"
 
 #: src/ui/teaser.rs:81 src/ui/teaser.rs:87
 msgid "Only in the desktop app"
-msgstr ""
+msgstr "仅限桌面版应用"
 
 #: src/ui/teaser.rs:90
 msgid "The browser has the whole editor. The desktop app adds what needs your computer's own power, and your pictures never leave it:"
-msgstr ""
+msgstr "浏览器提供完整的编辑器。桌面版应用增加了需要您电脑自身算力的功能，并且您的图片绝不会离开电脑："
 
 #: src/ui/teaser.rs:95
 msgid "AI that runs on your computer: no upload, no account, no per-picture cost."
-msgstr ""
+msgstr "在您的电脑上运行的 AI：无需上传，无需账号，无需按图片付费。"
 
 #: src/ui/teaser.rs:96
 msgid "Much faster: the heavy effects run 5 to 25 times faster than in the browser."
-msgstr ""
+msgstr "快得多：繁重的效果比在浏览器中快 5 到 25 倍。"
 
 #: src/ui/teaser.rs:97
 msgid "Larger pictures: no browser memory limit."
-msgstr ""
+msgstr "更大的图片：没有浏览器内存限制。"
 
 #: src/ui/teaser.rs:127
 msgid "Get the desktop app"
-msgstr ""
+msgstr "获取桌面版应用"
 
 #: src/ui/text_ui.rs:11
 msgid "Selects the letters' shape instead of adding text: then fill it, paint inside it, or copy the photo through it."
@@ -6835,7 +6835,7 @@ msgstr "画笔"
 
 #: src/ui/tools.rs:65
 msgid "Clone stamp"
-msgstr ""
+msgstr "仿制图章"
 
 #: src/ui/tools.rs:66
 msgid "Eyedropper"
@@ -7064,7 +7064,7 @@ msgstr "细节"
 #: src/engine/catalog.rs:308
 msgctxt "parameter help"
 msgid "How small a shape and how small a step of color is kept"
-msgstr ""
+msgstr "保留多小的形状和多小的色彩层次"
 
 #: src/engine/catalog.rs:315 src/engine/fx.rs:849
 msgctxt "parameter"
@@ -7074,7 +7074,7 @@ msgstr "平滑度"
 #: src/engine/catalog.rs:315
 msgctxt "parameter help"
 msgid "How round the outlines are (0 keeps every corner)"
-msgstr ""
+msgstr "轮廓的圆润程度（0 保留每个转角）"
 
 #: src/engine/catalog.rs:330
 msgctxt "parameter"
@@ -7709,12 +7709,12 @@ msgstr "新高度（0 = 按宽度）"
 #: src/engine/catalog.rs:655
 msgctxt "parameter"
 msgid "Long side"
-msgstr ""
+msgstr "长边"
 
 #: src/engine/catalog.rs:655
 msgctxt "parameter help"
 msgid "Longest side of the result, pixels"
-msgstr ""
+msgstr "结果的长边，像素"
 
 #: src/engine/catalog.rs:670
 msgctxt "parameter help"
@@ -8526,11 +8526,11 @@ msgstr "透过多面玻璃看。"
 #: src/engine/catalog.rs:301
 msgctxt "operation"
 msgid "Vectorize"
-msgstr ""
+msgstr "矢量化"
 
 #: src/engine/catalog.rs:301
 msgid "Traces the picture into shapes of flat color with smooth outlines, as a vector drawing is made, and shows them: fewer and larger with less detail. File › Export as \"SVG, as traced shapes\" keeps them as vectors."
-msgstr ""
+msgstr "将图片描摹成平涂色块和平滑轮廓的形状，就像制作矢量图那样，并显示出来：细节越少，形状越少越大。“文件 › 导出为”“SVG，描摹的形状”会将它们保存为矢量。"
 
 #: src/engine/catalog.rs:324
 msgctxt "operation"
@@ -8661,7 +8661,7 @@ msgstr "更改图像大小。给出宽度和/或高度；缺少的一项保持�
 #: src/engine/catalog.rs:649
 msgctxt "operation"
 msgid "Scan document"
-msgstr ""
+msgstr "扫描文档"
 
 #: src/engine/catalog.rs:663
 msgctxt "operation"
@@ -9962,7 +9962,7 @@ msgstr "裂纹有多亮"
 #: src/engine/fx.rs:978
 msgctxt "parameter help"
 msgid "How large the ranges are"
-msgstr ""
+msgstr "范围有多大"
 
 #: src/engine/fx.rs:979 src/engine/fx.rs:1012 src/engine/develop.rs:541
 msgctxt "parameter"
@@ -9972,52 +9972,52 @@ msgstr "粗糙度"
 #: src/engine/fx.rs:979
 msgctxt "parameter help"
 msgid "How broken the ridges are"
-msgstr ""
+msgstr "山脊有多破碎"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter"
 msgid "Snow"
-msgstr ""
+msgstr "积雪"
 
 #: src/engine/fx.rs:980
 msgctxt "parameter help"
 msgid "How much of the land is under snow (0: none)"
-msgstr ""
+msgstr "陆地被雪覆盖的程度（0：没有）"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter"
 msgid "Sea"
-msgstr ""
+msgstr "海"
 
 #: src/engine/fx.rs:987
 msgctxt "parameter help"
 msgid "How much of it is under water (0: none)"
-msgstr ""
+msgstr "被水淹没的程度（0：没有）"
 
 #: src/engine/fx.rs:988
 msgctxt "parameter help"
 msgid "How strong the hill shading is"
-msgstr ""
+msgstr "山坡阴影的强度"
 
 #: src/engine/fx.rs:989
 msgctxt "parameter help"
 msgid "Colors: natural, desert, or the tints of a printed relief map"
-msgstr ""
+msgstr "颜色：自然、沙漠，或印刷地形图的色调"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Natural"
-msgstr ""
+msgstr "自然"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Desert"
-msgstr ""
+msgstr "沙漠"
 
 #: src/engine/fx.rs:989
 msgctxt "choice"
 msgid "Map"
-msgstr ""
+msgstr "地图"
 
 #: src/engine/fx.rs:1005 src/engine/develop.rs:572
 msgctxt "parameter"
@@ -10027,12 +10027,12 @@ msgstr "风格"
 #: src/engine/fx.rs:1005
 msgctxt "parameter help"
 msgid "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light"
-msgstr ""
+msgstr "waves：开阔水面；ripples：平静池塘上的圈圈波纹；pool：灯光下的泳池底部"
 
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Waves"
-msgstr ""
+msgstr "波浪"
 
 #: src/engine/fx.rs:1005 src/engine/fx.rs:1427
 msgctxt "choice"
@@ -10042,122 +10042,122 @@ msgstr "波纹"
 #: src/engine/fx.rs:1005
 msgctxt "choice"
 msgid "Pool"
-msgstr ""
+msgstr "泳池"
 
 #: src/engine/fx.rs:1011
 msgctxt "parameter help"
 msgid "How large the waves are"
-msgstr ""
+msgstr "波浪有多大"
 
 #: src/engine/fx.rs:1012
 msgctxt "parameter help"
 msgid "How rough the water is"
-msgstr ""
+msgstr "水面有多粗糙"
 
 #: src/engine/fx.rs:1013 src/engine/fx.rs:1041 src/engine/fx.rs:1135
 msgctxt "parameter"
 msgid "Wind"
-msgstr ""
+msgstr "风"
 
 #: src/engine/fx.rs:1013
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees (waves)"
-msgstr ""
+msgstr "风吹来的方向，度（波浪）"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter"
 msgid "Sky"
-msgstr ""
+msgstr "天空"
 
 #: src/engine/fx.rs:1027
 msgctxt "parameter help"
 msgid "How much of the sky it reflects"
-msgstr ""
+msgstr "倒映多少天空"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter"
 msgid "Glints"
-msgstr ""
+msgstr "闪光"
 
 #: src/engine/fx.rs:1028
 msgctxt "parameter help"
 msgid "How much the sun glints on it"
-msgstr ""
+msgstr "阳光在上面闪烁的程度"
 
 #: src/engine/fx.rs:1039
 msgctxt "parameter help"
 msgid "How long the blades are"
-msgstr ""
+msgstr "草叶有多长"
 
 #: src/engine/fx.rs:1040
 msgctxt "parameter help"
 msgid "How thick the grass is"
-msgstr ""
+msgstr "草有多密"
 
 #: src/engine/fx.rs:1041
 msgctxt "parameter help"
 msgid "Where the wind lays the blades, degrees"
-msgstr ""
+msgstr "风把草叶吹向哪里，度"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter"
 msgid "Lean"
-msgstr ""
+msgstr "倾斜"
 
 #: src/engine/fx.rs:1048
 msgctxt "parameter help"
 msgid "How much the blades lean with it"
-msgstr ""
+msgstr "草叶随风倾斜的程度"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter"
 msgid "Dryness"
-msgstr ""
+msgstr "干燥度"
 
 #: src/engine/fx.rs:1049
 msgctxt "parameter help"
 msgid "From fresh green (0) to dry straw (100)"
-msgstr ""
+msgstr "从鲜绿（0）到干草（100）"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter"
 msgid "Flowers"
-msgstr ""
+msgstr "花"
 
 #: src/engine/fx.rs:1056
 msgctxt "parameter help"
 msgid "How many flowers grow among it (0: a lawn)"
-msgstr ""
+msgstr "其中长了多少花（0：草坪）"
 
 #: src/engine/fx.rs:1073
 msgctxt "parameter help"
 msgid "How large the crowns are"
-msgstr ""
+msgstr "树冠有多大"
 
 #: src/engine/fx.rs:1074
 msgctxt "parameter help"
 msgid "How closed the canopy is"
-msgstr ""
+msgstr "树冠有多封闭"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter"
 msgid "Conifers"
-msgstr ""
+msgstr "针叶树"
 
 #: src/engine/fx.rs:1075
 msgctxt "parameter help"
 msgid "The share of conifers, %"
-msgstr ""
+msgstr "针叶树所占比例，%"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter"
 msgid "Season"
-msgstr ""
+msgstr "季节"
 
 #: src/engine/fx.rs:1076
 msgctxt "parameter help"
 msgid "summer: green; autumn: turning colors; winter: bare trees and snow"
-msgstr ""
+msgstr "summer：绿色；autumn：叶色变化；winter：光秃的树和积雪"
 
 #: src/engine/fx.rs:1076 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10172,17 +10172,17 @@ msgstr "秋天"
 #: src/engine/fx.rs:1092
 msgctxt "parameter"
 msgid "Time"
-msgstr ""
+msgstr "时间"
 
 #: src/engine/fx.rs:1092
 msgctxt "parameter help"
 msgid "Time of day"
-msgstr ""
+msgstr "一天中的时间"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Day"
-msgstr ""
+msgstr "白天"
 
 #: src/engine/fx.rs:1092 src/engine/develop.rs:572
 msgctxt "choice"
@@ -10192,132 +10192,132 @@ msgstr "落日"
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Dusk"
-msgstr ""
+msgstr "黄昏"
 
 #: src/engine/fx.rs:1092
 msgctxt "choice"
 msgid "Night"
-msgstr ""
+msgstr "夜晚"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter"
 msgid "Ridges"
-msgstr ""
+msgstr "山脊"
 
 #: src/engine/fx.rs:1098
 msgctxt "parameter help"
 msgid "How many ridges"
-msgstr ""
+msgstr "有多少道山脊"
 
 #: src/engine/fx.rs:1099
 msgctxt "parameter help"
 msgid "How tall the mountains are"
-msgstr ""
+msgstr "山有多高"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter"
 msgid "Ruggedness"
-msgstr ""
+msgstr "险峻度"
 
 #: src/engine/fx.rs:1100
 msgctxt "parameter help"
 msgid "How jagged their ridges are"
-msgstr ""
+msgstr "它们的山脊有多陡峭"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter"
 msgid "Trees"
-msgstr ""
+msgstr "树木"
 
 #: src/engine/fx.rs:1101
 msgctxt "parameter help"
 msgid "How much pine forest grows on the near ridges"
-msgstr ""
+msgstr "近处山脊上长了多少松林"
 
 #: src/engine/fx.rs:1108
 msgctxt "parameter help"
 msgid "How much mist lies between them"
-msgstr ""
+msgstr "它们之间有多少雾"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter"
 msgid "Clouds"
-msgstr ""
+msgstr "云"
 
 #: src/engine/fx.rs:1109
 msgctxt "parameter help"
 msgid "How much of the sky is clouded"
-msgstr ""
+msgstr "天空被云遮住的程度"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter"
 msgid "Stars"
-msgstr ""
+msgstr "星星"
 
 #: src/engine/fx.rs:1110
 msgctxt "parameter help"
 msgid "How starry the night is, with the Milky Way"
-msgstr ""
+msgstr "夜晚的星空有多繁盛，包括银河"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter"
 msgid "Lake"
-msgstr ""
+msgstr "湖"
 
 #: src/engine/fx.rs:1117
 msgctxt "parameter help"
 msgid "How much of the bottom is a lake mirroring it (0: none)"
-msgstr ""
+msgstr "底部有多少是倒映着它的湖（0：没有）"
 
 #: src/engine/fx.rs:1134
 msgctxt "parameter help"
 msgid "How far apart the dunes are"
-msgstr ""
+msgstr "沙丘相距有多远"
 
 #: src/engine/fx.rs:1135
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees"
-msgstr ""
+msgstr "风吹来的方向，度"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter"
 msgid "Wander"
-msgstr ""
+msgstr "漂移"
 
 #: src/engine/fx.rs:1136
 msgctxt "parameter help"
 msgid "How much the crests bend and break"
-msgstr ""
+msgstr "波峰弯曲和断裂的程度"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter"
 msgid "Ripples"
-msgstr ""
+msgstr "波纹"
 
 #: src/engine/fx.rs:1137
 msgctxt "parameter help"
 msgid "How strong the small wind ripples are"
-msgstr ""
+msgstr "细小风纹的强度"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter"
 msgid "Sand"
-msgstr ""
+msgstr "沙"
 
 #: src/engine/fx.rs:1144
 msgctxt "parameter help"
 msgid "The sand's color"
-msgstr ""
+msgstr "沙的颜色"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Golden"
-msgstr ""
+msgstr "金色"
 
 #: src/engine/fx.rs:1144
 msgctxt "choice"
 msgid "Pale"
-msgstr ""
+msgstr "浅色"
 
 #: src/engine/fx.rs:1181
 msgctxt "parameter help"
@@ -10397,92 +10397,92 @@ msgstr "暗度高于此值才画笔触"
 #: src/engine/fx.rs:1307
 msgctxt "parameter help"
 msgid "How coarse the drawing is: line width and detail"
-msgstr ""
+msgstr "画面有多粗：线条宽度和细节"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter"
 msgid "Lines"
-msgstr ""
+msgstr "线条"
 
 #: src/engine/fx.rs:1314
 msgctxt "parameter help"
 msgid "How many lines: more takes in fainter edges"
-msgstr ""
+msgstr "线条数量：越多，越能捕捉更淡的边缘"
 
 #: src/engine/fx.rs:1321
 msgctxt "parameter help"
 msgid "Pencil color: 0 graphite gray, 100 the picture's own colors"
-msgstr ""
+msgstr "铅笔颜色：0 为石墨灰，100 为图片自己的颜色"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter"
 msgid "Wash"
-msgstr ""
+msgstr "淡彩"
 
 #: src/engine/fx.rs:1328
 msgctxt "parameter help"
 msgid "How much of the picture's colors tint the paper"
-msgstr ""
+msgstr "图片的颜色为纸张染色的程度"
 
 #: src/engine/fx.rs:1335
 msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
-msgstr ""
+msgstr "暗部的铅笔排线"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter"
 msgid "Wobble"
-msgstr ""
+msgstr "抖动"
 
 #: src/engine/fx.rs:1336
 msgctxt "parameter help"
 msgid "How much the hand wavers"
-msgstr ""
+msgstr "手抖的程度"
 
 #: src/engine/fx.rs:1346
 msgctxt "parameter help"
 msgid "The pieces' size, pixels"
-msgstr ""
+msgstr "碎片的大小，像素"
 
 #: src/engine/fx.rs:1347
 msgctxt "parameter help"
 msgid "Finer pieces and thinner lead where the picture has small details"
-msgstr ""
+msgstr "图片有小细节的地方，碎片更细，铅条更细"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter"
 msgid "Lead"
-msgstr ""
+msgstr "铅条"
 
 #: src/engine/fx.rs:1354
 msgctxt "parameter help"
 msgid "How thick the lead lines are (0: none)"
-msgstr ""
+msgstr "铅条线有多粗（0：没有）"
 
 #: src/engine/fx.rs:1355
 msgctxt "parameter help"
 msgid "How bold the colors are"
-msgstr ""
+msgstr "颜色有多浓烈"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter"
 msgid "Light"
-msgstr ""
+msgstr "光线"
 
 #: src/engine/fx.rs:1356
 msgctxt "parameter help"
 msgid "Light shining through the middle of each piece"
-msgstr ""
+msgstr "透过每块碎片中央的光线"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter"
 msgid "Texture"
-msgstr ""
+msgstr "纹理"
 
 #: src/engine/fx.rs:1363
 msgctxt "parameter help"
 msgid "How streaked the glass is"
-msgstr ""
+msgstr "玻璃的条纹程度"
 
 #: src/engine/fx.rs:1372 src/engine/fx.rs:1379
 msgctxt "parameter help"
@@ -11016,32 +11016,32 @@ msgstr "一笔的颜色容差，单位色阶"
 #: src/engine/fx.rs:1985
 msgctxt "parameter help"
 msgid "How far apart the lines are"
-msgstr ""
+msgstr "线条相距有多远"
 
 #: src/engine/fx.rs:1986
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
-msgstr ""
+msgstr "线条的方向，度"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter"
 msgid "Bend"
-msgstr ""
+msgstr "弯曲"
 
 #: src/engine/fx.rs:1987
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
-msgstr ""
+msgstr "线条随图片形状弯曲的程度"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter"
 msgid "Hatching"
-msgstr ""
+msgstr "排线"
 
 #: src/engine/fx.rs:1994
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
-msgstr ""
+msgstr "暗部的交叉排线"
 
 #: src/engine/fx.rs:1995
 msgctxt "parameter"
@@ -11051,7 +11051,7 @@ msgstr "明度"
 #: src/engine/fx.rs:1995
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
-msgstr ""
+msgstr "在雕刻前提亮图片"
 
 #: src/engine/fx.rs:2002 src/engine/fx.rs:1281 src/engine/develop.rs:217
 msgctxt "parameter"
@@ -11061,12 +11061,12 @@ msgstr "油墨"
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
-msgstr ""
+msgstr "黑色、棕褐色、钞票绿或防伪蓝"
 
 #: src/engine/fx.rs:2002
 msgctxt "choice"
 msgid "Black"
-msgstr ""
+msgstr "黑色"
 
 #: src/engine/fx.rs:2002 src/engine/develop.rs:572
 msgctxt "choice"
@@ -11211,7 +11211,7 @@ msgstr "把凸起变成凹陷"
 #: src/engine/fx.rs:1020
 msgctxt "parameter help"
 msgid "The water's color where it is deep"
-msgstr ""
+msgstr "水深处的颜色"
 
 #: src/engine/fx.rs:1160
 msgctxt "parameter help"
@@ -11788,56 +11788,56 @@ msgstr "图片上老旧油画的裂纹网，与 Photoshop 的“龟裂缝”相�
 #: src/engine/fx.rs:972
 msgctxt "operation"
 msgid "Mountains"
-msgstr ""
+msgstr "山"
 
 #: src/engine/fx.rs:972
 msgid "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set."
-msgstr ""
+msgstr "以俯视角度铺满山脉，如同一幅明暗地形图：山脉和山谷从左上方受光，山谷为绿色，山坡为褐色，陡峭处为灰色岩石，山顶有积雪，设置“海”后最低处为水。"
 
 #: src/engine/fx.rs:999
 msgctxt "operation"
 msgid "Water"
-msgstr ""
+msgstr "水"
 
 #: src/engine/fx.rs:999
 msgid "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight."
-msgstr ""
+msgstr "以俯视角度铺满水面：风吹起的波浪带着阳光的闪光，平静池塘里水滴扩散的圈圈波纹，或灯光下泳池底部明亮起伏的光线。"
 
 #: src/engine/fx.rs:1033
 msgctxt "operation"
 msgid "Grass"
-msgstr ""
+msgstr "草"
 
 #: src/engine/fx.rs:1033
 msgid "Fills with grass seen from above: thousands of blades laid by the wind, each darker at its base and lighter at its tip, over the shadowed ground between them; fresh green to dry straw, with meadow flowers if asked."
-msgstr ""
+msgstr "以俯视角度铺满草地：成千上万片被风吹倒的草叶，每片根部较暗、尖端较亮，之间是阴影中的地面；从鲜绿到干草，需要时还有草地野花。"
 
 #: src/engine/fx.rs:1067
 msgctxt "operation"
 msgid "Forest"
-msgstr ""
+msgstr "森林"
 
 #: src/engine/fx.rs:1067
 msgid "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter."
-msgstr ""
+msgstr "以俯视角度铺满森林：大小不一的树冠从左上方受光，阔叶树冠成簇如叶团，针叶树的枝条从顶端向四周伸展，高树在矮树之上并给它们投下阴影；可选夏季、秋季或冬季。"
 
 #: src/engine/fx.rs:1086
 msgctxt "operation"
 msgid "Landscape"
-msgstr ""
+msgstr "风景"
 
 #: src/engine/fx.rs:1086
 msgid "Fills with a landscape seen from the side: ridges one behind another, paler the farther they are, mist in the valleys and pines on the near ones, under a sky at day, sunset, dusk or night, with clouds, and at night stars and the Milky Way; a lake below can mirror it all."
-msgstr ""
+msgstr "以侧视角度铺满风景：山脊一重重向后排开，越远越淡，山谷中有雾，近处有松树，天空可为白天、日落、黄昏或夜晚，带有云，夜晚还有星星和银河；下方的湖可以倒映这一切。"
 
 #: src/engine/fx.rs:1128
 msgctxt "operation"
 msgid "Sand dunes"
-msgstr ""
+msgstr "沙丘"
 
 #: src/engine/fx.rs:1128
 msgid "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand."
-msgstr ""
+msgstr "以俯视角度铺满沙丘：长而缓的坡面直达与风垂直的锐利波峰，其后是陡峭的阴影面，坡上有细小的风纹，低角度的阳光下；沙色可选金色、浅色或红色。"
 
 #: src/engine/fx.rs:1215
 msgctxt "operation"
@@ -11882,16 +11882,16 @@ msgstr "手绘"
 
 #: src/engine/fx.rs:1301
 msgid "Draws the picture by hand in colored pencil: its edges as wavering lines in the colors of what they bound, light hatching in the dark parts, on a paper tinted with the picture's colors."
-msgstr ""
+msgstr "用彩色铅笔手绘图片：边缘是颤动的线条，颜色取自它们所分隔的内容，暗部有轻轻的排线，纸张染上图片的颜色。"
 
 #: src/engine/fx.rs:1340
 msgctxt "operation"
 msgid "Vitrage"
-msgstr ""
+msgstr "彩绘玻璃"
 
 #: src/engine/fx.rs:1340
 msgid "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines."
-msgstr ""
+msgstr "图片变成彩绘玻璃窗：玻璃片取图片的颜色，颜色更浓烈，从背后受光并带有条纹，由深色铅条固定。"
 
 #: src/engine/fx.rs:1367
 msgctxt "operation"
@@ -12125,7 +12125,7 @@ msgstr "雕刻"
 
 #: src/engine/fx.rs:1979
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
-msgstr ""
+msgstr "图片变成线雕版画，如钞票或旧书插图：平行线条随形状弯曲，暗部变粗，亮部渐细直至消失，最深的阴影处另有一组线条交叉，以油墨印在纸上。"
 
 #: src/engine/fx.rs:2010
 msgctxt "operation"
@@ -12198,7 +12198,7 @@ msgstr "绕中心就地旋转所选区域（图像大小不变）。"
 #: src/engine/fx.rs:1547
 msgctxt "operation"
 msgid "Monochrome"
-msgstr ""
+msgstr "单色"
 
 #: src/engine/fx.rs:1547
 msgid "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia)."
@@ -12438,127 +12438,127 @@ msgstr "边缘保护,%"
 #: src/engine/develop.rs:205
 msgctxt "parameter"
 msgid "Vividness"
-msgstr ""
+msgstr "鲜艳度"
 
 #: src/engine/develop.rs:205
 msgctxt "parameter help"
 msgid "Vividness, %"
-msgstr ""
+msgstr "鲜艳度，%"
 
 #: src/engine/develop.rs:216
 msgctxt "parameter help"
 msgid "The kind of lines"
-msgstr ""
+msgstr "线条的种类"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Fine"
-msgstr ""
+msgstr "纤细"
 
 #: src/engine/develop.rs:216
 msgctxt "choice"
 msgid "Bold"
-msgstr ""
+msgstr "粗重"
 
 #: src/engine/develop.rs:217
 msgctxt "parameter help"
 msgid "The color of the lines"
-msgstr ""
+msgstr "线条的颜色"
 
 #: src/engine/develop.rs:218
 msgctxt "parameter help"
 msgid "The color of the paper"
-msgstr ""
+msgstr "纸张的颜色"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter"
 msgid "Smooth skin"
-msgstr ""
+msgstr "平滑皮肤"
 
 #: src/engine/develop.rs:231
 msgctxt "parameter help"
 msgid "How much the skin is smoothed and its blemishes taken out, %"
-msgstr ""
+msgstr "皮肤被平滑、斑点被去除的程度，%"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter"
 msgid "Even tone"
-msgstr ""
+msgstr "均匀肤色"
 
 #: src/engine/develop.rs:238
 msgctxt "parameter help"
 msgid "How much blotches of redness and shadow are evened out, %"
-msgstr ""
+msgstr "红斑和阴影色块被均匀化的程度，%"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter"
 msgid "Brighten eyes"
-msgstr ""
+msgstr "提亮眼睛"
 
 #: src/engine/develop.rs:245
 msgctxt "parameter help"
 msgid "How much the whites of the eyes are brightened, %"
-msgstr ""
+msgstr "眼白被提亮的程度，%"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter"
 msgid "Whiten teeth"
-msgstr ""
+msgstr "美白牙齿"
 
 #: src/engine/develop.rs:252
 msgctxt "parameter help"
 msgid "How much the teeth are whitened, %"
-msgstr ""
+msgstr "牙齿被美白的程度，%"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter"
 msgid "Face width"
-msgstr ""
+msgstr "面部宽度"
 
 #: src/engine/develop.rs:268
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider face"
-msgstr ""
+msgstr "更窄（小于 0）或更宽的脸"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter"
 msgid "Chin"
-msgstr ""
+msgstr "下巴"
 
 #: src/engine/develop.rs:275
 msgctxt "parameter help"
 msgid "Shorter (less than 0) or longer chin"
-msgstr ""
+msgstr "更短（小于 0）或更长的下巴"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter"
 msgid "Eye size"
-msgstr ""
+msgstr "眼睛大小"
 
 #: src/engine/develop.rs:276
 msgctxt "parameter help"
 msgid "Smaller (less than 0) or larger eyes"
-msgstr ""
+msgstr "更小（小于 0）或更大的眼睛"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter"
 msgid "Nose width"
-msgstr ""
+msgstr "鼻子宽度"
 
 #: src/engine/develop.rs:283
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider nose"
-msgstr ""
+msgstr "更窄（小于 0）或更宽的鼻子"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter"
 msgid "Mouth width"
-msgstr ""
+msgstr "嘴巴宽度"
 
 #: src/engine/develop.rs:290
 msgctxt "parameter help"
 msgid "Narrower (less than 0) or wider mouth"
-msgstr ""
+msgstr "更窄（小于 0）或更宽的嘴"
 
 #: src/engine/develop.rs:304
 msgctxt "parameter"
@@ -12963,12 +12963,12 @@ msgstr "快速"
 #: src/engine/develop.rs:426
 msgctxt "parameter help"
 msgid "Grow the text's area by this many pixels"
-msgstr ""
+msgstr "让文字区域向外扩大这么多像素"
 
 #: src/engine/develop.rs:433
 msgctxt "parameter help"
 msgid "best: LaMa, for large areas and texture; fast: MI-GAN, a smaller download"
-msgstr ""
+msgstr "best：LaMa，适合大面积和纹理；fast：MI-GAN，下载更小"
 
 #: src/engine/develop.rs:457
 msgctxt "parameter"
@@ -13922,47 +13922,47 @@ msgstr "用设备上的模型去除高 ISO 或夜景照片的噪点，同时保�
 #: src/engine/develop.rs:188
 msgctxt "operation"
 msgid "Remove JPEG artifacts (AI)"
-msgstr ""
+msgstr "去除 JPEG 伪影（AI）"
 
 #: src/engine/develop.rs:188
 msgid "Removes the blocks, mosquito ringing and banding of a compressed JPEG with an on-device model that reads how damaged the picture is from its pixels. Strength: how much of the cleaned picture replaces the original; 0 leaves it alone. Slow on a large picture (several seconds per megapixel); a selection is processed alone. It can smooth fine texture, so look at the result at full size."
-msgstr ""
+msgstr "用设备端模型去除压缩 JPEG 的块状、蚊式振铃和色带，模型会从像素判断图片受损的程度。强度：清理后的图片取代原图的程度；0 则不改动。大图较慢（每百万像素需要数秒）；有选区时只处理选区。它可能抹平细腻的纹理，请按原始大小查看结果。"
 
 #: src/engine/develop.rs:197
 msgctxt "operation"
 msgid "Colorize (AI)"
-msgstr ""
+msgstr "上色（AI）"
 
 #: src/engine/develop.rs:197
 msgid "Puts natural color into a black-and-white photo with an on-device model that knows what skin, sky, grass and the like look like; the photo's lightness, and so its detail, stays its own. Strength: how much of the model's color replaces the photo's own (on a color photo, less keeps more of its colors); Vividness: how saturated the model's colors are. A selection is colored alone."
-msgstr ""
+msgstr "用设备端模型为黑白照片添上自然的色彩，模型知道皮肤、天空、草地等的样子；照片的明度及其细节保持原样。强度：模型的色彩取代照片自身颜色的程度（对彩色照片，值越小保留的原色越多）；鲜艳度：模型颜色的饱和程度。有选区时只给选区上色。"
 
 #: src/engine/develop.rs:209
 msgctxt "operation"
 msgid "Line drawing (AI)"
-msgstr ""
+msgstr "线稿（AI）"
 
 #: src/engine/develop.rs:209
 msgid "Draws the picture as a pen drawing with an on-device model. Style: fine (thin, many lines) or bold (few, heavy contours); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone."
-msgstr ""
+msgstr "用设备端模型将图片画成钢笔画。样式：纤细（线条细而多）或粗重（线条少而重的轮廓）；墨水和纸张：线条和纸张的颜色；强度：画稿取代图片的程度（100 为只有画稿）。有选区时只绘制选区。"
 
 #: src/engine/develop.rs:223
 msgctxt "operation"
 msgid "Beauty"
-msgstr ""
+msgstr "美颜"
 
 #: src/engine/develop.rs:223
 msgid "Retouches each face in a portrait, found by an on-device model: smooths the skin (blemishes out, its texture kept), evens its tone, brightens the eyes and whitens the teeth, each only in its part of the face. Strength scales all four; 0 changes nothing. Faces narrower than 40 pixels are left alone."
-msgstr ""
+msgstr "用设备端模型找到肖像中的每张脸并加以修饰：平滑皮肤（去除斑点，保留质感）、均匀肤色、提亮眼睛和美白牙齿，每项只作用于脸上相应的部分。强度同时调节这四项；0 不改变任何内容。宽度小于 40 像素的人脸不会被处理。"
 
 #: src/engine/develop.rs:261
 msgctxt "operation"
 msgid "Reshape face"
-msgstr ""
+msgstr "面部重塑"
 
 #: src/engine/develop.rs:261
 msgid "Moves each face's features a little, found by an on-device model: a narrower or wider face, a longer or shorter chin, larger or smaller eyes, a narrower or wider nose and mouth. The picture is warped smoothly around each feature; the background stays. All at 0 changes nothing."
-msgstr ""
+msgstr "用设备端模型找到每张脸并稍稍移动其五官：更窄或更宽的脸，更长或更短的下巴，更大或更小的眼睛，更窄或更宽的鼻子和嘴。图片在每个五官周围被平滑地扭曲；背景保持不变。全部为 0 则不改变任何内容。"
 
 #: src/engine/develop.rs:358
 msgctxt "operation"
@@ -13982,7 +13982,7 @@ msgstr "移除对象"
 #: src/engine/develop.rs:419
 msgctxt "operation"
 msgid "Remove text"
-msgstr ""
+msgstr "移除文字"
 
 #: src/engine/develop.rs:441
 msgctxt "operation"
