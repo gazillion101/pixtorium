@@ -266,6 +266,7 @@ extern crate core;
 #[cfg(feature = "std")]
 #[allow(unsafe_code)] // FFI to Apple VideoToolbox
 mod apple_videotoolbox;
+mod av1;
 mod colour;
 mod decoder;
 mod errors;
@@ -280,6 +281,7 @@ mod utils;
 
 pub extern crate zune_core;
 
+pub use av1::{Av1Image, Av1Tile, ImageStep, Nclx};
 pub use decoder::{AuxPlane, HeifDecoder};
 #[cfg(feature = "dump-tiles")]
 pub use decoder::DecodedTile;

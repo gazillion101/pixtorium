@@ -13,7 +13,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   a HEIF picture in a coding that is not read, a PDF or an SVG is
   recognized by its content and the message names it and says what to do,
   instead of "it isn't a picture Pixtorium can read, or it is damaged".
-  (HEIC itself opens since F-14.)
+  (HEIC itself opens since F-14, and AVIF on the desktop since F-23.)
 - **F-14 HEIC pictures open.** A HEIC or HEIF picture, what an iPhone and
   many phones take (recognized by the file's brands, whatever its name),
   opens as an ordinary picture: its size, its colors (a Display P3 or other
@@ -222,7 +222,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the
   HDR (Ultra HDR)." A gain map that cannot be read (metadata missing or out
   of range, a base that is itself HDR, a damaged map) opens the base alone
-  with F-19's note; so does an AVIF with a gain map (not read yet). A HEIC
+  with F-19's note; so does an AVIF with a gain map (not read yet, #519). A HEIC
   is read by F-22.
   Checked on Apple's gain-map JPEGs (light up to their headroom) and on
   Pixtorium's own Ultra HDR files.
@@ -243,7 +243,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   opens as it did; one whose gain map cannot be used (missing headroom,
   more than 8 bits, several channels, another shape than the picture,
   damaged, cut short) opens the base alone with F-19's note, never an
-  error. AVIF is not opened at all yet (F-2). Checked on synthetic files
+  error. AVIF opens since F-23 (its gain map is not read yet, #519). Checked on synthetic files
   (`scripts/make_hdr_heic.py`: an Apple-style and a `tmap` HEIC with a gain
   map of 0 on one half and 255 on the other) and on a real iPhone 13 Pro
   photo (`tests/data/hdr-iphone13pro.heic`, an MIT-licensed test sample: it
@@ -413,3 +413,27 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   run-length compressed, 24-bit, top row first, with each packet inside
   its scan line, as the format's specification advises (a packet running
   into the next line is refused by some readers).
+
+- **F-23 AVIF pictures open on the desktop** (#519; owner, 2026-11-02:
+  AVIF gain maps are wanted, so the format has to open first). A still AVIF
+  (brand `avif`, or `mif1` with an AV1 picture) opens like any picture: its
+  coded picture, or the grid of tiles that make one, in 8, 10 or 12 bits
+  per color and in 4:4:4, 4:2:2, 4:2:0 or gray, with its transparency when
+  it has an alpha plane (an auxiliary picture), turned and mirrored as its
+  rotation and mirror properties say and cut as its clean-aperture crop
+  says. The colors follow the file's own description (its ICC profile, or
+  its color-information box: the primaries, the transfer curve and the
+  matrix with its range, each as the standard defines it, with BT.601 when
+  none is given) and are converted to sRGB as F-4 says for other formats'
+  profiles. More than 8 bits per color opens as 16 bits per color (Image ›
+  Mode), not cut to 8. An AVIF that is HDR itself (the PQ or HLG transfer)
+  is not read yet and says so; so does an animated one (brand `avis`) and
+  a picture in a coding other than AV1; a damaged file says it is damaged,
+  never panics and never uses more memory than F-16 allows. The decoder is
+  `rav1d` (BSD-2-Clause, a Rust port of dav1d) built without its assembly
+  (no `nasm` needed; 12 megapixels decode in about 0.2 s on four threads);
+  its license text ships with the builds. The web build keeps F-2's message
+  until the decoder is checked there. Checked on AVIFs made by libaom,
+  SVT-AV1 and rav1e through ffmpeg, and by libheif through ImageMagick: 8
+  and 10 bits, 4:2:0 and 4:4:4, gray, with and without alpha, a grid, a
+  rotated one, one with an ICC profile, and cut-short and damaged files.

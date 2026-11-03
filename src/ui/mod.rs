@@ -9889,6 +9889,11 @@ pub fn open_failure(failed: &[(String, bool)], detail: &str) -> String {
             "Can't open {name}: it is a HEIC picture, but damaged or cut short.",
             &[("name", name)],
         )
+    } else if failed.len() == 1 && detail.contains("AVIF picture") {
+        tr_args(
+            "Can't open {name}: it is an AVIF picture, but damaged or cut short.",
+            &[("name", name)],
+        )
     } else if failed.len() == 1 && *empty {
         tr_args("Can't open {name}: the file is empty.", &[("name", name)])
     } else if failed.len() == 1 {

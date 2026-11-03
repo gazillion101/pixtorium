@@ -2,6 +2,8 @@
 //! from the `image` crate, while PCX, EPS and the rest of the submodules
 //! are implemented here.
 
+#[cfg(not(target_arch = "wasm32"))]
+mod avif;
 pub mod descriptor;
 mod eps;
 pub mod gainmap;
@@ -403,6 +405,11 @@ fn decode_parts(
     if heic::is_heic(bytes) {
         return Ok((heic::decode(bytes)?, None));
     }
+    // F-23: AVIF (the desktop; the browser build says it is not read).
+    #[cfg(not(target_arch = "wasm32"))]
+    if avif::is_avif(bytes) {
+        return avif::decode(bytes);
+    }
     if let Some(why) = not_yet(bytes) {
         return Err(Error::NotYet(why));
     }
@@ -456,6 +463,10 @@ pub fn dimensions(bytes: &[u8], hint: Option<Format>) -> Option<(usize, usize)> 
         return Some((n(18)? as usize, n(14)? as usize));
     }
     if ora::is_ora(bytes) || heic::is_heic(bytes) {
+        return None;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if avif::is_avif(bytes) {
         return None;
     }
     let fmt = image::guess_format(bytes)
@@ -868,6 +879,11 @@ pub fn open_layers_noted(
 /// F-7: the bits per channel of a file that has more than 8 (16-bit PNG or
 /// TIFF, floating point), read from the header alone.
 pub fn deep_color(bytes: &[u8], hint: Option<Format>) -> Option<u16> {
+    // F-23: an AVIF of 10 or 12 bits.
+    #[cfg(not(target_arch = "wasm32"))]
+    if avif::is_avif(bytes) {
+        return avif::deep_bits(bytes);
+    }
     let fmt = image::guess_format(bytes)
         .ok()
         .or_else(|| hint.and_then(Format::image_format))?;
@@ -1007,7 +1023,17 @@ pub fn cut_short(bytes: &[u8]) -> Option<&'static str> {
 /// F-4: the file's embedded profile when it is a wide one the picture keeps
 /// (an RGB matrix/curve profile that is not sRGB).
 pub fn wide_profile(bytes: &[u8], hint: Option<Format>) -> Option<Vec<u8>> {
-    let p = if heic::is_heic(bytes) {
+    #[cfg(not(target_arch = "wasm32"))]
+    let avif = avif::is_avif(bytes);
+    #[cfg(target_arch = "wasm32")]
+    let avif = false;
+    let p = if avif {
+        #[cfg(not(target_arch = "wasm32"))]
+        let p = avif::profile(bytes);
+        #[cfg(target_arch = "wasm32")]
+        let p = None;
+        p
+    } else if heic::is_heic(bytes) {
         heic::profile(bytes)
     } else {
         let fmt = image::guess_format(bytes)
@@ -2412,12 +2438,13 @@ mod tests {
         assert!(e.contains(NOT_YET));
         let mut avif = vec![0, 0, 0, 0x1c];
         avif.extend_from_slice(b"ftypavif\0\0\0\0avifmif1");
-        assert!(
-            load_bytes(&avif, None)
-                .unwrap_err()
-                .to_string()
-                .starts_with("AVIF pictures")
-        );
+        let e = load_bytes(&avif, None).unwrap_err().to_string();
+        // The desktop opens AVIF (F-23: this one is empty, so damaged); the
+        // browser build says it can't yet.
+        #[cfg(not(target_arch = "wasm32"))]
+        assert!(e.contains("AVIF picture"), "{e}");
+        #[cfg(target_arch = "wasm32")]
+        assert!(e.starts_with("AVIF pictures"), "{e}");
         assert!(
             load_bytes(b"%PDF-1.7\n", None)
                 .unwrap_err()

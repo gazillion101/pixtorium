@@ -13,3 +13,9 @@ map), `item_plane` (the luma plane of any image item), `derived_item` (the
 payload and inputs of a derived item such as `tmap`) and the `AuxPlane`
 type. `find_alpha` shares its lookup with them. Additive; nothing existing
 changes.
+
+`src/av1.rs`, `src/lib.rs`, `src/decoder.rs`: added `HeifDecoder::av1_image`
+(the coded AV1 pictures of an AVIF file, their grid, rotation, mirroring and
+crop, `nclx` color description and bit depth, for a caller that decodes AV1;
+the alpha plane's too) and its types; `find_alpha` also takes an `av01`
+alpha item. Additive; nothing existing changes.

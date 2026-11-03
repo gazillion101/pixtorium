@@ -548,7 +548,7 @@ where
             return;
         };
         let alpha_type = self.get_item_type(alpha_id);
-        if &alpha_type != b"hvc1" && &alpha_type != b"grid" {
+        if &alpha_type != b"hvc1" && &alpha_type != b"grid" && &alpha_type != b"av01" {
             warn!("Ignoring alpha image {alpha_id} of unsupported type {alpha_type:?}");
             return;
         }

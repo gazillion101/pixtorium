@@ -14,7 +14,11 @@ https://pixtorium.com/licenses/ for the web editor):
   (assets/fonts/);
 - ONNX Runtime (MIT), through the ort crate, for the on-device models;
 - llama.cpp's llama-server (MIT), shipped beside the program in release
-  packages, to run the built-in language model.
+  packages, to run the built-in language model;
+- rav1d (BSD-2-Clause, © 2018-2019 VideoLAN and the dav1d authors, ©
+  2023-2024 VideoLAN, the dav1d authors and the Internet Security Research
+  Group), a Rust port of the dav1d AV1 decoder, for AVIF pictures (a copy
+  with one change is in vendor/rav1d; its license text is COPYING there).
 
 Downloaded by the program when first needed, from their publishers, under
 their own licenses:

@@ -234,6 +234,50 @@ fn a_heic_photo_opens_and_a_damaged_one_says_so() {
     );
 }
 
+/// F-23: AVIF pictures open (8 and 10 bits, with transparency), and a
+/// damaged one says so instead of stopping the program.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn avif_pictures_open_and_a_damaged_one_says_so() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let write = |name: &str, bytes: &[u8]| {
+        let p = dir.path().join(name);
+        std::fs::write(&p, bytes).unwrap();
+        p
+    };
+    let plain = write("IMG_1.avif", include_bytes!("data/blocks.avif"));
+    let deep = write("IMG_2.avif", include_bytes!("data/blocks-10bit.avif"));
+    let alpha = write("IMG_3.avif", include_bytes!("data/alpha.avif"));
+    let mut bad = include_bytes!("data/blocks.avif").to_vec();
+    bad.truncate(200);
+    let broken = write("IMG_4.avif", &bad);
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![plain, deep, alpha, broken], false));
+    h.run_steps(12);
+    let o = h.state().observe();
+    let names: Vec<_> = o.tabs.iter().map(|t| (t.0.as_str(), t.1, t.2)).collect();
+    assert_eq!(
+        names,
+        vec![
+            ("IMG_1.avif", 64, 48),
+            ("IMG_2.avif", 64, 48),
+            ("IMG_3.avif", 64, 48)
+        ],
+        "{o:?}"
+    );
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m == "Can't open IMG_4.avif: it is an AVIF picture, but damaged or cut short.",
+        "{m}"
+    );
+}
+
 /// F-19: an HDR photo with a gain map opens, and says what Pixtorium does
 /// with its HDR part.
 #[test]

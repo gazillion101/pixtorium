@@ -1657,131 +1657,131 @@ msgstr "Неверные параметры."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Сведения о снимке (камера, авторские права) не сохраняются в файле {format}."
 
-#: src/formats/mod.rs:71
+#: src/formats/mod.rs:73
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:72
+#: src/formats/mod.rs:74
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:73 src/ui/platform.rs:93
+#: src/formats/mod.rs:75 src/ui/platform.rs:93
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:74 src/ui/platform.rs:89
+#: src/formats/mod.rs:76 src/ui/platform.rs:89
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:75
+#: src/formats/mod.rs:77
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:76
+#: src/formats/mod.rs:78
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:77 src/ui/platform.rs:90
+#: src/formats/mod.rs:79 src/ui/platform.rs:90
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:78
+#: src/formats/mod.rs:80
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:79 src/ui/platform.rs:91
+#: src/formats/mod.rs:81 src/ui/platform.rs:91
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:80
+#: src/formats/mod.rs:82
 msgid "SVG, as triangles"
 msgstr "SVG, треугольниками"
 
-#: src/formats/mod.rs:81
+#: src/formats/mod.rs:83
 msgid "SVG, as traced shapes"
 msgstr "SVG, как векторные фигуры"
 
-#: src/formats/mod.rs:170
+#: src/formats/mod.rs:172
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "это не обычный файл (папка, устройство или канал)"
 
-#: src/formats/mod.rs:179
+#: src/formats/mod.rs:181
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "размер файла {size} ГБ, больше, чем открывает Pixtorium (не более {max} ГБ)"
 
-#: src/formats/mod.rs:239
+#: src/formats/mod.rs:241
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Кодирование этого изображения HEIF пока не поддерживается. Экспортируйте его как JPEG или PNG из программы, в которой оно создано (на iPhone: «Поделиться» › «Сохранить как JPEG» или «Настройки» › «Камера» › «Форматы» › «Наиболее совместимый»), затем откройте результат."
 
-#: src/formats/mod.rs:244
+#: src/formats/mod.rs:246
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "Изображения AVIF пока не открываются. Сохраните его как JPEG, PNG или WebP (это умеет любой браузер или приложение для фото), затем откройте результат."
 
-#: src/formats/mod.rs:261
+#: src/formats/mod.rs:263
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "Файлы RAW камер пока не открываются, кроме DNG, CR2 от Canon, NEF от Nikon, ARW от Sony, RW2 от Panasonic и ORF от Olympus. Преобразуйте файл в DNG бесплатной программой Adobe DNG Converter или экспортируйте JPEG или TIFF из программы вашей камеры (или включите в камере съемку еще и в JPEG), затем откройте результат."
 
-#: src/formats/mod.rs:266
+#: src/formats/mod.rs:268
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "Документы PDF пока не открываются; Pixtorium открывает изображения. Экспортируйте страницу как PNG, затем откройте результат."
 
-#: src/formats/mod.rs:271
+#: src/formats/mod.rs:273
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "Изображения JPEG XL пока не открываются. Сохраните его как JPEG или PNG, затем откройте результат."
 
-#: src/formats/mod.rs:277
+#: src/formats/mod.rs:279
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "Рисунки SVG пока не открываются; Pixtorium правит изображения из пикселей. Экспортируйте его как PNG, затем откройте результат."
 
-#: src/formats/mod.rs:823
+#: src/formats/mod.rs:834
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Этот файл {kind} неполный (обрывается): показана часть, которую удалось прочитать."
 
-#: src/formats/mod.rs:831
+#: src/formats/mod.rs:842
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "В этом TIFF страниц: {pages}; Pixtorium открывает первую. При сохранении файл станет одностраничным, поэтому сохраните под другим именем, чтобы не потерять остальные."
 
-#: src/formats/mod.rs:838
+#: src/formats/mod.rs:849
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Этот файл {kind} — анимация из кадров: {frames}; Pixtorium открывает первый. При сохранении получится неподвижное изображение, поэтому сохраните под другим именем, чтобы не потерять анимацию."
 
-#: src/formats/mod.rs:846
+#: src/formats/mod.rs:857
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "Это {kind} — HDR-фотография: Pixtorium открыл ее с HDR-светом, ярче белого там, где он есть на фото (Изображение › Режим › 32 бита/канал); на этом экране он показан белым. При сохранении в JPEG HDR сохраняется (Ultra HDR)."
 
-#: src/formats/mod.rs:852
+#: src/formats/mod.rs:863
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "Это {kind} — HDR-фотография (в ней есть карта усиления, по которой HDR-экраны показывают света ярче). Pixtorium открывает и редактирует ее обычное изображение; при сохранении записывается только оно, без HDR-части."
 
-#: src/formats/mod.rs:860
+#: src/formats/mod.rs:871
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "В этом файле {bits} бит на цветовой канал; Pixtorium сохраняет 16, поэтому при сохранении глубина уменьшится."
 
-#: src/formats/mod.rs:1106
+#: src/formats/mod.rs:1132
 msgid "Type a file name."
 msgstr "Введите имя файла."
 
-#: src/formats/mod.rs:1133
+#: src/formats/mod.rs:1159
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium не умеет записывать файлы .{ext}. Выберите {formats} или .ora, чтобы сохранить слои."
 
-#: src/formats/mod.rs:1190
+#: src/formats/mod.rs:1216
 msgid "Web (JPEG, 2048 px)"
 msgstr "Для веба (JPEG, 2048 пикс.)"
 
-#: src/formats/mod.rs:1202
+#: src/formats/mod.rs:1228
 msgid "Full quality (PNG)"
 msgstr "Полное качество (PNG)"
 
-#: src/formats/mod.rs:1214
+#: src/formats/mod.rs:1240
 msgid "Small (JPEG, 1080 px)"
 msgstr "Маленький (JPEG, 1080 пикс.)"
 
-#: src/formats/mod.rs:1226
+#: src/formats/mod.rs:1252
 msgid "Print (JPEG, best)"
 msgstr "Для печати (JPEG, лучшее)"
 
-#: src/formats/mod.rs:1238
+#: src/formats/mod.rs:1264
 msgid "Web, transparent (WebP)"
 msgstr "Для веба, прозрачный (WebP)"
 
@@ -2832,11 +2832,11 @@ msgstr "Выбрать открытое изображение…"
 msgid "Open another image first"
 msgstr "Сначала откройте другое изображение"
 
-#: src/ui/catalog_ui.rs:939
+#: src/ui/catalog_ui.rs:938
 msgid "{n} spots marked"
 msgstr "Отмечено пятен: {n}"
 
-#: src/ui/catalog_ui.rs:985
+#: src/ui/catalog_ui.rs:983
 msgid "Expected {hint}"
 msgstr "Ожидается {hint}"
 
@@ -3028,7 +3028,7 @@ msgid "Cut"
 msgstr "Вырезать"
 
 #: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2800
-#: src/ui/mod.rs:7045 src/ui/shell.rs:2025
+#: src/ui/mod.rs:7045 src/ui/shell.rs:2026
 msgid "Clear"
 msgstr "Очистить"
 
@@ -3254,7 +3254,7 @@ msgstr "Взрывы и обвалы"
 msgid "Free"
 msgstr "Свободный"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2264
+#: src/ui/crop.rs:20 src/ui/shell.rs:2265
 msgid "Original"
 msgstr "Оригинал"
 
@@ -3543,7 +3543,7 @@ msgid "The graphics card could not be used for previews ({why}); the processor m
 msgstr "Видеокарту не удалось использовать для просмотра ({why}); просмотр строит процессор."
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6373 src/ui/shell.rs:733
-#: src/ui/shell.rs:2171
+#: src/ui/shell.rs:2172
 msgid "Effects"
 msgstr "Эффекты"
 
@@ -3583,11 +3583,11 @@ msgstr "Удалить только группу"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (корректирующий слой)"
 
-#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1818 src/ui/shell.rs:2040
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1818 src/ui/shell.rs:2041
 msgid "Apply"
 msgstr "Применить"
 
-#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2239
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2240
 msgid "No image open."
 msgstr "Нет открытого изображения."
 
@@ -4511,11 +4511,11 @@ msgstr "Панель слоев"
 msgid "View"
 msgstr "Просмотр"
 
-#: src/ui/mod.rs:6386 src/ui/shell.rs:768 src/ui/shell.rs:2325
+#: src/ui/mod.rs:6386 src/ui/shell.rs:768 src/ui/shell.rs:2326
 msgid "Zoom in"
 msgstr "Увеличить"
 
-#: src/ui/mod.rs:6394 src/ui/shell.rs:769 src/ui/shell.rs:2335
+#: src/ui/mod.rs:6394 src/ui/shell.rs:769 src/ui/shell.rs:2336
 msgid "Zoom out"
 msgstr "Уменьшить"
 
@@ -4628,7 +4628,7 @@ msgid "Operation panel"
 msgstr "Панель операции"
 
 #: src/ui/mod.rs:6547 src/ui/mod.rs:8693 src/ui/shell.rs:265
-#: src/ui/shell.rs:2312
+#: src/ui/shell.rs:2313
 msgid "Second view"
 msgstr "Второй вид"
 
@@ -5469,7 +5469,7 @@ msgstr "Пробел (удерживать)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Двигать картинку в окне: перетаскивайте (средняя кнопка мыши тоже)"
 
-#: src/ui/mod.rs:9692 src/ui/shell.rs:2556
+#: src/ui/mod.rs:9692 src/ui/shell.rs:2557
 msgid "updating…"
 msgstr "обновляется…"
 
@@ -5507,42 +5507,46 @@ msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "Не удается открыть {name}: это изображение HEIC, но оно повреждено или обрывается."
 
 #: src/ui/mod.rs:9893
+msgid "Can't open {name}: it is an AVIF picture, but damaged or cut short."
+msgstr "Не удается открыть {name}: это изображение AVIF, но оно повреждено или обрывается."
+
+#: src/ui/mod.rs:9898
 msgid "Can't open {name}: the file is empty."
 msgstr "Не удается открыть {name}: файл пуст."
 
-#: src/ui/mod.rs:9895
+#: src/ui/mod.rs:9900
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "Не удается открыть {name}: это не изображение, которое может прочитать Pixtorium, или оно повреждено."
 
-#: src/ui/mod.rs:9904
+#: src/ui/mod.rs:9909
 msgid "{name} (empty)"
 msgstr "{name} (пусто)"
 
-#: src/ui/mod.rs:9911
+#: src/ui/mod.rs:9916
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "Не удается открыть {list}: это не изображения, которые может прочитать Pixtorium, или они повреждены."
 
-#: src/ui/mod.rs:9955
+#: src/ui/mod.rs:9960
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "файл или его папка доступны только для чтения. Сохраните его в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:9958
+#: src/ui/mod.rs:9963
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "диск заполнен. Освободите место или сохраните в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:9961
+#: src/ui/mod.rs:9966
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "ее папки больше нет. Выберите другую через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:9968
+#: src/ui/mod.rs:9973
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:9970
+#: src/ui/mod.rs:9975
 msgid "Can't save {name}: {why}"
 msgstr "Не удается сохранить {name}: {why}"
 
-#: src/ui/mod.rs:10012
+#: src/ui/mod.rs:10017
 msgid "The preview could not be made; Apply may say why."
 msgstr "Не удалось создать просмотр; причину может назвать «Применить»."
 
@@ -6616,11 +6620,11 @@ msgstr "Нет открытой операции"
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "Выберите ее в меню, в галерее или найдите через Ctrl+K. Она откроется здесь с живым просмотром."
 
-#: src/ui/shell.rs:1813 src/ui/shell.rs:2035
+#: src/ui/shell.rs:1813 src/ui/shell.rs:2036
 msgid "Sets the brush's effect"
 msgstr "Задает эффект кисти"
 
-#: src/ui/shell.rs:1816 src/ui/shell.rs:2038
+#: src/ui/shell.rs:1816 src/ui/shell.rs:2039
 msgid "Use for brush"
 msgstr "Использовать для кисти"
 
@@ -6696,55 +6700,55 @@ msgstr "{name} ({n}³ цветов)"
 msgid "No table loaded: nothing changes"
 msgstr "Таблица не загружена: ничего не меняется"
 
-#: src/ui/shell.rs:2018
+#: src/ui/shell.rs:2019
 msgid "Undo last"
 msgstr "Отменить последнее"
 
-#: src/ui/shell.rs:2138
+#: src/ui/shell.rs:2139
 msgid "Open an image to see the effects on it."
 msgstr "Откройте изображение, чтобы увидеть на нем эффекты."
 
-#: src/ui/shell.rs:2173
+#: src/ui/shell.rs:2174
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "Все эффекты на вашем изображении с настройками по умолчанию. Щелкните эффект, чтобы настроить и применить его."
 
-#: src/ui/shell.rs:2198
+#: src/ui/shell.rs:2199
 msgid "{title} preview"
 msgstr "Просмотр: {title}"
 
-#: src/ui/shell.rs:2245
+#: src/ui/shell.rs:2246
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "Щелкните шаг, чтобы вернуться к нему; следующие за ним шаги можно повторить."
 
-#: src/ui/shell.rs:2315 src/ui/shell.rs:2316
+#: src/ui/shell.rs:2316 src/ui/shell.rs:2317
 msgid "Close the second view"
 msgstr "Закрыть второй вид"
 
-#: src/ui/shell.rs:2323
+#: src/ui/shell.rs:2324
 msgid "Zoom in (second view)"
 msgstr "Увеличить (второй вид)"
 
-#: src/ui/shell.rs:2333
+#: src/ui/shell.rs:2334
 msgid "Zoom out (second view)"
 msgstr "Уменьшить (второй вид)"
 
-#: src/ui/shell.rs:2478
+#: src/ui/shell.rs:2479
 msgid "Nothing matches."
 msgstr "Ничего не найдено."
 
-#: src/ui/shell.rs:2557
+#: src/ui/shell.rs:2558
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} Просмотр: {title}"
 
-#: src/ui/shell.rs:2562
+#: src/ui/shell.rs:2563
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} Просмотр: {title} — {how}"
 
-#: src/ui/shell.rs:2928
+#: src/ui/shell.rs:2929
 msgid "Select an area first."
 msgstr "Сначала выделите область."
 
-#: src/ui/shell.rs:2946
+#: src/ui/shell.rs:2947
 msgid "Open a picture first."
 msgstr "Сначала откройте изображение."
 
