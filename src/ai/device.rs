@@ -170,6 +170,19 @@ fn on_card(_: Provider, _: &std::path::Path) -> Result<Session, String> {
     Err("not in this build".into())
 }
 
+/// The model on the processor. Its memory arena only grows (a model that ran
+/// once on a large picture kept its largest buffers for good); without it
+/// the buffers go back when a run ends.
+fn on_processor(path: &std::path::Path) -> Result<Session, String> {
+    let mut b = Session::builder().map_err(|e| e.to_string())?;
+    b = b.with_memory_pattern(false).map_err(|x| x.to_string())?;
+    let cpu = ort::ep::CPU::default().with_arena_allocator(false).build();
+    b = b
+        .with_execution_providers([cpu])
+        .map_err(|x| x.to_string())?;
+    b.commit_from_file(path).map_err(|x| x.to_string())
+}
+
 /// Loads the model at `path` on the first provider that starts, else on the
 /// processor; records which one it was.
 pub fn load(path: &std::path::Path) -> Result<Session, String> {
@@ -184,9 +197,7 @@ pub fn load(path: &std::path::Path) -> Result<Session, String> {
         }
     }
     *ACTIVE.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    Session::builder()
-        .and_then(|mut b| b.commit_from_file(path))
-        .map_err(|e| format!("cannot load {}: {e}", path.display()))
+    on_processor(path).map_err(|e| format!("cannot load {}: {e}", path.display()))
 }
 
 #[cfg(test)]

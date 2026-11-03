@@ -380,3 +380,12 @@ which before choosing.
     DirectML, CoreML. The graphics memory a model takes beside the
     assistant's is not measured either (docs/design/assistant-small-model.md,
     5.7).
+
+- **OM-20 A model gives back the memory a run used.** (A test run of all
+  the model tests together reached 20 GB; the cause was the runtime's
+  memory arena on the processor, which only grows: a model that ran once
+  on a large picture kept its largest buffers for as long as it stayed
+  loaded.) A model loaded on the processor runs without that arena, so the
+  buffers a run needs go back when it ends. The answers are the same as
+  before. Measured on the model tests (`tests/ai_models.rs`, 25 tests run
+  together): the peak fell from 20 GB to 11 GB in the same time (150 s).
