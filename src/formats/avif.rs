@@ -33,7 +33,6 @@ fn brands(b: &[u8]) -> Vec<[u8; 4]> {
     out
 }
 
-const HDR: &str = "This AVIF is HDR itself (PQ or HLG light, not an SDR picture with a gain map) and can't be opened yet. Export an SDR copy or a JPEG from the program that made it, then open that.";
 const ANIMATED: &str = "Animated AVIF pictures can't be opened yet. Export a still frame as PNG or JPEG, then open that.";
 const OTHER_CODING: &str = "This AVIF's picture is not coded with AV1 and can't be opened.";
 
@@ -68,6 +67,52 @@ pub fn profile(bytes: &[u8]) -> Option<Vec<u8>> {
 /// a described primaries set (Display P3, BT.2020) is converted here.
 /// Never panics.
 pub fn decode(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
+    match decode_caught(bytes)? {
+        Opened::Plain(img, to_srgb) => Ok((img, to_srgb)),
+        // An HDR picture as a flat one: its light cut at white.
+        Opened::Hdr(h) => Ok((h.flat()?, None)),
+    }
+}
+
+/// What a file holds: an ordinary picture, or an HDR one (F-27).
+enum Opened {
+    Plain(DynamicImage, Option<icc::ToSrgb>),
+    Hdr(Hdr),
+}
+
+/// An HDR picture (the PQ or HLG transfer, F-27): light in linear sRGB
+/// primaries with 1.0 the HDR reference white (203 nits), and the coverage
+/// when it has some.
+pub struct Hdr {
+    pub w: usize,
+    pub h: usize,
+    pub light: Vec<crate::depth::RgbLight>,
+    pub alpha: Option<Vec<u8>>,
+}
+
+impl Hdr {
+    /// The picture as a flat 8-bit one: the light cut at white, sRGB coded.
+    fn flat(self) -> Result<DynamicImage> {
+        let (w, h) = (self.w as u32, self.h as u32);
+        let (img, _) = crate::depth::Light::from_samples(self.w, self.h, self.light);
+        let size = || corrupt("the size");
+        Ok(match self.alpha {
+            Some(a) => {
+                let mut raw = Vec::with_capacity(img.px.len() * 4);
+                for (p, a) in img.px.iter().zip(a) {
+                    raw.extend_from_slice(&[p[0], p[1], p[2], a]);
+                }
+                DynamicImage::ImageRgba8(image::RgbaImage::from_raw(w, h, raw).ok_or_else(size)?)
+            }
+            None => {
+                let raw: Vec<u8> = img.px.iter().flatten().copied().collect();
+                DynamicImage::ImageRgb8(image::RgbImage::from_raw(w, h, raw).ok_or_else(size)?)
+            }
+        })
+    }
+}
+
+fn decode_caught(bytes: &[u8]) -> Result<Opened> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| decode_inner(bytes))).unwrap_or_else(
         |_| {
             Err(corrupt(
@@ -77,7 +122,37 @@ pub fn decode(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
     )
 }
 
-fn decode_inner(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
+/// F-27: the picture of an HDR AVIF (the PQ or HLG transfer) with its
+/// light, as a one-layer stack. Never panics.
+pub fn open_stack(bytes: &[u8]) -> Result<crate::engine::layers::Stack> {
+    let Opened::Hdr(h) = decode_caught(bytes)? else {
+        return Err(corrupt("the picture is not HDR"));
+    };
+    let (img, light) = crate::depth::Light::from_samples(h.w, h.h, h.light);
+    let mut s = crate::engine::layers::Stack::new(img);
+    if let Some(a) = h.alpha
+        && let Some(al) = s.active_alpha_mut()
+    {
+        al.data = a;
+    }
+    s.layers[0].light = Some(light);
+    Ok(s)
+}
+
+/// Does the file say (in its color description) that it is HDR itself?
+pub fn is_hdr(bytes: &[u8]) -> bool {
+    std::panic::catch_unwind(|| {
+        let mut dec = HeifDecoder::new(ZCursor::new(bytes));
+        dec.av1_image(false)
+            .ok()
+            .flatten()
+            .and_then(|i| i.nclx)
+            .is_some_and(|n| matches!(n.transfer, 16 | 18))
+    })
+    .unwrap_or(false)
+}
+
+fn decode_inner(bytes: &[u8]) -> Result<Opened> {
     if is_sequence(bytes) {
         return Err(Error::NotYet(ANIMATED));
     }
@@ -95,16 +170,10 @@ fn decode_inner(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
         return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
     }
     let nclx = coded.nclx;
-    if nclx.is_some_and(|n| matches!(n.transfer, 16 | 18)) {
-        return Err(Error::NotYet(HDR));
-    }
     let deep = coded.bits > 8;
     let (mut color, described) = canvas_rgb(&coded, nclx)?;
     // The stream's own header counts when the container says nothing.
     let nclx = Some(described);
-    if described.transfer == 16 || described.transfer == 18 {
-        return Err(Error::NotYet(HDR));
-    }
     // The alpha plane, when it is the picture's size.
     let alpha = match dec
         .av1_image(true)
@@ -122,6 +191,10 @@ fn decode_inner(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
         color = rgba;
     }
     let (data, ow, oh) = apply_steps(color, w, h, channels, &coded.steps)?;
+    // F-27: the PQ and HLG transfers carry light, not a picture for a screen.
+    if matches!(described.transfer, 16 | 18) {
+        return Ok(Opened::Hdr(to_light(&data, ow, oh, channels, described)));
+    }
     // Display P3 and BT.2020 colors become sRGB (an embedded profile does
     // that through the caller).
     let mut data = data;
@@ -160,7 +233,7 @@ fn decode_inner(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
             ),
         }
     };
-    Ok((img, to_srgb))
+    Ok(Opened::Plain(img, to_srgb))
 }
 
 /// The gain map of an HDR photo and what its values mean (F-24): the second
@@ -195,6 +268,67 @@ fn gain_map_inner(bytes: &[u8]) -> Option<(crate::core::Image, super::gainmap::R
     let (data, ow, oh) = apply_steps(wide, w, h, 1, &coded.steps).ok()?;
     let px: Vec<[u8; 3]> = data.iter().map(|&v| [v as u8; 3]).collect();
     (px.len() == ow * oh).then_some((crate::core::Image { w: ow, h: oh, px }, recipe))
+}
+
+/// The HDR reference white, in nits (ITU-R BT.2408): 1.0 in the light.
+const REFERENCE_WHITE: f32 = 203.0;
+
+/// The PQ curve (SMPTE ST 2084): a signal from 0 to 1 to nits.
+fn pq_nits(e: f32) -> f32 {
+    const M1: f32 = 2610.0 / 16384.0;
+    const M2: f32 = 2523.0 / 4096.0 * 128.0;
+    const C1: f32 = 3424.0 / 4096.0;
+    const C2: f32 = 2413.0 / 4096.0 * 32.0;
+    const C3: f32 = 2392.0 / 4096.0 * 32.0;
+    let p = e.clamp(0.0, 1.0).powf(1.0 / M2);
+    10_000.0 * ((p - C1).max(0.0) / (C2 - C3 * p)).powf(1.0 / M1)
+}
+
+/// The HLG curve (ARIB STD-B67, BT.2100): a signal from 0 to 1 to scene
+/// light from 0 to 1.
+fn hlg_scene(e: f32) -> f32 {
+    const A: f32 = 0.178_832_77;
+    const B: f32 = 0.284_668_92;
+    const C: f32 = 0.559_910_73;
+    let e = e.clamp(0.0, 1.0);
+    if e <= 0.5 {
+        e * e / 3.0
+    } else {
+        (((e - C) / A).exp() + B) / 12.0
+    }
+}
+
+/// An HDR picture's 16-bit RGB samples (`channels` interleaved, coded with
+/// PQ or HLG) as light in linear sRGB primaries, 1.0 the reference white.
+/// HLG goes through its system gamma for a 1000-nit screen. Light outside
+/// sRGB's gamut becomes 0, and light too bright for a half float its largest.
+fn to_light(data: &[u16], w: usize, h: usize, channels: usize, n: Nclx) -> Hdr {
+    let m = primaries_matrix(n.primaries);
+    let mut light = vec![[half::f16::ZERO; 3]; w * h];
+    light
+        .par_iter_mut()
+        .zip(data.par_chunks(channels))
+        .for_each(|(out, px)| {
+            let e = [0, 1, 2].map(|i| f32::from(px[i]) / 65535.0);
+            let mut l = if n.transfer == 16 {
+                e.map(|v| pq_nits(v) / REFERENCE_WHITE)
+            } else {
+                let s = e.map(hlg_scene);
+                let y = 0.2627 * s[0] + 0.678 * s[1] + 0.0593 * s[2];
+                let k = 1000.0 * y.powf(0.2) / REFERENCE_WHITE;
+                s.map(|v| v * k)
+            };
+            if let Some(m) = m {
+                l = [0, 1, 2].map(|i| m[i][0] * l[0] + m[i][1] * l[1] + m[i][2] * l[2]);
+            }
+            *out = l.map(|v| half::f16::from_f32(v.clamp(0.0, 65_504.0)));
+        });
+    let alpha = (channels == 4).then(|| {
+        data.chunks_exact(4)
+            .map(|p| ((u32::from(p[3]) + 128) / 257) as u8)
+            .collect()
+    });
+    Hdr { w, h, light, alpha }
 }
 
 /// One decoded AV1 picture: its planes at 16 bits.
@@ -578,21 +712,28 @@ fn apply_steps(
     Ok((buf, w, h))
 }
 
-/// Display P3 and BT.2020 colors (sRGB curve) become sRGB, in linear light.
-fn primaries_to_srgb(data: &mut [u16], channels: usize, primaries: u16) {
-    // Linear RGB of the source primaries (D65) to linear sRGB.
-    let m: [[f32; 3]; 3] = match primaries {
-        12 => [
+/// Linear RGB of the source primaries (D65) to linear sRGB: Display P3 (12)
+/// and BT.2020 (9); `None` for sRGB's own and what is not described.
+fn primaries_matrix(primaries: u16) -> Option<[[f32; 3]; 3]> {
+    match primaries {
+        12 => Some([
             [1.224_94, -0.224_94, 0.0],
             [-0.042_057, 1.042_057, 0.0],
             [-0.019_638, -0.078_636, 1.098_274],
-        ],
-        9 => [
+        ]),
+        9 => Some([
             [1.660_491, -0.587_641, -0.072_850],
             [-0.124_550, 1.132_9, -0.008_349],
             [-0.018_151, -0.100_579, 1.118_73],
-        ],
-        _ => return,
+        ]),
+        _ => None,
+    }
+}
+
+/// Display P3 and BT.2020 colors (sRGB curve) become sRGB, in linear light.
+fn primaries_to_srgb(data: &mut [u16], channels: usize, primaries: u16) {
+    let Some(m) = primaries_matrix(primaries) else {
+        return;
     };
     let to_linear = |v: f32| {
         if v <= 0.04045 {
@@ -900,6 +1041,69 @@ mod tests {
                 b[at] = v;
                 if let Some((m, _)) = gain_map(&b) {
                     assert_eq!(m.px.len(), m.w * m.h);
+                }
+            }
+        }
+    }
+    const HDR_PQ: &[u8] = include_bytes!("../../tests/data/hdr-pq.avif");
+    const HDR_HLG: &[u8] = include_bytes!("../../tests/data/hdr-hlg.avif");
+
+    /// F-27: the transfer curves at their known points.
+    #[test]
+    fn pq_and_hlg_curves() {
+        // PQ: 0 is black, 1 is 10000 nits, 0.508 is 100 nits.
+        assert_eq!(pq_nits(0.0), 0.0);
+        assert!((pq_nits(1.0) - 10_000.0).abs() < 5.0, "{}", pq_nits(1.0));
+        assert!((pq_nits(0.508_078) - 100.0).abs() < 0.5);
+        // HLG: 0.5 is a twelfth of the scene's white, 1 is all of it.
+        assert!((hlg_scene(0.5) - 1.0 / 12.0).abs() < 1e-4);
+        assert!((hlg_scene(1.0) - 1.0).abs() < 1e-4);
+    }
+
+    /// F-27: an HDR AVIF (PQ or HLG) is told by its color description and
+    /// opens as light: its left half is 203 nits (1.0), its right half 1000
+    /// nits (4.93 times that).
+    #[test]
+    fn an_hdr_avif_opens_as_light() {
+        assert!(!is_hdr(BLOCKS) && !is_hdr(b"") && !is_hdr(HDR_TMAP));
+        for (name, file) in [("PQ", HDR_PQ), ("HLG", HDR_HLG)] {
+            assert!(is_hdr(file), "{name}");
+            let stack = open_stack(file).unwrap();
+            let l = stack.layers[0].light().expect("light");
+            let at = |x: usize, y: usize| l.px[y * 64 + x].map(|v| v.to_f32());
+            for c in 0..3 {
+                assert!(
+                    (at(10, 10)[c] - 1.0).abs() < 0.04,
+                    "{name} left {:?}",
+                    at(10, 10)
+                );
+                assert!(
+                    (at(50, 40)[c] - 4.926).abs() < 0.25,
+                    "{name} right {:?}",
+                    at(50, 40)
+                );
+            }
+            // As a flat picture: cut at white.
+            let flat = decode(file).unwrap().0.to_rgb8();
+            assert!(flat.get_pixel(50, 40).0.iter().all(|&v| v == 255));
+        }
+    }
+
+    /// F-27: damaged and cut-short HDR files never panic.
+    #[test]
+    fn damaged_hdr_files_never_panic() {
+        for file in [HDR_PQ, HDR_HLG] {
+            for cut in (0..file.len()).step_by(7) {
+                let _ = open_stack(&file[..cut]);
+                let _ = decode(&file[..cut]);
+            }
+            for at in 0..file.len() {
+                for v in [0x00, 0xFF, 0x55] {
+                    let mut b = file.to_vec();
+                    b[at] = v;
+                    if let Ok(s) = open_stack(&b) {
+                        assert_eq!(s.layers.len(), 1);
+                    }
                 }
             }
         }

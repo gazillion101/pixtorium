@@ -893,7 +893,13 @@ pub fn open_layers_noted(
             &[("kind", &kind), ("frames", &frames)],
         ));
     }
-    if let Some(kind) = gainmap::detect(bytes) {
+    // The note for a picture that holds light: a gain-map photo (F-20), or an
+    // HDR AVIF (F-27).
+    #[cfg(not(target_arch = "wasm32"))]
+    let hdr_avif = (avif::is_avif(bytes) && avif::is_hdr(bytes)).then_some("AVIF");
+    #[cfg(target_arch = "wasm32")]
+    let hdr_avif: Option<&str> = None;
+    if let Some(kind) = gainmap::detect(bytes).or(hdr_avif) {
         if stack.has_light() {
             // F-20: opened with its light.
             notes.push(crate::i18n::en_args(
@@ -1102,6 +1108,11 @@ fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine:
     // F-25: an OpenEXR picture opens with its light.
     if exr::is_exr(bytes) {
         return exr::open_stack(bytes);
+    }
+    // F-27: so does an AVIF that is HDR itself (the PQ or HLG transfer).
+    #[cfg(not(target_arch = "wasm32"))]
+    if avif::is_avif(bytes) && avif::is_hdr(bytes) {
+        return avif::open_stack(bytes);
     }
     // F-4: a wide-gamut picture keeps its numbers and its profile.
     let mut s = match wide_profile(bytes, hint) {

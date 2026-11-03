@@ -539,6 +539,34 @@ fn an_exr_file_opens_with_its_light() {
     assert!(o.message.unwrap_or_default().contains("bad.exr"));
 }
 
+/// F-27: an AVIF that is HDR itself (the PQ transfer) opens with its light
+/// (32 bits per channel) and says so.
+#[test]
+fn an_hdr_avif_opens_with_its_light() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let good = dir.path().join("hdr.avif");
+    std::fs::write(&good, include_bytes!("data/hdr-pq.avif")).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![good], false));
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (64, 48));
+    assert_eq!(o.bits, 32, "{o:?}");
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("This AVIF is an HDR photo: Pixtorium opened it with its HDR light"),
+        "{m}"
+    );
+}
+
 /// UX-323: View › HDR view is off without light, and with light shows it
 /// darker by the stops chosen.
 #[test]

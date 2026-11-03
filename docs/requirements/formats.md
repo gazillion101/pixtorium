@@ -424,9 +424,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   header: the primaries, the transfer curve and the matrix with its range,
   each as the standard defines it, with BT.601 when none is given) and are converted to sRGB as F-4 says for other formats'
   profiles. More than 8 bits per color opens as 16 bits per color (Image ›
-  Mode), not cut to 8. An AVIF that is HDR itself (the PQ or HLG transfer)
-  is not read yet and says so; so does an animated one (brand `avis`) and
-  a picture in a coding other than AV1; a damaged file says it is damaged,
+  Mode), not cut to 8. An AVIF that is HDR itself (the PQ or HLG transfer) opens as F-27 says; an animated one (brand `avis`) and
+  a picture in a coding other than AV1 are not read yet and say so; a damaged file says it is damaged,
   never panics and never uses more memory than F-16 allows. The decoder is
   `rav1d` (BSD-2-Clause, a Rust port of dav1d) built without its assembly
   (no `nasm` needed; 12 megapixels decode in about 0.2 s on four threads);
@@ -505,3 +504,25 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   encoder's tolerance and the highlights of a light picture within a
   stop), with an independent reader where one is at hand, and with damaged
   inputs.
+
+- **F-27 An AVIF that is HDR itself opens with its light** (#562, #519;
+  owner, 2026-11-03). An AVIF whose color description (its color-information
+  box, or the AV1 stream's own header) gives the PQ (SMPTE ST 2084) or the
+  HLG (ARIB STD-B67) transfer, in 10 or 12 bits, opens as a float layer
+  (layers.md L-120) as F-25 opens an OpenEXR picture: its light, above white
+  too, and the 8-bit picture cut at white and sRGB coded as the layer's look.
+  The light is what the screen should show, relative to the HDR reference
+  white of 203 nits (ITU-R BT.2408) as 1.0: a PQ signal is taken to nits by
+  its curve (10,000 nits is 49 times white); an HLG signal goes through its
+  scene curve and the system gamma of 1.2 for a 1000-nit screen. BT.2020 and
+  Display P3 primaries become sRGB's; light outside sRGB's gamut becomes 0,
+  and light beyond what a half float holds its largest value. The picture's
+  matrix and range (BT.2020 non-constant luminance is what HDR AVIFs carry),
+  4:2:0, 4:2:2, 4:4:4, a grid, rotation and mirroring, crop and an alpha
+  plane are read as for any AVIF (F-23). The note is F-20's, naming "AVIF".
+  A flat read (a thumbnail, the batch converter) is the picture cut at white.
+  A damaged or cut-short file says so; it never panics. Desktop only, as F-23.
+  Checked on synthetic files (`scripts/make_avif_hdr_samples.py`: PQ and HLG
+  with 203 and 1000 nits, whose light must come out as 1.0 and 4.93) and on
+  the curves at their known points; not yet on files from a camera or an
+  editor (#562).
