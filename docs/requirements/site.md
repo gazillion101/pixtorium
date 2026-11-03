@@ -154,12 +154,33 @@ that reason.
   for Linux, an editor for HDR photos (2026-11-02: opening an iPhone's or
   an Android phone's HDR photo with its HDR light, editing above white,
   saving an Ultra HDR JPEG; it says only what Pixtorium does, with no
-  claim about other editors, and names what is not done yet: AVIF, HDR
-  AVIF and OpenEXR, HDR screens on Windows and Linux). Each has a heading and text answering that search, a
+  claim about other editors, and names what is not done yet, which from the
+  release that has F-23 to F-26 is: HDR AVIF (the PQ and HLG kind), AVIF in
+  the browser editor, saving AVIF at more than 8 bits, and HDR screens on
+  Windows and Linux). Each has a heading and text answering that search, a
   screenshot, the editor and the download, and links to the others; the
   landing page's footer links them all, and the sitemap lists them. They
   say only what the app does now (open beta, the desktop app free until it
   is sold).
+- **W-42 The HDR page shows the difference (owner, 2026-11-03).** Under its
+  heading the HDR page has one photograph, an Ultra HDR JPEG
+  (`site/img/hdr-split.jpg`, made by `examples/hdr_split.rs` from the HDR
+  sample: Poly Haven, CC0, credited under it) whose left half has no HDR
+  light and whose right half has all of it, with a label on each half
+  (placed on the picture's physical left and right, also on the Arabic page)
+  and the words: what to look for, where it works (Safari 26 or later on a
+  Mac, iPhone or iPad, and Chrome or Edge 116 or later on a Mac or Windows
+  PC, each on an HDR-capable screen; Firefox shows the plain picture for
+  now), and, by the browser's own report of the screen
+  (`@media (dynamic-range: high)`, no script), either that the screen
+  reports HDR and the right half should shine (and what it means if it does
+  not) or that it does not, so both halves look alike, which is the file's
+  purpose. The picture is not rounded, clipped or transformed (some browsers
+  then show it without its HDR). The claims about browsers are the ones the
+  vendors' own notes and the standards' pages support, re-checked before
+  each release (WebKit's Safari 26 notes; Chrome's and Edge's version 116;
+  Firefox's open request). All eight languages. The text describes the
+  release that has F-23 to F-26: the site is deployed with or after it.
 
 ## Questions (owner's request, 2026-10-13)
 

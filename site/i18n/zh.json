@@ -251,7 +251,17 @@
  "topic.hdr-photo-editor.s2.i2": "视图 › HDR 视图会把图片调暗 1 到 4 档，让你在任何屏幕上都能看清并判断高光。",
  "topic.hdr-photo-editor.s2.i3": "在带 HDR 屏幕的 Mac 上，以及在 HDR 屏幕上使用 WebGPU 的 Chrome 或 Edge 中，光会亮过白色。其他环境暂时按白色显示。",
  "topic.hdr-photo-editor.s3.h": "保存后随处可用",
- "topic.hdr-photo-editor.s3.p1": "把含有光照的图片保存为 JPEG 时会写出 Ultra HDR 文件：HDR 屏幕和浏览器会显示得很亮，其他任何查看器显示的则是你看到的那张图片。没有任何内容高于白色的图片会存为普通 JPEG。",
+ "topic.hdr-photo-editor.s3.p1": "把含有光照的图片保存为 JPEG 时会写出 Ultra HDR 文件：HDR 屏幕和浏览器会显示得很亮，其他任何查看器显示的则是你看到的那张图片。保存为 AVIF（桌面应用中）会在 AVIF 文件里写出同样的内容，OpenEXR 则原样保留光照。没有任何内容高于白色的图片会存为普通文件。",
  "topic.hdr-photo-editor.s4.h": "须知",
- "topic.hdr-photo-editor.s4.p1": "Pixtorium 处于公开测试阶段。目前还不支持：AVIF 照片（无法打开）、HDR AVIF 和 OpenEXR 文件，以及 Windows 和 Linux 上的 HDR 屏幕。文件 › 打开示例 中有夜晚的上海（HDR）可供试用。"
+ "topic.hdr-photo-editor.s4.p1": "Pixtorium 处于公开测试阶段。目前还不支持：本身就是 HDR 的 AVIF 文件、浏览器版编辑器中的 AVIF、保存超过 8 位的 AVIF，以及 Windows 和 Linux 上的 HDR 屏幕。文件 › 打开示例 中有夜晚的上海（HDR）可供试用。",
+ "topic.hdr-photo-editor.demo.h": "看看区别",
+ "topic.hdr-photo-editor.demo.alt": "夜晚的上海外滩，从中间一分为二：左半边是普通屏幕显示的样子，右半边带有 HDR 光照，城市的灯光比白色更亮。",
+ "topic.hdr-photo-editor.demo.left": "无 HDR 光照",
+ "topic.hdr-photo-editor.demo.right": "有 HDR 光照",
+ "topic.hdr-photo-editor.demo.p1": "两半是同一个文件，一张用 Pixtorium 制作的 Ultra HDR JPEG。左半边没有 HDR 光照，右半边则完整保留。在能显示 HDR 的屏幕上，右边的灯光会亮过本页的白色。",
+ "topic.hdr-photo-editor.demo.yes": "你的屏幕报告支持 HDR。如果右半边看起来并没有更亮，说明你的浏览器还不能显示 HDR 照片（见下文）。",
+ "topic.hdr-photo-editor.demo.no": "你的屏幕没有报告支持 HDR，所以这里两半看起来一样。文件本来就是这样设计的：没有人会看到损坏的图片。",
+ "topic.hdr-photo-editor.demo.where": "可用环境：Mac、iPhone、iPad 上的 Safari 26 或更新版本，以及 Mac 或 Windows 电脑上的 Chrome、Edge 116 或更新版本，均需要支持 HDR 的屏幕。Firefox 目前只显示普通图片。",
+ "topic.hdr-photo-editor.demo.credit": "照片：夜晚的外滩，由包围曝光合成（Poly Haven，CC0）。",
+ "topic.hdr-photo-editor.s1.i5": "带增益图的 AVIF 照片（桌面应用中）和 OpenEXR 文件，也以同样方式打开。"
 }

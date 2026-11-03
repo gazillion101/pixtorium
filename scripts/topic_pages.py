@@ -42,6 +42,30 @@ def sections(slug, tag='en'):
     return out
 
 
+def demo(tag, slug):
+    """A topic's picture to look at, where it has one: the HDR page's photo,
+    half without HDR light and half with it (an Ultra HDR JPEG made by
+    examples/hdr_split.rs). The picture is not rounded or clipped, which
+    would make some browsers show it without its HDR."""
+    if slug != 'hdr-photo-editor':
+        return ''
+    k = f'topic.{slug}.demo.'
+    t = lambda key: html.escape(L.msg(tag, k + key))
+    return f'''    <section class="wrap hdr-demo">
+      <h2>{t('h')}</h2>
+      <figure class="split">
+        <img src="/img/hdr-split.jpg" width="1620" height="1080" alt="{L.text(tag, k + 'alt')}" loading="lazy">
+        <figcaption><span class="l">{t('left')}</span><span class="r">{t('right')}</span></figcaption>
+      </figure>
+      <p>{t('p1')}</p>
+      <p class="hdr-yes">{t('yes')}</p>
+      <p class="hdr-no">{t('no')}</p>
+      <p>{t('where')}</p>
+      <p class="credit">{t('credit')}</p>
+    </section>
+'''
+
+
 def page(tag, slug):
     m = lambda k: L.msg(tag, k)
     t = lambda k: html.escape(L.msg(tag, k))
@@ -74,7 +98,7 @@ def page(tag, slug):
              width="2000" height="1134" alt="{L.text(tag, f'shot.{shot}.alt')}">
       </figure>
     </section>
-{"".join(body)}    <section class="wrap">
+{demo(tag, slug)}{"".join(body)}    <section class="wrap">
       <h2>{m('topic.more')}</h2>
       <ul>
         <li><a href="{L.path(tag)}">{m('topic.home')}</a></li>
