@@ -501,6 +501,44 @@ fn thirty_two_bits_hold_light() {
     assert_eq!(r.h.state().observe().bits, 32);
 }
 
+/// F-25: an OpenEXR file opens as a picture with light (32 bits per
+/// channel), and a damaged one says so.
+#[test]
+fn an_exr_file_opens_with_its_light() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let img = pixtorium::core::Image::new(40, 30, [200, 100, 7]);
+    let bytes = pixtorium::formats::encode(&img, pixtorium::formats::Format::Exr).unwrap();
+    let good = dir.path().join("light.exr");
+    std::fs::write(&good, &bytes).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe({
+            let good = good.clone();
+            move |cc| App::new(cc, vec![good], false)
+        });
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (40, 30));
+    assert_eq!(o.bits, 32, "{o:?}");
+    drop(h);
+    let bad = dir.path().join("bad.exr");
+    std::fs::write(&bad, &bytes[..bytes.len() / 2]).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![bad], false));
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert!(o.tabs.is_empty(), "{o:?}");
+    assert!(o.message.unwrap_or_default().contains("bad.exr"));
+}
+
 /// UX-323: View › HDR view is off without light, and with light shows it
 /// darker by the stops chosen.
 #[test]

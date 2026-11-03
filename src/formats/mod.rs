@@ -6,6 +6,7 @@
 mod avif;
 pub mod descriptor;
 mod eps;
+mod exr;
 pub mod gainmap;
 mod heic;
 pub mod icc;
@@ -40,6 +41,8 @@ pub enum Format {
     Png,
     Eps,
     WebP,
+    /// F-25: OpenEXR, light as half floats.
+    Exr,
     /// UX-236: the picture as Triangulate's triangles (written only).
     Svg,
     /// UX-325: the picture traced into shapes (written only); .svg's
@@ -48,7 +51,7 @@ pub enum Format {
 }
 
 impl Format {
-    pub const ALL: [Format; 11] = [
+    pub const ALL: [Format; 12] = [
         Format::Tiff,
         Format::Pcx,
         Format::Bmp,
@@ -57,6 +60,7 @@ impl Format {
         Format::Targa,
         Format::Png,
         Format::WebP,
+        Format::Exr,
         Format::Eps,
         Format::SvgShapes,
         Format::Svg,
@@ -79,6 +83,7 @@ impl Format {
             Format::Png => crate::i18n::n_("PNG"),
             Format::Eps => crate::i18n::n_("PostScript EPI"),
             Format::WebP => crate::i18n::n_("WebP"),
+            Format::Exr => crate::i18n::n_("OpenEXR"),
             Format::Svg => crate::i18n::n_("SVG, as triangles"),
             Format::SvgShapes => crate::i18n::n_("SVG, as traced shapes"),
         }
@@ -95,6 +100,7 @@ impl Format {
             Format::Png => &["png"],
             Format::Eps => &["eps", "epi"],
             Format::WebP => &["webp"],
+            Format::Exr => &["exr"],
             Format::Svg | Format::SvgShapes => &["svg"],
         }
     }
@@ -119,6 +125,7 @@ impl Format {
             Format::Targa => image::ImageFormat::Tga,
             Format::Png => image::ImageFormat::Png,
             Format::WebP => image::ImageFormat::WebP,
+            Format::Exr => image::ImageFormat::OpenExr,
             _ => return None,
         })
     }
@@ -405,6 +412,10 @@ fn decode_parts(
     if heic::is_heic(bytes) {
         return Ok((heic::decode(bytes)?, None));
     }
+    // F-25: OpenEXR, as a flat picture (its light cut at white).
+    if exr::is_exr(bytes) {
+        return Ok((exr::decode_flat(bytes)?, None));
+    }
     // F-23: AVIF (the desktop; the browser build says it is not read).
     #[cfg(not(target_arch = "wasm32"))]
     if avif::is_avif(bytes) {
@@ -605,12 +616,15 @@ pub fn load_deep(
 pub fn keeps_transparency(format: Format) -> bool {
     matches!(
         format,
-        Format::Png | Format::WebP | Format::Tiff | Format::Gif
+        Format::Png | Format::WebP | Format::Tiff | Format::Gif | Format::Exr
     )
 }
 
 /// Encodes color with coverage (PNG, WebP, TIFF).
 pub fn encode_rgba(img: &Image, alpha: &crate::core::Mask, format: Format) -> Result<Vec<u8>> {
+    if format == Format::Exr {
+        return exr::encode_flat(img, Some(alpha));
+    }
     let raw: Vec<u8> = img
         .px
         .iter()
@@ -1057,6 +1071,10 @@ fn open_flat_or_ora(bytes: &[u8], hint: Option<Format>) -> Result<crate::engine:
     if ora::is_ora(bytes) {
         return ora::decode(bytes);
     }
+    // F-25: an OpenEXR picture opens with its light.
+    if exr::is_exr(bytes) {
+        return exr::open_stack(bytes);
+    }
     // F-4: a wide-gamut picture keeps its numbers and its profile.
     let mut s = match wide_profile(bytes, hint) {
         Some(p) => {
@@ -1140,11 +1158,12 @@ pub fn download_name(typed: &str) -> std::result::Result<String, String> {
             if (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphanumeric()) =>
         {
             // The usual ones first.
-            const ORDER: [Format; 10] = [
+            const ORDER: [Format; 11] = [
                 Format::Png,
                 Format::Jpeg,
                 Format::WebP,
                 Format::Tiff,
+                Format::Exr,
                 Format::Bmp,
                 Format::Gif,
                 Format::Targa,
@@ -1665,6 +1684,10 @@ pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Res
     {
         return Ok(bytes);
     }
+    // F-25: OpenEXR holds the light (sRGB primaries, no profile).
+    if format == Format::Exr {
+        return exr::encode_stack(&stack.in_srgb());
+    }
     // F-4: a format that carries the profile keeps the numbers and the
     // profile; any other gets the picture in sRGB.
     if stack.profile.is_some() {
@@ -1728,6 +1751,7 @@ pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
         }
         Format::Tiff => encode_tiff(img, None)?,
         Format::Targa => encode_tga(img)?,
+        Format::Exr => exr::encode_flat(img, None)?,
         other => {
             let mut out = std::io::Cursor::new(Vec::new());
             img.to_rgb_image()

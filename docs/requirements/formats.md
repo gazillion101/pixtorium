@@ -264,8 +264,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   index of both (checked with an independent reader). The EXIF block and
   the color profile go with the first picture; the rest of the photo's XMP
   packet does not (the packet describes the HDR). A picture whose light is
-  nowhere above white is written as an ordinary JPEG. HDR AVIF and OpenEXR
-  are not written yet.
+  nowhere above white is written as an ordinary JPEG. OpenEXR is F-25; HDR
+  AVIF is not written yet.
 - **F-3 An animated GIF, PNG or WebP says so.** Opening a GIF, an
   animated PNG (APNG) or an animated WebP with more than one
   frame shows, in the status bar: "This GIF (or PNG, WebP) is an animation of N frames;
@@ -456,3 +456,23 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   error and never a panic. Desktop only, as F-23. Checked on a synthetic
   file (`scripts/make_hdr_avif.py`: a `tmap` AVIF with a gain map of 0 on
   one half and 255 on the other).
+
+- **F-25 OpenEXR pictures open and save, with their light** (#521; owner,
+  2026-11-03). An `.exr` file (RGB or RGBA, half or full floats, any of the
+  lossless or lossy compressions the reader supports, the first picture
+  layer; scene-linear light with sRGB primaries, as VFX and HDR tools write
+  it) opens as a float layer (layers.md L-120): its light as stored, above
+  white too, and the 8-bit picture cut at white and sRGB coded as the
+  layer's look; a file with an alpha channel opens with its coverage (the
+  file holds color multiplied by coverage, the layer color straight).
+  Negative and not-a-number samples become 0, infinities the largest
+  number. Saving a picture as `.exr` writes its visible result as light,
+  half-float RGB (RGBA where anything is transparent, color stored
+  multiplied by coverage), lossless (ZIP): a picture with light keeps its
+  highlights, another picture is written as the light it shows (the sRGB
+  curve undone), and a picture in a wide-gamut profile is converted to sRGB
+  first (EXR carries no profile). The reader refuses a picture larger than
+  F-16 allows and a damaged file says so; it never panics. Metadata is not
+  kept. The same on the web build. Checked on files written by this
+  program (a round trip keeps the light exactly), and on files from
+  other programs where a license allows a sample in the repository.

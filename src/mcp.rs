@@ -1979,7 +1979,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             let layered = formats::is_layered_path(&path);
             let format = Format::from_path(&path);
             if format.is_none() && !layered {
-                return Err("unknown file type; use .ora (keeps layers), .png, .webp, .jpg, .tif, .bmp, .gif, .tga or .pcx".into());
+                return Err("unknown file type; use .ora (keeps layers), .png, .webp, .jpg, .tif, .exr, .bmp, .gif, .tga or .pcx".into());
             }
             if path.exists()
                 && d.path().as_deref() != Some(path.as_path())
@@ -2862,7 +2862,7 @@ fn all_tools() -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
         json!({"name": "redo", "description": "Redoes undone step(s).",
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
-        json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .jpg, .tif, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP and TIFF keep transparency). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
+        json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .jpg, .tif, .exr, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP, TIFF and EXR keep transparency; EXR keeps the light above white of a 32-bit picture). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
                "inputSchema": {"type": "object", "properties": {"image": image, "path": {"type": "string"}, "overwrite": {"type": "boolean"},
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
@@ -3083,6 +3083,42 @@ mod tests {
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
         let list: Value = serde_json::from_str(&said(&tool(&mut s, "layers", json!({})))).unwrap();
         assert_eq!(list["layers_bottom_first"][0]["bits"], json!(32), "{list}");
+    }
+
+    /// F-25: a 32-bit picture saved as .exr keeps its light above white, and
+    /// opening the file gives it back as light.
+    #[test]
+    fn exr_keeps_the_light_through_save_and_open() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("light.exr");
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 16, "height": 8, "color": "#c0c0c0"}),
+        );
+        tool(&mut s, "layer", json!({"action": "set_depth", "bits": 32}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": 3.0}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "save_image", json!({"path": path}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(bytes.starts_with(&[0x76, 0x2f, 0x31, 0x01]), "an EXR file");
+        let mut t = Server::new();
+        let r = tool(&mut t, "open_image", json!({"path": path}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let info: Value =
+            serde_json::from_str(&said(&tool(&mut t, "image_info", json!({})))).unwrap();
+        assert_eq!(info["bits_per_channel"], json!(32), "{info}");
+        // 0xc0 is 0.527 as light; three stops make it 4.2.
+        let (stack, _) = crate::formats::open_layers_noted(&bytes, None).unwrap();
+        let l = stack.layers[0].light().expect("light");
+        let v = l.px[0][0].to_f32();
+        assert!((v - 4.2).abs() < 0.05, "{v}");
     }
 
     #[test]
