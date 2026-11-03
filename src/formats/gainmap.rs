@@ -512,23 +512,25 @@ fn insert(jpeg: &mut Vec<u8>, at: usize, part: &[u8]) {
     jpeg.splice(at..at, part.iter().copied());
 }
 
-/// F-21: an Ultra HDR JPEG of a picture with light: the picture as shown
-/// (`sdr`, cut at white) and a gain map that brings back `light` on an HDR
-/// screen (single channel, a quarter of the size each way, as the format
-/// advises). `exif` and `profile` go into the first picture. `None` when
-/// nothing is brighter than the picture as shown (an ordinary JPEG does).
-pub fn encode_ultra_hdr(
-    sdr: &crate::core::Image,
-    light: &[crate::depth::RgbLight],
-    quality: u8,
-    exif: Option<&[u8]>,
-    profile: Option<&[u8]>,
-) -> Option<Vec<u8>> {
+/// The offset both renditions get before their ratio is taken (1/64).
+pub const GAIN_OFFSET: f32 = 1.0 / 64.0;
+
+/// A gain map as F-21 and F-26 write it: a single channel a quarter of the
+/// picture's size each way, and the range of log2 gain its 0 to 255 stand for.
+pub struct GainMap {
+    pub map: image::GrayImage,
+    pub min: f32,
+    pub max: f32,
+}
+
+/// The gain map that brings the picture as shown (`sdr`, cut at white) to
+/// `light`, or `None` when nothing is brighter than the picture as shown.
+pub fn gain_map_of(sdr: &crate::core::Image, light: &[crate::depth::RgbLight]) -> Option<GainMap> {
     let (w, h) = (sdr.w, sdr.h);
     if light.len() != w * h || w == 0 || h == 0 {
         return None;
     }
-    const OFF: f32 = 1.0 / 64.0;
+    const OFF: f32 = GAIN_OFFSET;
     let lum = |p: [f32; 3]| 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
     let decode = crate::depth::decode;
     // log2 of each pixel's gain.
@@ -559,6 +561,23 @@ pub fn encode_ultra_hdr(
             map.put_pixel(gx as u32, gy as u32, image::Luma([(r * 255.0 + 0.5) as u8]));
         }
     }
+    Some(GainMap { map, min, max })
+}
+
+/// F-21: an Ultra HDR JPEG of a picture with light: the picture as shown
+/// (`sdr`, cut at white) and a gain map that brings back `light` on an HDR
+/// screen (single channel, a quarter of the size each way, as the format
+/// advises). `exif` and `profile` go into the first picture. `None` when
+/// nothing is brighter than the picture as shown (an ordinary JPEG does).
+pub fn encode_ultra_hdr(
+    sdr: &crate::core::Image,
+    light: &[crate::depth::RgbLight],
+    quality: u8,
+    exif: Option<&[u8]>,
+    profile: Option<&[u8]>,
+) -> Option<Vec<u8>> {
+    let GainMap { map, min, max } = gain_map_of(sdr, light)?;
+    const OFF: f32 = GAIN_OFFSET;
     let mut gm = Vec::new();
     let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut gm, 90);
     map.write_with_encoder(enc).ok()?;

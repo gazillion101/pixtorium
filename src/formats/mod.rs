@@ -4,6 +4,8 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 mod avif;
+#[cfg(not(target_arch = "wasm32"))]
+mod avif_write;
 pub mod descriptor;
 mod eps;
 mod exr;
@@ -43,6 +45,8 @@ pub enum Format {
     WebP,
     /// F-25: OpenEXR, light as half floats.
     Exr,
+    /// F-26: AVIF, written on the desktop (read there, F-23).
+    Avif,
     /// UX-236: the picture as Triangulate's triangles (written only).
     Svg,
     /// UX-325: the picture traced into shapes (written only); .svg's
@@ -51,6 +55,25 @@ pub enum Format {
 }
 
 impl Format {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub const ALL: [Format; 13] = [
+        Format::Tiff,
+        Format::Pcx,
+        Format::Bmp,
+        Format::Gif,
+        Format::Jpeg,
+        Format::Targa,
+        Format::Png,
+        Format::WebP,
+        Format::Avif,
+        Format::Exr,
+        Format::Eps,
+        Format::SvgShapes,
+        Format::Svg,
+    ];
+
+    /// Every format, as the browser build offers them (no AVIF).
+    #[cfg(target_arch = "wasm32")]
     pub const ALL: [Format; 12] = [
         Format::Tiff,
         Format::Pcx,
@@ -84,6 +107,7 @@ impl Format {
             Format::Eps => crate::i18n::n_("PostScript EPI"),
             Format::WebP => crate::i18n::n_("WebP"),
             Format::Exr => crate::i18n::n_("OpenEXR"),
+            Format::Avif => crate::i18n::n_("AVIF"),
             Format::Svg => crate::i18n::n_("SVG, as triangles"),
             Format::SvgShapes => crate::i18n::n_("SVG, as traced shapes"),
         }
@@ -101,6 +125,7 @@ impl Format {
             Format::Eps => &["eps", "epi"],
             Format::WebP => &["webp"],
             Format::Exr => &["exr"],
+            Format::Avif => &["avif"],
             Format::Svg | Format::SvgShapes => &["svg"],
         }
     }
@@ -616,7 +641,7 @@ pub fn load_deep(
 pub fn keeps_transparency(format: Format) -> bool {
     matches!(
         format,
-        Format::Png | Format::WebP | Format::Tiff | Format::Gif | Format::Exr
+        Format::Png | Format::WebP | Format::Tiff | Format::Gif | Format::Exr | Format::Avif
     )
 }
 
@@ -624,6 +649,9 @@ pub fn keeps_transparency(format: Format) -> bool {
 pub fn encode_rgba(img: &Image, alpha: &crate::core::Mask, format: Format) -> Result<Vec<u8>> {
     if format == Format::Exr {
         return exr::encode_flat(img, Some(alpha));
+    }
+    if format == Format::Avif {
+        return avif_bytes(img, Some(alpha), 80, None);
     }
     let raw: Vec<u8> = img
         .px
@@ -1158,10 +1186,12 @@ pub fn download_name(typed: &str) -> std::result::Result<String, String> {
             if (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphanumeric()) =>
         {
             // The usual ones first.
-            const ORDER: [Format; 11] = [
+            const ORDER: &[Format] = &[
                 Format::Png,
                 Format::Jpeg,
                 Format::WebP,
+                #[cfg(not(target_arch = "wasm32"))]
+                Format::Avif,
                 Format::Tiff,
                 Format::Exr,
                 Format::Bmp,
@@ -1466,6 +1496,18 @@ pub fn export_marked(
     {
         return Ok(bytes);
     }
+    // F-26: not scaled, sharpened or marked, an AVIF of a picture with light
+    // has a gain map.
+    if fit.is_none()
+        && e.sharpen == 0
+        && mark.is_none()
+        && e.format == Format::Avif
+        && stack.has_light()
+        && export_size(stack.w, stack.h, e.long_side) == (stack.w, stack.h)
+        && let Some(bytes) = avif_hdr(stack, e.quality, !e.strip_metadata)?
+    {
+        return Ok(bytes);
+    }
     // L-113: not scaled, sharpened or marked, a PNG or TIFF keeps 16 bits.
     if fit.is_none()
         && e.sharpen == 0
@@ -1514,6 +1556,24 @@ pub fn export_marked(
         crate::watermark::apply(&mut rgb, &mut alpha, wm);
     }
     let transparent = alpha.data.iter().any(|&a| a < 255);
+    if e.format == Format::Avif {
+        // F-26: lossy, with transparency and the photo's EXIF block.
+        let exif = (!e.strip_metadata)
+            .then(|| {
+                stack
+                    .metadata
+                    .exif
+                    .as_deref()
+                    .map(|x| metadata::saved_exif(x, (rgb.w, rgb.h)))
+            })
+            .flatten();
+        return avif_bytes(
+            &rgb,
+            transparent.then_some(&alpha),
+            e.quality,
+            exif.as_deref(),
+        );
+    }
     let bytes = if e.format == Format::WebP && e.quality < 100 {
         // F-12: WebP has a quality too; below 100 the file is lossy.
         encode_webp(&rgb, transparent.then_some(&alpha), e.quality)?
@@ -1651,6 +1711,87 @@ fn encode_stack_16(
     encode_16(&rgb, clear.then_some(&alpha), (stack.w, stack.h), format).map(Some)
 }
 
+/// F-26: the picture as AVIF (the browser build has no encoder).
+fn avif_bytes(
+    img: &Image,
+    alpha: Option<&crate::core::Mask>,
+    quality: u8,
+    exif: Option<&[u8]>,
+) -> Result<Vec<u8>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    return avif_write::encode(img, alpha, quality, exif);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (img, alpha, quality, exif);
+        Err(Error::Unsupported(
+            "AVIF pictures can't be saved in the browser".into(),
+        ))
+    }
+}
+
+/// F-26: a picture with light as an AVIF with a gain map (`None` when
+/// nothing is brighter than white, or in the browser build).
+fn avif_hdr(
+    stack: &crate::engine::layers::Stack,
+    quality: u8,
+    details: bool,
+) -> Result<Option<Vec<u8>>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let (light, _) = stack.composite_light(false);
+        let (rgb, alpha) = stack.composite_rgba(None);
+        let exif = details
+            .then(|| {
+                stack
+                    .metadata
+                    .exif
+                    .as_deref()
+                    .map(|e| metadata::saved_exif(e, (rgb.w, rgb.h)))
+            })
+            .flatten();
+        let transparent = alpha.data.iter().any(|&a| a < 255);
+        avif_write::encode_with_light(
+            &rgb,
+            transparent.then_some(&alpha),
+            &light,
+            quality,
+            exif.as_deref(),
+        )
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (stack, quality, details);
+        Ok(None)
+    }
+}
+
+/// F-26: the visible result as AVIF at `quality` (with the photo's EXIF
+/// block when `details`), a gain map holding the light when it has some.
+fn avif_stack(stack: &crate::engine::layers::Stack, quality: u8, details: bool) -> Result<Vec<u8>> {
+    if stack.has_light()
+        && let Some(bytes) = avif_hdr(stack, quality, details)?
+    {
+        return Ok(bytes);
+    }
+    let (rgb, alpha) = stack.composite_rgba(None);
+    let transparent = alpha.data.iter().any(|&a| a < 255);
+    let exif = details
+        .then(|| {
+            stack
+                .metadata
+                .exif
+                .as_deref()
+                .map(|e| metadata::saved_exif(e, (rgb.w, rgb.h)))
+        })
+        .flatten();
+    avif_bytes(
+        &rgb,
+        transparent.then_some(&alpha),
+        quality,
+        exif.as_deref(),
+    )
+}
+
 /// F-21: the picture as an Ultra HDR JPEG (its details with it when
 /// `details`), or `None` when nothing is brighter than white.
 fn ultra_hdr(stack: &crate::engine::layers::Stack, quality: u8, details: bool) -> Option<Vec<u8>> {
@@ -1698,6 +1839,10 @@ pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Res
         let mut plain = stack.clone();
         plain.profile = None;
         return Ok(icc::embed(encode_stack(&plain, format)?, format, &profile));
+    }
+    // F-26: AVIF, with the photo's EXIF block and a gain map for the light.
+    if format == Format::Avif {
+        return avif_stack(stack, 80, true);
     }
     // L-113: a stack with a 16-bit layer is written at 16 bits where the
     // format has them.
@@ -1752,6 +1897,7 @@ pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
         Format::Tiff => encode_tiff(img, None)?,
         Format::Targa => encode_tga(img)?,
         Format::Exr => exr::encode_flat(img, None)?,
+        Format::Avif => avif_bytes(img, None, 80, None)?,
         other => {
             let mut out = std::io::Cursor::new(Vec::new());
             img.to_rgb_image()

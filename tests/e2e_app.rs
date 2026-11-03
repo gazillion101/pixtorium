@@ -1918,6 +1918,22 @@ fn export_offers_output_sharpening() {
     );
 }
 
+/// F-26: Export offers AVIF, with a quality like JPEG's.
+#[test]
+fn export_offers_avif_with_a_quality() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::E,
+    );
+    r.h.run_steps(3);
+    r.h.get_by_label("AVIF").click();
+    r.h.run_steps(3);
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Quality");
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+}
+
 /// UX-308: Batch convert has the same Sharpen choice as Export.
 #[test]
 fn batch_convert_offers_output_sharpening() {

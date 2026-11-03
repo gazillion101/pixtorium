@@ -9,10 +9,12 @@ use crate::i18n::{tr, tr_args};
 
 /// UX-236, UX-325: SVG too, the picture traced into shapes or as
 /// Triangulate's triangles.
-const FORMATS: [Format; 6] = [
+const FORMATS: &[Format] = &[
     Format::Jpeg,
     Format::Png,
     Format::WebP,
+    #[cfg(not(target_arch = "wasm32"))]
+    Format::Avif,
     Format::Gif,
     Format::SvgShapes,
     Format::Svg,
@@ -157,7 +159,7 @@ impl App {
                     ui.end_row();
                     ui.label(tr("Format"));
                     ui.horizontal_wrapped(|ui| {
-                        for f in FORMATS {
+                        for &f in FORMATS {
                             ui.selectable_value(&mut e.format, f, f.ui_description());
                         }
                     });
@@ -204,7 +206,7 @@ impl App {
                         );
                         ui.end_row();
                     }
-                    if matches!(e.format, Format::Jpeg | Format::WebP) {
+                    if matches!(e.format, Format::Jpeg | Format::WebP | Format::Avif) {
                         // UX-132: named by their labels.
                         let l = ui.label(tr("Quality"));
                         ui.add(egui::Slider::new(&mut e.quality, 10..=100).suffix("%"))

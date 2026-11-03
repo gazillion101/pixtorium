@@ -2082,10 +2082,14 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 // F-9, F-12: only JPEG and WebP have a quality; say so
                 // rather than let a caller think a PNG got smaller by it.
                 let unused = match (quality, format) {
-                    (Some(_), Some(f)) if !matches!(f, Format::Jpeg | Format::WebP) => format!(
-                        " NOTE: quality applies to JPEG and WebP only; this {} file is saved without loss at full size for its pixels (use .jpg or .webp for a smaller file, or long_side to scale down).",
-                        f.description()
-                    ),
+                    (Some(_), Some(f))
+                        if !matches!(f, Format::Jpeg | Format::WebP | Format::Avif) =>
+                    {
+                        format!(
+                            " NOTE: quality applies to JPEG, WebP and AVIF only; this {} file is saved without loss at full size for its pixels (use .jpg or .webp for a smaller file, or long_side to scale down).",
+                            f.description()
+                        )
+                    }
                     _ => String::new(),
                 };
                 // UX-149: a copy scaled down says so.
@@ -2862,7 +2866,7 @@ fn all_tools() -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
         json!({"name": "redo", "description": "Redoes undone step(s).",
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
-        json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .jpg, .tif, .exr, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP, TIFF and EXR keep transparency; EXR keeps the light above white of a 32-bit picture). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
+        json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .avif, .jpg, .tif, .exr, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP, AVIF, TIFF and EXR keep transparency; AVIF of a 32-bit picture holds its light as a gain map; EXR keeps the light above white of a 32-bit picture). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
                "inputSchema": {"type": "object", "properties": {"image": image, "path": {"type": "string"}, "overwrite": {"type": "boolean"},
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
@@ -3119,6 +3123,41 @@ mod tests {
         let l = stack.layers[0].light().expect("light");
         let v = l.px[0][0].to_f32();
         assert!((v - 4.2).abs() < 0.05, "{v}");
+    }
+
+    /// F-26: a 32-bit picture saved as .avif is an AVIF with a gain map that
+    /// opens with its light above white; a plain picture is an ordinary AVIF.
+    #[test]
+    fn avif_keeps_the_light_as_a_gain_map() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 64, "height": 32, "color": "#c0c0c0"}),
+        );
+        let plain = dir.path().join("plain.avif");
+        let r = tool(&mut s, "save_image", json!({"path": plain, "quality": 70}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let bytes = std::fs::read(&plain).unwrap();
+        let (stack, _) = crate::formats::open_layers_noted(&bytes, None).unwrap();
+        assert!(!stack.has_light(), "an ordinary AVIF");
+        tool(&mut s, "layer", json!({"action": "set_depth", "bits": 32}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": 2.0}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let hdr = dir.path().join("hdr.avif");
+        let r = tool(&mut s, "save_image", json!({"path": hdr}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let bytes = std::fs::read(&hdr).unwrap();
+        let (stack, notes) = crate::formats::open_layers_noted(&bytes, None).unwrap();
+        assert!(stack.has_light(), "{notes:?}");
+        // 0xc0 is 0.527 as light; two stops make it 2.1.
+        let v = stack.layers[0].light().unwrap().px[0][0].to_f32();
+        assert!((v - 2.1).abs() < 0.4, "{v}");
     }
 
     #[test]
@@ -4728,7 +4767,7 @@ mod tests {
             json!({"path": dir.path().join("q.png"), "quality": 40}),
         );
         assert!(
-            said(&r).contains("quality applies to JPEG and WebP only"),
+            said(&r).contains("quality applies to JPEG, WebP and AVIF only"),
             "{}",
             said(&r)
         );

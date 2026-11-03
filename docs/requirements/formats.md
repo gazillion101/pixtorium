@@ -264,8 +264,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   index of both (checked with an independent reader). The EXIF block and
   the color profile go with the first picture; the rest of the photo's XMP
   packet does not (the packet describes the HDR). A picture whose light is
-  nowhere above white is written as an ordinary JPEG. OpenEXR is F-25; HDR
-  AVIF is not written yet.
+  nowhere above white is written as an ordinary JPEG. OpenEXR is F-25, AVIF F-26.
 - **F-3 An animated GIF, PNG or WebP says so.** Opening a GIF, an
   animated PNG (APNG) or an animated WebP with more than one
   frame shows, in the status bar: "This GIF (or PNG, WebP) is an animation of N frames;
@@ -421,9 +420,9 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   it has an alpha plane (an auxiliary picture), turned and mirrored as its
   rotation and mirror properties say and cut as its clean-aperture crop
   says. The colors follow the file's own description (its ICC profile, or
-  its color-information box: the primaries, the transfer curve and the
-  matrix with its range, each as the standard defines it, with BT.601 when
-  none is given) and are converted to sRGB as F-4 says for other formats'
+  its color-information box, or when it has neither the AV1 stream's own
+  header: the primaries, the transfer curve and the matrix with its range,
+  each as the standard defines it, with BT.601 when none is given) and are converted to sRGB as F-4 says for other formats'
   profiles. More than 8 bits per color opens as 16 bits per color (Image ›
   Mode), not cut to 8. An AVIF that is HDR itself (the PQ or HLG transfer)
   is not read yet and says so; so does an animated one (brand `avis`) and
@@ -476,3 +475,33 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   kept. The same on the web build. Checked on files written by this
   program (a round trip keeps the light exactly), and on files from
   other programs where a license allows a sample in the repository.
+
+- **F-26 A picture is saved as AVIF, with its HDR light as a gain map**
+  (#521; owner, 2026-11-03). AVIF is a format to Save as and Export to like
+  WebP: a lossy file at a quality (1 to 100, 80 offered; the export panel
+  and the batch converter show the same quality control as for JPEG), with
+  the picture's transparency where it has some, its EXIF block (camera,
+  date, location, as F-13 says; the rest of the details are not kept) unless
+  the export leaves the details out, 8 bits per color, sRGB (a picture in a
+  wide-gamut profile is converted first, as F-4 says for formats that carry
+  no profile). A picture that holds light above white (a 32-bit picture) and
+  is not scaled, sharpened or watermarked is saved as an AVIF with a gain
+  map, the counterpart of F-21's Ultra HDR JPEG and what F-24 opens: the
+  primary picture is the picture as shown (cut at white), and a hidden
+  ISO 21496-1 `tmap` item derived from it and a gain map (a single-channel
+  AV1 picture a quarter of its size each way, each block the average of its
+  pixels' log2 gain, as F-21 computes it) holds the metadata: gain minimum
+  and maximum, gamma 1, offsets 1/64, the alternate headroom (the brightest
+  gain). An HDR screen or reader that knows gain maps shows the light; every
+  other reader shows the picture. A picture whose light is nowhere above
+  white is written as an ordinary AVIF. The encoder is `rav1e`
+  (BSD-2-Clause, a Rust AV1 encoder, with `ravif` and `avif-serialize`, both
+  BSD-3-Clause), built without assembly; its license texts ship with the
+  builds. The desktop only, as F-23: the web build neither reads nor writes
+  AVIF (its Export offers no AVIF and the encoder is not part of it). The
+  Open dialog lists `.avif` and `.exr` files (F-23, F-25). Not written: 10
+  and 12 bits, an embedded profile, XMP, an animation. Checked by reading the
+  files back with F-23 and F-24 (a round trip keeps the picture within the
+  encoder's tolerance and the highlights of a light picture within a
+  stop), with an independent reader where one is at hand, and with damaged
+  inputs.

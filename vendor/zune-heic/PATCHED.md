@@ -23,3 +23,6 @@ alpha item. Additive; nothing existing changes.
 `src/av1.rs`, `src/decoder.rs`: added `HeifDecoder::av1_item` (any image
 item as AV1 pictures: an AVIF gain map) and made `read_layout` crate-visible.
 Additive; nothing existing changes.
+
+`src/av1.rs`: `Av1Tile` also holds the whole `av1C` payload (`config`).
+Additive.

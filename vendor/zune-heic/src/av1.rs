@@ -54,7 +54,10 @@ pub struct Av1Tile {
     pub data:        Vec<u8>,
     /// The configuration OBUs of its `av1C` box (a sequence header), which
     /// may be all that holds one.
-    pub config_obus: Vec<u8>
+    pub config_obus: Vec<u8>,
+    /// The whole payload of its `av1C` box (4 bytes of configuration, then
+    /// `config_obus`), for a caller that writes the picture into a file.
+    pub config:      Vec<u8>
 }
 
 /// An AVIF image as coded: its tiles and how they are put together.
@@ -138,15 +141,16 @@ impl<T: ZByteReaderTrait> HeifDecoder<T> {
                     msg: "The picture is not coded with AV1".into()
                 });
             }
-            let config_obus = self
+            let config = self
                 .properties_of(id)
                 .into_iter()
                 .find_map(|p| match p {
-                    ItemProperty::Av1C { payload } => payload.get(4..).map(<[u8]>::to_vec),
+                    ItemProperty::Av1C { payload } => Some(payload.to_vec()),
                     _ => None
                 })
                 .unwrap_or_default();
-            tiles.push(Av1Tile { data: self.item_bytes(id)?, config_obus });
+            let config_obus = config.get(4..).map(<[u8]>::to_vec).unwrap_or_default();
+            tiles.push(Av1Tile { data: self.item_bytes(id)?, config_obus, config });
         }
         let steps = layout
             .transforms

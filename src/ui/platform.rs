@@ -78,8 +78,35 @@ const GRD_EXTS: &[&str] = &["grd"];
 
 /// Every picture file Pixtorium opens, by extension.
 pub(crate) const IMAGE_EXTS: &[&str] = &[
-    "bmp", "dib", "gif", "tif", "tiff", "jpg", "jpeg", "tga", "pcx", "png", "webp", "heic", "heif",
-    "ora", "psd", "psb", "dng", "cr2", "nef", "arw", "rw2", "orf", "pbm", "pgm", "ppm", "pnm",
+    "bmp",
+    "dib",
+    "gif",
+    "tif",
+    "tiff",
+    "jpg",
+    "jpeg",
+    "tga",
+    "pcx",
+    "png",
+    "webp",
+    "heic",
+    "heif",
+    #[cfg(not(target_arch = "wasm32"))]
+    "avif",
+    "exr",
+    "ora",
+    "psd",
+    "psb",
+    "dng",
+    "cr2",
+    "nef",
+    "arw",
+    "rw2",
+    "orf",
+    "pbm",
+    "pgm",
+    "ppm",
+    "pnm",
 ];
 
 /// UX-165: the Open dialog's file types, one choice each beside "All
@@ -90,6 +117,9 @@ pub const OPEN_FILTERS: &[(&str, &[&str])] = &[
     (n_("PNG"), &["png"]),
     (n_("WebP"), &["webp"]),
     (n_("HEIC (iPhone)"), &["heic", "heif"]),
+    #[cfg(not(target_arch = "wasm32"))]
+    (n_("AVIF"), &["avif"]),
+    (n_("OpenEXR"), &["exr"]),
     (n_("TIFF"), &["tif", "tiff"]),
     (n_("GIF"), &["gif"]),
     (n_("BMP"), &["bmp", "dib"]),
@@ -736,6 +766,9 @@ mod tests {
             Format::Pcx,
             Format::Png,
             Format::WebP,
+            Format::Exr,
+            #[cfg(not(target_arch = "wasm32"))]
+            Format::Avif,
         ] {
             assert!(f.can_read());
             for e in f.extensions() {

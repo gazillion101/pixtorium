@@ -185,10 +185,12 @@ impl Dialog {
 }
 
 /// The formats a copy can be written in.
-const FORMATS: [formats::Format; 5] = [
+const FORMATS: &[formats::Format] = &[
     formats::Format::Jpeg,
     formats::Format::Png,
     formats::Format::WebP,
+    #[cfg(not(target_arch = "wasm32"))]
+    formats::Format::Avif,
     formats::Format::Tiff,
     formats::Format::Bmp,
 ];
@@ -277,13 +279,16 @@ impl super::App {
                 let combo = egui::ComboBox::from_id_salt("batch-format")
                     .selected_text(d.export.format.ui_description())
                     .show_ui(ui, |ui| {
-                        for f in FORMATS {
+                        for &f in FORMATS {
                             ui.selectable_value(&mut d.export.format, f, f.ui_description());
                         }
                     });
                 super::widgets::named_combo(combo.response, tr("Batch format"));
                 ui.end_row();
-                if matches!(d.export.format, formats::Format::Jpeg | formats::Format::WebP) {
+                if matches!(
+                    d.export.format,
+                    formats::Format::Jpeg | formats::Format::WebP | formats::Format::Avif
+                ) {
                     // UX-132: named by its label.
                     let l = ui.label(tr("Quality"));
                     ui.add(egui::Slider::new(&mut d.export.quality, 1..=100))

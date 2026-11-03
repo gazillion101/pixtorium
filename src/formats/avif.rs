@@ -99,7 +99,12 @@ fn decode_inner(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
         return Err(Error::NotYet(HDR));
     }
     let deep = coded.bits > 8;
-    let mut color = canvas_rgb(&coded, nclx)?;
+    let (mut color, described) = canvas_rgb(&coded, nclx)?;
+    // The stream's own header counts when the container says nothing.
+    let nclx = Some(described);
+    if described.transfer == 16 || described.transfer == 18 {
+        return Err(Error::NotYet(HDR));
+    }
     // The alpha plane, when it is the picture's size.
     let alpha = match dec
         .av1_image(true)
@@ -203,6 +208,9 @@ struct Yuv {
     /// Width and height of the chroma planes.
     cw: usize,
     ch: usize,
+    /// The color description in the stream's own header (used when the
+    /// file's container has none).
+    color: Nclx,
 }
 
 /// Decodes one AV1 picture (a `Av1Tile`).
@@ -316,6 +324,23 @@ fn decode_picture(tile: &zune_heic::Av1Tile, limit: usize) -> Result<Yuv> {
             }
             out
         };
+        let color = match p.seq_hdr {
+            Some(h) => {
+                let h = h.as_ref();
+                Nclx {
+                    primaries: h.pri as u16,
+                    transfer: h.trc as u16,
+                    matrix: h.mtrx as u16,
+                    full_range: h.color_range != 0,
+                }
+            }
+            None => Nclx {
+                primaries: 2,
+                transfer: 2,
+                matrix: 2,
+                full_range: false,
+            },
+        };
         let planes = [
             read(0, w, h),
             if layout > 0 {
@@ -342,6 +367,7 @@ fn decode_picture(tile: &zune_heic::Av1Tile, limit: usize) -> Result<Yuv> {
             planes,
             cw,
             ch,
+            color,
         })
     }
 }
@@ -430,7 +456,7 @@ fn to_rgb16(yuv: &Yuv, nclx: Option<Nclx>) -> Vec<u16> {
 }
 
 /// Decodes and lays out the tiles of `coded` as one canvas of 16-bit RGB.
-fn canvas_rgb(coded: &Av1Image, nclx: Option<Nclx>) -> Result<Vec<u16>> {
+fn canvas_rgb(coded: &Av1Image, nclx: Option<Nclx>) -> Result<(Vec<u16>, Nclx)> {
     let (w, h) = (coded.width, coded.height);
     let limit = w.max(h).max(1) * w.max(h).max(1);
     let tiles: Vec<Result<Yuv>> = coded
@@ -439,13 +465,16 @@ fn canvas_rgb(coded: &Av1Image, nclx: Option<Nclx>) -> Result<Vec<u16>> {
         .map(|t| decode_picture(t, limit.min(1 << 31)))
         .collect();
     let mut canvas = vec![0u16; w * h * 3];
+    let mut used = None;
     let single = coded.tiles.len() == 1;
     for (i, t) in tiles.into_iter().enumerate() {
         let yuv = t?;
         if single && (yuv.w < w || yuv.h < h) {
             return Err(corrupt("the picture is smaller than its header says"));
         }
-        let rgb = to_rgb16(&yuv, nclx);
+        let described = nclx.unwrap_or(yuv.color);
+        used.get_or_insert(described);
+        let rgb = to_rgb16(&yuv, Some(described));
         let (x0, y0) = ((i % coded.cols) * yuv.w, (i / coded.cols) * yuv.h);
         for y in 0..yuv.h {
             if y0 + y >= h {
@@ -460,7 +489,13 @@ fn canvas_rgb(coded: &Av1Image, nclx: Option<Nclx>) -> Result<Vec<u16>> {
             canvas[at..at + n * 3].copy_from_slice(src);
         }
     }
-    Ok(canvas)
+    let described = used.unwrap_or(Nclx {
+        primaries: 2,
+        transfer: 2,
+        matrix: 2,
+        full_range: false,
+    });
+    Ok((canvas, described))
 }
 
 /// The alpha plane as 8-bit coverage, laid out like the colors. An alpha
@@ -472,7 +507,7 @@ fn canvas_gray(coded: &Av1Image) -> Result<Vec<u8>> {
         matrix: 6,
         full_range: true,
     };
-    let rgb = canvas_rgb(coded, Some(full))?;
+    let (rgb, _) = canvas_rgb(coded, Some(full))?;
     Ok(rgb
         .chunks_exact(3)
         .map(|p| ((u32::from(p[0]) + 128) / 257) as u8)
@@ -724,7 +759,7 @@ mod tests {
             nclx: l.nclx,
             bits: 8,
         };
-        let canvas = canvas_rgb(&grid, grid.nclx).unwrap();
+        let (canvas, _) = canvas_rgb(&grid, grid.nclx).unwrap();
         let at = |x: usize, y: usize| {
             let o = (y * 64 + x) * 3;
             [0, 1, 2].map(|i| (canvas[o + i] >> 8) as u8)

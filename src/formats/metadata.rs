@@ -23,7 +23,10 @@ impl Metadata {
 
 /// Whether a file in `format` carries the details.
 pub fn keeps(format: Format) -> bool {
-    matches!(format, Format::Jpeg | Format::Png | Format::WebP)
+    matches!(
+        format,
+        Format::Jpeg | Format::Png | Format::WebP | Format::Avif
+    )
 }
 
 /// The note for a save that drops them.
