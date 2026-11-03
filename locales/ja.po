@@ -1655,139 +1655,143 @@ msgstr "パラメーターが正しくありません。"
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "写真の詳細 (カメラ、著作権) は {format} ファイルには保存されません。"
 
-#: src/formats/mod.rs:100
+#: src/formats/mod.rs:103
 msgid "Windows Bitmap"
 msgstr "Windows ビットマップ"
 
-#: src/formats/mod.rs:101
+#: src/formats/mod.rs:104
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:102 src/ui/platform.rs:99
+#: src/formats/mod.rs:105 src/ui/platform.rs:123
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:103 src/ui/platform.rs:92
+#: src/formats/mod.rs:106 src/ui/platform.rs:116
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:104
+#: src/formats/mod.rs:107
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:105
+#: src/formats/mod.rs:108
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:106 src/ui/platform.rs:93
+#: src/formats/mod.rs:109 src/ui/platform.rs:117
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:107
+#: src/formats/mod.rs:110
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:108 src/ui/platform.rs:94
+#: src/formats/mod.rs:111 src/ui/platform.rs:118
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:109 src/ui/platform.rs:98
+#: src/formats/mod.rs:112 src/ui/platform.rs:122
 msgid "OpenEXR"
 msgstr "OpenEXR"
 
-#: src/formats/mod.rs:110 src/ui/platform.rs:97
+#: src/formats/mod.rs:113 src/ui/platform.rs:121
 msgid "AVIF"
 msgstr "AVIF"
 
-#: src/formats/mod.rs:111
+#: src/formats/mod.rs:114
+msgid "AVIF, HDR (10 bits)"
+msgstr "AVIF、HDR（10ビット）"
+
+#: src/formats/mod.rs:115
 msgid "SVG, as triangles"
 msgstr "SVG (三角形)"
 
-#: src/formats/mod.rs:112
+#: src/formats/mod.rs:116
 msgid "SVG, as traced shapes"
 msgstr "SVG（トレースした図形）"
 
-#: src/formats/mod.rs:204
+#: src/formats/mod.rs:211
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "通常のファイルではありません (フォルダー、デバイス、パイプのいずれかです)"
 
-#: src/formats/mod.rs:213
+#: src/formats/mod.rs:220
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "ファイルが {size} GB あり、Pixtorium で開ける上限 ({max} GB) を超えています"
 
-#: src/formats/mod.rs:273
+#: src/formats/mod.rs:280
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "この HEIF 画像の符号化方式にはまだ対応しておらず、開けません。作成したプログラムで JPEG か PNG に書き出してから開いてください (iPhone の場合: 共有 › JPEG として保存、または設定 › カメラ › フォーマット › 互換性優先)。"
 
-#: src/formats/mod.rs:278
+#: src/formats/mod.rs:285
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "AVIF 画像はまだ開けません。JPEG、PNG、WebP のいずれかで保存して (ブラウザーや写真アプリで可能です) から開いてください。"
 
-#: src/formats/mod.rs:295
+#: src/formats/mod.rs:302
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "DNG、Canon の CR2、Nikon の NEF、Sony の ARW、Panasonic の RW2、Olympus の ORF 以外のカメラ RAW ファイルはまだ開けません。Adobe の無料の DNG Converter で DNG に変換するか、カメラ付属のソフトウェアから JPEG か TIFF に書き出して (またはカメラで JPEG も同時に撮影するよう設定して) から開いてください。"
 
-#: src/formats/mod.rs:300
+#: src/formats/mod.rs:307
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "PDF ドキュメントはまだ開けません。Pixtorium は画像を開きます。ページを PNG に書き出してから開いてください。"
 
-#: src/formats/mod.rs:305
+#: src/formats/mod.rs:312
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "JPEG XL 画像はまだ開けません。JPEG か PNG で保存してから開いてください。"
 
-#: src/formats/mod.rs:311
+#: src/formats/mod.rs:318
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "SVG の図形はまだ開けません。Pixtorium はピクセルでできた画像を編集します。PNG に書き出してから開いてください。"
 
-#: src/formats/mod.rs:876
+#: src/formats/mod.rs:883
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "この {kind} ファイルは不完全です (途中で切れています)。読み込めた部分を表示しています。"
 
-#: src/formats/mod.rs:884
+#: src/formats/mod.rs:891
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "この TIFF は {pages} ページあり、Pixtorium は最初の 1 ページを開きます。保存すると 1 ページのファイルになるため、ほかのページを残すには別の名前で保存してください。"
 
-#: src/formats/mod.rs:891
+#: src/formats/mod.rs:898
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "この {kind} は {frames} フレームのアニメーションで、Pixtorium は最初の 1 フレームを開きます。保存すると静止画になるため、アニメーションを残すには別の名前で保存してください。"
 
-#: src/formats/mod.rs:899
+#: src/formats/mod.rs:912
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "この {kind} は HDR 写真です。Pixtorium は HDR のライトを保ったまま開きました。写真の明るい部分は白より明るく、この画面では白で表示されます (画像 › モード › 32 ビット/チャンネル)。JPEG で保存すると HDR (Ultra HDR) が保たれます。"
 
-#: src/formats/mod.rs:905
+#: src/formats/mod.rs:918
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "この {kind} は HDR 写真です（HDR 画面でハイライトをより明るく表示するためのゲインマップを持っています）。Pixtorium は標準の画像を開いて編集します。保存すると、HDR の部分を含まない標準の画像だけが書き込まれます。"
 
-#: src/formats/mod.rs:913
+#: src/formats/mod.rs:926
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "このファイルはカラーチャンネルあたり {bits} ビットです。Pixtorium は 16 ビットを保持するため、保存すると階調が減ります。"
 
-#: src/formats/mod.rs:1178
+#: src/formats/mod.rs:1196
 msgid "Type a file name."
 msgstr "ファイル名を入力してください。"
 
-#: src/formats/mod.rs:1208
+#: src/formats/mod.rs:1226
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium は .{ext} ファイルを書き出せません。{formats} を使うか、レイヤーを残すには .ora を使ってください。"
 
-#: src/formats/mod.rs:1265
+#: src/formats/mod.rs:1283
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG、2048 px)"
 
-#: src/formats/mod.rs:1277
+#: src/formats/mod.rs:1295
 msgid "Full quality (PNG)"
 msgstr "最高品質 (PNG)"
 
-#: src/formats/mod.rs:1289
+#: src/formats/mod.rs:1307
 msgid "Small (JPEG, 1080 px)"
 msgstr "小 (JPEG、1080 px)"
 
-#: src/formats/mod.rs:1301
+#: src/formats/mod.rs:1319
 msgid "Print (JPEG, best)"
 msgstr "印刷 (JPEG、最高画質)"
 
-#: src/formats/mod.rs:1313
+#: src/formats/mod.rs:1331
 msgid "Web, transparent (WebP)"
 msgstr "Web、透明 (WebP)"
 
@@ -2119,7 +2123,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:315 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:276 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/export_ui.rs:289 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6754
 #: src/ui/mod.rs:6766 src/ui/mod.rs:6970 src/ui/mod.rs:7531 src/ui/mod.rs:7574
 #: src/ui/mod.rs:7627 src/ui/mod.rs:7663 src/ui/mod.rs:7707 src/ui/mod.rs:7736
@@ -2426,7 +2430,7 @@ msgstr "波"
 msgid "Whirlpools"
 msgstr "渦巻き"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:76
+#: src/ui/apply.rs:574 src/ui/export_ui.rs:78
 msgid "Strength"
 msgstr "強さ"
 
@@ -2657,7 +2661,7 @@ msgid "Macro"
 msgstr "マクロ"
 
 #: src/ui/batch.rs:256 src/ui/batch.rs:258 src/ui/commands.rs:326
-#: src/ui/export_ui.rs:405 src/ui/export_ui.rs:412 src/ui/mod.rs:7179
+#: src/ui/export_ui.rs:418 src/ui/export_ui.rs:425 src/ui/mod.rs:7179
 msgid "None"
 msgstr "なし"
 
@@ -2677,7 +2681,7 @@ msgstr "既成の設定…"
 msgid "Batch setting"
 msgstr "一括処理の設定"
 
-#: src/ui/batch.rs:278 src/ui/export_ui.rs:160
+#: src/ui/batch.rs:278 src/ui/export_ui.rs:167
 msgid "Format"
 msgstr "形式"
 
@@ -2685,11 +2689,11 @@ msgstr "形式"
 msgid "Batch format"
 msgstr "一括処理の形式"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:211
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:224
 msgid "Quality"
 msgstr "画質"
 
-#: src/ui/batch.rs:298 src/ui/export_ui.rs:227
+#: src/ui/batch.rs:298 src/ui/export_ui.rs:240
 msgid "Longest side"
 msgstr "長辺"
 
@@ -2850,7 +2854,7 @@ msgstr "開いている画像をテンプレートに並べ、各画像を専用
 msgid "Layout"
 msgstr "レイアウト"
 
-#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:147
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:154
 #: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:251
 msgid "Custom"
 msgstr "カスタム"
@@ -2887,7 +2891,7 @@ msgstr "作成"
 msgid "Collage {n}"
 msgstr "コラージュ {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:75 src/ui/generative_ui.rs:130
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:77 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:6838 src/ui/mod.rs:7052 src/ui/shell.rs:2007
 #: src/ui/text_ui.rs:219
 msgid "Size"
@@ -3312,147 +3316,147 @@ msgstr "アクティブなレイヤーはグループです。ピクセルを編
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr "アクティブなレイヤーは調整レイヤーです。ピクセルを編集するには、ピクセルレイヤーを選択してください。"
 
-#: src/ui/export_ui.rs:47
+#: src/ui/export_ui.rs:49
 msgid "Watermark"
 msgstr "透かし"
 
-#: src/ui/export_ui.rs:49
+#: src/ui/export_ui.rs:51
 msgid "Add a watermark"
 msgstr "透かしを入れる"
 
-#: src/ui/export_ui.rs:55
+#: src/ui/export_ui.rs:57
 msgid "© Your name, or a web address"
 msgstr "© お名前またはWebアドレス"
 
-#: src/ui/export_ui.rs:59
+#: src/ui/export_ui.rs:61
 msgid "Watermark text"
 msgstr "透かしの文字"
 
-#: src/ui/export_ui.rs:70
+#: src/ui/export_ui.rs:72
 msgid "Watermark place"
 msgstr "透かしの位置"
 
-#: src/ui/export_ui.rs:71 src/ui/mod.rs:6436
+#: src/ui/export_ui.rs:73 src/ui/mod.rs:6436
 msgid "Light"
 msgstr "ライト"
 
-#: src/ui/export_ui.rs:72 src/ui/mod.rs:6435
+#: src/ui/export_ui.rs:74 src/ui/mod.rs:6435
 msgid "Dark"
 msgstr "ダーク"
 
-#: src/ui/export_ui.rs:88
+#: src/ui/export_ui.rs:90
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "透かしのフォントでは表示できない文字:{letters}"
 
-#: src/ui/export_ui.rs:131 src/ui/export_ui.rs:361 src/ui/mod.rs:8672
+#: src/ui/export_ui.rs:138 src/ui/export_ui.rs:374 src/ui/mod.rs:8672
 msgid "Export"
 msgstr "書き出し"
 
-#: src/ui/export_ui.rs:133
+#: src/ui/export_ui.rs:140
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr "今見ている画像のコピーを、共有用に書き出します。画像とそのファイルはそのまま残ります。"
 
-#: src/ui/export_ui.rs:143
+#: src/ui/export_ui.rs:150
 msgid "Preset"
 msgstr "プリセット"
 
-#: src/ui/export_ui.rs:158
+#: src/ui/export_ui.rs:165
 msgid "Export preset"
 msgstr "書き出しプリセット"
 
-#: src/ui/export_ui.rs:169
+#: src/ui/export_ui.rs:179
 msgid "Animation"
 msgstr "アニメーション"
 
-#: src/ui/export_ui.rs:172
+#: src/ui/export_ui.rs:182
 msgid "Animate the layers"
 msgstr "レイヤーをアニメーションにする"
 
-#: src/ui/export_ui.rs:178
+#: src/ui/export_ui.rs:188
 msgid "Each frame"
 msgstr "各フレーム"
 
-#: src/ui/export_ui.rs:182
+#: src/ui/export_ui.rs:192
 msgid "{n} frames"
 msgstr "{n}フレーム"
 
-#: src/ui/export_ui.rs:192
+#: src/ui/export_ui.rs:202
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
 msgstr "ベクター: 画像のエッジに沿った三角形で表します (エフェクト › モザイクとタイル › 三角形分割)"
 
-#: src/ui/export_ui.rs:202
+#: src/ui/export_ui.rs:212
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "ベクター: 画像を、なめらかな輪郭を持つ単色の図形にトレースします (エフェクト › モザイクとタイル › ベクター化で表示されます)"
 
-#: src/ui/export_ui.rs:215
+#: src/ui/export_ui.rs:228
 msgid "100 = lossless"
 msgstr "100 = 可逆圧縮"
 
-#: src/ui/export_ui.rs:220
+#: src/ui/export_ui.rs:233
 msgid "Photo details"
 msgstr "写真の詳細"
 
-#: src/ui/export_ui.rs:222
+#: src/ui/export_ui.rs:235
 msgid "Keep camera, copyright, location"
 msgstr "カメラ、著作権、位置情報を残す"
 
-#: src/ui/export_ui.rs:233
+#: src/ui/export_ui.rs:246
 msgid "(0 = as is)"
 msgstr "(0 = そのまま)"
 
-#: src/ui/export_ui.rs:239
+#: src/ui/export_ui.rs:252
 msgid "Result"
 msgstr "結果"
 
-#: src/ui/export_ui.rs:241
+#: src/ui/export_ui.rs:254
 msgid ", transparency kept"
 msgstr "、透明を維持"
 
-#: src/ui/export_ui.rs:248
+#: src/ui/export_ui.rs:261
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}、{w} × {h} から縮小{kept}"
 
-#: src/ui/export_ui.rs:258
+#: src/ui/export_ui.rs:271
 msgid "File size"
 msgstr "ファイルサイズ"
 
-#: src/ui/export_ui.rs:260
+#: src/ui/export_ui.rs:273
 msgid "about {size}"
 msgstr "約 {size}"
 
-#: src/ui/export_ui.rs:261
+#: src/ui/export_ui.rs:274
 msgid "working it out…"
 msgstr "計算中…"
 
-#: src/ui/export_ui.rs:268 src/ui/mod.rs:5927 src/ui/shell.rs:764
+#: src/ui/export_ui.rs:281 src/ui/mod.rs:5927 src/ui/shell.rs:764
 msgid "Export…"
 msgstr "書き出し…"
 
-#: src/ui/export_ui.rs:351 src/ui/export_ui.rs:389 src/ui/export_ui.rs:394
+#: src/ui/export_ui.rs:364 src/ui/export_ui.rs:402 src/ui/export_ui.rs:407
 msgid "Can't export: {err}"
 msgstr "書き出せません: {err}"
 
-#: src/ui/export_ui.rs:373
+#: src/ui/export_ui.rs:386
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr "、{w} × {h} から {ow} × {oh} px に縮小"
 
-#: src/ui/export_ui.rs:380
+#: src/ui/export_ui.rs:393
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "{path} ({kb} KB) を書き出しました{scaled}。"
 
-#: src/ui/export_ui.rs:402 src/ui/export_ui.rs:420 src/ui/mod.rs:159
+#: src/ui/export_ui.rs:415 src/ui/export_ui.rs:433 src/ui/mod.rs:159
 msgid "Sharpen"
 msgstr "シャープ"
 
-#: src/ui/export_ui.rs:406 src/ui/export_ui.rs:413
+#: src/ui/export_ui.rs:419 src/ui/export_ui.rs:426
 msgid "Low"
 msgstr "弱"
 
-#: src/ui/export_ui.rs:407 src/ui/export_ui.rs:414
+#: src/ui/export_ui.rs:420 src/ui/export_ui.rs:427
 msgid "Standard"
 msgstr "標準"
 
-#: src/ui/export_ui.rs:408 src/ui/export_ui.rs:415
+#: src/ui/export_ui.rs:421 src/ui/export_ui.rs:428
 msgid "High"
 msgstr "強"
 
@@ -4129,7 +4133,7 @@ msgid "Photo details (camera, copyright) are not kept in an OpenRaster file."
 msgstr "写真の詳細 (カメラ、著作権) は OpenRaster ファイルには保存されません。"
 
 #: src/ui/mod.rs:2586 src/ui/mod.rs:2670 src/ui/mod.rs:2905
-#: src/ui/platform.rs:225
+#: src/ui/platform.rs:249
 msgid "The clipboard holds no picture."
 msgstr "クリップボードに画像がありません。"
 
@@ -5690,75 +5694,75 @@ msgstr "サンプル写真を開く"
 msgid "Welcome and setup is always in the Help menu."
 msgstr "「ようこそとセットアップ」は、いつでもヘルプメニューにあります。"
 
-#: src/ui/platform.rs:95
+#: src/ui/platform.rs:119
 msgid "HEIC (iPhone)"
 msgstr "HEIC (iPhone)"
 
-#: src/ui/platform.rs:100
+#: src/ui/platform.rs:124
 msgid "GIF"
 msgstr "GIF"
 
-#: src/ui/platform.rs:101
+#: src/ui/platform.rs:125
 msgid "BMP"
 msgstr "BMP"
 
-#: src/ui/platform.rs:102
+#: src/ui/platform.rs:126
 msgid "Targa (TGA)"
 msgstr "Targa (TGA)"
 
-#: src/ui/platform.rs:103
+#: src/ui/platform.rs:127
 msgid "PCX"
 msgstr "PCX"
 
-#: src/ui/platform.rs:104
+#: src/ui/platform.rs:128
 msgid "Photoshop (PSD, PSB)"
 msgstr "Photoshop (PSD、PSB)"
 
-#: src/ui/platform.rs:105
+#: src/ui/platform.rs:129
 msgid "OpenRaster (ORA)"
 msgstr "OpenRaster (ORA)"
 
-#: src/ui/platform.rs:107
+#: src/ui/platform.rs:131
 msgid "Camera RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
 msgstr "カメラ RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
 
-#: src/ui/platform.rs:110
+#: src/ui/platform.rs:134
 msgid "Netpbm (PBM, PGM, PPM)"
 msgstr "Netpbm (PBM、PGM、PPM)"
 
-#: src/ui/platform.rs:127
+#: src/ui/platform.rs:151
 msgid "Color lookup tables"
 msgstr "カラールックアップテーブル"
 
-#: src/ui/platform.rs:129 src/ui/platform.rs:275
+#: src/ui/platform.rs:153 src/ui/platform.rs:299
 msgid "Photoshop curves"
 msgstr "Photoshop カーブ"
 
-#: src/ui/platform.rs:131 src/ui/platform.rs:276
+#: src/ui/platform.rs:155 src/ui/platform.rs:300
 msgid "Photoshop levels"
 msgstr "Photoshop レベル補正"
 
-#: src/ui/platform.rs:133 src/ui/platform.rs:277
+#: src/ui/platform.rs:157 src/ui/platform.rs:301
 msgid "Photoshop gradients"
 msgstr "Photoshop グラデーション"
 
-#: src/ui/platform.rs:135 src/ui/platform.rs:278
+#: src/ui/platform.rs:159 src/ui/platform.rs:302
 msgid "Lightroom presets"
 msgstr "Lightroom プリセット"
 
-#: src/ui/platform.rs:139 src/ui/platform.rs:304
+#: src/ui/platform.rs:163 src/ui/platform.rs:328
 msgid "All images"
 msgstr "すべての画像"
 
-#: src/ui/platform.rs:201
+#: src/ui/platform.rs:225
 msgid "The browser would not copy the picture: {e}"
 msgstr "ブラウザーが画像をコピーしませんでした: {e}"
 
-#: src/ui/platform.rs:228
+#: src/ui/platform.rs:252
 msgid "The browser would not let Pixtorium read the clipboard: {e}"
 msgstr "ブラウザーが Pixtorium のクリップボード読み取りを許可しませんでした: {e}"
 
-#: src/ui/platform.rs:274
+#: src/ui/platform.rs:298
 msgid "Color lookup tables (.cube)"
 msgstr "カラールックアップテーブル (.cube)"
 

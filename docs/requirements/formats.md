@@ -498,8 +498,9 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   BSD-3-Clause), built without assembly; its license texts ship with the
   builds. The desktop only, as F-23: the web build neither reads nor writes
   AVIF (its Export offers no AVIF and the encoder is not part of it). The
-  Open dialog lists `.avif` and `.exr` files (F-23, F-25). Not written: 10
-  and 12 bits, an embedded profile, XMP, an animation. Checked by reading the
+  Open dialog lists `.avif` and `.exr` files (F-23, F-25). Not written: 12
+  bits, an embedded profile, XMP, an animation (10 bits and HDR itself are
+  F-28). Checked by reading the
   files back with F-23 and F-24 (a round trip keeps the picture within the
   encoder's tolerance and the highlights of a light picture within a
   stop), with an independent reader where one is at hand, and with damaged
@@ -526,3 +527,31 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   with 203 and 1000 nits, whose light must come out as 1.0 and 4.93) and on
   the curves at their known points; not yet on files from a camera or an
   editor (#562).
+
+- **F-28 AVIF at 10 bits, and AVIF that is HDR itself** (#562; owner,
+  2026-11-03: go ahead). Two more ways to write AVIF, on the desktop.
+  **A 16-bit picture** with nothing transparent in it, saved or exported as
+  AVIF, is written at 10 bits (not cut to 8): sRGB colors on the BT.709
+  matrix, studio range, 4:2:0, the quality as F-26 says, the photo's EXIF
+  block with it (a picture with transparency keeps F-26's 8 bits and its
+  alpha plane). **A picture with light** can be exported as **AVIF, HDR (10
+  bits)**, a choice of Export's format list that is offered only when the
+  picture holds light (the Open and Save dialogs, which choose by the
+  extension, still write F-26's AVIF with a gain map): its light (1.0 the
+  reference white of 203 nits, in sRGB primaries) is taken to BT.2020
+  primaries and to the PQ curve (10,000 nits at most, held there), written
+  as 10 bits, studio range, 4:2:0 on the BT.2020 non-constant-luminance
+  matrix, the color description in the file's color-information box and in
+  the AV1 stream's header, so a reader that knows HDR shows it bright and
+  F-27 opens it again with its light (a round trip keeps 1.0 and 4.9 within
+  a tenth, and a saturated color keeps its hue within the encoder's
+  tolerance). Transparent parts are over white (a picture's coverage is not
+  written); an export that is scaled, sharpened or watermarked has no light
+  to hold and is the ordinary AVIF of F-26. Every viewer that does not know
+  HDR shows an HDR AVIF as the browsers tone map it, which F-26's gain-map
+  file avoids: that is why the gain-map file stays the default. The encoder
+  is `rav1e` used directly (BSD-2-Clause). The web build has neither.
+  Checked by reading the files back with F-23 and F-27 (light, hue, 10 bits,
+  16-bit values within 3 percent of the range), the export choice by an
+  end-to-end test, and not yet with an independent reader or a browser
+  (#562).

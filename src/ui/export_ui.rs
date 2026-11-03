@@ -15,6 +15,8 @@ const FORMATS: &[Format] = &[
     Format::WebP,
     #[cfg(not(target_arch = "wasm32"))]
     Format::Avif,
+    #[cfg(not(target_arch = "wasm32"))]
+    Format::AvifHdr,
     Format::Gif,
     Format::SvgShapes,
     Format::Svg,
@@ -108,6 +110,11 @@ impl App {
             .docs
             .get(self.active)
             .is_some_and(|d| !d.stack.metadata.is_empty());
+        // F-28: "AVIF, HDR" holds light, so it is offered for a picture that has some.
+        let has_light = self
+            .docs
+            .get(self.active)
+            .is_some_and(|d| d.stack.has_light());
         let mut result = None;
         // UX-300: the visible pixel layers: the frames an animation has.
         let frames = self
@@ -160,6 +167,9 @@ impl App {
                     ui.label(tr("Format"));
                     ui.horizontal_wrapped(|ui| {
                         for &f in FORMATS {
+                            if f == Format::AvifHdr && !has_light && e.format != f {
+                                continue;
+                            }
                             ui.selectable_value(&mut e.format, f, f.ui_description());
                         }
                     });
@@ -206,7 +216,10 @@ impl App {
                         );
                         ui.end_row();
                     }
-                    if matches!(e.format, Format::Jpeg | Format::WebP | Format::Avif) {
+                    if matches!(
+                        e.format,
+                        Format::Jpeg | Format::WebP | Format::Avif | Format::AvifHdr
+                    ) {
                         // UX-132: named by their labels.
                         let l = ui.label(tr("Quality"));
                         ui.add(egui::Slider::new(&mut e.quality, 10..=100).suffix("%"))

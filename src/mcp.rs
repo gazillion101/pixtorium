@@ -3160,6 +3160,26 @@ mod tests {
         assert!((v - 2.1).abs() < 0.4, "{v}");
     }
 
+    /// F-28: a 16-bit picture saved as .avif is a 10-bit AVIF.
+    #[test]
+    fn a_16_bit_picture_is_saved_as_a_10_bit_avif() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deep.avif");
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 48, "height": 32, "color": "#c08040"}),
+        );
+        tool(&mut s, "layer", json!({"action": "set_depth", "bits": 16}));
+        let r = tool(&mut s, "save_image", json!({"path": path}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let bytes = std::fs::read(&path).unwrap();
+        assert_eq!(crate::formats::deep_color(&bytes, None), Some(10));
+        let (stack, _) = crate::formats::open_layers_noted(&bytes, None).unwrap();
+        assert!(stack.is_deep(), "opens as 16 bits");
+    }
+
     #[test]
     fn set_depth_makes_layers_16_bit_and_they_are_saved_so() {
         let mut s = Server::new();

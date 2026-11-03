@@ -1946,6 +1946,33 @@ fn export_offers_output_sharpening() {
     );
 }
 
+/// F-28: Export offers "AVIF, HDR (10 bits)" for a picture that holds light,
+/// and not for one that does not.
+#[test]
+fn export_offers_avif_hdr_only_for_light() {
+    let mut r = start(&[("a.png", 80, 60)], ONBOARDED);
+    let open = |r: &mut Run| {
+        r.h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::E,
+        );
+        r.h.run_steps(3);
+    };
+    open(&mut r);
+    r.h.get_by_label("AVIF");
+    assert!(r.h.query_by_label("AVIF, HDR (10 bits)").is_none());
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+    menu(&mut r, "Image", &["Mode", "32 Bits/Channel"]);
+    r.settle();
+    open(&mut r);
+    r.h.get_by_label("AVIF, HDR (10 bits)").click();
+    r.h.run_steps(3);
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Quality");
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(2);
+}
+
 /// F-26: Export offers AVIF, with a quality like JPEG's.
 #[test]
 fn export_offers_avif_with_a_quality() {

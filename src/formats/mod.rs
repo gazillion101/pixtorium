@@ -47,6 +47,9 @@ pub enum Format {
     Exr,
     /// F-26: AVIF, written on the desktop (read there, F-23).
     Avif,
+    /// F-28: AVIF that is HDR itself (10 bits, PQ), for a picture with
+    /// light; offered by Export only, so not in `ALL` (same extension).
+    AvifHdr,
     /// UX-236: the picture as Triangulate's triangles (written only).
     Svg,
     /// UX-325: the picture traced into shapes (written only); .svg's
@@ -108,6 +111,7 @@ impl Format {
             Format::WebP => crate::i18n::n_("WebP"),
             Format::Exr => crate::i18n::n_("OpenEXR"),
             Format::Avif => crate::i18n::n_("AVIF"),
+            Format::AvifHdr => crate::i18n::n_("AVIF, HDR (10 bits)"),
             Format::Svg => crate::i18n::n_("SVG, as triangles"),
             Format::SvgShapes => crate::i18n::n_("SVG, as traced shapes"),
         }
@@ -125,13 +129,16 @@ impl Format {
             Format::Eps => &["eps", "epi"],
             Format::WebP => &["webp"],
             Format::Exr => &["exr"],
-            Format::Avif => &["avif"],
+            Format::Avif | Format::AvifHdr => &["avif"],
             Format::Svg | Format::SvgShapes => &["svg"],
         }
     }
 
     pub fn can_read(self) -> bool {
-        !matches!(self, Format::Eps | Format::Svg | Format::SvgShapes)
+        !matches!(
+            self,
+            Format::Eps | Format::Svg | Format::SvgShapes | Format::AvifHdr
+        )
     }
 
     pub fn from_path(path: &Path) -> Option<Format> {
@@ -650,7 +657,7 @@ pub fn encode_rgba(img: &Image, alpha: &crate::core::Mask, format: Format) -> Re
     if format == Format::Exr {
         return exr::encode_flat(img, Some(alpha));
     }
-    if format == Format::Avif {
+    if matches!(format, Format::Avif | Format::AvifHdr) {
         return avif_bytes(img, Some(alpha), 80, None);
     }
     let raw: Vec<u8> = img
@@ -1519,6 +1526,22 @@ pub fn export_marked(
     {
         return Ok(bytes);
     }
+    // F-28: not scaled, sharpened or marked, an AVIF of a 16-bit picture has
+    // 10 bits, and the choice "AVIF, HDR" holds the light itself.
+    if fit.is_none()
+        && e.sharpen == 0
+        && mark.is_none()
+        && export_size(stack.w, stack.h, e.long_side) == (stack.w, stack.h)
+    {
+        if e.format == Format::AvifHdr {
+            return avif_pq(stack, e.quality, !e.strip_metadata);
+        }
+        if e.format == Format::Avif
+            && let Some(bytes) = avif_deep(stack, e.quality, !e.strip_metadata)?
+        {
+            return Ok(bytes);
+        }
+    }
     // L-113: not scaled, sharpened or marked, a PNG or TIFF keeps 16 bits.
     if fit.is_none()
         && e.sharpen == 0
@@ -1567,8 +1590,9 @@ pub fn export_marked(
         crate::watermark::apply(&mut rgb, &mut alpha, wm);
     }
     let transparent = alpha.data.iter().any(|&a| a < 255);
-    if e.format == Format::Avif {
-        // F-26: lossy, with transparency and the photo's EXIF block.
+    if matches!(e.format, Format::Avif | Format::AvifHdr) {
+        // F-26: lossy, with transparency and the photo's EXIF block (a
+        // scaled, sharpened or marked copy has no light to hold, F-28).
         let exif = (!e.strip_metadata)
             .then(|| {
                 stack
@@ -1776,12 +1800,77 @@ fn avif_hdr(
     }
 }
 
+/// F-28: a picture with light as an AVIF that is HDR itself (10 bits, PQ,
+/// BT.2020), over white where it is transparent (the browser build has no
+/// encoder).
+fn avif_pq(stack: &crate::engine::layers::Stack, quality: u8, details: bool) -> Result<Vec<u8>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let (light, _) = stack.composite_light(true);
+        let exif = details
+            .then(|| {
+                stack
+                    .metadata
+                    .exif
+                    .as_deref()
+                    .map(|e| metadata::saved_exif(e, (stack.w, stack.h)))
+            })
+            .flatten();
+        avif_write::encode_hdr(&light, (stack.w, stack.h), quality, exif.as_deref())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (stack, quality, details);
+        Err(Error::Unsupported(
+            "AVIF pictures can't be saved in the browser".into(),
+        ))
+    }
+}
+
+/// F-28: a 16-bit picture with nothing transparent in it as a 10-bit AVIF;
+/// `None` for any other picture.
+fn avif_deep(
+    stack: &crate::engine::layers::Stack,
+    quality: u8,
+    details: bool,
+) -> Result<Option<Vec<u8>>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if !stack.is_deep() || stack.has_light() {
+            return Ok(None);
+        }
+        let (rgb, alpha) = stack.composite_16(true);
+        if alpha.data.iter().any(|&a| a < 255) {
+            return Ok(None);
+        }
+        let exif = details
+            .then(|| {
+                stack
+                    .metadata
+                    .exif
+                    .as_deref()
+                    .map(|e| metadata::saved_exif(e, (stack.w, stack.h)))
+            })
+            .flatten();
+        avif_write::encode_deep(&rgb, (stack.w, stack.h), quality, exif.as_deref()).map(Some)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (stack, quality, details);
+        Ok(None)
+    }
+}
+
 /// F-26: the visible result as AVIF at `quality` (with the photo's EXIF
 /// block when `details`), a gain map holding the light when it has some.
 fn avif_stack(stack: &crate::engine::layers::Stack, quality: u8, details: bool) -> Result<Vec<u8>> {
     if stack.has_light()
         && let Some(bytes) = avif_hdr(stack, quality, details)?
     {
+        return Ok(bytes);
+    }
+    // F-28: a 16-bit picture keeps 10 bits.
+    if let Some(bytes) = avif_deep(stack, quality, details)? {
         return Ok(bytes);
     }
     let (rgb, alpha) = stack.composite_rgba(None);
@@ -1855,6 +1944,9 @@ pub fn encode_stack(stack: &crate::engine::layers::Stack, format: Format) -> Res
     if format == Format::Avif {
         return avif_stack(stack, 80, true);
     }
+    if format == Format::AvifHdr {
+        return avif_pq(stack, 80, true);
+    }
     // L-113: a stack with a 16-bit layer is written at 16 bits where the
     // format has them.
     if let Some(bytes) = encode_stack_16(stack, format)? {
@@ -1908,7 +2000,7 @@ pub fn encode(img: &Image, format: Format) -> Result<Vec<u8>> {
         Format::Tiff => encode_tiff(img, None)?,
         Format::Targa => encode_tga(img)?,
         Format::Exr => exr::encode_flat(img, None)?,
-        Format::Avif => avif_bytes(img, None, 80, None)?,
+        Format::Avif | Format::AvifHdr => avif_bytes(img, None, 80, None)?,
         other => {
             let mut out = std::io::Cursor::new(Vec::new());
             img.to_rgb_image()

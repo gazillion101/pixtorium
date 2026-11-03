@@ -17,6 +17,8 @@ rav1d = { version = "1.1.0", default-features = false, features = ["bitdepth_8",
 # F-26: AVIF pictures are written (rav1e through ravif, BSD-2-Clause and
 # BSD-3-Clause; no assembly). The web build leaves the encoder out.
 image = { version = "0.25", default-features = false, features = ["avif", "rayon"] }
+# F-28: the encoder itself, for 10 bits and for HDR color descriptions.
+rav1e = { version = "0.8", default-features = false, features = ["threading"] }
 # The picture on the graphics card (src/gpu/compute.rs) waits for the device.
 pollster = "0.4"
 arboard = "3.6.1"

@@ -1656,139 +1656,143 @@ msgstr "Paramètres incorrects."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Les détails de la photo (appareil, droits d’auteur) ne sont pas conservés dans un fichier {format}."
 
-#: src/formats/mod.rs:100
+#: src/formats/mod.rs:103
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:101
+#: src/formats/mod.rs:104
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:102 src/ui/platform.rs:99
+#: src/formats/mod.rs:105 src/ui/platform.rs:123
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:103 src/ui/platform.rs:92
+#: src/formats/mod.rs:106 src/ui/platform.rs:116
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:104
+#: src/formats/mod.rs:107
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:105
+#: src/formats/mod.rs:108
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:106 src/ui/platform.rs:93
+#: src/formats/mod.rs:109 src/ui/platform.rs:117
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:107
+#: src/formats/mod.rs:110
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:108 src/ui/platform.rs:94
+#: src/formats/mod.rs:111 src/ui/platform.rs:118
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:109 src/ui/platform.rs:98
+#: src/formats/mod.rs:112 src/ui/platform.rs:122
 msgid "OpenEXR"
 msgstr "OpenEXR"
 
-#: src/formats/mod.rs:110 src/ui/platform.rs:97
+#: src/formats/mod.rs:113 src/ui/platform.rs:121
 msgid "AVIF"
 msgstr "AVIF"
 
-#: src/formats/mod.rs:111
+#: src/formats/mod.rs:114
+msgid "AVIF, HDR (10 bits)"
+msgstr "AVIF, HDR (10 bits)"
+
+#: src/formats/mod.rs:115
 msgid "SVG, as triangles"
 msgstr "SVG, en triangles"
 
-#: src/formats/mod.rs:112
+#: src/formats/mod.rs:116
 msgid "SVG, as traced shapes"
 msgstr "SVG, en formes vectorisées"
 
-#: src/formats/mod.rs:204
+#: src/formats/mod.rs:211
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "ce n’est pas un fichier ordinaire (un dossier, un périphérique ou un tube)"
 
-#: src/formats/mod.rs:213
+#: src/formats/mod.rs:220
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "le fichier fait {size} Go, plus que ce que Pixtorium ouvre ({max} Go au maximum)"
 
-#: src/formats/mod.rs:273
+#: src/formats/mod.rs:280
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Le codage de cette image HEIF ne peut pas encore être ouvert. Exportez-la en JPEG ou PNG depuis le programme qui l’a créée (sur un iPhone : Partager › Enregistrer en JPEG, ou Réglages › Appareil photo › Formats › Le plus compatible), puis ouvrez-la."
 
-#: src/formats/mod.rs:278
+#: src/formats/mod.rs:285
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "Les images AVIF ne peuvent pas encore être ouvertes. Enregistrez-la en JPEG, PNG ou WebP (n’importe quel navigateur ou application photo le permet), puis ouvrez-la."
 
-#: src/formats/mod.rs:295
+#: src/formats/mod.rs:302
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "Les fichiers RAW d’appareil photo ne peuvent pas encore être ouverts, sauf le DNG, le CR2 de Canon, le NEF de Nikon, l’ARW de Sony, le RW2 de Panasonic et l’ORF d’Olympus. Convertissez-le en DNG avec le DNG Converter gratuit d’Adobe, ou exportez un JPEG ou un TIFF depuis le logiciel de votre appareil (ou réglez l’appareil pour qu’il enregistre aussi en JPEG), puis ouvrez-le."
 
-#: src/formats/mod.rs:300
+#: src/formats/mod.rs:307
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "Les documents PDF ne peuvent pas encore être ouverts ; Pixtorium ouvre des images. Exportez la page en PNG, puis ouvrez-la."
 
-#: src/formats/mod.rs:305
+#: src/formats/mod.rs:312
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "Les images JPEG XL ne peuvent pas encore être ouvertes. Enregistrez-la en JPEG ou PNG, puis ouvrez-la."
 
-#: src/formats/mod.rs:311
+#: src/formats/mod.rs:318
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "Les dessins SVG ne peuvent pas encore être ouverts ; Pixtorium modifie des images composées de pixels. Exportez-le en PNG, puis ouvrez-le."
 
-#: src/formats/mod.rs:876
+#: src/formats/mod.rs:883
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Ce fichier {kind} est incomplet (il a été tronqué) : la partie lisible est affichée."
 
-#: src/formats/mod.rs:884
+#: src/formats/mod.rs:891
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "Ce TIFF comporte {pages} pages ; Pixtorium ouvre la première. L’enregistrement en fait un fichier d’une seule page : enregistrez sous un autre nom pour conserver les autres."
 
-#: src/formats/mod.rs:891
+#: src/formats/mod.rs:898
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Ce {kind} est une animation de {frames} images ; Pixtorium ouvre la première. L’enregistrement en fait une image fixe : enregistrez sous un autre nom pour conserver l’animation."
 
-#: src/formats/mod.rs:899
+#: src/formats/mod.rs:912
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "Ce {kind} est une photo HDR : Pixtorium l’a ouverte avec sa lumière HDR, plus claire que le blanc là où la photo l’est (Image › Mode › 32 bits/couche), affichée au blanc sur cet écran. L’enregistrer en JPEG conserve le HDR (Ultra HDR)."
 
-#: src/formats/mod.rs:905
+#: src/formats/mod.rs:918
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "Ce {kind} est une photo HDR (elle contient une carte de gain, que les écrans HDR utilisent pour afficher ses hautes lumières plus brillantes). Pixtorium ouvre et modifie son image standard ; l’enregistrement n’écrit que celle-ci, sans la partie HDR."
 
-#: src/formats/mod.rs:913
+#: src/formats/mod.rs:926
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "Ce fichier a {bits} bits par canal de couleur ; Pixtorium en garde 16, l’enregistrement les réduit donc."
 
-#: src/formats/mod.rs:1178
+#: src/formats/mod.rs:1196
 msgid "Type a file name."
 msgstr "Saisissez un nom de fichier."
 
-#: src/formats/mod.rs:1208
+#: src/formats/mod.rs:1226
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium ne peut pas écrire de fichiers .{ext}. Utilisez {formats}, ou .ora pour conserver les calques."
 
-#: src/formats/mod.rs:1265
+#: src/formats/mod.rs:1283
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG, 2048 px)"
 
-#: src/formats/mod.rs:1277
+#: src/formats/mod.rs:1295
 msgid "Full quality (PNG)"
 msgstr "Pleine qualité (PNG)"
 
-#: src/formats/mod.rs:1289
+#: src/formats/mod.rs:1307
 msgid "Small (JPEG, 1080 px)"
 msgstr "Petit (JPEG, 1080 px)"
 
-#: src/formats/mod.rs:1301
+#: src/formats/mod.rs:1319
 msgid "Print (JPEG, best)"
 msgstr "Impression (JPEG, meilleure qualité)"
 
-#: src/formats/mod.rs:1313
+#: src/formats/mod.rs:1331
 msgid "Web, transparent (WebP)"
 msgstr "Web, transparent (WebP)"
 
@@ -2122,7 +2126,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} sur {total} Mo"
 
 #: src/ui/ai_ui.rs:315 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:276 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/export_ui.rs:289 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6754
 #: src/ui/mod.rs:6766 src/ui/mod.rs:6970 src/ui/mod.rs:7531 src/ui/mod.rs:7574
 #: src/ui/mod.rs:7627 src/ui/mod.rs:7663 src/ui/mod.rs:7707 src/ui/mod.rs:7736
@@ -2429,7 +2433,7 @@ msgstr "Vagues"
 msgid "Whirlpools"
 msgstr "Tourbillons"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:76
+#: src/ui/apply.rs:574 src/ui/export_ui.rs:78
 msgid "Strength"
 msgstr "Intensité"
 
@@ -2662,7 +2666,7 @@ msgid "Macro"
 msgstr "Macro"
 
 #: src/ui/batch.rs:256 src/ui/batch.rs:258 src/ui/commands.rs:326
-#: src/ui/export_ui.rs:405 src/ui/export_ui.rs:412 src/ui/mod.rs:7179
+#: src/ui/export_ui.rs:418 src/ui/export_ui.rs:425 src/ui/mod.rs:7179
 msgid "None"
 msgstr "Aucune"
 
@@ -2682,7 +2686,7 @@ msgstr "Prêt à l’emploi…"
 msgid "Batch setting"
 msgstr "Réglage du lot"
 
-#: src/ui/batch.rs:278 src/ui/export_ui.rs:160
+#: src/ui/batch.rs:278 src/ui/export_ui.rs:167
 msgid "Format"
 msgstr "Format"
 
@@ -2690,11 +2694,11 @@ msgstr "Format"
 msgid "Batch format"
 msgstr "Format du lot"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:211
+#: src/ui/batch.rs:293 src/ui/export_ui.rs:224
 msgid "Quality"
 msgstr "Qualité"
 
-#: src/ui/batch.rs:298 src/ui/export_ui.rs:227
+#: src/ui/batch.rs:298 src/ui/export_ui.rs:240
 msgid "Longest side"
 msgstr "Plus grand côté"
 
@@ -2855,7 +2859,7 @@ msgstr "Des images ouvertes disposées dans un modèle, chacune sur son calque. 
 msgid "Layout"
 msgstr "Disposition"
 
-#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:147
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:154
 #: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:251
 msgid "Custom"
 msgstr "Personnalisé"
@@ -2892,7 +2896,7 @@ msgstr "Créer"
 msgid "Collage {n}"
 msgstr "Collage {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:75 src/ui/generative_ui.rs:130
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:77 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:6838 src/ui/mod.rs:7052 src/ui/shell.rs:2007
 #: src/ui/text_ui.rs:219
 msgid "Size"
@@ -3317,147 +3321,147 @@ msgstr "Le calque actif est un groupe ; sélectionnez un calque qu’il contien
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr "Le calque actif est un calque de réglage ; sélectionnez un calque de pixels pour modifier les pixels."
 
-#: src/ui/export_ui.rs:47
+#: src/ui/export_ui.rs:49
 msgid "Watermark"
 msgstr "Filigrane"
 
-#: src/ui/export_ui.rs:49
+#: src/ui/export_ui.rs:51
 msgid "Add a watermark"
 msgstr "Ajouter un filigrane"
 
-#: src/ui/export_ui.rs:55
+#: src/ui/export_ui.rs:57
 msgid "© Your name, or a web address"
 msgstr "© Votre nom ou une adresse web"
 
-#: src/ui/export_ui.rs:59
+#: src/ui/export_ui.rs:61
 msgid "Watermark text"
 msgstr "Texte du filigrane"
 
-#: src/ui/export_ui.rs:70
+#: src/ui/export_ui.rs:72
 msgid "Watermark place"
 msgstr "Position du filigrane"
 
-#: src/ui/export_ui.rs:71 src/ui/mod.rs:6436
+#: src/ui/export_ui.rs:73 src/ui/mod.rs:6436
 msgid "Light"
 msgstr "Clair"
 
-#: src/ui/export_ui.rs:72 src/ui/mod.rs:6435
+#: src/ui/export_ui.rs:74 src/ui/mod.rs:6435
 msgid "Dark"
 msgstr "Sombre"
 
-#: src/ui/export_ui.rs:88
+#: src/ui/export_ui.rs:90
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "La police du filigrane ne peut pas dessiner : {letters}"
 
-#: src/ui/export_ui.rs:131 src/ui/export_ui.rs:361 src/ui/mod.rs:8672
+#: src/ui/export_ui.rs:138 src/ui/export_ui.rs:374 src/ui/mod.rs:8672
 msgid "Export"
 msgstr "Exporter"
 
-#: src/ui/export_ui.rs:133
+#: src/ui/export_ui.rs:140
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr "Une copie de ce que vous voyez, à partager. L’image et son fichier restent inchangés."
 
-#: src/ui/export_ui.rs:143
+#: src/ui/export_ui.rs:150
 msgid "Preset"
 msgstr "Préréglage"
 
-#: src/ui/export_ui.rs:158
+#: src/ui/export_ui.rs:165
 msgid "Export preset"
 msgstr "Préréglage d’export"
 
-#: src/ui/export_ui.rs:169
+#: src/ui/export_ui.rs:179
 msgid "Animation"
 msgstr "Animation"
 
-#: src/ui/export_ui.rs:172
+#: src/ui/export_ui.rs:182
 msgid "Animate the layers"
 msgstr "Animer les calques"
 
-#: src/ui/export_ui.rs:178
+#: src/ui/export_ui.rs:188
 msgid "Each frame"
 msgstr "Chaque image"
 
-#: src/ui/export_ui.rs:182
+#: src/ui/export_ui.rs:192
 msgid "{n} frames"
 msgstr "{n} images"
 
-#: src/ui/export_ui.rs:192
+#: src/ui/export_ui.rs:202
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
 msgstr "Vecteurs : l’image en triangles qui suivent ses contours (Effets › Mosaïque et pavage › Triangulation)"
 
-#: src/ui/export_ui.rs:202
+#: src/ui/export_ui.rs:212
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "Vecteurs : l’image tracée en formes de couleur unie aux contours lisses (Effets › Mosaïque et pavage › Vectorisation les affiche)"
 
-#: src/ui/export_ui.rs:215
+#: src/ui/export_ui.rs:228
 msgid "100 = lossless"
 msgstr "100 = sans perte"
 
-#: src/ui/export_ui.rs:220
+#: src/ui/export_ui.rs:233
 msgid "Photo details"
 msgstr "Détails de la photo"
 
-#: src/ui/export_ui.rs:222
+#: src/ui/export_ui.rs:235
 msgid "Keep camera, copyright, location"
 msgstr "Conserver l’appareil, les droits d’auteur, le lieu"
 
-#: src/ui/export_ui.rs:233
+#: src/ui/export_ui.rs:246
 msgid "(0 = as is)"
 msgstr "(0 = tel quel)"
 
-#: src/ui/export_ui.rs:239
+#: src/ui/export_ui.rs:252
 msgid "Result"
 msgstr "Résultat"
 
-#: src/ui/export_ui.rs:241
+#: src/ui/export_ui.rs:254
 msgid ", transparency kept"
 msgstr ", transparence conservée"
 
-#: src/ui/export_ui.rs:248
+#: src/ui/export_ui.rs:261
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}, réduit depuis {w} × {h}{kept}"
 
-#: src/ui/export_ui.rs:258
+#: src/ui/export_ui.rs:271
 msgid "File size"
 msgstr "Taille du fichier"
 
-#: src/ui/export_ui.rs:260
+#: src/ui/export_ui.rs:273
 msgid "about {size}"
 msgstr "environ {size}"
 
-#: src/ui/export_ui.rs:261
+#: src/ui/export_ui.rs:274
 msgid "working it out…"
 msgstr "calcul en cours…"
 
-#: src/ui/export_ui.rs:268 src/ui/mod.rs:5927 src/ui/shell.rs:764
+#: src/ui/export_ui.rs:281 src/ui/mod.rs:5927 src/ui/shell.rs:764
 msgid "Export…"
 msgstr "Exporter…"
 
-#: src/ui/export_ui.rs:351 src/ui/export_ui.rs:389 src/ui/export_ui.rs:394
+#: src/ui/export_ui.rs:364 src/ui/export_ui.rs:402 src/ui/export_ui.rs:407
 msgid "Can't export: {err}"
 msgstr "Impossible d’exporter : {err}"
 
-#: src/ui/export_ui.rs:373
+#: src/ui/export_ui.rs:386
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr " à {ow} × {oh} px, réduit depuis {w} × {h}"
 
-#: src/ui/export_ui.rs:380
+#: src/ui/export_ui.rs:393
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "{path} exporté ({kb} Ko){scaled}."
 
-#: src/ui/export_ui.rs:402 src/ui/export_ui.rs:420 src/ui/mod.rs:159
+#: src/ui/export_ui.rs:415 src/ui/export_ui.rs:433 src/ui/mod.rs:159
 msgid "Sharpen"
 msgstr "Netteté"
 
-#: src/ui/export_ui.rs:406 src/ui/export_ui.rs:413
+#: src/ui/export_ui.rs:419 src/ui/export_ui.rs:426
 msgid "Low"
 msgstr "Faible"
 
-#: src/ui/export_ui.rs:407 src/ui/export_ui.rs:414
+#: src/ui/export_ui.rs:420 src/ui/export_ui.rs:427
 msgid "Standard"
 msgstr "Standard"
 
-#: src/ui/export_ui.rs:408 src/ui/export_ui.rs:415
+#: src/ui/export_ui.rs:421 src/ui/export_ui.rs:428
 msgid "High"
 msgstr "Élevée"
 
@@ -4139,7 +4143,7 @@ msgid "Photo details (camera, copyright) are not kept in an OpenRaster file."
 msgstr "Les détails de la photo (appareil, droits d’auteur) ne sont pas conservés dans un fichier OpenRaster."
 
 #: src/ui/mod.rs:2586 src/ui/mod.rs:2670 src/ui/mod.rs:2905
-#: src/ui/platform.rs:225
+#: src/ui/platform.rs:249
 msgid "The clipboard holds no picture."
 msgstr "Le presse-papiers ne contient aucune image."
 
@@ -5700,75 +5704,75 @@ msgstr "Ouvrir la photo d’exemple"
 msgid "Welcome and setup is always in the Help menu."
 msgstr "Bienvenue et configuration se trouve toujours dans le menu Aide."
 
-#: src/ui/platform.rs:95
+#: src/ui/platform.rs:119
 msgid "HEIC (iPhone)"
 msgstr "HEIC (iPhone)"
 
-#: src/ui/platform.rs:100
+#: src/ui/platform.rs:124
 msgid "GIF"
 msgstr "GIF"
 
-#: src/ui/platform.rs:101
+#: src/ui/platform.rs:125
 msgid "BMP"
 msgstr "BMP"
 
-#: src/ui/platform.rs:102
+#: src/ui/platform.rs:126
 msgid "Targa (TGA)"
 msgstr "Targa (TGA)"
 
-#: src/ui/platform.rs:103
+#: src/ui/platform.rs:127
 msgid "PCX"
 msgstr "PCX"
 
-#: src/ui/platform.rs:104
+#: src/ui/platform.rs:128
 msgid "Photoshop (PSD, PSB)"
 msgstr "Photoshop (PSD, PSB)"
 
-#: src/ui/platform.rs:105
+#: src/ui/platform.rs:129
 msgid "OpenRaster (ORA)"
 msgstr "OpenRaster (ORA)"
 
-#: src/ui/platform.rs:107
+#: src/ui/platform.rs:131
 msgid "Camera RAW (DNG, CR2, NEF, ARW, RW2, ORF)"
 msgstr "RAW d’appareil photo (DNG, CR2, NEF, ARW, RW2, ORF)"
 
-#: src/ui/platform.rs:110
+#: src/ui/platform.rs:134
 msgid "Netpbm (PBM, PGM, PPM)"
 msgstr "Netpbm (PBM, PGM, PPM)"
 
-#: src/ui/platform.rs:127
+#: src/ui/platform.rs:151
 msgid "Color lookup tables"
 msgstr "Tables de correspondance de couleurs"
 
-#: src/ui/platform.rs:129 src/ui/platform.rs:275
+#: src/ui/platform.rs:153 src/ui/platform.rs:299
 msgid "Photoshop curves"
 msgstr "Courbes Photoshop"
 
-#: src/ui/platform.rs:131 src/ui/platform.rs:276
+#: src/ui/platform.rs:155 src/ui/platform.rs:300
 msgid "Photoshop levels"
 msgstr "Niveaux Photoshop"
 
-#: src/ui/platform.rs:133 src/ui/platform.rs:277
+#: src/ui/platform.rs:157 src/ui/platform.rs:301
 msgid "Photoshop gradients"
 msgstr "Dégradés Photoshop"
 
-#: src/ui/platform.rs:135 src/ui/platform.rs:278
+#: src/ui/platform.rs:159 src/ui/platform.rs:302
 msgid "Lightroom presets"
 msgstr "Préréglages Lightroom"
 
-#: src/ui/platform.rs:139 src/ui/platform.rs:304
+#: src/ui/platform.rs:163 src/ui/platform.rs:328
 msgid "All images"
 msgstr "Toutes les images"
 
-#: src/ui/platform.rs:201
+#: src/ui/platform.rs:225
 msgid "The browser would not copy the picture: {e}"
 msgstr "Le navigateur n’a pas copié l’image : {e}"
 
-#: src/ui/platform.rs:228
+#: src/ui/platform.rs:252
 msgid "The browser would not let Pixtorium read the clipboard: {e}"
 msgstr "Le navigateur n’a pas autorisé Pixtorium à lire le presse-papiers : {e}"
 
-#: src/ui/platform.rs:274
+#: src/ui/platform.rs:298
 msgid "Color lookup tables (.cube)"
 msgstr "Tables de correspondance de couleurs (.cube)"
 
