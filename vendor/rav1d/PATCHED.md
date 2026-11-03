@@ -10,3 +10,7 @@ and reports a damaged picture, instead of aborting the whole program
 of the assembly are untouched (the assembly is not built). To be reported
 upstream; drop this copy when a release can unwind.
 The crate-level lints are relaxed (`#![allow(warnings)]`) so a build of this repository stays free of its warnings.
+
+The assembly sources (`.asm`, `.S`), the CI configuration and the upstream
+tooling files are not vendored: this copy builds without the `asm` feature
+only. Take them from the upstream release if that feature is ever wanted.
