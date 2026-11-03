@@ -13,14 +13,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import site_lang as L  # noqa: E402
 
-# The screenshot each page shows.
+# The screenshot each page shows (the HDR page shows its own comparison
+# instead, W-42).
 SHOTS = {
     'free-photoshop-alternative': 'looks',
     'paint-with-any-effect': 'looks',
     'ai-agent-image-editor': 'grading',
     'remove-background-offline': 'background',
     'linux-image-editor': 'looks',
-    'hdr-photo-editor': 'grading',
+    'hdr-photo-editor': None,
 }
 assert list(SHOTS) == L.TOPICS
 
@@ -82,6 +83,13 @@ def page(tag, slug):
     have = L.have_all()
     title = f'{L.msg(tag, k + "title")} {m("topic.title_suffix")}'
     head = L.head(tag, slug, have, title, m(k + 'description'), m(k + 'keywords'))
+    figure = f'''      <figure class="shot">
+        <img src="/img/{shot}-2000.webp"
+             srcset="/img/{shot}-1000.webp 1000w, /img/{shot}-2000.webp 2000w"
+             sizes="(max-width: 1180px) 100vw, 1140px"
+             width="2000" height="1134" alt="{L.text(tag, f'shot.{shot}.alt')}">
+      </figure>
+''' if shot else ''
     main = f'''  <main>
     <section class="hero wrap">
       <p class="badge">{m('topic.badge')}</p>
@@ -89,13 +97,7 @@ def page(tag, slug):
       <p class="lead">{t(k + 'lead')}</p>
       <p><a class="btn" href="{L.app(tag, f'topic-{slug}')}">{m('cta.open')}</a>
         <a class="btn ghost" href="{L.path(tag, 'download')}">{m('cta.download')}</a></p>
-      <figure class="shot">
-        <img src="/img/{shot}-2000.webp"
-             srcset="/img/{shot}-1000.webp 1000w, /img/{shot}-2000.webp 2000w"
-             sizes="(max-width: 1180px) 100vw, 1140px"
-             width="2000" height="1134" alt="{L.text(tag, f'shot.{shot}.alt')}">
-      </figure>
-    </section>
+{figure}    </section>
 {demo(tag, slug)}{"".join(body)}    <section class="wrap">
       <h2>{m('topic.more')}</h2>
       <ul>

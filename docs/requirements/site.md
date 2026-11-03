@@ -158,7 +158,8 @@ that reason.
   release that has F-23 to F-26 is: HDR AVIF (the PQ and HLG kind), AVIF in
   the browser editor, saving AVIF at more than 8 bits, and HDR screens on
   Windows and Linux). Each has a heading and text answering that search, a
-  screenshot, the editor and the download, and links to the others; the
+  screenshot (the HDR page shows its comparison, W-42, instead), the editor
+  and the download, and links to the others; the
   landing page's footer links them all, and the sitemap lists them. They
   say only what the app does now (open beta, the desktop app free until it
   is sold).
