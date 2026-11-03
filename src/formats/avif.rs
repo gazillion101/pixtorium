@@ -68,7 +68,7 @@ pub fn profile(bytes: &[u8]) -> Option<Vec<u8>> {
 /// Never panics.
 pub fn decode(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
     match decode_caught(bytes)? {
-        Opened::Plain(img, to_srgb) => Ok((img, to_srgb)),
+        Opened::Plain(p) => Ok(*p),
         // An HDR picture as a flat one: its light cut at white.
         Opened::Hdr(h) => Ok((h.flat()?, None)),
     }
@@ -76,7 +76,7 @@ pub fn decode(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
 
 /// What a file holds: an ordinary picture, or an HDR one (F-27).
 enum Opened {
-    Plain(DynamicImage, Option<icc::ToSrgb>),
+    Plain(Box<(DynamicImage, Option<icc::ToSrgb>)>),
     Hdr(Hdr),
 }
 
@@ -233,7 +233,7 @@ fn decode_inner(bytes: &[u8]) -> Result<Opened> {
             ),
         }
     };
-    Ok(Opened::Plain(img, to_srgb))
+    Ok(Opened::Plain(Box::new((img, to_srgb))))
 }
 
 /// The gain map of an HDR photo and what its values mean (F-24): the second
@@ -289,7 +289,7 @@ fn pq_nits(e: f32) -> f32 {
 fn hlg_scene(e: f32) -> f32 {
     const A: f32 = 0.178_832_77;
     const B: f32 = 0.284_668_92;
-    const C: f32 = 0.559_910_73;
+    const C: f32 = 0.559_910_7;
     let e = e.clamp(0.0, 1.0);
     if e <= 0.5 {
         e * e / 3.0
