@@ -103,18 +103,30 @@ table.dl td.sha code { font-size: 0.72rem; word-break: break-all; opacity: 0.7; 
 .shot { margin: 0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); background: #1b1b1b; }
 .hero-shot { margin-bottom: 24px; }
 
-/* The HDR page's split photo. Plain box: a rounded or clipped picture makes
-   some browsers show it without its HDR. The labels sit on the picture's
-   physical left and right, whatever the page's direction. */
-.split { margin: 0; position: relative; border: 1px solid var(--line); background: #000; }
-.split img { display: block; width: 100%; height: auto; }
-.split figcaption span {
-  position: absolute; bottom: 12px; padding: 4px 12px; border-radius: 999px;
-  background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 0.9rem; font-weight: 600;
+/* Two pictures to compare (site/compare.js). The picture below is plain: a
+   rounded, clipped or transformed HDR picture is shown without its HDR by
+   some browsers. The labels sit on the physical left and right, whatever
+   the page's direction. */
+.compare { position: relative; --pos: 50%; border: 1px solid var(--line); background: #000; line-height: 0; }
+.compare img { display: block; width: 100%; height: auto; }
+.compare .over { position: absolute; top: 0; left: 0; height: 100%; object-fit: cover;
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.compare .tag {
+  position: absolute; bottom: 12px; padding: 4px 12px; border-radius: 999px; line-height: 1.4;
+  background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 0.9rem; font-weight: 600; pointer-events: none;
 }
-.split figcaption .l { left: 12px; }
-.split figcaption .r { right: 12px; }
-.split + p { margin-top: 20px; }
+.compare .tag.l { left: 12px; }
+.compare .tag.r { right: 12px; }
+.compare input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+  cursor: ew-resize; z-index: 2; }
+.compare .cut { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 3px; margin-left: -1.5px;
+  background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); pointer-events: none; z-index: 1; }
+.compare .cut::after { content: ""; position: absolute; top: 50%; left: 50%; width: 38px; height: 38px;
+  margin: -19px 0 0 -19px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  background-image: linear-gradient(#222, #222), linear-gradient(#222, #222);
+  background-size: 14px 2px, 2px 14px; background-position: center; background-repeat: no-repeat; }
+.compare input[type="range"]:focus-visible ~ .cut { outline: 3px solid var(--accent); outline-offset: 2px; }
+.compare + p { margin-top: 20px; }
 .hdr-demo .hdr-yes { display: none; }
 @media (dynamic-range: high) {
   .hdr-demo .hdr-yes { display: block; }

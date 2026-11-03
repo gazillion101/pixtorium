@@ -162,33 +162,41 @@ that reason.
   landing page's footer links them all, and the sitemap lists them. They
   say only what the app does now (open beta, the desktop app free until it
   is sold).
-- **W-42 The HDR page shows the difference (owner, 2026-11-03).** Under its
-  heading the HDR page has one photograph, an Ultra HDR JPEG
-  (`site/img/hdr-split.jpg`, made by `examples/hdr_split.rs` from the HDR
-  sample: Poly Haven, CC0, credited under it) whose left half has no HDR
-  light and whose right half has all of it, with a label on each half
-  (placed on the picture's physical left and right, also on the Arabic page)
-  and the words: what to look for, where it works (Safari 26 or later on a
-  Mac, iPhone or iPad, and Chrome or Edge 116 or later on a Mac or Windows
-  PC, each on an HDR-capable screen; Firefox shows the plain picture for
-  now), and, by the browser's own report of the screen
-  (`@media (dynamic-range: high)`, no script), either that the screen
-  reports HDR and the right half should shine (and what it means if it does
-  not) or that it does not, so both halves look alike, which is the file's
-  purpose. The picture is not rounded, clipped or transformed (some browsers
-  then show it without its HDR). The claims about browsers are the ones the
+- **W-42 The HDR page shows the difference (owner, 2026-11-03; then: the
+  split must move, and on his M4 MacBook Air no difference could be seen).**
+  The HDR page has two comparisons to drag (`site/compare.js`; the slider is
+  an `<input type="range">`, so the keyboard and screen readers work, and
+  without the script the pictures stay split at the middle), pictures made
+  by `examples/hdr_site_images.rs` from the HDR sample (Poly Haven, CC0,
+  credited). The first is visible on any screen: the same photo made 3
+  stops darker, as an ordinary photo (its lights cut off at white when it
+  was saved, so they turn flat gray) and as an HDR photo (its light kept,
+  so the lights keep their color). The second is for an HDR screen: the
+  Ultra HDR photo itself under the same picture without its HDR light, the
+  line moving between them, with what to look for, what it means when the
+  screen's own report (`@media (dynamic-range: high)`, no script) says HDR
+  but nothing looks brighter (the browser does not show HDR photos yet), how
+  much brighter depends on the screen and on its brightness setting (the
+  lower the brightness, the more room above white; a laptop screen has
+  little), and where it works: Safari 26 or later on a Mac, iPhone or iPad,
+  and Chrome or Edge 116 or later on a Mac or Windows PC, each on an
+  HDR-capable screen; Firefox shows the plain picture for now. The HDR
+  picture is never rounded, clipped or transformed (some browsers then show
+  it without its HDR). Labels sit on the picture's physical left and right,
+  also on the Arabic page. The claims about browsers are the ones the
   vendors' own notes and the standards' pages support, re-checked before
   each release (WebKit's Safari 26 notes; Chrome's and Edge's version 116;
   Firefox's open request). All eight languages. The text describes the
-  release that has F-23 to F-26: the site is deployed with or after it.
+  release that has F-23 to F-26.
 - **W-43 The landing page has an HDR section (owner, 2026-11-03: "I don't
   see anything related to HDR on the site").** Between "See it before you
   commit" and the agents section, in the page's language: a heading, two
   sentences (open an HDR photo with its highlights above white, edit it
-  there, save a file that looks right on every screen; half the picture has
-  its HDR light and half does not), a link to the HDR page (W-32, W-42) and
-  the split photograph of W-42 with its two labels. The navigation has an
-  entry for it. All eight languages.
+  there, save a file that looks right on every screen; drag the line between
+  the same photo made 3 stops darker, as an ordinary photo and as an HDR
+  photo), a link to the HDR page (W-32, W-42) and the first comparison of
+  W-42 with its two labels. The navigation has an entry for it. All eight
+  languages.
 
 ## Questions (owner's request, 2026-10-13)
 

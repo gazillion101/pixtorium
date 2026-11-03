@@ -255,8 +255,26 @@ def head(tag, page, have, title, description, keywords, og_title=None, og_descri
         '<link rel="apple-touch-icon" href="/icon-180.png">',
         '<link rel="stylesheet" href="/style.css">',
         '<script src="/lang.js" defer></script>',
+        '<script src="/compare.js" defer></script>',
     ]
     return '<head>\n  ' + '\n  '.join(out) + '\n</head>\n'
+
+
+def compare(tag, over, under, alt_key, left_key, right_key, size=(1620, 1080)):
+    """Two pictures to compare (site/compare.js): `over` shows to the left of
+    the line, `under` to its right; the slider is an <input type="range"> so
+    the keyboard works; without the script they stay split at the middle.
+    The picture below is never clipped or transformed (a browser would show
+    an HDR picture without its HDR then); the labels sit on the physical left
+    and right whatever the page's direction."""
+    w, h = size
+    return (f'<div class="compare">\n'
+            f'        <img class="under" src="{under}" width="{w}" height="{h}" loading="lazy" alt="{text(tag, alt_key)}">\n'
+            f'        <img class="over" src="{over}" width="{w}" height="{h}" loading="lazy" alt="">\n'
+            f'        <span class="tag l">{msg(tag, left_key)}</span><span class="tag r">{msg(tag, right_key)}</span>\n'
+            f'        <input type="range" min="0" max="100" value="50" aria-label="{text(tag, "topic.hdr-photo-editor.demo.drag")}">\n'
+            f'        <span class="cut" aria-hidden="true"></span>\n'
+            f'      </div>')
 
 
 def document(tag, head_html, body_html):

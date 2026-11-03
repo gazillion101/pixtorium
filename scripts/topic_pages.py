@@ -43,23 +43,30 @@ def sections(slug, tag='en'):
 
 
 def demo(tag, slug):
-    """A topic's picture to look at, where it has one: the HDR page's photo,
-    half without HDR light and half with it (an Ultra HDR JPEG made by
-    examples/hdr_split.rs). The picture is not rounded or clipped, which
-    would make some browsers show it without its HDR."""
+    """A topic's pictures to look at, where it has them: the HDR page's two
+    comparisons (site/compare.js; made by examples/hdr_site_images.rs). The
+    first is visible on any screen: the same photo made 3 stops darker as an
+    ordinary photo and as an HDR photo. The second is for an HDR screen: the
+    HDR photo itself under the same picture without its HDR."""
     if slug != 'hdr-photo-editor':
         return ''
     k = f'topic.{slug}.demo.'
     t = lambda key: html.escape(L.msg(tag, k + key))
+    edit = L.compare(tag, '/img/hdr-edit-sdr.jpg', '/img/hdr-edit-hdr.jpg', k + 'edit.alt',
+                     k + 'edit.left', k + 'edit.right')
+    screen = L.compare(tag, '/img/hdr-sdr.jpg', '/img/hdr-photo.jpg', k + 'alt', k + 'left', k + 'right')
     return f'''    <section class="wrap hdr-demo">
       <h2>{t('h')}</h2>
-      <figure class="split">
-        <img src="/img/hdr-split.jpg" width="1620" height="1080" alt="{L.text(tag, k + 'alt')}" loading="lazy">
-        <figcaption><span class="l">{t('left')}</span><span class="r">{t('right')}</span></figcaption>
-      </figure>
+      {edit}
+      <p>{t('edit.p')}</p>
+    </section>
+    <section class="wrap hdr-demo">
+      <h2>{t('hdr.h')}</h2>
+      {screen}
       <p>{t('p1')}</p>
       <p class="hdr-yes">{t('yes')}</p>
       <p class="hdr-no">{t('no')}</p>
+      <p>{t('room')}</p>
       <p>{t('where')}</p>
       <p class="credit">{t('credit')}</p>
     </section>

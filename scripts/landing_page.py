@@ -80,7 +80,11 @@ def landing(tag, downloads):
         dl = f'<span class="muted">{L.msg(tag, "hero.soon")}</span>'
     main = L.fill(template, tag, {'downloads': dl, 'app_hero': L.app(tag, 'hero'),
                                  'app_pricing': L.app(tag, 'pricing'),
-                                 'hdr_page': L.path(tag, 'hdr-photo-editor')})
+                                 'hdr_page': L.path(tag, 'hdr-photo-editor'),
+                                 'hdr_compare': L.compare(tag, '/img/hdr-edit-sdr.jpg', '/img/hdr-edit-hdr.jpg',
+                                                          'topic.hdr-photo-editor.demo.edit.alt',
+                                                          'topic.hdr-photo-editor.demo.edit.left',
+                                                          'topic.hdr-photo-editor.demo.edit.right')})
     m = lambda k: L.msg(tag, k)
     head = L.head(tag, '', have, m('site.title'), m('site.description'), m('site.keywords'),
                   og_title=m('og.title'), og_description=m('og.description'),
