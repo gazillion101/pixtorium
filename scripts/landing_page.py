@@ -12,7 +12,7 @@ import site_lang as L  # noqa: E402
 
 LIST = os.path.join(L.ROOT, 'deploy', 'downloads.json')
 
-NAV = [('#features', 'nav.features'), ('#agents', 'nav.agents'), ('#pricing', 'nav.pricing'),
+NAV = [('#features', 'nav.features'), ('#hdr', 'nav.hdr'), ('#agents', 'nav.agents'), ('#pricing', 'nav.pricing'),
        ('#compare', 'nav.compare'), ('#faq', 'nav.faq'), ('#about', 'nav.about')]
 
 
@@ -79,7 +79,8 @@ def landing(tag, downloads):
     else:
         dl = f'<span class="muted">{L.msg(tag, "hero.soon")}</span>'
     main = L.fill(template, tag, {'downloads': dl, 'app_hero': L.app(tag, 'hero'),
-                                 'app_pricing': L.app(tag, 'pricing')})
+                                 'app_pricing': L.app(tag, 'pricing'),
+                                 'hdr_page': L.path(tag, 'hdr-photo-editor')})
     m = lambda k: L.msg(tag, k)
     head = L.head(tag, '', have, m('site.title'), m('site.description'), m('site.keywords'),
                   og_title=m('og.title'), og_description=m('og.description'),

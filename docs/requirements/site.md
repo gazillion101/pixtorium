@@ -181,6 +181,14 @@ that reason.
   each release (WebKit's Safari 26 notes; Chrome's and Edge's version 116;
   Firefox's open request). All eight languages. The text describes the
   release that has F-23 to F-26: the site is deployed with or after it.
+- **W-43 The landing page has an HDR section (owner, 2026-11-03: "I don't
+  see anything related to HDR on the site").** Between "See it before you
+  commit" and the agents section, in the page's language: a heading, two
+  sentences (open an HDR photo with its highlights above white, edit it
+  there, save a file that looks right on every screen; half the picture has
+  its HDR light and half does not), a link to the HDR page (W-32, W-42) and
+  the split photograph of W-42 with its two labels. The navigation has an
+  entry for it. All eight languages.
 
 ## Questions (owner's request, 2026-10-13)
 
