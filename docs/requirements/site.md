@@ -155,9 +155,8 @@ that reason.
   an Android phone's HDR photo with its HDR light, editing above white,
   saving an Ultra HDR JPEG; it says only what Pixtorium does, with no
   claim about other editors, and names what is not done yet, which from the
-  release that has F-23 to F-26 is: HDR AVIF (the PQ and HLG kind), AVIF in
-  the browser editor, saving AVIF at more than 8 bits, and HDR screens on
-  Windows and Linux). Each has a heading and text answering that search, a
+  release that has F-23 to F-28 is: AVIF in the browser editor, and HDR
+  screens on Windows and Linux). Each has a heading and text answering that search, a
   screenshot (the HDR page shows its comparison, W-42, instead), the editor
   and the download, and links to the others; the
   landing page's footer links them all, and the sitemap lists them. They
@@ -185,7 +184,7 @@ that reason.
   browsers are the ones the vendors' own notes and the standards' pages
   support, re-checked before each release (WebKit's Safari 26 notes;
   Chrome's and Edge's version 116; Firefox's open request). All eight
-  languages. The text describes the release that has F-23 to F-26.
+  languages. The text describes the release that has F-23 to F-28.
 - **W-43 The landing page has an HDR section (owner, 2026-11-03: "I don't
   see anything related to HDR on the site").** Between "See it before you
   commit" and the agents section, in the page's language: a heading, two
