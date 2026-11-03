@@ -1077,6 +1077,9 @@ pub struct App {
     /// UX-259: the open panel's Apply is pressed on the next frame (its
     /// model has just been downloaded).
     apply_now: bool,
+    /// UX-330: how many spots each paint stroke in the Heal spots panel
+    /// added, for Undo last.
+    heal_groups: Vec<usize>,
 }
 
 /// Identifies a catalog operation with its parameters (for the preview).
@@ -1617,6 +1620,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             models_hidden_for_test: false,
             apply_now: false,
+            heal_groups: Vec::new(),
             driver: None,
             #[cfg(target_arch = "wasm32")]
             a11y: None,
@@ -3845,8 +3849,12 @@ impl App {
                     }
                 }
                 Event::OpPath(points) => {
+                    let radius = (self.tools.heal_size as f64 / 2.0).max(1.0);
                     if let Some(Dialog::Catalog(op, params)) = &mut self.dialog {
-                        drags::apply_path(op.name, params, &points);
+                        let added = drags::apply_path(op.name, params, &points, radius);
+                        if added > 0 {
+                            self.heal_groups.push(added);
+                        }
                     }
                 }
                 #[cfg(not(target_arch = "wasm32"))]
@@ -9189,6 +9197,12 @@ impl App {
     #[doc(hidden)]
     pub fn preview_size_for_test(&self) -> Option<(usize, usize)> {
         self.preview.img.as_ref().map(|i| (i.w, i.h))
+    }
+
+    /// A pixel of the finished live preview, for tests.
+    #[doc(hidden)]
+    pub fn preview_pixel_for_test(&self, x: usize, y: usize) -> Option<[u8; 3]> {
+        self.preview.img.as_ref().map(|i| i.get(x, y))
     }
 
     /// The live preview's texture size, for tests.

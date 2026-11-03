@@ -12,19 +12,70 @@ use crate::core::Rect;
 pub fn on_canvas(op: &str) -> bool {
     matches!(
         op,
-        "warp" | "rubber" | "lens_blur" | "liquify" | "picture_hose"
+        "warp" | "rubber" | "lens_blur" | "liquify" | "picture_hose" | "heal"
     )
 }
 
 /// UX-209: does `op` take the path a drag traces (not just its ends)?
 pub fn takes_path(op: &str) -> bool {
-    op == "picture_hose"
+    matches!(op, "picture_hose" | "heal")
+}
+
+/// The most spots Heal spots takes (the operation's own limit).
+const MAX_SPOTS: usize = 200;
+
+/// UX-330: lays spots of radius `radius` along a drag's path (or at a
+/// click), no two closer than the radius, up to the limit. Returns how many
+/// were added (for Undo last).
+fn add_spots(p: &mut Map<String, Value>, points: &[Pos2], radius: f64) -> usize {
+    let mut spots = p
+        .get("spots")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let before = spots.len();
+    let mut last: Option<Pos2> = None;
+    for q in points {
+        if spots.len() >= MAX_SPOTS {
+            break;
+        }
+        if last.is_some_and(|l| l.distance(*q) < radius as f32) {
+            continue;
+        }
+        last = Some(*q);
+        spots.push(json!([q.x.round(), q.y.round(), radius]));
+    }
+    let added = spots.len() - before;
+    p.insert("spots".into(), Value::Array(spots));
+    added
+}
+
+/// UX-330: takes back the last paint stroke of Heal spots (`groups` holds
+/// how many spots each stroke added); when the list was changed by other
+/// means (an agent), the last spot.
+pub fn undo_heal(p: &mut Map<String, Value>, groups: &mut Vec<usize>) {
+    let Some(Value::Array(spots)) = p.get_mut("spots") else {
+        groups.clear();
+        return;
+    };
+    let n = if groups.iter().sum::<usize>() == spots.len() {
+        groups.pop().unwrap_or(0)
+    } else {
+        groups.clear();
+        1
+    };
+    spots.truncate(spots.len().saturating_sub(n));
 }
 
 /// UX-209: records the path of one drag (or a click) as the next stroke.
-pub fn apply_path(op: &str, p: &mut Map<String, Value>, points: &[Pos2]) {
+/// For Heal spots (UX-330) the path becomes spots of radius `radius`;
+/// returns how many spots that added.
+pub fn apply_path(op: &str, p: &mut Map<String, Value>, points: &[Pos2], radius: f64) -> usize {
+    if op == "heal" {
+        return add_spots(p, points, radius);
+    }
     if !takes_path(op) {
-        return;
+        return 0;
     }
     let mut strokes = p
         .get("strokes")
@@ -43,6 +94,7 @@ pub fn apply_path(op: &str, p: &mut Map<String, Value>, points: &[Pos2]) {
         strokes.push(json!([q.x.round(), q.y.round(), next]));
     }
     p.insert("strokes".into(), Value::Array(strokes));
+    0
 }
 
 fn int(p: &Map<String, Value>, k: &str, default: i64) -> i64 {
@@ -126,6 +178,23 @@ pub fn overlay(op: &str, p: &Map<String, Value>, roi: Rect) -> (Vec<(Pos2, Pos2)
                 vec![(pos2(fx as f32, fy as f32), pos2(tx as f32, ty as f32))]
             };
             (arrows, Vec::new())
+        }
+        // UX-330: the spots, as dots.
+        "heal" => {
+            let dots = p
+                .get("spots")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|s| {
+                    let v = s.as_array()?;
+                    Some(pos2(
+                        v.first()?.as_f64()? as f32,
+                        v.get(1)?.as_f64()? as f32,
+                    ))
+                })
+                .collect();
+            (Vec::new(), dots)
         }
         "lens_blur" => {
             let focus = p
@@ -247,6 +316,9 @@ pub fn undo_drag(op: &str, p: &mut Map<String, Value>) {
         "lens_blur" => {
             p.insert("focus".into(), json!([]));
         }
+        "heal" => {
+            p.insert("spots".into(), json!([]));
+        }
         _ => {}
     }
 }
@@ -276,6 +348,47 @@ mod tests {
         assert_eq!(nodes[0], pos2(25.0, 20.0));
         undo_drag("warp", &mut p);
         assert_eq!(p["moves"].as_array().unwrap().len(), 1);
+    }
+
+    /// UX-330: a click or a drag lays spots of the chosen size, spaced by
+    /// their radius; Undo last takes back one stroke.
+    #[test]
+    fn heal_strokes_become_spaced_spots_and_undo_by_stroke() {
+        let mut p = Map::new();
+        let mut groups = Vec::new();
+        groups.push(apply_path("heal", &mut p, &[pos2(10.0, 10.0)], 8.0));
+        let drag: Vec<Pos2> = (0..40).map(|i| pos2(20.0 + i as f32, 30.0)).collect();
+        groups.push(apply_path("heal", &mut p, &drag, 8.0));
+        assert_eq!(groups[0], 1);
+        // 40 pixels at a spacing of 8: 20, 28, 36, 44, 52.
+        assert_eq!(groups[1], 5);
+        let spots = p["spots"].as_array().unwrap();
+        assert_eq!(spots[0], json!([10.0, 10.0, 8.0]));
+        assert_eq!(spots[2], json!([28.0, 30.0, 8.0]));
+        let roi = Rect {
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 80,
+        };
+        assert_eq!(overlay("heal", &p, roi).1.len(), 6);
+        undo_heal(&mut p, &mut groups);
+        assert_eq!(p["spots"].as_array().unwrap().len(), 1);
+        undo_heal(&mut p, &mut groups);
+        assert!(p["spots"].as_array().unwrap().is_empty());
+        // An agent's list: one spot at a time.
+        p.insert("spots".into(), json!([[1, 1, 3], [2, 2, 3]]));
+        undo_heal(&mut p, &mut groups);
+        assert_eq!(p["spots"].as_array().unwrap().len(), 1);
+    }
+
+    /// UX-330: the list never passes the operation's limit.
+    #[test]
+    fn heal_spots_stop_at_the_limit() {
+        let mut p = Map::new();
+        let drag: Vec<Pos2> = (0..400).map(|i| pos2(i as f32 * 5.0, 0.0)).collect();
+        assert_eq!(apply_path("heal", &mut p, &drag, 2.0), MAX_SPOTS);
+        assert_eq!(apply_path("heal", &mut p, &[pos2(0.0, 99.0)], 2.0), 0);
     }
 
     #[test]

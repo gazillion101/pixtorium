@@ -2397,6 +2397,85 @@ fn crop_fits_a_picture_to_a_post_story_or_thumbnail() {
     }
 }
 
+/// UX-330: Heal spots is painted on the picture: a click or a stroke lays
+/// spots, the panel counts them and previews the healed picture, Undo last
+/// takes back a stroke, and Apply heals.
+#[test]
+fn heal_spots_is_painted_on_the_picture_with_a_preview() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut img = Image::new(160, 120, [0, 0, 0]);
+    for y in 0..120 {
+        for x in 0..160 {
+            let v = 140.0 + 25.0 * ((x as f32 / 6.0).sin() * (y as f32 / 8.0).cos());
+            img.set(x, y, [v as u8, (v * 0.85) as u8, (v * 0.7) as u8]);
+        }
+    }
+    let clean = img.get(80, 60);
+    for y in 56..65 {
+        for x in 76..85 {
+            img.set(x, y, [15, 15, 15]);
+        }
+    }
+    let path = dir.path().join("skin.png");
+    formats::save(&path, &img, None).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "[MODE]\nHEALSIZE=20\n").unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    let mut r = Run { h, _dir: dir };
+    r.h.run_steps(4);
+    r.h.state_mut().open_operation_for_test("heal");
+    r.settle();
+    // No list to type: the panel says what to do and how many spots there are.
+    assert!(
+        r.h.query_by_label_contains("Click each spot, or paint over it")
+            .is_some()
+    );
+    assert!(r.h.query_by_label("0 spots marked").is_some());
+    assert!(
+        r.h.query_all_by_label("Spots")
+            .all(|n| n.accesskit_node().role() != egui::accesskit::Role::TextInput),
+        "no text field for the spots"
+    );
+    // A stroke across the blemish, then a stray click elsewhere.
+    drag_over(&mut r, 160.0, &[(70.5, 60.5), (80.5, 60.5), (90.5, 60.5)]);
+    r.settle();
+    drag_over(&mut r, 160.0, &[(20.5, 20.5), (20.5, 20.5)]);
+    r.settle();
+    let o = r.h.state().observe();
+    let spots = o.parameters.as_deref().unwrap_or_default().to_string();
+    // Three spots along the stroke, one for the click.
+    assert_eq!(spots.matches("10.0]").count(), 4, "{spots}");
+    assert!(spots.contains("[81.0,61.0,10.0]"), "{spots}");
+    assert!(o.history.is_empty(), "painting only previews: {o:?}");
+    // The preview shows the blemish healed before Apply.
+    let t = Instant::now();
+    while r.h.state().preview_size_for_test().is_none() && t.elapsed() < Duration::from_secs(30) {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let shown = r.h.state().preview_pixel_for_test(80, 60).unwrap();
+    let near: i32 = shown
+        .iter()
+        .zip(clean)
+        .map(|(a, b)| (*a as i32 - b as i32).abs())
+        .sum();
+    assert!(near < 60, "preview {shown:?}, clean {clean:?}");
+    // Undo last takes back the stray click, not the stroke.
+    r.h.get_by_label("Undo last").click();
+    r.settle();
+    let after = r.h.state().observe().parameters.unwrap_or_default();
+    assert_eq!(after.matches("10.0]").count(), 3, "{after}");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Heal spots".to_string()], "{o:?}");
+}
+
 #[test]
 fn spot_healing_removes_a_blemish_with_a_click() {
     let dir = tempfile::tempdir().unwrap();

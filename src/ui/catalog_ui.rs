@@ -929,6 +929,15 @@ pub fn dialog_ui(
                             None => ok = false,
                         }
                     }
+                    // UX-330: Heal spots is painted on the picture; the panel
+                    // says how many spots it has (an agent still passes the
+                    // list).
+                    Kind::Points { .. } if op.name == "heal" => {
+                        let now = v.clone().unwrap_or(json!([]));
+                        let n = now.as_array().map_or(0, Vec::len);
+                        ui.label(RichText::new(tr_args("{n} spots marked", &[("n", &n)])).weak());
+                        p.insert(par.name.into(), now);
+                    }
                     Kind::Points { arity, .. } => {
                         // Edited as text: [[x, y], ...].
                         let id = egui::Id::new(("points", op.name, par.name));

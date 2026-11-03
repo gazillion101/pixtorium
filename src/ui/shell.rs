@@ -696,6 +696,7 @@ pub fn drag_hint(op: &str) -> &'static str {
     match op {
         "warp" => n_("Drag on the picture: each drag moves the nearest grid point."),
         "lens_blur" => n_("Click on the picture where it should stay sharp."),
+        "heal" => n_("Click each spot, or paint over it: the preview shows it healed."),
         _ => n_("Drag on the picture from a point to where it should go."),
     }
 }
@@ -1999,12 +2000,32 @@ impl App {
                 if super::drags::on_canvas(op.name) {
                     ui.add_space(4.0);
                     ui.label(RichText::new(tr(drag_hint(op.name))).weak());
+                    // UX-330: the size of what a click or a stroke heals is
+                    // the Spot healing tool's.
+                    if op.name == "heal" {
+                        ui.horizontal(|ui| {
+                            let name = ui.label(tr("Size"));
+                            let before = self.tools.heal_size;
+                            ui.add(
+                                egui::Slider::new(&mut self.tools.heal_size, 2..=400)
+                                    .logarithmic(true)
+                                    .suffix(tr(" px")),
+                            )
+                            .labelled_by(name.id);
+                            self.tools.heal_user |= self.tools.heal_size != before;
+                        });
+                    }
                     ui.horizontal(|ui| {
                         if ui.button(tr("Undo last")).clicked() {
-                            super::drags::undo_drag(op.name, &mut params);
+                            if op.name == "heal" {
+                                super::drags::undo_heal(&mut params, &mut self.heal_groups);
+                            } else {
+                                super::drags::undo_drag(op.name, &mut params);
+                            }
                         }
                         if ui.button(tr("Clear")).clicked() {
                             params = catalog_ui::defaults(op);
+                            self.heal_groups.clear();
                         }
                     });
                 }

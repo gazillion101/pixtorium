@@ -3290,3 +3290,24 @@ issues closed).
   (`I = J t + A (1 - t)` over a clear photo: closer to the original in
   PSNR), a haze-free picture, a sky and a white wall, edges, 1 x 1 and
   3 x 3 pictures, a smaller copy, light above white and in the menu.
+
+- **UX-330 Heal spots is painted on the picture** (owner, 2026-11-02, on
+  seeing its panel: a text box for `[[x, y, radius], …]`; the older program
+  let you paint the spots away, with the result shown). Enhance › Heal spots
+  opens a panel like Lens blur's: under the hint "Click each spot, or paint
+  over it: the preview shows it healed." there is a **Size** slider (the
+  Spot healing tool's size, one setting for both), the count "N spots
+  marked", **Undo last** and **Clear**. There is no list to type. A click
+  lays one spot, a stroke lays spots along its path, each of radius half the
+  size and no two closer than that radius, up to the operation's limit of
+  200; the spots show as dots on the picture. The live preview shows the
+  picture healed at once (as every panel's does, UX-54), nothing is added to
+  the history until Apply, and Apply heals all the spots as one step.
+  **Undo last** takes back the last stroke (a click is a stroke); a list
+  that an agent set is taken back one spot at a time. The operation itself
+  is unchanged: an agent passes `spots` as before (the Spot healing tool
+  and the assistant are not affected). Tested: strokes become spaced spots
+  and are taken back by stroke, the limit holds, and in the window a stroke
+  and a click lay spots, the panel counts them, the preview shows the
+  blemish healed before Apply, Undo last removes the click, and Apply makes
+  one "Heal spots" history step.
