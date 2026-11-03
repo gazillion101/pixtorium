@@ -74,8 +74,8 @@ def main():
     files = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, check=True).stdout.split('\n')
     found = 0
     for f in files:
-        # Licence texts are other people's words, as written.
-        if not f or f in SKIP or '/LICENSE' in f or f.startswith('LICENSE') or '/OFL-' in f or f.startswith('assets/licenses/'):
+        # Licence texts and the vendored decoder are other people's words, as written.
+        if not f or f in SKIP or f.startswith('vendor/rav1d/') or '/LICENSE' in f or f.startswith('LICENSE') or '/OFL-' in f or f.startswith('assets/licenses/'):
             continue
         try:
             lines = open(f, encoding='utf-8').read().split('\n')

@@ -222,8 +222,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the
   HDR (Ultra HDR)." A gain map that cannot be read (metadata missing or out
   of range, a base that is itself HDR, a damaged map) opens the base alone
-  with F-19's note; so does an AVIF with a gain map (not read yet, #519). A HEIC
-  is read by F-22.
+  with F-19's note. A HEIC is read by F-22, an AVIF by F-24.
   Checked on Apple's gain-map JPEGs (light up to their headroom) and on
   Pixtorium's own Ultra HDR files.
 - **F-22 An iPhone's HDR photo (HEIC with a gain map) opens with its HDR
@@ -243,7 +242,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   opens as it did; one whose gain map cannot be used (missing headroom,
   more than 8 bits, several channels, another shape than the picture,
   damaged, cut short) opens the base alone with F-19's note, never an
-  error. AVIF opens since F-23 (its gain map is not read yet, #519). Checked on synthetic files
+  error. AVIF is F-24's. Checked on synthetic files
   (`scripts/make_hdr_heic.py`: an Apple-style and a `tmap` HEIC with a gain
   map of 0 on one half and 255 on the other) and on a real iPhone 13 Pro
   photo (`tests/data/hdr-iphone13pro.heic`, an MIT-licensed test sample: it
@@ -437,3 +436,23 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   SVT-AV1 and rav1e through ffmpeg, and by libheif through ImageMagick: 8
   and 10 bits, 4:2:0 and 4:4:4, gray, with and without alpha, a grid, a
   rotated one, one with an ICC profile, and cut-short and damaged files.
+
+- **F-24 An HDR photo in AVIF (a gain map) opens with its HDR light**
+  (#519; owner, 2026-11-02). An AVIF whose gain map is an ISO 21496-1 `tmap`
+  item (an item derived from the base picture and the gain map picture, the
+  metadata as its data; what Android's Ultra HDR and Adobe's tools write)
+  opens as F-22 says a HEIC with such an item does: a float layer, the base
+  as F-23 opens it, and its light the full HDR rendition by the Ultra HDR
+  rule of F-20 with the metadata's gain minimum and maximum, gamma and
+  offsets, the gain map stretched over the base (bilinear). The gain map is
+  an AV1 picture (one coded picture or a grid, as the base may be) read as
+  its luma, 8 bits per sample at most; its own rotation, mirroring and crop
+  are applied. Only a single-channel gain map on an 8-bit SDR base is
+  read (a base of more than 8 bits opens alone with F-19's note). The
+  note is F-20's, naming "AVIF". An AVIF with no gain map opens as it did;
+  one whose gain map cannot be used (metadata missing or out of range,
+  more than 8 bits, several channels, another shape than the picture,
+  damaged, cut short) opens the base alone with F-19's note, never an
+  error and never a panic. Desktop only, as F-23. Checked on a synthetic
+  file (`scripts/make_hdr_avif.py`: a `tmap` AVIF with a gain map of 0 on
+  one half and 255 on the other).

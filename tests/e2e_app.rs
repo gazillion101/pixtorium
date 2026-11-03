@@ -369,6 +369,57 @@ fn an_iphone_hdr_photo_opens_with_its_hdr_light() {
     );
 }
 
+/// F-24: an HDR photo in AVIF (a `tmap` gain map) opens with its HDR light
+/// and says so; one whose gain map is damaged opens as the standard picture
+/// with F-19's note.
+#[test]
+fn an_avif_hdr_photo_opens_with_its_hdr_light() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let good = dir.path().join("hdr.avif");
+    std::fs::write(&good, include_bytes!("data/hdr-tmap.avif")).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe({
+            let good = good.clone();
+            move |cc| App::new(cc, vec![good], false)
+        });
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("This AVIF is an HDR photo: Pixtorium opened it with its HDR light"),
+        "{m}"
+    );
+    drop(h);
+    // The same photo with a metadata item that cannot be read: the standard
+    // picture, F-19's note.
+    let mut bad = include_bytes!("data/hdr-tmap.avif").to_vec();
+    let at = bad.windows(4).position(|w| w == b"tmap").unwrap();
+    bad[at] = b'x';
+    // Without the `tmap` item the marks of a gain map are gone, so mark the
+    // file as one with the ISO name the way a writer's brand list does.
+    bad.extend_from_slice(b"urn:iso:std:iso:ts:21496:-1");
+    let path = dir.path().join("hdr2.avif");
+    std::fs::write(&path, bad).unwrap();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    h.run_steps(8);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    let m = o.message.unwrap_or_default();
+    assert!(
+        m.starts_with("This AVIF is an HDR photo") && m.contains("without the HDR part"),
+        "{m}"
+    );
+}
+
 /// F-4: a Display P3 photo keeps its colors: its numbers are as stored
 /// (the pixel readout), it is shown converted to sRGB, Image › Color
 /// profile names its space, and Convert to sRGB is one History step that

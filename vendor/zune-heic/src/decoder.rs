@@ -332,7 +332,7 @@ where
     /// The layout of image item `item_id`: a `grid` of `hvc1` pictures or a
     /// single `hvc1` picture, with its size (`ispe`) and its transformations
     /// (`clap`, `irot`, `imir`, in property order, as libheif applies them).
-    fn read_layout(&mut self, item_id: u32) -> Result<ImageLayout, HeicErrors> {
+    pub(crate) fn read_layout(&mut self, item_id: u32) -> Result<ImageLayout, HeicErrors> {
         let meta = self.meta_section.as_ref().ok_or(HeicErrors::Generic {
             msg: "no meta section".to_string(),
         })?;

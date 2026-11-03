@@ -158,6 +158,40 @@ fn decode_inner(bytes: &[u8]) -> Result<(DynamicImage, Option<icc::ToSrgb>)> {
     Ok((img, to_srgb))
 }
 
+/// The gain map of an HDR photo and what its values mean (F-24): the second
+/// input of an ISO 21496-1 `tmap` item with the item's metadata. `None`
+/// when the file has none or it cannot be used (damaged, more than 8 bits,
+/// several channels): the picture then opens as SDR. Never panics.
+pub fn gain_map(bytes: &[u8]) -> Option<(crate::core::Image, super::gainmap::Recipe)> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| gain_map_inner(bytes)))
+        .ok()
+        .flatten()
+}
+
+fn gain_map_inner(bytes: &[u8]) -> Option<(crate::core::Image, super::gainmap::Recipe)> {
+    let options = DecoderOptions::default()
+        .set_max_width(32_768)
+        .set_max_height(32_768);
+    let mut dec = HeifDecoder::new_with_options(ZCursor::new(bytes), options);
+    dec.decode_headers().ok()?;
+    let (payload, inputs) = dec.derived_item(b"tmap")?;
+    let recipe = super::gainmap::iso_recipe(&payload)?;
+    // The base image, then the gain map.
+    let [_, gain] = inputs[..] else {
+        return None;
+    };
+    let coded = dec.av1_item(gain).ok().flatten()?;
+    let (w, h) = (coded.width, coded.height);
+    if coded.bits > 8 || w == 0 || h == 0 || checked_area(w, h).is_none() {
+        return None;
+    }
+    let luma = canvas_gray(&coded).ok()?;
+    let wide: Vec<u16> = luma.iter().map(|&v| u16::from(v)).collect();
+    let (data, ow, oh) = apply_steps(wide, w, h, 1, &coded.steps).ok()?;
+    let px: Vec<[u8; 3]> = data.iter().map(|&v| [v as u8; 3]).collect();
+    (px.len() == ow * oh).then_some((crate::core::Image { w: ow, h: oh, px }, recipe))
+}
+
 /// One decoded AV1 picture: its planes at 16 bits.
 struct Yuv {
     w: usize,
@@ -560,6 +594,7 @@ mod tests {
     const ALPHA: &[u8] = include_bytes!("../../tests/data/alpha.avif");
     const LEFT: &[u8] = include_bytes!("../../tests/data/left.avif");
     const RIGHT: &[u8] = include_bytes!("../../tests/data/right.avif");
+    const HDR_TMAP: &[u8] = include_bytes!("../../tests/data/hdr-tmap.avif");
 
     fn near(a: [u8; 3], b: [u8; 3], tol: u8) -> bool {
         a.iter().zip(b).all(|(&x, y)| x.abs_diff(y) <= tol)
@@ -775,6 +810,61 @@ mod tests {
                     let mut b = file.to_vec();
                     b[at] ^= flip;
                     let _ = decode(&b);
+                }
+            }
+        }
+    }
+    /// F-24: an ISO 21496-1 `tmap` item gives the gain map (its second
+    /// input) and the metadata.
+    #[test]
+    fn iso_gain_map_is_read_from_the_tone_map_item() {
+        use crate::formats::gainmap::Recipe;
+        let (map, recipe) = gain_map(HDR_TMAP).expect("a gain map");
+        assert_eq!((map.w, map.h), (32, 24));
+        assert!(
+            map.px[0][0] < 8 && map.px[31][0] > 247,
+            "{:?}",
+            (map.px[0], map.px[31])
+        );
+        let Recipe::Adobe {
+            min,
+            max,
+            gamma,
+            offset_sdr,
+            offset_hdr,
+        } = recipe
+        else {
+            panic!("{recipe:?}");
+        };
+        assert_eq!((min[0], max[0], gamma[0]), (0.0, 2.0, 1.0));
+        assert_eq!((offset_sdr[0], offset_hdr[0]), (1.0 / 64.0, 1.0 / 64.0));
+        // The base still opens as the blocks picture.
+        assert_eq!(decode(HDR_TMAP).unwrap().0.to_rgb8().dimensions(), (64, 48));
+    }
+
+    /// F-24: an AVIF without a gain map has none.
+    #[test]
+    fn an_avif_without_a_gain_map_has_none() {
+        for f in [BLOCKS, BLOCKS_444, BLOCKS_10, GRAY, ALPHA] {
+            assert!(gain_map(f).is_none());
+        }
+        assert!(gain_map(b"").is_none());
+    }
+
+    /// F-24: files cut anywhere and gain maps with bytes changed never panic;
+    /// the gain map is either read or absent.
+    #[test]
+    fn damaged_gain_maps_never_panic() {
+        for cut in (0..HDR_TMAP.len()).step_by(5) {
+            let _ = gain_map(&HDR_TMAP[..cut]);
+        }
+        let mdat = HDR_TMAP.windows(4).position(|w| w == b"mdat").unwrap() + 4;
+        for at in mdat..HDR_TMAP.len() {
+            for v in [0x00, 0xFF, 0x55] {
+                let mut b = HDR_TMAP.to_vec();
+                b[at] = v;
+                if let Some((m, _)) = gain_map(&b) {
+                    assert_eq!(m.px.len(), m.w * m.h);
                 }
             }
         }

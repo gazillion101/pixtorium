@@ -19,3 +19,7 @@ changes.
 crop, `nclx` color description and bit depth, for a caller that decodes AV1;
 the alpha plane's too) and its types; `find_alpha` also takes an `av01`
 alpha item. Additive; nothing existing changes.
+
+`src/av1.rs`, `src/decoder.rs`: added `HeifDecoder::av1_item` (any image
+item as AV1 pictures: an AVIF gain map) and made `read_layout` crate-visible.
+Additive; nothing existing changes.

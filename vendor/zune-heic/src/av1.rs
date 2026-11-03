@@ -227,4 +227,23 @@ impl<T: ZByteReaderTrait> HeifDecoder<T> {
         }
         self.av1_layout(&layout).map(Some)
     }
+
+    /// Image item `id` (not the primary one: a gain map, say) as AV1
+    /// pictures. `None` when it is not AV1.
+    ///
+    /// # Errors
+    /// The file's structure is damaged or its data is cut short.
+    pub fn av1_item(&mut self, id: u32) -> Result<Option<Av1Image>, HeicErrors> {
+        self.decode_headers()?;
+        let kind = self.get_item_type(id);
+        if &kind != b"av01" && &kind != b"grid" {
+            return Ok(None);
+        }
+        let layout = self.read_layout(id)?;
+        let first = layout.tile_ids.first().copied().unwrap_or(layout.item_id);
+        if &self.get_item_type(first) != b"av01" {
+            return Ok(None);
+        }
+        self.av1_layout(&layout).map(Some)
+    }
 }

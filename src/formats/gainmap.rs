@@ -321,6 +321,10 @@ pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::
     if super::heic::is_heic(bytes) {
         return read_light_heic(bytes, base);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if super::avif::is_avif(bytes) {
+        return read_light_with(super::avif::gain_map(bytes)?, base);
+    }
     let gm = gain_map_jpeg(bytes)?;
     let primary = super::metadata::read(bytes);
     let xmp = super::metadata::read(gm).xmp.or(primary.xmp.clone());
@@ -351,7 +355,14 @@ pub fn read_light(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::
 /// photo whose gain map is an ISO 21496-1 `tmap` item, or `None` when
 /// there is none or it cannot be read (then the base opens alone).
 fn read_light_heic(bytes: &[u8], base: &crate::core::Image) -> Option<Vec<crate::depth::RgbLight>> {
-    let (map, recipe) = super::heic::gain_map(bytes)?;
+    read_light_with(super::heic::gain_map(bytes)?, base)
+}
+
+/// The HDR light from a gain map read from a HEIC or AVIF file.
+fn read_light_with(
+    (map, recipe): (crate::core::Image, Recipe),
+    base: &crate::core::Image,
+) -> Option<Vec<crate::depth::RgbLight>> {
     // A gain map that is not the base's shape (another orientation or
     // aspect) cannot be laid over it.
     let (mw, mh, bw, bh) = (map.w as u64, map.h as u64, base.w as u64, base.h as u64);
@@ -1097,5 +1108,39 @@ mod tests {
         b[at + 7] = 60;
         let (stack, _) = crate::formats::open_layers_noted(&b, None).unwrap();
         assert!(!stack.has_light());
+    }
+    /// F-24: a `tmap` AVIF opens as a float layer with its light: the right
+    /// half (gain map 255) is the Ultra HDR rendition at the full boost of 2
+    /// stops, the left (gain map 0) the base's own, and the note says so.
+    #[test]
+    fn a_tone_map_avif_opens_with_its_hdr_light() {
+        let bytes = include_bytes!("../../tests/data/hdr-tmap.avif");
+        let (stack, notes) = crate::formats::open_layers_noted(bytes, None).unwrap();
+        assert!(stack.has_light(), "32-bit mode");
+        let l = stack.layers[0].light().expect("light");
+        let crate::engine::layers::Content::Pixels { img, .. } = &stack.layers[0].content else {
+            panic!("a pixel layer");
+        };
+        assert_eq!((img.w, img.h), (64, 48));
+        let at = |x: usize, y: usize| l.px[y * 64 + x].map(|v| v.to_f32());
+        let lin =
+            |x: usize, y: usize| img.px[y * 64 + x].map(|v| crate::depth::decode(v as f32 / 255.0));
+        // Green block, right half: (base + 1/64) * 4 - 1/64.
+        let (g, base) = (at(48, 12), lin(48, 12));
+        for c in 0..3 {
+            let want = (base[c] + 1.0 / 64.0) * 4.0 - 1.0 / 64.0;
+            assert!((g[c] - want).abs() < 0.03 * want.max(0.1), "{g:?} {base:?}");
+        }
+        assert!(g[1] > 1.5);
+        // Red block, left half: as the base.
+        let (r, base) = (at(16, 12), lin(16, 12));
+        for c in 0..3 {
+            assert!((r[c] - base[c]).abs() < 0.02, "{r:?} {base:?}");
+        }
+        assert!(
+            notes.iter().any(|n| n
+                .starts_with("This AVIF is an HDR photo: Pixtorium opened it with its HDR light")),
+            "{notes:?}"
+        );
     }
 }
