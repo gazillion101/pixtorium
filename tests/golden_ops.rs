@@ -53,7 +53,7 @@ fn fingerprint(img: &Image) -> u64 {
 /// (label, operation, parameters): every pixel operation at its defaults,
 /// and the ones that do nothing at their defaults, changed.
 fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
-    let extra: [(&str, Value); 17] = [
+    let extra: [(&str, Value); 18] = [
         (
             "brightness_contrast",
             json!({"brightness": 20, "contrast": 30, "saturation": 10}),
@@ -86,6 +86,8 @@ fn cases() -> Vec<(String, &'static catalog::Operation, Map<String, Value>)> {
         ("unsharp_mask", json!({"amount": 150, "radius": 2.0})),
         ("resize", json!({"width": 150})),
         ("rotate", json!({"degrees": 17})),
+        // UX-332: it takes spots now, so it is not at its defaults above.
+        ("red_eye", json!({"spots": [[120, 80, 20]], "darkness": 80})),
     ];
     let mut v = Vec::new();
     for op in catalog::all() {
