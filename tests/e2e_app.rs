@@ -6959,7 +6959,9 @@ fn a_long_job_can_be_stopped_and_leaves_nothing_behind() {
     r.h.state_mut().start_slow_job_for_test();
     r.h.run_steps(2);
     assert!(r.h.state().observe().busy);
-    r.h.get_by_label("Stop").click();
+    // Stop is in the status bar and (UX-333) in the Operation tab.
+    assert_eq!(r.h.query_all_by_label("Stop").count(), 2);
+    r.h.query_all_by_label("Stop").last().unwrap().click();
     r.h.run_steps(3);
     let o = r.h.state().observe();
     assert!(!o.busy, "{o:?}");
