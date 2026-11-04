@@ -3394,3 +3394,13 @@ issues closed).
   window, the model's name and size) and does not try the preview; once the
   model is downloaded the preview is made. After Not now the panel shows the
   picture as it is, without a message about the preview.
+
+- **UX-335 The split starts where you are looking (owner, 2026-11-03: "a
+  split on a zoomed image is created in the middle of the original picture
+  and can be outside the viewport").** Split (UX-61) put its divider at the
+  middle of the picture; zoomed in, or with the view moved, that can be off
+  screen, so nothing showed and nothing could be dragged. Now turning Split
+  on puts the divider in the middle of what the view shows (the picture's
+  middle when the whole picture is in view, as before), and a divider that a
+  later zoom or move takes out of view is drawn, and can be grabbed, at the
+  edge of the view nearest to where it is.

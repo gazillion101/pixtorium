@@ -718,8 +718,10 @@ pub fn canvas(
                 // The divider to drag between before and after (UX-61).
                 if let Some((at, _)) = before {
                     let r = resp.rect;
-                    let x = r.left() + r.width() * at;
                     let seen = r.intersect(clip);
+                    // UX-335: where the divider is, but never out of view:
+                    // at the edge of what is shown it can still be grabbed.
+                    let x = (r.left() + r.width() * at).clamp(seen.left(), seen.right());
                     painter.line_segment(
                         [pos2(x, seen.top()), pos2(x, seen.bottom())],
                         egui::Stroke::new(2.0, Color32::WHITE),

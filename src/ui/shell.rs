@@ -1647,6 +1647,16 @@ impl App {
                         .clicked()
                 {
                     self.panel.split = !self.panel.split;
+                    // UX-335: the divider starts in the middle of what the
+                    // view shows, not of the picture (zoomed in, that can
+                    // be off screen).
+                    if self.panel.split {
+                        let at = self
+                            .docs
+                            .get(self.active)
+                            .and_then(|d| d.view_center.map(|c| c.x / d.img.w.max(1) as f32));
+                        self.panel.split_at = at.unwrap_or(0.5).clamp(0.02, 0.98);
+                    }
                 }
             });
         }

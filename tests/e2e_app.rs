@@ -7818,6 +7818,55 @@ fn split_view_shows_before_and_after_with_a_divider_to_drag() {
     assert!(r.h.state().split_for_test().is_some());
 }
 
+/// UX-335: on a picture zoomed in and moved, the split's divider starts in
+/// the middle of what the view shows (not the picture's), so it is on screen
+/// and can be dragged.
+#[test]
+fn the_split_divider_starts_in_the_middle_of_the_view() {
+    let mut r = start(&[("big.png", 3000, 2000)], "");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    r.settle();
+    // Move the view to the right with Space and a drag.
+    let from = r.h.get_by_label("Canvas").rect().min + egui::vec2(500.0, 300.0);
+    r.h.key_down(egui::Key::Space);
+    r.h.run_steps(2);
+    r.h.hover_at(from);
+    r.h.run_steps(1);
+    r.h.drag_at(from);
+    r.h.run_steps(1);
+    for k in 1..=6 {
+        r.h.hover_at(from - egui::vec2(60.0 * k as f32, 0.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(from - egui::vec2(360.0, 0.0));
+    r.h.key_up(egui::Key::Space);
+    r.h.run_steps(3);
+    let (cx, _) =
+        r.h.state()
+            .observe()
+            .view_center
+            .expect("the view's middle");
+    assert!(
+        (cx - 1500.0).abs() > 150.0,
+        "the view moved off the middle: {cx}"
+    );
+    r.palette("Posterize");
+    r.settle();
+    r.h.get_by_label_contains("Split").click();
+    r.h.run_steps(3);
+    let at = r.h.state().split_for_test().unwrap();
+    assert!(
+        (at - cx / 3000.0).abs() < 0.03,
+        "the divider is at {at}, the view's middle at {}",
+        cx / 3000.0
+    );
+    assert!((at - 0.5).abs() > 0.04, "not the picture's middle: {at}");
+    // And it is on screen: its handle is inside the canvas.
+    let grip = r.h.get_by_label("Split divider").rect();
+    let canvas = r.h.get_by_label("Canvas").rect();
+    assert!(canvas.contains(grip.center()), "{grip:?} in {canvas:?}");
+}
+
 /// UX-61: the Before half of a split preview is drawn under the rulers
 /// (and the grid), not over them.
 #[test]
