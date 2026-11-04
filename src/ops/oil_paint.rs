@@ -81,9 +81,9 @@ pub(crate) fn blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
 
 /// The structure tensor's parts (E, F, G) of an image, from Sobel
 /// gradients summed over the channels.
-type Tensor = (Vec<f32>, Vec<f32>, Vec<f32>);
+pub(crate) type Tensor = (Vec<f32>, Vec<f32>, Vec<f32>);
 
-fn tensor(c: &[[f32; 3]], w: usize, h: usize) -> Tensor {
+pub(crate) fn tensor(c: &[[f32; 3]], w: usize, h: usize) -> Tensor {
     let at = |x: i64, y: i64| {
         c[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
     };
@@ -121,7 +121,7 @@ fn tensor(c: &[[f32; 3]], w: usize, h: usize) -> Tensor {
 
 /// `v` blurred by `sigma`; a wide blur runs on a copy reduced by about
 /// sigma / 2 and is scaled back up (bilinear), which looks the same.
-fn wide_blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+pub(crate) fn wide_blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     let k = ((sigma / 2.0) as usize).clamp(1, w.min(h).max(1));
     if k == 1 {
         return blurred(v, w, h, sigma);
@@ -159,7 +159,12 @@ fn wide_blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
 /// The local direction (unit tangent, along the edges) and how strongly
 /// the picture has one there (anisotropy, 0..1), from the structure
 /// tensor smoothed by `sigma`.
-fn directions(parts: &Tensor, w: usize, h: usize, sigma: f32) -> (Vec<[f32; 2]>, Vec<f32>) {
+pub(crate) fn directions(
+    parts: &Tensor,
+    w: usize,
+    h: usize,
+    sigma: f32,
+) -> (Vec<[f32; 2]>, Vec<f32>) {
     let (e, f, g) = (
         wide_blurred(&parts.0, w, h, sigma),
         wide_blurred(&parts.1, w, h, sigma),
@@ -435,7 +440,7 @@ fn painted(
 /// direction (line integral convolution). The noise has two grains:
 /// bristles about `width` pixels apart, and strokes about `stroke` pixels
 /// wide, so the streaks come in stroke-sized patches, not endless lines.
-fn streaks(
+pub(crate) fn streaks(
     w: usize,
     h: usize,
     t: &[[f32; 2]],
@@ -562,9 +567,26 @@ pub fn oil_paint(src: &Image, roi: Rect, p: &Params) -> Image {
         return out;
     };
     let (paint, lic) = brushed(&c, w, h, r, p.seed);
-    let bristles = p.bristles.min(100) as f32 / 100.0;
-    let relief = p.relief.min(100) as f32 / 100.0;
-    // The paint's surface: its lightness and the bristle streaks.
+    lit(&paint, &lic, w, h, p.bristles, p.relief, roi, &mut out);
+    out
+}
+
+/// The paint's surface (its lightness and the bristle streaks `lic`) lit
+/// from the upper left, written into `out` at `roi`. `bristles` and
+/// `relief` are 0..=100.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn lit(
+    paint: &[[f32; 3]],
+    lic: &[f32],
+    w: usize,
+    h: usize,
+    bristles: u32,
+    relief: u32,
+    roi: Rect,
+    out: &mut Image,
+) {
+    let bristles = bristles.min(100) as f32 / 100.0;
+    let relief = relief.min(100) as f32 / 100.0;
     let height: Vec<f32> = (0..w * h)
         .map(|i| {
             let [r_, g_, b_] = paint[i];
@@ -585,7 +607,6 @@ pub fn oil_paint(src: &Image, roi: Rect, p: &Params) -> Image {
             out.set(roi.x + x, roi.y + y, px);
         }
     }
-    out
 }
 
 /// Gouache's settings (UX-233).

@@ -6638,6 +6638,33 @@ fn oil_paint_has_brush_bristles_and_relief() {
     assert_eq!(r.h.state().observe().history.len(), 1);
 }
 
+/// docs/requirements/usability.md UX-349: Stroke painting is found by name,
+/// sits in Effects › Paint & ink next to Oil paint (which stays), and
+/// applies as one step.
+#[test]
+fn stroke_painting_is_found_and_applies_beside_oil_paint() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Paint & ink"]);
+    assert!(r.h.query_by_label_contains("Stroke painting").is_some());
+    assert!(r.h.query_by_label_contains("Oil paint").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("stroke painting");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Stroke painting"), "{o:?}");
+    let params = o.parameters.clone().unwrap_or_default();
+    assert!(
+        params.contains("\"largest\"")
+            && params.contains("\"smallest\"")
+            && params.contains("\"detail\""),
+        "{o:?}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Stroke painting"]);
+}
+
 #[test]
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.

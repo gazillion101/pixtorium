@@ -3477,3 +3477,26 @@ issues closed).
   assistant step of Welcome and setup said "Automatic is on" whatever the
   provider. It says so only when the provider is Automatic; with another it
   says Automatic is off and the chosen provider is used.
+
+- **UX-349 Stroke painting (owner, 2026-11-04: "iteratively apply first very
+  broad brush strokes in the direction of least variance and progressively
+  apply smaller strokes where details are, sort of following the edges").**
+  Effects › Paint & ink › Stroke painting paints the picture with curved
+  strokes of several brush sizes, broadest first, each size half the one
+  before, down to the smallest. At each size the picture is blurred to that
+  brush's scale and compared with the canvas; where the canvas is off by more
+  than the detail threshold a stroke is laid, from the worst point of each
+  cell of the brush's size (the broadest layer covers all). A stroke takes
+  the blurred picture's color and runs both ways along the picture's local
+  direction of least variation (along the edges), bending as it does, and
+  stops where the canvas already matches the picture better than its color
+  would, so it never runs across an edge. Strokes go in a random order set by
+  the seed; the paint gets Oil paint's bristle streaks and lit relief.
+  Settings: Largest (0: from the picture's size) and Smallest brush radius,
+  Detail, Length (in brush radii), Curvature, Jitter of each stroke's color,
+  Bristles, Relief, Seed. It is a whole-picture effect with a live preview,
+  Hold to compare and Split, like Oil paint; the filter-based Oil paint stays
+  as it is, being quicker and smoother. Tests: the radii, determinism by seed,
+  only the area painted, a flat picture staying flat, strokes keeping to an
+  edge and following stripes, small brushes keeping a thin line that a broad
+  one loses; the panel in the window.

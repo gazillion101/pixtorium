@@ -1248,6 +1248,54 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-349.
+    op(
+        "stroke_paint",
+        "Stroke painting",
+        "artistic",
+        "Paints the picture with curved brush strokes: first very broad ones, then smaller and smaller ones only where the canvas still differs from the picture. Strokes run along the edges and stop at them, so the details are painted with the small brushes, and the open areas with the broad ones. The paint has bristle streaks and a raised, lit surface.",
+        &[
+            int(
+                "largest",
+                0,
+                60,
+                0,
+                "Radius of the broadest brush, pixels (0: from the picture's size)",
+            ),
+            int("smallest", 1, 12, 2, "Radius of the smallest brush, pixels"),
+            int(
+                "detail",
+                0,
+                100,
+                50,
+                "How closely the paint follows the picture: higher paints more, smaller strokes, %",
+            ),
+            int("length", 1, 40, 10, "The longest stroke, in brush radii"),
+            int(
+                "curvature",
+                0,
+                100,
+                50,
+                "How much strokes bend to follow the edges, %",
+            ),
+            int(
+                "jitter",
+                0,
+                100,
+                15,
+                "How much each stroke's color varies, %",
+            ),
+            int(
+                "bristles",
+                0,
+                100,
+                40,
+                "How strong the bristle streaks are, %",
+            ),
+            int("relief", 0, 100, 40, "How raised the paint looks, %"),
+            SEED,
+        ],
+    ),
     op(
         "gouache",
         "Gouache",
@@ -2330,6 +2378,22 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 roi,
                 &crate::ops::oil_paint::Params {
                     size: p.int("size")? as u32,
+                    bristles: p.int("bristles")? as u32,
+                    relief: p.int("relief")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            // UX-349.
+            "stroke_paint" => crate::ops::stroke_paint::stroke_paint(
+                src,
+                roi,
+                &crate::ops::stroke_paint::Params {
+                    largest: p.int("largest")? as u32,
+                    smallest: p.int("smallest")? as u32,
+                    detail: p.int("detail")? as u32,
+                    length: p.int("length")? as u32,
+                    curvature: p.int("curvature")? as u32,
+                    jitter: p.int("jitter")? as u32,
                     bristles: p.int("bristles")? as u32,
                     relief: p.int("relief")? as u32,
                     seed: p.int("seed")? as u32,
