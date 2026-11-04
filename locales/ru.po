@@ -2533,7 +2533,7 @@ msgstr "Спросите Pixtorium: «сделай теплее», «убери 
 msgid "Ask"
 msgstr "Спросить"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:365
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2617,110 +2617,118 @@ msgstr "Модели работают на процессоре (видеока�
 msgid "Models run on the processor."
 msgstr "Модели работают на процессоре."
 
-#: src/ui/batch.rs:37
+#: src/ui/batch.rs:40
 msgid "Converted {n} picture"
 msgid_plural "Converted {n} pictures"
 msgstr[0] "Преобразовано изображение: {n}"
 msgstr[1] "Преобразовано изображений: {n}"
 msgstr[2] "Преобразовано изображений: {n}"
 
-#: src/ui/batch.rs:44
+#: src/ui/batch.rs:47
 msgid " (stopped)"
 msgstr " (остановлено)"
 
-#: src/ui/batch.rs:47
+#: src/ui/batch.rs:50
 msgid "; {n} could not be:"
 msgstr "; не удалось преобразовать ({n}):"
 
-#: src/ui/batch.rs:63
+#: src/ui/batch.rs:70
 msgid "{n} picture opened with a note:"
 msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "{n} изображение открыто с примечанием:"
 msgstr[1] "{n} изображения открыто с примечанием:"
 msgstr[2] "{n} изображений открыто с примечанием:"
 
-#: src/ui/batch.rs:231
+#: src/ui/batch.rs:244
 msgid "Batch convert"
 msgstr "Пакетное преобразование"
 
-#: src/ui/batch.rs:233
+#: src/ui/batch.rs:246
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Преобразованные копии всех изображений из папки. Оригиналы не меняются."
 
-#: src/ui/batch.rs:242
+#: src/ui/batch.rs:255
 msgid "Source folder"
 msgstr "Исходная папка"
 
-#: src/ui/batch.rs:242
+#: src/ui/batch.rs:255
 msgid "Pictures to convert"
 msgstr "Изображения для преобразования"
 
-#: src/ui/batch.rs:243
+#: src/ui/batch.rs:256
 msgid "Destination folder"
 msgstr "Папка назначения"
 
-#: src/ui/batch.rs:243
+#: src/ui/batch.rs:256
 msgid "Where the copies go"
 msgstr "Куда попадут копии"
 
-#: src/ui/batch.rs:248
+#: src/ui/batch.rs:261
 msgid "Choose…"
 msgstr "Выбрать…"
 
-#: src/ui/batch.rs:257
+#: src/ui/batch.rs:270
 msgid "Macro"
 msgstr "Макрос"
 
-#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
+#: src/ui/batch.rs:273 src/ui/batch.rs:275 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "Нет"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:280
 msgid "Batch macro"
 msgstr "Макрос для пакета"
 
-#: src/ui/batch.rs:269
+#: src/ui/batch.rs:282
 msgid "Setting"
 msgstr "Настройка"
 
-#: src/ui/batch.rs:271
+#: src/ui/batch.rs:284
 msgid "Ready-made…"
 msgstr "Готовые…"
 
-#: src/ui/batch.rs:280
+#: src/ui/batch.rs:293
 msgid "Batch setting"
 msgstr "Настройка для пакета"
 
-#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:295 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "Формат"
 
-#: src/ui/batch.rs:290
+#: src/ui/batch.rs:303
 msgid "Batch format"
 msgstr "Формат для пакета"
 
-#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:310 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "Качество"
 
-#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:315 src/ui/export_ui.rs:238
+msgid "100 = lossless"
+msgstr "100 = без потерь"
+
+#: src/ui/batch.rs:319 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "Длинная сторона"
 
-#: src/ui/batch.rs:305
+#: src/ui/batch.rs:322
 msgid "0 keeps the size; never enlarged"
 msgstr "0 — размер не меняется; увеличения не бывает"
 
-#: src/ui/batch.rs:319
+#: src/ui/batch.rs:336
 msgid "{done} of {total}"
 msgstr "{done} из {total}"
 
-#: src/ui/batch.rs:328
+#: src/ui/batch.rs:346
+msgid "Choose a source and a destination folder to start."
+msgstr "Чтобы начать, выберите исходную папку и папку назначения."
+
+#: src/ui/batch.rs:352
 msgid "Convert"
 msgstr "Преобразовать"
 
-#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:362 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "Закрыть"
@@ -3411,10 +3419,6 @@ msgstr "Векторы: изображение в виде треугольни�
 #: src/ui/export_ui.rs:222
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "Векторы: изображение, преобразованное в фигуры плоского цвета с гладкими контурами (их показывает Эффекты › Мозаика и плитки › Векторизация)"
-
-#: src/ui/export_ui.rs:238
-msgid "100 = lossless"
-msgstr "100 = без потерь"
 
 #: src/ui/export_ui.rs:243
 msgid "Photo details"

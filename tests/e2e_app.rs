@@ -9145,6 +9145,24 @@ fn dust_and_scratches_is_found_and_applies() {
     assert_eq!((o.tabs[0].1, o.tabs[0].2), (60, 40));
 }
 
+/// docs/requirements/usability.md UX-344: Batch convert's Quality is Export's
+/// slider, and Convert says why it waits.
+#[test]
+fn batch_convert_quality_matches_export_and_convert_says_why_it_waits() {
+    let mut r = start(&[], "");
+    menu(&mut r, "File", &["Batch convert…"]);
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("Choose a source and a destination folder")
+            .is_some(),
+        "the hint while the folders are missing"
+    );
+    let q =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Quality");
+    // The slider reaches no lower than Export's 10.
+    assert_eq!(q.accesskit_node().min_numeric_value(), Some(10.0));
+}
+
 /// UX-178: File › Batch convert… converts a folder into another,
 /// typed in; the end says how many and names the one that failed.
 #[test]

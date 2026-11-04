@@ -2542,7 +2542,7 @@ msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين ال
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:365
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2626,7 +2626,7 @@ msgstr "تعمل النماذج على المعالج (تعذّر استخدام
 msgid "Models run on the processor."
 msgstr "تعمل النماذج على المعالج."
 
-#: src/ui/batch.rs:37
+#: src/ui/batch.rs:40
 msgid "Converted {n} picture"
 msgid_plural "Converted {n} pictures"
 msgstr[0] "تم تحويل {n} صورة"
@@ -2636,15 +2636,15 @@ msgstr[3] "تم تحويل صورتين"
 msgstr[4] "تم تحويل {n} صور"
 msgstr[5] "تم تحويل {n} صورة"
 
-#: src/ui/batch.rs:44
+#: src/ui/batch.rs:47
 msgid " (stopped)"
 msgstr " (تم الإيقاف)"
 
-#: src/ui/batch.rs:47
+#: src/ui/batch.rs:50
 msgid "; {n} could not be:"
 msgstr "؛ وتعذر تحويل {n}:"
 
-#: src/ui/batch.rs:63
+#: src/ui/batch.rs:70
 msgid "{n} picture opened with a note:"
 msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "لا صور فُتحت مع ملاحظة:"
@@ -2654,88 +2654,96 @@ msgstr[3] "{n} صور فُتحت مع ملاحظة:"
 msgstr[4] "{n} صورة فُتحت مع ملاحظة:"
 msgstr[5] "{n} صورة فُتحت مع ملاحظة:"
 
-#: src/ui/batch.rs:231
+#: src/ui/batch.rs:244
 msgid "Batch convert"
 msgstr "تحويل دفعي"
 
-#: src/ui/batch.rs:233
+#: src/ui/batch.rs:246
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "نسخ محولة من كل صورة في مجلد. تبقى الأصول كما هي."
 
-#: src/ui/batch.rs:242
+#: src/ui/batch.rs:255
 msgid "Source folder"
 msgstr "مجلد المصدر"
 
-#: src/ui/batch.rs:242
+#: src/ui/batch.rs:255
 msgid "Pictures to convert"
 msgstr "الصور المراد تحويلها"
 
-#: src/ui/batch.rs:243
+#: src/ui/batch.rs:256
 msgid "Destination folder"
 msgstr "مجلد الوجهة"
 
-#: src/ui/batch.rs:243
+#: src/ui/batch.rs:256
 msgid "Where the copies go"
 msgstr "أين تذهب النسخ"
 
-#: src/ui/batch.rs:248
+#: src/ui/batch.rs:261
 msgid "Choose…"
 msgstr "اختيار…"
 
-#: src/ui/batch.rs:257
+#: src/ui/batch.rs:270
 msgid "Macro"
 msgstr "ماكرو"
 
-#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
+#: src/ui/batch.rs:273 src/ui/batch.rs:275 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "بلا"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:280
 msgid "Batch macro"
 msgstr "ماكرو دفعي"
 
-#: src/ui/batch.rs:269
+#: src/ui/batch.rs:282
 msgid "Setting"
 msgstr "إعداد"
 
-#: src/ui/batch.rs:271
+#: src/ui/batch.rs:284
 msgid "Ready-made…"
 msgstr "جاهز…"
 
-#: src/ui/batch.rs:280
+#: src/ui/batch.rs:293
 msgid "Batch setting"
 msgstr "إعداد دفعي"
 
-#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:295 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "الصيغة"
 
-#: src/ui/batch.rs:290
+#: src/ui/batch.rs:303
 msgid "Batch format"
 msgstr "صيغة دفعية"
 
-#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:310 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "الجودة"
 
-#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:315 src/ui/export_ui.rs:238
+msgid "100 = lossless"
+msgstr "100 = بلا فقد"
+
+#: src/ui/batch.rs:319 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "أطول ضلع"
 
-#: src/ui/batch.rs:305
+#: src/ui/batch.rs:322
 msgid "0 keeps the size; never enlarged"
 msgstr "0 يبقي الحجم؛ ولا يكبر أبدا"
 
-#: src/ui/batch.rs:319
+#: src/ui/batch.rs:336
 msgid "{done} of {total}"
 msgstr "{done} من {total}"
 
-#: src/ui/batch.rs:328
+#: src/ui/batch.rs:346
+msgid "Choose a source and a destination folder to start."
+msgstr "اختر مجلد المصدر ومجلد الوجهة للبدء."
+
+#: src/ui/batch.rs:352
 msgid "Convert"
 msgstr "تحويل"
 
-#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:362 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "إغلاق"
@@ -3426,10 +3434,6 @@ msgstr "متجهات: الصورة كمثلثات تتبع حوافها (الت�
 #: src/ui/export_ui.rs:222
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "متجهات: الصورة مرسومة بالتتبع في أشكال بلون مسطح وخطوط محيطية ناعمة (التأثيرات › فسيفساء وبلاط › تحويل إلى متجهات تعرضها)"
-
-#: src/ui/export_ui.rs:238
-msgid "100 = lossless"
-msgstr "100 = بلا فقد"
 
 #: src/ui/export_ui.rs:243
 msgid "Photo details"

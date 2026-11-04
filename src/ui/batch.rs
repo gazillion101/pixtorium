@@ -308,8 +308,12 @@ impl super::App {
                 ) {
                     // UX-132: named by its label.
                     let l = ui.label(tr("Quality"));
-                    ui.add(egui::Slider::new(&mut d.export.quality, 1..=100))
+                    // UX-344: the same slider as File > Export's.
+                    ui.add(egui::Slider::new(&mut d.export.quality, 10..=100).suffix("%"))
                         .labelled_by(l.id);
+                    if d.export.format == formats::Format::WebP {
+                        ui.label(egui::RichText::new(tr("100 = lossless")).weak());
+                    }
                     ui.end_row();
                 }
                 ui.label(tr("Longest side"));
@@ -335,9 +339,9 @@ impl super::App {
             if let Some(r) = &d.result {
                 ui.label(r);
             }
+            let ready = !d.src.trim().is_empty() && !d.dst.trim().is_empty();
             ui.horizontal(|ui| {
                 if idle {
-                    let ready = !d.src.trim().is_empty() && !d.dst.trim().is_empty();
                     if ui.add_enabled(ready, egui::Button::new(tr("Convert"))).clicked() {
                         let p = Arc::new(Progress::default());
                         let (src, dst, e, q) =
@@ -350,6 +354,15 @@ impl super::App {
                     }
                     if ui.button(tr("Close")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                         open = false;
+                    }
+                    if !ready {
+                        // UX-344: why Convert waits, beside the buttons.
+                        ui.label(
+                            egui::RichText::new(tr(
+                                "Choose a source and a destination folder to start.",
+                            ))
+                            .weak(),
+                        );
                     }
                 } else if ui.button(tr("Stop")).clicked()
                     && let Some((p, _)) = &d.run

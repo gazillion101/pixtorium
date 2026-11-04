@@ -3453,3 +3453,10 @@ issues closed).
   (UX-18): "Can't open empty.png: the file is empty." One line per file; the
   pictures that opened with a note have their own heading line, no longer
   run on after a semicolon.
+
+- **UX-344 Batch convert's Quality is Export's, and Convert says why it waits
+  (QA, 2026-11-04, #574).** The Quality slider of Batch convert had another
+  range (1–100) and no "%" and no "100 = lossless" for WebP, unlike File ›
+  Export's. It is now the same slider. While a source or destination folder
+  is missing, Convert is disabled and the dialog says "Choose a source and a
+  destination folder to start."

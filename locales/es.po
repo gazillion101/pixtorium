@@ -2530,7 +2530,7 @@ msgstr "Pregunta a Pixtorium: «hazla más cálida», «quita los ojos rojos», 
 msgid "Ask"
 msgstr "Preguntar"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:365
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2614,108 +2614,116 @@ msgstr "Los modelos se ejecutan en el procesador (no se pudo usar ninguna tarjet
 msgid "Models run on the processor."
 msgstr "Los modelos se ejecutan en el procesador."
 
-#: src/ui/batch.rs:37
+#: src/ui/batch.rs:40
 msgid "Converted {n} picture"
 msgid_plural "Converted {n} pictures"
 msgstr[0] "{n} imagen convertida"
 msgstr[1] "{n} imágenes convertidas"
 
-#: src/ui/batch.rs:44
+#: src/ui/batch.rs:47
 msgid " (stopped)"
 msgstr " (detenido)"
 
-#: src/ui/batch.rs:47
+#: src/ui/batch.rs:50
 msgid "; {n} could not be:"
 msgstr "; no se pudieron convertir {n}:"
 
-#: src/ui/batch.rs:63
+#: src/ui/batch.rs:70
 msgid "{n} picture opened with a note:"
 msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "{n} imagen se abrió con una nota:"
 msgstr[1] "{n} imágenes se abrieron con una nota:"
 
-#: src/ui/batch.rs:231
+#: src/ui/batch.rs:244
 msgid "Batch convert"
 msgstr "Conversión por lotes"
 
-#: src/ui/batch.rs:233
+#: src/ui/batch.rs:246
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Copias convertidas de todas las imágenes de una carpeta. Los originales no se tocan."
 
-#: src/ui/batch.rs:242
+#: src/ui/batch.rs:255
 msgid "Source folder"
 msgstr "Carpeta de origen"
 
-#: src/ui/batch.rs:242
+#: src/ui/batch.rs:255
 msgid "Pictures to convert"
 msgstr "Imágenes que convertir"
 
-#: src/ui/batch.rs:243
+#: src/ui/batch.rs:256
 msgid "Destination folder"
 msgstr "Carpeta de destino"
 
-#: src/ui/batch.rs:243
+#: src/ui/batch.rs:256
 msgid "Where the copies go"
 msgstr "Dónde se guardan las copias"
 
-#: src/ui/batch.rs:248
+#: src/ui/batch.rs:261
 msgid "Choose…"
 msgstr "Elegir…"
 
-#: src/ui/batch.rs:257
+#: src/ui/batch.rs:270
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
+#: src/ui/batch.rs:273 src/ui/batch.rs:275 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "Ninguno"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:280
 msgid "Batch macro"
 msgstr "Macro del lote"
 
-#: src/ui/batch.rs:269
+#: src/ui/batch.rs:282
 msgid "Setting"
 msgstr "Ajuste"
 
-#: src/ui/batch.rs:271
+#: src/ui/batch.rs:284
 msgid "Ready-made…"
 msgstr "Predefinido…"
 
-#: src/ui/batch.rs:280
+#: src/ui/batch.rs:293
 msgid "Batch setting"
 msgstr "Ajuste del lote"
 
-#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:295 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/batch.rs:290
+#: src/ui/batch.rs:303
 msgid "Batch format"
 msgstr "Formato del lote"
 
-#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:310 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "Calidad"
 
-#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:315 src/ui/export_ui.rs:238
+msgid "100 = lossless"
+msgstr "100 = sin pérdida"
+
+#: src/ui/batch.rs:319 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "Lado más largo"
 
-#: src/ui/batch.rs:305
+#: src/ui/batch.rs:322
 msgid "0 keeps the size; never enlarged"
 msgstr "0 conserva el tamaño; nunca se amplía"
 
-#: src/ui/batch.rs:319
+#: src/ui/batch.rs:336
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
-#: src/ui/batch.rs:328
+#: src/ui/batch.rs:346
+msgid "Choose a source and a destination folder to start."
+msgstr "Elige una carpeta de origen y una de destino para empezar."
+
+#: src/ui/batch.rs:352
 msgid "Convert"
 msgstr "Convertir"
 
-#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:362 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "Cerrar"
@@ -3406,10 +3414,6 @@ msgstr "Vectores: la imagen como triángulos que siguen sus bordes (Efectos › 
 #: src/ui/export_ui.rs:222
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "Vectores: la imagen trazada en formas de color plano con contornos suaves (Efectos › Mosaico y teselas › Vectorizar las muestra)"
-
-#: src/ui/export_ui.rs:238
-msgid "100 = lossless"
-msgstr "100 = sin pérdida"
 
 #: src/ui/export_ui.rs:243
 msgid "Photo details"
