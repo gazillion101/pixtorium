@@ -159,7 +159,7 @@ fn people_text(name: &str) -> Option<&'static str> {
             "Replaces each pixel's lightness by a color from a gradient, darkest to lightest; Reverse runs it backwards.",
         ),
         "color_lookup" => n_(
-            "Applies a 3D color lookup table, such as a film emulation or a grade from a .cube file. With no table, nothing changes.",
+            "Applies a 3D color lookup table: choose one that comes with Pixtorium (Preset), or load a film emulation or a grade from a .cube file. With neither, nothing changes.",
         ),
         "perspective" => n_(
             "Straightens a quadrilateral into a rectangle, for example a document, painting or screen photographed at an angle, given its four corners clockwise from the top left. The result is that region, flat.",

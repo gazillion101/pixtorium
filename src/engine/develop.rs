@@ -2,7 +2,7 @@
 
 use super::catalog::{Args, Kind, Operation, Param, Reach};
 use crate::core::{Image, Rect};
-use crate::ops::develop::{auto, channels, chroma, face, film, grade, retouch, tone};
+use crate::ops::develop::{auto, channels, chroma, face, film, grade, luts, retouch, tone};
 
 const fn op(
     name: &'static str,
@@ -47,6 +47,27 @@ const fn choice(
         kind: Kind::Choice { options, default },
         help,
     }
+}
+
+/// The tables Color lookup comes with (UX-331), and "none".
+const LOOKUP_PRESETS: &[&str] = &[
+    "none",
+    "teal_and_orange",
+    "warm_film",
+    "cool_film",
+    "faded",
+    "bleach_bypass",
+    "cross_process",
+    "moody_blue",
+    "golden_hour",
+    "black_and_white",
+    "high_contrast_black_and_white",
+    "sepia",
+    "vivid",
+];
+
+fn luts_by_name(name: &str) -> Option<Vec<[f32; 3]>> {
+    crate::ops::develop::luts::table(name)
 }
 
 const fn color(name: &'static str, default: [u8; 3], help: &'static str) -> Param {
@@ -756,9 +777,15 @@ pub const OPERATIONS: &[Operation] = &[
         name: "color_lookup",
         title: "Color lookup",
         group: "adjust",
-        description: "Applies a 3D color lookup table (a film emulation or grade from a .cube file): size N and table, N³ colors [[red, green, blue], …] 0..1 with red changing fastest. No table: unchanged.",
+        description: "Applies a 3D color lookup table: one that comes with Pixtorium (preset: teal_and_orange, warm_film, cool_film, faded, bleach_bypass, cross_process, moody_blue, golden_hour, black_and_white, high_contrast_black_and_white, sepia, vivid), or a film emulation or grade from a .cube file: size N and table, N³ colors [[red, green, blue], …] 0..1 with red changing fastest. A preset other than none wins over the table. No preset and no table: unchanged.",
         reach: Reach::Pixels,
         params: &[
+            choice(
+                "preset",
+                LOOKUP_PRESETS,
+                "none",
+                "A table that comes with Pixtorium; none uses the loaded .cube table",
+            ),
             int("size", 2, 64, 2, "Table size N"),
             Param {
                 name: "table",
@@ -1351,6 +1378,10 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
             }
             "threshold" => channels::threshold(src, roi, p.int("level")?.clamp(1, 255) as u8),
             "color_lookup" => {
+                // UX-331: a table that comes with Pixtorium, if one is chosen.
+                if let Some(t) = luts_by_name(p.choice("preset")?) {
+                    return Ok(channels::color_lookup(src, roi, luts::SIZE, &t));
+                }
                 let table: Vec<[f32; 3]> = p
                     .points("table")?
                     .iter()

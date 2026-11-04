@@ -14,6 +14,7 @@ pub mod geometry;
 pub mod grade;
 pub mod guided;
 pub mod lens;
+pub mod luts;
 pub mod matching;
 pub mod retouch;
 pub mod sky;

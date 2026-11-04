@@ -7305,6 +7305,50 @@ fn list_parameters_have_real_controls() {
     assert_eq!(stops(&r), Some(2));
 }
 
+/// UX-331: Color lookup has a Preset with tables that come with Pixtorium;
+/// choosing one changes the picture, and the panel no longer says no table
+/// is loaded.
+#[test]
+fn color_lookup_has_built_in_tables() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    let before = r.h.state().pixel(10, 10).unwrap();
+    r.palette("Color lookup");
+    r.settle();
+    assert!(r.h.query_by_label_contains("No table loaded").is_some());
+    let combo =
+        r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset");
+    assert_eq!(combo.accesskit_node().value().as_deref(), Some("None"));
+    // The pop-up lists the tables, by name.
+    combo.click();
+    r.h.run_steps(3);
+    for name in ["Teal and orange", "Sepia", "Black and white", "Vivid"] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset")
+        .click();
+    r.h.run_steps(3);
+    // A table chosen: the panel no longer says none is loaded, and Apply
+    // makes the picture gray.
+    r.h.state_mut()
+        .set_dialog_param_for_test("preset", serde_json::json!("black_and_white"));
+    r.h.run_steps(3);
+    r.settle();
+    let combo =
+        r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset");
+    assert_eq!(
+        combo.accesskit_node().value().as_deref(),
+        Some("Black and white")
+    );
+    assert!(r.h.query_by_label_contains("No table loaded").is_none());
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let after = r.h.state().pixel(10, 10).unwrap();
+    assert!(
+        after[0] == after[1] && after[1] == after[2],
+        "{before:?} became {after:?}: gray"
+    );
+}
+
 #[test]
 fn color_lookup_loads_a_cube_file() {
     // docs/requirements/usability.md UX-53: Load .cube… instead of a list.

@@ -1973,6 +1973,11 @@ impl App {
                         .get("table")
                         .and_then(Value::as_array)
                         .is_some_and(|t| !t.is_empty());
+                    // UX-331: a table that comes with Pixtorium is chosen.
+                    let preset = params
+                        .get("preset")
+                        .and_then(Value::as_str)
+                        .is_some_and(|p| p != "none");
                     ui.horizontal(|ui| {
                         if ui.button(tr("Load .cube…")).clicked() {
                             self.files.request(
@@ -1981,6 +1986,7 @@ impl App {
                             );
                         }
                         let said = match n {
+                            _ if preset => String::new(),
                             Some(n) if loaded => tr_args(
                                 "{name} ({n}³ colors)",
                                 &[("name", &self.cube_name), ("n", &n)],

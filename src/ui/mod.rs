@@ -2343,6 +2343,8 @@ impl App {
             Some((n, table)) => {
                 params.insert("size".into(), serde_json::json!(n));
                 params.insert("table".into(), serde_json::json!(table));
+                // The loaded table, not one that comes with Pixtorium (UX-331).
+                params.insert("preset".into(), serde_json::json!("none"));
                 self.cube_name = name.to_string();
             }
             None => {
@@ -9215,6 +9217,15 @@ impl App {
     #[doc(hidden)]
     pub fn load_cube_for_test(&mut self, name: &str, text: &str) {
         self.load_cube(name, text.as_bytes());
+    }
+
+    /// One setting of the open operation's panel, for tests (a choice in a
+    /// pop-up cannot be clicked through the accessibility tree).
+    #[doc(hidden)]
+    pub fn set_dialog_param_for_test(&mut self, name: &str, value: serde_json::Value) {
+        if let Some(Dialog::Catalog(_, params)) = &mut self.dialog {
+            params.insert(name.into(), value);
+        }
     }
 
     /// Help › Welcome and setup, for tests.

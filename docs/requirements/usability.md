@@ -3311,3 +3311,24 @@ issues closed).
   and a click lay spots, the panel counts them, the preview shows the
   blemish healed before Apply, Undo last removes the click, and Apply makes
   one "Heal spots" history step.
+
+- **UX-331 Color lookup comes with tables (owner, 2026-11-03: "should have
+  some built in tables").** Adjust › Color lookup has a **Preset** choice
+  beside Load .cube…: None (the loaded .cube table, or nothing) and twelve
+  tables that come with Pixtorium: Teal and orange, Warm film, Cool film,
+  Faded, Bleach bypass, Cross process, Moody blue, Golden hour, Black and
+  white, High contrast black and white, Sepia and Vivid. They are made in
+  the program (`src/ops/develop/luts.rs`) from simple color rules on the
+  sRGB-coded values (a curve, a lift of the blacks, a tint of the shadows
+  and highlights, saturation), as 33³ tables, so none of them is anyone's
+  film data or grade (the licenses stay clean); each does what its name says
+  (a test: the black and whites are gray, sepia is warm, teal and orange
+  tints the shadows teal and the highlights orange, Faded lifts the blacks,
+  Vivid is more colorful), none reverses the order of lightness, and none is
+  the identity. A preset other than None wins over a loaded table; loading a
+  .cube sets the Preset back to None; the status line under Load .cube… says
+  nothing about "no table loaded" while a preset is chosen. The preview, the
+  selection, the brush, the opacity and blend of an adjustment layer work as
+  for any Color lookup. The agent interface has the same choice (`preset`),
+  so an agent can ask for a look without sending a table. The names are
+  translated in all eight languages.
