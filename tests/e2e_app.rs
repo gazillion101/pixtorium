@@ -6015,6 +6015,33 @@ fn help_shows_the_release_notes() {
     assert!(r.h.query_by_label_contains("0.1.0 — ").is_some());
 }
 
+/// docs/requirements/usability.md UX-346: the Release notes window is
+/// centered, clear of the menu bar, and closed by Esc.
+#[test]
+fn the_release_notes_window_is_centered_and_closes_with_esc() {
+    let mut r = start(&[], "");
+    r.h.set_size(egui::vec2(1100.0, 760.0));
+    r.h.run_steps(2);
+    menu(&mut r, "Help", &["Release notes…"]);
+    r.h.run_steps(3);
+    let close = r.h.get_by_label("Close").rect();
+    assert!(
+        close.min.y > 40.0,
+        "the window's header lies below the menu bar: {close:?}"
+    );
+    let mid = 1100.0 / 2.0;
+    assert!(
+        (close.center().x - mid).abs() < 300.0 && close.max.x > mid,
+        "the window is about the middle, not at the left edge: {close:?}"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("What's new in Pixtorium").is_none(),
+        "Esc closes it"
+    );
+}
+
 #[test]
 fn menus_open_with_nothing_open() {
     let mut r = start(&[], "");

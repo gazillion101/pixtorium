@@ -7860,16 +7860,31 @@ impl App {
         // D-13.
         if self.release_notes {
             let mut open = true;
+            // UX-346: centered like the other Help windows, inside the
+            // screen, and closed by Esc.
+            let screen = ctx.content_rect();
             egui::Window::new(tr("Release notes"))
                 .title_bar(false)
                 .collapsible(false)
-                .default_size(vec2(520.0, 480.0))
+                .resizable(false)
+                .default_size(vec2(
+                    520.0_f32.min(screen.width() - 16.0),
+                    480.0_f32.min(screen.height() - 16.0),
+                ))
+                .max_size(vec2(
+                    (screen.width() - 16.0).max(120.0),
+                    (screen.height() - 16.0).max(120.0),
+                ))
+                .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
                 .show(ctx, |ui| {
                     if widgets::window_header(ui, tr("Release notes")) {
                         open = false;
                     }
                     egui::ScrollArea::vertical().show(ui, release_notes_ui);
                 });
+            if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+                open = false;
+            }
             self.release_notes = open;
         }
 

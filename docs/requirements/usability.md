@@ -3467,3 +3467,8 @@ issues closed).
   past the window's edge, its descriptions cut ("Op", "Sav") behind a
   sideways scroll. The window now starts wide enough (660 points, or the
   screen less a margin) for the two columns.
+
+- **UX-346 The Release notes window is a Help window like the others (QA,
+  2026-11-04, #575).** It opened at the top-left corner over the menu bar and
+  did not close with Esc. It is now centered, kept inside the screen, and
+  closed by Esc or its close button.
