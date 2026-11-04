@@ -3430,3 +3430,13 @@ issues closed).
   there (any more)", "you don't have permission to read it") instead of "it
   isn't a picture … or is damaged", which stays for files that were read and
   are not pictures.
+
+- **UX-340 "Transparency kept" only where there is some (QA, 2026-11-04,
+  #570).** The Export dialog's Result line said ", transparency kept" for
+  every picture exported to a format that can hold it, an opaque photo
+  included. It now says it only for a picture that can have transparent
+  areas: one with more than a single plain, opaque layer.
+
+- **UX-341 The Export Format row wraps cleanly (QA, 2026-11-04, #569).** When
+  the format buttons wrap to a second line, the next row (Quality) begins
+  below it; the second line was drawn on top of the Quality row.

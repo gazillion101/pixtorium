@@ -2162,6 +2162,49 @@ fn a_narrow_window_fits_the_blend_row() {
     );
 }
 
+/// docs/requirements/usability.md UX-340: the Export dialog says
+/// "transparency kept" only for a picture that can have transparent areas.
+#[test]
+fn export_says_transparency_kept_only_where_there_is_some() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    r.h.get_by_label("PNG").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("transparency kept").is_none(),
+        "an opaque single layer has none"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(3);
+    menu(&mut r, "Layer", &["New layer"]);
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    r.h.get_by_label("PNG").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("transparency kept").is_some(),
+        "a second layer can be clear"
+    );
+}
+
+/// docs/requirements/usability.md UX-341: a Format row that wraps leaves the
+/// next row below it, not under its second line.
+#[test]
+fn export_format_row_wraps_above_the_quality_row() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    let last = r.h.get_by_label_contains("SVG, as triangles").rect();
+    let quality =
+        r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Quality")
+            .rect();
+    assert!(
+        last.max.y <= quality.min.y,
+        "the last format {last:?} runs into the Quality slider {quality:?}"
+    );
+}
+
 /// UX-310: File › Export fits a phone-width window: every control of the
 /// dialog lies inside it.
 #[test]

@@ -115,6 +115,12 @@ impl App {
             .docs
             .get(self.active)
             .is_some_and(|d| d.stack.has_light());
+        // UX-340: "transparency kept" only where the picture can have some: a
+        // single plain opaque layer has none.
+        let can_be_clear = self
+            .docs
+            .get(self.active)
+            .is_some_and(|d| !d.stack.is_simple());
         let mut result = None;
         // UX-300: the visible pixel layers: the frames an animation has.
         let frames = self
@@ -165,13 +171,17 @@ impl App {
                     widgets::named_combo(combo.response, tr("Export preset"));
                     ui.end_row();
                     ui.label(tr("Format"));
-                    ui.horizontal_wrapped(|ui| {
-                        for &f in FORMATS {
-                            if f == Format::AvifHdr && !has_light && e.format != f {
-                                continue;
+                    // UX-341: inside a vertical, so the cell is as tall as all
+                    // the lines the buttons wrap to.
+                    ui.vertical(|ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            for &f in FORMATS {
+                                if f == Format::AvifHdr && !has_light && e.format != f {
+                                    continue;
+                                }
+                                ui.selectable_value(&mut e.format, f, f.ui_description());
                             }
-                            ui.selectable_value(&mut e.format, f, f.ui_description());
-                        }
+                        });
                     });
                     ui.end_row();
                     // UX-300: the layers as the frames of a GIF or WebP.
@@ -250,7 +260,7 @@ impl App {
                     ui.end_row();
                     let (ow, oh) = formats::export_size(w, h, e.long_side);
                     ui.label(tr("Result"));
-                    let kept = if formats::keeps_transparency(e.format) {
+                    let kept = if can_be_clear && formats::keeps_transparency(e.format) {
                         tr(", transparency kept")
                     } else {
                         ""
