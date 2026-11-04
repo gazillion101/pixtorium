@@ -3512,3 +3512,16 @@ issues closed).
   only the area painted, a flat picture staying flat, strokes keeping to an
   edge and following stripes, small brushes keeping a thin line that a broad
   one loses; the panel in the window.
+
+- **UX-351 A pen's pressure under X11 (owner, 2026-11-04: a Huion tablet on
+  Linux gave no pressure).** winit passes no tablet pressure on, so on
+  Linux under X11 a thread of the editor's own reads the XInput2 raw
+  events of every device that has an "Abs Pressure" axis and reports the
+  pen's pressure (0..1 over the axis's range; none while the pen is above
+  the tablet or lifted) to the hardware pressure of UX-274; mice have no such
+  axis and are not affected. `PIXTORIUM_PEN_DEBUG=1` prints what the pen
+  reports. Not covered: Wayland (without XWayland's tablets), devices
+  plugged in after the start. The tablet's mapping to the screen is the
+  system's: with several monitors it spans them all unless mapped to one
+  (`xinput map-to-output`). Tests: the pressure read from its place among
+  the valuators present (several words of mask, clamped, a flat range).

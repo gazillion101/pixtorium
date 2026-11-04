@@ -37,6 +37,7 @@ mod looks_ui;
 mod macros_ui;
 mod marquee;
 mod onboarding;
+mod pen_x11;
 mod platform;
 pub mod pressure;
 mod provider_ui;
@@ -1465,6 +1466,7 @@ impl App {
     /// if switched on in the Agents menu.
     pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>, agents: bool) -> Self {
         trackpad::install();
+        pen_x11::install();
         web_pen::install();
         // W-24: the workers start loading now, not at the first
         // operation.

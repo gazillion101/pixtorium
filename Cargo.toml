@@ -35,6 +35,11 @@ ureq = "3.4.2"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# UX-351: a pen's pressure under X11 (XInput2 raw events); already part of
+# the windowing stack.
+[target.'cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))'.dependencies]
+x11rb = { version = "0.13", default-features = false, features = ["xinput"] }
+
 # UX-274: the click force of a Force Touch trackpad (the versions winit uses).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.5.3"
