@@ -3460,3 +3460,10 @@ issues closed).
   Export's. It is now the same slider. While a source or destination folder
   is missing, Convert is disabled and the dialog says "Choose a source and a
   destination folder to start."
+
+- **UX-345 The shortcuts window holds both columns (QA, 2026-11-04).** In a
+  window of the default size (wider than 1000 points) Help › Keyboard
+  shortcuts was drawn as narrow as a stacked list: the Commands column ran
+  past the window's edge, its descriptions cut ("Op", "Sav") behind a
+  sideways scroll. The window now starts wide enough (660 points, or the
+  screen less a margin) for the two columns.

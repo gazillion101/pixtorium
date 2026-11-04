@@ -8355,7 +8355,13 @@ impl App {
                 }
             });
         };
-        egui::Window::new(tr("Keyboard shortcuts"))
+        let mut window = egui::Window::new(tr("Keyboard shortcuts"));
+        if !narrow {
+            // UX-345: wide enough for both columns, which share the width
+            // the window starts with.
+            window = window.default_width(660.0_f32.min(screen.width() - 40.0));
+        }
+        window
             .title_bar(false)
             .collapsible(false)
             .resizable(false)

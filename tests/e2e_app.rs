@@ -5870,6 +5870,25 @@ fn help_lists_the_keyboard_shortcuts() {
     assert!(r.h.query_by_label("Search commands").is_none());
 }
 
+/// docs/requirements/usability.md UX-345: in a window of the default size
+/// the shortcuts list shows both columns whole, inside its window.
+#[test]
+fn the_shortcuts_window_holds_both_columns_whole() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.set_size(egui::vec2(1100.0, 760.0));
+    r.h.run_steps(3);
+    r.h.get_by_label("Help").click();
+    r.h.run_steps(2);
+    r.h.get_by_label_contains("Keyboard shortcuts").click();
+    r.h.run_steps(4);
+    let close = r.h.get_by_label("Close").rect();
+    let last = r.h.get_by_label("Search commands").rect();
+    assert!(
+        last.max.x <= close.max.x + 1.0,
+        "the last column {last:?} runs past the window's edge {close:?}"
+    );
+}
+
 #[test]
 fn agents_menu_says_what_it_is_for() {
     // docs/requirements/usability.md UX-98.
