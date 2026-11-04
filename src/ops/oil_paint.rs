@@ -585,12 +585,33 @@ pub(crate) fn lit(
     roi: Rect,
     out: &mut Image,
 ) {
+    lit_with(paint, lic, None, 0.6, w, h, bristles, relief, roi, out);
+}
+
+/// [`lit`] with a surface of its own too: `thickness` (paint laid on, in
+/// the same units as the lightness) is added to the height, and the
+/// picture's lightness counts `lum` times.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn lit_with(
+    paint: &[[f32; 3]],
+    lic: &[f32],
+    thickness: Option<&[f32]>,
+    lum: f32,
+    w: usize,
+    h: usize,
+    bristles: u32,
+    relief: u32,
+    roi: Rect,
+    out: &mut Image,
+) {
     let bristles = bristles.min(100) as f32 / 100.0;
     let relief = relief.min(100) as f32 / 100.0;
     let height: Vec<f32> = (0..w * h)
         .map(|i| {
             let [r_, g_, b_] = paint[i];
-            0.6 * (0.3 * r_ + 0.59 * g_ + 0.11 * b_) + bristles * 0.7 * lic[i]
+            lum * (0.3 * r_ + 0.59 * g_ + 0.11 * b_)
+                + bristles * 0.7 * lic[i]
+                + thickness.map_or(0.0, |t| t[i])
         })
         .collect();
     let height = blurred(&height, w, h, 0.7);

@@ -19,7 +19,9 @@
 //!   surface of Oil paint.
 
 use crate::core::{Image, Rect};
-use crate::ops::oil_paint::{directions, lit, prepared, streaks, tensor, wide_blurred};
+use crate::ops::oil_paint::{
+    blurred, directions, lit_with, prepared, streaks, tensor, wide_blurred,
+};
 
 /// Stroke painting's settings.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,7 +57,7 @@ impl Default for Params {
             curvature: 50,
             jitter: 15,
             bristles: 40,
-            relief: 40,
+            relief: 60,
             seed: 1,
         }
     }
@@ -175,24 +177,71 @@ fn trace(
     pts
 }
 
+/// How thick the paint is, in the units of the picture's lightness, per
+/// root of a pixel of brush radius (broad strokes are thicker, but not in
+/// proportion: their walls would be steeper).
+const THICKNESS: f32 = 0.085;
+
+/// The thickness of paint across a stroke of radius `r`, `u` of the way
+/// from its middle to its edge (0..=1), `s` along it of a stroke `len` long:
+/// a ridge along both edges, the most paint where the stroke starts (the
+/// loaded brush touching down), some more where it ends, and a little
+/// thinner as the brush runs dry.
+fn thickness(u: f32, s: f32, len: f32, r: f32) -> f32 {
+    let across = 0.5 + 0.5 * (-((0.85 - u) / 0.2).powi(2)).exp();
+    let scale = 1.3 * r;
+    let start = (-(s / scale).powi(2)).exp();
+    let end = (-((len - s) / scale).powi(2)).exp();
+    let dry = 1.0 - 0.3 * (s / len.max(1.0)).min(1.0);
+    across * (dry + 1.3 * start + 0.6 * end) * r.sqrt() * THICKNESS
+}
+
 /// Paints the capsule along `pts` of radius `r` in `color` (edges
-/// antialiased).
-fn lay(canvas: &mut [[f32; 3]], w: usize, h: usize, pts: &[(f32, f32)], r: f32, color: [f32; 3]) {
-    let one = [pts[0], pts[0]];
+/// antialiased), and lays its thickness (`amp` times the usual) into
+/// `height`, over what was there.
+#[allow(clippy::too_many_arguments)]
+fn lay(
+    canvas: &mut [[f32; 3]],
+    height: &mut [f32],
+    w: usize,
+    h: usize,
+    pts: &[(f32, f32)],
+    r: f32,
+    color: [f32; 3],
+    amp: f32,
+) {
+    let (mut lo, mut hi) = ((f32::MAX, f32::MAX), (0.0f32, 0.0f32));
+    for p in pts {
+        lo = (lo.0.min(p.0), lo.1.min(p.1));
+        hi = (hi.0.max(p.0), hi.1.max(p.1));
+    }
+    let x0 = (lo.0 - r - 1.0).floor().max(0.0) as usize;
+    let y0 = (lo.1 - r - 1.0).floor().max(0.0) as usize;
+    let x1 = ((hi.0 + r + 1.0).ceil() as usize).min(w);
+    let y1 = ((hi.1 + r + 1.0).ceil() as usize).min(h);
+    if x1 <= x0 || y1 <= y0 {
+        return;
+    }
+    let bw = x1 - x0;
+    // For each pixel: its distance to the stroke's path, and how far along
+    // the path that nearest point is.
+    let mut best = vec![(f32::MAX, 0.0f32); bw * (y1 - y0)];
     let segments: Vec<[(f32, f32); 2]> = if pts.len() == 1 {
-        vec![one]
+        vec![[pts[0], pts[0]]]
     } else {
         pts.windows(2).map(|s| [s[0], s[1]]).collect()
     };
+    let mut along = 0.0f32;
     for [a, b] in segments {
-        let x0 = (a.0.min(b.0) - r - 1.0).floor().max(0.0) as usize;
-        let y0 = (a.1.min(b.1) - r - 1.0).floor().max(0.0) as usize;
-        let x1 = ((a.0.max(b.0) + r + 1.0).ceil() as usize).min(w);
-        let y1 = ((a.1.max(b.1) + r + 1.0).ceil() as usize).min(h);
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let len2 = dx * dx + dy * dy;
-        for py in y0..y1 {
-            for px in x0..x1 {
+        let len = len2.sqrt();
+        let sx0 = (a.0.min(b.0) - r - 1.0).floor().max(x0 as f32) as usize;
+        let sy0 = (a.1.min(b.1) - r - 1.0).floor().max(y0 as f32) as usize;
+        let sx1 = ((a.0.max(b.0) + r + 1.0).ceil() as usize).min(x1);
+        let sy1 = ((a.1.max(b.1) + r + 1.0).ceil() as usize).min(y1);
+        for py in sy0..sy1 {
+            for px in sx0..sx1 {
                 let (qx, qy) = (px as f32 + 0.5 - a.0, py as f32 + 0.5 - a.1);
                 let t = if len2 > 1e-9 {
                     ((qx * dx + qy * dy) / len2).clamp(0.0, 1.0)
@@ -200,13 +249,28 @@ fn lay(canvas: &mut [[f32; 3]], w: usize, h: usize, pts: &[(f32, f32)], r: f32, 
                     0.0
                 };
                 let d = ((qx - t * dx).powi(2) + (qy - t * dy).powi(2)).sqrt();
-                let cover = (r + 0.5 - d).clamp(0.0, 1.0);
-                if cover > 0.0 {
-                    let c = &mut canvas[py * w + px];
-                    for k in 0..3 {
-                        c[k] += (color[k] - c[k]) * cover;
-                    }
+                let cell = &mut best[(py - y0) * bw + (px - x0)];
+                if d < cell.0 {
+                    *cell = (d, along + t * len);
                 }
+            }
+        }
+        along += len;
+    }
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let (d, s) = best[(py - y0) * bw + (px - x0)];
+            let cover = (r + 0.5 - d).clamp(0.0, 1.0);
+            if cover > 0.0 {
+                let i = py * w + px;
+                for k in 0..3 {
+                    canvas[i][k] += (color[k] - canvas[i][k]) * cover;
+                }
+                let t = thickness((d / r).min(1.0), s, along, r) * amp;
+                // The paint's edge is a slope as wide as a fifth of the
+                // brush, where the color's is sharp.
+                let slope = ((r + 0.5 - d) / (0.2 * r + 1.0)).clamp(0.0, 1.0);
+                height[i] += (t - height[i]) * slope;
             }
         }
     }
@@ -230,6 +294,8 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
         [s[0] / n, s[1] / n, s[2] / n]
     };
     let mut canvas = vec![mean; w * h];
+    // The thickness of the paint at each pixel.
+    let mut height = vec![0.0f32; w * h];
     let mut rng = Rng(p.seed.wrapping_mul(2_654_435_761).max(1));
     let rs = radii(w, h, p.largest, p.smallest);
     for (layer, &r) in rs.iter().enumerate() {
@@ -282,10 +348,12 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
             back.extend(ahead);
             // A stroke much shorter than it is wide is a fleck or a blob,
             // not a brush stroke: only the broadest layer keeps those.
-            if layer > 0 && (back.len() as f32 - 1.0) * step < 4.0 * r {
+            let need = (4.0 * r).min(0.75 * p.length.max(1) as f32 * r);
+            if layer > 0 && (back.len() as f32 - 1.0) * step < need {
                 continue;
             }
-            lay(&mut canvas, w, h, &back, r, color);
+            let amp = 0.75 + 0.5 * rng.unit();
+            lay(&mut canvas, &mut height, w, h, &back, r, color, amp);
         }
     }
     // The bristles follow the broad direction field.
@@ -300,7 +368,20 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
         rm as usize + 2,
         p.seed,
     );
-    lit(&canvas, &lic, w, h, p.bristles, p.relief, roi, &mut out);
+    // Paint is not a cliff: its edges are rounded a little.
+    let height = blurred(&height, w, h, 1.0);
+    lit_with(
+        &canvas,
+        &lic,
+        Some(&height),
+        0.15,
+        w,
+        h,
+        p.bristles,
+        p.relief,
+        roi,
+        &mut out,
+    );
     out
 }
 
@@ -472,5 +553,46 @@ mod tests {
             }
         }
         assert!(off * 100 <= total * 3, "{off} of {total} off their stripe");
+    }
+    /// A stroke's paint is thickest where it starts, thicker where it
+    /// ends, ridged at its edges, and thinner between.
+    #[test]
+    fn a_stroke_is_thick_at_its_edges_and_start() {
+        let (r, len) = (6.0, 80.0);
+        let middle = thickness(0.0, len / 2.0, len, r);
+        let edge = thickness(0.85, len / 2.0, len, r);
+        let start = thickness(0.0, 0.0, len, r);
+        let end = thickness(0.0, len, len, r);
+        assert!(edge > middle * 1.4, "edge ridge {edge} vs middle {middle}");
+        assert!(start > edge, "the start is the thickest: {start} vs {edge}");
+        assert!(end > middle * 1.2, "the end bulges: {end} vs {middle}");
+        assert!(start > end, "more at the start than at the end");
+    }
+
+    /// The strokes' own relief shows on a flat picture, and goes with the
+    /// Relief setting.
+    #[test]
+    fn relief_shows_the_strokes() {
+        let img = Image::new(64, 48, [150, 150, 150]);
+        let spread = |relief: u32| {
+            let out = stroke_paint(
+                &img,
+                img.rect(),
+                &Params {
+                    bristles: 0,
+                    jitter: 0,
+                    relief,
+                    ..Params::default()
+                },
+            );
+            let v: Vec<u8> = out.px.iter().map(|p| p[0]).collect();
+            *v.iter().max().unwrap() as i32 - *v.iter().min().unwrap() as i32
+        };
+        assert!(spread(0) <= 2, "no relief: flat, {}", spread(0));
+        assert!(
+            spread(100) > 20,
+            "relief: the strokes' ridges show, {}",
+            spread(100)
+        );
     }
 }

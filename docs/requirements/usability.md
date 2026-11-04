@@ -3496,6 +3496,14 @@ issues closed).
   strokes show as flecks and round blobs, not strokes (QA of the first
   version on the campfire photo, 2026-11-04); the detail threshold is lower
   (0.02 to 0.32) so smooth gradients are refined too.
+  **Paint thickness (owner, 2026-11-04: "only the bristles have relief; in
+  oil painting the edges of the stroke and especially the beginning and
+  perhaps end are thick").** Each stroke lays its own thickness over what was
+  under it: a ridge along both its edges, the most paint where it starts, a
+  smaller bulge where it ends, a little thinner as the brush runs dry; broad
+  strokes thicker, in proportion to the root of the radius, with an edge
+  sloping over a fifth of the brush. Relief lights this surface (and the
+  bristle streaks) from the upper left; its default is 60.
   Settings: Largest (0: from the picture's size) and Smallest brush radius,
   Detail, Length (in brush radii), Curvature, Jitter of each stroke's color,
   Bristles, Relief, Seed. It is a whole-picture effect with a live preview,

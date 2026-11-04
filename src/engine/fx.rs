@@ -1292,7 +1292,7 @@ pub const OPERATIONS: &[Operation] = &[
                 40,
                 "How strong the bristle streaks are, %",
             ),
-            int("relief", 0, 100, 40, "How raised the paint looks, %"),
+            int("relief", 0, 100, 60, "How raised the paint looks, %"),
             SEED,
         ],
     ),
