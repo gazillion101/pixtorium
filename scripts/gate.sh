@@ -22,6 +22,12 @@
 #                            browser checks; run the full gate once, before the
 #                            branch is merged to main
 #   scripts/gate.sh --all    every check whatever changed (releases)
+#
+# The Rust tests are chosen by what changed too (the library's own tests
+# always run): the source tree's areas map to the test binaries that can
+# break (see `plan_tests` below), the chosen binaries run side by side, and
+# anything the map does not know runs them all. `GATE_PLAN=1` prints the
+# plan and stops (`GATE_CHANGED="path path"` pretends those files changed).
 #   scripts/gate.sh --spec   also the Agda spec check (needs nix)
 #   scripts/gate.sh --web    also build the web app and smoke-test it in headless
 #                            Chrome (scripts/web_smoke.mjs; a few minutes more),
@@ -46,6 +52,7 @@ done
 # What changed since main.
 base=$(git merge-base HEAD main 2>/dev/null || echo HEAD)
 changed=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
+[ -n "$GATE_CHANGED" ] && changed=$(echo $GATE_CHANGED | tr " " "\n" | sort -u)
 any() { echo "$changed" | grep -Eq "$1"; }
 if [ $flag_all = 1 ] || [ -z "$changed" ]; then
   # Nothing to compare (or asked for everything): run everything.
@@ -104,10 +111,63 @@ if [ $flag_spec = 1 ]; then
   env -u LD_LIBRARY_PATH nix develop --command make spec-check >"$log/spec" 2>&1 \
     || { echo "SPEC CHECK FAILED"; tail -15 "$log/spec"; fail=1; }
 fi
+# The test binaries a change can break, by area ("full" when unsure). The
+# slow ones: ai_models (the on-device models), l10n (the interface in
+# every language), robustness (hostile inputs to every module), e2e_app
+# (the window).
+plan_tests() {
+  full=0; targets=""
+  add() { case " $targets " in *" $1 "*) ;; *) targets="$targets $1";; esac; }
+  for f in $(echo "$changed" | grep -E '^(src/|assets/|locales/|vendor/|Cargo|build\.rs|\.cargo/|proptest-regressions/)'); do
+    case "$f" in
+      src/ai/*) add ai_models; add ai_device; add picture_model;;
+      src/assistant/*) add e2e_app; add e2e_mcp; add picture_model;;
+      src/mcp.rs) add e2e_mcp; add e2e_app; add robustness;;
+      src/engine/blend.rs|src/engine/collage.rs|src/engine/layers.rs|src/engine/macros.rs|src/engine/on_light.rs|src/engine/work.rs|src/engine/workspace.rs|src/selection.rs|src/text.rs|src/watermark.rs)
+        add golden_ops; add robustness; add e2e_mcp; add e2e_app;;
+      src/engine/*) add golden_ops; add robustness; add e2e_mcp; add e2e_app; add l10n;;
+      src/ops/*|src/formats/*) add golden_ops; add robustness; add e2e_mcp;;
+      src/ui/*|src/cli.rs|src/connect.rs|src/storage.rs|src/web_start.rs) add e2e_app; add l10n;;
+      src/i18n.rs|src/fonts.rs|src/arabic.rs) add l10n; add e2e_app;;
+      locales/*) add l10n;;
+      *) full=1;;
+    esac
+  done
+  add network_hosts
+}
 if [ $all_tests = 1 ]; then
-  step tests cargo test >"$log/test" 2>&1 \
-    || { echo "TESTS FAILED"; grep -E "FAILED|panicked" -A4 "$log/test" | head -30; fail=1; }
-  grep -E "^test result" "$log/test" | sort | uniq -c
+  plan_tests
+  [ $flag_all = 1 ] && full=1
+  if [ -n "$GATE_PLAN" ]; then
+    [ $full = 1 ] && echo "plan: full cargo test" || echo "plan: lib$targets"
+    exit 0
+  fi
+  if [ $full = 1 ]; then
+    step tests cargo test >"$log/test" 2>&1 \
+      || { echo "TESTS FAILED"; grep -E "FAILED|panicked" -A4 "$log/test" | head -30; fail=1; }
+    grep -E "^test result" "$log/test" | sort | uniq -c
+  else
+    # Build them all once, then run them side by side (the serial ones, such
+    # as l10n and ai_models, overlap the rest).
+    # shellcheck disable=SC2046
+    step build-tests cargo test --no-run --lib $(for t in $targets; do echo --test $t; done) >"$log/build" 2>&1 \
+      || { echo "TEST BUILD FAILED"; grep -E "^(warning|error)" -A8 "$log/build" | head -20; fail=1; }
+    echo "tests: lib$targets (the others skipped: nothing they test changed)"
+    t0=$(date +%s)
+    for t in lib $targets; do
+      case $t in lib) args="--lib";; *) args="--test $t";; esac
+      # shellcheck disable=SC2086
+      ( cargo test $args >"$log/t_$t" 2>&1; echo $? >"$log/rc_$t" ) &
+    done
+    wait
+    for t in lib $targets; do
+      if [ "$(cat "$log/rc_$t" 2>/dev/null)" != 0 ]; then
+        echo "TESTS FAILED ($t)"; grep -E "FAILED|panicked" -A4 "$log/t_$t" | head -30; fail=1
+      fi
+    done
+    echo "time tests: $(( $(date +%s) - t0 )) s" >&3
+    cat "$log"/t_* | grep -E "^test result" | sort | uniq -c
+  fi
 elif [ -n "$only_tests" ]; then
   # shellcheck disable=SC2086
   step tests cargo test $only_tests >"$log/test" 2>&1 \
