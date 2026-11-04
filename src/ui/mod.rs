@@ -4688,6 +4688,25 @@ impl App {
         {
             return;
         }
+        // UX-334: the preview of a model effect whose model is not here
+        // offers the download (as Apply does) and waits for it, instead of
+        // trying, failing and leaving only a message that names no way to
+        // get it.
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(Dialog::Catalog(op, p)) = &self.dialog
+            && let Some(spec) = ai_ui::model_for(op.name, p)
+            && !self.model_ready(spec)
+        {
+            if self.model_download.is_none() && self.preview.failed != key {
+                self.preview.failed = key.clone();
+                let again = ai_ui::AfterDownload::Run(Box::new(|app: &mut App| {
+                    app.preview.failed.clear();
+                    app.preview.key.clear();
+                }));
+                self.have_model(spec, Some(again));
+            }
+            return;
+        }
         // UX-319: on the graphics card, where it can be.
         if self.gpu_preview_step(&key) {
             return;

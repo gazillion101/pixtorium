@@ -650,6 +650,35 @@ fn a_missing_model_is_offered_and_the_command_runs_after_the_download() {
     }
 }
 
+/// UX-334: a model effect's panel, opened with its model missing, offers the
+/// download (as Apply does) and shows no "is not downloaded yet" message
+/// that names no way to get it.
+#[test]
+fn a_model_effect_panel_offers_its_model_instead_of_a_dead_end_message() {
+    let mut r = start(&[("a.png", 64, 48)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.state_mut().open_operation_for_test("jpeg_ai");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Remove JPEG artifacts (AI)")
+    );
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("FBCNN (JPEG artifacts)")
+    );
+    let o = r.h.state().observe();
+    assert!(
+        !o.message
+            .as_deref()
+            .unwrap_or("")
+            .contains("is not downloaded yet"),
+        "no dead-end message: {o:?}"
+    );
+    assert!(r.h.query_by_label("Download").is_some());
+    assert!(r.h.query_by_label("Not now").is_some());
+}
+
 /// AE-8, AE-9: Filters › Denoise (AI) is a command like the others: found
 /// by its name and by what people type for it, it asks for its model when
 /// the model is missing, and applies nothing until it is there.
@@ -3934,7 +3963,7 @@ fn jpeg_artifacts_ai_is_beside_the_classic_one_and_offers_its_model() {
     r.settle();
     assert_eq!(
         r.h.state().observe().operation.as_deref(),
-        Some("Remove JPEG artifacts (AI)")
+        Some("Remove JPEG artifacts")
     );
     for typed in ["jpeg blocks ai", "deblock", "mosquito"] {
         r.palette(typed);

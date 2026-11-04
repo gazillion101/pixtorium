@@ -3381,3 +3381,16 @@ issues closed).
   sand specks that must not change) and by an end-to-end test of the
   click, the preview and Apply; to be checked on real photos of people
   (the owner's own, #562-style: not yet).
+
+- **UX-334 A model effect's preview offers its model (owner, 2026-11-03: a
+  screenshot of "FBCNN (JPEG artifacts) is not downloaded yet … ask again"
+  with "no link to download").** Apply (UX-259), the agent interface and the
+  menu commands offer the download of a model that is not here, in the
+  window, and run once it is. The live preview of Remove JPEG artifacts
+  (AI), Denoise (AI), Colorize (AI), Line drawing (AI) and the other model
+  effects did not: it ran, failed, and left a message that said the window
+  offers the download, though it had not. Now a panel opened with its model
+  missing offers the download at once (the same Download and Not now
+  window, the model's name and size) and does not try the preview; once the
+  model is downloaded the preview is made. After Not now the panel shows the
+  picture as it is, without a message about the preview.
