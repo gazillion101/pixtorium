@@ -733,8 +733,10 @@ pub fn canvas(
                         Color32::from_gray(30),
                         egui::Stroke::new(2.0, Color32::WHITE),
                     );
-                    // Below the top ruler when it shows.
-                    let label_top = if tools.rulers { 24.0 } else { 8.0 };
+                    // Below the top ruler when it shows, and below the
+                    // preview banner (UX-338): Split is only on during a
+                    // preview, and the banner covers the top of the view.
+                    let label_top = if tools.rulers { 24.0 } else { 8.0 } + 44.0;
                     let font = egui::FontId::proportional(12.0);
                     for (text, pos, align) in [
                         (

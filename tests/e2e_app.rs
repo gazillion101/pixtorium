@@ -7930,6 +7930,36 @@ fn split_view_leaves_the_rulers_on_top() {
     assert!(p < q, "a picture drawn over the rulers ({p} after {q})");
 }
 
+/// docs/requirements/usability.md UX-338: the Before and After labels of a
+/// split sit below the preview banner, not under it.
+#[test]
+fn split_labels_clear_the_preview_banner() {
+    let mut r = start(&[("a.png", 2400, 1800)], "");
+    // At 100% the picture fills the view: its visible top is the view's.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    r.settle();
+    r.palette("Posterize");
+    r.settle();
+    r.h.get_by_label_contains("Split").click();
+    r.h.run_steps(3);
+    // The banner's fill: the accent, a little see-through.
+    let banner = egui::Color32::from_rgb(0, 150, 150).gamma_multiply(0.92);
+    let mut banner_bottom = None;
+    let mut label_top = None;
+    for s in &r.h.output().shapes {
+        match &s.shape {
+            egui::Shape::Rect(rs) if rs.fill == banner => banner_bottom = Some(rs.rect.bottom()),
+            egui::Shape::Text(t) if t.galley.text() == "Before" => label_top = Some(t.pos.y),
+            _ => {}
+        }
+    }
+    let (b, l) = (
+        banner_bottom.expect("the preview banner"),
+        label_top.expect("the Before label"),
+    );
+    assert!(l >= b, "Before at {l} is under the banner that ends at {b}");
+}
+
 #[test]
 fn a_slow_preview_says_it_is_updating() {
     // docs/requirements/usability.md UX-62.

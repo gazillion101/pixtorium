@@ -3416,3 +3416,8 @@ issues closed).
   Red eye's marked points was labeled Spots, the name of the parameter it
   shares with Heal and the agents, beside "Eyes marked: 1". The row is now
   labeled Eyes (all eight languages); the parameter stays `spots`.
+
+- **UX-338 Split labels clear the preview banner (QA, 2026-11-03, #567).**
+  Before and After were drawn at the top of the view, where the preview
+  banner covers them. They now sit below the banner (and below the ruler
+  when it shows).
