@@ -30,7 +30,9 @@ the web build.
   elsewhere) as one OpenRaster file per image plus an index. Writes go to a
   temporary file and are renamed, so a crash never leaves half a file.
   `PIXTORIUM_SETTINGS` (tests, ad hoc runs) moves all of it beside that
-  file.
+  file, the window's own state too (its position and size, which eframe
+  keeps in `app.ron`: found 2026-11-03, #568, when scratch windows rewrote
+  the user's); with it unset the window's state is where eframe keeps it.
 - **ST-4 Web**: the site's own browser storage. Settings and looks in
   `localStorage` (small, read at start-up), under `pixtorium:settings` and
   `pixtorium:looks`, in the same text formats as the desktop files. The

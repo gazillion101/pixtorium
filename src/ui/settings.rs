@@ -25,6 +25,23 @@ thread_local! {
     static PINNED: std::cell::RefCell<Option<Option<PathBuf>>> = const { std::cell::RefCell::new(None) };
 }
 
+/// ST-3: where a run told to use scratch settings keeps its window's own
+/// state (position and size), beside the settings file `settings` so it
+/// never overwrites the user's.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn window_state_beside(settings: &std::path::Path) -> PathBuf {
+    settings.with_file_name("app.ron")
+}
+
+/// Where this run keeps the window's own state: beside `PIXTORIUM_SETTINGS`
+/// when it names a file (ST-3), else `None` (eframe's usual place).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn window_state_path() -> Option<PathBuf> {
+    std::env::var_os("PIXTORIUM_SETTINGS")
+        .filter(|p| !p.is_empty())
+        .map(|p| window_state_beside(std::path::Path::new(&p)))
+}
+
 /// Fixes where this thread's editor keeps its settings, as the environment
 /// says now: the editor runs on one thread, and tests run several editors
 /// side by side, so a later change of `PIXTORIUM_SETTINGS` must not
@@ -803,5 +820,13 @@ mod tests {
         assert_eq!(ini["MODE"]["PENSIZE"], "120");
         assert_eq!(ini["MODE"]["HEALSIZE"], "60");
         assert_eq!(ini["TEXT"]["SIZE"], "90");
+    }
+    /// ST-3: a scratch run's window state is beside its settings file.
+    #[test]
+    fn the_window_state_goes_beside_scratch_settings() {
+        assert_eq!(
+            window_state_beside(std::path::Path::new("/tmp/qa/pixtorium.ini")),
+            std::path::PathBuf::from("/tmp/qa/app.ron")
+        );
     }
 }

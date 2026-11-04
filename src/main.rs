@@ -63,6 +63,9 @@ fn main() -> eframe::Result {
             .with_icon(AppAssets::window_icon()),
         // Show pixels exactly as stored (egui dithers by default).
         dithering: false,
+        // ST-3: a run with scratch settings keeps its window's state beside
+        // them, not in the user's data folder.
+        persistence_path: pixtorium::ui::window_state_path(),
         ..Default::default()
     };
     eframe::run_native(

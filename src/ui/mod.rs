@@ -76,6 +76,8 @@ use self::canvas::{Event, Interaction, Mode, View};
 use self::commands::{Cmd, MenuItem};
 use self::doc::Doc;
 use self::marquee::{Combine, Selection};
+#[cfg(not(target_arch = "wasm32"))]
+pub use self::settings::window_state_path;
 use self::tools::{Tool, Tools};
 use crate::core::{Image, LcgRand, MAX_PIXELS, Mask, Rect};
 use crate::engine::blend::Mix;
