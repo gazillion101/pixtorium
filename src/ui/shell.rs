@@ -697,6 +697,7 @@ pub fn drag_hint(op: &str) -> &'static str {
         "warp" => n_("Drag on the picture: each drag moves the nearest grid point."),
         "lens_blur" => n_("Click on the picture where it should stay sharp."),
         "heal" => n_("Click each spot, or paint over it: the preview shows it healed."),
+        "red_eye" => n_("Click on each red pupil: the preview shows it fixed."),
         _ => n_("Drag on the picture from a point to where it should go."),
     }
 }
@@ -2036,6 +2037,19 @@ impl App {
                     ui.label(RichText::new(tr(drag_hint(op.name))).weak());
                     // UX-330: the size of what a click or a stroke heals is
                     // the Spot healing tool's.
+                    // UX-332: Red eye looks for the pupil within a circle of
+                    // its own size around each click.
+                    if op.name == "red_eye" {
+                        ui.horizontal(|ui| {
+                            let name = ui.label(tr("Size"));
+                            ui.add(
+                                egui::Slider::new(&mut self.red_eye_size, 6..=300)
+                                    .logarithmic(true)
+                                    .suffix(tr(" px")),
+                            )
+                            .labelled_by(name.id);
+                        });
+                    }
                     if op.name == "heal" {
                         ui.horizontal(|ui| {
                             let name = ui.label(tr("Size"));
@@ -2051,7 +2065,7 @@ impl App {
                     }
                     ui.horizontal(|ui| {
                         if ui.button(tr("Undo last")).clicked() {
-                            if op.name == "heal" {
+                            if matches!(op.name, "heal" | "red_eye") {
                                 super::drags::undo_heal(&mut params, &mut self.heal_groups);
                             } else {
                                 super::drags::undo_drag(op.name, &mut params);

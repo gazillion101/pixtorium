@@ -12,13 +12,13 @@ use crate::core::Rect;
 pub fn on_canvas(op: &str) -> bool {
     matches!(
         op,
-        "warp" | "rubber" | "lens_blur" | "liquify" | "picture_hose" | "heal"
+        "warp" | "rubber" | "lens_blur" | "liquify" | "picture_hose" | "heal" | "red_eye"
     )
 }
 
 /// UX-209: does `op` take the path a drag traces (not just its ends)?
 pub fn takes_path(op: &str) -> bool {
-    matches!(op, "picture_hose" | "heal")
+    matches!(op, "picture_hose" | "heal" | "red_eye")
 }
 
 /// The most spots Heal spots takes (the operation's own limit).
@@ -71,7 +71,7 @@ pub fn undo_heal(p: &mut Map<String, Value>, groups: &mut Vec<usize>) {
 /// For Heal spots (UX-330) the path becomes spots of radius `radius`;
 /// returns how many spots that added.
 pub fn apply_path(op: &str, p: &mut Map<String, Value>, points: &[Pos2], radius: f64) -> usize {
-    if op == "heal" {
+    if matches!(op, "heal" | "red_eye") {
         return add_spots(p, points, radius);
     }
     if !takes_path(op) {
@@ -179,8 +179,8 @@ pub fn overlay(op: &str, p: &Map<String, Value>, roi: Rect) -> (Vec<(Pos2, Pos2)
             };
             (arrows, Vec::new())
         }
-        // UX-330: the spots, as dots.
-        "heal" => {
+        // UX-330, UX-332: the spots, as dots.
+        "heal" | "red_eye" => {
             let dots = p
                 .get("spots")
                 .and_then(Value::as_array)
@@ -316,7 +316,7 @@ pub fn undo_drag(op: &str, p: &mut Map<String, Value>) {
         "lens_blur" => {
             p.insert("focus".into(), json!([]));
         }
-        "heal" => {
+        "heal" | "red_eye" => {
             p.insert("spots".into(), json!([]));
         }
         _ => {}

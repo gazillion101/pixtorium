@@ -2709,6 +2709,78 @@ fn heal_spots_is_painted_on_the_picture_with_a_preview() {
     assert_eq!(o.history, vec!["Heal spots".to_string()], "{o:?}");
 }
 
+/// UX-332: Red eye is clicked on the picture: a click near a red pupil finds
+/// it (the panel counts the eyes marked), the preview shows it dark with the
+/// catchlight kept, and Apply is one History step.
+#[test]
+fn red_eye_is_clicked_on_the_pupil_with_a_preview() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut img = Image::new(160, 120, [205, 160, 135]);
+    for y in 0..120usize {
+        for x in 0..160usize {
+            let d = ((x as f32 - 80.0).powi(2) + (y as f32 - 60.0).powi(2)).sqrt();
+            if d <= 24.0 {
+                img.set(x, y, [235, 235, 235]);
+            }
+            if d <= 14.0 {
+                img.set(x, y, [120, 70, 40]);
+            }
+            if d <= 6.0 {
+                img.set(x, y, [170, 60, 55]); // a dull red pupil
+            }
+        }
+    }
+    img.set(78, 58, [255, 255, 255]); // the catchlight
+    let path = dir.path().join("eye.png");
+    formats::save(&path, &img, None).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    let mut r = Run { h, _dir: dir };
+    r.h.run_steps(4);
+    r.h.state_mut().open_operation_for_test("red_eye");
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("Click on each red pupil")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("No eyes marked").is_some(),
+        "without a click it looks for pupils itself"
+    );
+    // A click a little off the pupil.
+    drag_over(&mut r, 160.0, &[(84.5, 64.5), (84.5, 64.5)]);
+    r.settle();
+    assert!(r.h.query_by_label("Eyes marked: 1").is_some());
+    let t = Instant::now();
+    while r.h.state().preview_size_for_test().is_none() && t.elapsed() < Duration::from_secs(30) {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let shown = r.h.state().preview_pixel_for_test(81, 61).unwrap();
+    assert!(shown[0] < 80, "the pupil is no longer red: {shown:?}");
+    assert_eq!(
+        r.h.state().preview_pixel_for_test(78, 58).unwrap(),
+        [255, 255, 255],
+        "the catchlight stays"
+    );
+    assert_eq!(
+        r.h.state().preview_pixel_for_test(80, 70).unwrap(),
+        [120, 70, 40],
+        "the iris keeps its color"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Red eye removal".to_string()], "{o:?}");
+}
+
 #[test]
 fn spot_healing_removes_a_blemish_with_a_click() {
     let dir = tempfile::tempdir().unwrap();
@@ -6351,10 +6423,17 @@ fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.
     let mut r = start(&[("a.png", 120, 90)], "");
     menu(&mut r, "Filters", &["Retouch"]);
-    assert!(r.h.query_by_label("Red eye removal").is_some());
+    // It opens a panel (UX-332: it is clicked on the pupils), so its menu
+    // entry has the ellipsis.
+    assert!(r.h.query_by_label("Red eye removal…").is_some());
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
     r.palette("red eye");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Red eye removal"), "{o:?}");
+    assert!(o.history.is_empty());
+    r.h.get_by_label("Apply").click();
     r.settle();
     assert_eq!(r.h.state().observe().history, vec!["Red eye removal"]);
 }

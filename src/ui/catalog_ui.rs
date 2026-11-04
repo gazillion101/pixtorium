@@ -229,7 +229,7 @@ pub fn paints(op: &Operation) -> bool {
             .any(|p| matches!(p.kind, crate::engine::catalog::Kind::Image))
         && !matches!(
             op.name,
-            "remove_object" | "remove_text" | "lens_blur" | "heal"
+            "remove_object" | "remove_text" | "lens_blur" | "heal" | "red_eye"
         )
 }
 
@@ -936,6 +936,19 @@ pub fn dialog_ui(
                         let now = v.clone().unwrap_or(json!([]));
                         let n = now.as_array().map_or(0, Vec::len);
                         ui.label(RichText::new(tr_args("{n} spots marked", &[("n", &n)])).weak());
+                        p.insert(par.name.into(), now);
+                    }
+                    // UX-332: Red eye is clicked on the picture the same way;
+                    // none marked means it looks for the pupils itself.
+                    Kind::Points { .. } if op.name == "red_eye" => {
+                        let now = v.clone().unwrap_or(json!([]));
+                        let n = now.as_array().map_or(0, Vec::len);
+                        let said = if n == 0 {
+                            tr("No eyes marked: it looks for red pupils itself").into()
+                        } else {
+                            tr_args("Eyes marked: {n}", &[("n", &n)])
+                        };
+                        ui.label(RichText::new(said).weak());
                         p.insert(par.name.into(), now);
                     }
                     Kind::Points { arity, .. } => {

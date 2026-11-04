@@ -476,9 +476,20 @@ pub const OPERATIONS: &[Operation] = &[
         // UX-237.
         title: "Red eye removal",
         group: "enhance",
-        description: "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture.",
+        description: "Removes red eye from flash photos: the red of a pupil is replaced by a dark neutral, the catchlight stays. Give spots [x, y, radius] (a click on each red pupil, the radius how far to look for it) or, with none, it looks for round red pupils in the selection (select around the eyes) or, carefully, the whole picture.",
         reach: Reach::Pixels,
-        params: &[],
+        params: &[
+            Param {
+                name: "spots",
+                kind: Kind::Points {
+                    arity: 3,
+                    min: 0,
+                    max: 200,
+                },
+                help: "Red pupils: [[x, y, radius], …] in pixels, a click on each; none: look for them",
+            },
+            int("darkness", 0, 100, 60, "Pupil darkness"),
+        ],
     },
     Operation {
         name: "keystone",
@@ -1416,7 +1427,18 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     .collect();
                 retouch::heal(src, &spots).0
             }
-            "red_eye" => retouch::red_eye(src, roi),
+            "red_eye" => {
+                let spots: Vec<retouch::Spot> = p
+                    .points("spots")?
+                    .iter()
+                    .map(|v| retouch::Spot {
+                        x: v[0] as f32,
+                        y: v[1] as f32,
+                        r: (v[2] as f32).clamp(2.0, 500.0),
+                    })
+                    .collect();
+                retouch::red_eye(src, roi, &spots, p.int("darkness")? as f32 / 100.0)
+            }
             "match_colors" => {
                 use crate::ops::develop::matching;
                 let reference = p.image("reference")?;

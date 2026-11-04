@@ -807,7 +807,9 @@ issues closed).
   red pixels (red at least 85 levels above the other two and 1.8 times
   them): a red pupil (215, 25, 25) is corrected, a brown iris such as
   (120, 70, 40) is not, so eye color is never changed. (Tested on
-  synthetic eyes; a real red-eye photo with permission would confirm.)
+  synthetic eyes; a real red-eye photo with permission would confirm.
+  UX-332 replaces the fixed thresholds: what is red is judged against the
+  pupil itself.)
 
 - **UX-95 The suggestion chips stay put while the assistant works.**
   The chips above the assistant's box (Make it better, …) were removed while
@@ -3350,3 +3352,32 @@ issues closed).
   The panel's own note for these two operations says that the progress
   shows here and in the status bar. (The panel's state machine is
   unchanged: the card is not the panel.)
+
+- **UX-332 Red eye finds the pupil you click (owner, 2026-11-03: "how good
+  is our red eye removal?", then "yes, this makes sense").** A test on a
+  real flash photo (a rabbit's red eyeshine, public domain) showed the
+  old fixed thresholds missing a dull red pupil, turning a red date stamp
+  dark green, and changing 14 % of the picture's pixels, scattered over
+  reddish sand. Now Enhance › Red eye removal is clicked on the picture
+  like Heal spots (UX-330): a click on, or near, a red pupil finds it, the
+  Size slider says how far from the click to look (a circle, 40 pixels to
+  start), the panel counts "Eyes marked: n" (Undo last, Clear), and the
+  preview shows the result before Apply. The pupil is the reddest pixel
+  near the click (nearer clicks win) and every connected pixel at least
+  six tenths as red as it (never fewer than 35 levels of red over the
+  larger of green and blue), so a dull red pupil is found as well as a
+  vivid one and the brown iris around it is not taken along; a click where
+  nothing is red enough (60 levels and a red of 90) does nothing. Its red
+  becomes a dark neutral, as dark as the Pupil darkness setting (0 to 100,
+  60 to start) says; pixels that are not red (the catchlight) stay, the
+  red falls away toward the edge, and one more pixel is touched only where
+  it is nearly as red. With no click it looks for pupils itself in the
+  selection (or the whole picture), now only for round red areas of pupil
+  size that have clearly less red around them than in them, so red
+  letters, red objects and orange specks on sand are left alone; it finds
+  vivid red eyes and may miss a dull one, which a click fixes. The agent
+  interface has the same `spots` and `darkness`. Tested on synthetic eyes
+  (vivid and dull pupils, a stray click, the darkness setting, a stamp and
+  sand specks that must not change) and by an end-to-end test of the
+  click, the preview and Apply; to be checked on real photos of people
+  (the owner's own, #562-style: not yet).

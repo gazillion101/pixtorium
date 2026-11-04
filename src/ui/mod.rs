@@ -1080,6 +1080,9 @@ pub struct App {
     /// UX-330: how many spots each paint stroke in the Heal spots panel
     /// added, for Undo last.
     heal_groups: Vec<usize>,
+    /// UX-332: how far Red eye looks for the pupil around a click (the
+    /// size of the circle, in pixels).
+    red_eye_size: u32,
 }
 
 /// Identifies a catalog operation with its parameters (for the preview).
@@ -1621,6 +1624,7 @@ impl App {
             models_hidden_for_test: false,
             apply_now: false,
             heal_groups: Vec::new(),
+            red_eye_size: 40,
             driver: None,
             #[cfg(target_arch = "wasm32")]
             a11y: None,
@@ -3851,7 +3855,11 @@ impl App {
                     }
                 }
                 Event::OpPath(points) => {
-                    let radius = (self.tools.heal_size as f64 / 2.0).max(1.0);
+                    let size = match &self.dialog {
+                        Some(Dialog::Catalog(op, _)) if op.name == "red_eye" => self.red_eye_size,
+                        _ => self.tools.heal_size,
+                    };
+                    let radius = (size as f64 / 2.0).max(1.0);
                     if let Some(Dialog::Catalog(op, params)) = &mut self.dialog {
                         let added = drags::apply_path(op.name, params, &points, radius);
                         if added > 0 {
