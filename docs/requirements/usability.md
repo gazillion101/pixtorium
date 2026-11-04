@@ -3585,3 +3585,22 @@ issues closed).
   area and flat pictures untouched, Pop adding color, spin smearing along
   the circle and zoom along the ray, the center circle sharp; both found by
   name and applied in the window.
+
+- **UX-354 Deblur and High pass (#578; docs/requirements/competitor-gaps.md).**
+  Filters has, next to Unsharp mask, *Deblur* and *High pass*. Deblur undoes a
+  streak (a camera that moved: its length and direction) or a soft blur (its
+  size) by Richardson-Lucy deconvolution of the lightness (the colors follow
+  it, their balance kept), with a Strength (how many rounds) and a Noise
+  setting that holds the corrections back so noise and rings do not grow.
+  High pass keeps what changes faster than its radius: Sharpen lays it over
+  the picture as an overlay blend (on the lightness only by default, so colors
+  do not shift; shadows and highlights are not clipped), Detail gives it alone
+  around mid-gray (a layer to blend), Low gives the blur (the other half of a
+  frequency separation). Both work on the selection's area and have a live
+  preview; their pixel sizes scale with a preview copy. Not yet: a
+  one-step frequency separation into two layers, a deblur from a measured
+  kernel (#578 stays open for them). Tests: a motion streak and a soft blur
+  taken out of a picture are mostly put back, the direction matters, flat
+  areas, the area and colors are respected; high pass modes, edges sharpened
+  without clipping, lightness-only keeping the hue; both found by name and
+  applied in the window.

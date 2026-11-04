@@ -6748,6 +6748,30 @@ fn the_blur_gallery_is_found_and_applies() {
     }
 }
 
+/// docs/requirements/usability.md UX-354: Deblur and High pass are in the
+/// Filters menu, found by name, and apply as one step each.
+#[test]
+fn deblur_and_high_pass_are_found_and_apply() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Filters", &["Deblur…"]);
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Deblur"));
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    for (words, title) in [("deblur", "Deblur"), ("high pass", "High pass")] {
+        r.palette(words);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title), "{o:?}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().history.last().map(String::as_str),
+            Some(title)
+        );
+    }
+}
+
 #[test]
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.

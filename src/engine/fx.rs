@@ -1972,6 +1972,76 @@ pub const OPERATIONS: &[Operation] = &[
             "Negative sharpens, positive blurs",
         )],
     ),
+    // UX-354.
+    op(
+        "deblur",
+        "Deblur",
+        "filters",
+        "Undoes a blur of a known kind: the streak of a camera that moved (its length and direction) or a soft blur (its size), by deconvolution of the lightness; the colors follow. Strength sets how hard it works, and Noise how much it holds back so noise and rings do not grow.",
+        &[
+            choice(
+                "kind",
+                &["motion", "gaussian"],
+                "motion",
+                "A streak (the camera moved) or a soft blur",
+            ),
+            int(
+                "size",
+                1,
+                60,
+                8,
+                "The streak's length, or the soft blur's size, pixels",
+            ),
+            int(
+                "angle",
+                -90,
+                90,
+                0,
+                "The streak's direction, degrees (0: horizontal)",
+            ),
+            int(
+                "strength",
+                1,
+                100,
+                40,
+                "How hard it works: more brings back more detail, and more noise, %",
+            ),
+            int(
+                "noise",
+                0,
+                100,
+                30,
+                "How much it holds back for noise and rings, %",
+            ),
+        ],
+    ),
+    op(
+        "high_pass",
+        "High pass",
+        "filters",
+        "Keeps what changes quickly: the picture minus its blur. Sharpen lays it over the picture as an overlay blend, which strengthens edges without clipping shadows and highlights; Detail gives it alone around mid-gray, to use as a layer; Low gives the blur itself, the other half of a frequency separation.",
+        &[
+            int(
+                "radius",
+                1,
+                100,
+                8,
+                "The blur's radius, pixels: detail finer than this is kept",
+            ),
+            int("amount", 1, 300, 100, "How strong the detail is, %"),
+            choice(
+                "mode",
+                &["sharpen", "detail", "low"],
+                "sharpen",
+                "Sharpen the picture, the detail alone, or the blur alone",
+            ),
+            Param {
+                name: "lightness_only",
+                kind: Kind::Bool { default: true },
+                help: "Sharpen the lightness only, so colors do not shift",
+            },
+        ],
+    ),
     // UX-353.
     op(
         "tilt_shift",
@@ -3299,6 +3369,36 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 roi,
                 &b::focus::FocusParams {
                     focus: p.int("focus")? as i32,
+                },
+            ),
+            // UX-354.
+            "deblur" => crate::ops::sharpen_tools::deblur(
+                src,
+                roi,
+                &crate::ops::sharpen_tools::DeblurParams {
+                    kind: if p.choice("kind")? == "gaussian" {
+                        crate::ops::sharpen_tools::Blur::Gaussian
+                    } else {
+                        crate::ops::sharpen_tools::Blur::Motion
+                    },
+                    size: p.int("size")? as u32,
+                    angle: p.int("angle")? as i32,
+                    strength: p.int("strength")? as u32,
+                    noise: p.int("noise")? as u32,
+                },
+            ),
+            "high_pass" => crate::ops::sharpen_tools::high_pass(
+                src,
+                roi,
+                &crate::ops::sharpen_tools::HighPassParams {
+                    radius: p.int("radius")? as u32,
+                    amount: p.int("amount")? as u32,
+                    mode: match p.choice("mode")? {
+                        "detail" => crate::ops::sharpen_tools::HighMode::Detail,
+                        "low" => crate::ops::sharpen_tools::HighMode::Low,
+                        _ => crate::ops::sharpen_tools::HighMode::Sharpen,
+                    },
+                    lightness_only: p.boolean("lightness_only")?,
                 },
             ),
             // UX-353.

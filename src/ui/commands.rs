@@ -382,6 +382,8 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                     ],
                 ),
                 Op("unsharp_mask"),
+                Op("deblur"),
+                Op("high_pass"),
                 Sub(
                     n_("Noise & artifacts"),
                     vec![
