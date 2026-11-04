@@ -3491,7 +3491,11 @@ issues closed).
   direction of least variation (along the edges), bending as it does, and
   stops where the canvas already matches the picture better than its color
   would, so it never runs across an edge. Strokes go in a random order set by
-  the seed; the paint gets Oil paint's bristle streaks and lit relief.
+  the seed; the paint gets Oil paint's bristle streaks and lit relief. A stroke
+  shorter than four brush radii is not laid (after the broadest layer): such
+  strokes show as flecks and round blobs, not strokes (QA of the first
+  version on the campfire photo, 2026-11-04); the detail threshold is lower
+  (0.02 to 0.32) so smooth gradients are refined too.
   Settings: Largest (0: from the picture's size) and Smallest brush radius,
   Detail, Length (in brush radii), Curvature, Jitter of each stroke's color,
   Bristles, Relief, Seed. It is a whole-picture effect with a live preview,
