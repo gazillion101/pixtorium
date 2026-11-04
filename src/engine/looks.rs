@@ -828,7 +828,7 @@ pub const LOOKS: &[Look] = &[
         steps: &[
             (
                 "stroke_paint",
-                r#"{"smallest": 3, "detail": 40, "length": 24, "curvature": 90, "jitter": 35, "bristles": 70, "relief": 70}"#,
+                r#"{"smallest": 3, "detail": 40, "length": 24, "curvature": 90, "jitter": 35, "variation": 70, "relief": 80}"#,
             ),
             ("vibrance", r#"{"vibrance": 30, "saturation": 10}"#),
         ],
@@ -840,7 +840,7 @@ pub const LOOKS: &[Look] = &[
         description: crate::i18n::n_("Short dabs of varied color, soft edges, light and airy."),
         steps: &[(
             "stroke_paint",
-            r#"{"smallest": 3, "detail": 25, "length": 6, "curvature": 30, "jitter": 70, "bristles": 30, "relief": 45}"#,
+            r#"{"smallest": 3, "detail": 25, "length": 6, "curvature": 30, "jitter": 70, "variation": 90, "relief": 45}"#,
         )],
     },
     Look {
@@ -850,7 +850,7 @@ pub const LOOKS: &[Look] = &[
         description: crate::i18n::n_("Flat, straight smears of thick paint with sharp ridges."),
         steps: &[(
             "stroke_paint",
-            r#"{"smallest": 4, "detail": 30, "length": 8, "curvature": 10, "jitter": 10, "bristles": 0, "relief": 90}"#,
+            r#"{"smallest": 4, "detail": 30, "length": 8, "curvature": 10, "jitter": 10, "variation": 30, "relief": 90}"#,
         )],
     },
     Look {
@@ -862,7 +862,7 @@ pub const LOOKS: &[Look] = &[
         ),
         steps: &[(
             "stroke_paint",
-            r#"{"smallest": 1, "detail": 85, "length": 12, "curvature": 60, "jitter": 10, "bristles": 25, "relief": 35}"#,
+            r#"{"smallest": 1, "detail": 85, "length": 12, "curvature": 60, "jitter": 10, "variation": 40, "relief": 35}"#,
         )],
     },
     Look {
@@ -874,7 +874,7 @@ pub const LOOKS: &[Look] = &[
         ),
         steps: &[(
             "stroke_paint",
-            r#"{"largest": 28, "smallest": 8, "detail": 12, "length": 14, "curvature": 70, "jitter": 25, "bristles": 50, "relief": 80}"#,
+            r#"{"largest": 28, "smallest": 8, "detail": 12, "length": 14, "curvature": 70, "jitter": 25, "variation": 80, "relief": 80}"#,
         )],
     },
 ];

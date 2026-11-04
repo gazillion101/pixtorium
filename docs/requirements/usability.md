@@ -3555,3 +3555,17 @@ issues closed).
   Gallery's thumbnails). Tests: every look applies by name through the `look`
   operation and changes the picture; the sizes scale and stay in range; in
   the window the five previews show and one applies as one History step.
+
+- **UX-349, revised (owner, 2026-11-04: "the strokes look like rectangles with
+  round corners"; "Relief should be common for bristles and edges"; "figure
+  out how to randomize this, all aspects").** A stroke is no longer a
+  capsule of one width. Each is drawn at random (by the seed; Variation, 0 to
+  100, default 60, says how much they differ): its width, length, how it
+  grows from a blunt start and narrows to a tail, the waver of its path, the
+  separate wander of its two edges, its color's lightness and tilt (Jitter),
+  and each of its bristles: where it starts and stops (ragged ends), its
+  tint, how much paint it carries, whether it runs dry near the end. The
+  canvas starts as a soft underpainting. Relief is the one control of the
+  paint's thickness, from the bristles and the edges alike; the separate
+  Bristles setting is gone (a saved one is dropped). Tests: strokes differ
+  with Variation and alike without; a stroke narrows toward its end.

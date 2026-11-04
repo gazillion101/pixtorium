@@ -1214,6 +1214,8 @@ const RETIRED_PARAMS: &[(&str, &[&str])] = &[
     ("oil_paint", DABS),
     // UX-233.
     ("gouache", DABS),
+    // UX-349: Bristles went into Relief.
+    ("stroke_paint", &["bristles"]),
     // UX-239: the scattered-pixel versions' settings.
     ("splash", &["involve"]),
     ("black_hole", &["involve", "seed"]),

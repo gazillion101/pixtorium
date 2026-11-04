@@ -4,24 +4,26 @@
 //!
 //! - Brush sizes run from the largest down, halving, to the smallest. At
 //!   each size the picture is blurred to that brush's scale and compared
-//!   with the canvas.
+//!   with the canvas, which starts as a soft underpainting of the picture.
 //! - The canvas is cut into cells the brush's size. A cell whose canvas
 //!   differs from the blurred picture by more than the detail threshold
 //!   gets a stroke, started at its worst pixel (the first, broadest layer
-//!   covers everything). Strokes go in random order.
+//!   paints everywhere). Strokes go in random order.
 //! - A stroke has the blurred picture's color where it starts. It runs
 //!   both ways along the picture's local direction of least variation (the
 //!   structure tensor's tangent, along the edges), bending as the
-//!   direction does, and stops where the canvas already matches the
-//!   picture better than the stroke's color would, so it does not run
+//!   direction does, wavering a little, and stops where the canvas already
+//!   matches the picture better than its color would, so it does not run
 //!   across an edge.
-//! - Afterwards the paint gets the bristle streaks and the raised, lit
-//!   surface of Oil paint.
+//! - Every stroke is its own: its width, length, taper, the waver of its
+//!   path and of its edges, its color, and each of its bristles (where it
+//!   starts and ends, its tint, how much paint it carries, whether it runs
+//!   dry) are drawn at random, by the seed; Variation says how much.
+//! - The paint's thickness, from the bristles and the edges of every stroke
+//!   alike, is lit from the upper left (Relief).
 
 use crate::core::{Image, Rect};
-use crate::ops::oil_paint::{
-    blurred, directions, lit_with, prepared, streaks, tensor, wide_blurred,
-};
+use crate::ops::oil_paint::{blurred, directions, lit_with, prepared, tensor, wide_blurred};
 
 /// Stroke painting's settings.
 #[derive(Clone, Debug, PartialEq)]
@@ -40,9 +42,10 @@ pub struct Params {
     pub curvature: u32,
     /// How much each stroke's color varies, 0..=100.
     pub jitter: u32,
-    /// How strong the bristle streaks are, 0..=100.
-    pub bristles: u32,
-    /// How raised the paint looks, 0..=100.
+    /// How much strokes differ from each other in width, length, bend, taper
+    /// and bristles, 0..=100.
+    pub variation: u32,
+    /// How raised the paint looks (bristles and edges), 0..=100.
     pub relief: u32,
     pub seed: u32,
 }
@@ -56,7 +59,7 @@ impl Default for Params {
             length: 10,
             curvature: 50,
             jitter: 15,
-            bristles: 40,
+            variation: 60,
             relief: 60,
             seed: 1,
         }
@@ -95,9 +98,35 @@ impl Rng {
         self.0 = x;
         x
     }
+    /// 0..1.
     fn unit(&mut self) -> f32 {
         (self.next() >> 8) as f32 / (1u32 << 24) as f32
     }
+}
+
+/// A repeatable value 0..1 for `i` under `seed`.
+fn hash(seed: u32, i: i32) -> f32 {
+    let mut x = (i as u32).wrapping_mul(0x9E37_79B1) ^ seed.wrapping_mul(0x85EB_CA6B);
+    x ^= x >> 15;
+    x = x.wrapping_mul(0x2C1B_3C6D);
+    x ^= x >> 12;
+    x = x.wrapping_mul(0x297A_2D39);
+    x ^= x >> 15;
+    (x >> 8) as f32 / (1u32 << 24) as f32
+}
+
+/// Smooth noise 0..1 along `x`.
+fn vnoise(seed: u32, x: f32) -> f32 {
+    let i = x.floor();
+    let f = x - i;
+    let t = f * f * (3.0 - 2.0 * f);
+    let a = hash(seed, i as i32);
+    a + (hash(seed, i as i32 + 1) - a) * t
+}
+
+fn sstep(a: f32, b: f32, x: f32) -> f32 {
+    let t = ((x - a) / (b - a).max(1e-6)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -128,7 +157,8 @@ struct Field<'a> {
 
 /// The points of a stroke from `(x, y)` along the field, one way: `sign`
 /// is its first direction's sign, `steps` the most steps, `bend` how much
-/// it follows the field.
+/// it follows the field, `waver` (radians) how far its path wanders, by
+/// the noise of `seed`.
 #[allow(clippy::too_many_arguments)]
 fn trace(
     f: &Field,
@@ -139,6 +169,8 @@ fn trace(
     steps: usize,
     step: f32,
     bend: f32,
+    waver: f32,
+    seed: u32,
 ) -> Vec<(f32, f32)> {
     let (mut x, mut y) = from;
     let mut last = [0.0f32, 0.0];
@@ -165,6 +197,12 @@ fn trace(
             ];
             let len = (d[0] * d[0] + d[1] * d[1]).sqrt().max(1e-6);
             d = [d[0] / len, d[1] / len];
+        }
+        if waver > 0.0 {
+            // The hand is not steady.
+            let a = waver * (vnoise(seed, i as f32 * 0.35) * 2.0 - 1.0);
+            let (s, c) = a.sin_cos();
+            d = [d[0] * c - d[1] * s, d[0] * s + d[1] * c];
         }
         last = d;
         x += d[0] * step;
@@ -196,8 +234,75 @@ fn thickness(u: f32, s: f32, len: f32, r: f32) -> f32 {
     across * (dry + 1.3 * start + 0.6 * end) * r.sqrt() * THICKNESS
 }
 
-/// Paints the capsule along `pts` of radius `r` in `color` (edges
-/// antialiased), and lays its thickness (`amp` times the usual) into
+/// One bristle of a stroke.
+struct Bristle {
+    /// Where along the stroke it starts, and how far from the end it stops.
+    begin: f32,
+    end: f32,
+    /// How much lighter or darker it is.
+    tint: f32,
+    /// How much paint it carries, around 1.
+    paint: f32,
+    /// The share of the stroke after which it has run dry (above 1: never).
+    dry: f32,
+}
+
+/// The shape of one stroke, all of it drawn at random.
+struct Shape {
+    seed: u32,
+    /// Half its width, pixels.
+    half: f32,
+    /// How far from the start it grows to full width, and how much of the
+    /// end tapers, to what share of the width.
+    start: f32,
+    tail: f32,
+    tail_end: f32,
+    /// How far its edges wander (share of the width), and how slowly.
+    wander: f32,
+    wavelength: f32,
+    /// Its overall thickness, around 1.
+    paint: f32,
+    /// Its color's lightness and tilt per channel.
+    tone: f32,
+    tilt: [f32; 3],
+    bristles: Vec<Bristle>,
+}
+
+/// A stroke of the brush radius `r`; `v` (0..=1) is the variation, `jitter`
+/// (0..=1) the color's.
+fn shape(r: f32, v: f32, jitter: f32, rng: &mut Rng) -> Shape {
+    let half = (r * (1.0 - 0.45 * v * rng.unit())).max(0.8);
+    let nb = ((2.0 * half / (1.2 + 1.3 * rng.unit())).round() as usize).clamp(3, 28);
+    let bristles = (0..nb)
+        .map(|_| Bristle {
+            begin: rng.unit() * 0.5 * r * v,
+            end: rng.unit() * (0.2 + 1.4 * v) * r,
+            tint: (rng.unit() - 0.5) * (0.05 + 0.2 * v),
+            paint: 1.0 + (rng.unit() - 0.5) * 0.5 * (0.3 + 0.7 * v),
+            dry: if rng.unit() < 0.18 * v {
+                0.45 + 0.5 * rng.unit()
+            } else {
+                2.0
+            },
+        })
+        .collect();
+    Shape {
+        seed: rng.next(),
+        half,
+        start: r * (0.3 + rng.unit()),
+        tail: 0.3 + 0.5 * rng.unit(),
+        tail_end: 1.0 - v * (0.3 + 0.5 * rng.unit()),
+        wander: (0.04 + 0.14 * rng.unit()) * v,
+        wavelength: (2.0 + 4.0 * rng.unit()) * r,
+        paint: 1.0 + (rng.unit() - 0.5) * 0.8 * v,
+        tone: 1.0 + jitter * (rng.unit() - 0.5) * 0.3,
+        tilt: [0, 1, 2].map(|_| jitter * (rng.unit() - 0.5) * 0.12),
+        bristles,
+    }
+}
+
+/// Paints the stroke along `pts` (a brush of radius `r`) in `color` with
+/// the shape `sh` (edges antialiased), and lays its thickness into
 /// `height`, over what was there.
 #[allow(clippy::too_many_arguments)]
 fn lay(
@@ -208,24 +313,25 @@ fn lay(
     pts: &[(f32, f32)],
     r: f32,
     color: [f32; 3],
-    amp: f32,
+    sh: &Shape,
 ) {
     let (mut lo, mut hi) = ((f32::MAX, f32::MAX), (0.0f32, 0.0f32));
     for p in pts {
         lo = (lo.0.min(p.0), lo.1.min(p.1));
         hi = (hi.0.max(p.0), hi.1.max(p.1));
     }
-    let x0 = (lo.0 - r - 1.0).floor().max(0.0) as usize;
-    let y0 = (lo.1 - r - 1.0).floor().max(0.0) as usize;
-    let x1 = ((hi.0 + r + 1.0).ceil() as usize).min(w);
-    let y1 = ((hi.1 + r + 1.0).ceil() as usize).min(h);
+    let reach = r * 1.3 + 2.0;
+    let x0 = (lo.0 - reach).floor().max(0.0) as usize;
+    let y0 = (lo.1 - reach).floor().max(0.0) as usize;
+    let x1 = ((hi.0 + reach).ceil() as usize).min(w);
+    let y1 = ((hi.1 + reach).ceil() as usize).min(h);
     if x1 <= x0 || y1 <= y0 {
         return;
     }
     let bw = x1 - x0;
-    // For each pixel: its distance to the stroke's path, and how far along
-    // the path that nearest point is.
-    let mut best = vec![(f32::MAX, 0.0f32); bw * (y1 - y0)];
+    // For each pixel: its distance to the stroke's path, how far along the
+    // path the nearest point is, and on which side it lies.
+    let mut best = vec![(f32::MAX, 0.0f32, 1.0f32); bw * (y1 - y0)];
     let segments: Vec<[(f32, f32); 2]> = if pts.len() == 1 {
         vec![[pts[0], pts[0]]]
     } else {
@@ -236,10 +342,10 @@ fn lay(
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let len2 = dx * dx + dy * dy;
         let len = len2.sqrt();
-        let sx0 = (a.0.min(b.0) - r - 1.0).floor().max(x0 as f32) as usize;
-        let sy0 = (a.1.min(b.1) - r - 1.0).floor().max(y0 as f32) as usize;
-        let sx1 = ((a.0.max(b.0) + r + 1.0).ceil() as usize).min(x1);
-        let sy1 = ((a.1.max(b.1) + r + 1.0).ceil() as usize).min(y1);
+        let sx0 = (a.0.min(b.0) - reach).floor().max(x0 as f32) as usize;
+        let sy0 = (a.1.min(b.1) - reach).floor().max(y0 as f32) as usize;
+        let sx1 = ((a.0.max(b.0) + reach).ceil() as usize).min(x1);
+        let sy1 = ((a.1.max(b.1) + reach).ceil() as usize).min(y1);
         for py in sy0..sy1 {
             for px in sx0..sx1 {
                 let (qx, qy) = (px as f32 + 0.5 - a.0, py as f32 + 0.5 - a.1);
@@ -251,27 +357,63 @@ fn lay(
                 let d = ((qx - t * dx).powi(2) + (qy - t * dy).powi(2)).sqrt();
                 let cell = &mut best[(py - y0) * bw + (px - x0)];
                 if d < cell.0 {
-                    *cell = (d, along + t * len);
+                    let side = if qx * dy - qy * dx >= 0.0 { 1.0 } else { -1.0 };
+                    *cell = (d, along + t * len, side);
                 }
             }
         }
         along += len;
     }
+    let total = along.max(1.0);
+    let nb = sh.bristles.len();
     for py in y0..y1 {
         for px in x0..x1 {
-            let (d, s) = best[(py - y0) * bw + (px - x0)];
-            let cover = (r + 0.5 - d).clamp(0.0, 1.0);
-            if cover > 0.0 {
-                let i = py * w + px;
-                for k in 0..3 {
-                    canvas[i][k] += (color[k] - canvas[i][k]) * cover;
-                }
-                let t = thickness((d / r).min(1.0), s, along, r) * amp;
-                // The paint's edge is a slope as wide as a fifth of the
-                // brush, where the color's is sharp.
-                let slope = ((r + 0.5 - d) / (0.2 * r + 1.0)).clamp(0.0, 1.0);
-                height[i] += (t - height[i]) * slope;
+            let (d, s, side) = best[(py - y0) * bw + (px - x0)];
+            if d > reach {
+                continue;
             }
+            let l = side * d;
+            // The width here: grown from the start, tapering at the end,
+            // the two edges wandering each their own way.
+            let grown = 0.55 + 0.45 * sstep(0.0, sh.start, s);
+            let tail = sstep(
+                0.0,
+                1.0,
+                (s - (1.0 - sh.tail) * total) / (sh.tail * total).max(1.0),
+            );
+            let narrowing = 1.0 - (1.0 - sh.tail_end) * tail;
+            let seed = if l >= 0.0 {
+                sh.seed
+            } else {
+                sh.seed ^ 0xA5A5_A5A5
+            };
+            let wobble = 1.0 + 2.0 * sh.wander * (vnoise(seed, s / sh.wavelength) * 2.0 - 1.0);
+            let hw = sh.half * grown * narrowing * wobble;
+            if hw < 0.4 {
+                continue;
+            }
+            let lateral = (hw - l.abs() + 0.5).clamp(0.0, 1.0);
+            if lateral <= 0.0 {
+                continue;
+            }
+            let u = (l / hw).clamp(-1.0, 1.0);
+            let b = &sh.bristles[(((u * 0.5 + 0.5) * nb as f32) as usize).min(nb - 1)];
+            // Each bristle starts and stops where it will, or runs dry.
+            let lengthwise =
+                (s - b.begin + 0.5).clamp(0.0, 1.0) * (total - b.end - s + 0.5).clamp(0.0, 1.0);
+            if lengthwise <= 0.0 || (b.dry <= 1.0 && s > b.dry * total) {
+                continue;
+            }
+            let cover = lateral * lengthwise;
+            let i = py * w + px;
+            for k in 0..3 {
+                let c = (color[k] * sh.tone * (1.0 + b.tint) + sh.tilt[k]).clamp(0.0, 1.0);
+                canvas[i][k] += (c - canvas[i][k]) * cover;
+            }
+            let t = thickness(u.abs(), s, total, r) * sh.paint * b.paint;
+            // The paint's edge is a slope as wide as a fifth of the stroke.
+            let slope = ((hw - l.abs() + 0.5) / (0.2 * hw + 1.0)).clamp(0.0, 1.0) * lengthwise;
+            height[i] += (t - height[i]) * slope;
         }
     }
 }
@@ -285,19 +427,15 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
     let gate = 0.02 + 0.3 * (1.0 - p.detail.min(100) as f32 / 100.0);
     let bend = 0.2 + 0.8 * p.curvature.min(100) as f32 / 100.0;
     let jitter = p.jitter.min(100) as f32 / 100.0;
+    let variation = p.variation.min(100) as f32 / 100.0;
     let tens = tensor(&c, w, h);
-    let mean = {
-        let n = (w * h) as f32;
-        let s = c
-            .iter()
-            .fold([0.0f32; 3], |a, q| [a[0] + q[0], a[1] + q[1], a[2] + q[2]]);
-        [s[0] / n, s[1] / n, s[2] / n]
-    };
-    let mut canvas = vec![mean; w * h];
+    let rs = radii(w, h, p.largest, p.smallest);
+    // The canvas starts as a soft underpainting of the picture, so what the
+    // first strokes leave bare is not a flat gray.
+    let mut canvas = blur_color(&c, w, h, (rs[0] * 1.5).max(1.0));
     // The thickness of the paint at each pixel.
     let mut height = vec![0.0f32; w * h];
     let mut rng = Rng(p.seed.wrapping_mul(2_654_435_761).max(1));
-    let rs = radii(w, h, p.largest, p.smallest);
     for (layer, &r) in rs.iter().enumerate() {
         let reference = blur_color(&c, w, h, (r * 0.5).max(0.5));
         let (dirs, strength) = directions(&tens, w, h, (r * 1.5).max(1.5));
@@ -335,14 +473,29 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
             starts.swap(i, rng.next() as usize % (i + 1));
         }
         let step = (r * 0.5).max(1.0);
-        let steps = (p.length.max(1) as usize).max(2);
         for (x, y) in starts {
-            let mut color = reference[y * w + x];
-            let v = 1.0 + jitter * (rng.unit() - 0.5) * 0.3;
-            color = color.map(|k| (k * v).clamp(0.0, 1.0));
+            // This stroke's own shape, length and color.
+            let sh = shape(r, variation, jitter, &mut rng);
+            let steps =
+                ((p.length.max(1) as f32 * (1.0 - 0.6 * variation * rng.unit())) as usize).max(2);
+            let color = reference[y * w + x];
             let from = (x as f32 + 0.5, y as f32 + 0.5);
-            let mut back = trace(&field, &canvas, color, from, -1.0, steps, step, bend);
-            let ahead = trace(&field, &canvas, color, from, 1.0, steps, step, bend);
+            let waver = 0.3 * variation * rng.unit();
+            let mut back = trace(
+                &field, &canvas, color, from, -1.0, steps, step, bend, waver, sh.seed,
+            );
+            let ahead = trace(
+                &field,
+                &canvas,
+                color,
+                from,
+                1.0,
+                steps,
+                step,
+                bend,
+                waver,
+                sh.seed ^ 0x5555,
+            );
             back.reverse();
             back.push(from);
             back.extend(ahead);
@@ -352,32 +505,20 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
             if layer > 0 && (back.len() as f32 - 1.0) * step < need {
                 continue;
             }
-            let amp = 0.75 + 0.5 * rng.unit();
-            lay(&mut canvas, &mut height, w, h, &back, r, color, amp);
+            lay(&mut canvas, &mut height, w, h, &back, r, color, &sh);
         }
     }
-    // The bristles follow the broad direction field.
-    let rm = rs[rs.len() / 2];
-    let (broad, _) = directions(&tens, w, h, (rs[0] * 1.5).max(1.5));
-    let lic = streaks(
-        w,
-        h,
-        &broad,
-        (rm / 3.0).max(0.8),
-        rm * 0.9,
-        rm as usize + 2,
-        p.seed,
-    );
     // Paint is not a cliff: its edges are rounded a little.
     let height = blurred(&height, w, h, 1.0);
+    let flat = vec![0.0f32; w * h];
     lit_with(
         &canvas,
-        &lic,
+        &flat,
         Some(&height),
         0.15,
         w,
         h,
-        p.bristles,
+        0,
         p.relief,
         roi,
         &mut out,
@@ -400,10 +541,10 @@ mod tests {
     }
 
     fn quiet() -> Params {
-        // No bristles or relief: the strokes' own colors show.
+        // No relief: the strokes' own colors show.
         Params {
-            bristles: 0,
             relief: 0,
+            variation: 0,
             jitter: 0,
             ..Params::default()
         }
@@ -461,7 +602,7 @@ mod tests {
         }
     }
 
-    /// A flat picture stays flat (without bristles and relief).
+    /// A flat picture stays flat (without relief).
     #[test]
     fn a_flat_picture_stays_flat() {
         let img = Image::new(48, 36, [90, 140, 200]);
@@ -470,7 +611,7 @@ mod tests {
             for x in 0..48 {
                 let p = out.get(x, y);
                 assert!(
-                    (p[0] as i32 - 90).abs() <= 2 && (p[2] as i32 - 200).abs() <= 2,
+                    (p[0] as i32 - 90).abs() <= 5 && (p[2] as i32 - 200).abs() <= 5,
                     "({x}, {y}) {p:?}"
                 );
             }
@@ -579,8 +720,8 @@ mod tests {
                 &img,
                 img.rect(),
                 &Params {
-                    bristles: 0,
                     jitter: 0,
+                    variation: 0,
                     relief,
                     ..Params::default()
                 },
@@ -588,11 +729,77 @@ mod tests {
             let v: Vec<u8> = out.px.iter().map(|p| p[0]).collect();
             *v.iter().max().unwrap() as i32 - *v.iter().min().unwrap() as i32
         };
-        assert!(spread(0) <= 2, "no relief: flat, {}", spread(0));
+        assert!(spread(0) <= 12, "no relief: nearly flat, {}", spread(0));
         assert!(
-            spread(100) > 20,
+            spread(100) > spread(0) + 15,
             "relief: the strokes' ridges show, {}",
             spread(100)
+        );
+    }
+    /// Every stroke is its own: with variation the widths, tapers and
+    /// bristles of many strokes differ; without it they are alike.
+    #[test]
+    fn strokes_differ_with_variation() {
+        let widths = |v: f32| {
+            let mut rng = Rng(12345);
+            (0..60)
+                .map(|_| shape(8.0, v, 0.0, &mut rng).half)
+                .collect::<Vec<_>>()
+        };
+        let spread = |w: &[f32]| {
+            w.iter().cloned().fold(f32::MIN, f32::max) - w.iter().cloned().fold(f32::MAX, f32::min)
+        };
+        assert!(
+            spread(&widths(1.0)) > 8.0 * 0.25,
+            "{}",
+            spread(&widths(1.0))
+        );
+        assert!(spread(&widths(0.0)) < 1e-3, "{}", spread(&widths(0.0)));
+        // Their bristles differ too: some start late, some run dry.
+        let mut rng = Rng(777);
+        let all: Vec<Shape> = (0..40).map(|_| shape(8.0, 1.0, 0.5, &mut rng)).collect();
+        assert!(all.iter().any(|s| s.bristles.iter().any(|b| b.dry <= 1.0)));
+        let begins: Vec<f32> = all
+            .iter()
+            .flat_map(|s| s.bristles.iter().map(|b| b.begin))
+            .collect();
+        assert!(
+            begins.iter().cloned().fold(0.0, f32::max) > 1.0,
+            "ragged starts"
+        );
+    }
+
+    /// A stroke is not a rounded rectangle: its width narrows toward the
+    /// end, and the edges wander.
+    #[test]
+    fn a_stroke_tapers_and_its_edges_wander() {
+        // A straight stroke along a row, 60 pixels long, brush radius 8.
+        let (w, h) = (100usize, 40usize);
+        let mut canvas = vec![[0.0f32; 3]; w * h];
+        let mut height = vec![0.0f32; w * h];
+        let mut rng = Rng(99);
+        let mut sh = shape(8.0, 1.0, 0.0, &mut rng);
+        sh.tail = 0.5;
+        sh.tail_end = 0.3;
+        sh.start = 4.0;
+        sh.wander = 0.0;
+        for b in &mut sh.bristles {
+            b.begin = 0.0;
+            b.end = 0.0;
+            b.dry = 2.0;
+        }
+        let pts: Vec<(f32, f32)> = (0..=60).map(|i| (20.0 + i as f32, 20.0)).collect();
+        lay(&mut canvas, &mut height, w, h, &pts, 8.0, [1.0; 3], &sh);
+        let width_at = |x: usize| (0..h).filter(|&y| canvas[y * w + x][0] > 0.5).count();
+        assert!(
+            width_at(30) > width_at(78) + 3,
+            "{} against {}",
+            width_at(30),
+            width_at(78)
+        );
+        assert!(
+            width_at(30) >= 2 * sh.half as usize - 3,
+            "full width near the start"
         );
     }
 }

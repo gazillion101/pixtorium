@@ -6714,7 +6714,9 @@ fn stroke_painting_is_found_and_applies_beside_oil_paint() {
     assert!(
         params.contains("\"largest\"")
             && params.contains("\"smallest\"")
-            && params.contains("\"detail\""),
+            && params.contains("\"detail\"")
+            && params.contains("\"variation\"")
+            && !params.contains("\"bristles\""),
         "{o:?}"
     );
     r.h.get_by_label("Apply").click();
