@@ -4577,6 +4577,29 @@ fn the_layer_menu_items_change_the_layers() {
     assert_eq!(layers(&r).len(), 2, "an adjustment layer: {:?}", layers(&r));
 }
 
+/// docs/requirements/usability.md UX-336: Select › Invert with nothing
+/// selected does nothing (no selection, no History step); with a selection it
+/// inverts it.
+#[test]
+fn invert_selection_needs_a_selection() {
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    menu(&mut r, "Select", &["Invert"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(o.selection.is_none(), "no selection made: {o:?}");
+    assert!(o.history.is_empty(), "no history step: {o:?}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.settle();
+    assert!(r.h.state().observe().selection.is_some(), "selected all");
+    menu(&mut r, "Select", &["Invert"]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.history.iter().any(|h| h == "Invert selection"),
+        "inverting a selection is a step: {o:?}"
+    );
+}
+
 /// docs/requirements/usability.md UX-315: Layer › New adjustment layer is
 /// laid out as Adjust is (starting points, the most used, then Tone, Color
 /// and Creative), not one long list.

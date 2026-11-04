@@ -2764,12 +2764,11 @@ impl App {
                 )));
             }
             Cmd::InvertSelection => {
-                let s = match self.selection() {
-                    Some(s) => s.inverted(),
-                    None => self
-                        .docs
-                        .get(self.active)
-                        .and_then(|d| Selection::all(d.img.w, d.img.h)),
+                // Nothing selected means the whole picture is the target, and
+                // its inverse is nothing: no selection, no history step
+                // (#563; the toolbar button is disabled the same way).
+                let Some(s) = self.selection().map(|s| s.inverted()) else {
+                    return;
                 };
                 self.set_selection(n_("Invert selection"), s);
                 self.record_step(Some(crate::engine::macros::Step::tool(
@@ -6070,7 +6069,7 @@ impl App {
                             let enabled = |c: Cmd| match c {
                                 Cmd::Undo => can_undo,
                                 Cmd::Redo => can_redo,
-                                Cmd::SelectNone | Cmd::Clip | Cmd::Move => has_sel,
+                                Cmd::SelectNone | Cmd::InvertSelection | Cmd::Clip | Cmd::Move => has_sel,
                                 _ => true,
                             };
                             menu_list(ui, &items, &enabled, &mut chosen, &mut chosen_op);

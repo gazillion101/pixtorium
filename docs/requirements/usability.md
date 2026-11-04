@@ -3404,3 +3404,10 @@ issues closed).
   middle when the whole picture is in view, as before), and a divider that a
   later zoom or move takes out of view is drawn, and can be grabbed, at the
   edge of the view nearest to where it is.
+
+- **UX-336 Invert selection needs a selection (QA, 2026-11-03, #563).**
+  With nothing selected, Select › Invert (and Ctrl+Shift+I) made a
+  whole-picture selection and a History step, while the toolbar's Invert is
+  disabled. Nothing selected means the whole picture is the target, and the
+  inverse of that is nothing, so now Invert is disabled in the menu too and
+  the shortcut does nothing, with no History step.
