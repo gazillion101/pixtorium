@@ -6724,6 +6724,30 @@ fn stroke_painting_is_found_and_applies_beside_oil_paint() {
     assert_eq!(r.h.state().observe().history, vec!["Stroke painting"]);
 }
 
+/// docs/requirements/usability.md UX-353: Tilt-shift and Radial blur are in
+/// Filters › Blur, found by name, and apply as one step each.
+#[test]
+fn the_blur_gallery_is_found_and_applies() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Filters", &["Blur"]);
+    assert!(r.h.query_by_label_contains("Tilt-shift").is_some());
+    assert!(r.h.query_by_label_contains("Radial blur").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    for (words, title) in [("tilt-shift", "Tilt-shift"), ("radial blur", "Radial blur")] {
+        r.palette(words);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title), "{o:?}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().history.last().map(String::as_str),
+            Some(title)
+        );
+    }
+}
+
 #[test]
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.

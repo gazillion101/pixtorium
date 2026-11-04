@@ -3569,3 +3569,19 @@ issues closed).
   paint's thickness, from the bristles and the edges alike; the separate
   Bristles setting is gone (a saved one is dropped). Tests: strokes differ
   with Variation and alike without; a stroke narrows toward its end.
+
+- **UX-353 Blur gallery: Tilt-shift and Radial blur (#577; the competitor
+  gaps of docs/requirements/competitor-gaps.md).** Filters › Blur has, besides
+  Blur, Motion blur and Lens blur: *Tilt-shift*, which keeps a band across the
+  picture sharp (angle, a point on it, width) and blurs more and more away
+  from it (transition, strongest blur in pixels) with some saturation and
+  contrast added (Pop) for the miniature look; and *Radial blur*, spin (around
+  a center) or zoom (along the lines to it), with a strength, the center
+  (percent of the area) and a sharp circle around it. Both work on the
+  selection's area and have a live preview; the blur of Tilt-shift scales
+  with a preview copy. Not yet: Path blur (#577 stays open for it), and
+  dragging the band and the center on the picture. Tests: the band sharp
+  and the blur growing with the distance and following the angle, the
+  area and flat pictures untouched, Pop adding color, spin smearing along
+  the circle and zoom along the ray, the center circle sharp; both found by
+  name and applied in the window.

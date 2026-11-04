@@ -1972,6 +1972,88 @@ pub const OPERATIONS: &[Operation] = &[
             "Negative sharpens, positive blurs",
         )],
     ),
+    // UX-353.
+    op(
+        "tilt_shift",
+        "Tilt-shift",
+        "filters",
+        "Keeps a band across the picture sharp and blurs it more and more away from the band, so a landscape looks like a miniature; adds a little saturation and contrast for the look. The band has an angle, a place, a width, and a transition.",
+        &[
+            int(
+                "angle",
+                -90,
+                90,
+                0,
+                "The sharp band's angle, degrees (0: horizontal)",
+            ),
+            int(
+                "center_x",
+                0,
+                100,
+                50,
+                "A point on the band: from the left, % of the width",
+            ),
+            int(
+                "center_y",
+                0,
+                100,
+                50,
+                "A point on the band: from the top, % of the height",
+            ),
+            int(
+                "focus",
+                0,
+                100,
+                25,
+                "The sharp band's width, % of the shorter side",
+            ),
+            int(
+                "transition",
+                1,
+                100,
+                40,
+                "How gradually the blur grows away from the band, % of the shorter side",
+            ),
+            int("amount", 1, 100, 24, "The strongest blur, pixels"),
+            int("pop", 0, 100, 25, "Saturation and contrast added, %"),
+        ],
+    ),
+    op(
+        "radial_blur",
+        "Radial blur",
+        "filters",
+        "Blurs around a center: spin turns the picture around it, zoom streaks it along the lines to it, as with a zoom during the exposure. A circle around the center stays sharp.",
+        &[
+            choice(
+                "method",
+                &["spin", "zoom"],
+                "spin",
+                "Spin (around the center) or zoom (along the lines to it)",
+            ),
+            int("amount", 1, 100, 30, "How strong, %"),
+            int(
+                "center_x",
+                0,
+                100,
+                50,
+                "The center: from the left, % of the width",
+            ),
+            int(
+                "center_y",
+                0,
+                100,
+                50,
+                "The center: from the top, % of the height",
+            ),
+            int(
+                "clear",
+                0,
+                100,
+                10,
+                "The sharp circle around the center, % of the shorter side",
+            ),
+        ],
+    ),
     op(
         "soft_focus",
         "Soft focus",
@@ -3217,6 +3299,35 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 roi,
                 &b::focus::FocusParams {
                     focus: p.int("focus")? as i32,
+                },
+            ),
+            // UX-353.
+            "tilt_shift" => crate::ops::blur_gallery::tilt_shift(
+                src,
+                roi,
+                &crate::ops::blur_gallery::TiltParams {
+                    angle: p.int("angle")? as i32,
+                    center_x: p.int("center_x")? as u32,
+                    center_y: p.int("center_y")? as u32,
+                    focus: p.int("focus")? as u32,
+                    transition: p.int("transition")? as u32,
+                    amount: p.int("amount")? as u32,
+                    pop: p.int("pop")? as u32,
+                },
+            ),
+            "radial_blur" => crate::ops::blur_gallery::radial_blur(
+                src,
+                roi,
+                &crate::ops::blur_gallery::RadialParams {
+                    method: if p.choice("method")? == "zoom" {
+                        crate::ops::blur_gallery::Radial::Zoom
+                    } else {
+                        crate::ops::blur_gallery::Radial::Spin
+                    },
+                    amount: p.int("amount")? as u32,
+                    center_x: p.int("center_x")? as u32,
+                    center_y: p.int("center_y")? as u32,
+                    clear: p.int("clear")? as u32,
                 },
             ),
             "soft_focus" => {

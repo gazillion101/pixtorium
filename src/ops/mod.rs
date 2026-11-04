@@ -3,6 +3,7 @@
 //! pixels inside the ROI are processed; the caller commits it through the
 //! selection mask (`core::blend_through_mask`).
 
+pub mod blur_gallery;
 pub mod chalk;
 pub mod develop;
 pub mod effects;
