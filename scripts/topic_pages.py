@@ -47,6 +47,20 @@ def demo(tag, slug):
     """A topic's picture to look at, where it has one: the HDR page's
     comparison to drag (site/compare.js; made by examples/hdr_site_images.rs),
     the Ultra HDR photo under the same picture without its HDR light."""
+    if slug == 'paint-with-any-effect':
+        # W-44: a photo and the same photo painted with Stroke painting
+        # (site/img/paint-*.jpg, made by examples/paint_site_images.rs).
+        k = f'topic.{slug}.demo.'
+        t = lambda key: html.escape(L.msg(tag, k + key))
+        screen = L.compare(tag, '/img/paint-after.jpg', '/img/paint-before.jpg', k + 'alt', k + 'left', k + 'right',
+                           size=(1200, 899))
+        return f'''    <section class="wrap paint-demo">
+      <h2>{t('h')}</h2>
+      {screen}
+      <p>{t('p1')}</p>
+      <p class="credit">{t('credit')}</p>
+    </section>
+'''
     if slug != 'hdr-photo-editor':
         return ''
     k = f'topic.{slug}.demo.'

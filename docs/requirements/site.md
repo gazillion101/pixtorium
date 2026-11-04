@@ -500,3 +500,14 @@ Japanese.
   Activating one without the mouse (a screen reader, or
   `dispatchEvent("click")`) clicks its widget. It is always on
   and costs a frame no measurable time.
+
+- **W-44 A painted photo on the "Paint with any effect" page (owner,
+  2026-11-04: "do them all": the site for Stroke painting, UX-349).** The page
+  shows a photo and the same photo painted with Stroke painting at its
+  defaults, in the comparison of W-42 (drag the line; labels Photo and Stroke
+  painting; a description of what is on each side), with a line on how the
+  effect paints and where the Gallery's Painted looks (UX-350) come from, and
+  the photo's credit. The two pictures (site/img/paint-before.jpg and
+  paint-after.jpg, 1200 pixels across) are made by
+  `cargo run --release --example paint_site_images`. The effect is also a
+  bullet of "What you can paint". All nine languages have every message.

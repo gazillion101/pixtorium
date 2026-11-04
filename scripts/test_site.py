@@ -338,6 +338,21 @@ class SearchTests(unittest.TestCase):
                 self.assertNotIn('one-time purchase', text, 'the desktop app is not sold yet')
         self.assertIn(f'href="/{LANDING_SLUGS[0]}/"', landing)
 
+    def test_the_paint_page_shows_a_photo_and_its_painting_in_every_language(self):
+        """W-44: the comparison of a photo and the same photo painted, with
+        its two pictures on disk, its credit and its text."""
+        for img in ('paint-before.jpg', 'paint-after.jpg'):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, 'site', 'img', img)), img)
+        for tag in L.TAGS:
+            text = read(tag, 'paint-with-any-effect')
+            self.assertEqual(text.count('class="compare"'), 1, tag)
+            self.assertIn('/img/paint-before.jpg', text, tag)
+            self.assertIn('/img/paint-after.jpg', text, tag)
+            self.assertIn('class="credit"', text, tag)
+            self.assertIn(L.msg(tag, 'topic.paint-with-any-effect.demo.left'), text, tag)
+            # No other page has the comparison of paintings.
+            self.assertNotIn('paint-after.jpg', read(tag, 'linux-image-editor'), tag)
+
     def test_the_sitemap_lists_every_page_in_every_language_but_the_editor(self):
         text = sitemap.sitemap(SITE)
         locs = re.findall(r'<loc>([^<]*)</loc>', text)
