@@ -3421,3 +3421,12 @@ issues closed).
   Before and After were drawn at the top of the view, where the preview
   banner covers them. They now sit below the banner (and below the ruler
   when it shows).
+
+- **UX-339 Open failures keep their reason and their place (QA, 2026-11-03,
+  #564, #565).** (a) When several files are opened and a later one opens
+  with a note (a JPEG cut short), the files that failed before it are still
+  said, after the note, as when the order is the other way. (b) A file that
+  is not there (any more), or that may not be read, says so ("the file is not
+  there (any more)", "you don't have permission to read it") instead of "it
+  isn't a picture … or is damaged", which stays for files that were read and
+  are not pictures.

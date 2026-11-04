@@ -202,6 +202,65 @@ fn enter_in_a_number_box_commits_without_applying() {
     );
 }
 
+/// A run that opens `files` (each made by `make` in a scratch folder) and
+/// says what the message is.
+fn opened_message(make: impl Fn(&std::path::Path) -> Vec<std::path::PathBuf>) -> String {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let files = make(dir.path());
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, files, false));
+    h.run_steps(8);
+    h.state().observe().message.unwrap_or_default()
+}
+
+/// docs/requirements/usability.md UX-339: a file that failed is still said
+/// when a later file opens with a note, in either order.
+#[test]
+fn a_failed_file_is_still_said_when_a_later_one_opens_with_a_note() {
+    let make = |first_bad: bool| {
+        move |d: &std::path::Path| {
+            let bad = d.join("text.png");
+            std::fs::write(&bad, "this is not a picture").unwrap();
+            let mut jpg = include_bytes!("data/text_sign.jpg").to_vec();
+            jpg.truncate(jpg.len() * 3 / 5);
+            let cut = d.join("cut.jpg");
+            std::fs::write(&cut, jpg).unwrap();
+            if first_bad {
+                vec![bad, cut]
+            } else {
+                vec![cut, bad]
+            }
+        }
+    };
+    for first_bad in [true, false] {
+        let m = opened_message(make(first_bad));
+        assert!(
+            m.contains("cut short"),
+            "the note, bad first {first_bad}: {m}"
+        );
+        assert!(
+            m.contains("Can't open text.png"),
+            "the failure, bad first {first_bad}: {m}"
+        );
+    }
+}
+
+/// docs/requirements/usability.md UX-339: a file that is not there says so.
+#[test]
+fn a_missing_file_says_it_is_not_there() {
+    let m = opened_message(|d| vec![d.join("gone.png")]);
+    assert_eq!(
+        m, "Can't open gone.png: the file is not there (any more).",
+        "{m}"
+    );
+}
+
 /// F-14: an iPhone (HEIC) photo opens as a picture; a damaged one says so.
 #[test]
 fn a_heic_photo_opens_and_a_damaged_one_says_so() {

@@ -2129,11 +2129,7 @@ impl App {
                     .map_or("image".into(), |n| n.to_string_lossy().into_owned());
                 self.remember(&path);
                 self.add_layered_doc(name, Some(path), stack);
-                if !notes.is_empty() {
-                    self.message =
-                        Some(notes.iter().map(|n| shown(n)).collect::<Vec<_>>().join(" "));
-                    self.open_note = self.message.clone();
-                }
+                self.say_open_notes(&notes);
             }
             Err(e) => {
                 let name = path.file_name().map_or_else(
@@ -2144,6 +2140,26 @@ impl App {
                 self.open_failed(&name, empty, &e.to_string());
             }
         }
+    }
+
+    /// The notes of a file that opened, with what the files opened before it
+    /// could not be (UX-18, #564): a later file's note must not take the
+    /// message of an earlier failure.
+    fn say_open_notes(&mut self, notes: &[String]) {
+        if notes.is_empty() {
+            return;
+        }
+        let failure = self.open_said.clone().filter(|said| {
+            self.message
+                .as_deref()
+                .is_some_and(|m| m.ends_with(said.as_str()))
+        });
+        let said = notes.iter().map(|n| shown(n)).collect::<Vec<_>>().join(" ");
+        self.open_note = Some(said.clone());
+        self.message = Some(match failure {
+            Some(f) => format!("{said} {f}"),
+            None => said,
+        });
     }
 
     /// Says which files could not be opened, in plain words, all of them
@@ -2421,11 +2437,7 @@ impl App {
                     self.remember(path);
                 }
                 self.add_layered_doc(p.name, p.path, stack);
-                if !notes.is_empty() {
-                    self.message =
-                        Some(notes.iter().map(|n| shown(n)).collect::<Vec<_>>().join(" "));
-                    self.open_note = self.message.clone();
-                }
+                self.say_open_notes(&notes);
             }
             platform::Purpose::Pattern => {
                 if let Some(Dialog::Op(_, params)) = &mut self.dialog {
@@ -9902,6 +9914,7 @@ pub fn open_failure(failed: &[(String, bool)], detail: &str) -> String {
     let Some((name, empty)) = failed.last() else {
         return String::new();
     };
+    let low = detail.to_ascii_lowercase();
     if detail.contains(crate::formats::NOT_A_FILE) || detail.contains(crate::formats::FILE_TOO_BIG)
     {
         // F-16.
@@ -9931,6 +9944,20 @@ pub fn open_failure(failed: &[(String, bool)], detail: &str) -> String {
     } else if failed.len() == 1 && detail.contains("AVIF picture") {
         tr_args(
             "Can't open {name}: it is an AVIF picture, but damaged or cut short.",
+            &[("name", name)],
+        )
+    } else if failed.len() == 1 && (low.contains("no such file") || low.contains("cannot find the"))
+    {
+        // #565.
+        tr_args(
+            "Can't open {name}: the file is not there (any more).",
+            &[("name", name)],
+        )
+    } else if failed.len() == 1
+        && (low.contains("permission denied") || low.contains("access is denied"))
+    {
+        tr_args(
+            "Can't open {name}: you don't have permission to read it.",
             &[("name", name)],
         )
     } else if failed.len() == 1 && *empty {
@@ -9979,6 +10006,18 @@ mod open_failure_tests {
         assert_eq!(
             bad,
             "Can't open x.jpg: it isn't a picture Pixtorium can read, or it is damaged."
+        );
+        // #565: the real reason when the system gave one.
+        assert_eq!(
+            open_failure(
+                &one("gone.png", false),
+                "No such file or directory (os error 2)"
+            ),
+            "Can't open gone.png: the file is not there (any more)."
+        );
+        assert_eq!(
+            open_failure(&one("locked.png", false), "Permission denied (os error 13)"),
+            "Can't open locked.png: you don't have permission to read it."
         );
         let two = vec![("zero.jpg".to_string(), true), ("x.jpg".to_string(), false)];
         assert_eq!(
