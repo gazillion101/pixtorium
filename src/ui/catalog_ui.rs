@@ -2,7 +2,7 @@
 //! operations that have no hand-made dialog: one control per declared
 //! parameter.
 
-use crate::i18n::{n_, tr, tr_args, tr_str, tr_str_ctx};
+use crate::i18n::{n_, tr, tr_args, tr_ctx, tr_str, tr_str_ctx};
 use eframe::egui::{self, RichText};
 use serde_json::{Map, Value, json};
 
@@ -563,6 +563,15 @@ pub fn ui_label(name: &str) -> String {
     tr_str_ctx("parameter", &label(name))
 }
 
+/// A parameter's label in operation `op`: the points of Red eye are eyes
+/// (UX-332), though the parameter is named `spots` for agents, as in Heal.
+fn ui_param_label(op: &str, name: &str) -> String {
+    if op == "red_eye" && name == "spots" {
+        return tr_ctx("parameter", "Eyes").to_string();
+    }
+    ui_label(name)
+}
+
 /// A parameter's explanation, shown when pointing at its label.
 pub fn ui_help(par: &catalog::Param) -> String {
     tr_str_ctx("parameter help", par.help)
@@ -805,12 +814,14 @@ pub fn dialog_ui(
                 {
                     continue;
                 }
-                let name_label = ui.label(ui_label(par.name)).on_hover_text(ui_help(par));
+                let name_label = ui
+                    .label(ui_param_label(op.name, par.name))
+                    .on_hover_text(ui_help(par));
                 // UX-131: the control is named for a screen reader and for the
                 // driver by its label (the visible label beside it is a
                 // separate node).
                 let _ = &name_label;
-                let pname = ui_label(par.name);
+                let pname = ui_param_label(op.name, par.name);
                 let v = p.get(par.name).cloned();
                 match par.kind {
                     Kind::Int { min, max, .. } => {

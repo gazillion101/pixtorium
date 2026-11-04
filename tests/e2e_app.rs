@@ -2787,6 +2787,9 @@ fn red_eye_is_clicked_on_the_pupil_with_a_preview() {
     drag_over(&mut r, 160.0, &[(84.5, 64.5), (84.5, 64.5)]);
     r.settle();
     assert!(r.h.query_by_label("Eyes marked: 1").is_some());
+    // UX-337: the row is labeled Eyes, not the parameter's name.
+    assert!(r.h.query_by_label("Eyes").is_some(), "row label");
+    assert!(r.h.query_by_label("Spots").is_none(), "no Spots label");
     let t = Instant::now();
     while r.h.state().preview_size_for_test().is_none() && t.elapsed() < Duration::from_secs(30) {
         r.h.step();

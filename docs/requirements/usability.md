@@ -3411,3 +3411,8 @@ issues closed).
   disabled. Nothing selected means the whole picture is the target, and the
   inverse of that is nothing, so now Invert is disabled in the menu too and
   the shortcut does nothing, with no History step.
+
+- **UX-337 Red eye's row says Eyes (QA, 2026-11-03, #566).** The row of
+  Red eye's marked points was labeled Spots, the name of the parameter it
+  shares with Heal and the agents, beside "Eyes marked: 1". The row is now
+  labeled Eyes (all eight languages); the parameter stays `spots`.
