@@ -8329,6 +8329,43 @@ fn the_gallery_fits_its_panel() {
     assert!((left(&r) - before).abs() < 0.5, "{before} → {}", left(&r));
 }
 
+/// docs/requirements/usability.md UX-350: the Gallery's Painted looks are
+/// there, show their pictures (they are made of an effect, not only develop
+/// operations) and apply as one step.
+#[test]
+fn a_painted_look_shows_and_applies() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    r.h.get_by_label(&format!("{} Gallery", egui_phosphor::regular::SQUARES_FOUR))
+        .click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Painted").click();
+    r.h.run_steps(3);
+    let names = [
+        "Van Gogh",
+        "Impressionist",
+        "Palette knife",
+        "Fine brush",
+        "Broad brush",
+    ];
+    let t = Instant::now();
+    while names.iter().any(|n| {
+        r.h.query_by_label_contains(&format!("{n} look preview"))
+            .is_none()
+    }) {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(
+            t.elapsed() < Duration::from_secs(90),
+            "the thumbnails never came"
+        );
+    }
+    r.h.get_by_label_contains("Van Gogh look preview").click();
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Look: Van Gogh"]);
+}
+
 #[test]
 fn a_pattern_can_be_another_open_picture() {
     // docs/requirements/usability.md UX-64.

@@ -2174,6 +2174,26 @@ pub fn proxy_params(
     out
 }
 
+/// [`proxy_params`] for any `factor` (a bigger picture too): the sizes
+/// scaled, kept inside each setting's own range.
+pub fn scaled_params(
+    op: &Operation,
+    params: &Map<String, Value>,
+    factor: f32,
+) -> Map<String, Value> {
+    let mut out = proxy_params(op, params, factor);
+    for par in op.params {
+        if let (Kind::Int { max, .. }, Some(v)) =
+            (par.kind, out.get(par.name).and_then(Value::as_i64))
+            && v > max
+            && pixel_sized(op)
+        {
+            out.insert(par.name.into(), json!(max));
+        }
+    }
+    out
+}
+
 /// L-112: does this geometry operation only move samples (a crop, a turn
 /// by a quarter), so a 16-bit layer's fractions can move with them?
 pub fn keeps_samples(op: &Operation, params: &Map<String, Value>) -> bool {
@@ -2928,6 +2948,28 @@ mod tests {
     /// UX-187: Buttonize gets the selection's shape: a bevel along a
     /// selected square, nothing outside it; with no selection the
     /// picture's border.
+    /// Pixel sizes scale with the picture and stay inside their ranges
+    /// (a look's brush radii on a thumbnail and on a large photo).
+    #[test]
+    fn pixel_sizes_scale_inside_their_range() {
+        let op = find("stroke_paint").unwrap();
+        let p = json!({"largest": 28, "smallest": 8, "detail": 12});
+        let p = p.as_object().unwrap();
+        let small = scaled_params(op, p, 0.25);
+        assert_eq!(
+            (small["largest"].as_i64(), small["smallest"].as_i64()),
+            (Some(7), Some(2))
+        );
+        assert_eq!(small["detail"], 12, "not a size: left alone");
+        let big = scaled_params(op, p, 4.0);
+        assert_eq!(
+            (big["largest"].as_i64(), big["smallest"].as_i64()),
+            (Some(60), Some(12))
+        );
+        let tiny = scaled_params(op, p, 0.01);
+        assert_eq!(tiny["smallest"].as_i64(), Some(1), "not below the minimum");
+    }
+
     #[test]
     fn oil_paint_leaves_out_its_old_brush_settings() {
         let p = serde_json::json!({"size": 8, "step": 10, "brush": "star"});

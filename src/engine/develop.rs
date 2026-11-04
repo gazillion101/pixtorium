@@ -1328,9 +1328,18 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 let look = super::looks::find(p.choice("look")?).ok_or("unknown look")?;
                 let images = super::catalog::Images::new();
                 let mut out = src.clone();
+                let factor = src.w.max(src.h) as f32 / super::looks::REFERENCE_SIDE as f32;
                 for s in look.steps() {
-                    let a = Args::new(s.op, &s.params, &images)?;
-                    out = run(s.op, &a, &out, roi).expect("a look step is a develop operation")?;
+                    let params = if super::catalog::pixel_sized(s.op) {
+                        super::catalog::scaled_params(s.op, &s.params, factor)
+                    } else {
+                        s.params.clone()
+                    };
+                    let a = Args::new(s.op, &params, &images)?;
+                    // A develop operation, or an effect (the painted looks).
+                    out = run(s.op, &a, &out, roi)
+                        .or_else(|| super::fx::run(s.op, &a, &out, roi))
+                        .expect("a look step is a pixel operation")?;
                 }
                 mix(src, out, roi, f("strength")? / 100.0)
             }

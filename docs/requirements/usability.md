@@ -3541,3 +3541,17 @@ issues closed).
   Not yet: pressure curves. Tests: the opacity and the share, the target;
   the setting kept; in the window, a light touch with Opacity still makes
   the full-size dab, but a fainter one.
+
+- **UX-350 Painted looks (owner, 2026-11-04: "do them all": presets for
+  Stroke painting).** The Gallery has a group, Painted, of five looks made of
+  Stroke painting (UX-349): Van Gogh (long curving strokes, thick paint,
+  vivid color), Impressionist (short dabs, varied color), Palette knife (flat
+  straight smears, sharp ridges), Fine brush (small strokes that keep the
+  details) and Broad brush (a few big bold strokes). A look's brush sizes are
+  made for a picture 1600 pixels across and scale with the picture, kept
+  inside each setting's range, so a look is the same on a thumbnail and on a
+  photo; the `look` operation runs a look's effect steps as well as its
+  develop steps (the first version panicked on them, which also stopped the
+  Gallery's thumbnails). Tests: every look applies by name through the `look`
+  operation and changes the picture; the sizes scale and stay in range; in
+  the window the five previews show and one applies as one History step.

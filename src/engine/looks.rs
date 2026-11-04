@@ -25,7 +25,13 @@ pub const GROUPS: &[(&str, &str)] = &[
     ("film", crate::i18n::nc_("look group", "Film")),
     ("mood", crate::i18n::nc_("look group", "Mood")),
     ("mono", crate::i18n::nc_("look group", "Mono")),
+    ("painted", crate::i18n::nc_("look group", "Painted")),
 ];
+
+/// The picture size, longest side in pixels, a look's pixel sizes (brush
+/// radii) are made for: on another size they scale with the picture, so a
+/// look is the same look on a thumbnail and on a photo.
+pub const REFERENCE_SIDE: usize = 1600;
 
 pub const LOOKS: &[Look] = &[
     Look {
@@ -811,6 +817,66 @@ pub const LOOKS: &[Look] = &[
             ("color_grade", r##"{"fade": 6}"##),
         ],
     },
+    // UX-350: painted looks, made of Stroke painting.
+    Look {
+        name: "van_gogh",
+        group: "painted",
+        title: crate::i18n::nc_("look", "Van Gogh"),
+        description: crate::i18n::n_(
+            "Long, curving strokes that swirl along the shapes, thick paint, vivid color.",
+        ),
+        steps: &[
+            (
+                "stroke_paint",
+                r#"{"smallest": 3, "detail": 40, "length": 24, "curvature": 90, "jitter": 35, "bristles": 70, "relief": 70}"#,
+            ),
+            ("vibrance", r#"{"vibrance": 30, "saturation": 10}"#),
+        ],
+    },
+    Look {
+        name: "impressionist",
+        group: "painted",
+        title: crate::i18n::nc_("look", "Impressionist"),
+        description: crate::i18n::n_("Short dabs of varied color, soft edges, light and airy."),
+        steps: &[(
+            "stroke_paint",
+            r#"{"smallest": 3, "detail": 25, "length": 6, "curvature": 30, "jitter": 70, "bristles": 30, "relief": 45}"#,
+        )],
+    },
+    Look {
+        name: "palette_knife",
+        group: "painted",
+        title: crate::i18n::nc_("look", "Palette knife"),
+        description: crate::i18n::n_("Flat, straight smears of thick paint with sharp ridges."),
+        steps: &[(
+            "stroke_paint",
+            r#"{"smallest": 4, "detail": 30, "length": 8, "curvature": 10, "jitter": 10, "bristles": 0, "relief": 90}"#,
+        )],
+    },
+    Look {
+        name: "fine_brush",
+        group: "painted",
+        title: crate::i18n::nc_("look", "Fine brush"),
+        description: crate::i18n::n_(
+            "Small, careful strokes that keep the details, with gentle relief.",
+        ),
+        steps: &[(
+            "stroke_paint",
+            r#"{"smallest": 1, "detail": 85, "length": 12, "curvature": 60, "jitter": 10, "bristles": 25, "relief": 35}"#,
+        )],
+    },
+    Look {
+        name: "broad_brush",
+        group: "painted",
+        title: crate::i18n::nc_("look", "Broad brush"),
+        description: crate::i18n::n_(
+            "A few big, bold strokes and little detail, like a quick sketch in oil.",
+        ),
+        steps: &[(
+            "stroke_paint",
+            r#"{"largest": 28, "smallest": 8, "detail": 12, "length": 14, "curvature": 70, "jitter": 25, "bristles": 50, "relief": 80}"#,
+        )],
+    },
 ];
 
 pub const NAMES: &[&str] = &[
@@ -859,6 +925,11 @@ pub const NAMES: &[&str] = &[
     "lunar",
     "grit",
     "cyanotype",
+    "van_gogh",
+    "impressionist",
+    "palette_knife",
+    "fine_brush",
+    "broad_brush",
 ];
 
 /// What History says for applying a built-in look: "Look: Matte".
@@ -1067,6 +1138,23 @@ mod tests {
         }
         assert!(!is_builtin_name("my vivid"));
         assert!(!is_builtin_name(""));
+    }
+
+    /// Every look applies by name through the `look` operation, the way the
+    /// Gallery and the tools apply it (a look made of an effect, such as the
+    /// painted ones, included).
+    #[test]
+    fn every_look_applies_by_name() {
+        let chart = color_chart();
+        let look = catalog::find("look").unwrap();
+        let images = catalog::Images::new();
+        for l in LOOKS {
+            let mut params = serde_json::Map::new();
+            params.insert("look".into(), serde_json::json!(l.name));
+            let out = catalog::run(look, &params, &chart, None, &images)
+                .unwrap_or_else(|e| panic!("{}: {e}", l.name));
+            assert_ne!(out, chart, "{} changes the picture", l.name);
+        }
     }
 
     #[test]
