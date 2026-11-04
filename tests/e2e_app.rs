@@ -3963,7 +3963,7 @@ fn jpeg_artifacts_ai_is_beside_the_classic_one_and_offers_its_model() {
     r.settle();
     assert_eq!(
         r.h.state().observe().operation.as_deref(),
-        Some("Remove JPEG artifacts")
+        Some("Remove JPEG artifacts (AI)")
     );
     for typed in ["jpeg blocks ai", "deblock", "mosquito"] {
         r.palette(typed);
