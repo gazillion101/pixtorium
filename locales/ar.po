@@ -868,17 +868,17 @@ msgid "{name} copy"
 msgstr "نسخة من {name}"
 
 #: src/engine/layers.rs:2134 src/ui/layers_ui.rs:843 src/ui/mod.rs:6325
-#: src/ui/mod.rs:8733 src/ui/shell.rs:913
+#: src/ui/mod.rs:8754 src/ui/shell.rs:913
 msgid "New layer"
 msgstr "طبقة جديدة"
 
 #: src/engine/layers.rs:2135 src/ui/commands.rs:219 src/ui/commands.rs:269
-#: src/ui/mod.rs:8470 src/ui/mod.rs:8727
+#: src/ui/mod.rs:8491 src/ui/mod.rs:8748
 msgid "Paste"
 msgstr "لصق"
 
 #: src/engine/layers.rs:2136 src/ui/layers_ui.rs:855 src/ui/mod.rs:6326
-#: src/ui/mod.rs:8734 src/ui/shell.rs:919
+#: src/ui/mod.rs:8755 src/ui/shell.rs:919
 msgid "Duplicate layer"
 msgstr "تكرار الطبقة"
 
@@ -2142,7 +2142,7 @@ msgstr "{done} من {total} MB"
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:439 src/ui/mod.rs:6803
 #: src/ui/mod.rs:6815 src/ui/mod.rs:7019 src/ui/mod.rs:7580 src/ui/mod.rs:7623
 #: src/ui/mod.rs:7676 src/ui/mod.rs:7712 src/ui/mod.rs:7756 src/ui/mod.rs:7785
-#: src/ui/mod.rs:7815 src/ui/mod.rs:8572 src/ui/shell.rs:1682
+#: src/ui/mod.rs:7815 src/ui/mod.rs:8593 src/ui/shell.rs:1682
 #: src/ui/shell.rs:1690 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "إلغاء"
@@ -2542,7 +2542,7 @@ msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين ال
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:365
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:367
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2735,18 +2735,18 @@ msgstr "0 يبقي الحجم؛ ولا يكبر أبدا"
 msgid "{done} of {total}"
 msgstr "{done} من {total}"
 
-#: src/ui/batch.rs:346
-msgid "Choose a source and a destination folder to start."
-msgstr "اختر مجلد المصدر ومجلد الوجهة للبدء."
-
-#: src/ui/batch.rs:352
+#: src/ui/batch.rs:345
 msgid "Convert"
 msgstr "تحويل"
 
-#: src/ui/batch.rs:362 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:355 src/ui/mod.rs:5962 src/ui/mod.rs:8297
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "إغلاق"
+
+#: src/ui/batch.rs:361
+msgid "Choose a source and a destination folder to start."
+msgstr "اختر مجلد المصدر ومجلد الوجهة للبدء."
 
 #: src/ui/canvas.rs:669 src/ui/collage_ui.rs:109
 msgid "Canvas"
@@ -3081,7 +3081,7 @@ msgstr "قص"
 msgid "Clear"
 msgstr "مسح"
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8726
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8747
 msgid "Copy"
 msgstr "نسخ"
 
@@ -3093,7 +3093,7 @@ msgstr "لصق من ملف"
 msgid "Paste with options"
 msgstr "لصق بخيارات"
 
-#: src/ui/commands.rs:222 src/ui/mod.rs:8718
+#: src/ui/commands.rs:222 src/ui/mod.rs:8739
 msgid "New image"
 msgstr "صورة جديدة"
 
@@ -3109,11 +3109,11 @@ msgstr "خيارات العصا السحرية"
 msgid "Edit"
 msgstr "تحرير"
 
-#: src/ui/commands.rs:264 src/ui/mod.rs:8722
+#: src/ui/commands.rs:264 src/ui/mod.rs:8743
 msgid "Undo"
 msgstr "تراجع"
 
-#: src/ui/commands.rs:265 src/ui/mod.rs:8723
+#: src/ui/commands.rs:265 src/ui/mod.rs:8744
 msgid "Redo"
 msgstr "إعادة"
 
@@ -3395,7 +3395,7 @@ msgstr "داكن"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "خط العلامة المائية لا يستطيع رسم: {letters}"
 
-#: src/ui/export_ui.rs:144 src/ui/export_ui.rs:384 src/ui/mod.rs:8721
+#: src/ui/export_ui.rs:144 src/ui/export_ui.rs:384 src/ui/mod.rs:8742
 msgid "Export"
 msgstr "تصدير"
 
@@ -3862,7 +3862,7 @@ msgid "Name of the look"
 msgstr "اسم المظهر"
 
 #: src/ui/looks_ui.rs:333 src/ui/mod.rs:5990 src/ui/mod.rs:7017
-#: src/ui/mod.rs:8566 src/ui/mod.rs:8719 src/ui/shell.rs:758
+#: src/ui/mod.rs:8587 src/ui/mod.rs:8740 src/ui/shell.rs:758
 msgid "Save"
 msgstr "حفظ"
 
@@ -4209,7 +4209,7 @@ msgstr "لا تحفظ تفاصيل الصورة (الكاميرا وحقوق ا�
 msgid "The clipboard holds no picture."
 msgstr "لا توجد صورة في الحافظة."
 
-#: src/ui/mod.rs:2715 src/ui/mod.rs:8717
+#: src/ui/mod.rs:2715 src/ui/mod.rs:8738
 msgid "Open"
 msgstr "فتح"
 
@@ -4217,15 +4217,15 @@ msgstr "فتح"
 msgid "Reload"
 msgstr "إعادة تحميل"
 
-#: src/ui/mod.rs:2772 src/ui/mod.rs:8728
+#: src/ui/mod.rs:2772 src/ui/mod.rs:8749
 msgid "Select all"
 msgstr "تحديد الكل"
 
-#: src/ui/mod.rs:2779 src/ui/mod.rs:3808 src/ui/mod.rs:3960 src/ui/mod.rs:8729
+#: src/ui/mod.rs:2779 src/ui/mod.rs:3808 src/ui/mod.rs:3960 src/ui/mod.rs:8750
 msgid "Deselect"
 msgstr "إلغاء التحديد"
 
-#: src/ui/mod.rs:2792 src/ui/mod.rs:8730
+#: src/ui/mod.rs:2792 src/ui/mod.rs:8751
 msgid "Invert selection"
 msgstr "عكس التحديد"
 
@@ -4541,7 +4541,7 @@ msgstr "إحضار للأمام"
 msgid "Send backward"
 msgstr "إرسال للخلف"
 
-#: src/ui/mod.rs:6358 src/ui/mod.rs:8738 src/ui/shell.rs:973
+#: src/ui/mod.rs:6358 src/ui/mod.rs:8759 src/ui/shell.rs:973
 msgid "Ungroup"
 msgstr "فك التجميع"
 
@@ -4583,7 +4583,7 @@ msgstr "تكبير"
 msgid "Zoom out"
 msgstr "تصغير"
 
-#: src/ui/mod.rs:6451 src/ui/mod.rs:8739 src/ui/shell.rs:772
+#: src/ui/mod.rs:6451 src/ui/mod.rs:8760 src/ui/shell.rs:772
 msgid "Fit in window"
 msgstr "ملاءمة النافذة"
 
@@ -4591,7 +4591,7 @@ msgstr "ملاءمة النافذة"
 msgid "Original size [1:1]"
 msgstr "الحجم الأصلي [1:1]"
 
-#: src/ui/mod.rs:6465 src/ui/mod.rs:8741
+#: src/ui/mod.rs:6465 src/ui/mod.rs:8762
 msgid "Zoom"
 msgstr "التكبير"
 
@@ -4691,7 +4691,7 @@ msgstr "صندوق الأدوات"
 msgid "Operation panel"
 msgstr "لوحة العملية"
 
-#: src/ui/mod.rs:6596 src/ui/mod.rs:8742 src/ui/shell.rs:265
+#: src/ui/mod.rs:6596 src/ui/mod.rs:8763 src/ui/shell.rs:265
 #: src/ui/shell.rs:2371
 msgid "Second view"
 msgstr "عرض ثان"
@@ -5212,7 +5212,7 @@ msgid "How far a color may be from it and still count"
 msgstr "إلى أي مدى يمكن أن يبعد اللون عنه وما زال محسوبا"
 
 #: src/ui/mod.rs:7619 src/ui/mod.rs:7672 src/ui/mod.rs:7708 src/ui/mod.rs:7780
-#: src/ui/mod.rs:7810 src/ui/mod.rs:7848 src/ui/mod.rs:7923
+#: src/ui/mod.rs:7810 src/ui/mod.rs:7848 src/ui/mod.rs:7938
 #: src/ui/text_ui.rs:358
 msgid "OK"
 msgstr "موافق"
@@ -5317,308 +5317,308 @@ msgstr "المقدار"
 msgid "Matching"
 msgstr "المطابقة"
 
-#: src/ui/mod.rs:7863 src/ui/mod.rs:7868
+#: src/ui/mod.rs:7866 src/ui/mod.rs:7880
 msgid "Release notes"
 msgstr "ملاحظات الإصدار"
 
-#: src/ui/mod.rs:7894
+#: src/ui/mod.rs:7909
 msgid "An approachable, AI-native image editor"
 msgstr "محرر صور سهل وأصيل في الذكاء الاصطناعي"
 
-#: src/ui/mod.rs:7896
+#: src/ui/mod.rs:7911
 msgid "Version {version}"
 msgstr "الإصدار {version}"
 
-#: src/ui/mod.rs:7901
+#: src/ui/mod.rs:7916
 msgid "Open beta: expect rough edges, and keep copies of pictures that matter"
 msgstr "تجريبي مفتوح: توقع بعض الخشونة، واحتفظ بنسخ من الصور المهمة"
 
-#: src/ui/mod.rs:7910
+#: src/ui/mod.rs:7925
 msgid "Paint with just about any effect, filter or transformation: choose the Brush, then any command."
 msgstr "ارسم بأي تأثير أو مرشح أو تحويل تقريبا: اختر الفرشاة، ثم أي أمر."
 
-#: src/ui/mod.rs:7912
+#: src/ui/mod.rs:7927
 msgid "Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."
 msgstr "جذور Pixtorium الفكرية في Picture Man، محرر صور شهير من التسعينيات ساهم Igor Plotnikov، مؤلف Pixtorium، في تطويره في بداية مسيرته."
 
-#: src/ui/mod.rs:7913
+#: src/ui/mod.rs:7928
 msgid "Picture Man on GitHub"
 msgstr "Picture Man على GitHub"
 
-#: src/ui/mod.rs:7915
+#: src/ui/mod.rs:7930
 msgid "Third-party components and licenses"
 msgstr "مكونات الجهات الخارجية والتراخيص"
 
-#: src/ui/mod.rs:7917
+#: src/ui/mod.rs:7932
 msgid "© 2026 Igor Plotnikov"
 msgstr "© 2026 Igor Plotnikov"
 
-#: src/ui/mod.rs:8212
+#: src/ui/mod.rs:8227
 msgid "Can't read {name}: {e}"
 msgstr "تعذرت قراءة {name}: {e}"
 
-#: src/ui/mod.rs:8339
+#: src/ui/mod.rs:8354
 msgid "Tools"
 msgstr "الأدوات"
 
-#: src/ui/mod.rs:8349
+#: src/ui/mod.rs:8364
 msgid "Commands"
 msgstr "الأوامر"
 
-#: src/ui/mod.rs:8358 src/ui/mod.rs:8367
+#: src/ui/mod.rs:8373 src/ui/mod.rs:8388
 msgid "Keyboard shortcuts"
 msgstr "اختصارات لوحة المفاتيح"
 
-#: src/ui/mod.rs:8370
+#: src/ui/mod.rs:8391
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "على جهاز Mac، استخدم ⌘ بدلا من Ctrl."
 
-#: src/ui/mod.rs:8372 src/ui/shell.rs:1293
+#: src/ui/mod.rs:8393 src/ui/shell.rs:1293
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "اضغط مفتاح الأداة المستخدمة مرة أخرى لتجربة الأداة التالية في مجموعتها."
 
-#: src/ui/mod.rs:8410
+#: src/ui/mod.rs:8431
 msgid "Sample photo"
 msgstr "صورة نموذجية"
 
-#: src/ui/mod.rs:8422
+#: src/ui/mod.rs:8443
 msgid "Can't open the sample: {e}"
 msgstr "تعذر فتح العينة: {e}"
 
-#: src/ui/mod.rs:8445
+#: src/ui/mod.rs:8466
 msgid "Open a picture to start"
 msgstr "افتح صورة للبدء"
 
-#: src/ui/mod.rs:8451
+#: src/ui/mod.rs:8472
 msgid "or drop a file anywhere on this window"
 msgstr "أو أفلت ملفا في أي مكان من هذه النافذة"
 
-#: src/ui/mod.rs:8466
+#: src/ui/mod.rs:8487
 msgid "Open a picture…"
 msgstr "فتح صورة…"
 
-#: src/ui/mod.rs:8467
+#: src/ui/mod.rs:8488
 msgid "New image…"
 msgstr "صورة جديدة…"
 
-#: src/ui/mod.rs:8468
+#: src/ui/mod.rs:8489
 msgid "Try a sample"
 msgstr "جرب عينة"
 
-#: src/ui/mod.rs:8471
+#: src/ui/mod.rs:8492
 msgid "Make a new image of the picture on the clipboard"
 msgstr "أنشئ صورة جديدة من الصورة الموجودة في الحافظة"
 
-#: src/ui/mod.rs:8477
+#: src/ui/mod.rs:8498
 msgid "Opens a different sample photo each time. Next: {title}. More in File › Open a sample"
 msgstr "يفتح صورة عينة مختلفة في كل مرة. التالية: {title}. المزيد في ملف › فتح عينة"
 
-#: src/ui/mod.rs:8516
+#: src/ui/mod.rs:8537
 msgid "On-device AI and much faster effects are in the desktop app."
 msgstr "الذكاء الاصطناعي على الجهاز والتأثيرات الأسرع بكثير في تطبيق سطح المكتب."
 
-#: src/ui/mod.rs:8521
+#: src/ui/mod.rs:8542
 msgid "See what the desktop app adds"
 msgstr "اطلع على ما يضيفه تطبيق سطح المكتب"
 
-#: src/ui/mod.rs:8527
+#: src/ui/mod.rs:8548
 msgid "Recent"
 msgstr "الأخيرة"
 
-#: src/ui/mod.rs:8560
+#: src/ui/mod.rs:8581
 msgid "Save changes to {name}?"
 msgstr "هل تحفظ التغييرات في {name}؟"
 
-#: src/ui/mod.rs:8564
+#: src/ui/mod.rs:8585
 msgid "Your changes will be lost if you don't save them."
 msgstr "ستضيع تغييراتك إن لم تحفظها."
 
-#: src/ui/mod.rs:8569
+#: src/ui/mod.rs:8590
 msgid "Don't save"
 msgstr "عدم الحفظ"
 
-#: src/ui/mod.rs:8602
+#: src/ui/mod.rs:8623
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr "إلى أي مدى يمكن أن يختلف اللون ويبقى محددا: القيمة المنخفضة تختار الألوان القريبة جدا فقط، والعالية تشمل درجات أكثر."
 
-#: src/ui/mod.rs:8605
+#: src/ui/mod.rs:8626
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr "قارن الألوان بحسب الأحمر والأخضر والأزرق: النسخة الأغمق أو الأفتح من اللون تعد مختلفة."
 
-#: src/ui/mod.rs:8608
+#: src/ui/mod.rs:8629
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr "قارن الألوان بحسب تدرج اللون أولا: الضوء والظل أقل أهمية، فتختار السماء في الشمس والظل معا."
 
-#: src/ui/mod.rs:8611
+#: src/ui/mod.rs:8632
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr "مفعل: المنطقة المتصلة بمكان نقرك فقط. متوقف: كل لون مطابق في أي مكان من الصورة."
 
-#: src/ui/mod.rs:8616
+#: src/ui/mod.rs:8637
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr "كيف تمتزج حافة التحديد: الحاد يغير البكسلات المحددة بالضبط؛ وناعم وأنعم وأنعم جدا تخفف التغيير عبر شريط أوسع حول الحافة، فيمتزج بالصورة."
 
-#: src/ui/mod.rs:8619
+#: src/ui/mod.rs:8640
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr "كيف تتلاشى حافة الفرشاة: الحاد يرسم حافة صلبة؛ وناعم وأنعم وأنعم جدا تخففها أكثر فأكثر."
 
-#: src/ui/mod.rs:8720
+#: src/ui/mod.rs:8741
 msgid "Save as"
 msgstr "حفظ باسم"
 
-#: src/ui/mod.rs:8724
+#: src/ui/mod.rs:8745
 msgid "Cut: copy the selection, then clear it"
 msgstr "قص: انسخ التحديد ثم امسحه"
 
-#: src/ui/mod.rs:8725
+#: src/ui/mod.rs:8746
 msgid "Clear the selected area"
 msgstr "مسح المنطقة المحددة"
 
-#: src/ui/mod.rs:8731
+#: src/ui/mod.rs:8752
 msgid "Search commands"
 msgstr "بحث في الأوامر"
 
-#: src/ui/mod.rs:8732
+#: src/ui/mod.rs:8753
 msgid "Close the picture"
 msgstr "إغلاق الصورة"
 
-#: src/ui/mod.rs:8735
+#: src/ui/mod.rs:8756
 msgid "Merge layer down"
 msgstr "دمج الطبقة للأسفل"
 
-#: src/ui/mod.rs:8736 src/ui/shell.rs:991
+#: src/ui/mod.rs:8757 src/ui/shell.rs:991
 msgid "Create or release clipping mask"
 msgstr "إنشاء قناع القص أو تحريره"
 
-#: src/ui/mod.rs:8737
+#: src/ui/mod.rs:8758
 msgid "Group the layer"
 msgstr "تجميع الطبقة"
 
-#: src/ui/mod.rs:8740
+#: src/ui/mod.rs:8761
 msgid "Actual size"
 msgstr "الحجم الفعلي"
 
-#: src/ui/mod.rs:8741
+#: src/ui/mod.rs:8762
 msgid "Ctrl+Plus / Minus"
 msgstr "Ctrl+Plus / Minus"
 
-#: src/ui/mod.rs:8743
+#: src/ui/mod.rs:8764
 msgid "[ and ]"
 msgstr "[ و ]"
 
-#: src/ui/mod.rs:8743
+#: src/ui/mod.rs:8764
 msgid "Brush size"
 msgstr "حجم الفرشاة"
 
-#: src/ui/mod.rs:8746
+#: src/ui/mod.rs:8767
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr "اقتصاص، أو قبول صورة موضوعة، أو تطبيق تحويل"
 
-#: src/ui/mod.rs:8750
+#: src/ui/mod.rs:8771
 msgid "Close the operation panel, or cancel a transform"
 msgstr "إغلاق لوحة العملية، أو إلغاء تحويل"
 
-#: src/ui/mod.rs:8752
+#: src/ui/mod.rs:8773
 msgid "\\ (hold)"
 msgstr "\\ (مع الاستمرار)"
 
-#: src/ui/mod.rs:8752
+#: src/ui/mod.rs:8773
 msgid "Compare a preview with the original"
 msgstr "قارن المعاينة بالأصل"
 
-#: src/ui/mod.rs:8754
+#: src/ui/mod.rs:8775
 msgid "Space (hold)"
 msgstr "المسافة (مع الاستمرار)"
 
-#: src/ui/mod.rs:8755
+#: src/ui/mod.rs:8776
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "تحريك الصورة في النافذة: اسحب (وزر الفأرة الأوسط أيضًا)"
 
-#: src/ui/mod.rs:9750 src/ui/shell.rs:2615
+#: src/ui/mod.rs:9771 src/ui/shell.rs:2615
 msgid "updating…"
 msgstr "جار التحديث…"
 
-#: src/ui/mod.rs:9753 src/ui/mod.rs:9756
+#: src/ui/mod.rs:9774 src/ui/mod.rs:9777
 msgid "Apply or Cancel in the panel"
 msgstr "تطبيق أو إلغاء في اللوحة"
 
-#: src/ui/mod.rs:9759 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:9780 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr "نص"
 
-#: src/ui/mod.rs:9759
+#: src/ui/mod.rs:9780
 msgid "OK or Cancel in the window"
 msgstr "موافق أو إلغاء في النافذة"
 
-#: src/ui/mod.rs:9761
+#: src/ui/mod.rs:9782
 msgid "Apply or Cancel"
 msgstr "تطبيق أو إلغاء"
 
-#: src/ui/mod.rs:9928
+#: src/ui/mod.rs:9949
 msgid "Can't open {name}: {detail}."
 msgstr "تعذر فتح {name}: {detail}."
 
-#: src/ui/mod.rs:9933
+#: src/ui/mod.rs:9954
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "تعذر فتح {name}: حجمه أكبر من {mp} ميغابكسل، وهو أقصى ما يستطيع Pixtorium تحريره."
 
-#: src/ui/mod.rs:9942
+#: src/ui/mod.rs:9963
 msgid "Can't open {name}: {detail}"
 msgstr "تعذر فتح {name}: {detail}"
 
-#: src/ui/mod.rs:9947
+#: src/ui/mod.rs:9968
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "تعذر فتح {name}: هي صورة HEIC لكنها تالفة أو مقطوعة."
 
-#: src/ui/mod.rs:9952
+#: src/ui/mod.rs:9973
 msgid "Can't open {name}: it is an AVIF picture, but damaged or cut short."
 msgstr "تعذر فتح {name}: هي صورة AVIF لكنها تالفة أو مقطوعة."
 
-#: src/ui/mod.rs:9959
+#: src/ui/mod.rs:9980
 msgid "Can't open {name}: the file is not there (any more)."
 msgstr "تعذّر فتح {name}: الملف غير موجود (بعد الآن)."
 
-#: src/ui/mod.rs:9966
+#: src/ui/mod.rs:9987
 msgid "Can't open {name}: you don't have permission to read it."
 msgstr "تعذّر فتح {name}: ليس لديك إذن بقراءته."
 
-#: src/ui/mod.rs:9971
+#: src/ui/mod.rs:9992
 msgid "Can't open {name}: the file is empty."
 msgstr "تعذر فتح {name}: الملف فارغ."
 
-#: src/ui/mod.rs:9973
+#: src/ui/mod.rs:9994
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "تعذر فتح {name}: ليست صورة يستطيع Pixtorium قراءتها، أو أنها تالفة."
 
-#: src/ui/mod.rs:9982
+#: src/ui/mod.rs:10003
 msgid "{name} (empty)"
 msgstr "{name} (فارغ)"
 
-#: src/ui/mod.rs:9989
+#: src/ui/mod.rs:10010
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "تعذر فتح {list}: ليست صورا يستطيع Pixtorium قراءتها، أو أنها تالفة."
 
-#: src/ui/mod.rs:10045
+#: src/ui/mod.rs:10066
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "الملف أو مجلده للقراءة فقط. استخدم ملف › حفظ باسم… لحفظه في مكان آخر."
 
-#: src/ui/mod.rs:10048
+#: src/ui/mod.rs:10069
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "القرص ممتلئ. حرر بعض المساحة، أو استخدم ملف › حفظ باسم… لحفظه في مكان آخر."
 
-#: src/ui/mod.rs:10051
+#: src/ui/mod.rs:10072
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "مجلده لم يعد موجودا. استخدم ملف › حفظ باسم… لاختيار مجلد آخر."
 
-#: src/ui/mod.rs:10058
+#: src/ui/mod.rs:10079
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:10060
+#: src/ui/mod.rs:10081
 msgid "Can't save {name}: {why}"
 msgstr "تعذر حفظ {name}: {why}"
 
-#: src/ui/mod.rs:10102
+#: src/ui/mod.rs:10123
 msgid "The preview could not be made; Apply may say why."
 msgstr "تعذر إنشاء المعاينة؛ وقد يوضح زر تطبيق السبب."
 
@@ -5706,71 +5706,75 @@ msgstr "إعداد المساعد (اختياري)"
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr "يحتاج المساعد إلى نموذج لغوي. كل شيء آخر في Pixtorium يعمل بدونه، ويمكنك فعل ذلك لاحقا من تبويب المساعد."
 
-#: src/ui/onboarding.rs:249
+#: src/ui/onboarding.rs:250
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr "الوضع التلقائي مفعل: يستخدم Gemma من Ollama إن كان يعمل على هذا الكمبيوتر، وإلا نموذجا مدمجا (تنزيل لمرة واحدة، ثم يعمل دون اتصال). لاستخدام مزود بمفتاحك الخاص بدلا من ذلك، اختره هنا."
 
-#: src/ui/onboarding.rs:256
+#: src/ui/onboarding.rs:252
+msgid "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model."
+msgstr "الوضع التلقائي متوقف: يُستخدم المزوّد المختار أدناه. اختر «تلقائي» لاستخدام Gemma من Ollama إن كان يعمل على هذا الحاسوب، وإلا نموذجًا مضمّنًا."
+
+#: src/ui/onboarding.rs:259
 msgid "Finding things by name is set up on this computer."
 msgstr "البحث عن الأشياء بالاسم مُعدّ على هذا الحاسوب."
 
-#: src/ui/onboarding.rs:259
+#: src/ui/onboarding.rs:262
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "جارٍ تنزيل نماذج البحث: يستمر بعد إغلاق هذه النافذة، وتجد تقدمه في تبويب المساعد."
 
-#: src/ui/onboarding.rs:264
+#: src/ui/onboarding.rs:267
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses."
 msgstr "يجد Florence-2 وSAM 2.1 ما تسميه في الصورة، على هذا الحاسوب: من أجل تحديد › بالكلمات، ومن أجل المساعد، أيا كان النموذج الذي يستخدمه."
 
-#: src/ui/onboarding.rs:267
+#: src/ui/onboarding.rs:270
 msgid "Download the finding models (about {gb} GB)"
 msgstr "تنزيل نماذج البحث (نحو {gb} GB)"
 
-#: src/ui/onboarding.rs:284
+#: src/ui/onboarding.rs:287
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr "في المتصفح، اختر مزودا والصق مفتاحك الخاص، أو استخدم خادم نماذج على هذا الكمبيوتر."
 
-#: src/ui/onboarding.rs:299
+#: src/ui/onboarding.rs:302
 msgid "{icon} Connected: {n} models available."
 msgstr "{icon} متصل: {n} نموذجا متاحا."
 
-#: src/ui/onboarding.rs:310
+#: src/ui/onboarding.rs:313
 msgid "Checking the connection…"
 msgstr "جار فحص الاتصال…"
 
-#: src/ui/onboarding.rs:314
+#: src/ui/onboarding.rs:317
 msgid "Paste your key, then click away: it is checked at once."
 msgstr "الصق مفتاحك، ثم انقر في مكان آخر: يفحص فورا."
 
-#: src/ui/onboarding.rs:326
+#: src/ui/onboarding.rs:329
 msgid "You're set"
 msgstr "كل شيء جاهز"
 
-#: src/ui/onboarding.rs:328
+#: src/ui/onboarding.rs:331
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr "افتح صورة من ملف › فتح، أو أفلت واحدة على النافذة، أو جرب الصورة النموذجية."
 
-#: src/ui/onboarding.rs:332
+#: src/ui/onboarding.rs:335
 msgid "The assistant will use Ollama or the built-in model."
 msgstr "سيستخدم المساعد Ollama أو النموذج المدمج."
 
-#: src/ui/onboarding.rs:333
+#: src/ui/onboarding.rs:336
 msgid "The assistant will use the built-in model."
 msgstr "سيستخدم المساعد النموذج المدمج."
 
-#: src/ui/onboarding.rs:339
+#: src/ui/onboarding.rs:342
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr "المساعد ينتظر مفتاحا (تبويب المساعد)."
 
-#: src/ui/onboarding.rs:341
+#: src/ui/onboarding.rs:344
 msgid "The assistant will use {model}."
 msgstr "سيستخدم المساعد {model}."
 
-#: src/ui/onboarding.rs:348
+#: src/ui/onboarding.rs:351
 msgid "Open the sample photo"
 msgstr "افتح الصورة النموذجية"
 
-#: src/ui/onboarding.rs:353
+#: src/ui/onboarding.rs:356
 msgid "Welcome and setup is always in the Help menu."
 msgstr "الترحيب والإعداد موجود دائما في قائمة مساعدة."
 

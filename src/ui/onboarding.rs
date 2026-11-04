@@ -245,10 +245,17 @@ fn assistant_page(
     ));
     ui.add_space(6.0);
     if desktop {
-        ui.label(
-            RichText::new(tr("Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."))
-                .weak(),
-        );
+        // UX-347: what is true of the provider chosen below.
+        let said = if model.provider == "auto" {
+            tr(
+                "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here.",
+            )
+        } else {
+            tr(
+                "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model.",
+            )
+        };
+        ui.label(RichText::new(said).weak());
         // AS-104: the finding models, whichever model is chosen.
         ui.add_space(6.0);
         match local.left {

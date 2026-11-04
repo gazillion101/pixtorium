@@ -7460,6 +7460,25 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
     );
 }
 
+/// docs/requirements/usability.md UX-347: the setup step says Automatic is on
+/// only when it is.
+#[test]
+fn the_setup_step_says_automatic_is_on_only_when_it_is() {
+    let step_two = |ini: &str| {
+        let mut r = start(&[], ini);
+        menu(&mut r, "Help", &["Welcome and setup…"]);
+        r.h.run_steps(3);
+        r.h.get_by_label("Next").click();
+        r.h.run_steps(3);
+        r
+    };
+    let r = step_two("[ASSISTANT]\nPROVIDER=auto\n");
+    assert!(r.h.query_by_label_contains("Automatic is on").is_some());
+    let r = step_two("[ASSISTANT]\nPROVIDER=ollama\n");
+    assert!(r.h.query_by_label_contains("Automatic is on").is_none());
+    assert!(r.h.query_by_label_contains("Automatic is off").is_some());
+}
+
 #[test]
 fn the_start_buttons_fit_on_a_phone() {
     // Usability round 3: "Try a sample" and "Paste" were cut off at 390 px.

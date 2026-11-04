@@ -3472,3 +3472,8 @@ issues closed).
   2026-11-04, #575).** It opened at the top-left corner over the menu bar and
   did not close with Esc. It is now centered, kept inside the screen, and
   closed by Esc or its close button.
+
+- **UX-347 The setup step says what is true (QA, 2026-11-04, #576).** The
+  assistant step of Welcome and setup said "Automatic is on" whatever the
+  provider. It says so only when the provider is Automatic; with another it
+  says Automatic is off and the chosen provider is used.
