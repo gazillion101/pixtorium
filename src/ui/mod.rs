@@ -4253,7 +4253,11 @@ impl App {
         let Some(l) = &s.lazy else {
             return Vec::new();
         };
-        let size = pressure::dab_size(self.tools.pen_size, pressure, self.tools.pressure_least);
+        let size = pressure::dab_size(
+            self.tools.pen_size,
+            self.size_pressure(pressure),
+            self.tools.pressure_least,
+        );
         // A turned square reaches a half again as far as its side.
         let reach = (size as f32 * 0.75).ceil() + 2.0;
         let from = from.unwrap_or(p);
@@ -4313,9 +4317,11 @@ impl App {
                 }
             }
             let around = last_dab.map(|(p, pressure)| {
-                let size =
-                    pressure::dab_size(self.tools.pen_size, pressure, self.tools.pressure_least)
-                        as f32;
+                let size = pressure::dab_size(
+                    self.tools.pen_size,
+                    self.size_pressure(pressure),
+                    self.tools.pressure_least,
+                ) as f32;
                 let r = size.ceil() as usize + 2;
                 crate::core::Rect {
                     x: (p.x.max(0.0) as usize).saturating_sub(r),
@@ -4374,8 +4380,12 @@ impl App {
             self.mask_stroke = Some(None);
         }
         let last = self.mask_stroke.flatten();
-        let size =
-            pressure::dab_size(self.tools.pen_size, pressure, self.tools.pressure_least) as f32;
+        let drives_size = self.tools.pressure_target.size();
+        let size = pressure::dab_size(
+            self.tools.pen_size,
+            if drives_size { pressure } else { 1.0 },
+            self.tools.pressure_least,
+        ) as f32;
         let (value, soft) = (
             if self.tools.mask_reveal { 255.0 } else { 0.0 },
             self.tools.brush_edge != tools::Edge::Sharp,
@@ -4426,6 +4436,17 @@ impl App {
         self.mask_stroke = Some(Some(p));
     }
 
+    /// UX-352: the pressure a dab's size follows: full when the pressure
+    /// drives only the opacity.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn size_pressure(&self, pressure: f32) -> f32 {
+        if self.tools.pressure_target.size() {
+            pressure
+        } else {
+            1.0
+        }
+    }
+
     fn brush_dab(&mut self, p: egui::Pos2, pressure: f32) {
         let (Some(s), Some(d)) = (&mut self.brush, self.docs.get_mut(self.active)) else {
             return;
@@ -4443,7 +4464,10 @@ impl App {
         // UX-274: a dab's size follows the pressure along the stroke.
         let full = self.tools.pen_size;
         let least = self.tools.pressure_least;
-        let dab = |pr: f32| pressure::dab_size(full, pr, least) as usize;
+        let target = self.tools.pressure_target;
+        let dab = |pr: f32| {
+            pressure::dab_size(full, if target.size() { pr } else { 1.0 }, least) as usize
+        };
         let size = dab(pressure);
         let kind = if self.tools.brush == tools::Brush::Circle {
             sel::BrushKind::Circle
@@ -4512,6 +4536,20 @@ impl App {
             let before = d.img.crop(r);
             let mut out = before.clone();
             let mut weights: Option<Mask> = None;
+            // UX-352: how much of the dab paints, when pressure drives the
+            // opacity. Fills paint over what the last dab left, so each
+            // takes a smaller share to reach the opacity in all.
+            let share = if target.opacity() && !s.erase {
+                let pr = from_pressure + (pressure - from_pressure) * i as f32 / n as f32;
+                let op = pressure::dab_opacity(pr, least);
+                if apply::is_fill(cmd) || push {
+                    pressure::dab_share(op, 2.0)
+                } else {
+                    op
+                }
+            } else {
+                1.0
+            };
             if s.erase {
                 sel::paint_dab(
                     &mut out,
@@ -4601,6 +4639,26 @@ impl App {
                         h: r.h,
                         data: probe.px.iter().map(|p| p[0]).collect(),
                     });
+                }
+                // UX-352: a light touch lays the dab on lightly.
+                let processed = if share < 1.0 {
+                    let mut faded = processed;
+                    for (p, q) in faded.px.iter_mut().zip(&source.px) {
+                        for k in 0..3 {
+                            p[k] =
+                                (q[k] as f32 + (p[k] as f32 - q[k] as f32) * share).round() as u8;
+                        }
+                    }
+                    faded
+                } else {
+                    processed
+                };
+                if share < 1.0
+                    && let Some(w) = &mut weights
+                {
+                    for v in &mut w.data {
+                        *v = (*v as f32 * share).round() as u8;
+                    }
                 }
                 // UX-181: the Color brush's dab in its own varied color.
                 let processed =
@@ -6922,11 +6980,23 @@ impl App {
                         .on_hover_text(help);
                     widgets::named_combo(r, tr("Pressure"));
                     if t.pressure != pressure::Pressure::Off {
+                        // UX-352: what the pressure drives.
+                        let target = egui::ComboBox::from_id_salt("brush-pressure-target")
+                            .width(130.0)
+                            .selected_text(tr(t.pressure_target.name()))
+                            .show_ui(ui, |ui| {
+                                for m in pressure::Target::ALL {
+                                    ui.selectable_value(&mut t.pressure_target, m, tr(m.name()));
+                                }
+                            })
+                            .response
+                            .on_hover_text(tr("What the pressure changes: the size of the brush, how strongly it paints, or both"));
+                        widgets::named_combo(target, tr("Pressure controls"));
                         let least = ui.label(tr("Least"));
                         let mut v = t.pressure_least as u32;
                         ui.add(egui::Slider::new(&mut v, 0..=100).suffix("%"))
                             .labelled_by(least.id)
-                            .on_hover_text(tr("How small a dab gets with no pressure, as a share of the brush"));
+                            .on_hover_text(tr("How small or how light a dab gets with no pressure, as a share of the full brush or paint"));
                         t.pressure_least = v as u8;
                     }
                     // UX-176: the brush's blend mode; a change re-makes the

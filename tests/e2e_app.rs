@@ -1384,11 +1384,16 @@ fn wand_and_square_brush_work_on_the_canvas() {
     );
 }
 
+/// The hardware pressure is one value for the whole process: the tests that
+/// set it take turns.
+static HARDWARE_PRESSURE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// UX-274: with the pressure from the hardware, a light touch makes a
 /// small dab and a full one the whole brush; Off leaves every dab whole.
 #[test]
 fn pressure_makes_the_brush_thinner() {
     use pixtorium::ui::pressure::set_hardware;
+    let _turn = HARDWARE_PRESSURE.lock().unwrap_or_else(|e| e.into_inner());
     let mut r = start(&[("a.png", 100, 80)], "");
     // Settled before the first stroke: a slow computer's first frames.
     r.settle();
@@ -1424,6 +1429,58 @@ fn pressure_makes_the_brush_thinner() {
     assert!(changed(&mut r, 52), "no pressure: still a dab");
     set_hardware(None);
     assert!(changed(&mut r, 66), "no hardware: the whole brush");
+}
+
+/// docs/requirements/usability.md UX-352: pressure can drive the opacity
+/// instead of the size: a light touch still makes a full-size dab, but a
+/// fainter one.
+#[test]
+fn pressure_can_drive_the_opacity() {
+    use pixtorium::ui::pressure::set_hardware;
+    let _turn = HARDWARE_PRESSURE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = start(&[("a.png", 100, 80)], "");
+    r.settle();
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.settle();
+    r.h.state_mut().set_brush_for_test(41, true, 0.0);
+    r.h.run_steps(1);
+    // How much a short stroke changes the pixel at x, in all channels.
+    let change = |r: &mut Run, x: usize| -> i32 {
+        let before = r.h.state().pixel(x, 40).unwrap();
+        drag_over(r, 100.0, &[(50.0, 40.0), (51.0, 40.0), (52.0, 40.0)]);
+        r.settle();
+        let after = r.h.state().pixel(x, 40).unwrap();
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        r.settle();
+        (0..3)
+            .map(|k| (after[k] as i32 - before[k] as i32).abs())
+            .sum()
+    };
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Pressure")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Pen or trackpad").click();
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Pressure controls")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Opacity").click();
+    r.h.run_steps(2);
+    set_hardware(Some(1.0));
+    let firm = change(&mut r, 66);
+    set_hardware(Some(0.0));
+    let light = change(&mut r, 66);
+    set_hardware(None);
+    assert!(firm > 30, "a firm touch paints: {firm}");
+    assert!(
+        light > 0,
+        "a light touch still makes a full-size dab: {light}"
+    );
+    assert!(
+        light * 2 < firm,
+        "but a fainter one: light {light} against firm {firm}"
+    );
 }
 
 /// UX-176: in Darken mode the brush never brightens: painting the

@@ -22,6 +22,37 @@ pub enum Pressure {
     Hardware,
 }
 
+/// What the pressure drives (UX-352).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Target {
+    /// The size of the dab.
+    #[default]
+    Size,
+    /// How strongly the dab paints.
+    Opacity,
+    Both,
+}
+
+impl Target {
+    pub const ALL: [Target; 3] = [Target::Size, Target::Opacity, Target::Both];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Target::Size => n_("Size"),
+            Target::Opacity => n_("Opacity"),
+            Target::Both => n_("Size and opacity"),
+        }
+    }
+
+    pub fn size(self) -> bool {
+        self != Target::Opacity
+    }
+
+    pub fn opacity(self) -> bool {
+        self != Target::Size
+    }
+}
+
 impl Pressure {
     pub const ALL: [Pressure; 3] = [Pressure::Off, Pressure::Speed, Pressure::Hardware];
 
@@ -107,6 +138,20 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// How strongly a dab paints at `pressure` (0 to 1): down to `least` percent
+/// at no pressure, full at full pressure.
+pub fn dab_opacity(pressure: f32, least: u8) -> f32 {
+    let least = least.min(100) as f32 / 100.0;
+    least + (1.0 - least) * pressure.clamp(0.0, 1.0)
+}
+
+/// The share of a dab to paint over what is there so that a stroke of dabs
+/// that overlap `overlap` times (each paints over the last) reaches `opacity`
+/// in all.
+pub fn dab_share(opacity: f32, overlap: f32) -> f32 {
+    1.0 - (1.0 - opacity.clamp(0.0, 1.0)).powf(1.0 / overlap.max(1.0))
+}
+
 /// The size of a dab at `pressure` (0 to 1) for a brush of `size`: down to
 /// `least` percent of it at no pressure, never under one pixel.
 pub fn dab_size(size: u32, pressure: f32, least: u8) -> u32 {
@@ -135,6 +180,27 @@ mod tests {
 
     /// Off is full pressure; a slow stroke is full, a fast one thins out,
     /// and a faster one is thinner still.
+    #[test]
+    fn opacity_follows_the_pressure() {
+        assert_eq!(dab_opacity(1.0, 20), 1.0);
+        assert!((dab_opacity(0.0, 20) - 0.2).abs() < 1e-6);
+        assert!((dab_opacity(0.5, 20) - 0.6).abs() < 1e-6);
+        // A stroke whose dabs overlap twice reaches the opacity asked for.
+        let share = dab_share(0.6, 2.0);
+        let two = 1.0 - (1.0 - share) * (1.0 - share);
+        assert!((two - 0.6).abs() < 1e-5, "{two}");
+        assert_eq!(dab_share(1.0, 2.0), 1.0);
+        assert_eq!(dab_share(0.0, 2.0), 0.0);
+    }
+
+    /// The target says what pressure drives.
+    #[test]
+    fn the_target_says_what_pressure_drives() {
+        assert!(Target::Size.size() && !Target::Size.opacity());
+        assert!(!Target::Opacity.size() && Target::Opacity.opacity());
+        assert!(Target::Both.size() && Target::Both.opacity());
+    }
+
     #[test]
     fn speed_thins_a_fast_stroke() {
         let mut pen = Pen::default();

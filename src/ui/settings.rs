@@ -269,6 +269,13 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(v) = num("MODE", "PRESSURELEAST").filter(|v| (0..=100).contains(v)) {
         tools.pressure_least = v as u8;
     }
+    if let Some(v) = num("MODE", "PRESSURETARGET") {
+        tools.pressure_target = match v {
+            1 => super::pressure::Target::Opacity,
+            2 => super::pressure::Target::Both,
+            _ => super::pressure::Target::Size,
+        };
+    }
     if let Some(v) = num("MODE", "BRUSHEDGE") {
         tools.brush_edge = match v {
             1 => Edge::Low,
@@ -421,10 +428,11 @@ pub fn serialize(
     let b = |v: bool| v as u8;
     let _ = writeln!(
         s,
-        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}\nAIGPU={}",
+        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}\nPRESSURETARGET={}\nAIGPU={}",
         tools.brush_edge as u8,
         tools.pressure as u8,
         tools.pressure_least,
+        tools.pressure_target as u8,
         u8::from(tools.ai_gpu)
     );
     if tools.heal_user {
@@ -766,9 +774,11 @@ mod tests {
         let t = Tools {
             pressure: super::super::pressure::Pressure::Hardware,
             pressure_least: 35,
+            pressure_target: super::super::pressure::Target::Both,
             ..Default::default()
         };
         let ini = parse(&serialize(&t, &p, true, &[]));
+        assert_eq!(ini["MODE"]["PRESSURETARGET"], "2");
         assert_eq!(ini["MODE"]["PRESSURE"], "2");
         assert_eq!(ini["MODE"]["PRESSURELEAST"], "35");
     }

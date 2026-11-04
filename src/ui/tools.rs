@@ -248,6 +248,8 @@ pub struct Tools {
     /// dab gets at no pressure (percent of the brush).
     pub pressure: super::pressure::Pressure,
     pub pressure_least: u8,
+    /// UX-352: what the pressure drives: the dab's size, its opacity or both.
+    pub pressure_target: super::pressure::Target,
     /// OM-19: the on-device models are run on the graphics card (where the
     /// build has a way to use one).
     pub ai_gpu: bool,
@@ -328,6 +330,7 @@ impl Default for Tools {
             pressure: super::pressure::Pressure::Off,
             ai_gpu: false,
             pressure_least: 20,
+            pressure_target: super::pressure::Target::Size,
             sample: 1,
             mask_reveal: false,
             heal_size: 24,

@@ -3525,3 +3525,19 @@ issues closed).
   system's: with several monitors it spans them all unless mapped to one
   (`xinput map-to-output`). Tests: the pressure read from its place among
   the valuators present (several words of mask, clamped, a flat range).
+
+- **UX-352 Pressure can drive the opacity (owner, 2026-11-04: "don't we want
+  transparency to be pressure sensitive?").** As in Photoshop (Shape
+  Dynamics and Transfer, each controlled by pen pressure), Krita (a curve per
+  parameter) and Procreate, the pressure of UX-274 can drive the size of the
+  brush, how strongly it paints, or both: the brush's *Pressure controls*
+  (shown with a pressure source on): Size (as before, the default), Opacity,
+  Size and opacity; kept in the settings (PRESSURETARGET). *Least* is the
+  smallest size and the faintest paint, as a share of the full brush or
+  paint. A dab is blended toward what is under it by the pressure's opacity
+  (and its coverage on a transparent layer scaled the same); dabs that paint
+  over the last (fills) take a smaller share each, so a stroke of steady
+  pressure reaches the opacity as a whole. The eraser is not affected.
+  Not yet: pressure curves. Tests: the opacity and the share, the target;
+  the setting kept; in the window, a light touch with Opacity still makes
+  the full-size dab, but a fainter one.
