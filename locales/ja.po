@@ -2527,7 +2527,7 @@ msgstr "Pixtorium に頼みましょう:「暖かくして」「赤目を直し�
 msgid "Ask"
 msgstr "送信"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2624,93 +2624,93 @@ msgstr "(停止)"
 msgid "; {n} could not be:"
 msgstr "。変換できなかったもの {n} 件:"
 
-#: src/ui/batch.rs:59
-msgid "; {n} picture opened with a note:"
-msgid_plural "; {n} pictures opened with a note:"
-msgstr[0] "；{n} 枚の画像に注意事項があります："
+#: src/ui/batch.rs:63
+msgid "{n} picture opened with a note:"
+msgid_plural "{n} pictures opened with a note:"
+msgstr[0] "{n} 枚の画像に注意事項があります："
 
-#: src/ui/batch.rs:227
+#: src/ui/batch.rs:231
 msgid "Batch convert"
 msgstr "一括変換"
 
-#: src/ui/batch.rs:229
+#: src/ui/batch.rs:233
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "フォルダー内のすべての画像の変換済みコピーを作ります。元の画像はそのまま残ります。"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Source folder"
 msgstr "元のフォルダー"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Pictures to convert"
 msgstr "変換する画像"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Destination folder"
 msgstr "保存先フォルダー"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Where the copies go"
 msgstr "コピーの保存先"
 
-#: src/ui/batch.rs:244
+#: src/ui/batch.rs:248
 msgid "Choose…"
 msgstr "選択…"
 
-#: src/ui/batch.rs:253
+#: src/ui/batch.rs:257
 msgid "Macro"
 msgstr "マクロ"
 
-#: src/ui/batch.rs:256 src/ui/batch.rs:258 src/ui/commands.rs:326
+#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "なし"
 
-#: src/ui/batch.rs:263
+#: src/ui/batch.rs:267
 msgid "Batch macro"
 msgstr "一括処理のマクロ"
 
-#: src/ui/batch.rs:265
+#: src/ui/batch.rs:269
 msgid "Setting"
 msgstr "設定"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:271
 msgid "Ready-made…"
 msgstr "既成の設定…"
 
-#: src/ui/batch.rs:276
+#: src/ui/batch.rs:280
 msgid "Batch setting"
 msgstr "一括処理の設定"
 
-#: src/ui/batch.rs:278 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "形式"
 
-#: src/ui/batch.rs:286
+#: src/ui/batch.rs:290
 msgid "Batch format"
 msgstr "一括処理の形式"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "画質"
 
-#: src/ui/batch.rs:298 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "長辺"
 
-#: src/ui/batch.rs:301
+#: src/ui/batch.rs:305
 msgid "0 keeps the size; never enlarged"
 msgstr "0 でサイズを変更しません。拡大はされません"
 
-#: src/ui/batch.rs:315
+#: src/ui/batch.rs:319
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#: src/ui/batch.rs:324
+#: src/ui/batch.rs:328
 msgid "Convert"
 msgstr "変換"
 
-#: src/ui/batch.rs:334 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "閉じる"
@@ -14196,6 +14196,10 @@ msgstr "傾き補正"
 #: src/engine/develop.rs:846
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
+
+#~ msgid "; {n} picture opened with a note:"
+#~ msgid_plural "; {n} pictures opened with a note:"
+#~ msgstr[0] "；{n} 枚の画像に注意事項があります："
 
 #~ msgid "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture."
 #~ msgstr "フラッシュ撮影の写真の赤目を取り除きます。丸い赤い瞳孔は暗くなり、キャッチライトは残ります。選択範囲の中 (目のまわりを選択) で働きます。慎重にすれば画像全体にも使えます。"

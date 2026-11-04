@@ -2527,7 +2527,7 @@ msgstr "问问 Pixtorium：“调暖一点”“去除红眼”“裁剪成正�
 msgid "Ask"
 msgstr "提问"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2624,93 +2624,93 @@ msgstr "（已停止）"
 msgid "; {n} could not be:"
 msgstr "；{n} 张未能转换："
 
-#: src/ui/batch.rs:59
-msgid "; {n} picture opened with a note:"
-msgid_plural "; {n} pictures opened with a note:"
-msgstr[0] "；{n} 张图片打开时带有提示："
+#: src/ui/batch.rs:63
+msgid "{n} picture opened with a note:"
+msgid_plural "{n} pictures opened with a note:"
+msgstr[0] "{n} 张图片打开时带有提示："
 
-#: src/ui/batch.rs:227
+#: src/ui/batch.rs:231
 msgid "Batch convert"
 msgstr "批量转换"
 
-#: src/ui/batch.rs:229
+#: src/ui/batch.rs:233
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "把文件夹中每张图片转换成副本。原图保持不变。"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Source folder"
 msgstr "源文件夹"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Pictures to convert"
 msgstr "要转换的图片"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Destination folder"
 msgstr "目标文件夹"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Where the copies go"
 msgstr "副本存放的位置"
 
-#: src/ui/batch.rs:244
+#: src/ui/batch.rs:248
 msgid "Choose…"
 msgstr "选择…"
 
-#: src/ui/batch.rs:253
+#: src/ui/batch.rs:257
 msgid "Macro"
 msgstr "宏"
 
-#: src/ui/batch.rs:256 src/ui/batch.rs:258 src/ui/commands.rs:326
+#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "无"
 
-#: src/ui/batch.rs:263
+#: src/ui/batch.rs:267
 msgid "Batch macro"
 msgstr "批处理宏"
 
-#: src/ui/batch.rs:265
+#: src/ui/batch.rs:269
 msgid "Setting"
 msgstr "设置"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:271
 msgid "Ready-made…"
 msgstr "现成的…"
 
-#: src/ui/batch.rs:276
+#: src/ui/batch.rs:280
 msgid "Batch setting"
 msgstr "批处理设置"
 
-#: src/ui/batch.rs:278 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "格式"
 
-#: src/ui/batch.rs:286
+#: src/ui/batch.rs:290
 msgid "Batch format"
 msgstr "批处理格式"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "质量"
 
-#: src/ui/batch.rs:298 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "长边"
 
-#: src/ui/batch.rs:301
+#: src/ui/batch.rs:305
 msgid "0 keeps the size; never enlarged"
 msgstr "0 表示保持尺寸；不会放大"
 
-#: src/ui/batch.rs:315
+#: src/ui/batch.rs:319
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#: src/ui/batch.rs:324
+#: src/ui/batch.rs:328
 msgid "Convert"
 msgstr "转换"
 
-#: src/ui/batch.rs:334 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "关闭"
@@ -14196,6 +14196,10 @@ msgstr "拉直"
 #: src/engine/develop.rs:846
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "; {n} picture opened with a note:"
+#~ msgid_plural "; {n} pictures opened with a note:"
+#~ msgstr[0] "；{n} 张图片打开时带有提示："
 
 #~ msgid "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture."
 #~ msgstr "去除闪光灯照片中的红眼：圆形的红色瞳孔变暗，眼神光保留。在选区内起作用（选在双眼周围），或者小心地用于整张图片。"

@@ -2530,7 +2530,7 @@ msgstr "Pregunta a Pixtorium: «hazla más cálida», «quita los ojos rojos», 
 msgid "Ask"
 msgstr "Preguntar"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2628,94 +2628,94 @@ msgstr " (detenido)"
 msgid "; {n} could not be:"
 msgstr "; no se pudieron convertir {n}:"
 
-#: src/ui/batch.rs:59
-msgid "; {n} picture opened with a note:"
-msgid_plural "; {n} pictures opened with a note:"
-msgstr[0] "; {n} imagen se abrió con una nota:"
-msgstr[1] "; {n} imágenes se abrieron con una nota:"
+#: src/ui/batch.rs:63
+msgid "{n} picture opened with a note:"
+msgid_plural "{n} pictures opened with a note:"
+msgstr[0] "{n} imagen se abrió con una nota:"
+msgstr[1] "{n} imágenes se abrieron con una nota:"
 
-#: src/ui/batch.rs:227
+#: src/ui/batch.rs:231
 msgid "Batch convert"
 msgstr "Conversión por lotes"
 
-#: src/ui/batch.rs:229
+#: src/ui/batch.rs:233
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Copias convertidas de todas las imágenes de una carpeta. Los originales no se tocan."
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Source folder"
 msgstr "Carpeta de origen"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Pictures to convert"
 msgstr "Imágenes que convertir"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Destination folder"
 msgstr "Carpeta de destino"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Where the copies go"
 msgstr "Dónde se guardan las copias"
 
-#: src/ui/batch.rs:244
+#: src/ui/batch.rs:248
 msgid "Choose…"
 msgstr "Elegir…"
 
-#: src/ui/batch.rs:253
+#: src/ui/batch.rs:257
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:256 src/ui/batch.rs:258 src/ui/commands.rs:326
+#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "Ninguno"
 
-#: src/ui/batch.rs:263
+#: src/ui/batch.rs:267
 msgid "Batch macro"
 msgstr "Macro del lote"
 
-#: src/ui/batch.rs:265
+#: src/ui/batch.rs:269
 msgid "Setting"
 msgstr "Ajuste"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:271
 msgid "Ready-made…"
 msgstr "Predefinido…"
 
-#: src/ui/batch.rs:276
+#: src/ui/batch.rs:280
 msgid "Batch setting"
 msgstr "Ajuste del lote"
 
-#: src/ui/batch.rs:278 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/batch.rs:286
+#: src/ui/batch.rs:290
 msgid "Batch format"
 msgstr "Formato del lote"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "Calidad"
 
-#: src/ui/batch.rs:298 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "Lado más largo"
 
-#: src/ui/batch.rs:301
+#: src/ui/batch.rs:305
 msgid "0 keeps the size; never enlarged"
 msgstr "0 conserva el tamaño; nunca se amplía"
 
-#: src/ui/batch.rs:315
+#: src/ui/batch.rs:319
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
-#: src/ui/batch.rs:324
+#: src/ui/batch.rs:328
 msgid "Convert"
 msgstr "Convertir"
 
-#: src/ui/batch.rs:334 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "Cerrar"
@@ -14208,6 +14208,11 @@ msgstr "Enderezar"
 #: src/engine/develop.rs:846
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Nivela una imagen inclinada: la gira el ángulo indicado (en grados en sentido antihorario) y, con recorte, la corta al mayor rectángulo de las mismas proporciones sin esquinas vacías. Con auto, la inclinación se deduce de los bordes rectos largos de la imagen (un horizonte, los lados de un edificio) y no se usa el ángulo; avisa si no hay ninguno en que basarse."
+
+#~ msgid "; {n} picture opened with a note:"
+#~ msgid_plural "; {n} pictures opened with a note:"
+#~ msgstr[0] "; {n} imagen se abrió con una nota:"
+#~ msgstr[1] "; {n} imágenes se abrieron con una nota:"
 
 #~ msgid "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture."
 #~ msgstr "Quita los ojos rojos de las fotos con flash: las pupilas rojas y redondas se oscurecen y el reflejo se conserva. Actúa en la selección (selecciona alrededor de los ojos) o, con cuidado, en toda la imagen."

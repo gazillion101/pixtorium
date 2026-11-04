@@ -2542,7 +2542,7 @@ msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين ال
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:341
 #: src/ui/mod.rs:7484 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2644,98 +2644,98 @@ msgstr " (تم الإيقاف)"
 msgid "; {n} could not be:"
 msgstr "؛ وتعذر تحويل {n}:"
 
-#: src/ui/batch.rs:59
-msgid "; {n} picture opened with a note:"
-msgid_plural "; {n} pictures opened with a note:"
-msgstr[0] "؛ لا صور فُتحت مع ملاحظة:"
-msgstr[1] "؛ صورة واحدة فُتحت مع ملاحظة:"
-msgstr[2] "؛ صورتان فُتحتا مع ملاحظة:"
-msgstr[3] "؛ {n} صور فُتحت مع ملاحظة:"
-msgstr[4] "؛ {n} صورة فُتحت مع ملاحظة:"
-msgstr[5] "؛ {n} صورة فُتحت مع ملاحظة:"
+#: src/ui/batch.rs:63
+msgid "{n} picture opened with a note:"
+msgid_plural "{n} pictures opened with a note:"
+msgstr[0] "لا صور فُتحت مع ملاحظة:"
+msgstr[1] "صورة واحدة فُتحت مع ملاحظة:"
+msgstr[2] "صورتان فُتحتا مع ملاحظة:"
+msgstr[3] "{n} صور فُتحت مع ملاحظة:"
+msgstr[4] "{n} صورة فُتحت مع ملاحظة:"
+msgstr[5] "{n} صورة فُتحت مع ملاحظة:"
 
-#: src/ui/batch.rs:227
+#: src/ui/batch.rs:231
 msgid "Batch convert"
 msgstr "تحويل دفعي"
 
-#: src/ui/batch.rs:229
+#: src/ui/batch.rs:233
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "نسخ محولة من كل صورة في مجلد. تبقى الأصول كما هي."
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Source folder"
 msgstr "مجلد المصدر"
 
-#: src/ui/batch.rs:238
+#: src/ui/batch.rs:242
 msgid "Pictures to convert"
 msgstr "الصور المراد تحويلها"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Destination folder"
 msgstr "مجلد الوجهة"
 
-#: src/ui/batch.rs:239
+#: src/ui/batch.rs:243
 msgid "Where the copies go"
 msgstr "أين تذهب النسخ"
 
-#: src/ui/batch.rs:244
+#: src/ui/batch.rs:248
 msgid "Choose…"
 msgstr "اختيار…"
 
-#: src/ui/batch.rs:253
+#: src/ui/batch.rs:257
 msgid "Macro"
 msgstr "ماكرو"
 
-#: src/ui/batch.rs:256 src/ui/batch.rs:258 src/ui/commands.rs:326
+#: src/ui/batch.rs:260 src/ui/batch.rs:262 src/ui/commands.rs:326
 #: src/ui/export_ui.rs:428 src/ui/export_ui.rs:435 src/ui/mod.rs:7228
 msgid "None"
 msgstr "بلا"
 
-#: src/ui/batch.rs:263
+#: src/ui/batch.rs:267
 msgid "Batch macro"
 msgstr "ماكرو دفعي"
 
-#: src/ui/batch.rs:265
+#: src/ui/batch.rs:269
 msgid "Setting"
 msgstr "إعداد"
 
-#: src/ui/batch.rs:267
+#: src/ui/batch.rs:271
 msgid "Ready-made…"
 msgstr "جاهز…"
 
-#: src/ui/batch.rs:276
+#: src/ui/batch.rs:280
 msgid "Batch setting"
 msgstr "إعداد دفعي"
 
-#: src/ui/batch.rs:278 src/ui/export_ui.rs:173
+#: src/ui/batch.rs:282 src/ui/export_ui.rs:173
 msgid "Format"
 msgstr "الصيغة"
 
-#: src/ui/batch.rs:286
+#: src/ui/batch.rs:290
 msgid "Batch format"
 msgstr "صيغة دفعية"
 
-#: src/ui/batch.rs:293 src/ui/export_ui.rs:234
+#: src/ui/batch.rs:297 src/ui/export_ui.rs:234
 msgid "Quality"
 msgstr "الجودة"
 
-#: src/ui/batch.rs:298 src/ui/export_ui.rs:250
+#: src/ui/batch.rs:302 src/ui/export_ui.rs:250
 msgid "Longest side"
 msgstr "أطول ضلع"
 
-#: src/ui/batch.rs:301
+#: src/ui/batch.rs:305
 msgid "0 keeps the size; never enlarged"
 msgstr "0 يبقي الحجم؛ ولا يكبر أبدا"
 
-#: src/ui/batch.rs:315
+#: src/ui/batch.rs:319
 msgid "{done} of {total}"
 msgstr "{done} من {total}"
 
-#: src/ui/batch.rs:324
+#: src/ui/batch.rs:328
 msgid "Convert"
 msgstr "تحويل"
 
-#: src/ui/batch.rs:334 src/ui/mod.rs:5962 src/ui/mod.rs:8282
+#: src/ui/batch.rs:338 src/ui/mod.rs:5962 src/ui/mod.rs:8282
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "إغلاق"
@@ -14256,6 +14256,15 @@ msgstr "تقويم"
 #: src/engine/develop.rs:846
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "يقوم صورة مائلة: يديرها بالزاوية (عكس عقارب الساعة، بالدرجات) ومع الاقتصاص يقصها إلى أكبر مستطيل بالنسب نفسها بلا زوايا فارغة. مع التلقائي يعثر على الميل من الحواف المستقيمة الطويلة للصورة (أفق، جوانب مبنى) ولا تستخدم الزاوية؛ ويخبرك إن لم يجد ما يعتمد عليه."
+
+#~ msgid "; {n} picture opened with a note:"
+#~ msgid_plural "; {n} pictures opened with a note:"
+#~ msgstr[0] "؛ لا صور فُتحت مع ملاحظة:"
+#~ msgstr[1] "؛ صورة واحدة فُتحت مع ملاحظة:"
+#~ msgstr[2] "؛ صورتان فُتحتا مع ملاحظة:"
+#~ msgstr[3] "؛ {n} صور فُتحت مع ملاحظة:"
+#~ msgstr[4] "؛ {n} صورة فُتحت مع ملاحظة:"
+#~ msgstr[5] "؛ {n} صورة فُتحت مع ملاحظة:"
 
 #~ msgid "Removes red eye from flash photos: round red pupils turn dark, the catchlight stays. Works in the selection (select around the eyes) or, carefully, the whole picture."
 #~ msgstr "يزيل العين الحمراء من صور الفلاش: تصبح الحدقات الحمراء المستديرة داكنة، ويبقى بريق العين. يعمل في التحديد (حدد حول العينين) أو، بحذر، في الصورة كلها."

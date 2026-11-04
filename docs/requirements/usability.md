@@ -3445,3 +3445,11 @@ issues closed).
   #571).** Agents › Connect has a "Copy command" button for Claude Code and
   one for Codex. Their visible text stays, and each is named "Copy command
   for Claude Code" / "… for Codex" for screen readers and the GUI driver.
+
+- **UX-343 Batch convert says failures plainly (QA, 2026-11-04, #573).** The
+  report of Batch convert gave the decoder's own text for a file that could
+  not be converted ("Format error decoding Png: Invalid PNG signature.",
+  "unexpected end of file"). Each such file now reads as when it is opened
+  (UX-18): "Can't open empty.png: the file is empty." One line per file; the
+  pictures that opened with a note have their own heading line, no longer
+  run on after a semicolon.

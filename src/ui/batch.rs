@@ -25,6 +25,9 @@ pub struct Progress {
 pub struct Report {
     pub written: Vec<PathBuf>,
     pub failed: Vec<(PathBuf, String)>,
+    /// Which of the `failed` could not be opened (the others failed in the
+    /// macro or in writing): those are said as File > Open says them.
+    pub unopened: Vec<PathBuf>,
     /// Pictures that were converted but opened with a note: cut short, a
     /// TIFF of many pages, an animation (the note is the English text).
     pub noted: Vec<(PathBuf, String)>,
@@ -48,17 +51,25 @@ impl Report {
                 "; {n} could not be:",
                 &[("n", &self.failed.len())],
             ));
+            // UX-343: the plain reasons File > Open gives, one line per file.
             for (p, why) in &self.failed {
                 let name = p
                     .file_name()
                     .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-                s.push_str(&format!("\n{name}: {why}"));
+                s.push('\n');
+                if self.unopened.contains(p) {
+                    let empty = std::fs::metadata(p).is_ok_and(|m| m.len() == 0);
+                    s.push_str(&super::open_failure(&[(name, empty)], why));
+                } else {
+                    s.push_str(&format!("{name}: {why}"));
+                }
             }
         }
         if !self.noted.is_empty() {
+            s.push('\n');
             s.push_str(&tr_n(
-                "; {n} picture opened with a note:",
-                "; {n} pictures opened with a note:",
+                "{n} picture opened with a note:",
+                "{n} pictures opened with a note:",
                 self.noted.len() as u64,
                 &[],
             ));
@@ -124,16 +135,17 @@ pub fn convert_folder(
             report.stopped = true;
             break;
         }
-        let one = || -> Result<(PathBuf, Vec<String>), String> {
+        // The error, and whether it was in opening the file.
+        let one = || -> Result<(PathBuf, Vec<String>), (String, bool)> {
             // What opening it says (cut short, many pages …) is said here too.
             let (mut stack, notes) =
-                formats::open_layers_path_noted(&f).map_err(|err| err.to_string())?;
+                formats::open_layers_path_noted(&f).map_err(|err| (err.to_string(), true))?;
             if let Some(m) = m {
-                stack = crate::mcp::macro_on(stack, m)?;
+                stack = crate::mcp::macro_on(stack, m).map_err(|err| (err, false))?;
             }
-            let bytes = formats::export(&stack, e).map_err(|err| err.to_string())?;
+            let bytes = formats::export(&stack, e).map_err(|err| (err.to_string(), false))?;
             let out = target(&f, dst, ext);
-            std::fs::write(&out, bytes).map_err(|err| err.to_string())?;
+            std::fs::write(&out, bytes).map_err(|err| (err.to_string(), false))?;
             Ok((out, notes))
         };
         match one() {
@@ -143,7 +155,12 @@ pub fn convert_folder(
                 }
                 report.written.push(out);
             }
-            Err(why) => report.failed.push((f, why)),
+            Err((why, opening)) => {
+                if opening {
+                    report.unopened.push(f.clone());
+                }
+                report.failed.push((f, why));
+            }
         }
         progress.done.fetch_add(1, Ordering::Relaxed);
     }
@@ -414,7 +431,7 @@ mod tests {
         assert!(again.written[0].ends_with("a (1).jpg"), "{again:?}");
         assert!(
             r.summary()
-                .starts_with("Converted 2 pictures; 1 could not be:\nbroken.png: ")
+                .starts_with("Converted 2 pictures; 1 could not be:\nCan't open broken.png: ")
         );
     }
 
@@ -486,8 +503,57 @@ mod tests {
         assert_eq!(r.noted.len(), 1, "{r:?}");
         let s = r.summary();
         assert!(
-            s.starts_with("Converted 2 pictures; 1 picture opened with a note:\nbroken.jpg: This JPEG file is incomplete"),
+            s.starts_with("Converted 2 pictures\n1 picture opened with a note:\nbroken.jpg: This JPEG file is incomplete"),
             "{s}"
+        );
+    }
+
+    /// UX-343: a failed file is said in the words File > Open uses, not the
+    /// decoder's.
+    #[test]
+    fn a_failed_file_is_said_plainly() {
+        let dir = tempfile::tempdir().unwrap();
+        let empty = dir.path().join("empty.png");
+        std::fs::write(&empty, "").unwrap();
+        let text = dir.path().join("text.png");
+        std::fs::write(&text, "not a picture").unwrap();
+        let r = Report {
+            unopened: vec![empty.clone(), text.clone()],
+            failed: vec![
+                (empty, "unexpected end of file".into()),
+                (
+                    text,
+                    "Format error decoding Png: Invalid PNG signature.".into(),
+                ),
+            ],
+            ..Report::default()
+        };
+        let s = r.summary();
+        assert!(
+            s.contains("\nCan't open empty.png: the file is empty."),
+            "{s}"
+        );
+        assert!(
+            s.contains(
+                "\nCan't open text.png: it isn't a picture Pixtorium can read, or it is damaged."
+            ),
+            "{s}"
+        );
+        assert!(!s.contains("Invalid PNG"), "{s}");
+    }
+
+    /// UX-343: only an open failure is said as File > Open says it; a macro's
+    /// or a write's keeps its own words.
+    #[test]
+    fn a_failure_after_opening_keeps_its_words() {
+        let r = Report {
+            failed: vec![(PathBuf::from("a.png"), "macro Old: step 1 failed".into())],
+            ..Report::default()
+        };
+        assert!(
+            r.summary().contains("\na.png: macro Old: step 1 failed"),
+            "{}",
+            r.summary()
         );
     }
 
