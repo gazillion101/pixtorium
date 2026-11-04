@@ -2205,6 +2205,23 @@ fn export_format_row_wraps_above_the_quality_row() {
     );
 }
 
+/// docs/requirements/usability.md UX-342: the two Connect buttons are told
+/// apart by name.
+#[test]
+fn the_connect_buttons_are_named_for_their_agent() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.get_by_label_contains("Agents").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Copy command for Claude Code").is_some(),
+        "Claude Code's button"
+    );
+    assert!(
+        r.h.query_by_label("Copy command for Codex").is_some(),
+        "Codex's button"
+    );
+}
+
 /// UX-310: File › Export fits a phone-width window: every control of the
 /// dialog lies inside it.
 #[test]

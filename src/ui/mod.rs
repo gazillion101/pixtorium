@@ -1735,7 +1735,13 @@ impl App {
         ui.horizontal(|ui| {
             ui.label("Claude Code");
             let cmd = connect::claude_code_command(url);
-            if ui.button(tr("Copy command")).on_hover_text(&cmd).clicked() {
+            let button = ui.button(tr("Copy command")).on_hover_text(&cmd);
+            // UX-342: named for its agent for assistive tools and the driver.
+            let button = widgets::named(
+                button,
+                &tr_args("Copy command for {agent}", &[("agent", &"Claude Code")]),
+            );
+            if button.clicked() {
                 copy = Some((
                     cmd,
                     tr("Claude Code command copied: paste it in a terminal"),
@@ -1745,14 +1751,15 @@ impl App {
         ui.horizontal(|ui| {
             ui.label("Codex");
             let cmd = connect::codex_command(url);
-            if ui
-                .button(tr("Copy command"))
-                .on_hover_text(format!(
-                    "{cmd}\n{}",
-                    tr("For the Codex app, CLI and IDE extension alike")
-                ))
-                .clicked()
-            {
+            let button = ui.button(tr("Copy command")).on_hover_text(format!(
+                "{cmd}\n{}",
+                tr("For the Codex app, CLI and IDE extension alike")
+            ));
+            let button = widgets::named(
+                button,
+                &tr_args("Copy command for {agent}", &[("agent", &"Codex")]),
+            );
+            if button.clicked() {
                 copy = Some((cmd, tr("Codex command copied: paste it in a terminal")));
             }
         });

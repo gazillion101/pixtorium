@@ -3440,3 +3440,8 @@ issues closed).
 - **UX-341 The Export Format row wraps cleanly (QA, 2026-11-04, #569).** When
   the format buttons wrap to a second line, the next row (Quality) begins
   below it; the second line was drawn on top of the Quality row.
+
+- **UX-342 The Connect buttons are named for their agent (QA, 2026-11-04,
+  #571).** Agents › Connect has a "Copy command" button for Claude Code and
+  one for Codex. Their visible text stays, and each is named "Copy command
+  for Claude Code" / "… for Codex" for screen readers and the GUI driver.
