@@ -2413,7 +2413,7 @@ msgstr "يمين"
 msgid "⇄ Swap colors"
 msgstr "⇄ تبديل الألوان"
 
-#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1860
+#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1888
 msgid "Pattern"
 msgstr "النمط"
 
@@ -2543,7 +2543,8 @@ msgid "Ask"
 msgstr "اسأل"
 
 #: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
-#: src/ui/mod.rs:7437 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
+#: src/ui/mod.rs:7437 src/ui/shell.rs:1778 src/ui/web_assist.rs:246
+#: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "إيقاف"
 
@@ -2917,7 +2918,7 @@ msgid "Collage {n}"
 msgstr "كولاج {n}"
 
 #: src/ui/commands.rs:181 src/ui/export_ui.rs:77 src/ui/generative_ui.rs:130
-#: src/ui/mod.rs:6840 src/ui/mod.rs:7054 src/ui/shell.rs:2013
+#: src/ui/mod.rs:6840 src/ui/mod.rs:7054 src/ui/shell.rs:2041
 #: src/ui/text_ui.rs:219
 msgid "Size"
 msgstr "الحجم"
@@ -3055,7 +3056,7 @@ msgid "Cut"
 msgstr "قص"
 
 #: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2802
-#: src/ui/mod.rs:7047 src/ui/shell.rs:2032
+#: src/ui/mod.rs:7047 src/ui/shell.rs:2060
 msgid "Clear"
 msgstr "مسح"
 
@@ -3281,7 +3282,7 @@ msgstr "انفجارات وانهيارات"
 msgid "Free"
 msgstr "حر"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2271
+#: src/ui/crop.rs:20 src/ui/shell.rs:2299
 msgid "Original"
 msgstr "الأصل"
 
@@ -3570,7 +3571,7 @@ msgid "The graphics card could not be used for previews ({why}); the processor m
 msgstr "تعذر استخدام بطاقة الرسوميات للمعاينات ({why})؛ يصنعها المعالج."
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6375 src/ui/shell.rs:733
-#: src/ui/shell.rs:2178
+#: src/ui/shell.rs:2206
 msgid "Effects"
 msgstr "التأثيرات"
 
@@ -3610,11 +3611,11 @@ msgstr "حذف المجموعة فقط"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (طبقة تعديل)"
 
-#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1818 src/ui/shell.rs:2047
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1846 src/ui/shell.rs:2075
 msgid "Apply"
 msgstr "تطبيق"
 
-#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2246
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2274
 msgid "No image open."
 msgstr "لا توجد صورة مفتوحة."
 
@@ -4553,11 +4554,11 @@ msgstr "لوحة الطبقات"
 msgid "View"
 msgstr "عرض"
 
-#: src/ui/mod.rs:6388 src/ui/shell.rs:768 src/ui/shell.rs:2332
+#: src/ui/mod.rs:6388 src/ui/shell.rs:768 src/ui/shell.rs:2360
 msgid "Zoom in"
 msgstr "تكبير"
 
-#: src/ui/mod.rs:6396 src/ui/shell.rs:769 src/ui/shell.rs:2342
+#: src/ui/mod.rs:6396 src/ui/shell.rs:769 src/ui/shell.rs:2370
 msgid "Zoom out"
 msgstr "تصغير"
 
@@ -4670,7 +4671,7 @@ msgid "Operation panel"
 msgstr "لوحة العملية"
 
 #: src/ui/mod.rs:6549 src/ui/mod.rs:8695 src/ui/shell.rs:265
-#: src/ui/shell.rs:2319
+#: src/ui/shell.rs:2347
 msgid "Second view"
 msgstr "عرض ثان"
 
@@ -4780,7 +4781,7 @@ msgid "Change the effect's settings"
 msgstr "تغيير إعدادات التأثير"
 
 #: src/ui/mod.rs:6844 src/ui/mod.rs:7015 src/ui/mod.rs:7028 src/ui/mod.rs:7054
-#: src/ui/shell.rs:2018
+#: src/ui/shell.rs:2046
 msgid " px"
 msgstr " px"
 
@@ -5081,7 +5082,7 @@ msgstr "يستطيع وكلاء الذكاء الاصطناعي تحرير ال�
 msgid "● Recording a macro ({n})"
 msgstr "● تسجيل ماكرو ({n})"
 
-#: src/ui/mod.rs:7437
+#: src/ui/mod.rs:7437 src/ui/shell.rs:1779
 msgid "Cancel this and keep the picture as it was"
 msgstr "إلغاء هذا وإبقاء الصورة كما كانت"
 
@@ -5511,7 +5512,7 @@ msgstr "المسافة (مع الاستمرار)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "تحريك الصورة في النافذة: اسحب (وزر الفأرة الأوسط أيضًا)"
 
-#: src/ui/mod.rs:9703 src/ui/shell.rs:2563
+#: src/ui/mod.rs:9703 src/ui/shell.rs:2591
 msgid "updating…"
 msgstr "جار التحديث…"
 
@@ -6660,143 +6661,147 @@ msgstr "العودة إلى الافتراضي"
 msgid "From the assistant"
 msgstr "من المساعد"
 
-#: src/ui/shell.rs:1765
+#: src/ui/shell.rs:1774
+msgid "The menus are unavailable until it is done."
+msgstr "القوائم غير متاحة حتى ينتهي."
+
+#: src/ui/shell.rs:1793
 msgid "No operation open"
 msgstr "لا توجد عملية مفتوحة"
 
-#: src/ui/shell.rs:1767
+#: src/ui/shell.rs:1795
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "اختر واحدة من القوائم أو المعرض، أو ابحث ب Ctrl+K. تفتح هنا مع معاينة حية."
 
-#: src/ui/shell.rs:1813 src/ui/shell.rs:2042
+#: src/ui/shell.rs:1841 src/ui/shell.rs:2070
 msgid "Sets the brush's effect"
 msgstr "يحدد تأثير الفرشاة"
 
-#: src/ui/shell.rs:1816 src/ui/shell.rs:2045
+#: src/ui/shell.rs:1844 src/ui/shell.rs:2073
 msgid "Use for brush"
 msgstr "استخدام للفرشاة"
 
-#: src/ui/shell.rs:1833
+#: src/ui/shell.rs:1861
 msgid "Choose a pattern image first."
 msgstr "اختر صورة النمط أولا."
 
-#: src/ui/shell.rs:1892
-msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr "لا معاينة حية: هذا يغيّر حجم الصورة أو شكلها بنموذج. اضغط تطبيق؛ يعرض شريط الحالة مؤشر دوران أثناء العمل."
+#: src/ui/shell.rs:1920
+msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; its progress shows here and in the status bar while it works."
+msgstr "لا معاينة حية: هذا يغيّر حجم الصورة أو شكلها بنموذج. اضغط تطبيق؛ يظهر التقدم هنا وفي شريط الحالة أثناء العمل."
 
-#: src/ui/shell.rs:1906
+#: src/ui/shell.rs:1934
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
 msgstr "تعرض المعاينة مربعا من الصورة حول منتصف العرض، بالحجم الكامل. حرّك العرض لتتحقق من موضع آخر؛ التطبيق يعالج الصورة كلها."
 
-#: src/ui/shell.rs:1917
+#: src/ui/shell.rs:1945
 msgid "Load .acv…"
 msgstr "تحميل .acv…"
 
-#: src/ui/shell.rs:1920
+#: src/ui/shell.rs:1948
 msgid "Photoshop curves file"
 msgstr "ملف منحنيات Photoshop"
 
-#: src/ui/shell.rs:1923
+#: src/ui/shell.rs:1951
 msgid "a curves preset from Photoshop"
 msgstr "إعداد منحنيات مسبق من Photoshop"
 
-#: src/ui/shell.rs:1929
+#: src/ui/shell.rs:1957
 msgid "Load .grd…"
 msgstr "تحميل .grd…"
 
-#: src/ui/shell.rs:1932
+#: src/ui/shell.rs:1960
 msgid "Photoshop gradients file"
 msgstr "ملف تدرجات Photoshop"
 
-#: src/ui/shell.rs:1935
+#: src/ui/shell.rs:1963
 msgid "gradients from Photoshop"
 msgstr "تدرجات من Photoshop"
 
-#: src/ui/shell.rs:1941
+#: src/ui/shell.rs:1969
 msgid "Gradients in {file}"
 msgstr "التدرجات في {file}"
 
-#: src/ui/shell.rs:1945
+#: src/ui/shell.rs:1973
 msgid "Choose a gradient"
 msgstr "اختر تدرجا"
 
-#: src/ui/shell.rs:1961
+#: src/ui/shell.rs:1989
 msgid "Load .alv…"
 msgstr "تحميل .alv…"
 
-#: src/ui/shell.rs:1964
+#: src/ui/shell.rs:1992
 msgid "Photoshop levels file"
 msgstr "ملف مستويات Photoshop"
 
-#: src/ui/shell.rs:1967
+#: src/ui/shell.rs:1995
 msgid "a levels preset from Photoshop"
 msgstr "إعداد مستويات مسبق من Photoshop"
 
-#: src/ui/shell.rs:1982
+#: src/ui/shell.rs:2010
 msgid "Load .cube…"
 msgstr "تحميل .cube…"
 
-#: src/ui/shell.rs:1985
+#: src/ui/shell.rs:2013
 msgid "Color lookup table"
 msgstr "جدول بحث لوني"
 
-#: src/ui/shell.rs:1990
+#: src/ui/shell.rs:2018
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ لون)"
 
-#: src/ui/shell.rs:1994
+#: src/ui/shell.rs:2022
 msgid "No table loaded: nothing changes"
 msgstr "لم يحمل جدول: لا شيء يتغير"
 
-#: src/ui/shell.rs:2025
+#: src/ui/shell.rs:2053
 msgid "Undo last"
 msgstr "تراجع عن الأخير"
 
-#: src/ui/shell.rs:2145
+#: src/ui/shell.rs:2173
 msgid "Open an image to see the effects on it."
 msgstr "افتح صورة لترى التأثيرات عليها."
 
-#: src/ui/shell.rs:2180
+#: src/ui/shell.rs:2208
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "كل تأثير على صورتك بإعداداته الافتراضية. انقر على واحد لضبطه وتطبيقه."
 
-#: src/ui/shell.rs:2205
+#: src/ui/shell.rs:2233
 msgid "{title} preview"
 msgstr "معاينة {title}"
 
-#: src/ui/shell.rs:2252
+#: src/ui/shell.rs:2280
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "انقر على خطوة للعودة إليها؛ ويمكن إعادة الخطوات التي بعدها."
 
-#: src/ui/shell.rs:2322 src/ui/shell.rs:2323
+#: src/ui/shell.rs:2350 src/ui/shell.rs:2351
 msgid "Close the second view"
 msgstr "إغلاق العرض الثاني"
 
-#: src/ui/shell.rs:2330
+#: src/ui/shell.rs:2358
 msgid "Zoom in (second view)"
 msgstr "تكبير (العرض الثاني)"
 
-#: src/ui/shell.rs:2340
+#: src/ui/shell.rs:2368
 msgid "Zoom out (second view)"
 msgstr "تصغير (العرض الثاني)"
 
-#: src/ui/shell.rs:2485
+#: src/ui/shell.rs:2513
 msgid "Nothing matches."
 msgstr "لا نتائج مطابقة."
 
-#: src/ui/shell.rs:2564
+#: src/ui/shell.rs:2592
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} معاينة: {title}"
 
-#: src/ui/shell.rs:2569
+#: src/ui/shell.rs:2597
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} معاينة: {title} — {how}"
 
-#: src/ui/shell.rs:2935
+#: src/ui/shell.rs:2963
 msgid "Select an area first."
 msgstr "حدّد منطقة أولاً."
 
-#: src/ui/shell.rs:2953
+#: src/ui/shell.rs:2981
 msgid "Open a picture first."
 msgstr "افتح صورة أولا."
 
@@ -14207,6 +14212,9 @@ msgstr "تقويم"
 #: src/engine/develop.rs:835
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "يقوم صورة مائلة: يديرها بالزاوية (عكس عقارب الساعة، بالدرجات) ومع الاقتصاص يقصها إلى أكبر مستطيل بالنسب نفسها بلا زوايا فارغة. مع التلقائي يعثر على الميل من الحواف المستقيمة الطويلة للصورة (أفق، جوانب مبنى) ولا تستخدم الزاوية؛ ويخبرك إن لم يجد ما يعتمد عليه."
+
+#~ msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
+#~ msgstr "لا معاينة حية: هذا يغيّر حجم الصورة أو شكلها بنموذج. اضغط تطبيق؛ يعرض شريط الحالة مؤشر دوران أثناء العمل."
 
 #~ msgid "Applies a 3D color lookup table, such as a film emulation or a grade from a .cube file. With no table, nothing changes."
 #~ msgstr "يطبق جدول بحث لوني ثلاثي الأبعاد، مثل محاكاة فيلم أو تدريج من ملف .cube. بدون جدول لا يتغير شيء."

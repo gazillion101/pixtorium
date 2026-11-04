@@ -1931,6 +1931,35 @@ fn show_clipping_toggles_from_the_menu_and_the_search() {
     );
 }
 
+/// UX-333: while an operation runs, its progress shows in the Operation tab
+/// (where its panel was), not only in the status bar, and says why the menus
+/// are unavailable; Stop there cancels it and the tab goes back to idle.
+#[test]
+fn a_running_operation_shows_its_progress_in_the_operation_tab() {
+    let mut r = start(&[("a.png", 60, 40)], "");
+    assert!(r.h.query_by_label("No operation open").is_some());
+    r.h.state_mut().start_slow_job_for_test();
+    r.h.run_steps(4);
+    // The tab, and the status bar, both say it is working.
+    assert!(
+        r.h.query_all_by_label("Slow…").count() >= 2,
+        "the title in the tab and in the status bar"
+    );
+    assert!(
+        r.h.query_by_label("The menus are unavailable until it is done.")
+            .is_some()
+    );
+    assert!(r.h.query_by_label("No operation open").is_none());
+    // Stop in the tab cancels it.
+    r.h.query_all_by_label("Stop").next().unwrap().click();
+    r.h.run_steps(4);
+    assert!(r.h.query_by_label("No operation open").is_some());
+    assert!(
+        r.h.query_by_label("The menus are unavailable until it is done.")
+            .is_none()
+    );
+}
+
 /// UX-308: File › Export has a Sharpen choice (None to start).
 #[test]
 fn export_offers_output_sharpening() {

@@ -1759,6 +1759,34 @@ impl App {
             Some(Dialog::Op(..)) | Some(Dialog::Catalog(..)) | Some(Dialog::Adjust { .. })
         ) {
             self.panel.comparing = false;
+            // UX-333: while an operation runs, its progress is shown here,
+            // where its panel was (the menus are unavailable meanwhile), not
+            // only in the status bar.
+            if let Some(job) = &self.job {
+                let title = catalog_ui::title_shown(job.title);
+                let mut stop = false;
+                ui.add_space(20.0);
+                ui.vertical_centered(|ui| {
+                    ui.add(egui::Spinner::new().size(36.0));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(format!("{title}…")).strong());
+                    ui.label(
+                        RichText::new(tr("The menus are unavailable until it is done.")).weak(),
+                    );
+                    ui.add_space(6.0);
+                    if ui
+                        .button(tr("Stop"))
+                        .on_hover_text(tr("Cancel this and keep the picture as it was"))
+                        .clicked()
+                    {
+                        stop = true;
+                    }
+                });
+                if stop {
+                    self.cancel_job();
+                }
+                return;
+            }
             ui.add_space(20.0);
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new(icon::SLIDERS_HORIZONTAL).size(36.0).weak());
@@ -1890,7 +1918,7 @@ impl App {
                         ui.label(RichText::new(icon::INFO).weak());
                         ui.label(
                             RichText::new(tr(
-                                "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works.",
+                                "No live preview: this changes the picture's size or shape with a model. Press Apply; its progress shows here and in the status bar while it works.",
                             ))
                             .weak(),
                         );

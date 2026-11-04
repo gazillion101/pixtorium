@@ -3332,3 +3332,21 @@ issues closed).
   for any Color lookup. The agent interface has the same choice (`preset`),
   so an agent can ask for a look without sending a table. The names are
   translated in all eight languages.
+
+- **UX-333 Progress shows where the panel was (owner, 2026-11-03, on
+  Enlarge (AI): "the progress indicator is in the footer. I was totally
+  confused by the grayed out menu. In all other operations the progress is
+  in the operation panel").** Enlarge (AI) and Scan document have no live
+  preview, so Apply closes their panel (spec/Panel.agda: an unpinned panel
+  closes on Apply, and comes back with the reason if the run fails) and the
+  work runs as a job that leaves the menus unavailable; the only sign was a
+  small spinner in the status bar, while the Operation tab said "No
+  operation open: choose one from the menus". Now, while any job runs and
+  no panel is open, the Operation tab shows its progress where the panel
+  was: a spinner, the operation's name and an ellipsis, the line "The menus
+  are unavailable until it is done." and a Stop button that cancels it
+  (UX-35, as the status bar's Stop does); when it ends the tab is idle
+  again ("No operation open"). The status bar keeps its spinner and Stop.
+  The panel's own note for these two operations says that the progress
+  shows here and in the status bar. (The panel's state machine is
+  unchanged: the card is not the panel.)

@@ -2401,7 +2401,7 @@ msgstr "Droite"
 msgid "⇄ Swap colors"
 msgstr "⇄ Permuter les couleurs"
 
-#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1860
+#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1888
 msgid "Pattern"
 msgstr "Motif"
 
@@ -2531,7 +2531,8 @@ msgid "Ask"
 msgstr "Demander"
 
 #: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
-#: src/ui/mod.rs:7437 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
+#: src/ui/mod.rs:7437 src/ui/shell.rs:1778 src/ui/web_assist.rs:246
+#: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Arrêter"
 
@@ -2897,7 +2898,7 @@ msgid "Collage {n}"
 msgstr "Collage {n}"
 
 #: src/ui/commands.rs:181 src/ui/export_ui.rs:77 src/ui/generative_ui.rs:130
-#: src/ui/mod.rs:6840 src/ui/mod.rs:7054 src/ui/shell.rs:2013
+#: src/ui/mod.rs:6840 src/ui/mod.rs:7054 src/ui/shell.rs:2041
 #: src/ui/text_ui.rs:219
 msgid "Size"
 msgstr "Taille"
@@ -3035,7 +3036,7 @@ msgid "Cut"
 msgstr "Couper"
 
 #: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2802
-#: src/ui/mod.rs:7047 src/ui/shell.rs:2032
+#: src/ui/mod.rs:7047 src/ui/shell.rs:2060
 msgid "Clear"
 msgstr "Effacer"
 
@@ -3261,7 +3262,7 @@ msgstr "Explosions et effondrements"
 msgid "Free"
 msgstr "Libre"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2271
+#: src/ui/crop.rs:20 src/ui/shell.rs:2299
 msgid "Original"
 msgstr "Original"
 
@@ -3550,7 +3551,7 @@ msgid "The graphics card could not be used for previews ({why}); the processor m
 msgstr "La carte graphique n’a pas pu servir aux aperçus ({why}) ; le processeur les calcule."
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6375 src/ui/shell.rs:733
-#: src/ui/shell.rs:2178
+#: src/ui/shell.rs:2206
 msgid "Effects"
 msgstr "Effets"
 
@@ -3590,11 +3591,11 @@ msgstr "Supprimer le groupe seul"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (calque de réglage)"
 
-#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1818 src/ui/shell.rs:2047
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1846 src/ui/shell.rs:2075
 msgid "Apply"
 msgstr "Appliquer"
 
-#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2246
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2274
 msgid "No image open."
 msgstr "Aucune image ouverte."
 
@@ -4513,11 +4514,11 @@ msgstr "Panneau Calques"
 msgid "View"
 msgstr "Affichage"
 
-#: src/ui/mod.rs:6388 src/ui/shell.rs:768 src/ui/shell.rs:2332
+#: src/ui/mod.rs:6388 src/ui/shell.rs:768 src/ui/shell.rs:2360
 msgid "Zoom in"
 msgstr "Zoom avant"
 
-#: src/ui/mod.rs:6396 src/ui/shell.rs:769 src/ui/shell.rs:2342
+#: src/ui/mod.rs:6396 src/ui/shell.rs:769 src/ui/shell.rs:2370
 msgid "Zoom out"
 msgstr "Zoom arrière"
 
@@ -4630,7 +4631,7 @@ msgid "Operation panel"
 msgstr "Panneau de l’opération"
 
 #: src/ui/mod.rs:6549 src/ui/mod.rs:8695 src/ui/shell.rs:265
-#: src/ui/shell.rs:2319
+#: src/ui/shell.rs:2347
 msgid "Second view"
 msgstr "Seconde vue"
 
@@ -4740,7 +4741,7 @@ msgid "Change the effect's settings"
 msgstr "Modifier les réglages de l’effet"
 
 #: src/ui/mod.rs:6844 src/ui/mod.rs:7015 src/ui/mod.rs:7028 src/ui/mod.rs:7054
-#: src/ui/shell.rs:2018
+#: src/ui/shell.rs:2046
 msgid " px"
 msgstr " px"
 
@@ -5041,7 +5042,7 @@ msgstr "Les agents IA peuvent modifier les images ouvertes via MCP à l’adress
 msgid "● Recording a macro ({n})"
 msgstr "● Enregistrement d’une macro ({n})"
 
-#: src/ui/mod.rs:7437
+#: src/ui/mod.rs:7437 src/ui/shell.rs:1779
 msgid "Cancel this and keep the picture as it was"
 msgstr "Annuler ceci et garder l’image telle qu’elle était"
 
@@ -5471,7 +5472,7 @@ msgstr "Espace (maintenu)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Déplacer l'image dans la fenêtre : faites glisser (le bouton du milieu aussi)"
 
-#: src/ui/mod.rs:9703 src/ui/shell.rs:2563
+#: src/ui/mod.rs:9703 src/ui/shell.rs:2591
 msgid "updating…"
 msgstr "mise à jour…"
 
@@ -6612,143 +6613,147 @@ msgstr "Revenir aux valeurs par défaut"
 msgid "From the assistant"
 msgstr "De l’assistant"
 
-#: src/ui/shell.rs:1765
+#: src/ui/shell.rs:1774
+msgid "The menus are unavailable until it is done."
+msgstr "Les menus sont indisponibles jusqu’à la fin."
+
+#: src/ui/shell.rs:1793
 msgid "No operation open"
 msgstr "Aucune opération ouverte"
 
-#: src/ui/shell.rs:1767
+#: src/ui/shell.rs:1795
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "Choisissez-en une dans les menus, la Galerie, ou cherchez avec Ctrl+K. Elle s’ouvre ici avec un aperçu en direct."
 
-#: src/ui/shell.rs:1813 src/ui/shell.rs:2042
+#: src/ui/shell.rs:1841 src/ui/shell.rs:2070
 msgid "Sets the brush's effect"
 msgstr "Définit l’effet du pinceau"
 
-#: src/ui/shell.rs:1816 src/ui/shell.rs:2045
+#: src/ui/shell.rs:1844 src/ui/shell.rs:2073
 msgid "Use for brush"
 msgstr "Utiliser pour le pinceau"
 
-#: src/ui/shell.rs:1833
+#: src/ui/shell.rs:1861
 msgid "Choose a pattern image first."
 msgstr "Choisissez d’abord une image de motif."
 
-#: src/ui/shell.rs:1892
-msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr "Pas d’aperçu en direct : cela modifie la taille ou la forme de l’image avec un modèle. Cliquez sur Appliquer ; la barre d’état affiche un indicateur pendant le calcul."
+#: src/ui/shell.rs:1920
+msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; its progress shows here and in the status bar while it works."
+msgstr "Pas d’aperçu en direct : cela modifie la taille ou la forme de l’image avec un modèle. Cliquez sur Appliquer ; la progression s’affiche ici et dans la barre d’état pendant le calcul."
 
-#: src/ui/shell.rs:1906
+#: src/ui/shell.rs:1934
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
 msgstr "L’aperçu montre un carré de l’image autour du milieu de la vue, en taille réelle. Déplacez l’image pour vérifier un autre endroit ; Appliquer traite toute l’image."
 
-#: src/ui/shell.rs:1917
+#: src/ui/shell.rs:1945
 msgid "Load .acv…"
 msgstr "Charger un .acv…"
 
-#: src/ui/shell.rs:1920
+#: src/ui/shell.rs:1948
 msgid "Photoshop curves file"
 msgstr "Fichier de courbes Photoshop"
 
-#: src/ui/shell.rs:1923
+#: src/ui/shell.rs:1951
 msgid "a curves preset from Photoshop"
 msgstr "un préréglage de courbes de Photoshop"
 
-#: src/ui/shell.rs:1929
+#: src/ui/shell.rs:1957
 msgid "Load .grd…"
 msgstr "Charger un .grd…"
 
-#: src/ui/shell.rs:1932
+#: src/ui/shell.rs:1960
 msgid "Photoshop gradients file"
 msgstr "Fichier de dégradés Photoshop"
 
-#: src/ui/shell.rs:1935
+#: src/ui/shell.rs:1963
 msgid "gradients from Photoshop"
 msgstr "des dégradés de Photoshop"
 
-#: src/ui/shell.rs:1941
+#: src/ui/shell.rs:1969
 msgid "Gradients in {file}"
 msgstr "Dégradés de {file}"
 
-#: src/ui/shell.rs:1945
+#: src/ui/shell.rs:1973
 msgid "Choose a gradient"
 msgstr "Choisir un dégradé"
 
-#: src/ui/shell.rs:1961
+#: src/ui/shell.rs:1989
 msgid "Load .alv…"
 msgstr "Charger un .alv…"
 
-#: src/ui/shell.rs:1964
+#: src/ui/shell.rs:1992
 msgid "Photoshop levels file"
 msgstr "Fichier de niveaux Photoshop"
 
-#: src/ui/shell.rs:1967
+#: src/ui/shell.rs:1995
 msgid "a levels preset from Photoshop"
 msgstr "un préréglage de niveaux de Photoshop"
 
-#: src/ui/shell.rs:1982
+#: src/ui/shell.rs:2010
 msgid "Load .cube…"
 msgstr "Charger un .cube…"
 
-#: src/ui/shell.rs:1985
+#: src/ui/shell.rs:2013
 msgid "Color lookup table"
 msgstr "Table de correspondance de couleurs"
 
-#: src/ui/shell.rs:1990
+#: src/ui/shell.rs:2018
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ couleurs)"
 
-#: src/ui/shell.rs:1994
+#: src/ui/shell.rs:2022
 msgid "No table loaded: nothing changes"
 msgstr "Aucune table chargée : rien ne change"
 
-#: src/ui/shell.rs:2025
+#: src/ui/shell.rs:2053
 msgid "Undo last"
 msgstr "Annuler le dernier"
 
-#: src/ui/shell.rs:2145
+#: src/ui/shell.rs:2173
 msgid "Open an image to see the effects on it."
 msgstr "Ouvrez une image pour voir les effets dessus."
 
-#: src/ui/shell.rs:2180
+#: src/ui/shell.rs:2208
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "Tous les effets pour votre image, avec leurs valeurs par défaut. Cliquez sur l’un d’eux pour l’ajuster et l’appliquer."
 
-#: src/ui/shell.rs:2205
+#: src/ui/shell.rs:2233
 msgid "{title} preview"
 msgstr "Aperçu de {title}"
 
-#: src/ui/shell.rs:2252
+#: src/ui/shell.rs:2280
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "Cliquez sur une étape pour y revenir ; les étapes suivantes peuvent être rétablies."
 
-#: src/ui/shell.rs:2322 src/ui/shell.rs:2323
+#: src/ui/shell.rs:2350 src/ui/shell.rs:2351
 msgid "Close the second view"
 msgstr "Fermer la seconde vue"
 
-#: src/ui/shell.rs:2330
+#: src/ui/shell.rs:2358
 msgid "Zoom in (second view)"
 msgstr "Zoom avant (seconde vue)"
 
-#: src/ui/shell.rs:2340
+#: src/ui/shell.rs:2368
 msgid "Zoom out (second view)"
 msgstr "Zoom arrière (seconde vue)"
 
-#: src/ui/shell.rs:2485
+#: src/ui/shell.rs:2513
 msgid "Nothing matches."
 msgstr "Aucun résultat."
 
-#: src/ui/shell.rs:2564
+#: src/ui/shell.rs:2592
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} Aperçu : {title}"
 
-#: src/ui/shell.rs:2569
+#: src/ui/shell.rs:2597
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} Aperçu : {title} — {how}"
 
-#: src/ui/shell.rs:2935
+#: src/ui/shell.rs:2963
 msgid "Select an area first."
 msgstr "Sélectionnez d’abord une zone."
 
-#: src/ui/shell.rs:2953
+#: src/ui/shell.rs:2981
 msgid "Open a picture first."
 msgstr "Ouvrez d’abord une image."
 
@@ -14159,6 +14164,9 @@ msgstr "Redresser"
 #: src/engine/develop.rs:835
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Met d’aplomb une image penchée : la fait pivoter de l’angle (sens antihoraire, en degrés) et, avec recadrage, la coupe au plus grand rectangle de mêmes proportions sans coins vides. Avec auto, l’inclinaison est déduite des longs bords droits de l’image (un horizon, les côtés d’un immeuble) et l’angle n’est pas utilisé ; il le signale s’il n’y en a aucun."
+
+#~ msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
+#~ msgstr "Pas d’aperçu en direct : cela modifie la taille ou la forme de l’image avec un modèle. Cliquez sur Appliquer ; la barre d’état affiche un indicateur pendant le calcul."
 
 #~ msgid "Applies a 3D color lookup table, such as a film emulation or a grade from a .cube file. With no table, nothing changes."
 #~ msgstr "Applique une table de correspondance de couleurs 3D, comme une émulation de pellicule ou un étalonnage issu d’un fichier .cube. Sans table, rien ne change."

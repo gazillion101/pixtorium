@@ -2398,7 +2398,7 @@ msgstr "右"
 msgid "⇄ Swap colors"
 msgstr "⇄ 色を入れ替え"
 
-#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1860
+#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1888
 msgid "Pattern"
 msgstr "パターン"
 
@@ -2528,7 +2528,8 @@ msgid "Ask"
 msgstr "送信"
 
 #: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:337
-#: src/ui/mod.rs:7437 src/ui/web_assist.rs:246 src/ui/web_assist.rs:291
+#: src/ui/mod.rs:7437 src/ui/shell.rs:1778 src/ui/web_assist.rs:246
+#: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "停止"
 
@@ -2892,7 +2893,7 @@ msgid "Collage {n}"
 msgstr "コラージュ {n}"
 
 #: src/ui/commands.rs:181 src/ui/export_ui.rs:77 src/ui/generative_ui.rs:130
-#: src/ui/mod.rs:6840 src/ui/mod.rs:7054 src/ui/shell.rs:2013
+#: src/ui/mod.rs:6840 src/ui/mod.rs:7054 src/ui/shell.rs:2041
 #: src/ui/text_ui.rs:219
 msgid "Size"
 msgstr "サイズ"
@@ -3030,7 +3031,7 @@ msgid "Cut"
 msgstr "カット"
 
 #: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2802
-#: src/ui/mod.rs:7047 src/ui/shell.rs:2032
+#: src/ui/mod.rs:7047 src/ui/shell.rs:2060
 msgid "Clear"
 msgstr "消去"
 
@@ -3256,7 +3257,7 @@ msgstr "爆発と崩壊"
 msgid "Free"
 msgstr "フリー"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2271
+#: src/ui/crop.rs:20 src/ui/shell.rs:2299
 msgid "Original"
 msgstr "元の比率"
 
@@ -3545,7 +3546,7 @@ msgid "The graphics card could not be used for previews ({why}); the processor m
 msgstr "グラフィックスカードをプレビューに使えませんでした ({why})。プロセッサーで処理します。"
 
 #: src/ui/layers_ui.rs:66 src/ui/mod.rs:6375 src/ui/shell.rs:733
-#: src/ui/shell.rs:2178
+#: src/ui/shell.rs:2206
 msgid "Effects"
 msgstr "エフェクト"
 
@@ -3585,11 +3586,11 @@ msgstr "グループのみ削除"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (調整レイヤー)"
 
-#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1818 src/ui/shell.rs:2047
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1846 src/ui/shell.rs:2075
 msgid "Apply"
 msgstr "適用"
 
-#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2246
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2274
 msgid "No image open."
 msgstr "開いている画像がありません。"
 
@@ -4503,11 +4504,11 @@ msgstr "レイヤーパネル"
 msgid "View"
 msgstr "表示"
 
-#: src/ui/mod.rs:6388 src/ui/shell.rs:768 src/ui/shell.rs:2332
+#: src/ui/mod.rs:6388 src/ui/shell.rs:768 src/ui/shell.rs:2360
 msgid "Zoom in"
 msgstr "拡大"
 
-#: src/ui/mod.rs:6396 src/ui/shell.rs:769 src/ui/shell.rs:2342
+#: src/ui/mod.rs:6396 src/ui/shell.rs:769 src/ui/shell.rs:2370
 msgid "Zoom out"
 msgstr "縮小"
 
@@ -4620,7 +4621,7 @@ msgid "Operation panel"
 msgstr "操作パネル"
 
 #: src/ui/mod.rs:6549 src/ui/mod.rs:8695 src/ui/shell.rs:265
-#: src/ui/shell.rs:2319
+#: src/ui/shell.rs:2347
 msgid "Second view"
 msgstr "2 つ目のビュー"
 
@@ -4730,7 +4731,7 @@ msgid "Change the effect's settings"
 msgstr "エフェクトの設定を変更します"
 
 #: src/ui/mod.rs:6844 src/ui/mod.rs:7015 src/ui/mod.rs:7028 src/ui/mod.rs:7054
-#: src/ui/shell.rs:2018
+#: src/ui/shell.rs:2046
 msgid " px"
 msgstr "px"
 
@@ -5031,7 +5032,7 @@ msgstr "AI エージェントは、{url} の MCP を通じて、開いている�
 msgid "● Recording a macro ({n})"
 msgstr "● マクロを記録中 ({n})"
 
-#: src/ui/mod.rs:7437
+#: src/ui/mod.rs:7437 src/ui/shell.rs:1779
 msgid "Cancel this and keep the picture as it was"
 msgstr "これをキャンセルして、画像を元のままにします"
 
@@ -5461,7 +5462,7 @@ msgstr "スペース(押し続ける)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "ウィンドウ内で画像を動かす:ドラッグ(マウスの中ボタンでも可)"
 
-#: src/ui/mod.rs:9703 src/ui/shell.rs:2563
+#: src/ui/mod.rs:9703 src/ui/shell.rs:2591
 msgid "updating…"
 msgstr "更新中…"
 
@@ -6600,143 +6601,147 @@ msgstr "初期設定に戻す"
 msgid "From the assistant"
 msgstr "アシスタントから"
 
-#: src/ui/shell.rs:1765
+#: src/ui/shell.rs:1774
+msgid "The menus are unavailable until it is done."
+msgstr "完了するまでメニューは使えません。"
+
+#: src/ui/shell.rs:1793
 msgid "No operation open"
 msgstr "開いている操作はありません"
 
-#: src/ui/shell.rs:1767
+#: src/ui/shell.rs:1795
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "メニューかギャラリーから選ぶか、Ctrl+K で検索してください。ここでライブプレビューとともに開きます。"
 
-#: src/ui/shell.rs:1813 src/ui/shell.rs:2042
+#: src/ui/shell.rs:1841 src/ui/shell.rs:2070
 msgid "Sets the brush's effect"
 msgstr "ブラシのエフェクトを設定します"
 
-#: src/ui/shell.rs:1816 src/ui/shell.rs:2045
+#: src/ui/shell.rs:1844 src/ui/shell.rs:2073
 msgid "Use for brush"
 msgstr "ブラシに使用"
 
-#: src/ui/shell.rs:1833
+#: src/ui/shell.rs:1861
 msgid "Choose a pattern image first."
 msgstr "先にパターン画像を選んでください。"
 
-#: src/ui/shell.rs:1892
-msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
-msgstr "ライブプレビューはありません。モデルを使って画像のサイズや形を変えるためです。適用を押してください。処理中はステータスバーにスピナーが表示されます。"
+#: src/ui/shell.rs:1920
+msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; its progress shows here and in the status bar while it works."
+msgstr "ライブプレビューはありません。モデルを使って画像のサイズや形を変えるためです。適用を押してください。処理中は、進行状況がこことステータスバーに表示されます。"
 
-#: src/ui/shell.rs:1906
+#: src/ui/shell.rs:1934
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
 msgstr "プレビューには、表示の中央付近にある画像の正方形の範囲が、等倍で表示されます。別の場所を確認するにはパンしてください。適用すると画像全体に反映されます。"
 
-#: src/ui/shell.rs:1917
+#: src/ui/shell.rs:1945
 msgid "Load .acv…"
 msgstr ".acv を読み込み…"
 
-#: src/ui/shell.rs:1920
+#: src/ui/shell.rs:1948
 msgid "Photoshop curves file"
 msgstr "Photoshop カーブファイル"
 
-#: src/ui/shell.rs:1923
+#: src/ui/shell.rs:1951
 msgid "a curves preset from Photoshop"
 msgstr "Photoshop のカーブプリセット"
 
-#: src/ui/shell.rs:1929
+#: src/ui/shell.rs:1957
 msgid "Load .grd…"
 msgstr ".grd を読み込み…"
 
-#: src/ui/shell.rs:1932
+#: src/ui/shell.rs:1960
 msgid "Photoshop gradients file"
 msgstr "Photoshop グラデーションファイル"
 
-#: src/ui/shell.rs:1935
+#: src/ui/shell.rs:1963
 msgid "gradients from Photoshop"
 msgstr "Photoshop のグラデーション"
 
-#: src/ui/shell.rs:1941
+#: src/ui/shell.rs:1969
 msgid "Gradients in {file}"
 msgstr "{file} のグラデーション"
 
-#: src/ui/shell.rs:1945
+#: src/ui/shell.rs:1973
 msgid "Choose a gradient"
 msgstr "グラデーションを選択"
 
-#: src/ui/shell.rs:1961
+#: src/ui/shell.rs:1989
 msgid "Load .alv…"
 msgstr ".alv を読み込み…"
 
-#: src/ui/shell.rs:1964
+#: src/ui/shell.rs:1992
 msgid "Photoshop levels file"
 msgstr "Photoshop レベル補正ファイル"
 
-#: src/ui/shell.rs:1967
+#: src/ui/shell.rs:1995
 msgid "a levels preset from Photoshop"
 msgstr "Photoshop のレベル補正プリセット"
 
-#: src/ui/shell.rs:1982
+#: src/ui/shell.rs:2010
 msgid "Load .cube…"
 msgstr ".cube を読み込み…"
 
-#: src/ui/shell.rs:1985
+#: src/ui/shell.rs:2013
 msgid "Color lookup table"
 msgstr "カラールックアップテーブル"
 
-#: src/ui/shell.rs:1990
+#: src/ui/shell.rs:2018
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ 色)"
 
-#: src/ui/shell.rs:1994
+#: src/ui/shell.rs:2022
 msgid "No table loaded: nothing changes"
 msgstr "テーブルが読み込まれていません。何も変わりません"
 
-#: src/ui/shell.rs:2025
+#: src/ui/shell.rs:2053
 msgid "Undo last"
 msgstr "直前の操作を取り消し"
 
-#: src/ui/shell.rs:2145
+#: src/ui/shell.rs:2173
 msgid "Open an image to see the effects on it."
 msgstr "画像を開くと、エフェクトの結果を確認できます。"
 
-#: src/ui/shell.rs:2180
+#: src/ui/shell.rs:2208
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "画像に対するすべてのエフェクトを初期設定で表示します。クリックして調整し、適用してください。"
 
-#: src/ui/shell.rs:2205
+#: src/ui/shell.rs:2233
 msgid "{title} preview"
 msgstr "{title} のプレビュー"
 
-#: src/ui/shell.rs:2252
+#: src/ui/shell.rs:2280
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "手順をクリックすると、そこまで戻ります。それ以降の手順は、やり直せます。"
 
-#: src/ui/shell.rs:2322 src/ui/shell.rs:2323
+#: src/ui/shell.rs:2350 src/ui/shell.rs:2351
 msgid "Close the second view"
 msgstr "2 つ目のビューを閉じる"
 
-#: src/ui/shell.rs:2330
+#: src/ui/shell.rs:2358
 msgid "Zoom in (second view)"
 msgstr "拡大 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2340
+#: src/ui/shell.rs:2368
 msgid "Zoom out (second view)"
 msgstr "縮小 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2485
+#: src/ui/shell.rs:2513
 msgid "Nothing matches."
 msgstr "一致するものがありません。"
 
-#: src/ui/shell.rs:2564
+#: src/ui/shell.rs:2592
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} プレビュー: {title}"
 
-#: src/ui/shell.rs:2569
+#: src/ui/shell.rs:2597
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} プレビュー: {title} — {how}"
 
-#: src/ui/shell.rs:2935
+#: src/ui/shell.rs:2963
 msgid "Select an area first."
 msgstr "先に範囲を選択してください。"
 
-#: src/ui/shell.rs:2953
+#: src/ui/shell.rs:2981
 msgid "Open a picture first."
 msgstr "先に画像を開いてください。"
 
@@ -14147,6 +14152,9 @@ msgstr "傾き補正"
 #: src/engine/develop.rs:835
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
+
+#~ msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; the status bar shows a spinner while it works."
+#~ msgstr "ライブプレビューはありません。モデルを使って画像のサイズや形を変えるためです。適用を押してください。処理中はステータスバーにスピナーが表示されます。"
 
 #~ msgid "Applies a 3D color lookup table, such as a film emulation or a grade from a .cube file. With no table, nothing changes."
 #~ msgstr "3D カラールックアップテーブルを適用します。フィルムエミュレーションや .cube ファイルのグレーディングなどです。テーブルがなければ何も変わりません。"
