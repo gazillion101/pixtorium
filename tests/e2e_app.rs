@@ -6941,8 +6941,15 @@ fn the_graduated_filter_is_found_and_applies() {
     }
     let lum = |c: [u8; 3]| c.iter().map(|&v| v as u32).sum::<u32>();
     let shown = r.h.state().preview_pixel_for_test(60, 2).unwrap();
-    assert!(lum(shown) < lum(top), "the top is darker: {top:?} -> {shown:?}");
-    assert_eq!(r.h.state().preview_pixel_for_test(60, 88).unwrap(), bottom, "the bottom stays");
+    assert!(
+        lum(shown) < lum(top),
+        "the top is darker: {top:?} -> {shown:?}"
+    );
+    assert_eq!(
+        r.h.state().preview_pixel_for_test(60, 88).unwrap(),
+        bottom,
+        "the bottom stays"
+    );
     r.h.get_by_label("Apply").click();
     r.settle();
     let o = r.h.state().observe();
