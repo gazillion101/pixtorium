@@ -492,4 +492,76 @@ mod tests {
         doc.undo();
         assert!(doc.stack.active_layer().styles.is_empty());
     }
+    /// A stack with a white 10x10 square on a black 40x40 picture, as a
+    /// separate layer that has the given styles.
+    fn square_stack(styles: Vec<LayerStyle>) -> Stack {
+        let mut st = Stack::new(Image::new(40, 40, [0, 0, 0]));
+        let mut sq = Image::new(40, 40, [255, 255, 255]);
+        let mut cover = crate::core::Mask::empty(40, 40);
+        for y in 15..25 {
+            for x in 15..25 {
+                cover.data[y * 40 + x] = 255;
+            }
+        }
+        sq.px.iter_mut().for_each(|p| *p = [255, 255, 255]);
+        st.paste_layer(sq, cover);
+        st.active_layer_mut().styles = styles;
+        st
+    }
+
+    fn red_shadow() -> LayerStyle {
+        let mut s = LayerStyle::new(StyleKind::DropShadow);
+        s.params.insert("color".into(), json!("#ff0000"));
+        s.params.insert("blend".into(), json!("normal"));
+        s.params.insert("opacity".into(), json!(100));
+        s.params.insert("angle".into(), json!(135));
+        s.params.insert("distance".into(), json!(6));
+        s.params.insert("size".into(), json!(0));
+        s
+    }
+
+    /// L-140: a shadow shows in the picture where the layer is not; the
+    /// layer's own pixels are as they were.
+    #[test]
+    fn a_style_shows_in_the_composite() {
+        let plain = square_stack(vec![]).flattened();
+        let styled = square_stack(vec![red_shadow()]).flattened();
+        assert_eq!(plain.get(27, 27), [0, 0, 0]);
+        assert_eq!(styled.get(27, 27), [255, 0, 0], "the shadow, lower right");
+        assert_eq!(styled.get(20, 20), [255, 255, 255], "the layer on top");
+        assert_eq!(styled.get(5, 5), [0, 0, 0], "untouched elsewhere");
+    }
+
+    /// L-142: an off style draws nothing but keeps its place.
+    #[test]
+    fn an_off_style_is_not_drawn() {
+        let mut s = red_shadow();
+        s.enabled = false;
+        let st = square_stack(vec![s]);
+        assert_eq!(st.flattened().get(27, 27), [0, 0, 0]);
+        assert_eq!(st.active_layer().styles.len(), 1);
+    }
+
+    /// L-143: the layer's opacity fades its styles with it, and a hidden
+    /// layer draws none.
+    #[test]
+    fn opacity_and_visibility_apply_to_the_styles() {
+        let mut st = square_stack(vec![red_shadow()]);
+        st.active_layer_mut().opacity = 50;
+        let p = st.flattened().get(27, 27);
+        assert!((120..=135).contains(&p[0]) && p[1] == 0, "half red: {p:?}");
+        st.active_layer_mut().opacity = 100;
+        st.active_layer_mut().visible = false;
+        assert_eq!(st.flattened().get(27, 27), [0, 0, 0]);
+    }
+
+    /// Merge down bakes the styles into the pixels (L-136).
+    #[test]
+    fn merging_down_keeps_how_it_looks() {
+        let mut st = square_stack(vec![red_shadow()]);
+        let before = st.flattened();
+        st.merge_down();
+        assert!(st.layers[0].styles.is_empty());
+        assert_eq!(st.flattened(), before);
+    }
 }

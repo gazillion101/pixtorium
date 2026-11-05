@@ -1765,6 +1765,112 @@ impl Stack {
         keep: bool,
     ) {
         let g = &self.layers[t];
+        // L-140: a layer with styles is drawn alone, its styles around it,
+        // and that onto what is below in its mode and opacity.
+        if !keep && !g.is_adjustment() && g.styles.iter().any(|st| st.enabled) {
+            let full = self.full();
+            let mut own = vec![[0f32; 4]; self.w * self.h];
+            self.draw_unit_plain(
+                &mut own,
+                s,
+                t,
+                active_override,
+                full,
+                lut,
+                deep,
+                BlendMode::Normal,
+                1.0,
+                false,
+            );
+            let styled = self.styled(&own, &g.styles);
+            let mode = if mode == BlendMode::PassThrough {
+                BlendMode::Normal
+            } else {
+                mode
+            };
+            for y in 0..r.h {
+                for x in 0..r.w {
+                    let q = styled[(r.y + y) * self.w + r.x + x];
+                    if q[3] > 0.0 {
+                        let sc = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
+                        composite_px(&mut acc[y * r.w + x], sc, q[3] * op, mode);
+                    }
+                }
+            }
+            return;
+        }
+        self.draw_unit_plain(acc, s, t, active_override, r, lut, deep, mode, op, keep);
+    }
+
+    /// `own` (premultiplied, the layer alone) with its styles drawn: those
+    /// below it, the layer, those above it (L-141).
+    fn styled(&self, own: &[[f32; 4]], styles: &[super::styles::LayerStyle]) -> Vec<[f32; 4]> {
+        let (w, h) = (self.w, self.h);
+        let cover: Vec<f32> = own.iter().map(|p| p[3]).collect();
+        let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+        for (i, a) in cover.iter().enumerate() {
+            if *a > 0.0 {
+                let (x, y) = (i % w, i / w);
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x + 1);
+                y1 = y1.max(y + 1);
+            }
+        }
+        if x1 <= x0 {
+            return own.to_vec();
+        }
+        let bounds = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+        let effects = super::style_draw::render(styles, &cover, w, h, bounds);
+        let mut out = vec![[0f32; 4]; w * h];
+        let put = |out: &mut Vec<[f32; 4]>, e: &crate::formats::psd_style::EffectLayer| {
+            for (i, px) in out.iter_mut().enumerate() {
+                let a = e.alpha.data[i] as f32 / 255.0 * e.opacity;
+                if a > 0.0 {
+                    let c = e.img.px[i];
+                    composite_px(
+                        px,
+                        [
+                            c[0] as f32 / 255.0,
+                            c[1] as f32 / 255.0,
+                            c[2] as f32 / 255.0,
+                        ],
+                        a,
+                        e.blend,
+                    );
+                }
+            }
+        };
+        for e in effects.iter().filter(|e| !e.above) {
+            put(&mut out, e);
+        }
+        for (px, q) in out.iter_mut().zip(own) {
+            if q[3] > 0.0 {
+                let sc = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
+                composite_px(px, sc, q[3], BlendMode::Normal);
+            }
+        }
+        for e in effects.iter().filter(|e| e.above) {
+            put(&mut out, e);
+        }
+        out
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_unit_plain(
+        &self,
+        acc: &mut [[f32; 4]],
+        s: usize,
+        t: usize,
+        active_override: Option<&Image>,
+        r: Rect,
+        lut: [f32; 256],
+        deep: bool,
+        mode: BlendMode,
+        op: f32,
+        keep: bool,
+    ) {
+        let g = &self.layers[t];
         if !g.is_group() {
             let mode = if mode == BlendMode::PassThrough {
                 BlendMode::Normal
