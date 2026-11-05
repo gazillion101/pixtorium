@@ -284,18 +284,6 @@ fn pq_nits(e: f32) -> f32 {
     10_000.0 * ((p - C1).max(0.0) / (C2 - C3 * p)).powf(1.0 / M1)
 }
 
-/// The PQ curve's inverse: nits to a signal from 0 to 1 (10,000 nits and
-/// more are 1).
-pub(super) fn pq_signal(nits: f32) -> f32 {
-    const M1: f32 = 2610.0 / 16384.0;
-    const M2: f32 = 2523.0 / 4096.0 * 128.0;
-    const C1: f32 = 3424.0 / 4096.0;
-    const C2: f32 = 2413.0 / 4096.0 * 32.0;
-    const C3: f32 = 2392.0 / 4096.0 * 32.0;
-    let y = (nits.max(0.0) / 10_000.0).min(1.0).powf(M1);
-    ((C1 + C2 * y) / (1.0 + C3 * y)).powf(M2)
-}
-
 /// The HLG curve (ARIB STD-B67, BT.2100): a signal from 0 to 1 to scene
 /// light from 0 to 1.
 fn hlg_scene(e: f32) -> f32 {

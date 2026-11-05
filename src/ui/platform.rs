@@ -78,35 +78,9 @@ const GRD_EXTS: &[&str] = &["grd"];
 
 /// Every picture file Pixtorium opens, by extension.
 pub(crate) const IMAGE_EXTS: &[&str] = &[
-    "bmp",
-    "dib",
-    "gif",
-    "tif",
-    "tiff",
-    "jpg",
-    "jpeg",
-    "tga",
-    "pcx",
-    "png",
-    "webp",
-    "heic",
-    "heif",
-    #[cfg(not(target_arch = "wasm32"))]
-    "avif",
-    "exr",
-    "ora",
-    "psd",
-    "psb",
-    "dng",
-    "cr2",
-    "nef",
-    "arw",
-    "rw2",
-    "orf",
-    "pbm",
-    "pgm",
-    "ppm",
-    "pnm",
+    "bmp", "dib", "gif", "tif", "tiff", "jpg", "jpeg", "tga", "pcx", "png", "webp", "heic", "heif",
+    "avif", "exr", "ora", "psd", "psb", "dng", "cr2", "nef", "arw", "rw2", "orf", "pbm", "pgm",
+    "ppm", "pnm",
 ];
 
 /// UX-165: the Open dialog's file types, one choice each beside "All
@@ -117,7 +91,6 @@ pub const OPEN_FILTERS: &[(&str, &[&str])] = &[
     (n_("PNG"), &["png"]),
     (n_("WebP"), &["webp"]),
     (n_("HEIC (iPhone)"), &["heic", "heif"]),
-    #[cfg(not(target_arch = "wasm32"))]
     (n_("AVIF"), &["avif"]),
     (n_("OpenEXR"), &["exr"]),
     (n_("TIFF"), &["tif", "tiff"]),
@@ -415,13 +388,21 @@ async fn send_file(
 ) {
     let name = file.name();
     // F-16: a file too big is refused before it is read.
-    let (bytes, error) = match crate::formats::check_size(file.size() as usize) {
+    let (mut bytes, error) = match crate::formats::check_size(file.size() as usize) {
         Err(e) => (Vec::new(), Some(e.to_string())),
         Ok(()) => match wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await {
             Ok(buf) => (js_sys::Uint8Array::new(&buf).to_vec(), None),
             Err(_) => (Vec::new(), None),
         },
     };
+    // F-29: the browser reads AVIF (the decoder built into the desktop app
+    // does not build for the web): the picture goes on as a PNG. A browser
+    // that cannot read it leaves the file as it is, and the message says so.
+    if crate::formats::is_avif_file(&bytes)
+        && let Some(png) = avif_to_png(&bytes).await
+    {
+        bytes = png;
+    }
     let _ = tx.send(Picked {
         purpose,
         name,
@@ -431,6 +412,58 @@ async fn send_file(
     });
     // Nothing else would wake the app to show the file.
     ctx.request_repaint();
+}
+
+/// F-29: an AVIF file as a PNG, by the browser's own decoder (ImageBitmap
+/// and a canvas), with its transparency; `None` when the browser cannot read
+/// it. The browser hands over sRGB 8-bit pixels, so an HDR AVIF opens as its
+/// ordinary picture here.
+#[cfg(target_arch = "wasm32")]
+async fn avif_to_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    use eframe::wasm_bindgen::JsCast;
+    let window = web_sys::window()?;
+    let parts = js_sys::Array::new();
+    parts.push(&js_sys::Uint8Array::from(bytes));
+    let opts = web_sys::BlobPropertyBag::new();
+    opts.set_type("image/avif");
+    let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts).ok()?;
+    let promise = window.create_image_bitmap_with_blob(&blob).ok()?;
+    let bitmap: web_sys::ImageBitmap = wasm_bindgen_futures::JsFuture::from(promise)
+        .await
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    let (w, h) = (bitmap.width(), bitmap.height());
+    if w == 0 || h == 0 || crate::core::checked_area(w as usize, h as usize).is_none() {
+        return None;
+    }
+    let canvas: web_sys::HtmlCanvasElement = window
+        .document()?
+        .create_element("canvas")
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    canvas.set_width(w);
+    canvas.set_height(h);
+    let ctx: web_sys::CanvasRenderingContext2d = canvas.get_context("2d").ok()??.dyn_into().ok()?;
+    ctx.draw_image_with_image_bitmap(&bitmap, 0.0, 0.0).ok()?;
+    bitmap.close();
+    let data = ctx
+        .get_image_data(0.0, 0.0, w as f64, h as f64)
+        .ok()?
+        .data()
+        .0;
+    let (w, h) = (w as usize, h as usize);
+    if data.len() != w * h * 4 {
+        return None;
+    }
+    let mut img = crate::core::Image::new(w, h, [0; 3]);
+    let mut alpha = crate::core::Mask::full(w, h);
+    for (i, px) in data.chunks_exact(4).enumerate() {
+        img.px[i] = [px[0], px[1], px[2]];
+        alpha.data[i] = px[3];
+    }
+    crate::formats::encode_rgba(&img, &alpha, crate::formats::Format::Png).ok()
 }
 
 /// the id of the page's file chooser input.

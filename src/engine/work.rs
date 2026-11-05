@@ -10,6 +10,7 @@ use super::blend::{BlendMode, Mix};
 use super::catalog::{self, Images};
 use super::layers::{Content, Layer, Stack};
 use crate::core::{Image, Mask};
+use crate::formats::{Export, Format};
 
 /// What to do.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +43,14 @@ pub enum Task {
         scope: Value,
         mix: Mix,
         rng: u32,
+    },
+    /// F-29: the picture of `Input::stack` as an AVIF, with the settings of
+    /// File › Export (`hdr`: the HDR kind, 10 bits); AV1 encoding takes
+    /// seconds on one thread, which in the browser must not be the page's.
+    /// `mark`: the watermark the copy gets, if any.
+    ExportAvif {
+        export: Export,
+        mark: Option<crate::watermark::Watermark>,
     },
     /// UX-16: a change of size or shape to every layer of `Input::stack`
     /// (and its transparency), through `sel` for a catalog operation.
@@ -258,6 +267,12 @@ fn run_inner(input: Input) -> Result<Output, String> {
                 super::layers::restore_hidden(&mut out, orig, a);
             }
             Ok(Output::Image(out))
+        }
+        Task::ExportAvif { export, mark } => {
+            let stack = stack.ok_or("no picture to export")?;
+            crate::formats::export_marked(&stack, &export, mark.as_ref(), None)
+                .map(Output::Bytes)
+                .map_err(|e| e.to_string())
         }
         Task::Session { stacks, active } => {
             let images = stacks
@@ -661,6 +676,14 @@ fn input_parts(input: &Input) -> (Value, Vec<&[u8]>) {
         } => json!({"classic": cmd, "params": params, "scope": scope,
                     "mix": [blend_index(mix.mode), mix.opacity], "rng": rng}),
         Task::Agent { body, id, path } => json!({"agent": body, "id": id, "path": path}),
+        Task::ExportAvif { export, mark } => json!({"export_avif": {
+            "hdr": export.format == Format::AvifHdr, "quality": export.quality,
+            "long_side": export.long_side, "strip": export.strip_metadata,
+            "sharpen": export.sharpen, "mark": export.mark,
+            "watermark": mark.as_ref().map(|m| json!({
+                "text": m.text, "corner": m.corner as u8, "size": m.size,
+                "opacity": m.opacity, "dark": m.dark})),
+        }}),
         Task::Geometry(shape) => json!({"geometry": match shape {
             Shape::Op { op, params } => json!({"op": op, "params": params}),
             Shape::Resize { w, h } => json!({"resize": [w, h]}),
@@ -714,6 +737,43 @@ pub fn decode_input(bytes: &[u8]) -> Result<Input, String> {
             body: body.to_string(),
             id: t["id"].as_str().ok_or_else(bad)?.to_string(),
             path: t["path"].as_str().map(str::to_string),
+        }
+    } else if let Some(e) = t.get("export_avif") {
+        let n = |k: &str| e[k].as_u64().unwrap_or(0);
+        let mark = e["watermark"]
+            .as_object()
+            .map(|m| crate::watermark::Watermark {
+                text: m
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+                corner: match m.get("corner").and_then(Value::as_u64).unwrap_or(0) {
+                    1 => crate::watermark::Corner::BottomLeft,
+                    2 => crate::watermark::Corner::TopRight,
+                    3 => crate::watermark::Corner::TopLeft,
+                    4 => crate::watermark::Corner::Center,
+                    _ => crate::watermark::Corner::BottomRight,
+                },
+                size: m.get("size").and_then(Value::as_u64).unwrap_or(5) as u8,
+                opacity: m.get("opacity").and_then(Value::as_u64).unwrap_or(60) as u8,
+                dark: m.get("dark").and_then(Value::as_bool).unwrap_or(false),
+            });
+        Task::ExportAvif {
+            export: Export {
+                format: if e["hdr"].as_bool().unwrap_or(false) {
+                    Format::AvifHdr
+                } else {
+                    Format::Avif
+                },
+                quality: n("quality") as u8,
+                long_side: n("long_side") as usize,
+                strip_metadata: e["strip"].as_bool().unwrap_or(false),
+                mark: e["mark"].as_bool().unwrap_or(false),
+                frame_ms: 0,
+                sharpen: n("sharpen") as u8,
+            },
+            mark,
         }
     } else if let Some(cmd) = t["classic"].as_str() {
         Task::Classic {
@@ -923,6 +983,64 @@ mod tests {
         let mut next = || it.next().map(|b| b.as_slice()).ok_or("short".to_string());
         let back = get_stack(&head, &mut next).unwrap();
         assert_eq!(back.layers[0].styles, st.layers[0].styles);
+    }
+
+    fn export_task(hdr: bool, mark: Option<crate::watermark::Watermark>) -> Input {
+        Input {
+            task: Task::ExportAvif {
+                export: Export {
+                    format: if hdr { Format::AvifHdr } else { Format::Avif },
+                    quality: 70,
+                    long_side: 48,
+                    strip_metadata: true,
+                    mark: mark.is_some(),
+                    frame_ms: 0,
+                    sharpen: 1,
+                },
+                mark,
+            },
+            img: Image::new(1, 1, [0; 3]),
+            alpha: None,
+            sel: None,
+            images: Images::new(),
+            stack: Some(Stack::new(picture(64, 40))),
+        }
+    }
+
+    /// F-29: an AVIF export crosses to the worker and back with its settings
+    /// and its watermark, and its picture.
+    #[test]
+    fn an_avif_export_task_crosses_to_the_worker_and_back() {
+        let mark = crate::watermark::Watermark {
+            text: "mine".into(),
+            corner: crate::watermark::Corner::TopLeft,
+            size: 7,
+            opacity: 55,
+            dark: true,
+        };
+        for hdr in [false, true] {
+            let input = export_task(hdr, Some(mark.clone()));
+            let back = decode_input(&encode_input(&input)).unwrap();
+            assert_eq!(back.task, input.task, "hdr {hdr}");
+            assert_eq!(back.stack.as_ref().map(|s| s.layers.len()), Some(1));
+        }
+        let plain = decode_input(&encode_input(&export_task(false, None))).unwrap();
+        assert!(matches!(plain.task, Task::ExportAvif { mark: None, .. }));
+    }
+
+    /// F-29: running it gives an AVIF of the picture at the size asked for.
+    #[test]
+    fn an_avif_export_task_makes_the_file() {
+        let Ok(Output::Bytes(bytes)) = run(export_task(false, None)) else {
+            panic!("bytes");
+        };
+        assert!(crate::formats::is_avif_file(&bytes));
+        let img = crate::formats::load_bytes(&bytes, None).unwrap();
+        assert_eq!((img.w, img.h), (48, 30), "scaled to 48 px on the long side");
+        // No picture to export is said in words.
+        let mut none = export_task(false, None);
+        none.stack = None;
+        assert!(run(none).is_err());
     }
 
     /// W-24: a message copied a part at a time is the message.

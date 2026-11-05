@@ -13,9 +13,7 @@ const FORMATS: &[Format] = &[
     Format::Jpeg,
     Format::Png,
     Format::WebP,
-    #[cfg(not(target_arch = "wasm32"))]
     Format::Avif,
-    #[cfg(not(target_arch = "wasm32"))]
     Format::AvifHdr,
     Format::Gif,
     Format::SvgShapes,
@@ -345,6 +343,12 @@ impl App {
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => s.computing = None,
                 Err(_) => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
             }
+        } else if s.bytes.is_none()
+            && cfg!(target_arch = "wasm32")
+            && matches!(e.format, Format::Avif | Format::AvifHdr)
+        {
+            // F-29: an AVIF takes seconds to make on the browser's one
+            // thread: its size is not worked out in advance there.
         } else if s.bytes.is_none() {
             if now - s.since < 0.3 {
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
@@ -359,6 +363,41 @@ impl App {
         self.export_size.as_ref().and_then(|s| s.bytes)
     }
 
+    /// F-29: downloads the AVIF the worker made, or says why it could not.
+    pub(super) fn poll_export(&mut self, ctx: &egui::Context) {
+        let Some((name, rx)) = &self.export_job else {
+            return;
+        };
+        let got = match rx.try_recv() {
+            Ok(r) => Some(r),
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+                return;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => None,
+        };
+        let name = name.clone();
+        self.export_job = None;
+        self.notice = None;
+        match got {
+            Some(Ok(bytes)) => {
+                #[cfg(target_arch = "wasm32")]
+                if let Err(err) = super::platform::download(&name, &bytes) {
+                    self.message = Some(tr_args("Can't export: {err}", &[("err", &err)]));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                let _ = (name, bytes);
+            }
+            Some(Err(err)) => self.message = Some(tr_args("Can't export: {err}", &[("err", &err)])),
+            None => {
+                self.message = Some(tr_args(
+                    "Can't export: {err}",
+                    &[("err", &"the worker stopped")],
+                ))
+            }
+        }
+    }
+
     /// Writes the export (asks where on the desktop; downloads on the web).
     pub(super) fn do_export(&mut self, e: Export) {
         let Some(d) = self.docs.get(self.active) else {
@@ -368,6 +407,39 @@ impl App {
             .file_stem()
             .map_or("image".into(), |s| s.to_string_lossy().into_owned());
         let name = format!("{stem}.{}", e.format.extensions()[0]);
+        // F-29: in the browser an AVIF is made in a worker, so that the page
+        // keeps drawing; it is downloaded when it is ready.
+        #[cfg(target_arch = "wasm32")]
+        if matches!(e.format, Format::Avif | Format::AvifHdr) {
+            if self.export_job.is_some() {
+                self.message = Some(tr("An export is still being made; wait for it.").to_string());
+                return;
+            }
+            let input = crate::engine::work::Input {
+                task: crate::engine::work::Task::ExportAvif {
+                    export: e,
+                    mark: e.mark.then(crate::watermark::current),
+                },
+                img: crate::core::Image::new(1, 1, [0; 3]),
+                alpha: None,
+                sel: None,
+                images: Default::default(),
+                stack: Some(d.current_stack()),
+            };
+            let rx =
+                super::platform::run_task(input, super::platform::Lane::Keep, &self.egui, |r| {
+                    match r {
+                        Ok(crate::engine::work::Output::Bytes(b)) => Ok(b),
+                        Ok(_) => Err("the worker gave something else".to_string()),
+                        Err(e) => Err(e),
+                    }
+                });
+            self.export_job = Some((name, rx));
+            // Shown until it is ready (the poll clears it); ten minutes at most.
+            let until = self.egui.input(|i| i.time) + 600.0;
+            self.notice = Some((tr("Making the AVIF…").to_string(), until));
+            return;
+        }
         let bytes = match formats::export(&d.current_stack(), &e) {
             Ok(b) => b,
             Err(err) => {

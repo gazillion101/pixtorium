@@ -4,7 +4,6 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 mod avif;
-#[cfg(not(target_arch = "wasm32"))]
 mod avif_write;
 pub mod descriptor;
 mod eps;
@@ -268,6 +267,11 @@ pub fn load(path: &Path) -> Result<Image> {
 
 /// The start of an error that says a format is known but not opened yet.
 pub const NOT_YET: &str = "can't be opened yet";
+
+/// Is this an AVIF file, by its brand (not by its name)?
+pub fn is_avif_file(bytes: &[u8]) -> bool {
+    bytes.len() >= 12 && &bytes[4..8] == b"ftyp" && matches!(&bytes[8..12], b"avif" | b"avis")
+}
 
 /// F-2: formats people meet that Pixtorium recognizes but cannot
 /// open, with what to do instead.
@@ -1746,85 +1750,59 @@ fn encode_stack_16(
     encode_16(&rgb, clear.then_some(&alpha), (stack.w, stack.h), format).map(Some)
 }
 
-/// F-26: the picture as AVIF (the browser build has no encoder).
+/// F-26: the picture as AVIF.
 fn avif_bytes(
     img: &Image,
     alpha: Option<&crate::core::Mask>,
     quality: u8,
     exif: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
-    #[cfg(not(target_arch = "wasm32"))]
-    return avif_write::encode(img, alpha, quality, exif);
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = (img, alpha, quality, exif);
-        Err(Error::Unsupported(
-            "AVIF pictures can't be saved in the browser".into(),
-        ))
-    }
+    avif_write::encode(img, alpha, quality, exif)
 }
 
 /// F-26: a picture with light as an AVIF with a gain map (`None` when
-/// nothing is brighter than white, or in the browser build).
+/// nothing is brighter than white).
 fn avif_hdr(
     stack: &crate::engine::layers::Stack,
     quality: u8,
     details: bool,
 ) -> Result<Option<Vec<u8>>> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let (light, _) = stack.composite_light(false);
-        let (rgb, alpha) = stack.composite_rgba(None);
-        let exif = details
-            .then(|| {
-                stack
-                    .metadata
-                    .exif
-                    .as_deref()
-                    .map(|e| metadata::saved_exif(e, (rgb.w, rgb.h)))
-            })
-            .flatten();
-        let transparent = alpha.data.iter().any(|&a| a < 255);
-        avif_write::encode_with_light(
-            &rgb,
-            transparent.then_some(&alpha),
-            &light,
-            quality,
-            exif.as_deref(),
-        )
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = (stack, quality, details);
-        Ok(None)
-    }
+    let (light, _) = stack.composite_light(false);
+    let (rgb, alpha) = stack.composite_rgba(None);
+    let exif = details
+        .then(|| {
+            stack
+                .metadata
+                .exif
+                .as_deref()
+                .map(|e| metadata::saved_exif(e, (rgb.w, rgb.h)))
+        })
+        .flatten();
+    let transparent = alpha.data.iter().any(|&a| a < 255);
+    avif_write::encode_with_light(
+        &rgb,
+        transparent.then_some(&alpha),
+        &light,
+        quality,
+        exif.as_deref(),
+    )
 }
 
 /// F-28: a picture with light as an AVIF that is HDR itself (10 bits, PQ,
 /// BT.2020), over white where it is transparent (the browser build has no
 /// encoder).
 fn avif_pq(stack: &crate::engine::layers::Stack, quality: u8, details: bool) -> Result<Vec<u8>> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let (light, _) = stack.composite_light(true);
-        let exif = details
-            .then(|| {
-                stack
-                    .metadata
-                    .exif
-                    .as_deref()
-                    .map(|e| metadata::saved_exif(e, (stack.w, stack.h)))
-            })
-            .flatten();
-        avif_write::encode_hdr(&light, (stack.w, stack.h), quality, exif.as_deref())
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = (stack, quality, details);
-        Err(Error::Unsupported(
-            "AVIF pictures can't be saved in the browser".into(),
-        ))
-    }
+    let (light, _) = stack.composite_light(true);
+    let exif = details
+        .then(|| {
+            stack
+                .metadata
+                .exif
+                .as_deref()
+                .map(|e| metadata::saved_exif(e, (stack.w, stack.h)))
+        })
+        .flatten();
+    avif_write::encode_hdr(&light, (stack.w, stack.h), quality, exif.as_deref())
 }
 
 /// F-28: a 16-bit picture with nothing transparent in it as a 10-bit AVIF;
@@ -1834,31 +1812,23 @@ fn avif_deep(
     quality: u8,
     details: bool,
 ) -> Result<Option<Vec<u8>>> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        if !stack.is_deep() || stack.has_light() {
-            return Ok(None);
-        }
-        let (rgb, alpha) = stack.composite_16(true);
-        if alpha.data.iter().any(|&a| a < 255) {
-            return Ok(None);
-        }
-        let exif = details
-            .then(|| {
-                stack
-                    .metadata
-                    .exif
-                    .as_deref()
-                    .map(|e| metadata::saved_exif(e, (stack.w, stack.h)))
-            })
-            .flatten();
-        avif_write::encode_deep(&rgb, (stack.w, stack.h), quality, exif.as_deref()).map(Some)
+    if !stack.is_deep() || stack.has_light() {
+        return Ok(None);
     }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = (stack, quality, details);
-        Ok(None)
+    let (rgb, alpha) = stack.composite_16(true);
+    if alpha.data.iter().any(|&a| a < 255) {
+        return Ok(None);
     }
+    let exif = details
+        .then(|| {
+            stack
+                .metadata
+                .exif
+                .as_deref()
+                .map(|e| metadata::saved_exif(e, (stack.w, stack.h)))
+        })
+        .flatten();
+    avif_write::encode_deep(&rgb, (stack.w, stack.h), quality, exif.as_deref()).map(Some)
 }
 
 /// F-26: the visible result as AVIF at `quality` (with the photo's EXIF

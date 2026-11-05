@@ -929,6 +929,10 @@ pub struct App {
     cube_name: String,
     /// What Export's file will weigh (UX-59).
     export_size: Option<export_ui::ExportSize>,
+    /// F-29: an AVIF being made in the browser's worker: the file's name
+    /// and where its bytes will come from.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    export_job: Option<(String, ExportBytes)>,
     /// The canvas banner's words this frame, for tests.
     banner: Option<String>,
     /// Paste-from parameters while the file picker is open.
@@ -1555,6 +1559,7 @@ impl App {
             files: platform::Files::new(cc.egui_ctx.clone()),
             cube_name: String::new(),
             export_size: None,
+            export_job: None,
             banner: None,
             paste_params: None,
             brush_effect,
@@ -9041,6 +9046,10 @@ fn menu_list(
     }
 }
 
+/// Where an export made in the worker will arrive: its bytes, or why not.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+type ExportBytes = std::sync::mpsc::Receiver<Result<Vec<u8>, String>>;
+
 /// What end-to-end tests (and ad hoc checks) can observe of the app.
 #[doc(hidden)]
 #[derive(Clone, Debug, Default)]
@@ -9621,6 +9630,7 @@ impl eframe::App for App {
             self.tools.heal_size = tools::suggested_heal(d.img.w, d.img.h);
         }
         self.poll_job(&ctx);
+        self.poll_export(&ctx);
         self.poll_macro(&ctx);
         // W-26: the page's elements follow the last frame's widgets.
         #[cfg(target_arch = "wasm32")]

@@ -390,6 +390,55 @@ async function addressLanguageCase(port, base) {
 }
 // UX-188: Ctrl+K finds Remove background in the browser too, and
 // choosing it opens the window on what only the desktop app does (UX-327).
+// F-29: the browser reads AVIF through its own decoder: a plain one and one
+// with transparency open as 64 x 48 pictures.
+// Every blob the page makes a download link of, kept for the test to read.
+const KEEP_DOWNLOADS = "window.__downloads = []; (() => { const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__downloads.push(b); return make(b); }; })();";
+async function avifCase(port, base) {
+  for (const name of ["blocks.avif", "alpha.avif"]) {
+    const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP, KEEP_DOWNLOADS]);
+    try {
+      const st = await started(page);
+      check(st.ok, `F-29: the app starts${st.ok ? "" : `: ${st.note}`}`);
+      for (let i = 0; i < 100; i++) {
+        if ((await page.evaluate("typeof window.pixtorium === 'object' && typeof window.pixtorium.snapshot === 'function'")) === true) break;
+        await sleep(100);
+      }
+      await page.run("window.pixtorium.key('Ctrl+O')");
+      await sleep(300);
+      await page.send("DOM.enable");
+      const doc = (await page.send("DOM.getDocument")).result;
+      const q = (await page.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#pixtorium-file" })).result;
+      await page.send("DOM.setFileInputFiles", { nodeId: q.nodeId, files: [path.join(root, "tests/data", name)] });
+      await page.evaluate("document.getElementById('pixtorium-file').dispatchEvent(new Event('change')), 1");
+      let s = null;
+      for (let i = 0; i < 60; i++) { await sleep(250); s = (await page.run("window.pixtorium.state()")).value; if (s?.tabs?.length) break; }
+      check(s?.tabs?.[0]?.width === 64 && s?.tabs?.[0]?.height === 48, `F-29: ${name} opens in the browser (${JSON.stringify(s?.tabs)}${s?.message ? `, ${s.message}` : ""})`);
+      if (name !== "blocks.avif") continue;
+      // Export as AVIF: made in a worker, downloaded when ready.
+      const steps = [];
+      for (const t of ["File", "Export…", "AVIF", "Export…"]) {
+        const r = await page.run(`window.pixtorium.click(${JSON.stringify(t)})`);
+        steps.push(`${t}: ${JSON.stringify(r.value ?? r.error ?? r).slice(0, 80)}`);
+        await sleep(500);
+      }
+      let file = null;
+      for (let i = 0; i < 120 && !file; i++) {
+        await sleep(250);
+        file = (await page.run("(async () => { for (const b of window.__downloads) { const u = new Uint8Array(await b.arrayBuffer()); const head = new TextDecoder('latin1').decode(u.slice(4, 12)); if (head === 'ftypavif') { const t = new TextDecoder('latin1').decode(u); const at = t.indexOf('ispe'); const v = new DataView(u.buffer); return { size: u.length, w: v.getUint32(at + 8), h: v.getUint32(at + 12) }; } } return null; })()")).value ?? null;
+      }
+      let seen = "";
+      if (!file) {
+        const heads = (await page.run("(async () => Promise.all(window.__downloads.map(async (b) => { const u = new Uint8Array(await b.arrayBuffer()); return `${u.length}:${new TextDecoder('latin1').decode(u.slice(4, 12))}`; })))()")).value;
+        seen = ` | blobs ${JSON.stringify(heads)} | message ${JSON.stringify((await page.run("window.pixtorium.state()")).value?.message ?? null)} | errors ${page.errors.slice(0, 3).join(" ; ").slice(0, 300)}`;
+      }
+      check(!!file, `F-29: exporting as AVIF in the browser makes the file (${file ? JSON.stringify(file) : steps.join(" ; ")}${seen})`);
+      check(file?.w === 64 && file?.h === 48, `F-29: it is an AVIF of 64 x 48 (${file ? `${file.w} x ${file.h}, ${file.size} bytes` : "no file"})`);
+    } finally {
+      await page.close();
+    }
+  }
+}
 async function desktopOnlyCase(port, base) {
   const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP]);
   try {
@@ -869,6 +918,7 @@ async function main() {
     await vectorCase(port, base);
     await workerCase(port, base);
     await bigPhotoCase(port, base);
+    await avifCase(port, base);
     await desktopOnlyCase(port, base);
     await fontCase(port, base);
     await addressLanguageCase(port, base);

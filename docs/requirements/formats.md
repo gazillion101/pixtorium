@@ -555,3 +555,24 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   16-bit values within 3 percent of the range), the export choice by an
   end-to-end test, and not yet with an independent reader or a browser
   (#562).
+
+- **F-29 AVIF in the browser editor** (#562). The browser editor opens and
+  saves AVIF. *Opening:* the desktop decoder (rav1d) does not build for
+  WebAssembly (threads and C types), so the browser's own decoder reads the
+  file (an `ImageBitmap` drawn on a canvas) and the picture goes on as a PNG
+  with its transparency: 8-bit sRGB, so an HDR AVIF opens there as its ordinary
+  picture, and a browser that cannot read AVIF leaves F-2's message. *Saving:*
+  File › Export offers AVIF (and AVIF, HDR for a picture that holds light) as on
+  the desktop, made by the same encoder (rav1e through ravif) on one thread, at
+  a faster setting than the desktop's. It runs in the Web Worker, so the page
+  keeps drawing, and the file is downloaded when it is ready; the file size is
+  not worked out in advance for AVIF there (each estimate would be a full
+  encode); a second export waits for the first. *Checked* on the browser
+  (headless Chrome: an AVIF opens, with and without transparency, and an export
+  is an AVIF of the picture's size) and on 15 AVIFs from libavif's own test set,
+  made by other writers: an HDR rendition in each of the PQ, HLG, Rec.2020 and
+  P3 forms, HDR bases with a gain map, a grid of five tiles, a rotated one with
+  transparency, one at 12 bits, and one with an ICC profile, EXIF and XMP all
+  open. *Not read, said so:* an animated AVIF, and a gain map of three channels
+  on an SDR base (the photo opens as SDR with the note of F-19; reading it was
+  tried and could not be checked against a reference, so it is left).

@@ -8,8 +8,24 @@ use std::io::Cursor;
 use zune_heic::zune_core::bytestream::ZCursor;
 use zune_heic::{Av1Image, HeifDecoder};
 
-/// Encoder effort (1 slowest, 10 fastest): the speed an export waits for.
+/// The PQ curve's inverse: nits to a signal from 0 to 1 (10,000 nits and
+/// more are 1).
+fn pq_signal(nits: f32) -> f32 {
+    const M1: f32 = 2610.0 / 16384.0;
+    const M2: f32 = 2523.0 / 4096.0 * 128.0;
+    const C1: f32 = 3424.0 / 4096.0;
+    const C2: f32 = 2413.0 / 4096.0 * 32.0;
+    const C3: f32 = 2392.0 / 4096.0 * 32.0;
+    let y = (nits.max(0.0) / 10_000.0).min(1.0).powf(M1);
+    ((C1 + C2 * y) / (1.0 + C3 * y)).powf(M2)
+}
+
+/// Encoder effort (1 slowest, 10 fastest): the speed an export waits for. The
+/// browser has one thread for it, so it takes a faster setting there.
+#[cfg(not(target_arch = "wasm32"))]
 const SPEED: u8 = 6;
+#[cfg(target_arch = "wasm32")]
+const SPEED: u8 = 8;
 
 fn bad(what: &str, e: &dyn std::fmt::Display) -> Error {
     Error::Unsupported(format!("AVIF: {what} ({e})"))
@@ -415,10 +431,15 @@ fn planes_10(
     kb: f32,
     rgb: impl Fn(usize) -> [f32; 3] + Sync,
 ) -> Planes10 {
+    // On every core, except in the browser, which has one thread here.
+    #[cfg(not(target_arch = "wasm32"))]
     use rayon::prelude::*;
     let kg = 1.0 - kr - kb;
-    let ycc: Vec<[f32; 3]> = (0..w * h)
-        .into_par_iter()
+    #[cfg(not(target_arch = "wasm32"))]
+    let indices = (0..w * h).into_par_iter();
+    #[cfg(target_arch = "wasm32")]
+    let indices = 0..w * h;
+    let ycc: Vec<[f32; 3]> = indices
         .map(|i| {
             let [r, g, b] = rgb(i);
             let y = kr * r + kg * g + kb * b;
@@ -479,9 +500,11 @@ fn code_10_bit(p: &Planes10, c: Colors, quality: u8) -> Result<(Vec<u8>, Vec<u8>
             MatrixCoefficients::BT709
         },
     });
-    let cfg = Config::new()
-        .with_encoder_config(enc)
-        .with_threads(rayon::current_num_threads());
+    #[cfg(not(target_arch = "wasm32"))]
+    let threads = rayon::current_num_threads();
+    #[cfg(target_arch = "wasm32")]
+    let threads = 1;
+    let cfg = Config::new().with_encoder_config(enc).with_threads(threads);
     let mut ctx: Context<u16> = cfg.new_context().map_err(|e| bad("the encoder", &e))?;
     let mut frame = ctx.new_frame();
     let bytes = |v: &[u16]| -> Vec<u8> { v.iter().flat_map(|x| x.to_le_bytes()).collect() };
@@ -563,7 +586,7 @@ pub fn encode_hdr(
         let m = SRGB_TO_BT2020;
         [0, 1, 2].map(|k| {
             let v = m[k][0] * l[0] + m[k][1] * l[1] + m[k][2] * l[2];
-            super::avif::pq_signal(v * 203.0)
+            pq_signal(v * 203.0)
         })
     });
     file_10_bit(&planes, Colors::PQ, quality, exif)
