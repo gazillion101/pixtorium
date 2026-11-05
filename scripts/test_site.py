@@ -353,6 +353,21 @@ class SearchTests(unittest.TestCase):
             # No other page has the comparison of paintings.
             self.assertNotIn('paint-after.jpg', read(tag, 'linux-image-editor'), tag)
 
+    def test_the_compare_class_is_only_the_slider(self):
+        """The `compare` class is the picture slider's (a black box with no
+        line height and an absolute overlay): a section that used it for
+        something else, as the landing page's table once did, drew its text
+        on top of itself. Everything that has it is a slider."""
+        for tag in L.TAGS:
+            for slug in (None, *LANDING_SLUGS):
+                text = read(tag, slug) if slug else read(tag)
+                for m in re.finditer(r'<(\w+)[^>]*class="[^"]*\bcompare\b[^"]*"[^>]*>', text):
+                    end = text.find('</div>', m.end())
+                    self.assertTrue(
+                        m.group(1) == 'div' and 'type="range"' in text[m.end():end],
+                        f'{tag}/{slug}: {m.group(0)[:80]} is not a slider',
+                    )
+
     def test_the_sitemap_lists_every_page_in_every_language_but_the_editor(self):
         text = sitemap.sitemap(SITE)
         locs = re.findall(r'<loc>([^<]*)</loc>', text)
