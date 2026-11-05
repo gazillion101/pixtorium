@@ -8,8 +8,9 @@
 //! neighbors that have them, and turn the camera's colors into sRGB with the
 //! file's own matrices, white balance and exposure.
 //!
-//! Other makers' formats (CR2, CR3, RAF, ORF, RW2) are not read yet; a DNG
-//! converter makes one from any of them.
+//! The other makers' formats have their own readers (`raw_cr2`, `raw_nef`,
+//! `raw_arw`, `raw_orf`, `raw_rw2`); Canon CR3 and Fujifilm RAF are not read
+//! yet, and a DNG converter makes a DNG from either.
 
 use super::{Error, Result};
 use crate::core::Image;
