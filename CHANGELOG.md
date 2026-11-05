@@ -3,6 +3,22 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.7.0 — 2026-11-05
+
+- Layer styles: the Layers panel has a Style menu with Drop shadow, Outer glow, Color overlay, Gradient overlay, Inner shadow, Inner glow, Bevel & emboss and Stroke. They follow the layer's shape, stay editable (each one's settings are under its name, and it can be switched off without losing them), copy to another layer with Copy and Paste layer style, are kept in OpenRaster files, and are drawn into the pixels by Merge down and Flatten. Agents have the same actions in the layer tool.
+- Stroke painting (Effects): the picture painted with curved strokes, the broadest first and smaller ones only where the canvas still differs, following the edges, each stroke with its own width, taper and bristles and with real paint thickness. A Painted group in the Gallery has Van Gogh, Impressionist, Palette knife, Fine brush and Broad brush.
+- A pen's pressure works on Linux (X11), and the brush's Pressure controls can drive the size, the opacity or both.
+- Merge exposures and Focus stack (Image › Combine): shots of one scene merged into one picture, a bracket by the well-exposed parts of each and a focus series by the sharpest parts, with no HDR file.
+- Replace sky (Filters › Light & atmosphere): the open sky replaced by a drawn one (clear, sunset, dusk, overcast, dramatic) or another picture, its brightness matched, the scene tinted a little and the horizon soft.
+- Depth blur (Filters › Blur): a blur that grows with distance from the plane in focus, with soft bright discs, from a simple model of the scene or a depth map.
+- Content-aware scale (Image): the picture made narrower, wider, shorter or taller by taking out or adding the paths with the least detail, so people and objects keep their size; a selection protects what must not change, and every layer gets the same change.
+- Local control points and Graduated filter (Adjust): click a point to adjust brightness, contrast, color richness and structure around it, by distance and by color; or fade an adjustment across the picture along a line or from a point out (a darker sky, a warmer foreground, a vignette).
+- New filters and effects: Tilt-shift and Radial blur, Deblur, High pass and Remove chromatic aberration (Filters); Lens flare, Sun rays, Light leaks and Fog (Filters › Light & atmosphere); Solarize, Kaleidoscope, Glitch, Pixel sort, Halftone, Dither and VHS (Effects › Retro & glitch).
+- AVIF and OpenEXR: AVIF pictures open on the desktop (8, 10 and 12 bits, with transparency, rotation and wide color) and AVIF HDR photos open with their HDR light; a picture is saved as AVIF, also 10-bit and with its HDR light; OpenEXR pictures open and save with their light.
+- Heal spots is painted on the picture, Red eye finds the pupil you click, Color lookup comes with tables of its own, and the on-device models can run on the graphics card (a choice in the Assistant panel, off by default).
+- Many small fixes to dialogs and messages: Batch convert, Export, the shortcuts and Release notes windows, failed files named with their reason, and the split view starting where you are looking.
+- Everything new is translated in all eight languages.
+
 ## 0.6.1 — 2026-11-02
 
 - Adjust › Tone › Dehaze takes haze, fog and mist out of a picture: one Amount slider, gentle on skies, the same result in the live preview as on the whole picture. It works in 8, 16 and 32 bits, on a selection, and as an adjustment layer (Layer › New adjustment layer › Tone).
