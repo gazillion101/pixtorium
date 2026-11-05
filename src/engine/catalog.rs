@@ -3789,10 +3789,10 @@ mod tests {
             }
             let params = Map::new();
             let r = run(op, &params, &img, None, &Images::new());
-            let needs_image = op
-                .params
-                .iter()
-                .any(|p| matches!(p.kind, Kind::Image | Kind::Points { min: 1.., .. }));
+            let needs_image = op.params.iter().any(|p| {
+                (matches!(p.kind, Kind::Image) && !optional_image(p))
+                    || matches!(p.kind, Kind::Points { min: 1.., .. })
+            });
             if op.name == "resize"
                 || op.name == "crop"
                 || op.name == "remove_object"
@@ -3801,6 +3801,8 @@ mod tests {
                 || op.name == "jpeg_artifacts"
                 // UX-185: an area under 64 pixels each way is refused.
                 || op.name == "reel_scratches"
+                // UX-360: a picture with no open sky is refused.
+                || op.name == "replace_sky"
                 || needs_image
             {
                 assert!(r.is_err(), "{} should need arguments", op.name);
