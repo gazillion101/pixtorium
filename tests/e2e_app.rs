@@ -7001,6 +7001,31 @@ fn merge_to_hdr_makes_a_32_bit_layer_and_tone_map_applies() {
     );
 }
 
+/// docs/requirements/usability.md UX-366: Panorama (Image › Combine) says
+/// nothing failed before a shot is chosen, and joins the shots as one step.
+#[test]
+fn panorama_joins_the_chosen_shots_as_one_step() {
+    let mut r = start(&[("a.png", 96, 64), ("b.png", 96, 64)], "");
+    r.h.state_mut().open_operation_for_test("panorama");
+    r.settle();
+    assert_eq!(r.h.state().observe().message, None);
+    let choice =
+        r.h.query_all_by(|n| n.role() == egui::accesskit::Role::ComboBox)
+            .find(|n| n.accesskit_node().value().as_deref() == Some("Choose an open image…"))
+            .expect("the next shot's choice");
+    choice.click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label("a.png").last().unwrap().click();
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.history.last().is_some_and(|h| h.starts_with("Panorama")),
+        "{o:?}"
+    );
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

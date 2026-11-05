@@ -25,6 +25,7 @@ pub mod light_effects;
 pub mod nature;
 pub mod oil_paint;
 pub mod painting;
+pub mod panorama;
 pub mod pencil;
 pub mod print_effects;
 pub mod rain;

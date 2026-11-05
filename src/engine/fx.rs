@@ -592,6 +592,23 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     },
     Operation {
+        name: "panorama",
+        title: "Panorama",
+        group: "combine",
+        description: "Joins shots of one scene that overlap by about a third (a panorama turned on a tripod, a scan in pieces) into one picture: each shot is placed where its edges match the picture so far, its exposure is matched in the overlap, and the seams are blended. This picture comes first, then the others in the order given. The layers are merged into one.",
+        reach: Reach::Geometry,
+        params: &[
+            image("second", "The next shot"),
+            image("third", "Optional: another shot"),
+            image("fourth", "Optional: one more shot"),
+            Param {
+                name: "match_exposure",
+                kind: Kind::Bool { default: true },
+                help: "Match the brightness of each shot to the picture in the overlap",
+            },
+        ],
+    },
+    Operation {
         name: "stitch",
         title: "Stitch",
         group: "combine",
@@ -4472,6 +4489,16 @@ pub fn run_geometry(
 ) -> Option<Result<Image, String>> {
     Some((|| -> Result<Image, String> {
         match op.name {
+            "panorama" => {
+                let mut shots: Vec<&Image> = vec![img, p.image("second")?];
+                for k in ["third", "fourth"] {
+                    if let Some(s) = p.image_opt(k)? {
+                        shots.push(s);
+                    }
+                }
+                let joined = crate::ops::panorama::join(&shots, p.boolean("match_exposure")?)?;
+                Ok(joined.image)
+            }
             "content_aware_scale" => {
                 let plan = seam_plan(p, img, selection)?;
                 Ok(plan.apply(img))

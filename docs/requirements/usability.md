@@ -3780,3 +3780,15 @@ issues closed).
   moving them from there. On a 32-bit layer it reads and writes the light
   (L-122) and the layer stays 32-bit; on an ordinary picture it is a gentle
   local tone compression.
+
+- **UX-366 Panorama (#583).** Image › Combine has *Panorama*, which joins
+  shots of one scene that overlap by about a third (a panorama turned on a
+  tripod, a scan in pieces). This picture comes first; *The next shot* is
+  another open picture and two more may follow (each optional after the
+  first). Each shot is placed where its edges match the picture so far in the
+  overlap (the match is found on reduced copies and refined at full size, so
+  no place is asked for), with *Match exposure* (on by default) bringing its
+  brightness to the picture's in the overlap, and the seams are blended by
+  each pixel's distance from its own shot's edge. A shot that does not
+  overlap the others enough is refused in words, naming it. The layers of
+  the document are merged into one, as Stitch does. It is one History step.
