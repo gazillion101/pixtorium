@@ -6,6 +6,7 @@
 pub mod blur_gallery;
 pub mod chalk;
 pub mod chromatic;
+pub mod control_points;
 pub mod depth_blur;
 pub mod develop;
 pub mod effects;

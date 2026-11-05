@@ -3731,3 +3731,18 @@ issues closed).
   as it looks, and applied to every layer, its transparency and its mask, so
   that the layers stay together, as every other change of the picture's size
   does (L-80). It is one History step.
+
+- **UX-363 Local control points (#588).** Adjust has *Local control points*,
+  with a live preview, on the selection's area. The panel is the Red eye
+  panel's way: a click on the picture places a point (a drag places one where
+  it starts), its area's radius is the panel's Size, the panel counts the
+  points placed, Undo last and Clear take them back. Around each point the
+  picture's brightness, contrast (about the point's own lightness), color
+  richness and structure (fine detail, sharper or smoother) change by the
+  step's settings (each -100 to 100), strongest at the point and fading to
+  nothing at the radius, and, by *Color match* (0 to 100, default 60), only
+  where a pixel's color is like the color around the point, so that a point on
+  a face changes the face and not the wall behind it. All the points of one
+  step share its settings; applying again with other settings places others.
+  Without a point it says to click on the picture. The points are
+  `[x, y, radius]` each for agents.

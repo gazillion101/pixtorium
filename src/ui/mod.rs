@@ -3895,7 +3895,11 @@ impl App {
                 }
                 Event::OpPath(points) => {
                     let size = match &self.dialog {
-                        Some(Dialog::Catalog(op, _)) if op.name == "red_eye" => self.red_eye_size,
+                        Some(Dialog::Catalog(op, _))
+                            if matches!(op.name, "red_eye" | "control_points") =>
+                        {
+                            self.red_eye_size
+                        }
                         _ => self.tools.heal_size,
                     };
                     let radius = (size as f64 / 2.0).max(1.0);

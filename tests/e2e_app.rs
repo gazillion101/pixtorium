@@ -6875,6 +6875,49 @@ fn content_aware_scale_is_found_and_resizes() {
     );
 }
 
+/// docs/requirements/usability.md UX-363: Local control points are clicked on
+/// the picture (the panel counts the points), the preview brightens the area
+/// around the point, and Apply is one History step.
+#[test]
+fn local_control_points_are_clicked_on_the_picture_with_a_preview() {
+    let mut r = start(&[("a.png", 160, 120)], "");
+    let before = r.h.state().shown_pixel_for_test(80, 60).unwrap();
+    r.h.state_mut().open_operation_for_test("control_points");
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("Click on the picture where it should be adjusted")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("Click on the picture to place a point")
+            .is_some()
+    );
+    r.h.state_mut()
+        .set_dialog_param_for_test("brightness", serde_json::json!(80));
+    r.h.state_mut()
+        .set_dialog_param_for_test("color_match", serde_json::json!(0));
+    drag_over(&mut r, 160.0, &[(80.5, 60.5), (80.5, 60.5)]);
+    r.settle();
+    assert!(r.h.query_by_label("Points placed: 1").is_some());
+    assert!(
+        r.h.query_by_label("Points").is_some(),
+        "the row is labeled Points"
+    );
+    let t = Instant::now();
+    while r.h.state().preview_size_for_test().is_none() && t.elapsed() < Duration::from_secs(30) {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let shown = r.h.state().preview_pixel_for_test(80, 60).unwrap();
+    let lum = |c: [u8; 3]| c.iter().map(|&v| v as u32).sum::<u32>();
+    assert!(lum(shown) > lum(before), "{before:?} -> {shown:?}");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Local control points"), "{o:?}");
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

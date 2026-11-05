@@ -702,6 +702,9 @@ pub fn drag_hint(op: &str) -> &'static str {
         "lens_blur" => n_("Click on the picture where it should stay sharp."),
         "heal" => n_("Click each spot, or paint over it: the preview shows it healed."),
         "red_eye" => n_("Click on each red pupil: the preview shows it fixed."),
+        "control_points" => {
+            n_("Click on the picture where it should be adjusted: the preview shows it.")
+        }
         _ => n_("Drag on the picture from a point to where it should go."),
     }
 }
@@ -2053,7 +2056,8 @@ impl App {
                     // the Spot healing tool's.
                     // UX-332: Red eye looks for the pupil within a circle of
                     // its own size around each click.
-                    if op.name == "red_eye" {
+                    // The local control points have an area of their own size.
+                    if matches!(op.name, "red_eye" | "control_points") {
                         ui.horizontal(|ui| {
                             let name = ui.label(tr("Size"));
                             ui.add(
@@ -2079,7 +2083,7 @@ impl App {
                     }
                     ui.horizontal(|ui| {
                         if ui.button(tr("Undo last")).clicked() {
-                            if matches!(op.name, "heal" | "red_eye") {
+                            if matches!(op.name, "heal" | "red_eye" | "control_points") {
                                 super::drags::undo_heal(&mut params, &mut self.heal_groups);
                             } else {
                                 super::drags::undo_drag(op.name, &mut params);

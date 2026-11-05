@@ -337,6 +337,52 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     op(
+        "control_points",
+        "Local control points",
+        "adjust",
+        "Adjusts brightness, contrast, color richness and structure in the area around points you click on the picture, by distance and by how much a pixel's color is like the color at the point: a point on a face brightens the face and not the wall behind it. All the points of one step share its settings; apply again with other settings for other points.",
+        &[
+            Param {
+                name: "spots",
+                kind: Kind::Points {
+                    arity: 3,
+                    min: 1,
+                    max: 64,
+                },
+                help: "Points: [x, y, radius] each; the radius is where the effect has faded away, pixels",
+            },
+            int(
+                "brightness",
+                -100,
+                100,
+                0,
+                "Brighter (positive) or darker, about one stop at the ends",
+            ),
+            int(
+                "contrast",
+                -100,
+                100,
+                0,
+                "More (positive) or less contrast, about the point's own lightness",
+            ),
+            int("saturation", -100, 100, 0, "More (positive) or less color"),
+            int(
+                "structure",
+                -100,
+                100,
+                0,
+                "Fine detail: sharper (positive) or smoother",
+            ),
+            int(
+                "color_match",
+                0,
+                100,
+                60,
+                "How much only colors like the point's are affected, %",
+            ),
+        ],
+    ),
+    op(
         "depth_blur",
         "Depth blur",
         "effects",
@@ -3848,6 +3894,33 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 };
                 let out = tf::layer::composite_layer(src, roi, p.image("layer")?, None, &q);
                 mix(src, out, p.int("opacity")? as u32)
+            }
+            "control_points" => {
+                use crate::ops::control_points::{Params, Point, control_points};
+                let points: Vec<Point> = p
+                    .points("spots")?
+                    .iter()
+                    .map(|v| Point {
+                        x: v[0] as f32,
+                        y: v[1] as f32,
+                        r: (v[2] as f32).clamp(2.0, 3000.0),
+                    })
+                    .collect();
+                if points.is_empty() {
+                    return Err("control_points: click on the picture to place at least one point".into());
+                }
+                control_points(
+                    src,
+                    roi,
+                    &points,
+                    &Params {
+                        brightness: p.int("brightness")? as i32,
+                        contrast: p.int("contrast")? as i32,
+                        saturation: p.int("saturation")? as i32,
+                        structure: p.int("structure")? as i32,
+                        color_match: p.int("color_match")? as u32,
+                    },
+                )
             }
             "depth_blur" => {
                 use crate::ops::depth_blur::{Depth, Params, depth_blur};

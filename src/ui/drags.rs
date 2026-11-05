@@ -12,13 +12,20 @@ use crate::core::Rect;
 pub fn on_canvas(op: &str) -> bool {
     matches!(
         op,
-        "warp" | "rubber" | "lens_blur" | "liquify" | "picture_hose" | "heal" | "red_eye"
+        "warp"
+            | "rubber"
+            | "lens_blur"
+            | "liquify"
+            | "picture_hose"
+            | "heal"
+            | "red_eye"
+            | "control_points"
     )
 }
 
 /// UX-209: does `op` take the path a drag traces (not just its ends)?
 pub fn takes_path(op: &str) -> bool {
-    matches!(op, "picture_hose" | "heal" | "red_eye")
+    matches!(op, "picture_hose" | "heal" | "red_eye" | "control_points")
 }
 
 /// The most spots Heal spots takes (the operation's own limit).
@@ -71,6 +78,10 @@ pub fn undo_heal(p: &mut Map<String, Value>, groups: &mut Vec<usize>) {
 /// For Heal spots (UX-330) the path becomes spots of radius `radius`;
 /// returns how many spots that added.
 pub fn apply_path(op: &str, p: &mut Map<String, Value>, points: &[Pos2], radius: f64) -> usize {
+    if op == "control_points" {
+        // A point is a click, not a path: the first place of the drag.
+        return add_spots(p, &points[..points.len().min(1)], radius);
+    }
     if matches!(op, "heal" | "red_eye") {
         return add_spots(p, points, radius);
     }
@@ -180,7 +191,7 @@ pub fn overlay(op: &str, p: &Map<String, Value>, roi: Rect) -> (Vec<(Pos2, Pos2)
             (arrows, Vec::new())
         }
         // UX-330, UX-332: the spots, as dots.
-        "heal" | "red_eye" => {
+        "heal" | "red_eye" | "control_points" => {
             let dots = p
                 .get("spots")
                 .and_then(Value::as_array)
@@ -316,7 +327,7 @@ pub fn undo_drag(op: &str, p: &mut Map<String, Value>) {
         "lens_blur" => {
             p.insert("focus".into(), json!([]));
         }
-        "heal" | "red_eye" => {
+        "heal" | "red_eye" | "control_points" => {
             p.insert("spots".into(), json!([]));
         }
         _ => {}
@@ -326,6 +337,38 @@ pub fn undo_drag(op: &str, p: &mut Map<String, Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// UX-363: a click (or the start of a drag) places one control point
+    /// with the area's radius; the dots are drawn and Undo takes it back.
+    #[test]
+    fn control_points_are_placed_by_clicks_one_each() {
+        assert!(on_canvas("control_points") && takes_path("control_points"));
+        let mut p = Map::new();
+        let n = apply_path(
+            "control_points",
+            &mut p,
+            &[pos2(10.0, 20.0), pos2(80.0, 90.0)],
+            25.0,
+        );
+        assert_eq!(n, 1, "a drag places one point, where it starts");
+        assert_eq!(p["spots"], json!([[10.0, 20.0, 25.0]]));
+        apply_path("control_points", &mut p, &[pos2(50.0, 40.0)], 30.0);
+        assert_eq!(p["spots"].as_array().unwrap().len(), 2);
+        let roi = Rect {
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 100,
+        };
+        let (arrows, dots) = overlay("control_points", &p, roi);
+        assert!(arrows.is_empty());
+        assert_eq!(dots, vec![pos2(10.0, 20.0), pos2(50.0, 40.0)]);
+        let mut groups = vec![1, 1];
+        undo_heal(&mut p, &mut groups);
+        assert_eq!(p["spots"].as_array().unwrap().len(), 1);
+        undo_drag("control_points", &mut p);
+        assert_eq!(p["spots"], json!([]));
+    }
 
     #[test]
     fn warp_drags_become_moves_and_arrows() {

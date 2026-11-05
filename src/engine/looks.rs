@@ -992,6 +992,7 @@ pub fn suits_a_look(op: &Operation) -> bool {
             "remove_object"
                 | "remove_text"
                 | "red_eye"
+                | "control_points"
                 | "heal"
                 | "keystone"
                 | "lens_distortion"

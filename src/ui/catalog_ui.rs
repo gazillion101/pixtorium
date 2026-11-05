@@ -229,7 +229,7 @@ pub fn paints(op: &Operation) -> bool {
             .any(|p| matches!(p.kind, crate::engine::catalog::Kind::Image))
         && !matches!(
             op.name,
-            "remove_object" | "remove_text" | "lens_blur" | "heal" | "red_eye"
+            "remove_object" | "remove_text" | "lens_blur" | "heal" | "red_eye" | "control_points"
         )
 }
 
@@ -572,6 +572,9 @@ pub fn ui_label(name: &str) -> String {
 fn ui_param_label(op: &str, name: &str) -> String {
     if op == "red_eye" && name == "spots" {
         return tr_ctx("parameter", "Eyes").to_string();
+    }
+    if op == "control_points" && name == "spots" {
+        return tr_ctx("parameter", "Points").to_string();
     }
     ui_label(name)
 }
@@ -968,6 +971,17 @@ pub fn dialog_ui(
                     }
                     // UX-332: Red eye is clicked on the picture the same way;
                     // none marked means it looks for the pupils itself.
+                    Kind::Points { .. } if op.name == "control_points" => {
+                        let now = v.clone().unwrap_or(json!([]));
+                        let n = now.as_array().map_or(0, Vec::len);
+                        let said = if n == 0 {
+                            tr("Click on the picture to place a point").into()
+                        } else {
+                            tr_args("Points placed: {n}", &[("n", &n)])
+                        };
+                        ui.label(RichText::new(said).weak());
+                        p.insert(par.name.into(), now);
+                    }
                     Kind::Points { .. } if op.name == "red_eye" => {
                         let now = v.clone().unwrap_or(json!([]));
                         let n = now.as_array().map_or(0, Vec::len);
