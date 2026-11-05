@@ -2997,6 +2997,15 @@ fn parse_watermark(w: &Value) -> Result<crate::watermark::Watermark, String> {
     Ok(wm)
 }
 
+/// The style names an agent can use, for messages.
+fn style_names() -> String {
+    crate::engine::styles::StyleKind::ALL
+        .iter()
+        .map(|k| k.name())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6218,13 +6227,4 @@ mod tests {
         assert_eq!(base64(b"fo"), "Zm8=");
         assert_eq!(base64(b"foobar"), "Zm9vYmFy");
     }
-}
-
-/// The style names an agent can use, for messages.
-fn style_names() -> String {
-    crate::engine::styles::StyleKind::ALL
-        .iter()
-        .map(|k| k.name())
-        .collect::<Vec<_>>()
-        .join(", ")
 }
