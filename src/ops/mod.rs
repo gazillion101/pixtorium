@@ -29,6 +29,7 @@ pub mod rain;
 pub mod retro_effects;
 pub mod rippled_glass;
 pub mod ripples;
+pub mod seam_carving;
 pub mod shapes;
 pub mod sharpen_tools;
 pub mod sky_replace;

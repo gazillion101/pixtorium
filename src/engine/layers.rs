@@ -2830,6 +2830,13 @@ impl Stack {
             return self.add_frame(op, params);
         }
         let params = &catalog::resolve_auto(op, params, &self.flattened())?;
+        // The seams are found once on the whole picture and applied to every
+        // layer, its transparency and its mask, so they stay together.
+        if op.name == "content_aware_scale" {
+            let args = catalog::Args::new(op, params, &empty)?;
+            let plan = super::fx::seam_plan(&args, &self.flattened(), selection)?;
+            return self.map_geometry(&|img, _| Ok(plan.apply(img)));
+        }
         self.map_geometry_with(catalog::keeps_samples(op, params), &|img, bg| {
             let mut p = params.clone();
             if let Some([r, g, b]) = bg

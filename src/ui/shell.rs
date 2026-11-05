@@ -591,6 +591,10 @@ impl Entry {
                 ),
                 "border" => nc_("search words", "frame edge margin passepartout"),
                 "canvas_size" => nc_("search words", "canvas extend expand trim widen margin"),
+                "content_aware_scale" => nc_(
+                    "search words",
+                    "content aware scale seam carving retarget resize narrower wider keep people",
+                ),
                 "liquify" => nc_(
                     "search words",
                     "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct",

@@ -331,6 +331,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             n_("Image"),
             vec![
                 c(n_("Size…"), Size),
+                Op("content_aware_scale"),
                 c(n_("Crop to selection"), Clip),
                 Op("canvas_size"),
                 Op("upscale"),

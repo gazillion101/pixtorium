@@ -457,6 +457,29 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     Operation {
+        name: "content_aware_scale",
+        title: "Content-aware scale",
+        group: "image",
+        description: "Makes the picture narrower, wider, shorter or taller by taking out or adding the seams that carry the least detail, so people and objects keep their size while plain background gives or grows. A selection protects what must not change. Every layer gets the same seams.",
+        reach: Reach::Geometry,
+        params: &[
+            int("width", 20, 200, 100, "New width, % of the present"),
+            int("height", 20, 200, 100, "New height, % of the present"),
+            int(
+                "amount",
+                0,
+                100,
+                100,
+                "How much of the change is by seams, the rest by plain scaling, %",
+            ),
+            Param {
+                name: "protect",
+                kind: Kind::Bool { default: true },
+                help: "Keep the selection unchanged",
+            },
+        ],
+    },
+    Operation {
         name: "stitch",
         title: "Stitch",
         group: "combine",
@@ -4253,14 +4276,42 @@ fn mix(base: &Image, mut top: Image, opacity: u32) -> Image {
 
 /// Runs an effects operation that changes the image's size; `None` if `op`
 /// isn't one.
+/// The seams for Content-aware scale on `img`: the same plan applies to every
+/// layer of a stack.
+pub fn seam_plan(
+    p: &Args,
+    img: &Image,
+    selection: Option<&Mask>,
+) -> Result<crate::ops::seam_carving::Plan, String> {
+    let pct = |k: &str, now: usize| -> Result<usize, String> {
+        Ok(((now as i64 * p.int(k)?) as f64 / 100.0).round().max(1.0) as usize)
+    };
+    let (w, h) = (pct("width", img.w)?, pct("height", img.h)?);
+    if crate::core::checked_area(w, h).is_none() {
+        return Err(format!("content_aware_scale: {w}x{h} is too large"));
+    }
+    let protect = selection.filter(|_| p.boolean("protect").unwrap_or(true));
+    Ok(crate::ops::seam_carving::plan(
+        img,
+        protect,
+        w,
+        h,
+        p.int("amount")? as u32,
+    ))
+}
+
 pub fn run_geometry(
     op: &Operation,
     p: &Args,
     img: &Image,
-    _selection: Option<&Mask>,
+    selection: Option<&Mask>,
 ) -> Option<Result<Image, String>> {
     Some((|| -> Result<Image, String> {
         match op.name {
+            "content_aware_scale" => {
+                let plan = seam_plan(p, img, selection)?;
+                Ok(plan.apply(img))
+            }
             "stitch" => {
                 use tf::stitch::{StitchEdges, StitchParams};
                 let other = p.image("other")?;

@@ -865,7 +865,7 @@ msgid "{name} copy"
 msgstr "{name} のコピー"
 
 #: src/engine/layers.rs:2263 src/ui/layers_ui.rs:843 src/ui/mod.rs:6402
-#: src/ui/mod.rs:8843 src/ui/shell.rs:913
+#: src/ui/mod.rs:8843 src/ui/shell.rs:917
 msgid "New layer"
 msgstr "新規レイヤー"
 
@@ -875,12 +875,12 @@ msgid "Paste"
 msgstr "ペースト"
 
 #: src/engine/layers.rs:2265 src/ui/layers_ui.rs:855 src/ui/mod.rs:6403
-#: src/ui/mod.rs:8844 src/ui/shell.rs:919
+#: src/ui/mod.rs:8844 src/ui/shell.rs:923
 msgid "Duplicate layer"
 msgstr "レイヤーを複製"
 
 #: src/engine/layers.rs:2266 src/ui/layers_ui.rs:887 src/ui/mod.rs:6404
-#: src/ui/shell.rs:925
+#: src/ui/shell.rs:929
 msgid "Delete layer"
 msgstr "レイヤーを削除"
 
@@ -889,12 +889,12 @@ msgid "Layer order"
 msgstr "レイヤーの順序"
 
 #: src/engine/layers.rs:2270 src/ui/layers_ui.rs:876 src/ui/mod.rs:6439
-#: src/ui/shell.rs:979
+#: src/ui/shell.rs:983
 msgid "Merge down"
 msgstr "下のレイヤーと統合"
 
 #: src/engine/layers.rs:2271 src/ui/layers_ui.rs:883 src/ui/mod.rs:6444
-#: src/ui/shell.rs:985
+#: src/ui/shell.rs:989
 msgid "Flatten image"
 msgstr "画像を統合"
 
@@ -914,7 +914,7 @@ msgstr "レイヤー名を変更"
 msgid "Layer opacity"
 msgstr "レイヤーの不透明度"
 
-#: src/engine/layers.rs:2276 src/ui/shell.rs:1562 src/ui/styles_ui.rs:17
+#: src/engine/layers.rs:2276 src/ui/shell.rs:1566 src/ui/styles_ui.rs:17
 msgid "Blend mode"
 msgstr "描画モード"
 
@@ -1006,15 +1006,15 @@ msgstr "レイヤースタイルをクリア"
 msgid "Paste layer style"
 msgstr "レイヤースタイルをペースト"
 
-#: src/engine/layers.rs:2311 src/ui/mod.rs:6192 src/ui/shell.rs:1015
+#: src/engine/layers.rs:2311 src/ui/mod.rs:6192 src/ui/shell.rs:1019
 msgid "32 Bits/Channel"
 msgstr "32 ビット/チャンネル"
 
-#: src/engine/layers.rs:2312 src/ui/mod.rs:6188 src/ui/shell.rs:1009
+#: src/engine/layers.rs:2312 src/ui/mod.rs:6188 src/ui/shell.rs:1013
 msgid "16 Bits/Channel"
 msgstr "16 bit/チャンネル"
 
-#: src/engine/layers.rs:2313 src/ui/mod.rs:6187 src/ui/shell.rs:1003
+#: src/engine/layers.rs:2313 src/ui/mod.rs:6187 src/ui/shell.rs:1007
 msgid "8 Bits/Channel"
 msgstr "8 bit/チャンネル"
 
@@ -1078,15 +1078,15 @@ msgstr "カラーの一致: レイヤーが空です"
 msgid "match colors: nothing below this layer"
 msgstr "カラーの一致: このレイヤーの下に何もありません"
 
-#: src/engine/layers.rs:2864
+#: src/engine/layers.rs:2871
 msgid "Frame"
 msgstr "フレーム"
 
-#: src/engine/layers.rs:3044 src/engine/layers.rs:3218
+#: src/engine/layers.rs:3051 src/engine/layers.rs:3225
 msgid "the active layer is an adjustment layer; select a pixel layer"
 msgstr "アクティブなレイヤーは調整レイヤーです。ピクセルレイヤーを選択してください"
 
-#: src/engine/layers.rs:3222
+#: src/engine/layers.rs:3229
 msgid "the active layer is a group; select a layer in it"
 msgstr "アクティブなレイヤーはグループです。グループ内のレイヤーを選択してください"
 
@@ -2166,7 +2166,7 @@ msgid "Make a selection first (Select > Subject works well), then refine its edg
 msgstr "先に選択範囲を作ってください (選択範囲 > 被写体 がおすすめです)。そのあとエッジを調整します。"
 
 #: src/ui/ai_ui.rs:197 src/ui/mod.rs:6357 src/ui/mod.rs:6427
-#: src/ui/shell.rs:949
+#: src/ui/shell.rs:953
 msgid "Refine edge"
 msgstr "エッジを調整"
 
@@ -2239,8 +2239,8 @@ msgstr "{done} / {total} MB"
 #: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:449 src/ui/mod.rs:6880
 #: src/ui/mod.rs:6892 src/ui/mod.rs:7108 src/ui/mod.rs:7669 src/ui/mod.rs:7712
 #: src/ui/mod.rs:7765 src/ui/mod.rs:7801 src/ui/mod.rs:7845 src/ui/mod.rs:7874
-#: src/ui/mod.rs:7904 src/ui/mod.rs:8682 src/ui/shell.rs:1682
-#: src/ui/shell.rs:1690 src/ui/text_ui.rs:361
+#: src/ui/mod.rs:7904 src/ui/mod.rs:8682 src/ui/shell.rs:1686
+#: src/ui/shell.rs:1694 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -2304,7 +2304,7 @@ msgstr "中間調を明るくまたは暗くします。"
 msgid "Fills with a natural, fluctuating color."
 msgstr "自然に揺らぐ色で塗りつぶします。"
 
-#: src/ui/apply.rs:237 src/engine/fx.rs:1305
+#: src/ui/apply.rs:237 src/engine/fx.rs:1328
 msgid "Fills with a smooth transition between two colors."
 msgstr "2 色の間をなめらかに移り変わるグラデーションで塗りつぶします。"
 
@@ -2510,7 +2510,7 @@ msgstr "右"
 msgid "⇄ Swap colors"
 msgstr "⇄ 色を入れ替え"
 
-#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1899
+#: src/ui/apply.rs:529 src/ui/commands.rs:291 src/ui/shell.rs:1903
 msgid "Pattern"
 msgstr "パターン"
 
@@ -2640,7 +2640,7 @@ msgid "Ask"
 msgstr "送信"
 
 #: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:367
-#: src/ui/mod.rs:7573 src/ui/shell.rs:1789 src/ui/web_assist.rs:246
+#: src/ui/mod.rs:7573 src/ui/shell.rs:1793 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "停止"
@@ -3028,28 +3028,28 @@ msgstr "コラージュ {n}"
 
 #: src/ui/commands.rs:181 src/ui/export_ui.rs:77 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:6964 src/ui/mod.rs:7190 src/ui/pressure.rs:41
-#: src/ui/shell.rs:2054 src/ui/shell.rs:2065 src/ui/styles_ui.rs:22
+#: src/ui/shell.rs:2058 src/ui/shell.rs:2069 src/ui/styles_ui.rs:22
 #: src/ui/text_ui.rs:219
 msgid "Size"
 msgstr "サイズ"
 
-#: src/ui/commands.rs:182 src/ui/commands.rs:334
+#: src/ui/commands.rs:182 src/ui/commands.rs:335
 msgid "Crop to selection"
 msgstr "選択範囲で切り抜き"
 
-#: src/ui/commands.rs:183 src/ui/commands.rs:355
+#: src/ui/commands.rs:183 src/ui/commands.rs:356
 msgid "Duplicate area"
 msgstr "領域を複製"
 
-#: src/ui/commands.rs:184 src/ui/commands.rs:343
+#: src/ui/commands.rs:184 src/ui/commands.rs:344
 msgid "Flip horizontal"
 msgstr "左右反転"
 
-#: src/ui/commands.rs:185 src/ui/commands.rs:344
+#: src/ui/commands.rs:185 src/ui/commands.rs:345
 msgid "Flip vertical"
 msgstr "上下反転"
 
-#: src/ui/commands.rs:186 src/ui/commands.rs:522 src/ui/mod.rs:6887
+#: src/ui/commands.rs:186 src/ui/commands.rs:523 src/ui/mod.rs:6887
 msgid "Rubber"
 msgstr "ゴム"
 
@@ -3073,11 +3073,11 @@ msgstr "リニアグレー/カラーマップ"
 msgid "Gamma correction"
 msgstr "ガンマ補正"
 
-#: src/ui/commands.rs:192 src/ui/commands.rs:365
+#: src/ui/commands.rs:192 src/ui/commands.rs:366
 msgid "Auto levels"
 msgstr "自動レベル補正"
 
-#: src/ui/commands.rs:193 src/ui/commands.rs:366
+#: src/ui/commands.rs:193 src/ui/commands.rs:367
 msgid "Equalization"
 msgstr "ヒストグラム平均化"
 
@@ -3137,11 +3137,11 @@ msgstr "最大"
 msgid "Cleaning background"
 msgstr "背景の整理"
 
-#: src/ui/commands.rs:209 src/ui/commands.rs:412
+#: src/ui/commands.rs:209 src/ui/commands.rs:413
 msgid "Contour outlining"
 msgstr "輪郭線"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:413 src/ui/styles_ui.rs:68
+#: src/ui/commands.rs:210 src/ui/commands.rs:414 src/ui/styles_ui.rs:68
 msgid "Emboss"
 msgstr "エンボス"
 
@@ -3166,7 +3166,7 @@ msgid "Cut"
 msgstr "カット"
 
 #: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2832
-#: src/ui/mod.rs:7183 src/ui/shell.rs:2084
+#: src/ui/mod.rs:7183 src/ui/shell.rs:2088
 msgid "Clear"
 msgstr "消去"
 
@@ -3186,7 +3186,7 @@ msgstr "オプション指定でペースト"
 msgid "New image"
 msgstr "新規画像"
 
-#: src/ui/commands.rs:223 src/ui/mod.rs:5995 src/ui/shell.rs:747
+#: src/ui/commands.rs:223 src/ui/mod.rs:5995 src/ui/shell.rs:751
 msgid "New from clipboard"
 msgstr "クリップボードから新規作成"
 
@@ -3194,7 +3194,7 @@ msgstr "クリップボードから新規作成"
 msgid "Magic wand options"
 msgstr "自動選択ツールのオプション"
 
-#: src/ui/commands.rs:262 src/ui/shell.rs:735
+#: src/ui/commands.rs:262 src/ui/shell.rs:739
 msgid "Edit"
 msgstr "編集"
 
@@ -3214,7 +3214,7 @@ msgstr "オプション指定でペースト…"
 msgid "Paste from…"
 msgstr "ペースト元…"
 
-#: src/ui/commands.rs:278 src/ui/mod.rs:7157 src/ui/shell.rs:735
+#: src/ui/commands.rs:278 src/ui/mod.rs:7157 src/ui/shell.rs:739
 msgid "Fill"
 msgstr "塗りつぶし"
 
@@ -3267,12 +3267,12 @@ msgid "All"
 msgstr "すべて"
 
 #: src/ui/commands.rs:327 src/ui/mod.rs:6425 src/ui/mod.rs:7314
-#: src/ui/shell.rs:937
+#: src/ui/shell.rs:941
 msgid "Invert"
 msgstr "反転"
 
-#: src/ui/commands.rs:331 src/ui/shell.rs:736 src/ui/shell.rs:737
-#: src/ui/shell.rs:1003 src/ui/shell.rs:1009 src/ui/shell.rs:1015
+#: src/ui/commands.rs:331 src/ui/shell.rs:740 src/ui/shell.rs:741
+#: src/ui/shell.rs:1007 src/ui/shell.rs:1013 src/ui/shell.rs:1019
 msgid "Image"
 msgstr "画像"
 
@@ -3280,119 +3280,119 @@ msgstr "画像"
 msgid "Size…"
 msgstr "サイズ…"
 
-#: src/ui/commands.rs:340
+#: src/ui/commands.rs:341
 msgid "Transform"
 msgstr "トランスフォーム"
 
-#: src/ui/commands.rs:342
+#: src/ui/commands.rs:343
 msgid "Rotate…"
 msgstr "回転…"
 
-#: src/ui/commands.rs:357
+#: src/ui/commands.rs:358
 msgid "Generative expand…"
 msgstr "生成拡張…"
 
-#: src/ui/commands.rs:361 src/ui/shell.rs:731
+#: src/ui/commands.rs:362 src/ui/shell.rs:735
 msgid "Adjust"
 msgstr "調整"
 
-#: src/ui/commands.rs:363
+#: src/ui/commands.rs:364
 msgid "Brightness / contrast (basic)…"
 msgstr "明るさ・コントラスト (基本)…"
 
-#: src/ui/commands.rs:370 src/ui/layers_ui.rs:66 src/ui/shell.rs:733
+#: src/ui/commands.rs:371 src/ui/layers_ui.rs:66 src/ui/shell.rs:737
 msgid "Filters"
 msgstr "フィルター"
 
-#: src/ui/commands.rs:374 src/ui/mod.rs:158
+#: src/ui/commands.rs:375 src/ui/mod.rs:158
 msgid "Blur"
 msgstr "ぼかし"
 
-#: src/ui/commands.rs:390
+#: src/ui/commands.rs:391
 msgid "Light & atmosphere"
 msgstr "光と大気"
 
-#: src/ui/commands.rs:400
+#: src/ui/commands.rs:401
 msgid "Noise & artifacts"
 msgstr "ノイズとアーティファクト"
 
-#: src/ui/commands.rs:410
+#: src/ui/commands.rs:411
 msgid "Outlines & edges"
 msgstr "輪郭とエッジ"
 
-#: src/ui/commands.rs:414
+#: src/ui/commands.rs:415
 msgid "Cleaning background…"
 msgstr "背景の整理…"
 
-#: src/ui/commands.rs:416
+#: src/ui/commands.rs:417
 msgid "Minimum…"
 msgstr "最小…"
 
-#: src/ui/commands.rs:417
+#: src/ui/commands.rs:418
 msgid "Maximum…"
 msgstr "最大…"
 
-#: src/ui/commands.rs:422
+#: src/ui/commands.rs:423
 msgid "Retouch"
 msgstr "レタッチ"
 
-#: src/ui/commands.rs:431
+#: src/ui/commands.rs:432
 msgid "Face & skin"
 msgstr "顔と肌"
 
-#: src/ui/commands.rs:442 src/ui/session_ui.rs:257
+#: src/ui/commands.rs:443 src/ui/session_ui.rs:257
 msgid "Restore"
 msgstr "復元"
 
-#: src/ui/commands.rs:465
+#: src/ui/commands.rs:466
 msgid "Paper art"
 msgstr "紙のアート"
 
-#: src/ui/commands.rs:481
+#: src/ui/commands.rs:482
 msgid "Paint & ink"
 msgstr "絵画とインク"
 
-#: src/ui/commands.rs:494
+#: src/ui/commands.rs:495
 msgid "Flat & graphic"
 msgstr "フラットとグラフィック"
 
-#: src/ui/commands.rs:500
+#: src/ui/commands.rs:501
 msgid "Pixelate…"
 msgstr "モザイク…"
 
-#: src/ui/commands.rs:507
+#: src/ui/commands.rs:508
 msgid "Mosaic & tiles"
 msgstr "モザイクとタイル"
 
-#: src/ui/commands.rs:513
+#: src/ui/commands.rs:514
 msgid "Scatter…"
 msgstr "散らし…"
 
-#: src/ui/commands.rs:518
+#: src/ui/commands.rs:519
 msgid "Warp & liquify"
 msgstr "ゆがみと液状化"
 
-#: src/ui/commands.rs:531
+#: src/ui/commands.rs:532
 msgid "Water & glass"
 msgstr "水とガラス"
 
-#: src/ui/commands.rs:533
+#: src/ui/commands.rs:534
 msgid "Reflections…"
 msgstr "映り込み…"
 
-#: src/ui/commands.rs:535
+#: src/ui/commands.rs:536
 msgid "Faceted glass…"
 msgstr "ファセットガラス…"
 
-#: src/ui/commands.rs:544
+#: src/ui/commands.rs:545
 msgid "Texture"
 msgstr "テクスチャ"
 
-#: src/ui/commands.rs:548
+#: src/ui/commands.rs:549
 msgid "Retro & glitch"
 msgstr "レトロとグリッチ"
 
-#: src/ui/commands.rs:560
+#: src/ui/commands.rs:561
 msgid "Explosions and collapses"
 msgstr "爆発と崩壊"
 
@@ -3400,7 +3400,7 @@ msgstr "爆発と崩壊"
 msgid "Free"
 msgstr "フリー"
 
-#: src/ui/crop.rs:20 src/ui/shell.rs:2323
+#: src/ui/crop.rs:20 src/ui/shell.rs:2327
 msgid "Original"
 msgstr "元の比率"
 
@@ -3568,7 +3568,7 @@ msgstr "約 {size}"
 msgid "working it out…"
 msgstr "計算中…"
 
-#: src/ui/export_ui.rs:291 src/ui/mod.rs:6053 src/ui/shell.rs:765
+#: src/ui/export_ui.rs:291 src/ui/mod.rs:6053 src/ui/shell.rs:769
 msgid "Export…"
 msgstr "書き出し…"
 
@@ -3684,8 +3684,8 @@ msgstr "画像が閉じられました。"
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
 msgstr "グラフィックスカードをプレビューに使えませんでした ({why})。プロセッサーで処理します。"
 
-#: src/ui/layers_ui.rs:66 src/ui/mod.rs:6499 src/ui/shell.rs:734
-#: src/ui/shell.rs:2230
+#: src/ui/layers_ui.rs:66 src/ui/mod.rs:6499 src/ui/shell.rs:738
+#: src/ui/shell.rs:2234
 msgid "Effects"
 msgstr "エフェクト"
 
@@ -3725,11 +3725,11 @@ msgstr "グループのみ削除"
 msgid "{title} (adjustment layer)"
 msgstr "{title} (調整レイヤー)"
 
-#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1857 src/ui/shell.rs:2099
+#: src/ui/layers_ui.rs:455 src/ui/shell.rs:1861 src/ui/shell.rs:2103
 msgid "Apply"
 msgstr "適用"
 
-#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2298
+#: src/ui/layers_ui.rs:504 src/ui/shell.rs:2302
 msgid "No image open."
 msgstr "開いている画像がありません。"
 
@@ -3777,8 +3777,8 @@ msgstr "画像にペイント"
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr "レイヤーマスク: 黒で隠し、白で表示します。クリックでペイント、Alt キーを押しながらクリックでマスクだけを表示します。"
 
-#: src/ui/layers_ui.rs:723 src/ui/mod.rs:6417 src/ui/shell.rs:931
-#: src/ui/shell.rs:937 src/ui/shell.rs:943 src/ui/shell.rs:949
+#: src/ui/layers_ui.rs:723 src/ui/mod.rs:6417 src/ui/shell.rs:935
+#: src/ui/shell.rs:941 src/ui/shell.rs:947 src/ui/shell.rs:953
 msgid "Layer mask"
 msgstr "レイヤーマスク"
 
@@ -3790,7 +3790,7 @@ msgstr "ダブルクリックで調整を変更"
 msgid "Double-click to edit the text"
 msgstr "ダブルクリックでテキストを編集"
 
-#: src/ui/layers_ui.rs:848 src/ui/mod.rs:6434 src/ui/shell.rs:967
+#: src/ui/layers_ui.rs:848 src/ui/mod.rs:6434 src/ui/shell.rs:971
 msgid "Group layer"
 msgstr "グループレイヤー"
 
@@ -3959,7 +3959,7 @@ msgid "Name of the look"
 msgstr "ルックの名前"
 
 #: src/ui/looks_ui.rs:333 src/ui/mod.rs:6067 src/ui/mod.rs:7106
-#: src/ui/mod.rs:8676 src/ui/mod.rs:8829 src/ui/shell.rs:758
+#: src/ui/mod.rs:8676 src/ui/mod.rs:8829 src/ui/shell.rs:762
 msgid "Save"
 msgstr "保存"
 
@@ -4037,7 +4037,7 @@ msgstr "マクロを記録"
 msgid "Play {name}"
 msgstr "{name} を再生"
 
-#: src/ui/macros_ui.rs:399 src/ui/mod.rs:6426 src/ui/shell.rs:943
+#: src/ui/macros_ui.rs:399 src/ui/mod.rs:6426 src/ui/shell.rs:947
 msgid "Delete"
 msgstr "削除"
 
@@ -4453,25 +4453,25 @@ msgstr "ドラッグでレイヤーを移動 · 角で拡大縮小、辺で伸�
 msgid "Applied {op}"
 msgstr "{op} を適用しました"
 
-#: src/ui/mod.rs:5991 src/ui/shell.rs:745 src/ui/shell.rs:747
-#: src/ui/shell.rs:752 src/ui/shell.rs:756 src/ui/shell.rs:757
-#: src/ui/shell.rs:758 src/ui/shell.rs:760 src/ui/shell.rs:765
+#: src/ui/mod.rs:5991 src/ui/shell.rs:749 src/ui/shell.rs:751
+#: src/ui/shell.rs:756 src/ui/shell.rs:760 src/ui/shell.rs:761
+#: src/ui/shell.rs:762 src/ui/shell.rs:764 src/ui/shell.rs:769
 msgid "File"
 msgstr "ファイル"
 
-#: src/ui/mod.rs:5992 src/ui/shell.rs:745
+#: src/ui/mod.rs:5992 src/ui/shell.rs:749
 msgid "New…"
 msgstr "新規…"
 
-#: src/ui/mod.rs:6004 src/ui/shell.rs:752
+#: src/ui/mod.rs:6004 src/ui/shell.rs:756
 msgid "New from a description…"
 msgstr "説明から新規作成…"
 
-#: src/ui/mod.rs:6011 src/ui/shell.rs:756
+#: src/ui/mod.rs:6011 src/ui/shell.rs:760
 msgid "New collage…"
 msgstr "新しいコラージュ…"
 
-#: src/ui/mod.rs:6012 src/ui/shell.rs:757
+#: src/ui/mod.rs:6012 src/ui/shell.rs:761
 msgid "Open…"
 msgstr "開く…"
 
@@ -4487,7 +4487,7 @@ msgstr "最近使ったファイルを開く"
 msgid "Batch convert…"
 msgstr "一括変換…"
 
-#: src/ui/mod.rs:6070 src/ui/shell.rs:760
+#: src/ui/mod.rs:6070 src/ui/shell.rs:764
 msgid "Save As…"
 msgstr "別名で保存…"
 
@@ -4503,8 +4503,8 @@ msgstr "ルック…"
 msgid "One-tap styles for the whole picture: color, warm & cool, film, mood, mono"
 msgstr "画像全体にワンタップで適用するスタイル:カラー、暖色と寒色、フィルム、ムード、モノ"
 
-#: src/ui/mod.rs:6184 src/ui/shell.rs:1003 src/ui/shell.rs:1009
-#: src/ui/shell.rs:1015
+#: src/ui/mod.rs:6184 src/ui/shell.rs:1007 src/ui/shell.rs:1013
+#: src/ui/shell.rs:1019
 msgid "Mode"
 msgstr "モード"
 
@@ -4589,11 +4589,11 @@ msgid "The selection's edges follow the picture: hair, fur, leaves"
 msgstr "選択範囲の縁が画像に沿います。髪、毛皮、葉など"
 
 #: src/ui/mod.rs:6380 src/ui/shell.rs:279 src/ui/shell.rs:281
-#: src/ui/shell.rs:913 src/ui/shell.rs:919 src/ui/shell.rs:925
-#: src/ui/shell.rs:931 src/ui/shell.rs:937 src/ui/shell.rs:943
-#: src/ui/shell.rs:949 src/ui/shell.rs:955 src/ui/shell.rs:961
-#: src/ui/shell.rs:967 src/ui/shell.rs:973 src/ui/shell.rs:979
-#: src/ui/shell.rs:985 src/ui/shell.rs:991 src/ui/shell.rs:997
+#: src/ui/shell.rs:917 src/ui/shell.rs:923 src/ui/shell.rs:929
+#: src/ui/shell.rs:935 src/ui/shell.rs:941 src/ui/shell.rs:947
+#: src/ui/shell.rs:953 src/ui/shell.rs:959 src/ui/shell.rs:965
+#: src/ui/shell.rs:971 src/ui/shell.rs:977 src/ui/shell.rs:983
+#: src/ui/shell.rs:989 src/ui/shell.rs:995 src/ui/shell.rs:1001
 msgid "Layer"
 msgstr "レイヤー"
 
@@ -4601,19 +4601,19 @@ msgstr "レイヤー"
 msgid "New filter layer"
 msgstr "新規フィルターレイヤー"
 
-#: src/ui/mod.rs:6420 src/ui/shell.rs:931
+#: src/ui/mod.rs:6420 src/ui/shell.rs:935
 msgid "Add from selection"
 msgstr "選択範囲から追加"
 
-#: src/ui/mod.rs:6430 src/ui/shell.rs:955
+#: src/ui/mod.rs:6430 src/ui/shell.rs:959
 msgid "Bring forward"
 msgstr "前面へ"
 
-#: src/ui/mod.rs:6431 src/ui/shell.rs:961
+#: src/ui/mod.rs:6431 src/ui/shell.rs:965
 msgid "Send backward"
 msgstr "背面へ"
 
-#: src/ui/mod.rs:6435 src/ui/mod.rs:8848 src/ui/shell.rs:973
+#: src/ui/mod.rs:6435 src/ui/mod.rs:8848 src/ui/shell.rs:977
 msgid "Ungroup"
 msgstr "グループ解除"
 
@@ -4629,7 +4629,7 @@ msgstr "クリッピングマスクを解除"
 msgid "Create clipping mask"
 msgstr "クリッピングマスクを作成"
 
-#: src/ui/mod.rs:6460 src/ui/shell.rs:997
+#: src/ui/mod.rs:6460 src/ui/shell.rs:1001
 msgid "Match colors to layers below"
 msgstr "下のレイヤーにカラーを一致"
 
@@ -4642,20 +4642,20 @@ msgid "Layers panel"
 msgstr "レイヤーパネル"
 
 #: src/ui/mod.rs:6508 src/ui/shell.rs:265 src/ui/shell.rs:273
-#: src/ui/shell.rs:274 src/ui/shell.rs:275 src/ui/shell.rs:769
-#: src/ui/shell.rs:770 src/ui/shell.rs:772
+#: src/ui/shell.rs:274 src/ui/shell.rs:275 src/ui/shell.rs:773
+#: src/ui/shell.rs:774 src/ui/shell.rs:776
 msgid "View"
 msgstr "表示"
 
-#: src/ui/mod.rs:6512 src/ui/shell.rs:769 src/ui/shell.rs:2384
+#: src/ui/mod.rs:6512 src/ui/shell.rs:773 src/ui/shell.rs:2388
 msgid "Zoom in"
 msgstr "拡大"
 
-#: src/ui/mod.rs:6520 src/ui/shell.rs:770 src/ui/shell.rs:2394
+#: src/ui/mod.rs:6520 src/ui/shell.rs:774 src/ui/shell.rs:2398
 msgid "Zoom out"
 msgstr "縮小"
 
-#: src/ui/mod.rs:6528 src/ui/mod.rs:8849 src/ui/shell.rs:772
+#: src/ui/mod.rs:6528 src/ui/mod.rs:8849 src/ui/shell.rs:776
 msgid "Fit in window"
 msgstr "ウィンドウに合わせる"
 
@@ -4764,7 +4764,7 @@ msgid "Operation panel"
 msgstr "操作パネル"
 
 #: src/ui/mod.rs:6673 src/ui/mod.rs:8852 src/ui/shell.rs:265
-#: src/ui/shell.rs:2371
+#: src/ui/shell.rs:2375
 msgid "Second view"
 msgstr "2 つ目のビュー"
 
@@ -4874,7 +4874,7 @@ msgid "Change the effect's settings"
 msgstr "エフェクトの設定を変更します"
 
 #: src/ui/mod.rs:6968 src/ui/mod.rs:7151 src/ui/mod.rs:7164 src/ui/mod.rs:7190
-#: src/ui/shell.rs:2058 src/ui/shell.rs:2070
+#: src/ui/shell.rs:2062 src/ui/shell.rs:2074
 msgid " px"
 msgstr "px"
 
@@ -5115,8 +5115,8 @@ msgstr "✔ 切り抜き"
 msgid "Enter or double-click"
 msgstr "Enter キーまたはダブルクリック"
 
-#: src/ui/mod.rs:7266 src/ui/shell.rs:1689 src/ui/shell.rs:1697
-#: src/ui/shell.rs:1714
+#: src/ui/mod.rs:7266 src/ui/shell.rs:1693 src/ui/shell.rs:1701
+#: src/ui/shell.rs:1718
 msgid "Reset"
 msgstr "リセット"
 
@@ -5156,7 +5156,7 @@ msgstr "隣接"
 msgid "Selection {w} × {h}"
 msgstr "選択範囲 {w} × {h}"
 
-#: src/ui/mod.rs:7303 src/ui/shell.rs:1541
+#: src/ui/mod.rs:7303 src/ui/shell.rs:1545
 msgid "Whole image"
 msgstr "画像全体"
 
@@ -5184,7 +5184,7 @@ msgstr "AI エージェントは、{url} の MCP を通じて、開いている�
 msgid "● Recording a macro ({n})"
 msgstr "● マクロを記録中 ({n})"
 
-#: src/ui/mod.rs:7573 src/ui/shell.rs:1790
+#: src/ui/mod.rs:7573 src/ui/shell.rs:1794
 msgid "Cancel this and keep the picture as it was"
 msgstr "これをキャンセルして、画像を元のままにします"
 
@@ -5454,7 +5454,7 @@ msgstr "キーボードショートカット"
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "Mac では Ctrl の代わりに ⌘ を使います。"
 
-#: src/ui/mod.rs:8482 src/ui/shell.rs:1293
+#: src/ui/mod.rs:8482 src/ui/shell.rs:1297
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "使用中のツールのキーをもう一度押すと、同じグループの次のツールに切り替わります。"
 
@@ -5566,7 +5566,7 @@ msgstr "画像を閉じる"
 msgid "Merge layer down"
 msgstr "下のレイヤーと統合"
 
-#: src/ui/mod.rs:8846 src/ui/shell.rs:991
+#: src/ui/mod.rs:8846 src/ui/shell.rs:995
 msgid "Create or release clipping mask"
 msgstr "クリッピングマスクを作成または解除"
 
@@ -5614,7 +5614,7 @@ msgstr "スペース(押し続ける)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "ウィンドウ内で画像を動かす:ドラッグ(マウスの中ボタンでも可)"
 
-#: src/ui/mod.rs:9860 src/ui/shell.rs:2615
+#: src/ui/mod.rs:9860 src/ui/shell.rs:2619
 msgid "updating…"
 msgstr "更新中…"
 
@@ -6109,11 +6109,11 @@ msgstr "（デスクトップアプリ）"
 msgid "Looks and effects gallery"
 msgstr "ルックとエフェクトのギャラリー"
 
-#: src/ui/shell.rs:268 src/ui/shell.rs:1363
+#: src/ui/shell.rs:268 src/ui/shell.rs:1367
 msgid "History"
 msgstr "ヒストリー"
 
-#: src/ui/shell.rs:269 src/ui/shell.rs:1359
+#: src/ui/shell.rs:269 src/ui/shell.rs:1363
 msgid "Layers"
 msgstr "レイヤー"
 
@@ -6567,353 +6567,358 @@ msgstr "カンバス 拡張 広げる 余白 トリミング"
 
 #: src/ui/shell.rs:594
 msgctxt "search words"
+msgid "content aware scale seam carving retarget resize narrower wider keep people"
+msgstr "コンテンツに応じた拡大・縮小 シーム 変形 幅 狭く 広く 人物を保つ"
+
+#: src/ui/shell.rs:598
+msgctxt "search words"
 msgid "liquify push warp reshape smudge thinner pucker bloat twirl swirl freeze reconstruct"
 msgstr "ゆがみ 液状化 変形 ワープ 指先 ぼかし 膨張 収縮 渦 復元"
 
-#: src/ui/shell.rs:598
+#: src/ui/shell.rs:602
 msgctxt "search words"
 msgid "outline circle ring box underline draw line edge outline"
 msgstr "輪郭 円 リング 枠 下線 線 描画 縁"
 
-#: src/ui/shell.rs:602
+#: src/ui/shell.rs:606
 msgctxt "search words"
 msgid "erase delete remove object"
 msgstr "消す 削除 取り除く オブジェクト 消しゴム"
 
-#: src/ui/shell.rs:603
+#: src/ui/shell.rs:607
 msgctxt "search words"
 msgid "document page paper unwarp dewarp straighten curved photo of a page receipt book"
 msgstr "ドキュメント ページ 紙 歪み補正 平らにする 曲がり 傾き補正 ページの写真 レシート 本 document page paper unwarp dewarp straighten curved photo of a page receipt book"
 
-#: src/ui/shell.rs:607
+#: src/ui/shell.rs:611
 msgctxt "search words"
 msgid "erase delete caption watermark date stamp subtitle words letters sign ocr"
 msgstr "消す 削除 キャプション 透かし 日付 字幕 文字 看板 OCR erase delete caption watermark date stamp subtitle words letters sign ocr"
 
-#: src/ui/shell.rs:612
+#: src/ui/shell.rs:616
 msgctxt "search words"
 msgid "dust scratches scratch specks scan film"
 msgstr "ほこり 傷 点 スキャン フィルム ゴミ"
 
-#: src/ui/shell.rs:616
+#: src/ui/shell.rs:620
 msgctxt "search words"
 msgid "crop trim cut"
 msgstr "切り抜き トリミング 切る カット"
 
-#: src/ui/shell.rs:619
+#: src/ui/shell.rs:623
 msgctxt "search words"
 msgid "move transform free transform rotate layer scale layer resize layer turn handles"
 msgstr "移動 変形 自由変形 回転 拡大縮小 レイヤー ハンドル"
 
-#: src/ui/shell.rs:623
+#: src/ui/shell.rs:627
 msgctxt "search words"
 msgid "text type caption words title"
 msgstr "テキスト 文字 キャプション 見出し タイトル 言葉"
 
-#: src/ui/shell.rs:624
+#: src/ui/shell.rs:628
 msgctxt "search words"
 msgid "blemish spot"
 msgstr "しみ 傷 点 シミ ほくろ"
 
-#: src/ui/shell.rs:625
+#: src/ui/shell.rs:629
 msgctxt "search words"
 msgid "select color"
 msgstr "色 選択 色域"
 
-#: src/ui/shell.rs:626
+#: src/ui/shell.rs:630
 msgctxt "search words"
 msgid "interface size font text scale ui"
 msgstr "インターフェイス サイズ フォント 文字 拡大 ui"
 
-#: src/ui/shell.rs:627
+#: src/ui/shell.rs:631
 msgctxt "search words"
 msgid "gradient fade ramp blend"
 msgstr "グラデーション フェード 段階 ぼかし 合成"
 
-#: src/ui/shell.rs:628
+#: src/ui/shell.rs:632
 msgctxt "search words"
 msgid "ruler measure distance angle length"
 msgstr "定規 測定 距離 角度 長さ 計測"
 
-#: src/ui/shell.rs:630
+#: src/ui/shell.rs:634
 msgctxt "search words"
 msgid "shape arrow line box rectangle ellipse circle annotate mark up markup draw"
 msgstr "図形 矢印 線 長方形 楕円 円 注釈 描画 書き込み"
 
-#: src/ui/shell.rs:635
+#: src/ui/shell.rs:639
 msgctxt "search words"
 msgid "cutout cut out isolate subject transparent"
 msgstr "切り抜き 抜く 被写体 透明 分離"
 
-#: src/ui/shell.rs:697
+#: src/ui/shell.rs:701
 msgid "Drag on the picture: each drag moves the nearest grid point."
 msgstr "画像上をドラッグします。ドラッグするたびに、最も近い格子点が動きます。"
 
-#: src/ui/shell.rs:698
+#: src/ui/shell.rs:702
 msgid "Click on the picture where it should stay sharp."
 msgstr "画像上で、ピントを残したい場所をクリックしてください。"
 
-#: src/ui/shell.rs:699
+#: src/ui/shell.rs:703
 msgid "Click each spot, or paint over it: the preview shows it healed."
 msgstr "各スポットをクリックするか、その上をなぞってください。修復後の様子がプレビューに表示されます。"
 
-#: src/ui/shell.rs:700
+#: src/ui/shell.rs:704
 msgid "Click on each red pupil: the preview shows it fixed."
 msgstr "赤い瞳をそれぞれクリックしてください。補正後の様子がプレビューに表示されます。"
 
-#: src/ui/shell.rs:701
+#: src/ui/shell.rs:705
 msgid "Drag on the picture from a point to where it should go."
 msgstr "画像上で、点から行き先までドラッグしてください。"
 
-#: src/ui/shell.rs:710
+#: src/ui/shell.rs:714
 msgid "From 3 times up the model invents much of the detail, so bark and leaves can look painted and thin branches can get a light edge. 2 times looks most natural; check the preview before applying."
 msgstr "3 倍以上では、モデルが細部の多くを作り出すため、樹皮や葉が絵のように見えたり、細い枝の縁が明るくなったりすることがあります。2 倍が最も自然に見えます。適用する前にプレビューを確認してください。"
 
-#: src/ui/shell.rs:722
+#: src/ui/shell.rs:726
 msgid "The same picture at its own zoom. Applied edits show in both."
 msgstr "同じ画像を、それぞれのズームで表示します。適用した編集は両方に反映されます。"
 
-#: src/ui/shell.rs:736
+#: src/ui/shell.rs:740
 msgid "Combine"
 msgstr "合成"
 
-#: src/ui/shell.rs:738
+#: src/ui/shell.rs:742
 msgid "Operations"
 msgstr "操作"
 
-#: src/ui/shell.rs:1191
+#: src/ui/shell.rs:1195
 msgid "Applied {title}"
 msgstr "{title} を適用しました"
 
-#: src/ui/shell.rs:1286
+#: src/ui/shell.rs:1290
 msgid "More tools: {group}"
 msgstr "その他のツール：{group}"
 
-#: src/ui/shell.rs:1330
+#: src/ui/shell.rs:1334
 msgid "Deselect: work on the whole image (Ctrl+D)"
 msgstr "選択を解除: 画像全体を対象にします (Ctrl+D)"
 
-#: src/ui/shell.rs:1341 src/ui/shell.rs:1342
+#: src/ui/shell.rs:1345 src/ui/shell.rs:1346
 msgid "Current color"
 msgstr "現在の色"
 
-#: src/ui/shell.rs:1356
+#: src/ui/shell.rs:1360
 msgid "Operation"
 msgstr "操作"
 
-#: src/ui/shell.rs:1358
+#: src/ui/shell.rs:1362
 msgid "Gallery"
 msgstr "ギャラリー"
 
-#: src/ui/shell.rs:1365
+#: src/ui/shell.rs:1369
 msgid "Assistant"
 msgstr "アシスタント"
 
-#: src/ui/shell.rs:1475
+#: src/ui/shell.rs:1479
 msgid "Close (Esc)"
 msgstr "閉じる (Esc)"
 
-#: src/ui/shell.rs:1476
+#: src/ui/shell.rs:1480
 msgid "Close panel"
 msgstr "パネルを閉じる"
 
-#: src/ui/shell.rs:1488
+#: src/ui/shell.rs:1492
 msgid "Pinned: stays open after Apply"
 msgstr "固定済み: 「適用」後も開いたままです"
 
-#: src/ui/shell.rs:1490
+#: src/ui/shell.rs:1494
 msgid "Closes after Apply"
 msgstr "「適用」後に閉じます"
 
-#: src/ui/shell.rs:1519
+#: src/ui/shell.rs:1523
 msgid "Less"
 msgstr "閉じる"
 
-#: src/ui/shell.rs:1519
+#: src/ui/shell.rs:1523
 msgid "More"
 msgstr "もっと見る"
 
-#: src/ui/shell.rs:1537
+#: src/ui/shell.rs:1541
 msgid "Selection"
 msgstr "選択範囲"
 
-#: src/ui/shell.rs:1553
+#: src/ui/shell.rs:1557
 msgid "Blend"
 msgstr "ブレンド"
 
-#: src/ui/shell.rs:1569
+#: src/ui/shell.rs:1573
 msgid "Blend amount"
 msgstr "ブレンド量"
 
-#: src/ui/shell.rs:1621
+#: src/ui/shell.rs:1625
 msgid "Preview"
 msgstr "プレビュー"
 
-#: src/ui/shell.rs:1629
+#: src/ui/shell.rs:1633
 msgid "Hold to compare"
 msgstr "押し続けて比較"
 
-#: src/ui/shell.rs:1631
+#: src/ui/shell.rs:1635
 msgid "Shows the original while held; or hold the \\ key"
 msgstr "押している間、元の画像を表示します。または \\ キーを押し続けてください"
 
-#: src/ui/shell.rs:1642
+#: src/ui/shell.rs:1646
 msgid "Split"
 msgstr "分割"
 
-#: src/ui/shell.rs:1646
+#: src/ui/shell.rs:1650
 msgid "Before and after side by side; drag the divider"
 msgstr "適用前と適用後を並べて表示します。境目をドラッグしてください"
 
-#: src/ui/shell.rs:1698 src/ui/shell.rs:1715
+#: src/ui/shell.rs:1702 src/ui/shell.rs:1719
 msgid "Back to the defaults"
 msgstr "初期設定に戻す"
 
-#: src/ui/shell.rs:1763
+#: src/ui/shell.rs:1767
 msgid "From the assistant"
 msgstr "アシスタントから"
 
-#: src/ui/shell.rs:1785
+#: src/ui/shell.rs:1789
 msgid "The menus are unavailable until it is done."
 msgstr "完了するまでメニューは使えません。"
 
-#: src/ui/shell.rs:1804
+#: src/ui/shell.rs:1808
 msgid "No operation open"
 msgstr "開いている操作はありません"
 
-#: src/ui/shell.rs:1806
+#: src/ui/shell.rs:1810
 msgid "Choose one from the menus, the Gallery, or search with Ctrl+K. It opens here with a live preview."
 msgstr "メニューかギャラリーから選ぶか、Ctrl+K で検索してください。ここでライブプレビューとともに開きます。"
 
-#: src/ui/shell.rs:1852 src/ui/shell.rs:2094
+#: src/ui/shell.rs:1856 src/ui/shell.rs:2098
 msgid "Sets the brush's effect"
 msgstr "ブラシのエフェクトを設定します"
 
-#: src/ui/shell.rs:1855 src/ui/shell.rs:2097
+#: src/ui/shell.rs:1859 src/ui/shell.rs:2101
 msgid "Use for brush"
 msgstr "ブラシに使用"
 
-#: src/ui/shell.rs:1872
+#: src/ui/shell.rs:1876
 msgid "Choose a pattern image first."
 msgstr "先にパターン画像を選んでください。"
 
-#: src/ui/shell.rs:1931
+#: src/ui/shell.rs:1935
 msgid "No live preview: this changes the picture's size or shape with a model. Press Apply; its progress shows here and in the status bar while it works."
 msgstr "ライブプレビューはありません。モデルを使って画像のサイズや形を変えるためです。適用を押してください。処理中は、進行状況がこことステータスバーに表示されます。"
 
-#: src/ui/shell.rs:1945
+#: src/ui/shell.rs:1949
 msgid "The preview shows a square of the picture around the middle of the view, at full size. Pan to check another place; Apply does the whole picture."
 msgstr "プレビューには、表示の中央付近にある画像の正方形の範囲が、等倍で表示されます。別の場所を確認するにはパンしてください。適用すると画像全体に反映されます。"
 
-#: src/ui/shell.rs:1956
+#: src/ui/shell.rs:1960
 msgid "Load .acv…"
 msgstr ".acv を読み込み…"
 
-#: src/ui/shell.rs:1959
+#: src/ui/shell.rs:1963
 msgid "Photoshop curves file"
 msgstr "Photoshop カーブファイル"
 
-#: src/ui/shell.rs:1962
+#: src/ui/shell.rs:1966
 msgid "a curves preset from Photoshop"
 msgstr "Photoshop のカーブプリセット"
 
-#: src/ui/shell.rs:1968
+#: src/ui/shell.rs:1972
 msgid "Load .grd…"
 msgstr ".grd を読み込み…"
 
-#: src/ui/shell.rs:1971
+#: src/ui/shell.rs:1975
 msgid "Photoshop gradients file"
 msgstr "Photoshop グラデーションファイル"
 
-#: src/ui/shell.rs:1974
+#: src/ui/shell.rs:1978
 msgid "gradients from Photoshop"
 msgstr "Photoshop のグラデーション"
 
-#: src/ui/shell.rs:1980
+#: src/ui/shell.rs:1984
 msgid "Gradients in {file}"
 msgstr "{file} のグラデーション"
 
-#: src/ui/shell.rs:1984
+#: src/ui/shell.rs:1988
 msgid "Choose a gradient"
 msgstr "グラデーションを選択"
 
-#: src/ui/shell.rs:2000
+#: src/ui/shell.rs:2004
 msgid "Load .alv…"
 msgstr ".alv を読み込み…"
 
-#: src/ui/shell.rs:2003
+#: src/ui/shell.rs:2007
 msgid "Photoshop levels file"
 msgstr "Photoshop レベル補正ファイル"
 
-#: src/ui/shell.rs:2006
+#: src/ui/shell.rs:2010
 msgid "a levels preset from Photoshop"
 msgstr "Photoshop のレベル補正プリセット"
 
-#: src/ui/shell.rs:2021
+#: src/ui/shell.rs:2025
 msgid "Load .cube…"
 msgstr ".cube を読み込み…"
 
-#: src/ui/shell.rs:2024
+#: src/ui/shell.rs:2028
 msgid "Color lookup table"
 msgstr "カラールックアップテーブル"
 
-#: src/ui/shell.rs:2029
+#: src/ui/shell.rs:2033
 msgid "{name} ({n}³ colors)"
 msgstr "{name} ({n}³ 色)"
 
-#: src/ui/shell.rs:2033
+#: src/ui/shell.rs:2037
 msgid "No table loaded: nothing changes"
 msgstr "テーブルが読み込まれていません。何も変わりません"
 
-#: src/ui/shell.rs:2077
+#: src/ui/shell.rs:2081
 msgid "Undo last"
 msgstr "直前の操作を取り消し"
 
-#: src/ui/shell.rs:2197
+#: src/ui/shell.rs:2201
 msgid "Open an image to see the effects on it."
 msgstr "画像を開くと、エフェクトの結果を確認できます。"
 
-#: src/ui/shell.rs:2232
+#: src/ui/shell.rs:2236
 msgid "Every effect on your image, with its defaults. Click one to adjust and apply it."
 msgstr "画像に対するすべてのエフェクトを初期設定で表示します。クリックして調整し、適用してください。"
 
-#: src/ui/shell.rs:2257
+#: src/ui/shell.rs:2261
 msgid "{title} preview"
 msgstr "{title} のプレビュー"
 
-#: src/ui/shell.rs:2304
+#: src/ui/shell.rs:2308
 msgid "Click a step to go back to it; steps after it can be redone."
 msgstr "手順をクリックすると、そこまで戻ります。それ以降の手順は、やり直せます。"
 
-#: src/ui/shell.rs:2374 src/ui/shell.rs:2375
+#: src/ui/shell.rs:2378 src/ui/shell.rs:2379
 msgid "Close the second view"
 msgstr "2 つ目のビューを閉じる"
 
-#: src/ui/shell.rs:2382
+#: src/ui/shell.rs:2386
 msgid "Zoom in (second view)"
 msgstr "拡大 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2392
+#: src/ui/shell.rs:2396
 msgid "Zoom out (second view)"
 msgstr "縮小 (2 つ目のビュー)"
 
-#: src/ui/shell.rs:2537
+#: src/ui/shell.rs:2541
 msgid "Nothing matches."
 msgstr "一致するものがありません。"
 
-#: src/ui/shell.rs:2616
+#: src/ui/shell.rs:2620
 msgid "{glyph} Preview: {title}"
 msgstr "{glyph} プレビュー: {title}"
 
-#: src/ui/shell.rs:2621
+#: src/ui/shell.rs:2625
 msgid "{glyph} Preview: {title} — {how}"
 msgstr "{glyph} プレビュー: {title} — {how}"
 
-#: src/ui/shell.rs:2987
+#: src/ui/shell.rs:2991
 msgid "Select an area first."
 msgstr "先に範囲を選択してください。"
 
-#: src/ui/shell.rs:3005
+#: src/ui/shell.rs:3009
 msgid "Open a picture first."
 msgstr "先に画像を開いてください。"
 
@@ -7244,15 +7249,15 @@ msgstr "操作が停止しました。ブラウザのメモリが足りなかっ
 #: src/engine/catalog.rs:144 src/engine/catalog.rs:514
 #: src/engine/catalog.rs:670 src/engine/catalog.rs:900
 #: src/engine/catalog.rs:941 src/engine/fx.rs:24 src/engine/fx.rs:31
-#: src/engine/fx.rs:246 src/engine/fx.rs:564 src/engine/fx.rs:582
-#: src/engine/fx.rs:613 src/engine/fx.rs:652 src/engine/fx.rs:690
-#: src/engine/fx.rs:763 src/engine/fx.rs:864 src/engine/fx.rs:882
-#: src/engine/fx.rs:915 src/engine/fx.rs:1098 src/engine/fx.rs:1131
-#: src/engine/fx.rs:1193 src/engine/fx.rs:1254 src/engine/fx.rs:1353
-#: src/engine/fx.rs:1431 src/engine/fx.rs:1481 src/engine/fx.rs:1520
-#: src/engine/fx.rs:1644 src/engine/fx.rs:1834 src/engine/fx.rs:1954
-#: src/engine/fx.rs:2114 src/engine/fx.rs:2353 src/engine/fx.rs:2419
-#: src/engine/fx.rs:2472 src/engine/develop.rs:575 src/engine/develop.rs:584
+#: src/engine/fx.rs:246 src/engine/fx.rs:587 src/engine/fx.rs:605
+#: src/engine/fx.rs:636 src/engine/fx.rs:675 src/engine/fx.rs:713
+#: src/engine/fx.rs:786 src/engine/fx.rs:887 src/engine/fx.rs:905
+#: src/engine/fx.rs:938 src/engine/fx.rs:1121 src/engine/fx.rs:1154
+#: src/engine/fx.rs:1216 src/engine/fx.rs:1277 src/engine/fx.rs:1376
+#: src/engine/fx.rs:1454 src/engine/fx.rs:1504 src/engine/fx.rs:1543
+#: src/engine/fx.rs:1667 src/engine/fx.rs:1857 src/engine/fx.rs:1977
+#: src/engine/fx.rs:2137 src/engine/fx.rs:2376 src/engine/fx.rs:2442
+#: src/engine/fx.rs:2495 src/engine/develop.rs:575 src/engine/develop.rs:584
 #: src/engine/develop.rs:800
 msgctxt "parameter"
 msgid "Size"
@@ -7263,20 +7268,20 @@ msgctxt "parameter help"
 msgid "Filter window, pixels (square)"
 msgstr "フィルターのウィンドウ (ピクセル、正方形)"
 
-#: src/engine/catalog.rs:145 src/engine/fx.rs:523
+#: src/engine/catalog.rs:145 src/engine/fx.rs:546
 msgctxt "parameter"
 msgid "Tile"
 msgstr "タイル"
 
-#: src/engine/catalog.rs:145 src/engine/fx.rs:523
+#: src/engine/catalog.rs:145 src/engine/fx.rs:546
 msgctxt "parameter help"
 msgid "Tile size, pixels"
 msgstr "タイルのサイズ (ピクセル)"
 
 #: src/engine/catalog.rs:170 src/engine/catalog.rs:374
-#: src/engine/catalog.rs:950 src/engine/fx.rs:431 src/engine/fx.rs:1546
-#: src/engine/fx.rs:1553 src/engine/fx.rs:1694 src/engine/fx.rs:1827
-#: src/engine/fx.rs:1888 src/engine/fx.rs:1917 src/engine/develop.rs:127
+#: src/engine/catalog.rs:950 src/engine/fx.rs:431 src/engine/fx.rs:1569
+#: src/engine/fx.rs:1576 src/engine/fx.rs:1717 src/engine/fx.rs:1850
+#: src/engine/fx.rs:1911 src/engine/fx.rs:1940 src/engine/develop.rs:127
 msgctxt "parameter"
 msgid "Contrast"
 msgstr "コントラスト"
@@ -7286,19 +7291,19 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "コントラスト"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:403 src/engine/fx.rs:1695
-#: src/engine/fx.rs:2352 src/engine/develop.rs:420
+#: src/engine/catalog.rs:171 src/engine/fx.rs:403 src/engine/fx.rs:1718
+#: src/engine/fx.rs:2375 src/engine/develop.rs:420
 msgctxt "parameter"
 msgid "Brightness"
 msgstr "明るさ"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1695
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1718
 msgctxt "parameter help"
 msgid "Brightness"
 msgstr "明るさ"
 
-#: src/engine/catalog.rs:172 src/engine/fx.rs:438 src/engine/fx.rs:1687
-#: src/engine/fx.rs:1982 src/engine/develop.rs:197
+#: src/engine/catalog.rs:172 src/engine/fx.rs:438 src/engine/fx.rs:1710
+#: src/engine/fx.rs:2005 src/engine/develop.rs:197
 msgctxt "parameter"
 msgid "Saturation"
 msgstr "彩度"
@@ -7318,7 +7323,7 @@ msgctxt "parameter help"
 msgid "Gamma"
 msgstr "ガンマ"
 
-#: src/engine/catalog.rs:183 src/engine/fx.rs:2302
+#: src/engine/catalog.rs:183 src/engine/fx.rs:2325
 msgctxt "parameter"
 msgid "Red"
 msgstr "赤"
@@ -7338,7 +7343,7 @@ msgctxt "parameter help"
 msgid "Apply to green"
 msgstr "緑に適用"
 
-#: src/engine/catalog.rs:185 src/engine/fx.rs:2309
+#: src/engine/catalog.rs:185 src/engine/fx.rs:2332
 msgctxt "parameter"
 msgid "Blue"
 msgstr "青"
@@ -7349,10 +7354,10 @@ msgid "Apply to blue"
 msgstr "青に適用"
 
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
-#: src/engine/fx.rs:673 src/engine/fx.rs:713 src/engine/fx.rs:750
-#: src/engine/fx.rs:799 src/engine/fx.rs:889 src/engine/fx.rs:2033
-#: src/engine/fx.rs:2186 src/engine/fx.rs:2383 src/engine/fx.rs:2418
-#: src/engine/fx.rs:2486 src/engine/develop.rs:182 src/engine/develop.rs:218
+#: src/engine/fx.rs:696 src/engine/fx.rs:736 src/engine/fx.rs:773
+#: src/engine/fx.rs:822 src/engine/fx.rs:912 src/engine/fx.rs:2056
+#: src/engine/fx.rs:2209 src/engine/fx.rs:2406 src/engine/fx.rs:2441
+#: src/engine/fx.rs:2509 src/engine/develop.rs:182 src/engine/develop.rs:218
 #: src/engine/develop.rs:227 src/engine/develop.rs:237
 #: src/engine/develop.rs:252 src/engine/develop.rs:263
 #: src/engine/develop.rs:419 src/engine/develop.rs:617
@@ -7366,9 +7371,9 @@ msgctxt "parameter help"
 msgid "How strong a step across a block edge may be smoothed"
 msgstr "ブロックの境目の段差を、どこまで滑らかにするか"
 
-#: src/engine/catalog.rs:308 src/engine/catalog.rs:340 src/engine/fx.rs:659
-#: src/engine/fx.rs:1041 src/engine/fx.rs:1386 src/engine/fx.rs:1521
-#: src/engine/fx.rs:2004
+#: src/engine/catalog.rs:308 src/engine/catalog.rs:340 src/engine/fx.rs:682
+#: src/engine/fx.rs:1064 src/engine/fx.rs:1409 src/engine/fx.rs:1544
+#: src/engine/fx.rs:2027
 msgctxt "parameter"
 msgid "Detail"
 msgstr "ディテール"
@@ -7378,7 +7383,7 @@ msgctxt "parameter help"
 msgid "How small a shape and how small a step of color is kept"
 msgstr "どれくらい小さな図形や色の段差まで残すか"
 
-#: src/engine/catalog.rs:315 src/engine/fx.rs:969
+#: src/engine/catalog.rs:315 src/engine/fx.rs:992
 msgctxt "parameter"
 msgid "Smoothness"
 msgstr "なめらかさ"
@@ -7403,7 +7408,7 @@ msgctxt "parameter help"
 msgid "How fine the triangles are"
 msgstr "三角形の細かさ"
 
-#: src/engine/catalog.rs:341 src/engine/fx.rs:627
+#: src/engine/catalog.rs:341 src/engine/fx.rs:650
 msgctxt "parameter"
 msgid "Edges"
 msgstr "エッジ"
@@ -7415,26 +7420,26 @@ msgstr "三角形が画像のエッジをどれだけ追うか"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:402
-#: src/engine/fx.rs:1472 src/engine/fx.rs:1615 src/engine/fx.rs:2709
+#: src/engine/fx.rs:1495 src/engine/fx.rs:1638 src/engine/fx.rs:2732
 #: src/engine/develop.rs:587
 msgctxt "parameter"
 msgid "Seed"
 msgstr "シード"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
-#: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1472
-#: src/engine/fx.rs:1615 src/engine/fx.rs:2709
+#: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1495
+#: src/engine/fx.rs:1638 src/engine/fx.rs:2732
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "乱数のシード"
 
 #: src/engine/catalog.rs:366 src/engine/catalog.rs:391
 #: src/engine/catalog.rs:852 src/engine/catalog.rs:911 src/engine/fx.rs:122
-#: src/engine/fx.rs:712 src/engine/fx.rs:753 src/engine/fx.rs:764
-#: src/engine/fx.rs:1325 src/engine/fx.rs:1343 src/engine/fx.rs:1463
-#: src/engine/fx.rs:1742 src/engine/fx.rs:2115 src/engine/fx.rs:2196
-#: src/engine/fx.rs:2239 src/engine/fx.rs:2479 src/engine/fx.rs:2536
-#: src/engine/fx.rs:2676 src/engine/develop.rs:853
+#: src/engine/fx.rs:735 src/engine/fx.rs:776 src/engine/fx.rs:787
+#: src/engine/fx.rs:1348 src/engine/fx.rs:1366 src/engine/fx.rs:1486
+#: src/engine/fx.rs:1765 src/engine/fx.rs:2138 src/engine/fx.rs:2219
+#: src/engine/fx.rs:2262 src/engine/fx.rs:2502 src/engine/fx.rs:2559
+#: src/engine/fx.rs:2699 src/engine/develop.rs:853
 msgctxt "parameter"
 msgid "Angle"
 msgstr "角度"
@@ -7444,7 +7449,7 @@ msgctxt "parameter help"
 msgid "Light from, degrees counter-clockwise from the right"
 msgstr "光の向き。右から反時計回りの角度"
 
-#: src/engine/catalog.rs:373 src/engine/fx.rs:524
+#: src/engine/catalog.rs:373 src/engine/fx.rs:547
 msgctxt "parameter"
 msgid "Border"
 msgstr "境界線"
@@ -7464,7 +7469,7 @@ msgctxt "parameter help"
 msgid "Light from, degrees: 0 the top, 90 the left, 45 the upper left"
 msgstr "光の向き (度)。0 が上、90 が左、45 が左上"
 
-#: src/engine/catalog.rs:398 src/engine/fx.rs:1955 src/engine/fx.rs:2232
+#: src/engine/catalog.rs:398 src/engine/fx.rs:1978 src/engine/fx.rs:2255
 msgctxt "parameter"
 msgid "Shift"
 msgstr "ずれ"
@@ -7559,8 +7564,8 @@ msgctxt "parameter help"
 msgid "With nothing selected: the frame's color"
 msgstr "何も選択していない場合: フレームの色"
 
-#: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1601
-#: src/engine/fx.rs:2332 src/engine/fx.rs:2466 src/engine/fx.rs:791
+#: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1624
+#: src/engine/fx.rs:2355 src/engine/fx.rs:2489 src/engine/fx.rs:814
 msgctxt "parameter"
 msgid "Kind"
 msgstr "種類"
@@ -7625,12 +7630,12 @@ msgctxt "choice"
 msgid "Whirlpool counterclockwise"
 msgstr "渦巻き (反時計回り)"
 
-#: src/engine/catalog.rs:445 src/engine/fx.rs:962 src/engine/fx.rs:1643
+#: src/engine/catalog.rs:445 src/engine/fx.rs:985 src/engine/fx.rs:1666
 msgctxt "parameter"
 msgid "Distortion"
 msgstr "ゆがみ"
 
-#: src/engine/catalog.rs:445 src/engine/fx.rs:292 src/engine/fx.rs:1643
+#: src/engine/catalog.rs:445 src/engine/fx.rs:292 src/engine/fx.rs:1666
 msgctxt "parameter help"
 msgid "Strength"
 msgstr "強さ"
@@ -7646,17 +7651,17 @@ msgid "Number of waves (waves only)"
 msgstr "波の数 (波の場合のみ)"
 
 #: src/engine/catalog.rs:462 src/engine/catalog.rs:540
-#: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:1049
-#: src/engine/fx.rs:1495 src/engine/fx.rs:1529 src/engine/fx.rs:2441
-#: src/engine/fx.rs:1140 src/engine/fx.rs:1294 src/engine/fx.rs:1563
-#: src/engine/fx.rs:1727 src/engine/fx.rs:1749 src/engine/fx.rs:2648
+#: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:1072
+#: src/engine/fx.rs:1518 src/engine/fx.rs:1552 src/engine/fx.rs:2464
+#: src/engine/fx.rs:1163 src/engine/fx.rs:1317 src/engine/fx.rs:1586
+#: src/engine/fx.rs:1750 src/engine/fx.rs:1772 src/engine/fx.rs:2671
 #: src/engine/develop.rs:586
 msgctxt "parameter"
 msgid "Color"
 msgstr "カラー"
 
 #: src/engine/catalog.rs:462 src/engine/catalog.rs:540
-#: src/engine/catalog.rs:556 src/engine/fx.rs:1294
+#: src/engine/catalog.rs:556 src/engine/fx.rs:1317
 msgctxt "parameter help"
 msgid "Color"
 msgstr "カラー"
@@ -7741,9 +7746,9 @@ msgctxt "parameter help"
 msgid "The stamp to start from (Constant and Incremental)"
 msgstr "最初のスタンプ (「固定」と「順番」の場合)"
 
-#: src/engine/catalog.rs:507 src/engine/fx.rs:391 src/engine/fx.rs:992
-#: src/engine/fx.rs:1020 src/engine/fx.rs:1624 src/engine/fx.rs:1653
-#: src/engine/fx.rs:2406 src/engine/develop.rs:249
+#: src/engine/catalog.rs:507 src/engine/fx.rs:391 src/engine/fx.rs:1015
+#: src/engine/fx.rs:1043 src/engine/fx.rs:1647 src/engine/fx.rs:1676
+#: src/engine/fx.rs:2429 src/engine/develop.rs:249
 msgctxt "parameter"
 msgid "Style"
 msgstr "スタイル"
@@ -7773,7 +7778,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "角度で選ぶ"
 
-#: src/engine/catalog.rs:513 src/engine/fx.rs:2675
+#: src/engine/catalog.rs:513 src/engine/fx.rs:2698
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "間隔"
@@ -7815,7 +7820,7 @@ msgstr "ストロークの不透明度 (%)"
 
 #: src/engine/catalog.rs:539 src/engine/catalog.rs:612
 #: src/engine/catalog.rs:644 src/engine/catalog.rs:788
-#: src/engine/catalog.rs:850
+#: src/engine/catalog.rs:850 src/engine/fx.rs:466
 msgctxt "parameter"
 msgid "Width"
 msgstr "幅"
@@ -7851,7 +7856,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "外側"
 
-#: src/engine/catalog.rs:557 src/engine/fx.rs:1607 src/engine/fx.rs:2708
+#: src/engine/catalog.rs:557 src/engine/fx.rs:1630 src/engine/fx.rs:2731
 msgctxt "parameter"
 msgid "Grain"
 msgstr "粒子"
@@ -7861,8 +7866,8 @@ msgctxt "parameter help"
 msgid "Grain size, pixels"
 msgstr "粒子のサイズ (ピクセル)"
 
-#: src/engine/catalog.rs:558 src/engine/fx.rs:345 src/engine/fx.rs:766
-#: src/engine/fx.rs:1301 src/engine/fx.rs:1614
+#: src/engine/catalog.rs:558 src/engine/fx.rs:345 src/engine/fx.rs:789
+#: src/engine/fx.rs:1324 src/engine/fx.rs:1637
 msgctxt "parameter"
 msgid "Depth"
 msgstr "深さ"
@@ -7873,7 +7878,7 @@ msgid "Variation, percent"
 msgstr "変化の量 (パーセント)"
 
 #: src/engine/catalog.rs:578 src/engine/catalog.rs:720 src/engine/fx.rs:266
-#: src/engine/fx.rs:2108 src/engine/fx.rs:769
+#: src/engine/fx.rs:2131 src/engine/fx.rs:792
 msgctxt "parameter"
 msgid "Shape"
 msgstr "形状"
@@ -7888,7 +7893,7 @@ msgctxt "choice"
 msgid "Linear"
 msgstr "線形"
 
-#: src/engine/catalog.rs:578 src/engine/fx.rs:280 src/engine/fx.rs:1630
+#: src/engine/catalog.rs:578 src/engine/fx.rs:280 src/engine/fx.rs:1653
 #: src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Radial"
@@ -7899,7 +7904,7 @@ msgctxt "choice"
 msgid "Reflected"
 msgstr "反射形"
 
-#: src/engine/catalog.rs:584 src/engine/fx.rs:1313
+#: src/engine/catalog.rs:584 src/engine/fx.rs:1336
 msgctxt "parameter"
 msgid "From"
 msgstr "開始"
@@ -7909,12 +7914,12 @@ msgctxt "parameter help"
 msgid "Start color"
 msgstr "開始色"
 
-#: src/engine/catalog.rs:585 src/engine/fx.rs:1318
+#: src/engine/catalog.rs:585 src/engine/fx.rs:1341
 msgctxt "parameter"
 msgid "To"
 msgstr "終了"
 
-#: src/engine/catalog.rs:585 src/engine/fx.rs:1318
+#: src/engine/catalog.rs:585 src/engine/fx.rs:1341
 msgctxt "parameter help"
 msgid "End color"
 msgstr "終了色"
@@ -7939,7 +7944,7 @@ msgctxt "choice"
 msgid "Ellipse"
 msgstr "楕円形"
 
-#: src/engine/catalog.rs:597 src/engine/fx.rs:2108
+#: src/engine/catalog.rs:597 src/engine/fx.rs:2131
 msgctxt "choice"
 msgid "Line"
 msgstr "直線"
@@ -7975,7 +7980,7 @@ msgid "Fill color"
 msgstr "塗りつぶしの色"
 
 #: src/engine/catalog.rs:620 src/engine/catalog.rs:893
-#: src/engine/catalog.rs:966 src/engine/fx.rs:2508 src/engine/fx.rs:1803
+#: src/engine/catalog.rs:966 src/engine/fx.rs:2531 src/engine/fx.rs:1826
 #: src/engine/develop.rs:208
 msgctxt "parameter"
 msgid "Radius"
@@ -7996,14 +8001,14 @@ msgctxt "parameter help"
 msgid "horizontal = left-right"
 msgstr "横 = 左右"
 
-#: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1630
-#: src/engine/fx.rs:2074 src/engine/fx.rs:2263 src/engine/fx.rs:138
+#: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1653
+#: src/engine/fx.rs:2097 src/engine/fx.rs:2286 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Horizontal"
 msgstr "横"
 
-#: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1630
-#: src/engine/fx.rs:2074 src/engine/fx.rs:2263 src/engine/fx.rs:138
+#: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1653
+#: src/engine/fx.rs:2097 src/engine/fx.rs:2286 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Vertical"
 msgstr "縦"
@@ -8014,7 +8019,8 @@ msgid "New width (0 = from height)"
 msgstr "新しい幅 (0 = 高さから決定)"
 
 #: src/engine/catalog.rs:645 src/engine/catalog.rs:795
-#: src/engine/catalog.rs:851 src/engine/fx.rs:824 src/engine/fx.rs:1219
+#: src/engine/catalog.rs:851 src/engine/fx.rs:467 src/engine/fx.rs:847
+#: src/engine/fx.rs:1242
 msgctxt "parameter"
 msgid "Height"
 msgstr "高さ"
@@ -8040,8 +8046,8 @@ msgid "Border width on each side, pixels"
 msgstr "各辺の境界線の幅 (ピクセル)"
 
 #: src/engine/catalog.rs:671 src/engine/catalog.rs:823
-#: src/engine/catalog.rs:834 src/engine/catalog.rs:859 src/engine/fx.rs:488
-#: src/engine/fx.rs:1586 src/engine/develop.rs:503 src/engine/develop.rs:521
+#: src/engine/catalog.rs:834 src/engine/catalog.rs:859 src/engine/fx.rs:511
+#: src/engine/fx.rs:1609 src/engine/develop.rs:503 src/engine/develop.rs:521
 #: src/engine/develop.rs:860
 msgctxt "parameter"
 msgid "Background"
@@ -8128,7 +8134,7 @@ msgctxt "choice"
 msgid "Pine"
 msgstr "松"
 
-#: src/engine/catalog.rs:682 src/engine/fx.rs:1196
+#: src/engine/catalog.rs:682 src/engine/fx.rs:1219
 msgctxt "choice"
 msgid "Winter"
 msgstr "冬"
@@ -8148,7 +8154,7 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "くしゃくしゃ"
 
-#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2692
+#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2715
 #: src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Green"
@@ -8224,7 +8230,7 @@ msgctxt "choice"
 msgid "Notched"
 msgstr "段付き"
 
-#: src/engine/catalog.rs:720 src/engine/fx.rs:2108 src/engine/fx.rs:2332
+#: src/engine/catalog.rs:720 src/engine/fx.rs:2131 src/engine/fx.rs:2355
 msgctxt "choice"
 msgid "Round"
 msgstr "丸み"
@@ -8284,7 +8290,7 @@ msgctxt "choice"
 msgid "Bubbles"
 msgstr "バブル"
 
-#: src/engine/catalog.rs:738 src/engine/fx.rs:970 src/engine/fx.rs:791
+#: src/engine/catalog.rs:738 src/engine/fx.rs:993 src/engine/fx.rs:814
 msgctxt "choice"
 msgid "Canvas"
 msgstr "カンバス"
@@ -8429,22 +8435,22 @@ msgctxt "parameter help"
 msgid "Where the picture stays"
 msgstr "画像を残す位置"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:2412 src/engine/fx.rs:2435
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2435 src/engine/fx.rs:2458
 msgctxt "choice"
 msgid "Top"
 msgstr "上"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:467 src/engine/fx.rs:2412
+#: src/engine/catalog.rs:802 src/engine/fx.rs:490 src/engine/fx.rs:2435
 msgctxt "choice"
 msgid "Left"
 msgstr "左"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:467 src/engine/fx.rs:2412
+#: src/engine/catalog.rs:802 src/engine/fx.rs:490 src/engine/fx.rs:2435
 msgctxt "choice"
 msgid "Right"
 msgstr "右"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:2412 src/engine/fx.rs:2435
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2435 src/engine/fx.rs:2458
 msgctxt "choice"
 msgid "Bottom"
 msgstr "下"
@@ -8464,12 +8470,12 @@ msgctxt "parameter help"
 msgid "Color of new area"
 msgstr "新しい領域の色"
 
-#: src/engine/catalog.rs:833 src/engine/fx.rs:1670
+#: src/engine/catalog.rs:833 src/engine/fx.rs:1693
 msgctxt "parameter"
 msgid "Degrees"
 msgstr "角度"
 
-#: src/engine/catalog.rs:833 src/engine/fx.rs:1670
+#: src/engine/catalog.rs:833 src/engine/fx.rs:1693
 msgctxt "parameter help"
 msgid "Angle, counter-clockwise"
 msgstr "角度 (反時計回り)"
@@ -8479,8 +8485,8 @@ msgctxt "parameter help"
 msgid "Color of the uncovered corners"
 msgstr "むき出しになった角の色"
 
-#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:2338
-#: src/engine/fx.rs:2362
+#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:2361
+#: src/engine/fx.rs:2385
 msgctxt "parameter"
 msgid "X"
 msgstr "X"
@@ -8490,8 +8496,8 @@ msgctxt "parameter help"
 msgid "Left"
 msgstr "左"
 
-#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:2345
-#: src/engine/fx.rs:2369
+#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:2368
+#: src/engine/fx.rs:2392
 msgctxt "parameter"
 msgid "Y"
 msgstr "Y"
@@ -8541,8 +8547,8 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "切り抜いたあと、この高さにリサイズ(0 = 切り抜いたまま)"
 
-#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2137
-#: src/engine/fx.rs:2581 src/engine/fx.rs:1280 src/engine/develop.rs:163
+#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2160
+#: src/engine/fx.rs:2604 src/engine/fx.rs:1303 src/engine/develop.rs:163
 #: src/engine/develop.rs:754
 msgctxt "parameter"
 msgid "Method"
@@ -8553,7 +8559,7 @@ msgctxt "parameter help"
 msgid "How to blur"
 msgstr "ぼかし方"
 
-#: src/engine/catalog.rs:887 src/engine/fx.rs:2466
+#: src/engine/catalog.rs:887 src/engine/fx.rs:2489
 msgctxt "choice"
 msgid "Gaussian"
 msgstr "ガウス"
@@ -8578,8 +8584,8 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "ボックス: ウィンドウ (ピクセル)"
 
-#: src/engine/catalog.rs:901 src/engine/fx.rs:361 src/engine/fx.rs:2087
-#: src/engine/fx.rs:2557 src/engine/develop.rs:634
+#: src/engine/catalog.rs:901 src/engine/fx.rs:361 src/engine/fx.rs:2110
+#: src/engine/fx.rs:2580 src/engine/develop.rs:634
 msgctxt "parameter"
 msgid "Focus"
 msgstr "フォーカス"
@@ -8639,9 +8645,9 @@ msgctxt "parameter help"
 msgid "Window, pixels (median: at most 15)"
 msgstr "ウィンドウ (ピクセル。メディアンは最大 15)"
 
-#: src/engine/catalog.rs:942 src/engine/fx.rs:1771 src/engine/fx.rs:1849
-#: src/engine/fx.rs:1881 src/engine/fx.rs:1898 src/engine/fx.rs:1919
-#: src/engine/fx.rs:2026
+#: src/engine/catalog.rs:942 src/engine/fx.rs:1794 src/engine/fx.rs:1872
+#: src/engine/fx.rs:1904 src/engine/fx.rs:1921 src/engine/fx.rs:1942
+#: src/engine/fx.rs:2049
 msgctxt "parameter"
 msgid "Gap"
 msgstr "間隔"
@@ -8651,8 +8657,8 @@ msgctxt "parameter help"
 msgid "specks, edge preserving: how many levels count as similar"
 msgstr "点、エッジを保持: 似た値とみなす階調の数"
 
-#: src/engine/catalog.rs:949 src/engine/fx.rs:1778 src/engine/fx.rs:1856
-#: src/engine/fx.rs:1918
+#: src/engine/catalog.rs:949 src/engine/fx.rs:1801 src/engine/fx.rs:1879
+#: src/engine/fx.rs:1941
 msgctxt "parameter"
 msgid "Degree"
 msgstr "度合い"
@@ -8672,8 +8678,8 @@ msgctxt "parameter help"
 msgid "Size of the specks to remove, pixels"
 msgstr "取り除く点の大きさ (ピクセル)"
 
-#: src/engine/catalog.rs:967 src/engine/fx.rs:1465 src/engine/fx.rs:1812
-#: src/engine/fx.rs:2185 src/engine/fx.rs:2384 src/engine/develop.rs:597
+#: src/engine/catalog.rs:967 src/engine/fx.rs:1488 src/engine/fx.rs:1835
+#: src/engine/fx.rs:2208 src/engine/fx.rs:2407 src/engine/develop.rs:597
 #: src/engine/develop.rs:607
 msgctxt "parameter"
 msgid "Threshold"
@@ -8684,7 +8690,7 @@ msgctxt "parameter help"
 msgid "How different a pixel must be to count as dust"
 msgstr "ほこりとみなすために、ピクセルがどれだけ異なる必要があるか"
 
-#: src/engine/catalog.rs:348 src/engine/fx.rs:1509
+#: src/engine/catalog.rs:348 src/engine/fx.rs:1532
 msgctxt "parameter"
 msgid "Shading"
 msgstr "シェーディング"
@@ -8699,7 +8705,7 @@ msgctxt "choice"
 msgid "Smooth"
 msgstr "なめらか"
 
-#: src/engine/catalog.rs:472 src/engine/fx.rs:225 src/engine/fx.rs:1438
+#: src/engine/catalog.rs:472 src/engine/fx.rs:225 src/engine/fx.rs:1461
 msgctxt "parameter"
 msgid "Strokes"
 msgstr "ストローク"
@@ -9095,8 +9101,8 @@ msgctxt "parameter help"
 msgid "Number of peaks"
 msgstr "山の数"
 
-#: src/engine/fx.rs:112 src/engine/fx.rs:1160 src/engine/fx.rs:1194
-#: src/engine/fx.rs:2447
+#: src/engine/fx.rs:112 src/engine/fx.rs:1183 src/engine/fx.rs:1217
+#: src/engine/fx.rs:2470
 msgctxt "parameter"
 msgid "Density"
 msgstr "密度"
@@ -9156,12 +9162,12 @@ msgctxt "choice"
 msgid "All"
 msgstr "すべて"
 
-#: src/engine/fx.rs:189 src/engine/fx.rs:1264 src/engine/develop.rs:107
+#: src/engine/fx.rs:189 src/engine/fx.rs:1287 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Red"
 msgstr "赤"
 
-#: src/engine/fx.rs:189 src/engine/fx.rs:2692 src/engine/develop.rs:107
+#: src/engine/fx.rs:189 src/engine/fx.rs:2715 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Blue"
 msgstr "青"
@@ -9271,7 +9277,7 @@ msgctxt "parameter help"
 msgid "Brush size, pixels"
 msgstr "ブラシのサイズ (ピクセル)"
 
-#: src/engine/fx.rs:247 src/engine/fx.rs:698
+#: src/engine/fx.rs:247 src/engine/fx.rs:721
 msgctxt "parameter"
 msgid "Pressure"
 msgstr "圧力"
@@ -9326,8 +9332,8 @@ msgctxt "parameter help"
 msgid "Shape of the stretched area"
 msgstr "引き伸ばす領域の形"
 
-#: src/engine/fx.rs:280 src/engine/fx.rs:1630 src/engine/fx.rs:2074
-#: src/engine/fx.rs:2263 src/engine/fx.rs:138
+#: src/engine/fx.rs:280 src/engine/fx.rs:1653 src/engine/fx.rs:2097
+#: src/engine/fx.rs:2286 src/engine/fx.rs:138
 msgctxt "parameter"
 msgid "Direction"
 msgstr "方向"
@@ -9367,8 +9373,8 @@ msgctxt "parameter help"
 msgid "Image to place on top"
 msgstr "上に配置する画像"
 
-#: src/engine/fx.rs:303 src/engine/fx.rs:2102 src/engine/fx.rs:2226
-#: src/engine/fx.rs:2516
+#: src/engine/fx.rs:303 src/engine/fx.rs:2125 src/engine/fx.rs:2249
+#: src/engine/fx.rs:2539
 msgctxt "parameter"
 msgid "Mode"
 msgstr "モード"
@@ -9433,7 +9439,7 @@ msgctxt "parameter help"
 msgid "Pixels within this distance of key_color are transparent; -1 = none"
 msgstr "key_color からこの距離以内のピクセルは透明になります。-1 = なし"
 
-#: src/engine/fx.rs:333 src/engine/fx.rs:466
+#: src/engine/fx.rs:333 src/engine/fx.rs:489
 msgctxt "parameter"
 msgid "Other"
 msgstr "もう一方"
@@ -9463,7 +9469,7 @@ msgctxt "choice"
 msgid "Blend"
 msgstr "ブレンド"
 
-#: src/engine/fx.rs:335 src/engine/fx.rs:1928 src/engine/fx.rs:1936
+#: src/engine/fx.rs:335 src/engine/fx.rs:1951 src/engine/fx.rs:1959
 msgctxt "parameter"
 msgid "Percent"
 msgstr "割合"
@@ -9473,7 +9479,7 @@ msgctxt "parameter help"
 msgid "Blend: share of this image, %"
 msgstr "ブレンド: この画像の割合 (%)"
 
-#: src/engine/fx.rs:336 src/engine/fx.rs:474
+#: src/engine/fx.rs:336 src/engine/fx.rs:497
 msgctxt "parameter"
 msgid "Offset"
 msgstr "オフセット"
@@ -9543,13 +9549,14 @@ msgctxt "parameter help"
 msgid "How much depth around the focus stays sharp, %"
 msgstr "ピント周辺でシャープなままの深度の幅、%"
 
-#: src/engine/fx.rs:375 src/engine/fx.rs:1577 src/engine/fx.rs:1802
-#: src/engine/fx.rs:2247 src/engine/fx.rs:2515 src/engine/fx.rs:2571
-#: src/engine/fx.rs:2587 src/engine/develop.rs:144 src/engine/develop.rs:150
-#: src/engine/develop.rs:207 src/engine/develop.rs:513
-#: src/engine/develop.rs:548 src/engine/develop.rs:568
-#: src/engine/develop.rs:583 src/engine/develop.rs:595
-#: src/engine/develop.rs:605 src/engine/develop.rs:627
+#: src/engine/fx.rs:375 src/engine/fx.rs:468 src/engine/fx.rs:1600
+#: src/engine/fx.rs:1825 src/engine/fx.rs:2270 src/engine/fx.rs:2538
+#: src/engine/fx.rs:2594 src/engine/fx.rs:2610 src/engine/develop.rs:144
+#: src/engine/develop.rs:150 src/engine/develop.rs:207
+#: src/engine/develop.rs:513 src/engine/develop.rs:548
+#: src/engine/develop.rs:568 src/engine/develop.rs:583
+#: src/engine/develop.rs:595 src/engine/develop.rs:605
+#: src/engine/develop.rs:627
 msgctxt "parameter"
 msgid "Amount"
 msgstr "量"
@@ -9579,13 +9586,13 @@ msgctxt "choice"
 msgid "Clear"
 msgstr "快晴"
 
-#: src/engine/fx.rs:391 src/engine/fx.rs:1212 src/engine/fx.rs:2406
+#: src/engine/fx.rs:391 src/engine/fx.rs:1235 src/engine/fx.rs:2429
 #: src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Sunset"
 msgstr "サンセット"
 
-#: src/engine/fx.rs:391 src/engine/fx.rs:1212
+#: src/engine/fx.rs:391 src/engine/fx.rs:1235
 msgctxt "choice"
 msgid "Dusk"
 msgstr "夕暮れ"
@@ -9610,7 +9617,7 @@ msgctxt "parameter help"
 msgid "Optional: another open picture to use as the sky instead"
 msgstr "任意：代わりに空として使う別の開いている画像"
 
-#: src/engine/fx.rs:401 src/engine/fx.rs:1229
+#: src/engine/fx.rs:401 src/engine/fx.rs:1252
 msgctxt "parameter"
 msgid "Clouds"
 msgstr "雲"
@@ -9651,7 +9658,7 @@ msgctxt "parameter help"
 msgid "Softness of the horizon, %"
 msgstr "地平線のやわらかさ、%"
 
-#: src/engine/fx.rs:426 src/engine/fx.rs:454 src/engine/fx.rs:505
+#: src/engine/fx.rs:426 src/engine/fx.rs:454 src/engine/fx.rs:528
 msgctxt "parameter"
 msgid "Second"
 msgstr "2 番目"
@@ -9661,7 +9668,7 @@ msgctxt "parameter help"
 msgid "Another exposure of the scene (a darker or brighter shot)"
 msgstr "同じシーンの別の露出（より暗い、または明るいショット）"
 
-#: src/engine/fx.rs:430 src/engine/fx.rs:455 src/engine/fx.rs:506
+#: src/engine/fx.rs:430 src/engine/fx.rs:455 src/engine/fx.rs:529
 msgctxt "parameter"
 msgid "Third"
 msgstr "3 番目"
@@ -9713,1408 +9720,1423 @@ msgstr "最もシャープなショットがどれだけ優先されるか"
 
 #: src/engine/fx.rs:466
 msgctxt "parameter help"
+msgid "New width, % of the present"
+msgstr "新しい幅、現在の %"
+
+#: src/engine/fx.rs:467
+msgctxt "parameter help"
+msgid "New height, % of the present"
+msgstr "新しい高さ、現在の %"
+
+#: src/engine/fx.rs:468
+msgctxt "parameter help"
+msgid "How much of the change is by seams, the rest by plain scaling, %"
+msgstr "変化のうちシームで行う割合。残りは通常の拡大・縮小、%"
+
+#: src/engine/fx.rs:489
+msgctxt "parameter help"
 msgid "Image to attach"
 msgstr "追加する画像"
 
-#: src/engine/fx.rs:467 src/engine/fx.rs:2412
+#: src/engine/fx.rs:490 src/engine/fx.rs:2435
 msgctxt "parameter"
 msgid "Side"
 msgstr "辺"
 
-#: src/engine/fx.rs:467
+#: src/engine/fx.rs:490
 msgctxt "parameter help"
 msgid "Where the other image goes"
 msgstr "もう一方の画像を置く位置"
 
-#: src/engine/fx.rs:467
+#: src/engine/fx.rs:490
 msgctxt "choice"
 msgid "Below"
 msgstr "下"
 
-#: src/engine/fx.rs:467
+#: src/engine/fx.rs:490
 msgctxt "choice"
 msgid "Above"
 msgstr "上"
 
-#: src/engine/fx.rs:473
+#: src/engine/fx.rs:496
 msgctxt "parameter"
 msgid "Overlap"
 msgstr "重なり"
 
-#: src/engine/fx.rs:473
+#: src/engine/fx.rs:496
 msgctxt "parameter help"
 msgid "Overlap, pixels"
 msgstr "重なり (ピクセル)"
 
-#: src/engine/fx.rs:474
+#: src/engine/fx.rs:497
 msgctxt "parameter help"
 msgid "Shift along the joined edge, pixels"
 msgstr "つなぎ目に沿ったずれ (ピクセル)"
 
-#: src/engine/fx.rs:481
+#: src/engine/fx.rs:504
 msgctxt "parameter"
 msgid "Transparency"
 msgstr "透明度"
 
-#: src/engine/fx.rs:481
+#: src/engine/fx.rs:504
 msgctxt "parameter help"
 msgid "Transparency of the attached image where they overlap, %"
 msgstr "重なる部分での追加画像の透明度 (%)"
 
-#: src/engine/fx.rs:504
+#: src/engine/fx.rs:527
 msgctxt "parameter"
 msgid "First"
 msgstr "1 番目"
 
-#: src/engine/fx.rs:504
+#: src/engine/fx.rs:527
 msgctxt "parameter help"
 msgid "Red / hue / cyan channel"
 msgstr "赤 / 色相 / シアンのチャンネル"
 
-#: src/engine/fx.rs:505
+#: src/engine/fx.rs:528
 msgctxt "parameter help"
 msgid "Green / saturation / magenta channel"
 msgstr "緑 / 彩度 / マゼンタのチャンネル"
 
-#: src/engine/fx.rs:506
+#: src/engine/fx.rs:529
 msgctxt "parameter help"
 msgid "Blue / value / yellow channel"
 msgstr "青 / 明度 / イエローのチャンネル"
 
-#: src/engine/fx.rs:507 src/engine/develop.rs:443 src/engine/develop.rs:466
+#: src/engine/fx.rs:530 src/engine/develop.rs:443 src/engine/develop.rs:466
 msgctxt "parameter"
 msgid "Model"
 msgstr "モデル"
 
-#: src/engine/fx.rs:507
+#: src/engine/fx.rs:530
 msgctxt "parameter help"
 msgid "Color model"
 msgstr "カラーモデル"
 
-#: src/engine/fx.rs:507 src/engine/develop.rs:107
+#: src/engine/fx.rs:530 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "RGB"
 msgstr "RGB"
 
-#: src/engine/fx.rs:507
+#: src/engine/fx.rs:530
 msgctxt "choice"
 msgid "HSV"
 msgstr "HSV"
 
-#: src/engine/fx.rs:507
+#: src/engine/fx.rs:530
 msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:515 src/engine/fx.rs:2706
+#: src/engine/fx.rs:538 src/engine/fx.rs:2729
 msgctxt "parameter"
 msgid "Levels"
 msgstr "レベル"
 
-#: src/engine/fx.rs:515
+#: src/engine/fx.rs:538
 msgctxt "parameter help"
 msgid "Levels per channel"
 msgstr "チャンネルごとのレベル数"
 
-#: src/engine/fx.rs:524
+#: src/engine/fx.rs:547
 msgctxt "parameter help"
 msgid "Bevel width, pixels"
 msgstr "面取りの幅 (ピクセル)"
 
-#: src/engine/fx.rs:525 src/engine/fx.rs:1048 src/engine/fx.rs:1108
-#: src/engine/fx.rs:1367 src/engine/fx.rs:1415 src/engine/fx.rs:2707
+#: src/engine/fx.rs:548 src/engine/fx.rs:1071 src/engine/fx.rs:1131
+#: src/engine/fx.rs:1390 src/engine/fx.rs:1438 src/engine/fx.rs:2730
 msgctxt "parameter"
 msgid "Relief"
 msgstr "レリーフ"
 
-#: src/engine/fx.rs:525
+#: src/engine/fx.rs:548
 msgctxt "parameter help"
 msgid "Bevel depth"
 msgstr "面取りの深さ"
 
-#: src/engine/fx.rs:526
+#: src/engine/fx.rs:549
 msgctxt "parameter"
 msgid "Defect"
 msgstr "欠け"
 
-#: src/engine/fx.rs:526
+#: src/engine/fx.rs:549
 msgctxt "parameter help"
 msgid "Irregularity of the edges"
 msgstr "エッジの不規則さ"
 
-#: src/engine/fx.rs:564
+#: src/engine/fx.rs:587
 msgctxt "parameter help"
 msgid "How far the burst reaches, % of the area"
 msgstr "放射が届く範囲 (領域に対する %)"
 
-#: src/engine/fx.rs:571
+#: src/engine/fx.rs:594
 msgctxt "parameter"
 msgid "Streaks"
 msgstr "筋"
 
-#: src/engine/fx.rs:571
+#: src/engine/fx.rs:594
 msgctxt "parameter help"
 msgid "How uneven the rays are"
 msgstr "光線のむらの大きさ"
 
-#: src/engine/fx.rs:572
+#: src/engine/fx.rs:595
 msgctxt "parameter"
 msgid "Droplets"
 msgstr "しぶき"
 
-#: src/engine/fx.rs:572
+#: src/engine/fx.rs:595
 msgctxt "parameter help"
 msgid "How many droplets are flung out"
 msgstr "飛び散るしぶきの数"
 
-#: src/engine/fx.rs:582
+#: src/engine/fx.rs:605
 msgctxt "parameter help"
 msgid "Size of the black hole, % of the area's shorter side"
 msgstr "ブラックホールの大きさ (領域の短辺に対する %)"
 
-#: src/engine/fx.rs:589
+#: src/engine/fx.rs:612
 msgctxt "parameter"
 msgid "Pull"
 msgstr "引力"
 
-#: src/engine/fx.rs:589
+#: src/engine/fx.rs:612
 msgctxt "parameter help"
 msgid "How strongly it bends the picture"
 msgstr "画像をどれだけ強く曲げるか"
 
-#: src/engine/fx.rs:590
+#: src/engine/fx.rs:613
 msgctxt "parameter"
 msgid "Swirl"
 msgstr "渦"
 
-#: src/engine/fx.rs:590
+#: src/engine/fx.rs:613
 msgctxt "parameter help"
 msgid "How much it turns the picture around itself"
 msgstr "画像をどれだけ自身のまわりに回すか"
 
-#: src/engine/fx.rs:597
+#: src/engine/fx.rs:620
 msgctxt "parameter"
 msgid "Ring"
 msgstr "リング"
 
-#: src/engine/fx.rs:597
+#: src/engine/fx.rs:620
 msgctxt "parameter help"
 msgid "How bright the ring of light around it is"
 msgstr "まわりの光のリングの明るさ"
 
-#: src/engine/fx.rs:613
+#: src/engine/fx.rs:636
 msgctxt "parameter help"
 msgid "Size of the washes, pixels (0: from the picture's size)"
 msgstr "にじみの大きさ (ピクセル、0 で画像のサイズから決定)"
 
-#: src/engine/fx.rs:620
+#: src/engine/fx.rs:643
 msgctxt "parameter"
 msgid "Wetness"
 msgstr "湿り気"
 
-#: src/engine/fx.rs:620
+#: src/engine/fx.rs:643
 msgctxt "parameter help"
 msgid "How wet: bleeding between washes, and blooms"
 msgstr "湿り気の度合い: にじみ同士の混ざりと、広がり"
 
-#: src/engine/fx.rs:627
+#: src/engine/fx.rs:650
 msgctxt "parameter help"
 msgid "How dark the dried edges of the washes are"
 msgstr "にじみの乾いた縁の濃さ"
 
-#: src/engine/fx.rs:634
+#: src/engine/fx.rs:657
 msgctxt "parameter"
 msgid "Granulation"
 msgstr "粒状化"
 
-#: src/engine/fx.rs:634
+#: src/engine/fx.rs:657
 msgctxt "parameter help"
 msgid "How much pigment settles into the paper's grain"
 msgstr "顔料が紙の目に溜まる度合い"
 
-#: src/engine/fx.rs:641 src/engine/fx.rs:666 src/engine/fx.rs:705
+#: src/engine/fx.rs:664 src/engine/fx.rs:689 src/engine/fx.rs:728
 #: src/engine/develop.rs:251
 msgctxt "parameter"
 msgid "Paper"
 msgstr "紙"
 
-#: src/engine/fx.rs:641
+#: src/engine/fx.rs:664
 msgctxt "parameter help"
 msgid "How much the paper's texture shows"
 msgstr "紙のテクスチャの見え方"
 
-#: src/engine/fx.rs:652 src/engine/fx.rs:690
+#: src/engine/fx.rs:675 src/engine/fx.rs:713
 msgctxt "parameter help"
 msgid "Width of the strokes, pixels (0: from the picture's size)"
 msgstr "ストロークの幅（ピクセル、0：画像の大きさから）"
 
-#: src/engine/fx.rs:659
+#: src/engine/fx.rs:682
 msgctxt "parameter help"
 msgid "How much of the picture's detail the chalk keeps"
 msgstr "パステルが残す画像のディテールの量"
 
-#: src/engine/fx.rs:666
+#: src/engine/fx.rs:689
 msgctxt "parameter help"
 msgid "How much the paper's tooth shows through the chalk"
 msgstr "紙の凹凸がパステル越しに見える度合い"
 
-#: src/engine/fx.rs:673 src/engine/fx.rs:713
+#: src/engine/fx.rs:696 src/engine/fx.rs:736
 msgctxt "parameter help"
 msgid "How much of the result replaces the picture"
 msgstr "結果が画像に置き換わる割合"
 
-#: src/engine/fx.rs:697 src/engine/fx.rs:1159 src/engine/fx.rs:1393
-#: src/engine/fx.rs:2376
+#: src/engine/fx.rs:720 src/engine/fx.rs:1182 src/engine/fx.rs:1416
+#: src/engine/fx.rs:2399
 msgctxt "parameter"
 msgid "Length"
 msgstr "長さ"
 
-#: src/engine/fx.rs:697
+#: src/engine/fx.rs:720
 msgctxt "parameter help"
 msgid "How long the strokes are"
 msgstr "ストロークの長さ"
 
-#: src/engine/fx.rs:698
+#: src/engine/fx.rs:721
 msgctxt "parameter help"
 msgid "How hard the crayon is pressed: how much wax"
 msgstr "クレヨンを押す強さ：ワックスの量"
 
-#: src/engine/fx.rs:705
+#: src/engine/fx.rs:728
 msgctxt "parameter help"
 msgid "How much the paper's tooth breaks up the wax"
 msgstr "紙の凹凸がワックスを途切れさせる度合い"
 
-#: src/engine/fx.rs:712
+#: src/engine/fx.rs:735
 msgctxt "parameter help"
 msgid "Direction of the strokes, degrees"
 msgstr "ストロークの向き（度）"
 
-#: src/engine/fx.rs:750
+#: src/engine/fx.rs:773
 msgctxt "parameter help"
 msgid "Distance, pixels"
 msgstr "距離 (ピクセル)"
 
-#: src/engine/fx.rs:751 src/engine/fx.rs:1408
+#: src/engine/fx.rs:774 src/engine/fx.rs:1431
 msgctxt "parameter"
 msgid "Variation"
 msgstr "ばらつき"
 
-#: src/engine/fx.rs:751
+#: src/engine/fx.rs:774
 msgctxt "parameter help"
 msgid "Variation, %"
 msgstr "ばらつき (%)"
 
-#: src/engine/fx.rs:752
+#: src/engine/fx.rs:775
 msgctxt "parameter"
 msgid "Involve"
 msgstr "巻き込み"
 
-#: src/engine/fx.rs:752
+#: src/engine/fx.rs:775
 msgctxt "parameter help"
 msgid "Share of pixels involved, %"
 msgstr "巻き込まれるピクセルの割合 (%)"
 
-#: src/engine/fx.rs:753
+#: src/engine/fx.rs:776
 msgctxt "parameter help"
 msgid "Direction, degrees"
 msgstr "方向 (度)"
 
-#: src/engine/fx.rs:763
+#: src/engine/fx.rs:786
 msgctxt "parameter help"
 msgid "Patch size, pixels"
 msgstr "パッチのサイズ (ピクセル)"
 
-#: src/engine/fx.rs:764
+#: src/engine/fx.rs:787
 msgctxt "parameter help"
 msgid "Angle, degrees"
 msgstr "角度 (度)"
 
-#: src/engine/fx.rs:765
+#: src/engine/fx.rs:788
 msgctxt "parameter"
 msgid "Aspect"
 msgstr "縦横比"
 
-#: src/engine/fx.rs:765
+#: src/engine/fx.rs:788
 msgctxt "parameter help"
 msgid "Width relative to length, %"
 msgstr "長さに対する幅 (%)"
 
-#: src/engine/fx.rs:766
+#: src/engine/fx.rs:789
 msgctxt "parameter help"
 msgid "Emboss depth"
 msgstr "エンボスの深さ"
 
-#: src/engine/fx.rs:767
+#: src/engine/fx.rs:790
 msgctxt "parameter"
 msgid "Step"
 msgstr "ステップ"
 
-#: src/engine/fx.rs:767
+#: src/engine/fx.rs:790
 msgctxt "parameter help"
 msgid "Distance between patches, pixels"
 msgstr "パッチ同士の間隔 (ピクセル)"
 
-#: src/engine/fx.rs:768
+#: src/engine/fx.rs:791
 msgctxt "parameter"
 msgid "Random"
 msgstr "ランダム"
 
-#: src/engine/fx.rs:768
+#: src/engine/fx.rs:791
 msgctxt "parameter help"
 msgid "Randomness, %"
 msgstr "ランダムさ (%)"
 
-#: src/engine/fx.rs:799
+#: src/engine/fx.rs:822
 msgctxt "parameter help"
 msgid "Relief, % of the texture's own; 0 = none"
 msgstr "レリーフ。テクスチャ自身に対する % で、0 = なし"
 
-#: src/engine/fx.rs:806 src/engine/develop.rs:520
+#: src/engine/fx.rs:829 src/engine/develop.rs:520
 msgctxt "parameter"
 msgid "Scale"
 msgstr "スケール"
 
-#: src/engine/fx.rs:806
+#: src/engine/fx.rs:829
 msgctxt "parameter help"
 msgid "Size, % of the texture's own"
 msgstr "サイズ。テクスチャ自身に対する %"
 
-#: src/engine/fx.rs:817
+#: src/engine/fx.rs:840
 msgctxt "parameter"
 msgid "Rings"
 msgstr "リング"
 
-#: src/engine/fx.rs:817
+#: src/engine/fx.rs:840
 msgctxt "parameter help"
 msgid "How many rings fit from the middle to a corner"
 msgstr "中心から角までに入るリングの数"
 
-#: src/engine/fx.rs:824
+#: src/engine/fx.rs:847
 msgctxt "parameter help"
 msgid "How high the waves are"
 msgstr "波の高さ"
 
-#: src/engine/fx.rs:825 src/engine/develop.rs:596 src/engine/develop.rs:606
+#: src/engine/fx.rs:848 src/engine/develop.rs:596 src/engine/develop.rs:606
 msgctxt "parameter"
 msgid "Spread"
 msgstr "広がり"
 
-#: src/engine/fx.rs:825
+#: src/engine/fx.rs:848
 msgctxt "parameter help"
 msgid "How far the rings reach before they fade"
 msgstr "リングが薄れるまでに届く範囲"
 
-#: src/engine/fx.rs:832 src/engine/fx.rs:903
+#: src/engine/fx.rs:855 src/engine/fx.rs:926
 msgctxt "parameter"
 msgid "Shine"
 msgstr "光沢"
 
-#: src/engine/fx.rs:832
+#: src/engine/fx.rs:855
 msgctxt "parameter help"
 msgid "How much the water catches the light"
 msgstr "水面が光をどれだけ反射するか"
 
-#: src/engine/fx.rs:833
+#: src/engine/fx.rs:856
 msgctxt "parameter"
 msgid "Tilt"
 msgstr "傾き"
 
-#: src/engine/fx.rs:833
+#: src/engine/fx.rs:856
 msgctxt "parameter help"
 msgid "How flat the water is seen: 0 from above (round rings)"
 msgstr "水面を見る角度の平らさ。0 は真上から (円形のリング)"
 
-#: src/engine/fx.rs:849
+#: src/engine/fx.rs:872
 msgctxt "parameter"
 msgid "Frost"
 msgstr "霜"
 
-#: src/engine/fx.rs:849
+#: src/engine/fx.rs:872
 msgctxt "parameter help"
 msgid "How much frost"
 msgstr "霜の量"
 
-#: src/engine/fx.rs:850 src/engine/fx.rs:2602
+#: src/engine/fx.rs:873 src/engine/fx.rs:2625
 msgctxt "parameter"
 msgid "Clear"
 msgstr "透明部分"
 
-#: src/engine/fx.rs:850
+#: src/engine/fx.rs:873
 msgctxt "parameter help"
 msgid "How far the middle is clear of frost (0: frost all over)"
 msgstr "中央が霜からどれだけ離れているか（0：全面に霜）"
 
-#: src/engine/fx.rs:857
+#: src/engine/fx.rs:880
 msgctxt "parameter"
 msgid "Wipes"
 msgstr "拭き跡"
 
-#: src/engine/fx.rs:857
+#: src/engine/fx.rs:880
 msgctxt "parameter help"
 msgid "How many strokes of a finger have wiped the glass"
 msgstr "指でガラスを拭いた筋の数"
 
-#: src/engine/fx.rs:864
+#: src/engine/fx.rs:887
 msgctxt "parameter help"
 msgid "Width of the crystals, pixels (0: from the picture's size)"
 msgstr "結晶の幅（ピクセル、0：画像の大きさから）"
 
-#: src/engine/fx.rs:871
+#: src/engine/fx.rs:894
 msgctxt "parameter"
 msgid "Chill"
 msgstr "冷たさ"
 
-#: src/engine/fx.rs:871
+#: src/engine/fx.rs:894
 msgctxt "parameter help"
 msgid "How cold and blue the frost is"
 msgstr "霜がどれだけ冷たく青いか"
 
-#: src/engine/fx.rs:882
+#: src/engine/fx.rs:905
 msgctxt "parameter help"
 msgid "Size of the ripples, pixels (0: from the picture's size)"
 msgstr "波の大きさ（ピクセル、0：画像の大きさから）"
 
-#: src/engine/fx.rs:889
+#: src/engine/fx.rs:912
 msgctxt "parameter help"
 msgid "How far the glass bends the picture"
 msgstr "ガラスが画像を歪める強さ"
 
-#: src/engine/fx.rs:896
+#: src/engine/fx.rs:919
 msgctxt "parameter"
 msgid "Stretch"
 msgstr "引き伸ばし"
 
-#: src/engine/fx.rs:896
+#: src/engine/fx.rs:919
 msgctxt "parameter help"
 msgid "How much the ripples are drawn out into streaks running down the glass (0: round)"
 msgstr "波をガラスを流れ落ちる筋に引き伸ばす度合い（0：丸い）"
 
-#: src/engine/fx.rs:903
+#: src/engine/fx.rs:926
 msgctxt "parameter help"
 msgid "How much the glass catches the light"
 msgstr "ガラスが光を捉える度合い"
 
-#: src/engine/fx.rs:914
+#: src/engine/fx.rs:937
 msgctxt "parameter"
 msgid "Drops"
 msgstr "しずく"
 
-#: src/engine/fx.rs:914
+#: src/engine/fx.rs:937
 msgctxt "parameter help"
 msgid "How many drops"
 msgstr "しずくの数"
 
-#: src/engine/fx.rs:915
+#: src/engine/fx.rs:938
 msgctxt "parameter help"
 msgid "Size of the large drops, pixels (0: from the picture's size)"
 msgstr "大きなしずくのサイズ (ピクセル、0 で画像のサイズから決定)"
 
-#: src/engine/fx.rs:922
+#: src/engine/fx.rs:945
 msgctxt "parameter"
 msgid "Trickles"
 msgstr "流れ"
 
-#: src/engine/fx.rs:922
+#: src/engine/fx.rs:945
 msgctxt "parameter help"
 msgid "How many drops have run down"
 msgstr "流れ落ちたしずくの数"
 
-#: src/engine/fx.rs:923 src/engine/fx.rs:1228
+#: src/engine/fx.rs:946 src/engine/fx.rs:1251
 msgctxt "parameter"
 msgid "Mist"
 msgstr "くもり"
 
-#: src/engine/fx.rs:923
+#: src/engine/fx.rs:946
 msgctxt "parameter help"
 msgid "How misted the glass is between the drops"
 msgstr "しずくの間でガラスがどれだけくもっているか"
 
-#: src/engine/fx.rs:931
+#: src/engine/fx.rs:954
 msgctxt "parameter"
 msgid "Streams"
 msgstr "水流"
 
-#: src/engine/fx.rs:931
+#: src/engine/fx.rs:954
 msgctxt "parameter help"
 msgid "How many long rivulets run down the glass"
 msgstr "ガラスを流れ落ちる長い水流の多さ"
 
-#: src/engine/fx.rs:938
+#: src/engine/fx.rs:961
 msgctxt "parameter"
 msgid "Flood"
 msgstr "冠水"
 
-#: src/engine/fx.rs:938
+#: src/engine/fx.rs:961
 msgctxt "parameter help"
 msgid "How flooded the glass is: a sheet of water that smears the picture downward"
 msgstr "ガラスがどれだけ水に覆われているか：画像を下に引き伸ばす水の膜"
 
-#: src/engine/fx.rs:945
+#: src/engine/fx.rs:968
 msgctxt "parameter"
 msgid "Warp"
 msgstr "ゆがみ"
 
-#: src/engine/fx.rs:945
+#: src/engine/fx.rs:968
 msgctxt "parameter help"
 msgid "How much the streams bend the picture's geometry around them"
 msgstr "水流が周囲の画像の形をどれだけゆがめるか"
 
-#: src/engine/fx.rs:962
+#: src/engine/fx.rs:985
 msgctxt "parameter help"
 msgid "How strongly the glass bends the picture"
 msgstr "ガラスが画像をどれだけ強く曲げるか"
 
-#: src/engine/fx.rs:969
+#: src/engine/fx.rs:992
 msgctxt "parameter help"
 msgid "How smooth the glass is"
 msgstr "ガラスのなめらかさ"
 
-#: src/engine/fx.rs:970
+#: src/engine/fx.rs:993
 msgctxt "parameter"
 msgid "Surface"
 msgstr "表面"
 
-#: src/engine/fx.rs:970
+#: src/engine/fx.rs:993
 msgctxt "parameter help"
 msgid "The glass's texture"
 msgstr "ガラスのテクスチャ"
 
-#: src/engine/fx.rs:970
+#: src/engine/fx.rs:993
 msgctxt "choice"
 msgid "Frosted"
 msgstr "すりガラス"
 
-#: src/engine/fx.rs:970
+#: src/engine/fx.rs:993
 msgctxt "choice"
 msgid "Blocks"
 msgstr "ブロック"
 
-#: src/engine/fx.rs:970
+#: src/engine/fx.rs:993
 msgctxt "choice"
 msgid "Tiny lens"
 msgstr "小さなレンズ"
 
-#: src/engine/fx.rs:976
+#: src/engine/fx.rs:999
 msgctxt "parameter"
 msgid "Scaling"
 msgstr "拡大縮小"
 
-#: src/engine/fx.rs:976
+#: src/engine/fx.rs:999
 msgctxt "parameter help"
 msgid "Size of the texture, %"
 msgstr "テクスチャのサイズ (%)"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "parameter help"
 msgid "In the style of"
 msgstr "誰の流儀か"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "choice"
 msgid "Matisse"
 msgstr "マティス"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "choice"
 msgid "Tarkay"
 msgstr "ターカイ"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "choice"
 msgid "Hokusai"
 msgstr "北斎"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "choice"
 msgid "Lichtenstein"
 msgstr "リキテンスタイン"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "choice"
 msgid "Mondrian"
 msgstr "モンドリアン"
 
-#: src/engine/fx.rs:992
+#: src/engine/fx.rs:1015
 msgctxt "choice"
 msgid "Warhol"
 msgstr "ウォーホル"
 
-#: src/engine/fx.rs:1005 src/engine/fx.rs:1109
+#: src/engine/fx.rs:1028 src/engine/fx.rs:1132
 msgctxt "parameter"
 msgid "Colors"
 msgstr "色数"
 
-#: src/engine/fx.rs:1005
+#: src/engine/fx.rs:1028
 msgctxt "parameter help"
 msgid "How many colors (0: the style's own)"
 msgstr "色の数 (0 でスタイル固有の数)"
 
-#: src/engine/fx.rs:1006
+#: src/engine/fx.rs:1029
 msgctxt "parameter"
 msgid "Simplify"
 msgstr "単純化"
 
-#: src/engine/fx.rs:1006
+#: src/engine/fx.rs:1029
 msgctxt "parameter help"
 msgid "How much the shapes are simplified"
 msgstr "形をどれだけ単純化するか"
 
-#: src/engine/fx.rs:1007
+#: src/engine/fx.rs:1030
 msgctxt "parameter"
 msgid "Outline"
 msgstr "輪郭"
 
-#: src/engine/fx.rs:1007
+#: src/engine/fx.rs:1030
 msgctxt "parameter help"
 msgid "Width of the outlines (Tarkay)"
 msgstr "輪郭線の幅 (ターカイ)"
 
-#: src/engine/fx.rs:1008
+#: src/engine/fx.rs:1031
 msgctxt "parameter"
 msgid "Vivid"
 msgstr "ビビッド"
 
-#: src/engine/fx.rs:1008
+#: src/engine/fx.rs:1031
 msgctxt "parameter help"
 msgid "How vivid the colors are"
 msgstr "色の鮮やかさ"
 
-#: src/engine/fx.rs:1020
+#: src/engine/fx.rs:1043
 msgctxt "parameter help"
 msgid "Painter whose way of painting is followed"
 msgstr "誰の画法か"
 
-#: src/engine/fx.rs:1020 src/engine/develop.rs:616
+#: src/engine/fx.rs:1043 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Impressionist"
 msgstr "印象派"
 
-#: src/engine/fx.rs:1020
+#: src/engine/fx.rs:1043
 msgctxt "choice"
 msgid "Pointillist"
 msgstr "点描派"
 
-#: src/engine/fx.rs:1020 src/engine/develop.rs:616
+#: src/engine/fx.rs:1043 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Van Gogh"
 msgstr "ゴッホ"
 
-#: src/engine/fx.rs:1020
+#: src/engine/fx.rs:1043
 msgctxt "choice"
 msgid "Cézanne"
 msgstr "セザンヌ"
 
-#: src/engine/fx.rs:1020
+#: src/engine/fx.rs:1043
 msgctxt "choice"
 msgid "Signac"
 msgstr "シニャック"
 
-#: src/engine/fx.rs:1020
+#: src/engine/fx.rs:1043
 msgctxt "choice"
 msgid "Munch"
 msgstr "ムンク"
 
-#: src/engine/fx.rs:1020
+#: src/engine/fx.rs:1043
 msgctxt "choice"
 msgid "Turner"
 msgstr "ターナー"
 
-#: src/engine/fx.rs:1034
+#: src/engine/fx.rs:1057
 msgctxt "parameter"
 msgid "Brush"
 msgstr "ブラシ"
 
-#: src/engine/fx.rs:1034 src/engine/fx.rs:1353 src/engine/fx.rs:1431
+#: src/engine/fx.rs:1057 src/engine/fx.rs:1376 src/engine/fx.rs:1454
 msgctxt "parameter help"
 msgid "Brush size, pixels (0: from the picture's size)"
 msgstr "ブラシのサイズ (ピクセル、0 で画像のサイズから決定)"
 
-#: src/engine/fx.rs:1041
+#: src/engine/fx.rs:1064
 msgctxt "parameter help"
 msgid "How closely the finer strokes follow the picture"
 msgstr "細かいストロークが画像にどれだけ沿うか"
 
-#: src/engine/fx.rs:1048
+#: src/engine/fx.rs:1071
 msgctxt "parameter help"
 msgid "Thickness of the paint"
 msgstr "絵の具の厚み"
 
-#: src/engine/fx.rs:1049
+#: src/engine/fx.rs:1072
 msgctxt "parameter help"
 msgid "How vivid the paint is"
 msgstr "絵の具の鮮やかさ"
 
-#: src/engine/fx.rs:1060
+#: src/engine/fx.rs:1083
 msgctxt "parameter"
 msgid "Tile size"
 msgstr "タイルのサイズ"
 
-#: src/engine/fx.rs:1060
+#: src/engine/fx.rs:1083
 msgctxt "parameter help"
 msgid "Size of the tiles, pixels"
 msgstr "タイルのサイズ (ピクセル)"
 
-#: src/engine/fx.rs:1061
+#: src/engine/fx.rs:1084
 msgctxt "parameter"
 msgid "Grout width"
 msgstr "目地の幅"
 
-#: src/engine/fx.rs:1061
+#: src/engine/fx.rs:1084
 msgctxt "parameter help"
 msgid "Width of the grout between them, pixels"
 msgstr "タイル間の目地の幅 (ピクセル)"
 
-#: src/engine/fx.rs:1068
+#: src/engine/fx.rs:1091
 msgctxt "parameter"
 msgid "Lighten grout"
 msgstr "目地を明るく"
 
-#: src/engine/fx.rs:1068
+#: src/engine/fx.rs:1091
 msgctxt "parameter help"
 msgid "How light the grout is"
 msgstr "目地の明るさ"
 
-#: src/engine/fx.rs:1079
+#: src/engine/fx.rs:1102
 msgctxt "parameter"
 msgid "Crack spacing"
 msgstr "ひび割れの間隔"
 
-#: src/engine/fx.rs:1079
+#: src/engine/fx.rs:1102
 msgctxt "parameter help"
 msgid "Size of the islands between cracks, pixels"
 msgstr "ひび割れの間にある島のサイズ (ピクセル)"
 
-#: src/engine/fx.rs:1086
+#: src/engine/fx.rs:1109
 msgctxt "parameter"
 msgid "Crack depth"
 msgstr "ひび割れの深さ"
 
-#: src/engine/fx.rs:1086
+#: src/engine/fx.rs:1109
 msgctxt "parameter help"
 msgid "How deep and wide the cracks are"
 msgstr "ひび割れの深さと幅"
 
-#: src/engine/fx.rs:1087
+#: src/engine/fx.rs:1110
 msgctxt "parameter"
 msgid "Crack brightness"
 msgstr "ひび割れの明るさ"
 
-#: src/engine/fx.rs:1087
+#: src/engine/fx.rs:1110
 msgctxt "parameter help"
 msgid "How light the cracks are"
 msgstr "ひび割れの明るさ"
 
-#: src/engine/fx.rs:1098
+#: src/engine/fx.rs:1121
 msgctxt "parameter help"
 msgid "How large the ranges are"
 msgstr "山脈の大きさ"
 
-#: src/engine/fx.rs:1099 src/engine/fx.rs:1132 src/engine/develop.rs:585
+#: src/engine/fx.rs:1122 src/engine/fx.rs:1155 src/engine/develop.rs:585
 msgctxt "parameter"
 msgid "Roughness"
 msgstr "粗さ"
 
-#: src/engine/fx.rs:1099
+#: src/engine/fx.rs:1122
 msgctxt "parameter help"
 msgid "How broken the ridges are"
 msgstr "尾根の崩れ具合"
 
-#: src/engine/fx.rs:1100
+#: src/engine/fx.rs:1123
 msgctxt "parameter"
 msgid "Snow"
 msgstr "雪"
 
-#: src/engine/fx.rs:1100
+#: src/engine/fx.rs:1123
 msgctxt "parameter help"
 msgid "How much of the land is under snow (0: none)"
 msgstr "陸地のどれだけが雪に覆われるか (0: なし)"
 
-#: src/engine/fx.rs:1107
+#: src/engine/fx.rs:1130
 msgctxt "parameter"
 msgid "Sea"
 msgstr "海"
 
-#: src/engine/fx.rs:1107
+#: src/engine/fx.rs:1130
 msgctxt "parameter help"
 msgid "How much of it is under water (0: none)"
 msgstr "どれだけが水に覆われるか (0: なし)"
 
-#: src/engine/fx.rs:1108
+#: src/engine/fx.rs:1131
 msgctxt "parameter help"
 msgid "How strong the hill shading is"
 msgstr "丘の陰影の強さ"
 
-#: src/engine/fx.rs:1109
+#: src/engine/fx.rs:1132
 msgctxt "parameter help"
 msgid "Colors: natural, desert, or the tints of a printed relief map"
 msgstr "色: 自然、砂漠、または印刷された起伏地図の色合い"
 
-#: src/engine/fx.rs:1109
+#: src/engine/fx.rs:1132
 msgctxt "choice"
 msgid "Natural"
 msgstr "自然"
 
-#: src/engine/fx.rs:1109
+#: src/engine/fx.rs:1132
 msgctxt "choice"
 msgid "Desert"
 msgstr "砂漠"
 
-#: src/engine/fx.rs:1109
+#: src/engine/fx.rs:1132
 msgctxt "choice"
 msgid "Map"
 msgstr "地図"
 
-#: src/engine/fx.rs:1125 src/engine/develop.rs:616
+#: src/engine/fx.rs:1148 src/engine/develop.rs:616
 msgctxt "parameter"
 msgid "Look"
 msgstr "ルック"
 
-#: src/engine/fx.rs:1125
+#: src/engine/fx.rs:1148
 msgctxt "parameter help"
 msgid "waves: open water; ripples: rings on a calm pond; pool: a pool's floor under the light"
 msgstr "波: 開けた水面、波紋: 静かな池の輪、プール: 光を受けるプールの底"
 
-#: src/engine/fx.rs:1125
+#: src/engine/fx.rs:1148
 msgctxt "choice"
 msgid "Waves"
 msgstr "波"
 
-#: src/engine/fx.rs:1125 src/engine/fx.rs:1601
+#: src/engine/fx.rs:1148 src/engine/fx.rs:1624
 msgctxt "choice"
 msgid "Ripples"
 msgstr "さざ波"
 
-#: src/engine/fx.rs:1125
+#: src/engine/fx.rs:1148
 msgctxt "choice"
 msgid "Pool"
 msgstr "プール"
 
-#: src/engine/fx.rs:1131
+#: src/engine/fx.rs:1154
 msgctxt "parameter help"
 msgid "How large the waves are"
 msgstr "波の大きさ"
 
-#: src/engine/fx.rs:1132
+#: src/engine/fx.rs:1155
 msgctxt "parameter help"
 msgid "How rough the water is"
 msgstr "水面の荒れ具合"
 
-#: src/engine/fx.rs:1133 src/engine/fx.rs:1161 src/engine/fx.rs:1255
+#: src/engine/fx.rs:1156 src/engine/fx.rs:1184 src/engine/fx.rs:1278
 msgctxt "parameter"
 msgid "Wind"
 msgstr "風"
 
-#: src/engine/fx.rs:1133
+#: src/engine/fx.rs:1156
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees (waves)"
 msgstr "風が吹いてくる方向 (度、波)"
 
-#: src/engine/fx.rs:1147
+#: src/engine/fx.rs:1170
 msgctxt "parameter"
 msgid "Sky"
 msgstr "空"
 
-#: src/engine/fx.rs:1147
+#: src/engine/fx.rs:1170
 msgctxt "parameter help"
 msgid "How much of the sky it reflects"
 msgstr "空をどれだけ映すか"
 
-#: src/engine/fx.rs:1148
+#: src/engine/fx.rs:1171
 msgctxt "parameter"
 msgid "Glints"
 msgstr "きらめき"
 
-#: src/engine/fx.rs:1148
+#: src/engine/fx.rs:1171
 msgctxt "parameter help"
 msgid "How much the sun glints on it"
 msgstr "太陽がどれだけきらめくか"
 
-#: src/engine/fx.rs:1159
+#: src/engine/fx.rs:1182
 msgctxt "parameter help"
 msgid "How long the blades are"
 msgstr "葉の長さ"
 
-#: src/engine/fx.rs:1160
+#: src/engine/fx.rs:1183
 msgctxt "parameter help"
 msgid "How thick the grass is"
 msgstr "草の密度"
 
-#: src/engine/fx.rs:1161
+#: src/engine/fx.rs:1184
 msgctxt "parameter help"
 msgid "Where the wind lays the blades, degrees"
 msgstr "風が葉をなびかせる方向 (度)"
 
-#: src/engine/fx.rs:1168
+#: src/engine/fx.rs:1191
 msgctxt "parameter"
 msgid "Lean"
 msgstr "傾き"
 
-#: src/engine/fx.rs:1168
+#: src/engine/fx.rs:1191
 msgctxt "parameter help"
 msgid "How much the blades lean with it"
 msgstr "葉が風にどれだけ傾くか"
 
-#: src/engine/fx.rs:1169
+#: src/engine/fx.rs:1192
 msgctxt "parameter"
 msgid "Dryness"
 msgstr "乾燥"
 
-#: src/engine/fx.rs:1169
+#: src/engine/fx.rs:1192
 msgctxt "parameter help"
 msgid "From fresh green (0) to dry straw (100)"
 msgstr "みずみずしい緑 (0) から乾いたわら (100) まで"
 
-#: src/engine/fx.rs:1176
+#: src/engine/fx.rs:1199
 msgctxt "parameter"
 msgid "Flowers"
 msgstr "花"
 
-#: src/engine/fx.rs:1176
+#: src/engine/fx.rs:1199
 msgctxt "parameter help"
 msgid "How many flowers grow among it (0: a lawn)"
 msgstr "草の間に咲く花の量 (0: 芝生)"
 
-#: src/engine/fx.rs:1193
+#: src/engine/fx.rs:1216
 msgctxt "parameter help"
 msgid "How large the crowns are"
 msgstr "樹冠の大きさ"
 
-#: src/engine/fx.rs:1194
+#: src/engine/fx.rs:1217
 msgctxt "parameter help"
 msgid "How closed the canopy is"
 msgstr "樹冠の閉じ具合"
 
-#: src/engine/fx.rs:1195
+#: src/engine/fx.rs:1218
 msgctxt "parameter"
 msgid "Conifers"
 msgstr "針葉樹"
 
-#: src/engine/fx.rs:1195
+#: src/engine/fx.rs:1218
 msgctxt "parameter help"
 msgid "The share of conifers, %"
 msgstr "針葉樹の割合 (%)"
 
-#: src/engine/fx.rs:1196
+#: src/engine/fx.rs:1219
 msgctxt "parameter"
 msgid "Season"
 msgstr "季節"
 
-#: src/engine/fx.rs:1196
+#: src/engine/fx.rs:1219
 msgctxt "parameter help"
 msgid "summer: green; autumn: turning colors; winter: bare trees and snow"
 msgstr "夏: 緑、秋: 色づく木々、冬: 葉のない木と雪"
 
-#: src/engine/fx.rs:1196 src/engine/develop.rs:616
+#: src/engine/fx.rs:1219 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Summer"
 msgstr "夏"
 
-#: src/engine/fx.rs:1196 src/engine/develop.rs:616
+#: src/engine/fx.rs:1219 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Autumn"
 msgstr "秋"
 
-#: src/engine/fx.rs:1212
+#: src/engine/fx.rs:1235
 msgctxt "parameter"
 msgid "Time"
 msgstr "時間帯"
 
-#: src/engine/fx.rs:1212
+#: src/engine/fx.rs:1235
 msgctxt "parameter help"
 msgid "Time of day"
 msgstr "時間帯"
 
-#: src/engine/fx.rs:1212
+#: src/engine/fx.rs:1235
 msgctxt "choice"
 msgid "Day"
 msgstr "昼"
 
-#: src/engine/fx.rs:1212
+#: src/engine/fx.rs:1235
 msgctxt "choice"
 msgid "Night"
 msgstr "夜"
 
-#: src/engine/fx.rs:1218
+#: src/engine/fx.rs:1241
 msgctxt "parameter"
 msgid "Ridges"
 msgstr "尾根"
 
-#: src/engine/fx.rs:1218
+#: src/engine/fx.rs:1241
 msgctxt "parameter help"
 msgid "How many ridges"
 msgstr "尾根の数"
 
-#: src/engine/fx.rs:1219
+#: src/engine/fx.rs:1242
 msgctxt "parameter help"
 msgid "How tall the mountains are"
 msgstr "山の高さ"
 
-#: src/engine/fx.rs:1220
+#: src/engine/fx.rs:1243
 msgctxt "parameter"
 msgid "Ruggedness"
 msgstr "険しさ"
 
-#: src/engine/fx.rs:1220
+#: src/engine/fx.rs:1243
 msgctxt "parameter help"
 msgid "How jagged their ridges are"
 msgstr "尾根のぎざぎざ具合"
 
-#: src/engine/fx.rs:1221
+#: src/engine/fx.rs:1244
 msgctxt "parameter"
 msgid "Trees"
 msgstr "木"
 
-#: src/engine/fx.rs:1221
+#: src/engine/fx.rs:1244
 msgctxt "parameter help"
 msgid "How much pine forest grows on the near ridges"
 msgstr "手前の尾根に生える松林の量"
 
-#: src/engine/fx.rs:1228
+#: src/engine/fx.rs:1251
 msgctxt "parameter help"
 msgid "How much mist lies between them"
 msgstr "尾根の間にかかる霧の量"
 
-#: src/engine/fx.rs:1229
+#: src/engine/fx.rs:1252
 msgctxt "parameter help"
 msgid "How much of the sky is clouded"
 msgstr "空が雲に覆われる量"
 
-#: src/engine/fx.rs:1230
+#: src/engine/fx.rs:1253
 msgctxt "parameter"
 msgid "Stars"
 msgstr "星"
 
-#: src/engine/fx.rs:1230
+#: src/engine/fx.rs:1253
 msgctxt "parameter help"
 msgid "How starry the night is, with the Milky Way"
 msgstr "天の川を含め、夜空にどれだけ星があるか"
 
-#: src/engine/fx.rs:1237
+#: src/engine/fx.rs:1260
 msgctxt "parameter"
 msgid "Lake"
 msgstr "湖"
 
-#: src/engine/fx.rs:1237
+#: src/engine/fx.rs:1260
 msgctxt "parameter help"
 msgid "How much of the bottom is a lake mirroring it (0: none)"
 msgstr "下側のどれだけが全体を映す湖か (0: なし)"
 
-#: src/engine/fx.rs:1254
+#: src/engine/fx.rs:1277
 msgctxt "parameter help"
 msgid "How far apart the dunes are"
 msgstr "砂丘の間隔"
 
-#: src/engine/fx.rs:1255
+#: src/engine/fx.rs:1278
 msgctxt "parameter help"
 msgid "Where the wind blows from, degrees"
 msgstr "風が吹いてくる方向 (度)"
 
-#: src/engine/fx.rs:1256
+#: src/engine/fx.rs:1279
 msgctxt "parameter"
 msgid "Wander"
 msgstr "蛇行"
 
-#: src/engine/fx.rs:1256
+#: src/engine/fx.rs:1279
 msgctxt "parameter help"
 msgid "How much the crests bend and break"
 msgstr "稜線の曲がり方と崩れ方"
 
-#: src/engine/fx.rs:1257
+#: src/engine/fx.rs:1280
 msgctxt "parameter"
 msgid "Ripples"
 msgstr "風紋"
 
-#: src/engine/fx.rs:1257
+#: src/engine/fx.rs:1280
 msgctxt "parameter help"
 msgid "How strong the small wind ripples are"
 msgstr "小さな風紋の強さ"
 
-#: src/engine/fx.rs:1264
+#: src/engine/fx.rs:1287
 msgctxt "parameter"
 msgid "Sand"
 msgstr "砂"
 
-#: src/engine/fx.rs:1264
+#: src/engine/fx.rs:1287
 msgctxt "parameter help"
 msgid "The sand's color"
 msgstr "砂の色"
 
-#: src/engine/fx.rs:1264
+#: src/engine/fx.rs:1287
 msgctxt "choice"
 msgid "Golden"
 msgstr "黄金色"
 
-#: src/engine/fx.rs:1264
+#: src/engine/fx.rs:1287
 msgctxt "choice"
 msgid "Pale"
 msgstr "淡い色"
 
-#: src/engine/fx.rs:1301
+#: src/engine/fx.rs:1324
 msgctxt "parameter help"
 msgid "Strength of the pattern, %"
 msgstr "パターンの強さ (%)"
 
-#: src/engine/fx.rs:1325
+#: src/engine/fx.rs:1348
 msgctxt "parameter help"
 msgid "Direction for `angle`, degrees counter-clockwise from the right"
 msgstr "`angle` の方向 (右から反時計回りの度数)"
 
-#: src/engine/fx.rs:1342
+#: src/engine/fx.rs:1365
 msgctxt "parameter"
 msgid "Paleness"
 msgstr "淡さ"
 
-#: src/engine/fx.rs:1342
+#: src/engine/fx.rs:1365
 msgctxt "parameter help"
 msgid "Higher = paler, pastel colors"
 msgstr "大きいほど淡く、パステル調になります"
 
-#: src/engine/fx.rs:1343
+#: src/engine/fx.rs:1366
 msgctxt "parameter help"
 msgid "Direction for `angle`, degrees"
 msgstr "`angle` の方向 (度)"
 
-#: src/engine/fx.rs:1360
+#: src/engine/fx.rs:1383
 msgctxt "parameter"
 msgid "Bristles"
 msgstr "毛先"
 
-#: src/engine/fx.rs:1360
+#: src/engine/fx.rs:1383
 msgctxt "parameter help"
 msgid "How strong the bristle streaks are, %"
 msgstr "毛先の筋の強さ (%)"
 
-#: src/engine/fx.rs:1367
+#: src/engine/fx.rs:1390
 msgctxt "parameter help"
 msgid "How raised the paint looks, %"
 msgstr "絵の具の盛り上がりの見え方 (%)"
 
-#: src/engine/fx.rs:1378
+#: src/engine/fx.rs:1401
 msgctxt "parameter"
 msgid "Largest"
 msgstr "最大"
 
-#: src/engine/fx.rs:1378
+#: src/engine/fx.rs:1401
 msgctxt "parameter help"
 msgid "Radius of the broadest brush, pixels (0: from the picture's size)"
 msgstr "最も太い筆の半径（ピクセル、0：画像の大きさから決める）"
 
-#: src/engine/fx.rs:1385
+#: src/engine/fx.rs:1408
 msgctxt "parameter"
 msgid "Smallest"
 msgstr "最小"
 
-#: src/engine/fx.rs:1385
+#: src/engine/fx.rs:1408
 msgctxt "parameter help"
 msgid "Radius of the smallest brush, pixels"
 msgstr "最も細い筆の半径（ピクセル）"
 
-#: src/engine/fx.rs:1386
+#: src/engine/fx.rs:1409
 msgctxt "parameter help"
 msgid "How closely the paint follows the picture: higher paints more, smaller strokes, %"
 msgstr "絵の具が画像にどれだけ忠実に従うか：高いほど細かい筆致で多く描きます（%）"
 
-#: src/engine/fx.rs:1393
+#: src/engine/fx.rs:1416
 msgctxt "parameter help"
 msgid "The longest stroke, in brush radii"
 msgstr "最も長い筆致（筆の半径の倍数）"
 
-#: src/engine/fx.rs:1394
+#: src/engine/fx.rs:1417
 msgctxt "parameter"
 msgid "Curvature"
 msgstr "カーブ"
 
-#: src/engine/fx.rs:1394
+#: src/engine/fx.rs:1417
 msgctxt "parameter help"
 msgid "How much strokes bend to follow the edges, %"
 msgstr "筆致が輪郭に沿ってどれだけ曲がるか（%）"
 
-#: src/engine/fx.rs:1401
+#: src/engine/fx.rs:1424
 msgctxt "parameter"
 msgid "Jitter"
 msgstr "ばらつき"
 
-#: src/engine/fx.rs:1401
+#: src/engine/fx.rs:1424
 msgctxt "parameter help"
 msgid "How much each stroke's color varies, %"
 msgstr "筆致ごとの色のばらつき（%）"
 
-#: src/engine/fx.rs:1408
+#: src/engine/fx.rs:1431
 msgctxt "parameter help"
 msgid "How much strokes differ from each other in width, length, bend, taper and bristles, %"
 msgstr "筆致どうしの幅・長さ・曲がり・先細り・毛の違いの大きさ（%）"
 
-#: src/engine/fx.rs:1415
+#: src/engine/fx.rs:1438
 msgctxt "parameter help"
 msgid "How raised the paint looks: its bristles and the edges of the strokes, %"
 msgstr "絵の具の盛り上がり：毛の跡と筆致の縁（%）"
 
-#: src/engine/fx.rs:1438
+#: src/engine/fx.rs:1461
 msgctxt "parameter help"
 msgid "How visible the strokes are, %"
 msgstr "ストロークの見えやすさ (%)"
 
-#: src/engine/fx.rs:1439
+#: src/engine/fx.rs:1462
 msgctxt "parameter"
 msgid "Flatness"
 msgstr "フラットさ"
 
-#: src/engine/fx.rs:1439
+#: src/engine/fx.rs:1462
 msgctxt "parameter help"
 msgid "How far the tones are gathered into flat areas, %"
 msgstr "階調を平らな領域にまとめる度合い (%)"
 
-#: src/engine/fx.rs:1463
+#: src/engine/fx.rs:1486
 msgctxt "parameter help"
 msgid "Stroke angle, degrees"
 msgstr "ストロークの角度 (度)"
 
-#: src/engine/fx.rs:1464
+#: src/engine/fx.rs:1487
 msgctxt "parameter"
 msgid "Stroke length"
 msgstr "ストロークの長さ"
 
-#: src/engine/fx.rs:1464
+#: src/engine/fx.rs:1487
 msgctxt "parameter help"
 msgid "Stroke length, pixels"
 msgstr "ストロークの長さ (ピクセル)"
 
-#: src/engine/fx.rs:1465
+#: src/engine/fx.rs:1488
 msgctxt "parameter help"
 msgid "Darkness above which strokes are drawn"
 msgstr "ストロークを描く暗さのしきい値"
 
-#: src/engine/fx.rs:1481
+#: src/engine/fx.rs:1504
 msgctxt "parameter help"
 msgid "How coarse the drawing is: line width and detail"
 msgstr "描き方の粗さ: 線の太さとディテール"
 
-#: src/engine/fx.rs:1488
+#: src/engine/fx.rs:1511
 msgctxt "parameter"
 msgid "Lines"
 msgstr "線"
 
-#: src/engine/fx.rs:1488
+#: src/engine/fx.rs:1511
 msgctxt "parameter help"
 msgid "How many lines: more takes in fainter edges"
 msgstr "線の数: 多いほどかすかなエッジも拾います"
 
-#: src/engine/fx.rs:1495
+#: src/engine/fx.rs:1518
 msgctxt "parameter help"
 msgid "Pencil color: 0 graphite gray, 100 the picture's own colors"
 msgstr "鉛筆の色: 0 は黒鉛のグレー、100 は画像そのものの色"
 
-#: src/engine/fx.rs:1502
+#: src/engine/fx.rs:1525
 msgctxt "parameter"
 msgid "Wash"
 msgstr "淡彩"
 
-#: src/engine/fx.rs:1502
+#: src/engine/fx.rs:1525
 msgctxt "parameter help"
 msgid "How much of the picture's colors tint the paper"
 msgstr "画像の色がどれだけ紙に色を付けるか"
 
-#: src/engine/fx.rs:1509
+#: src/engine/fx.rs:1532
 msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
 msgstr "暗い部分の鉛筆の斜線"
 
-#: src/engine/fx.rs:1510 src/engine/fx.rs:2161
+#: src/engine/fx.rs:1533 src/engine/fx.rs:2184
 msgctxt "parameter"
 msgid "Wobble"
 msgstr "ゆらぎ"
 
-#: src/engine/fx.rs:1510
+#: src/engine/fx.rs:1533
 msgctxt "parameter help"
 msgid "How much the hand wavers"
 msgstr "手がどれだけ震えるか"
 
-#: src/engine/fx.rs:1520
+#: src/engine/fx.rs:1543
 msgctxt "parameter help"
 msgid "The pieces' size, pixels"
 msgstr "ピースの大きさ (ピクセル)"
 
-#: src/engine/fx.rs:1521
+#: src/engine/fx.rs:1544
 msgctxt "parameter help"
 msgid "Finer pieces and thinner lead where the picture has small details"
 msgstr "画像に細かい部分があるところでは、ピースが細かく、鉛が細くなります"
 
-#: src/engine/fx.rs:1528
+#: src/engine/fx.rs:1551
 msgctxt "parameter"
 msgid "Lead"
 msgstr "鉛線"
 
-#: src/engine/fx.rs:1528
+#: src/engine/fx.rs:1551
 msgctxt "parameter help"
 msgid "How thick the lead lines are (0: none)"
 msgstr "鉛線の太さ (0: なし)"
 
-#: src/engine/fx.rs:1529
+#: src/engine/fx.rs:1552
 msgctxt "parameter help"
 msgid "How bold the colors are"
 msgstr "色の濃さ"
 
-#: src/engine/fx.rs:1530
+#: src/engine/fx.rs:1553
 msgctxt "parameter"
 msgid "Light"
 msgstr "ライト"
 
-#: src/engine/fx.rs:1530
+#: src/engine/fx.rs:1553
 msgctxt "parameter help"
 msgid "Light shining through the middle of each piece"
 msgstr "各ピースの中央を透かして差す光"
 
-#: src/engine/fx.rs:1537
+#: src/engine/fx.rs:1560
 msgctxt "parameter"
 msgid "Texture"
 msgstr "テクスチャ"
 
-#: src/engine/fx.rs:1537
+#: src/engine/fx.rs:1560
 msgctxt "parameter help"
 msgid "How streaked the glass is"
 msgstr "ガラスの筋の入り具合"
 
-#: src/engine/fx.rs:1546 src/engine/fx.rs:1553
+#: src/engine/fx.rs:1569 src/engine/fx.rs:1576
 msgctxt "parameter help"
 msgid "Depth"
 msgstr "深さ"
 
-#: src/engine/fx.rs:1562
+#: src/engine/fx.rs:1585
 msgctxt "parameter"
 msgid "Coating"
 msgstr "コーティング"
 
-#: src/engine/fx.rs:1562
+#: src/engine/fx.rs:1585
 msgctxt "parameter help"
 msgid "How much of the wax color, %"
 msgstr "ワックスの色の量 (%)"
 
-#: src/engine/fx.rs:1577
+#: src/engine/fx.rs:1600
 msgctxt "parameter help"
 msgid "How far the page is curled, %"
 msgstr "ページが反り返る度合い (%)"
 
-#: src/engine/fx.rs:1601
+#: src/engine/fx.rs:1624
 msgctxt "parameter help"
 msgid "Kind"
 msgstr "種類"
 
-#: src/engine/fx.rs:1601
+#: src/engine/fx.rs:1624
 msgctxt "choice"
 msgid "Excitation"
 msgstr "励起"
 
-#: src/engine/fx.rs:1601
+#: src/engine/fx.rs:1624
 msgctxt "choice"
 msgid "Erosion"
 msgstr "侵食"
 
-#: src/engine/fx.rs:1607
+#: src/engine/fx.rs:1630
 msgctxt "parameter help"
 msgid "Grain size, pixels; 0 = the kind's default (8, 7 or 32)"
 msgstr "粒子のサイズ (ピクセル)。0 = 種類ごとの初期値 (8、7、32)"
 
-#: src/engine/fx.rs:1614 src/engine/fx.rs:1928 src/engine/fx.rs:1936
+#: src/engine/fx.rs:1637 src/engine/fx.rs:1951 src/engine/fx.rs:1959
 #: src/engine/develop.rs:218 src/engine/develop.rs:227
 #: src/engine/develop.rs:237 src/engine/develop.rs:252
 #: src/engine/develop.rs:263 src/engine/develop.rs:816
@@ -11122,1116 +11144,1116 @@ msgctxt "parameter help"
 msgid "Strength, %"
 msgstr "強さ (%)"
 
-#: src/engine/fx.rs:1624 src/engine/fx.rs:1653
+#: src/engine/fx.rs:1647 src/engine/fx.rs:1676
 msgctxt "parameter help"
 msgid "Style"
 msgstr "スタイル"
 
-#: src/engine/fx.rs:1624
+#: src/engine/fx.rs:1647
 msgctxt "choice"
 msgid "Whirl"
 msgstr "渦"
 
-#: src/engine/fx.rs:1624
+#: src/engine/fx.rs:1647
 msgctxt "choice"
 msgid "Wave"
 msgstr "波"
 
-#: src/engine/fx.rs:1624
+#: src/engine/fx.rs:1647
 msgctxt "choice"
 msgid "Concave"
 msgstr "凹面"
 
-#: src/engine/fx.rs:1624
+#: src/engine/fx.rs:1647
 msgctxt "choice"
 msgid "Convex"
 msgstr "凸面"
 
-#: src/engine/fx.rs:1630
+#: src/engine/fx.rs:1653
 msgctxt "parameter help"
 msgid "Whirl: clockwise/counterclockwise; others: horizontal/vertical/radial; auto picks clockwise or radial"
 msgstr "渦: 時計回り / 反時計回り。ほかは横 / 縦 / 放射。自動は時計回りか放射を選びます"
 
-#: src/engine/fx.rs:1630 src/engine/develop.rs:163
+#: src/engine/fx.rs:1653 src/engine/develop.rs:163
 msgctxt "choice"
 msgid "Auto"
 msgstr "自動"
 
-#: src/engine/fx.rs:1630
+#: src/engine/fx.rs:1653
 msgctxt "choice"
 msgid "Clockwise"
 msgstr "時計回り"
 
-#: src/engine/fx.rs:1630
+#: src/engine/fx.rs:1653
 msgctxt "choice"
 msgid "Counterclockwise"
 msgstr "反時計回り"
 
-#: src/engine/fx.rs:1644
+#: src/engine/fx.rs:1667
 msgctxt "parameter help"
 msgid "Size of waves or of the whirl"
 msgstr "波または渦の大きさ"
 
-#: src/engine/fx.rs:1653
+#: src/engine/fx.rs:1676
 msgctxt "choice"
 msgid "Free"
 msgstr "フリー"
 
-#: src/engine/fx.rs:1653
+#: src/engine/fx.rs:1676
 msgctxt "choice"
 msgid "Skew"
 msgstr "シアー"
 
-#: src/engine/fx.rs:1653
+#: src/engine/fx.rs:1676
 msgctxt "choice"
 msgid "Perspective"
 msgstr "遠近法"
 
-#: src/engine/fx.rs:1654
+#: src/engine/fx.rs:1677
 msgctxt "parameter"
 msgid "Top left x"
 msgstr "左上 x"
 
-#: src/engine/fx.rs:1654 src/engine/fx.rs:1655 src/engine/fx.rs:1656
-#: src/engine/fx.rs:1657 src/engine/fx.rs:1658 src/engine/fx.rs:1659
-#: src/engine/fx.rs:1660 src/engine/fx.rs:1661
+#: src/engine/fx.rs:1677 src/engine/fx.rs:1678 src/engine/fx.rs:1679
+#: src/engine/fx.rs:1680 src/engine/fx.rs:1681 src/engine/fx.rs:1682
+#: src/engine/fx.rs:1683 src/engine/fx.rs:1684
 msgctxt "parameter help"
 msgid "Corner move, per-mille of the area's width (x) or height (y); +x right, +y down"
 msgstr "角の移動量。領域の幅 (x) または高さ (y) の千分率で、+x は右、+y は下"
 
-#: src/engine/fx.rs:1655
+#: src/engine/fx.rs:1678
 msgctxt "parameter"
 msgid "Top left y"
 msgstr "左上 y"
 
-#: src/engine/fx.rs:1656
+#: src/engine/fx.rs:1679
 msgctxt "parameter"
 msgid "Top right x"
 msgstr "右上 x"
 
-#: src/engine/fx.rs:1657
+#: src/engine/fx.rs:1680
 msgctxt "parameter"
 msgid "Top right y"
 msgstr "右上 y"
 
-#: src/engine/fx.rs:1658
+#: src/engine/fx.rs:1681
 msgctxt "parameter"
 msgid "Bottom right x"
 msgstr "右下 x"
 
-#: src/engine/fx.rs:1659
+#: src/engine/fx.rs:1682
 msgctxt "parameter"
 msgid "Bottom right y"
 msgstr "右下 y"
 
-#: src/engine/fx.rs:1660
+#: src/engine/fx.rs:1683
 msgctxt "parameter"
 msgid "Bottom left x"
 msgstr "左下 x"
 
-#: src/engine/fx.rs:1661
+#: src/engine/fx.rs:1684
 msgctxt "parameter"
 msgid "Bottom left y"
 msgstr "左下 y"
 
-#: src/engine/fx.rs:1686
+#: src/engine/fx.rs:1709
 msgctxt "parameter"
 msgid "Hue shift"
 msgstr "色相のシフト"
 
-#: src/engine/fx.rs:1686
+#: src/engine/fx.rs:1709
 msgctxt "parameter help"
 msgid "Hue rotation, degrees"
 msgstr "色相の回転 (度)"
 
-#: src/engine/fx.rs:1687
+#: src/engine/fx.rs:1710
 msgctxt "parameter help"
 msgid "Saturation at the same lightness; -255 = gray, 255 = fully saturated, about ±60 is a moderate change"
 msgstr "同じ明るさでの彩度。-255 = グレー、255 = 完全な彩度。±60 前後が中程度の変化"
 
-#: src/engine/fx.rs:1694
+#: src/engine/fx.rs:1717
 msgctxt "parameter help"
 msgid "Contrast; 50 = unchanged"
 msgstr "コントラスト。50 = 変化なし"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "parameter"
 msgid "Type"
 msgstr "タイプ"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "parameter help"
 msgid "What kind of picture, or which automatic correction"
 msgstr "画像の種類、または自動補正の種類"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Auto levels"
 msgstr "自動レベル補正"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Auto colors"
 msgstr "自動カラー補正"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Auto contrast"
 msgstr "自動コントラスト"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Light shadow"
 msgstr "軽い影"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Inside flash"
 msgstr "屋内フラッシュ"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Inside room"
 msgstr "室内"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Heavy shadow"
 msgstr "濃い影"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Daylight bright"
 msgstr "明るい日中"
 
-#: src/engine/fx.rs:1703 src/engine/develop.rs:794
+#: src/engine/fx.rs:1726 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Faded"
 msgstr "色あせ"
 
-#: src/engine/fx.rs:1703
+#: src/engine/fx.rs:1726
 msgctxt "choice"
 msgid "Daylight cloudy"
 msgstr "曇りの日中"
 
-#: src/engine/fx.rs:1742
+#: src/engine/fx.rs:1765
 msgctxt "parameter help"
 msgid "Light direction, degrees counter-clockwise from the right"
 msgstr "光の向き (右から反時計回りの度数)"
 
-#: src/engine/fx.rs:1771
+#: src/engine/fx.rs:1794
 msgctxt "parameter help"
 msgid "How far (levels) a pixel must differ from its neighbors to count as a speck"
 msgstr "ピクセルが点とみなされるために、周囲と何階調以上違う必要があるか"
 
-#: src/engine/fx.rs:1778
+#: src/engine/fx.rs:1801
 msgctxt "parameter help"
 msgid "Max % of the window allowed on the same side; higher = more aggressive"
 msgstr "同じ側に許される、ウィンドウに対する最大の割合 (%)。大きいほど強く効きます"
 
-#: src/engine/fx.rs:1802 src/engine/develop.rs:207
+#: src/engine/fx.rs:1825 src/engine/develop.rs:207
 msgctxt "parameter help"
 msgid "Amount, %"
 msgstr "量、%"
 
-#: src/engine/fx.rs:1812
+#: src/engine/fx.rs:1835
 msgctxt "parameter help"
 msgid "Levels of lightness an edge must differ by to be sharpened; 0 sharpens everything"
 msgstr "エッジの明るさがこのレベル以上ずれている場合にだけシャープにします。0 ですべてをシャープにします"
 
-#: src/engine/fx.rs:1827
+#: src/engine/fx.rs:1850
 msgctxt "parameter help"
 msgid "Strength; above 8 colors start to shift"
 msgstr "強さ。8 を超えると色が変わり始めます"
 
-#: src/engine/fx.rs:1834
+#: src/engine/fx.rs:1857
 msgctxt "parameter help"
 msgid "Window size in pixels; small windows exaggerate texture"
 msgstr "ウィンドウのサイズ (ピクセル)。小さいとテクスチャが誇張されます"
 
-#: src/engine/fx.rs:1849
+#: src/engine/fx.rs:1872
 msgctxt "parameter help"
 msgid "Band around the local mean left untouched, levels"
 msgstr "局所平均のまわりで手を加えない幅 (階調)"
 
-#: src/engine/fx.rs:1856
+#: src/engine/fx.rs:1879
 msgctxt "parameter help"
 msgid "How much of the excess is removed, %"
 msgstr "超過分をどれだけ取り除くか (%)"
 
-#: src/engine/fx.rs:1881 src/engine/fx.rs:1898
+#: src/engine/fx.rs:1904 src/engine/fx.rs:1921
 msgctxt "parameter help"
 msgid "Neighbors within this many levels are averaged"
 msgstr "この階調数以内の近傍が平均化されます"
 
-#: src/engine/fx.rs:1888
+#: src/engine/fx.rs:1911
 msgctxt "parameter help"
 msgid "Contrast boost, %"
 msgstr "コントラストの強調 (%)"
 
-#: src/engine/fx.rs:1917
+#: src/engine/fx.rs:1940
 msgctxt "parameter help"
 msgid "Sharpening strength"
 msgstr "シャープの強さ"
 
-#: src/engine/fx.rs:1918
+#: src/engine/fx.rs:1941
 msgctxt "parameter help"
 msgid "Adaptivity, %"
 msgstr "適応度 (%)"
 
-#: src/engine/fx.rs:1919
+#: src/engine/fx.rs:1942
 msgctxt "parameter help"
 msgid "Noise threshold, levels"
 msgstr "ノイズのしきい値 (階調)"
 
-#: src/engine/fx.rs:1937
+#: src/engine/fx.rs:1960
 msgctxt "parameter"
 msgid "Shadow"
 msgstr "シャドウ"
 
-#: src/engine/fx.rs:1937
+#: src/engine/fx.rs:1960
 msgctxt "parameter help"
 msgid "Brightness below which pixels count as shadow"
 msgstr "これより暗いピクセルをシャドウとみなす明るさ"
 
-#: src/engine/fx.rs:1954
+#: src/engine/fx.rs:1977
 msgctxt "parameter help"
 msgid "Search window, pixels"
 msgstr "検索ウィンドウ (ピクセル)"
 
-#: src/engine/fx.rs:1955
+#: src/engine/fx.rs:1978
 msgctxt "parameter help"
 msgid "Largest shift to look for, pixels"
 msgstr "探す最大のずれ (ピクセル)"
 
-#: src/engine/fx.rs:1980
+#: src/engine/fx.rs:2003
 msgctxt "parameter"
 msgid "Smoothing"
 msgstr "スムージング"
 
-#: src/engine/fx.rs:1980
+#: src/engine/fx.rs:2003
 msgctxt "parameter help"
 msgid "Smoothing strength"
 msgstr "スムージングの強さ"
 
-#: src/engine/fx.rs:1981
+#: src/engine/fx.rs:2004
 msgctxt "parameter"
 msgid "Luminance"
 msgstr "輝度"
 
-#: src/engine/fx.rs:1981
+#: src/engine/fx.rs:2004
 msgctxt "parameter help"
 msgid "Brighter or darker skin"
 msgstr "肌を明るくまたは暗くします"
 
-#: src/engine/fx.rs:1982
+#: src/engine/fx.rs:2005
 msgctxt "parameter help"
 msgid "More or less colorful skin, %"
 msgstr "肌の色味を強くまたは弱くします (%)"
 
-#: src/engine/fx.rs:1983
+#: src/engine/fx.rs:2006
 msgctxt "parameter"
 msgid "Redness"
 msgstr "赤み"
 
-#: src/engine/fx.rs:1983
+#: src/engine/fx.rs:2006
 msgctxt "parameter help"
 msgid "Redder or less red skin"
 msgstr "肌を赤くまたは赤みを抑えます"
 
-#: src/engine/fx.rs:1993
+#: src/engine/fx.rs:2016
 msgctxt "parameter"
 msgid "Whiten"
 msgstr "白くする"
 
-#: src/engine/fx.rs:1993
+#: src/engine/fx.rs:2016
 msgctxt "parameter help"
 msgid "How much yellow to take out, %"
 msgstr "黄ばみをどれだけ取るか、%"
 
-#: src/engine/fx.rs:1994 src/engine/fx.rs:2003
+#: src/engine/fx.rs:2017 src/engine/fx.rs:2026
 msgctxt "parameter"
 msgid "Brighten"
 msgstr "明るくする"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2017
 msgctxt "parameter help"
 msgid "How much lighter, %"
 msgstr "どれだけ明るくするか、%"
 
-#: src/engine/fx.rs:2003
+#: src/engine/fx.rs:2026
 msgctxt "parameter help"
 msgid "How much lighter the whites, %"
 msgstr "白目をどれだけ明るくするか、%"
 
-#: src/engine/fx.rs:2004
+#: src/engine/fx.rs:2027
 msgctxt "parameter help"
 msgid "Local contrast of the iris and lashes, %"
 msgstr "虹彩とまつげの局所コントラスト、%"
 
-#: src/engine/fx.rs:2020
+#: src/engine/fx.rs:2043
 msgctxt "parameter"
 msgid "Dust"
 msgstr "ほこり"
 
-#: src/engine/fx.rs:2020
+#: src/engine/fx.rs:2043
 msgctxt "parameter help"
 msgid "Dark specks (dust on a print or slide) or light ones (dust on a negative)"
 msgstr "暗い点 (プリントやスライドのほこり) または明るい点 (ネガのほこり)"
 
-#: src/engine/fx.rs:2020
+#: src/engine/fx.rs:2043
 msgctxt "choice"
 msgid "Dark"
 msgstr "暗"
 
-#: src/engine/fx.rs:2020
+#: src/engine/fx.rs:2043
 msgctxt "choice"
 msgid "Light"
 msgstr "明"
 
-#: src/engine/fx.rs:2026
+#: src/engine/fx.rs:2049
 msgctxt "parameter help"
 msgid "How much darker or lighter than around it a speck must be"
 msgstr "点が周囲よりどれだけ暗いまたは明るいか"
 
-#: src/engine/fx.rs:2033
+#: src/engine/fx.rs:2056
 msgctxt "parameter help"
 msgid "How far around a speck the repair looks"
 msgstr "修復が点のどれだけ周囲まで参照するか"
 
-#: src/engine/fx.rs:2049
+#: src/engine/fx.rs:2072
 msgctxt "parameter"
 msgid "Scanned from"
 msgstr "スキャン元"
 
-#: src/engine/fx.rs:2049
+#: src/engine/fx.rs:2072
 msgctxt "parameter help"
 msgid "A negative (its scratches are light) or a print or slide (dark)"
 msgstr "ネガ (傷は明るい) またはプリントやスライド (暗い)"
 
-#: src/engine/fx.rs:2049
+#: src/engine/fx.rs:2072
 msgctxt "choice"
 msgid "Negative"
 msgstr "ネガ"
 
-#: src/engine/fx.rs:2049
+#: src/engine/fx.rs:2072
 msgctxt "choice"
 msgid "Positive"
 msgstr "ポジ"
 
-#: src/engine/fx.rs:2055
+#: src/engine/fx.rs:2078
 msgctxt "parameter"
 msgid "Scratches"
 msgstr "傷"
 
-#: src/engine/fx.rs:2055
+#: src/engine/fx.rs:2078
 msgctxt "parameter help"
 msgid "Which scratches to remove"
 msgstr "取り除く傷の種類"
 
-#: src/engine/fx.rs:2055
+#: src/engine/fx.rs:2078
 msgctxt "choice"
 msgid "Brightness"
 msgstr "明るさ"
 
-#: src/engine/fx.rs:2055 src/engine/fx.rs:1455 src/engine/fx.rs:2640
+#: src/engine/fx.rs:2078 src/engine/fx.rs:1478 src/engine/fx.rs:2663
 msgctxt "choice"
 msgid "Color"
 msgstr "カラー"
 
-#: src/engine/fx.rs:2055 src/engine/fx.rs:1956
+#: src/engine/fx.rs:2078 src/engine/fx.rs:1979
 msgctxt "choice"
 msgid "Both"
 msgstr "両方"
 
-#: src/engine/fx.rs:2074
+#: src/engine/fx.rs:2097
 msgctxt "parameter help"
 msgid "Which way the scratches run"
 msgstr "傷が走る向き"
 
-#: src/engine/fx.rs:2087
+#: src/engine/fx.rs:2110
 msgctxt "parameter help"
 msgid "Negative sharpens, positive blurs"
 msgstr "負の値でシャープ、正の値でぼかし"
 
-#: src/engine/fx.rs:2102
+#: src/engine/fx.rs:2125
 msgctxt "parameter help"
 msgid "Four inks, or one black screen"
 msgstr "4 色のインク、または黒1版"
 
-#: src/engine/fx.rs:2102
+#: src/engine/fx.rs:2125
 msgctxt "choice"
 msgid "CMYK"
 msgstr "CMYK"
 
-#: src/engine/fx.rs:2102 src/engine/develop.rs:616
+#: src/engine/fx.rs:2125 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Mono"
 msgstr "モノ"
 
-#: src/engine/fx.rs:2108
+#: src/engine/fx.rs:2131
 msgctxt "parameter help"
 msgid "Dots, or lines that thicken"
 msgstr "点、または太くなる線"
 
-#: src/engine/fx.rs:2114
+#: src/engine/fx.rs:2137
 msgctxt "parameter help"
 msgid "The distance between dots, pixels"
 msgstr "点と点の間隔（ピクセル）"
 
-#: src/engine/fx.rs:2115
+#: src/engine/fx.rs:2138
 msgctxt "parameter help"
 msgid "The screen's angle, degrees"
 msgstr "スクリーンの角度（度）"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "parameter"
 msgid "Palette"
 msgstr "パレット"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "parameter help"
 msgid "The colors to use"
 msgstr "使う色"
 
-#: src/engine/fx.rs:2124 src/engine/fx.rs:1455 src/engine/develop.rs:794
+#: src/engine/fx.rs:2147 src/engine/fx.rs:1478 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Black and white"
 msgstr "白黒"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "choice"
 msgid "Four grays"
 msgstr "4 階調のグレー"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "choice"
 msgid "Sixteen grays"
 msgstr "16 階調のグレー"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "choice"
 msgid "8 colors"
 msgstr "8 色"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "choice"
 msgid "Game Boy"
 msgstr "Game Boy"
 
-#: src/engine/fx.rs:2124
+#: src/engine/fx.rs:2147
 msgctxt "choice"
 msgid "CGA"
 msgstr "CGA"
 
-#: src/engine/fx.rs:2137
+#: src/engine/fx.rs:2160
 msgctxt "parameter help"
 msgid "How the missing tones are made"
 msgstr "足りない階調のつくり方"
 
-#: src/engine/fx.rs:2137
+#: src/engine/fx.rs:2160
 msgctxt "choice"
 msgid "Floyd-Steinberg"
 msgstr "Floyd-Steinberg"
 
-#: src/engine/fx.rs:2137
+#: src/engine/fx.rs:2160
 msgctxt "choice"
 msgid "Atkinson"
 msgstr "Atkinson"
 
-#: src/engine/fx.rs:2137
+#: src/engine/fx.rs:2160
 msgctxt "choice"
 msgid "Ordered"
 msgstr "整列"
 
-#: src/engine/fx.rs:2143
+#: src/engine/fx.rs:2166
 msgctxt "parameter"
 msgid "Pixel"
 msgstr "ピクセル"
 
-#: src/engine/fx.rs:2143
+#: src/engine/fx.rs:2166
 msgctxt "parameter help"
 msgid "The size of a dither pixel, pixels (1: the picture's own)"
 msgstr "ディザの 1 ドットの大きさ（ピクセル、1：画像そのまま）"
 
-#: src/engine/fx.rs:2158
+#: src/engine/fx.rs:2181
 msgctxt "parameter"
 msgid "Scanlines"
 msgstr "走査線"
 
-#: src/engine/fx.rs:2158
+#: src/engine/fx.rs:2181
 msgctxt "parameter help"
 msgid "How dark the scanlines are, %"
 msgstr "走査線の暗さ（%）"
 
-#: src/engine/fx.rs:2159
+#: src/engine/fx.rs:2182
 msgctxt "parameter"
 msgid "Bleed"
 msgstr "にじみ"
 
-#: src/engine/fx.rs:2159
+#: src/engine/fx.rs:2182
 msgctxt "parameter help"
 msgid "How far the colors smear sideways, %"
 msgstr "色が横ににじむ距離（%）"
 
-#: src/engine/fx.rs:2160 src/engine/fx.rs:2493
+#: src/engine/fx.rs:2183 src/engine/fx.rs:2516
 msgctxt "parameter"
 msgid "Noise"
 msgstr "ノイズ"
 
-#: src/engine/fx.rs:2160
+#: src/engine/fx.rs:2183
 msgctxt "parameter help"
 msgid "How much noise, %"
 msgstr "ノイズの量（%）"
 
-#: src/engine/fx.rs:2161
+#: src/engine/fx.rs:2184
 msgctxt "parameter help"
 msgid "How much each line wavers sideways, %"
 msgstr "各行が横に揺れる量（%）"
 
-#: src/engine/fx.rs:2168
+#: src/engine/fx.rs:2191
 msgctxt "parameter"
 msgid "Tracking"
 msgstr "トラッキング"
 
-#: src/engine/fx.rs:2168
+#: src/engine/fx.rs:2191
 msgctxt "parameter help"
 msgid "How much of the picture is torn by tracking bands, %"
 msgstr "トラッキングの帯で乱れる画面の割合（%）"
 
-#: src/engine/fx.rs:2185
+#: src/engine/fx.rs:2208
 msgctxt "parameter help"
 msgid "Tones above this fold back, %"
 msgstr "これより明るい階調が折り返されます（%）"
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2209
 msgctxt "parameter help"
 msgid "How much of the effect, %"
 msgstr "効果の強さ（%）"
 
-#: src/engine/fx.rs:2195
+#: src/engine/fx.rs:2218
 msgctxt "parameter"
 msgid "Segments"
 msgstr "分割数"
 
-#: src/engine/fx.rs:2195
+#: src/engine/fx.rs:2218
 msgctxt "parameter help"
 msgid "How many wedges"
 msgstr "くさびの数"
 
-#: src/engine/fx.rs:2196
+#: src/engine/fx.rs:2219
 msgctxt "parameter help"
 msgid "The turn of the pattern, degrees"
 msgstr "模様の回転（度）"
 
-#: src/engine/fx.rs:2197 src/engine/fx.rs:2543 src/engine/fx.rs:2588
+#: src/engine/fx.rs:2220 src/engine/fx.rs:2566 src/engine/fx.rs:2611
 msgctxt "parameter"
 msgid "Center x"
 msgstr "中心 x"
 
-#: src/engine/fx.rs:2197 src/engine/fx.rs:2588
+#: src/engine/fx.rs:2220 src/engine/fx.rs:2611
 msgctxt "parameter help"
 msgid "The center: from the left, % of the width"
 msgstr "中心：左から、幅の %"
 
-#: src/engine/fx.rs:2204 src/engine/fx.rs:2550 src/engine/fx.rs:2595
+#: src/engine/fx.rs:2227 src/engine/fx.rs:2573 src/engine/fx.rs:2618
 msgctxt "parameter"
 msgid "Center y"
 msgstr "中心 y"
 
-#: src/engine/fx.rs:2204 src/engine/fx.rs:2595
+#: src/engine/fx.rs:2227 src/engine/fx.rs:2618
 msgctxt "parameter help"
 msgid "The center: from the top, % of the height"
 msgstr "中心：上から、高さの %"
 
-#: src/engine/fx.rs:2211
+#: src/engine/fx.rs:2234
 msgctxt "parameter"
 msgid "Zoom"
 msgstr "ズーム"
 
-#: src/engine/fx.rs:2211
+#: src/engine/fx.rs:2234
 msgctxt "parameter help"
 msgid "How much of the picture the wedge shows: more shows less of it, larger, %"
 msgstr "くさびが見せる画像の範囲：大きいほど狭く大きく見えます（%）"
 
-#: src/engine/fx.rs:2226
+#: src/engine/fx.rs:2249
 msgctxt "parameter help"
 msgid "Glitch (channels pulled apart and bands shoved) or Split (RGB split: channels only)"
 msgstr "グリッチ（チャンネルをずらし帯も動かす）またはスプリット（RGB スプリット：チャンネルのみ）"
 
-#: src/engine/fx.rs:2226
+#: src/engine/fx.rs:2249
 msgctxt "choice"
 msgid "Glitch"
 msgstr "グリッチ"
 
-#: src/engine/fx.rs:2226
+#: src/engine/fx.rs:2249
 msgctxt "choice"
 msgid "Split"
 msgstr "スプリット"
 
-#: src/engine/fx.rs:2232
+#: src/engine/fx.rs:2255
 msgctxt "parameter help"
 msgid "How far the red and blue channels are pulled apart, pixels"
 msgstr "赤と青のチャンネルをずらす距離（ピクセル）"
 
-#: src/engine/fx.rs:2239
+#: src/engine/fx.rs:2262
 msgctxt "parameter help"
 msgid "The direction they are pulled in, degrees (0: sideways)"
 msgstr "ずらす向き（度、0：横）"
 
-#: src/engine/fx.rs:2246
+#: src/engine/fx.rs:2269
 msgctxt "parameter"
 msgid "Bands"
 msgstr "帯"
 
-#: src/engine/fx.rs:2246
+#: src/engine/fx.rs:2269
 msgctxt "parameter help"
 msgid "How many bands are shoved (glitch)"
 msgstr "動かす帯の数（グリッチ）"
 
-#: src/engine/fx.rs:2247
+#: src/engine/fx.rs:2270
 msgctxt "parameter help"
 msgid "How far the bands go, % of the width (glitch)"
 msgstr "帯が動く距離（幅の %、グリッチ）"
 
-#: src/engine/fx.rs:2263
+#: src/engine/fx.rs:2286
 msgctxt "parameter help"
 msgid "Sort along rows or down columns"
 msgstr "行または列に沿って並べ替え"
 
-#: src/engine/fx.rs:2269
+#: src/engine/fx.rs:2292
 msgctxt "parameter"
 msgid "Low"
 msgstr "下限"
 
-#: src/engine/fx.rs:2269
+#: src/engine/fx.rs:2292
 msgctxt "parameter help"
 msgid "Only pixels brighter than this are sorted, %"
 msgstr "これより明るい画素だけを並べ替えます（%）"
 
-#: src/engine/fx.rs:2276
+#: src/engine/fx.rs:2299
 msgctxt "parameter"
 msgid "High"
 msgstr "上限"
 
-#: src/engine/fx.rs:2276
+#: src/engine/fx.rs:2299
 msgctxt "parameter help"
 msgid "Only pixels darker than this are sorted, %"
 msgstr "これより暗い画素だけを並べ替えます（%）"
 
-#: src/engine/fx.rs:2302
+#: src/engine/fx.rs:2325
 msgctxt "parameter help"
 msgid "Rescaling added to the red, hundredths of a percent"
 msgstr "赤に加える拡大縮小（パーセントの百分の一）"
 
-#: src/engine/fx.rs:2309
+#: src/engine/fx.rs:2332
 msgctxt "parameter help"
 msgid "Rescaling added to the blue, hundredths of a percent"
 msgstr "青に加える拡大縮小（パーセントの百分の一）"
 
-#: src/engine/fx.rs:2316
+#: src/engine/fx.rs:2339
 msgctxt "parameter"
 msgid "Defringe"
 msgstr "フリンジ除去"
 
-#: src/engine/fx.rs:2316
+#: src/engine/fx.rs:2339
 msgctxt "parameter help"
 msgid "How much of the purple and green fringes is taken out, %"
 msgstr "紫と緑のフリンジを取り除く度合い（%）"
 
-#: src/engine/fx.rs:2332
+#: src/engine/fx.rs:2355
 msgctxt "parameter help"
 msgid "The look of the flare"
 msgstr "フレアの見た目"
 
-#: src/engine/fx.rs:2332
+#: src/engine/fx.rs:2355
 msgctxt "choice"
 msgid "Hexagon"
 msgstr "六角形"
 
-#: src/engine/fx.rs:2332
+#: src/engine/fx.rs:2355
 msgctxt "choice"
 msgid "Anamorphic"
 msgstr "アナモルフィック"
 
-#: src/engine/fx.rs:2338 src/engine/fx.rs:2362
+#: src/engine/fx.rs:2361 src/engine/fx.rs:2385
 msgctxt "parameter help"
 msgid "The light's place: from the left, % of the width"
 msgstr "光の位置：左から、幅の %"
 
-#: src/engine/fx.rs:2345 src/engine/fx.rs:2369
+#: src/engine/fx.rs:2368 src/engine/fx.rs:2392
 msgctxt "parameter help"
 msgid "The light's place: from the top, % of the height"
 msgstr "光の位置：上から、高さの %"
 
-#: src/engine/fx.rs:2352
+#: src/engine/fx.rs:2375
 msgctxt "parameter help"
 msgid "How bright, %"
 msgstr "明るさ（%）"
 
-#: src/engine/fx.rs:2353
+#: src/engine/fx.rs:2376
 msgctxt "parameter help"
 msgid "How big, % of the shorter side"
 msgstr "大きさ（短辺の %）"
 
-#: src/engine/fx.rs:2376
+#: src/engine/fx.rs:2399
 msgctxt "parameter help"
 msgid "How far the rays reach toward the point, % of the way"
 msgstr "光線が点へ向かって届く距離（道のりの %）"
 
-#: src/engine/fx.rs:2383 src/engine/fx.rs:2418 src/engine/fx.rs:2587
+#: src/engine/fx.rs:2406 src/engine/fx.rs:2441 src/engine/fx.rs:2610
 #: src/engine/develop.rs:583 src/engine/develop.rs:595
 #: src/engine/develop.rs:605
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "強さ (%)"
 
-#: src/engine/fx.rs:2384
+#: src/engine/fx.rs:2407
 msgctxt "parameter help"
 msgid "Only what is brighter than this makes rays, %"
 msgstr "これより明るい部分だけが光線になります（%）"
 
-#: src/engine/fx.rs:2391
+#: src/engine/fx.rs:2414
 msgctxt "parameter"
 msgid "Warmth"
 msgstr "暖かさ"
 
-#: src/engine/fx.rs:2391
+#: src/engine/fx.rs:2414
 msgctxt "parameter help"
 msgid "The rays' color: cool (negative) to warm (positive)"
 msgstr "光線の色：寒色（負）から暖色（正）"
 
-#: src/engine/fx.rs:2406
+#: src/engine/fx.rs:2429
 msgctxt "parameter help"
 msgid "The colors of the light"
 msgstr "光の色"
 
-#: src/engine/fx.rs:2406 src/engine/fx.rs:2441
+#: src/engine/fx.rs:2429 src/engine/fx.rs:2464
 msgctxt "choice"
 msgid "Warm"
 msgstr "暖色"
 
-#: src/engine/fx.rs:2406 src/engine/fx.rs:2441
+#: src/engine/fx.rs:2429 src/engine/fx.rs:2464
 msgctxt "choice"
 msgid "Cool"
 msgstr "寒色"
 
-#: src/engine/fx.rs:2406
+#: src/engine/fx.rs:2429
 msgctxt "choice"
 msgid "Rainbow"
 msgstr "虹色"
 
-#: src/engine/fx.rs:2412
+#: src/engine/fx.rs:2435
 msgctxt "parameter help"
 msgid "Where the light gets in"
 msgstr "光が入る場所"
 
-#: src/engine/fx.rs:2412
+#: src/engine/fx.rs:2435
 msgctxt "choice"
 msgid "Around"
 msgstr "周囲"
 
-#: src/engine/fx.rs:2419
+#: src/engine/fx.rs:2442
 msgctxt "parameter help"
 msgid "How far into the picture, % of the shorter side"
 msgstr "画像の奥まで届く距離（短辺の %）"
 
-#: src/engine/fx.rs:2435
+#: src/engine/fx.rs:2458
 msgctxt "parameter"
 msgid "Place"
 msgstr "場所"
 
-#: src/engine/fx.rs:2435
+#: src/engine/fx.rs:2458
 msgctxt "parameter help"
 msgid "Where the fog is thickest"
 msgstr "霧がいちばん濃い場所"
 
-#: src/engine/fx.rs:2435
+#: src/engine/fx.rs:2458
 msgctxt "choice"
 msgid "Middle"
 msgstr "中央"
 
-#: src/engine/fx.rs:2435
+#: src/engine/fx.rs:2458
 msgctxt "choice"
 msgid "Everywhere"
 msgstr "全体"
 
-#: src/engine/fx.rs:2441
+#: src/engine/fx.rs:2464
 msgctxt "parameter help"
 msgid "The fog's color"
 msgstr "霧の色"
 
-#: src/engine/fx.rs:2441
+#: src/engine/fx.rs:2464
 msgctxt "choice"
 msgid "White"
 msgstr "白"
 
-#: src/engine/fx.rs:2441
+#: src/engine/fx.rs:2464
 msgctxt "choice"
 msgid "Gray"
 msgstr "グレー"
 
-#: src/engine/fx.rs:2447
+#: src/engine/fx.rs:2470
 msgctxt "parameter help"
 msgid "How thick, %"
 msgstr "濃さ（%）"
 
-#: src/engine/fx.rs:2448
+#: src/engine/fx.rs:2471
 msgctxt "parameter"
 msgid "Reach"
 msgstr "範囲"
 
-#: src/engine/fx.rs:2448
+#: src/engine/fx.rs:2471
 msgctxt "parameter help"
 msgid "How far from its place it reaches, % of the height"
 msgstr "その場所からどこまで広がるか（高さの %）"
 
-#: src/engine/fx.rs:2455
+#: src/engine/fx.rs:2478
 msgctxt "parameter"
 msgid "Banks"
 msgstr "かたまり"
 
-#: src/engine/fx.rs:2455
+#: src/engine/fx.rs:2478
 msgctxt "parameter help"
 msgid "How much it lies in banks, %"
 msgstr "かたまりになる度合い（%）"
 
-#: src/engine/fx.rs:2466
+#: src/engine/fx.rs:2489
 msgctxt "parameter help"
 msgid "A streak (the camera moved) or a soft blur"
 msgstr "ブレの筋（カメラが動いた）またはやわらかなぼけ"
 
-#: src/engine/fx.rs:2466
+#: src/engine/fx.rs:2489
 msgctxt "choice"
 msgid "Motion"
 msgstr "ブレ"
 
-#: src/engine/fx.rs:2472
+#: src/engine/fx.rs:2495
 msgctxt "parameter help"
 msgid "The streak's length, or the soft blur's size, pixels"
 msgstr "筋の長さ、またはやわらかなぼけの大きさ（ピクセル）"
 
-#: src/engine/fx.rs:2479
+#: src/engine/fx.rs:2502
 msgctxt "parameter help"
 msgid "The streak's direction, degrees (0: horizontal)"
 msgstr "筋の向き（度、0：水平）"
 
-#: src/engine/fx.rs:2486
+#: src/engine/fx.rs:2509
 msgctxt "parameter help"
 msgid "How hard it works: more brings back more detail, and more noise, %"
 msgstr "効かせる強さ：強いほど細部が戻りますが、ノイズも増えます（%）"
 
-#: src/engine/fx.rs:2493
+#: src/engine/fx.rs:2516
 msgctxt "parameter help"
 msgid "How much it holds back for noise and rings, %"
 msgstr "ノイズとリンギングを抑えるために控える度合い（%）"
 
-#: src/engine/fx.rs:2508
+#: src/engine/fx.rs:2531
 msgctxt "parameter help"
 msgid "The blur's radius, pixels: detail finer than this is kept"
 msgstr "ぼかしの半径（ピクセル）：これより細かい細部が残ります"
 
-#: src/engine/fx.rs:2515
+#: src/engine/fx.rs:2538
 msgctxt "parameter help"
 msgid "How strong the detail is, %"
 msgstr "ディテールの強さ（%）"
 
-#: src/engine/fx.rs:2516
+#: src/engine/fx.rs:2539
 msgctxt "parameter help"
 msgid "Sharpen the picture, the detail alone, or the blur alone"
 msgstr "画像をシャープに、ディテールだけ、またはぼかしだけ"
 
-#: src/engine/fx.rs:2516
+#: src/engine/fx.rs:2539
 msgctxt "choice"
 msgid "Sharpen"
 msgstr "シャープ"
 
-#: src/engine/fx.rs:2516
+#: src/engine/fx.rs:2539
 msgctxt "choice"
 msgid "Detail"
 msgstr "ディテール"
 
-#: src/engine/fx.rs:2516
+#: src/engine/fx.rs:2539
 msgctxt "choice"
 msgid "Low"
 msgstr "低域"
 
-#: src/engine/fx.rs:2536
+#: src/engine/fx.rs:2559
 msgctxt "parameter help"
 msgid "The sharp band's angle, degrees (0: horizontal)"
 msgstr "シャープな帯の角度（度、0：水平）"
 
-#: src/engine/fx.rs:2543
+#: src/engine/fx.rs:2566
 msgctxt "parameter help"
 msgid "A point on the band: from the left, % of the width"
 msgstr "帯上の点：左から、幅の %"
 
-#: src/engine/fx.rs:2550
+#: src/engine/fx.rs:2573
 msgctxt "parameter help"
 msgid "A point on the band: from the top, % of the height"
 msgstr "帯上の点：上から、高さの %"
 
-#: src/engine/fx.rs:2557
+#: src/engine/fx.rs:2580
 msgctxt "parameter help"
 msgid "The sharp band's width, % of the shorter side"
 msgstr "シャープな帯の幅（短辺の %）"
 
-#: src/engine/fx.rs:2564
+#: src/engine/fx.rs:2587
 msgctxt "parameter"
 msgid "Transition"
 msgstr "移行"
 
-#: src/engine/fx.rs:2564
+#: src/engine/fx.rs:2587
 msgctxt "parameter help"
 msgid "How gradually the blur grows away from the band, % of the shorter side"
 msgstr "帯から離れるにつれてぼけが強くなる緩やかさ（短辺の %）"
 
-#: src/engine/fx.rs:2571
+#: src/engine/fx.rs:2594
 msgctxt "parameter help"
 msgid "The strongest blur, pixels"
 msgstr "最も強いぼかし（ピクセル）"
 
-#: src/engine/fx.rs:2572
+#: src/engine/fx.rs:2595
 msgctxt "parameter"
 msgid "Pop"
 msgstr "ポップ"
 
-#: src/engine/fx.rs:2572
+#: src/engine/fx.rs:2595
 msgctxt "parameter help"
 msgid "Saturation and contrast added, %"
 msgstr "加える彩度とコントラスト（%）"
 
-#: src/engine/fx.rs:2581
+#: src/engine/fx.rs:2604
 msgctxt "parameter help"
 msgid "Spin (around the center) or zoom (along the lines to it)"
 msgstr "回転（中心のまわり）またはズーム（中心へ向かう線に沿って）"
 
-#: src/engine/fx.rs:2581
+#: src/engine/fx.rs:2604
 msgctxt "choice"
 msgid "Spin"
 msgstr "回転"
 
-#: src/engine/fx.rs:2581
+#: src/engine/fx.rs:2604
 msgctxt "choice"
 msgid "Zoom"
 msgstr "ズーム"
 
-#: src/engine/fx.rs:2602
+#: src/engine/fx.rs:2625
 msgctxt "parameter help"
 msgid "The sharp circle around the center, % of the shorter side"
 msgstr "中心のまわりのシャープな円（短辺の %）"
 
-#: src/engine/fx.rs:2617
+#: src/engine/fx.rs:2640
 msgctxt "parameter"
 msgid "Inner"
 msgstr "内側"
 
-#: src/engine/fx.rs:2617
+#: src/engine/fx.rs:2640
 msgctxt "parameter help"
 msgid "At the center: negative sharpens, positive blurs"
 msgstr "中心: 負の値でシャープ、正の値でぼかし"
 
-#: src/engine/fx.rs:2624
+#: src/engine/fx.rs:2647
 msgctxt "parameter"
 msgid "Outer"
 msgstr "外側"
 
-#: src/engine/fx.rs:2624
+#: src/engine/fx.rs:2647
 msgctxt "parameter help"
 msgid "At the edges: negative sharpens, positive blurs"
 msgstr "端: 負の値でシャープ、正の値でぼかし"
 
-#: src/engine/fx.rs:2653
+#: src/engine/fx.rs:2676
 msgctxt "parameter"
 msgid "Phase"
 msgstr "位相"
 
-#: src/engine/fx.rs:2653
+#: src/engine/fx.rs:2676
 msgctxt "parameter help"
 msgid "How far it is blown, %"
 msgstr "風でどれだけ吹き飛ばされるか (%)"
 
-#: src/engine/fx.rs:2661
+#: src/engine/fx.rs:2684
 msgctxt "parameter"
 msgid "Tolerance"
 msgstr "許容値"
 
-#: src/engine/fx.rs:2661
+#: src/engine/fx.rs:2684
 msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "ストロークの色の許容値 (階調)"
 
-#: src/engine/fx.rs:2675
+#: src/engine/fx.rs:2698
 msgctxt "parameter help"
 msgid "How far apart the lines are"
 msgstr "線の間隔"
 
-#: src/engine/fx.rs:2676
+#: src/engine/fx.rs:2699
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
 msgstr "線の向き (度)"
 
-#: src/engine/fx.rs:2677
+#: src/engine/fx.rs:2700
 msgctxt "parameter"
 msgid "Bend"
 msgstr "曲がり"
 
-#: src/engine/fx.rs:2677
+#: src/engine/fx.rs:2700
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
 msgstr "画像の形に沿って線がどれだけ曲がるか"
 
-#: src/engine/fx.rs:2684
+#: src/engine/fx.rs:2707
 msgctxt "parameter"
 msgid "Hatching"
 msgstr "ハッチング"
 
-#: src/engine/fx.rs:2684
+#: src/engine/fx.rs:2707
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
 msgstr "暗い部分のクロスハッチング"
 
-#: src/engine/fx.rs:2685
+#: src/engine/fx.rs:2708
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "明度"
 
-#: src/engine/fx.rs:2685
+#: src/engine/fx.rs:2708
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
 msgstr "彫る前に画像を明るくします"
 
-#: src/engine/fx.rs:2692 src/engine/fx.rs:1455 src/engine/develop.rs:250
+#: src/engine/fx.rs:2715 src/engine/fx.rs:1478 src/engine/develop.rs:250
 msgctxt "parameter"
 msgid "Ink"
 msgstr "インク"
 
-#: src/engine/fx.rs:2692
+#: src/engine/fx.rs:2715
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
 msgstr "黒、セピア、紙幣の緑、またはセキュリティブルー"
 
-#: src/engine/fx.rs:2692
+#: src/engine/fx.rs:2715
 msgctxt "choice"
 msgid "Black"
 msgstr "黒"
 
-#: src/engine/fx.rs:2692 src/engine/develop.rs:616 src/engine/develop.rs:794
+#: src/engine/fx.rs:2715 src/engine/develop.rs:616 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Sepia"
 msgstr "セピア"
 
-#: src/engine/fx.rs:2706
+#: src/engine/fx.rs:2729
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "階調の数"
 
-#: src/engine/fx.rs:2707
+#: src/engine/fx.rs:2730
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "紙のレリーフ"
 
-#: src/engine/fx.rs:2708
+#: src/engine/fx.rs:2731
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "紙の粒子"
@@ -12251,7 +12273,7 @@ msgctxt "parameter help"
 msgid "vertical goes bottom to top, horizontal left to right, radial/elliptic center outward, angle uses `angle`, fractal is cloudy"
 msgstr "縦は下から上、横は左から右、放射 / 楕円は中心から外へ、角度は `angle` を使い、フラクタルは雲のようになります"
 
-#: src/engine/fx.rs:138 src/engine/fx.rs:769
+#: src/engine/fx.rs:138 src/engine/fx.rs:792
 msgctxt "choice"
 msgid "Elliptic"
 msgstr "楕円"
@@ -12261,7 +12283,7 @@ msgctxt "choice"
 msgid "Angle"
 msgstr "角度"
 
-#: src/engine/fx.rs:138 src/engine/fx.rs:1280
+#: src/engine/fx.rs:138 src/engine/fx.rs:1303
 msgctxt "choice"
 msgid "Fractal"
 msgstr "フラクタル"
@@ -12286,398 +12308,408 @@ msgctxt "parameter help"
 msgid "Transparent color of the layer (with key_tolerance)"
 msgstr "レイヤーの透明にする色 (key_tolerance と併用)"
 
-#: src/engine/fx.rs:488
+#: src/engine/fx.rs:475 src/engine/develop.rs:209
+msgctxt "parameter"
+msgid "Protect"
+msgstr "保護"
+
+#: src/engine/fx.rs:475
+msgctxt "parameter help"
+msgid "Keep the selection unchanged"
+msgstr "選択範囲を変更しない"
+
+#: src/engine/fx.rs:511
 msgctxt "parameter help"
 msgid "Color of uncovered areas"
 msgstr "覆われていない部分の色"
 
-#: src/engine/fx.rs:769
+#: src/engine/fx.rs:792
 msgctxt "parameter help"
 msgid "Patch shape"
 msgstr "パッチの形"
 
-#: src/engine/fx.rs:769
+#: src/engine/fx.rs:792
 msgctxt "choice"
 msgid "Double elliptic"
 msgstr "二重楕円"
 
-#: src/engine/fx.rs:769
+#: src/engine/fx.rs:792
 msgctxt "choice"
 msgid "Rectangular"
 msgstr "長方形"
 
-#: src/engine/fx.rs:777
+#: src/engine/fx.rs:800
 msgctxt "parameter"
 msgid "Auto angle"
 msgstr "自動角度"
 
-#: src/engine/fx.rs:777
+#: src/engine/fx.rs:800
 msgctxt "parameter help"
 msgid "Follow the picture's edges"
 msgstr "画像のエッジに沿います"
 
-#: src/engine/fx.rs:791
+#: src/engine/fx.rs:814
 msgctxt "parameter help"
 msgid "Texture"
 msgstr "テクスチャ"
 
-#: src/engine/fx.rs:791
+#: src/engine/fx.rs:814
 msgctxt "choice"
 msgid "Cracks"
 msgstr "ひび割れ"
 
-#: src/engine/fx.rs:791
+#: src/engine/fx.rs:814
 msgctxt "choice"
 msgid "Mosaic"
 msgstr "モザイク"
 
-#: src/engine/fx.rs:791
+#: src/engine/fx.rs:814
 msgctxt "choice"
 msgid "Padding"
 msgstr "詰め物"
 
-#: src/engine/fx.rs:791
+#: src/engine/fx.rs:814
 msgctxt "choice"
 msgid "Noise"
 msgstr "ノイズ"
 
-#: src/engine/fx.rs:791
+#: src/engine/fx.rs:814
 msgctxt "choice"
 msgid "Slate"
 msgstr "スレート"
 
-#: src/engine/fx.rs:977
+#: src/engine/fx.rs:1000
 msgctxt "parameter"
 msgid "Invert surface"
 msgstr "表面を反転"
 
-#: src/engine/fx.rs:977
+#: src/engine/fx.rs:1000
 msgctxt "parameter help"
 msgid "Hollows for bumps"
 msgstr "凹凸を入れ替えます"
 
-#: src/engine/fx.rs:1140
+#: src/engine/fx.rs:1163
 msgctxt "parameter help"
 msgid "The water's color where it is deep"
 msgstr "水が深い部分の色"
 
-#: src/engine/fx.rs:1280
+#: src/engine/fx.rs:1303
 msgctxt "parameter help"
 msgid "Pattern"
 msgstr "パターン"
 
-#: src/engine/fx.rs:1280
+#: src/engine/fx.rs:1303
 msgctxt "choice"
 msgid "Fluctuated"
 msgstr "揺らぎ"
 
-#: src/engine/fx.rs:1280
+#: src/engine/fx.rs:1303
 msgctxt "choice"
 msgid "Fractured"
 msgstr "破砕"
 
-#: src/engine/fx.rs:1280
+#: src/engine/fx.rs:1303
 msgctxt "choice"
 msgid "Eroded"
 msgstr "侵食"
 
-#: src/engine/fx.rs:1280
+#: src/engine/fx.rs:1303
 msgctxt "choice"
 msgid "Complex fractal"
 msgstr "複素フラクタル"
 
-#: src/engine/fx.rs:1313
+#: src/engine/fx.rs:1336
 msgctxt "parameter help"
 msgid "Start color (bottom, left or center)"
 msgstr "開始色 (下、左、または中央)"
 
-#: src/engine/fx.rs:1455
+#: src/engine/fx.rs:1478
 msgctxt "parameter help"
 msgid "Ink"
 msgstr "インク"
 
-#: src/engine/fx.rs:1563
+#: src/engine/fx.rs:1586
 msgctxt "parameter help"
 msgid "Wax color"
 msgstr "ワックスの色"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "parameter"
 msgid "Corner"
 msgstr "角"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "parameter help"
 msgid "Which corner curls, and from which side"
 msgstr "どの角がどの側からめくれるか"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Top left from bottom"
 msgstr "左上 (下から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Top left from right"
 msgstr "左上 (右から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Bottom left from right"
 msgstr "左下 (右から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Bottom left from top"
 msgstr "左下 (上から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Top right from bottom"
 msgstr "右上 (下から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Top right from left"
 msgstr "右上 (左から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Bottom right from left"
 msgstr "右下 (左から)"
 
-#: src/engine/fx.rs:1578
+#: src/engine/fx.rs:1601
 msgctxt "choice"
 msgid "Bottom right from top"
 msgstr "右下 (上から)"
 
-#: src/engine/fx.rs:1586
+#: src/engine/fx.rs:1609
 msgctxt "parameter help"
 msgid "Color revealed under the curl"
 msgstr "めくれの下に見える色"
 
-#: src/engine/fx.rs:1727
+#: src/engine/fx.rs:1750
 msgctxt "parameter help"
 msgid "Tint color"
 msgstr "着色する色"
 
-#: src/engine/fx.rs:1749
+#: src/engine/fx.rs:1772
 msgctxt "parameter help"
 msgid "Background color"
 msgstr "背景色"
 
-#: src/engine/fx.rs:1794 src/engine/fx.rs:1866 src/engine/develop.rs:368
+#: src/engine/fx.rs:1817 src/engine/fx.rs:1889 src/engine/develop.rs:368
 #: src/engine/develop.rs:794
 msgctxt "parameter"
 msgid "Preset"
 msgstr "プリセット"
 
-#: src/engine/fx.rs:1794
+#: src/engine/fx.rs:1817
 msgctxt "parameter help"
 msgid "custom: amount, radius and threshold; mild or strong: fixed sharpening"
 msgstr "カスタム：量、半径、しきい値。弱または強：固定のシャープ化"
 
-#: src/engine/fx.rs:1794 src/engine/develop.rs:368
+#: src/engine/fx.rs:1817 src/engine/develop.rs:368
 msgctxt "choice"
 msgid "Custom"
 msgstr "カスタム"
 
-#: src/engine/fx.rs:1794
+#: src/engine/fx.rs:1817
 msgctxt "choice"
 msgid "Mild"
 msgstr "弱"
 
-#: src/engine/fx.rs:1794
+#: src/engine/fx.rs:1817
 msgctxt "choice"
 msgid "Strong"
 msgstr "強"
 
-#: src/engine/fx.rs:1803
+#: src/engine/fx.rs:1826
 msgctxt "parameter help"
 msgid "Radius of the blur, pixels"
 msgstr "ぼかしの半径（ピクセル）"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "parameter help"
 msgid "Filter"
 msgstr "フィルター"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "No filter"
 msgstr "フィルターなし"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Smooth 1"
 msgstr "スムーズ 1"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Smooth 2"
 msgstr "スムーズ 2"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Smooth 3"
 msgstr "スムーズ 3"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Sharp 1"
 msgstr "シャープ 1"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Sharp 2"
 msgstr "シャープ 2"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Sharp 3"
 msgstr "シャープ 3"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "North"
 msgstr "北"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "North east"
 msgstr "北東"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "East"
 msgstr "東"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "South east"
 msgstr "南東"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "South"
 msgstr "南"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "South west"
 msgstr "南西"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "West"
 msgstr "西"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "North west"
 msgstr "北西"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Laplace 1"
 msgstr "ラプラス 1"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Laplace 2"
 msgstr "ラプラス 2"
 
-#: src/engine/fx.rs:1866
+#: src/engine/fx.rs:1889
 msgctxt "choice"
 msgid "Laplace 3"
 msgstr "ラプラス 3"
 
-#: src/engine/fx.rs:1956
+#: src/engine/fx.rs:1979
 msgctxt "parameter"
 msgid "Rows"
 msgstr "行"
 
-#: src/engine/fx.rs:1956
+#: src/engine/fx.rs:1979
 msgctxt "parameter help"
 msgid "Which lines to correct"
 msgstr "補正する行"
 
-#: src/engine/fx.rs:1956
+#: src/engine/fx.rs:1979
 msgctxt "choice"
 msgid "Even"
 msgstr "偶数"
 
-#: src/engine/fx.rs:1956
+#: src/engine/fx.rs:1979
 msgctxt "choice"
 msgid "Odd"
 msgstr "奇数"
 
-#: src/engine/fx.rs:1973
+#: src/engine/fx.rs:1996
 msgctxt "parameter"
 msgid "Skin"
 msgstr "肌"
 
-#: src/engine/fx.rs:1973
+#: src/engine/fx.rs:1996
 msgctxt "parameter help"
 msgid "Skin color to work on"
 msgstr "処理する肌の色"
 
-#: src/engine/fx.rs:2069
+#: src/engine/fx.rs:2092
 msgctxt "parameter"
 msgid "Negative"
 msgstr "ネガ"
 
-#: src/engine/fx.rs:2069
+#: src/engine/fx.rs:2092
 msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "ネガからスキャン (明るい傷)。プリントやポジ (暗い傷) ではオフ"
 
-#: src/engine/fx.rs:2283
+#: src/engine/fx.rs:2306
 msgctxt "parameter"
 msgid "Light first"
 msgstr "明るい順"
 
-#: src/engine/fx.rs:2283
+#: src/engine/fx.rs:2306
 msgctxt "parameter help"
 msgid "Light pixels first (dark first by default)"
 msgstr "明るい画素を先に（既定は暗い順）"
 
-#: src/engine/fx.rs:2297 src/engine/develop.rs:854
+#: src/engine/fx.rs:2320 src/engine/develop.rs:854
 msgctxt "parameter"
 msgid "Auto"
 msgstr "自動"
 
-#: src/engine/fx.rs:2297
+#: src/engine/fx.rs:2320
 msgctxt "parameter help"
 msgid "Find the size error of the red and the blue by itself"
 msgstr "赤と青のサイズのずれを自動で見つける"
 
-#: src/engine/fx.rs:2522
+#: src/engine/fx.rs:2545
 msgctxt "parameter"
 msgid "Lightness only"
 msgstr "明るさのみ"
 
-#: src/engine/fx.rs:2522
+#: src/engine/fx.rs:2545
 msgctxt "parameter help"
 msgid "Sharpen the lightness only, so colors do not shift"
 msgstr "明るさだけをシャープにして、色が変わらないようにします"
 
-#: src/engine/fx.rs:2640 src/engine/develop.rs:540
+#: src/engine/fx.rs:2663 src/engine/develop.rs:540
 msgctxt "parameter"
 msgid "Fade"
 msgstr "フェード"
 
-#: src/engine/fx.rs:2640
+#: src/engine/fx.rs:2663
 msgctxt "parameter help"
 msgid "What it fades into: the picture's own average color, or a color you choose"
 msgstr "フェード先の色: 画像自身の平均色、または選んだ色"
 
-#: src/engine/fx.rs:2640
+#: src/engine/fx.rs:2663
 msgctxt "choice"
 msgid "Picture"
 msgstr "画像"
 
-#: src/engine/fx.rs:2648
+#: src/engine/fx.rs:2671
 msgctxt "parameter help"
 msgid "color: Color it fades into"
 msgstr "color: フェード先の色"
@@ -12765,850 +12797,859 @@ msgstr "フォーカススタック"
 msgid "Merges shots of one scene focused at different distances (this one and one or two others of the same size, from a tripod or aligned) into one picture that is sharp everywhere."
 msgstr "同じシーンで異なる距離にピントを合わせたショット（この画像と同サイズの 1～2 枚、三脚撮影または位置合わせ済み）を、全体にシャープな 1 枚に結合します。"
 
-#: src/engine/fx.rs:510
+#: src/engine/fx.rs:533
 msgctxt "operation"
 msgid "Posterize"
 msgstr "ポスタリゼーション"
 
-#: src/engine/fx.rs:510
+#: src/engine/fx.rs:533
 msgid "Reduces each color channel to a few flat levels, poster-like."
 msgstr "各カラーチャンネルを少数の平らな階調に減らし、ポスターのようにします。"
 
-#: src/engine/fx.rs:517
+#: src/engine/fx.rs:540
 msgctxt "operation"
 msgid "3D mosaic"
 msgstr "3D モザイク"
 
-#: src/engine/fx.rs:517
+#: src/engine/fx.rs:540
 msgid "Turns the picture into raised square tiles with beveled edges."
 msgstr "画像を、面取りされた縁のある盛り上がった正方形のタイルにします。"
 
-#: src/engine/fx.rs:530
+#: src/engine/fx.rs:553
 msgctxt "operation"
 msgid "Burst"
 msgstr "バースト"
 
-#: src/engine/fx.rs:530
+#: src/engine/fx.rs:553
 msgid "Explodes the picture outward from the center in sharp, star-like spikes."
 msgstr "画像を中心から外へ、星のような鋭いとげ状に吹き飛ばします。"
 
-#: src/engine/fx.rs:537
+#: src/engine/fx.rs:560
 msgctxt "operation"
 msgid "Blot"
 msgstr "ブロット"
 
-#: src/engine/fx.rs:537
+#: src/engine/fx.rs:560
 msgid "Like burst, but with rounded, petal-like lobes."
 msgstr "バーストに似ていますが、花びらのように丸い形になります。"
 
-#: src/engine/fx.rs:544
+#: src/engine/fx.rs:567
 msgctxt "operation"
 msgid "Earthquake"
 msgstr "地震"
 
-#: src/engine/fx.rs:544
+#: src/engine/fx.rs:567
 msgid "The picture collapses inward toward the center in sharp spikes."
 msgstr "画像が中心に向かって、鋭いとげ状に崩れます。"
 
-#: src/engine/fx.rs:551
+#: src/engine/fx.rs:574
 msgctxt "operation"
 msgid "Quicksands"
 msgstr "流砂"
 
-#: src/engine/fx.rs:551
+#: src/engine/fx.rs:574
 msgid "The picture collapses inward in rounded lobes, as if sinking."
 msgstr "画像が沈み込むように、丸い形で内側に崩れます。"
 
-#: src/engine/fx.rs:558
+#: src/engine/fx.rs:581
 msgctxt "operation"
 msgid "Splash"
 msgstr "スプラッシュ"
 
-#: src/engine/fx.rs:576
+#: src/engine/fx.rs:599
 msgctxt "operation"
 msgid "Black hole"
 msgstr "ブラックホール"
 
-#: src/engine/fx.rs:576
+#: src/engine/fx.rs:599
 msgid "A black hole in the middle of the picture: the picture bent around it as gravity bends light (turned over in a ring hugging it), swirled around it, with a bright ring of light at its edge."
 msgstr "画像の中央にブラックホールを置きます。画像は重力が光を曲げるように周囲で曲がり (縁にまとわりつくリング状に裏返り)、まわりで渦を巻き、縁には明るい光のリングが現れます。"
 
-#: src/engine/fx.rs:607
+#: src/engine/fx.rs:630
 msgctxt "operation"
 msgid "Watercolor"
 msgstr "水彩画"
 
-#: src/engine/fx.rs:607
+#: src/engine/fx.rs:630
 msgid "Paints the picture in watercolor, in its own colors: transparent washes over white paper (the lightest areas are the paper), keeping to the picture's edges and bleeding into each other where wet, blooms with ragged dark edges, darker where a wash dried, pigment settling in the paper's grain."
 msgstr "画像を、元の色のまま水彩で描きます。白い紙の上に透明な淡彩を重ね (最も明るい部分は紙のままです)、画像のエッジに沿い、濡れた所では互いににじみ合い、縁がぎざぎざで暗い広がりができ、淡彩が乾いた所は濃くなり、顔料が紙の目に溜まります。"
 
-#: src/engine/fx.rs:646
+#: src/engine/fx.rs:669
 msgctxt "operation"
 msgid "Pastel"
 msgstr "パステル"
 
-#: src/engine/fx.rs:646
+#: src/engine/fx.rs:669
 msgid "Draws the picture in soft chalk pastel: blended diagonal strokes that keep the edges, lighter softer color, the paper's grain showing through."
 msgstr "画像を柔らかいパステルで描きます。縁を保ったままぼかした斜めのストローク、明るく柔らかい色、透けて見える紙の粒子。"
 
-#: src/engine/fx.rs:684
+#: src/engine/fx.rs:707
 msgctxt "operation"
 msgid "Crayons"
 msgstr "クレヨン"
 
-#: src/engine/fx.rs:684
+#: src/engine/fx.rs:707
 msgid "Draws the picture with wax crayons: strokes in one direction with visible hatching, flat saturated color across each stroke, dark areas gone over again at other angles, the paper showing through."
 msgstr "画像をクレヨンで描きます。一方向のストロークにはっきりしたハッチング、各ストロークは均一で彩度の高い色、暗い部分は別の角度で重ね塗り、紙が透けて見えます。"
 
-#: src/engine/fx.rs:723
+#: src/engine/fx.rs:746
 msgctxt "operation"
 msgid "Running paint: drips"
 msgstr "絵の具の流れ: しずく"
 
-#: src/engine/fx.rs:723
+#: src/engine/fx.rs:746
 msgid "Paint runs downward as if the picture were wet."
 msgstr "画像が濡れているかのように、絵の具が下へ流れます。"
 
-#: src/engine/fx.rs:730
+#: src/engine/fx.rs:753
 msgctxt "operation"
 msgid "Running paint: wind"
 msgstr "絵の具の流れ: 風"
 
-#: src/engine/fx.rs:730
+#: src/engine/fx.rs:753
 msgid "Wet paint is blown sideways."
 msgstr "濡れた絵の具が横に吹き流されます。"
 
-#: src/engine/fx.rs:737
+#: src/engine/fx.rs:760
 msgctxt "operation"
 msgid "Running paint: wash out"
 msgstr "絵の具の流れ: 洗い流し"
 
-#: src/engine/fx.rs:737
+#: src/engine/fx.rs:760
 msgid "Paint is washed away in a direction, leaving streaks."
 msgstr "絵の具が一方向に洗い流され、筋が残ります。"
 
-#: src/engine/fx.rs:744
+#: src/engine/fx.rs:767
 msgctxt "operation"
 msgid "Pixel storm"
 msgstr "ピクセルの嵐"
 
-#: src/engine/fx.rs:744
+#: src/engine/fx.rs:767
 msgid "Pixels fly off in a direction like a sandstorm."
 msgstr "砂嵐のように、ピクセルが一方向に飛び散ります。"
 
-#: src/engine/fx.rs:757
+#: src/engine/fx.rs:780
 msgctxt "operation"
 msgid "Patches"
 msgstr "パッチ"
 
-#: src/engine/fx.rs:757
+#: src/engine/fx.rs:780
 msgid "Rebuilds the picture from embossed patches, like a quilt or collage."
 msgstr "キルトやコラージュのように、エンボスされたパッチで画像を組み立て直します。"
 
-#: src/engine/fx.rs:785
+#: src/engine/fx.rs:808
 msgctxt "operation"
 msgid "Texture"
 msgstr "テクスチャ"
 
-#: src/engine/fx.rs:785
+#: src/engine/fx.rs:808
 msgid "Overlays a surface texture: canvas, cracks, tile mosaic, quilted padding, noise or slate."
 msgstr "表面のテクスチャを重ねます。カンバス、ひび割れ、タイルのモザイク、キルト調の詰め物、ノイズ、スレートがあります。"
 
-#: src/engine/fx.rs:811
+#: src/engine/fx.rs:834
 msgctxt "operation"
 msgid "Pond ripples"
 msgstr "池の波紋"
 
-#: src/engine/fx.rs:811
+#: src/engine/fx.rs:834
 msgid "Rings spreading on still water from the middle of the picture, seen at a slant, the picture seen as its reflection on them: moved along each ring's slope, slopes facing the light lighter, the crests glinting; calm at the very middle, fading outward."
 msgstr "静かな水面に画像の中心から広がるリングを、斜めから見たものです。画像はその水面に映った姿として表示され、各リングの斜面に沿って動き、光に向いた斜面は明るく、波頭はきらめき、ちょうど中心は穏やかで、外へ向かって薄れます。"
 
-#: src/engine/fx.rs:843
+#: src/engine/fx.rs:866
 msgctxt "operation"
 msgid "Frosted window"
 msgstr "霜の窓"
 
-#: src/engine/fx.rs:843
+#: src/engine/fx.rs:866
 msgid "The picture as seen through a window with frost on it: frost grows from the edges and corners and thins toward the middle, blurring and bending the picture and whitening it cold with feathery crystals, while the middle and strokes of a finger stay clear."
 msgstr "霜のついた窓越しに見た画像です。霜は縁や隅から伸びて中央に向かって薄くなり、画像をぼかして少しゆがめ、羽根のような冷たい結晶で白っぽくします。中央と指で拭いた部分は透明なままです。"
 
-#: src/engine/fx.rs:876
+#: src/engine/fx.rs:899
 msgctxt "operation"
 msgid "Rippled glass"
 msgstr "波ガラス"
 
-#: src/engine/fx.rs:876
+#: src/engine/fx.rs:899
 msgid "The picture as seen through hammered, rippled glass: the glass is a field of lenses, so the picture is bent and smeared along the ripples, liquid-looking, while the surface catches the light with glints along the crests; the ripples can be drawn out into long streaks running down the glass."
 msgstr "凹凸のある波ガラス越しに見た画像：ガラスはレンズの集まりのようなもので、画像は波に沿って歪み、にじんで液体のように見え、表面は波頭で光を捉えて輝きます。波はガラスを流れ落ちる長い筋に引き伸ばすこともできます。"
 
-#: src/engine/fx.rs:908
+#: src/engine/fx.rs:931
 msgctxt "operation"
 msgid "Rain"
 msgstr "雨"
 
-#: src/engine/fx.rs:908
+#: src/engine/fx.rs:931
 msgid "The picture as seen through a window with rain on it: drops of many sizes, each a small lens showing the sharp picture behind it turned over, some trickled down leaving wavy trails of clear glass, the rest of the glass misted. Streams make the glass flooded: long rivulets run down it as thin clear lenses, a sheet of water smears the picture downward, and the streams bend the picture's geometry around them."
 msgstr "雨のついた窓越しに見た画像です。さまざまな大きさのしずくが、それぞれ小さなレンズとなって、後ろの鮮明な画像を上下逆さまに映します。流れ落ちたしずくは波打つ跡を残して透明なガラスを見せ、残りのガラスはくもっています。水流がガラスを覆い、長い水流が細く透明なレンズのように流れ落ち、水の膜が画像を下に引き伸ばし、水流が周囲の画像の形をゆがめます。"
 
-#: src/engine/fx.rs:956
+#: src/engine/fx.rs:979
 msgctxt "operation"
 msgid "Glass"
 msgstr "ガラス"
 
-#: src/engine/fx.rs:956
+#: src/engine/fx.rs:979
 msgid "The picture as seen through textured glass, as Photoshop's Glass: frosted, glass blocks, canvas or tiny lenses, generated (frosted and blocks never repeat), the picture bent along the glass's slope."
 msgstr "Photoshop の「ガラス」のように、テクスチャのあるガラス越しに見た画像です。すりガラス、ガラスブロック、カンバス、小さなレンズがあり、生成されたものです (すりガラスとブロックは繰り返しません)。画像はガラスの傾斜に沿って曲がります。"
 
-#: src/engine/fx.rs:986
+#: src/engine/fx.rs:1009
 msgctxt "operation"
 msgid "Flat color"
 msgstr "フラットカラー"
 
-#: src/engine/fx.rs:986
+#: src/engine/fx.rs:1009
 msgid "The picture as areas of flat color: Matisse (as his Fauvist paintings and cut-outs: few areas in bold, nearly pure colors, shadows violet and blue, no outlines), Tarkay (more areas in rich jewel tones, each held by a dark contour) Hokusai (an ukiyo-e woodblock print: muted pigments, thin ink lines, graded skies, paper grain) Lichtenstein (pop art: primaries, Ben-Day dots, thick black outlines) Mondrian (rectangles of white, grey, black and primaries in black bars) or Warhol (a silkscreen: four flat tones in bold colors, black ink off register)."
 msgstr "画像を平らな色の領域にします。マティス (フォーヴィスムの絵画や切り絵のように、大胆でほぼ純色の少ない領域、影は紫と青、輪郭線なし)、ターカイ (豊かな宝石色のより多くの領域を、暗い輪郭で区切る)、北斎 (浮世絵の木版画: 落ち着いた顔料、細いインクの線、ぼかしのある空、紙の目)、リキテンスタイン (ポップアート: 原色、ベンデイドット、太い黒の輪郭線)、モンドリアン (白、グレー、黒、原色の長方形を黒い線で区切る)、ウォーホル (シルクスクリーン: 大胆な色の 4 つの平らな階調で、黒いインクが版ずれ)。"
 
-#: src/engine/fx.rs:1014
+#: src/engine/fx.rs:1037
 msgctxt "operation"
 msgid "Painting"
 msgstr "絵画"
 
-#: src/engine/fx.rs:1014
+#: src/engine/fx.rs:1037
 msgid "Paints the picture with brush strokes: Impressionist (as Monet: short broken dabs of shifting color in layers), Pointillist (as Seurat: dots of pure pigments that the eye mixes) Van Gogh (long swirling strokes in strong color, thick impasto) Cézanne (short parallel strokes in patches, warm lights and cool shadows) Signac (larger oblong dabs of pure pigments, like a mosaic) Munch (long rolling bands of intensified color, dark contours) or Turner (watercolor: soft washes, darker rims, granulation, golden light), the strokes following the picture's shapes, the paint's relief lit from the upper left."
 msgstr "画像を筆のストロークで描きます。印象派 (モネ風: 色の移ろう短く途切れたタッチを重ねる)、点描派 (スーラ風: 目の中で混ざる純色の点)、ゴッホ (強い色の長く渦巻くストローク、厚塗り)、セザンヌ (短い平行なストロークの塊、暖かい光と冷たい影)、シニャック (純色の大きめの横長のタッチ、モザイクのよう)、ムンク (強調された色の長くうねる帯、暗い輪郭)、ターナー (水彩: やわらかい淡彩、濃い縁、顔料の粒状化、金色の光) があり、ストロークは画像の形に沿い、絵の具の凹凸は左上から照らされます。"
 
-#: src/engine/fx.rs:1054
+#: src/engine/fx.rs:1077
 msgctxt "operation"
 msgid "Mosaic tiles"
 msgstr "モザイクタイル"
 
-#: src/engine/fx.rs:1054
+#: src/engine/fx.rs:1077
 msgid "Lays the picture in mosaic tiles, as Photoshop's Mosaic Tiles: squarish tiles in courses that follow the picture's edges, each the color under it, set in grout; none alike, nothing repeating."
 msgstr "Photoshop の「モザイクタイル」のように、画像をモザイクのタイルで敷き詰めます。画像のエッジに沿った列に並ぶほぼ正方形のタイルで、それぞれ下の色になり、目地で固定されます。同じものはなく、繰り返しもありません。"
 
-#: src/engine/fx.rs:1073
+#: src/engine/fx.rs:1096
 msgctxt "operation"
 msgid "Craquelure"
 msgstr "亀裂"
 
-#: src/engine/fx.rs:1073
+#: src/engine/fx.rs:1096
 msgid "The crack network of old paint over the picture, as Photoshop's Craquelure: irregular cracks that never repeat around slightly raised islands of paint, with a finer network in places."
 msgstr "Photoshop の「クラクリュール」のように、古い絵の具のひび割れを画像の上に重ねます。わずかに盛り上がった絵の具の島のまわりに、繰り返さない不規則なひびが走り、場所によってはより細かい網目になります。"
 
-#: src/engine/fx.rs:1092
+#: src/engine/fx.rs:1115
 msgctxt "operation"
 msgid "Mountains"
 msgstr "山"
 
-#: src/engine/fx.rs:1092
+#: src/engine/fx.rs:1115
 msgid "Fills with mountains seen from above, as a shaded relief map: ranges and valleys lit from the upper left, green valleys, brown slopes, grey rock where steep, snow on the peaks, and water in the lowest ground when Sea is set."
 msgstr "真上から見た山を、陰影付きの起伏地図として塗りつぶします。山脈と谷が左上から照らされ、谷は緑、斜面は茶色、急な所は灰色の岩、山頂は雪、海を設定すると最も低い土地は水になります。"
 
-#: src/engine/fx.rs:1119
+#: src/engine/fx.rs:1142
 msgctxt "operation"
 msgid "Water"
 msgstr "水"
 
-#: src/engine/fx.rs:1119
+#: src/engine/fx.rs:1142
 msgid "Fills with water seen from above: waves under the wind with glints of the sun, rings spreading from drops on a calm pond, or the floor of a pool under bright wavy lines of sunlight."
 msgstr "真上から見た水面で塗りつぶします。風にうねる波と太陽のきらめき、静かな池に落ちた雫から広がる輪、または明るく波打つ日差しの線が揺れるプールの底です。"
 
-#: src/engine/fx.rs:1153
+#: src/engine/fx.rs:1176
 msgctxt "operation"
 msgid "Grass"
 msgstr "草"
 
-#: src/engine/fx.rs:1153
+#: src/engine/fx.rs:1176
 msgid "Fills with grass seen from above: thousands of blades laid by the wind, each darker at its base and lighter at its tip, over the shadowed ground between them; fresh green to dry straw, with meadow flowers if asked."
 msgstr "真上から見た草で塗りつぶします。風になびく何千もの葉が、根元は暗く先は明るく、間にある影の落ちた地面の上に広がります。みずみずしい緑から乾いたわらまで選べ、指定すれば野の花も咲きます。"
 
-#: src/engine/fx.rs:1187
+#: src/engine/fx.rs:1210
 msgctxt "operation"
 msgid "Forest"
 msgstr "森"
 
-#: src/engine/fx.rs:1187
+#: src/engine/fx.rs:1210
 msgid "Fills with a forest seen from above: tree crowns of varied size lit from the upper left, broadleaf crowns in leafy clumps and conifers with branches radiating from their tops, taller trees over shorter ones and shading them; in summer, autumn or winter."
 msgstr "真上から見た森で塗りつぶします。大きさのさまざまな樹冠が左上から照らされ、広葉樹は葉の茂みに、針葉樹は頂から枝が放射状に広がります。高い木は低い木の上に重なって影を落とします。夏、秋、冬から選べます。"
 
-#: src/engine/fx.rs:1206
+#: src/engine/fx.rs:1229
 msgctxt "operation"
 msgid "Landscape"
 msgstr "風景"
 
-#: src/engine/fx.rs:1206
+#: src/engine/fx.rs:1229
 msgid "Fills with a landscape seen from the side: ridges one behind another, paler the farther they are, mist in the valleys and pines on the near ones, under a sky at day, sunset, dusk or night, with clouds, and at night stars and the Milky Way; a lake below can mirror it all."
 msgstr "横から見た風景で塗りつぶします。尾根が何重にも重なり、遠いほど淡く、谷には霧、手前には松が立ちます。空は昼、夕焼け、夕暮れ、夜から選べ、雲があり、夜は星と天の川も現れます。下側の湖が全体を映すこともできます。"
 
-#: src/engine/fx.rs:1248
+#: src/engine/fx.rs:1271
 msgctxt "operation"
 msgid "Sand dunes"
 msgstr "砂丘"
 
-#: src/engine/fx.rs:1248
+#: src/engine/fx.rs:1271
 msgid "Fills with sand dunes seen from above: long gentle slopes up to sharp crests across the wind, steep shaded faces beyond them, small wind ripples on the slopes, under a low sun; golden, pale or red sand."
 msgstr "真上から見た砂丘で塗りつぶします。風と直角に、ゆるやかな長い斜面が鋭い稜線へと続き、その向こうに陰になった急な面があります。斜面には小さな風紋が付き、低い太陽に照らされます。砂は黄金色、淡い色、赤から選べます。"
 
-#: src/engine/fx.rs:1335
+#: src/engine/fx.rs:1358
 msgctxt "operation"
 msgid "Rainbow"
 msgstr "レインボー"
 
-#: src/engine/fx.rs:1335
+#: src/engine/fx.rs:1358
 msgid "Fills with the spectrum of colors, in any gradient shape."
 msgstr "虹の色で塗りつぶします。グラデーションの形状は自由です。"
 
-#: src/engine/fx.rs:1347
+#: src/engine/fx.rs:1370
 msgctxt "operation"
 msgid "Oil paint"
 msgstr "油絵"
 
-#: src/engine/fx.rs:1347
+#: src/engine/fx.rs:1370
 msgid "Repaints the picture in oil, respecting its edges: paint flattened into patches that stretch along the shapes and never run over an edge, bristle streaks following the shapes, and raised paint lit from the upper left."
 msgstr "画像を、エッジを守りながら油絵で描き直します。絵の具は形に沿って伸びる塊になり、エッジをはみ出さず、毛先の筋も形に沿い、盛り上がった絵の具は左上から照らされます。"
 
-#: src/engine/fx.rs:1372
+#: src/engine/fx.rs:1395
 msgctxt "operation"
 msgid "Stroke painting"
 msgstr "筆致ペイント"
 
-#: src/engine/fx.rs:1372
+#: src/engine/fx.rs:1395
 msgid "Paints the picture with curved brush strokes: first very broad ones, then smaller and smaller ones only where the canvas still differs from the picture. Strokes run along the edges and stop at them, so the details are painted with the small brushes, and the open areas with the broad ones. Every stroke is its own, with its own width, taper, wavering edges and bristles, and the paint has a raised, lit surface."
 msgstr "曲線の筆致で画像を描きます。最初はとても太い筆致、次第に細かい筆致で、キャンバスがまだ画像と違う所だけを描き込みます。筆致は輪郭に沿って進み、輪郭で止まるので、細部は細い筆で、広い部分は太い筆で描かれます。筆致はそれぞれ幅・先細り・揺れる縁・毛の跡が異なり、絵の具には光の当たった盛り上がりがあります。"
 
-#: src/engine/fx.rs:1425
+#: src/engine/fx.rs:1448
 msgctxt "operation"
 msgid "Gouache"
 msgstr "ガッシュ"
 
-#: src/engine/fx.rs:1425
+#: src/engine/fx.rs:1448
 msgid "Repaints the picture in gouache, respecting its edges: opaque, matte paint in flat areas that keep to the picture's edges, a little chalky, strokes showing in the color and a faint paper grain."
 msgstr "画像を、エッジを守りながらガッシュで描き直します。不透明でつや消しの絵の具が、画像のエッジに沿った平らな領域になり、少しチョーク状で、色にストロークが表れ、紙の目がかすかに見えます。"
 
-#: src/engine/fx.rs:1449
+#: src/engine/fx.rs:1472
 msgctxt "operation"
 msgid "Graphic pen"
 msgstr "グラフィックペン"
 
-#: src/engine/fx.rs:1449
+#: src/engine/fx.rs:1472
 msgid "Turns the picture into a pen-hatched engraving, in black and white or in an 8-color look."
 msgstr "画像を、ペンのハッチングによる版画にします。白黒か、8 色のルックにできます。"
 
-#: src/engine/fx.rs:1475
+#: src/engine/fx.rs:1498
 msgctxt "operation"
 msgid "Hand drawing"
 msgstr "手描き風"
 
-#: src/engine/fx.rs:1475
+#: src/engine/fx.rs:1498
 msgid "Draws the picture by hand in colored pencil: its edges as wavering lines in the colors of what they bound, light hatching in the dark parts, on a paper tinted with the picture's colors."
 msgstr "画像を色鉛筆で手描きしたようにします。エッジは、境界の色に染まった揺れる線になり、暗い部分には軽いハッチングが入ります。紙は画像の色で色付けされます。"
 
-#: src/engine/fx.rs:1514
+#: src/engine/fx.rs:1537
 msgctxt "operation"
 msgid "Vitrage"
 msgstr "ステンドグラス"
 
-#: src/engine/fx.rs:1514
+#: src/engine/fx.rs:1537
 msgid "The picture as a stained-glass window: pieces of glass in the picture's colors, made bolder, lit from behind and streaked, held by dark lead lines."
 msgstr "画像をステンドグラスの窓にします。画像の色のガラス片が、より鮮やかになり、裏から光を受けて筋が入り、暗い鉛線で留められます。"
 
-#: src/engine/fx.rs:1541
+#: src/engine/fx.rs:1564
 msgctxt "operation"
 msgid "Relief"
 msgstr "レリーフ"
 
-#: src/engine/fx.rs:1541
+#: src/engine/fx.rs:1564
 msgid "Gray relief, as if the picture were pressed into clay."
 msgstr "画像が粘土に押しつけられたような、グレーのレリーフです。"
 
-#: src/engine/fx.rs:1548
+#: src/engine/fx.rs:1571
 msgctxt "operation"
 msgid "Color relief"
 msgstr "カラーレリーフ"
 
-#: src/engine/fx.rs:1548
+#: src/engine/fx.rs:1571
 msgid "Relief that keeps the picture's colors."
 msgstr "画像の色を残したレリーフです。"
 
-#: src/engine/fx.rs:1595
+#: src/engine/fx.rs:1618
 msgctxt "operation"
 msgid "Random deformation"
 msgstr "ランダム変形"
 
-#: src/engine/fx.rs:1595
+#: src/engine/fx.rs:1618
 msgid "Organic random distortion: excitation (jelly-like wobble), erosion (ragged, eaten edges) or ripples (water surface)."
 msgstr "有機的なランダムのゆがみです。励起 (ゼリーのような揺れ)、侵食 (ぎざぎざに食われた縁)、さざ波 (水面) があります。"
 
-#: src/engine/fx.rs:1618
+#: src/engine/fx.rs:1641
 msgctxt "operation"
 msgid "Pure deformation"
 msgstr "純粋な変形"
 
-#: src/engine/fx.rs:1618
+#: src/engine/fx.rs:1641
 msgid "Geometric distortion of the selection: whirl, wave, concave or convex lens."
 msgstr "選択範囲の幾何学的なゆがみです。渦、波、凹レンズ、凸レンズがあります。"
 
-#: src/engine/fx.rs:1647
+#: src/engine/fx.rs:1670
 msgctxt "operation"
 msgid "Distort"
 msgstr "変形"
 
-#: src/engine/fx.rs:1647
+#: src/engine/fx.rs:1670
 msgid "Moves the corners of the selection: skew (sideways), perspective (narrow one side) or free."
 msgstr "選択範囲の角を動かします。シアー (横方向)、遠近法 (一辺を狭める)、フリーがあります。"
 
-#: src/engine/fx.rs:1680
+#: src/engine/fx.rs:1703
 msgctxt "operation"
 msgid "Hue / saturation"
 msgstr "色相・彩度"
 
-#: src/engine/fx.rs:1680
+#: src/engine/fx.rs:1703
 msgid "Shifts hues around the color wheel and changes saturation, contrast and brightness. Defaults change nothing. Contrast spreads tones away from mid-gray above 50 and pulls them toward it below 50 (0 is flat gray)."
 msgstr "色相環に沿って色相をずらし、彩度、コントラスト、明るさを変えます。初期設定では何も変わりません。コントラストは、50 より上では階調を中間グレーから遠ざけ、50 より下では近づけます (0 は平らなグレー)。"
 
-#: src/engine/fx.rs:1698
+#: src/engine/fx.rs:1721
 msgctxt "operation"
 msgid "Smart tune"
 msgstr "スマート補正"
 
-#: src/engine/fx.rs:1698
+#: src/engine/fx.rs:1721
 msgid "Corrects the picture in one step, by its kind: Auto levels, colors or contrast from the picture's own tones, or a scene (light or heavy shadow, inside with flash or in a room, daylight bright or cloudy, faded) with a tone curve made for it."
 msgstr "画像の種類に応じて、1 ステップで補正します。画像自身の階調から自動レベル補正・自動カラー補正・自動コントラストを行うか、シーン (軽い影、濃い影、フラッシュ付きの屋内、室内、明るい日中、曇りの日中、色あせ) に合わせたトーンカーブを使います。"
 
-#: src/engine/fx.rs:1758
+#: src/engine/fx.rs:1781
 msgctxt "operation"
 msgid "Harmonic smoothing"
 msgstr "調和平均スムージング"
 
-#: src/engine/fx.rs:1758
+#: src/engine/fx.rs:1781
 msgid "Smooths with a harmonic mean: removes bright specks and noise while keeping dark detail."
 msgstr "調和平均でなめらかにします。暗いディテールを残したまま、明るい点とノイズを取り除きます。"
 
-#: src/engine/fx.rs:1765
+#: src/engine/fx.rs:1788
 msgctxt "operation"
 msgid "True despeckle"
 msgstr "スペックル除去"
 
-#: src/engine/fx.rs:1765
+#: src/engine/fx.rs:1788
 msgid "Replaces isolated outlier pixels (dust, noise, speckles) by their neighbors' average; leaves edges alone."
 msgstr "孤立した外れ値のピクセル (ほこり、ノイズ、点) を近傍の平均に置き換えます。エッジはそのままです。"
 
-#: src/engine/fx.rs:1788
+#: src/engine/fx.rs:1811
 msgctxt "operation"
 msgid "Unsharp mask"
 msgstr "アンシャープマスク"
 
-#: src/engine/fx.rs:1788
+#: src/engine/fx.rs:1811
 msgid "Classic sharpening: adds back the difference between each pixel and a blurred copy, so edges get crisper. Amount is how much is added (100 doubles the edge contrast), Radius how wide the blur is (about 1 pixel for a photo), Threshold leaves flat areas, and the noise in them, alone. Preset mild or strong: a fixed gentle or strong sharpening (the other settings are not used)."
 msgstr "従来のシャープ化：各ピクセルとそのぼかしたコピーとの差を足し戻して、エッジをくっきりさせます。量は足し戻す大きさ（100 でエッジのコントラストが 2 倍）、半径はぼかしの幅（写真では約 1 ピクセル）、しきい値は平坦な部分とそのノイズをそのままにします。プリセットの弱または強：固定の弱いまたは強いシャープ化（ほかの設定は使いません）。"
 
-#: src/engine/fx.rs:1821
+#: src/engine/fx.rs:1844
 msgctxt "operation"
 msgid "Local contrast"
 msgstr "ローカルコントラスト"
 
-#: src/engine/fx.rs:1821
+#: src/engine/fx.rs:1844
 msgid "Stretches the brightness range within each window: brings out texture and detail in flat, hazy images."
 msgstr "各ウィンドウ内の明るさの範囲を広げます。平らでかすんだ画像のテクスチャとディテールを引き出します。"
 
-#: src/engine/fx.rs:1843
+#: src/engine/fx.rs:1866
 msgctxt "operation"
 msgid "Local decontrast"
 msgstr "ローカルコントラスト低減"
 
-#: src/engine/fx.rs:1843
+#: src/engine/fx.rs:1866
 msgid "Pulls local extremes toward the local mean: softens harsh local contrast, wrinkles and grain."
 msgstr "局所的な極値を局所平均に近づけます。きつい局所コントラスト、しわ、粒子をやわらげます。"
 
-#: src/engine/fx.rs:1875
+#: src/engine/fx.rs:1898
 msgctxt "operation"
 msgid "Sharpsmooth"
 msgstr "シャープスムース"
 
-#: src/engine/fx.rs:1875
+#: src/engine/fx.rs:1898
 msgid "Edge-preserving smoothing (sigma filter) plus a contrast boost: cleans noise, keeps outlines crisp."
 msgstr "エッジを保つスムージング (シグマフィルター) とコントラストの強調です。ノイズを取り除き、輪郭をくっきり保ちます。"
 
-#: src/engine/fx.rs:1892
+#: src/engine/fx.rs:1915
 msgctxt "operation"
 msgid "Sigma filter"
 msgstr "シグマフィルター"
 
-#: src/engine/fx.rs:1892
+#: src/engine/fx.rs:1915
 msgid "Edge-preserving smoothing: averages only neighbors of similar brightness."
 msgstr "エッジを保つスムージングです。明るさが似た近傍だけを平均化します。"
 
-#: src/engine/fx.rs:1908
+#: src/engine/fx.rs:1931
 msgctxt "operation"
 msgid "Smartsharp"
 msgstr "スマートシャープ"
 
-#: src/engine/fx.rs:1908
+#: src/engine/fx.rs:1931
 msgid "Adaptive sharpening that leaves flat areas (skin, sky) alone and sharpens edges."
 msgstr "平らな領域 (肌、空) はそのままに、エッジをシャープにする適応型のシャープです。"
 
-#: src/engine/fx.rs:1923
+#: src/engine/fx.rs:1946
 msgctxt "operation"
 msgid "Demoire"
 msgstr "モアレ除去"
 
-#: src/engine/fx.rs:1923
+#: src/engine/fx.rs:1946
 msgid "Removes moire and halftone dots from scanned printed pictures."
 msgstr "スキャンした印刷物から、モアレと網点を取り除きます。"
 
-#: src/engine/fx.rs:1930
+#: src/engine/fx.rs:1953
 msgctxt "operation"
 msgid "Shadows up"
 msgstr "シャドウ持ち上げ"
 
-#: src/engine/fx.rs:1930
+#: src/engine/fx.rs:1953
 msgid "Brightens and sharpens dark areas without touching highlights."
 msgstr "ハイライトには手を加えず、暗い部分を明るくシャープにします。"
 
-#: src/engine/fx.rs:1987
+#: src/engine/fx.rs:2010
 msgctxt "operation"
 msgid "Whiten teeth"
 msgstr "歯を白くする"
 
-#: src/engine/fx.rs:1987
+#: src/engine/fx.rs:2010
 msgid "Whitens teeth: pulls the yellow out and lifts the lightness, sparing red lips and gums and the dark between teeth. Select the teeth first (an operation works on the selection)."
 msgstr "歯を白くします。黄ばみを取って明るさを上げ、赤い唇や歯茎、歯の間の暗い部分はそのままにします。先に歯を選択してください(操作は選択範囲に適用されます)。"
 
-#: src/engine/fx.rs:1997
+#: src/engine/fx.rs:2020
 msgctxt "operation"
 msgid "Brighten eyes"
 msgstr "目を明るくする"
 
-#: src/engine/fx.rs:1997
+#: src/engine/fx.rs:2020
 msgid "Brightens the whites of the eyes, taking a little color out of them, and adds local contrast to the iris and lashes, leaving the dark pupil alone. Select the eyes first (an operation works on the selection)."
 msgstr "白目を明るくして色味を少し取り除き、虹彩とまつげに局所コントラストを加えます。暗い瞳孔はそのままです。先に目を選択してください(操作は選択範囲に適用されます)。"
 
-#: src/engine/fx.rs:2014
+#: src/engine/fx.rs:2037
 msgctxt "operation"
 msgid "Dust cleaner"
 msgstr "ほこり除去"
 
-#: src/engine/fx.rs:2014
+#: src/engine/fx.rs:2037
 msgid "Removes dust from a scan: specks darker (or lighter) than what is around them by more than Gap are replaced by the median of their neighborhood; a large dark or light area is left alone. Needs an area at least 30 pixels each way."
 msgstr "スキャンのほこりを取り除きます。周囲より間隔を超えて暗い (または明るい) 点は、その近傍のメディアンに置き換えられます。大きな暗い領域や明るい領域はそのままです。縦横とも 30 ピクセル以上の領域が必要です。"
 
-#: src/engine/fx.rs:2043
+#: src/engine/fx.rs:2066
 msgctxt "operation"
 msgid "Scratch removal"
 msgstr "傷の除去"
 
-#: src/engine/fx.rs:2043
+#: src/engine/fx.rs:2066
 msgid "Removes scratches from a scanned print, slide or negative: thin lines in any direction, lighter or darker than the picture (brightness scratches) or bluish or yellowish (color scratches), filled in from the clean pixels beside them. Needs an area at least 30 pixels each way."
 msgstr "スキャンしたプリント、スライド、ネガの傷を取り除きます。方向を問わない細い線で、画像より明るいか暗いもの (明るさの傷)、または青みや黄みがかったもの (色の傷) を、隣のきれいなピクセルから埋めます。縦横とも 30 ピクセル以上の領域が必要です。"
 
-#: src/engine/fx.rs:2063
+#: src/engine/fx.rs:2086
 msgctxt "operation"
 msgid "Remove reel scratches"
 msgstr "リールの傷の除去"
 
-#: src/engine/fx.rs:2063
+#: src/engine/fx.rs:2086
 msgid "Removes long thin scratches that run across a scanned film frame, horizontally or vertically, by filling them in from the rows beside them. Needs an area at least 64 pixels each way."
 msgstr "スキャンしたフィルムのコマを横切る、横または縦の長く細い傷を、隣の行から埋めて取り除きます。縦横とも 64 ピクセル以上の領域が必要です。"
 
-#: src/engine/fx.rs:2082
+#: src/engine/fx.rs:2105
 msgctxt "operation"
 msgid "Focus"
 msgstr "フォーカス"
 
-#: src/engine/fx.rs:2082
+#: src/engine/fx.rs:2105
 msgid "Sharpens (negative) or blurs (positive) the whole area evenly."
 msgstr "領域全体を均等にシャープ (負の値) またはぼかし (正の値) にします。"
 
-#: src/engine/fx.rs:2096
+#: src/engine/fx.rs:2119
 msgctxt "operation"
 msgid "Halftone"
 msgstr "ハーフトーン"
 
-#: src/engine/fx.rs:2096
+#: src/engine/fx.rs:2119
 msgid "Turns the picture into the dots (or lines) of a printing screen: the darker a spot, the bigger the dot. Mono is one black screen; CMYK prints cyan, magenta, yellow and black, each on its own angle, as in print, the look of a comic or a newspaper."
 msgstr "画像を印刷のスクリーンの点（または線）にします。暗い所ほど点が大きくなります。モノは黒1版、CMYK はシアン・マゼンタ・イエロー・黒をそれぞれ別の角度で刷り、コミックや新聞のような見た目になります。"
 
-#: src/engine/fx.rs:2118
+#: src/engine/fx.rs:2141
 msgctxt "operation"
 msgid "Dither"
 msgstr "ディザ"
 
-#: src/engine/fx.rs:2118
+#: src/engine/fx.rs:2141
 msgid "Reduces the picture to a few colors and makes the missing tones by patterns of the colors that are left, as on old computers and games. Floyd-Steinberg and Atkinson spread the error to neighbors (Atkinson is lighter and harder, as on early Macs); ordered uses a fixed pattern. Pixel makes the dither's pixels big."
 msgstr "画像を少ない色に減らし、足りない階調を残った色の模様でつくります（昔のコンピューターやゲームのように）。Floyd-Steinberg と Atkinson は誤差を隣の画素に広げます（Atkinson は明るく硬めで、初期の Mac のよう）。整列は決まった模様を使います。ピクセルでディザの 1 ドットを大きくします。"
 
-#: src/engine/fx.rs:2152
+#: src/engine/fx.rs:2175
 msgctxt "operation"
 msgid "VHS"
 msgstr "VHS"
 
-#: src/engine/fx.rs:2152
+#: src/engine/fx.rs:2175
 msgid "The look of a worn videotape: colors that smear sideways, scanlines, noise, lines that waver, and torn tracking bands. The seed draws the wavering and the bands."
 msgstr "擦り切れたビデオテープのような見た目：横ににじむ色、走査線、ノイズ、揺れる行、乱れたトラッキングの帯。シードが揺れと帯を決めます。"
 
-#: src/engine/fx.rs:2179
+#: src/engine/fx.rs:2202
 msgctxt "operation"
 msgid "Solarize"
 msgstr "ソラリゼーション"
 
-#: src/engine/fx.rs:2179
+#: src/engine/fx.rs:2202
 msgid "Folds the tones above a threshold back down, as when a print is exposed to light during development: light areas turn dark and the picture takes on a metallic, surreal look."
 msgstr "しきい値より明るい階調を折り返します。現像中に印画紙が光にさらされたときのように、明るい部分が暗くなり、金属的でシュールな雰囲気になります。"
 
-#: src/engine/fx.rs:2189
+#: src/engine/fx.rs:2212
 msgctxt "operation"
 msgid "Kaleidoscope"
 msgstr "万華鏡"
 
-#: src/engine/fx.rs:2189
+#: src/engine/fx.rs:2212
 msgid "Cuts the picture into wedges round a center and mirrors one of them all the way round, as in a kaleidoscope."
 msgstr "画像を中心のまわりでくさび形に切り、その一つを鏡のように一周させます。万華鏡のような効果です。"
 
-#: src/engine/fx.rs:2220
+#: src/engine/fx.rs:2243
 msgctxt "operation"
 msgid "Glitch"
 msgstr "グリッチ"
 
-#: src/engine/fx.rs:2220
+#: src/engine/fx.rs:2243
 msgid "The look of a broken signal: the red and blue channels pulled apart (RGB split) and, in glitch mode, bands of the picture shoved sideways. The seed draws the bands."
 msgstr "壊れた信号のような見た目：赤と青のチャンネルをずらし（RGB スプリット）、グリッチモードでは画像の帯を横にずらします。シードが帯を決めます。"
 
-#: src/engine/fx.rs:2257
+#: src/engine/fx.rs:2280
 msgctxt "operation"
 msgid "Pixel sort"
 msgstr "ピクセルソート"
 
-#: src/engine/fx.rs:2257
+#: src/engine/fx.rs:2280
 msgid "Sorts runs of pixels by brightness along rows or columns, so the picture streams: only pixels with a brightness between Low and High are sorted, each run on its own."
 msgstr "行または列に沿って、続く画素を明るさで並べ替え、画像が流れるように見せます。明るさが下限と上限の間にある画素だけが対象で、連なりごとに並べ替えます。"
 
-#: src/engine/fx.rs:2291
+#: src/engine/fx.rs:2314
 msgctxt "operation"
 msgid "Remove chromatic aberration"
 msgstr "色収差の除去"
 
-#: src/engine/fx.rs:2291
+#: src/engine/fx.rs:2314
 msgid "Takes out the colored fringes a lens leaves along edges: the red and blue channels are rescaled to line up with the green (found by itself, or set by hand), and the purple and green fringes that remain at strong edges are pulled toward gray."
 msgstr "レンズが輪郭に残す色のにじみを取り除きます：赤と青のチャンネルを緑に合わせて拡大縮小し（自動で見つけるか手動で設定）、強い輪郭に残った紫と緑のにじみをグレーに近づけます。"
 
-#: src/engine/fx.rs:2326
+#: src/engine/fx.rs:2349
 msgctxt "operation"
 msgid "Lens flare"
 msgstr "レンズフレア"
 
-#: src/engine/fx.rs:2326
+#: src/engine/fx.rs:2349
 msgid "Lays the glare of a bright light into the lens over the picture: a hot glow at a point, rays, and ghosts of the light along the line through the middle of the picture. Round, hexagon (the aperture's blades) or anamorphic (a long horizontal streak). It only adds light."
 msgstr "強い光がレンズの中で起こすグレアを画像に重ねます：一点の熱いコア、光条、画像の中心を通る線に沿ったゴースト。円形、六角形（絞り羽根）、アナモルフィック（長い横の筋）から選べます。光を足すだけです。"
 
-#: src/engine/fx.rs:2356
+#: src/engine/fx.rs:2379
 msgctxt "operation"
 msgid "Sun rays"
 msgstr "サンレイ"
 
-#: src/engine/fx.rs:2356
+#: src/engine/fx.rs:2379
 msgid "Streams the picture's bright areas away from a point, as light does through a gap in clouds or leaves: shafts of light that reach into the picture, warm or cool."
 msgstr "画像の明るい部分を一点から外へ流します。雲や葉の隙間から差し込む光のように、画像に入り込む光の筋で、暖色にも寒色にもできます。"
 
-#: src/engine/fx.rs:2400
+#: src/engine/fx.rs:2423
 msgctxt "operation"
 msgid "Light leaks"
 msgstr "ライトリーク"
 
-#: src/engine/fx.rs:2400
+#: src/engine/fx.rs:2423
 msgid "Warm or colored light that has got into the film, in blotches along a side or all around, as on old film photos. It only adds light. The seed draws the blotches."
 msgstr "フィルムに入り込んだ暖かい光や色のついた光が、片側または周囲に斑になって現れます（古いフィルム写真のように）。光を足すだけです。シードが斑を決めます。"
 
-#: src/engine/fx.rs:2429
+#: src/engine/fx.rs:2452
 msgctxt "operation"
 msgid "Fog"
 msgstr "霧"
 
-#: src/engine/fx.rs:2429
+#: src/engine/fx.rs:2452
 msgid "Lays a haze over the picture, thickest at the bottom, the middle, the top or all over, in banks that the seed draws: mist over a field, fog in the valley, a hazy day."
 msgstr "画像に霧を重ねます。下・中央・上・全体のどこかがいちばん濃く、シードが描くかたまりになります：野原のもや、谷の霧、霧のかかった日。"
 
-#: src/engine/fx.rs:2460
+#: src/engine/fx.rs:2483
 msgctxt "operation"
 msgid "Deblur"
 msgstr "ぼけ補正"
 
-#: src/engine/fx.rs:2460
+#: src/engine/fx.rs:2483
 msgid "Undoes a blur of a known kind: the streak of a camera that moved (its length and direction) or a soft blur (its size), by deconvolution of the lightness; the colors follow. Strength sets how hard it works, and Noise how much it holds back so noise and rings do not grow."
 msgstr "既知の種類のぼけを取り除きます：カメラが動いてできた筋（長さと向き）またはやわらかなぼけ（大きさ）を、明るさの逆畳み込みで補正し、色はそれに従います。強さは効かせる度合い、ノイズはノイズとリンギングが増えないように控える度合いです。"
 
-#: src/engine/fx.rs:2502
+#: src/engine/fx.rs:2525
 msgctxt "operation"
 msgid "High pass"
 msgstr "ハイパス"
 
-#: src/engine/fx.rs:2502
+#: src/engine/fx.rs:2525
 msgid "Keeps what changes quickly: the picture minus its blur. Sharpen lays it over the picture as an overlay blend, which strengthens edges without clipping shadows and highlights; Detail gives it alone around mid-gray, to use as a layer; Low gives the blur itself, the other half of a frequency separation."
 msgstr "素早く変わる部分を残します：画像からそのぼかしを引いたもの。「シャープ」はそれを画像にオーバーレイで重ね、シャドウやハイライトを潰さずに輪郭を強めます。「ディテール」は中間グレーを中心にそれだけを出し、レイヤーとして使えます。「低域」はぼかし自体で、周波数分離のもう半分です。"
 
-#: src/engine/fx.rs:2530
+#: src/engine/fx.rs:2553
 msgctxt "operation"
 msgid "Tilt-shift"
 msgstr "ティルトシフト"
 
-#: src/engine/fx.rs:2530
+#: src/engine/fx.rs:2553
 msgid "Keeps a band across the picture sharp and blurs it more and more away from the band, so a landscape looks like a miniature; adds a little saturation and contrast for the look. The band has an angle, a place, a width, and a transition."
 msgstr "画像を横切る帯をシャープに保ち、帯から離れるほどぼかして、風景をミニチュアのように見せます。仕上がりのために彩度とコントラストを少し加えます。帯には角度、位置、幅、移行があります。"
 
-#: src/engine/fx.rs:2575
+#: src/engine/fx.rs:2598
 msgctxt "operation"
 msgid "Radial blur"
 msgstr "放射ぼかし"
 
-#: src/engine/fx.rs:2575
+#: src/engine/fx.rs:2598
 msgid "Blurs around a center: spin turns the picture around it, zoom streaks it along the lines to it, as with a zoom during the exposure. A circle around the center stays sharp."
 msgstr "中心のまわりをぼかします。回転は画像を中心のまわりに回し、ズームは中心へ向かう線に沿って引き伸ばします（露光中のズームのように）。中心のまわりの円はシャープなままです。"
 
-#: src/engine/fx.rs:2611
+#: src/engine/fx.rs:2634
 msgctxt "operation"
 msgid "Soft focus"
 msgstr "ソフトフォーカス"
 
-#: src/engine/fx.rs:2611
+#: src/engine/fx.rs:2634
 msgid "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings."
 msgstr "選択範囲の中心から縁に向かってフォーカスが変わります。たとえば、顔はくっきり、まわりは夢のようにぼけます。"
 
-#: src/engine/fx.rs:2656
+#: src/engine/fx.rs:2679
 msgctxt "operation"
 msgid "Strokes"
 msgstr "ストローク"
 
-#: src/engine/fx.rs:2656
+#: src/engine/fx.rs:2679
 msgid "Re-draws the picture with short brush strokes along similar colors."
 msgstr "似た色に沿った短い筆のストロークで画像を描き直します。"
 
-#: src/engine/fx.rs:2669
+#: src/engine/fx.rs:2692
 msgctxt "operation"
 msgid "Engrave"
 msgstr "エングレーブ"
 
-#: src/engine/fx.rs:2669
+#: src/engine/fx.rs:2692
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
 msgstr "画像を、紙幣や古い本の挿絵のような線彫りにします。画像の形に沿って曲がる平行線が、暗い所では太く、明るい所では消えるまで細くなり、最も深い影では二つ目の線の組が交差します。紙にインクで刷ったようになります。"
 
-#: src/engine/fx.rs:2700
+#: src/engine/fx.rs:2723
 msgctxt "operation"
 msgid "Note paper"
 msgstr "ノート用紙"
 
-#: src/engine/fx.rs:2700
+#: src/engine/fx.rs:2723
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "粒子の粗いエンボス紙に描いた、ポスタリゼーションの絵です。"
 
 #: src/engine/fx.rs:459
 msgctxt "operation"
+msgid "Content-aware scale"
+msgstr "コンテンツに応じた拡大・縮小"
+
+#: src/engine/fx.rs:459
+msgid "Makes the picture narrower, wider, shorter or taller by taking out or adding the seams that carry the least detail, so people and objects keep their size while plain background gives or grows. A selection protects what must not change. Every layer gets the same seams."
+msgstr "最も細部の少ないシームを取り除いたり加えたりして、画像を狭く、広く、低く、高くします。人物や物体の大きさは保たれ、単調な背景が縮んだり伸びたりします。選択範囲で変えたくない部分を保護できます。すべてのレイヤーに同じシームが適用されます。"
+
+#: src/engine/fx.rs:482
+msgctxt "operation"
 msgid "Stitch"
 msgstr "結合"
 
-#: src/engine/fx.rs:459
+#: src/engine/fx.rs:482
 msgid "Joins another open image to this one (panoramas, side-by-side comparisons). The image grows to fit both."
 msgstr "開いているほかの画像をこの画像につなげます (パノラマや並べての比較)。画像は両方が収まるように広がります。"
 
-#: src/engine/fx.rs:497
+#: src/engine/fx.rs:520
 msgctxt "operation"
 msgid "Combine channels"
 msgstr "チャンネルを合成"
 
-#: src/engine/fx.rs:497
+#: src/engine/fx.rs:520
 msgid "Builds a color image from three grayscale images used as channels (R,G,B or H,S,V or C,M,Y); replaces this image."
 msgstr "3 つのグレースケール画像をチャンネル (R、G、B または H、S、V または C、M、Y) として使い、カラー画像を作ります。この画像は置き換えられます。"
 
-#: src/engine/fx.rs:1273
+#: src/engine/fx.rs:1296
 msgctxt "operation"
 msgid "Fill with textured color"
 msgstr "テクスチャ付きの色で塗りつぶし"
 
-#: src/engine/fx.rs:1273
+#: src/engine/fx.rs:1296
 msgid "Fills with a color modulated by a natural pattern: fluctuated (grain), fractured (random grain cells), eroded, fractal clouds or complex fractal."
 msgstr "自然なパターンで変化させた色で塗りつぶします。揺らぎ (粒子)、破砕 (ランダムな粒状のセル)、侵食、フラクタルの雲、複素フラクタルがあります。"
 
-#: src/engine/fx.rs:1305
+#: src/engine/fx.rs:1328
 msgctxt "operation"
 msgid "Gradient"
 msgstr "グラデーション"
 
-#: src/engine/fx.rs:1555
+#: src/engine/fx.rs:1578
 msgctxt "operation"
 msgid "Hot wax"
 msgstr "ホットワックス"
 
-#: src/engine/fx.rs:1555
+#: src/engine/fx.rs:1578
 msgid "Coats the picture in wax of a color: each pixel is mixed with the color by coating percent, then darkened along the picture's edges, where the wax gathers."
 msgstr "画像を色付きのワックスで覆います。各ピクセルが、コーティング率でその色と混ざり、ワックスが溜まる画像のエッジに沿って暗くなります。"
 
-#: src/engine/fx.rs:1570
+#: src/engine/fx.rs:1593
 msgctxt "operation"
 msgid "Page curl"
 msgstr "ページめくり"
 
-#: src/engine/fx.rs:1570
+#: src/engine/fx.rs:1593
 msgid "Curls a corner of the picture (or selection) like a page being turned."
 msgstr "ページをめくるように、画像 (または選択範囲) の角を丸めます。"
 
-#: src/engine/fx.rs:1664
+#: src/engine/fx.rs:1687
 msgctxt "operation"
 msgid "Rotate area"
 msgstr "領域を回転"
 
-#: src/engine/fx.rs:1664
+#: src/engine/fx.rs:1687
 msgid "Rotates the selected area in place around its center (the image keeps its size)."
 msgstr "選択した領域を、その中心を軸にその場で回転します (画像のサイズは変わりません)。"
 
-#: src/engine/fx.rs:1721
+#: src/engine/fx.rs:1744
 msgctxt "operation"
 msgid "Monochrome"
 msgstr "モノクロ"
 
-#: src/engine/fx.rs:1721
+#: src/engine/fx.rs:1744
 msgid "Tints the picture with one color, like a duotone or sepia print (try #704214 for sepia)."
 msgstr "デュオトーンやセピアのプリントのように、画像を 1 色で色付けします (セピアなら #704214 を試してください)。"
 
-#: src/engine/fx.rs:1735
+#: src/engine/fx.rs:1758
 msgctxt "operation"
 msgid "Emboss"
 msgstr "エンボス"
 
-#: src/engine/fx.rs:1735
+#: src/engine/fx.rs:1758
 msgid "Relief look lit from a direction, on a flat color."
 msgstr "単色の平らな面に、ある方向から光を当てたレリーフ風にします。"
 
-#: src/engine/fx.rs:1860
+#: src/engine/fx.rs:1883
 msgctxt "operation"
 msgid "Custom filter"
 msgstr "カスタムフィルター"
 
-#: src/engine/fx.rs:1860
+#: src/engine/fx.rs:1883
 msgid "A predefined 5x5 convolution: smoothing, sharpening, directional emboss (compass directions) or Laplace edge detection."
 msgstr "あらかじめ定義された 5x5 の畳み込みです。スムージング、シャープ、方向別のエンボス (方位)、ラプラス法のエッジ検出があります。"
 
-#: src/engine/fx.rs:1947
+#: src/engine/fx.rs:1970
 msgctxt "operation"
 msgid "De-interlace"
 msgstr "インターレース解除"
 
-#: src/engine/fx.rs:1947
+#: src/engine/fx.rs:1970
 msgid "Fixes video frame captures whose even and odd lines are shifted against each other."
 msgstr "偶数行と奇数行がずれたビデオのキャプチャ画像を修正します。"
 
-#: src/engine/fx.rs:1966
+#: src/engine/fx.rs:1989
 msgctxt "operation"
 msgid "Skin makeup"
 msgstr "肌のメイクアップ"
 
-#: src/engine/fx.rs:1966
+#: src/engine/fx.rs:1989
 msgid "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone."
 msgstr "ポートレートの肌をなめらかに整えます。選んだ肌の色に近くない部分には手を加えません。"
 
-#: src/engine/fx.rs:2633
+#: src/engine/fx.rs:2656
 msgctxt "operation"
 msgid "Wind out"
 msgstr "風で吹き飛ばし"
 
-#: src/engine/fx.rs:2633
+#: src/engine/fx.rs:2656
 msgid "Smears the picture sideways as if blown away by wind, fading into a color."
 msgstr "風で吹き飛ばされたように画像を横に引き伸ばし、ある色へ薄れさせます。"
 
@@ -13781,11 +13822,6 @@ msgstr "彩度"
 msgctxt "parameter help"
 msgid "Radius, pixels"
 msgstr "半径、ピクセル"
-
-#: src/engine/develop.rs:209
-msgctxt "parameter"
-msgid "Protect"
-msgstr "保護"
 
 #: src/engine/develop.rs:209
 msgctxt "parameter help"

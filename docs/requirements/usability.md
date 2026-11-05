@@ -3718,3 +3718,16 @@ issues closed).
   map source without a map is refused in words. A depth estimate by a model
   is not part of this (#586 stays open for it, under the model-license
   rules).
+
+- **UX-362 Content-aware scale (#587).** Image › Content-aware scale, with a
+  live preview, changes the picture's width and height, each as a percent of
+  the present (20 to 200), by seams: in each row (or column) of the picture a
+  path of pixels with the least detail is taken out to narrow it or grown by a
+  pixel to widen it, so that people and objects keep their size while plain
+  background gives or grows. *Amount* (0 to 100, default 100) is the share of
+  the change made by seams, the rest by plain scaling (0 is plain scaling).
+  A selection protects what is inside it, unless *Keep the selection
+  unchanged* is turned off. The seams are found once, on the whole picture
+  as it looks, and applied to every layer, its transparency and its mask, so
+  that the layers stay together, as every other change of the picture's size
+  does (L-80). It is one History step.

@@ -6847,6 +6847,31 @@ fn depth_blur_is_found_and_applies() {
     );
 }
 
+/// docs/requirements/usability.md UX-362: Content-aware scale is in the Image
+/// menu, found by name; its panel changes the size by percent and applying
+/// it is one step that gives the size asked for.
+#[test]
+fn content_aware_scale_is_found_and_resizes() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Image", &[]);
+    assert!(r.h.query_by_label_contains("Content-aware scale").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("content aware scale");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Content-aware scale"), "{o:?}");
+    r.h.state_mut()
+        .set_dialog_param_for_test("width", serde_json::json!(75));
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs[o.active].1, 90, "75% of 120: {o:?}");
+    assert_eq!(o.tabs[o.active].2, 90, "the height is unchanged");
+    assert_eq!(o.history.last().map(String::as_str), Some("Content-aware scale"));
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.
