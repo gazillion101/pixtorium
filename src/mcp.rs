@@ -575,6 +575,9 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     if l.bits > 0 {
                         v["bits"] = l.bits.into();
                     }
+                    if !l.styles.is_empty() {
+                        v["styles"] = Value::Array(l.styles.clone());
+                    }
                     if let Some(t) = &l.text {
                         v["text"] = t.clone();
                     }
@@ -952,6 +955,50 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         .ok_or("set_opacity: give opacity 0..100")?
                         .min(100) as u8,
                 ),
+                // L-131 to L-134: layer styles.
+                "add_style" | "set_style" | "remove_style" => {
+                    use crate::engine::styles::{LayerStyle, StyleKind};
+                    let name = a.get("style").and_then(Value::as_str).ok_or_else(|| {
+                        format!("{action}: give `style`, one of {}", style_names())
+                    })?;
+                    let kind = StyleKind::from_name(name).ok_or_else(|| {
+                        format!("{action}: unknown style `{name}`; one of {}", style_names())
+                    })?;
+                    let have = d
+                        .stack()
+                        .active_layer()
+                        .styles
+                        .iter()
+                        .find(|s| s.kind == kind)
+                        .cloned();
+                    match action {
+                        "remove_style" => C::RemoveStyle(kind),
+                        "add_style" => C::AddStyle(kind),
+                        _ => {
+                            let mut s = have.unwrap_or_else(|| LayerStyle::new(kind));
+                            if let Some(set) = a.get("settings").and_then(Value::as_object) {
+                                for (k, v) in set {
+                                    if !kind.defaults().contains_key(k) {
+                                        return Err(format!(
+                                            "set_style: {name} has no setting `{k}`; it has {}",
+                                            kind.defaults()
+                                                .keys()
+                                                .cloned()
+                                                .collect::<Vec<_>>()
+                                                .join(", ")
+                                        ));
+                                    }
+                                    s.params.insert(k.clone(), v.clone());
+                                }
+                            }
+                            if let Some(on) = a.get("enabled").and_then(Value::as_bool) {
+                                s.enabled = on;
+                            }
+                            C::EditStyle(s)
+                        }
+                    }
+                }
+                "clear_styles" => C::ClearStyles,
                 "set_blend" => {
                     let b = a
                         .get("blend")
@@ -2803,10 +2850,13 @@ fn all_tools() -> Vec<Value> {
                    "name": {"type": "string", "description": "The look (apply, save, delete)"},
                    "strength": {"type": "integer", "minimum": 0, "maximum": 100, "description": "apply, built-in looks: how strongly, %"}},
                    "required": ["action"]}}),
-        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); transform (the active layer scaled by `scale`, or `scale_x` and `scale_y`, turned by `degrees` counter-clockwise and moved by `dx`, `dy`, about its content's center, resampled once; with a selection on a pixel layer only the selected pixels, leaving a hole, and the selection follows them; text stays editable under a move or a proportional scale and becomes pixels under a turn or a free scale; refused by the position lock, and by the pixels lock unless it only moves); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed), set_depth (`bits` 8, 16 or 32: Image › Mode, the bits per channel of every pixel layer; a 16-bit layer keeps its precision through operations and is saved as 16-bit PNG or TIFF; 32 holds floating-point light, brighter than white where it is (HDR), kept by OpenRaster; layers lists `bits` for pixel layers), convert_to_srgb (a picture kept in its own wide color space, as a phone's Display P3 photo is (`layers` gives its `profile`), converted to sRGB: every pixel layer, the profile dropped). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. These are history steps, except select/show/hide/lock/unlock/fold.",
+        json!({"name": "layer", "description": "Changes the layers (as in Photoshop). add_lightroom_file (`path` to a Lightroom preset, .xmp: Light, Clarity, Vibrance, Vignette and Grain layers from its 2012-process settings; the rest is named as not applied); add_levels_file (`path` to a Photoshop levels preset, .alv: one levels layer per set that changes something, for the master, red, green and blue sets); add_curves_file (`path` to a Photoshop curves preset, .acv: one non-destructive curves layer per curve that changes something, for the composite, red, green and blue). new: an empty transparent layer above the active one; duplicate; delete (never the only layer); move_up/move_down; merge_down (into the layer below); flatten (one layer); select (make layer `index` active); show/hide `index`; rename (`name`); set_opacity (0..100); set_blend (`blend`: Normal, Darken, Multiply, Color burn, Lighten, Screen, Color dodge, Add, Overlay, Soft light, Hard light, Difference, Exclusion, Subtract, Hue, Saturation, Color, Luminosity); add_adjustment (`operation` and `parameters`: a non-destructive layer that applies any pixel operation to everything below and can be changed later: an adjustment like curves or vibrance, or a live filter like gaussian blur or oil paint); set_adjustment (new `parameters` for the active adjustment layer); add_mask (from the selection; reveals all without one), delete_mask, invert_mask; refine_mask (the mask's edges follow the picture, for hair and fur; `radius` px, default 8); match_below (the active layer takes on the color and brightness of the layers below, around it, like Photoshop's Harmonize; `strength` 0..100, default 80); add_text (a text layer that stays editable: `text` (lines separated by \\n), `font` (a font name; default sans), `size` in pixels, `color` #rrggbb, `x`, `y` (top-left of the text, pixels), `align` left/center/right); set_text (change the active text layer: give only what changes); move (the active layer by `dx`, `dy` pixels; text stays editable); transform (the active layer scaled by `scale`, or `scale_x` and `scale_y`, turned by `degrees` counter-clockwise and moved by `dx`, `dy`, about its content's center, resampled once; with a selection on a pixel layer only the selected pixels, leaving a hole, and the selection follows them; text stays editable under a move or a proportional scale and becomes pixels under a turn or a free scale; refused by the position lock, and by the pixels lock unless it only moves); lock/unlock (`lock`: alpha keeps edits to the opaque pixels, pixels refuses edits of the pixels, position refuses moving, all refuses every change but name, visibility and order; alpha and pixels on pixel layers only). clip (Create clipping mask: the active layer shows only where the layer below it, its base, does, in the base's opacity and blend mode; a layer made inside a group joins it) and release_clip; group (the active layer, or group, into a new group: Pass Through, open, active; a layer made while an open group is active goes into it; moving a layer next to an open group enters it), ungroup (the group's layers stay, a level up), delete on a group (with its contents; `contents: false`: the group only), fold (`index`: a group shown open or closed), set_depth (`bits` 8, 16 or 32: Image › Mode, the bits per channel of every pixel layer; a 16-bit layer keeps its precision through operations and is saved as 16-bit PNG or TIFF; 32 holds floating-point light, brighter than white where it is (HDR), kept by OpenRaster; layers lists `bits` for pixel layers), convert_to_srgb (a picture kept in its own wide color space, as a phone's Display P3 photo is (`layers` gives its `profile`), converted to sRGB: every pixel layer, the profile dropped). Layers are listed bottom first with `depth` (how many groups they are inside) and kind `group` for groups. Layer styles, as in Photoshop, follow the layer's shape and stay editable: add_style (`style`: drop_shadow, outer_glow, color_overlay, gradient_overlay, inner_shadow, inner_glow, bevel_emboss or stroke; a layer has one of each, not adjustment layers), set_style (`style`, `settings` to change, `enabled`), remove_style, clear_styles; `layers` lists each layer's styles with their settings. Merge down and flatten draw them into the pixels. These are history steps, except select/show/hide/lock/unlock/fold.",
                "inputSchema": {"type": "object", "properties": {
                    "image": image,
-                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "transform", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "set_depth", "convert_to_srgb", "add_curves_file", "add_levels_file", "add_lightroom_file"]},
+                   "action": {"type": "string", "enum": ["new", "duplicate", "delete", "move_up", "move_down", "merge_down", "flatten", "select", "show", "hide", "rename", "set_opacity", "set_blend", "add_adjustment", "set_adjustment", "add_mask", "delete_mask", "invert_mask", "refine_mask", "match_below", "add_text", "set_text", "move", "transform", "lock", "unlock", "clip", "release_clip", "group", "ungroup", "fold", "set_depth", "convert_to_srgb", "add_curves_file", "add_levels_file", "add_lightroom_file", "add_style", "set_style", "remove_style", "clear_styles"]},
+                   "style": {"type": "string", "description": "add_style, set_style, remove_style: drop_shadow, outer_glow, color_overlay, gradient_overlay, inner_shadow, inner_glow, bevel_emboss or stroke"},
+                   "settings": {"type": "object", "description": "set_style: the settings to change (color #rrggbb, blend, opacity %, angle, distance, spread, size px, ...); layers lists them"},
+                   "enabled": {"type": "boolean", "description": "set_style: show or hide the style, keeping its settings"},
                    "lock": {"type": "string", "enum": ["alpha", "pixels", "position", "all"], "description": "lock, unlock: which of the active layer's locks (default all)"},
                    "contents": {"type": "boolean", "description": "delete on a group: false keeps its layers (default true)"},
                    "index": {"type": "integer", "minimum": 0, "description": "Layer position from the bottom (select, show, hide)"},
@@ -3785,6 +3835,93 @@ mod tests {
         );
         let r = tool(&mut s, "apply", json!({"operation": "invert"}));
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// L-131 to L-134: an agent adds, changes, switches off, removes and
+    /// clears layer styles; the layers list shows them; mistakes are
+    /// refused in words.
+    #[test]
+    fn an_agent_works_with_layer_styles() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 20, "height": 10}));
+        let styles = |s: &mut Server| -> Value {
+            let list: Value = serde_json::from_str(&said(&tool(s, "layers", json!({})))).unwrap();
+            list["layers_bottom_first"][0]["styles"].clone()
+        };
+        assert!(styles(&mut s).is_null(), "none listed at first");
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_style", "style": "stroke"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_style", "style": "stroke"}),
+        );
+        assert_eq!(r["isError"], json!(true), "twice: {}", said(&r));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_style", "style": "sparkles"}),
+        );
+        assert!(
+            said(&r).contains("drop_shadow"),
+            "names the choices: {}",
+            said(&r)
+        );
+        let r = tool(&mut s, "layer", json!({"action": "add_style"}));
+        assert_eq!(r["isError"], json!(true));
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "set_style", "style": "stroke", "settings": {"size": 9, "color": "#00ff00"}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let st = styles(&mut s);
+        assert_eq!(st[0]["kind"], "stroke");
+        assert_eq!(st[0]["settings"]["size"], 9);
+        assert_eq!(st[0]["settings"]["color"], "#00ff00");
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "set_style", "style": "stroke", "settings": {"sparkle": 1}}),
+        );
+        assert!(said(&r).contains("no setting"), "{}", said(&r));
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "set_style", "style": "stroke", "enabled": false}),
+        );
+        assert_eq!(styles(&mut s)[0]["enabled"], false);
+        assert_eq!(styles(&mut s)[0]["settings"]["size"], 9, "settings kept");
+        // The picture shows an enabled stroke and not a disabled one.
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "remove_style", "style": "stroke"}),
+        );
+        assert!(styles(&mut s).is_null());
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_style", "style": "drop_shadow"}),
+        );
+        tool(&mut s, "layer", json!({"action": "clear_styles"}));
+        assert!(styles(&mut s).is_null());
+        // An adjustment layer takes none.
+        tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_adjustment", "operation": "invert"}),
+        );
+        let r = tool(
+            &mut s,
+            "layer",
+            json!({"action": "add_style", "style": "stroke"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
     }
 
     #[test]
@@ -6081,4 +6218,13 @@ mod tests {
         assert_eq!(base64(b"fo"), "Zm8=");
         assert_eq!(base64(b"foobar"), "Zm9vYmFy");
     }
+}
+
+/// The style names an agent can use, for messages.
+fn style_names() -> String {
+    crate::engine::styles::StyleKind::ALL
+        .iter()
+        .map(|k| k.name())
+        .collect::<Vec<_>>()
+        .join(", ")
 }

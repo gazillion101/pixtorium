@@ -429,7 +429,8 @@ fn put_stack<'a>(st: &'a Stack, blobs: &mut Vec<&'a [u8]>) -> Value {
             json!({"id": l.id, "name": l.name, "visible": l.visible, "opacity": l.opacity,
                    "blend": blend_index(l.blend), "mask": mask, "content": content, "text": text,
                    "lock": [l.lock.alpha, l.lock.image, l.lock.position, l.lock.all],
-                   "clipped": l.clipped, "depth": l.depth, "expanded": l.expanded})
+                   "clipped": l.clipped, "depth": l.depth, "expanded": l.expanded,
+                   "styles": crate::engine::styles::list_to_json(&l.styles)})
         })
         .collect();
     json!({"w": st.w, "h": st.h, "active": st.active, "layers": layers})
@@ -530,7 +531,7 @@ fn get_stack<'a>(
             None => None,
         };
         layers.push(Layer {
-            styles: Vec::new(),
+            styles: crate::engine::styles::list_from_json(&l["styles"]),
             id: l["id"].as_u64().ok_or_else(bad)?,
             name: l["name"].as_str().unwrap_or_default().to_string(),
             visible: l["visible"].as_bool().unwrap_or(true),
@@ -899,6 +900,24 @@ mod tests {
             *p = [(i * 7) as u8, (i * 3) as u8, (i / 5) as u8];
         }
         img
+    }
+
+    /// L-137: a layer's styles cross to the worker and back.
+    #[test]
+    fn layer_styles_cross_to_the_worker_and_back() {
+        use crate::engine::styles::{LayerStyle, StyleKind};
+        let mut st = Stack::new(picture(8, 6));
+        st.layers[0].styles = vec![
+            LayerStyle::new(StyleKind::OuterGlow),
+            LayerStyle::new(StyleKind::Bevel),
+        ];
+        let mut blobs = Vec::new();
+        let head = put_stack(&st, &mut blobs);
+        let owned: Vec<Vec<u8>> = blobs.iter().map(|b| b.to_vec()).collect();
+        let mut it = owned.iter();
+        let mut next = || it.next().map(|b| b.as_slice()).ok_or("short".to_string());
+        let back = get_stack(&head, &mut next).unwrap();
+        assert_eq!(back.layers[0].styles, st.layers[0].styles);
     }
 
     /// W-24: a message copied a part at a time is the message.

@@ -13074,4 +13074,21 @@ fn layer_styles_are_added_changed_and_taken_off_from_the_layers_panel() {
     r.h.get_by_label("Clear layer style").click();
     r.settle();
     assert!(r.h.state().styles_for_test().is_empty());
+    // Copy and paste: the styles go to another layer.
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Drop shadow").click();
+    r.settle();
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Copy layer style").click();
+    r.settle();
+    r.h.get_by_label("New layer").click();
+    r.settle();
+    assert!(r.h.state().styles_for_test().is_empty());
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Paste layer style").click();
+    r.settle();
+    assert_eq!(r.h.state().styles_for_test(), ["drop_shadow:true"]);
 }

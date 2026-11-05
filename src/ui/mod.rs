@@ -1020,6 +1020,8 @@ pub struct App {
     /// The Layers panel's opacity slider while dragged, and its name field
     /// while typed in.
     layer_opacity: Option<u8>,
+    /// L-135: the styles Copy layer style took.
+    style_clipboard: Vec<crate::engine::styles::LayerStyle>,
     layer_name: Option<String>,
     /// Layer thumbnails by (image, layer), with what they were made from.
     layer_thumbs: layers_ui::Thumbs,
@@ -1607,6 +1609,7 @@ impl App {
             nudge_run: None,
             next_mix: Mix::default(),
             layer_opacity: None,
+            style_clipboard: Vec::new(),
             layer_name: None,
             layer_thumbs: Default::default(),
             hist: None,

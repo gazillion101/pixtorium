@@ -228,6 +228,13 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
         if l.clipped {
             extra.push_str(" pixtorium:clipped=\"true\"");
         }
+        // L-137: the layer's styles, with their settings.
+        if !l.styles.is_empty() {
+            extra.push_str(&format!(
+                " pixtorium:styles=\"{}\"",
+                esc(&crate::engine::styles::list_to_json(&l.styles).to_string())
+            ));
+        }
         if l.lock.any() {
             extra.push_str(&format!(" pixtorium:locks=\"{}\"", locks_text(l.lock)));
         }
@@ -542,7 +549,6 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             active = Some(k);
         }
         layers.push(Layer {
-            styles: Vec::new(),
             id: k as u64,
             name: get("name").unwrap_or("Layer").to_string(),
             visible: get("visibility") != Some("hidden"),
@@ -568,6 +574,10 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             // L-18: the locks, as letters (a transparency, p pixels, m
             // position, A all); OpenRaster has none of its own.
             lock: get("pixtorium:locks").map(locks_of).unwrap_or_default(),
+            styles: get("pixtorium:styles")
+                .and_then(|t| serde_json::from_str::<Value>(t).ok())
+                .map(|v| crate::engine::styles::list_from_json(&v))
+                .unwrap_or_default(),
             // L-19: clipped to the layer below (OpenRaster has no clipping).
             clipped: get("pixtorium:clipped") == Some("true"),
             depth: *depth,
@@ -635,6 +645,20 @@ mod tests {
         s.toggle(2);
         s.select(1);
         s
+    }
+
+    /// L-137: layer styles, with their settings, are kept in the file.
+    #[test]
+    fn round_trips_layer_styles() {
+        use crate::engine::styles::{LayerStyle, StyleKind};
+        let mut s = sample();
+        let mut shadow = LayerStyle::new(StyleKind::DropShadow);
+        shadow.params.insert("color".into(), Value::from("#12ab34"));
+        shadow.enabled = false;
+        s.layers[1].styles = vec![shadow, LayerStyle::new(StyleKind::Stroke)];
+        let t = decode(&encode(&s).unwrap()).unwrap();
+        assert_eq!(t.layers[1].styles, s.layers[1].styles);
+        assert!(t.layers[0].styles.is_empty());
     }
 
     #[test]

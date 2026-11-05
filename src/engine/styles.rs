@@ -145,6 +145,21 @@ impl LayerStyle {
     }
 }
 
+/// A layer's styles as JSON (for files and for passing between threads).
+pub fn list_to_json(styles: &[LayerStyle]) -> Value {
+    Value::Array(styles.iter().map(LayerStyle::to_json).collect())
+}
+
+/// The reverse: the styles it holds, one of each kind in drawing order;
+/// anything unreadable is left out.
+pub fn list_from_json(v: &Value) -> Vec<LayerStyle> {
+    let all: Vec<LayerStyle> = v
+        .as_array()
+        .map(|a| a.iter().filter_map(LayerStyle::from_json).collect())
+        .unwrap_or_default();
+    one_of_each(&all)
+}
+
 /// The styles in the order the kinds are drawn in.
 pub fn in_drawing_order(styles: &mut [LayerStyle]) {
     styles.sort_by_key(|s| StyleKind::ALL.iter().position(|k| *k == s.kind));
@@ -182,6 +197,20 @@ mod tests {
             assert!(!k.defaults().is_empty(), "{k:?} has settings");
         }
         assert_eq!(StyleKind::from_name("nonsense"), None);
+    }
+
+    /// A layer's list survives its JSON; junk and repeats are dropped.
+    #[test]
+    fn a_list_round_trips_and_ignores_junk() {
+        let mut shadow = LayerStyle::new(StyleKind::DropShadow);
+        shadow.enabled = false;
+        let list = vec![shadow, LayerStyle::new(StyleKind::Stroke)];
+        assert_eq!(list_from_json(&list_to_json(&list)), list);
+        let junk = json!([{"kind": "stroke"}, 5, {"kind": "nope"}, {"kind": "stroke", "settings": {"size": 9}}]);
+        let got = list_from_json(&junk);
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].params["size"], json!(9), "the last of a kind wins");
+        assert!(list_from_json(&json!("x")).is_empty());
     }
 
     /// A style survives its JSON, and the reading fills in what is missing.

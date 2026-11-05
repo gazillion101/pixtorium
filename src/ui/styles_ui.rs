@@ -6,7 +6,6 @@ use eframe::egui::{self, RichText};
 use serde_json::{Value, json};
 
 use super::widgets;
-use crate::engine::blend::BlendMode;
 use crate::engine::layers::LayerCmd;
 use crate::engine::styles::{LayerStyle, StyleKind};
 use crate::i18n::{n_, tr};
@@ -164,8 +163,13 @@ fn settings(ui: &mut egui::Ui, style: &LayerStyle) -> Option<LayerStyle> {
 
 /// The Style menu and the settings of the layer's styles; the layer
 /// command the person made.
-pub fn section(ui: &mut egui::Ui, styles: &[LayerStyle], copied: bool) -> Option<LayerCmd> {
+pub fn section(
+    ui: &mut egui::Ui,
+    styles: &[LayerStyle],
+    can_paste: bool,
+) -> (Option<LayerCmd>, bool) {
     let mut cmd = None;
+    let mut copy = false;
     ui.menu_button(
         format!("{} {}", egui_phosphor::regular::SPARKLE, tr("Style")),
         |ui| {
@@ -191,7 +195,24 @@ pub fn section(ui: &mut egui::Ui, styles: &[LayerStyle], copied: bool) -> Option
                 cmd = Some(LayerCmd::ClearStyles);
                 ui.close();
             }
-            let _ = copied;
+            if ui
+                .add_enabled(
+                    !styles.is_empty(),
+                    egui::Button::new(tr("Copy layer style")),
+                )
+                .clicked()
+            {
+                copy = true;
+                ui.close();
+            }
+            if ui
+                .add_enabled(can_paste, egui::Button::new(tr("Paste layer style")))
+                .clicked()
+            {
+                // The caller puts what was copied in.
+                cmd = Some(LayerCmd::PasteStyles(Vec::new()));
+                ui.close();
+            }
         },
     )
     .response
@@ -215,6 +236,5 @@ pub fn section(ui: &mut egui::Ui, styles: &[LayerStyle], copied: bool) -> Option
                 }
             });
     }
-    let _ = BlendMode::Normal;
-    cmd
+    (cmd, copy)
 }

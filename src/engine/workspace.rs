@@ -34,6 +34,8 @@ pub struct LayerInfo {
     /// 0 for any
     /// other kind.
     pub bits: u8,
+    /// L-130: its layer styles (kind, shown, settings), back to front.
+    pub styles: Vec<serde_json::Value>,
 }
 
 pub fn layer_infos(stack: &super::layers::Stack) -> Vec<LayerInfo> {
@@ -67,6 +69,7 @@ pub fn layer_infos(stack: &super::layers::Stack) -> Vec<LayerInfo> {
                 Content::Pixels { .. } => l.bits().count(),
                 _ => 0,
             },
+            styles: l.styles.iter().map(|s| s.to_json()).collect(),
         })
         .collect()
 }

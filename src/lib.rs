@@ -1,4 +1,6 @@
 //! Pixtorium — an approachable, AI-native image editor.
+// The tool schemas in mcp.rs are large json! literals.
+#![recursion_limit = "256"]
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ai;

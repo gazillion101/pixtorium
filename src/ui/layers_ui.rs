@@ -948,8 +948,17 @@ impl App {
         }
         if !is_adj {
             let styles = d.stack.active_layer().styles.clone();
-            if let Some(c) = super::styles_ui::section(ui, &styles, false) {
-                cmd = Some(c);
+            let (c, copy) =
+                super::styles_ui::section(ui, &styles, !self.style_clipboard.is_empty());
+            if let Some(c) = c {
+                cmd = Some(if matches!(c, LayerCmd::PasteStyles(_)) {
+                    LayerCmd::PasteStyles(self.style_clipboard.clone())
+                } else {
+                    c
+                });
+            }
+            if copy {
+                self.style_clipboard = styles;
             }
         }
         if let Some(c) = cmd {
