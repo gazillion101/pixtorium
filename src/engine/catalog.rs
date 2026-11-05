@@ -3777,6 +3777,7 @@ mod tests {
                 op.name,
                 "upscale"
                     | "lens_blur"
+                    | "relight"
                     | "denoise"
                     | "jpeg_ai"
                     | "colorize_ai"
