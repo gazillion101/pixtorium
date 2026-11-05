@@ -20,12 +20,16 @@ pub fn on_canvas(op: &str) -> bool {
             | "heal"
             | "red_eye"
             | "control_points"
+            | "path_blur"
     )
 }
 
 /// UX-209: does `op` take the path a drag traces (not just its ends)?
 pub fn takes_path(op: &str) -> bool {
-    matches!(op, "picture_hose" | "heal" | "red_eye" | "control_points")
+    matches!(
+        op,
+        "picture_hose" | "heal" | "red_eye" | "control_points" | "path_blur"
+    )
 }
 
 /// The most spots Heal spots takes (the operation's own limit).
@@ -192,6 +196,29 @@ pub fn overlay(op: &str, p: &Map<String, Value>, roi: Rect) -> (Vec<(Pos2, Pos2)
             }
             (arrows, dots)
         }
+        // UX-370: the paths, as arrows from point to point.
+        "path_blur" => {
+            let pts: Vec<(f32, f32, f64)> = p
+                .get("strokes")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|s| {
+                    let v = s.as_array()?;
+                    Some((
+                        v.first()?.as_f64()? as f32,
+                        v.get(1)?.as_f64()? as f32,
+                        v.get(2)?.as_f64()?,
+                    ))
+                })
+                .collect();
+            let arrows = pts
+                .windows(2)
+                .filter(|w| w[0].2 == w[1].2)
+                .map(|w| (pos2(w[0].0, w[0].1), pos2(w[1].0, w[1].1)))
+                .collect();
+            (arrows, Vec::new())
+        }
         "warp" => {
             let arrows = p
                 .get("moves")
@@ -342,7 +369,7 @@ pub fn undo_drag(op: &str, p: &mut Map<String, Value>) {
                 m.pop();
             }
         }
-        "picture_hose" => {
+        "picture_hose" | "path_blur" => {
             // The last stroke, all of its points.
             if let Some(Value::Array(m)) = p.get_mut("strokes") {
                 let last = m.last().and_then(|s| s.get(2)).and_then(Value::as_f64);
@@ -441,6 +468,41 @@ mod tests {
             p["adjustments"],
             json!([[25, 0, 0, 0], [25, 0, 0, 0], [25, 0, 0, 0]])
         );
+    }
+
+    /// UX-370: a drag is a path of points with its own number, drawn as
+    /// arrows from point to point, and Undo last takes back the last path.
+    #[test]
+    fn path_blur_paths_are_drawn_numbered_and_undone() {
+        assert!(on_canvas("path_blur") && takes_path("path_blur"));
+        let mut p = Map::new();
+        apply_path(
+            "path_blur",
+            &mut p,
+            &[pos2(10.0, 10.0), pos2(40.0, 12.0), pos2(80.0, 30.0)],
+            1.0,
+        );
+        apply_path(
+            "path_blur",
+            &mut p,
+            &[pos2(5.0, 70.0), pos2(60.0, 75.0)],
+            1.0,
+        );
+        let strokes = p["strokes"].as_array().unwrap();
+        assert_eq!(strokes.len(), 5);
+        assert_eq!(strokes[0][2], 1.0);
+        assert_eq!(strokes[3][2], 2.0, "the second drag is its own path");
+        let roi = Rect {
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 100,
+        };
+        let (arrows, dots) = overlay("path_blur", &p, roi);
+        assert_eq!(arrows.len(), 3, "two segments, then one: {arrows:?}");
+        assert!(dots.is_empty());
+        undo_drag("path_blur", &mut p);
+        assert_eq!(p["strokes"].as_array().unwrap().len(), 3);
     }
 
     #[test]

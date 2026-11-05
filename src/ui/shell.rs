@@ -554,6 +554,10 @@ impl Entry {
                     "search words",
                     "craquelure cracks crackle cracked old paint painting varnish aged",
                 ),
+                "path_blur" => nc_(
+                    "search words",
+                    "path blur motion streak direction follow flow stroke draw",
+                ),
                 "picture_hose" => nc_(
                     "search words",
                     "picture hose stamp stamps tube nozzle flowers leaves grass trees",
@@ -712,6 +716,9 @@ pub fn drag_hint(op: &str) -> &'static str {
         "red_eye" => n_("Click on each red pupil: the preview shows it fixed."),
         "control_points" => {
             n_("Click on the picture where it should be adjusted: the preview shows it.")
+        }
+        "path_blur" => {
+            n_("Drag on the picture along the way things move: the blur follows each path.")
         }
         _ => n_("Drag on the picture from a point to where it should go."),
     }

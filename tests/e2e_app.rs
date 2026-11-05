@@ -7166,26 +7166,81 @@ fn relight_is_found_by_name() {
 fn frequency_separation_makes_two_layers_in_one_step() {
     let mut r = start(&[("a.png", 80, 60)], "");
     menu(&mut r, "Adjust", &[]);
-    assert!(r.h.query_by_label_contains("Frequency separation").is_some());
+    assert!(
+        r.h.query_by_label_contains("Frequency separation")
+            .is_some()
+    );
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
     r.palette("frequency separation");
     r.settle();
     let o = r.h.state().observe();
-    assert_eq!(o.operation.as_deref(), Some("Frequency separation"), "{o:?}");
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Frequency separation"),
+        "{o:?}"
+    );
     r.h.get_by_label("Apply").click();
     r.settle();
     let o = r.h.state().observe();
     assert_eq!(o.layers.len(), 2, "{o:?}");
-    assert!(o.layers[0].contains("low frequency") && o.layers[1].contains("high frequency"), "{o:?}");
+    assert!(
+        o.layers[0].contains("low frequency") && o.layers[1].contains("high frequency"),
+        "{o:?}"
+    );
     assert_eq!(o.history.len(), 1, "{o:?}");
     // The detail layer's blend mode is Linear light.
-    r.h.get_by_label(&format!("{} Layers", egui_phosphor::regular::STACK)).click();
+    r.h.get_by_label(&format!("{} Layers", egui_phosphor::regular::STACK))
+        .click();
     r.h.run_steps(2);
-    assert!(r.h.query_by_label_contains("Linear light").is_some(), "the blend box says so");
+    assert!(
+        r.h.query_by_label_contains("Linear light").is_some(),
+        "the blend box says so"
+    );
     r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
     r.settle();
-    assert_eq!(r.h.state().observe().layers.len(), 1, "Undo gives the layer back");
+    assert_eq!(
+        r.h.state().observe().layers.len(),
+        1,
+        "Undo gives the layer back"
+    );
+}
+
+/// docs/requirements/usability.md UX-370: Path blur is in Filters › Blur and
+/// found by name; a drag on the picture draws a path, the preview blurs along
+/// it, and Apply is one History step.
+#[test]
+fn path_blur_follows_a_path_drawn_on_the_picture() {
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Filters", &["Blur"]);
+    assert!(r.h.query_by_label_contains("Path blur").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("path blur");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Path blur"), "{o:?}");
+    assert!(
+        r.h.query_by_label_contains("Drag on the picture along the way things move")
+            .is_some()
+    );
+    drag_over(
+        &mut r,
+        160.0,
+        &[(30.5, 60.5), (60.5, 62.5), (100.5, 60.5), (130.5, 58.5)],
+    );
+    r.settle();
+    let o = r.h.state().observe();
+    let params: serde_json::Value = serde_json::from_str(o.parameters.as_deref().unwrap()).unwrap();
+    assert!(
+        params["strokes"].as_array().is_some_and(|s| s.len() >= 2),
+        "a path was drawn: {params}"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Path blur"), "{o:?}");
 }
 
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the

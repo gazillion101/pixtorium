@@ -380,6 +380,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         Op("tilt_shift"),
                         Op("radial_blur"),
                         Op("depth_blur"),
+                        Op("path_blur"),
                         Op("soft_focus"),
                     ],
                 ),

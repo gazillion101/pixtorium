@@ -3840,3 +3840,15 @@ issues closed).
   and written to Photoshop files, and kept in OpenRaster files by a name of
   ours. The spec numbers it 19, after Pass Through, so that the others keep
   theirs.
+
+- **UX-370 Path blur (#577).** Filters › Blur has *Path blur*, with a live
+  preview, on the selection's area. A drag on the picture draws a path (each
+  drag its own, as Picture hose's strokes are; the panel says to drag along
+  the way things move), shown as arrows from point to point; Undo last takes
+  back the last path and Clear all of them. Near a path the picture is blurred
+  along the path's direction, the blur as long as *Length* (percent of a tenth
+  of the picture's short side) where it is strongest and fading with the
+  distance from the path until it is gone at *Reach* (percent of half the short
+  side). A path drawn from either end gives the same blur, and separate paths
+  keep their own directions. With no path it changes nothing. Agents pass the
+  paths as `strokes`, `[x, y, stroke number]` each.

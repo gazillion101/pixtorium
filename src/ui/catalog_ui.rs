@@ -229,7 +229,13 @@ pub fn paints(op: &Operation) -> bool {
             .any(|p| matches!(p.kind, crate::engine::catalog::Kind::Image))
         && !matches!(
             op.name,
-            "remove_object" | "remove_text" | "lens_blur" | "heal" | "red_eye" | "control_points"
+            "remove_object"
+                | "remove_text"
+                | "lens_blur"
+                | "heal"
+                | "red_eye"
+                | "control_points"
+                | "path_blur"
         )
 }
 

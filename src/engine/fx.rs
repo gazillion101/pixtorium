@@ -472,6 +472,31 @@ pub const OPERATIONS: &[Operation] = &[
         )],
     },
     op(
+        "path_blur",
+        "Path blur",
+        "effects",
+        "Blurs along paths you draw on the picture, as the streaks of a moving car or a stream of water follow the way it goes: near a path the picture is blurred along its direction, the effect fading with the distance from the path and gone beyond its reach. Each stroke [x, y, stroke number] point lists a path; a drag draws one.",
+        &[
+            Param {
+                name: "strokes",
+                kind: Kind::Points {
+                    arity: 3,
+                    min: 0,
+                    max: 8192,
+                },
+                help: "Points [x, y, stroke] of the paths, image pixels, in order",
+            },
+            int(
+                "length",
+                0,
+                100,
+                40,
+                "How long the blur is where it is strongest, %",
+            ),
+            int("reach", 1, 100, 35, "How far from a path it is felt, %"),
+        ],
+    ),
+    op(
         "relight",
         "Relight",
         "effects",
@@ -4115,6 +4140,23 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     &points,
                     &Params {
                         color_match: p.int("color_match")? as u32,
+                    },
+                )
+            }
+            "path_blur" => {
+                use crate::ops::path_blur::{Params, path_blur};
+                let strokes = p
+                    .points("strokes")?
+                    .iter()
+                    .map(|v| (v[0] as f32, v[1] as f32, v[2].max(0.0) as u32))
+                    .collect();
+                path_blur(
+                    src,
+                    roi,
+                    &Params {
+                        strokes,
+                        length: p.int("length")? as u32,
+                        reach: p.int("reach")? as u32,
                     },
                 )
             }
