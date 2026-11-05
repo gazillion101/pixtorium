@@ -11039,6 +11039,33 @@ fn a_second_picture_is_chosen_before_anything_is_said() {
     assert_eq!(o.history.len(), 1, "{o:?}");
 }
 
+/// UX-359: Merge exposures needs one other shot and may take a second: with
+/// the third left at None it previews and applies.
+#[test]
+fn merge_exposures_applies_with_one_other_shot_and_an_optional_third() {
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 64, 48)], "");
+    r.h.state_mut().open_operation_for_test("exposure_fusion");
+    r.settle();
+    // Nothing is said, and the optional choice shows None.
+    assert_eq!(r.h.state().observe().message, None);
+    assert!(
+        r.h.query_all_by(|n| n.role() == egui::accesskit::Role::ComboBox)
+            .any(|n| n.accesskit_node().value().as_deref() == Some("None")),
+        "the third shot says None"
+    );
+    let choice =
+        r.h.query_all_by(|n| n.role() == egui::accesskit::Role::ComboBox)
+            .find(|n| n.accesskit_node().value().as_deref() == Some("Choose an open image…"))
+            .expect("the second shot's choice");
+    choice.click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label("a.png").last().unwrap().click();
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+}
+
 /// UX-190: a panel that cannot preview says why at once, in the
 /// operation's own words.
 #[test]

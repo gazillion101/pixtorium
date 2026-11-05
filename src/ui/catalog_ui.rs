@@ -672,6 +672,7 @@ fn setting_with(op: &Operation, setting: &str, t: &dyn Fn(&str, &str) -> String)
 pub fn missing_image(op: &Operation, p: &Map<String, Value>) -> bool {
     op.params.iter().any(|par| {
         matches!(par.kind, Kind::Image)
+            && !catalog::optional_image(par)
             && catalog::used(op, p, par)
             && !p.get(par.name).is_some_and(Value::is_string)
     })
@@ -915,14 +916,23 @@ pub fn dialog_ui(
                         let shown = cur
                             .as_ref()
                             .and_then(|id| images.iter().find(|(i, _)| i == id))
-                            .map_or(tr("Choose an open image…").to_string(), |(_, t)| {
-                                t.clone()
-                            });
+                            .map_or(
+                                (if catalog::optional_image(par) {
+                                    tr("None")
+                                } else {
+                                    tr("Choose an open image…")
+                                })
+                                .to_string(),
+                                |(_, t)| t.clone(),
+                            );
                         let mut pick = cur.clone();
                         ui.add_enabled_ui(!images.is_empty(), |ui| {
                             let combo = egui::ComboBox::from_id_salt((op.name, par.name))
                                 .selected_text(shown)
                                 .show_ui(ui, |ui| {
+                                    if catalog::optional_image(par) {
+                                        ui.selectable_value(&mut pick, None, tr("None"));
+                                    }
                                     for (id, title) in images {
                                         ui.selectable_value(&mut pick, Some(id.clone()), title);
                                     }
@@ -940,6 +950,9 @@ pub fn dialog_ui(
                         match pick {
                             Some(id) => {
                                 p.insert(par.name.into(), json!(id));
+                            }
+                            None if catalog::optional_image(par) => {
+                                p.remove(par.name);
                             }
                             None => ok = false,
                         }

@@ -1479,7 +1479,7 @@ pub fn schema(op: &Operation) -> Value {
     let required: Vec<&str> = op
         .params
         .iter()
-        .filter(|p| matches!(p.kind, Kind::Image))
+        .filter(|p| matches!(p.kind, Kind::Image) && !optional_image(p))
         .map(|p| p.name)
         .collect();
     json!({"type": "object", "properties": props, "required": required, "additionalProperties": false})
@@ -1504,6 +1504,11 @@ pub type Images = BTreeMap<String, Image>;
 
 /// The ids of other images `params` refers to (for the caller to supply).
 /// Does `op` work with other open images (Calculate, Stitch, ...)?
+/// An image parameter that may be left out (its help says "Optional").
+pub fn optional_image(p: &Param) -> bool {
+    matches!(p.kind, Kind::Image) && p.help.starts_with("Optional")
+}
+
 pub fn uses_other_images(op: &Operation) -> bool {
     op.params.iter().any(|p| matches!(p.kind, Kind::Image))
 }
@@ -1738,6 +1743,14 @@ impl<'a> Args<'a> {
         self.images
             .get(id)
             .ok_or(format!("{name}: no open image `{id}`"))
+    }
+
+    /// An optional other image: `None` when none is given.
+    pub fn image_opt(&self, name: &str) -> Result<Option<&'a Image>, String> {
+        match self.v.get(name) {
+            None | Some(Value::Null) => Ok(None),
+            Some(_) => self.image(name).map(Some),
+        }
     }
 
     /// A list of points, each `arity` finite numbers.

@@ -336,6 +336,45 @@ pub const OPERATIONS: &[Operation] = &[
             int("offset", -255, 255, 0, "Added to add/subtract results"),
         ],
     ),
+    op(
+        "exposure_fusion",
+        "Merge exposures",
+        "combine",
+        "Merges a bracket of shots of one scene (this one and one or two others of the same size) into one picture with the well-exposed parts of each, with no HDR file: shadows open up and highlights hold. The shots can be in any order.",
+        &[
+            image(
+                "second",
+                "Another exposure of the scene (a darker or brighter shot)",
+            ),
+            image("third", "Optional: a third exposure"),
+            int(
+                "contrast",
+                0,
+                100,
+                100,
+                "Weight of contrast (edges and texture), %",
+            ),
+            int("saturation", 0, 100, 100, "Weight of color richness, %"),
+            int(
+                "exposure",
+                0,
+                100,
+                100,
+                "Weight of good exposure (away from black and white), %",
+            ),
+        ],
+    ),
+    op(
+        "focus_stack",
+        "Focus stack",
+        "combine",
+        "Merges shots of one scene focused at different distances (this one and one or two others of the same size, from a tripod or aligned) into one picture that is sharp everywhere.",
+        &[
+            image("second", "Another shot focused elsewhere"),
+            image("third", "Optional: a third shot"),
+            int("sharpness", 1, 8, 3, "How strongly the sharpest shot wins"),
+        ],
+    ),
     Operation {
         name: "stitch",
         title: "Stitch",
@@ -3705,6 +3744,31 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 };
                 let out = tf::layer::composite_layer(src, roi, p.image("layer")?, None, &q);
                 mix(src, out, p.int("opacity")? as u32)
+            }
+            "exposure_fusion" | "focus_stack" => {
+                let mut shots = vec![src];
+                shots.push(p.image("second")?);
+                if let Some(third) = p.image_opt("third")? {
+                    shots.push(third);
+                }
+                if shots.iter().any(|s| (s.w, s.h) != (src.w, src.h)) {
+                    return Err(format!(
+                        "{}: the shots must have the same size ({}x{}); resize one first",
+                        op.name, src.w, src.h
+                    ));
+                }
+                let how = if op.name == "focus_stack" {
+                    crate::ops::fusion::Weights::Sharpness {
+                        sharpness: p.int("sharpness")? as f32,
+                    }
+                } else {
+                    crate::ops::fusion::Weights::Exposure {
+                        contrast: p.int("contrast")? as f32 / 100.0,
+                        saturation: p.int("saturation")? as f32 / 100.0,
+                        exposure: p.int("exposure")? as f32 / 100.0,
+                    }
+                };
+                crate::ops::fusion::fuse(&shots, roi, how).unwrap_or_else(|| src.clone())
             }
             "calculate" => {
                 use t::calc::CalcOp as O;

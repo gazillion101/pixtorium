@@ -64,7 +64,7 @@ Absent from the catalog (searched by name and by option; "Reflections" and
 
 | Gap | Seen in | Issue |
 |---|---|---|
-| HDR merge, tone mapping, exposure fusion; real panorama blending; focus stacking | Photoshop Merge to HDR, Photomerge; Aurora HDR; Nik HDR Efex | #583 |
+| HDR merge, tone mapping, exposure fusion; real panorama blending; focus stacking | Photoshop Merge to HDR, Photomerge; Aurora HDR; Nik HDR Efex | #583 (exposure fusion and focus stack: UX-359; the rest open) |
 | Layer styles: drop shadow, glows, bevel and emboss, stroke, overlays | Photoshop (designers expect them) | #584 |
 | Sky replacement, relight | Photoshop, Luminar Sky AI and Relight AI | #585 |
 | Portrait bokeh, depth blur from a depth model | Luminar, Photoshop Neural Filters, phone portrait modes | #586 |

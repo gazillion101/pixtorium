@@ -15,6 +15,7 @@ pub mod flat_color;
 pub mod frame_materials;
 pub mod frames;
 pub mod frost;
+pub mod fusion;
 pub mod fx;
 pub mod hose;
 pub mod light_effects;

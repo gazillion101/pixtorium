@@ -3672,3 +3672,22 @@ issues closed).
   average tone, big pixels as blocks; VHS clean when nothing is asked, scanlines,
   color smeared and lightness not, wavering by the seed; found by name and
   applied in the window.
+
+- **UX-359 Merge exposures and Focus stack (#583).** Image › Combine has
+  two operations that merge shots of one scene into one picture, each with a
+  live preview and each on the selection's area. The current picture is the
+  first shot; *Second shot* is another open picture of the same size, and
+  *Third shot* is another, which may be left at None. *Merge exposures* (a
+  bracket of darker and brighter shots, in any order) takes from each shot the
+  parts that are well exposed, contrasty and colorful, in weights (contrast,
+  color richness, exposure, each 0 to 100 percent) that can be changed; it
+  needs no HDR file, shadows open up and highlights hold. *Focus stack*
+  (shots focused at different distances) takes each place from the shot that
+  is sharpest there, by a strength of 1 to 8. The shots are blended level by
+  level of a pyramid, so the seams between them do not show. Pictures of
+  different sizes are refused in words ("the shots must have the same size…,
+  resize one first"); a missing second shot waits, saying nothing failed
+  (UX-195). An image setting whose help says "Optional" may be left out: its
+  choice offers None and the tool schema does not require it. Panorama
+  blending and a 32-bit HDR merge are not part of this (#583 stays open for
+  them).
