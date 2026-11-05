@@ -5,6 +5,7 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 
 ## 0.7.1 — 2026-11-05
 
+- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
 - Merge to HDR (Image › Combine): a bracket of shots of one scene, this one and one or two others of the same size, becomes one 32-bit picture that holds the scene's light, brighter than white where the scene is; the stops between the shots are found from the pictures. Tone map (Adjust › Tone) brings such light into the range a screen shows, squeezing the large differences of brightness and keeping the detail, so shadows and highlights both show. It is also a gentle local tone compression on an ordinary picture.
 - Panorama (Image › Combine): shots that overlap by about a third, from a tripod or a scan in pieces, are placed where their edges match and joined into one picture, with their brightness matched in the overlap and the seams blended.
 - The comparison table on the landing page at pixtorium.com drew its text on top of itself; it reads normally again.
