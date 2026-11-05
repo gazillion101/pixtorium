@@ -6821,6 +6821,32 @@ fn replace_sky_is_found_and_says_when_there_is_no_sky() {
     assert!(said.contains("sky"), "says why: {said:?}");
 }
 
+/// docs/requirements/usability.md UX-361: Depth blur is in Filters › Blur,
+/// found by name, previews and applies as one step; its depth map source
+/// asks for the map in words.
+#[test]
+fn depth_blur_is_found_and_applies() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Filters", &["Blur"]);
+    assert!(r.h.query_by_label_contains("Depth blur").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("depth blur");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Depth blur"), "{o:?}");
+    assert_eq!(
+        o.message, None,
+        "the subject-in-the-middle model needs nothing else"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().history.last().map(String::as_str),
+        Some("Depth blur")
+    );
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

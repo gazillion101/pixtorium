@@ -337,6 +337,52 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     op(
+        "depth_blur",
+        "Depth blur",
+        "effects",
+        "A background blur that grows with distance from the plane in focus, with soft bright discs (bokeh), as a phone's portrait mode makes. The depth comes from a simple model of the scene (a ground that recedes up the picture, or a subject in the middle) or from a depth map, a grayscale picture of the same scene.",
+        &[
+            choice(
+                "depth",
+                &["ground", "center", "depth_map"],
+                "center",
+                "Where the depth comes from",
+            ),
+            image(
+                "depth_map",
+                "Optional: the depth map (for the depth map source)",
+            ),
+            choice(
+                "white_is",
+                &["near", "far"],
+                "near",
+                "In the depth map, white is",
+            ),
+            int(
+                "focus",
+                0,
+                100,
+                0,
+                "The depth in focus: near (0) to far (100)",
+            ),
+            int(
+                "range",
+                0,
+                100,
+                15,
+                "How much depth around the focus stays sharp, %",
+            ),
+            int("amount", 0, 100, 60, "The biggest blur, %"),
+            int(
+                "bokeh",
+                0,
+                100,
+                40,
+                "How much bright points bloom into discs, %",
+            ),
+        ],
+    ),
+    op(
         "replace_sky",
         "Replace sky",
         "effects",
@@ -3779,6 +3825,34 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 };
                 let out = tf::layer::composite_layer(src, roi, p.image("layer")?, None, &q);
                 mix(src, out, p.int("opacity")? as u32)
+            }
+            "depth_blur" => {
+                use crate::ops::depth_blur::{Depth, Params, depth_blur};
+                let map = p.image_opt("depth_map")?.cloned();
+                let depth = match p.choice("depth")? {
+                    "ground" => Depth::Ground,
+                    "depth_map" => {
+                        if map.is_none() {
+                            return Err("depth_blur: the depth map source needs an open image as `depth_map`".into());
+                        }
+                        Depth::Map {
+                            white_is_near: p.choice("white_is")? == "near",
+                        }
+                    }
+                    _ => Depth::Center,
+                };
+                depth_blur(
+                    src,
+                    roi,
+                    &Params {
+                        depth,
+                        map,
+                        focus: p.int("focus")? as u32,
+                        range: p.int("range")? as u32,
+                        amount: p.int("amount")? as u32,
+                        bokeh: p.int("bokeh")? as u32,
+                    },
+                )
             }
             "replace_sky" => {
                 use crate::ops::sky_replace::{Params, Sky, replace_sky};

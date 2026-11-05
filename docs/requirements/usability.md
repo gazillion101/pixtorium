@@ -3704,3 +3704,17 @@ issues closed).
   picture with no open sky is refused in the words Select sky uses, never
   guessed. A relight from a depth or normal estimate is not part of this
   (#585 stays open for it).
+
+- **UX-361 Depth blur (#586).** Filters › Blur has *Depth blur*, with a live
+  preview, on the selection's area: a blur that grows with the distance from
+  the plane in focus, as a phone's portrait mode makes, with bright points
+  blooming into soft discs (bokeh). The depth comes from a simple model, not
+  a depth network: *center* (a subject in the middle, the rest farther the
+  farther from it) or *ground* (a ground that recedes up the picture, far at
+  the top), or from a depth map, a grayscale picture chosen among the open
+  images (an optional choice, UX-359) in which white is near or far as set.
+  The focus (the depth that stays sharp, near 0 to far 100), the range around
+  it that stays sharp, the biggest blur and the bokeh are settings. The depth
+  map source without a map is refused in words. A depth estimate by a model
+  is not part of this (#586 stays open for it, under the model-license
+  rules).
