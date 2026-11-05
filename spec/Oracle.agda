@@ -15,7 +15,7 @@
 -- fail, undo, redo; panel events are open:<name>, apply, cancel, escape,
 -- switch, pin, apply-failed; layer events are new, dup, delete, up, down, merge, flatten,
 -- select:<k>, toggle:<k> (k a position from the bottom), rename:<b>,
--- opacity:<n>, blend:<i> (0..17, Layers.blendIndex), adj:<s>, setadj:<b>,
+-- opacity:<n>, blend:<i> (0..17 and 19, Layers.blendIndex), adj:<s>, setadj:<b>,
 -- look:<n>:<s>, mask, delmask, invmask, refine:<b>, text, settext:<b>,
 -- offset:<b>, transform:moved|scaled|turned:<b>, paint:<b>, match:<b>,
 -- geometry:<b>, generate, lock:alpha|pixels|position|all, clip, group,
@@ -303,6 +303,7 @@ blendP 15 = just L.saturation
 blendP 16 = just L.color
 blendP 17 = just L.luminosity
 blendP 18 = just L.pass-through
+blendP 19 = just L.linear-light
 blendP _  = nothing
 
 blendP-index : ∀ b → blendP (L.blendIndex b) ≡ just b
@@ -325,6 +326,7 @@ blendP-index L.saturation  = refl
 blendP-index L.color       = refl
 blendP-index L.luminosity  = refl
 blendP-index L.pass-through = refl
+blendP-index L.linear-light = refl
 
 ------------------------------------------------------------------------
 -- Parsing.

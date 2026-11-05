@@ -31,6 +31,7 @@ data Blend : Set where
   overlay soft-light hard-light difference exclusion subtract : Blend
   hue saturation color luminosity : Blend
   pass-through : Blend   -- L-100: groups only (Photoshop's default for them)
+  linear-light : Blend   -- L-22: after the others so that their numbers stay
 
 blendIndex : Blend → ℕ
 blendIndex normal      = 0
@@ -52,6 +53,7 @@ blendIndex saturation  = 15
 blendIndex color       = 16
 blendIndex luminosity  = 17
 blendIndex pass-through = 18
+blendIndex linear-light = 19
 
 -- L-18: Photoshop's four layer locks, any together. Transparency
 -- keeps edits to the opaque pixels (their coverage is not modeled, so it

@@ -39,12 +39,16 @@ pub enum BlendMode {
     ColorBurn,
     Difference,
     Exclusion,
+    /// The backdrop darkened or lightened by twice the blend layer's
+    /// distance from middle gray: with a blur and a layer of the detail
+    /// around middle gray, the picture again (frequency separation).
+    LinearLight,
 }
 
 impl BlendMode {
     /// In Photoshop's order: darkening, lightening, contrast, inversion,
     /// component modes.
-    pub const ALL: [BlendMode; 18] = [
+    pub const ALL: [BlendMode; 19] = [
         BlendMode::Normal,
         BlendMode::Darken,
         BlendMode::Multiply,
@@ -56,6 +60,7 @@ impl BlendMode {
         BlendMode::Overlay,
         BlendMode::SoftLight,
         BlendMode::HardLight,
+        BlendMode::LinearLight,
         BlendMode::Difference,
         BlendMode::Exclusion,
         BlendMode::Subtract,
@@ -85,6 +90,7 @@ impl BlendMode {
             BlendMode::ColorBurn => crate::i18n::n_("Color burn"),
             BlendMode::Difference => crate::i18n::n_("Difference"),
             BlendMode::Exclusion => crate::i18n::n_("Exclusion"),
+            BlendMode::LinearLight => crate::i18n::n_("Linear light"),
             BlendMode::PassThrough => crate::i18n::n_("Pass through"),
         }
     }
@@ -201,6 +207,7 @@ pub fn separable(mode: BlendMode, b: f32, s: f32) -> f32 {
         }
         BlendMode::Difference => (b - s).abs(),
         BlendMode::Exclusion => b + s - 2.0 * b * s,
+        BlendMode::LinearLight => b + 2.0 * s - 1.0,
         _ => s,
     };
     v.clamp(0.0, 1.0)
@@ -258,9 +265,15 @@ mod tests {
             BlendMode::Overlay,
             BlendMode::SoftLight,
             BlendMode::HardLight,
+            BlendMode::LinearLight,
         ] {
             assert_eq!(at(m, 0.3, 0.5), 0.3, "{m:?}");
         }
+        // Linear light: the backdrop plus twice the layer's distance from
+        // middle gray, cut at black and white.
+        assert_eq!(at(BlendMode::LinearLight, 0.4, 0.6), 0.6);
+        assert_eq!(at(BlendMode::LinearLight, 0.4, 0.3), 0.0);
+        assert_eq!(at(BlendMode::LinearLight, 0.5, 1.0), 1.0);
         // Overlay keeps the base's black and white; hard light the source's.
         assert_eq!(at(BlendMode::Overlay, 0.0, 0.9), 0.0);
         assert_eq!(at(BlendMode::HardLight, 0.5, 1.0), 1.0);

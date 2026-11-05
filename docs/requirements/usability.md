@@ -3823,3 +3823,20 @@ issues closed).
   over the picture (as your own looks do), named by its title, and shows the
   Layers tab. With a layer that has pixels, or a single layer, a built-in look
   opens in the Operation panel as before.
+
+- **UX-369 Frequency separation and Linear light (#578).** Adjust has
+  *Frequency separation*, one History step: the active pixel layer becomes its
+  blur ("low frequency": the colors and tones), named "NAME: low frequency",
+  and a layer above it, "NAME: high frequency", holds the detail around middle
+  gray with the blend mode *Linear light*, so that together they look as the
+  layer did (to a level). *Radius* (pixels, default 6) is how fine the detail
+  is: what is smaller goes to the high layer. Retouching the low layer
+  changes the colors and tones without the texture, and the high layer the
+  texture without the colors. It is refused in words for a layer that is not
+  a pixel layer, one whose pixels are locked, and a 16-bit or 32-bit layer;
+  the document is unchanged then. *Linear light* is a blend mode of its own
+  (L-22, Photoshop's, in its place after Hard light): the backdrop plus twice
+  the layer's distance from middle gray, cut at black and white; it is read from
+  and written to Photoshop files, and kept in OpenRaster files by a name of
+  ours. The spec numbers it 19, after Pass Through, so that the others keep
+  theirs.

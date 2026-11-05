@@ -50,6 +50,8 @@ fn op_name(m: BlendMode) -> &'static str {
         BlendMode::Difference => "svg:difference",
         BlendMode::PassThrough => "svg:src-over",
         BlendMode::Exclusion => "svg:exclusion",
+        // Not in OpenRaster either.
+        BlendMode::LinearLight => "pixtorium:linear-light",
     }
 }
 
@@ -659,6 +661,20 @@ mod tests {
         let t = decode(&encode(&s).unwrap()).unwrap();
         assert_eq!(t.layers[1].styles, s.layers[1].styles);
         assert!(t.layers[0].styles.is_empty());
+    }
+
+    /// Every blend mode survives a file, Linear light included.
+    #[test]
+    fn every_blend_mode_round_trips() {
+        for m in BlendMode::ALL {
+            if m == BlendMode::PassThrough {
+                continue;
+            }
+            let mut s = sample();
+            s.layers[1].blend = m;
+            let t = decode(&encode(&s).unwrap()).unwrap();
+            assert_eq!(t.layers[1].blend, m, "{m:?}");
+        }
     }
 
     #[test]

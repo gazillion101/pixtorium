@@ -287,6 +287,11 @@ fn run_inner(input: Input) -> Result<Output, String> {
                         st.add_frame(op, &params)?;
                         return Ok(Output::Stack(st));
                     }
+                    // UX-369: Frequency separation adds a layer of its own.
+                    if op.name == "frequency_separation" {
+                        st.add_frequency_separation(op, &params)?;
+                        return Ok(Output::Stack(st));
+                    }
                     st.map_geometry_with(catalog::keeps_samples(op, &params), &|img, bg| {
                         let mut p = params.clone();
                         if let Some([r, g, b]) = bg

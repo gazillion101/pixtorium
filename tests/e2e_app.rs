@@ -7159,6 +7159,35 @@ fn relight_is_found_by_name() {
     assert_eq!(o.operation.as_deref(), Some("Relight"), "{o:?}");
 }
 
+/// docs/requirements/usability.md UX-369: Frequency separation is in Adjust,
+/// found by name, and makes the low and high layers in one step; Linear light
+/// is among the blend modes.
+#[test]
+fn frequency_separation_makes_two_layers_in_one_step() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "Adjust", &[]);
+    assert!(r.h.query_by_label_contains("Frequency separation").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("frequency separation");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Frequency separation"), "{o:?}");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.layers.len(), 2, "{o:?}");
+    assert!(o.layers[0].contains("low frequency") && o.layers[1].contains("high frequency"), "{o:?}");
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    // The detail layer's blend mode is Linear light.
+    r.h.get_by_label(&format!("{} Layers", egui_phosphor::regular::STACK)).click();
+    r.h.run_steps(2);
+    assert!(r.h.query_by_label_contains("Linear light").is_some(), "the blend box says so");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(r.h.state().observe().layers.len(), 1, "Undo gives the layer back");
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

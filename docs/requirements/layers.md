@@ -163,7 +163,7 @@ An image has a **stack** of layers, bottom to top, never empty, and one
 
 - **L-20 Rename**: changes iff the new name differs.
 - **L-21 Opacity**: values above 100 are 100; changes iff it differs.
-- **L-22 Blend mode**: changes iff it differs.
+- **L-22 Blend mode**: changes iff it differs. (Linear light, Photoshop's, is one of them; the spec numbers it 19.)
 
 ### Adjustment layers
 

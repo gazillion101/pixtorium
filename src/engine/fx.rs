@@ -457,6 +457,20 @@ pub const OPERATIONS: &[Operation] = &[
             ),
         ],
     ),
+    Operation {
+        name: "frequency_separation",
+        title: "Frequency separation",
+        group: "adjust",
+        description: "Splits the layer into its colors and tones (a blur, the low frequency) and its fine detail (a layer above it, in Linear light, the high frequency), which together give the picture as it was: retouch skin or color on the low layer without touching the texture, and texture on the high layer. Radius is how fine the detail is: what is smaller than it goes to the high layer.",
+        reach: Reach::Geometry,
+        params: &[int(
+            "radius",
+            1,
+            100,
+            6,
+            "Blur radius in pixels: detail finer than this goes to the high layer",
+        )],
+    },
     op(
         "relight",
         "Relight",
@@ -4631,6 +4645,9 @@ pub fn run_geometry(
                 let joined = crate::ops::panorama::join(&shots, p.boolean("match_exposure")?)?;
                 Ok(joined.image)
             }
+            // UX-369: on a single picture (a preview) it is the picture; the
+            // layers are made on the document.
+            "frequency_separation" => Ok(img.clone()),
             "content_aware_scale" => {
                 let plan = seam_plan(p, img, selection)?;
                 Ok(plan.apply(img))

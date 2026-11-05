@@ -648,12 +648,42 @@ proptest! {
     }
 }
 
+/// The number spec/Layers.agda's `blendIndex` gives a blend mode: the
+/// original eighteen in their order, Pass Through, then the ones added since.
+fn spec_blend_index(m: crate::engine::blend::BlendMode) -> usize {
+    use crate::engine::blend::BlendMode as B;
+    [
+        B::Normal,
+        B::Darken,
+        B::Multiply,
+        B::ColorBurn,
+        B::Lighten,
+        B::Screen,
+        B::ColorDodge,
+        B::Add,
+        B::Overlay,
+        B::SoftLight,
+        B::HardLight,
+        B::Difference,
+        B::Exclusion,
+        B::Subtract,
+        B::Hue,
+        B::Saturation,
+        B::Color,
+        B::Luminosity,
+        B::PassThrough,
+        B::LinearLight,
+    ]
+    .iter()
+    .position(|x| *x == m)
+    .expect("every blend mode has a place in the spec")
+}
+
 /// Every layer command, as the spec event it is; exhaustive on purpose (no
 /// `_` arm): a new `LayerCmd` does not compile until the spec covers it.
 /// `d`: the content outside the spec's model changed; `sel`: a selection
 /// was given.
 fn spec_word(cmd: &crate::engine::layers::LayerCmd, d: bool, sel: bool) -> String {
-    use crate::engine::blend::BlendMode;
     use crate::engine::layers::LayerCmd as C;
     let b = |x: bool| if x { 1 } else { 0 };
     match cmd {
@@ -671,13 +701,7 @@ fn spec_word(cmd: &crate::engine::layers::LayerCmd, d: bool, sel: bool) -> Strin
         C::Toggle(k) => format!("toggle:{k}"),
         C::Rename(_) => format!("rename:{}", b(d)),
         C::Opacity(o) => format!("opacity:{o}"),
-        C::Blend(m) => format!(
-            "blend:{}",
-            BlendMode::ALL
-                .iter()
-                .position(|x| x == m)
-                .unwrap_or(BlendMode::ALL.len())
-        ),
+        C::Blend(m) => format!("blend:{}", spec_blend_index(*m)),
         C::AddAdjustment { .. } => format!("adj:{}", b(sel)),
         C::SetAdjustment(_) => format!("setadj:{}", b(d)),
         C::AddLook { steps, .. } => format!("look:{}:{}", steps.len(), b(sel)),
@@ -754,7 +778,6 @@ fn content_of(st: &crate::engine::layers::Stack) -> u64 {
 
 /// The modeled attributes, as the oracle prints them.
 fn modeled(st: &crate::engine::layers::Stack) -> Value {
-    use crate::engine::blend::BlendMode;
     use crate::engine::layers::Content;
     let kind = |l: &crate::engine::layers::Layer| match (&l.content, &l.text) {
         (Content::Group, _) => "group",
@@ -768,7 +791,7 @@ fn modeled(st: &crate::engine::layers::Stack) -> Value {
         "kinds": st.layers.iter().map(kind).collect::<Vec<_>>(),
         "masked": st.layers.iter().map(|l| l.mask.is_some()).collect::<Vec<_>>(),
         "opacity": st.layers.iter().map(|l| l.opacity).collect::<Vec<_>>(),
-        "blend": st.layers.iter().map(|l| BlendMode::ALL.iter().position(|m| *m == l.blend).unwrap_or(BlendMode::ALL.len())).collect::<Vec<_>>(),
+        "blend": st.layers.iter().map(|l| spec_blend_index(l.blend)).collect::<Vec<_>>(),
         "locks": st.layers.iter().map(|l| {
             let k = l.lock;
             [(k.alpha, 'a'), (k.image, 'p'), (k.position, 'm'), (k.all, 'A')]
@@ -880,7 +903,7 @@ fn arb_doc_events() -> impl Strategy<Value = Vec<DEv>> {
         2 => (0usize..7).prop_map(C::Toggle),
         1 => (0usize..2).prop_map(move |k| C::Rename(format!("Layer {k}"))),
         1 => (0u8..150).prop_map(C::Opacity),
-        1 => (0usize..18).prop_map(|i| C::Blend(BlendMode::ALL[i])),
+        1 => (0usize..BlendMode::ALL.len()).prop_map(|i| C::Blend(BlendMode::ALL[i])),
         2 => Just(C::AddAdjustment { op: "invert", params: Map::new() }),
         2 => (0usize..2).prop_map(|g| {
             let mut p = Map::new();

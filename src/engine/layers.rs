@@ -2829,6 +2829,9 @@ impl Stack {
         if op.name == "frame" {
             return self.add_frame(op, params);
         }
+        if op.name == "frequency_separation" {
+            return self.add_frequency_separation(op, params);
+        }
         let params = &catalog::resolve_auto(op, params, &self.flattened())?;
         // The seams are found once on the whole picture and applied to every
         // layer, its transparency and its mask, so they stay together.
@@ -2849,6 +2852,65 @@ impl Stack {
             }
             catalog::run(op, &p, img, selection, &empty)
         })
+    }
+
+    /// UX-369: Frequency separation: the active pixel layer becomes its
+    /// blur (the colors and tones, "low frequency") and a layer above it
+    /// holds the detail around middle gray in Linear light ("high
+    /// frequency"), which gives the picture back as it was; each can be
+    /// retouched alone.
+    pub fn add_frequency_separation(
+        &mut self,
+        op: &catalog::Operation,
+        params: &Map<String, Value>,
+    ) -> Result<(), String> {
+        let empty = catalog::Images::new();
+        let a = catalog::Args::new(op, params, &empty)?;
+        let radius = a.int("radius")?.max(1) as f32;
+        if self.active_locks().pixels() {
+            return Err(PIXELS_LOCKED.into());
+        }
+        let layer = self.active_layer();
+        if layer.text.is_some() || !layer.is_pixels() {
+            return Err(crate::i18n::en_args(
+                "frequency separation works on a pixel layer: select one",
+                &[],
+            ));
+        }
+        if layer.fractions().is_some() || layer.light().is_some() {
+            return Err(crate::i18n::en_args(
+                "frequency separation works on 8-bit layers (Image › Mode › 8 Bits/Channel)",
+                &[],
+            ));
+        }
+        let name = layer.name.clone();
+        let Content::Pixels { img, alpha } = &layer.content else {
+            unreachable!("checked above")
+        };
+        let alpha = alpha.clone();
+        // The colors under transparent pixels would run into the blur.
+        let source = bleed_hidden(img, &alpha).unwrap_or_else(|| img.clone());
+        let low = crate::ops::filters::gaussian_blur(&source, source.rect(), radius);
+        // Linear light is the backdrop plus twice the layer, less one: the
+        // detail is half the difference, around middle gray.
+        let mut high = source.clone();
+        for ((h, o), l) in high.px.iter_mut().zip(&source.px).zip(&low.px) {
+            *h = std::array::from_fn(|c| ((o[c] as i16 - l[c] as i16 + 255) / 2) as u8);
+        }
+        let k = self.active;
+        if let Content::Pixels { img, .. } = &mut self.layers[k].content {
+            *img = low;
+        }
+        self.layers[k].name =
+            crate::i18n::default_name("{name}: low frequency", &[("name", &name)]);
+        if !self.paste_layer(high, alpha) {
+            return Err("frequency separation: the layer did not fit".into());
+        }
+        let top = self.active;
+        self.layers[top].name =
+            crate::i18n::default_name("{name}: high frequency", &[("name", &name)]);
+        self.layers[top].blend = BlendMode::LinearLight;
+        Ok(())
     }
 
     /// UX-208: Frames: every layer on a canvas grown for the frame
@@ -4488,5 +4550,159 @@ mod tests {
                 "{a:?} {b:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod frequency_separation_tests {
+    use super::*;
+    use crate::core::Image;
+    use serde_json::json;
+
+    /// A smooth gradient with a fine texture: what a photo of skin is.
+    fn textured(w: usize, h: usize) -> Image {
+        let mut img = Image::new(w, h, [0; 3]);
+        for y in 0..h {
+            for x in 0..w {
+                let base = 60.0 + 120.0 * x as f32 / w as f32;
+                let tex = if (x * 7 + y * 13) % 5 < 2 { 9.0 } else { -9.0 };
+                let v = (base + tex).clamp(0.0, 255.0) as u8;
+                img.set(x, y, [v, (v as f32 * 0.8) as u8, (v as f32 * 0.7) as u8]);
+            }
+        }
+        img
+    }
+
+    fn params(radius: i64) -> Map<String, Value> {
+        json!({"radius": radius}).as_object().unwrap().clone()
+    }
+
+    fn split(radius: i64) -> (Stack, Image) {
+        let img = textured(64, 40);
+        let mut st = Stack::new(img.clone());
+        let op = catalog::find("frequency_separation").unwrap();
+        st.transform(op, &params(radius), None).unwrap();
+        (st, img)
+    }
+
+    /// The layer becomes two: its blur and, above it, the detail in Linear
+    /// light; together they look as the picture did, to a level.
+    #[test]
+    fn the_two_layers_give_the_picture_back() {
+        let (st, img) = split(5);
+        assert_eq!(st.layers.len(), 2);
+        assert_eq!(st.layers[1].blend, BlendMode::LinearLight);
+        assert_eq!(st.active, 1, "the detail layer is active");
+        assert!(
+            st.layers[0].name.ends_with("low frequency"),
+            "{}",
+            st.layers[0].name
+        );
+        assert!(
+            st.layers[1].name.ends_with("high frequency"),
+            "{}",
+            st.layers[1].name
+        );
+        let back = st.flattened();
+        let worst = img
+            .px
+            .iter()
+            .zip(&back.px)
+            .flat_map(|(a, b)| (0..3).map(move |c| (a[c] as i32 - b[c] as i32).abs()))
+            .max()
+            .unwrap();
+        assert!(worst <= 2, "off by {worst}");
+        // The low layer is smoother than the picture; the high holds the texture.
+        let Content::Pixels { img: low, .. } = &st.layers[0].content else {
+            panic!()
+        };
+        let Content::Pixels { img: high, .. } = &st.layers[1].content else {
+            panic!()
+        };
+        let roughness = |i: &Image| {
+            (1..i.w)
+                .map(|x| (i.get(x, 20)[0] as i32 - i.get(x - 1, 20)[0] as i32).abs())
+                .sum::<i32>()
+        };
+        assert!(
+            roughness(low) < roughness(&img) / 2,
+            "{} {}",
+            roughness(low),
+            roughness(&img)
+        );
+        assert!(
+            (high.get(30, 20)[0] as i32 - 128).abs() < 30,
+            "the detail is about middle gray"
+        );
+    }
+
+    /// Retouching the low layer changes the colors and leaves the texture:
+    /// a flat fill there gives a flat color with the texture on it.
+    #[test]
+    fn the_low_layer_can_be_retouched_without_the_texture() {
+        let (mut st, img) = split(5);
+        if let Content::Pixels { img: low, .. } = &mut st.layers[0].content {
+            for p in &mut low.px {
+                *p = [100, 100, 100];
+            }
+        }
+        let out = st.flattened();
+        // The color is the fill's; the texture's steps are the picture's own.
+        let step = |i: &Image, x: usize| i.get(x + 1, 20)[0] as i32 - i.get(x, 20)[0] as i32;
+        let (mut agree, mut n) = (0, 0);
+        for x in 10..50 {
+            let o = img.get(x + 1, 20)[0] as i32 - img.get(x, 20)[0] as i32;
+            if o.abs() > 8 {
+                n += 1;
+                agree += (step(&out, x) * o > 0) as i32;
+            }
+        }
+        assert!(n > 8 && agree * 10 >= n * 8, "{agree}/{n}");
+        assert!((out.get(30, 20)[0] as i32 - 100).abs() < 25);
+    }
+
+    /// Other layers than a pixel layer, a locked one and a 16-bit one are
+    /// refused in words, and nothing changes.
+    #[test]
+    fn refusals_change_nothing() {
+        let op = catalog::find("frequency_separation").unwrap();
+        // An adjustment layer.
+        let mut st = Stack::new(textured(32, 20));
+        st.new_adjustment("invert", "Invert", Map::new());
+        let before = st.layers.len();
+        let e = st.transform(op, &params(4), None).unwrap_err();
+        assert!(e.contains("pixel layer"), "{e}");
+        assert_eq!(st.layers.len(), before);
+        // A locked layer.
+        let mut st = Stack::new(textured(32, 20));
+        st.active_layer_mut().lock.image = true;
+        assert!(st.transform(op, &params(4), None).is_err());
+        assert_eq!(st.layers.len(), 1);
+        // A 16-bit layer.
+        let mut st = Stack::new(textured(32, 20));
+        st.set_bits(crate::depth::Bits::B16);
+        let e = st.transform(op, &params(4), None).unwrap_err();
+        assert!(e.contains("8-bit"), "{e}");
+        assert_eq!(st.layers.len(), 1);
+    }
+
+    /// Through a document: one History step, and Undo gives one layer back.
+    #[test]
+    fn it_is_one_history_step_through_a_document() {
+        use crate::engine::Document;
+        let img = textured(48, 30);
+        let mut doc = Document::new(img.clone(), None);
+        doc.apply(
+            "frequency_separation",
+            &params(4),
+            &catalog::Images::new(),
+            Default::default(),
+        )
+        .unwrap();
+        assert_eq!(doc.stack.layers.len(), 2);
+        assert_eq!(doc.history.len(), 1);
+        doc.undo();
+        assert_eq!(doc.stack.layers.len(), 1);
+        assert_eq!(doc.stack.flattened(), img);
     }
 }
