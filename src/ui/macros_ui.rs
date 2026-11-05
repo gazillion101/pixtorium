@@ -135,12 +135,16 @@ pub fn layer_step(cmd: &LayerCmd, after: &Stack) -> Option<Step> {
         LayerCmd::Ungroup => action("ungroup", json!({})),
         LayerCmd::Fold(k) => action("fold", json!({"index": k})),
         LayerCmd::SetBits(b) => action("set_depth", json!({"bits": b.count()})),
-        // Layer styles are not recorded in macros yet.
-        LayerCmd::AddStyle(_)
-        | LayerCmd::EditStyle(_)
-        | LayerCmd::RemoveStyle(_)
-        | LayerCmd::ClearStyles
-        | LayerCmd::PasteStyles(_) => None,
+        LayerCmd::AddStyle(k) => action("add_style", json!({"style": k.name()})),
+        LayerCmd::EditStyle(st) => action(
+            "set_style",
+            json!({"style": st.kind.name(), "settings": st.params, "enabled": st.enabled}),
+        ),
+        LayerCmd::RemoveStyle(k) => action("remove_style", json!({"style": k.name()})),
+        LayerCmd::ClearStyles => action("clear_styles", json!({})),
+        // Styles pasted from another layer are many steps, so like a paste
+        // of pixels they are not recorded.
+        LayerCmd::PasteStyles(_) => None,
         LayerCmd::MoveTo(_) | LayerCmd::Paste { .. } | LayerCmd::Place { .. } => None,
     }
 }
@@ -494,4 +498,65 @@ fn reply_error(reply: Option<&str>) -> Option<String> {
             .unwrap_or("failed")
             .to_string()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::Image;
+    use crate::engine::styles::{LayerStyle, StyleKind};
+
+    /// Layer styles are recorded as the `layer` tool calls that make them,
+    /// and replaying those gives the same styles.
+    #[test]
+    fn style_commands_are_recorded_and_replay_to_the_same_styles() {
+        let mut st = Stack::new(Image::new(8, 6, [10, 20, 30]));
+        let mut shadow = LayerStyle::new(StyleKind::DropShadow);
+        shadow.params.insert("distance".into(), json!(12));
+        shadow.enabled = false;
+        let cmds = [
+            LayerCmd::AddStyle(StyleKind::DropShadow),
+            LayerCmd::EditStyle(shadow.clone()),
+            LayerCmd::AddStyle(StyleKind::Stroke),
+            LayerCmd::RemoveStyle(StyleKind::Stroke),
+        ];
+        let mut steps = Vec::new();
+        for c in &cmds {
+            st.apply_cmd(c, None).unwrap();
+            steps.push(layer_step(c, &st).expect("recorded"));
+        }
+        assert!(layer_step(&LayerCmd::PasteStyles(vec![]), &st).is_none());
+        assert!(layer_step(&LayerCmd::ClearStyles, &st).is_some());
+        // Replayed on a fresh document through the agent tool.
+        let mut doc = crate::engine::Document::new(Image::new(8, 6, [10, 20, 30]), None);
+        for step in &steps {
+            let Step::Tool { tool, arguments } = step else {
+                panic!("a tool call");
+            };
+            assert_eq!(tool, "layer");
+            let a = arguments.as_object().unwrap();
+            let cmd = match a["action"].as_str().unwrap() {
+                "add_style" => {
+                    LayerCmd::AddStyle(StyleKind::from_name(a["style"].as_str().unwrap()).unwrap())
+                }
+                "set_style" => {
+                    let mut s = LayerStyle::new(
+                        StyleKind::from_name(a["style"].as_str().unwrap()).unwrap(),
+                    );
+                    for (k, v) in a["settings"].as_object().unwrap() {
+                        s.params.insert(k.clone(), v.clone());
+                    }
+                    s.enabled = a["enabled"].as_bool().unwrap();
+                    LayerCmd::EditStyle(s)
+                }
+                "remove_style" => LayerCmd::RemoveStyle(
+                    StyleKind::from_name(a["style"].as_str().unwrap()).unwrap(),
+                ),
+                other => panic!("unexpected {other}"),
+            };
+            doc.layer(&cmd).unwrap();
+        }
+        assert_eq!(doc.stack.active_layer().styles, st.active_layer().styles);
+        assert_eq!(doc.stack.active_layer().styles, vec![shadow]);
+    }
 }
