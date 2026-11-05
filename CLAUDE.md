@@ -39,8 +39,10 @@ gazillion101/pixtorium.
 ```
 cargo test                                   # unit, e2e, robustness, models (skip if not downloaded)
 env -u LD_LIBRARY_PATH nix develop --command make spec-check   # Agda oracle conformance
-                                              # builds the oracle: needs 32+ GB free RAM (20 to 44 GB seen);
-                                              # run it in the main checkout with nothing else heavy running.
+                                              # about a minute and under 1 GB. Layer events in Oracle.agda
+                                              # are a table (lTable), never one character-pattern clause each:
+                                              # that took 30+ GB and hung the machine. Run heavy Agda under a
+                                              # cap: systemd-run --user --scope -p MemoryMax=20G ...
                                               # A stale oracle (older than spec/*.agda) fails the run.
 scripts/gate.sh --web                         # also builds the site and smoke-tests it in headless Chrome
 node scripts/pixel_check.mjs [--update NAME]  # web screens against tests/screens baselines (in gate --web)
