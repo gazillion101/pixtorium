@@ -19,7 +19,7 @@ pub mod presets;
 pub mod psd;
 mod psd_adjust;
 mod psd_paint;
-mod psd_style;
+pub(crate) mod psd_style;
 mod raw;
 mod raw_arw;
 mod raw_cr2;
