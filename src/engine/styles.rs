@@ -488,6 +488,19 @@ mod tests {
         assert_eq!(st.layers[0].styles[0].kind, StyleKind::DropShadow);
     }
 
+    /// Painting on the layer (the picture checked out for editing) keeps its
+    /// styles.
+    #[test]
+    fn painting_keeps_the_styles() {
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+            .unwrap();
+        let mut painted = st.active_pixels().unwrap().clone();
+        painted.set(0, 0, [1, 2, 3]);
+        let after = st.with_active_pixels(painted);
+        assert_eq!(after.active_layer().styles.len(), 1);
+    }
+
     /// A group can have styles too (L-130).
     #[test]
     fn a_group_can_have_styles() {

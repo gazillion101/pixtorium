@@ -3133,7 +3133,7 @@ impl Stack {
                     let text = l.text.clone().filter(|_| *img == new);
                     let deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &new));
                     Layer {
-                        styles: Vec::new(),
+                        styles: l.styles.clone(),
                         id: l.id,
                         name: l.name.clone(),
                         visible: l.visible,

@@ -167,7 +167,7 @@ fn strings(v: &Value) -> Vec<String> {
 }
 
 /// The layer events the harness drives (spec/Layers.agda).
-const LAYER_EVENTS: [&str; 34] = [
+const LAYER_EVENTS: [&str; 39] = [
     "new",
     "dup",
     "delete",
@@ -202,6 +202,11 @@ const LAYER_EVENTS: [&str; 34] = [
     "fold:",
     "transform:",
     "bits:",
+    "style",
+    "editstyle:",
+    "rmstyle",
+    "clearstyles",
+    "paste:",
 ];
 
 /// The harness's drivers use exactly these event spellings.

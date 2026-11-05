@@ -37,6 +37,7 @@ open import Data.List.Base using (List; []; _∷_; map; foldr)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Maybe.Base using (Maybe; just; nothing)
+open import Agda.Builtin.String using (primStringEquality)
 open import Data.String.Base using (String; _++_; intersperse; toList; fromList)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
@@ -454,52 +455,100 @@ withBlend k with natP k
 ...   | just b  = just (L.set-blend b)
 ...   | nothing = nothing
 
+-- Layer events are read by their first word (up to the first ':') from a
+-- table, not by one clause of character patterns each: forty overlapping
+-- character-literal clauses make the coverage checker build a case tree
+-- that needs tens of gigabytes.
+headOf : List Char → List Char
+headOf []        = []
+headOf (':' ∷ _) = []
+headOf (c ∷ cs)  = c ∷ headOf cs
+
+-- What follows the first ':' (nothing without one).
+restOf : List Char → Maybe (List Char)
+restOf []        = nothing
+restOf (':' ∷ r) = just r
+restOf (_ ∷ cs)  = restOf cs
+
+data Entry : Set where
+  -- A word alone.
+  plain  : String → L.Event → Entry
+  -- A word, ':', and an argument.
+  taking : String → (List Char → Maybe L.Event) → Entry
+
+pick : String → Maybe (List Char) → List Entry → Maybe L.Event
+pick w r []       = nothing
+pick w r (plain n e ∷ es) with primStringEquality w n
+... | false = pick w r es
+... | true with r
+...   | nothing = just e
+...   | just _  = nothing
+pick w r (taking n f ∷ es) with primStringEquality w n
+... | false = pick w r es
+... | true with r
+...   | nothing = nothing
+...   | just x  = f x
+
+lockP : List Char → Maybe L.Event
+lockP r = pick (fromList r) nothing
+  ( plain "alpha"    (L.lock-toggle L.lock-alpha)
+  ∷ plain "pixels"   (L.lock-toggle L.lock-pixels)
+  ∷ plain "position" (L.lock-toggle L.lock-position)
+  ∷ plain "all"      (L.lock-toggle L.lock-all)
+  ∷ [] )
+
+transformP : List Char → Maybe L.Event
+transformP r = pick (fromList (headOf r)) (restOf r)
+  ( taking "moved"  (withBit (L.transform L.moved))
+  ∷ taking "scaled" (withBit (L.transform L.scaled))
+  ∷ taking "turned" (withBit (L.transform L.turned))
+  ∷ [] )
+
+lTable : List Entry
+lTable =
+    plain "new"       L.new-layer
+  ∷ plain "dup"       L.duplicate
+  ∷ plain "delete"    L.delete
+  ∷ plain "up"        L.move-up
+  ∷ plain "down"      L.move-down
+  ∷ taking "move"     (withNat L.move-to)
+  ∷ plain "merge"     L.merge-down
+  ∷ plain "flatten"   L.flatten
+  ∷ taking "select"   (withNat L.select)
+  ∷ taking "toggle"   (withNat L.toggle)
+  ∷ taking "rename"   (withBit L.rename)
+  ∷ taking "opacity"  (withNat L.set-opacity)
+  ∷ taking "blend"    withBlend
+  ∷ taking "adj"      (withBit L.add-adjustment)
+  ∷ taking "setadj"   (withBit L.set-adjustment)
+  ∷ taking "look"     lookP
+  ∷ plain "mask"      L.add-mask
+  ∷ plain "delmask"   L.delete-mask
+  ∷ plain "invmask"   L.invert-mask
+  ∷ taking "refine"   (withBit L.refine-mask)
+  ∷ taking "lock"     lockP
+  ∷ plain "clip"      L.clip-toggle
+  ∷ plain "group"     L.group-layer
+  ∷ plain "ungroup"   L.ungroup
+  ∷ taking "fold"     (withNat L.fold)
+  ∷ taking "bits"     (withBits L.set-bits)
+  ∷ plain "style"     L.add-style
+  ∷ taking "editstyle" (withBit L.edit-style)
+  ∷ plain "rmstyle"   L.remove-style
+  ∷ plain "clearstyles" L.clear-styles
+  ∷ taking "paste"    (twoP L.paste-styles)
+  ∷ plain "text"      L.new-text
+  ∷ taking "settext"  (withBit L.set-text)
+  ∷ taking "offset"   (withBit L.offset)
+  ∷ taking "paint"    (withBit L.edit-pixels)
+  ∷ taking "transform" transformP
+  ∷ taking "match"    (withBit L.match-below)
+  ∷ taking "geometry" (withBit L.geometry)
+  ∷ plain "generate"  L.generate
+  ∷ []
+
 lEventP : List Char → Maybe L.Event
-lEventP ('n' ∷ 'e' ∷ 'w' ∷ [])                                 = just L.new-layer
-lEventP ('d' ∷ 'u' ∷ 'p' ∷ [])                                 = just L.duplicate
-lEventP ('d' ∷ 'e' ∷ 'l' ∷ 'e' ∷ 't' ∷ 'e' ∷ [])               = just L.delete
-lEventP ('u' ∷ 'p' ∷ [])                                       = just L.move-up
-lEventP ('d' ∷ 'o' ∷ 'w' ∷ 'n' ∷ [])                           = just L.move-down
-lEventP ('m' ∷ 'o' ∷ 'v' ∷ 'e' ∷ ':' ∷ k)                     = withNat L.move-to k
-lEventP ('m' ∷ 'e' ∷ 'r' ∷ 'g' ∷ 'e' ∷ [])                     = just L.merge-down
-lEventP ('f' ∷ 'l' ∷ 'a' ∷ 't' ∷ 't' ∷ 'e' ∷ 'n' ∷ [])         = just L.flatten
-lEventP ('s' ∷ 'e' ∷ 'l' ∷ 'e' ∷ 'c' ∷ 't' ∷ ':' ∷ k)         = withNat L.select k
-lEventP ('t' ∷ 'o' ∷ 'g' ∷ 'g' ∷ 'l' ∷ 'e' ∷ ':' ∷ k)         = withNat L.toggle k
-lEventP ('r' ∷ 'e' ∷ 'n' ∷ 'a' ∷ 'm' ∷ 'e' ∷ ':' ∷ b)         = withBit L.rename b
-lEventP ('o' ∷ 'p' ∷ 'a' ∷ 'c' ∷ 'i' ∷ 't' ∷ 'y' ∷ ':' ∷ k)   = withNat L.set-opacity k
-lEventP ('b' ∷ 'l' ∷ 'e' ∷ 'n' ∷ 'd' ∷ ':' ∷ k)               = withBlend k
-lEventP ('a' ∷ 'd' ∷ 'j' ∷ ':' ∷ b)                           = withBit L.add-adjustment b
-lEventP ('s' ∷ 'e' ∷ 't' ∷ 'a' ∷ 'd' ∷ 'j' ∷ ':' ∷ b)         = withBit L.set-adjustment b
-lEventP ('l' ∷ 'o' ∷ 'o' ∷ 'k' ∷ ':' ∷ r)                     = lookP r
-lEventP ('m' ∷ 'a' ∷ 's' ∷ 'k' ∷ [])                           = just L.add-mask
-lEventP ('d' ∷ 'e' ∷ 'l' ∷ 'm' ∷ 'a' ∷ 's' ∷ 'k' ∷ [])         = just L.delete-mask
-lEventP ('i' ∷ 'n' ∷ 'v' ∷ 'm' ∷ 'a' ∷ 's' ∷ 'k' ∷ [])         = just L.invert-mask
-lEventP ('r' ∷ 'e' ∷ 'f' ∷ 'i' ∷ 'n' ∷ 'e' ∷ ':' ∷ b)         = withBit L.refine-mask b
-lEventP ('l' ∷ 'o' ∷ 'c' ∷ 'k' ∷ ':' ∷ 'a' ∷ 'l' ∷ 'p' ∷ 'h' ∷ 'a' ∷ [])               = just (L.lock-toggle L.lock-alpha)
-lEventP ('l' ∷ 'o' ∷ 'c' ∷ 'k' ∷ ':' ∷ 'p' ∷ 'i' ∷ 'x' ∷ 'e' ∷ 'l' ∷ 's' ∷ [])         = just (L.lock-toggle L.lock-pixels)
-lEventP ('l' ∷ 'o' ∷ 'c' ∷ 'k' ∷ ':' ∷ 'p' ∷ 'o' ∷ 's' ∷ 'i' ∷ 't' ∷ 'i' ∷ 'o' ∷ 'n' ∷ []) = just (L.lock-toggle L.lock-position)
-lEventP ('l' ∷ 'o' ∷ 'c' ∷ 'k' ∷ ':' ∷ 'a' ∷ 'l' ∷ 'l' ∷ [])                         = just (L.lock-toggle L.lock-all)
-lEventP ('c' ∷ 'l' ∷ 'i' ∷ 'p' ∷ [])                           = just L.clip-toggle
-lEventP ('g' ∷ 'r' ∷ 'o' ∷ 'u' ∷ 'p' ∷ [])                     = just L.group-layer
-lEventP ('u' ∷ 'n' ∷ 'g' ∷ 'r' ∷ 'o' ∷ 'u' ∷ 'p' ∷ [])         = just L.ungroup
-lEventP ('f' ∷ 'o' ∷ 'l' ∷ 'd' ∷ ':' ∷ k)                     = withNat L.fold k
-lEventP ('b' ∷ 'i' ∷ 't' ∷ 's' ∷ ':' ∷ b)                     = withBits L.set-bits b
-lEventP ('s' ∷ 't' ∷ 'y' ∷ 'l' ∷ 'e' ∷ [])                     = just L.add-style
-lEventP ('e' ∷ 'd' ∷ 'i' ∷ 't' ∷ 's' ∷ 't' ∷ 'y' ∷ 'l' ∷ 'e' ∷ ':' ∷ b) = withBit L.edit-style b
-lEventP ('r' ∷ 'm' ∷ 's' ∷ 't' ∷ 'y' ∷ 'l' ∷ 'e' ∷ [])         = just L.remove-style
-lEventP ('c' ∷ 'l' ∷ 'e' ∷ 'a' ∷ 'r' ∷ 's' ∷ 't' ∷ 'y' ∷ 'l' ∷ 'e' ∷ 's' ∷ []) = just L.clear-styles
-lEventP ('p' ∷ 'a' ∷ 's' ∷ 't' ∷ 'e' ∷ ':' ∷ r)                = twoP L.paste-styles r
-lEventP ('t' ∷ 'e' ∷ 'x' ∷ 't' ∷ [])                           = just L.new-text
-lEventP ('s' ∷ 'e' ∷ 't' ∷ 't' ∷ 'e' ∷ 'x' ∷ 't' ∷ ':' ∷ b)   = withBit L.set-text b
-lEventP ('o' ∷ 'f' ∷ 'f' ∷ 's' ∷ 'e' ∷ 't' ∷ ':' ∷ b)         = withBit L.offset b
-lEventP ('p' ∷ 'a' ∷ 'i' ∷ 'n' ∷ 't' ∷ ':' ∷ b)               = withBit L.edit-pixels b
-lEventP ('t' ∷ 'r' ∷ 'a' ∷ 'n' ∷ 's' ∷ 'f' ∷ 'o' ∷ 'r' ∷ 'm' ∷ ':' ∷ 'm' ∷ 'o' ∷ 'v' ∷ 'e' ∷ 'd' ∷ ':' ∷ b)  = withBit (L.transform L.moved) b
-lEventP ('t' ∷ 'r' ∷ 'a' ∷ 'n' ∷ 's' ∷ 'f' ∷ 'o' ∷ 'r' ∷ 'm' ∷ ':' ∷ 's' ∷ 'c' ∷ 'a' ∷ 'l' ∷ 'e' ∷ 'd' ∷ ':' ∷ b) = withBit (L.transform L.scaled) b
-lEventP ('t' ∷ 'r' ∷ 'a' ∷ 'n' ∷ 's' ∷ 'f' ∷ 'o' ∷ 'r' ∷ 'm' ∷ ':' ∷ 't' ∷ 'u' ∷ 'r' ∷ 'n' ∷ 'e' ∷ 'd' ∷ ':' ∷ b) = withBit (L.transform L.turned) b
-lEventP ('m' ∷ 'a' ∷ 't' ∷ 'c' ∷ 'h' ∷ ':' ∷ b)               = withBit L.match-below b
-lEventP ('g' ∷ 'e' ∷ 'o' ∷ 'm' ∷ 'e' ∷ 't' ∷ 'r' ∷ 'y' ∷ ':' ∷ b) = withBit L.geometry b
-lEventP ('g' ∷ 'e' ∷ 'n' ∷ 'e' ∷ 'r' ∷ 'a' ∷ 't' ∷ 'e' ∷ [])      = just L.generate
-lEventP _ = nothing
+lEventP cs = pick (fromList (headOf cs)) (restOf cs) lTable
 
 -- Assistant events (Assistant.agda), with completeness.
 data ATag : Set where
