@@ -337,6 +337,41 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     op(
+        "replace_sky",
+        "Replace sky",
+        "effects",
+        "Replaces the open sky of a photo (found as Select sky finds it) with a drawn sky or another open picture, matching its brightness to the old sky's, tinting the scene a little by it, and softening the horizon. A picture with no open sky is refused.",
+        &[
+            choice(
+                "style",
+                &["clear", "sunset", "dusk", "overcast", "dramatic"],
+                "clear",
+                "The drawn sky",
+            ),
+            image(
+                "picture",
+                "Optional: another open picture to use as the sky instead",
+            ),
+            int("clouds", 0, 100, 45, "Clouds in a drawn sky, %"),
+            int("seed", 0, 9999, 1, "Draws the clouds"),
+            int(
+                "brightness",
+                0,
+                100,
+                60,
+                "Match the new sky's brightness to the old one's, %",
+            ),
+            int(
+                "tint",
+                0,
+                100,
+                25,
+                "Tint the scene by the new sky's color, %",
+            ),
+            int("softness", 0, 100, 30, "Softness of the horizon, %"),
+        ],
+    ),
+    op(
         "exposure_fusion",
         "Merge exposures",
         "combine",
@@ -3744,6 +3779,29 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 };
                 let out = tf::layer::composite_layer(src, roi, p.image("layer")?, None, &q);
                 mix(src, out, p.int("opacity")? as u32)
+            }
+            "replace_sky" => {
+                use crate::ops::sky_replace::{Params, Sky, replace_sky};
+                let picture = p.image_opt("picture")?.cloned();
+                return replace_sky(
+                    src,
+                    roi,
+                    &Params {
+                        style: match p.choice("style")? {
+                            "sunset" => Sky::Sunset,
+                            "dusk" => Sky::Dusk,
+                            "overcast" => Sky::Overcast,
+                            "dramatic" => Sky::Dramatic,
+                            _ => Sky::Clear,
+                        },
+                        picture,
+                        clouds: p.int("clouds")? as u32,
+                        seed: p.int("seed")? as u32,
+                        brightness_match: p.int("brightness")? as u32,
+                        tint: p.int("tint")? as u32,
+                        softness: p.int("softness")? as u32,
+                    },
+                );
             }
             "exposure_fusion" | "focus_stack" => {
                 let mut shots = vec![src];

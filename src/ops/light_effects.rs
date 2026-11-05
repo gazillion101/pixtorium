@@ -45,7 +45,7 @@ fn noise(seed: u32, x: f32, y: f32) -> f32 {
 }
 
 /// Noise of four scales, 0..1.
-fn fbm(seed: u32, x: f32, y: f32) -> f32 {
+pub(crate) fn fbm(seed: u32, x: f32, y: f32) -> f32 {
     let (mut sum, mut amp, mut norm, mut f) = (0.0, 1.0, 0.0, 1.0);
     for o in 0..4 {
         sum += amp * noise(seed.wrapping_add(o * 977), x * f, y * f);

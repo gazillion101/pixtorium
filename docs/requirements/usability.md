@@ -3691,3 +3691,16 @@ issues closed).
   choice offers None and the tool schema does not require it. Panorama
   blending and a 32-bit HDR merge are not part of this (#583 stays open for
   them).
+
+- **UX-360 Replace sky (#585).** Filters › Light & atmosphere has *Replace
+  sky*, with a live preview, on the selection's area. It finds the open sky
+  as Select sky does (UX-135) and replaces it by a sky drawn here (clear,
+  sunset, dusk, overcast or dramatic, with clouds of a chosen amount drawn by
+  a seed) or, when one is chosen, by another open picture (an optional
+  choice, UX-359) scaled to cover the picture and aligned at its top. The new
+  sky's brightness is moved toward the old sky's by a share (default 60
+  percent), the scene is tinted by the new sky's color by a share (25
+  percent, strongest at the top), and the horizon is softened by a share. A
+  picture with no open sky is refused in the words Select sky uses, never
+  guessed. A relight from a depth or normal estimate is not part of this
+  (#585 stays open for it).

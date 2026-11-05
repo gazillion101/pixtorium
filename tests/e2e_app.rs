@@ -6803,6 +6803,24 @@ fn the_light_effects_are_found_and_apply() {
     }
 }
 
+/// docs/requirements/usability.md UX-360: Replace sky is in Filters › Light &
+/// atmosphere and found by name; on a picture with no open sky its panel says
+/// so in words instead of guessing.
+#[test]
+fn replace_sky_is_found_and_says_when_there_is_no_sky() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Filters", &["Light & atmosphere"]);
+    assert!(r.h.query_by_label_contains("Replace sky").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("replace sky");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Replace sky"), "{o:?}");
+    let said = o.message.unwrap_or_default();
+    assert!(said.contains("sky"), "says why: {said:?}");
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

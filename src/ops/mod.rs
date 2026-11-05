@@ -30,6 +30,7 @@ pub mod rippled_glass;
 pub mod ripples;
 pub mod shapes;
 pub mod sharpen_tools;
+pub mod sky_replace;
 pub mod stroke_paint;
 pub mod transform;
 pub mod triangulate;

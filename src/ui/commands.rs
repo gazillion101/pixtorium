@@ -392,6 +392,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         Op("sun_rays"),
                         Op("light_leaks"),
                         Op("fog"),
+                        Op("replace_sky"),
                     ],
                 ),
                 Sub(
