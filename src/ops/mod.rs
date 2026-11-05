@@ -22,6 +22,7 @@ pub mod nature;
 pub mod oil_paint;
 pub mod painting;
 pub mod pencil;
+pub mod print_effects;
 pub mod rain;
 pub mod retro_effects;
 pub mod rippled_glass;

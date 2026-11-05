@@ -547,6 +547,9 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             vec![
                 Op("glitch"),
                 Op("pixel_sort"),
+                Op("vhs"),
+                Op("dither"),
+                Op("halftone"),
                 Op("solarize"),
                 Op("kaleidoscope"),
             ],

@@ -2119,6 +2119,8 @@ const PIXEL_SIZED: &[(&str, &[&str])] = &[
     ("tilt_shift", &["amount"]),
     ("deblur", &["size"]),
     ("glitch", &["shift"]),
+    ("halftone", &["size"]),
+    ("dither", &["pixel"]),
     ("high_pass", &["radius"]),
     ("mosaic", &["tile"]),
     ("faceted_glass", &["tile"]),

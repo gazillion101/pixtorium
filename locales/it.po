@@ -675,71 +675,71 @@ msgstr "gamma su due canali è stato rimosso; usa Livelli o Curve"
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "Questa immagine non mostra alcuna griglia di blocchi JPEG, quindi non ci sono blocchi da rimuovere."
 
-#: src/engine/catalog.rs:2295
+#: src/engine/catalog.rs:2297
 msgid "resize: give width, height or both"
 msgstr "resize: indica larghezza, altezza o entrambe"
 
-#: src/engine/catalog.rs:2311
+#: src/engine/catalog.rs:2313
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2331
+#: src/engine/catalog.rs:2333
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: {w}x{h} non lascia alcuna area di disegno"
 
-#: src/engine/catalog.rs:2338
+#: src/engine/catalog.rs:2340
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2389
+#: src/engine/catalog.rs:2391
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2406
+#: src/engine/catalog.rs:2408
 msgid "rotate: the result would be too large"
 msgstr "rotate: il risultato sarebbe troppo grande"
 
-#: src/engine/catalog.rs:2438
+#: src/engine/catalog.rs:2440
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} è fuori dall'immagine di {w}x{h}"
 
-#: src/engine/catalog.rs:2445 src/engine/catalog.rs:2477
+#: src/engine/catalog.rs:2447 src/engine/catalog.rs:2479
 msgid "crop: too large"
 msgstr "crop: troppo grande"
 
-#: src/engine/catalog.rs:2559
+#: src/engine/catalog.rs:2561
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "niente da disegnare: la larghezza è 0 e non c'è riempimento"
 
-#: src/engine/catalog.rs:2623
+#: src/engine/catalog.rs:2625
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "Non si può rendere trasparente l'interno sul livello più in basso: scegli Riempi o Mantieni per Interno, oppure lavora su un livello sopra di esso."
 
-#: src/engine/catalog.rs:2681
+#: src/engine/catalog.rs:2683
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: scegli una cornice o un passepartout (senza nulla, o con un'immagine sotto i 32 pixel, non c'è niente da disegnare)"
 
-#: src/engine/catalog.rs:2688
+#: src/engine/catalog.rs:2690
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2849
+#: src/engine/catalog.rs:2851
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr "Scansiona documento richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/catalog.rs:2879
+#: src/engine/catalog.rs:2881
 msgid "No text found in the selection."
 msgstr "Nessun testo trovato nella selezione."
 
-#: src/engine/catalog.rs:2887
+#: src/engine/catalog.rs:2889
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi testo richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/catalog.rs:2907
+#: src/engine/catalog.rs:2909
 msgid "remove object: the selection is empty"
 msgstr "remove object: la selezione è vuota"
 
-#: src/engine/catalog.rs:2944
+#: src/engine/catalog.rs:2946
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi oggetto richiede l'app per computer (esegue un modello su questo computer)."
 
@@ -2385,12 +2385,12 @@ msgstr "Dimensione tessera"
 msgid "Window"
 msgstr "Finestra"
 
-#: src/ui/apply.rs:371 src/ui/apply.rs:640 src/ui/catalog_ui.rs:703
+#: src/ui/apply.rs:371 src/ui/apply.rs:640 src/ui/catalog_ui.rs:707
 #: src/ui/generative_ui.rs:144 src/ui/mod.rs:7134
 msgid "Width"
 msgstr "Larghezza"
 
-#: src/ui/apply.rs:376 src/ui/apply.rs:645 src/ui/catalog_ui.rs:706
+#: src/ui/apply.rs:376 src/ui/apply.rs:645 src/ui/catalog_ui.rs:710
 #: src/ui/generative_ui.rs:149
 msgid "Height"
 msgstr "Altezza"
@@ -2499,7 +2499,7 @@ msgstr "onde"
 msgid "Counter-clockwise; negative turns clockwise"
 msgstr "In senso antiorario; un valore negativo ruota in senso orario"
 
-#: src/ui/apply.rs:652 src/ui/catalog_ui.rs:710
+#: src/ui/apply.rs:652 src/ui/catalog_ui.rs:714
 msgid "Keep proportions"
 msgstr "Mantieni proporzioni"
 
@@ -2882,40 +2882,40 @@ msgstr "Desktop"
 msgid "Desktop app only: {what}"
 msgstr "Solo nell'app per desktop: {what}"
 
-#: src/ui/catalog_ui.rs:570
+#: src/ui/catalog_ui.rs:574
 msgctxt "parameter"
 msgid "Eyes"
 msgstr "Occhi"
 
-#: src/ui/catalog_ui.rs:767 src/ui/catalog_ui.rs:842 src/ui/catalog_ui.rs:849
+#: src/ui/catalog_ui.rs:771 src/ui/catalog_ui.rs:846 src/ui/catalog_ui.rs:853
 msgid "Auto"
 msgstr "Auto"
 
-#: src/ui/catalog_ui.rs:768
+#: src/ui/catalog_ui.rs:772
 msgid "Black and white points at the darkest and brightest values"
 msgstr "Punti del nero e del bianco sui valori più scuri e più chiari"
 
-#: src/ui/catalog_ui.rs:914
+#: src/ui/catalog_ui.rs:918
 msgid "Choose an open image…"
 msgstr "Scegli un'immagine aperta…"
 
-#: src/ui/catalog_ui.rs:934
+#: src/ui/catalog_ui.rs:938
 msgid "Open another image first"
 msgstr "Apri prima un'altra immagine"
 
-#: src/ui/catalog_ui.rs:949
+#: src/ui/catalog_ui.rs:953
 msgid "{n} spots marked"
 msgstr "{n} macchie segnate"
 
-#: src/ui/catalog_ui.rs:958
+#: src/ui/catalog_ui.rs:962
 msgid "No eyes marked: it looks for red pupils itself"
 msgstr "Nessun occhio segnato: cerca da solo le pupille rosse"
 
-#: src/ui/catalog_ui.rs:960
+#: src/ui/catalog_ui.rs:964
 msgid "Eyes marked: {n}"
 msgstr "Occhi segnati: {n}"
 
-#: src/ui/catalog_ui.rs:1007
+#: src/ui/catalog_ui.rs:1011
 msgid "Expected {hint}"
 msgstr "Previsto: {hint}"
 
@@ -3333,7 +3333,7 @@ msgstr "Texture"
 msgid "Retro & glitch"
 msgstr "Retro e glitch"
 
-#: src/ui/commands.rs:555
+#: src/ui/commands.rs:558
 msgid "Explosions and collapses"
 msgstr "Esplosioni e crolli"
 
@@ -7114,8 +7114,8 @@ msgstr "L’operazione si è interrotta: il browser ha esaurito la memoria per e
 #: src/engine/fx.rs:1073 src/engine/fx.rs:1134 src/engine/fx.rs:1233
 #: src/engine/fx.rs:1311 src/engine/fx.rs:1361 src/engine/fx.rs:1400
 #: src/engine/fx.rs:1524 src/engine/fx.rs:1714 src/engine/fx.rs:1834
-#: src/engine/fx.rs:2084 src/engine/fx.rs:2150 src/engine/fx.rs:2203
-#: src/engine/develop.rs:575 src/engine/develop.rs:584
+#: src/engine/fx.rs:1984 src/engine/fx.rs:2198 src/engine/fx.rs:2264
+#: src/engine/fx.rs:2317 src/engine/develop.rs:575 src/engine/develop.rs:584
 #: src/engine/develop.rs:800
 msgctxt "parameter"
 msgid "Size"
@@ -7149,7 +7149,7 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "Contrasto"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/fx.rs:2083
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/fx.rs:2197
 #: src/engine/develop.rs:420
 msgctxt "parameter"
 msgid "Brightness"
@@ -7181,7 +7181,7 @@ msgctxt "parameter help"
 msgid "Gamma"
 msgstr "Gamma"
 
-#: src/engine/catalog.rs:183 src/engine/fx.rs:2051
+#: src/engine/catalog.rs:183 src/engine/fx.rs:2147
 msgctxt "parameter"
 msgid "Red"
 msgstr "Rosso"
@@ -7201,7 +7201,7 @@ msgctxt "parameter help"
 msgid "Apply to green"
 msgstr "Applica al verde"
 
-#: src/engine/catalog.rs:185 src/engine/fx.rs:2052
+#: src/engine/catalog.rs:185 src/engine/fx.rs:2154
 msgctxt "parameter"
 msgid "Blue"
 msgstr "Blu"
@@ -7214,8 +7214,8 @@ msgstr "Applica al blu"
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
 #: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1913
-#: src/engine/fx.rs:1983 src/engine/fx.rs:2114 src/engine/fx.rs:2149
-#: src/engine/fx.rs:2217 src/engine/develop.rs:182 src/engine/develop.rs:218
+#: src/engine/fx.rs:2031 src/engine/fx.rs:2228 src/engine/fx.rs:2263
+#: src/engine/fx.rs:2331 src/engine/develop.rs:182 src/engine/develop.rs:218
 #: src/engine/develop.rs:227 src/engine/develop.rs:237
 #: src/engine/develop.rs:252 src/engine/develop.rs:263
 #: src/engine/develop.rs:419 src/engine/develop.rs:617
@@ -7278,14 +7278,14 @@ msgstr "Quanti bordi dell'immagine seguono i triangoli"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2440 src/engine/develop.rs:587
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2554 src/engine/develop.rs:587
 msgctxt "parameter"
 msgid "Seed"
 msgstr "Seme"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2440
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2554
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "Seme casuale"
@@ -7294,9 +7294,9 @@ msgstr "Seme casuale"
 #: src/engine/catalog.rs:852 src/engine/catalog.rs:911 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1343
-#: src/engine/fx.rs:1622 src/engine/fx.rs:1993 src/engine/fx.rs:2012
-#: src/engine/fx.rs:2210 src/engine/fx.rs:2267 src/engine/fx.rs:2407
-#: src/engine/develop.rs:853
+#: src/engine/fx.rs:1622 src/engine/fx.rs:1985 src/engine/fx.rs:2041
+#: src/engine/fx.rs:2084 src/engine/fx.rs:2324 src/engine/fx.rs:2381
+#: src/engine/fx.rs:2521 src/engine/develop.rs:853
 msgctxt "parameter"
 msgid "Angle"
 msgstr "Angolo"
@@ -7326,7 +7326,7 @@ msgctxt "parameter help"
 msgid "Light from, degrees: 0 the top, 90 the left, 45 the upper left"
 msgstr "Direzione della luce, in gradi: 0 l'alto, 90 la sinistra, 45 l'alto a sinistra"
 
-#: src/engine/catalog.rs:398 src/engine/fx.rs:1835 src/engine/fx.rs:2011
+#: src/engine/catalog.rs:398 src/engine/fx.rs:1835 src/engine/fx.rs:2077
 msgctxt "parameter"
 msgid "Shift"
 msgstr "Spostamento"
@@ -7422,7 +7422,7 @@ msgid "With nothing selected: the frame's color"
 msgstr "Senza selezione: il colore della cornice"
 
 #: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1481
-#: src/engine/fx.rs:2063 src/engine/fx.rs:2197 src/engine/fx.rs:671
+#: src/engine/fx.rs:2177 src/engine/fx.rs:2311 src/engine/fx.rs:671
 msgctxt "parameter"
 msgid "Kind"
 msgstr "Tipo"
@@ -7509,9 +7509,9 @@ msgstr "Numero di onde (solo per le onde)"
 
 #: src/engine/catalog.rs:462 src/engine/catalog.rs:540
 #: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:929
-#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:2172
+#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:2286
 #: src/engine/fx.rs:1020 src/engine/fx.rs:1174 src/engine/fx.rs:1443
-#: src/engine/fx.rs:1607 src/engine/fx.rs:1629 src/engine/fx.rs:2379
+#: src/engine/fx.rs:1607 src/engine/fx.rs:1629 src/engine/fx.rs:2493
 #: src/engine/develop.rs:586
 msgctxt "parameter"
 msgid "Color"
@@ -7604,7 +7604,7 @@ msgid "The stamp to start from (Constant and Incremental)"
 msgstr "Il timbro da cui partire (Costante e Incrementale)"
 
 #: src/engine/catalog.rs:507 src/engine/fx.rs:872 src/engine/fx.rs:900
-#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/fx.rs:2137
+#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/fx.rs:2251
 #: src/engine/develop.rs:249
 msgctxt "parameter"
 msgid "Style"
@@ -7635,7 +7635,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "Angolare"
 
-#: src/engine/catalog.rs:513 src/engine/fx.rs:2406
+#: src/engine/catalog.rs:513 src/engine/fx.rs:2520
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "Spaziatura"
@@ -7713,7 +7713,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "Fuori"
 
-#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2439
+#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2553
 msgctxt "parameter"
 msgid "Grain"
 msgstr "Grana"
@@ -7735,7 +7735,7 @@ msgid "Variation, percent"
 msgstr "Variazione, in percentuale"
 
 #: src/engine/catalog.rs:578 src/engine/catalog.rs:720 src/engine/fx.rs:266
-#: src/engine/fx.rs:649
+#: src/engine/fx.rs:1983 src/engine/fx.rs:649
 msgctxt "parameter"
 msgid "Shape"
 msgstr "Forma"
@@ -7801,7 +7801,7 @@ msgctxt "choice"
 msgid "Ellipse"
 msgstr "Ellisse"
 
-#: src/engine/catalog.rs:597
+#: src/engine/catalog.rs:597 src/engine/fx.rs:1983
 msgctxt "choice"
 msgid "Line"
 msgstr "Linea"
@@ -7837,7 +7837,7 @@ msgid "Fill color"
 msgstr "Colore di riempimento"
 
 #: src/engine/catalog.rs:620 src/engine/catalog.rs:893
-#: src/engine/catalog.rs:966 src/engine/fx.rs:2239 src/engine/fx.rs:1683
+#: src/engine/catalog.rs:966 src/engine/fx.rs:2353 src/engine/fx.rs:1683
 #: src/engine/develop.rs:208
 msgctxt "parameter"
 msgid "Radius"
@@ -7859,13 +7859,13 @@ msgid "horizontal = left-right"
 msgstr "orizzontale = sinistra-destra"
 
 #: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1510
-#: src/engine/fx.rs:1954 src/engine/fx.rs:2024 src/engine/fx.rs:138
+#: src/engine/fx.rs:1954 src/engine/fx.rs:2108 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Horizontal"
 msgstr "Orizzontale"
 
 #: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1510
-#: src/engine/fx.rs:1954 src/engine/fx.rs:2024 src/engine/fx.rs:138
+#: src/engine/fx.rs:1954 src/engine/fx.rs:2108 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Vertical"
 msgstr "Verticale"
@@ -8010,7 +8010,7 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "Accartocciata"
 
-#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2423
+#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2537
 #: src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Green"
@@ -8086,7 +8086,7 @@ msgctxt "choice"
 msgid "Notched"
 msgstr "Dentellato"
 
-#: src/engine/catalog.rs:720 src/engine/fx.rs:2063
+#: src/engine/catalog.rs:720 src/engine/fx.rs:1983 src/engine/fx.rs:2177
 msgctxt "choice"
 msgid "Round"
 msgstr "Tondo"
@@ -8291,22 +8291,22 @@ msgctxt "parameter help"
 msgid "Where the picture stays"
 msgstr "Dove resta l'immagine"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:2143 src/engine/fx.rs:2166
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2257 src/engine/fx.rs:2280
 msgctxt "choice"
 msgid "Top"
 msgstr "In alto"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2143
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2257
 msgctxt "choice"
 msgid "Left"
 msgstr "A sinistra"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2143
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2257
 msgctxt "choice"
 msgid "Right"
 msgstr "A destra"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:2143 src/engine/fx.rs:2166
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2257 src/engine/fx.rs:2280
 msgctxt "choice"
 msgid "Bottom"
 msgstr "In basso"
@@ -8341,8 +8341,8 @@ msgctxt "parameter help"
 msgid "Color of the uncovered corners"
 msgstr "Colore degli angoli scoperti"
 
-#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:2069
-#: src/engine/fx.rs:2093
+#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:2183
+#: src/engine/fx.rs:2207
 msgctxt "parameter"
 msgid "X"
 msgstr "X"
@@ -8352,8 +8352,8 @@ msgctxt "parameter help"
 msgid "Left"
 msgstr "Sinistra"
 
-#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:2076
-#: src/engine/fx.rs:2100
+#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:2190
+#: src/engine/fx.rs:2214
 msgctxt "parameter"
 msgid "Y"
 msgstr "Y"
@@ -8403,8 +8403,9 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "Poi ridimensiona a questa altezza (0 = come ritagliata)"
 
-#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2312
-#: src/engine/fx.rs:1160 src/engine/develop.rs:163 src/engine/develop.rs:754
+#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2000
+#: src/engine/fx.rs:2426 src/engine/fx.rs:1160 src/engine/develop.rs:163
+#: src/engine/develop.rs:754
 msgctxt "parameter"
 msgid "Method"
 msgstr "Metodo"
@@ -8414,7 +8415,7 @@ msgctxt "parameter help"
 msgid "How to blur"
 msgstr "Come sfocare"
 
-#: src/engine/catalog.rs:887 src/engine/fx.rs:2197
+#: src/engine/catalog.rs:887 src/engine/fx.rs:2311
 msgctxt "choice"
 msgid "Gaussian"
 msgstr "Gaussiana"
@@ -8439,7 +8440,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "riquadro: finestra, in pixel"
 
-#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2288
+#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2402
 #: src/engine/develop.rs:634
 msgctxt "parameter"
 msgid "Focus"
@@ -8534,7 +8535,7 @@ msgid "Size of the specks to remove, pixels"
 msgstr "Dimensione delle macchioline da eliminare, in pixel"
 
 #: src/engine/catalog.rs:967 src/engine/fx.rs:1345 src/engine/fx.rs:1692
-#: src/engine/fx.rs:1982 src/engine/fx.rs:2115 src/engine/develop.rs:597
+#: src/engine/fx.rs:2030 src/engine/fx.rs:2229 src/engine/develop.rs:597
 #: src/engine/develop.rs:607
 msgctxt "parameter"
 msgid "Threshold"
@@ -8957,7 +8958,7 @@ msgid "Number of peaks"
 msgstr "Numero di picchi"
 
 #: src/engine/fx.rs:112 src/engine/fx.rs:1040 src/engine/fx.rs:1074
-#: src/engine/fx.rs:2178
+#: src/engine/fx.rs:2292
 msgctxt "parameter"
 msgid "Density"
 msgstr "Densità"
@@ -9022,7 +9023,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "Rosso"
 
-#: src/engine/fx.rs:189 src/engine/fx.rs:2423 src/engine/develop.rs:107
+#: src/engine/fx.rs:189 src/engine/fx.rs:2537 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Blue"
 msgstr "Blu"
@@ -9188,7 +9189,7 @@ msgid "Shape of the stretched area"
 msgstr "Forma dell'area allungata"
 
 #: src/engine/fx.rs:280 src/engine/fx.rs:1510 src/engine/fx.rs:1954
-#: src/engine/fx.rs:2024 src/engine/fx.rs:138
+#: src/engine/fx.rs:2108 src/engine/fx.rs:138
 msgctxt "parameter"
 msgid "Direction"
 msgstr "Direzione"
@@ -9228,7 +9229,8 @@ msgctxt "parameter help"
 msgid "Image to place on top"
 msgstr "Immagine da posizionare sopra"
 
-#: src/engine/fx.rs:303 src/engine/fx.rs:2005 src/engine/fx.rs:2247
+#: src/engine/fx.rs:303 src/engine/fx.rs:1982 src/engine/fx.rs:2071
+#: src/engine/fx.rs:2361
 msgctxt "parameter"
 msgid "Mode"
 msgstr "Modalità"
@@ -9348,7 +9350,7 @@ msgctxt "parameter help"
 msgid "Image to attach"
 msgstr "Immagine da affiancare"
 
-#: src/engine/fx.rs:347 src/engine/fx.rs:2143
+#: src/engine/fx.rs:347 src/engine/fx.rs:2257
 msgctxt "parameter"
 msgid "Side"
 msgstr "Lato"
@@ -9448,7 +9450,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:2437
+#: src/engine/fx.rs:395 src/engine/fx.rs:2551
 msgctxt "parameter"
 msgid "Levels"
 msgstr "Livelli"
@@ -9464,7 +9466,7 @@ msgid "Bevel width, pixels"
 msgstr "Larghezza dello smusso, in pixel"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2438
+#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2552
 msgctxt "parameter"
 msgid "Relief"
 msgstr "Rilievo"
@@ -9606,7 +9608,7 @@ msgid "How much of the result replaces the picture"
 msgstr "Quanta parte del risultato sostituisce l'immagine"
 
 #: src/engine/fx.rs:577 src/engine/fx.rs:1039 src/engine/fx.rs:1273
-#: src/engine/fx.rs:2107
+#: src/engine/fx.rs:2221
 msgctxt "parameter"
 msgid "Length"
 msgstr "Lunghezza"
@@ -9776,7 +9778,7 @@ msgctxt "parameter help"
 msgid "How much frost"
 msgstr "Quanta brina"
 
-#: src/engine/fx.rs:730 src/engine/fx.rs:2333
+#: src/engine/fx.rs:730 src/engine/fx.rs:2447
 msgctxt "parameter"
 msgid "Clear"
 msgstr "Libero"
@@ -10371,7 +10373,7 @@ msgctxt "choice"
 msgid "Day"
 msgstr "Giorno"
 
-#: src/engine/fx.rs:1092 src/engine/fx.rs:2137 src/engine/develop.rs:616
+#: src/engine/fx.rs:1092 src/engine/fx.rs:2251 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Sunset"
 msgstr "Tramonto"
@@ -10676,7 +10678,7 @@ msgctxt "parameter help"
 msgid "Pencil hatching in the dark parts"
 msgstr "Tratteggio a matita nelle parti scure"
 
-#: src/engine/fx.rs:1390
+#: src/engine/fx.rs:1390 src/engine/fx.rs:2018
 msgctxt "parameter"
 msgid "Wobble"
 msgstr "Tremolio"
@@ -10746,8 +10748,8 @@ msgctxt "parameter help"
 msgid "How much of the wax color, %"
 msgstr "Quanto del colore della cera, %"
 
-#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2014
-#: src/engine/fx.rs:2246 src/engine/fx.rs:2302 src/engine/fx.rs:2318
+#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2092
+#: src/engine/fx.rs:2360 src/engine/fx.rs:2416 src/engine/fx.rs:2432
 #: src/engine/develop.rs:144 src/engine/develop.rs:150
 #: src/engine/develop.rs:207 src/engine/develop.rs:513
 #: src/engine/develop.rs:548 src/engine/develop.rs:568
@@ -11202,7 +11204,7 @@ msgctxt "choice"
 msgid "Brightness"
 msgstr "Luminosità"
 
-#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2371
+#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2485
 msgctxt "choice"
 msgid "Color"
 msgstr "Colore"
@@ -11224,542 +11226,682 @@ msgstr "Negativo aumenta la nitidezza, positivo sfoca"
 
 #: src/engine/fx.rs:1982
 msgctxt "parameter help"
+msgid "Four inks, or one black screen"
+msgstr "Quattro inchiostri o un solo retino nero"
+
+#: src/engine/fx.rs:1982
+msgctxt "choice"
+msgid "CMYK"
+msgstr "CMYK"
+
+#: src/engine/fx.rs:1982 src/engine/develop.rs:616
+msgctxt "choice"
+msgid "Mono"
+msgstr "Mono"
+
+#: src/engine/fx.rs:1983
+msgctxt "parameter help"
+msgid "Dots, or lines that thicken"
+msgstr "Punti o linee che si ispessiscono"
+
+#: src/engine/fx.rs:1984
+msgctxt "parameter help"
+msgid "The distance between dots, pixels"
+msgstr "La distanza tra i punti, in pixel"
+
+#: src/engine/fx.rs:1985
+msgctxt "parameter help"
+msgid "The screen's angle, degrees"
+msgstr "L'angolo del retino, in gradi"
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter"
+msgid "Palette"
+msgstr "Tavolozza"
+
+#: src/engine/fx.rs:1994
+msgctxt "parameter help"
+msgid "The colors to use"
+msgstr "I colori da usare"
+
+#: src/engine/fx.rs:1994 src/engine/fx.rs:1335 src/engine/develop.rs:794
+msgctxt "choice"
+msgid "Black and white"
+msgstr "Bianco e nero"
+
+#: src/engine/fx.rs:1994
+msgctxt "choice"
+msgid "Four grays"
+msgstr "Quattro grigi"
+
+#: src/engine/fx.rs:1994
+msgctxt "choice"
+msgid "Sixteen grays"
+msgstr "Sedici grigi"
+
+#: src/engine/fx.rs:1994
+msgctxt "choice"
+msgid "8 colors"
+msgstr "8 colori"
+
+#: src/engine/fx.rs:1994
+msgctxt "choice"
+msgid "Game Boy"
+msgstr "Game Boy"
+
+#: src/engine/fx.rs:1994
+msgctxt "choice"
+msgid "CGA"
+msgstr "CGA"
+
+#: src/engine/fx.rs:2000
+msgctxt "parameter help"
+msgid "How the missing tones are made"
+msgstr "Come si ottengono i toni mancanti"
+
+#: src/engine/fx.rs:2000
+msgctxt "choice"
+msgid "Floyd-Steinberg"
+msgstr "Floyd-Steinberg"
+
+#: src/engine/fx.rs:2000
+msgctxt "choice"
+msgid "Atkinson"
+msgstr "Atkinson"
+
+#: src/engine/fx.rs:2000
+msgctxt "choice"
+msgid "Ordered"
+msgstr "Ordinato"
+
+#: src/engine/fx.rs:2006
+msgctxt "parameter"
+msgid "Pixel"
+msgstr "Pixel"
+
+#: src/engine/fx.rs:2006
+msgctxt "parameter help"
+msgid "The size of a dither pixel, pixels (1: the picture's own)"
+msgstr "La dimensione di un pixel del dither, in pixel (1: quello dell'immagine)"
+
+#: src/engine/fx.rs:2015
+msgctxt "parameter"
+msgid "Scanlines"
+msgstr "Linee di scansione"
+
+#: src/engine/fx.rs:2015
+msgctxt "parameter help"
+msgid "How dark the scanlines are, %"
+msgstr "Quanto scure sono le linee di scansione, %"
+
+#: src/engine/fx.rs:2016
+msgctxt "parameter"
+msgid "Bleed"
+msgstr "Sbavatura"
+
+#: src/engine/fx.rs:2016
+msgctxt "parameter help"
+msgid "How far the colors smear sideways, %"
+msgstr "Quanto i colori sbavano di lato, %"
+
+#: src/engine/fx.rs:2017 src/engine/fx.rs:2338
+msgctxt "parameter"
+msgid "Noise"
+msgstr "Rumore"
+
+#: src/engine/fx.rs:2017
+msgctxt "parameter help"
+msgid "How much noise, %"
+msgstr "Quanto rumore, %"
+
+#: src/engine/fx.rs:2018
+msgctxt "parameter help"
+msgid "How much each line wavers sideways, %"
+msgstr "Quanto ogni riga ondeggia di lato, %"
+
+#: src/engine/fx.rs:2019
+msgctxt "parameter"
+msgid "Tracking"
+msgstr "Tracking"
+
+#: src/engine/fx.rs:2019
+msgctxt "parameter help"
+msgid "How much of the picture is torn by tracking bands, %"
+msgstr "Quanta parte dell'immagine è strappata dalle bande di tracking, %"
+
+#: src/engine/fx.rs:2030
+msgctxt "parameter help"
 msgid "Tones above this fold back, %"
 msgstr "I toni sopra questo valore si ripiegano, %"
 
-#: src/engine/fx.rs:1983
+#: src/engine/fx.rs:2031
 msgctxt "parameter help"
 msgid "How much of the effect, %"
 msgstr "Quanto effetto, %"
 
-#: src/engine/fx.rs:1992
+#: src/engine/fx.rs:2040
 msgctxt "parameter"
 msgid "Segments"
 msgstr "Segmenti"
 
-#: src/engine/fx.rs:1992
+#: src/engine/fx.rs:2040
 msgctxt "parameter help"
 msgid "How many wedges"
 msgstr "Quanti spicchi"
 
-#: src/engine/fx.rs:1993
+#: src/engine/fx.rs:2041
 msgctxt "parameter help"
 msgid "The turn of the pattern, degrees"
 msgstr "La rotazione del motivo, in gradi"
 
-#: src/engine/fx.rs:1994 src/engine/fx.rs:2274 src/engine/fx.rs:2319
+#: src/engine/fx.rs:2042 src/engine/fx.rs:2388 src/engine/fx.rs:2433
 msgctxt "parameter"
 msgid "Center x"
 msgstr "Centro x"
 
-#: src/engine/fx.rs:1994 src/engine/fx.rs:2319
+#: src/engine/fx.rs:2042 src/engine/fx.rs:2433
 msgctxt "parameter help"
 msgid "The center: from the left, % of the width"
 msgstr "Il centro: da sinistra, % della larghezza"
 
-#: src/engine/fx.rs:1995 src/engine/fx.rs:2281 src/engine/fx.rs:2326
+#: src/engine/fx.rs:2049 src/engine/fx.rs:2395 src/engine/fx.rs:2440
 msgctxt "parameter"
 msgid "Center y"
 msgstr "Centro y"
 
-#: src/engine/fx.rs:1995 src/engine/fx.rs:2326
+#: src/engine/fx.rs:2049 src/engine/fx.rs:2440
 msgctxt "parameter help"
 msgid "The center: from the top, % of the height"
 msgstr "Il centro: dall'alto, % dell'altezza"
 
-#: src/engine/fx.rs:1996
+#: src/engine/fx.rs:2056
 msgctxt "parameter"
 msgid "Zoom"
 msgstr "Zoom"
 
-#: src/engine/fx.rs:1996
+#: src/engine/fx.rs:2056
 msgctxt "parameter help"
 msgid "How much of the picture the wedge shows: more shows less of it, larger, %"
 msgstr "Quanta parte dell'immagine mostra lo spicchio: di più ne mostra meno, più grande, %"
 
-#: src/engine/fx.rs:2005
+#: src/engine/fx.rs:2071
 msgctxt "parameter help"
 msgid "Glitch (channels pulled apart and bands shoved) or Split (RGB split: channels only)"
 msgstr "Glitch (canali separati e bande spostate) o Separazione (separazione RGB: solo i canali)"
 
-#: src/engine/fx.rs:2005
+#: src/engine/fx.rs:2071
 msgctxt "choice"
 msgid "Glitch"
 msgstr "Glitch"
 
-#: src/engine/fx.rs:2005
+#: src/engine/fx.rs:2071
 msgctxt "choice"
 msgid "Split"
 msgstr "Separazione"
 
-#: src/engine/fx.rs:2011
+#: src/engine/fx.rs:2077
 msgctxt "parameter help"
 msgid "How far the red and blue channels are pulled apart, pixels"
 msgstr "Di quanto si separano i canali rosso e blu, in pixel"
 
-#: src/engine/fx.rs:2012
+#: src/engine/fx.rs:2084
 msgctxt "parameter help"
 msgid "The direction they are pulled in, degrees (0: sideways)"
 msgstr "La direzione in cui si separano, in gradi (0: laterale)"
 
-#: src/engine/fx.rs:2013
+#: src/engine/fx.rs:2091
 msgctxt "parameter"
 msgid "Bands"
 msgstr "Bande"
 
-#: src/engine/fx.rs:2013
+#: src/engine/fx.rs:2091
 msgctxt "parameter help"
 msgid "How many bands are shoved (glitch)"
 msgstr "Quante bande vengono spostate (glitch)"
 
-#: src/engine/fx.rs:2014
+#: src/engine/fx.rs:2092
 msgctxt "parameter help"
 msgid "How far the bands go, % of the width (glitch)"
 msgstr "Fin dove arrivano le bande, % della larghezza (glitch)"
 
-#: src/engine/fx.rs:2024
+#: src/engine/fx.rs:2108
 msgctxt "parameter help"
 msgid "Sort along rows or down columns"
 msgstr "Ordina lungo le righe o le colonne"
 
-#: src/engine/fx.rs:2030
+#: src/engine/fx.rs:2114
 msgctxt "parameter"
 msgid "Low"
 msgstr "Minimo"
 
-#: src/engine/fx.rs:2030
+#: src/engine/fx.rs:2114
 msgctxt "parameter help"
 msgid "Only pixels brighter than this are sorted, %"
 msgstr "Vengono ordinati solo i pixel più luminosi di questo, %"
 
-#: src/engine/fx.rs:2031
+#: src/engine/fx.rs:2121
 msgctxt "parameter"
 msgid "High"
 msgstr "Massimo"
 
-#: src/engine/fx.rs:2031
+#: src/engine/fx.rs:2121
 msgctxt "parameter help"
 msgid "Only pixels darker than this are sorted, %"
 msgstr "Vengono ordinati solo i pixel più scuri di questo, %"
 
-#: src/engine/fx.rs:2051
+#: src/engine/fx.rs:2147
 msgctxt "parameter help"
 msgid "Rescaling added to the red, hundredths of a percent"
 msgstr "Ridimensionamento aggiunto al rosso, centesimi di punto percentuale"
 
-#: src/engine/fx.rs:2052
+#: src/engine/fx.rs:2154
 msgctxt "parameter help"
 msgid "Rescaling added to the blue, hundredths of a percent"
 msgstr "Ridimensionamento aggiunto al blu, centesimi di punto percentuale"
 
-#: src/engine/fx.rs:2053
+#: src/engine/fx.rs:2161
 msgctxt "parameter"
 msgid "Defringe"
 msgstr "Rimozione delle frange"
 
-#: src/engine/fx.rs:2053
+#: src/engine/fx.rs:2161
 msgctxt "parameter help"
 msgid "How much of the purple and green fringes is taken out, %"
 msgstr "Quanto delle frange viola e verdi viene tolto, %"
 
-#: src/engine/fx.rs:2063
+#: src/engine/fx.rs:2177
 msgctxt "parameter help"
 msgid "The look of the flare"
 msgstr "L'aspetto del riflesso"
 
-#: src/engine/fx.rs:2063
+#: src/engine/fx.rs:2177
 msgctxt "choice"
 msgid "Hexagon"
 msgstr "Esagono"
 
-#: src/engine/fx.rs:2063
+#: src/engine/fx.rs:2177
 msgctxt "choice"
 msgid "Anamorphic"
 msgstr "Anamorfico"
 
-#: src/engine/fx.rs:2069 src/engine/fx.rs:2093
+#: src/engine/fx.rs:2183 src/engine/fx.rs:2207
 msgctxt "parameter help"
 msgid "The light's place: from the left, % of the width"
 msgstr "La posizione della luce: da sinistra, % della larghezza"
 
-#: src/engine/fx.rs:2076 src/engine/fx.rs:2100
+#: src/engine/fx.rs:2190 src/engine/fx.rs:2214
 msgctxt "parameter help"
 msgid "The light's place: from the top, % of the height"
 msgstr "La posizione della luce: dall'alto, % dell'altezza"
 
-#: src/engine/fx.rs:2083
+#: src/engine/fx.rs:2197
 msgctxt "parameter help"
 msgid "How bright, %"
 msgstr "Quanto luminoso, %"
 
-#: src/engine/fx.rs:2084
+#: src/engine/fx.rs:2198
 msgctxt "parameter help"
 msgid "How big, % of the shorter side"
 msgstr "Quanto grande, % del lato più corto"
 
-#: src/engine/fx.rs:2107
+#: src/engine/fx.rs:2221
 msgctxt "parameter help"
 msgid "How far the rays reach toward the point, % of the way"
 msgstr "Quanto arrivano i raggi verso il punto, % del percorso"
 
-#: src/engine/fx.rs:2114 src/engine/fx.rs:2149 src/engine/fx.rs:2318
+#: src/engine/fx.rs:2228 src/engine/fx.rs:2263 src/engine/fx.rs:2432
 #: src/engine/develop.rs:583 src/engine/develop.rs:595
 #: src/engine/develop.rs:605
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "Quanto intenso, %"
 
-#: src/engine/fx.rs:2115
+#: src/engine/fx.rs:2229
 msgctxt "parameter help"
 msgid "Only what is brighter than this makes rays, %"
 msgstr "Solo ciò che è più luminoso di questo produce raggi, %"
 
-#: src/engine/fx.rs:2122
+#: src/engine/fx.rs:2236
 msgctxt "parameter"
 msgid "Warmth"
 msgstr "Calore"
 
-#: src/engine/fx.rs:2122
+#: src/engine/fx.rs:2236
 msgctxt "parameter help"
 msgid "The rays' color: cool (negative) to warm (positive)"
 msgstr "Il colore dei raggi: da freddo (negativo) a caldo (positivo)"
 
-#: src/engine/fx.rs:2137
+#: src/engine/fx.rs:2251
 msgctxt "parameter help"
 msgid "The colors of the light"
 msgstr "I colori della luce"
 
-#: src/engine/fx.rs:2137 src/engine/fx.rs:2172
+#: src/engine/fx.rs:2251 src/engine/fx.rs:2286
 msgctxt "choice"
 msgid "Warm"
 msgstr "Caldo"
 
-#: src/engine/fx.rs:2137 src/engine/fx.rs:2172
+#: src/engine/fx.rs:2251 src/engine/fx.rs:2286
 msgctxt "choice"
 msgid "Cool"
 msgstr "Freddo"
 
-#: src/engine/fx.rs:2137
+#: src/engine/fx.rs:2251
 msgctxt "choice"
 msgid "Rainbow"
 msgstr "Arcobaleno"
 
-#: src/engine/fx.rs:2143
+#: src/engine/fx.rs:2257
 msgctxt "parameter help"
 msgid "Where the light gets in"
 msgstr "Da dove entra la luce"
 
-#: src/engine/fx.rs:2143
+#: src/engine/fx.rs:2257
 msgctxt "choice"
 msgid "Around"
 msgstr "Tutt'intorno"
 
-#: src/engine/fx.rs:2150
+#: src/engine/fx.rs:2264
 msgctxt "parameter help"
 msgid "How far into the picture, % of the shorter side"
 msgstr "Quanto addentro nell'immagine, % del lato più corto"
 
-#: src/engine/fx.rs:2166
+#: src/engine/fx.rs:2280
 msgctxt "parameter"
 msgid "Place"
 msgstr "Posizione"
 
-#: src/engine/fx.rs:2166
+#: src/engine/fx.rs:2280
 msgctxt "parameter help"
 msgid "Where the fog is thickest"
 msgstr "Dove la nebbia è più fitta"
 
-#: src/engine/fx.rs:2166
+#: src/engine/fx.rs:2280
 msgctxt "choice"
 msgid "Middle"
 msgstr "Centro"
 
-#: src/engine/fx.rs:2166
+#: src/engine/fx.rs:2280
 msgctxt "choice"
 msgid "Everywhere"
 msgstr "Ovunque"
 
-#: src/engine/fx.rs:2172
+#: src/engine/fx.rs:2286
 msgctxt "parameter help"
 msgid "The fog's color"
 msgstr "Il colore della nebbia"
 
-#: src/engine/fx.rs:2172
+#: src/engine/fx.rs:2286
 msgctxt "choice"
 msgid "White"
 msgstr "Bianco"
 
-#: src/engine/fx.rs:2172
+#: src/engine/fx.rs:2286
 msgctxt "choice"
 msgid "Gray"
 msgstr "Grigio"
 
-#: src/engine/fx.rs:2178
+#: src/engine/fx.rs:2292
 msgctxt "parameter help"
 msgid "How thick, %"
 msgstr "Quanto fitta, %"
 
-#: src/engine/fx.rs:2179
+#: src/engine/fx.rs:2293
 msgctxt "parameter"
 msgid "Reach"
 msgstr "Portata"
 
-#: src/engine/fx.rs:2179
+#: src/engine/fx.rs:2293
 msgctxt "parameter help"
 msgid "How far from its place it reaches, % of the height"
 msgstr "Quanto si estende dalla sua posizione, % dell'altezza"
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2300
 msgctxt "parameter"
 msgid "Banks"
 msgstr "Banchi"
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2300
 msgctxt "parameter help"
 msgid "How much it lies in banks, %"
 msgstr "Quanto si dispone a banchi, %"
 
-#: src/engine/fx.rs:2197
+#: src/engine/fx.rs:2311
 msgctxt "parameter help"
 msgid "A streak (the camera moved) or a soft blur"
 msgstr "Una scia (la fotocamera si è mossa) o una sfocatura morbida"
 
-#: src/engine/fx.rs:2197
+#: src/engine/fx.rs:2311
 msgctxt "choice"
 msgid "Motion"
 msgstr "Movimento"
 
-#: src/engine/fx.rs:2203
+#: src/engine/fx.rs:2317
 msgctxt "parameter help"
 msgid "The streak's length, or the soft blur's size, pixels"
 msgstr "La lunghezza della scia o la dimensione della sfocatura morbida, in pixel"
 
-#: src/engine/fx.rs:2210
+#: src/engine/fx.rs:2324
 msgctxt "parameter help"
 msgid "The streak's direction, degrees (0: horizontal)"
 msgstr "La direzione della scia, in gradi (0: orizzontale)"
 
-#: src/engine/fx.rs:2217
+#: src/engine/fx.rs:2331
 msgctxt "parameter help"
 msgid "How hard it works: more brings back more detail, and more noise, %"
 msgstr "Quanto lavora: di più recupera più dettaglio e più rumore, %"
 
-#: src/engine/fx.rs:2224
-msgctxt "parameter"
-msgid "Noise"
-msgstr "Rumore"
-
-#: src/engine/fx.rs:2224
+#: src/engine/fx.rs:2338
 msgctxt "parameter help"
 msgid "How much it holds back for noise and rings, %"
 msgstr "Quanto si trattiene per rumore e aloni, %"
 
-#: src/engine/fx.rs:2239
+#: src/engine/fx.rs:2353
 msgctxt "parameter help"
 msgid "The blur's radius, pixels: detail finer than this is kept"
 msgstr "Il raggio della sfocatura, in pixel: si conserva il dettaglio più fine di questo"
 
-#: src/engine/fx.rs:2246
+#: src/engine/fx.rs:2360
 msgctxt "parameter help"
 msgid "How strong the detail is, %"
 msgstr "Quanto è forte il dettaglio, %"
 
-#: src/engine/fx.rs:2247
+#: src/engine/fx.rs:2361
 msgctxt "parameter help"
 msgid "Sharpen the picture, the detail alone, or the blur alone"
 msgstr "Nitidezza dell'immagine, solo il dettaglio o solo la sfocatura"
 
-#: src/engine/fx.rs:2247
+#: src/engine/fx.rs:2361
 msgctxt "choice"
 msgid "Sharpen"
 msgstr "Nitidezza"
 
-#: src/engine/fx.rs:2247
+#: src/engine/fx.rs:2361
 msgctxt "choice"
 msgid "Detail"
 msgstr "Dettaglio"
 
-#: src/engine/fx.rs:2247
+#: src/engine/fx.rs:2361
 msgctxt "choice"
 msgid "Low"
 msgstr "Basse"
 
-#: src/engine/fx.rs:2267
+#: src/engine/fx.rs:2381
 msgctxt "parameter help"
 msgid "The sharp band's angle, degrees (0: horizontal)"
 msgstr "Angolo della fascia nitida, in gradi (0: orizzontale)"
 
-#: src/engine/fx.rs:2274
+#: src/engine/fx.rs:2388
 msgctxt "parameter help"
 msgid "A point on the band: from the left, % of the width"
 msgstr "Un punto della fascia: da sinistra, % della larghezza"
 
-#: src/engine/fx.rs:2281
+#: src/engine/fx.rs:2395
 msgctxt "parameter help"
 msgid "A point on the band: from the top, % of the height"
 msgstr "Un punto della fascia: dall'alto, % dell'altezza"
 
-#: src/engine/fx.rs:2288
+#: src/engine/fx.rs:2402
 msgctxt "parameter help"
 msgid "The sharp band's width, % of the shorter side"
 msgstr "Larghezza della fascia nitida, % del lato più corto"
 
-#: src/engine/fx.rs:2295
+#: src/engine/fx.rs:2409
 msgctxt "parameter"
 msgid "Transition"
 msgstr "Transizione"
 
-#: src/engine/fx.rs:2295
+#: src/engine/fx.rs:2409
 msgctxt "parameter help"
 msgid "How gradually the blur grows away from the band, % of the shorter side"
 msgstr "Quanto gradualmente cresce la sfocatura allontanandosi dalla fascia, % del lato più corto"
 
-#: src/engine/fx.rs:2302
+#: src/engine/fx.rs:2416
 msgctxt "parameter help"
 msgid "The strongest blur, pixels"
 msgstr "La sfocatura più forte, in pixel"
 
-#: src/engine/fx.rs:2303
+#: src/engine/fx.rs:2417
 msgctxt "parameter"
 msgid "Pop"
 msgstr "Brio"
 
-#: src/engine/fx.rs:2303
+#: src/engine/fx.rs:2417
 msgctxt "parameter help"
 msgid "Saturation and contrast added, %"
 msgstr "Saturazione e contrasto aggiunti, %"
 
-#: src/engine/fx.rs:2312
+#: src/engine/fx.rs:2426
 msgctxt "parameter help"
 msgid "Spin (around the center) or zoom (along the lines to it)"
 msgstr "Rotazione (attorno al centro) o zoom (lungo le linee verso di esso)"
 
-#: src/engine/fx.rs:2312
+#: src/engine/fx.rs:2426
 msgctxt "choice"
 msgid "Spin"
 msgstr "Rotazione"
 
-#: src/engine/fx.rs:2312
+#: src/engine/fx.rs:2426
 msgctxt "choice"
 msgid "Zoom"
 msgstr "Zoom"
 
-#: src/engine/fx.rs:2333
+#: src/engine/fx.rs:2447
 msgctxt "parameter help"
 msgid "The sharp circle around the center, % of the shorter side"
 msgstr "Il cerchio nitido attorno al centro, % del lato più corto"
 
-#: src/engine/fx.rs:2348
+#: src/engine/fx.rs:2462
 msgctxt "parameter"
 msgid "Inner"
 msgstr "Interno"
 
-#: src/engine/fx.rs:2348
+#: src/engine/fx.rs:2462
 msgctxt "parameter help"
 msgid "At the center: negative sharpens, positive blurs"
 msgstr "Al centro: negativo aumenta la nitidezza, positivo sfoca"
 
-#: src/engine/fx.rs:2355
+#: src/engine/fx.rs:2469
 msgctxt "parameter"
 msgid "Outer"
 msgstr "Esterno"
 
-#: src/engine/fx.rs:2355
+#: src/engine/fx.rs:2469
 msgctxt "parameter help"
 msgid "At the edges: negative sharpens, positive blurs"
 msgstr "Ai bordi: negativo aumenta la nitidezza, positivo sfoca"
 
-#: src/engine/fx.rs:2384
+#: src/engine/fx.rs:2498
 msgctxt "parameter"
 msgid "Phase"
 msgstr "Fase"
 
-#: src/engine/fx.rs:2384
+#: src/engine/fx.rs:2498
 msgctxt "parameter help"
 msgid "How far it is blown, %"
 msgstr "Quanto è soffiato, %"
 
-#: src/engine/fx.rs:2392
+#: src/engine/fx.rs:2506
 msgctxt "parameter"
 msgid "Tolerance"
 msgstr "Tolleranza"
 
-#: src/engine/fx.rs:2392
+#: src/engine/fx.rs:2506
 msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "Tolleranza di colore di un tratto, in livelli"
 
-#: src/engine/fx.rs:2406
+#: src/engine/fx.rs:2520
 msgctxt "parameter help"
 msgid "How far apart the lines are"
 msgstr "Quanto distano le linee tra loro"
 
-#: src/engine/fx.rs:2407
+#: src/engine/fx.rs:2521
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
 msgstr "La direzione delle linee, in gradi"
 
-#: src/engine/fx.rs:2408
+#: src/engine/fx.rs:2522
 msgctxt "parameter"
 msgid "Bend"
 msgstr "Curvatura"
 
-#: src/engine/fx.rs:2408
+#: src/engine/fx.rs:2522
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
 msgstr "Quanto le linee si curvano seguendo le forme dell'immagine"
 
-#: src/engine/fx.rs:2415
+#: src/engine/fx.rs:2529
 msgctxt "parameter"
 msgid "Hatching"
 msgstr "Tratteggio"
 
-#: src/engine/fx.rs:2415
+#: src/engine/fx.rs:2529
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
 msgstr "Tratteggio incrociato nelle ombre"
 
-#: src/engine/fx.rs:2416
+#: src/engine/fx.rs:2530
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "Luminosità"
 
-#: src/engine/fx.rs:2416
+#: src/engine/fx.rs:2530
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
 msgstr "Schiarisce l'immagine prima dell'incisione"
 
-#: src/engine/fx.rs:2423 src/engine/fx.rs:1335 src/engine/develop.rs:250
+#: src/engine/fx.rs:2537 src/engine/fx.rs:1335 src/engine/develop.rs:250
 msgctxt "parameter"
 msgid "Ink"
 msgstr "Inchiostro"
 
-#: src/engine/fx.rs:2423
+#: src/engine/fx.rs:2537
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
 msgstr "nero, seppia, verde banconota o blu di sicurezza"
 
-#: src/engine/fx.rs:2423
+#: src/engine/fx.rs:2537
 msgctxt "choice"
 msgid "Black"
 msgstr "Nero"
 
-#: src/engine/fx.rs:2423 src/engine/develop.rs:616 src/engine/develop.rs:794
+#: src/engine/fx.rs:2537 src/engine/develop.rs:616 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Sepia"
 msgstr "Seppia"
 
-#: src/engine/fx.rs:2437
+#: src/engine/fx.rs:2551
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "Numero di toni"
 
-#: src/engine/fx.rs:2438
+#: src/engine/fx.rs:2552
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "Rilievo della carta"
 
-#: src/engine/fx.rs:2439
+#: src/engine/fx.rs:2553
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "Grana della carta"
@@ -11923,11 +12065,6 @@ msgstr "Colore iniziale (in basso, a sinistra o al centro)"
 msgctxt "parameter help"
 msgid "Ink"
 msgstr "Inchiostro"
-
-#: src/engine/fx.rs:1335 src/engine/develop.rs:794
-msgctxt "choice"
-msgid "Black and white"
-msgstr "Bianco e nero"
 
 #: src/engine/fx.rs:1443
 msgctxt "parameter help"
@@ -12165,52 +12302,52 @@ msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "Scansionato da un negativo (graffi chiari); disattivato per una stampa o un positivo (graffi scuri)"
 
-#: src/engine/fx.rs:2032
+#: src/engine/fx.rs:2128
 msgctxt "parameter"
 msgid "Light first"
 msgstr "Chiari prima"
 
-#: src/engine/fx.rs:2032
+#: src/engine/fx.rs:2128
 msgctxt "parameter help"
 msgid "Light pixels first (dark first by default)"
 msgstr "Prima i pixel chiari (di default prima gli scuri)"
 
-#: src/engine/fx.rs:2046 src/engine/develop.rs:854
+#: src/engine/fx.rs:2142 src/engine/develop.rs:854
 msgctxt "parameter"
 msgid "Auto"
 msgstr "Auto"
 
-#: src/engine/fx.rs:2046
+#: src/engine/fx.rs:2142
 msgctxt "parameter help"
 msgid "Find the size error of the red and the blue by itself"
 msgstr "Trovare da sé l'errore di dimensione del rosso e del blu"
 
-#: src/engine/fx.rs:2253
+#: src/engine/fx.rs:2367
 msgctxt "parameter"
 msgid "Lightness only"
 msgstr "Solo la luminosità"
 
-#: src/engine/fx.rs:2253
+#: src/engine/fx.rs:2367
 msgctxt "parameter help"
 msgid "Sharpen the lightness only, so colors do not shift"
 msgstr "Aumenta la nitidezza solo della luminosità, così i colori non cambiano"
 
-#: src/engine/fx.rs:2371 src/engine/develop.rs:540
+#: src/engine/fx.rs:2485 src/engine/develop.rs:540
 msgctxt "parameter"
 msgid "Fade"
 msgstr "Dissolvenza"
 
-#: src/engine/fx.rs:2371
+#: src/engine/fx.rs:2485
 msgctxt "parameter help"
 msgid "What it fades into: the picture's own average color, or a color you choose"
 msgstr "In cosa sfuma: il colore medio dell'immagine stessa, oppure un colore a scelta"
 
-#: src/engine/fx.rs:2371
+#: src/engine/fx.rs:2485
 msgctxt "choice"
 msgid "Picture"
 msgstr "Immagine"
 
-#: src/engine/fx.rs:2379
+#: src/engine/fx.rs:2493
 msgctxt "parameter help"
 msgid "color: Color it fades into"
 msgstr "color: il colore in cui sfuma"
@@ -12818,154 +12955,181 @@ msgstr "Aumenta la nitidezza (negativo) o sfoca (positivo) l'intera area in modo
 
 #: src/engine/fx.rs:1976
 msgctxt "operation"
+msgid "Halftone"
+msgstr "Mezzatinta"
+
+#: src/engine/fx.rs:1976
+msgid "Turns the picture into the dots (or lines) of a printing screen: the darker a spot, the bigger the dot. Mono is one black screen; CMYK prints cyan, magenta, yellow and black, each on its own angle, as in print, the look of a comic or a newspaper."
+msgstr "Trasforma l'immagine nei punti (o linee) di un retino di stampa: più un punto è scuro, più il segno è grande. Mono è un solo retino nero; CMYK stampa ciano, magenta, giallo e nero, ciascuno col proprio angolo, come in tipografia: l'aspetto di un fumetto o di un giornale."
+
+#: src/engine/fx.rs:1988
+msgctxt "operation"
+msgid "Dither"
+msgstr "Dithering"
+
+#: src/engine/fx.rs:1988
+msgid "Reduces the picture to a few colors and makes the missing tones by patterns of the colors that are left, as on old computers and games. Floyd-Steinberg and Atkinson spread the error to neighbors (Atkinson is lighter and harder, as on early Macs); ordered uses a fixed pattern. Pixel makes the dither's pixels big."
+msgstr "Riduce l'immagine a pochi colori e ottiene i toni mancanti con motivi dei colori rimasti, come sui vecchi computer e giochi. Floyd-Steinberg e Atkinson distribuiscono l'errore ai vicini (Atkinson è più chiaro e duro, come sui primi Mac); ordinato usa un motivo fisso. Pixel ingrandisce i pixel del dither."
+
+#: src/engine/fx.rs:2009
+msgctxt "operation"
+msgid "VHS"
+msgstr "VHS"
+
+#: src/engine/fx.rs:2009
+msgid "The look of a worn videotape: colors that smear sideways, scanlines, noise, lines that waver, and torn tracking bands. The seed draws the wavering and the bands."
+msgstr "L'aspetto di una videocassetta consumata: colori che sbavano di lato, linee di scansione, rumore, righe che ondeggiano e bande di tracking strappate. Il seme disegna le oscillazioni e le bande."
+
+#: src/engine/fx.rs:2024
+msgctxt "operation"
 msgid "Solarize"
 msgstr "Solarizzazione"
 
-#: src/engine/fx.rs:1976
+#: src/engine/fx.rs:2024
 msgid "Folds the tones above a threshold back down, as when a print is exposed to light during development: light areas turn dark and the picture takes on a metallic, surreal look."
 msgstr "Ripiega verso il basso i toni sopra una soglia, come quando una stampa viene esposta alla luce durante lo sviluppo: le aree chiare diventano scure e l'immagine assume un aspetto metallico e surreale."
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2034
 msgctxt "operation"
 msgid "Kaleidoscope"
 msgstr "Caleidoscopio"
 
-#: src/engine/fx.rs:1986
+#: src/engine/fx.rs:2034
 msgid "Cuts the picture into wedges round a center and mirrors one of them all the way round, as in a kaleidoscope."
 msgstr "Taglia l'immagine in spicchi attorno a un centro e ne rispecchia uno tutt'intorno, come in un caleidoscopio."
 
-#: src/engine/fx.rs:1999
+#: src/engine/fx.rs:2065
 msgctxt "operation"
 msgid "Glitch"
 msgstr "Glitch"
 
-#: src/engine/fx.rs:1999
+#: src/engine/fx.rs:2065
 msgid "The look of a broken signal: the red and blue channels pulled apart (RGB split) and, in glitch mode, bands of the picture shoved sideways. The seed draws the bands."
 msgstr "L'aspetto di un segnale rotto: i canali rosso e blu separati (separazione RGB) e, in modalità glitch, bande dell'immagine spostate di lato. Il seme disegna le bande."
 
-#: src/engine/fx.rs:2018
+#: src/engine/fx.rs:2102
 msgctxt "operation"
 msgid "Pixel sort"
 msgstr "Ordina pixel"
 
-#: src/engine/fx.rs:2018
+#: src/engine/fx.rs:2102
 msgid "Sorts runs of pixels by brightness along rows or columns, so the picture streams: only pixels with a brightness between Low and High are sorted, each run on its own."
 msgstr "Ordina sequenze di pixel per luminosità lungo righe o colonne, così l'immagine scorre: vengono ordinati solo i pixel con luminosità tra Minimo e Massimo, ogni sequenza per conto suo."
 
-#: src/engine/fx.rs:2040
+#: src/engine/fx.rs:2136
 msgctxt "operation"
 msgid "Remove chromatic aberration"
 msgstr "Rimuovi aberrazione cromatica"
 
-#: src/engine/fx.rs:2040
+#: src/engine/fx.rs:2136
 msgid "Takes out the colored fringes a lens leaves along edges: the red and blue channels are rescaled to line up with the green (found by itself, or set by hand), and the purple and green fringes that remain at strong edges are pulled toward gray."
 msgstr "Toglie le frange colorate che un obiettivo lascia lungo i contorni: i canali rosso e blu vengono ridimensionati per allinearsi al verde (trovato da sé o impostato a mano) e le frange viola e verdi rimaste sui contorni netti vengono portate verso il grigio."
 
-#: src/engine/fx.rs:2057
+#: src/engine/fx.rs:2171
 msgctxt "operation"
 msgid "Lens flare"
 msgstr "Riflesso dell'obiettivo"
 
-#: src/engine/fx.rs:2057
+#: src/engine/fx.rs:2171
 msgid "Lays the glare of a bright light into the lens over the picture: a hot glow at a point, rays, and ghosts of the light along the line through the middle of the picture. Round, hexagon (the aperture's blades) or anamorphic (a long horizontal streak). It only adds light."
 msgstr "Sovrappone all'immagine il bagliore di una luce intensa nell'obiettivo: un nucleo caldo in un punto, raggi e fantasmi della luce lungo la linea che passa per il centro dell'immagine. Rotondo, esagonale (le lamelle del diaframma) o anamorfico (una lunga striscia orizzontale). Aggiunge solo luce."
 
-#: src/engine/fx.rs:2087
+#: src/engine/fx.rs:2201
 msgctxt "operation"
 msgid "Sun rays"
 msgstr "Raggi di sole"
 
-#: src/engine/fx.rs:2087
+#: src/engine/fx.rs:2201
 msgid "Streams the picture's bright areas away from a point, as light does through a gap in clouds or leaves: shafts of light that reach into the picture, warm or cool."
 msgstr "Fa scorrere le aree chiare dell'immagine lontano da un punto, come la luce attraverso uno squarcio tra nuvole o foglie: fasci di luce che entrano nell'immagine, caldi o freddi."
 
-#: src/engine/fx.rs:2131
+#: src/engine/fx.rs:2245
 msgctxt "operation"
 msgid "Light leaks"
 msgstr "Perdite di luce"
 
-#: src/engine/fx.rs:2131
+#: src/engine/fx.rs:2245
 msgid "Warm or colored light that has got into the film, in blotches along a side or all around, as on old film photos. It only adds light. The seed draws the blotches."
 msgstr "Luce calda o colorata entrata nella pellicola, a macchie lungo un lato o tutt'intorno, come nelle vecchie foto su pellicola. Aggiunge solo luce. Il seme disegna le macchie."
 
-#: src/engine/fx.rs:2160
+#: src/engine/fx.rs:2274
 msgctxt "operation"
 msgid "Fog"
 msgstr "Nebbia"
 
-#: src/engine/fx.rs:2160
+#: src/engine/fx.rs:2274
 msgid "Lays a haze over the picture, thickest at the bottom, the middle, the top or all over, in banks that the seed draws: mist over a field, fog in the valley, a hazy day."
 msgstr "Stende una foschia sull'immagine, più fitta in basso, al centro, in alto o ovunque, a banchi che il seme disegna: foschia su un campo, nebbia nella valle, una giornata velata."
 
-#: src/engine/fx.rs:2191
+#: src/engine/fx.rs:2305
 msgctxt "operation"
 msgid "Deblur"
 msgstr "Rimozione della sfocatura"
 
-#: src/engine/fx.rs:2191
+#: src/engine/fx.rs:2305
 msgid "Undoes a blur of a known kind: the streak of a camera that moved (its length and direction) or a soft blur (its size), by deconvolution of the lightness; the colors follow. Strength sets how hard it works, and Noise how much it holds back so noise and rings do not grow."
 msgstr "Annulla una sfocatura di tipo noto: la scia di una fotocamera che si è mossa (lunghezza e direzione) o una sfocatura morbida (dimensione), con la deconvoluzione della luminosità; i colori seguono. Intensità stabilisce quanto lavora, e Rumore quanto si trattiene perché rumore e aloni non crescano."
 
-#: src/engine/fx.rs:2233
+#: src/engine/fx.rs:2347
 msgctxt "operation"
 msgid "High pass"
 msgstr "Passa alto"
 
-#: src/engine/fx.rs:2233
+#: src/engine/fx.rs:2347
 msgid "Keeps what changes quickly: the picture minus its blur. Sharpen lays it over the picture as an overlay blend, which strengthens edges without clipping shadows and highlights; Detail gives it alone around mid-gray, to use as a layer; Low gives the blur itself, the other half of a frequency separation."
 msgstr "Conserva ciò che cambia in fretta: l'immagine meno la sua sfocatura. Nitidezza la sovrappone all'immagine con una fusione a sovrapposizione, che rinforza i bordi senza tagliare ombre e luci; Dettaglio la dà da sola attorno al grigio medio, da usare come livello; Basse dà la sfocatura stessa, l'altra metà di una separazione di frequenze."
 
-#: src/engine/fx.rs:2261
+#: src/engine/fx.rs:2375
 msgctxt "operation"
 msgid "Tilt-shift"
 msgstr "Tilt-shift"
 
-#: src/engine/fx.rs:2261
+#: src/engine/fx.rs:2375
 msgid "Keeps a band across the picture sharp and blurs it more and more away from the band, so a landscape looks like a miniature; adds a little saturation and contrast for the look. The band has an angle, a place, a width, and a transition."
 msgstr "Mantiene nitida una fascia attraverso l'immagine e la sfoca sempre di più allontanandosi da essa, così un paesaggio sembra un modellino; aggiunge un po' di saturazione e contrasto per l'effetto. La fascia ha un angolo, una posizione, una larghezza e una transizione."
 
-#: src/engine/fx.rs:2306
+#: src/engine/fx.rs:2420
 msgctxt "operation"
 msgid "Radial blur"
 msgstr "Sfocatura radiale"
 
-#: src/engine/fx.rs:2306
+#: src/engine/fx.rs:2420
 msgid "Blurs around a center: spin turns the picture around it, zoom streaks it along the lines to it, as with a zoom during the exposure. A circle around the center stays sharp."
 msgstr "Sfoca attorno a un centro: la rotazione fa girare l'immagine attorno ad esso, lo zoom la stira lungo le linee verso di esso, come uno zoom durante l'esposizione. Un cerchio attorno al centro resta nitido."
 
-#: src/engine/fx.rs:2342
+#: src/engine/fx.rs:2456
 msgctxt "operation"
 msgid "Soft focus"
 msgstr "Fuoco morbido"
 
-#: src/engine/fx.rs:2342
+#: src/engine/fx.rs:2456
 msgid "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings."
 msgstr "Messa a fuoco che cambia dal centro della selezione ai suoi bordi: per esempio volto nitido, dintorni sfocati e sognanti."
 
-#: src/engine/fx.rs:2387
+#: src/engine/fx.rs:2501
 msgctxt "operation"
 msgid "Strokes"
 msgstr "Pennellate"
 
-#: src/engine/fx.rs:2387
+#: src/engine/fx.rs:2501
 msgid "Re-draws the picture with short brush strokes along similar colors."
 msgstr "Ridisegna l'immagine con brevi pennellate lungo colori simili."
 
-#: src/engine/fx.rs:2400
+#: src/engine/fx.rs:2514
 msgctxt "operation"
 msgid "Engrave"
 msgstr "Incisione"
 
-#: src/engine/fx.rs:2400
+#: src/engine/fx.rs:2514
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
 msgstr "L'immagine come un'incisione al tratto, come su una banconota o una vecchia tavola di libro: linee parallele che si curvano seguendo le forme, ingrossandosi nelle ombre e assottigliandosi fino a sparire nelle luci, incrociate da una seconda serie nelle ombre più profonde, stampate con un inchiostro su carta."
 
-#: src/engine/fx.rs:2431
+#: src/engine/fx.rs:2545
 msgctxt "operation"
 msgid "Note paper"
 msgstr "Carta da appunti"
 
-#: src/engine/fx.rs:2431
+#: src/engine/fx.rs:2545
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "Disegno posterizzato su carta granulosa e goffrata."
 
@@ -13073,12 +13237,12 @@ msgstr "Trucco della pelle"
 msgid "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone."
 msgstr "Leviga e tonalizza la pelle nei ritratti, lasciando stare tutto ciò che non ha il colore della pelle scelto."
 
-#: src/engine/fx.rs:2364
+#: src/engine/fx.rs:2478
 msgctxt "operation"
 msgid "Wind out"
 msgstr "Soffio di vento"
 
-#: src/engine/fx.rs:2364
+#: src/engine/fx.rs:2478
 msgid "Smears the picture sideways as if blown away by wind, fading into a color."
 msgstr "Sbava l'immagine di lato come soffiata via dal vento, sfumando in un colore."
 
@@ -14162,11 +14326,6 @@ msgstr "Noir"
 msgctxt "choice"
 msgid "Silver"
 msgstr "Argento"
-
-#: src/engine/develop.rs:616
-msgctxt "choice"
-msgid "Mono"
-msgstr "Mono"
 
 #: src/engine/develop.rs:616
 msgctxt "choice"

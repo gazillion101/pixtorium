@@ -32,6 +32,7 @@ def label(name):
     spelled = {
         "ceramc": "Ceramic", "leaves1": "Leaves 1", "leaves3": "Leaves 3",
         "trees1": "Trees 1", "trees3": "Trees 3", "y2k_flash": "Y2K flash",
+        "cga": "CGA", "game_boy": "Game Boy", "floyd_steinberg": "Floyd-Steinberg", "rgb_8": "8 colors",
     }
     if name in spelled:
         return spelled[name]

@@ -332,6 +332,147 @@ pub fn pixel_sort(src: &Image, roi: Rect, p: &SortParams) -> Image {
     out
 }
 
+/// VHS's settings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VhsParams {
+    /// How dark the scanlines are, percent.
+    pub scanlines: u32,
+    /// How far the colors smear sideways, percent.
+    pub bleed: u32,
+    /// How much noise, percent.
+    pub noise: u32,
+    /// How much each line wavers sideways, percent.
+    pub wobble: u32,
+    /// How much of the picture is torn by tracking bands, percent.
+    pub tracking: u32,
+    pub seed: u32,
+}
+
+impl Default for VhsParams {
+    fn default() -> Self {
+        VhsParams {
+            scanlines: 55,
+            bleed: 45,
+            noise: 30,
+            wobble: 40,
+            tracking: 25,
+            seed: 1,
+        }
+    }
+}
+
+/// A repeatable value 0..1 for `(x, y)` under `seed`.
+fn hash2(seed: u32, x: i32, y: i32) -> f32 {
+    let mut h = (x as u32).wrapping_mul(0x9E37_79B1)
+        ^ (y as u32).wrapping_mul(0x85EB_CA6B)
+        ^ seed.wrapping_mul(0xC2B2_AE35);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    h = h.wrapping_mul(0x297A_2D39);
+    h ^= h >> 15;
+    (h >> 8) as f32 / (1u32 << 24) as f32
+}
+
+/// Smooth noise 0..1 along `x`.
+fn noise1(seed: u32, x: f32) -> f32 {
+    let i = x.floor();
+    let f = x - i;
+    let t = f * f * (3.0 - 2.0 * f);
+    let a = hash2(seed, i as i32, 0);
+    a + (hash2(seed, i as i32 + 1, 0) - a) * t
+}
+
+/// Gives `roi` of `src` the look of a worn videotape; pixels outside are
+/// unchanged.
+pub fn vhs(src: &Image, roi: Rect, p: &VhsParams) -> Image {
+    let mut out = src.clone();
+    let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 1.0) else {
+        return out;
+    };
+    // Lightness and the two color differences.
+    let y: Vec<f32> = c
+        .iter()
+        .map(|q| 0.299 * q[0] + 0.587 * q[1] + 0.114 * q[2])
+        .collect();
+    let u: Vec<f32> = c.iter().zip(&y).map(|(q, l)| (q[2] - l) * 0.565).collect();
+    let v: Vec<f32> = c.iter().zip(&y).map(|(q, l)| (q[0] - l) * 0.713).collect();
+    // The colors smear sideways, and lag a little.
+    let sigma = (p.bleed.min(100) as f32 / 100.0 * 0.02 * w as f32).min(60.0);
+    let smear = |plane: &[f32]| -> Vec<f32> {
+        if sigma < 0.3 {
+            return plane.to_vec();
+        }
+        let r = (sigma * 2.5).ceil() as i64;
+        let k: Vec<f32> = (-r..=r)
+            .map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp())
+            .collect();
+        let sum: f32 = k.iter().sum();
+        let lag = (sigma * 0.6) as i64;
+        rows(h, |yy| {
+            (0..w)
+                .map(|x| {
+                    (-r..=r)
+                        .map(|i| {
+                            k[(i + r) as usize]
+                                * plane
+                                    [yy * w + (x as i64 - lag + i).clamp(0, w as i64 - 1) as usize]
+                        })
+                        .sum::<f32>()
+                        / sum
+                })
+                .collect()
+        })
+    };
+    let (u, v) = (smear(&u), smear(&v));
+    // How far each line is moved: a waver, and a few torn bands.
+    let wobble = p.wobble.min(100) as f32 / 100.0 * 0.012 * w as f32;
+    let mut shift: Vec<f32> = (0..h)
+        .map(|row| wobble * (noise1(p.seed, row as f32 * 0.15) * 2.0 - 1.0))
+        .collect();
+    let mut torn = vec![false; h];
+    let mut rng = Rng(p.seed.wrapping_mul(2_654_435_761).max(1));
+    let tracking = p.tracking.min(100) as f32 / 100.0;
+    for _ in 0..(1.0 + tracking * 4.0) as usize {
+        if tracking <= 0.0 {
+            break;
+        }
+        let top = (rng.unit() * h as f32) as usize;
+        let height = ((0.01 + 0.04 * tracking * rng.unit()) * h as f32).max(1.0) as usize;
+        let by = (rng.unit() * 2.0 - 1.0) * tracking * 0.08 * w as f32;
+        for row in top..(top + height).min(h) {
+            shift[row] += by;
+            torn[row] = true;
+        }
+    }
+    let scan = p.scanlines.min(100) as f32 / 100.0;
+    let period = (h as f32 / 240.0).max(2.0);
+    let grain = p.noise.min(100) as f32 / 100.0 * 0.25;
+    let pixels = rows(h, |row| {
+        (0..w)
+            .map(|x| {
+                let sx =
+                    ((x as f32 + 0.5 - shift[row]).floor() as i64).clamp(0, w as i64 - 1) as usize;
+                let i = row * w + sx;
+                let mut l = y[i];
+                // Noise, more in a torn band.
+                let g = grain * if torn[row] { 2.5 } else { 1.0 };
+                l += (hash2(p.seed, x as i32, row as i32) - 0.5) * g;
+                let dark = 1.0
+                    - scan
+                        * 0.55
+                        * (0.5 + 0.5 * (std::f32::consts::TAU * row as f32 / period).cos());
+                let l = l * dark;
+                let (du, dv) = (u[i] * dark, v[i] * dark);
+                let (r, b) = (l + dv / 0.713, l + du / 0.565);
+                [r, l - (0.299 * (r - l) + 0.114 * (b - l)) / 0.587, b]
+            })
+            .collect()
+    });
+    put(&mut out, roi, w, &pixels);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -540,5 +681,118 @@ mod tests {
         let mut want = col.to_vec();
         want.sort();
         assert_eq!(got, want);
+    }
+    /// With nothing asked of it the tape is clean.
+    #[test]
+    fn vhs_with_nothing_set_changes_nothing() {
+        let img = ramp(60, 40);
+        let none = VhsParams {
+            scanlines: 0,
+            bleed: 0,
+            noise: 0,
+            wobble: 0,
+            tracking: 0,
+            seed: 1,
+        };
+        let out = vhs(&img, img.rect(), &none);
+        let worst = img
+            .px
+            .iter()
+            .zip(&out.px)
+            .map(|(a, b)| (a[0] as i32 - b[0] as i32).abs())
+            .max()
+            .unwrap();
+        assert!(worst <= 1, "{worst}");
+    }
+
+    /// Scanlines darken alternate rows.
+    #[test]
+    fn vhs_scanlines_darken_lines() {
+        let img = Image::new(40, 240, [150, 150, 150]);
+        let p = VhsParams {
+            scanlines: 100,
+            bleed: 0,
+            noise: 0,
+            wobble: 0,
+            tracking: 0,
+            seed: 1,
+        };
+        let out = vhs(&img, img.rect(), &p);
+        let col: Vec<u8> = (0..240).map(|y| out.get(20, y)[0]).collect();
+        assert!(
+            col.iter().max().unwrap() - col.iter().min().unwrap() > 30,
+            "{:?}",
+            &col[..6]
+        );
+    }
+
+    /// Color smears sideways while the lightness stays sharp.
+    #[test]
+    fn vhs_smears_the_colors_not_the_lightness() {
+        let mut img = Image::new(400, 20, [128, 128, 128]);
+        for y in 0..20 {
+            for x in 150..170 {
+                img.set(x, y, [220, 60, 60]);
+            }
+        }
+        let p = VhsParams {
+            scanlines: 0,
+            noise: 0,
+            wobble: 0,
+            tracking: 0,
+            bleed: 80,
+            ..Default::default()
+        };
+        let out = vhs(&img, img.rect(), &p);
+        // To the right of the red block, a pale tint of red.
+        let q = out.get(176, 10);
+        assert!(q[0] as i32 - q[2] as i32 > 8, "color has bled: {q:?}");
+        // The lightness is where it was: the edge of the block is still dark/light as before.
+        let (a, b) = (out.get(148, 10), out.get(152, 10));
+        let l = |p: [u8; 3]| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32;
+        assert!(
+            (l(a) - 128.0).abs() < 12.0 && (l(b) - l(img.get(152, 10))).abs() < 12.0,
+            "{a:?} {b:?}"
+        );
+    }
+
+    /// Wobble and noise are drawn by the seed and repeat.
+    #[test]
+    fn vhs_is_drawn_by_the_seed() {
+        let mut img = Image::new(100, 60, [60, 60, 60]);
+        for y in 0..60 {
+            for x in 48..52 {
+                img.set(x, y, [240, 240, 240]);
+            }
+        }
+        let p = VhsParams {
+            scanlines: 0,
+            bleed: 0,
+            noise: 0,
+            wobble: 100,
+            tracking: 0,
+            seed: 3,
+        };
+        let a = vhs(&img, img.rect(), &p);
+        assert_eq!(a, vhs(&img, img.rect(), &p));
+        assert_ne!(
+            a,
+            vhs(
+                &img,
+                img.rect(),
+                &VhsParams {
+                    seed: 8,
+                    ..p.clone()
+                }
+            )
+        );
+        // The line's position wavers from row to row.
+        let pos: Vec<usize> = (0..60)
+            .map(|y| (0..100).max_by_key(|&x| a.get(x, y)[0]).unwrap())
+            .collect();
+        assert!(
+            pos.iter().max().unwrap() - pos.iter().min().unwrap() >= 2,
+            "{pos:?}"
+        );
     }
 }

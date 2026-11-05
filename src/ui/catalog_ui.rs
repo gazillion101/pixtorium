@@ -533,6 +533,10 @@ pub fn label(name: &str) -> String {
         "trees1" => return "Trees 1".into(),
         "trees3" => return "Trees 3".into(),
         "y2k_flash" => return "Y2K flash".into(),
+        "cga" => return "CGA".into(),
+        "game_boy" => return "Game Boy".into(),
+        "floyd_steinberg" => return "Floyd-Steinberg".into(),
+        "rgb_8" => return "8 colors".into(),
         _ => {}
     }
     // Color models are acronyms.

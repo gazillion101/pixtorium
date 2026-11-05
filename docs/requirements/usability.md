@@ -3653,3 +3653,22 @@ issues closed).
   found and taken out down to what two resamplings leave; a clean picture
   left alone; by hand; purple taken out at an edge only, flat purple and gray
   edges untouched; found by name and applied in the window.
+
+- **UX-358 Halftone, Dither and VHS (#582).** Effects › Retro & glitch also
+  has three more, each with a live preview, on the selection's area.
+  *Halftone* turns the picture into the dots (or thickening lines) of a
+  printing screen: Mono, one black screen, or CMYK, four inks each on its
+  own angle (15, 75, 0 and 45 degrees from the screen's angle), with a pitch
+  in pixels. *Dither* reduces the picture to a palette (black and white, four
+  or sixteen grays, the eight corners of the color cube, a Game Boy's greens,
+  CGA's four colors) and makes the missing tones by Floyd-Steinberg or
+  Atkinson error diffusion or an ordered 8 by 8 pattern, optionally in big
+  pixels. *VHS* gives the look of a worn tape: colors smeared sideways and
+  lagging, scanlines, noise, lines that waver and torn tracking bands, drawn
+  by the seed. Halftone's pitch and Dither's pixel scale with a preview copy.
+  Not yet (#582 stays open for them): ASCII art. Tests: halftone ink growing
+  with darkness, white staying white, CMYK keeping the hue, lines, pitch;
+  dither using only the palette (all palettes and methods), keeping the
+  average tone, big pixels as blocks; VHS clean when nothing is asked, scanlines,
+  color smeared and lightness not, wavering by the seed; found by name and
+  applied in the window.

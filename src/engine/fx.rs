@@ -1972,6 +1972,89 @@ pub const OPERATIONS: &[Operation] = &[
             "Negative sharpens, positive blurs",
         )],
     ),
+    // UX-358.
+    op(
+        "halftone",
+        "Halftone",
+        "effects",
+        "Turns the picture into the dots (or lines) of a printing screen: the darker a spot, the bigger the dot. Mono is one black screen; CMYK prints cyan, magenta, yellow and black, each on its own angle, as in print, the look of a comic or a newspaper.",
+        &[
+            choice(
+                "mode",
+                &["cmyk", "mono"],
+                "cmyk",
+                "Four inks, or one black screen",
+            ),
+            choice(
+                "shape",
+                &["round", "line"],
+                "round",
+                "Dots, or lines that thicken",
+            ),
+            int("size", 2, 120, 10, "The distance between dots, pixels"),
+            int("angle", 0, 90, 15, "The screen's angle, degrees"),
+        ],
+    ),
+    op(
+        "dither",
+        "Dither",
+        "effects",
+        "Reduces the picture to a few colors and makes the missing tones by patterns of the colors that are left, as on old computers and games. Floyd-Steinberg and Atkinson spread the error to neighbors (Atkinson is lighter and harder, as on early Macs); ordered uses a fixed pattern. Pixel makes the dither's pixels big.",
+        &[
+            choice(
+                "palette",
+                &[
+                    "black_and_white",
+                    "four_grays",
+                    "sixteen_grays",
+                    "rgb_8",
+                    "game_boy",
+                    "cga",
+                ],
+                "black_and_white",
+                "The colors to use",
+            ),
+            choice(
+                "method",
+                &["floyd_steinberg", "atkinson", "ordered"],
+                "floyd_steinberg",
+                "How the missing tones are made",
+            ),
+            int(
+                "pixel",
+                1,
+                32,
+                2,
+                "The size of a dither pixel, pixels (1: the picture's own)",
+            ),
+        ],
+    ),
+    op(
+        "vhs",
+        "VHS",
+        "effects",
+        "The look of a worn videotape: colors that smear sideways, scanlines, noise, lines that waver, and torn tracking bands. The seed draws the wavering and the bands.",
+        &[
+            int("scanlines", 0, 100, 55, "How dark the scanlines are, %"),
+            int("bleed", 0, 100, 45, "How far the colors smear sideways, %"),
+            int("noise", 0, 100, 30, "How much noise, %"),
+            int(
+                "wobble",
+                0,
+                100,
+                40,
+                "How much each line wavers sideways, %",
+            ),
+            int(
+                "tracking",
+                0,
+                100,
+                25,
+                "How much of the picture is torn by tracking bands, %",
+            ),
+            SEED,
+        ],
+    ),
     // UX-356.
     op(
         "solarize",
@@ -3650,6 +3733,57 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 roi,
                 &b::focus::FocusParams {
                     focus: p.int("focus")? as i32,
+                },
+            ),
+            // UX-358.
+            "halftone" => crate::ops::print_effects::halftone(
+                src,
+                roi,
+                &crate::ops::print_effects::HalftoneParams {
+                    mode: if p.choice("mode")? == "mono" {
+                        crate::ops::print_effects::HalftoneMode::Mono
+                    } else {
+                        crate::ops::print_effects::HalftoneMode::Cmyk
+                    },
+                    shape: if p.choice("shape")? == "line" {
+                        crate::ops::print_effects::HalftoneShape::Line
+                    } else {
+                        crate::ops::print_effects::HalftoneShape::Round
+                    },
+                    size: p.int("size")? as u32,
+                    angle: p.int("angle")? as i32,
+                },
+            ),
+            "dither" => crate::ops::print_effects::dither(
+                src,
+                roi,
+                &crate::ops::print_effects::DitherParams {
+                    palette: match p.choice("palette")? {
+                        "four_grays" => crate::ops::print_effects::Palette::Gray4,
+                        "sixteen_grays" => crate::ops::print_effects::Palette::Gray16,
+                        "rgb_8" => crate::ops::print_effects::Palette::Rgb8,
+                        "game_boy" => crate::ops::print_effects::Palette::GameBoy,
+                        "cga" => crate::ops::print_effects::Palette::Cga,
+                        _ => crate::ops::print_effects::Palette::BlackWhite,
+                    },
+                    method: match p.choice("method")? {
+                        "atkinson" => crate::ops::print_effects::DitherMethod::Atkinson,
+                        "ordered" => crate::ops::print_effects::DitherMethod::Ordered,
+                        _ => crate::ops::print_effects::DitherMethod::Floyd,
+                    },
+                    pixel: p.int("pixel")? as u32,
+                },
+            ),
+            "vhs" => crate::ops::retro_effects::vhs(
+                src,
+                roi,
+                &crate::ops::retro_effects::VhsParams {
+                    scanlines: p.int("scanlines")? as u32,
+                    bleed: p.int("bleed")? as u32,
+                    noise: p.int("noise")? as u32,
+                    wobble: p.int("wobble")? as u32,
+                    tracking: p.int("tracking")? as u32,
+                    seed: p.int("seed")? as u32,
                 },
             ),
             // UX-356.

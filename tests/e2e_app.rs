@@ -6835,6 +6835,35 @@ fn the_retro_effects_and_chromatic_aberration_are_found_and_apply() {
     }
 }
 
+/// docs/requirements/usability.md UX-358: Halftone, Dither and VHS are in
+/// Effects › Retro & glitch, found by name, and apply as one step each.
+#[test]
+fn halftone_dither_and_vhs_are_found_and_apply() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Retro & glitch"]);
+    for name in ["Halftone", "Dither", "VHS"] {
+        assert!(r.h.query_by_label_contains(name).is_some(), "{name}");
+    }
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    for (words, title) in [
+        ("halftone", "Halftone"),
+        ("dither", "Dither"),
+        ("vhs", "VHS"),
+    ] {
+        r.palette(words);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title), "{o:?}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().history.last().map(String::as_str),
+            Some(title)
+        );
+    }
+}
+
 #[test]
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.
