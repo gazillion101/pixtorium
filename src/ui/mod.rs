@@ -46,6 +46,7 @@ pub(crate) mod settings;
 mod shell;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod spec_conformance;
+mod styles_ui;
 mod teaser;
 mod text_ui;
 mod tone_ui;
@@ -3493,6 +3494,19 @@ impl App {
             }
             _ => None,
         }
+    }
+
+    #[doc(hidden)]
+    /// For tests: the active layer's styles, as `kind:shown` words.
+    pub fn styles_for_test(&self) -> Vec<String> {
+        self.docs.get(self.active).map_or_else(Vec::new, |d| {
+            d.stack
+                .active_layer()
+                .styles
+                .iter()
+                .map(|s| format!("{}:{}", s.kind.name(), s.enabled))
+                .collect()
+        })
     }
 
     #[doc(hidden)]

@@ -13024,3 +13024,54 @@ fn the_finding_models_are_offered_for_every_model() {
         );
     }
 }
+
+#[test]
+fn layer_styles_are_added_changed_and_taken_off_from_the_layers_panel() {
+    // docs/requirements/layer-styles.md L-150 to L-154.
+    let mut r = start(&[("a.png", 200, 100)], "");
+    r.h.get_by_label_contains("Layers").click();
+    r.h.run_steps(2);
+    assert!(r.h.state().styles_for_test().is_empty());
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Drop shadow").click();
+    r.settle();
+    assert_eq!(r.h.state().styles_for_test(), ["drop_shadow:true"]);
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    // (Another control is named Stroke too: the menu's entry is the last.)
+    r.h.get_all_by_label("Stroke").last().unwrap().click();
+    r.settle();
+    assert_eq!(
+        r.h.state().styles_for_test(),
+        ["drop_shadow:true", "stroke:true"]
+    );
+    // Switch the shadow off from its section; it stays on the layer.
+    r.h.get_by_label_contains("Drop shadow").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Show").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().styles_for_test(),
+        ["drop_shadow:false", "stroke:true"]
+    );
+    // Each is a history step: undo takes the switch back.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(
+        r.h.state().styles_for_test(),
+        ["drop_shadow:true", "stroke:true"]
+    );
+    // Taking one off, then all.
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    // (Another control is named Stroke too: the menu's entry is the last.)
+    r.h.get_all_by_label("Stroke").last().unwrap().click();
+    r.settle();
+    assert_eq!(r.h.state().styles_for_test(), ["drop_shadow:true"]);
+    r.h.get_by_label_contains("Style").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Clear layer style").click();
+    r.settle();
+    assert!(r.h.state().styles_for_test().is_empty());
+}

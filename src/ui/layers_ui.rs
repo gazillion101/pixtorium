@@ -946,6 +946,12 @@ impl App {
         if is_adj {
             ui.label(RichText::new(tr("Double-click an adjustment layer to change it.")).weak());
         }
+        if !is_adj {
+            let styles = d.stack.active_layer().styles.clone();
+            if let Some(c) = super::styles_ui::section(ui, &styles, false) {
+                cmd = Some(c);
+            }
+        }
         if let Some(c) = cmd {
             let selects = matches!(c, LayerCmd::Select(_));
             self.layer_cmd(c);
