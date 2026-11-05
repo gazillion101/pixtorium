@@ -111,11 +111,11 @@ record Layer : Set where
 
 open Layer public
 
--- L-130: one style of each of eight kinds (drop shadow, inner shadow, outer
+-- L-130: one style of each of nine kinds (drop shadow, inner shadow, satin, outer
 -- glow, inner glow, bevel and emboss, stroke, color overlay, gradient
 -- overlay) at most.
 maxStyles : ℕ
-maxStyles = 8
+maxStyles = 9
 
 -- A layer as commands create it: visible, 100 %, Normal, unlocked, not
 -- clipped, in no group.
@@ -718,7 +718,7 @@ step (stack ls a n) (set-bits b) =
   same (stack (map (λ l → if isPixels (kind l) then record l { bits = b } else l) ls) a n)
 -- L-130 .. L-135: layer styles of the active layer. Pixel, text and group
 -- layers have them, adjustment layers do not; each command that cannot
--- apply (no such layer, none to change, eight already) changes nothing.
+-- apply (no such layer, none to change, nine already) changes nothing.
 -- L-18: Lock all refuses every one of them. (ours, 2026-11-05)
 step s add-style = unlessLocked s allLocked (λ l →
   if styleable (kind l) ∧ (styles l <ᵇ maxStyles)
@@ -733,7 +733,7 @@ step s clear-styles = unlessLocked s allLocked (λ l →
   if styleable (kind l) ∧ (0 <ᵇ styles l)
   then same (updateActive s (λ m → record m { styles = 0 }))
   else same s)
--- L-135: the copied layer's n styles (at most eight); a step iff their
+-- L-135: the copied layer's n styles (at most nine); a step iff their
 -- number or their settings (d) differ from the layer's.
 step s (paste-styles k d) = unlessLocked s allLocked (λ l →
   if styleable (kind l)
@@ -1075,9 +1075,9 @@ add-style-adjustment : ∀ n →
     ≡ same (stack (made 0 pixels false ∷ made 1 adjustment false ∷ []) 1 n)
 add-style-adjustment n = refl
 
--- L-131: eight styles (one of each kind) are the most.
-add-style-at-eight : ∀ n → step (lone (styled 8) n) add-style ≡ same (lone (styled 8) n)
-add-style-at-eight n = refl
+-- L-131: nine styles (one of each kind) are the most.
+add-style-at-nine : ∀ n → step (lone (styled 9) n) add-style ≡ same (lone (styled 9) n)
+add-style-at-nine n = refl
 
 -- L-18: Lock all refuses adding, changing, removing, clearing and pasting.
 locked-all : Layer → Layer
@@ -1120,12 +1120,12 @@ clear-none-no-step : ∀ n → changed (lone (styled 0) n) (step (lone (styled 0
 clear-none-no-step n = refl
 
 -- L-135: pasting gives the layer the copied number of styles (no more than
--- eight); a step iff the number or the settings differ.
+-- nine); a step iff the number or the settings differ.
 paste-gives-the-copied : ∀ n → layers (proj₁ (step (lone (styled 1) n) (paste-styles 4 false))) ≡ styled 4 ∷ []
 paste-gives-the-copied n = refl
 
-paste-caps-at-eight : ∀ n → layers (proj₁ (step (lone (styled 1) n) (paste-styles 20 false))) ≡ styled 8 ∷ []
-paste-caps-at-eight n = refl
+paste-caps-at-nine : ∀ n → layers (proj₁ (step (lone (styled 1) n) (paste-styles 20 false))) ≡ styled 9 ∷ []
+paste-caps-at-nine n = refl
 
 paste-same-is-no-step : ∀ n → changed (lone (styled 2) n) (step (lone (styled 2) n) (paste-styles 2 false)) ≡ false
 paste-same-is-no-step n = refl

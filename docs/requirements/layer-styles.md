@@ -12,7 +12,7 @@ and the tiebreak (CLAUDE.md); the product owner may overrule them.
 
 A **layer style** is an effect drawn from a layer's shape, kept on the layer
 and editable: it follows the layer when it moves, is hidden with it, and is
-undone like any change. A layer has up to eight styles, **at most one of each
+undone like any change. A layer has up to nine styles, **at most one of each
 kind**:
 
 | Kind | What it draws |
@@ -20,6 +20,7 @@ kind**:
 | Drop shadow | a soft shadow of the shape behind it, offset by an angle and a distance |
 | Inner shadow | a shadow cast inside the shape's edges |
 | Outer glow | a soft light around the shape's edge, outside |
+| Satin | soft, wavy shading inside the shape, from two shifted and blurred copies of it, as satin cloth folds (angle, distance, size, inverted or not) |
 | Inner glow | a soft light along the shape's edge, inside |
 | Bevel & emboss | highlights and shadows that raise or sink the shape's edge (inner bevel, outer bevel, emboss, pillow emboss) |
 | Stroke | a line along the shape's edge, outside, inside or centered |
@@ -45,7 +46,7 @@ color and gradient overlay on it, inner shadow, inner glow, bevel, stroke.
   adjustment layer has none, and the commands below do nothing on it (L-3:
   no step, and the app says why).
 - **L-131 Add a style**: on a layer that can have styles and has fewer than
-  eight, it has one more, a step. At eight (one of each kind) nothing
+  nine, it has one more, a step. At nine (one of each kind) nothing
   happens. The Layer menu offers the kinds the layer does not have yet.
 - **L-132 Change a style**: changes iff its settings differ afterwards. Needs
   a style on the layer.
@@ -84,7 +85,7 @@ color and gradient overlay on it, inner shadow, inner glow, bevel, stroke.
 ## Tests
 
 - Spec (`spec/Layers.agda`, checked by `make spec-check`): every command on
-  every kind of layer: add up to eight and no more, none on an adjustment
+  every kind of layer: add up to nine and no more, none on an adjustment
   layer, none under Lock all, change/remove/clear/paste as above, duplicate
   keeps, merge and flatten clear, ungroup drops the group's, and each is a
   step exactly when it changes something.

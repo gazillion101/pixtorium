@@ -73,8 +73,8 @@ msgstr "أعلى اليمين"
 msgid "Top left"
 msgstr "أعلى اليسار"
 
-#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:58
-#: src/ui/styles_ui.rs:63 src/ui/text_ui.rs:236
+#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:64 src/ui/text_ui.rs:236
 msgid "Center"
 msgstr "وسط"
 
@@ -593,23 +593,23 @@ msgstr "{model} عبر خادم على هذا الكمبيوتر"
 msgid "{model} via {name}"
 msgstr "{model} عبر {name}"
 
-#: src/engine/blend.rs:75 src/ui/styles_ui.rs:45
+#: src/engine/blend.rs:75 src/ui/styles_ui.rs:46
 msgid "Normal"
 msgstr "عادي"
 
-#: src/engine/blend.rs:76 src/ui/styles_ui.rs:53
+#: src/engine/blend.rs:76 src/ui/styles_ui.rs:54
 msgid "Darken"
 msgstr "تغميق"
 
-#: src/engine/blend.rs:77 src/ui/styles_ui.rs:54
+#: src/engine/blend.rs:77 src/ui/styles_ui.rs:55
 msgid "Lighten"
 msgstr "تفتيح"
 
-#: src/engine/blend.rs:78 src/ui/styles_ui.rs:46
+#: src/engine/blend.rs:78 src/ui/styles_ui.rs:47
 msgid "Multiply"
 msgstr "ضرب"
 
-#: src/engine/blend.rs:79 src/ui/styles_ui.rs:47
+#: src/engine/blend.rs:79 src/ui/styles_ui.rs:48
 msgid "Screen"
 msgstr "شاشة"
 
@@ -641,31 +641,31 @@ msgstr "اللون"
 msgid "Luminosity"
 msgstr "الإضاءة"
 
-#: src/engine/blend.rs:86 src/ui/styles_ui.rs:48
+#: src/engine/blend.rs:86 src/ui/styles_ui.rs:49
 msgid "Overlay"
 msgstr "تراكب"
 
-#: src/engine/blend.rs:87 src/ui/styles_ui.rs:49
+#: src/engine/blend.rs:87 src/ui/styles_ui.rs:50
 msgid "Soft light"
 msgstr "ضوء ناعم"
 
-#: src/engine/blend.rs:88 src/ui/styles_ui.rs:50
+#: src/engine/blend.rs:88 src/ui/styles_ui.rs:51
 msgid "Hard light"
 msgstr "ضوء قوي"
 
-#: src/engine/blend.rs:89 src/ui/styles_ui.rs:51
+#: src/engine/blend.rs:89 src/ui/styles_ui.rs:52
 msgid "Color dodge"
 msgstr "تفتيح اللون"
 
-#: src/engine/blend.rs:90 src/ui/styles_ui.rs:52
+#: src/engine/blend.rs:90 src/ui/styles_ui.rs:53
 msgid "Color burn"
 msgstr "حرق اللون"
 
-#: src/engine/blend.rs:91 src/ui/styles_ui.rs:55
+#: src/engine/blend.rs:91 src/ui/styles_ui.rs:56
 msgid "Difference"
 msgstr "اختلاف"
 
-#: src/engine/blend.rs:92 src/ui/styles_ui.rs:56
+#: src/engine/blend.rs:92 src/ui/styles_ui.rs:57
 msgid "Exclusion"
 msgstr "استبعاد"
 
@@ -1011,11 +1011,11 @@ msgstr "تغيير نمط الطبقة"
 msgid "Remove layer style"
 msgstr "إزالة نمط الطبقة"
 
-#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:191
+#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:193
 msgid "Clear layer style"
 msgstr "مسح نمط الطبقة"
 
-#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:209
+#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:211
 msgid "Paste layer style"
 msgstr "لصق نمط الطبقة"
 
@@ -1752,35 +1752,39 @@ msgstr "شنغهاي ليلا (HDR)"
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
 msgstr "ذا باند ليلا، صورة HDR من تعريضات متدرجة (Poly Haven، CC0)"
 
-#: src/engine/styles.rs:58
+#: src/engine/styles.rs:61
 msgid "Drop shadow"
 msgstr "ظل خارجي"
 
-#: src/engine/styles.rs:59
+#: src/engine/styles.rs:62
 msgid "Outer glow"
 msgstr "توهج خارجي"
 
-#: src/engine/styles.rs:60
+#: src/engine/styles.rs:63
 msgid "Color overlay"
 msgstr "تراكب لوني"
 
-#: src/engine/styles.rs:61
+#: src/engine/styles.rs:64
 msgid "Gradient overlay"
 msgstr "تراكب متدرج"
 
-#: src/engine/styles.rs:62
+#: src/engine/styles.rs:65
 msgid "Inner shadow"
 msgstr "ظل داخلي"
 
-#: src/engine/styles.rs:63
+#: src/engine/styles.rs:66
 msgid "Inner glow"
 msgstr "توهج داخلي"
 
-#: src/engine/styles.rs:64
+#: src/engine/styles.rs:67
 msgid "Bevel & emboss"
 msgstr "شطب ونقش"
 
-#: src/engine/styles.rs:65
+#: src/engine/styles.rs:68
+msgid "Satin"
+msgstr "ساتان"
+
+#: src/engine/styles.rs:69
 msgid "Stroke"
 msgstr "حد"
 
@@ -2832,7 +2836,7 @@ msgstr "بلا"
 msgid "Batch macro"
 msgstr "ماكرو دفعي"
 
-#: src/ui/batch.rs:282 src/ui/styles_ui.rs:37
+#: src/ui/batch.rs:282 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "إعداد"
 
@@ -3212,7 +3216,7 @@ msgstr "تنظيف الخلفية"
 msgid "Contour outlining"
 msgstr "تحديد الكفاف"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:68
+#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:69
 msgid "Emboss"
 msgstr "نقش بارز"
 
@@ -3338,7 +3342,7 @@ msgid "All"
 msgstr "الكل"
 
 #: src/ui/commands.rs:327 src/ui/mod.rs:6431 src/ui/mod.rs:7320
-#: src/ui/shell.rs:959
+#: src/ui/shell.rs:959 src/ui/styles_ui.rs:37
 msgid "Invert"
 msgstr "عكس"
 
@@ -5107,11 +5111,11 @@ msgstr "تبديل اللونين"
 msgid "End color"
 msgstr "لون النهاية"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:72
 msgid "Linear"
 msgstr "خطي"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:72
 msgid "Radial"
 msgstr "شعاعي"
 
@@ -5232,7 +5236,7 @@ msgstr "العينة"
 msgid "1 pixel"
 msgstr "بكسل واحد"
 
-#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:58
+#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr "الحافة"
 
@@ -7067,7 +7071,7 @@ msgstr "الانتشار"
 msgid "Source"
 msgstr "المصدر"
 
-#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:174 src/ui/text_ui.rs:244
+#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:176 src/ui/text_ui.rs:244
 msgid "Style"
 msgstr "النمط"
 
@@ -7103,43 +7107,43 @@ msgstr "عتامة الظل"
 msgid "Scale"
 msgstr "المقياس"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Up"
 msgstr "لأعلى"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Down"
 msgstr "لأسفل"
 
-#: src/ui/styles_ui.rs:61
+#: src/ui/styles_ui.rs:62
 msgid "Outside"
 msgstr "خارج"
 
-#: src/ui/styles_ui.rs:62
+#: src/ui/styles_ui.rs:63
 msgid "Inside"
 msgstr "داخل"
 
-#: src/ui/styles_ui.rs:66
+#: src/ui/styles_ui.rs:67
 msgid "Inner bevel"
 msgstr "شطب داخلي"
 
-#: src/ui/styles_ui.rs:67
+#: src/ui/styles_ui.rs:68
 msgid "Outer bevel"
 msgstr "شطب خارجي"
 
-#: src/ui/styles_ui.rs:69
+#: src/ui/styles_ui.rs:70
 msgid "Pillow emboss"
 msgstr "نقش وسادة"
 
-#: src/ui/styles_ui.rs:201
+#: src/ui/styles_ui.rs:203
 msgid "Copy layer style"
 msgstr "نسخ نمط الطبقة"
 
-#: src/ui/styles_ui.rs:219
+#: src/ui/styles_ui.rs:221
 msgid "Shadows, glows, overlays, bevel and stroke that follow the layer's shape"
 msgstr "ظلال وتوهجات وتراكبات وشطب وحد تتبع شكل الطبقة"
 
-#: src/ui/styles_ui.rs:229
+#: src/ui/styles_ui.rs:231
 msgid "Show"
 msgstr "إظهار"
 

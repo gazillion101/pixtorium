@@ -73,8 +73,8 @@ msgstr "右上"
 msgid "Top left"
 msgstr "左上"
 
-#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:58
-#: src/ui/styles_ui.rs:63 src/ui/text_ui.rs:236
+#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:64 src/ui/text_ui.rs:236
 msgid "Center"
 msgstr "中央"
 
@@ -588,23 +588,23 @@ msgstr "{model} (このコンピューター上のサーバー経由)"
 msgid "{model} via {name}"
 msgstr "{model} ({name} 経由)"
 
-#: src/engine/blend.rs:75 src/ui/styles_ui.rs:45
+#: src/engine/blend.rs:75 src/ui/styles_ui.rs:46
 msgid "Normal"
 msgstr "通常"
 
-#: src/engine/blend.rs:76 src/ui/styles_ui.rs:53
+#: src/engine/blend.rs:76 src/ui/styles_ui.rs:54
 msgid "Darken"
 msgstr "比較 (暗)"
 
-#: src/engine/blend.rs:77 src/ui/styles_ui.rs:54
+#: src/engine/blend.rs:77 src/ui/styles_ui.rs:55
 msgid "Lighten"
 msgstr "比較 (明)"
 
-#: src/engine/blend.rs:78 src/ui/styles_ui.rs:46
+#: src/engine/blend.rs:78 src/ui/styles_ui.rs:47
 msgid "Multiply"
 msgstr "乗算"
 
-#: src/engine/blend.rs:79 src/ui/styles_ui.rs:47
+#: src/engine/blend.rs:79 src/ui/styles_ui.rs:48
 msgid "Screen"
 msgstr "スクリーン"
 
@@ -636,31 +636,31 @@ msgstr "カラー"
 msgid "Luminosity"
 msgstr "輝度"
 
-#: src/engine/blend.rs:86 src/ui/styles_ui.rs:48
+#: src/engine/blend.rs:86 src/ui/styles_ui.rs:49
 msgid "Overlay"
 msgstr "オーバーレイ"
 
-#: src/engine/blend.rs:87 src/ui/styles_ui.rs:49
+#: src/engine/blend.rs:87 src/ui/styles_ui.rs:50
 msgid "Soft light"
 msgstr "ソフトライト"
 
-#: src/engine/blend.rs:88 src/ui/styles_ui.rs:50
+#: src/engine/blend.rs:88 src/ui/styles_ui.rs:51
 msgid "Hard light"
 msgstr "ハードライト"
 
-#: src/engine/blend.rs:89 src/ui/styles_ui.rs:51
+#: src/engine/blend.rs:89 src/ui/styles_ui.rs:52
 msgid "Color dodge"
 msgstr "覆い焼きカラー"
 
-#: src/engine/blend.rs:90 src/ui/styles_ui.rs:52
+#: src/engine/blend.rs:90 src/ui/styles_ui.rs:53
 msgid "Color burn"
 msgstr "焼き込みカラー"
 
-#: src/engine/blend.rs:91 src/ui/styles_ui.rs:55
+#: src/engine/blend.rs:91 src/ui/styles_ui.rs:56
 msgid "Difference"
 msgstr "差の絶対値"
 
-#: src/engine/blend.rs:92 src/ui/styles_ui.rs:56
+#: src/engine/blend.rs:92 src/ui/styles_ui.rs:57
 msgid "Exclusion"
 msgstr "除外"
 
@@ -1006,11 +1006,11 @@ msgstr "レイヤースタイルを変更"
 msgid "Remove layer style"
 msgstr "レイヤースタイルを削除"
 
-#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:191
+#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:193
 msgid "Clear layer style"
 msgstr "レイヤースタイルをクリア"
 
-#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:209
+#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:211
 msgid "Paste layer style"
 msgstr "レイヤースタイルをペースト"
 
@@ -1747,35 +1747,39 @@ msgstr "夜の上海 (HDR)"
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
 msgstr "夜の外灘。ブラケット撮影した露出から作った HDR 写真です (Poly Haven、CC0)"
 
-#: src/engine/styles.rs:58
+#: src/engine/styles.rs:61
 msgid "Drop shadow"
 msgstr "ドロップシャドウ"
 
-#: src/engine/styles.rs:59
+#: src/engine/styles.rs:62
 msgid "Outer glow"
 msgstr "光彩（外側）"
 
-#: src/engine/styles.rs:60
+#: src/engine/styles.rs:63
 msgid "Color overlay"
 msgstr "カラーオーバーレイ"
 
-#: src/engine/styles.rs:61
+#: src/engine/styles.rs:64
 msgid "Gradient overlay"
 msgstr "グラデーションオーバーレイ"
 
-#: src/engine/styles.rs:62
+#: src/engine/styles.rs:65
 msgid "Inner shadow"
 msgstr "シャドウ（内側）"
 
-#: src/engine/styles.rs:63
+#: src/engine/styles.rs:66
 msgid "Inner glow"
 msgstr "光彩（内側）"
 
-#: src/engine/styles.rs:64
+#: src/engine/styles.rs:67
 msgid "Bevel & emboss"
 msgstr "ベベルとエンボス"
 
-#: src/engine/styles.rs:65
+#: src/engine/styles.rs:68
+msgid "Satin"
+msgstr "サテン"
+
+#: src/engine/styles.rs:69
 msgid "Stroke"
 msgstr "線"
 
@@ -2807,7 +2811,7 @@ msgstr "なし"
 msgid "Batch macro"
 msgstr "一括処理のマクロ"
 
-#: src/ui/batch.rs:282 src/ui/styles_ui.rs:37
+#: src/ui/batch.rs:282 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "設定"
 
@@ -3187,7 +3191,7 @@ msgstr "背景の整理"
 msgid "Contour outlining"
 msgstr "輪郭線"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:68
+#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:69
 msgid "Emboss"
 msgstr "エンボス"
 
@@ -3313,7 +3317,7 @@ msgid "All"
 msgstr "すべて"
 
 #: src/ui/commands.rs:327 src/ui/mod.rs:6431 src/ui/mod.rs:7320
-#: src/ui/shell.rs:959
+#: src/ui/shell.rs:959 src/ui/styles_ui.rs:37
 msgid "Invert"
 msgstr "反転"
 
@@ -5057,11 +5061,11 @@ msgstr "色を入れ替え"
 msgid "End color"
 msgstr "終了色"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:72
 msgid "Linear"
 msgstr "線形"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:72
 msgid "Radial"
 msgstr "円形"
 
@@ -5182,7 +5186,7 @@ msgstr "サンプル"
 msgid "1 pixel"
 msgstr "1 ピクセル"
 
-#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:58
+#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr "エッジ"
 
@@ -7007,7 +7011,7 @@ msgstr "スプレッド"
 msgid "Source"
 msgstr "ソース"
 
-#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:174 src/ui/text_ui.rs:244
+#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:176 src/ui/text_ui.rs:244
 msgid "Style"
 msgstr "スタイル"
 
@@ -7043,43 +7047,43 @@ msgstr "シャドウの不透明度"
 msgid "Scale"
 msgstr "比率"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Up"
 msgstr "上"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Down"
 msgstr "下"
 
-#: src/ui/styles_ui.rs:61
+#: src/ui/styles_ui.rs:62
 msgid "Outside"
 msgstr "外側"
 
-#: src/ui/styles_ui.rs:62
+#: src/ui/styles_ui.rs:63
 msgid "Inside"
 msgstr "内側"
 
-#: src/ui/styles_ui.rs:66
+#: src/ui/styles_ui.rs:67
 msgid "Inner bevel"
 msgstr "ベベル（内側）"
 
-#: src/ui/styles_ui.rs:67
+#: src/ui/styles_ui.rs:68
 msgid "Outer bevel"
 msgstr "ベベル（外側）"
 
-#: src/ui/styles_ui.rs:69
+#: src/ui/styles_ui.rs:70
 msgid "Pillow emboss"
 msgstr "ピローエンボス"
 
-#: src/ui/styles_ui.rs:201
+#: src/ui/styles_ui.rs:203
 msgid "Copy layer style"
 msgstr "レイヤースタイルをコピー"
 
-#: src/ui/styles_ui.rs:219
+#: src/ui/styles_ui.rs:221
 msgid "Shadows, glows, overlays, bevel and stroke that follow the layer's shape"
 msgstr "レイヤーの形に沿うシャドウ、光彩、オーバーレイ、ベベル、線"
 
-#: src/ui/styles_ui.rs:229
+#: src/ui/styles_ui.rs:231
 msgid "Show"
 msgstr "表示"
 

@@ -115,6 +115,13 @@ fn descriptor(s: &LayerStyle) -> Option<(&'static str, Descriptor)> {
             }
         }
         StyleKind::ColorOverlay => ("SoFi", d(common([255, 0, 0]))),
+        StyleKind::Satin => {
+            let mut v = own_light(common([0, 0, 0]));
+            v.push(("Dstn", Value::Num(num(s, "distance", 11.0))));
+            v.push(("blur", Value::Num(num(s, "size", 14.0))));
+            v.push(("Invr", Value::Bool(num(s, "invert", 1.0) != 0.0)));
+            ("ChFX", d(v))
+        }
         StyleKind::Stroke => {
             let mut v = common([255, 0, 0]);
             let pos = match text(s, "position", "outside") {
@@ -396,6 +403,40 @@ mod tests {
             BOX,
         );
         assert!(cover(&out[0], 16, 30) > 100 && cover(&out[0], 13, 30) == 0);
+    }
+
+    /// Satin shades the inside of the shape, above the layer, in a color of
+    /// its own, and only inside.
+    #[test]
+    fn satin_shades_the_inside_only() {
+        let (a, w, h) = square();
+        let s = style(
+            StyleKind::Satin,
+            &[
+                ("size", json!(6)),
+                ("distance", json!(5)),
+                ("invert", json!(0)),
+            ],
+        );
+        let out = render(&[s], &a, w, h, BOX);
+        assert_eq!(out.len(), 1);
+        assert!(out[0].above);
+        assert_eq!(cover(&out[0], 5, 5), 0, "nothing outside");
+        assert!(
+            (0..60).any(|x| cover(&out[0], x, 30) > 20),
+            "something inside"
+        );
+        // Inverted, the shading is the other way round.
+        let inv = style(
+            StyleKind::Satin,
+            &[
+                ("size", json!(6)),
+                ("distance", json!(5)),
+                ("invert", json!(1)),
+            ],
+        );
+        let flipped = render(&[inv], &a, w, h, BOX);
+        assert_ne!(out[0].alpha, flipped[0].alpha);
     }
 
     /// An inner shadow is inside the shape only; an outer glow outside only.

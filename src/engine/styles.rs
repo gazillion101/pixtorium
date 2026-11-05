@@ -1,6 +1,6 @@
 //! Layer styles (docs/requirements/layer-styles.md, L-130 to L-136): effects
 //! drawn from a layer's shape and kept on the layer, editable. A layer has
-//! up to eight, one of each kind. The formal spec (`spec/Layers.agda`) knows
+//! up to nine, one of each kind. The formal spec (`spec/Layers.agda`) knows
 //! how many a layer has; the settings are here, and unit-tested.
 
 use serde_json::{Map, Value, json};
@@ -15,19 +15,21 @@ pub enum StyleKind {
     ColorOverlay,
     GradientOverlay,
     InnerShadow,
+    Satin,
     InnerGlow,
     Bevel,
     Stroke,
 }
 
 impl StyleKind {
-    /// All eight (L-130, L-131).
-    pub const ALL: [StyleKind; 8] = [
+    /// All nine (L-130, L-131).
+    pub const ALL: [StyleKind; 9] = [
         StyleKind::DropShadow,
         StyleKind::OuterGlow,
         StyleKind::ColorOverlay,
         StyleKind::GradientOverlay,
         StyleKind::InnerShadow,
+        StyleKind::Satin,
         StyleKind::InnerGlow,
         StyleKind::Bevel,
         StyleKind::Stroke,
@@ -43,6 +45,7 @@ impl StyleKind {
             StyleKind::InnerShadow => "inner_shadow",
             StyleKind::InnerGlow => "inner_glow",
             StyleKind::Bevel => "bevel_emboss",
+            StyleKind::Satin => "satin",
             StyleKind::Stroke => "stroke",
         }
     }
@@ -62,6 +65,7 @@ impl StyleKind {
             StyleKind::InnerShadow => n_("Inner shadow"),
             StyleKind::InnerGlow => n_("Inner glow"),
             StyleKind::Bevel => n_("Bevel & emboss"),
+            StyleKind::Satin => n_("Satin"),
             StyleKind::Stroke => n_("Stroke"),
         }
     }
@@ -84,6 +88,10 @@ impl StyleKind {
                 "size": 5, "soften": 0, "angle": 120, "altitude": 30,
                 "highlight_color": "#ffffff", "highlight_opacity": 75,
                 "shadow_color": "#000000", "shadow_opacity": 75,
+            }),
+            StyleKind::Satin => json!({
+                "color": "#000000", "blend": "multiply", "opacity": 50,
+                "angle": 19, "distance": 11, "size": 14, "invert": 1,
             }),
             StyleKind::Stroke => json!({
                 "color": "#ff0000", "blend": "normal", "opacity": 100,
@@ -183,15 +191,15 @@ pub fn one_of_each(styles: &[LayerStyle]) -> Vec<LayerStyle> {
 mod tests {
     use super::*;
 
-    /// There are eight kinds, each with a name that finds it again and
+    /// There are nine kinds, each with a name that finds it again and
     /// settings of its own.
     #[test]
-    fn the_eight_kinds_have_names_and_settings() {
-        assert_eq!(StyleKind::ALL.len(), 8);
+    fn the_nine_kinds_have_names_and_settings() {
+        assert_eq!(StyleKind::ALL.len(), 9);
         let mut names: Vec<&str> = StyleKind::ALL.iter().map(|k| k.name()).collect();
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 8, "names are distinct");
+        assert_eq!(names.len(), 9, "names are distinct");
         for k in StyleKind::ALL {
             assert_eq!(StyleKind::from_name(k.name()), Some(k));
             assert!(!k.defaults().is_empty(), "{k:?} has settings");
@@ -249,10 +257,10 @@ mod tests {
         st.active_layer().styles.iter().map(|s| s.kind).collect()
     }
 
-    /// L-131: styles are added one of each kind, up to eight, in the order
+    /// L-131: styles are added one of each kind, up to nine, in the order
     /// they are drawn in; a kind the layer has is not added twice.
     #[test]
-    fn a_layer_gets_one_style_of_each_kind_up_to_eight() {
+    fn a_layer_gets_one_style_of_each_kind_up_to_nine() {
         let mut st = stack();
         // Added in a scrambled order, kept in drawing order.
         for k in [StyleKind::Stroke, StyleKind::DropShadow, StyleKind::Bevel] {
@@ -270,13 +278,13 @@ mod tests {
         for k in StyleKind::ALL {
             let _ = st.apply_cmd(&LayerCmd::AddStyle(k), None);
         }
-        assert_eq!(kinds(&st), StyleKind::ALL.to_vec(), "all eight, in order");
-        // At eight nothing more can be added: every kind is there.
+        assert_eq!(kinds(&st), StyleKind::ALL.to_vec(), "all nine, in order");
+        // At nine nothing more can be added: every kind is there.
         assert!(
             st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
                 .is_err()
         );
-        assert_eq!(st.active_layer().styles.len(), 8);
+        assert_eq!(st.active_layer().styles.len(), 9);
     }
 
     /// L-130: an adjustment layer has no styles, and the commands do nothing

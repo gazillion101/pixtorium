@@ -34,6 +34,7 @@ fn setting_label(key: &str) -> &'static str {
         "end" => n_("End color"),
         "scale" => n_("Scale"),
         "position" => n_("Position"),
+        "invert" => n_("Invert"),
         _ => n_("Setting"),
     }
 }
@@ -77,6 +78,7 @@ fn choices(kind: StyleKind, key: &str) -> Vec<(&'static str, &'static str)> {
 fn range(key: &str) -> std::ops::RangeInclusive<i64> {
     match key {
         "angle" => -180..=180,
+        "invert" => 0..=1,
         "altitude" => 0..=90,
         "scale" => 10..=150,
         "opacity" | "highlight_opacity" | "shadow_opacity" | "spread" | "soften" => 0..=100,

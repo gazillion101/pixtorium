@@ -73,8 +73,8 @@ msgstr "右上"
 msgid "Top left"
 msgstr "左上"
 
-#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:58
-#: src/ui/styles_ui.rs:63 src/ui/text_ui.rs:236
+#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:64 src/ui/text_ui.rs:236
 msgid "Center"
 msgstr "中"
 
@@ -588,23 +588,23 @@ msgstr "{model}（通过此电脑上的服务器）"
 msgid "{model} via {name}"
 msgstr "{model}（通过 {name}）"
 
-#: src/engine/blend.rs:75 src/ui/styles_ui.rs:45
+#: src/engine/blend.rs:75 src/ui/styles_ui.rs:46
 msgid "Normal"
 msgstr "正常"
 
-#: src/engine/blend.rs:76 src/ui/styles_ui.rs:53
+#: src/engine/blend.rs:76 src/ui/styles_ui.rs:54
 msgid "Darken"
 msgstr "变暗"
 
-#: src/engine/blend.rs:77 src/ui/styles_ui.rs:54
+#: src/engine/blend.rs:77 src/ui/styles_ui.rs:55
 msgid "Lighten"
 msgstr "变亮"
 
-#: src/engine/blend.rs:78 src/ui/styles_ui.rs:46
+#: src/engine/blend.rs:78 src/ui/styles_ui.rs:47
 msgid "Multiply"
 msgstr "正片叠底"
 
-#: src/engine/blend.rs:79 src/ui/styles_ui.rs:47
+#: src/engine/blend.rs:79 src/ui/styles_ui.rs:48
 msgid "Screen"
 msgstr "滤色"
 
@@ -636,31 +636,31 @@ msgstr "颜色"
 msgid "Luminosity"
 msgstr "明度"
 
-#: src/engine/blend.rs:86 src/ui/styles_ui.rs:48
+#: src/engine/blend.rs:86 src/ui/styles_ui.rs:49
 msgid "Overlay"
 msgstr "叠加"
 
-#: src/engine/blend.rs:87 src/ui/styles_ui.rs:49
+#: src/engine/blend.rs:87 src/ui/styles_ui.rs:50
 msgid "Soft light"
 msgstr "柔光"
 
-#: src/engine/blend.rs:88 src/ui/styles_ui.rs:50
+#: src/engine/blend.rs:88 src/ui/styles_ui.rs:51
 msgid "Hard light"
 msgstr "强光"
 
-#: src/engine/blend.rs:89 src/ui/styles_ui.rs:51
+#: src/engine/blend.rs:89 src/ui/styles_ui.rs:52
 msgid "Color dodge"
 msgstr "颜色减淡"
 
-#: src/engine/blend.rs:90 src/ui/styles_ui.rs:52
+#: src/engine/blend.rs:90 src/ui/styles_ui.rs:53
 msgid "Color burn"
 msgstr "颜色加深"
 
-#: src/engine/blend.rs:91 src/ui/styles_ui.rs:55
+#: src/engine/blend.rs:91 src/ui/styles_ui.rs:56
 msgid "Difference"
 msgstr "差值"
 
-#: src/engine/blend.rs:92 src/ui/styles_ui.rs:56
+#: src/engine/blend.rs:92 src/ui/styles_ui.rs:57
 msgid "Exclusion"
 msgstr "排除"
 
@@ -1006,11 +1006,11 @@ msgstr "更改图层样式"
 msgid "Remove layer style"
 msgstr "移除图层样式"
 
-#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:191
+#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:193
 msgid "Clear layer style"
 msgstr "清除图层样式"
 
-#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:209
+#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:211
 msgid "Paste layer style"
 msgstr "粘贴图层样式"
 
@@ -1747,35 +1747,39 @@ msgstr "夜上海（HDR）"
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
 msgstr "夜晚的外滩，由包围曝光合成的 HDR 照片（Poly Haven，CC0）"
 
-#: src/engine/styles.rs:58
+#: src/engine/styles.rs:61
 msgid "Drop shadow"
 msgstr "投影"
 
-#: src/engine/styles.rs:59
+#: src/engine/styles.rs:62
 msgid "Outer glow"
 msgstr "外发光"
 
-#: src/engine/styles.rs:60
+#: src/engine/styles.rs:63
 msgid "Color overlay"
 msgstr "颜色叠加"
 
-#: src/engine/styles.rs:61
+#: src/engine/styles.rs:64
 msgid "Gradient overlay"
 msgstr "渐变叠加"
 
-#: src/engine/styles.rs:62
+#: src/engine/styles.rs:65
 msgid "Inner shadow"
 msgstr "内阴影"
 
-#: src/engine/styles.rs:63
+#: src/engine/styles.rs:66
 msgid "Inner glow"
 msgstr "内发光"
 
-#: src/engine/styles.rs:64
+#: src/engine/styles.rs:67
 msgid "Bevel & emboss"
 msgstr "斜面和浮雕"
 
-#: src/engine/styles.rs:65
+#: src/engine/styles.rs:68
+msgid "Satin"
+msgstr "光泽"
+
+#: src/engine/styles.rs:69
 msgid "Stroke"
 msgstr "描边"
 
@@ -2807,7 +2811,7 @@ msgstr "无"
 msgid "Batch macro"
 msgstr "批处理宏"
 
-#: src/ui/batch.rs:282 src/ui/styles_ui.rs:37
+#: src/ui/batch.rs:282 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "设置"
 
@@ -3187,7 +3191,7 @@ msgstr "清理背景"
 msgid "Contour outlining"
 msgstr "轮廓描边"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:68
+#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:69
 msgid "Emboss"
 msgstr "浮雕"
 
@@ -3313,7 +3317,7 @@ msgid "All"
 msgstr "全部"
 
 #: src/ui/commands.rs:327 src/ui/mod.rs:6431 src/ui/mod.rs:7320
-#: src/ui/shell.rs:959
+#: src/ui/shell.rs:959 src/ui/styles_ui.rs:37
 msgid "Invert"
 msgstr "反选"
 
@@ -5057,11 +5061,11 @@ msgstr "交换颜色"
 msgid "End color"
 msgstr "结束颜色"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:72
 msgid "Linear"
 msgstr "线性"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:72
 msgid "Radial"
 msgstr "径向"
 
@@ -5182,7 +5186,7 @@ msgstr "取样"
 msgid "1 pixel"
 msgstr "1 像素"
 
-#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:58
+#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr "边缘"
 
@@ -7007,7 +7011,7 @@ msgstr "扩展"
 msgid "Source"
 msgstr "来源"
 
-#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:174 src/ui/text_ui.rs:244
+#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:176 src/ui/text_ui.rs:244
 msgid "Style"
 msgstr "样式"
 
@@ -7043,43 +7047,43 @@ msgstr "阴影不透明度"
 msgid "Scale"
 msgstr "缩放"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Up"
 msgstr "上"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Down"
 msgstr "下"
 
-#: src/ui/styles_ui.rs:61
+#: src/ui/styles_ui.rs:62
 msgid "Outside"
 msgstr "外部"
 
-#: src/ui/styles_ui.rs:62
+#: src/ui/styles_ui.rs:63
 msgid "Inside"
 msgstr "内部"
 
-#: src/ui/styles_ui.rs:66
+#: src/ui/styles_ui.rs:67
 msgid "Inner bevel"
 msgstr "内斜面"
 
-#: src/ui/styles_ui.rs:67
+#: src/ui/styles_ui.rs:68
 msgid "Outer bevel"
 msgstr "外斜面"
 
-#: src/ui/styles_ui.rs:69
+#: src/ui/styles_ui.rs:70
 msgid "Pillow emboss"
 msgstr "枕状浮雕"
 
-#: src/ui/styles_ui.rs:201
+#: src/ui/styles_ui.rs:203
 msgid "Copy layer style"
 msgstr "拷贝图层样式"
 
-#: src/ui/styles_ui.rs:219
+#: src/ui/styles_ui.rs:221
 msgid "Shadows, glows, overlays, bevel and stroke that follow the layer's shape"
 msgstr "跟随图层形状的阴影、发光、叠加、斜面和描边"
 
-#: src/ui/styles_ui.rs:229
+#: src/ui/styles_ui.rs:231
 msgid "Show"
 msgstr "显示"
 

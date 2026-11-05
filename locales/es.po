@@ -73,8 +73,8 @@ msgstr "Arriba a la derecha"
 msgid "Top left"
 msgstr "Arriba a la izquierda"
 
-#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:58
-#: src/ui/styles_ui.rs:63 src/ui/text_ui.rs:236
+#: src/watermark.rs:49 src/ui/apply.rs:502 src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:64 src/ui/text_ui.rs:236
 msgid "Center"
 msgstr "Centro"
 
@@ -589,23 +589,23 @@ msgstr "{model} mediante un servidor de este equipo"
 msgid "{model} via {name}"
 msgstr "{model} mediante {name}"
 
-#: src/engine/blend.rs:75 src/ui/styles_ui.rs:45
+#: src/engine/blend.rs:75 src/ui/styles_ui.rs:46
 msgid "Normal"
 msgstr "Normal"
 
-#: src/engine/blend.rs:76 src/ui/styles_ui.rs:53
+#: src/engine/blend.rs:76 src/ui/styles_ui.rs:54
 msgid "Darken"
 msgstr "Oscurecer"
 
-#: src/engine/blend.rs:77 src/ui/styles_ui.rs:54
+#: src/engine/blend.rs:77 src/ui/styles_ui.rs:55
 msgid "Lighten"
 msgstr "Aclarar"
 
-#: src/engine/blend.rs:78 src/ui/styles_ui.rs:46
+#: src/engine/blend.rs:78 src/ui/styles_ui.rs:47
 msgid "Multiply"
 msgstr "Multiplicar"
 
-#: src/engine/blend.rs:79 src/ui/styles_ui.rs:47
+#: src/engine/blend.rs:79 src/ui/styles_ui.rs:48
 msgid "Screen"
 msgstr "Trama"
 
@@ -637,31 +637,31 @@ msgstr "Color"
 msgid "Luminosity"
 msgstr "Luminosidad"
 
-#: src/engine/blend.rs:86 src/ui/styles_ui.rs:48
+#: src/engine/blend.rs:86 src/ui/styles_ui.rs:49
 msgid "Overlay"
 msgstr "Superponer"
 
-#: src/engine/blend.rs:87 src/ui/styles_ui.rs:49
+#: src/engine/blend.rs:87 src/ui/styles_ui.rs:50
 msgid "Soft light"
 msgstr "Luz suave"
 
-#: src/engine/blend.rs:88 src/ui/styles_ui.rs:50
+#: src/engine/blend.rs:88 src/ui/styles_ui.rs:51
 msgid "Hard light"
 msgstr "Luz fuerte"
 
-#: src/engine/blend.rs:89 src/ui/styles_ui.rs:51
+#: src/engine/blend.rs:89 src/ui/styles_ui.rs:52
 msgid "Color dodge"
 msgstr "Sobreexponer color"
 
-#: src/engine/blend.rs:90 src/ui/styles_ui.rs:52
+#: src/engine/blend.rs:90 src/ui/styles_ui.rs:53
 msgid "Color burn"
 msgstr "Subexponer color"
 
-#: src/engine/blend.rs:91 src/ui/styles_ui.rs:55
+#: src/engine/blend.rs:91 src/ui/styles_ui.rs:56
 msgid "Difference"
 msgstr "Diferencia"
 
-#: src/engine/blend.rs:92 src/ui/styles_ui.rs:56
+#: src/engine/blend.rs:92 src/ui/styles_ui.rs:57
 msgid "Exclusion"
 msgstr "Exclusión"
 
@@ -1007,11 +1007,11 @@ msgstr "Cambiar estilo de capa"
 msgid "Remove layer style"
 msgstr "Quitar estilo de capa"
 
-#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:191
+#: src/engine/layers.rs:2309 src/ui/styles_ui.rs:193
 msgid "Clear layer style"
 msgstr "Borrar estilo de capa"
 
-#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:209
+#: src/engine/layers.rs:2310 src/ui/styles_ui.rs:211
 msgid "Paste layer style"
 msgstr "Pegar estilo de capa"
 
@@ -1748,35 +1748,39 @@ msgstr "Shanghái de noche (HDR)"
 msgid "The Bund at night, an HDR photo from bracketed exposures (Poly Haven, CC0)"
 msgstr "El Bund de noche, una foto HDR a partir de exposiciones en horquilla (Poly Haven, CC0)"
 
-#: src/engine/styles.rs:58
+#: src/engine/styles.rs:61
 msgid "Drop shadow"
 msgstr "Sombra paralela"
 
-#: src/engine/styles.rs:59
+#: src/engine/styles.rs:62
 msgid "Outer glow"
 msgstr "Resplandor exterior"
 
-#: src/engine/styles.rs:60
+#: src/engine/styles.rs:63
 msgid "Color overlay"
 msgstr "Superposición de color"
 
-#: src/engine/styles.rs:61
+#: src/engine/styles.rs:64
 msgid "Gradient overlay"
 msgstr "Superposición de degradado"
 
-#: src/engine/styles.rs:62
+#: src/engine/styles.rs:65
 msgid "Inner shadow"
 msgstr "Sombra interior"
 
-#: src/engine/styles.rs:63
+#: src/engine/styles.rs:66
 msgid "Inner glow"
 msgstr "Resplandor interior"
 
-#: src/engine/styles.rs:64
+#: src/engine/styles.rs:67
 msgid "Bevel & emboss"
 msgstr "Bisel y relieve"
 
-#: src/engine/styles.rs:65
+#: src/engine/styles.rs:68
+msgid "Satin"
+msgstr "Satén"
+
+#: src/engine/styles.rs:69
 msgid "Stroke"
 msgstr "Trazo"
 
@@ -2812,7 +2816,7 @@ msgstr "Ninguno"
 msgid "Batch macro"
 msgstr "Macro del lote"
 
-#: src/ui/batch.rs:282 src/ui/styles_ui.rs:37
+#: src/ui/batch.rs:282 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "Ajuste"
 
@@ -3192,7 +3196,7 @@ msgstr "Limpieza de fondo"
 msgid "Contour outlining"
 msgstr "Contorno"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:68
+#: src/ui/commands.rs:210 src/ui/commands.rs:416 src/ui/styles_ui.rs:69
 msgid "Emboss"
 msgstr "Relieve"
 
@@ -3318,7 +3322,7 @@ msgid "All"
 msgstr "Todo"
 
 #: src/ui/commands.rs:327 src/ui/mod.rs:6431 src/ui/mod.rs:7320
-#: src/ui/shell.rs:959
+#: src/ui/shell.rs:959 src/ui/styles_ui.rs:37
 msgid "Invert"
 msgstr "Invertir"
 
@@ -5067,11 +5071,11 @@ msgstr "Intercambiar los colores"
 msgid "End color"
 msgstr "Color final"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7747 src/ui/styles_ui.rs:72
 msgid "Linear"
 msgstr "Lineal"
 
-#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:71
+#: src/ui/mod.rs:7135 src/ui/mod.rs:7748 src/ui/styles_ui.rs:72
 msgid "Radial"
 msgstr "Radial"
 
@@ -5192,7 +5196,7 @@ msgstr "Muestra"
 msgid "1 pixel"
 msgstr "1 píxel"
 
-#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:58
+#: src/ui/mod.rs:7290 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr "Borde"
 
@@ -7019,7 +7023,7 @@ msgstr "Extensión"
 msgid "Source"
 msgstr "Origen"
 
-#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:174 src/ui/text_ui.rs:244
+#: src/ui/styles_ui.rs:24 src/ui/styles_ui.rs:176 src/ui/text_ui.rs:244
 msgid "Style"
 msgstr "Estilo"
 
@@ -7055,43 +7059,43 @@ msgstr "Opacidad de sombras"
 msgid "Scale"
 msgstr "Escala"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Up"
 msgstr "Arriba"
 
-#: src/ui/styles_ui.rs:59
+#: src/ui/styles_ui.rs:60
 msgid "Down"
 msgstr "Abajo"
 
-#: src/ui/styles_ui.rs:61
+#: src/ui/styles_ui.rs:62
 msgid "Outside"
 msgstr "Exterior"
 
-#: src/ui/styles_ui.rs:62
+#: src/ui/styles_ui.rs:63
 msgid "Inside"
 msgstr "Interior"
 
-#: src/ui/styles_ui.rs:66
+#: src/ui/styles_ui.rs:67
 msgid "Inner bevel"
 msgstr "Bisel interior"
 
-#: src/ui/styles_ui.rs:67
+#: src/ui/styles_ui.rs:68
 msgid "Outer bevel"
 msgstr "Bisel exterior"
 
-#: src/ui/styles_ui.rs:69
+#: src/ui/styles_ui.rs:70
 msgid "Pillow emboss"
 msgstr "Relieve de almohada"
 
-#: src/ui/styles_ui.rs:201
+#: src/ui/styles_ui.rs:203
 msgid "Copy layer style"
 msgstr "Copiar estilo de capa"
 
-#: src/ui/styles_ui.rs:219
+#: src/ui/styles_ui.rs:221
 msgid "Shadows, glows, overlays, bevel and stroke that follow the layer's shape"
 msgstr "Sombras, resplandores, superposiciones, bisel y trazo que siguen la forma de la capa"
 
-#: src/ui/styles_ui.rs:229
+#: src/ui/styles_ui.rs:231
 msgid "Show"
 msgstr "Mostrar"
 
