@@ -3852,3 +3852,10 @@ issues closed).
   side). A path drawn from either end gives the same blur, and separate paths
   keep their own directions. With no path it changes nothing. Agents pass the
   paths as `strokes`, `[x, y, stroke number]` each.
+
+- **UX-371 Satin layer style (#584).** The Style menu of the Layers panel has
+  a ninth kind, *Satin* (docs/requirements/layer-styles.md): soft, wavy shading
+  inside the layer's shape, made of two copies of it shifted opposite ways and
+  blurred, drawn above the layer in a color, blend mode and opacity of its
+  own, with an angle, a distance, a size and *Invert*. A layer has up to nine
+  styles, one of each kind (L-130, L-131; the spec's most is nine).
