@@ -6918,6 +6918,38 @@ fn local_control_points_are_clicked_on_the_picture_with_a_preview() {
     assert!(o.history[0].starts_with("Local control points"), "{o:?}");
 }
 
+/// docs/requirements/usability.md UX-364: the Graduated filter is in Adjust,
+/// found by name, previews and applies as one step; its default darkens the
+/// top and leaves the bottom.
+#[test]
+fn the_graduated_filter_is_found_and_applies() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    let top = r.h.state().shown_pixel_for_test(60, 2).unwrap();
+    let bottom = r.h.state().shown_pixel_for_test(60, 88).unwrap();
+    menu(&mut r, "Adjust", &[]);
+    assert!(r.h.query_by_label_contains("Graduated filter").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("graduated filter");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Graduated filter"), "{o:?}");
+    let t = Instant::now();
+    while r.h.state().preview_size_for_test().is_none() && t.elapsed() < Duration::from_secs(30) {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let lum = |c: [u8; 3]| c.iter().map(|&v| v as u32).sum::<u32>();
+    let shown = r.h.state().preview_pixel_for_test(60, 2).unwrap();
+    assert!(lum(shown) < lum(top), "the top is darker: {top:?} -> {shown:?}");
+    assert_eq!(r.h.state().preview_pixel_for_test(60, 88).unwrap(), bottom, "the bottom stays");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Graduated filter"), "{o:?}");
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

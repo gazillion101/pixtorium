@@ -19,6 +19,7 @@ pub mod frames;
 pub mod frost;
 pub mod fusion;
 pub mod fx;
+pub mod graduated;
 pub mod hose;
 pub mod light_effects;
 pub mod nature;

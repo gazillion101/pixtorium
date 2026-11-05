@@ -337,6 +337,72 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     op(
+        "graduated_filter",
+        "Graduated filter",
+        "adjust",
+        "An adjustment that fades across the picture along a line (a darker sky, a warmer foreground) or from a point out (a spotlight, or a vignette when inverted), in one step: exposure, contrast, color richness, warmth and a color tint, strongest at one edge or at the center and fading to nothing.",
+        &[
+            choice(
+                "shape",
+                &["linear", "radial"],
+                "linear",
+                "Along a line, or from a point out",
+            ),
+            int(
+                "angle",
+                -180,
+                180,
+                0,
+                "Linear: the direction in which it is strongest, degrees clockwise from up (0: the top)",
+            ),
+            int(
+                "position",
+                0,
+                100,
+                50,
+                "Where the fade is half done, % of the way from the strong edge (or of the radius)",
+            ),
+            int("feather", 0, 100, 40, "How wide the fade is, %"),
+            int(
+                "center_x",
+                0,
+                100,
+                50,
+                "Radial: the center's place across, %",
+            ),
+            int("center_y", 0, 100, 50, "Radial: the center's place down, %"),
+            Param {
+                name: "invert",
+                kind: Kind::Bool { default: false },
+                help: "Radial: the effect outside the circle instead of inside it",
+            },
+            int(
+                "exposure",
+                -200,
+                200,
+                -100,
+                "Exposure change in hundredths of a stop",
+            ),
+            int("contrast", -100, 100, 0, "Contrast change"),
+            int("saturation", -100, 100, 0, "Color richness change"),
+            int(
+                "warmth",
+                -100,
+                100,
+                0,
+                "Cooler (negative) to warmer (positive)",
+            ),
+            Param {
+                name: "tint",
+                kind: Kind::Color {
+                    default: [255, 128, 0],
+                },
+                help: "The tint's color",
+            },
+            int("tint_amount", 0, 100, 0, "How much of the tint, %"),
+        ],
+    ),
+    op(
         "control_points",
         "Local control points",
         "adjust",
@@ -3894,6 +3960,31 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 };
                 let out = tf::layer::composite_layer(src, roi, p.image("layer")?, None, &q);
                 mix(src, out, p.int("opacity")? as u32)
+            }
+            "graduated_filter" => {
+                use crate::ops::graduated::{Params, Shape, graduated};
+                graduated(
+                    src,
+                    roi,
+                    &Params {
+                        shape: if p.choice("shape")? == "radial" {
+                            Shape::Radial
+                        } else {
+                            Shape::Linear
+                        },
+                        angle: p.int("angle")? as i32,
+                        position: p.int("position")? as u32,
+                        feather: p.int("feather")? as u32,
+                        center: (p.int("center_x")? as u32, p.int("center_y")? as u32),
+                        invert: p.boolean("invert")?,
+                        exposure: p.int("exposure")? as i32,
+                        contrast: p.int("contrast")? as i32,
+                        saturation: p.int("saturation")? as i32,
+                        warmth: p.int("warmth")? as i32,
+                        tint: p.color("tint")?,
+                        tint_amount: p.int("tint_amount")? as u32,
+                    },
+                )
             }
             "control_points" => {
                 use crate::ops::control_points::{Params, Point, control_points};

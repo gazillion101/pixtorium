@@ -3746,3 +3746,16 @@ issues closed).
   step share its settings; applying again with other settings places others.
   Without a point it says to click on the picture. The points are
   `[x, y, radius]` each for agents.
+
+- **UX-364 Graduated filter (#589).** Adjust has *Graduated filter*, with a
+  live preview, on the selection's area: an adjustment that fades across the
+  picture in one step. *Linear* fades along a line, strongest at the edge the
+  angle points to (degrees clockwise from up, so 0 is the top: a darker sky,
+  and 180 the bottom: a warmer foreground); *radial* fades from a point out
+  (the center is set as percents across and down), or, inverted, from the
+  edge in (a vignette). The fade is half done at *Position* (percent of the
+  way from the strong edge, or of the radius) and as wide as *Feather*. What
+  it carries is exposure (in hundredths of a stop), contrast, color richness,
+  warmth (cooler to warmer) and a color tint of a chosen color and amount, each
+  strongest where the fade is full and nothing where it is gone. The default
+  darkens the top by one stop.

@@ -70,7 +70,7 @@ Absent from the catalog (searched by name and by option; "Reflections" and
 | Portrait bokeh, depth blur from a depth model | Luminar, Photoshop Neural Filters, phone portrait modes | #586 (depth blur from models and maps: UX-361; a depth network open) |
 | Content-aware scale (seam carving) | Photoshop | #587 (UX-362) |
 | Local control points | Nik Viveza | #588 (UX-363) |
-| Graduated filters (ND, color) | Camera Raw, Lightroom, Nik | #589 |
+| Graduated filters (ND, color) | Camera Raw, Lightroom, Nik | #589 (UX-364) |
 
 ### Fun and shareable (cheap, lower priority)
 
