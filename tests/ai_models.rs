@@ -379,6 +379,55 @@ fn depth_sees_the_floor_come_nearer() {
     assert!(lo >= 0.0 && hi <= 1.0 && hi - lo > 0.9);
 }
 
+/// UX-361: Depth blur with the model as its depth source keeps the near
+/// floor sharp and blurs the far floor.
+#[test]
+fn depth_blur_can_use_the_depth_model() {
+    use pixtorium::engine::catalog::{self, Images};
+    if !have(&ai::DEPTH) {
+        return;
+    }
+    let img = floor();
+    let op = catalog::find("depth_blur").unwrap();
+    let params =
+        serde_json::json!({"depth": "model", "focus": 0, "range": 10, "amount": 80, "bokeh": 0});
+    let out = catalog::run(op, params.as_object().unwrap(), &img, None, &Images::new()).unwrap();
+    // The checker's contrast along a row, before and after.
+    let contrast = |im: &Image, y: usize| {
+        let v: Vec<i32> = (60..260).map(|x| im.get(x, y)[0] as i32).collect();
+        v.iter().max().unwrap() - v.iter().min().unwrap()
+    };
+    let (near, far) = (235, 110);
+    let kept = |y: usize| contrast(&out, y) as f32 / contrast(&img, y).max(1) as f32;
+    assert!(
+        kept(near) > kept(far) + 0.2,
+        "near {} far {}",
+        kept(near),
+        kept(far)
+    );
+}
+
+/// UX-367: Relight with the depth model lights the receding floor from the
+/// side: the picture changes, with no light it does not, and a light from
+/// the left and one from the right differ.
+#[test]
+fn relight_uses_the_depth_model() {
+    use pixtorium::engine::catalog::{self, Images};
+    if !have(&ai::DEPTH) {
+        return;
+    }
+    let img = floor();
+    let op = catalog::find("relight").unwrap();
+    let run = |v: serde_json::Value| {
+        catalog::run(op, v.as_object().unwrap(), &img, None, &Images::new()).unwrap()
+    };
+    assert_eq!(run(serde_json::json!({"strength": 0})), img);
+    let left = run(serde_json::json!({"angle": -90, "strength": 100}));
+    let right = run(serde_json::json!({"angle": 90, "strength": 100}));
+    assert_ne!(left, img);
+    assert_ne!(left, right, "the light's side matters");
+}
+
 #[test]
 fn lens_blur_focuses_where_you_click() {
     use egui_kittest::kittest::Queryable;

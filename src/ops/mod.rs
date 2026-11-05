@@ -29,6 +29,7 @@ pub mod panorama;
 pub mod pencil;
 pub mod print_effects;
 pub mod rain;
+pub mod relight;
 pub mod retro_effects;
 pub mod rippled_glass;
 pub mod ripples;

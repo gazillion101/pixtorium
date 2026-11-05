@@ -458,6 +458,59 @@ pub const OPERATIONS: &[Operation] = &[
         ],
     ),
     op(
+        "relight",
+        "Relight",
+        "effects",
+        "Lights the picture again from another direction: the scene's shape comes from a depth estimate (the on-device model's, or a depth map you give), its slopes decide which surfaces face the light, and those are brightened and the others darkened, in the light's color. A single photo's depth is approximate, so this changes the shading and the light's color; it casts no shadows.",
+        &[
+            choice(
+                "source",
+                &["model", "depth_map"],
+                "model",
+                "Where the shape comes from",
+            ),
+            image(
+                "depth_map",
+                "Optional: the depth map (for the depth map source)",
+            ),
+            choice(
+                "white_is",
+                &["near", "far"],
+                "near",
+                "In the depth map, white is",
+            ),
+            int(
+                "angle",
+                -180,
+                180,
+                -60,
+                "The direction the light comes from, degrees clockwise from the top (90: from the right)",
+            ),
+            int(
+                "height",
+                0,
+                90,
+                35,
+                "How high the light is: grazing (0) to straight on (90)",
+            ),
+            int(
+                "strength",
+                0,
+                100,
+                70,
+                "How strongly the new light shows, %",
+            ),
+            int("relief", 0, 100, 60, "How steep the surfaces are made, %"),
+            Param {
+                name: "color",
+                kind: Kind::Color {
+                    default: [255, 244, 224],
+                },
+                help: "The light's color",
+            },
+        ],
+    ),
+    op(
         "depth_blur",
         "Depth blur",
         "effects",
@@ -465,7 +518,7 @@ pub const OPERATIONS: &[Operation] = &[
         &[
             choice(
                 "depth",
-                &["ground", "center", "depth_map"],
+                &["ground", "center", "depth_map", "model"],
                 "center",
                 "Where the depth comes from",
             ),
@@ -4051,11 +4104,47 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     },
                 )
             }
+            "relight" => {
+                use crate::ops::relight::{Params, relight};
+                let near: Vec<f32> = if p.choice("source")? == "depth_map" {
+                    let map = p.image_opt("depth_map")?.ok_or(
+                        "relight: the depth map source needs an open image as `depth_map`",
+                    )?;
+                    let map = if (map.w, map.h) == (src.w, src.h) {
+                        map.clone()
+                    } else {
+                        crate::ops::transform::resize(map, src.w, src.h)
+                    };
+                    let white_is_near = p.choice("white_is")? == "near";
+                    map.px
+                        .iter()
+                        .map(|g| {
+                            let v = (0.299 * g[0] as f32 + 0.587 * g[1] as f32 + 0.114 * g[2] as f32) / 255.0;
+                            if white_is_near { v } else { 1.0 - v }
+                        })
+                        .collect()
+                } else {
+                    model_depth(src)?
+                };
+                relight(
+                    src,
+                    roi,
+                    &near,
+                    &Params {
+                        angle: p.int("angle")? as i32,
+                        height: p.int("height")? as i32,
+                        strength: p.int("strength")? as u32,
+                        relief: p.int("relief")? as u32,
+                        color: p.color("color")?,
+                    },
+                )
+            }
             "depth_blur" => {
                 use crate::ops::depth_blur::{Depth, Params, depth_blur};
                 let map = p.image_opt("depth_map")?.cloned();
                 let depth = match p.choice("depth")? {
                     "ground" => Depth::Ground,
+                    "model" => Depth::Model,
                     "depth_map" => {
                         if map.is_none() {
                             return Err("depth_blur: the depth map source needs an open image as `depth_map`".into());
@@ -4066,12 +4155,20 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     }
                     _ => Depth::Center,
                 };
+                // The model's estimate says how near, 1 nearest; the blur wants
+                // how far.
+                let plane = if depth == Depth::Model {
+                    Some(model_depth(src)?.into_iter().map(|v| 1.0 - v).collect())
+                } else {
+                    None
+                };
                 depth_blur(
                     src,
                     roi,
                     &Params {
                         depth,
                         map,
+                        plane,
                         focus: p.int("focus")? as u32,
                         range: p.int("range")? as u32,
                         amount: p.int("amount")? as u32,
@@ -4478,6 +4575,20 @@ fn mix(base: &Image, mut top: Image, opacity: u32) -> Image {
 
 /// Runs an effects operation that changes the image's size; `None` if `op`
 /// isn't one.
+/// How near each pixel is, 0..1, by the on-device depth model.
+#[cfg(not(target_arch = "wasm32"))]
+fn model_depth(src: &Image) -> Result<Vec<f32>, String> {
+    crate::ai::depth(src)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn model_depth(_: &Image) -> Result<Vec<f32>, String> {
+    Err(crate::i18n::en_args(
+        "Depth blur from the model needs the desktop app (it runs a model on this computer); use another depth source.",
+        &[],
+    ))
+}
+
 /// The seams for Content-aware scale on `img`: the same plan applies to every
 /// layer of a stack.
 pub fn seam_plan(

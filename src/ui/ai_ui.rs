@@ -83,6 +83,14 @@ pub fn model_for(
         }
         "upscale" => Some(&ai::UPSCALE),
         "lens_blur" => Some(&ai::DEPTH),
+        // UX-367: Relight needs the depth model only for its model source.
+        "relight" if params.get("source").and_then(|v| v.as_str()) != Some("depth_map") => {
+            Some(&ai::DEPTH)
+        }
+        // UX-361: Depth blur needs the depth model only for its model source.
+        "depth_blur" if params.get("depth").and_then(|v| v.as_str()) == Some("model") => {
+            Some(&ai::DEPTH)
+        }
         "denoise" => Some(&ai::DENOISE),
         "jpeg_ai" => Some(&ai::JPEG),
         "colorize_ai" => Some(&ai::COLORIZE),

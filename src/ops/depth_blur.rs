@@ -21,12 +21,17 @@ pub enum Depth {
     Center,
     /// From a grayscale picture.
     Map { white_is_near: bool },
+    /// From a depth estimate (`Params::plane`), such as a model's.
+    Model,
 }
 
 pub struct Params {
     pub depth: Depth,
     /// The depth map (for `Depth::Map`), any size.
     pub map: Option<Image>,
+    /// The depth of every pixel, 0 near to 1 far, at the picture's size (for
+    /// `Depth::Model`).
+    pub plane: Option<Vec<f32>>,
     /// The depth in focus, 0 (near) to 100 (far).
     pub focus: u32,
     /// How much depth around the focus stays sharp, 0..100.
@@ -72,6 +77,12 @@ fn depth_plane(p: &Params, w: usize, h: usize, roi: Rect) -> Vec<f32> {
                     if white_is_near { 1.0 - v } else { v }
                 }
                 (Depth::Map { .. }, None) => 0.5,
+                (Depth::Model, _) => p
+                    .plane
+                    .as_ref()
+                    .and_then(|d| d.get(y * w + x))
+                    .copied()
+                    .unwrap_or(0.5),
             };
             out.push(d);
         }
@@ -164,6 +175,7 @@ mod tests {
         Params {
             depth,
             map: None,
+            plane: None,
             focus,
             range: 10,
             amount: 80,
@@ -279,6 +291,34 @@ mod tests {
         p.amount = 0;
         assert_eq!(depth_blur(&img, whole(&img), &p), img);
     }
+    /// A depth estimate (what a model gives) decides what is blurred as a
+    /// depth map does: near stays sharp, far blurs.
+    #[test]
+    fn a_depth_estimate_decides_what_is_blurred() {
+        let img = stripes(120, 60);
+        // Far on the left, near on the right.
+        let plane: Vec<f32> = (0..120 * 60)
+            .map(|i| 1.0 - (i % 120) as f32 / 119.0)
+            .collect();
+        let mut p = params(Depth::Model, 0);
+        p.plane = Some(plane);
+        let out = depth_blur(&img, whole(&img), &p);
+        let range = |img: &Image, x0: usize| {
+            let v: Vec<i32> = (x0..x0 + 16).map(|x| img.get(x, 30)[0] as i32).collect();
+            v.iter().max().unwrap() - v.iter().min().unwrap()
+        };
+        assert!(
+            range(&out, 100) > range(&out, 4) + 80,
+            "{} {}",
+            range(&out, 100),
+            range(&out, 4)
+        );
+        // Without an estimate nothing is known: the middle depth for all.
+        p.plane = None;
+        let none = depth_blur(&img, whole(&img), &p);
+        assert_eq!(range(&none, 4), range(&none, 100));
+    }
+
     /// Depth blur runs through the catalog: the models need no other image,
     /// the depth map source asks for one in words.
     #[test]

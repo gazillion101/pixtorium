@@ -7094,6 +7094,21 @@ fn control_points_keep_their_own_settings() {
     );
 }
 
+/// docs/requirements/usability.md UX-367: Relight is in Filters › Light &
+/// atmosphere and found by name, and its panel opens.
+#[test]
+fn relight_is_found_by_name() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Filters", &["Light & atmosphere"]);
+    assert!(r.h.query_by_label_contains("Relight").is_some());
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("relight");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Relight"), "{o:?}");
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

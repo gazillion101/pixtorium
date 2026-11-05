@@ -3715,9 +3715,9 @@ issues closed).
   images (an optional choice, UX-359) in which white is near or far as set.
   The focus (the depth that stays sharp, near 0 to far 100), the range around
   it that stays sharp, the biggest blur and the bokeh are settings. The depth
-  map source without a map is refused in words. A depth estimate by a model
-  is not part of this (#586 stays open for it, under the model-license
-  rules).
+  map source without a map is refused in words. A fourth source, *model*, takes the depth from the on-device depth model
+  (Depth Anything V2 small, the one Lens blur uses, with the same download
+  offer; desktop only): near stays sharp, far blurs.
 
 - **UX-362 Content-aware scale (#587).** Image › Content-aware scale, with a
   live preview, changes the picture's width and height, each as a percent of
@@ -3797,3 +3797,19 @@ issues closed).
   each pixel's distance from its own shot's edge. A shot that does not
   overlap the others enough is refused in words, naming it. The layers of
   the document are merged into one, as Stitch does. It is one History step.
+
+- **UX-367 Relight (#585).** Filters › Light & atmosphere has *Relight*, with
+  a live preview, on the selection's area: the picture lit again from another
+  direction. The scene's shape comes from a depth estimate, the on-device
+  depth model's (the Lens blur model, with its download offer, desktop only)
+  or a depth map chosen among the open images (an optional choice, UX-359,
+  in which white is near or far as set). The estimate is snapped to the
+  picture's own edges and smoothed, its slopes (limited, and faded where the
+  depth jumps from an object to what is behind it, so that outlines do not
+  light up) give each pixel a surface direction, and the surfaces that face
+  the light, which comes from an *angle* (degrees clockwise from the top) at a
+  *height* (grazing to straight on) in a chosen *color*, are brightened and
+  those that turn away darkened, by *strength*, the surfaces made steeper by
+  *relief*. A single photograph's depth is approximate, so it changes the
+  shading and the light's color and casts no shadows; surfaces that are flat
+  in the estimate change little.
