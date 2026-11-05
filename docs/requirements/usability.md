@@ -3624,3 +3624,32 @@ issues closed).
   bright areas away from the light and only from them, warmth; leaks from
   their side and by the seed; fog at its place, thickening with density,
   banks by the seed; all four found by name and applied in the window.
+
+- **UX-356 Retro & glitch: Solarize, Kaleidoscope, Glitch, Pixel sort (#582;
+  docs/requirements/competitor-gaps.md).** Effects › Retro & glitch has four
+  effects, each with a live preview, on the selection's area. *Solarize*
+  folds the tones above a threshold back down (strength 0 to 100).
+  *Kaleidoscope* mirrors one wedge of the picture round a center (2 to 48
+  wedges, a turn, a center, a zoom). *Glitch* pulls the red and blue channels
+  apart along an angle (RGB split) and, in glitch mode, shoves bands of the
+  picture sideways, drawn by the seed. *Pixel sort* sorts runs of pixels
+  whose brightness is between Low and High by brightness, along rows or
+  down columns, dark or light first. Glitch's pixel distance scales with a
+  preview copy. Not yet (#582 stays open): halftone and comic dots, dither,
+  ASCII, VHS and scanlines; a double exposure is done with a layer's blend
+  mode. Tests: tones folded and the rest kept; the kaleidoscope mirror
+  symmetric and the area respected; the channels pulled apart and no shift
+  no change; bands by the seed and repeatable; runs sorted in range only,
+  both ways, along columns; all found by name and applied in the window.
+
+- **UX-357 Remove chromatic aberration (#581).** Filters has *Remove chromatic
+  aberration*: the red and the blue channel are rescaled about the center to
+  line up with the green, the size error found by itself (the scale, within
+  half a percent, at which the channel's edges lie best on the green's, on a
+  reduced copy; a gain that is not clear leaves the channel alone) or set by
+  hand (hundredths of a percent), and the purple and green fringes at strong
+  edges are pulled toward gray (Defringe). Not yet: lens profiles by EXIF
+  (#581 stays open for them). Tests: the error of a made-up aberration
+  found and taken out down to what two resamplings leave; a clean picture
+  left alone; by hand; purple taken out at an edge only, flat purple and gray
+  edges untouched; found by name and applied in the window.

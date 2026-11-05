@@ -6803,6 +6803,38 @@ fn the_light_effects_are_found_and_apply() {
     }
 }
 
+/// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
+/// chromatic aberration filter are in their menus, found by name, and apply
+/// as one step each.
+#[test]
+fn the_retro_effects_and_chromatic_aberration_are_found_and_apply() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Effects", &["Retro & glitch"]);
+    for name in ["Glitch", "Pixel sort", "Solarize", "Kaleidoscope"] {
+        assert!(r.h.query_by_label_contains(name).is_some(), "{name}");
+    }
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    for (words, title) in [
+        ("glitch", "Glitch"),
+        ("pixel sort", "Pixel sort"),
+        ("solarize", "Solarize"),
+        ("kaleidoscope", "Kaleidoscope"),
+        ("chromatic aberration", "Remove chromatic aberration"),
+    ] {
+        r.palette(words);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title), "{o:?}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().history.last().map(String::as_str),
+            Some(title)
+        );
+    }
+}
+
 #[test]
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.

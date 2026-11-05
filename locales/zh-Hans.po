@@ -674,71 +674,71 @@ msgstr "双通道的 gamma 已停用；请使用色阶或曲线"
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "这张图片没有显示 JPEG 方块网格，因此没有可去除的方块。"
 
-#: src/engine/catalog.rs:2294
+#: src/engine/catalog.rs:2295
 msgid "resize: give width, height or both"
 msgstr "调整大小：请给出宽度、高度或两者"
 
-#: src/engine/catalog.rs:2310
+#: src/engine/catalog.rs:2311
 msgid "resize: {w}x{h} is too large"
 msgstr "调整大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2330
+#: src/engine/catalog.rs:2331
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "画布大小：{w}x{h} 会使画布消失"
 
-#: src/engine/catalog.rs:2337
+#: src/engine/catalog.rs:2338
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "画布大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2388
+#: src/engine/catalog.rs:2389
 msgid "border: {w}x{h} is too large"
 msgstr "边框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2405
+#: src/engine/catalog.rs:2406
 msgid "rotate: the result would be too large"
 msgstr "旋转：结果会太大"
 
-#: src/engine/catalog.rs:2437
+#: src/engine/catalog.rs:2438
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "裁剪：{rect} 超出了 {w}x{h} 的图片"
 
-#: src/engine/catalog.rs:2444 src/engine/catalog.rs:2476
+#: src/engine/catalog.rs:2445 src/engine/catalog.rs:2477
 msgid "crop: too large"
 msgstr "裁剪：太大"
 
-#: src/engine/catalog.rs:2558
+#: src/engine/catalog.rs:2559
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "没有可绘制的内容：宽度为 0 且没有填充"
 
-#: src/engine/catalog.rs:2622
+#: src/engine/catalog.rs:2623
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "无法让最底层的内部透明：请为“内部”选择“填充”或“保留”，或在其上方的图层中操作。"
 
-#: src/engine/catalog.rs:2680
+#: src/engine/catalog.rs:2681
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "相框：请选择相框或衬纸（什么都不选，或图片小于 32 像素时，没有可绘制的内容）"
 
-#: src/engine/catalog.rs:2687
+#: src/engine/catalog.rs:2688
 msgid "frame: {w}x{h} is too large"
 msgstr "相框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2848
+#: src/engine/catalog.rs:2849
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr "扫描文档需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/catalog.rs:2878
+#: src/engine/catalog.rs:2879
 msgid "No text found in the selection."
 msgstr "选区中没有找到文字。"
 
-#: src/engine/catalog.rs:2886
+#: src/engine/catalog.rs:2887
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr "移除文字需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/catalog.rs:2906
+#: src/engine/catalog.rs:2907
 msgid "remove object: the selection is empty"
 msgstr "移除对象：选区为空"
 
-#: src/engine/catalog.rs:2943
+#: src/engine/catalog.rs:2944
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "“移除对象”需要桌面版（它在这台电脑上运行模型）。"
 
@@ -2985,7 +2985,7 @@ msgstr "水平翻转"
 msgid "Flip vertical"
 msgstr "垂直翻转"
 
-#: src/ui/commands.rs:186 src/ui/commands.rs:519 src/ui/mod.rs:6870
+#: src/ui/commands.rs:186 src/ui/commands.rs:520 src/ui/mod.rs:6870
 msgid "Rubber"
 msgstr "橡皮拉伸"
 
@@ -3073,11 +3073,11 @@ msgstr "最大值"
 msgid "Cleaning background"
 msgstr "清理背景"
 
-#: src/ui/commands.rs:209 src/ui/commands.rs:409
+#: src/ui/commands.rs:209 src/ui/commands.rs:410
 msgid "Contour outlining"
 msgstr "轮廓描边"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:410
+#: src/ui/commands.rs:210 src/ui/commands.rs:411
 msgid "Emboss"
 msgstr "浮雕"
 
@@ -3244,87 +3244,91 @@ msgstr "滤镜"
 msgid "Blur"
 msgstr "模糊"
 
-#: src/ui/commands.rs:388
+#: src/ui/commands.rs:389
 msgid "Light & atmosphere"
 msgstr "光线与氛围"
 
-#: src/ui/commands.rs:397
+#: src/ui/commands.rs:398
 msgid "Noise & artifacts"
 msgstr "噪点和伪影"
 
-#: src/ui/commands.rs:407
+#: src/ui/commands.rs:408
 msgid "Outlines & edges"
 msgstr "轮廓和边缘"
 
-#: src/ui/commands.rs:411
+#: src/ui/commands.rs:412
 msgid "Cleaning background…"
 msgstr "清理背景…"
 
-#: src/ui/commands.rs:413
+#: src/ui/commands.rs:414
 msgid "Minimum…"
 msgstr "最小值…"
 
-#: src/ui/commands.rs:414
+#: src/ui/commands.rs:415
 msgid "Maximum…"
 msgstr "最大值…"
 
-#: src/ui/commands.rs:419
+#: src/ui/commands.rs:420
 msgid "Retouch"
 msgstr "修饰"
 
-#: src/ui/commands.rs:428
+#: src/ui/commands.rs:429
 msgid "Face & skin"
 msgstr "面部与皮肤"
 
-#: src/ui/commands.rs:439 src/ui/session_ui.rs:257
+#: src/ui/commands.rs:440 src/ui/session_ui.rs:257
 msgid "Restore"
 msgstr "恢复"
 
-#: src/ui/commands.rs:462
+#: src/ui/commands.rs:463
 msgid "Paper art"
 msgstr "纸上艺术"
 
-#: src/ui/commands.rs:478
+#: src/ui/commands.rs:479
 msgid "Paint & ink"
 msgstr "绘画与墨水"
 
-#: src/ui/commands.rs:491
+#: src/ui/commands.rs:492
 msgid "Flat & graphic"
 msgstr "平面与图形"
 
-#: src/ui/commands.rs:497
+#: src/ui/commands.rs:498
 msgid "Pixelate…"
 msgstr "像素化…"
 
-#: src/ui/commands.rs:504
+#: src/ui/commands.rs:505
 msgid "Mosaic & tiles"
 msgstr "马赛克与拼贴"
 
-#: src/ui/commands.rs:510
+#: src/ui/commands.rs:511
 msgid "Scatter…"
 msgstr "散开…"
 
-#: src/ui/commands.rs:515
+#: src/ui/commands.rs:516
 msgid "Warp & liquify"
 msgstr "扭曲与液化"
 
-#: src/ui/commands.rs:528
+#: src/ui/commands.rs:529
 msgid "Water & glass"
 msgstr "水与玻璃"
 
-#: src/ui/commands.rs:530
+#: src/ui/commands.rs:531
 msgid "Reflections…"
 msgstr "倒影…"
 
-#: src/ui/commands.rs:532
+#: src/ui/commands.rs:533
 msgid "Faceted glass…"
 msgstr "多面玻璃…"
 
-#: src/ui/commands.rs:541
+#: src/ui/commands.rs:542
 msgid "Texture"
 msgstr "纹理"
 
-#: src/ui/commands.rs:545
+#: src/ui/commands.rs:546
+msgid "Retro & glitch"
+msgstr "复古与故障"
+
+#: src/ui/commands.rs:555
 msgid "Explosions and collapses"
 msgstr "爆裂与崩塌"
 
@@ -7098,7 +7102,7 @@ msgstr "操作已停止：浏览器的内存不足，或操作失败。"
 #: src/engine/fx.rs:1073 src/engine/fx.rs:1134 src/engine/fx.rs:1233
 #: src/engine/fx.rs:1311 src/engine/fx.rs:1361 src/engine/fx.rs:1400
 #: src/engine/fx.rs:1524 src/engine/fx.rs:1714 src/engine/fx.rs:1834
-#: src/engine/fx.rs:1991 src/engine/fx.rs:2027 src/engine/fx.rs:2068
+#: src/engine/fx.rs:2084 src/engine/fx.rs:2150 src/engine/fx.rs:2203
 #: src/engine/develop.rs:575 src/engine/develop.rs:584
 #: src/engine/develop.rs:800
 msgctxt "parameter"
@@ -7133,7 +7137,7 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "对比度"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/fx.rs:1990
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/fx.rs:2083
 #: src/engine/develop.rs:420
 msgctxt "parameter"
 msgid "Brightness"
@@ -7165,7 +7169,7 @@ msgctxt "parameter help"
 msgid "Gamma"
 msgstr "Gamma"
 
-#: src/engine/catalog.rs:183
+#: src/engine/catalog.rs:183 src/engine/fx.rs:2051
 msgctxt "parameter"
 msgid "Red"
 msgstr "红"
@@ -7185,7 +7189,7 @@ msgctxt "parameter help"
 msgid "Apply to green"
 msgstr "应用于绿色"
 
-#: src/engine/catalog.rs:185
+#: src/engine/catalog.rs:185 src/engine/fx.rs:2052
 msgctxt "parameter"
 msgid "Blue"
 msgstr "蓝"
@@ -7198,8 +7202,8 @@ msgstr "应用于蓝色"
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
 #: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1913
-#: src/engine/fx.rs:2003 src/engine/fx.rs:2026 src/engine/fx.rs:2082
-#: src/engine/develop.rs:182 src/engine/develop.rs:218
+#: src/engine/fx.rs:1983 src/engine/fx.rs:2114 src/engine/fx.rs:2149
+#: src/engine/fx.rs:2217 src/engine/develop.rs:182 src/engine/develop.rs:218
 #: src/engine/develop.rs:227 src/engine/develop.rs:237
 #: src/engine/develop.rs:252 src/engine/develop.rs:263
 #: src/engine/develop.rs:419 src/engine/develop.rs:617
@@ -7262,14 +7266,14 @@ msgstr "三角形沿着图片多少边缘"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2305 src/engine/develop.rs:587
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2440 src/engine/develop.rs:587
 msgctxt "parameter"
 msgid "Seed"
 msgstr "种子"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2305
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2440
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "随机种子"
@@ -7278,8 +7282,9 @@ msgstr "随机种子"
 #: src/engine/catalog.rs:852 src/engine/catalog.rs:911 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1343
-#: src/engine/fx.rs:1622 src/engine/fx.rs:2075 src/engine/fx.rs:2132
-#: src/engine/fx.rs:2272 src/engine/develop.rs:853
+#: src/engine/fx.rs:1622 src/engine/fx.rs:1993 src/engine/fx.rs:2012
+#: src/engine/fx.rs:2210 src/engine/fx.rs:2267 src/engine/fx.rs:2407
+#: src/engine/develop.rs:853
 msgctxt "parameter"
 msgid "Angle"
 msgstr "角度"
@@ -7309,7 +7314,7 @@ msgctxt "parameter help"
 msgid "Light from, degrees: 0 the top, 90 the left, 45 the upper left"
 msgstr "光从哪里来，单位度：0 为上方，90 为左方，45 为左上方"
 
-#: src/engine/catalog.rs:398 src/engine/fx.rs:1835
+#: src/engine/catalog.rs:398 src/engine/fx.rs:1835 src/engine/fx.rs:2011
 msgctxt "parameter"
 msgid "Shift"
 msgstr "偏移"
@@ -7405,7 +7410,7 @@ msgid "With nothing selected: the frame's color"
 msgstr "未选择任何内容时：相框的颜色"
 
 #: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1481
-#: src/engine/fx.rs:1982 src/engine/fx.rs:2062 src/engine/fx.rs:671
+#: src/engine/fx.rs:2063 src/engine/fx.rs:2197 src/engine/fx.rs:671
 msgctxt "parameter"
 msgid "Kind"
 msgstr "类型"
@@ -7492,9 +7497,9 @@ msgstr "波浪的数量（仅用于波浪）"
 
 #: src/engine/catalog.rs:462 src/engine/catalog.rs:540
 #: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:929
-#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:2043
+#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:2172
 #: src/engine/fx.rs:1020 src/engine/fx.rs:1174 src/engine/fx.rs:1443
-#: src/engine/fx.rs:1607 src/engine/fx.rs:1629 src/engine/fx.rs:2244
+#: src/engine/fx.rs:1607 src/engine/fx.rs:1629 src/engine/fx.rs:2379
 #: src/engine/develop.rs:586
 msgctxt "parameter"
 msgid "Color"
@@ -7587,7 +7592,7 @@ msgid "The stamp to start from (Constant and Incremental)"
 msgstr "起始图章（固定和递增时用）"
 
 #: src/engine/catalog.rs:507 src/engine/fx.rs:872 src/engine/fx.rs:900
-#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/fx.rs:2014
+#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/fx.rs:2137
 #: src/engine/develop.rs:249
 msgctxt "parameter"
 msgid "Style"
@@ -7618,7 +7623,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "按角度"
 
-#: src/engine/catalog.rs:513 src/engine/fx.rs:2271
+#: src/engine/catalog.rs:513 src/engine/fx.rs:2406
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "间距"
@@ -7696,7 +7701,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "外侧"
 
-#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2304
+#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2439
 msgctxt "parameter"
 msgid "Grain"
 msgstr "颗粒"
@@ -7820,7 +7825,7 @@ msgid "Fill color"
 msgstr "填充颜色"
 
 #: src/engine/catalog.rs:620 src/engine/catalog.rs:893
-#: src/engine/catalog.rs:966 src/engine/fx.rs:2104 src/engine/fx.rs:1683
+#: src/engine/catalog.rs:966 src/engine/fx.rs:2239 src/engine/fx.rs:1683
 #: src/engine/develop.rs:208
 msgctxt "parameter"
 msgid "Radius"
@@ -7842,13 +7847,13 @@ msgid "horizontal = left-right"
 msgstr "水平 = 左右"
 
 #: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1510
-#: src/engine/fx.rs:1954 src/engine/fx.rs:138
+#: src/engine/fx.rs:1954 src/engine/fx.rs:2024 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Horizontal"
 msgstr "水平"
 
 #: src/engine/catalog.rs:630 src/engine/fx.rs:280 src/engine/fx.rs:1510
-#: src/engine/fx.rs:1954 src/engine/fx.rs:138
+#: src/engine/fx.rs:1954 src/engine/fx.rs:2024 src/engine/fx.rs:138
 msgctxt "choice"
 msgid "Vertical"
 msgstr "垂直"
@@ -7993,7 +7998,7 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "揉皱"
 
-#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2288
+#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2423
 #: src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Green"
@@ -8069,7 +8074,7 @@ msgctxt "choice"
 msgid "Notched"
 msgstr "凹槽"
 
-#: src/engine/catalog.rs:720 src/engine/fx.rs:1982
+#: src/engine/catalog.rs:720 src/engine/fx.rs:2063
 msgctxt "choice"
 msgid "Round"
 msgstr "圆形"
@@ -8274,22 +8279,22 @@ msgctxt "parameter help"
 msgid "Where the picture stays"
 msgstr "图片留在哪里"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:2020 src/engine/fx.rs:2037
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2143 src/engine/fx.rs:2166
 msgctxt "choice"
 msgid "Top"
 msgstr "上"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2020
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2143
 msgctxt "choice"
 msgid "Left"
 msgstr "左"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2020
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2143
 msgctxt "choice"
 msgid "Right"
 msgstr "右"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:2020 src/engine/fx.rs:2037
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2143 src/engine/fx.rs:2166
 msgctxt "choice"
 msgid "Bottom"
 msgstr "下"
@@ -8324,8 +8329,8 @@ msgctxt "parameter help"
 msgid "Color of the uncovered corners"
 msgstr "露出的角落的颜色"
 
-#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:1988
-#: src/engine/fx.rs:2000
+#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:2069
+#: src/engine/fx.rs:2093
 msgctxt "parameter"
 msgid "X"
 msgstr "X"
@@ -8335,8 +8340,8 @@ msgctxt "parameter help"
 msgid "Left"
 msgstr "左"
 
-#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:1989
-#: src/engine/fx.rs:2001
+#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:2076
+#: src/engine/fx.rs:2100
 msgctxt "parameter"
 msgid "Y"
 msgstr "Y"
@@ -8386,7 +8391,7 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "然后缩放到此高度(0 = 保持裁剪后的大小)"
 
-#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2177
+#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2312
 #: src/engine/fx.rs:1160 src/engine/develop.rs:163 src/engine/develop.rs:754
 msgctxt "parameter"
 msgid "Method"
@@ -8397,7 +8402,7 @@ msgctxt "parameter help"
 msgid "How to blur"
 msgstr "模糊方式"
 
-#: src/engine/catalog.rs:887 src/engine/fx.rs:2062
+#: src/engine/catalog.rs:887 src/engine/fx.rs:2197
 msgctxt "choice"
 msgid "Gaussian"
 msgstr "高斯"
@@ -8422,7 +8427,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "方框：窗口，单位像素"
 
-#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2153
+#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2288
 #: src/engine/develop.rs:634
 msgctxt "parameter"
 msgid "Focus"
@@ -8517,7 +8522,8 @@ msgid "Size of the specks to remove, pixels"
 msgstr "要去除的斑点大小，单位像素"
 
 #: src/engine/catalog.rs:967 src/engine/fx.rs:1345 src/engine/fx.rs:1692
-#: src/engine/fx.rs:2004 src/engine/develop.rs:597 src/engine/develop.rs:607
+#: src/engine/fx.rs:1982 src/engine/fx.rs:2115 src/engine/develop.rs:597
+#: src/engine/develop.rs:607
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "阈值"
@@ -8939,7 +8945,7 @@ msgid "Number of peaks"
 msgstr "峰的数量"
 
 #: src/engine/fx.rs:112 src/engine/fx.rs:1040 src/engine/fx.rs:1074
-#: src/engine/fx.rs:2049
+#: src/engine/fx.rs:2178
 msgctxt "parameter"
 msgid "Density"
 msgstr "密度"
@@ -9004,7 +9010,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "红色"
 
-#: src/engine/fx.rs:189 src/engine/fx.rs:2288 src/engine/develop.rs:107
+#: src/engine/fx.rs:189 src/engine/fx.rs:2423 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Blue"
 msgstr "蓝色"
@@ -9170,7 +9176,7 @@ msgid "Shape of the stretched area"
 msgstr "拉伸区域的形状"
 
 #: src/engine/fx.rs:280 src/engine/fx.rs:1510 src/engine/fx.rs:1954
-#: src/engine/fx.rs:138
+#: src/engine/fx.rs:2024 src/engine/fx.rs:138
 msgctxt "parameter"
 msgid "Direction"
 msgstr "方向"
@@ -9210,7 +9216,7 @@ msgctxt "parameter help"
 msgid "Image to place on top"
 msgstr "要放在上面的图像"
 
-#: src/engine/fx.rs:303 src/engine/fx.rs:2112
+#: src/engine/fx.rs:303 src/engine/fx.rs:2005 src/engine/fx.rs:2247
 msgctxt "parameter"
 msgid "Mode"
 msgstr "模式"
@@ -9330,7 +9336,7 @@ msgctxt "parameter help"
 msgid "Image to attach"
 msgstr "要附加的图像"
 
-#: src/engine/fx.rs:347 src/engine/fx.rs:2020
+#: src/engine/fx.rs:347 src/engine/fx.rs:2143
 msgctxt "parameter"
 msgid "Side"
 msgstr "位置"
@@ -9430,7 +9436,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:2302
+#: src/engine/fx.rs:395 src/engine/fx.rs:2437
 msgctxt "parameter"
 msgid "Levels"
 msgstr "色阶"
@@ -9446,7 +9452,7 @@ msgid "Bevel width, pixels"
 msgstr "斜面宽度，单位像素"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2303
+#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2438
 msgctxt "parameter"
 msgid "Relief"
 msgstr "浮雕"
@@ -9588,7 +9594,7 @@ msgid "How much of the result replaces the picture"
 msgstr "结果替换图片的程度"
 
 #: src/engine/fx.rs:577 src/engine/fx.rs:1039 src/engine/fx.rs:1273
-#: src/engine/fx.rs:2002
+#: src/engine/fx.rs:2107
 msgctxt "parameter"
 msgid "Length"
 msgstr "长度"
@@ -9758,7 +9764,7 @@ msgctxt "parameter help"
 msgid "How much frost"
 msgstr "霜的多少"
 
-#: src/engine/fx.rs:730 src/engine/fx.rs:2198
+#: src/engine/fx.rs:730 src/engine/fx.rs:2333
 msgctxt "parameter"
 msgid "Clear"
 msgstr "透明范围"
@@ -10353,7 +10359,7 @@ msgctxt "choice"
 msgid "Day"
 msgstr "白天"
 
-#: src/engine/fx.rs:1092 src/engine/fx.rs:2014 src/engine/develop.rs:616
+#: src/engine/fx.rs:1092 src/engine/fx.rs:2137 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Sunset"
 msgstr "落日"
@@ -10728,13 +10734,13 @@ msgctxt "parameter help"
 msgid "How much of the wax color, %"
 msgstr "蜡色有多少，%"
 
-#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2111
-#: src/engine/fx.rs:2167 src/engine/fx.rs:2183 src/engine/develop.rs:144
-#: src/engine/develop.rs:150 src/engine/develop.rs:207
-#: src/engine/develop.rs:513 src/engine/develop.rs:548
-#: src/engine/develop.rs:568 src/engine/develop.rs:583
-#: src/engine/develop.rs:595 src/engine/develop.rs:605
-#: src/engine/develop.rs:627
+#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2014
+#: src/engine/fx.rs:2246 src/engine/fx.rs:2302 src/engine/fx.rs:2318
+#: src/engine/develop.rs:144 src/engine/develop.rs:150
+#: src/engine/develop.rs:207 src/engine/develop.rs:513
+#: src/engine/develop.rs:548 src/engine/develop.rs:568
+#: src/engine/develop.rs:583 src/engine/develop.rs:595
+#: src/engine/develop.rs:605 src/engine/develop.rs:627
 msgctxt "parameter"
 msgid "Amount"
 msgstr "数量"
@@ -11184,7 +11190,7 @@ msgctxt "choice"
 msgid "Brightness"
 msgstr "亮度"
 
-#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2236
+#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2371
 msgctxt "choice"
 msgid "Color"
 msgstr "颜色"
@@ -11206,422 +11212,542 @@ msgstr "负值锐化，正值模糊"
 
 #: src/engine/fx.rs:1982
 msgctxt "parameter help"
+msgid "Tones above this fold back, %"
+msgstr "高于此值的色调会折回，%"
+
+#: src/engine/fx.rs:1983
+msgctxt "parameter help"
+msgid "How much of the effect, %"
+msgstr "效果的程度，%"
+
+#: src/engine/fx.rs:1992
+msgctxt "parameter"
+msgid "Segments"
+msgstr "分段"
+
+#: src/engine/fx.rs:1992
+msgctxt "parameter help"
+msgid "How many wedges"
+msgstr "扇形数量"
+
+#: src/engine/fx.rs:1993
+msgctxt "parameter help"
+msgid "The turn of the pattern, degrees"
+msgstr "图案的旋转，度"
+
+#: src/engine/fx.rs:1994 src/engine/fx.rs:2274 src/engine/fx.rs:2319
+msgctxt "parameter"
+msgid "Center x"
+msgstr "中心 x"
+
+#: src/engine/fx.rs:1994 src/engine/fx.rs:2319
+msgctxt "parameter help"
+msgid "The center: from the left, % of the width"
+msgstr "中心：距左侧，宽度的 %"
+
+#: src/engine/fx.rs:1995 src/engine/fx.rs:2281 src/engine/fx.rs:2326
+msgctxt "parameter"
+msgid "Center y"
+msgstr "中心 y"
+
+#: src/engine/fx.rs:1995 src/engine/fx.rs:2326
+msgctxt "parameter help"
+msgid "The center: from the top, % of the height"
+msgstr "中心：距顶部，高度的 %"
+
+#: src/engine/fx.rs:1996
+msgctxt "parameter"
+msgid "Zoom"
+msgstr "缩放"
+
+#: src/engine/fx.rs:1996
+msgctxt "parameter help"
+msgid "How much of the picture the wedge shows: more shows less of it, larger, %"
+msgstr "扇形显示图片的多少：越大显示得越少但越大，%"
+
+#: src/engine/fx.rs:2005
+msgctxt "parameter help"
+msgid "Glitch (channels pulled apart and bands shoved) or Split (RGB split: channels only)"
+msgstr "故障（通道分离并错位条带）或分离（RGB 分离：只分离通道）"
+
+#: src/engine/fx.rs:2005
+msgctxt "choice"
+msgid "Glitch"
+msgstr "故障"
+
+#: src/engine/fx.rs:2005
+msgctxt "choice"
+msgid "Split"
+msgstr "分离"
+
+#: src/engine/fx.rs:2011
+msgctxt "parameter help"
+msgid "How far the red and blue channels are pulled apart, pixels"
+msgstr "红色和蓝色通道拉开的距离，像素"
+
+#: src/engine/fx.rs:2012
+msgctxt "parameter help"
+msgid "The direction they are pulled in, degrees (0: sideways)"
+msgstr "拉开的方向，度（0：水平）"
+
+#: src/engine/fx.rs:2013
+msgctxt "parameter"
+msgid "Bands"
+msgstr "条带"
+
+#: src/engine/fx.rs:2013
+msgctxt "parameter help"
+msgid "How many bands are shoved (glitch)"
+msgstr "错位的条带数量（故障）"
+
+#: src/engine/fx.rs:2014
+msgctxt "parameter help"
+msgid "How far the bands go, % of the width (glitch)"
+msgstr "条带移动的距离，宽度的 %（故障）"
+
+#: src/engine/fx.rs:2024
+msgctxt "parameter help"
+msgid "Sort along rows or down columns"
+msgstr "沿行或沿列排序"
+
+#: src/engine/fx.rs:2030
+msgctxt "parameter"
+msgid "Low"
+msgstr "下限"
+
+#: src/engine/fx.rs:2030
+msgctxt "parameter help"
+msgid "Only pixels brighter than this are sorted, %"
+msgstr "只对比这更亮的像素排序，%"
+
+#: src/engine/fx.rs:2031
+msgctxt "parameter"
+msgid "High"
+msgstr "上限"
+
+#: src/engine/fx.rs:2031
+msgctxt "parameter help"
+msgid "Only pixels darker than this are sorted, %"
+msgstr "只对比这更暗的像素排序，%"
+
+#: src/engine/fx.rs:2051
+msgctxt "parameter help"
+msgid "Rescaling added to the red, hundredths of a percent"
+msgstr "加到红色的缩放量，百分之一的百分点"
+
+#: src/engine/fx.rs:2052
+msgctxt "parameter help"
+msgid "Rescaling added to the blue, hundredths of a percent"
+msgstr "加到蓝色的缩放量，百分之一的百分点"
+
+#: src/engine/fx.rs:2053
+msgctxt "parameter"
+msgid "Defringe"
+msgstr "去除色边"
+
+#: src/engine/fx.rs:2053
+msgctxt "parameter help"
+msgid "How much of the purple and green fringes is taken out, %"
+msgstr "去除紫色和绿色色边的程度，%"
+
+#: src/engine/fx.rs:2063
+msgctxt "parameter help"
 msgid "The look of the flare"
 msgstr "光斑的样式"
 
-#: src/engine/fx.rs:1982
+#: src/engine/fx.rs:2063
 msgctxt "choice"
 msgid "Hexagon"
 msgstr "六边形"
 
-#: src/engine/fx.rs:1982
+#: src/engine/fx.rs:2063
 msgctxt "choice"
 msgid "Anamorphic"
 msgstr "变形宽银幕"
 
-#: src/engine/fx.rs:1988 src/engine/fx.rs:2000
+#: src/engine/fx.rs:2069 src/engine/fx.rs:2093
 msgctxt "parameter help"
 msgid "The light's place: from the left, % of the width"
 msgstr "光源位置：距左侧，宽度的 %"
 
-#: src/engine/fx.rs:1989 src/engine/fx.rs:2001
+#: src/engine/fx.rs:2076 src/engine/fx.rs:2100
 msgctxt "parameter help"
 msgid "The light's place: from the top, % of the height"
 msgstr "光源位置：距顶部，高度的 %"
 
-#: src/engine/fx.rs:1990
+#: src/engine/fx.rs:2083
 msgctxt "parameter help"
 msgid "How bright, %"
 msgstr "亮度，%"
 
-#: src/engine/fx.rs:1991
+#: src/engine/fx.rs:2084
 msgctxt "parameter help"
 msgid "How big, % of the shorter side"
 msgstr "大小，较短边的 %"
 
-#: src/engine/fx.rs:2002
+#: src/engine/fx.rs:2107
 msgctxt "parameter help"
 msgid "How far the rays reach toward the point, % of the way"
 msgstr "光线向该点延伸的距离，路程的 %"
 
-#: src/engine/fx.rs:2003 src/engine/fx.rs:2026 src/engine/fx.rs:2183
+#: src/engine/fx.rs:2114 src/engine/fx.rs:2149 src/engine/fx.rs:2318
 #: src/engine/develop.rs:583 src/engine/develop.rs:595
 #: src/engine/develop.rs:605
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "强度，%"
 
-#: src/engine/fx.rs:2004
+#: src/engine/fx.rs:2115
 msgctxt "parameter help"
 msgid "Only what is brighter than this makes rays, %"
 msgstr "只有比这更亮的部分才产生光线，%"
 
-#: src/engine/fx.rs:2005
+#: src/engine/fx.rs:2122
 msgctxt "parameter"
 msgid "Warmth"
 msgstr "暖度"
 
-#: src/engine/fx.rs:2005
+#: src/engine/fx.rs:2122
 msgctxt "parameter help"
 msgid "The rays' color: cool (negative) to warm (positive)"
 msgstr "光线的颜色：冷（负值）到暖（正值）"
 
-#: src/engine/fx.rs:2014
+#: src/engine/fx.rs:2137
 msgctxt "parameter help"
 msgid "The colors of the light"
 msgstr "光的颜色"
 
-#: src/engine/fx.rs:2014 src/engine/fx.rs:2043
+#: src/engine/fx.rs:2137 src/engine/fx.rs:2172
 msgctxt "choice"
 msgid "Warm"
 msgstr "暖色"
 
-#: src/engine/fx.rs:2014 src/engine/fx.rs:2043
+#: src/engine/fx.rs:2137 src/engine/fx.rs:2172
 msgctxt "choice"
 msgid "Cool"
 msgstr "冷色"
 
-#: src/engine/fx.rs:2014
+#: src/engine/fx.rs:2137
 msgctxt "choice"
 msgid "Rainbow"
 msgstr "彩虹"
 
-#: src/engine/fx.rs:2020
+#: src/engine/fx.rs:2143
 msgctxt "parameter help"
 msgid "Where the light gets in"
 msgstr "光从哪里进入"
 
-#: src/engine/fx.rs:2020
+#: src/engine/fx.rs:2143
 msgctxt "choice"
 msgid "Around"
 msgstr "四周"
 
-#: src/engine/fx.rs:2027
+#: src/engine/fx.rs:2150
 msgctxt "parameter help"
 msgid "How far into the picture, % of the shorter side"
 msgstr "深入图片的距离，较短边的 %"
 
-#: src/engine/fx.rs:2037
+#: src/engine/fx.rs:2166
 msgctxt "parameter"
 msgid "Place"
 msgstr "位置"
 
-#: src/engine/fx.rs:2037
+#: src/engine/fx.rs:2166
 msgctxt "parameter help"
 msgid "Where the fog is thickest"
 msgstr "雾最浓的位置"
 
-#: src/engine/fx.rs:2037
+#: src/engine/fx.rs:2166
 msgctxt "choice"
 msgid "Middle"
 msgstr "中部"
 
-#: src/engine/fx.rs:2037
+#: src/engine/fx.rs:2166
 msgctxt "choice"
 msgid "Everywhere"
 msgstr "到处"
 
-#: src/engine/fx.rs:2043
+#: src/engine/fx.rs:2172
 msgctxt "parameter help"
 msgid "The fog's color"
 msgstr "雾的颜色"
 
-#: src/engine/fx.rs:2043
+#: src/engine/fx.rs:2172
 msgctxt "choice"
 msgid "White"
 msgstr "白色"
 
-#: src/engine/fx.rs:2043
+#: src/engine/fx.rs:2172
 msgctxt "choice"
 msgid "Gray"
 msgstr "灰色"
 
-#: src/engine/fx.rs:2049
+#: src/engine/fx.rs:2178
 msgctxt "parameter help"
 msgid "How thick, %"
 msgstr "浓度，%"
 
-#: src/engine/fx.rs:2050
+#: src/engine/fx.rs:2179
 msgctxt "parameter"
 msgid "Reach"
 msgstr "范围"
 
-#: src/engine/fx.rs:2050
+#: src/engine/fx.rs:2179
 msgctxt "parameter help"
 msgid "How far from its place it reaches, % of the height"
 msgstr "从其位置向外延伸的距离，高度的 %"
 
-#: src/engine/fx.rs:2051
+#: src/engine/fx.rs:2186
 msgctxt "parameter"
 msgid "Banks"
 msgstr "雾带"
 
-#: src/engine/fx.rs:2051
+#: src/engine/fx.rs:2186
 msgctxt "parameter help"
 msgid "How much it lies in banks, %"
 msgstr "形成雾带的程度，%"
 
-#: src/engine/fx.rs:2062
+#: src/engine/fx.rs:2197
 msgctxt "parameter help"
 msgid "A streak (the camera moved) or a soft blur"
 msgstr "拖影（相机移动了）或柔和模糊"
 
-#: src/engine/fx.rs:2062
+#: src/engine/fx.rs:2197
 msgctxt "choice"
 msgid "Motion"
 msgstr "运动"
 
-#: src/engine/fx.rs:2068
+#: src/engine/fx.rs:2203
 msgctxt "parameter help"
 msgid "The streak's length, or the soft blur's size, pixels"
 msgstr "拖影的长度或柔和模糊的大小，像素"
 
-#: src/engine/fx.rs:2075
+#: src/engine/fx.rs:2210
 msgctxt "parameter help"
 msgid "The streak's direction, degrees (0: horizontal)"
 msgstr "拖影的方向，度（0：水平）"
 
-#: src/engine/fx.rs:2082
+#: src/engine/fx.rs:2217
 msgctxt "parameter help"
 msgid "How hard it works: more brings back more detail, and more noise, %"
 msgstr "作用强度：越强恢复的细节越多，噪点也越多，%"
 
-#: src/engine/fx.rs:2089
+#: src/engine/fx.rs:2224
 msgctxt "parameter"
 msgid "Noise"
 msgstr "噪点"
 
-#: src/engine/fx.rs:2089
+#: src/engine/fx.rs:2224
 msgctxt "parameter help"
 msgid "How much it holds back for noise and rings, %"
 msgstr "为避免噪点和振铃而克制的程度，%"
 
-#: src/engine/fx.rs:2104
+#: src/engine/fx.rs:2239
 msgctxt "parameter help"
 msgid "The blur's radius, pixels: detail finer than this is kept"
 msgstr "模糊半径，像素：比它更细的细节会保留"
 
-#: src/engine/fx.rs:2111
+#: src/engine/fx.rs:2246
 msgctxt "parameter help"
 msgid "How strong the detail is, %"
 msgstr "细节的强度，%"
 
-#: src/engine/fx.rs:2112
+#: src/engine/fx.rs:2247
 msgctxt "parameter help"
 msgid "Sharpen the picture, the detail alone, or the blur alone"
 msgstr "锐化图片、只要细节或只要模糊"
 
-#: src/engine/fx.rs:2112
+#: src/engine/fx.rs:2247
 msgctxt "choice"
 msgid "Sharpen"
 msgstr "锐化"
 
-#: src/engine/fx.rs:2112
+#: src/engine/fx.rs:2247
 msgctxt "choice"
 msgid "Detail"
 msgstr "细节"
 
-#: src/engine/fx.rs:2112
+#: src/engine/fx.rs:2247
 msgctxt "choice"
 msgid "Low"
 msgstr "低频"
 
-#: src/engine/fx.rs:2132
+#: src/engine/fx.rs:2267
 msgctxt "parameter help"
 msgid "The sharp band's angle, degrees (0: horizontal)"
 msgstr "清晰带的角度，度（0：水平）"
 
-#: src/engine/fx.rs:2139 src/engine/fx.rs:2184
-msgctxt "parameter"
-msgid "Center x"
-msgstr "中心 x"
-
-#: src/engine/fx.rs:2139
+#: src/engine/fx.rs:2274
 msgctxt "parameter help"
 msgid "A point on the band: from the left, % of the width"
 msgstr "带上的一点：距左侧，宽度的 %"
 
-#: src/engine/fx.rs:2146 src/engine/fx.rs:2191
-msgctxt "parameter"
-msgid "Center y"
-msgstr "中心 y"
-
-#: src/engine/fx.rs:2146
+#: src/engine/fx.rs:2281
 msgctxt "parameter help"
 msgid "A point on the band: from the top, % of the height"
 msgstr "带上的一点：距顶部，高度的 %"
 
-#: src/engine/fx.rs:2153
+#: src/engine/fx.rs:2288
 msgctxt "parameter help"
 msgid "The sharp band's width, % of the shorter side"
 msgstr "清晰带的宽度，较短边的 %"
 
-#: src/engine/fx.rs:2160
+#: src/engine/fx.rs:2295
 msgctxt "parameter"
 msgid "Transition"
 msgstr "过渡"
 
-#: src/engine/fx.rs:2160
+#: src/engine/fx.rs:2295
 msgctxt "parameter help"
 msgid "How gradually the blur grows away from the band, % of the shorter side"
 msgstr "模糊随远离清晰带逐渐增大的平缓程度，较短边的 %"
 
-#: src/engine/fx.rs:2167
+#: src/engine/fx.rs:2302
 msgctxt "parameter help"
 msgid "The strongest blur, pixels"
 msgstr "最强的模糊，像素"
 
-#: src/engine/fx.rs:2168
+#: src/engine/fx.rs:2303
 msgctxt "parameter"
 msgid "Pop"
 msgstr "鲜艳度"
 
-#: src/engine/fx.rs:2168
+#: src/engine/fx.rs:2303
 msgctxt "parameter help"
 msgid "Saturation and contrast added, %"
 msgstr "增加的饱和度和对比度，%"
 
-#: src/engine/fx.rs:2177
+#: src/engine/fx.rs:2312
 msgctxt "parameter help"
 msgid "Spin (around the center) or zoom (along the lines to it)"
 msgstr "旋转（围绕中心）或缩放（沿指向中心的线）"
 
-#: src/engine/fx.rs:2177
+#: src/engine/fx.rs:2312
 msgctxt "choice"
 msgid "Spin"
 msgstr "旋转"
 
-#: src/engine/fx.rs:2177
+#: src/engine/fx.rs:2312
 msgctxt "choice"
 msgid "Zoom"
 msgstr "缩放"
 
-#: src/engine/fx.rs:2184
-msgctxt "parameter help"
-msgid "The center: from the left, % of the width"
-msgstr "中心：距左侧，宽度的 %"
-
-#: src/engine/fx.rs:2191
-msgctxt "parameter help"
-msgid "The center: from the top, % of the height"
-msgstr "中心：距顶部，高度的 %"
-
-#: src/engine/fx.rs:2198
+#: src/engine/fx.rs:2333
 msgctxt "parameter help"
 msgid "The sharp circle around the center, % of the shorter side"
 msgstr "中心周围的清晰圆，较短边的 %"
 
-#: src/engine/fx.rs:2213
+#: src/engine/fx.rs:2348
 msgctxt "parameter"
 msgid "Inner"
 msgstr "内部"
 
-#: src/engine/fx.rs:2213
+#: src/engine/fx.rs:2348
 msgctxt "parameter help"
 msgid "At the center: negative sharpens, positive blurs"
 msgstr "中心处：负值锐化，正值模糊"
 
-#: src/engine/fx.rs:2220
+#: src/engine/fx.rs:2355
 msgctxt "parameter"
 msgid "Outer"
 msgstr "外部"
 
-#: src/engine/fx.rs:2220
+#: src/engine/fx.rs:2355
 msgctxt "parameter help"
 msgid "At the edges: negative sharpens, positive blurs"
 msgstr "边缘处：负值锐化，正值模糊"
 
-#: src/engine/fx.rs:2249
+#: src/engine/fx.rs:2384
 msgctxt "parameter"
 msgid "Phase"
 msgstr "相位"
 
-#: src/engine/fx.rs:2249
+#: src/engine/fx.rs:2384
 msgctxt "parameter help"
 msgid "How far it is blown, %"
 msgstr "吹散多远，%"
 
-#: src/engine/fx.rs:2257
+#: src/engine/fx.rs:2392
 msgctxt "parameter"
 msgid "Tolerance"
 msgstr "容差"
 
-#: src/engine/fx.rs:2257
+#: src/engine/fx.rs:2392
 msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "一笔的颜色容差，单位色阶"
 
-#: src/engine/fx.rs:2271
+#: src/engine/fx.rs:2406
 msgctxt "parameter help"
 msgid "How far apart the lines are"
 msgstr "线条相距有多远"
 
-#: src/engine/fx.rs:2272
+#: src/engine/fx.rs:2407
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
 msgstr "线条的方向，度"
 
-#: src/engine/fx.rs:2273
+#: src/engine/fx.rs:2408
 msgctxt "parameter"
 msgid "Bend"
 msgstr "弯曲"
 
-#: src/engine/fx.rs:2273
+#: src/engine/fx.rs:2408
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
 msgstr "线条随图片形状弯曲的程度"
 
-#: src/engine/fx.rs:2280
+#: src/engine/fx.rs:2415
 msgctxt "parameter"
 msgid "Hatching"
 msgstr "排线"
 
-#: src/engine/fx.rs:2280
+#: src/engine/fx.rs:2415
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
 msgstr "暗部的交叉排线"
 
-#: src/engine/fx.rs:2281
+#: src/engine/fx.rs:2416
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "明度"
 
-#: src/engine/fx.rs:2281
+#: src/engine/fx.rs:2416
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
 msgstr "在雕刻前提亮图片"
 
-#: src/engine/fx.rs:2288 src/engine/fx.rs:1335 src/engine/develop.rs:250
+#: src/engine/fx.rs:2423 src/engine/fx.rs:1335 src/engine/develop.rs:250
 msgctxt "parameter"
 msgid "Ink"
 msgstr "油墨"
 
-#: src/engine/fx.rs:2288
+#: src/engine/fx.rs:2423
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
 msgstr "黑色、棕褐色、钞票绿或防伪蓝"
 
-#: src/engine/fx.rs:2288
+#: src/engine/fx.rs:2423
 msgctxt "choice"
 msgid "Black"
 msgstr "黑色"
 
-#: src/engine/fx.rs:2288 src/engine/develop.rs:616 src/engine/develop.rs:794
+#: src/engine/fx.rs:2423 src/engine/develop.rs:616 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Sepia"
 msgstr "棕褐色"
 
-#: src/engine/fx.rs:2302
+#: src/engine/fx.rs:2437
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "色调数量"
 
-#: src/engine/fx.rs:2303
+#: src/engine/fx.rs:2438
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "纸张浮雕"
 
-#: src/engine/fx.rs:2304
+#: src/engine/fx.rs:2439
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "纸张颗粒"
@@ -12027,32 +12153,52 @@ msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "扫描自底片（亮划痕）；打印件或正片（暗划痕）则关闭"
 
-#: src/engine/fx.rs:2118
+#: src/engine/fx.rs:2032
+msgctxt "parameter"
+msgid "Light first"
+msgstr "亮的在前"
+
+#: src/engine/fx.rs:2032
+msgctxt "parameter help"
+msgid "Light pixels first (dark first by default)"
+msgstr "亮像素在前（默认暗的在前）"
+
+#: src/engine/fx.rs:2046 src/engine/develop.rs:854
+msgctxt "parameter"
+msgid "Auto"
+msgstr "自动"
+
+#: src/engine/fx.rs:2046
+msgctxt "parameter help"
+msgid "Find the size error of the red and the blue by itself"
+msgstr "自动找出红色和蓝色的大小误差"
+
+#: src/engine/fx.rs:2253
 msgctxt "parameter"
 msgid "Lightness only"
 msgstr "仅亮度"
 
-#: src/engine/fx.rs:2118
+#: src/engine/fx.rs:2253
 msgctxt "parameter help"
 msgid "Sharpen the lightness only, so colors do not shift"
 msgstr "只锐化亮度，使颜色不偏移"
 
-#: src/engine/fx.rs:2236 src/engine/develop.rs:540
+#: src/engine/fx.rs:2371 src/engine/develop.rs:540
 msgctxt "parameter"
 msgid "Fade"
 msgstr "渐隐"
 
-#: src/engine/fx.rs:2236
+#: src/engine/fx.rs:2371
 msgctxt "parameter help"
 msgid "What it fades into: the picture's own average color, or a color you choose"
 msgstr "渐隐成什么：图片自己的平均颜色，或您选的颜色"
 
-#: src/engine/fx.rs:2236
+#: src/engine/fx.rs:2371
 msgctxt "choice"
 msgid "Picture"
 msgstr "图片"
 
-#: src/engine/fx.rs:2244
+#: src/engine/fx.rs:2379
 msgctxt "parameter help"
 msgid "color: Color it fades into"
 msgstr "color：渐隐成的颜色"
@@ -12660,109 +12806,154 @@ msgstr "均匀地锐化（负值）或模糊（正值）整个区域。"
 
 #: src/engine/fx.rs:1976
 msgctxt "operation"
+msgid "Solarize"
+msgstr "曝光过度反转"
+
+#: src/engine/fx.rs:1976
+msgid "Folds the tones above a threshold back down, as when a print is exposed to light during development: light areas turn dark and the picture takes on a metallic, surreal look."
+msgstr "把高于阈值的色调折回去，就像冲印时相纸被光照到：亮的地方变暗，图片呈现金属般的超现实感。"
+
+#: src/engine/fx.rs:1986
+msgctxt "operation"
+msgid "Kaleidoscope"
+msgstr "万花筒"
+
+#: src/engine/fx.rs:1986
+msgid "Cuts the picture into wedges round a center and mirrors one of them all the way round, as in a kaleidoscope."
+msgstr "把图片围绕中心切成扇形，并把其中一块镜像铺满一圈，就像万花筒。"
+
+#: src/engine/fx.rs:1999
+msgctxt "operation"
+msgid "Glitch"
+msgstr "故障效果"
+
+#: src/engine/fx.rs:1999
+msgid "The look of a broken signal: the red and blue channels pulled apart (RGB split) and, in glitch mode, bands of the picture shoved sideways. The seed draws the bands."
+msgstr "信号损坏的样子：红色和蓝色通道被拉开（RGB 分离），在故障模式下，图片的条带向侧面错位。种子决定条带。"
+
+#: src/engine/fx.rs:2018
+msgctxt "operation"
+msgid "Pixel sort"
+msgstr "像素排序"
+
+#: src/engine/fx.rs:2018
+msgid "Sorts runs of pixels by brightness along rows or columns, so the picture streams: only pixels with a brightness between Low and High are sorted, each run on its own."
+msgstr "沿行或列按亮度对连续的像素排序，让画面像流动一样：只有亮度在下限和上限之间的像素才会被排序，每一段单独处理。"
+
+#: src/engine/fx.rs:2040
+msgctxt "operation"
+msgid "Remove chromatic aberration"
+msgstr "去除色差"
+
+#: src/engine/fx.rs:2040
+msgid "Takes out the colored fringes a lens leaves along edges: the red and blue channels are rescaled to line up with the green (found by itself, or set by hand), and the purple and green fringes that remain at strong edges are pulled toward gray."
+msgstr "去除镜头沿边缘留下的彩色边：把红色和蓝色通道缩放到与绿色对齐（自动找出或手动设置），并把强边缘处剩下的紫色和绿色边拉向灰色。"
+
+#: src/engine/fx.rs:2057
+msgctxt "operation"
 msgid "Lens flare"
 msgstr "镜头光晕"
 
-#: src/engine/fx.rs:1976
+#: src/engine/fx.rs:2057
 msgid "Lays the glare of a bright light into the lens over the picture: a hot glow at a point, rays, and ghosts of the light along the line through the middle of the picture. Round, hexagon (the aperture's blades) or anamorphic (a long horizontal streak). It only adds light."
 msgstr "把强光在镜头里产生的眩光叠加到图片上：某一点上的炽亮光核、光芒，以及沿经过图片中心的直线出现的光斑重影。可选圆形、六边形（光圈叶片）或变形宽银幕（一条长长的水平光带）。只会增加光线。"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2087
 msgctxt "operation"
 msgid "Sun rays"
 msgstr "日光射线"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2087
 msgid "Streams the picture's bright areas away from a point, as light does through a gap in clouds or leaves: shafts of light that reach into the picture, warm or cool."
 msgstr "让图片中的明亮区域从某一点向外延伸，就像阳光穿过云缝或树叶的缝隙：伸入图片的光束，可暖可冷。"
 
-#: src/engine/fx.rs:2008
+#: src/engine/fx.rs:2131
 msgctxt "operation"
 msgid "Light leaks"
 msgstr "漏光"
 
-#: src/engine/fx.rs:2008
+#: src/engine/fx.rs:2131
 msgid "Warm or colored light that has got into the film, in blotches along a side or all around, as on old film photos. It only adds light. The seed draws the blotches."
 msgstr "进入胶片的暖色或彩色光线，沿某一边或四周形成光斑，就像老胶片照片。只会增加光线。种子决定光斑的形状。"
 
-#: src/engine/fx.rs:2031
+#: src/engine/fx.rs:2160
 msgctxt "operation"
 msgid "Fog"
 msgstr "雾"
 
-#: src/engine/fx.rs:2031
+#: src/engine/fx.rs:2160
 msgid "Lays a haze over the picture, thickest at the bottom, the middle, the top or all over, in banks that the seed draws: mist over a field, fog in the valley, a hazy day."
 msgstr "在图片上铺一层薄雾，在底部、中部、顶部或各处最浓，以种子决定的雾带形式出现：田野上的薄雾、山谷里的雾、有雾的一天。"
 
-#: src/engine/fx.rs:2056
+#: src/engine/fx.rs:2191
 msgctxt "operation"
 msgid "Deblur"
 msgstr "去模糊"
 
-#: src/engine/fx.rs:2056
+#: src/engine/fx.rs:2191
 msgid "Undoes a blur of a known kind: the streak of a camera that moved (its length and direction) or a soft blur (its size), by deconvolution of the lightness; the colors follow. Strength sets how hard it works, and Noise how much it holds back so noise and rings do not grow."
 msgstr "消除已知类型的模糊：相机移动造成的拖影（长度和方向）或柔和模糊（大小），通过对亮度反卷积；颜色随之调整。强度决定作用的力度，噪点决定克制的程度，避免噪点和振铃增加。"
 
-#: src/engine/fx.rs:2098
+#: src/engine/fx.rs:2233
 msgctxt "operation"
 msgid "High pass"
 msgstr "高反差保留"
 
-#: src/engine/fx.rs:2098
+#: src/engine/fx.rs:2233
 msgid "Keeps what changes quickly: the picture minus its blur. Sharpen lays it over the picture as an overlay blend, which strengthens edges without clipping shadows and highlights; Detail gives it alone around mid-gray, to use as a layer; Low gives the blur itself, the other half of a frequency separation."
 msgstr "保留变化快的部分：图片减去它的模糊。“锐化”以叠加方式把它盖在图片上，增强边缘而不裁掉阴影和高光；“细节”单独给出它，围绕中灰，可当作图层使用；“低频”给出模糊本身，即频率分离的另一半。"
 
-#: src/engine/fx.rs:2126
+#: src/engine/fx.rs:2261
 msgctxt "operation"
 msgid "Tilt-shift"
 msgstr "移轴"
 
-#: src/engine/fx.rs:2126
+#: src/engine/fx.rs:2261
 msgid "Keeps a band across the picture sharp and blurs it more and more away from the band, so a landscape looks like a miniature; adds a little saturation and contrast for the look. The band has an angle, a place, a width, and a transition."
 msgstr "保持图片中的一条带清晰，离这条带越远越模糊，让风景看起来像微缩模型；并增加少许饱和度和对比度以增强效果。清晰带有角度、位置、宽度和过渡。"
 
-#: src/engine/fx.rs:2171
+#: src/engine/fx.rs:2306
 msgctxt "operation"
 msgid "Radial blur"
 msgstr "径向模糊"
 
-#: src/engine/fx.rs:2171
+#: src/engine/fx.rs:2306
 msgid "Blurs around a center: spin turns the picture around it, zoom streaks it along the lines to it, as with a zoom during the exposure. A circle around the center stays sharp."
 msgstr "围绕中心模糊：旋转让图片绕中心转动，缩放则沿指向中心的线拉出条纹，就像曝光时变焦。中心周围的一个圆保持清晰。"
 
-#: src/engine/fx.rs:2207
+#: src/engine/fx.rs:2342
 msgctxt "operation"
 msgid "Soft focus"
 msgstr "柔焦"
 
-#: src/engine/fx.rs:2207
+#: src/engine/fx.rs:2342
 msgid "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings."
 msgstr "从选区中心到边缘逐渐变化的聚焦：例如脸部清晰，周围梦幻般模糊。"
 
-#: src/engine/fx.rs:2252
+#: src/engine/fx.rs:2387
 msgctxt "operation"
 msgid "Strokes"
 msgstr "笔触"
 
-#: src/engine/fx.rs:2252
+#: src/engine/fx.rs:2387
 msgid "Re-draws the picture with short brush strokes along similar colors."
 msgstr "用沿相近颜色的短笔触重新绘制图片。"
 
-#: src/engine/fx.rs:2265
+#: src/engine/fx.rs:2400
 msgctxt "operation"
 msgid "Engrave"
 msgstr "雕刻"
 
-#: src/engine/fx.rs:2265
+#: src/engine/fx.rs:2400
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
 msgstr "图片变成线雕版画，如钞票或旧书插图：平行线条随形状弯曲，暗部变粗，亮部渐细直至消失，最深的阴影处另有一组线条交叉，以油墨印在纸上。"
 
-#: src/engine/fx.rs:2296
+#: src/engine/fx.rs:2431
 msgctxt "operation"
 msgid "Note paper"
 msgstr "便条纸"
 
-#: src/engine/fx.rs:2296
+#: src/engine/fx.rs:2431
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "色调分离的绘画，画在有颗粒的压纹纸上。"
 
@@ -12870,12 +13061,12 @@ msgstr "皮肤美化"
 msgid "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone."
 msgstr "平滑并调整人像中的皮肤，颜色与所选肤色不同的地方一概不动。"
 
-#: src/engine/fx.rs:2229
+#: src/engine/fx.rs:2364
 msgctxt "operation"
 msgid "Wind out"
 msgstr "风吹散"
 
-#: src/engine/fx.rs:2229
+#: src/engine/fx.rs:2364
 msgid "Smears the picture sideways as if blown away by wind, fading into a color."
 msgstr "把图片向侧面抹开，像被风吹走，渐隐成一种颜色。"
 
@@ -14339,11 +14530,6 @@ msgstr "放大多少倍"
 msgctxt "parameter help"
 msgid "Turn, degrees counter-clockwise"
 msgstr "旋转，单位度，逆时针"
-
-#: src/engine/develop.rs:854
-msgctxt "parameter"
-msgid "Auto"
-msgstr "自动"
 
 #: src/engine/develop.rs:854
 msgctxt "parameter help"

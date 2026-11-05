@@ -384,6 +384,7 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Op("unsharp_mask"),
                 Op("deblur"),
                 Op("high_pass"),
+                Op("chromatic_aberration"),
                 Sub(
                     n_("Light & atmosphere"),
                     vec![
@@ -540,6 +541,15 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
         (
             n_("Texture"),
             vec![Op("texture"), Op("mosaic_tiles"), Op("craquelure")],
+        ),
+        (
+            n_("Retro & glitch"),
+            vec![
+                Op("glitch"),
+                Op("pixel_sort"),
+                Op("solarize"),
+                Op("kaleidoscope"),
+            ],
         ),
         (
             n_("Explosions and collapses"),

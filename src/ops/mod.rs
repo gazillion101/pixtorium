@@ -5,6 +5,7 @@
 
 pub mod blur_gallery;
 pub mod chalk;
+pub mod chromatic;
 pub mod develop;
 pub mod effects;
 pub mod engraving;
@@ -22,6 +23,7 @@ pub mod oil_paint;
 pub mod painting;
 pub mod pencil;
 pub mod rain;
+pub mod retro_effects;
 pub mod rippled_glass;
 pub mod ripples;
 pub mod shapes;

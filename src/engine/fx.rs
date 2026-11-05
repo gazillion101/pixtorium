@@ -1972,6 +1972,153 @@ pub const OPERATIONS: &[Operation] = &[
             "Negative sharpens, positive blurs",
         )],
     ),
+    // UX-356.
+    op(
+        "solarize",
+        "Solarize",
+        "effects",
+        "Folds the tones above a threshold back down, as when a print is exposed to light during development: light areas turn dark and the picture takes on a metallic, surreal look.",
+        &[
+            int("threshold", 1, 99, 50, "Tones above this fold back, %"),
+            int("strength", 0, 100, 100, "How much of the effect, %"),
+        ],
+    ),
+    op(
+        "kaleidoscope",
+        "Kaleidoscope",
+        "effects",
+        "Cuts the picture into wedges round a center and mirrors one of them all the way round, as in a kaleidoscope.",
+        &[
+            int("segments", 2, 48, 6, "How many wedges"),
+            int("angle", -180, 180, 0, "The turn of the pattern, degrees"),
+            int(
+                "center_x",
+                0,
+                100,
+                50,
+                "The center: from the left, % of the width",
+            ),
+            int(
+                "center_y",
+                0,
+                100,
+                50,
+                "The center: from the top, % of the height",
+            ),
+            int(
+                "zoom",
+                10,
+                800,
+                100,
+                "How much of the picture the wedge shows: more shows less of it, larger, %",
+            ),
+        ],
+    ),
+    op(
+        "glitch",
+        "Glitch",
+        "effects",
+        "The look of a broken signal: the red and blue channels pulled apart (RGB split) and, in glitch mode, bands of the picture shoved sideways. The seed draws the bands.",
+        &[
+            choice(
+                "mode",
+                &["glitch", "split"],
+                "glitch",
+                "Glitch (channels pulled apart and bands shoved) or Split (RGB split: channels only)",
+            ),
+            int(
+                "shift",
+                0,
+                100,
+                8,
+                "How far the red and blue channels are pulled apart, pixels",
+            ),
+            int(
+                "angle",
+                -90,
+                90,
+                0,
+                "The direction they are pulled in, degrees (0: sideways)",
+            ),
+            int("bands", 0, 60, 14, "How many bands are shoved (glitch)"),
+            int(
+                "amount",
+                0,
+                100,
+                40,
+                "How far the bands go, % of the width (glitch)",
+            ),
+            SEED,
+        ],
+    ),
+    op(
+        "pixel_sort",
+        "Pixel sort",
+        "effects",
+        "Sorts runs of pixels by brightness along rows or columns, so the picture streams: only pixels with a brightness between Low and High are sorted, each run on its own.",
+        &[
+            choice(
+                "direction",
+                &["horizontal", "vertical"],
+                "horizontal",
+                "Sort along rows or down columns",
+            ),
+            int(
+                "low",
+                0,
+                100,
+                20,
+                "Only pixels brighter than this are sorted, %",
+            ),
+            int(
+                "high",
+                0,
+                100,
+                92,
+                "Only pixels darker than this are sorted, %",
+            ),
+            Param {
+                name: "light_first",
+                kind: Kind::Bool { default: false },
+                help: "Light pixels first (dark first by default)",
+            },
+        ],
+    ),
+    // UX-357.
+    op(
+        "chromatic_aberration",
+        "Remove chromatic aberration",
+        "filters",
+        "Takes out the colored fringes a lens leaves along edges: the red and blue channels are rescaled to line up with the green (found by itself, or set by hand), and the purple and green fringes that remain at strong edges are pulled toward gray.",
+        &[
+            Param {
+                name: "auto",
+                kind: Kind::Bool { default: true },
+                help: "Find the size error of the red and the blue by itself",
+            },
+            int(
+                "red",
+                -100,
+                100,
+                0,
+                "Rescaling added to the red, hundredths of a percent",
+            ),
+            int(
+                "blue",
+                -100,
+                100,
+                0,
+                "Rescaling added to the blue, hundredths of a percent",
+            ),
+            int(
+                "defringe",
+                0,
+                100,
+                40,
+                "How much of the purple and green fringes is taken out, %",
+            ),
+        ],
+    ),
     // UX-355.
     op(
         "lens_flare",
@@ -3503,6 +3650,67 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 roi,
                 &b::focus::FocusParams {
                     focus: p.int("focus")? as i32,
+                },
+            ),
+            // UX-356.
+            "solarize" => crate::ops::retro_effects::solarize(
+                src,
+                roi,
+                &crate::ops::retro_effects::SolarizeParams {
+                    threshold: p.int("threshold")? as u32,
+                    strength: p.int("strength")? as u32,
+                },
+            ),
+            "kaleidoscope" => crate::ops::retro_effects::kaleidoscope(
+                src,
+                roi,
+                &crate::ops::retro_effects::KaleidoParams {
+                    segments: p.int("segments")? as u32,
+                    angle: p.int("angle")? as i32,
+                    center_x: p.int("center_x")? as u32,
+                    center_y: p.int("center_y")? as u32,
+                    zoom: p.int("zoom")? as u32,
+                },
+            ),
+            "glitch" => crate::ops::retro_effects::glitch(
+                src,
+                roi,
+                &crate::ops::retro_effects::GlitchParams {
+                    mode: if p.choice("mode")? == "split" {
+                        crate::ops::retro_effects::GlitchMode::RgbSplit
+                    } else {
+                        crate::ops::retro_effects::GlitchMode::Glitch
+                    },
+                    shift: p.int("shift")? as u32,
+                    angle: p.int("angle")? as i32,
+                    bands: p.int("bands")? as u32,
+                    amount: p.int("amount")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            "pixel_sort" => crate::ops::retro_effects::pixel_sort(
+                src,
+                roi,
+                &crate::ops::retro_effects::SortParams {
+                    direction: if p.choice("direction")? == "vertical" {
+                        crate::ops::retro_effects::SortDirection::Vertical
+                    } else {
+                        crate::ops::retro_effects::SortDirection::Horizontal
+                    },
+                    low: p.int("low")? as u32,
+                    high: p.int("high")? as u32,
+                    light_first: p.boolean("light_first")?,
+                },
+            ),
+            // UX-357.
+            "chromatic_aberration" => crate::ops::chromatic::remove_chromatic_aberration(
+                src,
+                roi,
+                &crate::ops::chromatic::ChromaticParams {
+                    auto: p.boolean("auto")?,
+                    red: p.int("red")? as i32,
+                    blue: p.int("blue")? as i32,
+                    defringe: p.int("defringe")? as u32,
                 },
             ),
             // UX-355.
