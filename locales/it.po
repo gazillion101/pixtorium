@@ -2243,7 +2243,7 @@ msgstr "{done} di {total} MB"
 
 #: src/ui/ai_ui.rs:323 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:299 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
-#: src/ui/looks_ui.rs:347 src/ui/macros_ui.rs:449 src/ui/mod.rs:6886
+#: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:449 src/ui/mod.rs:6886
 #: src/ui/mod.rs:6898 src/ui/mod.rs:7114 src/ui/mod.rs:7675 src/ui/mod.rs:7718
 #: src/ui/mod.rs:7771 src/ui/mod.rs:7807 src/ui/mod.rs:7851 src/ui/mod.rs:7880
 #: src/ui/mod.rs:7910 src/ui/mod.rs:8688 src/ui/shell.rs:1697
@@ -3293,7 +3293,7 @@ msgstr "Riempimento generativo…"
 msgid "Select"
 msgstr "Seleziona"
 
-#: src/ui/commands.rs:325 src/ui/looks_ui.rs:192 src/ui/mod.rs:7326
+#: src/ui/commands.rs:325 src/ui/looks_ui.rs:211 src/ui/mod.rs:7326
 msgid "All"
 msgstr "Tutto"
 
@@ -3937,80 +3937,84 @@ msgstr "Rimuovi questo colore"
 msgid "Add color"
 msgstr "Aggiungi colore"
 
-#: src/ui/looks_ui.rs:140
+#: src/ui/looks_ui.rs:150
 msgid "Looks"
 msgstr "Look"
 
-#: src/ui/looks_ui.rs:145
+#: src/ui/looks_ui.rs:155
 msgid "Save as look"
 msgstr "Salva come look"
 
-#: src/ui/looks_ui.rs:147
+#: src/ui/looks_ui.rs:157
 msgid "Save this picture's adjustment layers as a look of your own"
 msgstr "Salva i livelli di regolazione di questa immagine come un look tuo"
 
-#: src/ui/looks_ui.rs:148
+#: src/ui/looks_ui.rs:158
 msgid "Add adjustment layers (Layers › New adjustment layer) to save them as a look"
 msgstr "Aggiungi livelli di regolazione (Livello › Nuovo livello di regolazione) per salvarli come look"
 
-#: src/ui/looks_ui.rs:156
+#: src/ui/looks_ui.rs:166
 msgid "Import"
 msgstr "Importa"
 
-#: src/ui/looks_ui.rs:157
+#: src/ui/looks_ui.rs:167
 msgid "Import a Lightroom preset (.xmp) as a look of your own"
 msgstr "Importa un preset di Lightroom (.xmp) come un look tuo"
 
-#: src/ui/looks_ui.rs:161
+#: src/ui/looks_ui.rs:171
 msgid "Lightroom preset"
 msgstr "Preset di Lightroom"
 
-#: src/ui/looks_ui.rs:181
+#: src/ui/looks_ui.rs:180
+msgid "The active layer is empty: the looks are shown on the whole picture, and are added over it as adjustment layers."
+msgstr "Il livello attivo è vuoto: i look sono mostrati sull'intera immagine e vengono aggiunti sopra come livelli di regolazione."
+
+#: src/ui/looks_ui.rs:200
 msgid "Your look: {steps}"
 msgstr "Il tuo look: {steps}"
 
-#: src/ui/looks_ui.rs:200
+#: src/ui/looks_ui.rs:219
 msgid "Yours"
 msgstr "Personali"
 
-#: src/ui/looks_ui.rs:240
+#: src/ui/looks_ui.rs:259
 msgid "{title} look preview"
 msgstr "Anteprima del look {title}"
 
-#: src/ui/looks_ui.rs:274
+#: src/ui/looks_ui.rs:293
 msgid "Delete look"
 msgstr "Elimina look"
 
-#: src/ui/looks_ui.rs:304
+#: src/ui/looks_ui.rs:336
 msgid "Deleted the look {name}"
 msgstr "Look {name} eliminato"
 
-#: src/ui/looks_ui.rs:324
+#: src/ui/looks_ui.rs:356
 msgid "Name of the look"
 msgstr "Nome del look"
 
-#: src/ui/looks_ui.rs:333 src/ui/mod.rs:6073 src/ui/mod.rs:7112
+#: src/ui/looks_ui.rs:365 src/ui/mod.rs:6073 src/ui/mod.rs:7112
 #: src/ui/mod.rs:8682 src/ui/mod.rs:8835 src/ui/shell.rs:773
 msgid "Save"
 msgstr "Salva"
 
-#: src/ui/looks_ui.rs:341
+#: src/ui/looks_ui.rs:373
 msgid "Saved the look {title}"
 msgstr "Look {title} salvato"
 
-#: src/ui/looks_ui.rs:376
+#: src/ui/looks_ui.rs:408
 msgid "Imported preset"
 msgstr "Preset importato"
 
-#: src/ui/looks_ui.rs:381
+#: src/ui/looks_ui.rs:413
 msgid "{file} changes nothing Pixtorium applies, so no look was made."
 msgstr "{file} non cambia nulla di ciò che Pixtorium applica, quindi non è stato creato alcun look."
 
-#: src/ui/looks_ui.rs:397
+#: src/ui/looks_ui.rs:429
 msgid "Not applied: {list}."
 msgstr "Non applicato: {list}."
 
-#: src/ui/looks_ui.rs:414
+#: src/ui/looks_ui.rs:446
 msgid "Imported the Lightroom preset as the look {title}.{left}"
 msgstr "Preset di Lightroom importato come look {title}.{left}"
 

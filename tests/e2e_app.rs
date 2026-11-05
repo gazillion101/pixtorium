@@ -3645,6 +3645,56 @@ fn a_suggestion_chip_applies_its_operation() {
     assert_eq!(o.notice.as_deref(), Some("Applied Auto enhance"), "{o:?}");
 }
 
+/// UX-368 (#572): with an empty layer active the Gallery says so, shows the
+/// looks on the whole picture (not white boxes), and a click adds the look
+/// over the picture as adjustment layers.
+#[test]
+fn the_gallery_with_an_empty_layer_shows_the_picture_and_adds_the_look_over_it() {
+    use egui_phosphor::regular as icon;
+    let mut r = start(&[("a.png", 90, 60)], "");
+    r.h.get_by_label(&format!("{} Layers", icon::STACK)).click();
+    r.h.run_steps(2);
+    r.h.get_by_label("New layer").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().layers.len(), 2);
+    r.h.get_by_label(&format!("{} Gallery", icon::SQUARES_FOUR))
+        .click();
+    let t = Instant::now();
+    loop {
+        r.h.step();
+        let (done, total) = r.h.state().observe().looks;
+        if total > 0 && done == total {
+            break;
+        }
+        assert!(
+            t.elapsed() < Duration::from_secs(60),
+            "looks stuck at {done}/{total}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(
+        r.h.query_by_label_contains("The active layer is empty")
+            .is_some(),
+        "the Gallery says why the looks are of the whole picture"
+    );
+    // A click adds the look as layers over the picture, in the Layers tab.
+    r.h.get_by_label("Cinematic").scroll_to_me();
+    r.h.run_steps(3);
+    r.h.get_by_label("Cinematic").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.dock_tab.as_str(), "Layers", "{o:?}");
+    assert!(o.layers.len() > 2, "adjustment layers were added: {o:?}");
+    assert!(
+        o.history.last().is_some_and(|h| h.contains("Cinematic")),
+        "{o:?}"
+    );
+    assert!(
+        o.layers.iter().any(|l| l.starts_with("Cinematic")),
+        "named by its title: {o:?}"
+    );
+}
+
 #[test]
 fn looks_apply_in_one_click_and_save_your_own() {
     use egui_phosphor::regular as icon;

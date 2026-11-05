@@ -3813,3 +3813,13 @@ issues closed).
   *relief*. A single photograph's depth is approximate, so it changes the
   shading and the light's color and casts no shadows; surfaces that are flat
   in the estimate change little.
+
+- **UX-368 The Gallery with an empty layer (#572).** When the active layer is
+  a pixel layer with nothing in it (and there is more than one layer), the
+  Looks in the Gallery are shown on the whole picture as it looks, not on the
+  empty layer (which gave a grid of white boxes), and a line under the header
+  says so: the looks are shown on the whole picture and are added over it as
+  adjustment layers. Choosing a built-in look then adds it as adjustment layers
+  over the picture (as your own looks do), named by its title, and shows the
+  Layers tab. With a layer that has pixels, or a single layer, a built-in look
+  opens in the Operation panel as before.

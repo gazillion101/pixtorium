@@ -25,6 +25,9 @@ const THUMB: usize = 176;
 pub struct Looks {
     doc: u64,
     version: u64,
+    /// UX-368: the thumbnails are of the whole picture, because the active
+    /// layer has no pixels of its own to show a look on.
+    of_picture: bool,
     /// Your looks, read when first shown.
     user: Option<Vec<UserLook>>,
     /// Bumped when your looks change, so the thumbnails follow.
@@ -96,19 +99,26 @@ impl App {
         };
         let user = self.looks.user.get_or_insert_with(looks::load_user).clone();
         let n = LOOKS.len() + user.len();
+        // UX-368: an empty layer has nothing to light: the looks are shown on,
+        // and added over, the picture as it looks.
+        let of_picture = has_no_pixels(d) && d.stack.layers.len() > 1;
         if self.looks.doc != d.id
             || self.looks.version != d.version
+            || self.looks.of_picture != of_picture
             || self.looks.shown_rev != self.looks.rev
             || self.looks.thumbs.len() != n
         {
             self.looks.doc = d.id;
             self.looks.version = d.version;
+            self.looks.of_picture = of_picture;
             self.looks.shown_rev = self.looks.rev;
             self.looks.thumbs = vec![None; n];
-            self.looks.rx = Some(start(
-                crate::engine::thumbnail(&d.img, THUMB),
-                chains(&user),
-            ));
+            let base = if of_picture {
+                crate::engine::thumbnail(&d.composite(), THUMB)
+            } else {
+                crate::engine::thumbnail(&d.img, THUMB)
+            };
+            self.looks.rx = Some(start(base, chains(&user)));
         }
         if let Some(rx) = &self.looks.rx {
             let profile = self
@@ -164,6 +174,15 @@ impl App {
         });
         if self.looks.naming.is_some() {
             self.naming_row(ui, savable);
+        }
+        if self.looks.of_picture {
+            ui.label(
+                RichText::new(tr(
+                    "The active layer is empty: the looks are shown on the whole picture, and are added over it as adjustment layers.",
+                ))
+                .weak()
+                .small(),
+            );
         }
 
         let names: Vec<(String, String)> = LOOKS
@@ -285,6 +304,19 @@ impl App {
                 }
             });
         match chosen {
+            Some(Chosen::BuiltIn(name)) if self.looks.of_picture => {
+                if let Some(l) = LOOKS.iter().find(|l| l.name == name) {
+                    self.layer_cmd(LayerCmd::AddLook {
+                        name: l.title.to_string(),
+                        steps: l
+                            .steps()
+                            .iter()
+                            .map(|s| (s.op.name, s.params.clone()))
+                            .collect(),
+                    });
+                    self.panel.tab = DockTab::Layers;
+                }
+            }
             Some(Chosen::BuiltIn(name)) => self.open_look(name),
             Some(Chosen::Mine(k)) => {
                 let u = &user[k];
@@ -434,6 +466,16 @@ impl App {
         self.preview = Preview::default();
         self.dialog = Some(Dialog::Catalog(op, params));
         self.panel.tab = DockTab::Operation;
+    }
+}
+
+/// UX-368: is the active layer a pixel layer with nothing in it (fully
+/// transparent)?
+fn has_no_pixels(d: &super::doc::Doc) -> bool {
+    use crate::engine::layers::Content;
+    match &d.stack.active_layer().content {
+        Content::Pixels { alpha, .. } => alpha.data.iter().all(|&a| a == 0),
+        _ => false,
     }
 }
 
