@@ -71,6 +71,24 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
     EFDM style sets (WikiArt), Depth Anything 3 (CO3D, Map-free): those
     tasks are trained by us or done otherwise.
 
+- **ML-6 Checked on 2026-11-05 for the planned model items** (from the
+  models' pages and papers, not yet by reading each dataset's terms):
+  - **MoGe-2** (#544, depth with normals and field of view): tagged MIT, code
+    MIT, DINOv2 backbone. Its paper says that all 24 training datasets are
+    "publicly available for academic use"; they include Hypersim, ARKitScenes,
+    Waymo, Argoverse 2, ScanNet++, Taskonomy and MegaDepth, several of which
+    carry explicit non-commercial terms. By ML-4 it is **out** unless the owner
+    makes an exception, as for Depth Anything 3; Depth Anything V2 small stays.
+  - **SigLIP 2** (#542): Apache-2.0, pre-trained on WebLI (Google's own web
+    data); no non-commercial term on the card. Clean by ML-4. DINOv2: Apache-2.0
+    weights, LVD-142M curated from web images (to be confirmed from its card
+    when it is integrated). No ONNX export was found on the card; one would be
+    made by us or taken from onnx-community and verified.
+  - **MediaPipe Pose Landmarker** (#543): Google's, a BlazePose GHUM model in
+    three sizes (lite, full, heavy); the page states no license, and the model
+    card PDF (training data) is to be read before integrating. MediaPipe's other
+    models here are Apache-2.0 on Google's own captures.
+
 ## Findings for the owner
 
 1. **No model is clearly blocked.** Every weights file carries MIT, Apache-2.0
