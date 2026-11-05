@@ -2995,7 +2995,7 @@ msgstr "Отразить по горизонтали"
 msgid "Flip vertical"
 msgstr "Отразить по вертикали"
 
-#: src/ui/commands.rs:186 src/ui/commands.rs:510 src/ui/mod.rs:6870
+#: src/ui/commands.rs:186 src/ui/commands.rs:519 src/ui/mod.rs:6870
 msgid "Rubber"
 msgstr "Резина"
 
@@ -3083,11 +3083,11 @@ msgstr "Максимум"
 msgid "Cleaning background"
 msgstr "Очистка фона"
 
-#: src/ui/commands.rs:209 src/ui/commands.rs:400
+#: src/ui/commands.rs:209 src/ui/commands.rs:409
 msgid "Contour outlining"
 msgstr "Обводка контуров"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:401
+#: src/ui/commands.rs:210 src/ui/commands.rs:410
 msgid "Emboss"
 msgstr "Тиснение"
 
@@ -3255,82 +3255,86 @@ msgid "Blur"
 msgstr "Размытие"
 
 #: src/ui/commands.rs:388
+msgid "Light & atmosphere"
+msgstr "Свет и атмосфера"
+
+#: src/ui/commands.rs:397
 msgid "Noise & artifacts"
 msgstr "Шум и артефакты"
 
-#: src/ui/commands.rs:398
+#: src/ui/commands.rs:407
 msgid "Outlines & edges"
 msgstr "Контуры и края"
 
-#: src/ui/commands.rs:402
+#: src/ui/commands.rs:411
 msgid "Cleaning background…"
 msgstr "Очистка фона…"
 
-#: src/ui/commands.rs:404
+#: src/ui/commands.rs:413
 msgid "Minimum…"
 msgstr "Минимум…"
 
-#: src/ui/commands.rs:405
+#: src/ui/commands.rs:414
 msgid "Maximum…"
 msgstr "Максимум…"
 
-#: src/ui/commands.rs:410
+#: src/ui/commands.rs:419
 msgid "Retouch"
 msgstr "Ретушь"
 
-#: src/ui/commands.rs:419
+#: src/ui/commands.rs:428
 msgid "Face & skin"
 msgstr "Лицо и кожа"
 
-#: src/ui/commands.rs:430 src/ui/session_ui.rs:257
+#: src/ui/commands.rs:439 src/ui/session_ui.rs:257
 msgid "Restore"
 msgstr "Восстановить"
 
-#: src/ui/commands.rs:453
+#: src/ui/commands.rs:462
 msgid "Paper art"
 msgstr "Бумажное искусство"
 
-#: src/ui/commands.rs:469
+#: src/ui/commands.rs:478
 msgid "Paint & ink"
 msgstr "Живопись и тушь"
 
-#: src/ui/commands.rs:482
+#: src/ui/commands.rs:491
 msgid "Flat & graphic"
 msgstr "Плоское и графика"
 
-#: src/ui/commands.rs:488
+#: src/ui/commands.rs:497
 msgid "Pixelate…"
 msgstr "Пикселизация…"
 
-#: src/ui/commands.rs:495
+#: src/ui/commands.rs:504
 msgid "Mosaic & tiles"
 msgstr "Мозаика и плитки"
 
-#: src/ui/commands.rs:501
+#: src/ui/commands.rs:510
 msgid "Scatter…"
 msgstr "Рассеивание…"
 
-#: src/ui/commands.rs:506
+#: src/ui/commands.rs:515
 msgid "Warp & liquify"
 msgstr "Деформация и пластика"
 
-#: src/ui/commands.rs:519
+#: src/ui/commands.rs:528
 msgid "Water & glass"
 msgstr "Вода и стекло"
 
-#: src/ui/commands.rs:521
+#: src/ui/commands.rs:530
 msgid "Reflections…"
 msgstr "Отражения…"
 
-#: src/ui/commands.rs:523
+#: src/ui/commands.rs:532
 msgid "Faceted glass…"
 msgstr "Граненое стекло…"
 
-#: src/ui/commands.rs:532
+#: src/ui/commands.rs:541
 msgid "Texture"
 msgstr "Текстура"
 
-#: src/ui/commands.rs:536
+#: src/ui/commands.rs:545
 msgid "Explosions and collapses"
 msgstr "Взрывы и обвалы"
 
@@ -7118,7 +7122,8 @@ msgstr "Операция остановлена: браузеру не хват�
 #: src/engine/fx.rs:1073 src/engine/fx.rs:1134 src/engine/fx.rs:1233
 #: src/engine/fx.rs:1311 src/engine/fx.rs:1361 src/engine/fx.rs:1400
 #: src/engine/fx.rs:1524 src/engine/fx.rs:1714 src/engine/fx.rs:1834
-#: src/engine/fx.rs:1988 src/engine/develop.rs:575 src/engine/develop.rs:584
+#: src/engine/fx.rs:1991 src/engine/fx.rs:2027 src/engine/fx.rs:2068
+#: src/engine/develop.rs:575 src/engine/develop.rs:584
 #: src/engine/develop.rs:800
 msgctxt "parameter"
 msgid "Size"
@@ -7152,7 +7157,8 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "Контрастность"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/develop.rs:420
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/fx.rs:1990
+#: src/engine/develop.rs:420
 msgctxt "parameter"
 msgid "Brightness"
 msgstr "Яркость"
@@ -7216,7 +7222,8 @@ msgstr "Применить к синему"
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
 #: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1913
-#: src/engine/fx.rs:1990 src/engine/develop.rs:182 src/engine/develop.rs:218
+#: src/engine/fx.rs:2003 src/engine/fx.rs:2026 src/engine/fx.rs:2082
+#: src/engine/develop.rs:182 src/engine/develop.rs:218
 #: src/engine/develop.rs:227 src/engine/develop.rs:237
 #: src/engine/develop.rs:252 src/engine/develop.rs:263
 #: src/engine/develop.rs:419 src/engine/develop.rs:617
@@ -7279,14 +7286,14 @@ msgstr "Сколько краев изображения повторяют тр
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2195 src/engine/develop.rs:587
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2305 src/engine/develop.rs:587
 msgctxt "parameter"
 msgid "Seed"
 msgstr "Начальное число"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2195
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2305
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "Начальное число случайности"
@@ -7295,8 +7302,8 @@ msgstr "Начальное число случайности"
 #: src/engine/catalog.rs:852 src/engine/catalog.rs:911 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1343
-#: src/engine/fx.rs:1622 src/engine/fx.rs:1989 src/engine/fx.rs:2022
-#: src/engine/fx.rs:2162 src/engine/develop.rs:853
+#: src/engine/fx.rs:1622 src/engine/fx.rs:2075 src/engine/fx.rs:2132
+#: src/engine/fx.rs:2272 src/engine/develop.rs:853
 msgctxt "parameter"
 msgid "Angle"
 msgstr "Угол"
@@ -7422,7 +7429,7 @@ msgid "With nothing selected: the frame's color"
 msgstr "Если ничего не выделено: цвет рамки"
 
 #: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1481
-#: src/engine/fx.rs:1982 src/engine/fx.rs:671
+#: src/engine/fx.rs:1982 src/engine/fx.rs:2062 src/engine/fx.rs:671
 msgctxt "parameter"
 msgid "Kind"
 msgstr "Вид"
@@ -7509,9 +7516,10 @@ msgstr "Число волн (только для волн)"
 
 #: src/engine/catalog.rs:462 src/engine/catalog.rs:540
 #: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:929
-#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:1020
-#: src/engine/fx.rs:1174 src/engine/fx.rs:1443 src/engine/fx.rs:1607
-#: src/engine/fx.rs:1629 src/engine/fx.rs:2134 src/engine/develop.rs:586
+#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:2043
+#: src/engine/fx.rs:1020 src/engine/fx.rs:1174 src/engine/fx.rs:1443
+#: src/engine/fx.rs:1607 src/engine/fx.rs:1629 src/engine/fx.rs:2244
+#: src/engine/develop.rs:586
 msgctxt "parameter"
 msgid "Color"
 msgstr "Цвет"
@@ -7603,7 +7611,8 @@ msgid "The stamp to start from (Constant and Incremental)"
 msgstr "Штамп, с которого начать (для «Постоянный» и «По порядку»)"
 
 #: src/engine/catalog.rs:507 src/engine/fx.rs:872 src/engine/fx.rs:900
-#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/develop.rs:249
+#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/fx.rs:2014
+#: src/engine/develop.rs:249
 msgctxt "parameter"
 msgid "Style"
 msgstr "Способ"
@@ -7633,7 +7642,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "По направлению"
 
-#: src/engine/catalog.rs:513 src/engine/fx.rs:2161
+#: src/engine/catalog.rs:513 src/engine/fx.rs:2271
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "Интервал"
@@ -7711,7 +7720,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "Снаружи"
 
-#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2194
+#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2304
 msgctxt "parameter"
 msgid "Grain"
 msgstr "Зерно"
@@ -7835,7 +7844,7 @@ msgid "Fill color"
 msgstr "Цвет заливки"
 
 #: src/engine/catalog.rs:620 src/engine/catalog.rs:893
-#: src/engine/catalog.rs:966 src/engine/fx.rs:2000 src/engine/fx.rs:1683
+#: src/engine/catalog.rs:966 src/engine/fx.rs:2104 src/engine/fx.rs:1683
 #: src/engine/develop.rs:208
 msgctxt "parameter"
 msgid "Radius"
@@ -8008,7 +8017,7 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "Мятая"
 
-#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2178
+#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2288
 #: src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Green"
@@ -8084,7 +8093,7 @@ msgctxt "choice"
 msgid "Notched"
 msgstr "С насечкой"
 
-#: src/engine/catalog.rs:720
+#: src/engine/catalog.rs:720 src/engine/fx.rs:1982
 msgctxt "choice"
 msgid "Round"
 msgstr "Круглый"
@@ -8289,22 +8298,22 @@ msgctxt "parameter help"
 msgid "Where the picture stays"
 msgstr "Где остается изображение"
 
-#: src/engine/catalog.rs:802
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2020 src/engine/fx.rs:2037
 msgctxt "choice"
 msgid "Top"
 msgstr "Сверху"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2020
 msgctxt "choice"
 msgid "Left"
 msgstr "Слева"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2020
 msgctxt "choice"
 msgid "Right"
 msgstr "Справа"
 
-#: src/engine/catalog.rs:802
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2020 src/engine/fx.rs:2037
 msgctxt "choice"
 msgid "Bottom"
 msgstr "Снизу"
@@ -8339,7 +8348,8 @@ msgctxt "parameter help"
 msgid "Color of the uncovered corners"
 msgstr "Цвет открывшихся углов"
 
-#: src/engine/catalog.rs:848 src/engine/fx.rs:304
+#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:1988
+#: src/engine/fx.rs:2000
 msgctxt "parameter"
 msgid "X"
 msgstr "X"
@@ -8349,7 +8359,8 @@ msgctxt "parameter help"
 msgid "Left"
 msgstr "Слева"
 
-#: src/engine/catalog.rs:849 src/engine/fx.rs:311
+#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:1989
+#: src/engine/fx.rs:2001
 msgctxt "parameter"
 msgid "Y"
 msgstr "Y"
@@ -8399,7 +8410,7 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "Затем изменить до этой высоты (0 = как после обрезки)"
 
-#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2067
+#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2177
 #: src/engine/fx.rs:1160 src/engine/develop.rs:163 src/engine/develop.rs:754
 msgctxt "parameter"
 msgid "Method"
@@ -8410,7 +8421,7 @@ msgctxt "parameter help"
 msgid "How to blur"
 msgstr "Как размывать"
 
-#: src/engine/catalog.rs:887 src/engine/fx.rs:1982
+#: src/engine/catalog.rs:887 src/engine/fx.rs:2062
 msgctxt "choice"
 msgid "Gaussian"
 msgstr "По Гауссу"
@@ -8435,7 +8446,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "прямоугольное: окно, пикселей"
 
-#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2043
+#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2153
 #: src/engine/develop.rs:634
 msgctxt "parameter"
 msgid "Focus"
@@ -8530,7 +8541,7 @@ msgid "Size of the specks to remove, pixels"
 msgstr "Размер удаляемых пятнышек, пикселей"
 
 #: src/engine/catalog.rs:967 src/engine/fx.rs:1345 src/engine/fx.rs:1692
-#: src/engine/develop.rs:597 src/engine/develop.rs:607
+#: src/engine/fx.rs:2004 src/engine/develop.rs:597 src/engine/develop.rs:607
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "Порог"
@@ -8952,6 +8963,7 @@ msgid "Number of peaks"
 msgstr "Число пиков"
 
 #: src/engine/fx.rs:112 src/engine/fx.rs:1040 src/engine/fx.rs:1074
+#: src/engine/fx.rs:2049
 msgctxt "parameter"
 msgid "Density"
 msgstr "Плотность"
@@ -9016,7 +9028,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "Красный"
 
-#: src/engine/fx.rs:189 src/engine/fx.rs:2178 src/engine/develop.rs:107
+#: src/engine/fx.rs:189 src/engine/fx.rs:2288 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Blue"
 msgstr "Синий"
@@ -9222,7 +9234,7 @@ msgctxt "parameter help"
 msgid "Image to place on top"
 msgstr "Изображение для наложения сверху"
 
-#: src/engine/fx.rs:303 src/engine/fx.rs:2002
+#: src/engine/fx.rs:303 src/engine/fx.rs:2112
 msgctxt "parameter"
 msgid "Mode"
 msgstr "Режим"
@@ -9342,7 +9354,7 @@ msgctxt "parameter help"
 msgid "Image to attach"
 msgstr "Изображение для присоединения"
 
-#: src/engine/fx.rs:347
+#: src/engine/fx.rs:347 src/engine/fx.rs:2020
 msgctxt "parameter"
 msgid "Side"
 msgstr "Сторона"
@@ -9442,7 +9454,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:2192
+#: src/engine/fx.rs:395 src/engine/fx.rs:2302
 msgctxt "parameter"
 msgid "Levels"
 msgstr "Уровни"
@@ -9458,7 +9470,7 @@ msgid "Bevel width, pixels"
 msgstr "Ширина фаски, пикселей"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2193
+#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2303
 msgctxt "parameter"
 msgid "Relief"
 msgstr "Рельеф"
@@ -9600,6 +9612,7 @@ msgid "How much of the result replaces the picture"
 msgstr "Какая часть результата заменяет изображение"
 
 #: src/engine/fx.rs:577 src/engine/fx.rs:1039 src/engine/fx.rs:1273
+#: src/engine/fx.rs:2002
 msgctxt "parameter"
 msgid "Length"
 msgstr "Длина"
@@ -9769,7 +9782,7 @@ msgctxt "parameter help"
 msgid "How much frost"
 msgstr "Сколько инея"
 
-#: src/engine/fx.rs:730 src/engine/fx.rs:2088
+#: src/engine/fx.rs:730 src/engine/fx.rs:2198
 msgctxt "parameter"
 msgid "Clear"
 msgstr "Просвет"
@@ -10364,7 +10377,7 @@ msgctxt "choice"
 msgid "Day"
 msgstr "День"
 
-#: src/engine/fx.rs:1092 src/engine/develop.rs:616
+#: src/engine/fx.rs:1092 src/engine/fx.rs:2014 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Sunset"
 msgstr "Закат"
@@ -10739,8 +10752,8 @@ msgctxt "parameter help"
 msgid "How much of the wax color, %"
 msgstr "Сколько цвета воска, %"
 
-#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2001
-#: src/engine/fx.rs:2057 src/engine/fx.rs:2073 src/engine/develop.rs:144
+#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2111
+#: src/engine/fx.rs:2167 src/engine/fx.rs:2183 src/engine/develop.rs:144
 #: src/engine/develop.rs:150 src/engine/develop.rs:207
 #: src/engine/develop.rs:513 src/engine/develop.rs:548
 #: src/engine/develop.rs:568 src/engine/develop.rs:583
@@ -11195,7 +11208,7 @@ msgctxt "choice"
 msgid "Brightness"
 msgstr "Яркость"
 
-#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2126
+#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2236
 msgctxt "choice"
 msgid "Color"
 msgstr "Цвет"
@@ -11217,271 +11230,422 @@ msgstr "Отрицательное повышает резкость, полож
 
 #: src/engine/fx.rs:1982
 msgctxt "parameter help"
-msgid "A streak (the camera moved) or a soft blur"
-msgstr "Смаз (камера сдвинулась) или мягкое размытие"
+msgid "The look of the flare"
+msgstr "Вид блика"
 
 #: src/engine/fx.rs:1982
 msgctxt "choice"
-msgid "Motion"
-msgstr "Движение"
+msgid "Hexagon"
+msgstr "Шестиугольник"
 
-#: src/engine/fx.rs:1988
-msgctxt "parameter help"
-msgid "The streak's length, or the soft blur's size, pixels"
-msgstr "Длина смаза или размер мягкого размытия, пиксели"
+#: src/engine/fx.rs:1982
+msgctxt "choice"
+msgid "Anamorphic"
+msgstr "Анаморфотный"
 
-#: src/engine/fx.rs:1989
+#: src/engine/fx.rs:1988 src/engine/fx.rs:2000
 msgctxt "parameter help"
-msgid "The streak's direction, degrees (0: horizontal)"
-msgstr "Направление смаза, градусы (0: горизонтально)"
+msgid "The light's place: from the left, % of the width"
+msgstr "Положение света: слева, % ширины"
+
+#: src/engine/fx.rs:1989 src/engine/fx.rs:2001
+msgctxt "parameter help"
+msgid "The light's place: from the top, % of the height"
+msgstr "Положение света: сверху, % высоты"
 
 #: src/engine/fx.rs:1990
 msgctxt "parameter help"
-msgid "How hard it works: more brings back more detail, and more noise, %"
-msgstr "Насколько сильно работает: больше — больше деталей и больше шума, %"
-
-#: src/engine/fx.rs:1991
-msgctxt "parameter"
-msgid "Noise"
-msgstr "Шум"
+msgid "How bright, %"
+msgstr "Яркость, %"
 
 #: src/engine/fx.rs:1991
 msgctxt "parameter help"
-msgid "How much it holds back for noise and rings, %"
-msgstr "Насколько сдерживается из-за шума и ореолов, %"
-
-#: src/engine/fx.rs:2000
-msgctxt "parameter help"
-msgid "The blur's radius, pixels: detail finer than this is kept"
-msgstr "Радиус размытия, пиксели: сохраняются детали мельче этого"
-
-#: src/engine/fx.rs:2001
-msgctxt "parameter help"
-msgid "How strong the detail is, %"
-msgstr "Насколько сильна деталь, %"
+msgid "How big, % of the shorter side"
+msgstr "Размер, % короткой стороны"
 
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
-msgid "Sharpen the picture, the detail alone, or the blur alone"
-msgstr "Повысить резкость, только деталь или только размытие"
+msgid "How far the rays reach toward the point, % of the way"
+msgstr "Как далеко лучи тянутся к точке, % пути"
 
-#: src/engine/fx.rs:2002
-msgctxt "choice"
-msgid "Sharpen"
-msgstr "Резкость"
-
-#: src/engine/fx.rs:2002
-msgctxt "choice"
-msgid "Detail"
-msgstr "Деталь"
-
-#: src/engine/fx.rs:2002
-msgctxt "choice"
-msgid "Low"
-msgstr "Низкие"
-
-#: src/engine/fx.rs:2022
-msgctxt "parameter help"
-msgid "The sharp band's angle, degrees (0: horizontal)"
-msgstr "Угол чёткой полосы, градусы (0: горизонтально)"
-
-#: src/engine/fx.rs:2029 src/engine/fx.rs:2074
-msgctxt "parameter"
-msgid "Center x"
-msgstr "Центр x"
-
-#: src/engine/fx.rs:2029
-msgctxt "parameter help"
-msgid "A point on the band: from the left, % of the width"
-msgstr "Точка на полосе: слева, % ширины"
-
-#: src/engine/fx.rs:2036 src/engine/fx.rs:2081
-msgctxt "parameter"
-msgid "Center y"
-msgstr "Центр y"
-
-#: src/engine/fx.rs:2036
-msgctxt "parameter help"
-msgid "A point on the band: from the top, % of the height"
-msgstr "Точка на полосе: сверху, % высоты"
-
-#: src/engine/fx.rs:2043
-msgctxt "parameter help"
-msgid "The sharp band's width, % of the shorter side"
-msgstr "Ширина чёткой полосы, % короткой стороны"
-
-#: src/engine/fx.rs:2050
-msgctxt "parameter"
-msgid "Transition"
-msgstr "Переход"
-
-#: src/engine/fx.rs:2050
-msgctxt "parameter help"
-msgid "How gradually the blur grows away from the band, % of the shorter side"
-msgstr "Насколько плавно растёт размытие при удалении от полосы, % короткой стороны"
-
-#: src/engine/fx.rs:2057
-msgctxt "parameter help"
-msgid "The strongest blur, pixels"
-msgstr "Самое сильное размытие, пиксели"
-
-#: src/engine/fx.rs:2058
-msgctxt "parameter"
-msgid "Pop"
-msgstr "Яркость"
-
-#: src/engine/fx.rs:2058
-msgctxt "parameter help"
-msgid "Saturation and contrast added, %"
-msgstr "Добавленные насыщенность и контраст, %"
-
-#: src/engine/fx.rs:2067
-msgctxt "parameter help"
-msgid "Spin (around the center) or zoom (along the lines to it)"
-msgstr "Вращение (вокруг центра) или зум (вдоль линий к нему)"
-
-#: src/engine/fx.rs:2067
-msgctxt "choice"
-msgid "Spin"
-msgstr "Вращение"
-
-#: src/engine/fx.rs:2067
-msgctxt "choice"
-msgid "Zoom"
-msgstr "Зум"
-
-#: src/engine/fx.rs:2073 src/engine/develop.rs:583 src/engine/develop.rs:595
+#: src/engine/fx.rs:2003 src/engine/fx.rs:2026 src/engine/fx.rs:2183
+#: src/engine/develop.rs:583 src/engine/develop.rs:595
 #: src/engine/develop.rs:605
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "Насколько сильно, %"
 
-#: src/engine/fx.rs:2074
+#: src/engine/fx.rs:2004
+msgctxt "parameter help"
+msgid "Only what is brighter than this makes rays, %"
+msgstr "Лучи дают только области ярче этого порога, %"
+
+#: src/engine/fx.rs:2005
+msgctxt "parameter"
+msgid "Warmth"
+msgstr "Теплота"
+
+#: src/engine/fx.rs:2005
+msgctxt "parameter help"
+msgid "The rays' color: cool (negative) to warm (positive)"
+msgstr "Цвет лучей: от холодного (минус) до тёплого (плюс)"
+
+#: src/engine/fx.rs:2014
+msgctxt "parameter help"
+msgid "The colors of the light"
+msgstr "Цвета света"
+
+#: src/engine/fx.rs:2014 src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "Warm"
+msgstr "Тёплый"
+
+#: src/engine/fx.rs:2014 src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "Cool"
+msgstr "Холодный"
+
+#: src/engine/fx.rs:2014
+msgctxt "choice"
+msgid "Rainbow"
+msgstr "Радуга"
+
+#: src/engine/fx.rs:2020
+msgctxt "parameter help"
+msgid "Where the light gets in"
+msgstr "Откуда проникает свет"
+
+#: src/engine/fx.rs:2020
+msgctxt "choice"
+msgid "Around"
+msgstr "По краям"
+
+#: src/engine/fx.rs:2027
+msgctxt "parameter help"
+msgid "How far into the picture, % of the shorter side"
+msgstr "Как глубоко в изображение, % короткой стороны"
+
+#: src/engine/fx.rs:2037
+msgctxt "parameter"
+msgid "Place"
+msgstr "Место"
+
+#: src/engine/fx.rs:2037
+msgctxt "parameter help"
+msgid "Where the fog is thickest"
+msgstr "Где туман гуще всего"
+
+#: src/engine/fx.rs:2037
+msgctxt "choice"
+msgid "Middle"
+msgstr "Середина"
+
+#: src/engine/fx.rs:2037
+msgctxt "choice"
+msgid "Everywhere"
+msgstr "Везде"
+
+#: src/engine/fx.rs:2043
+msgctxt "parameter help"
+msgid "The fog's color"
+msgstr "Цвет тумана"
+
+#: src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "White"
+msgstr "Белый"
+
+#: src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "Gray"
+msgstr "Серый"
+
+#: src/engine/fx.rs:2049
+msgctxt "parameter help"
+msgid "How thick, %"
+msgstr "Густота, %"
+
+#: src/engine/fx.rs:2050
+msgctxt "parameter"
+msgid "Reach"
+msgstr "Охват"
+
+#: src/engine/fx.rs:2050
+msgctxt "parameter help"
+msgid "How far from its place it reaches, % of the height"
+msgstr "Как далеко от своего места он простирается, % высоты"
+
+#: src/engine/fx.rs:2051
+msgctxt "parameter"
+msgid "Banks"
+msgstr "Полосы"
+
+#: src/engine/fx.rs:2051
+msgctxt "parameter help"
+msgid "How much it lies in banks, %"
+msgstr "Насколько он лежит полосами, %"
+
+#: src/engine/fx.rs:2062
+msgctxt "parameter help"
+msgid "A streak (the camera moved) or a soft blur"
+msgstr "Смаз (камера сдвинулась) или мягкое размытие"
+
+#: src/engine/fx.rs:2062
+msgctxt "choice"
+msgid "Motion"
+msgstr "Движение"
+
+#: src/engine/fx.rs:2068
+msgctxt "parameter help"
+msgid "The streak's length, or the soft blur's size, pixels"
+msgstr "Длина смаза или размер мягкого размытия, пиксели"
+
+#: src/engine/fx.rs:2075
+msgctxt "parameter help"
+msgid "The streak's direction, degrees (0: horizontal)"
+msgstr "Направление смаза, градусы (0: горизонтально)"
+
+#: src/engine/fx.rs:2082
+msgctxt "parameter help"
+msgid "How hard it works: more brings back more detail, and more noise, %"
+msgstr "Насколько сильно работает: больше — больше деталей и больше шума, %"
+
+#: src/engine/fx.rs:2089
+msgctxt "parameter"
+msgid "Noise"
+msgstr "Шум"
+
+#: src/engine/fx.rs:2089
+msgctxt "parameter help"
+msgid "How much it holds back for noise and rings, %"
+msgstr "Насколько сдерживается из-за шума и ореолов, %"
+
+#: src/engine/fx.rs:2104
+msgctxt "parameter help"
+msgid "The blur's radius, pixels: detail finer than this is kept"
+msgstr "Радиус размытия, пиксели: сохраняются детали мельче этого"
+
+#: src/engine/fx.rs:2111
+msgctxt "parameter help"
+msgid "How strong the detail is, %"
+msgstr "Насколько сильна деталь, %"
+
+#: src/engine/fx.rs:2112
+msgctxt "parameter help"
+msgid "Sharpen the picture, the detail alone, or the blur alone"
+msgstr "Повысить резкость, только деталь или только размытие"
+
+#: src/engine/fx.rs:2112
+msgctxt "choice"
+msgid "Sharpen"
+msgstr "Резкость"
+
+#: src/engine/fx.rs:2112
+msgctxt "choice"
+msgid "Detail"
+msgstr "Деталь"
+
+#: src/engine/fx.rs:2112
+msgctxt "choice"
+msgid "Low"
+msgstr "Низкие"
+
+#: src/engine/fx.rs:2132
+msgctxt "parameter help"
+msgid "The sharp band's angle, degrees (0: horizontal)"
+msgstr "Угол чёткой полосы, градусы (0: горизонтально)"
+
+#: src/engine/fx.rs:2139 src/engine/fx.rs:2184
+msgctxt "parameter"
+msgid "Center x"
+msgstr "Центр x"
+
+#: src/engine/fx.rs:2139
+msgctxt "parameter help"
+msgid "A point on the band: from the left, % of the width"
+msgstr "Точка на полосе: слева, % ширины"
+
+#: src/engine/fx.rs:2146 src/engine/fx.rs:2191
+msgctxt "parameter"
+msgid "Center y"
+msgstr "Центр y"
+
+#: src/engine/fx.rs:2146
+msgctxt "parameter help"
+msgid "A point on the band: from the top, % of the height"
+msgstr "Точка на полосе: сверху, % высоты"
+
+#: src/engine/fx.rs:2153
+msgctxt "parameter help"
+msgid "The sharp band's width, % of the shorter side"
+msgstr "Ширина чёткой полосы, % короткой стороны"
+
+#: src/engine/fx.rs:2160
+msgctxt "parameter"
+msgid "Transition"
+msgstr "Переход"
+
+#: src/engine/fx.rs:2160
+msgctxt "parameter help"
+msgid "How gradually the blur grows away from the band, % of the shorter side"
+msgstr "Насколько плавно растёт размытие при удалении от полосы, % короткой стороны"
+
+#: src/engine/fx.rs:2167
+msgctxt "parameter help"
+msgid "The strongest blur, pixels"
+msgstr "Самое сильное размытие, пиксели"
+
+#: src/engine/fx.rs:2168
+msgctxt "parameter"
+msgid "Pop"
+msgstr "Яркость"
+
+#: src/engine/fx.rs:2168
+msgctxt "parameter help"
+msgid "Saturation and contrast added, %"
+msgstr "Добавленные насыщенность и контраст, %"
+
+#: src/engine/fx.rs:2177
+msgctxt "parameter help"
+msgid "Spin (around the center) or zoom (along the lines to it)"
+msgstr "Вращение (вокруг центра) или зум (вдоль линий к нему)"
+
+#: src/engine/fx.rs:2177
+msgctxt "choice"
+msgid "Spin"
+msgstr "Вращение"
+
+#: src/engine/fx.rs:2177
+msgctxt "choice"
+msgid "Zoom"
+msgstr "Зум"
+
+#: src/engine/fx.rs:2184
 msgctxt "parameter help"
 msgid "The center: from the left, % of the width"
 msgstr "Центр: слева, % ширины"
 
-#: src/engine/fx.rs:2081
+#: src/engine/fx.rs:2191
 msgctxt "parameter help"
 msgid "The center: from the top, % of the height"
 msgstr "Центр: сверху, % высоты"
 
-#: src/engine/fx.rs:2088
+#: src/engine/fx.rs:2198
 msgctxt "parameter help"
 msgid "The sharp circle around the center, % of the shorter side"
 msgstr "Чёткий круг вокруг центра, % короткой стороны"
 
-#: src/engine/fx.rs:2103
+#: src/engine/fx.rs:2213
 msgctxt "parameter"
 msgid "Inner"
 msgstr "Внутри"
 
-#: src/engine/fx.rs:2103
+#: src/engine/fx.rs:2213
 msgctxt "parameter help"
 msgid "At the center: negative sharpens, positive blurs"
 msgstr "В центре: отрицательное повышает резкость, положительное размывает"
 
-#: src/engine/fx.rs:2110
+#: src/engine/fx.rs:2220
 msgctxt "parameter"
 msgid "Outer"
 msgstr "Снаружи"
 
-#: src/engine/fx.rs:2110
+#: src/engine/fx.rs:2220
 msgctxt "parameter help"
 msgid "At the edges: negative sharpens, positive blurs"
 msgstr "По краям: отрицательное повышает резкость, положительное размывает"
 
-#: src/engine/fx.rs:2139
+#: src/engine/fx.rs:2249
 msgctxt "parameter"
 msgid "Phase"
 msgstr "Фаза"
 
-#: src/engine/fx.rs:2139
+#: src/engine/fx.rs:2249
 msgctxt "parameter help"
 msgid "How far it is blown, %"
 msgstr "Насколько сильно сдувает, %"
 
-#: src/engine/fx.rs:2147
+#: src/engine/fx.rs:2257
 msgctxt "parameter"
 msgid "Tolerance"
 msgstr "Допуск"
 
-#: src/engine/fx.rs:2147
+#: src/engine/fx.rs:2257
 msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "Допуск цвета для мазка, уровней"
 
-#: src/engine/fx.rs:2161
+#: src/engine/fx.rs:2271
 msgctxt "parameter help"
 msgid "How far apart the lines are"
 msgstr "Как далеко друг от друга линии"
 
-#: src/engine/fx.rs:2162
+#: src/engine/fx.rs:2272
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
 msgstr "Направление линий, в градусах"
 
-#: src/engine/fx.rs:2163
+#: src/engine/fx.rs:2273
 msgctxt "parameter"
 msgid "Bend"
 msgstr "Изгиб"
 
-#: src/engine/fx.rs:2163
+#: src/engine/fx.rs:2273
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
 msgstr "Насколько линии изгибаются по формам изображения"
 
-#: src/engine/fx.rs:2170
+#: src/engine/fx.rs:2280
 msgctxt "parameter"
 msgid "Hatching"
 msgstr "Штриховка"
 
-#: src/engine/fx.rs:2170
+#: src/engine/fx.rs:2280
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
 msgstr "Перекрестная штриховка в темных участках"
 
-#: src/engine/fx.rs:2171
+#: src/engine/fx.rs:2281
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "Светлота"
 
-#: src/engine/fx.rs:2171
+#: src/engine/fx.rs:2281
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
 msgstr "Осветляет изображение перед гравировкой"
 
-#: src/engine/fx.rs:2178 src/engine/fx.rs:1335 src/engine/develop.rs:250
+#: src/engine/fx.rs:2288 src/engine/fx.rs:1335 src/engine/develop.rs:250
 msgctxt "parameter"
 msgid "Ink"
 msgstr "Чернила"
 
-#: src/engine/fx.rs:2178
+#: src/engine/fx.rs:2288
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
 msgstr "черный, сепия, зелень банкноты или защитный синий"
 
-#: src/engine/fx.rs:2178
+#: src/engine/fx.rs:2288
 msgctxt "choice"
 msgid "Black"
 msgstr "Черный"
 
-#: src/engine/fx.rs:2178 src/engine/develop.rs:616 src/engine/develop.rs:794
+#: src/engine/fx.rs:2288 src/engine/develop.rs:616 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Sepia"
 msgstr "Сепия"
 
-#: src/engine/fx.rs:2192
+#: src/engine/fx.rs:2302
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "Число тонов"
 
-#: src/engine/fx.rs:2193
+#: src/engine/fx.rs:2303
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "Рельеф бумаги"
 
-#: src/engine/fx.rs:2194
+#: src/engine/fx.rs:2304
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "Зерно бумаги"
@@ -11887,32 +12051,32 @@ msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "Скан с негатива (светлые царапины); выключите для отпечатка или позитива (темные царапины)"
 
-#: src/engine/fx.rs:2008
+#: src/engine/fx.rs:2118
 msgctxt "parameter"
 msgid "Lightness only"
 msgstr "Только яркость"
 
-#: src/engine/fx.rs:2008
+#: src/engine/fx.rs:2118
 msgctxt "parameter help"
 msgid "Sharpen the lightness only, so colors do not shift"
 msgstr "Повышает резкость только яркости, чтобы цвета не смещались"
 
-#: src/engine/fx.rs:2126 src/engine/develop.rs:540
+#: src/engine/fx.rs:2236 src/engine/develop.rs:540
 msgctxt "parameter"
 msgid "Fade"
 msgstr "Затухание"
 
-#: src/engine/fx.rs:2126
+#: src/engine/fx.rs:2236
 msgctxt "parameter help"
 msgid "What it fades into: the picture's own average color, or a color you choose"
 msgstr "Во что затухает: в средний цвет самого изображения или в выбранный вами цвет"
 
-#: src/engine/fx.rs:2126
+#: src/engine/fx.rs:2236
 msgctxt "choice"
 msgid "Picture"
 msgstr "Изображение"
 
-#: src/engine/fx.rs:2134
+#: src/engine/fx.rs:2244
 msgctxt "parameter help"
 msgid "color: Color it fades into"
 msgstr "цвет: цвет, в который происходит затухание"
@@ -12520,73 +12684,109 @@ msgstr "Равномерно повышает резкость (отрицате
 
 #: src/engine/fx.rs:1976
 msgctxt "operation"
+msgid "Lens flare"
+msgstr "Блик объектива"
+
+#: src/engine/fx.rs:1976
+msgid "Lays the glare of a bright light into the lens over the picture: a hot glow at a point, rays, and ghosts of the light along the line through the middle of the picture. Round, hexagon (the aperture's blades) or anamorphic (a long horizontal streak). It only adds light."
+msgstr "Накладывает на изображение блик яркого света в объективе: яркое ядро в точке, лучи и призраки света вдоль линии через середину изображения. Круглый, шестиугольный (лепестки диафрагмы) или анаморфотный (длинная горизонтальная полоса). Только добавляет свет."
+
+#: src/engine/fx.rs:1994
+msgctxt "operation"
+msgid "Sun rays"
+msgstr "Солнечные лучи"
+
+#: src/engine/fx.rs:1994
+msgid "Streams the picture's bright areas away from a point, as light does through a gap in clouds or leaves: shafts of light that reach into the picture, warm or cool."
+msgstr "Растягивает яркие области изображения прочь от точки, как свет сквозь просвет в облаках или листве: лучи света, проникающие в изображение, тёплые или холодные."
+
+#: src/engine/fx.rs:2008
+msgctxt "operation"
+msgid "Light leaks"
+msgstr "Засветки плёнки"
+
+#: src/engine/fx.rs:2008
+msgid "Warm or colored light that has got into the film, in blotches along a side or all around, as on old film photos. It only adds light. The seed draws the blotches."
+msgstr "Тёплый или цветной свет, проникший на плёнку, пятнами вдоль одной стороны или по всем краям, как на старых плёночных снимках. Только добавляет свет. Зерно определяет пятна."
+
+#: src/engine/fx.rs:2031
+msgctxt "operation"
+msgid "Fog"
+msgstr "Туман"
+
+#: src/engine/fx.rs:2031
+msgid "Lays a haze over the picture, thickest at the bottom, the middle, the top or all over, in banks that the seed draws: mist over a field, fog in the valley, a hazy day."
+msgstr "Накладывает на изображение дымку, самую густую внизу, посередине, вверху или везде, полосами, которые определяет зерно: дымка над полем, туман в долине, мглистый день."
+
+#: src/engine/fx.rs:2056
+msgctxt "operation"
 msgid "Deblur"
 msgstr "Устранение размытия"
 
-#: src/engine/fx.rs:1976
+#: src/engine/fx.rs:2056
 msgid "Undoes a blur of a known kind: the streak of a camera that moved (its length and direction) or a soft blur (its size), by deconvolution of the lightness; the colors follow. Strength sets how hard it works, and Noise how much it holds back so noise and rings do not grow."
 msgstr "Убирает размытие известного вида: смаз от сдвинувшейся камеры (его длина и направление) или мягкое размытие (его размер) деконволюцией яркости; цвета следуют за ней. Сила задаёт, насколько жёстко она работает, а Шум — насколько она сдерживается, чтобы не росли шум и ореолы."
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2098
 msgctxt "operation"
 msgid "High pass"
 msgstr "Контурная резкость (высокие частоты)"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2098
 msgid "Keeps what changes quickly: the picture minus its blur. Sharpen lays it over the picture as an overlay blend, which strengthens edges without clipping shadows and highlights; Detail gives it alone around mid-gray, to use as a layer; Low gives the blur itself, the other half of a frequency separation."
 msgstr "Сохраняет то, что быстро меняется: изображение минус его размытие. «Резкость» накладывает это на изображение режимом перекрытия, усиливая края без потери теней и светов; «Деталь» даёт его отдельно вокруг среднего серого, чтобы использовать как слой; «Низкие» даёт само размытие — вторую половину разделения частот."
 
-#: src/engine/fx.rs:2016
+#: src/engine/fx.rs:2126
 msgctxt "operation"
 msgid "Tilt-shift"
 msgstr "Тилт-шифт"
 
-#: src/engine/fx.rs:2016
+#: src/engine/fx.rs:2126
 msgid "Keeps a band across the picture sharp and blurs it more and more away from the band, so a landscape looks like a miniature; adds a little saturation and contrast for the look. The band has an angle, a place, a width, and a transition."
 msgstr "Оставляет чёткой полосу поперёк изображения и всё сильнее размывает его по мере удаления от неё, так что пейзаж выглядит как миниатюра; для этого эффекта немного повышает насыщенность и контраст. У полосы есть угол, положение, ширина и переход."
 
-#: src/engine/fx.rs:2061
+#: src/engine/fx.rs:2171
 msgctxt "operation"
 msgid "Radial blur"
 msgstr "Радиальное размытие"
 
-#: src/engine/fx.rs:2061
+#: src/engine/fx.rs:2171
 msgid "Blurs around a center: spin turns the picture around it, zoom streaks it along the lines to it, as with a zoom during the exposure. A circle around the center stays sharp."
 msgstr "Размывает вокруг центра: вращение крутит изображение вокруг него, зум растягивает его вдоль линий к центру, как при зумировании во время выдержки. Круг вокруг центра остаётся чётким."
 
-#: src/engine/fx.rs:2097
+#: src/engine/fx.rs:2207
 msgctxt "operation"
 msgid "Soft focus"
 msgstr "Мягкий фокус"
 
-#: src/engine/fx.rs:2097
+#: src/engine/fx.rs:2207
 msgid "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings."
 msgstr "Фокус, меняющийся от центра выделения к краям: например, резкое лицо и мечтательно размытое окружение."
 
-#: src/engine/fx.rs:2142
+#: src/engine/fx.rs:2252
 msgctxt "operation"
 msgid "Strokes"
 msgstr "Мазки"
 
-#: src/engine/fx.rs:2142
+#: src/engine/fx.rs:2252
 msgid "Re-draws the picture with short brush strokes along similar colors."
 msgstr "Перерисовывает изображение короткими мазками кисти вдоль похожих цветов."
 
-#: src/engine/fx.rs:2155
+#: src/engine/fx.rs:2265
 msgctxt "operation"
 msgid "Engrave"
 msgstr "Гравюра"
 
-#: src/engine/fx.rs:2155
+#: src/engine/fx.rs:2265
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
 msgstr "Изображение как линейная гравюра, как на банкноте или старой книжной иллюстрации: параллельные линии, изгибающиеся по формам изображения, утолщающиеся в темных местах и сходящие на нет в светлых, пересеченные вторым рядом в самых глубоких тенях, напечатанные краской на бумаге."
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2296
 msgctxt "operation"
 msgid "Note paper"
 msgstr "Бумага для заметок"
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2296
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "Постеризованный рисунок на зернистой тисненой бумаге."
 
@@ -12694,12 +12894,12 @@ msgstr "Макияж кожи"
 msgid "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone."
 msgstr "Сглаживает и тонирует кожу на портретах, не трогая все, что не похоже по цвету на выбранный цвет кожи."
 
-#: src/engine/fx.rs:2119
+#: src/engine/fx.rs:2229
 msgctxt "operation"
 msgid "Wind out"
 msgstr "Сдувание ветром"
 
-#: src/engine/fx.rs:2119
+#: src/engine/fx.rs:2229
 msgid "Smears the picture sideways as if blown away by wind, fading into a color."
 msgstr "Размазывает изображение вбок, как будто его сдувает ветром, затухая в цвет."
 

@@ -6772,6 +6772,37 @@ fn deblur_and_high_pass_are_found_and_apply() {
     }
 }
 
+/// docs/requirements/usability.md UX-355: the four light and atmosphere
+/// effects are in Filters › Light & atmosphere, found by name, and apply as
+/// one step each.
+#[test]
+fn the_light_effects_are_found_and_apply() {
+    let mut r = start(&[("a.png", 120, 90)], "");
+    menu(&mut r, "Filters", &["Light & atmosphere"]);
+    for name in ["Lens flare", "Sun rays", "Light leaks", "Fog"] {
+        assert!(r.h.query_by_label_contains(name).is_some(), "{name}");
+    }
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    for (words, title) in [
+        ("lens flare", "Lens flare"),
+        ("sun rays", "Sun rays"),
+        ("light leaks", "Light leaks"),
+        ("fog", "Fog"),
+    ] {
+        r.palette(words);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title), "{o:?}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().history.last().map(String::as_str),
+            Some(title)
+        );
+    }
+}
+
 #[test]
 fn red_eye_removal_is_named_for_what_it_does() {
     // docs/requirements/usability.md UX-237.
@@ -8852,7 +8883,23 @@ fn dehaze_is_in_the_adjust_menu_previews_and_is_found_by_fog() {
     );
     r.h.get_by_label("Cancel").click();
     r.settle();
-    r.palette("fog");
+    // Searching for "fog" lists the Fog effect and, for someone who wants
+    // to take fog out, Dehaze.
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    r.h.run_steps(2);
+    r.h.event(egui::Event::Text("fog".into()));
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Dehaze").is_some(),
+        "Dehaze is found by fog"
+    );
+    assert!(
+        r.h.query_by_label_contains("Fog").is_some(),
+        "so is the Fog effect"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(2);
+    r.palette("dehaze");
     r.settle();
     assert_eq!(r.h.state().observe().operation.as_deref(), Some("Dehaze"));
     r.h.get_by_label("Apply").click();

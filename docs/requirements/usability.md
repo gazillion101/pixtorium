@@ -3604,3 +3604,23 @@ issues closed).
   areas, the area and colors are respected; high pass modes, edges sharpened
   without clipping, lightness-only keeping the hue; both found by name and
   applied in the window.
+
+- **UX-355 Light & atmosphere: Lens flare, Sun rays, Light leaks, Fog (#579,
+  #580; docs/requirements/competitor-gaps.md).** Filters › Light &
+  atmosphere has four effects, each with a live preview, on the selection's
+  area. *Lens flare* lays the glare of a bright light over the picture (a hot
+  glow, rays, ghosts along the line through the middle), round, hexagon or
+  anamorphic, at a place, a brightness and a size. *Sun rays* streams the
+  picture's bright areas (above a threshold) away from a point, with a
+  length, a strength and a warmth. *Light leaks* lays warm, sunset, cool or
+  rainbow light in blotches along a side or all around, drawn by the seed.
+  *Fog* mixes a haze (white, cool, warm, gray) in, thickest at the bottom, the
+  middle, the top or all over, with a density, a reach and banks drawn by the
+  seed. The first three only add light (a screen blend); positions and sizes
+  are percentages, so they follow the picture's size. Not yet: dragging the
+  light on the picture, a fog that follows a depth model, an atmosphere that
+  also grades color (#580). Tests: the flare brightest at its light and
+  adding light only, ghosts across the picture, the area respected; rays from
+  bright areas away from the light and only from them, warmth; leaks from
+  their side and by the seed; fog at its place, thickening with density,
+  banks by the seed; all four found by name and applied in the window.

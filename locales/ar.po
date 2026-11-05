@@ -3010,7 +3010,7 @@ msgstr "قلب أفقي"
 msgid "Flip vertical"
 msgstr "قلب رأسي"
 
-#: src/ui/commands.rs:186 src/ui/commands.rs:510 src/ui/mod.rs:6870
+#: src/ui/commands.rs:186 src/ui/commands.rs:519 src/ui/mod.rs:6870
 msgid "Rubber"
 msgstr "مطاط"
 
@@ -3098,11 +3098,11 @@ msgstr "الحد الأقصى"
 msgid "Cleaning background"
 msgstr "تنظيف الخلفية"
 
-#: src/ui/commands.rs:209 src/ui/commands.rs:400
+#: src/ui/commands.rs:209 src/ui/commands.rs:409
 msgid "Contour outlining"
 msgstr "تحديد الكفاف"
 
-#: src/ui/commands.rs:210 src/ui/commands.rs:401
+#: src/ui/commands.rs:210 src/ui/commands.rs:410
 msgid "Emboss"
 msgstr "نقش بارز"
 
@@ -3270,82 +3270,86 @@ msgid "Blur"
 msgstr "طمس"
 
 #: src/ui/commands.rs:388
+msgid "Light & atmosphere"
+msgstr "الضوء والأجواء"
+
+#: src/ui/commands.rs:397
 msgid "Noise & artifacts"
 msgstr "ضجيج وشوائب"
 
-#: src/ui/commands.rs:398
+#: src/ui/commands.rs:407
 msgid "Outlines & edges"
 msgstr "حدود وحواف"
 
-#: src/ui/commands.rs:402
+#: src/ui/commands.rs:411
 msgid "Cleaning background…"
 msgstr "تنظيف الخلفية…"
 
-#: src/ui/commands.rs:404
+#: src/ui/commands.rs:413
 msgid "Minimum…"
 msgstr "الحد الأدنى…"
 
-#: src/ui/commands.rs:405
+#: src/ui/commands.rs:414
 msgid "Maximum…"
 msgstr "الحد الأقصى…"
 
-#: src/ui/commands.rs:410
+#: src/ui/commands.rs:419
 msgid "Retouch"
 msgstr "تنقيح"
 
-#: src/ui/commands.rs:419
+#: src/ui/commands.rs:428
 msgid "Face & skin"
 msgstr "الوجه والبشرة"
 
-#: src/ui/commands.rs:430 src/ui/session_ui.rs:257
+#: src/ui/commands.rs:439 src/ui/session_ui.rs:257
 msgid "Restore"
 msgstr "استعادة"
 
-#: src/ui/commands.rs:453
+#: src/ui/commands.rs:462
 msgid "Paper art"
 msgstr "فن الورق"
 
-#: src/ui/commands.rs:469
+#: src/ui/commands.rs:478
 msgid "Paint & ink"
 msgstr "رسم وحبر"
 
-#: src/ui/commands.rs:482
+#: src/ui/commands.rs:491
 msgid "Flat & graphic"
 msgstr "ألوان مسطحة ورسوم"
 
-#: src/ui/commands.rs:488
+#: src/ui/commands.rs:497
 msgid "Pixelate…"
 msgstr "تحويل إلى بكسلات…"
 
-#: src/ui/commands.rs:495
+#: src/ui/commands.rs:504
 msgid "Mosaic & tiles"
 msgstr "فسيفساء وبلاط"
 
-#: src/ui/commands.rs:501
+#: src/ui/commands.rs:510
 msgid "Scatter…"
 msgstr "تبعثر…"
 
-#: src/ui/commands.rs:506
+#: src/ui/commands.rs:515
 msgid "Warp & liquify"
 msgstr "تشويه وتسييل"
 
-#: src/ui/commands.rs:519
+#: src/ui/commands.rs:528
 msgid "Water & glass"
 msgstr "ماء وزجاج"
 
-#: src/ui/commands.rs:521
+#: src/ui/commands.rs:530
 msgid "Reflections…"
 msgstr "انعكاسات…"
 
-#: src/ui/commands.rs:523
+#: src/ui/commands.rs:532
 msgid "Faceted glass…"
 msgstr "زجاج متعدد الأوجه…"
 
-#: src/ui/commands.rs:532
+#: src/ui/commands.rs:541
 msgid "Texture"
 msgstr "ملمس"
 
-#: src/ui/commands.rs:536
+#: src/ui/commands.rs:545
 msgid "Explosions and collapses"
 msgstr "انفجارات وانهيارات"
 
@@ -7154,7 +7158,8 @@ msgstr "توقفت العملية: نفدت ذاكرة المتصفح لها أ�
 #: src/engine/fx.rs:1073 src/engine/fx.rs:1134 src/engine/fx.rs:1233
 #: src/engine/fx.rs:1311 src/engine/fx.rs:1361 src/engine/fx.rs:1400
 #: src/engine/fx.rs:1524 src/engine/fx.rs:1714 src/engine/fx.rs:1834
-#: src/engine/fx.rs:1988 src/engine/develop.rs:575 src/engine/develop.rs:584
+#: src/engine/fx.rs:1991 src/engine/fx.rs:2027 src/engine/fx.rs:2068
+#: src/engine/develop.rs:575 src/engine/develop.rs:584
 #: src/engine/develop.rs:800
 msgctxt "parameter"
 msgid "Size"
@@ -7188,7 +7193,8 @@ msgctxt "parameter help"
 msgid "Contrast"
 msgstr "التباين"
 
-#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/develop.rs:420
+#: src/engine/catalog.rs:171 src/engine/fx.rs:1575 src/engine/fx.rs:1990
+#: src/engine/develop.rs:420
 msgctxt "parameter"
 msgid "Brightness"
 msgstr "السطوع"
@@ -7252,7 +7258,8 @@ msgstr "تطبيق على الأزرق"
 #: src/engine/catalog.rs:243 src/engine/fx.rs:114 src/engine/fx.rs:292
 #: src/engine/fx.rs:553 src/engine/fx.rs:593 src/engine/fx.rs:630
 #: src/engine/fx.rs:679 src/engine/fx.rs:769 src/engine/fx.rs:1913
-#: src/engine/fx.rs:1990 src/engine/develop.rs:182 src/engine/develop.rs:218
+#: src/engine/fx.rs:2003 src/engine/fx.rs:2026 src/engine/fx.rs:2082
+#: src/engine/develop.rs:182 src/engine/develop.rs:218
 #: src/engine/develop.rs:227 src/engine/develop.rs:237
 #: src/engine/develop.rs:252 src/engine/develop.rs:263
 #: src/engine/develop.rs:419 src/engine/develop.rs:617
@@ -7315,14 +7322,14 @@ msgstr "عدد حواف الصورة التي تتبعها المثلثات"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2195 src/engine/develop.rs:587
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2305 src/engine/develop.rs:587
 msgctxt "parameter"
 msgid "Seed"
 msgstr "البذرة"
 
 #: src/engine/catalog.rs:356 src/engine/catalog.rs:430
 #: src/engine/catalog.rs:559 src/engine/fx.rs:104 src/engine/fx.rs:1352
-#: src/engine/fx.rs:1495 src/engine/fx.rs:2195
+#: src/engine/fx.rs:1495 src/engine/fx.rs:2305
 msgctxt "parameter help"
 msgid "Random seed"
 msgstr "بذرة العشوائية"
@@ -7331,8 +7338,8 @@ msgstr "بذرة العشوائية"
 #: src/engine/catalog.rs:852 src/engine/catalog.rs:911 src/engine/fx.rs:122
 #: src/engine/fx.rs:592 src/engine/fx.rs:633 src/engine/fx.rs:644
 #: src/engine/fx.rs:1205 src/engine/fx.rs:1223 src/engine/fx.rs:1343
-#: src/engine/fx.rs:1622 src/engine/fx.rs:1989 src/engine/fx.rs:2022
-#: src/engine/fx.rs:2162 src/engine/develop.rs:853
+#: src/engine/fx.rs:1622 src/engine/fx.rs:2075 src/engine/fx.rs:2132
+#: src/engine/fx.rs:2272 src/engine/develop.rs:853
 msgctxt "parameter"
 msgid "Angle"
 msgstr "الزاوية"
@@ -7458,7 +7465,7 @@ msgid "With nothing selected: the frame's color"
 msgstr "عند عدم تحديد شيء: لون الإطار"
 
 #: src/engine/catalog.rs:439 src/engine/catalog.rs:597 src/engine/fx.rs:1481
-#: src/engine/fx.rs:1982 src/engine/fx.rs:671
+#: src/engine/fx.rs:1982 src/engine/fx.rs:2062 src/engine/fx.rs:671
 msgctxt "parameter"
 msgid "Kind"
 msgstr "النوع"
@@ -7545,9 +7552,10 @@ msgstr "عدد الموجات (للموجات فقط)"
 
 #: src/engine/catalog.rs:462 src/engine/catalog.rs:540
 #: src/engine/catalog.rs:556 src/engine/catalog.rs:613 src/engine/fx.rs:929
-#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:1020
-#: src/engine/fx.rs:1174 src/engine/fx.rs:1443 src/engine/fx.rs:1607
-#: src/engine/fx.rs:1629 src/engine/fx.rs:2134 src/engine/develop.rs:586
+#: src/engine/fx.rs:1375 src/engine/fx.rs:1409 src/engine/fx.rs:2043
+#: src/engine/fx.rs:1020 src/engine/fx.rs:1174 src/engine/fx.rs:1443
+#: src/engine/fx.rs:1607 src/engine/fx.rs:1629 src/engine/fx.rs:2244
+#: src/engine/develop.rs:586
 msgctxt "parameter"
 msgid "Color"
 msgstr "اللون"
@@ -7639,7 +7647,8 @@ msgid "The stamp to start from (Constant and Incremental)"
 msgstr "الختم الذي يبدأ منه (ثابت وتزايدي)"
 
 #: src/engine/catalog.rs:507 src/engine/fx.rs:872 src/engine/fx.rs:900
-#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/develop.rs:249
+#: src/engine/fx.rs:1504 src/engine/fx.rs:1533 src/engine/fx.rs:2014
+#: src/engine/develop.rs:249
 msgctxt "parameter"
 msgid "Style"
 msgstr "النمط"
@@ -7669,7 +7678,7 @@ msgctxt "choice"
 msgid "Angular"
 msgstr "زاوي"
 
-#: src/engine/catalog.rs:513 src/engine/fx.rs:2161
+#: src/engine/catalog.rs:513 src/engine/fx.rs:2271
 msgctxt "parameter"
 msgid "Spacing"
 msgstr "التباعد"
@@ -7747,7 +7756,7 @@ msgctxt "choice"
 msgid "Outside"
 msgstr "الخارج"
 
-#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2194
+#: src/engine/catalog.rs:557 src/engine/fx.rs:1487 src/engine/fx.rs:2304
 msgctxt "parameter"
 msgid "Grain"
 msgstr "الحبيبات"
@@ -7871,7 +7880,7 @@ msgid "Fill color"
 msgstr "لون التعبئة"
 
 #: src/engine/catalog.rs:620 src/engine/catalog.rs:893
-#: src/engine/catalog.rs:966 src/engine/fx.rs:2000 src/engine/fx.rs:1683
+#: src/engine/catalog.rs:966 src/engine/fx.rs:2104 src/engine/fx.rs:1683
 #: src/engine/develop.rs:208
 msgctxt "parameter"
 msgid "Radius"
@@ -8044,7 +8053,7 @@ msgctxt "choice"
 msgid "Crumple"
 msgstr "انكماش"
 
-#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2178
+#: src/engine/catalog.rs:682 src/engine/fx.rs:189 src/engine/fx.rs:2288
 #: src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Green"
@@ -8120,7 +8129,7 @@ msgctxt "choice"
 msgid "Notched"
 msgstr "مسنن"
 
-#: src/engine/catalog.rs:720
+#: src/engine/catalog.rs:720 src/engine/fx.rs:1982
 msgctxt "choice"
 msgid "Round"
 msgstr "مستدير"
@@ -8325,22 +8334,22 @@ msgctxt "parameter help"
 msgid "Where the picture stays"
 msgstr "أين تبقى الصورة"
 
-#: src/engine/catalog.rs:802
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2020 src/engine/fx.rs:2037
 msgctxt "choice"
 msgid "Top"
 msgstr "أعلى"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2020
 msgctxt "choice"
 msgid "Left"
 msgstr "يسار"
 
-#: src/engine/catalog.rs:802 src/engine/fx.rs:347
+#: src/engine/catalog.rs:802 src/engine/fx.rs:347 src/engine/fx.rs:2020
 msgctxt "choice"
 msgid "Right"
 msgstr "يمين"
 
-#: src/engine/catalog.rs:802
+#: src/engine/catalog.rs:802 src/engine/fx.rs:2020 src/engine/fx.rs:2037
 msgctxt "choice"
 msgid "Bottom"
 msgstr "أسفل"
@@ -8375,7 +8384,8 @@ msgctxt "parameter help"
 msgid "Color of the uncovered corners"
 msgstr "لون الزوايا المكشوفة"
 
-#: src/engine/catalog.rs:848 src/engine/fx.rs:304
+#: src/engine/catalog.rs:848 src/engine/fx.rs:304 src/engine/fx.rs:1988
+#: src/engine/fx.rs:2000
 msgctxt "parameter"
 msgid "X"
 msgstr "X"
@@ -8385,7 +8395,8 @@ msgctxt "parameter help"
 msgid "Left"
 msgstr "اليسار"
 
-#: src/engine/catalog.rs:849 src/engine/fx.rs:311
+#: src/engine/catalog.rs:849 src/engine/fx.rs:311 src/engine/fx.rs:1989
+#: src/engine/fx.rs:2001
 msgctxt "parameter"
 msgid "Y"
 msgstr "Y"
@@ -8435,7 +8446,7 @@ msgctxt "parameter help"
 msgid "Then resize to this height (0 = as cropped)"
 msgstr "ثم تغيير الحجم إلى هذا الارتفاع (0 = كما قُصّت)"
 
-#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2067
+#: src/engine/catalog.rs:887 src/engine/catalog.rs:928 src/engine/fx.rs:2177
 #: src/engine/fx.rs:1160 src/engine/develop.rs:163 src/engine/develop.rs:754
 msgctxt "parameter"
 msgid "Method"
@@ -8446,7 +8457,7 @@ msgctxt "parameter help"
 msgid "How to blur"
 msgstr "كيفية الطمس"
 
-#: src/engine/catalog.rs:887 src/engine/fx.rs:1982
+#: src/engine/catalog.rs:887 src/engine/fx.rs:2062
 msgctxt "choice"
 msgid "Gaussian"
 msgstr "غاوسي"
@@ -8471,7 +8482,7 @@ msgctxt "parameter help"
 msgid "box: window, pixels"
 msgstr "صندوقي: النافذة، بالبكسل"
 
-#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2043
+#: src/engine/catalog.rs:901 src/engine/fx.rs:1967 src/engine/fx.rs:2153
 #: src/engine/develop.rs:634
 msgctxt "parameter"
 msgid "Focus"
@@ -8566,7 +8577,7 @@ msgid "Size of the specks to remove, pixels"
 msgstr "حجم البقع المراد إزالتها، بالبكسل"
 
 #: src/engine/catalog.rs:967 src/engine/fx.rs:1345 src/engine/fx.rs:1692
-#: src/engine/develop.rs:597 src/engine/develop.rs:607
+#: src/engine/fx.rs:2004 src/engine/develop.rs:597 src/engine/develop.rs:607
 msgctxt "parameter"
 msgid "Threshold"
 msgstr "العتبة"
@@ -8988,6 +8999,7 @@ msgid "Number of peaks"
 msgstr "عدد القمم"
 
 #: src/engine/fx.rs:112 src/engine/fx.rs:1040 src/engine/fx.rs:1074
+#: src/engine/fx.rs:2049
 msgctxt "parameter"
 msgid "Density"
 msgstr "الكثافة"
@@ -9052,7 +9064,7 @@ msgctxt "choice"
 msgid "Red"
 msgstr "أحمر"
 
-#: src/engine/fx.rs:189 src/engine/fx.rs:2178 src/engine/develop.rs:107
+#: src/engine/fx.rs:189 src/engine/fx.rs:2288 src/engine/develop.rs:107
 msgctxt "choice"
 msgid "Blue"
 msgstr "أزرق"
@@ -9258,7 +9270,7 @@ msgctxt "parameter help"
 msgid "Image to place on top"
 msgstr "الصورة المراد وضعها فوق"
 
-#: src/engine/fx.rs:303 src/engine/fx.rs:2002
+#: src/engine/fx.rs:303 src/engine/fx.rs:2112
 msgctxt "parameter"
 msgid "Mode"
 msgstr "الوضع"
@@ -9378,7 +9390,7 @@ msgctxt "parameter help"
 msgid "Image to attach"
 msgstr "الصورة المراد إلحاقها"
 
-#: src/engine/fx.rs:347
+#: src/engine/fx.rs:347 src/engine/fx.rs:2020
 msgctxt "parameter"
 msgid "Side"
 msgstr "الجانب"
@@ -9478,7 +9490,7 @@ msgctxt "choice"
 msgid "CMY"
 msgstr "CMY"
 
-#: src/engine/fx.rs:395 src/engine/fx.rs:2192
+#: src/engine/fx.rs:395 src/engine/fx.rs:2302
 msgctxt "parameter"
 msgid "Levels"
 msgstr "المستويات"
@@ -9494,7 +9506,7 @@ msgid "Bevel width, pixels"
 msgstr "عرض الشطف، بالبكسل"
 
 #: src/engine/fx.rs:405 src/engine/fx.rs:928 src/engine/fx.rs:988
-#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2193
+#: src/engine/fx.rs:1247 src/engine/fx.rs:1295 src/engine/fx.rs:2303
 msgctxt "parameter"
 msgid "Relief"
 msgstr "البروز"
@@ -9636,6 +9648,7 @@ msgid "How much of the result replaces the picture"
 msgstr "مقدار ما تحل به النتيجة محل الصورة"
 
 #: src/engine/fx.rs:577 src/engine/fx.rs:1039 src/engine/fx.rs:1273
+#: src/engine/fx.rs:2002
 msgctxt "parameter"
 msgid "Length"
 msgstr "الطول"
@@ -9805,7 +9818,7 @@ msgctxt "parameter help"
 msgid "How much frost"
 msgstr "مقدار الصقيع"
 
-#: src/engine/fx.rs:730 src/engine/fx.rs:2088
+#: src/engine/fx.rs:730 src/engine/fx.rs:2198
 msgctxt "parameter"
 msgid "Clear"
 msgstr "المنطقة الصافية"
@@ -10400,7 +10413,7 @@ msgctxt "choice"
 msgid "Day"
 msgstr "نهار"
 
-#: src/engine/fx.rs:1092 src/engine/develop.rs:616
+#: src/engine/fx.rs:1092 src/engine/fx.rs:2014 src/engine/develop.rs:616
 msgctxt "choice"
 msgid "Sunset"
 msgstr "الغروب"
@@ -10775,8 +10788,8 @@ msgctxt "parameter help"
 msgid "How much of the wax color, %"
 msgstr "مقدار لون الشمع، %"
 
-#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2001
-#: src/engine/fx.rs:2057 src/engine/fx.rs:2073 src/engine/develop.rs:144
+#: src/engine/fx.rs:1457 src/engine/fx.rs:1682 src/engine/fx.rs:2111
+#: src/engine/fx.rs:2167 src/engine/fx.rs:2183 src/engine/develop.rs:144
 #: src/engine/develop.rs:150 src/engine/develop.rs:207
 #: src/engine/develop.rs:513 src/engine/develop.rs:548
 #: src/engine/develop.rs:568 src/engine/develop.rs:583
@@ -11231,7 +11244,7 @@ msgctxt "choice"
 msgid "Brightness"
 msgstr "السطوع"
 
-#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2126
+#: src/engine/fx.rs:1935 src/engine/fx.rs:1335 src/engine/fx.rs:2236
 msgctxt "choice"
 msgid "Color"
 msgstr "اللون"
@@ -11253,271 +11266,422 @@ msgstr "السالب يزيد الحدة، والموجب يطمس"
 
 #: src/engine/fx.rs:1982
 msgctxt "parameter help"
-msgid "A streak (the camera moved) or a soft blur"
-msgstr "أثر حركة (تحركت الكاميرا) أو ضبابية ناعمة"
+msgid "The look of the flare"
+msgstr "شكل التوهج"
 
 #: src/engine/fx.rs:1982
 msgctxt "choice"
-msgid "Motion"
-msgstr "حركة"
+msgid "Hexagon"
+msgstr "سداسي"
 
-#: src/engine/fx.rs:1988
-msgctxt "parameter help"
-msgid "The streak's length, or the soft blur's size, pixels"
-msgstr "طول الأثر أو حجم الضبابية الناعمة، بالبكسل"
+#: src/engine/fx.rs:1982
+msgctxt "choice"
+msgid "Anamorphic"
+msgstr "أنامورفي"
 
-#: src/engine/fx.rs:1989
+#: src/engine/fx.rs:1988 src/engine/fx.rs:2000
 msgctxt "parameter help"
-msgid "The streak's direction, degrees (0: horizontal)"
-msgstr "اتجاه الأثر بالدرجات (0: أفقي)"
+msgid "The light's place: from the left, % of the width"
+msgstr "موضع الضوء: من اليسار، % من العرض"
+
+#: src/engine/fx.rs:1989 src/engine/fx.rs:2001
+msgctxt "parameter help"
+msgid "The light's place: from the top, % of the height"
+msgstr "موضع الضوء: من الأعلى، % من الارتفاع"
 
 #: src/engine/fx.rs:1990
 msgctxt "parameter help"
-msgid "How hard it works: more brings back more detail, and more noise, %"
-msgstr "مدى قوة العمل: الأكثر يعيد تفاصيل أكثر وضجيجًا أكثر، %"
-
-#: src/engine/fx.rs:1991
-msgctxt "parameter"
-msgid "Noise"
-msgstr "الضجيج"
+msgid "How bright, %"
+msgstr "مدى السطوع، %"
 
 #: src/engine/fx.rs:1991
 msgctxt "parameter help"
-msgid "How much it holds back for noise and rings, %"
-msgstr "مدى التحفظ بسبب الضجيج والهالات، %"
-
-#: src/engine/fx.rs:2000
-msgctxt "parameter help"
-msgid "The blur's radius, pixels: detail finer than this is kept"
-msgstr "نصف قطر الضبابية بالبكسل: تُحفظ التفاصيل الأدق منه"
-
-#: src/engine/fx.rs:2001
-msgctxt "parameter help"
-msgid "How strong the detail is, %"
-msgstr "قوة التفاصيل، %"
+msgid "How big, % of the shorter side"
+msgstr "الحجم، % من الضلع الأقصر"
 
 #: src/engine/fx.rs:2002
 msgctxt "parameter help"
-msgid "Sharpen the picture, the detail alone, or the blur alone"
-msgstr "شحذ الصورة أو التفاصيل وحدها أو الضبابية وحدها"
+msgid "How far the rays reach toward the point, % of the way"
+msgstr "مدى امتداد الأشعة نحو النقطة، % من الطريق"
 
-#: src/engine/fx.rs:2002
-msgctxt "choice"
-msgid "Sharpen"
-msgstr "شحذ"
-
-#: src/engine/fx.rs:2002
-msgctxt "choice"
-msgid "Detail"
-msgstr "التفاصيل"
-
-#: src/engine/fx.rs:2002
-msgctxt "choice"
-msgid "Low"
-msgstr "المنخفضة"
-
-#: src/engine/fx.rs:2022
-msgctxt "parameter help"
-msgid "The sharp band's angle, degrees (0: horizontal)"
-msgstr "زاوية الشريط الحاد بالدرجات (0: أفقي)"
-
-#: src/engine/fx.rs:2029 src/engine/fx.rs:2074
-msgctxt "parameter"
-msgid "Center x"
-msgstr "المركز س"
-
-#: src/engine/fx.rs:2029
-msgctxt "parameter help"
-msgid "A point on the band: from the left, % of the width"
-msgstr "نقطة على الشريط: من اليسار، % من العرض"
-
-#: src/engine/fx.rs:2036 src/engine/fx.rs:2081
-msgctxt "parameter"
-msgid "Center y"
-msgstr "المركز ص"
-
-#: src/engine/fx.rs:2036
-msgctxt "parameter help"
-msgid "A point on the band: from the top, % of the height"
-msgstr "نقطة على الشريط: من الأعلى، % من الارتفاع"
-
-#: src/engine/fx.rs:2043
-msgctxt "parameter help"
-msgid "The sharp band's width, % of the shorter side"
-msgstr "عرض الشريط الحاد، % من الضلع الأقصر"
-
-#: src/engine/fx.rs:2050
-msgctxt "parameter"
-msgid "Transition"
-msgstr "الانتقال"
-
-#: src/engine/fx.rs:2050
-msgctxt "parameter help"
-msgid "How gradually the blur grows away from the band, % of the shorter side"
-msgstr "مدى تدرّج زيادة الضبابية بعيدًا عن الشريط، % من الضلع الأقصر"
-
-#: src/engine/fx.rs:2057
-msgctxt "parameter help"
-msgid "The strongest blur, pixels"
-msgstr "أقوى ضبابية بالبكسل"
-
-#: src/engine/fx.rs:2058
-msgctxt "parameter"
-msgid "Pop"
-msgstr "الحيوية"
-
-#: src/engine/fx.rs:2058
-msgctxt "parameter help"
-msgid "Saturation and contrast added, %"
-msgstr "التشبّع والتباين المضافان، %"
-
-#: src/engine/fx.rs:2067
-msgctxt "parameter help"
-msgid "Spin (around the center) or zoom (along the lines to it)"
-msgstr "دوران (حول المركز) أو تقريب (على امتداد الخطوط نحوه)"
-
-#: src/engine/fx.rs:2067
-msgctxt "choice"
-msgid "Spin"
-msgstr "دوران"
-
-#: src/engine/fx.rs:2067
-msgctxt "choice"
-msgid "Zoom"
-msgstr "تقريب"
-
-#: src/engine/fx.rs:2073 src/engine/develop.rs:583 src/engine/develop.rs:595
+#: src/engine/fx.rs:2003 src/engine/fx.rs:2026 src/engine/fx.rs:2183
+#: src/engine/develop.rs:583 src/engine/develop.rs:595
 #: src/engine/develop.rs:605
 msgctxt "parameter help"
 msgid "How strong, %"
 msgstr "القوة، %"
 
-#: src/engine/fx.rs:2074
+#: src/engine/fx.rs:2004
+msgctxt "parameter help"
+msgid "Only what is brighter than this makes rays, %"
+msgstr "ما هو أكثر سطوعًا من هذا فقط يصنع أشعة، %"
+
+#: src/engine/fx.rs:2005
+msgctxt "parameter"
+msgid "Warmth"
+msgstr "الدفء"
+
+#: src/engine/fx.rs:2005
+msgctxt "parameter help"
+msgid "The rays' color: cool (negative) to warm (positive)"
+msgstr "لون الأشعة: من البارد (سالب) إلى الدافئ (موجب)"
+
+#: src/engine/fx.rs:2014
+msgctxt "parameter help"
+msgid "The colors of the light"
+msgstr "ألوان الضوء"
+
+#: src/engine/fx.rs:2014 src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "Warm"
+msgstr "دافئ"
+
+#: src/engine/fx.rs:2014 src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "Cool"
+msgstr "بارد"
+
+#: src/engine/fx.rs:2014
+msgctxt "choice"
+msgid "Rainbow"
+msgstr "قوس قزح"
+
+#: src/engine/fx.rs:2020
+msgctxt "parameter help"
+msgid "Where the light gets in"
+msgstr "من أين يدخل الضوء"
+
+#: src/engine/fx.rs:2020
+msgctxt "choice"
+msgid "Around"
+msgstr "من كل الجهات"
+
+#: src/engine/fx.rs:2027
+msgctxt "parameter help"
+msgid "How far into the picture, % of the shorter side"
+msgstr "مدى التوغل في الصورة، % من الضلع الأقصر"
+
+#: src/engine/fx.rs:2037
+msgctxt "parameter"
+msgid "Place"
+msgstr "الموضع"
+
+#: src/engine/fx.rs:2037
+msgctxt "parameter help"
+msgid "Where the fog is thickest"
+msgstr "أين يكون الضباب أكثف"
+
+#: src/engine/fx.rs:2037
+msgctxt "choice"
+msgid "Middle"
+msgstr "الوسط"
+
+#: src/engine/fx.rs:2037
+msgctxt "choice"
+msgid "Everywhere"
+msgstr "في كل مكان"
+
+#: src/engine/fx.rs:2043
+msgctxt "parameter help"
+msgid "The fog's color"
+msgstr "لون الضباب"
+
+#: src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "White"
+msgstr "أبيض"
+
+#: src/engine/fx.rs:2043
+msgctxt "choice"
+msgid "Gray"
+msgstr "رمادي"
+
+#: src/engine/fx.rs:2049
+msgctxt "parameter help"
+msgid "How thick, %"
+msgstr "الكثافة، %"
+
+#: src/engine/fx.rs:2050
+msgctxt "parameter"
+msgid "Reach"
+msgstr "المدى"
+
+#: src/engine/fx.rs:2050
+msgctxt "parameter help"
+msgid "How far from its place it reaches, % of the height"
+msgstr "مدى امتداده من موضعه، % من الارتفاع"
+
+#: src/engine/fx.rs:2051
+msgctxt "parameter"
+msgid "Banks"
+msgstr "الكتل"
+
+#: src/engine/fx.rs:2051
+msgctxt "parameter help"
+msgid "How much it lies in banks, %"
+msgstr "مدى تجمّعه في كتل، %"
+
+#: src/engine/fx.rs:2062
+msgctxt "parameter help"
+msgid "A streak (the camera moved) or a soft blur"
+msgstr "أثر حركة (تحركت الكاميرا) أو ضبابية ناعمة"
+
+#: src/engine/fx.rs:2062
+msgctxt "choice"
+msgid "Motion"
+msgstr "حركة"
+
+#: src/engine/fx.rs:2068
+msgctxt "parameter help"
+msgid "The streak's length, or the soft blur's size, pixels"
+msgstr "طول الأثر أو حجم الضبابية الناعمة، بالبكسل"
+
+#: src/engine/fx.rs:2075
+msgctxt "parameter help"
+msgid "The streak's direction, degrees (0: horizontal)"
+msgstr "اتجاه الأثر بالدرجات (0: أفقي)"
+
+#: src/engine/fx.rs:2082
+msgctxt "parameter help"
+msgid "How hard it works: more brings back more detail, and more noise, %"
+msgstr "مدى قوة العمل: الأكثر يعيد تفاصيل أكثر وضجيجًا أكثر، %"
+
+#: src/engine/fx.rs:2089
+msgctxt "parameter"
+msgid "Noise"
+msgstr "الضجيج"
+
+#: src/engine/fx.rs:2089
+msgctxt "parameter help"
+msgid "How much it holds back for noise and rings, %"
+msgstr "مدى التحفظ بسبب الضجيج والهالات، %"
+
+#: src/engine/fx.rs:2104
+msgctxt "parameter help"
+msgid "The blur's radius, pixels: detail finer than this is kept"
+msgstr "نصف قطر الضبابية بالبكسل: تُحفظ التفاصيل الأدق منه"
+
+#: src/engine/fx.rs:2111
+msgctxt "parameter help"
+msgid "How strong the detail is, %"
+msgstr "قوة التفاصيل، %"
+
+#: src/engine/fx.rs:2112
+msgctxt "parameter help"
+msgid "Sharpen the picture, the detail alone, or the blur alone"
+msgstr "شحذ الصورة أو التفاصيل وحدها أو الضبابية وحدها"
+
+#: src/engine/fx.rs:2112
+msgctxt "choice"
+msgid "Sharpen"
+msgstr "شحذ"
+
+#: src/engine/fx.rs:2112
+msgctxt "choice"
+msgid "Detail"
+msgstr "التفاصيل"
+
+#: src/engine/fx.rs:2112
+msgctxt "choice"
+msgid "Low"
+msgstr "المنخفضة"
+
+#: src/engine/fx.rs:2132
+msgctxt "parameter help"
+msgid "The sharp band's angle, degrees (0: horizontal)"
+msgstr "زاوية الشريط الحاد بالدرجات (0: أفقي)"
+
+#: src/engine/fx.rs:2139 src/engine/fx.rs:2184
+msgctxt "parameter"
+msgid "Center x"
+msgstr "المركز س"
+
+#: src/engine/fx.rs:2139
+msgctxt "parameter help"
+msgid "A point on the band: from the left, % of the width"
+msgstr "نقطة على الشريط: من اليسار، % من العرض"
+
+#: src/engine/fx.rs:2146 src/engine/fx.rs:2191
+msgctxt "parameter"
+msgid "Center y"
+msgstr "المركز ص"
+
+#: src/engine/fx.rs:2146
+msgctxt "parameter help"
+msgid "A point on the band: from the top, % of the height"
+msgstr "نقطة على الشريط: من الأعلى، % من الارتفاع"
+
+#: src/engine/fx.rs:2153
+msgctxt "parameter help"
+msgid "The sharp band's width, % of the shorter side"
+msgstr "عرض الشريط الحاد، % من الضلع الأقصر"
+
+#: src/engine/fx.rs:2160
+msgctxt "parameter"
+msgid "Transition"
+msgstr "الانتقال"
+
+#: src/engine/fx.rs:2160
+msgctxt "parameter help"
+msgid "How gradually the blur grows away from the band, % of the shorter side"
+msgstr "مدى تدرّج زيادة الضبابية بعيدًا عن الشريط، % من الضلع الأقصر"
+
+#: src/engine/fx.rs:2167
+msgctxt "parameter help"
+msgid "The strongest blur, pixels"
+msgstr "أقوى ضبابية بالبكسل"
+
+#: src/engine/fx.rs:2168
+msgctxt "parameter"
+msgid "Pop"
+msgstr "الحيوية"
+
+#: src/engine/fx.rs:2168
+msgctxt "parameter help"
+msgid "Saturation and contrast added, %"
+msgstr "التشبّع والتباين المضافان، %"
+
+#: src/engine/fx.rs:2177
+msgctxt "parameter help"
+msgid "Spin (around the center) or zoom (along the lines to it)"
+msgstr "دوران (حول المركز) أو تقريب (على امتداد الخطوط نحوه)"
+
+#: src/engine/fx.rs:2177
+msgctxt "choice"
+msgid "Spin"
+msgstr "دوران"
+
+#: src/engine/fx.rs:2177
+msgctxt "choice"
+msgid "Zoom"
+msgstr "تقريب"
+
+#: src/engine/fx.rs:2184
 msgctxt "parameter help"
 msgid "The center: from the left, % of the width"
 msgstr "المركز: من اليسار، % من العرض"
 
-#: src/engine/fx.rs:2081
+#: src/engine/fx.rs:2191
 msgctxt "parameter help"
 msgid "The center: from the top, % of the height"
 msgstr "المركز: من الأعلى، % من الارتفاع"
 
-#: src/engine/fx.rs:2088
+#: src/engine/fx.rs:2198
 msgctxt "parameter help"
 msgid "The sharp circle around the center, % of the shorter side"
 msgstr "الدائرة الحادة حول المركز، % من الضلع الأقصر"
 
-#: src/engine/fx.rs:2103
+#: src/engine/fx.rs:2213
 msgctxt "parameter"
 msgid "Inner"
 msgstr "الداخلي"
 
-#: src/engine/fx.rs:2103
+#: src/engine/fx.rs:2213
 msgctxt "parameter help"
 msgid "At the center: negative sharpens, positive blurs"
 msgstr "عند المركز: السالب يزيد الحدة، والموجب يطمس"
 
-#: src/engine/fx.rs:2110
+#: src/engine/fx.rs:2220
 msgctxt "parameter"
 msgid "Outer"
 msgstr "الخارجي"
 
-#: src/engine/fx.rs:2110
+#: src/engine/fx.rs:2220
 msgctxt "parameter help"
 msgid "At the edges: negative sharpens, positive blurs"
 msgstr "عند الحواف: السالب يزيد الحدة، والموجب يطمس"
 
-#: src/engine/fx.rs:2139
+#: src/engine/fx.rs:2249
 msgctxt "parameter"
 msgid "Phase"
 msgstr "الطور"
 
-#: src/engine/fx.rs:2139
+#: src/engine/fx.rs:2249
 msgctxt "parameter help"
 msgid "How far it is blown, %"
 msgstr "مدى هبوب الريح، %"
 
-#: src/engine/fx.rs:2147
+#: src/engine/fx.rs:2257
 msgctxt "parameter"
 msgid "Tolerance"
 msgstr "التسامح"
 
-#: src/engine/fx.rs:2147
+#: src/engine/fx.rs:2257
 msgctxt "parameter help"
 msgid "Color tolerance of a stroke, levels"
 msgstr "تسامح اللون للضربة، بالمستويات"
 
-#: src/engine/fx.rs:2161
+#: src/engine/fx.rs:2271
 msgctxt "parameter help"
 msgid "How far apart the lines are"
 msgstr "مدى تباعد الخطوط"
 
-#: src/engine/fx.rs:2162
+#: src/engine/fx.rs:2272
 msgctxt "parameter help"
 msgid "The lines' direction, degrees"
 msgstr "اتجاه الخطوط، بالدرجات"
 
-#: src/engine/fx.rs:2163
+#: src/engine/fx.rs:2273
 msgctxt "parameter"
 msgid "Bend"
 msgstr "انحناء"
 
-#: src/engine/fx.rs:2163
+#: src/engine/fx.rs:2273
 msgctxt "parameter help"
 msgid "How much the lines bend with the picture's forms"
 msgstr "مدى انحناء الخطوط مع أشكال الصورة"
 
-#: src/engine/fx.rs:2170
+#: src/engine/fx.rs:2280
 msgctxt "parameter"
 msgid "Hatching"
 msgstr "التهشير"
 
-#: src/engine/fx.rs:2170
+#: src/engine/fx.rs:2280
 msgctxt "parameter help"
 msgid "Cross-hatching in the darks"
 msgstr "تهشير متقاطع في العتمات"
 
-#: src/engine/fx.rs:2171
+#: src/engine/fx.rs:2281
 msgctxt "parameter"
 msgid "Lightness"
 msgstr "الإضاءة"
 
-#: src/engine/fx.rs:2171
+#: src/engine/fx.rs:2281
 msgctxt "parameter help"
 msgid "Lightens the picture before it is engraved"
 msgstr "يفتّح الصورة قبل نقشها"
 
-#: src/engine/fx.rs:2178 src/engine/fx.rs:1335 src/engine/develop.rs:250
+#: src/engine/fx.rs:2288 src/engine/fx.rs:1335 src/engine/develop.rs:250
 msgctxt "parameter"
 msgid "Ink"
 msgstr "الحبر"
 
-#: src/engine/fx.rs:2178
+#: src/engine/fx.rs:2288
 msgctxt "parameter help"
 msgid "black, sepia, banknote green or security blue"
 msgstr "أسود، أو سيبيا، أو أخضر الأوراق النقدية، أو أزرق الأمان"
 
-#: src/engine/fx.rs:2178
+#: src/engine/fx.rs:2288
 msgctxt "choice"
 msgid "Black"
 msgstr "أسود"
 
-#: src/engine/fx.rs:2178 src/engine/develop.rs:616 src/engine/develop.rs:794
+#: src/engine/fx.rs:2288 src/engine/develop.rs:616 src/engine/develop.rs:794
 msgctxt "choice"
 msgid "Sepia"
 msgstr "سيبيا"
 
-#: src/engine/fx.rs:2192
+#: src/engine/fx.rs:2302
 msgctxt "parameter help"
 msgid "Number of tones"
 msgstr "عدد النغمات"
 
-#: src/engine/fx.rs:2193
+#: src/engine/fx.rs:2303
 msgctxt "parameter help"
 msgid "Paper relief"
 msgstr "بروز الورق"
 
-#: src/engine/fx.rs:2194
+#: src/engine/fx.rs:2304
 msgctxt "parameter help"
 msgid "Paper grain"
 msgstr "حبيبات الورق"
@@ -11923,32 +12087,32 @@ msgctxt "parameter help"
 msgid "Scanned from a negative (light scratches); off for a print or positive (dark scratches)"
 msgstr "ممسوح من نيجاتيف (خدوش فاتحة)؛ متوقف للطبعة أو البوزيتيف (خدوش داكنة)"
 
-#: src/engine/fx.rs:2008
+#: src/engine/fx.rs:2118
 msgctxt "parameter"
 msgid "Lightness only"
 msgstr "السطوع فقط"
 
-#: src/engine/fx.rs:2008
+#: src/engine/fx.rs:2118
 msgctxt "parameter help"
 msgid "Sharpen the lightness only, so colors do not shift"
 msgstr "يشحذ السطوع فقط حتى لا تتغير الألوان"
 
-#: src/engine/fx.rs:2126 src/engine/develop.rs:540
+#: src/engine/fx.rs:2236 src/engine/develop.rs:540
 msgctxt "parameter"
 msgid "Fade"
 msgstr "التلاشي"
 
-#: src/engine/fx.rs:2126
+#: src/engine/fx.rs:2236
 msgctxt "parameter help"
 msgid "What it fades into: the picture's own average color, or a color you choose"
 msgstr "إلى ماذا يتلاشى: متوسط لون الصورة نفسها، أو لون تختاره"
 
-#: src/engine/fx.rs:2126
+#: src/engine/fx.rs:2236
 msgctxt "choice"
 msgid "Picture"
 msgstr "الصورة"
 
-#: src/engine/fx.rs:2134
+#: src/engine/fx.rs:2244
 msgctxt "parameter help"
 msgid "color: Color it fades into"
 msgstr "اللون: اللون الذي يتلاشى إليه"
@@ -12556,73 +12720,109 @@ msgstr "يزيد حدة المنطقة كلها (سالب) أو يطمسها (م
 
 #: src/engine/fx.rs:1976
 msgctxt "operation"
+msgid "Lens flare"
+msgstr "توهج العدسة"
+
+#: src/engine/fx.rs:1976
+msgid "Lays the glare of a bright light into the lens over the picture: a hot glow at a point, rays, and ghosts of the light along the line through the middle of the picture. Round, hexagon (the aperture's blades) or anamorphic (a long horizontal streak). It only adds light."
+msgstr "يضع على الصورة وهج ضوء ساطع في العدسة: نواة ساخنة عند نقطة وأشعة وأطياف للضوء على امتداد الخط المار بمنتصف الصورة. مستدير أو سداسي (شفرات الحجاب) أو أنامورفي (خط أفقي طويل). يضيف الضوء فقط."
+
+#: src/engine/fx.rs:1994
+msgctxt "operation"
+msgid "Sun rays"
+msgstr "أشعة الشمس"
+
+#: src/engine/fx.rs:1994
+msgid "Streams the picture's bright areas away from a point, as light does through a gap in clouds or leaves: shafts of light that reach into the picture, warm or cool."
+msgstr "يمدّ المناطق الساطعة في الصورة بعيدًا عن نقطة، كما يفعل الضوء عبر فجوة في الغيوم أو الأوراق: حزم ضوء تتغلغل في الصورة، دافئة أو باردة."
+
+#: src/engine/fx.rs:2008
+msgctxt "operation"
+msgid "Light leaks"
+msgstr "تسرّب الضوء"
+
+#: src/engine/fx.rs:2008
+msgid "Warm or colored light that has got into the film, in blotches along a side or all around, as on old film photos. It only adds light. The seed draws the blotches."
+msgstr "ضوء دافئ أو ملوّن تسلّل إلى الفيلم، على شكل بقع على طول جانب أو حول الصورة، كما في صور الأفلام القديمة. يضيف الضوء فقط. تحدد البذرة البقع."
+
+#: src/engine/fx.rs:2031
+msgctxt "operation"
+msgid "Fog"
+msgstr "الضباب"
+
+#: src/engine/fx.rs:2031
+msgid "Lays a haze over the picture, thickest at the bottom, the middle, the top or all over, in banks that the seed draws: mist over a field, fog in the valley, a hazy day."
+msgstr "يبسط ضبابًا خفيفًا على الصورة، أكثف في الأسفل أو الوسط أو الأعلى أو في كل مكان، في كتل ترسمها البذرة: ضباب فوق حقل، ضباب في الوادي، يوم ضبابي."
+
+#: src/engine/fx.rs:2056
+msgctxt "operation"
 msgid "Deblur"
 msgstr "إزالة الضبابية"
 
-#: src/engine/fx.rs:1976
+#: src/engine/fx.rs:2056
 msgid "Undoes a blur of a known kind: the streak of a camera that moved (its length and direction) or a soft blur (its size), by deconvolution of the lightness; the colors follow. Strength sets how hard it works, and Noise how much it holds back so noise and rings do not grow."
 msgstr "يزيل ضبابية من نوع معروف: أثر كاميرا تحركت (طوله واتجاهه) أو ضبابية ناعمة (حجمها)، بفك التفاف السطوع؛ وتتبعه الألوان. تحدد القوة مدى عمله، ويحدد الضجيج مدى تحفظه كي لا يزداد الضجيج والهالات."
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2098
 msgctxt "operation"
 msgid "High pass"
 msgstr "تمرير عالٍ"
 
-#: src/engine/fx.rs:1994
+#: src/engine/fx.rs:2098
 msgid "Keeps what changes quickly: the picture minus its blur. Sharpen lays it over the picture as an overlay blend, which strengthens edges without clipping shadows and highlights; Detail gives it alone around mid-gray, to use as a layer; Low gives the blur itself, the other half of a frequency separation."
 msgstr "يحتفظ بما يتغير بسرعة: الصورة ناقص ضبابيتها. يضعه «شحذ» فوق الصورة بمزج التراكب فيقوّي الحواف دون قصّ الظلال والإضاءات؛ ويعطيه «التفاصيل» وحده حول الرمادي المتوسط لاستخدامه كطبقة؛ وتعطي «المنخفضة» الضبابية نفسها، النصف الآخر من فصل الترددات."
 
-#: src/engine/fx.rs:2016
+#: src/engine/fx.rs:2126
 msgctxt "operation"
 msgid "Tilt-shift"
 msgstr "إمالة وإزاحة (Tilt-shift)"
 
-#: src/engine/fx.rs:2016
+#: src/engine/fx.rs:2126
 msgid "Keeps a band across the picture sharp and blurs it more and more away from the band, so a landscape looks like a miniature; adds a little saturation and contrast for the look. The band has an angle, a place, a width, and a transition."
 msgstr "يُبقي شريطًا عبر الصورة حادًا ويزيد الضبابية كلما ابتعدت عنه، فيبدو المنظر الطبيعي كمجسّم مصغّر؛ ويضيف قليلًا من التشبّع والتباين للمظهر. للشريط زاوية وموضع وعرض وانتقال."
 
-#: src/engine/fx.rs:2061
+#: src/engine/fx.rs:2171
 msgctxt "operation"
 msgid "Radial blur"
 msgstr "ضبابية شعاعية"
 
-#: src/engine/fx.rs:2061
+#: src/engine/fx.rs:2171
 msgid "Blurs around a center: spin turns the picture around it, zoom streaks it along the lines to it, as with a zoom during the exposure. A circle around the center stays sharp."
 msgstr "يُضبّب حول مركز: الدوران يلفّ الصورة حوله، والتقريب يمدّها على امتداد الخطوط نحوه كتقريب أثناء التعريض. تبقى دائرة حول المركز حادة."
 
-#: src/engine/fx.rs:2097
+#: src/engine/fx.rs:2207
 msgctxt "operation"
 msgid "Soft focus"
 msgstr "تركيز ناعم"
 
-#: src/engine/fx.rs:2097
+#: src/engine/fx.rs:2207
 msgid "Focus that changes from the center of the selection to its edges: e.g. sharp face, dreamy blurred surroundings."
 msgstr "تركيز يتغير من مركز التحديد إلى حوافه: مثل وجه حاد وما حوله مطموس حالم."
 
-#: src/engine/fx.rs:2142
+#: src/engine/fx.rs:2252
 msgctxt "operation"
 msgid "Strokes"
 msgstr "ضربات"
 
-#: src/engine/fx.rs:2142
+#: src/engine/fx.rs:2252
 msgid "Re-draws the picture with short brush strokes along similar colors."
 msgstr "يعيد رسم الصورة بضربات فرشاة قصيرة على امتداد الألوان المتشابهة."
 
-#: src/engine/fx.rs:2155
+#: src/engine/fx.rs:2265
 msgctxt "operation"
 msgid "Engrave"
 msgstr "نقش"
 
-#: src/engine/fx.rs:2155
+#: src/engine/fx.rs:2265
 msgid "The picture as a line engraving, as on a banknote or an old book plate: parallel lines that bend with its forms, swelling in the darks and thinning to nothing in the lights, crossed by a second set in the deepest shadows, printed in an ink on paper."
 msgstr "الصورة كنقش خطي، كما على ورقة نقدية أو لوحة كتاب قديم: خطوط متوازية تنحني مع أشكالها، وتنتفخ في العتمات وتدق حتى تختفي في الأضواء، ويعبرها طقم ثان في أعمق الظلال، مطبوعة بحبر على ورق."
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2296
 msgctxt "operation"
 msgid "Note paper"
 msgstr "ورق ملاحظات"
 
-#: src/engine/fx.rs:2186
+#: src/engine/fx.rs:2296
 msgid "Posterized drawing on grainy, embossed paper."
 msgstr "رسم بمستويات لونية قليلة على ورق محبب منقوش."
 
@@ -12730,12 +12930,12 @@ msgstr "مكياج البشرة"
 msgid "Smooths and tones skin in portraits, leaving everything not colored like the picked skin color alone."
 msgstr "ينعم البشرة في البورتريهات ويلونها، ويترك كل ما لا يشبه لون البشرة المختار."
 
-#: src/engine/fx.rs:2119
+#: src/engine/fx.rs:2229
 msgctxt "operation"
 msgid "Wind out"
 msgstr "رياح"
 
-#: src/engine/fx.rs:2119
+#: src/engine/fx.rs:2229
 msgid "Smears the picture sideways as if blown away by wind, fading into a color."
 msgstr "يلطخ الصورة جانبيا كأن الريح تذروها، متلاشية إلى لون."
 

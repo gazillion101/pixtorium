@@ -385,6 +385,15 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Op("deblur"),
                 Op("high_pass"),
                 Sub(
+                    n_("Light & atmosphere"),
+                    vec![
+                        Op("lens_flare"),
+                        Op("sun_rays"),
+                        Op("light_leaks"),
+                        Op("fog"),
+                    ],
+                ),
+                Sub(
                     n_("Noise & artifacts"),
                     vec![
                         Op("reduce_noise"),
