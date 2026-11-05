@@ -66,7 +66,7 @@ impl Plan {
 }
 
 fn avg(a: [u8; 3], b: [u8; 3]) -> [u8; 3] {
-    std::array::from_fn(|i| ((a[i] as u16 + b[i] as u16 + 1) / 2) as u8)
+    std::array::from_fn(|i| (a[i] as u16 + b[i] as u16).div_ceil(2) as u8)
 }
 
 fn pick(img: &Image, columns: bool, lines: &[Vec<(u32, u32)>]) -> Image {
@@ -173,7 +173,7 @@ fn seam(e: &[f32], w: usize, h: usize) -> Vec<usize> {
 fn seams_stage(p: &Planes, k: i64) -> (Stage, Planes) {
     let (w, h) = (p.w, p.h);
     let n = k.unsigned_abs() as usize;
-    // Take out `n` seams, remembering each pixel's column in the original.
+    // Take out `n` seams, keeping each remaining pixel's column in the picture as it was given.
     let mut cur = Planes {
         w,
         h,

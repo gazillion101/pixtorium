@@ -6869,7 +6869,10 @@ fn content_aware_scale_is_found_and_resizes() {
     let o = r.h.state().observe();
     assert_eq!(o.tabs[o.active].1, 90, "75% of 120: {o:?}");
     assert_eq!(o.tabs[o.active].2, 90, "the height is unchanged");
-    assert_eq!(o.history.last().map(String::as_str), Some("Content-aware scale"));
+    assert_eq!(
+        o.history.last().map(String::as_str),
+        Some("Content-aware scale")
+    );
 }
 
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
