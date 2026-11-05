@@ -570,6 +570,27 @@ impl Doc {
                 if clear.is_some() && !self.stack.can_clear() {
                     return Err(catalog::NO_TRANSPARENT_INTERIOR.into());
                 }
+                // Merge to HDR makes the layer 32-bit first: its result is light.
+                let mut backed_up = false;
+                if op.name == "merge_to_hdr"
+                    && self.stack.active_layer().is_pixels()
+                    && self.stack.active_layer().light().is_none()
+                {
+                    crate::engine::on_light::check_shots(
+                        op,
+                        params,
+                        images,
+                        (self.img.w, self.img.h),
+                    )?;
+                    // Undo goes back to before it was 32-bit.
+                    if backup {
+                        self.push_undo(op.title);
+                        backed_up = true;
+                    }
+                    self.sync_out();
+                    self.stack.set_bits(crate::depth::Bits::B32);
+                    self.sync_in();
+                }
                 // Filters must not mix in the color under transparent pixels,
                 // and the result is blended onto the picture as the panel's
                 // Blend says.
@@ -611,7 +632,7 @@ impl Doc {
                     _ => None,
                 };
                 if let Some((out, light)) = on_light {
-                    if backup {
+                    if backup && !backed_up {
                         self.push_undo(op.title);
                     }
                     self.set_image_light(out, light);

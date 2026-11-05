@@ -3759,3 +3759,24 @@ issues closed).
   warmth (cooler to warmer) and a color tint of a chosen color and amount, each
   strongest where the fade is full and nothing where it is gone. The default
   darkens the top by one stop.
+
+- **UX-365 Merge to HDR and Tone map (#583).** Image › Combine has *Merge to
+  HDR*, and Adjust › Tone has *Tone map*, each with a live preview where it
+  can have one, on the selection's area. *Merge to HDR* takes this picture as
+  the reference and a second (and an optional third) open picture of the same
+  size as other exposures of the scene, and makes of them one picture that
+  holds the scene's light: the layer becomes 32-bit (Image › Mode, L-120) and
+  has light brighter than white where the scene is. The shadows come from the
+  brighter shots and the highlights from the darker, each sample trusted by
+  how well it is exposed. The stops between the shots are found from the
+  pictures (the median ratio of the light both show well) unless a setting
+  gives them (hundredths of a stop; 0 is to find them). It is one History
+  step; Undo gives back the 8-bit layer, and a refused merge (a shot of
+  another size or a missing one) changes nothing, not even the layer's depth.
+  *Tone map* brings light beyond white into the range a screen shows: the
+  large-scale differences of brightness are squeezed (by *Compress*, 0 to
+  100) and the fine detail kept (by *Detail*, 0 to 200), the color kept by
+  *Saturation*, the brightest parts ending just under white and *Exposure*
+  moving them from there. On a 32-bit layer it reads and writes the light
+  (L-122) and the layer stays 32-bit; on an ordinary picture it is a gentle
+  local tone compression.

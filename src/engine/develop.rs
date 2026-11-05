@@ -156,6 +156,78 @@ pub const OPERATIONS: &[Operation] = &[
         )],
     ),
     op(
+        "tone_map",
+        "Tone map",
+        "Brings light beyond white (a 32-bit picture, or a merge of exposures) into the range a screen shows: the large-scale differences of brightness are squeezed and the fine detail kept, so shadows and highlights both show. The brightest parts end just under white. Also a gentle local tone compression on an ordinary picture.",
+        &[
+            int(
+                "compress",
+                0,
+                100,
+                70,
+                "How much the large differences of brightness are squeezed, %",
+            ),
+            int(
+                "detail",
+                0,
+                200,
+                110,
+                "How much of the fine detail is kept, %",
+            ),
+            int(
+                "saturation",
+                0,
+                200,
+                100,
+                "How much of the color is kept, %",
+            ),
+            int(
+                "exposure",
+                -300,
+                300,
+                0,
+                "Exposure after mapping, hundredths of a stop",
+            ),
+        ],
+    ),
+    Operation {
+        name: "merge_to_hdr",
+        title: "Merge to HDR",
+        group: "combine",
+        description: "Merges a bracket of shots of one scene (this one and one or two others of the same size) into one picture that holds the scene's light, brighter than white where the scene is: the layer becomes 32-bit (Image › Mode). Shadows come from the brighter shots and highlights from the darker. The stops between the shots are found from the pictures unless given. Tone map brings the result back into range.",
+        reach: Reach::Pixels,
+        params: &[
+            Param {
+                name: "second",
+                kind: Kind::Image,
+                help: "Another exposure of the scene",
+            },
+            Param {
+                name: "third",
+                kind: Kind::Image,
+                help: "Optional: a third exposure",
+            },
+            Param {
+                name: "stops_second",
+                kind: Kind::Int {
+                    min: -2400,
+                    max: 2400,
+                    default: 0,
+                },
+                help: "How much brighter the second shot is than this one, hundredths of a stop (0: find it from the pictures)",
+            },
+            Param {
+                name: "stops_third",
+                kind: Kind::Int {
+                    min: -2400,
+                    max: 2400,
+                    default: 0,
+                },
+                help: "The same for the third shot (0: find it from the pictures)",
+            },
+        ],
+    },
+    op(
         "white_balance",
         "White balance",
         "Removes a color cast. auto estimates the light from the picture; neutral makes the given color (pick a gray in the picture) neutral; manual sets temperature (+ warmer, − cooler) and tint (+ magenta, − green).",
@@ -1175,6 +1247,36 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
             ),
             "clarity" => tone::clarity(src, roi, f("amount")?),
             "dehaze" => crate::ops::develop::dehaze::dehaze(src, roi, f("amount")?),
+            "tone_map" => crate::ops::develop::hdr::tone_map(
+                src,
+                roi,
+                &crate::ops::develop::hdr::ToneMap {
+                    exposure: p.int("exposure")? as i32,
+                    compress: p.int("compress")? as u32,
+                    detail: p.int("detail")? as u32,
+                    saturation: p.int("saturation")? as u32,
+                },
+            ),
+            "merge_to_hdr" => {
+                use crate::ops::develop::hdr::{Shot, merge_to_hdr};
+                // 0 stops is "find it".
+                let given = |k: &str| -> Result<Option<i32>, String> {
+                    Ok(Some(p.int(k)? as i32).filter(|v| *v != 0))
+                };
+                let second = p.image("second")?;
+                let third = p.image_opt("third")?;
+                let mut shots = vec![Shot {
+                    img: second,
+                    stops: given("stops_second")?,
+                }];
+                if let Some(t) = third {
+                    shots.push(Shot {
+                        img: t,
+                        stops: given("stops_third")?,
+                    });
+                }
+                merge_to_hdr(src, roi, &shots)?
+            }
             "white_balance" => {
                 let b = match p.choice("method")? {
                     "neutral" => chroma::Balance::Neutral(p.color("neutral")?),

@@ -8,7 +8,37 @@ use crate::depth::Light;
 
 /// The operations that work on the light itself (they work in linear light
 /// and keep values above white).
-pub const ON_LIGHT: &[&str] = &["light", "white_balance", "vibrance", "clarity", "dehaze"];
+pub const ON_LIGHT: &[&str] = &[
+    "light",
+    "white_balance",
+    "vibrance",
+    "clarity",
+    "dehaze",
+    "tone_map",
+    "merge_to_hdr",
+];
+
+/// Merge to HDR makes its layer 32-bit before it runs, so its shots are
+/// checked first: a refused merge must leave the layer as it was.
+pub fn check_shots(
+    op: &Operation,
+    params: &serde_json::Map<String, serde_json::Value>,
+    images: &Images,
+    size: (usize, usize),
+) -> Result<(), String> {
+    for id in catalog::image_refs(op, params) {
+        let shot = images
+            .get(&id)
+            .ok_or(format!("{}: no open image `{id}`", op.name))?;
+        if (shot.w, shot.h) != size {
+            return Err(format!(
+                "{}: the shots must have the same size ({}x{}); resize one first",
+                op.name, size.0, size.1
+            ));
+        }
+    }
+    Ok(())
+}
 
 /// `op` on the layer's `light` (its 8-bit picture `img`), through
 /// `selection`: the new picture and light, or `None` when the operation

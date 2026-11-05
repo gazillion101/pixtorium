@@ -6957,6 +6957,50 @@ fn the_graduated_filter_is_found_and_applies() {
     assert!(o.history[0].starts_with("Graduated filter"), "{o:?}");
 }
 
+/// docs/requirements/usability.md UX-365: Merge to HDR (Image › Combine) makes
+/// the layer 32-bit from two shots, as one History step that Undo takes
+/// back, and Tone map (Adjust › Tone) is found by name and applies.
+#[test]
+fn merge_to_hdr_makes_a_32_bit_layer_and_tone_map_applies() {
+    let mut r = start(&[("a.png", 64, 48), ("b.png", 64, 48)], "");
+    assert_eq!(r.h.state().observe().bits, 8);
+    r.h.state_mut().open_operation_for_test("merge_to_hdr");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().message,
+        None,
+        "nothing failed before a shot is chosen"
+    );
+    let choice =
+        r.h.query_all_by(|n| n.role() == egui::accesskit::Role::ComboBox)
+            .find(|n| n.accesskit_node().value().as_deref() == Some("Choose an open image…"))
+            .expect("the second shot's choice");
+    choice.click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label("a.png").last().unwrap().click();
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.bits, 32, "{o:?}");
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(r.h.state().observe().bits, 8, "Undo takes the 32 bits back");
+    // Tone map is in the Tone submenu and found by name.
+    r.palette("tone map");
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.operation.as_deref(), Some("Tone map"), "{o:?}");
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.history.last().is_some_and(|h| h.starts_with("Tone map")),
+        "{o:?}"
+    );
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

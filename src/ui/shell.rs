@@ -464,6 +464,14 @@ impl Entry {
                     "search words",
                     "exposure brighten darken brighter lighter darker dim",
                 ),
+                "tone_map" => nc_(
+                    "search words",
+                    "tone map tonemap hdr compress dynamic range highlights shadows local contrast",
+                ),
+                "merge_to_hdr" => nc_(
+                    "search words",
+                    "merge hdr bracket exposures radiance 32 bit high dynamic range",
+                ),
                 "dehaze" => nc_(
                     "search words",
                     "haze fog mist smog dehaze defog clarity contrast atmosphere distance",

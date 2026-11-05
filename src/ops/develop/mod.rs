@@ -13,6 +13,7 @@ pub mod film;
 pub mod geometry;
 pub mod grade;
 pub mod guided;
+pub mod hdr;
 pub mod lens;
 pub mod luts;
 pub mod matching;

@@ -5748,7 +5748,9 @@ impl App {
             && fill.is_none()
             && crate::engine::on_light::ON_LIGHT.contains(&op.name)
             && let Some(d) = self.docs.get_mut(self.active)
-            && d.stack.active_layer().light().is_some()
+            // (Merge to HDR makes the layer 32-bit itself, so it runs here too.)
+            && (d.stack.active_layer().light().is_some()
+                || (op.name == "merge_to_hdr" && d.stack.active_layer().is_pixels()))
         {
             let backup = self.tools.backup;
             match d.apply_catalog(op, &params, sel.as_ref(), &images, backup, mix) {
@@ -8942,6 +8944,7 @@ pub(crate) const ADJUST_TONE: &[&str] = &[
     "smart_tune",
     "clarity",
     "dehaze",
+    "tone_map",
     "dodge_burn",
     "threshold",
     "invert",

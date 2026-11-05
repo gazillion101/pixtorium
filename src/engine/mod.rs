@@ -277,6 +277,14 @@ impl Document {
                 if clear.is_some() && !self.stack.can_clear() {
                     return Err(catalog::NO_TRANSPARENT_INTERIOR.into());
                 }
+                // Merge to HDR makes the layer 32-bit first: its result is light.
+                if op.name == "merge_to_hdr"
+                    && self.stack.active_layer().is_pixels()
+                    && self.stack.active_layer().light().is_none()
+                {
+                    on_light::check_shots(op, params, images, (w, h))?;
+                    self.stack.set_bits(crate::depth::Bits::B32);
+                }
                 let below = self.stack.pixel_layer_below();
                 let img = self.stack.active_pixels().ok_or_else(|| {
                     let pick = match below {
