@@ -7,24 +7,29 @@
 use crate::core::{Image, Rect};
 use crate::ops::oil_paint::wide_blurred;
 
-/// A point and the size of its area.
+/// What a point changes, each -100 to 100.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Adjust {
+    /// Brightness (about one stop at the ends).
+    pub brightness: i32,
+    pub contrast: i32,
+    /// Color richness.
+    pub saturation: i32,
+    /// Fine detail: positive sharpens, negative smooths.
+    pub structure: i32,
+}
+
+/// A point, the size of its area and what it changes.
 #[derive(Clone, Copy, Debug)]
 pub struct Point {
     pub x: f32,
     pub y: f32,
     /// The radius where its effect has faded away, pixels.
     pub r: f32,
+    pub adjust: Adjust,
 }
 
 pub struct Params {
-    /// Brightness change, -100..100 (about one stop at the ends).
-    pub brightness: i32,
-    /// Contrast change, -100..100.
-    pub contrast: i32,
-    /// Color richness change, -100..100.
-    pub saturation: i32,
-    /// Fine detail, -100..100: positive sharpens, negative smooths.
-    pub structure: i32,
     /// How much only colors like the point's are affected, 0..100.
     pub color_match: u32,
 }
@@ -75,15 +80,13 @@ pub fn control_points(src: &Image, roi: Rect, points: &[Point], p: &Params) -> I
     let (w, h) = (src.w, src.h);
     let refs: Vec<[f32; 3]> = points.iter().map(|q| reference(src, *q)).collect();
     // The fine detail: the picture less its own blur, per channel.
-    let detail: Option<[Vec<f32>; 3]> = (p.structure != 0).then(|| {
+    let detail: Option<[Vec<f32>; 3]> = points.iter().any(|q| q.adjust.structure != 0).then(|| {
         std::array::from_fn(|ch| {
             let v: Vec<f32> = src.px.iter().map(|c| c[ch] as f32 / 255.0).collect();
             let b = wide_blurred(&v, w, h, 2.5);
             v.iter().zip(&b).map(|(a, b)| a - b).collect()
         })
     });
-    let exposure = 2.0f32.powf(p.brightness as f32 / 100.0);
-    let contrast = 1.0 + p.contrast as f32 / 100.0;
     let color = p.color_match.min(100) as f32 / 100.0;
     // The color distance that still counts as alike: wide with no matching,
     // narrow with a lot.
@@ -110,14 +113,17 @@ pub fn control_points(src: &Image, roi: Rect, points: &[Point], p: &Params) -> I
                 }
                 // Brightness, then contrast about the point's own lightness,
                 // then color richness.
+                let a = q.adjust;
+                let exposure = 2.0f32.powf(a.brightness as f32 / 100.0);
+                let contrast = 1.0 + a.contrast as f32 / 100.0;
                 let pivot = luma(*rf);
                 let mut e: [f32; 3] = std::array::from_fn(|ch| c[ch] * exposure);
                 e = std::array::from_fn(|ch| pivot + (e[ch] - pivot) * contrast);
                 let l = luma(e);
-                let sat = 1.0 + p.saturation as f32 / 100.0;
+                let sat = 1.0 + a.saturation as f32 / 100.0;
                 e = std::array::from_fn(|ch| l + (e[ch] - l) * sat);
-                if let Some(d) = &detail {
-                    let amount = p.structure as f32 / 100.0 * 1.5;
+                if let (Some(d), true) = (&detail, a.structure != 0) {
+                    let amount = a.structure as f32 / 100.0 * 1.5;
                     e = std::array::from_fn(|ch| e[ch] + d[ch][i] * amount);
                 }
                 for ch in 0..3 {
@@ -154,21 +160,20 @@ mod tests {
         }
     }
 
-    fn params(brightness: i32) -> Params {
-        Params {
+    fn adj(brightness: i32) -> Adjust {
+        Adjust {
             brightness,
-            contrast: 0,
-            saturation: 0,
-            structure: 0,
-            color_match: 0,
+            ..Adjust::default()
         }
     }
 
-    const PT: Point = Point {
-        x: 30.0,
-        y: 30.0,
-        r: 40.0,
-    };
+    fn at(x: f32, y: f32, r: f32, adjust: Adjust) -> Point {
+        Point { x, y, r, adjust }
+    }
+
+    fn plain() -> Params {
+        Params { color_match: 0 }
+    }
 
     fn lum(c: [u8; 3]) -> f32 {
         0.299 * c[0] as f32 + 0.587 * c[1] as f32 + 0.114 * c[2] as f32
@@ -179,13 +184,23 @@ mod tests {
     #[test]
     fn the_effect_is_strongest_at_the_point_and_fades() {
         let img = scene();
-        let out = control_points(&img, whole(&img), &[PT], &params(60));
+        let out = control_points(
+            &img,
+            whole(&img),
+            &[at(30.0, 30.0, 40.0, adj(60))],
+            &plain(),
+        );
         let gain = |x: usize, y: usize| lum(out.get(x, y)) - lum(img.get(x, y));
         assert!(gain(30, 30) > 25.0, "{}", gain(30, 30));
         assert!(gain(30, 30) > gain(55, 30), "fades");
         assert!(gain(55, 30) >= 0.0);
         assert_eq!(out.get(115, 5), img.get(115, 5), "far away");
-        let dark = control_points(&img, whole(&img), &[PT], &params(-60));
+        let dark = control_points(
+            &img,
+            whole(&img),
+            &[at(30.0, 30.0, 40.0, adj(-60))],
+            &plain(),
+        );
         assert!(lum(dark.get(30, 30)) < lum(img.get(30, 30)) - 20.0);
     }
 
@@ -194,21 +209,15 @@ mod tests {
     #[test]
     fn color_matching_leaves_unlike_colors_alone() {
         let img = scene();
-        let big = Point {
-            x: 50.0,
-            y: 30.0,
-            r: 60.0,
-        };
-        let mut p = params(60);
-        let plain = control_points(&img, whole(&img), &[big], &p);
-        p.color_match = 100;
-        let matched = control_points(&img, whole(&img), &[big], &p);
+        let big = at(50.0, 30.0, 60.0, adj(60));
+        let without = control_points(&img, whole(&img), &[big], &plain());
+        let matched = control_points(&img, whole(&img), &[big], &Params { color_match: 100 });
         // (66, 30) is blue and within the radius.
         let g = |o: &Image| lum(o.get(66, 30)) - lum(img.get(66, 30));
         assert!(
-            g(&plain) > 8.0,
+            g(&without) > 8.0,
             "without matching the blue brightens too: {}",
-            g(&plain)
+            g(&without)
         );
         assert!(
             g(&matched) < 2.0,
@@ -221,20 +230,68 @@ mod tests {
         );
     }
 
+    /// Each point has settings of its own: one brightens, one darkens, one
+    /// adds color, in one step.
+    #[test]
+    fn each_point_has_its_own_settings() {
+        let img = Image::new(150, 60, [120, 120, 120]);
+        let pts = [
+            at(25.0, 30.0, 20.0, adj(80)),
+            at(75.0, 30.0, 20.0, adj(-80)),
+            at(
+                125.0,
+                30.0,
+                20.0,
+                Adjust {
+                    saturation: 100,
+                    ..Adjust::default()
+                },
+            ),
+        ];
+        let out = control_points(&img, whole(&img), &pts, &plain());
+        assert!(lum(out.get(25, 30)) > 140.0, "{:?}", out.get(25, 30));
+        assert!(lum(out.get(75, 30)) < 100.0, "{:?}", out.get(75, 30));
+        let c = out.get(125, 30);
+        assert_eq!(c[0], c[2], "a gray picture has no color to enrich: {c:?}");
+        // A saturated point does enrich color.
+        let mut warm = Image::new(150, 60, [150, 110, 90]);
+        warm.set(0, 0, [0, 0, 0]);
+        let rich = control_points(&warm, whole(&warm), &[pts[2]], &plain());
+        let spread = |c: [u8; 3]| c.iter().max().unwrap() - c.iter().min().unwrap();
+        assert!(spread(rich.get(125, 30)) > spread(warm.get(125, 30)) + 10);
+        assert_eq!(
+            rich.get(25, 30),
+            warm.get(25, 30),
+            "the other points' places are untouched"
+        );
+    }
+
     /// Saturation, contrast and structure each work.
     #[test]
     fn saturation_contrast_and_structure() {
         let img = scene();
         let spread = |c: [u8; 3]| c.iter().max().unwrap() - c.iter().min().unwrap();
-        let mut p = params(0);
-        p.saturation = 80;
-        let s = control_points(&img, whole(&img), &[PT], &p);
+        let pt = |a: Adjust| at(30.0, 30.0, 40.0, a);
+        let s = control_points(
+            &img,
+            whole(&img),
+            &[pt(Adjust {
+                saturation: 80,
+                ..Adjust::default()
+            })],
+            &plain(),
+        );
         assert!(spread(s.get(30, 30)) > spread(img.get(30, 30)) + 10);
-        p.saturation = -100;
-        let g = control_points(&img, whole(&img), &[PT], &p);
+        let g = control_points(
+            &img,
+            whole(&img),
+            &[pt(Adjust {
+                saturation: -100,
+                ..Adjust::default()
+            })],
+            &plain(),
+        );
         assert!(spread(g.get(30, 30)) < 4, "{:?}", g.get(30, 30));
-        // Contrast spreads values about the point's lightness: a textured
-        // area gets more range.
         let mut tex = Image::new(80, 80, [128; 3]);
         for y in 0..80 {
             for x in 0..80 {
@@ -242,83 +299,65 @@ mod tests {
                 tex.set(x, y, [v; 3]);
             }
         }
-        let mut p = params(0);
-        p.contrast = 100;
-        let c = control_points(
-            &tex,
-            whole(&tex),
-            &[Point {
-                x: 40.0,
-                y: 40.0,
-                r: 50.0,
-            }],
-            &p,
-        );
+        let mid = |a: Adjust| at(40.0, 40.0, 50.0, a);
         let range = |img: &Image| {
             (0..80).map(|x| img.get(x, 40)[0] as i32).max().unwrap()
                 - (0..80).map(|x| img.get(x, 40)[0] as i32).min().unwrap()
         };
+        let c = control_points(
+            &tex,
+            whole(&tex),
+            &[mid(Adjust {
+                contrast: 100,
+                ..Adjust::default()
+            })],
+            &plain(),
+        );
         assert!(
             range(&c) > range(&tex) + 20,
             "{} {}",
             range(&c),
             range(&tex)
         );
-        // Structure raises fine detail, and a negative one smooths it.
-        let mut p = params(0);
-        p.structure = 100;
         let sharp = control_points(
             &tex,
             whole(&tex),
-            &[Point {
-                x: 40.0,
-                y: 40.0,
-                r: 50.0,
-            }],
-            &p,
+            &[mid(Adjust {
+                structure: 100,
+                ..Adjust::default()
+            })],
+            &plain(),
         );
         assert!(range(&sharp) > range(&tex));
-        p.structure = -100;
         let soft = control_points(
             &tex,
             whole(&tex),
-            &[Point {
-                x: 40.0,
-                y: 40.0,
-                r: 50.0,
-            }],
-            &p,
+            &[mid(Adjust {
+                structure: -100,
+                ..Adjust::default()
+            })],
+            &plain(),
         );
         assert!(range(&soft) < range(&tex));
     }
 
-    /// Several points add up; no points or no change leave the picture; the
-    /// area limits it.
+    /// No points or no change leave the picture; the area limits it.
     #[test]
-    fn points_add_up_and_the_area_limits() {
+    fn nothing_to_do_and_the_area() {
         let img = scene();
-        let a = Point {
-            x: 20.0,
-            y: 30.0,
-            r: 20.0,
-        };
-        let b = Point {
-            x: 100.0,
-            y: 30.0,
-            r: 20.0,
-        };
-        let out = control_points(&img, whole(&img), &[a, b], &params(60));
-        assert!(lum(out.get(20, 30)) > lum(img.get(20, 30)) + 15.0);
-        assert!(lum(out.get(100, 30)) > lum(img.get(100, 30)) + 5.0);
-        assert_eq!(control_points(&img, whole(&img), &[], &params(60)), img);
-        assert_eq!(control_points(&img, whole(&img), &[a], &params(0)), img);
+        let a = at(20.0, 30.0, 20.0, adj(60));
+        assert_eq!(control_points(&img, whole(&img), &[], &plain()), img);
+        assert_eq!(
+            control_points(&img, whole(&img), &[at(20.0, 30.0, 20.0, adj(0))], &plain()),
+            img
+        );
         let part = Rect {
             x: 0,
             y: 0,
             w: 15,
             h: 60,
         };
-        let half = control_points(&img, part, &[a], &params(60));
+        let half = control_points(&img, part, &[a], &plain());
         assert_eq!(half.get(25, 30), img.get(25, 30), "outside the area");
     }
 
@@ -327,50 +366,43 @@ mod tests {
     fn points_at_the_edge_work() {
         let img = scene();
         for (x, y) in [(0.0, 0.0), (119.0, 59.0), (-10.0, 30.0), (500.0, 500.0)] {
-            let out = control_points(&img, whole(&img), &[Point { x, y, r: 30.0 }], &params(50));
+            let out = control_points(&img, whole(&img), &[at(x, y, 30.0, adj(50))], &plain());
             assert_eq!((out.w, out.h), (120, 60));
         }
     }
-    /// It runs through the catalog as the panel and agents use it: points
-    /// are needed and said so in words; the settings change the picture.
+
+    /// Through the catalog, as the panel and agents use it: points carry their
+    /// own settings in `adjustments` (a point without an entry takes the
+    /// step's own settings), and a point is needed.
     #[test]
     fn it_runs_through_the_catalog() {
         use crate::engine::catalog::{self, Images};
         use serde_json::{Map, Value, json};
         let op = catalog::find("control_points").unwrap();
         let params = |v: Value| -> Map<String, Value> { v.as_object().unwrap().clone() };
-        let img = scene();
-        let e = catalog::run(op, &params(json!({})), &img, None, &Images::new()).unwrap_err();
-        assert!(e.contains("point"), "{e}");
-        let out = catalog::run(
-            op,
-            &params(json!({"spots": [[30, 30, 40]], "brightness": 60})),
-            &img,
-            None,
-            &Images::new(),
+        let img = Image::new(150, 60, [120; 3]);
+        let run = |v: Value| catalog::run(op, &params(v), &img, None, &Images::new());
+        assert!(run(json!({})).unwrap_err().contains("point"));
+        // The step's own settings serve a point with none of its own.
+        let shared = run(json!({"spots": [[25, 30, 20], [75, 30, 20]], "brightness": 60})).unwrap();
+        assert!(lum(shared.get(25, 30)) > 135.0 && lum(shared.get(75, 30)) > 135.0);
+        // Each point's own settings: [brightness, contrast, saturation, structure].
+        let own = run(
+            json!({"spots": [[25, 30, 20], [75, 30, 20]], "brightness": 60,
+                              "adjustments": [[80, 0, 0, 0], [-80, 0, 0, 0]]}),
         )
         .unwrap();
-        assert!(lum(out.get(30, 30)) > lum(img.get(30, 30)) + 20.0);
-        // A point written without the list around it works too (AS-77).
-        let one = catalog::run(
-            op,
-            &params(json!({"spots": [30, 30, 40], "brightness": 60})),
-            &img,
-            None,
-            &Images::new(),
+        assert!(lum(own.get(25, 30)) > 140.0 && lum(own.get(75, 30)) < 100.0);
+        // Fewer entries than points: the rest take the step's settings.
+        let some = run(
+            json!({"spots": [[25, 30, 20], [75, 30, 20]], "brightness": 60,
+                               "adjustments": [[-80, 0, 0, 0]]}),
         )
         .unwrap();
-        assert_eq!(one, out);
-        assert!(
-            catalog::run(
-                op,
-                &params(json!({"spots": [[1, 2]]})),
-                &img,
-                None,
-                &Images::new()
-            )
-            .is_err(),
-            "a point needs a radius"
-        );
+        assert!(lum(some.get(25, 30)) < 100.0 && lum(some.get(75, 30)) > 135.0);
+        // A point without a radius is refused; one written without the list.
+        assert!(run(json!({"spots": [[1, 2]]})).is_err());
+        let one = run(json!({"spots": [25, 30, 20], "adjustments": [80, 0, 0, 0]})).unwrap();
+        assert!(lum(one.get(25, 30)) > 140.0);
     }
 }

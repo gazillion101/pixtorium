@@ -406,7 +406,7 @@ pub const OPERATIONS: &[Operation] = &[
         "control_points",
         "Local control points",
         "adjust",
-        "Adjusts brightness, contrast, color richness and structure in the area around points you click on the picture, by distance and by how much a pixel's color is like the color at the point: a point on a face brightens the face and not the wall behind it. All the points of one step share its settings; apply again with other settings for other points.",
+        "Adjusts brightness, contrast, color richness and structure in the area around points you click on the picture, by distance and by how much a pixel's color is like the color at the point: a point on a face brightens the face and not the wall behind it. Each point has settings of its own (the panel lists them); a point without any takes the step's settings.",
         &[
             Param {
                 name: "spots",
@@ -416,6 +416,15 @@ pub const OPERATIONS: &[Operation] = &[
                     max: 64,
                 },
                 help: "Points: [x, y, radius] each; the radius is where the effect has faded away, pixels",
+            },
+            Param {
+                name: "adjustments",
+                kind: Kind::Points {
+                    arity: 4,
+                    min: 0,
+                    max: 64,
+                },
+                help: "Each point's own settings, in the order of the points: [brightness, contrast, color richness, structure]; a point without an entry takes the settings below",
             },
             int(
                 "brightness",
@@ -4005,13 +4014,29 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
             }
             "control_points" => {
                 use crate::ops::control_points::{Params, Point, control_points};
+                use crate::ops::control_points::Adjust;
+                // The step's own settings serve a point with none of its own.
+                let shared = Adjust {
+                    brightness: p.int("brightness")? as i32,
+                    contrast: p.int("contrast")? as i32,
+                    saturation: p.int("saturation")? as i32,
+                    structure: p.int("structure")? as i32,
+                };
+                let own = p.points("adjustments")?;
                 let points: Vec<Point> = p
                     .points("spots")?
                     .iter()
-                    .map(|v| Point {
+                    .enumerate()
+                    .map(|(i, v)| Point {
                         x: v[0] as f32,
                         y: v[1] as f32,
                         r: (v[2] as f32).clamp(2.0, 3000.0),
+                        adjust: own.get(i).map_or(shared, |a| Adjust {
+                            brightness: a[0].round().clamp(-100.0, 100.0) as i32,
+                            contrast: a[1].round().clamp(-100.0, 100.0) as i32,
+                            saturation: a[2].round().clamp(-100.0, 100.0) as i32,
+                            structure: a[3].round().clamp(-100.0, 100.0) as i32,
+                        }),
                     })
                     .collect();
                 if points.is_empty() {
@@ -4022,10 +4047,6 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     roi,
                     &points,
                     &Params {
-                        brightness: p.int("brightness")? as i32,
-                        contrast: p.int("contrast")? as i32,
-                        saturation: p.int("saturation")? as i32,
-                        structure: p.int("structure")? as i32,
                         color_match: p.int("color_match")? as u32,
                     },
                 )

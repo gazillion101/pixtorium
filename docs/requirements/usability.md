@@ -3742,10 +3742,15 @@ issues closed).
   step's settings (each -100 to 100), strongest at the point and fading to
   nothing at the radius, and, by *Color match* (0 to 100, default 60), only
   where a pixel's color is like the color around the point, so that a point on
-  a face changes the face and not the wall behind it. All the points of one
-  step share its settings; applying again with other settings places others.
+  a face changes the face and not the wall behind it. Each point has settings of its own, the sliders' values when it was clicked,
+  kept with it: the panel lists the points, each with its four values to
+  change and a button that takes it off, and the sliders are the settings of the
+  next point (and of a point an agent placed without any). Applying again is
+  not needed for different settings.
   Without a point it says to click on the picture. The points are
-  `[x, y, radius]` each for agents.
+  `[x, y, radius]` each for agents, and `adjustments` holds each point's own
+  `[brightness, contrast, color richness, structure]` in the same order (a
+  point without an entry takes the step's settings).
 
 - **UX-364 Graduated filter (#589).** Adjust has *Graduated filter*, with a
   live preview, on the selection's area: an adjustment that fades across the

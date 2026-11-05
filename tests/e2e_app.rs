@@ -7026,6 +7026,74 @@ fn panorama_joins_the_chosen_shots_as_one_step() {
     );
 }
 
+/// docs/requirements/usability.md UX-363: each control point keeps the
+/// settings the sliders had when it was clicked: one brightens, the next
+/// darkens, the panel lists both, and Take off removes only the one.
+#[test]
+fn control_points_keep_their_own_settings() {
+    let mut r = start(&[("a.png", 160, 120)], "");
+    let before_a = r.h.state().shown_pixel_for_test(40, 60).unwrap();
+    let before_b = r.h.state().shown_pixel_for_test(120, 60).unwrap();
+    r.h.state_mut().open_operation_for_test("control_points");
+    r.settle();
+    r.h.state_mut()
+        .set_dialog_param_for_test("color_match", serde_json::json!(0));
+    r.h.state_mut()
+        .set_dialog_param_for_test("brightness", serde_json::json!(90));
+    drag_over(&mut r, 160.0, &[(40.5, 60.5), (40.5, 60.5)]);
+    r.settle();
+    r.h.state_mut()
+        .set_dialog_param_for_test("brightness", serde_json::json!(-90));
+    drag_over(&mut r, 160.0, &[(120.5, 60.5), (120.5, 60.5)]);
+    r.settle();
+    assert!(r.h.query_by_label("Points placed: 2").is_some());
+    // Each point has its own row.
+    // (Four values each: brightness, contrast, color, structure.)
+    assert_eq!(
+        r.h.query_all_by_label_contains("Point 1: ").count(),
+        4,
+        "row 1"
+    );
+    assert_eq!(
+        r.h.query_all_by_label_contains("Point 2: ").count(),
+        4,
+        "row 2"
+    );
+    let o = r.h.state().observe();
+    let params: serde_json::Value = serde_json::from_str(o.parameters.as_deref().unwrap()).unwrap();
+    assert_eq!(params["adjustments"][0][0], 90, "{params}");
+    assert_eq!(params["adjustments"][1][0], -90, "{params}");
+    let t = Instant::now();
+    while r.h.state().preview_size_for_test().is_none() && t.elapsed() < Duration::from_secs(30) {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let lum = |c: [u8; 3]| c.iter().map(|&v| v as i32).sum::<i32>();
+    let (a, b) = (
+        r.h.state().preview_pixel_for_test(40, 60).unwrap(),
+        r.h.state().preview_pixel_for_test(120, 60).unwrap(),
+    );
+    assert!(
+        lum(a) > lum(before_a),
+        "the first point brightens: {before_a:?} -> {a:?}"
+    );
+    assert!(
+        lum(b) < lum(before_b),
+        "the second darkens: {before_b:?} -> {b:?}"
+    );
+    // Taking the second off leaves the first.
+    r.h.get_by_label("Take point 2 off").click();
+    r.settle();
+    assert!(r.h.query_by_label("Points placed: 1").is_some());
+    let o = r.h.state().observe();
+    let params: serde_json::Value = serde_json::from_str(o.parameters.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        params["adjustments"],
+        serde_json::json!([[90, 0, 0, 0]]),
+        "{params}"
+    );
+}
+
 /// docs/requirements/usability.md UX-356, UX-357: the retro effects and the
 /// chromatic aberration filter are in their menus, found by name, and apply
 /// as one step each.

@@ -72,6 +72,40 @@ pub fn undo_heal(p: &mut Map<String, Value>, groups: &mut Vec<usize>) {
         1
     };
     spots.truncate(spots.len().saturating_sub(n));
+    // The control points' own settings go with their points.
+    let kept = spots.len();
+    if let Some(Value::Array(a)) = p.get_mut("adjustments") {
+        a.truncate(kept);
+    }
+}
+
+/// The control points' own settings as the step's sliders have them:
+/// `[brightness, contrast, color richness, structure]`.
+fn shared_adjustment(p: &Map<String, Value>) -> Value {
+    json!([
+        int(p, "brightness", 0),
+        int(p, "contrast", 0),
+        int(p, "saturation", 0),
+        int(p, "structure", 0)
+    ])
+}
+
+/// UX-363: a control point's own settings are listed in the order of the
+/// points; when an agent gave points without them, the points get the
+/// sliders' settings, so the two lists stay in step.
+pub fn keep_adjustments_in_step(p: &mut Map<String, Value>) {
+    let n = p.get("spots").and_then(Value::as_array).map_or(0, Vec::len);
+    let own = shared_adjustment(p);
+    let mut a = p
+        .get("adjustments")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    a.truncate(n);
+    while a.len() < n {
+        a.push(own.clone());
+    }
+    p.insert("adjustments".into(), Value::Array(a));
 }
 
 /// UX-209: records the path of one drag (or a click) as the next stroke.
@@ -79,8 +113,17 @@ pub fn undo_heal(p: &mut Map<String, Value>, groups: &mut Vec<usize>) {
 /// returns how many spots that added.
 pub fn apply_path(op: &str, p: &mut Map<String, Value>, points: &[Pos2], radius: f64) -> usize {
     if op == "control_points" {
-        // A point is a click, not a path: the first place of the drag.
-        return add_spots(p, &points[..points.len().min(1)], radius);
+        // A point is a click, not a path: the first place of the drag. It
+        // takes the settings the sliders have now, as its own.
+        keep_adjustments_in_step(p);
+        let added = add_spots(p, &points[..points.len().min(1)], radius);
+        if added > 0 {
+            let own = shared_adjustment(p);
+            if let Some(Value::Array(a)) = p.get_mut("adjustments") {
+                a.push(own);
+            }
+        }
+        return added;
     }
     if matches!(op, "heal" | "red_eye") {
         return add_spots(p, points, radius);
@@ -329,6 +372,9 @@ pub fn undo_drag(op: &str, p: &mut Map<String, Value>) {
         }
         "heal" | "red_eye" | "control_points" => {
             p.insert("spots".into(), json!([]));
+            if op == "control_points" {
+                p.insert("adjustments".into(), json!([]));
+            }
         }
         _ => {}
     }
@@ -344,6 +390,9 @@ mod tests {
     fn control_points_are_placed_by_clicks_one_each() {
         assert!(on_canvas("control_points") && takes_path("control_points"));
         let mut p = Map::new();
+        // The sliders say what a new point gets as its own settings.
+        p.insert("brightness".into(), json!(40));
+        p.insert("saturation".into(), json!(-10));
         let n = apply_path(
             "control_points",
             &mut p,
@@ -352,7 +401,11 @@ mod tests {
         );
         assert_eq!(n, 1, "a drag places one point, where it starts");
         assert_eq!(p["spots"], json!([[10.0, 20.0, 25.0]]));
+        assert_eq!(p["adjustments"], json!([[40, 0, -10, 0]]));
+        // The sliders change; the placed point keeps its own, the next gets the new.
+        p.insert("brightness".into(), json!(-30));
         apply_path("control_points", &mut p, &[pos2(50.0, 40.0)], 30.0);
+        assert_eq!(p["adjustments"], json!([[40, 0, -10, 0], [-30, 0, -10, 0]]));
         assert_eq!(p["spots"].as_array().unwrap().len(), 2);
         let roi = Rect {
             x: 0,
@@ -366,8 +419,28 @@ mod tests {
         let mut groups = vec![1, 1];
         undo_heal(&mut p, &mut groups);
         assert_eq!(p["spots"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            p["adjustments"].as_array().unwrap().len(),
+            1,
+            "settings go with the point"
+        );
         undo_drag("control_points", &mut p);
         assert_eq!(p["spots"], json!([]));
+    }
+
+    /// UX-363: points an agent gave without settings get the sliders' when a
+    /// click adds the next, so the two lists stay in step.
+    #[test]
+    fn points_without_settings_are_given_the_sliders() {
+        let mut p = Map::new();
+        p.insert("spots".into(), json!([[5, 5, 20], [9, 9, 20]]));
+        p.insert("brightness".into(), json!(25));
+        apply_path("control_points", &mut p, &[pos2(30.0, 30.0)], 20.0);
+        assert_eq!(p["spots"].as_array().unwrap().len(), 3);
+        assert_eq!(
+            p["adjustments"],
+            json!([[25, 0, 0, 0], [25, 0, 0, 0], [25, 0, 0, 0]])
+        );
     }
 
     #[test]

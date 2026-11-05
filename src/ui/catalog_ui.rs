@@ -681,6 +681,55 @@ pub fn missing_image(op: &Operation, p: &Map<String, Value>) -> bool {
     })
 }
 
+/// UX-363: one row for each control point: its own brightness, contrast,
+/// color richness and structure, and a button that takes the point off.
+fn control_point_rows(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
+    let n = p.get("spots").and_then(Value::as_array).map_or(0, Vec::len);
+    let mut adjust: Vec<Value> = p
+        .get("adjustments")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut take_off = None;
+    for i in 0..n {
+        ui.horizontal(|ui| {
+            let name = tr_args("Point {n}", &[("n", &(i + 1))]);
+            ui.label(RichText::new(name.clone()).weak());
+            for (k, key) in ["brightness", "contrast", "saturation", "structure"]
+                .into_iter()
+                .enumerate()
+            {
+                let mut v = adjust[i].get(k).and_then(Value::as_i64).unwrap_or(0);
+                let label = format!("{name}: {}", ui_label(key));
+                let r = ui
+                    .add(egui::DragValue::new(&mut v).range(-100..=100))
+                    .on_hover_text(ui_label(key));
+                r.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::WidgetType::DragValue, true, &label)
+                });
+                if r.changed() {
+                    adjust[i][k] = json!(v);
+                }
+            }
+            let off = tr_args("Take point {n} off", &[("n", &(i + 1))]);
+            let r = ui
+                .small_button(egui_phosphor::regular::X)
+                .on_hover_text(&off);
+            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &off));
+            if r.clicked() {
+                take_off = Some(i);
+            }
+        });
+    }
+    if let Some(i) = take_off {
+        if let Some(Value::Array(a)) = p.get_mut("spots") {
+            a.remove(i);
+        }
+        adjust.remove(i);
+    }
+    p.insert("adjustments".into(), Value::Array(adjust));
+}
+
 /// The picture's size, set by the panel before drawing (for Resize).
 pub fn set_image_size(ui: &egui::Ui, size: (usize, usize)) {
     ui.data_mut(|d| d.insert_temp(egui::Id::new("image_size"), size));
@@ -971,6 +1020,10 @@ pub fn dialog_ui(
                     }
                     // UX-332: Red eye is clicked on the picture the same way;
                     // none marked means it looks for the pupils itself.
+                    // UX-363: the control points' own settings are listed under
+                    // the points, in the same rows.
+                    Kind::Points { .. }
+                        if op.name == "control_points" && par.name == "adjustments" => {}
                     Kind::Points { .. } if op.name == "control_points" => {
                         let now = v.clone().unwrap_or(json!([]));
                         let n = now.as_array().map_or(0, Vec::len);
@@ -979,8 +1032,12 @@ pub fn dialog_ui(
                         } else {
                             tr_args("Points placed: {n}", &[("n", &n)])
                         };
-                        ui.label(RichText::new(said).weak());
-                        p.insert(par.name.into(), now);
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(said).weak());
+                            p.insert(par.name.into(), now);
+                            super::drags::keep_adjustments_in_step(p);
+                            control_point_rows(ui, p);
+                        });
                     }
                     Kind::Points { .. } if op.name == "red_eye" => {
                         let now = v.clone().unwrap_or(json!([]));
