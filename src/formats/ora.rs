@@ -542,6 +542,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             active = Some(k);
         }
         layers.push(Layer {
+            styles: Vec::new(),
             id: k as u64,
             name: get("name").unwrap_or("Layer").to_string(),
             visible: get("visibility") != Some("hidden"),

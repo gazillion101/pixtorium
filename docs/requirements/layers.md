@@ -21,6 +21,7 @@ An image has a **stack** of layers, bottom to top, never empty, and one
 | locks | any of four: transparent pixels, image pixels, position, all (L-18) |
 | clipped | clipped to the layer below or not (L-19) |
 | depth | how many groups it is inside (L-100) |
+| styles | how many layer styles it has, 0 to 8 (L-130; [layer-styles.md](layer-styles.md)) |
 
 - **L-1** A new image has one layer: pixels, visible, no mask, 100 %, Normal
   (Photoshop's Background).

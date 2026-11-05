@@ -1058,6 +1058,7 @@ fn read_layers(
             1 | 2 => {
                 clip.push(None);
                 out.push(Layer {
+                    styles: Vec::new(),
                     id: 0,
                     name: rec.name.clone(),
                     visible: !rec.hidden,
@@ -1208,6 +1209,7 @@ fn read_layers(
                             1.0
                         };
                         let layer = Layer {
+                            styles: Vec::new(),
                             id: 0,
                             name: format!("{} · {}", rec.name, e.name),
                             visible: shown,
@@ -1254,6 +1256,7 @@ fn read_layers(
         for (k, (content, own_blend, own_opacity)) in all.into_iter().enumerate() {
             clip.push(Some(rec.clipped));
             out.push(Layer {
+                styles: Vec::new(),
                 id: 0,
                 name: if parts > 1 {
                     format!("{} ({})", rec.name, parts - k)

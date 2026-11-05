@@ -135,6 +135,12 @@ pub fn layer_step(cmd: &LayerCmd, after: &Stack) -> Option<Step> {
         LayerCmd::Ungroup => action("ungroup", json!({})),
         LayerCmd::Fold(k) => action("fold", json!({"index": k})),
         LayerCmd::SetBits(b) => action("set_depth", json!({"bits": b.count()})),
+        // Layer styles are not recorded in macros yet.
+        LayerCmd::AddStyle(_)
+        | LayerCmd::EditStyle(_)
+        | LayerCmd::RemoveStyle(_)
+        | LayerCmd::ClearStyles
+        | LayerCmd::PasteStyles(_) => None,
         LayerCmd::MoveTo(_) | LayerCmd::Paste { .. } | LayerCmd::Place { .. } => None,
     }
 }

@@ -1,0 +1,97 @@
+# Layer styles
+
+Status: **specified** in `spec/Layers.agda` (how many styles a layer has and
+the commands that change them) and `spec/Oracle.agda` (the wire); the look
+of each style is outside the formal spec, as pixel values are, and is
+unit-tested. Issue #584; competitor-gaps.md (Photoshop's Layer Styles, which
+designers expect). Readings marked **(ours)** were chosen on 2026-11-05 as
+consistent with the rest of the layer rules, Photoshop deciding only names
+and the tiebreak (CLAUDE.md); the product owner may overrule them.
+
+## The model
+
+A **layer style** is an effect drawn from a layer's shape, kept on the layer
+and editable: it follows the layer when it moves, is hidden with it, and is
+undone like any change. A layer has up to eight styles, **at most one of each
+kind**:
+
+| Kind | What it draws |
+|---|---|
+| Drop shadow | a soft shadow of the shape behind it, offset by an angle and a distance |
+| Inner shadow | a shadow cast inside the shape's edges |
+| Outer glow | a soft light around the shape's edge, outside |
+| Inner glow | a soft light along the shape's edge, inside |
+| Bevel & emboss | highlights and shadows that raise or sink the shape's edge (inner bevel, outer bevel, emboss, pillow emboss) |
+| Stroke | a line along the shape's edge, outside, inside or centered |
+| Color overlay | the shape filled with a color |
+| Gradient overlay | the shape filled with a gradient |
+
+Each has its own settings (color, blend mode, opacity, size, angle, ...);
+those are not in the formal spec. The spec knows only **how many** styles a
+layer has (0 to 8): the layer attribute `styles`.
+
+The shape a style is drawn from is the layer's pixels where they are
+opaque, as the layer mask leaves them visible (the layer's own opacity and
+blend then apply to the layer and its styles together). Styles are drawn in
+a fixed order, from the back: drop shadow, outer glow, the layer itself with
+color and gradient overlay on it, inner shadow, inner glow, bevel, stroke.
+
+## Commands
+
+"Changes" decides whether the command is a history step (L-3); a layer with
+**Lock all** (L-18) refuses every one of them.
+
+- **L-130 Which layers have styles**: pixel, text and group layers. An
+  adjustment layer has none, and the commands below do nothing on it (L-3:
+  no step, and the app says why).
+- **L-131 Add a style**: on a layer that can have styles and has fewer than
+  eight, it has one more, a step. At eight (one of each kind) nothing
+  happens. The Layer menu offers the kinds the layer does not have yet.
+- **L-132 Change a style**: changes iff its settings differ afterwards. Needs
+  a style on the layer.
+- **L-133 Remove a style**: one fewer, a step. Needs a style on the layer.
+- **L-134 Clear styles**: none left, a step iff it had any.
+- **L-135 Paste styles**: the layer's styles become the copied layer's
+  (*n* of them): a step iff the number or the settings differ.
+  Copying is not a step.
+- **L-136 What the other commands do to styles** **(ours)**:
+  - **Duplicate** copies the styles with the layer (L-11).
+  - **Merge down** and **Flatten** draw the styles into the pixels (their
+    result is a plain pixel layer, L-14, L-15: no styles). **Merge group**
+    does the same.
+  - **Ungroup** drops the group's own styles; its layers keep theirs.
+  - **Rasterize** (L-53, text to pixels) keeps the styles.
+  - Moving, transforming, hiding, opacity and blend do not change them.
+  - A new layer, a look's adjustment layers and a generated layer start with
+    none.
+
+## Drawing
+
+- **L-140** Each style is computed from the layer's visible alpha at the
+  size of the picture (the layer's offset included), in 8, 16 and 32 bits
+  alike (16 and 32-bit layers are drawn in float), and composited into the
+  layer's own blend and opacity (clipped layers clip their styles too).
+- **L-141** Sizes (blur, distance, stroke width) are in pixels of the
+  picture; a preview on a smaller copy scales them (UX-56).
+- **L-142** A style can be switched off without losing its settings (an eye
+  in the Layer style panel); a switched-off style still counts in L-131.
+- **L-143** The Layers panel marks a layer that has styles (**fx**), and
+  clicking the mark opens its styles.
+- **L-144** The file formats that hold layers keep styles: OpenRaster in the
+  stack's own data (the session too); formats that cannot (PNG, JPEG, ...)
+  draw them into the pixels on export, as flattening does (L-15).
+
+## Tests
+
+- Spec (`spec/Layers.agda`, checked by `make spec-check`): every command on
+  every kind of layer: add up to eight and no more, none on an adjustment
+  layer, none under Lock all, change/remove/clear/paste as above, duplicate
+  keeps, merge and flatten clear, ungroup drops the group's, and each is a
+  step exactly when it changes something.
+- Unit tests: each style's drawing (a drop shadow lies behind and offset, an
+  outer glow outside only, an inner glow inside only, a stroke's three
+  positions, overlays cover exactly the shape, a bevel lights one side and
+  shades the other, sizes scale, 16 and 32 bits), the order, and settings
+  that round-trip through the file data.
+- End to end: add a style from the Layer menu, see the fx mark and the
+  effect, change it, undo and redo, remove, clear, copy and paste.

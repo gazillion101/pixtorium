@@ -159,6 +159,9 @@ pub struct Layer {
     pub deep: Option<crate::depth::Deep>,
     /// L-120: the light of a floating-point pixel layer.
     pub light: Option<crate::depth::Light>,
+    /// L-130: its layer styles, at most one of each kind (adjustment layers
+    /// have none).
+    pub styles: Vec<super::styles::LayerStyle>,
 }
 
 impl Layer {
@@ -351,6 +354,7 @@ impl Stack {
             w,
             h,
             layers: vec![Layer {
+                styles: Vec::new(),
                 id: 0,
                 name: crate::i18n::default_name("Background", &[]),
                 visible: true,
@@ -430,6 +434,7 @@ impl Stack {
     /// An empty, transparent layer directly above the active one.
     pub fn new_layer(&mut self) -> bool {
         let layer = Layer {
+            styles: Vec::new(),
             id: self.next,
             name: self.fresh_name(),
             visible: true,
@@ -459,6 +464,7 @@ impl Stack {
             return false;
         }
         let layer = Layer {
+            styles: Vec::new(),
             id: self.next,
             name: self.fresh_name(),
             visible: true,
@@ -482,6 +488,7 @@ impl Stack {
     pub fn new_text(&mut self, spec: crate::text::TextSpec) -> bool {
         let (img, alpha) = crate::text::render(&spec, self.w, self.h);
         let layer = Layer {
+            styles: Vec::new(),
             id: self.next,
             name: spec.title(),
             visible: true,
@@ -509,6 +516,7 @@ impl Stack {
         params: Map<String, Value>,
     ) -> bool {
         let layer = Layer {
+            styles: Vec::new(),
             id: self.next,
             name: title.to_string(),
             visible: true,
@@ -824,6 +832,7 @@ impl Stack {
             let (rgb, alpha, deep, light) = part.composite_with_depth();
             let g = &self.layers[a];
             let merged = Layer {
+                styles: Vec::new(),
                 id: g.id,
                 name: g.name.clone(),
                 visible: true,
@@ -880,6 +889,8 @@ impl Stack {
         below.content = Content::Pixels { img: rgb, alpha };
         below.deep = deep;
         below.light = light;
+        // L-136: its styles, and the upper layer's, are drawn into the pixels.
+        below.styles.clear();
         below.text = None;
         below.mask = None;
         below.opacity = 100;
@@ -901,6 +912,7 @@ impl Stack {
             l.depth += 1;
         }
         let g = Layer {
+            styles: Vec::new(),
             id: self.next,
             name,
             visible: true,
@@ -2106,6 +2118,17 @@ pub enum LayerCmd {
     Fold(usize),
     /// L-114: Image › Mode: every pixel layer 16-bit (`true`) or 8-bit.
     SetBits(crate::depth::Bits),
+    /// L-131: one more layer style on the active layer (one of each kind).
+    AddStyle(super::styles::StyleKind),
+    /// L-132: the style of this one's kind replaced by it (its settings, or
+    /// whether it is shown).
+    EditStyle(super::styles::LayerStyle),
+    /// L-133: the style of this kind taken off.
+    RemoveStyle(super::styles::StyleKind),
+    /// L-134: no styles left.
+    ClearStyles,
+    /// L-135: the copied layer's styles replace the active layer's.
+    PasteStyles(Vec<super::styles::LayerStyle>),
     /// A generated picture (docs/requirements/assistant.md, AS-30;
     /// spec/Layers.agda L-90): `img` with coverage `alpha`, placed with
     /// its top left at `at`, as a pixel layer above the active one with a
@@ -2174,6 +2197,11 @@ impl LayerCmd {
             LayerCmd::Group => crate::i18n::n_("Group layers").into(),
             LayerCmd::Ungroup => crate::i18n::n_("Ungroup layers").into(),
             LayerCmd::Fold(_) => crate::i18n::n_("Open or close group").into(),
+            LayerCmd::AddStyle(_) => crate::i18n::n_("Add layer style").into(),
+            LayerCmd::EditStyle(_) => crate::i18n::n_("Change layer style").into(),
+            LayerCmd::RemoveStyle(_) => crate::i18n::n_("Remove layer style").into(),
+            LayerCmd::ClearStyles => crate::i18n::n_("Clear layer style").into(),
+            LayerCmd::PasteStyles(_) => crate::i18n::n_("Paste layer style").into(),
             LayerCmd::SetBits(crate::depth::Bits::B32) => crate::i18n::n_("32 Bits/Channel").into(),
             LayerCmd::SetBits(crate::depth::Bits::B16) => crate::i18n::n_("16 Bits/Channel").into(),
             LayerCmd::SetBits(crate::depth::Bits::B8) => crate::i18n::n_("8 Bits/Channel").into(),
@@ -2191,7 +2219,74 @@ pub fn short(prompt: &str) -> String {
     }
 }
 
+/// L-130: only pixel, text and group layers have styles.
+const NO_STYLES_ON_ADJUSTMENTS: &str = "adjustment layers have no layer styles";
+
 impl Stack {
+    /// The active layer, which must be able to have styles (L-130).
+    fn styled_layer(&mut self) -> Result<&mut Layer, String> {
+        let l = self.active_layer_mut();
+        if l.is_adjustment() {
+            return Err(crate::i18n::en_args(NO_STYLES_ON_ADJUSTMENTS, &[]));
+        }
+        Ok(l)
+    }
+
+    /// L-131: one more style, of a kind the layer does not have yet; in the
+    /// order the kinds are drawn in.
+    pub fn add_style(&mut self, kind: super::styles::StyleKind) -> Result<bool, String> {
+        let l = self.styled_layer()?;
+        if l.styles.iter().any(|s| s.kind == kind) {
+            return Err(crate::i18n::en_args(
+                "the layer has this style already",
+                &[],
+            ));
+        }
+        l.styles.push(super::styles::LayerStyle::new(kind));
+        super::styles::in_drawing_order(&mut l.styles);
+        Ok(true)
+    }
+
+    /// L-132: the style of this kind replaced; whether it changed.
+    pub fn edit_style(&mut self, style: &super::styles::LayerStyle) -> Result<bool, String> {
+        let l = self.styled_layer()?;
+        let Some(slot) = l.styles.iter_mut().find(|s| s.kind == style.kind) else {
+            return Err(crate::i18n::en_args("the layer has no such style", &[]));
+        };
+        let changed = *slot != *style;
+        *slot = style.clone();
+        Ok(changed)
+    }
+
+    /// L-133: a style taken off.
+    pub fn remove_style(&mut self, kind: super::styles::StyleKind) -> Result<bool, String> {
+        let l = self.styled_layer()?;
+        let before = l.styles.len();
+        l.styles.retain(|s| s.kind != kind);
+        if l.styles.len() == before {
+            return Err(crate::i18n::en_args("the layer has no such style", &[]));
+        }
+        Ok(true)
+    }
+
+    /// L-134: no styles left; whether there were any.
+    pub fn clear_styles(&mut self) -> Result<bool, String> {
+        let l = self.styled_layer()?;
+        let had = !l.styles.is_empty();
+        l.styles.clear();
+        Ok(had)
+    }
+
+    /// L-135: the copied styles replace the layer's (one of each kind, in
+    /// drawing order); whether they differ.
+    pub fn paste_styles(&mut self, copied: &[super::styles::LayerStyle]) -> Result<bool, String> {
+        let l = self.styled_layer()?;
+        let new = super::styles::one_of_each(copied);
+        let changed = l.styles != new;
+        l.styles = new;
+        Ok(changed)
+    }
+
     /// L-18 (spec/Layers.agda): why the active layer's locks refuse `cmd`,
     /// if they do. Lock all protects the whole layer, so deleting it and
     /// merging it down are refused too; duplicating, reordering, renaming,
@@ -2210,6 +2305,11 @@ impl Stack {
             | LayerCmd::SetText(_)
             | LayerCmd::Delete
             | LayerCmd::MergeDown
+            | LayerCmd::AddStyle(_)
+            | LayerCmd::EditStyle(_)
+            | LayerCmd::RemoveStyle(_)
+            | LayerCmd::ClearStyles
+            | LayerCmd::PasteStyles(_)
                 if l.all =>
             {
                 Some(ALL_LOCKED)
@@ -2268,6 +2368,11 @@ impl Stack {
             LayerCmd::Ungroup => self.ungroup(),
             LayerCmd::Fold(k) => self.fold(*k),
             LayerCmd::SetBits(b) => self.set_bits(*b),
+            LayerCmd::AddStyle(k) => self.add_style(*k)?,
+            LayerCmd::EditStyle(s) => self.edit_style(s)?,
+            LayerCmd::RemoveStyle(k) => self.remove_style(*k)?,
+            LayerCmd::ClearStyles => self.clear_styles()?,
+            LayerCmd::PasteStyles(v) => self.paste_styles(v)?,
             LayerCmd::New => self.new_layer(),
             LayerCmd::Paste { img, alpha } => self.paste_layer(img.clone(), alpha.clone()),
             LayerCmd::Duplicate => self.duplicate(),
@@ -2419,6 +2524,7 @@ impl Stack {
                     None => Mask::full(w, h),
                 };
                 let layer = Layer {
+                    styles: Vec::new(),
                     id: self.next,
                     name: crate::i18n::default_name(
                         "Generated: {prompt}",
@@ -2921,6 +3027,7 @@ impl Stack {
                     let text = l.text.clone().filter(|_| *img == new);
                     let deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &new));
                     Layer {
+                        styles: Vec::new(),
                         id: l.id,
                         name: l.name.clone(),
                         visible: l.visible,

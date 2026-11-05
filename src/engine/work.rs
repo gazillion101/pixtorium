@@ -530,6 +530,7 @@ fn get_stack<'a>(
             None => None,
         };
         layers.push(Layer {
+            styles: Vec::new(),
             id: l["id"].as_u64().ok_or_else(bad)?,
             name: l["name"].as_str().unwrap_or_default().to_string(),
             visible: l["visible"].as_bool().unwrap_or(true),

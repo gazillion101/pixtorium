@@ -1,0 +1,495 @@
+//! Layer styles (docs/requirements/layer-styles.md, L-130 to L-136): effects
+//! drawn from a layer's shape and kept on the layer, editable. A layer has
+//! up to eight, one of each kind. The formal spec (`spec/Layers.agda`) knows
+//! how many a layer has; the settings are here, and unit-tested.
+
+use serde_json::{Map, Value, json};
+
+/// The kinds of layer style, in the order they are drawn from the back
+/// (L-ordering in the requirement): shadows and glows behind, then the
+/// layer, overlays on it, and the interior effects over it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StyleKind {
+    DropShadow,
+    OuterGlow,
+    ColorOverlay,
+    GradientOverlay,
+    InnerShadow,
+    InnerGlow,
+    Bevel,
+    Stroke,
+}
+
+impl StyleKind {
+    /// All eight (L-130, L-131).
+    pub const ALL: [StyleKind; 8] = [
+        StyleKind::DropShadow,
+        StyleKind::OuterGlow,
+        StyleKind::ColorOverlay,
+        StyleKind::GradientOverlay,
+        StyleKind::InnerShadow,
+        StyleKind::InnerGlow,
+        StyleKind::Bevel,
+        StyleKind::Stroke,
+    ];
+
+    /// The name agents and files use.
+    pub fn name(self) -> &'static str {
+        match self {
+            StyleKind::DropShadow => "drop_shadow",
+            StyleKind::OuterGlow => "outer_glow",
+            StyleKind::ColorOverlay => "color_overlay",
+            StyleKind::GradientOverlay => "gradient_overlay",
+            StyleKind::InnerShadow => "inner_shadow",
+            StyleKind::InnerGlow => "inner_glow",
+            StyleKind::Bevel => "bevel_emboss",
+            StyleKind::Stroke => "stroke",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<StyleKind> {
+        StyleKind::ALL.into_iter().find(|k| k.name() == name)
+    }
+
+    /// The title the interface shows (translated where it is shown).
+    pub fn title(self) -> &'static str {
+        use crate::i18n::n_;
+        match self {
+            StyleKind::DropShadow => n_("Drop shadow"),
+            StyleKind::OuterGlow => n_("Outer glow"),
+            StyleKind::ColorOverlay => n_("Color overlay"),
+            StyleKind::GradientOverlay => n_("Gradient overlay"),
+            StyleKind::InnerShadow => n_("Inner shadow"),
+            StyleKind::InnerGlow => n_("Inner glow"),
+            StyleKind::Bevel => n_("Bevel & emboss"),
+            StyleKind::Stroke => n_("Stroke"),
+        }
+    }
+
+    /// The settings a new style of this kind starts with (Photoshop's
+    /// defaults, where it has them): colors as `#rrggbb`, sizes in pixels,
+    /// angles in degrees, opacities in percent.
+    pub fn defaults(self) -> Map<String, Value> {
+        let v = match self {
+            StyleKind::DropShadow | StyleKind::InnerShadow => json!({
+                "color": "#000000", "blend": "multiply", "opacity": 75,
+                "angle": 120, "distance": 5, "spread": 0, "size": 5,
+            }),
+            StyleKind::OuterGlow | StyleKind::InnerGlow => json!({
+                "color": "#ffffbe", "blend": "screen", "opacity": 75,
+                "spread": 0, "size": 5, "source": "edge",
+            }),
+            StyleKind::Bevel => json!({
+                "style": "inner_bevel", "depth": 100, "direction": "up",
+                "size": 5, "soften": 0, "angle": 120, "altitude": 30,
+                "highlight_color": "#ffffff", "highlight_opacity": 75,
+                "shadow_color": "#000000", "shadow_opacity": 75,
+            }),
+            StyleKind::Stroke => json!({
+                "color": "#ff0000", "blend": "normal", "opacity": 100,
+                "size": 3, "position": "outside",
+            }),
+            StyleKind::ColorOverlay => json!({
+                "color": "#ff0000", "blend": "normal", "opacity": 100,
+            }),
+            StyleKind::GradientOverlay => json!({
+                "start": "#000000", "end": "#ffffff", "style": "linear",
+                "angle": 90, "scale": 100, "blend": "normal", "opacity": 100,
+            }),
+        };
+        match v {
+            Value::Object(m) => m,
+            _ => Map::new(),
+        }
+    }
+}
+
+/// One layer style: its kind, whether it is shown, and its settings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerStyle {
+    pub kind: StyleKind,
+    /// L-142: switched off, it is not drawn but keeps its settings.
+    pub enabled: bool,
+    pub params: Map<String, Value>,
+}
+
+impl LayerStyle {
+    /// A new style of `kind` with its default settings, shown.
+    pub fn new(kind: StyleKind) -> LayerStyle {
+        LayerStyle {
+            kind,
+            enabled: true,
+            params: kind.defaults(),
+        }
+    }
+
+    /// The settings as JSON (for agents, macros and files).
+    pub fn to_json(&self) -> Value {
+        json!({"kind": self.kind.name(), "enabled": self.enabled, "settings": self.params})
+    }
+
+    /// The reverse of [`to_json`](Self::to_json): the kind's defaults with
+    /// the stated settings on top; `None` for an unknown kind.
+    pub fn from_json(v: &Value) -> Option<LayerStyle> {
+        let kind = StyleKind::from_name(v.get("kind")?.as_str()?)?;
+        let mut style = LayerStyle::new(kind);
+        if let Some(e) = v.get("enabled").and_then(Value::as_bool) {
+            style.enabled = e;
+        }
+        if let Some(s) = v.get("settings").and_then(Value::as_object) {
+            for (k, val) in s {
+                style.params.insert(k.clone(), val.clone());
+            }
+        }
+        Some(style)
+    }
+}
+
+/// The styles in the order the kinds are drawn in.
+pub fn in_drawing_order(styles: &mut [LayerStyle]) {
+    styles.sort_by_key(|s| StyleKind::ALL.iter().position(|k| *k == s.kind));
+}
+
+/// `styles` with one of each kind (the last of a kind wins), in drawing
+/// order: what a layer can hold (L-130).
+pub fn one_of_each(styles: &[LayerStyle]) -> Vec<LayerStyle> {
+    let mut out: Vec<LayerStyle> = Vec::new();
+    for s in styles {
+        match out.iter_mut().find(|o| o.kind == s.kind) {
+            Some(o) => *o = s.clone(),
+            None => out.push(s.clone()),
+        }
+    }
+    in_drawing_order(&mut out);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// There are eight kinds, each with a name that finds it again and
+    /// settings of its own.
+    #[test]
+    fn the_eight_kinds_have_names_and_settings() {
+        assert_eq!(StyleKind::ALL.len(), 8);
+        let mut names: Vec<&str> = StyleKind::ALL.iter().map(|k| k.name()).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), 8, "names are distinct");
+        for k in StyleKind::ALL {
+            assert_eq!(StyleKind::from_name(k.name()), Some(k));
+            assert!(!k.defaults().is_empty(), "{k:?} has settings");
+        }
+        assert_eq!(StyleKind::from_name("nonsense"), None);
+    }
+
+    /// A style survives its JSON, and the reading fills in what is missing.
+    #[test]
+    fn a_style_round_trips_through_json() {
+        let mut s = LayerStyle::new(StyleKind::DropShadow);
+        s.params.insert("distance".into(), json!(12));
+        s.enabled = false;
+        let back = LayerStyle::from_json(&s.to_json()).unwrap();
+        assert_eq!(back, s);
+        // Only the kind: the defaults.
+        let d = LayerStyle::from_json(&json!({"kind": "stroke"})).unwrap();
+        assert_eq!(d, LayerStyle::new(StyleKind::Stroke));
+        assert!(LayerStyle::from_json(&json!({"kind": "bogus"})).is_none());
+        assert!(LayerStyle::from_json(&json!({})).is_none());
+    }
+
+    /// The order the kinds are drawn in: shadows and glows behind the layer,
+    /// the interior effects and the stroke over it.
+    #[test]
+    fn the_kinds_are_listed_in_drawing_order() {
+        let at = |k| StyleKind::ALL.iter().position(|x| *x == k).unwrap();
+        assert!(at(StyleKind::DropShadow) < at(StyleKind::OuterGlow));
+        assert!(at(StyleKind::OuterGlow) < at(StyleKind::ColorOverlay));
+        assert!(at(StyleKind::GradientOverlay) < at(StyleKind::InnerShadow));
+        assert!(at(StyleKind::Bevel) < at(StyleKind::Stroke));
+    }
+    use crate::core::Image;
+    use crate::engine::layers::{LayerCmd, Locks, Stack};
+
+    fn stack() -> Stack {
+        Stack::new(Image::new(8, 6, [90, 120, 150]))
+    }
+
+    fn kinds(st: &Stack) -> Vec<StyleKind> {
+        st.active_layer().styles.iter().map(|s| s.kind).collect()
+    }
+
+    /// L-131: styles are added one of each kind, up to eight, in the order
+    /// they are drawn in; a kind the layer has is not added twice.
+    #[test]
+    fn a_layer_gets_one_style_of_each_kind_up_to_eight() {
+        let mut st = stack();
+        // Added in a scrambled order, kept in drawing order.
+        for k in [StyleKind::Stroke, StyleKind::DropShadow, StyleKind::Bevel] {
+            assert_eq!(st.apply_cmd(&LayerCmd::AddStyle(k), None), Ok(true));
+        }
+        assert_eq!(
+            kinds(&st),
+            vec![StyleKind::DropShadow, StyleKind::Bevel, StyleKind::Stroke]
+        );
+        assert!(
+            st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Bevel), None)
+                .is_err(),
+            "not twice"
+        );
+        for k in StyleKind::ALL {
+            let _ = st.apply_cmd(&LayerCmd::AddStyle(k), None);
+        }
+        assert_eq!(kinds(&st), StyleKind::ALL.to_vec(), "all eight, in order");
+        // At eight nothing more can be added: every kind is there.
+        assert!(
+            st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+                .is_err()
+        );
+        assert_eq!(st.active_layer().styles.len(), 8);
+    }
+
+    /// L-130: an adjustment layer has no styles, and the commands do nothing
+    /// on it.
+    #[test]
+    fn an_adjustment_layer_has_no_styles() {
+        let mut st = stack();
+        let op = crate::engine::catalog::find("invert").unwrap();
+        st.apply_cmd(
+            &LayerCmd::AddAdjustment {
+                op: op.name,
+                params: Default::default(),
+            },
+            None,
+        )
+        .unwrap();
+        assert!(st.active_layer().is_adjustment());
+        let style = LayerStyle::new(StyleKind::DropShadow);
+        for cmd in [
+            LayerCmd::AddStyle(StyleKind::DropShadow),
+            LayerCmd::EditStyle(style.clone()),
+            LayerCmd::RemoveStyle(StyleKind::DropShadow),
+            LayerCmd::ClearStyles,
+            LayerCmd::PasteStyles(vec![style.clone()]),
+        ] {
+            assert!(st.apply_cmd(&cmd, None).is_err(), "{cmd:?}");
+        }
+        assert!(st.active_layer().styles.is_empty());
+    }
+
+    /// L-18: Lock all refuses all five; the other locks do not.
+    #[test]
+    fn lock_all_refuses_the_style_commands() {
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+            .unwrap();
+        st.active_layer_mut().lock = Locks {
+            all: true,
+            ..Locks::default()
+        };
+        let style = LayerStyle::new(StyleKind::Stroke);
+        for cmd in [
+            LayerCmd::AddStyle(StyleKind::DropShadow),
+            LayerCmd::EditStyle(style.clone()),
+            LayerCmd::RemoveStyle(StyleKind::Stroke),
+            LayerCmd::ClearStyles,
+            LayerCmd::PasteStyles(vec![]),
+        ] {
+            assert!(st.apply_cmd(&cmd, None).is_err(), "{cmd:?}");
+        }
+        assert_eq!(kinds(&st), vec![StyleKind::Stroke]);
+        // Transparency, pixels and position locks leave styles alone.
+        st.active_layer_mut().lock = Locks {
+            alpha: true,
+            image: true,
+            position: true,
+            all: false,
+        };
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::AddStyle(StyleKind::DropShadow), None),
+            Ok(true)
+        );
+    }
+
+    /// L-132: a change is a change only if the style differs afterwards, and
+    /// needs the style.
+    #[test]
+    fn changing_a_style_changes_only_what_differs() {
+        let mut st = stack();
+        assert!(
+            st.apply_cmd(
+                &LayerCmd::EditStyle(LayerStyle::new(StyleKind::Stroke)),
+                None
+            )
+            .is_err(),
+            "needs the style"
+        );
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+            .unwrap();
+        let same = LayerStyle::new(StyleKind::Stroke);
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::EditStyle(same.clone()), None),
+            Ok(false)
+        );
+        let mut wider = same.clone();
+        wider.params.insert("size".into(), json!(9));
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::EditStyle(wider.clone()), None),
+            Ok(true)
+        );
+        assert_eq!(st.active_layer().styles[0], wider);
+        // Switching it off is a change too, and keeps the settings.
+        let mut off = wider.clone();
+        off.enabled = false;
+        assert_eq!(st.apply_cmd(&LayerCmd::EditStyle(off), None), Ok(true));
+        assert_eq!(st.active_layer().styles[0].params["size"], json!(9));
+        assert!(!st.active_layer().styles[0].enabled);
+        assert_eq!(
+            st.active_layer().styles.len(),
+            1,
+            "an off style still counts (L-142)"
+        );
+    }
+
+    /// L-133, L-134: remove and clear.
+    #[test]
+    fn removing_and_clearing() {
+        let mut st = stack();
+        assert!(
+            st.apply_cmd(&LayerCmd::RemoveStyle(StyleKind::Bevel), None)
+                .is_err(),
+            "none to remove"
+        );
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::ClearStyles, None),
+            Ok(false),
+            "clearing none changes nothing"
+        );
+        for k in [StyleKind::Bevel, StyleKind::Stroke, StyleKind::InnerGlow] {
+            st.apply_cmd(&LayerCmd::AddStyle(k), None).unwrap();
+        }
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::RemoveStyle(StyleKind::Stroke), None),
+            Ok(true)
+        );
+        assert_eq!(kinds(&st), vec![StyleKind::InnerGlow, StyleKind::Bevel]);
+        assert!(
+            st.apply_cmd(&LayerCmd::RemoveStyle(StyleKind::Stroke), None)
+                .is_err(),
+            "already off"
+        );
+        assert_eq!(st.apply_cmd(&LayerCmd::ClearStyles, None), Ok(true));
+        assert!(st.active_layer().styles.is_empty());
+    }
+
+    /// L-135: pasting gives the layer the copied styles, one of each kind
+    /// in drawing order; it is a change iff they differ.
+    #[test]
+    fn pasting_replaces_the_styles() {
+        let mut st = stack();
+        let mut big = LayerStyle::new(StyleKind::DropShadow);
+        big.params.insert("distance".into(), json!(20));
+        let copied = vec![
+            LayerStyle::new(StyleKind::Stroke),
+            LayerStyle::new(StyleKind::DropShadow),
+            big.clone(), // a second drop shadow: the last wins
+        ];
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::PasteStyles(copied.clone()), None),
+            Ok(true)
+        );
+        assert_eq!(kinds(&st), vec![StyleKind::DropShadow, StyleKind::Stroke]);
+        assert_eq!(st.active_layer().styles[0], big);
+        // The same again: nothing changes.
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::PasteStyles(copied), None),
+            Ok(false)
+        );
+        // An empty copy takes them all off.
+        assert_eq!(st.apply_cmd(&LayerCmd::PasteStyles(vec![]), None), Ok(true));
+        assert!(st.active_layer().styles.is_empty());
+    }
+
+    /// L-136: duplicate keeps the styles; merge down and flatten draw them
+    /// in (the result has none); a new layer has none; ungroup drops the
+    /// group's own.
+    #[test]
+    fn what_the_other_commands_do_to_styles() {
+        // Duplicate.
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Bevel), None)
+            .unwrap();
+        st.apply_cmd(&LayerCmd::Duplicate, None).unwrap();
+        assert_eq!(st.layers.len(), 2);
+        assert_eq!(st.layers[0].styles, st.layers[1].styles);
+        assert_eq!(st.layers[1].styles.len(), 1);
+        // Merge down: the merged layer has none.
+        st.apply_cmd(&LayerCmd::MergeDown, None).unwrap();
+        assert_eq!(st.layers.len(), 1);
+        assert!(
+            st.layers[0].styles.is_empty(),
+            "styles drawn into the pixels"
+        );
+        // Flatten.
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::New, None).unwrap();
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+            .unwrap();
+        st.apply_cmd(&LayerCmd::Flatten, None).unwrap();
+        assert_eq!(st.layers.len(), 1);
+        assert!(st.layers[0].styles.is_empty());
+        // A new layer starts with none, even above a styled one.
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+            .unwrap();
+        st.apply_cmd(&LayerCmd::New, None).unwrap();
+        assert!(st.active_layer().styles.is_empty());
+        // Ungroup drops the group's styles; its layers keep theirs.
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::DropShadow), None)
+            .unwrap();
+        st.apply_cmd(&LayerCmd::Group, None).unwrap();
+        assert!(st.active_layer().is_group());
+        st.apply_cmd(&LayerCmd::AddStyle(StyleKind::Stroke), None)
+            .unwrap();
+        st.apply_cmd(&LayerCmd::Ungroup, None).unwrap();
+        assert!(st.layers.iter().all(|l| !l.is_group()));
+        assert_eq!(st.layers[0].styles.len(), 1, "the layer keeps its own");
+        assert_eq!(st.layers[0].styles[0].kind, StyleKind::DropShadow);
+    }
+
+    /// A group can have styles too (L-130).
+    #[test]
+    fn a_group_can_have_styles() {
+        let mut st = stack();
+        st.apply_cmd(&LayerCmd::Group, None).unwrap();
+        assert_eq!(
+            st.apply_cmd(&LayerCmd::AddStyle(StyleKind::OuterGlow), None),
+            Ok(true)
+        );
+        assert_eq!(kinds(&st), vec![StyleKind::OuterGlow]);
+    }
+
+    /// Every one is a History step that Undo takes back and Redo brings
+    /// again, through the engine's document.
+    #[test]
+    fn style_commands_are_undoable_history_steps() {
+        let mut doc = crate::engine::Document::new(Image::new(8, 6, [90, 120, 150]), None);
+        doc.layer(&LayerCmd::AddStyle(StyleKind::DropShadow))
+            .unwrap();
+        doc.layer(&LayerCmd::AddStyle(StyleKind::Stroke)).unwrap();
+        assert_eq!(doc.history.len(), 2);
+        // A command that changes nothing is no step (L-3).
+        let _ = doc.layer(&LayerCmd::ClearStyles);
+        assert_eq!(doc.history.len(), 3);
+        let _ = doc.layer(&LayerCmd::PasteStyles(vec![]));
+        assert_eq!(doc.history.len(), 3, "pasting nothing onto none is no step");
+        doc.undo();
+        assert_eq!(doc.stack.active_layer().styles.len(), 2, "clear undone");
+        doc.undo();
+        assert_eq!(doc.stack.active_layer().styles.len(), 1);
+        doc.undo();
+        assert!(doc.stack.active_layer().styles.is_empty());
+    }
+}

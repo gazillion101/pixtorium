@@ -255,6 +255,7 @@ fn cell_layer(
         }
     }
     Layer {
+        styles: Vec::new(),
         id: 0,
         name: name.to_string(),
         visible: true,

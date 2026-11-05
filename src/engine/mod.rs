@@ -13,6 +13,7 @@ pub mod looks;
 pub mod macros;
 pub mod on_light;
 pub mod samples;
+pub mod styles;
 pub mod work;
 pub mod workspace;
 

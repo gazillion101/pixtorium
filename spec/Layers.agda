@@ -105,13 +105,20 @@ record Layer : Set where
     depth   : ℕ      -- L-100: how many groups it is inside (0: none)
     expanded : Bool  -- L-102: a group's contents shown in Layers (true for others)
     bits    : Bits   -- L-110, L-120: a pixel layer's samples (b8 for other kinds)
+    styles  : ℕ      -- L-130: how many layer styles it has (0 to maxStyles; none on adjustment layers)
 
 open Layer public
+
+-- L-130: one style of each of eight kinds (drop shadow, inner shadow, outer
+-- glow, inner glow, bevel and emboss, stroke, color overlay, gradient
+-- overlay) at most.
+maxStyles : ℕ
+maxStyles = 8
 
 -- A layer as commands create it: visible, 100 %, Normal, unlocked, not
 -- clipped, in no group.
 made : ℕ → Kind → Bool → Layer
-made n k m = layer n true k m 100 normal unlocked false 0 true b8
+made n k m = layer n true k m 100 normal unlocked false 0 true b8 0
 
 -- L-61 (move-tool.md M-8 to M-13): what a transform does to the shape
 -- of the content. A move alone, or a proportional scale (with a move),
@@ -181,6 +188,16 @@ data Event : Set where
   ungroup        : Event                 -- L-101: Ungroup (Shift+Ctrl+G), or Delete › group only
   fold           : ℕ → Event             -- L-102: a group at a position opened or closed in Layers
   set-bits       : Bits → Event          -- L-114, L-121: Image › Mode: every pixel layer 8, 16 or 32 bits
+  add-style      : Event                 -- L-131: one more layer style on the active layer
+  edit-style     : Bool → Event          -- L-132: a style's settings differ afterwards
+  remove-style   : Event                 -- L-133: one fewer
+  clear-styles   : Event                 -- L-134: none left
+  paste-styles   : ℕ → Bool → Event      -- L-135: the copied layer's n styles; its settings differ from the layer's
+
+-- L-130: the kinds of layer that can have styles.
+styleable : Kind → Bool
+styleable adjustment = false
+styleable _          = true
 
 -- L-4: selecting and showing/hiding are not history steps.
 isStep : Event → Bool
@@ -682,7 +699,7 @@ step (stack ls a n) group-layer with at a ls
 ... | l ∷ _ = same (stack (tidy (take (start a ls) ls ++ deeper (unitOf a ls) ++ g ∷ drop (suc a) ls)) (suc a) (suc n))
   where
   g : Layer
-  g = layer n true group false 100 pass-through unlocked false (depth l) true b8
+  g = layer n true group false 100 pass-through unlocked false (depth l) true b8 0
 -- L-101 (Shift+Ctrl+G; Delete › group only): the group's entry goes, its
 -- contents rise a level in its place; the top of them is active.
 step (stack ls a n) ungroup =
@@ -697,6 +714,29 @@ step (stack ls a n) (fold k) =
 -- the image, not a layer).
 step (stack ls a n) (set-bits b) =
   same (stack (map (λ l → if isPixels (kind l) then record l { bits = b } else l) ls) a n)
+-- L-130 .. L-135: layer styles of the active layer. Pixel, text and group
+-- layers have them, adjustment layers do not; each command that cannot
+-- apply (no such layer, none to change, eight already) changes nothing.
+-- L-18: Lock all refuses every one of them. (ours, 2026-11-05)
+step s add-style = unlessLocked s allLocked (λ l →
+  if styleable (kind l) ∧ (styles l <ᵇ maxStyles)
+  then same (updateActive s (λ m → record m { styles = suc (styles m) }))
+  else same s)
+step s (edit-style d) = unlessLocked s allLocked (λ l → content s (styleable (kind l) ∧ (0 <ᵇ styles l) ∧ d))
+step s remove-style = unlessLocked s allLocked (λ l →
+  if styleable (kind l) ∧ (0 <ᵇ styles l)
+  then same (updateActive s (λ m → record m { styles = styles m ∸ 1 }))
+  else same s)
+step s clear-styles = unlessLocked s allLocked (λ l →
+  if styleable (kind l) ∧ (0 <ᵇ styles l)
+  then same (updateActive s (λ m → record m { styles = 0 }))
+  else same s)
+-- L-135: the copied layer's n styles (at most eight); a step iff their
+-- number or their settings (d) differ from the layer's.
+step s (paste-styles k d) = unlessLocked s allLocked (λ l →
+  if styleable (kind l)
+  then updateActive s (λ m → record m { styles = k ⊓ maxStyles }) , d
+  else same s)
 
 ------------------------------------------------------------------------
 -- Changes and history.
@@ -722,7 +762,7 @@ sameLayer x y =
   (ident x ≡ᵇ ident y) ∧ sameB (visible x) (visible y) ∧ sameKind (kind x) (kind y) ∧
   sameB (masked x) (masked y) ∧ (opacity x ≡ᵇ opacity y) ∧ (blendIndex (blend x) ≡ᵇ blendIndex (blend y)) ∧
   sameLocks (lock x) (lock y) ∧ sameB (clipped x) (clipped y) ∧ (depth x ≡ᵇ depth y) ∧ sameB (expanded x) (expanded y) ∧
-  sameBits (bits x) (bits y)
+  sameBits (bits x) (bits y) ∧ (styles x ≡ᵇ styles y)
 
 sameLayers : List Layer → List Layer → Bool
 sameLayers []       []       = true
@@ -794,14 +834,14 @@ toggle-no-step : ∀ k → isStep (toggle k) ≡ false
 toggle-no-step k = refl
 
 -- L-52: rasterizing turns text into pixels and leaves other kinds alone.
-rasterize-text : ∀ n v m o b k c d e dp → rasterize (layer n v text m o b k c d e dp) ≡ layer n v pixels m o b k c d e dp
-rasterize-text n v m o b k c d e dp = refl
+rasterize-text : ∀ n v m o b k c d e dp st → rasterize (layer n v text m o b k c d e dp st) ≡ layer n v pixels m o b k c d e dp st
+rasterize-text n v m o b k c d e dp st = refl
 
-rasterize-pixels : ∀ n v m o b k c d e dp → rasterize (layer n v pixels m o b k c d e dp) ≡ layer n v pixels m o b k c d e dp
-rasterize-pixels n v m o b k c d e dp = refl
+rasterize-pixels : ∀ n v m o b k c d e dp st → rasterize (layer n v pixels m o b k c d e dp st) ≡ layer n v pixels m o b k c d e dp st
+rasterize-pixels n v m o b k c d e dp st = refl
 
-rasterize-adjustment : ∀ n v m o b k c d e dp → rasterize (layer n v adjustment m o b k c d e dp) ≡ layer n v adjustment m o b k c d e dp
-rasterize-adjustment n v m o b k c d e dp = refl
+rasterize-adjustment : ∀ n v m o b k c d e dp st → rasterize (layer n v adjustment m o b k c d e dp st) ≡ layer n v adjustment m o b k c d e dp st
+rasterize-adjustment n v m o b k c d e dp st = refl
 
 -- L-2, L-50: a new text layer is text, directly above the active layer,
 -- and active.
@@ -832,63 +872,63 @@ lock-no-step : ∀ k → isStep (lock-toggle k) ≡ false
 lock-no-step k = refl
 
 -- L-18: with its image pixels locked, a pixel edit changes nothing.
-pixels-lock-refuses-paint : ∀ n v m o b a p n′ c d e dp →
-  step (stack (layer n v pixels m o b (locks a true p false) c d e dp ∷ []) zero n′) (edit-pixels true)
-    ≡ same (stack (layer n v pixels m o b (locks a true p false) c d e dp ∷ []) zero n′)
-pixels-lock-refuses-paint n v m o b a p n′ c d e dp = refl
+pixels-lock-refuses-paint : ∀ n v m o b a p n′ c d e dp st →
+  step (stack (layer n v pixels m o b (locks a true p false) c d e dp st ∷ []) zero n′) (edit-pixels true)
+    ≡ same (stack (layer n v pixels m o b (locks a true p false) c d e dp st ∷ []) zero n′)
+pixels-lock-refuses-paint n v m o b a p n′ c d e dp st = refl
 
 -- L-18 (owner, 2026-10-19): an image-pixels lock lets the layer move.
-pixels-lock-lets-it-move : ∀ n v m o b a n′ c d e dp →
-  step (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) (offset true)
-    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) true
-pixels-lock-lets-it-move n v m o b a n′ c d e dp = refl
+pixels-lock-lets-it-move : ∀ n v m o b a n′ c d e dp st →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e dp st ∷ []) zero n′) (offset true)
+    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e dp st ∷ []) zero n′) true
+pixels-lock-lets-it-move n v m o b a n′ c d e dp st = refl
 
 -- L-18: with its position locked, the layer does not move.
-position-lock-refuses-move : ∀ n v k m o b a p n′ c d e dp →
-  step (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′) (offset true)
-    ≡ same (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′)
-position-lock-refuses-move n v k m o b a p n′ c d e dp = refl
+position-lock-refuses-move : ∀ n v k m o b a p n′ c d e dp st →
+  step (stack (layer n v k m o b (locks a p true false) c d e dp st ∷ []) zero n′) (offset true)
+    ≡ same (stack (layer n v k m o b (locks a p true false) c d e dp st ∷ []) zero n′)
+position-lock-refuses-move n v k m o b a p n′ c d e dp st = refl
 
 -- L-61: a proportional scale keeps a text layer editable.
-scale-keeps-text : ∀ n v m o b c d e dp n′ →
-  step (stack (layer n v text m o b unlocked c d e dp ∷ []) zero n′) (transform scaled true)
-    ≡ content (stack (layer n v text m o b unlocked c d e dp ∷ []) zero n′) true
-scale-keeps-text n v m o b c d e dp n′ = refl
+scale-keeps-text : ∀ n v m o b c d e dp st n′ →
+  step (stack (layer n v text m o b unlocked c d e dp st ∷ []) zero n′) (transform scaled true)
+    ≡ content (stack (layer n v text m o b unlocked c d e dp st ∷ []) zero n′) true
+scale-keeps-text n v m o b c d e dp st n′ = refl
 
 -- L-61, L-52: a turn makes a text layer a pixel layer.
-turn-rasterizes-text : ∀ n v m o b c d e dp n′ →
-  step (stack (layer n v text m o b unlocked c d e dp ∷ []) zero n′) (transform turned true)
-    ≡ (stack (layer n v pixels m o b unlocked c d e dp ∷ []) zero n′ , true)
-turn-rasterizes-text n v m o b c d e dp n′ = refl
+turn-rasterizes-text : ∀ n v m o b c d e dp st n′ →
+  step (stack (layer n v text m o b unlocked c d e dp st ∷ []) zero n′) (transform turned true)
+    ≡ (stack (layer n v pixels m o b unlocked c d e dp st ∷ []) zero n′ , true)
+turn-rasterizes-text n v m o b c d e dp st n′ = refl
 
 -- L-61: a transform that changes nothing is no step.
-transform-identity : ∀ n v k m o b c d e dp n′ s →
-  step (stack (layer n v k m o b unlocked c d e dp ∷ []) zero n′) (transform s false)
-    ≡ same (stack (layer n v k m o b unlocked c d e dp ∷ []) zero n′)
-transform-identity n v k m o b c d e dp n′ s = refl
+transform-identity : ∀ n v k m o b c d e dp st n′ s →
+  step (stack (layer n v k m o b unlocked c d e dp st ∷ []) zero n′) (transform s false)
+    ≡ same (stack (layer n v k m o b unlocked c d e dp st ∷ []) zero n′)
+transform-identity n v k m o b c d e dp st n′ s = refl
 
 -- L-61: an adjustment layer without a mask has nothing to transform.
-adjustment-needs-mask : ∀ n v o b c d e dp n′ s →
-  step (stack (layer n v adjustment false o b unlocked c d e dp ∷ []) zero n′) (transform s true)
-    ≡ same (stack (layer n v adjustment false o b unlocked c d e dp ∷ []) zero n′)
-adjustment-needs-mask n v o b c d e dp n′ s = refl
+adjustment-needs-mask : ∀ n v o b c d e dp st n′ s →
+  step (stack (layer n v adjustment false o b unlocked c d e dp st ∷ []) zero n′) (transform s true)
+    ≡ same (stack (layer n v adjustment false o b unlocked c d e dp st ∷ []) zero n′)
+adjustment-needs-mask n v o b c d e dp st n′ s = refl
 
 -- L-61, L-18: the position lock refuses every transform.
-position-lock-refuses-transform : ∀ n v k m o b a p n′ c d e dp s →
-  step (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′) (transform s true)
-    ≡ same (stack (layer n v k m o b (locks a p true false) c d e dp ∷ []) zero n′)
-position-lock-refuses-transform n v k m o b a p n′ c d e dp s = refl
+position-lock-refuses-transform : ∀ n v k m o b a p n′ c d e dp st s →
+  step (stack (layer n v k m o b (locks a p true false) c d e dp st ∷ []) zero n′) (transform s true)
+    ≡ same (stack (layer n v k m o b (locks a p true false) c d e dp st ∷ []) zero n′)
+position-lock-refuses-transform n v k m o b a p n′ c d e dp st s = refl
 
 -- L-61, L-18 (M-13): the image-pixels lock allows a move alone, not a scale.
-pixels-lock-lets-transform-move : ∀ n v m o b a n′ c d e dp →
-  step (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) (transform moved true)
-    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) true
-pixels-lock-lets-transform-move n v m o b a n′ c d e dp = refl
+pixels-lock-lets-transform-move : ∀ n v m o b a n′ c d e dp st →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e dp st ∷ []) zero n′) (transform moved true)
+    ≡ content (stack (layer n v pixels m o b (locks a true false false) c d e dp st ∷ []) zero n′) true
+pixels-lock-lets-transform-move n v m o b a n′ c d e dp st = refl
 
-pixels-lock-refuses-scale : ∀ n v m o b a n′ c d e dp →
-  step (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′) (transform scaled true)
-    ≡ same (stack (layer n v pixels m o b (locks a true false false) c d e dp ∷ []) zero n′)
-pixels-lock-refuses-scale n v m o b a n′ c d e dp = refl
+pixels-lock-refuses-scale : ∀ n v m o b a n′ c d e dp st →
+  step (stack (layer n v pixels m o b (locks a true false false) c d e dp st ∷ []) zero n′) (transform scaled true)
+    ≡ same (stack (layer n v pixels m o b (locks a true false false) c d e dp st ∷ []) zero n′)
+pixels-lock-refuses-scale n v m o b a n′ c d e dp st = refl
 
 -- L-18 (owner, 2026-10-19): nothing is merged into a locked layer.
 merge-into-locked : ∀ n →
@@ -909,9 +949,9 @@ merge-all-locked : ∀ n →
 merge-all-locked n = refl
 
 -- L-18: transparency and image pixels are not offered on a text layer.
-text-has-no-pixel-lock : ∀ n v m o b k c d e dp →
-  toggleLock lock-pixels (layer n v text m o b k c d e dp) ≡ layer n v text m o b k c d e dp
-text-has-no-pixel-lock n v m o b k c d e dp = refl
+text-has-no-pixel-lock : ∀ n v m o b k c d e dp st →
+  toggleLock lock-pixels (layer n v text m o b k c d e dp st) ≡ layer n v text m o b k c d e dp st
+text-has-no-pixel-lock n v m o b k c d e dp st = refl
 
 -- L-19: the bottom layer cannot be clipped.
 clip-bottom : ∀ ls n → step (stack ls zero n) clip-toggle ≡ same (stack ls zero n)
@@ -1009,3 +1049,107 @@ flatten-carries-deep n = refl
 duplicate-keeps-deep : ∀ n →
   bitsAt 1 (layers (proj₁ (step (stack (record (made 0 pixels false) { bits = b32 } ∷ []) zero n) duplicate))) ≡ b32
 duplicate-keeps-deep n = refl
+
+------------------------------------------------------------------------
+-- Layer styles (L-130 .. L-136).
+
+-- A pixel layer with k styles, and a stack of it alone.
+styled : ℕ → Layer
+styled k = record (made 0 pixels false) { styles = k }
+
+lone : Layer → ℕ → Stack
+lone l n = stack (l ∷ []) zero n
+
+-- L-131: adding a style gives the layer one more, and is a step.
+add-style-adds : ∀ n → layers (proj₁ (step (lone (styled 2) n) add-style)) ≡ styled 3 ∷ []
+add-style-adds n = refl
+
+add-style-step : ∀ n → changed (lone (styled 0) n) (step (lone (styled 0) n) add-style) ≡ true
+add-style-step n = refl
+
+-- L-130: an adjustment layer has no styles: adding one changes nothing.
+add-style-adjustment : ∀ n →
+  step (stack (made 0 pixels false ∷ made 1 adjustment false ∷ []) 1 n) add-style
+    ≡ same (stack (made 0 pixels false ∷ made 1 adjustment false ∷ []) 1 n)
+add-style-adjustment n = refl
+
+-- L-131: eight styles (one of each kind) are the most.
+add-style-at-eight : ∀ n → step (lone (styled 8) n) add-style ≡ same (lone (styled 8) n)
+add-style-at-eight n = refl
+
+-- L-18: Lock all refuses adding, changing, removing, clearing and pasting.
+locked-all : Layer → Layer
+locked-all l = record l { lock = record (lock l) { all = true } }
+
+lock-all-refuses-styles : ∀ n k d →
+  (step (lone (locked-all (styled 2)) n) add-style ≡ same (lone (locked-all (styled 2)) n)) ×
+  (step (lone (locked-all (styled 2)) n) (edit-style d) ≡ same (lone (locked-all (styled 2)) n)) ×
+  (step (lone (locked-all (styled 2)) n) remove-style ≡ same (lone (locked-all (styled 2)) n)) ×
+  (step (lone (locked-all (styled 2)) n) clear-styles ≡ same (lone (locked-all (styled 2)) n)) ×
+  (step (lone (locked-all (styled 2)) n) (paste-styles k d) ≡ same (lone (locked-all (styled 2)) n))
+lock-all-refuses-styles n k d = refl , refl , refl , refl , refl
+
+-- L-132: changing the settings of a style is a step iff they differ, and
+-- needs a style.
+edit-style-differs : ∀ n → changed (lone (styled 1) n) (step (lone (styled 1) n) (edit-style true)) ≡ true
+edit-style-differs n = refl
+
+edit-style-same : ∀ n → changed (lone (styled 1) n) (step (lone (styled 1) n) (edit-style false)) ≡ false
+edit-style-same n = refl
+
+edit-style-needs-one : ∀ n → changed (lone (styled 0) n) (step (lone (styled 0) n) (edit-style true)) ≡ false
+edit-style-needs-one n = refl
+
+-- L-133: removing a style leaves one fewer; with none it changes nothing.
+remove-style-removes : ∀ n → layers (proj₁ (step (lone (styled 3) n) remove-style)) ≡ styled 2 ∷ []
+remove-style-removes n = refl
+
+remove-style-needs-one : ∀ n → changed (lone (styled 0) n) (step (lone (styled 0) n) remove-style) ≡ false
+remove-style-needs-one n = refl
+
+-- L-134: clearing leaves none, a step iff there were any.
+clear-styles-clears : ∀ n → layers (proj₁ (step (lone (styled 5) n) clear-styles)) ≡ styled 0 ∷ []
+clear-styles-clears n = refl
+
+clear-styles-step : ∀ n → changed (lone (styled 5) n) (step (lone (styled 5) n) clear-styles) ≡ true
+clear-styles-step n = refl
+
+clear-none-no-step : ∀ n → changed (lone (styled 0) n) (step (lone (styled 0) n) clear-styles) ≡ false
+clear-none-no-step n = refl
+
+-- L-135: pasting gives the layer the copied number of styles (no more than
+-- eight); a step iff the number or the settings differ.
+paste-gives-the-copied : ∀ n → layers (proj₁ (step (lone (styled 1) n) (paste-styles 4 false))) ≡ styled 4 ∷ []
+paste-gives-the-copied n = refl
+
+paste-caps-at-eight : ∀ n → layers (proj₁ (step (lone (styled 1) n) (paste-styles 20 false))) ≡ styled 8 ∷ []
+paste-caps-at-eight n = refl
+
+paste-same-is-no-step : ∀ n → changed (lone (styled 2) n) (step (lone (styled 2) n) (paste-styles 2 false)) ≡ false
+paste-same-is-no-step n = refl
+
+paste-settings-are-a-step : ∀ n → changed (lone (styled 2) n) (step (lone (styled 2) n) (paste-styles 2 true)) ≡ true
+paste-settings-are-a-step n = refl
+
+paste-number-is-a-step : ∀ n → changed (lone (styled 2) n) (step (lone (styled 2) n) (paste-styles 3 false)) ≡ true
+paste-number-is-a-step n = refl
+
+-- L-130: nothing is pasted onto an adjustment layer.
+paste-adjustment : ∀ n k d →
+  step (stack (made 0 pixels false ∷ made 1 adjustment false ∷ []) 1 n) (paste-styles k d)
+    ≡ same (stack (made 0 pixels false ∷ made 1 adjustment false ∷ []) 1 n)
+paste-adjustment n k d = refl
+
+-- L-136: merging a styled layer into the one below draws the styles into
+-- the pixels: the merged layer has none; flattening likewise.
+merge-draws-styles : ∀ n →
+  layers (proj₁ (step (stack (made 0 pixels false ∷ styled 3 ∷ []) 1 n) merge-down)) ≡ made 0 pixels false ∷ []
+merge-draws-styles n = refl
+
+flatten-draws-styles : ∀ n →
+  layers (proj₁ (step (stack (styled 2 ∷ record (made 1 pixels false) { styles = 4 } ∷ []) 1 n) flatten)) ≡ made n pixels false ∷ []
+flatten-draws-styles n = refl
+
+-- L-136: a new layer starts with no styles.
+new-layer-no-styles : ∀ n → styles (made n pixels false) ≡ 0
+new-layer-no-styles n = refl

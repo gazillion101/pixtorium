@@ -692,6 +692,17 @@ fn spec_word(cmd: &crate::engine::layers::LayerCmd, d: bool, sel: bool) -> Strin
         C::Group => "group".into(),
         C::Ungroup => "ungroup".into(),
         C::Fold(k) => format!("fold:{k}"),
+        // L-130 to L-135: the number of styles is modeled, the settings
+        // are `d`.
+        C::AddStyle(_) => "style".into(),
+        C::EditStyle(_) => format!("editstyle:{}", b(d)),
+        C::RemoveStyle(_) => "rmstyle".into(),
+        C::ClearStyles => "clearstyles".into(),
+        C::PasteStyles(v) => format!(
+            "paste:{}:{}",
+            crate::engine::styles::one_of_each(v).len(),
+            b(d)
+        ),
         C::SetBits(bits) => format!(
             "bits:{}",
             match bits {
@@ -724,6 +735,10 @@ fn content_of(st: &crate::engine::layers::Stack) -> u64 {
             Content::Group => "group".hash(&mut h),
         }
         l.mask.as_ref().map(|m| &m.data).hash(&mut h);
+        // The styles' settings (their number is modeled).
+        for s in &l.styles {
+            s.to_json().to_string().hash(&mut h);
+        }
         l.text
             .as_ref()
             .map(|t| t.to_json().to_string())
@@ -764,6 +779,7 @@ fn modeled(st: &crate::engine::layers::Stack) -> Value {
             crate::depth::Bits::B16 => 1,
             crate::depth::Bits::B32 => 2,
         }).collect::<Vec<_>>(),
+        "styles": st.layers.iter().map(|l| l.styles.len()).collect::<Vec<_>>(),
         "active": st.active,
     })
 }
@@ -777,6 +793,63 @@ enum DEv {
     Paint(bool),
     /// Geometry: a half turn, or a turn by 0 degrees.
     Geometry(bool),
+    /// A layer style command, made into a layer command from the layer's
+    /// styles as they are when it runs (an absent kind to add, a present
+    /// one to remove or change).
+    Style(StyleOp),
+}
+
+/// The layer style commands the property draws (L-131 to L-135).
+#[derive(Clone, Copy, Debug)]
+enum StyleOp {
+    Add,
+    /// Change the first style (`true`: its size differs; else the same).
+    Edit(bool),
+    Remove,
+    Clear,
+    /// Paste this many styles (`true`: the first has another size).
+    Paste(u8, bool),
+}
+
+/// The layer command a style op is, for the active layer as it is now.
+fn style_cmd(op: StyleOp, st: &crate::engine::layers::Stack) -> crate::engine::layers::LayerCmd {
+    use crate::engine::layers::LayerCmd as C;
+    use crate::engine::styles::{LayerStyle, StyleKind};
+    let have = &st.active_layer().styles;
+    match op {
+        StyleOp::Add => C::AddStyle(
+            StyleKind::ALL
+                .into_iter()
+                .find(|k| !have.iter().any(|s| s.kind == *k))
+                // All eight there: any kind, which is refused as the spec's
+                // eighth-plus-one is.
+                .unwrap_or(StyleKind::DropShadow),
+        ),
+        StyleOp::Edit(change) => {
+            let mut s = have
+                .first()
+                .cloned()
+                .unwrap_or_else(|| LayerStyle::new(StyleKind::Stroke));
+            if change {
+                let size = s.params.get("size").and_then(Value::as_i64).unwrap_or(3);
+                s.params.insert("size".into(), serde_json::json!(size + 1));
+            }
+            C::EditStyle(s)
+        }
+        StyleOp::Remove => C::RemoveStyle(have.first().map_or(StyleKind::DropShadow, |s| s.kind)),
+        StyleOp::Clear => C::ClearStyles,
+        StyleOp::Paste(n, change) => {
+            let mut v: Vec<LayerStyle> = StyleKind::ALL
+                .into_iter()
+                .take(n as usize)
+                .map(LayerStyle::new)
+                .collect();
+            if change && let Some(s) = v.first_mut() {
+                s.params.insert("size".into(), serde_json::json!(11));
+            }
+            C::PasteStyles(v)
+        }
+    }
 }
 
 fn arb_doc_events() -> impl Strategy<Value = Vec<DEv>> {
@@ -855,6 +928,13 @@ fn arb_doc_events() -> impl Strategy<Value = Vec<DEv>> {
             8 => (cmd, any::<bool>()).prop_map(|(c, s)| DEv::Cmd(c, s)),
             1 => any::<bool>().prop_map(DEv::Paint),
             1 => any::<bool>().prop_map(DEv::Geometry),
+            4 => prop_oneof![
+                3 => Just(StyleOp::Add),
+                2 => any::<bool>().prop_map(StyleOp::Edit),
+                2 => Just(StyleOp::Remove),
+                1 => Just(StyleOp::Clear),
+                2 => (0u8..=9, any::<bool>()).prop_map(|(n, c)| StyleOp::Paste(n, c)),
+            ].prop_map(DEv::Style),
         ],
         0..40,
     )
@@ -895,6 +975,14 @@ proptest! {
                     let d = content_of(&app.current_stack()) != before_app;
                     prop_assert_eq!(d, content_of(&eng.stack) != before_eng, "app and engine disagree on {:?}", cmd);
                     spec_word(cmd, d, *with_sel)
+                }
+                DEv::Style(op) => {
+                    let cmd = style_cmd(*op, &app.current_stack());
+                    let _ = app.layer_command(&cmd, None);
+                    let _ = eng.layer(&cmd);
+                    let d = content_of(&app.current_stack()) != before_app;
+                    prop_assert_eq!(d, content_of(&eng.stack) != before_eng, "app and engine disagree on {:?}", cmd);
+                    spec_word(&cmd, d, false)
                 }
                 DEv::Paint(change) => {
                     let (name, p) = if *change { ("invert", Map::new()) } else { ("levels", Map::new()) };
