@@ -256,15 +256,21 @@ fn away_from_light(d: &Descriptor, light: &Light) -> (f32, f32) {
 
 /// Every effect of a layer style. `a`: the layer's coverage (0..1), at
 /// image size; `bounds`: the layer's box, for gradients aligned with it.
+#[allow(clippy::too_many_arguments)]
 pub fn render(
     fx: &Descriptor,
     a: &[f32],
+    opaque: Option<&[f32]>,
     w: usize,
     h: usize,
     bounds: (f32, f32, f32, f32),
     light: &Light,
     patterns: &[Pattern],
 ) -> Vec<EffectLayer> {
+    // Where the layer's own pixels are opaque, before its mask (an outside
+    // stroke is not drawn under them; the mask then hides stroke and
+    // pixels alike).
+    let opaque = opaque.unwrap_or(a);
     if !fx.boolean("masterFXSwitch").unwrap_or(true) {
         return Vec::new();
     }
@@ -458,7 +464,36 @@ pub fn render(
                 .map(|(k, s)| (s - k).max(0.0))
                 .collect()
         };
-        let p = match d.enumerated("Styl") {
+        // Outside: Photoshop strokes every pixel the layer covers at all
+        // (any alpha; the soft rim of a shape's edge is its outline, not
+        // more of it), grown by the size, but not its opaque pixels, under
+        // the layer: a layer that fades out is ringed at its faintest pixels
+        // and shows the stroke through where it is see-through, while an
+        // opaque shape with a low fill opacity does not (#593, fitted on
+        // its pictures).
+        let position = d.enumerated("Styl");
+        let under = !matches!(position, Some("InsF") | Some("CtrF"));
+        let p = match position {
+            None | Some("OutF") => {
+                let half: Vec<bool> = a.iter().map(|&v| v >= 0.5).collect();
+                let to_half = distance(&half, w, h);
+                let support: Vec<bool> = a
+                    .iter()
+                    .zip(&to_half)
+                    .map(|(&v, &d)| v >= 0.5 || (v > 0.0 && d > 1.5))
+                    .collect();
+                distance(&support, w, h)
+                    .iter()
+                    .zip(opaque)
+                    .map(|(&d, &v)| {
+                        if v >= 1.0 {
+                            0.0
+                        } else {
+                            (size + 1.0 - d).clamp(0.0, 1.0)
+                        }
+                    })
+                    .collect()
+            }
             Some("InsF") => inner(size),
             Some("CtrF") => outside(size / 2.0)
                 .iter()
@@ -492,7 +527,7 @@ pub fn render(
             alpha: to_mask(&p, w, h),
             blend: mode(d),
             opacity: opacity(d, "Opct"),
-            above: true,
+            above: !under,
             approximated,
         });
     }
@@ -849,6 +884,42 @@ mod tests {
         read(&desc("null", items)).unwrap()
     }
 
+    /// #593: an outside stroke rings every pixel the layer covers at all: a
+    /// layer fading to almost nothing is stroked past its faintest pixels,
+    /// and under it, where its see-through fill shows the stroke.
+    #[test]
+    fn an_outside_stroke_rings_a_fading_layer() {
+        let (w, h) = (50, 20);
+        let mut a = vec![0f32; w * h];
+        for y in 5..15 {
+            for x in 10..30 {
+                a[y * w + x] = 1.0 - (x - 10) as f32 / 20.0; // 1 down to 0.05
+            }
+        }
+        let fx = style(&[(
+            "FrFX",
+            obj(desc(
+                "FrFX",
+                &[
+                    ("enab", boolean(true)),
+                    ("Styl", enumerated("FStl", "OutF")),
+                    ("Sz  ", unit("#Pxl", 3.0)),
+                    ("Clr ", rgb(0.0, 255.0, 0.0)),
+                ],
+            )),
+        )]);
+        let light = Light {
+            angle: 120.0,
+            altitude: 30.0,
+        };
+        let layers = render(&fx, &a, None, w, h, (10.0, 5.0, 30.0, 15.0), &light, &[]);
+        let st = layers.iter().find(|l| l.name == "Stroke").unwrap();
+        assert!(!st.above);
+        assert_eq!(st.alpha.get(31, 10), 255, "past the faintest pixel");
+        assert_eq!(st.alpha.get(25, 10), 255, "under the see-through fill");
+        assert_eq!(st.alpha.get(36, 10), 0, "no further than its size");
+    }
+
     /// A blur of an effect of size `s` reaches `s` pixels past the shape and
     /// no further, as Photoshop's does (#594: ours reached half again as far).
     #[test]
@@ -926,7 +997,7 @@ mod tests {
             ),
             ("SoFi", obj(desc("SoFi", &[("enab", boolean(false))]))),
         ]);
-        let layers = render(&fx, &a, w, h, (20.0, 10.0, 40.0, 30.0), &light, &[]);
+        let layers = render(&fx, &a, None, w, h, (20.0, 10.0, 40.0, 30.0), &light, &[]);
         let names: Vec<_> = layers.iter().map(|l| l.name).collect();
         assert_eq!(
             names,
@@ -948,15 +1019,17 @@ mod tests {
                 st.alpha.get(25, 20),
                 st.alpha.get(15, 20)
             ),
-            (255, 0, 0)
+            (255, 0, 0),
+            "around the shape, not under its opaque pixels"
         );
+        assert!(!st.above, "an outside stroke lies under the layer");
         assert_eq!(st.img.get(18, 20), [255, 0, 0]);
         // Switched off as a whole: nothing.
         let off = style(&[
             ("masterFXSwitch", boolean(false)),
             ("SoFi", obj(desc("SoFi", &[("enab", boolean(true))]))),
         ]);
-        assert!(render(&off, &a, w, h, (0.0, 0.0, 60.0, 40.0), &light, &[]).is_empty());
+        assert!(render(&off, &a, None, w, h, (0.0, 0.0, 60.0, 40.0), &light, &[]).is_empty());
         let _ = doub(0.0);
     }
 
@@ -997,7 +1070,7 @@ mod tests {
                 )),
             ),
         ]);
-        let layers = render(&fx, &a, w, h, (20.0, 10.0, 40.0, 30.0), &light, &[]);
+        let layers = render(&fx, &a, None, w, h, (20.0, 10.0, 40.0, 30.0), &light, &[]);
         let by = |n: &str| layers.iter().find(|l| l.name == n).unwrap();
         let ov = by("Color overlay");
         assert_eq!((ov.alpha.get(30, 20), ov.alpha.get(10, 20)), (255, 0));

@@ -223,6 +223,7 @@ fn gradient(s: &LayerStyle, a: &[f32], w: usize, h: usize, b: (f32, f32, f32, f3
 pub fn render(
     styles: &[LayerStyle],
     a: &[f32],
+    solid: Option<&[f32]>,
     w: usize,
     h: usize,
     bounds: (f32, f32, f32, f32),
@@ -237,7 +238,7 @@ pub fn render(
                     angle: 120.0,
                     altitude: 30.0,
                 };
-                psd_style::render(&fx, a, w, h, bounds, &light, &[])
+                psd_style::render(&fx, a, solid, w, h, bounds, &light, &[])
             }
             None => vec![gradient(s, a, w, h, bounds)],
         };
@@ -308,7 +309,7 @@ mod tests {
                 ("size", json!(0)),
             ],
         );
-        let out = render(&[s], &a, w, h, BOX);
+        let out = render(&[s], &a, None, w, h, BOX);
         assert_eq!(out.len(), 1);
         assert!(!out[0].above, "below the layer");
         assert!(
@@ -324,7 +325,7 @@ mod tests {
     fn every_kind_draws_and_off_ones_do_not() {
         let (a, w, h) = square();
         let all: Vec<LayerStyle> = StyleKind::ALL.into_iter().map(LayerStyle::new).collect();
-        let out = render(&all, &a, w, h, BOX);
+        let out = render(&all, &a, None, w, h, BOX);
         assert!(out.len() >= 8, "bevel draws two: {}", out.len());
         let first_above = out.iter().position(|e| e.above).unwrap();
         assert!(out[..first_above].iter().all(|e| !e.above));
@@ -336,7 +337,7 @@ mod tests {
         for s in &mut off {
             s.enabled = false;
         }
-        assert!(render(&off, &a, w, h, BOX).is_empty());
+        assert!(render(&off, &a, None, w, h, BOX).is_empty());
     }
 
     /// The color overlay covers exactly the shape in its color.
@@ -347,7 +348,7 @@ mod tests {
             StyleKind::ColorOverlay,
             &[("color", json!("#00ff00")), ("opacity", json!(50))],
         );
-        let out = render(&[s], &a, w, h, BOX);
+        let out = render(&[s], &a, None, w, h, BOX);
         assert_eq!(out[0].img.get(30, 30), [0, 255, 0]);
         assert_eq!(cover(&out[0], 30, 30), 255);
         assert_eq!(cover(&out[0], 5, 5), 0);
@@ -367,7 +368,7 @@ mod tests {
                 ("end", json!("#ffffff")),
             ],
         );
-        let out = render(&[s], &a, w, h, BOX);
+        let out = render(&[s], &a, None, w, h, BOX);
         let (l, r) = (out[0].img.get(16, 30), out[0].img.get(43, 30));
         assert!(l[0] < 40 && r[0] > 215, "{l:?} {r:?}");
         assert_eq!(
@@ -377,7 +378,9 @@ mod tests {
         );
     }
 
-    /// A stroke outside lies only outside the shape; inside, only inside.
+    /// A stroke outside lies around the shape and under it (#593: the
+    /// shape's own see-through pixels show it, as in Photoshop); inside, only
+    /// inside.
     #[test]
     fn a_stroke_lies_on_the_chosen_side() {
         let (a, w, h) = square();
@@ -387,17 +390,24 @@ mod tests {
                 &[("size", json!(4)), ("position", json!("outside"))],
             )],
             &a,
+            None,
             w,
             h,
             BOX,
         );
-        assert!(cover(&out[0], 13, 30) > 100 && cover(&out[0], 20, 30) == 0);
+        assert!(
+            cover(&out[0], 13, 30) > 100 && !out[0].above,
+            "around, under"
+        );
+        assert_eq!(cover(&out[0], 20, 30), 0, "not under its opaque pixels");
+        assert_eq!(cover(&out[0], 9, 30), 0, "no further than its size");
         let out = render(
             &[style(
                 StyleKind::Stroke,
                 &[("size", json!(4)), ("position", json!("inside"))],
             )],
             &a,
+            None,
             w,
             h,
             BOX,
@@ -418,7 +428,7 @@ mod tests {
                 ("invert", json!(0)),
             ],
         );
-        let out = render(&[s], &a, w, h, BOX);
+        let out = render(&[s], &a, None, w, h, BOX);
         assert_eq!(out.len(), 1);
         assert!(out[0].above);
         assert_eq!(cover(&out[0], 5, 5), 0, "nothing outside");
@@ -435,7 +445,7 @@ mod tests {
                 ("invert", json!(1)),
             ],
         );
-        let flipped = render(&[inv], &a, w, h, BOX);
+        let flipped = render(&[inv], &a, None, w, h, BOX);
         assert_ne!(out[0].alpha, flipped[0].alpha);
     }
 
@@ -449,6 +459,7 @@ mod tests {
                 &[("distance", json!(4)), ("size", json!(2))],
             )],
             &a,
+            None,
             w,
             h,
             BOX,
@@ -462,6 +473,7 @@ mod tests {
         let glow = render(
             &[style(StyleKind::OuterGlow, &[("size", json!(6))])],
             &a,
+            None,
             w,
             h,
             BOX,

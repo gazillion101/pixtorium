@@ -43,8 +43,9 @@ are checked by unit tests and against Photoshop's merged images.
   shadow, outer glow. Effects above it, shown only where the layer is
   (its coverage folded into theirs): inner shadow, inner glow, satin,
   color overlay, gradient overlay, pattern overlay, bevel and emboss
-  highlight and shadow. Stroke: above, outside / inside / centered on the
-  layer's edge. The effects' scale (`Scl `) and the image's global light
+  highlight and shadow. Stroke: outside (below the layer, around all it
+  covers: layer-styles.md), inside or centered (above) on the layer's
+  edge. The effects' scale (`Scl `) and the image's global light
   angle apply.
 - **S-2** Each effect follows Photoshop's parameters: color, opacity,
   blend mode, angle and distance (shadows), size (blur), spread or choke,

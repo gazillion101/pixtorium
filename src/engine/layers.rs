@@ -1786,7 +1786,13 @@ impl Stack {
                 1.0,
                 false,
             );
-            let effects = self.effects_of(&own, &g.styles);
+            let solid: Option<Vec<f32>> = match &g.content {
+                Content::Pixels { alpha, .. } => {
+                    Some(alpha.data.iter().map(|v| *v as f32 / 255.0).collect())
+                }
+                _ => None,
+            };
+            let effects = self.effects_of(&own, solid.as_deref(), &g.styles);
             let mode = if mode == BlendMode::PassThrough {
                 BlendMode::Normal
             } else {
@@ -1839,6 +1845,7 @@ impl Stack {
     fn effects_of(
         &self,
         own: &[[f32; 4]],
+        solid: Option<&[f32]>,
         styles: &[super::styles::LayerStyle],
     ) -> Vec<crate::formats::psd_style::EffectLayer> {
         let (w, h) = (self.w, self.h);
@@ -1857,7 +1864,7 @@ impl Stack {
             return Vec::new();
         }
         let bounds = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
-        super::style_draw::render(styles, &cover, w, h, bounds)
+        super::style_draw::render(styles, &cover, solid, w, h, bounds)
     }
 
     #[allow(clippy::too_many_arguments)]

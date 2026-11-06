@@ -34,8 +34,14 @@ layer has (0 to 8): the layer attribute `styles`.
 The shape a style is drawn from is the layer's pixels where they are
 opaque, as the layer mask leaves them visible (the layer's own opacity and
 blend then apply to the layer and its styles together). Styles are drawn in
-a fixed order, from the back: drop shadow, outer glow, the layer itself with
-color and gradient overlay on it, inner shadow, inner glow, bevel, stroke.
+a fixed order, from the back: drop shadow, outer glow, an outside stroke,
+the layer itself with color and gradient overlay on it, inner shadow, inner
+glow, bevel, an inside or centered stroke. An outside stroke covers every
+pixel the layer covers at all (any alpha), grown by its size, except the
+layer's opaque pixels, and lies under the layer, as Photoshop draws it
+(#593): a layer fading to transparency is ringed past its faintest pixels and
+its see-through pixels show the stroke, while an opaque shape with a low fill
+opacity does not.
 
 ## Commands
 

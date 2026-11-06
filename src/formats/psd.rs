@@ -1326,9 +1326,17 @@ fn read_layers(
                             .collect(),
                         None => alpha.data.iter().map(|a| *a as f32 / 255.0).collect(),
                     };
-                    for e in
-                        super::psd_style::render(&d, &cover, w, h, fill_box, &light, &ctx.patterns)
-                    {
+                    let solid: Vec<f32> = alpha.data.iter().map(|a| *a as f32 / 255.0).collect();
+                    for e in super::psd_style::render(
+                        &d,
+                        &cover,
+                        Some(&solid),
+                        w,
+                        h,
+                        fill_box,
+                        &light,
+                        &ctx.patterns,
+                    ) {
                         if e.approximated {
                             styled_approx.push(e.name);
                         }
@@ -2252,7 +2260,10 @@ mod tests {
         );
         let at = |n: &str| names.iter().position(|x| *x == n).unwrap();
         assert!(at("Badge · Drop shadow") < at("Badge"));
-        assert!(at("Badge · Stroke") > at("Badge"));
+        assert!(
+            at("Badge · Drop shadow") < at("Badge · Stroke") && at("Badge · Stroke") < at("Badge"),
+            "an outside stroke under its layer"
+        );
         let (a, b) = (s.flattened(), layered.flattened());
         let worst =
             a.px.iter()
