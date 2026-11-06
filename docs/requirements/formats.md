@@ -384,7 +384,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   its layers; Pixtorium writes groups the same way (open or closed:
   `pixtorium:expanded`). A Photoshop file's layer groups (its folder
   records) are groups too, open or closed as saved, Pass Through as
-  Photoshop's "pass". Before, groups were flattened into their layers.
+  Photoshop's "pass" (in the divider block or the record:
+  psd-adjustments.md, P-5). Before, groups were flattened into their layers.
 
 - **F-11 A palette TIFF opens.** An indexed-color TIFF with 8-bit
   indices (a scanner's, a GIS export's, Pillow's `convert('P')`) opens as

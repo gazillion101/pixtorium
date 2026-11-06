@@ -64,11 +64,37 @@ pub fn desc_num(d: &[u8], key: &str, from: usize) -> Option<f64> {
     })
 }
 
-const CHANNELS: [&str; 3] = ["red", "green", "blue"];
+/// The channels of the file an adjustment comes from: what its per-channel
+/// settings (record or curve 1, 2, ...) apply to in Pixtorium's RGB.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Inks {
+    Rgb,
+    /// One gray channel (the picture is gray in RGB): it is all three.
+    Gray,
+    /// Cyan, magenta, yellow, black, stored as light (255 = no ink), so
+    /// that cyan's setting is red's where there is no black; black's
+    /// becomes all three (approximated).
+    Cmyk,
+}
+
+impl Inks {
+    /// Channel `k` (1 = the first) as a Pixtorium channel, and whether that
+    /// is approximated.
+    fn channel(self, k: usize) -> Option<(&'static str, bool)> {
+        match (self, k) {
+            (Inks::Gray, 1) => Some(("all", false)),
+            (Inks::Rgb | Inks::Cmyk, 1) => Some(("red", false)),
+            (Inks::Rgb | Inks::Cmyk, 2) => Some(("green", false)),
+            (Inks::Rgb | Inks::Cmyk, 3) => Some(("blue", false)),
+            (Inks::Cmyk, 4) => Some(("all", true)),
+            _ => None,
+        }
+    }
+}
 
 /// Levels (levl): 29 records of in black, in white, out black, out white,
-/// gamma × 100; record 0 is the composite, 1..3 red, green, blue.
-fn levels(d: &[u8]) -> Option<Converted> {
+/// gamma × 100; record 0 is the composite, then the file's channels.
+fn levels(d: &[u8], inks: Inks) -> Option<Converted> {
     let rec = |k: usize| -> Option<[u16; 5]> {
         let at = 2 + k * 10;
         Some([
@@ -89,26 +115,36 @@ fn levels(d: &[u8]) -> Option<Converted> {
     };
     let identity = [0, 255, 0, 255, 100];
     let mut layers = Vec::new();
+    let mut approximated = false;
     // Channels first, then the composite (Photoshop's order).
-    for (k, ch) in CHANNELS.iter().enumerate() {
-        let r = rec(k + 1)?;
+    for k in 1..=4 {
+        let Some((ch, approx)) = inks.channel(k) else {
+            continue;
+        };
+        let r = rec(k)?;
         if r != identity {
-            layers.push(adj("levels", params(r, ch)));
+            layers.push(adj(
+                "levels",
+                params(r, if ch == "all" { "rgb" } else { ch }),
+            ));
+            approximated |= approx;
         }
     }
     let composite = rec(0)?;
     if composite != identity || layers.is_empty() {
         layers.push(adj("levels", params(composite, "rgb")));
+        // In CMYK the composite also changes the black.
+        approximated |= inks == Inks::Cmyk && composite != identity;
     }
     Some(Converted {
         layers,
-        approximated: false,
+        approximated,
     })
 }
 
 /// Curves (curv): a filler byte, version 1 (bit map of the channels with
 /// curves) or 4 (a count), then per curve its points as (output, input).
-fn curves(d: &[u8]) -> Option<Converted> {
+fn curves(d: &[u8], inks: Inks) -> Option<Converted> {
     let version = be16(d, 1)?;
     let map = u32::from_be_bytes(d.get(3..7)?.try_into().ok()?);
     let ids: Vec<u32> = match version {
@@ -136,21 +172,16 @@ fn curves(d: &[u8]) -> Option<Converted> {
             .collect();
         by_channel.push((id, pts));
     }
-    let channel = |id: u32| match id {
-        0 => Some("all"),
-        1 => Some("red"),
-        2 => Some("green"),
-        3 => Some("blue"),
-        _ => None,
-    };
     let mut layers = Vec::new();
+    let mut approximated = false;
     // Channels first, then the composite.
     for (id, pts) in by_channel.iter().filter(|c| c.0 != 0) {
-        if let Some(ch) = channel(*id) {
+        if let Some((ch, approx)) = inks.channel(*id as usize) {
             layers.push(adj(
                 "curves",
                 json!({"channel": ch, "points": pts, "smooth": true}),
             ));
+            approximated |= approx;
         }
     }
     if let Some((_, pts)) = by_channel.iter().find(|c| c.0 == 0) {
@@ -158,13 +189,18 @@ fn curves(d: &[u8]) -> Option<Converted> {
             "curves",
             json!({"channel": "all", "points": pts, "smooth": true}),
         ));
+        approximated |= inks == Inks::Cmyk;
     }
+    // No curves at all: one that changes nothing (the layer is kept).
     if layers.is_empty() {
-        return None;
+        layers.push(adj(
+            "curves",
+            json!({"channel": "all", "points": [[0, 0], [255, 255]], "smooth": true}),
+        ));
     }
     Some(Converted {
         layers,
-        approximated: false,
+        approximated,
     })
 }
 
@@ -653,9 +689,20 @@ fn color_lookup(d: &[u8]) -> Option<Converted> {
     })
 }
 
-/// The conversion of the adjustment stored under `key`; None when Pixtorium
-/// has no equivalent.
+/// [`convert_in`] for an RGB file (the tests' files).
+#[cfg(test)]
 pub fn convert(key: &[u8; 4], data: &[u8], cged: Option<&[u8]>) -> Option<Converted> {
+    convert_in(key, data, cged, Inks::Rgb)
+}
+
+/// The conversion of the adjustment stored under `key`, in a file with
+/// these channels; None when Pixtorium has no equivalent.
+pub fn convert_in(
+    key: &[u8; 4],
+    data: &[u8],
+    cged: Option<&[u8]>,
+    inks: Inks,
+) -> Option<Converted> {
     let exact = |layers: Vec<Adj>| Converted {
         layers,
         approximated: false,
@@ -671,8 +718,8 @@ pub fn convert(key: &[u8; 4], data: &[u8], cged: Option<&[u8]>) -> Option<Conver
             json!({"level": be16(data, 0)?.clamp(1, 255)}),
         )])),
         b"clrL" => color_lookup(data),
-        b"levl" => levels(data),
-        b"curv" => curves(data),
+        b"levl" => levels(data, inks),
+        b"curv" => curves(data, inks),
         b"brit" => brightness_contrast(data, cged),
         b"hue2" => hue_saturation(data),
         b"post" => {
@@ -752,6 +799,61 @@ mod tests {
         assert_eq!(c.layers[0].params["channel"], "green");
         assert_eq!(c.layers[1].params["channel"], "rgb");
         assert_eq!(c.layers[1].params["gamma"], 0.72);
+    }
+
+    /// Levels with record `k` set (the rest as they come), as bytes.
+    fn levels_with(set: &[(usize, [u16; 5])]) -> Vec<u8> {
+        let mut recs = vec![2u16];
+        for k in 0..29 {
+            let r = set
+                .iter()
+                .find(|s| s.0 == k)
+                .map_or([0, 255, 0, 255, 100], |s| s.1);
+            recs.extend(r);
+        }
+        be(&recs)
+    }
+
+    /// #590: in a grayscale file the first channel is the gray one, the
+    /// whole picture (not red); in CMYK cyan, magenta and yellow are red,
+    /// green and blue (stored as light), and black is all three, approximated.
+    #[test]
+    fn channel_settings_follow_the_file_s_channels() {
+        let gray = levels_with(&[(1, [39, 217, 25, 255, 152])]);
+        let c = convert_in(b"levl", &gray, None, Inks::Gray).unwrap();
+        valid(&c);
+        assert!(!c.approximated);
+        assert_eq!(c.layers.len(), 1);
+        assert_eq!(c.layers[0].params["channel"], "rgb");
+        assert_eq!(c.layers[0].params["in_black"], 39);
+        let cmyk = levels_with(&[(1, [0, 255, 0, 255, 160]), (4, [39, 255, 56, 255, 47])]);
+        let c = convert_in(b"levl", &cmyk, None, Inks::Cmyk).unwrap();
+        valid(&c);
+        assert!(c.approximated, "black");
+        let chans: Vec<&Value> = c.layers.iter().map(|l| &l.params["channel"]).collect();
+        assert_eq!(chans, vec!["red", "rgb"]);
+        let cyan_only = levels_with(&[(1, [0, 255, 0, 255, 160])]);
+        assert!(
+            !convert_in(b"levl", &cyan_only, None, Inks::Cmyk)
+                .unwrap()
+                .approximated
+        );
+        // Curves: a gray file's curve 1 is all channels.
+        let mut d = vec![0u8];
+        d.extend(be(&[1]));
+        d.extend(2u32.to_be_bytes());
+        d.extend(be(&[2, 0, 0, 255, 200]));
+        let c = convert_in(b"curv", &d, None, Inks::Gray).unwrap();
+        assert_eq!(c.layers[0].params["channel"], "all");
+        let c = convert_in(b"curv", &d, None, Inks::Rgb).unwrap();
+        assert_eq!(c.layers[0].params["channel"], "red");
+        // No curves (Photoshop's empty Curves layer): one that changes nothing.
+        let mut d = vec![0u8];
+        d.extend(be(&[1]));
+        d.extend(0u32.to_be_bytes());
+        let c = convert_in(b"curv", &d, None, Inks::Gray).unwrap();
+        valid(&c);
+        assert_eq!(c.layers[0].params["points"], json!([[0, 0], [255, 255]]));
     }
 
     #[test]

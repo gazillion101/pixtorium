@@ -343,6 +343,9 @@ struct Record {
     mask_from_render: bool,
     /// lsct: 1 or 2 an open or closed group, 3 the end of one.
     section: u32,
+    /// lsct's own blend mode for a group, when it has one: Photoshop keeps
+    /// Pass Through there, the record's mode then saying Normal.
+    section_blend: Option<Vec<u8>>,
     fill: Option<u8>,
     adjustment: Option<(&'static str, Vec<u8>, [u8; 4])>,
     /// A solid color fill layer (or shape).
@@ -471,7 +474,12 @@ fn record(r: &mut Reader) -> Result<Record> {
                     .trim_end_matches('\0')
                     .to_string();
             }
-            b"lsct" | b"lsdk" => rec.section = d.u32()?,
+            b"lsct" | b"lsdk" => {
+                rec.section = d.u32()?;
+                if d.left() >= 8 && d.take(4)? == b"8BIM" {
+                    rec.section_blend = Some(d.take(4)?.to_vec());
+                }
+            }
             b"iOpa" => rec.fill = Some(d.u8()?),
             b"infx" => rec.interior_group = d.u8()? != 0,
             // Shapes keep their fill as vector content (newer files) or
@@ -1063,11 +1071,18 @@ fn read_layers(
                     id: 0,
                     name: rec.name.clone(),
                     visible: !rec.hidden,
-                    opacity: (rec.opacity as f32 / 255.0 * 100.0).round() as u8,
-                    blend: if &rec.blend[..] == b"pass" {
-                        BlendMode::PassThrough
-                    } else {
-                        blend_of(&rec.blend).unwrap_or(BlendMode::PassThrough)
+                    // #591: a group's fill opacity fades its contents as
+                    // its opacity does (a group has no styles to keep it).
+                    opacity: (rec.opacity as f32 / 255.0
+                        * rec.fill.map_or(1.0, |f| f as f32 / 255.0)
+                        * 100.0)
+                        .round() as u8,
+                    blend: match rec.section_blend.as_deref().unwrap_or(&rec.blend) {
+                        // With a fill opacity, Photoshop draws a Pass
+                        // Through group on its own first, as Normal.
+                        b"pass" if rec.fill.is_some_and(|f| f < 255) => BlendMode::Normal,
+                        b"pass" => BlendMode::PassThrough,
+                        b => blend_of(b).unwrap_or(BlendMode::PassThrough),
                     },
                     mask: own.clone(),
                     content: Content::Group,
@@ -1105,7 +1120,12 @@ fn read_layers(
         let mut adjustments: Vec<(Content, Option<BlendMode>, f32)> = Vec::new();
         let mut top_extra: (Option<BlendMode>, f32) = (None, 1.0);
         let content = if let Some((name, data, key)) = &rec.adjustment {
-            match super::psd_adjust::convert(key, data, rec.cged.as_deref()) {
+            let inks = match hd.mode {
+                Mode::Cmyk => super::psd_adjust::Inks::Cmyk,
+                Mode::Rgb | Mode::Indexed => super::psd_adjust::Inks::Rgb,
+                _ => super::psd_adjust::Inks::Gray,
+            };
+            match super::psd_adjust::convert_in(key, data, rec.cged.as_deref(), inks) {
                 Some(c) if !c.layers.is_empty() => {
                     if c.approximated {
                         approximated.push(*name);
@@ -2155,6 +2175,97 @@ mod tests {
         assert!(
             notes.iter().any(|n| n.contains("Channel Mixer")),
             "the one that cannot be converted is named: {notes:?}"
+        );
+    }
+
+    /// #595: Photoshop keeps a group's Pass Through in its divider block
+    /// (lsct), the record saying Normal; an adjustment inside such a group
+    /// changes everything below it, not just the group's own layers.
+    #[test]
+    fn pass_through_is_read_from_the_group_s_divider() {
+        let full = (0, 0, 4, 4);
+        let mut lsct = vec![0, 0, 0, 1];
+        lsct.extend_from_slice(b"8BIMpass");
+        let bytes = psd(
+            4,
+            4,
+            &[
+                TestLayer {
+                    name: "Base",
+                    rect: full,
+                    rgba: [255, 255, 255, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "</Layer group>",
+                    section: Some(3),
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Invert",
+                    blocks: vec![(*b"nvrt", Vec::new())],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Group",
+                    blend: b"norm",
+                    blocks: vec![(*b"lsct", lsct)],
+                    ..Default::default()
+                },
+            ],
+            [0, 0, 0],
+        );
+        let (s, _) = decode(&bytes).unwrap();
+        let g = s.layers.iter().find(|l| l.name == "Group").unwrap();
+        assert!(g.is_group());
+        assert_eq!(g.blend, BlendMode::PassThrough);
+        assert_eq!(
+            s.flattened().get(1, 1),
+            [0, 0, 0],
+            "the white below is inverted"
+        );
+    }
+
+    /// #591: a group's fill opacity fades it as its opacity does: a blue
+    /// layer in a group of fill 50% over red shows purple.
+    #[test]
+    fn a_group_s_fill_opacity_fades_it() {
+        let full = (0, 0, 4, 4);
+        let bytes = psd(
+            4,
+            4,
+            &[
+                TestLayer {
+                    name: "Red",
+                    rect: full,
+                    rgba: [255, 0, 0, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "</Layer group>",
+                    section: Some(3),
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Blue",
+                    rect: full,
+                    rgba: [0, 0, 255, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Group",
+                    section: Some(1),
+                    blocks: vec![(*b"iOpa", vec![128, 0, 0, 0])],
+                    ..Default::default()
+                },
+            ],
+            [0, 0, 0],
+        );
+        let (s, _) = decode(&bytes).unwrap();
+        let p = s.flattened().get(1, 1);
+        assert!(
+            (125..=130).contains(&p[0]) && (125..=130).contains(&p[2]),
+            "{p:?}"
         );
     }
 

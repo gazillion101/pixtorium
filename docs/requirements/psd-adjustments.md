@@ -11,6 +11,8 @@ building (exact vs approximated named per row; P-5 added).
 | Photoshop | Becomes | Conversion | Exact? |
 |---|---|---|---|
 | Levels | Levels | each color channel whose record is not the identity becomes a Levels layer on that channel (R, G, B, applied first, as in Photoshop), then the composite record | exact |
+
+The channels of an adjustment's per-channel settings are the file's (#590), for Levels and Curves alike: in RGB red, green, blue; in a grayscale (or duotone, bitmap) file the one gray channel, which is the whole picture (all three of Pixtorium's, exact); in CMYK cyan, magenta and yellow are red, green and blue (Photoshop adjusts the channels as stored, 255 being no ink, so this is exact where there is no black ink), and black's setting and the composite apply to all three (approximated, and noted: Pixtorium works in RGB). A Curves layer with no curves stays, changing nothing.
 | Curves | Curves | channel curves as Curves layers on their channels (applied first), then the composite curve; the file's points, the ends held level as Photoshop holds them, and where Photoshop's spline (a natural cubic one) swings past steep points, which Curves never does, points of it added until no input is more than a level off (at most 32) | exact within a level (psd-tools' curves_rgb.psd: 0.0 mean error with Photoshop's spline) |
 | Brightness/Contrast, legacy | Levels | brightness and contrast are a straight-line map, which Levels' input/output range expresses exactly | exact |
 | Brightness/Contrast | Curves | brightness moves the midtone, contrast steepens around the stored mean | approximated |
@@ -38,7 +40,11 @@ opacity, blend mode, mask and clipping.
   differs from Photoshop's merged image by at most 3 levels on average.
 - **P-5** Adjustment layers inside groups stay inside them (L-100): in a
   Pass Through group they change everything below, in a Normal one only the
-  group. Out of scope: a group's fill opacity and clipping of a group of its
+  group. A group is Pass Through when its divider block (`lsct`) says so,
+  whatever its record says (#595: Photoshop writes "norm" there). A group's
+  fill opacity fades it as its opacity does (#591), and a Pass Through
+  group with a fill opacity is drawn on its own first, as Normal, as
+  Photoshop does. Out of scope: knockout and clipping of a group of its
   own.
 - **P-4** Clipped adjustment layers (applying to one layer only) keep
   their clipping by masking (as clipped pixel layers do now); the note
