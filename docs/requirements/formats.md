@@ -184,23 +184,32 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   and size) and, for an X-Trans sensor, the 6 x 6 cell of colors (listed
   last position first); the sensor data is a little-endian TIFF whose
   sub-IFD gives the size, the bits, the black levels (their mean is taken)
-  and where the samples are: plain 16-bit words, or 12-bit samples packed
-  two in three bytes, low bits first (the older cameras). The white level
+  and where the samples are: plain 16-bit words, 12-bit samples packed
+  two in three bytes, low bits first (the older cameras), 14-bit samples
+  packed most significant bit first within little-endian 32-bit words (the
+  X-A5 and X-T100), or Fujifilm's compressed data: strips of 768 columns
+  coded six rows at a time, each sample as the difference from a
+  prediction out of its own color's neighbors in an adaptive code whose
+  width follows the running size of the differences; lossless files code
+  every difference, lossy ones quantize it by a step set per line of a
+  strip (the picture is within that step of the camera's). The white level
   is found from the picture under the bits' maximum; the colors are fitted
   to the camera's JPEG, whose EXIF orientation turns the picture upright.
   On an X-Trans sensor the two missing colors at each pixel are the means
   of their samples among the 8 neighbors (every 3 x 3 of the cell holds all
-  three colors), and the color fit takes its blocks in whole cells. Files
-  with Fujifilm's compressed sensor data (lossless or lossy; the X-A5 and
-  X-T100 write only that) say "This Fujifilm RAF file holds compressed
-  sensor data, which can't be opened yet. Set the camera to uncompressed
-  RAW, or convert the file to DNG with Adobe's free DNG Converter, then open
-  that." Checked on 13 uncompressed samples (X-Trans: X-Pro1, X-E1, X-E2,
-  X100S, X-T1, X-T2, X-T3, X-H1, X-S10; Bayer: FinePix X100, X-A1, GFX 50S,
-  GFX 100): the mosaic equals a reference decoder's bit for bit in all,
-  and the pictures are close to the camera's own JPEG (mean difference 6 to
-  32 levels; the camera's own tone curve makes most of it). Four compressed
-  samples (X-A5, X-T100, X-H1, X-S10) answer as above.
+  three colors), and the color fit takes its blocks in whole cells. Sensor
+  data in a form not listed above says "This Fujifilm RAF file stores its
+  sensor data in a way that can't be read yet. Set the camera to
+  uncompressed RAW, or convert the file to DNG with Adobe's free DNG
+  Converter, then open that." Checked on 18 samples (uncompressed X-Trans:
+  X-Pro1, X-E1, X-E2, X100S, X-T1, X-T2, X-T3, X-H1, X-S10; uncompressed
+  Bayer: FinePix X100, X-A1, GFX 50S, GFX 100; word-packed: X-A5, X-T100;
+  lossless compressed: X-H1, X-S10; lossy compressed: X-S10): the mosaic
+  equals a reference decoder's bit for bit in all, and the pictures are
+  close to the camera's own JPEG (mean difference 6 to 32 levels; the
+  camera's own tone curve makes most of it). The compressed decoder's unit
+  tests code a picture with an encoder written from the decoder's rules and
+  read it back: exactly when lossless, within the step when lossy.
 - **F-7 More than 8 bits are kept, up to 16.** Opening a PNG or TIFF with
   16 bits per channel gives a 16-bit layer (layers.md L-110): it says
   nothing, edits keep the bits (L-111), and saving as PNG or TIFF writes 16

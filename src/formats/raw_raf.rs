@@ -31,7 +31,7 @@ const T_BLACK: u16 = 0xf00a;
 const MAX_PIXELS: usize = 600_000_000;
 
 const NOT_YET: &str = crate::i18n::n_(
-    "This Fujifilm RAF file holds compressed sensor data, which can't be opened yet. Set the camera to uncompressed RAW, or convert the file to DNG with Adobe's free DNG Converter, then open that.",
+    "This Fujifilm RAF file stores its sensor data in a way that can't be read yet. Set the camera to uncompressed RAW, or convert the file to DNG with Adobe's free DNG Converter, then open that.",
 );
 
 /// A typical Fujifilm camera's colors, white balanced, to linear sRGB
@@ -112,6 +112,17 @@ fn unpack12(data: &[u8], w: usize, h: usize) -> Vec<u16> {
     out
 }
 
+/// 14-bit samples packed most significant bit first within little-endian
+/// 32-bit words (the X-A5 and X-T100): the bytes of each word reversed,
+/// then a plain packing.
+fn unpack14_words(data: &[u8], w: usize, h: usize) -> Result<Vec<u16>> {
+    let swapped: Vec<u8> = data
+        .chunks_exact(4)
+        .flat_map(|c| [c[3], c[2], c[1], c[0]])
+        .collect();
+    unpack(&swapped, 14, w, h, true)
+}
+
 /// The camera's JPEG: its picture, and the orientation its EXIF gives.
 fn preview(jpeg: &[u8]) -> (Option<image::RgbImage>, u16) {
     let Ok(mut dec) = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(jpeg)) else {
@@ -176,6 +187,16 @@ pub(super) fn read_raf(bytes: &[u8]) -> Result<Raw> {
         unpack(data, 16, w, h, t.le)?
     } else if bits == 12 && w % 2 == 0 && len == w * h * 3 / 2 {
         unpack12(data, w, h)
+    } else if bits == 14 && (w * 14) % 32 == 0 && len == w * h * 14 / 8 {
+        unpack14_words(data, w, h)?
+    } else if let Some(hd) = super::raf_compressed::header(data) {
+        if (hd.width, hd.height) != (w, h)
+            || hd.bits as usize != bits
+            || hd.xtrans != xtrans.is_some()
+        {
+            return bad("the compressed sensor data does not match the picture");
+        }
+        super::raf_compressed::decode(data, &hd, xtrans.as_ref())?
     } else {
         return Err(Error::NotYet(NOT_YET));
     };
@@ -465,13 +486,10 @@ mod tests {
     }
 
     #[test]
-    fn compressed_data_says_so() {
+    fn data_in_an_unknown_form_says_so() {
         let f = make_raf(96, 64, true, 14, 1, true);
         let e = decode_raf(&f).unwrap_err().to_string();
-        assert!(
-            e.contains("compressed") && e.contains("can't be opened yet"),
-            "{e}"
-        );
+        assert!(e.contains("can't be read yet"), "{e}");
     }
 
     #[test]

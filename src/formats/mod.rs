@@ -19,6 +19,7 @@ pub mod psd;
 mod psd_adjust;
 mod psd_paint;
 pub(crate) mod psd_style;
+mod raf_compressed;
 mod raw;
 mod raw_arw;
 mod raw_cr2;
