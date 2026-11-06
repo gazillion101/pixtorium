@@ -86,10 +86,19 @@ fn blur(p: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     if sigma < 0.5 {
         return p.to_vec();
     }
+    // Two box passes of the radius: a blur that reaches as far as the
+    // effect's size and no further, as Photoshop's does (fitted on its
+    // shadows, glows and inner shadows: three passes spread too far).
     let r = ((sigma * sigma + 1.0).sqrt().round() as usize).max(1);
     let a = box_mean(p, w, h, r);
-    let a = box_mean(&a, w, h, r);
     box_mean(&a, w, h, r)
+}
+
+/// A glow's Range (`Inpr`, Photoshop's default 50 %): its contour spans
+/// that part of the blur, so the glow is the blurred coverage divided by it.
+fn in_range(p: Vec<f32>, d: &Descriptor) -> Vec<f32> {
+    let range = (d.num("Inpr").unwrap_or(50.0) / 100.0).clamp(0.01, 1.0) as f32;
+    p.into_iter().map(|v| (v / range).min(1.0)).collect()
 }
 
 /// Euclidean distance from each pixel to the nearest pixel where `inside`
@@ -276,6 +285,7 @@ pub fn render(
     for d in effects(fx, "OrGl", "outerGlowMulti") {
         let size = d.num("blur").unwrap_or(5.0) as f32;
         let p = spread_blur(a, w, h, size, (d.num("Ckmt").unwrap_or(0.0) / 100.0) as f32);
+        let p = in_range(p, d);
         out.push(EffectLayer {
             name: "Outer glow",
             img: solid(color(d, [255, 255, 190])),
@@ -385,6 +395,7 @@ pub fn render(
             .iter()
             .map(|v| if edge { 1.0 - v } else { *v })
             .collect();
+        let p = in_range(p, d);
         out.push(EffectLayer {
             name: "Inner glow",
             img: solid(color(d, [255, 255, 190])),
@@ -701,6 +712,11 @@ pub fn editable(fx: &Descriptor, light: &Light) -> Option<Vec<crate::engine::sty
             return None;
         }
         let centre = d.enumerated("glwS") == Some("SrcC");
+        // Pixtorium's glows have Photoshop's default Range; another stays
+        // drawn as layers.
+        if d.num("Inpr").is_some_and(|r| (r - 50.0).abs() > 0.5) {
+            return None;
+        }
         Some(json!({
             "color": color(d, [255, 255, 190])?, "blend": blend(d)?, "opacity": pct(d, "Opct"),
             "spread": int(d, "Ckmt", 0.0), "size": int(d, "blur", 5.0),
@@ -808,6 +824,31 @@ mod tests {
 
     fn style(items: &[(&str, Vec<u8>)]) -> Descriptor {
         read(&desc("null", items)).unwrap()
+    }
+
+    /// A blur of an effect of size `s` reaches `s` pixels past the shape and
+    /// no further, as Photoshop's does (#594: ours reached half again as far).
+    #[test]
+    fn a_blur_reaches_as_far_as_the_size() {
+        let (a, w, h) = square();
+        let b = blur(&a, w, h, 10.0 / 2.0);
+        let at = |x: usize| b[20 * w + x];
+        assert!(at(40 + 8) > 0.005, "inside the size: {}", at(48));
+        assert_eq!(at(40 + 11), 0.0, "past it");
+        assert!((at(39) - 0.5).abs() < 0.15, "half at the edge: {}", at(39));
+    }
+
+    /// A glow's Range spans that part of its blur: at Photoshop's default
+    /// 50 % the glow is twice as strong as the blurred coverage, at most 1.
+    #[test]
+    fn a_glow_s_range_scales_it() {
+        let d = Descriptor::default();
+        assert_eq!(in_range(vec![0.1, 0.3, 0.8], &d), vec![0.2, 0.6, 1.0]);
+        let full = Descriptor {
+            items: vec![("Inpr".into(), Value::Unit("#Prc".into(), 100.0))],
+            ..Default::default()
+        };
+        assert_eq!(in_range(vec![0.1, 0.8], &full), vec![0.1, 0.8]);
     }
 
     #[test]

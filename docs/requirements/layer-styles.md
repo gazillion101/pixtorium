@@ -77,7 +77,12 @@ color and gradient overlay on it, inner shadow, inner glow, bevel, stroke.
   Screen lightens the picture under it. A clipped layer clips its styles too:
   they change the color only where its base shows.
 - **L-141** Sizes (blur, distance, stroke width) are in pixels of the
-  picture; a preview on a smaller copy scales them (UX-56).
+  picture; a preview on a smaller copy scales them (UX-56). A shadow's or
+  glow's blur of size S reaches S pixels past the shape and no further (two
+  box blurs of radius S/2), as Photoshop's does: fitted on its shadows,
+  glows and inner shadows, within one level on average (#594). A glow is
+  drawn with Photoshop's default Range of 50 %: its blurred coverage
+  doubled, at most full.
 - **L-142** A style can be switched off without losing its settings (an eye
   in the Layer style panel); a switched-off style still counts in L-131.
 - **L-143** The Layers panel marks a layer that has styles (**fx**), and

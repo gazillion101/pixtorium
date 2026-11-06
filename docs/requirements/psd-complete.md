@@ -41,7 +41,9 @@ are checked by unit tests and against Photoshop's merged images.
 - **S-2** Each effect follows Photoshop's parameters: color, opacity,
   blend mode, angle and distance (shadows), size (blur), spread or choke,
   stroke size and position, gradient or pattern for overlays and strokes.
-  Contours, noise, jitter, the bevel's gloss contour and texture are not
+  A glow's Range (`Inpr`) scales its blurred coverage (L-141; a glow
+  whose Range is not 50 % stays drawn as layers under S-5). Contours,
+  noise, jitter, the bevel's gloss contour and texture are not
   reproduced (the bevel is approximated from the layer's shape lit from
   the light angle).
 - **S-3** A style switched off as a whole (`masterFXSwitch` false) or an
