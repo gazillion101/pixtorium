@@ -70,8 +70,12 @@ color and gradient overlay on it, inner shadow, inner glow, bevel, stroke.
 
 - **L-140** Each style is computed from the layer's visible alpha at the
   size of the picture (the layer's offset included), in 8, 16 and 32 bits
-  alike (16 and 32-bit layers are drawn in float), and composited into the
-  layer's own blend and opacity (clipped layers clip their styles too).
+  alike (16 and 32-bit layers are drawn in float). The styles below the layer
+  are drawn onto what is below it, then the layer in its blend mode, then the
+  styles above it, each style in its own blend mode at its opacity times the
+  layer's (as Photoshop draws them, and as separate layers would): a glow in
+  Screen lightens the picture under it. A clipped layer clips its styles too:
+  they change the color only where its base shows.
 - **L-141** Sizes (blur, distance, stroke width) are in pixels of the
   picture; a preview on a smaller copy scales them (UX-56).
 - **L-142** A style can be switched off without losing its settings (an eye

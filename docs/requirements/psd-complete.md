@@ -49,6 +49,20 @@ are checked by unit tests and against Photoshop's merged images.
   "multi" effects) each become a layer.
 - **S-4** The note names the effects that were approximated (bevel and
   emboss, satin) instead of saying styles are not shown.
+- **S-5** A layer whose style is made only of effects Pixtorium has as
+  layer styles (docs/requirements/layer-styles.md: drop and inner shadow,
+  outer and inner glow, color overlay, satin, bevel and emboss with its
+  highlight in Screen and its shadow in Multiply, a stroke of a color; at
+  most one of each kind shown, in a blend mode the styles have) and no fill
+  opacity of its own keeps it as its own editable styles instead of S-1's
+  layers, with the effects' settings and the file's global light as their
+  angle; an effect switched off is left out (files keep every kind with
+  default settings). It looks as S-1's layers do: checked pixel for pixel on
+  Photoshop files of psd-tools' test set (50 styled layers, no difference). A
+  style with a gradient or pattern overlay, a gradient or pattern stroke, a
+  glow of a gradient, two shadows, a blend mode the styles lack (Vivid light,
+  Pin light...), or a layer with a fill opacity, is drawn as S-1 says. Blend
+  modes are read by either name a file uses ("Scrn" or "screen").
 
 ## Adjustments
 

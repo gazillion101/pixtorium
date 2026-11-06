@@ -1765,9 +1765,13 @@ impl Stack {
         keep: bool,
     ) {
         let g = &self.layers[t];
-        // L-140: a layer with styles is drawn alone, its styles around it,
-        // and that onto what is below in its mode and opacity.
-        if !keep && !g.is_adjustment() && g.styles.iter().any(|st| st.enabled) {
+        // L-140: a layer with styles: the styles below it onto what is below,
+        // then the layer in its mode, then the styles above it, each style
+        // in its own blend mode and opacity times the layer's (as Photoshop
+        // draws them, and as separate layers would).
+        // A clipped layer (`keep`) clips its styles too: they change the color
+        // where the base shows and never the coverage.
+        if !g.is_adjustment() && g.styles.iter().any(|st| st.enabled) {
             let full = self.full();
             let mut own = vec![[0f32; 4]; self.w * self.h];
             self.draw_unit_plain(
@@ -1782,29 +1786,61 @@ impl Stack {
                 1.0,
                 false,
             );
-            let styled = self.styled(&own, &g.styles);
+            let effects = self.effects_of(&own, &g.styles);
             let mode = if mode == BlendMode::PassThrough {
                 BlendMode::Normal
             } else {
                 mode
             };
-            for y in 0..r.h {
-                for x in 0..r.w {
-                    let q = styled[(r.y + y) * self.w + r.x + x];
-                    if q[3] > 0.0 {
-                        let sc = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
-                        composite_px(&mut acc[y * r.w + x], sc, q[3] * op, mode);
+            let put = |acc: &mut [[f32; 4]], e: &crate::formats::psd_style::EffectLayer| {
+                for y in 0..r.h {
+                    for x in 0..r.w {
+                        let i = (r.y + y) * self.w + r.x + x;
+                        let a = e.alpha.data[i] as f32 / 255.0 * e.opacity * op;
+                        if a > 0.0 {
+                            let c = e.img.px[i];
+                            put_px(
+                                &mut acc[y * r.w + x],
+                                [
+                                    c[0] as f32 / 255.0,
+                                    c[1] as f32 / 255.0,
+                                    c[2] as f32 / 255.0,
+                                ],
+                                a,
+                                e.blend,
+                                keep,
+                            );
+                        }
                     }
                 }
+            };
+            for e in effects.iter().filter(|e| !e.above) {
+                put(acc, e);
+            }
+            for y in 0..r.h {
+                for x in 0..r.w {
+                    let q = own[(r.y + y) * self.w + r.x + x];
+                    if q[3] > 0.0 {
+                        let sc = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
+                        put_px(&mut acc[y * r.w + x], sc, q[3] * op, mode, keep);
+                    }
+                }
+            }
+            for e in effects.iter().filter(|e| e.above) {
+                put(acc, e);
             }
             return;
         }
         self.draw_unit_plain(acc, s, t, active_override, r, lut, deep, mode, op, keep);
     }
 
-    /// `own` (premultiplied, the layer alone) with its styles drawn: those
-    /// below it, the layer, those above it (L-141).
-    fn styled(&self, own: &[[f32; 4]], styles: &[super::styles::LayerStyle]) -> Vec<[f32; 4]> {
+    /// The styles of a layer drawn from `own` (premultiplied, the layer
+    /// alone): below it first, then above it (L-141).
+    fn effects_of(
+        &self,
+        own: &[[f32; 4]],
+        styles: &[super::styles::LayerStyle],
+    ) -> Vec<crate::formats::psd_style::EffectLayer> {
         let (w, h) = (self.w, self.h);
         let cover: Vec<f32> = own.iter().map(|p| p[3]).collect();
         let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
@@ -1818,42 +1854,10 @@ impl Stack {
             }
         }
         if x1 <= x0 {
-            return own.to_vec();
+            return Vec::new();
         }
         let bounds = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
-        let effects = super::style_draw::render(styles, &cover, w, h, bounds);
-        let mut out = vec![[0f32; 4]; w * h];
-        let put = |out: &mut Vec<[f32; 4]>, e: &crate::formats::psd_style::EffectLayer| {
-            for (i, px) in out.iter_mut().enumerate() {
-                let a = e.alpha.data[i] as f32 / 255.0 * e.opacity;
-                if a > 0.0 {
-                    let c = e.img.px[i];
-                    composite_px(
-                        px,
-                        [
-                            c[0] as f32 / 255.0,
-                            c[1] as f32 / 255.0,
-                            c[2] as f32 / 255.0,
-                        ],
-                        a,
-                        e.blend,
-                    );
-                }
-            }
-        };
-        for e in effects.iter().filter(|e| !e.above) {
-            put(&mut out, e);
-        }
-        for (px, q) in out.iter_mut().zip(own) {
-            if q[3] > 0.0 {
-                let sc = [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
-                composite_px(px, sc, q[3], BlendMode::Normal);
-            }
-        }
-        for e in effects.iter().filter(|e| e.above) {
-            put(&mut out, e);
-        }
-        out
+        super::style_draw::render(styles, &cover, w, h, bounds)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -3458,6 +3462,23 @@ fn for_rows<T: Send>(data: &mut [T], width: usize, f: impl Fn(usize, &mut [T]) +
 /// (r, g, b, a) (W3C Compositing and Blending); `s` is the straight source
 /// color with coverage `a_s`.
 #[inline]
+/// [`composite_px`], or for a clipped layer (`keep`, L-19) the color changed
+/// where there is coverage already and the coverage left as it is.
+fn put_px(px: &mut [f32; 4], s: [f32; 3], a_s: f32, mode: BlendMode, keep: bool) {
+    if !keep {
+        return composite_px(px, s, a_s, mode);
+    }
+    let a = px[3];
+    if a <= 0.0 {
+        return;
+    }
+    let b = [px[0] / a, px[1] / a, px[2] / a];
+    let m = blend_f(mode, b, s);
+    for c in 0..3 {
+        px[c] = (b[c] + (m[c] - b[c]) * a_s) * a;
+    }
+}
+
 fn composite_px(px: &mut [f32; 4], s: [f32; 3], a_s: f32, mode: BlendMode) {
     let a_b = px[3];
     if mode == BlendMode::Normal || a_b <= 0.0 {

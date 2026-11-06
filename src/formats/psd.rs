@@ -1177,11 +1177,45 @@ fn read_layers(
             place(&mut alpha.data, w, h, (t, l, b, rr), &a);
             Content::Pixels { img, alpha }
         };
-        // S-1: the style's effects, as layers below and above this one.
+        // S-1: the style's effects, as layers below and above this one;
+        // S-5: or the layer's own editable styles, when every effect is one
+        // of Pixtorium's and the layer has no fill opacity of its own (which
+        // effects do not take).
         let (mut fx_above, mut fx_below) = (Vec::new(), Vec::new());
+        let mut own_styles = Vec::new();
         if let (Some(fx), Content::Pixels { alpha, .. }) = (&rec.fx, &content) {
-            match super::descriptor::read_versioned(fx) {
-                Some(d) => {
+            let light = super::psd_style::Light {
+                angle: ctx.angle,
+                altitude: ctx.altitude,
+            };
+            let parsed = super::descriptor::read_versioned(fx);
+            let editable = parsed
+                .as_ref()
+                .filter(|_| rec.fill.is_none_or(|f| f == 255) && !styles_as_layers())
+                .and_then(|d| super::psd_style::editable(d, &light));
+            match (parsed, editable) {
+                (_, Some(styles)) => {
+                    for s in &styles {
+                        // Drawn as before, so as approximately.
+                        if s.enabled
+                            && matches!(
+                                s.kind,
+                                crate::engine::styles::StyleKind::Bevel
+                                    | crate::engine::styles::StyleKind::Satin
+                            )
+                        {
+                            styled_approx.push(
+                                if s.kind == crate::engine::styles::StyleKind::Bevel {
+                                    "Bevel"
+                                } else {
+                                    "Satin"
+                                },
+                            );
+                        }
+                    }
+                    own_styles = styles;
+                }
+                (Some(d), None) => {
                     let cover: Vec<f32> = match &mask {
                         Some(m) => alpha
                             .data
@@ -1190,10 +1224,6 @@ fn read_layers(
                             .map(|(a, m)| *a as f32 * *m as f32 / 65025.0)
                             .collect(),
                         None => alpha.data.iter().map(|a| *a as f32 / 255.0).collect(),
-                    };
-                    let light = super::psd_style::Light {
-                        angle: ctx.angle,
-                        altitude: ctx.altitude,
                     };
                     for e in
                         super::psd_style::render(&d, &cover, w, h, fill_box, &light, &ctx.patterns)
@@ -1236,7 +1266,7 @@ fn read_layers(
                         }
                     }
                 }
-                None => effects += 1,
+                (None, None) => effects += 1,
             }
         } else if rec.effects {
             effects += 1;
@@ -1257,7 +1287,11 @@ fn read_layers(
         for (k, (content, own_blend, own_opacity)) in all.into_iter().enumerate() {
             clip.push(Some(rec.clipped));
             out.push(Layer {
-                styles: Vec::new(),
+                styles: if k == 0 {
+                    own_styles.clone()
+                } else {
+                    Vec::new()
+                },
                 id: 0,
                 name: if parts > 1 {
                     format!("{} ({})", rec.name, parts - k)
@@ -1659,6 +1693,19 @@ pub mod fixture {
     }
 }
 
+// S-5: tests draw a style as layers too, to compare the two.
+#[cfg(test)]
+thread_local! {
+    static AS_LAYERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn styles_as_layers() -> bool {
+    #[cfg(test)]
+    return AS_LAYERS.with(|f| f.get());
+    #[cfg(not(test))]
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::fixture::{TestLayer, psd};
@@ -2024,15 +2071,37 @@ mod tests {
             ],
             [255, 255, 255],
         );
+        // S-5: the badge keeps its effects as its own editable styles...
         let (s, notes) = decode(&bytes).unwrap();
         let names: Vec<_> = s.layers.iter().map(|l| l.name.as_str()).collect();
-        assert!(names.contains(&"Badge"), "{names:?} {notes:?}");
-        assert!(names.contains(&"Badge · Drop shadow"), "{names:?}");
-        assert!(names.contains(&"Badge · Stroke"), "{names:?}");
-        // The shadow sits below its layer, the stroke above it.
+        assert_eq!(names, ["Background", "Badge"], "{notes:?}");
+        let kinds: Vec<_> = s.layers[1].styles.iter().map(|st| st.kind).collect();
+        use crate::engine::styles::StyleKind;
+        assert_eq!(kinds, [StyleKind::DropShadow, StyleKind::Stroke]);
+        assert_eq!(s.layers[1].styles[1].params["color"], "#ff0000");
+        // ...and looks as the effects drawn as layers do (S-1).
+        AS_LAYERS.with(|f| f.set(true));
+        let (layered, _) = decode(&bytes).unwrap();
+        AS_LAYERS.with(|f| f.set(false));
+        let names: Vec<_> = layered.layers.iter().map(|l| l.name.as_str()).collect();
+        assert!(
+            names.contains(&"Badge · Drop shadow") && names.contains(&"Badge · Stroke"),
+            "{names:?}"
+        );
         let at = |n: &str| names.iter().position(|x| *x == n).unwrap();
         assert!(at("Badge · Drop shadow") < at("Badge"));
         assert!(at("Badge · Stroke") > at("Badge"));
+        let (a, b) = (s.flattened(), layered.flattened());
+        let worst =
+            a.px.iter()
+                .zip(&b.px)
+                .flat_map(|(p, q)| (0..3).map(move |c| (p[c] as i32 - q[c] as i32).abs()))
+                .max()
+                .unwrap();
+        assert!(
+            worst <= 2,
+            "the styles look as the layers did: off by {worst}"
+        );
         // A style block nobody can read is counted, not fatal.
         let broken = psd(
             8,

@@ -30,9 +30,35 @@ pub struct Light {
     pub altitude: f64,
 }
 
-/// Photoshop's blend mode codes in descriptors.
-pub fn blend_code(code: &str) -> BlendMode {
+/// A blend mode as newer files name it in descriptors ("screen",
+/// "softLight") as the four-letter code older ones use.
+fn short_code(code: &str) -> &str {
     match code {
+        "normal" => "Nrml",
+        "multiply" => "Mltp",
+        "screen" => "Scrn",
+        "overlay" => "Ovrl",
+        "softLight" => "SftL",
+        "hardLight" => "HrdL",
+        "colorDodge" => "CDdg",
+        "colorBurn" => "CBrn",
+        "darken" => "Drkn",
+        "lighten" => "Lghn",
+        "difference" => "Dfrn",
+        "exclusion" => "Xclu",
+        "hue" => "H   ",
+        "saturation" => "Strt",
+        "color" => "Clr ",
+        "luminosity" => "Lmns",
+        "linearLight" => "lLit",
+        other => other,
+    }
+}
+
+/// Photoshop's blend mode codes in descriptors (the four-letter ones, and
+/// the names newer files use).
+pub fn blend_code(code: &str) -> BlendMode {
+    match short_code(code) {
         "Mltp" => BlendMode::Multiply,
         "Scrn" => BlendMode::Screen,
         "Ovrl" => BlendMode::Overlay,
@@ -50,6 +76,7 @@ pub fn blend_code(code: &str) -> BlendMode {
         "Lmns" => BlendMode::Luminosity,
         "linearDodge" => BlendMode::Add,
         "Sbtr" | "blendSubtraction" => BlendMode::Subtract,
+        "lLit" => BlendMode::LinearLight,
         _ => BlendMode::Normal,
     }
 }
@@ -550,6 +577,218 @@ fn bevel(d: &Descriptor, a: &[f32], w: usize, h: usize, light: &Light) -> Vec<Ef
     ]
 }
 
+/// Our name of a blend mode code that a layer style can have, or `None`.
+fn style_blend(code: &str) -> Option<&'static str> {
+    Some(match short_code(code) {
+        "Nrml" => "normal",
+        "Mltp" => "multiply",
+        "Scrn" => "screen",
+        "Ovrl" => "overlay",
+        "SftL" => "soft_light",
+        "HrdL" => "hard_light",
+        "CDdg" => "color_dodge",
+        "CBrn" => "color_burn",
+        "Drkn" => "darken",
+        "Lghn" => "lighten",
+        "Dfrn" => "difference",
+        "Xclu" => "exclusion",
+        "H   " => "hue",
+        "Strt" => "saturation",
+        "Clr " => "color",
+        "Lmns" => "luminosity",
+        _ => return None,
+    })
+}
+
+/// Every effect of a kind in the style, shown or not.
+fn all_of<'a>(fx: &'a Descriptor, single: &str, multi: &str) -> Vec<&'a Descriptor> {
+    let mut out = Vec::new();
+    for key in [single, multi] {
+        match fx.get(key) {
+            Some(Value::Obj(d)) => out.push(d),
+            Some(Value::List(l)) => out.extend(l.iter().filter_map(Value::as_obj)),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// S-5: the layer style as Pixtorium's own editable styles, when every
+/// effect in it is one (at most one of each kind, and drawn the same way);
+/// `None` when any is not (a pattern or gradient overlay, a gradient or
+/// pattern stroke, a glow of a gradient, two shadows...), and the style is
+/// then drawn as layers (S-1). `light` is the file's global light, which
+/// effects that use it get as their own angle.
+pub fn editable(fx: &Descriptor, light: &Light) -> Option<Vec<crate::engine::styles::LayerStyle>> {
+    use crate::engine::styles::{LayerStyle, StyleKind};
+    use serde_json::json;
+    if !fx.boolean("masterFXSwitch").unwrap_or(true) {
+        return Some(Vec::new());
+    }
+    // Effects Pixtorium has no style for, when they are shown (files keep
+    // every kind, most switched off).
+    for (single, multi) in [
+        ("patternFill", "patternFillMulti"),
+        ("GrFl", "gradientFillMulti"),
+    ] {
+        if !effects(fx, single, multi).is_empty() {
+            return None;
+        }
+    }
+    let hex = |c: Rgb| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
+    let color = |d: &Descriptor, def: Rgb| -> Option<String> {
+        match d.obj("Clr ") {
+            Some(c) => paint::color_of(c).map(hex),
+            None => Some(hex(def)),
+        }
+    };
+    let pct = |d: &Descriptor, key: &str| (opacity(d, key) * 100.0).round() as i64;
+    let int = |d: &Descriptor, key: &str, def: f64| d.num(key).unwrap_or(def).round() as i64;
+    let blend = |d: &Descriptor| style_blend(d.enumerated("Md  ").unwrap_or("Nrml"));
+    // The angle an effect is lit from: its own, or the file's.
+    let angle = |d: &Descriptor| -> i64 {
+        if d.boolean("uglg").unwrap_or(true) {
+            light.angle.round() as i64
+        } else {
+            int(d, "lagl", light.angle)
+        }
+    };
+    let mut out = Vec::new();
+    let mut one = |kind: StyleKind,
+                   list: Vec<&Descriptor>,
+                   make: &dyn Fn(&Descriptor) -> Option<serde_json::Value>|
+     -> Option<()> {
+        // Two shown of one kind cannot be one style. One switched off is left
+        // out: files keep every kind, with its default settings, whether it
+        // was ever used or not.
+        let shown: Vec<&&Descriptor> = list
+            .iter()
+            .filter(|d| d.boolean("enab").unwrap_or(false))
+            .collect();
+        if shown.len() > 1 {
+            return None;
+        }
+        if let Some(d) = shown.first().copied() {
+            let mut s = LayerStyle::new(kind);
+            s.enabled = d.boolean("enab").unwrap_or(false);
+            if let serde_json::Value::Object(m) = make(d)? {
+                s.params.extend(m);
+            }
+            out.push(s);
+        }
+        Some(())
+    };
+    let shadow = |d: &Descriptor| -> Option<serde_json::Value> {
+        Some(json!({
+            "color": color(d, [0, 0, 0])?, "blend": blend(d)?, "opacity": pct(d, "Opct"),
+            "angle": angle(d), "distance": int(d, "Dstn", 5.0),
+            "spread": int(d, "Ckmt", 0.0), "size": int(d, "blur", 5.0),
+        }))
+    };
+    one(
+        StyleKind::DropShadow,
+        all_of(fx, "DrSh", "dropShadowMulti"),
+        &shadow,
+    )?;
+    one(
+        StyleKind::InnerShadow,
+        all_of(fx, "IrSh", "innerShadowMulti"),
+        &shadow,
+    )?;
+    let glow = |d: &Descriptor| -> Option<serde_json::Value> {
+        // A glow of a gradient has no color of its own here.
+        if d.get("Grad").is_some() && d.get("Clr ").is_none() {
+            return None;
+        }
+        let centre = d.enumerated("glwS") == Some("SrcC");
+        Some(json!({
+            "color": color(d, [255, 255, 190])?, "blend": blend(d)?, "opacity": pct(d, "Opct"),
+            "spread": int(d, "Ckmt", 0.0), "size": int(d, "blur", 5.0),
+            "source": if centre { "center" } else { "edge" },
+        }))
+    };
+    one(
+        StyleKind::OuterGlow,
+        all_of(fx, "OrGl", "outerGlowMulti"),
+        &glow,
+    )?;
+    one(
+        StyleKind::InnerGlow,
+        all_of(fx, "IrGl", "innerGlowMulti"),
+        &glow,
+    )?;
+    one(
+        StyleKind::ColorOverlay,
+        all_of(fx, "SoFi", "solidFillMulti"),
+        &|d| {
+            Some(
+                json!({"color": color(d, [255, 0, 0])?, "blend": blend(d)?, "opacity": pct(d, "Opct")}),
+            )
+        },
+    )?;
+    one(StyleKind::Satin, all_of(fx, "ChFX", "satinMulti"), &|d| {
+        Some(json!({
+            "color": color(d, [0, 0, 0])?, "blend": blend(d)?, "opacity": pct(d, "Opct"),
+            "angle": int(d, "lagl", 19.0), "distance": int(d, "Dstn", 11.0),
+            "size": int(d, "blur", 14.0), "invert": d.boolean("Invr").unwrap_or(true) as i64,
+        }))
+    })?;
+    one(
+        StyleKind::Bevel,
+        all_of(fx, "ebbl", "bevelEmbossMulti"),
+        &|d| {
+            // The highlight screens and the shadow multiplies here.
+            if short_code(d.enumerated("hglM").unwrap_or("Scrn")) != "Scrn"
+                || short_code(d.enumerated("sdwM").unwrap_or("Mltp")) != "Mltp"
+            {
+                return None;
+            }
+            let style = match d.enumerated("bvlS").unwrap_or("InrB") {
+                "InrB" => "inner_bevel",
+                "OtrB" => "outer_bevel",
+                "Embs" => "emboss",
+                "PlEb" => "pillow_emboss",
+                _ => return None,
+            };
+            let altitude = if d.boolean("uglg").unwrap_or(true) {
+                light.altitude.round() as i64
+            } else {
+                int(d, "Lald", 30.0)
+            };
+            Some(json!({
+                "style": style, "depth": int(d, "srgR", 100.0),
+                "direction": if d.enumerated("bvlD") == Some("Out ") { "down" } else { "up" },
+                "size": int(d, "blur", 5.0), "soften": int(d, "Sftn", 0.0),
+                "angle": angle(d), "altitude": altitude,
+                "highlight_color": d.obj("hglC").and_then(paint::color_of).map(hex).unwrap_or_else(|| "#ffffff".into()),
+                "highlight_opacity": pct(d, "hglO"),
+                "shadow_color": d.obj("sdwC").and_then(paint::color_of).map(hex).unwrap_or_else(|| "#000000".into()),
+                "shadow_opacity": pct(d, "sdwO"),
+            }))
+        },
+    )?;
+    one(
+        StyleKind::Stroke,
+        all_of(fx, "FrFX", "frameFXMulti"),
+        &|d| {
+            // A stroke of a gradient or a pattern has no color of its own here.
+            if !matches!(d.enumerated("PntT"), None | Some("SClr")) {
+                return None;
+            }
+            let position = match d.enumerated("Styl") {
+                Some("InsF") => "inside",
+                Some("CtrF") => "center",
+                _ => "outside",
+            };
+            Some(json!({
+                "color": color(d, [255, 0, 0])?, "blend": blend(d)?, "opacity": pct(d, "Opct"),
+                "size": int(d, "Sz  ", 3.0), "position": position,
+            }))
+        },
+    )?;
+    Some(crate::engine::styles::one_of_each(&out))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -711,5 +950,108 @@ mod tests {
         assert!(hi.alpha.get(21, 11) > lo.alpha.get(21, 11));
         assert!(lo.alpha.get(38, 28) > hi.alpha.get(38, 28));
         assert!(hi.approximated);
+    }
+    /// A descriptor from (key, value) pairs.
+    fn dsc(items: Vec<(&str, Value)>) -> Descriptor {
+        Descriptor {
+            class: String::new(),
+            items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
+        }
+    }
+
+    fn color_value(r: f64, g: f64, b: f64) -> Value {
+        Value::Obj(dsc(vec![
+            ("Rd  ", Value::Num(r)),
+            ("Grn ", Value::Num(g)),
+            ("Bl  ", Value::Num(b)),
+        ]))
+    }
+
+    fn shadow(enabled: bool, mode: &str) -> Value {
+        Value::Obj(dsc(vec![
+            ("enab", Value::Bool(enabled)),
+            ("Md  ", Value::Enum("BlnM".into(), mode.into())),
+            ("Clr ", color_value(10.0, 20.0, 30.0)),
+            ("Opct", Value::Unit("#Prc".into(), 60.0)),
+            ("uglg", Value::Bool(true)),
+            ("Dstn", Value::Unit("#Pxl".into(), 7.0)),
+            ("blur", Value::Unit("#Pxl".into(), 3.0)),
+        ]))
+    }
+
+    const LIGHT: Light = Light {
+        angle: 135.0,
+        altitude: 40.0,
+    };
+
+    /// S-5: a style of effects Pixtorium has becomes its styles: the file's
+    /// global light gives the angle, a switched-off effect is left out, and
+    /// a blend mode named the newer way ("multiply") is read.
+    #[test]
+    fn a_style_becomes_editable_styles() {
+        use crate::engine::styles::StyleKind;
+        let fx = dsc(vec![
+            ("masterFXSwitch", Value::Bool(true)),
+            ("DrSh", shadow(true, "multiply")),
+            ("IrSh", shadow(false, "Mltp")),
+            ("GrFl", Value::Obj(dsc(vec![("enab", Value::Bool(false))]))),
+        ]);
+        let styles = editable(&fx, &LIGHT).expect("editable");
+        assert_eq!(styles.len(), 1, "the inner shadow is off and left out");
+        let s = &styles[0];
+        assert_eq!(s.kind, StyleKind::DropShadow);
+        assert_eq!(s.params["color"], "#0a141e");
+        assert_eq!(s.params["blend"], "multiply");
+        assert_eq!(s.params["opacity"], 60);
+        assert_eq!(s.params["angle"], 135, "the global light");
+        assert_eq!(s.params["distance"], 7);
+        assert_eq!(s.params["size"], 3);
+        // Effects all off: no styles; the master switch off: none either.
+        let off = dsc(vec![("DrSh", shadow(false, "Mltp"))]);
+        assert_eq!(editable(&off, &LIGHT).map(|v| v.len()), Some(0));
+        let master = dsc(vec![
+            ("masterFXSwitch", Value::Bool(false)),
+            ("DrSh", shadow(true, "Mltp")),
+        ]);
+        assert_eq!(editable(&master, &LIGHT).map(|v| v.len()), Some(0));
+    }
+
+    /// What cannot be one of Pixtorium's styles keeps the style drawn as
+    /// layers: a shown gradient or pattern overlay, two shown shadows, a
+    /// blend mode the styles do not have, a stroke of a gradient.
+    #[test]
+    fn what_has_no_style_is_drawn_as_layers() {
+        let shown = |k: &'static str| (k, Value::Obj(dsc(vec![("enab", Value::Bool(true))])));
+        assert!(editable(&dsc(vec![shown("GrFl")]), &LIGHT).is_none());
+        assert!(editable(&dsc(vec![shown("patternFill")]), &LIGHT).is_none());
+        let two = dsc(vec![(
+            "dropShadowMulti",
+            Value::List(vec![shadow(true, "Mltp"), shadow(true, "Mltp")]),
+        )]);
+        assert!(editable(&two, &LIGHT).is_none());
+        assert!(editable(&dsc(vec![("DrSh", shadow(true, "vividLight"))]), &LIGHT).is_none());
+        let stroke = dsc(vec![(
+            "FrFX",
+            Value::Obj(dsc(vec![
+                ("enab", Value::Bool(true)),
+                ("PntT", Value::Enum("FrFl".into(), "GrFl".into())),
+            ])),
+        )]);
+        assert!(editable(&stroke, &LIGHT).is_none());
+    }
+
+    /// Blend modes named the newer way are read as the codes are.
+    #[test]
+    fn blend_modes_are_read_by_either_name() {
+        for (long, code) in [
+            ("screen", "Scrn"),
+            ("softLight", "SftL"),
+            ("multiply", "Mltp"),
+            ("linearLight", "lLit"),
+        ] {
+            assert_eq!(blend_code(long), blend_code(code), "{long}");
+        }
+        assert_eq!(blend_code("screen"), BlendMode::Screen);
+        assert_eq!(blend_code("linearLight"), BlendMode::LinearLight);
     }
 }

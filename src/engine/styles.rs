@@ -582,6 +582,64 @@ mod tests {
         assert_eq!(styled.get(5, 5), [0, 0, 0], "untouched elsewhere");
     }
 
+    /// L-140: a style blends with what is below the layer in its own mode,
+    /// as Photoshop draws it: a gray shadow in Screen lightens a gray
+    /// background instead of painting gray over it.
+    #[test]
+    fn a_style_blends_with_what_is_below() {
+        let mut st = Stack::new(Image::new(40, 40, [128, 128, 128]));
+        let mut sq = Image::new(40, 40, [255, 255, 255]);
+        let mut cover = crate::core::Mask::empty(40, 40);
+        for y in 15..25 {
+            for x in 15..25 {
+                cover.data[y * 40 + x] = 255;
+            }
+        }
+        sq.px.iter_mut().for_each(|p| *p = [255, 255, 255]);
+        st.paste_layer(sq, cover);
+        let mut s = red_shadow();
+        s.params.insert("color".into(), json!("#808080"));
+        s.params.insert("blend".into(), json!("screen"));
+        st.active_layer_mut().styles = vec![s];
+        let p = st.flattened().get(27, 27);
+        // Screen of 0.5 over 0.5: 0.75.
+        assert!((185..=197).contains(&p[0]), "{p:?}");
+    }
+
+    /// L-140: a clipped layer clips its styles too: a shadow of a layer
+    /// clipped to a base shows only where the base is.
+    #[test]
+    fn a_clipped_layer_clips_its_styles() {
+        let mut st = Stack::new(Image::new(40, 40, [0, 0, 0]));
+        // The base: the left half, white.
+        let mut base = crate::core::Mask::empty(40, 40);
+        for y in 0..40 {
+            for x in 0..20 {
+                base.data[y * 40 + x] = 255;
+            }
+        }
+        st.paste_layer(Image::new(40, 40, [255, 255, 255]), base);
+        // Clipped to it: a square with a red shadow 8 to its right, across
+        // the base's edge.
+        let mut cover = crate::core::Mask::empty(40, 40);
+        for y in 10..20 {
+            for x in 8..16 {
+                cover.data[y * 40 + x] = 255;
+            }
+        }
+        st.paste_layer(Image::new(40, 40, [0, 0, 255]), cover);
+        st.active_layer_mut().clipped = true;
+        let mut s = red_shadow();
+        s.params.insert("angle".into(), json!(180));
+        s.params.insert("distance".into(), json!(8));
+        st.active_layer_mut().styles = vec![s];
+        let out = st.flattened();
+        // The shadow lies at x 16..24: on the base up to 20, red.
+        assert_eq!(out.get(18, 15), [255, 0, 0], "on the base");
+        // Past the base's edge it does not show (the background is black).
+        assert_eq!(out.get(22, 15), [0, 0, 0], "clipped off the base");
+    }
+
     /// L-142: an off style draws nothing but keeps its place.
     #[test]
     fn an_off_style_is_not_drawn() {
