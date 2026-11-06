@@ -163,7 +163,7 @@ An image has a **stack** of layers, bottom to top, never empty, and one
 
 - **L-20 Rename**: changes iff the new name differs.
 - **L-21 Opacity**: values above 100 are 100; changes iff it differs.
-- **L-22 Blend mode**: changes iff it differs. (Linear light, Photoshop's, is one of them; the spec numbers it 19.)
+- **L-22 Blend mode**: changes iff it differs. (Linear light, Photoshop's, is one of them; the spec numbers it 19.) Photoshop's other modes are there too, in its order (#596): Linear burn, Darker color, Lighter color, Vivid light, Pin light, Hard mix and Divide (the spec numbers them 20 to 26), with Photoshop's formulas: Linear burn the two added less white; Darker and Lighter color the whole color, the layer's or the backdrop's, of lower or higher luminosity; Vivid light color burn by twice the layer below middle gray and color dodge above, a black or white layer giving black or white; Pin light the darker of the backdrop and twice the layer below middle gray, the lighter above; Hard mix each channel white or black, by Vivid light of the two the other way round (white from half up); Divide the backdrop over the layer. They come from Photoshop files (layers and layer styles) and are kept in OpenRaster files (`pixtorium:linear-burn` ...; other programs show Normal). Dissolve (a random dither) is not there; a Photoshop layer in it is shown as Normal, and the import note says so.
 
 ### Adjustment layers
 

@@ -32,6 +32,8 @@ data Blend : Set where
   hue saturation color luminosity : Blend
   pass-through : Blend   -- L-100: groups only (Photoshop's default for them)
   linear-light : Blend   -- L-22: after the others so that their numbers stay
+  linear-burn darker-color lighter-color vivid-light pin-light hard-mix divide : Blend
+                         -- L-22: Photoshop's other modes (#596), after those
 
 blendIndex : Blend → ℕ
 blendIndex normal      = 0
@@ -54,6 +56,13 @@ blendIndex color       = 16
 blendIndex luminosity  = 17
 blendIndex pass-through = 18
 blendIndex linear-light = 19
+blendIndex linear-burn = 20
+blendIndex darker-color = 21
+blendIndex lighter-color = 22
+blendIndex vivid-light = 23
+blendIndex pin-light = 24
+blendIndex hard-mix = 25
+blendIndex divide = 26
 
 -- L-18: Photoshop's four layer locks, any together. Transparency
 -- keeps edits to the opaque pixels (their coverage is not modeled, so it

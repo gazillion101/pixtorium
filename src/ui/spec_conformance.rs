@@ -673,6 +673,13 @@ fn spec_blend_index(m: crate::engine::blend::BlendMode) -> usize {
         B::Luminosity,
         B::PassThrough,
         B::LinearLight,
+        B::LinearBurn,
+        B::DarkerColor,
+        B::LighterColor,
+        B::VividLight,
+        B::PinLight,
+        B::HardMix,
+        B::Divide,
     ]
     .iter()
     .position(|x| *x == m)

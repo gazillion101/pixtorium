@@ -2219,6 +2219,38 @@ fn a_narrow_window_fits_the_blend_row() {
     );
 }
 
+/// L-22, #596: Photoshop's other blend modes are in the Layers panel's blend
+/// box, and choosing one is one step.
+#[test]
+fn photoshop_s_other_blend_modes_are_offered() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "Layer", &["New layer"]);
+    r.h.get_by_label(&format!("{} Layers", egui_phosphor::regular::STACK))
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Layer blend mode")
+        .click();
+    r.h.run_steps(2);
+    for name in [
+        "Darker color",
+        "Lighter color",
+        "Vivid light",
+        "Pin light",
+        "Hard mix",
+        "Divide",
+    ] {
+        assert!(r.h.query_by_label(name).is_some(), "{name}");
+    }
+    r.h.get_by_label("Linear burn").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 2, "{o:?}");
+    assert!(
+        r.h.query_by_label_contains("Linear burn").is_some(),
+        "the box says so"
+    );
+}
+
 /// docs/requirements/usability.md UX-340: the Export dialog says
 /// "transparency kept" only for a picture that can have transparent areas.
 #[test]

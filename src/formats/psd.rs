@@ -293,6 +293,13 @@ fn blend_of(key: &[u8]) -> Option<BlendMode> {
         b"sLit" => BlendMode::SoftLight,
         b"hLit" => BlendMode::HardLight,
         b"lLit" => BlendMode::LinearLight,
+        b"lbrn" => BlendMode::LinearBurn,
+        b"dkCl" => BlendMode::DarkerColor,
+        b"lgCl" => BlendMode::LighterColor,
+        b"vLit" => BlendMode::VividLight,
+        b"pLit" => BlendMode::PinLight,
+        b"hMix" => BlendMode::HardMix,
+        b"fdiv" => BlendMode::Divide,
         b"diff" => BlendMode::Difference,
         b"smud" => BlendMode::Exclusion,
         b"fsub" => BlendMode::Subtract,
@@ -1808,10 +1815,22 @@ mod tests {
             (b"sat ", BlendMode::Saturation),
             (b"colr", BlendMode::Color),
             (b"lum ", BlendMode::Luminosity),
+            (b"lbrn", BlendMode::LinearBurn),
+            (b"dkCl", BlendMode::DarkerColor),
+            (b"lgCl", BlendMode::LighterColor),
+            (b"vLit", BlendMode::VividLight),
+            (b"pLit", BlendMode::PinLight),
+            (b"hMix", BlendMode::HardMix),
+            (b"fdiv", BlendMode::Divide),
         ] {
             assert_eq!(blend_of(key), Some(mode), "{key:?}");
         }
         assert_eq!(blend_of(b"zzzz"), None);
+        assert_eq!(
+            blend_of(b"diss"),
+            None,
+            "Dissolve is noted, shown as Normal"
+        );
         for key in [
             b"levl", b"curv", b"brit", b"expA", b"vibA", b"hue2", b"hue ", b"blnc", b"blwh",
             b"phfl", b"mixr", b"clrL", b"nvrt", b"post", b"thrs", b"grdm", b"selc",

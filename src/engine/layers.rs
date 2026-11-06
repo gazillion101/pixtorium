@@ -3512,6 +3512,9 @@ pub fn blend_f(mode: BlendMode, b: [f32; 3], s: [f32; 3]) -> [f32; 3] {
         BlendMode::Saturation => set_lum(set_sat(b, sat(s)), lum(b)),
         BlendMode::Color => set_lum(s, lum(b)),
         BlendMode::Luminosity => set_lum(b, lum(s)),
+        BlendMode::DarkerColor | BlendMode::LighterColor => {
+            super::blend::pick_color(mode == BlendMode::DarkerColor, b, s, lum(b), lum(s))
+        }
         m => [0, 1, 2].map(|c| super::blend::separable(m, b[c], s[c])),
     }
 }

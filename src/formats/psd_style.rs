@@ -51,6 +51,13 @@ fn short_code(code: &str) -> &str {
         "color" => "Clr ",
         "luminosity" => "Lmns",
         "linearLight" => "lLit",
+        "linearBurn" => "lbrn",
+        "darkerColor" => "dkCl",
+        "lighterColor" => "lgCl",
+        "vividLight" => "vLit",
+        "pinLight" => "pLit",
+        "hardMix" => "hMix",
+        "blendDivide" => "fdiv",
         other => other,
     }
 }
@@ -77,6 +84,13 @@ pub fn blend_code(code: &str) -> BlendMode {
         "linearDodge" => BlendMode::Add,
         "Sbtr" | "blendSubtraction" => BlendMode::Subtract,
         "lLit" => BlendMode::LinearLight,
+        "lbrn" => BlendMode::LinearBurn,
+        "dkCl" => BlendMode::DarkerColor,
+        "lgCl" => BlendMode::LighterColor,
+        "vLit" => BlendMode::VividLight,
+        "pLit" => BlendMode::PinLight,
+        "hMix" => BlendMode::HardMix,
+        "fdiv" => BlendMode::Divide,
         _ => BlendMode::Normal,
     }
 }
@@ -607,6 +621,15 @@ fn style_blend(code: &str) -> Option<&'static str> {
         "Strt" => "saturation",
         "Clr " => "color",
         "Lmns" => "luminosity",
+        "lLit" => "linear_light",
+        "linearDodge" => "add",
+        "lbrn" => "linear_burn",
+        "dkCl" => "darker_color",
+        "lgCl" => "lighter_color",
+        "vLit" => "vivid_light",
+        "pLit" => "pin_light",
+        "hMix" => "hard_mix",
+        "fdiv" => "divide",
         _ => return None,
     })
 }
@@ -1070,7 +1093,7 @@ mod tests {
             Value::List(vec![shadow(true, "Mltp"), shadow(true, "Mltp")]),
         )]);
         assert!(editable(&two, &LIGHT).is_none());
-        assert!(editable(&dsc(vec![("DrSh", shadow(true, "vividLight"))]), &LIGHT).is_none());
+        assert!(editable(&dsc(vec![("DrSh", shadow(true, "dissolve"))]), &LIGHT).is_none());
         let stroke = dsc(vec![(
             "FrFX",
             Value::Obj(dsc(vec![

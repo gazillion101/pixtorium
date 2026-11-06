@@ -15,7 +15,7 @@
 -- fail, undo, redo; panel events are open:<name>, apply, cancel, escape,
 -- switch, pin, apply-failed; layer events are new, dup, delete, up, down, merge, flatten,
 -- select:<k>, toggle:<k> (k a position from the bottom), rename:<b>,
--- opacity:<n>, blend:<i> (0..17 and 19, Layers.blendIndex), adj:<s>, setadj:<b>,
+-- opacity:<n>, blend:<i> (0..17 and 19..26, Layers.blendIndex), adj:<s>, setadj:<b>,
 -- look:<n>:<s>, mask, delmask, invmask, refine:<b>, text, settext:<b>,
 -- offset:<b>, transform:moved|scaled|turned:<b>, paint:<b>, match:<b>,
 -- geometry:<b>, generate, lock:alpha|pixels|position|all, clip, group,
@@ -282,29 +282,47 @@ lTagOf L.remove-style       = l-rmstyle
 lTagOf L.clear-styles       = l-clearstyles
 lTagOf (L.paste-styles _ _) = l-paste
 
--- Blend modes by index, with completeness and round trip.
+-- Blend modes by index, with completeness and round trip: the n-th of
+-- the modes in Layers.blendIndex's order (a list, since Agda does not match
+-- on number literals above 20).
+blendTable : List L.Blend
+blendTable =
+    L.normal
+  ∷ L.darken
+  ∷ L.multiply
+  ∷ L.color-burn
+  ∷ L.lighten
+  ∷ L.screen
+  ∷ L.color-dodge
+  ∷ L.add
+  ∷ L.overlay
+  ∷ L.soft-light
+  ∷ L.hard-light
+  ∷ L.difference
+  ∷ L.exclusion
+  ∷ L.subtract
+  ∷ L.hue
+  ∷ L.saturation
+  ∷ L.color
+  ∷ L.luminosity
+  ∷ L.pass-through
+  ∷ L.linear-light
+  ∷ L.linear-burn
+  ∷ L.darker-color
+  ∷ L.lighter-color
+  ∷ L.vivid-light
+  ∷ L.pin-light
+  ∷ L.hard-mix
+  ∷ L.divide
+  ∷ []
+
+nth : {A : Set} → List A → ℕ → Maybe A
+nth []       _       = nothing
+nth (x ∷ _)  zero    = just x
+nth (_ ∷ xs) (suc n) = nth xs n
+
 blendP : ℕ → Maybe L.Blend
-blendP 0  = just L.normal
-blendP 1  = just L.darken
-blendP 2  = just L.multiply
-blendP 3  = just L.color-burn
-blendP 4  = just L.lighten
-blendP 5  = just L.screen
-blendP 6  = just L.color-dodge
-blendP 7  = just L.add
-blendP 8  = just L.overlay
-blendP 9  = just L.soft-light
-blendP 10 = just L.hard-light
-blendP 11 = just L.difference
-blendP 12 = just L.exclusion
-blendP 13 = just L.subtract
-blendP 14 = just L.hue
-blendP 15 = just L.saturation
-blendP 16 = just L.color
-blendP 17 = just L.luminosity
-blendP 18 = just L.pass-through
-blendP 19 = just L.linear-light
-blendP _  = nothing
+blendP = nth blendTable
 
 blendP-index : ∀ b → blendP (L.blendIndex b) ≡ just b
 blendP-index L.normal      = refl
@@ -327,6 +345,13 @@ blendP-index L.color       = refl
 blendP-index L.luminosity  = refl
 blendP-index L.pass-through = refl
 blendP-index L.linear-light = refl
+blendP-index L.linear-burn = refl
+blendP-index L.darker-color = refl
+blendP-index L.lighter-color = refl
+blendP-index L.vivid-light = refl
+blendP-index L.pin-light = refl
+blendP-index L.hard-mix = refl
+blendP-index L.divide = refl
 
 ------------------------------------------------------------------------
 -- Parsing.

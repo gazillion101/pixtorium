@@ -52,6 +52,13 @@ fn op_name(m: BlendMode) -> &'static str {
         BlendMode::Exclusion => "svg:exclusion",
         // Not in OpenRaster either.
         BlendMode::LinearLight => "pixtorium:linear-light",
+        BlendMode::LinearBurn => "pixtorium:linear-burn",
+        BlendMode::DarkerColor => "pixtorium:darker-color",
+        BlendMode::LighterColor => "pixtorium:lighter-color",
+        BlendMode::VividLight => "pixtorium:vivid-light",
+        BlendMode::PinLight => "pixtorium:pin-light",
+        BlendMode::HardMix => "pixtorium:hard-mix",
+        BlendMode::Divide => "pixtorium:divide",
     }
 }
 

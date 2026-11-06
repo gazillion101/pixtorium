@@ -43,27 +43,50 @@ pub enum BlendMode {
     /// distance from middle gray: with a blur and a layer of the detail
     /// around middle gray, the picture again (frequency separation).
     LinearLight,
+    // Photoshop's other modes (#596).
+    /// The two added, less white: darker than Multiply.
+    LinearBurn,
+    /// Whichever color, the layer's or the backdrop's, is darker in all.
+    DarkerColor,
+    /// Whichever color is lighter in all.
+    LighterColor,
+    /// Color burn below middle gray, color dodge above, by twice the distance.
+    VividLight,
+    /// The backdrop kept unless the layer is darker (below middle gray) or
+    /// lighter (above) by twice its distance from it.
+    PinLight,
+    /// Each channel black or white: white where the two add up to white.
+    HardMix,
+    /// The backdrop divided by the layer.
+    Divide,
 }
 
 impl BlendMode {
     /// In Photoshop's order: darkening, lightening, contrast, inversion,
     /// component modes.
-    pub const ALL: [BlendMode; 19] = [
+    pub const ALL: [BlendMode; 26] = [
         BlendMode::Normal,
         BlendMode::Darken,
         BlendMode::Multiply,
         BlendMode::ColorBurn,
+        BlendMode::LinearBurn,
+        BlendMode::DarkerColor,
         BlendMode::Lighten,
         BlendMode::Screen,
         BlendMode::ColorDodge,
         BlendMode::Add,
+        BlendMode::LighterColor,
         BlendMode::Overlay,
         BlendMode::SoftLight,
         BlendMode::HardLight,
+        BlendMode::VividLight,
         BlendMode::LinearLight,
+        BlendMode::PinLight,
+        BlendMode::HardMix,
         BlendMode::Difference,
         BlendMode::Exclusion,
         BlendMode::Subtract,
+        BlendMode::Divide,
         BlendMode::Hue,
         BlendMode::Saturation,
         BlendMode::Color,
@@ -91,6 +114,13 @@ impl BlendMode {
             BlendMode::Difference => crate::i18n::n_("Difference"),
             BlendMode::Exclusion => crate::i18n::n_("Exclusion"),
             BlendMode::LinearLight => crate::i18n::n_("Linear light"),
+            BlendMode::LinearBurn => crate::i18n::n_("Linear burn"),
+            BlendMode::DarkerColor => crate::i18n::n_("Darker color"),
+            BlendMode::LighterColor => crate::i18n::n_("Lighter color"),
+            BlendMode::VividLight => crate::i18n::n_("Vivid light"),
+            BlendMode::PinLight => crate::i18n::n_("Pin light"),
+            BlendMode::HardMix => crate::i18n::n_("Hard mix"),
+            BlendMode::Divide => crate::i18n::n_("Divide"),
             BlendMode::PassThrough => crate::i18n::n_("Pass through"),
         }
     }
@@ -155,11 +185,42 @@ fn blend_px(mode: BlendMode, b: Rgb, s: Rgb) -> Rgb {
         BlendMode::Saturation => set_lum(set_sat(f(b), sat(f(s))), lum(f(b))),
         BlendMode::Color => set_lum(f(s), lum(f(b))),
         BlendMode::Luminosity => set_lum(f(b), lum(f(s))),
+        BlendMode::DarkerColor | BlendMode::LighterColor => {
+            pick_color(mode == BlendMode::DarkerColor, b, s, lum(f(b)), lum(f(s)))
+        }
         m => {
             let (b, s) = (f(b), f(s));
             [0, 1, 2].map(|c| (separable(m, b[c], s[c]) * 255.0).round() as u8)
         }
     }
+}
+
+/// Vivid light: color burn by twice the layer below middle gray, color
+/// dodge above; a black layer gives black and a white one white, whatever
+/// the backdrop (as in Photoshop's pictures).
+fn vivid(b: f32, s: f32) -> f32 {
+    if s < 0.5 {
+        let x = 2.0 * s;
+        if x <= 0.0 {
+            0.0
+        } else {
+            (1.0 - (1.0 - b) / x).max(0.0)
+        }
+    } else {
+        let x = 2.0 * s - 1.0;
+        if x >= 1.0 {
+            1.0
+        } else {
+            (b / (1.0 - x)).min(1.0)
+        }
+    }
+}
+
+/// Darker or lighter color: the layer's color or the backdrop's, whichever
+/// is darker (lighter) by luminosity, as Photoshop picks it.
+pub fn pick_color<T: Copy>(darker: bool, b: T, s: T, lum_b: f32, lum_s: f32) -> T {
+    let s_wins = if darker { lum_s < lum_b } else { lum_s > lum_b };
+    if s_wins { s } else { b }
 }
 
 /// The contrast and inversion modes, on 0..1 (W3C Compositing).
@@ -208,6 +269,32 @@ pub fn separable(mode: BlendMode, b: f32, s: f32) -> f32 {
         BlendMode::Difference => (b - s).abs(),
         BlendMode::Exclusion => b + s - 2.0 * b * s,
         BlendMode::LinearLight => b + 2.0 * s - 1.0,
+        BlendMode::LinearBurn => b + s - 1.0,
+        BlendMode::VividLight => vivid(b, s),
+        BlendMode::PinLight => {
+            if s < 0.5 {
+                b.min(2.0 * s)
+            } else {
+                b.max(2.0 * s - 1.0)
+            }
+        }
+        // Vivid light of the two the other way round, cut at half (fitted
+        // on Photoshop's pictures: where one is black and the other white,
+        // the backdrop wins).
+        BlendMode::HardMix => {
+            if vivid(s, b) >= 0.5 {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        BlendMode::Divide => {
+            if s <= 0.0 {
+                if b <= 0.0 { 0.0 } else { 1.0 }
+            } else {
+                b / s
+            }
+        }
         _ => s,
     };
     v.clamp(0.0, 1.0)
@@ -274,6 +361,32 @@ mod tests {
         assert_eq!(at(BlendMode::LinearLight, 0.4, 0.6), 0.6);
         assert_eq!(at(BlendMode::LinearLight, 0.4, 0.3), 0.0);
         assert_eq!(at(BlendMode::LinearLight, 0.5, 1.0), 1.0);
+        // #596, Photoshop's other modes.
+        assert!((at(BlendMode::LinearBurn, 0.7, 0.6) - 0.3).abs() < 1e-6);
+        assert_eq!(at(BlendMode::LinearBurn, 0.3, 0.4), 0.0);
+        assert_eq!(at(BlendMode::PinLight, 0.6, 0.2), 0.4, "darker layer wins");
+        assert_eq!(at(BlendMode::PinLight, 0.6, 0.7), 0.6, "else the backdrop");
+        assert_eq!(at(BlendMode::HardMix, 0.6, 0.4), 1.0);
+        assert_eq!(at(BlendMode::HardMix, 0.6, 0.3), 0.0);
+        assert_eq!(at(BlendMode::Divide, 0.3, 0.6), 0.5);
+        assert_eq!(at(BlendMode::Divide, 0.3, 0.0), 1.0);
+        assert_eq!(at(BlendMode::VividLight, 0.5, 0.5), 0.5);
+        assert_eq!(at(BlendMode::VividLight, 0.5, 0.25), 0.0, "burn by 0.5");
+        assert_eq!(at(BlendMode::VividLight, 0.25, 0.75), 0.5, "dodge by 0.5");
+        // Photoshop's edges: a black or white layer wins in Vivid light, the
+        // backdrop in Hard mix.
+        assert_eq!(at(BlendMode::VividLight, 1.0, 0.0), 0.0);
+        assert_eq!(at(BlendMode::VividLight, 0.0, 1.0), 1.0);
+        assert_eq!(at(BlendMode::HardMix, 1.0, 0.0), 1.0);
+        assert_eq!(at(BlendMode::HardMix, 0.0, 1.0), 0.0);
+        // Darker and lighter color pick a whole color, by its total.
+        let pick = |m| crate::engine::layers::blend_f(m, [0.9, 0.1, 0.1], [0.3, 0.3, 0.3]);
+        assert_eq!(
+            pick(BlendMode::DarkerColor),
+            [0.3, 0.3, 0.3],
+            "luminosity 0.3 against 0.34"
+        );
+        assert_eq!(pick(BlendMode::LighterColor), [0.9, 0.1, 0.1]);
         // Overlay keeps the base's black and white; hard light the source's.
         assert_eq!(at(BlendMode::Overlay, 0.0, 0.9), 0.0);
         assert_eq!(at(BlendMode::HardLight, 0.5, 1.0), 1.0);
