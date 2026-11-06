@@ -3,6 +3,16 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.7.2 — 2026-11-06
+
+- This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
+- Touch: a pinch zooms about the fingers and two fingers move the view; two fingers tapped undo and three redo; a finger takes a transform, crop or placement handle from twice as far. Ctrl + wheel zooms about the pointer, and View's zoom commands keep the middle of the view.
+- Fujifilm RAF files open: uncompressed files from X-Trans and Bayer cameras (X-Pro1 to X-T3, X-H1, X-S10, X100 and X100S, X-A1, GFX 50S and GFX 100 checked), with the colors fitted to the camera's own JPEG; compressed RAF says so.
+- Photoshop files come out closer to Photoshop: Pass Through groups, group opacity and clipping, Curves, Exposure, Colorize and Posterize drawn as Photoshop draws them, the seven remaining blend modes (Linear burn, Darker and Lighter color, Vivid, Pin and Hard mix, Divide), shadows and glows blurred as far, gradient fills over their masks, artboard backgrounds, outside strokes, and layer styles that stay editable. What is not read from a Photoshop file is listed on the site's Photoshop page.
+- A project file (.ora) keeps a photo's EXIF and XMP details, and Save never flattens a layered picture without asking.
+- Relight and Depth blur from the depth model, Frequency separation with the Linear light blend mode, Path blur, the Satin layer style, local control points that keep their own settings, the Gallery on an empty layer, and AVIF in the browser.
+- Everything new is translated in all eight languages.
+
 ## 0.7.1 — 2026-11-05
 
 - This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
