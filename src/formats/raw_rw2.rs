@@ -205,7 +205,7 @@ fn samples(
     Ok(out)
 }
 
-fn read_rw2(bytes: &[u8]) -> Result<Raw> {
+pub(super) fn read_rw2(bytes: &[u8]) -> Result<Raw> {
     let t = Tiff {
         b: bytes,
         le: true,

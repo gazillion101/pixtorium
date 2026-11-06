@@ -237,7 +237,7 @@ fn arw2_samples(data: &[u8], w: usize, h: usize, curve: &[u16]) -> Result<Vec<u1
     Ok(out)
 }
 
-fn read_arw(bytes: &[u8]) -> Result<Raw> {
+pub(super) fn read_arw(bytes: &[u8]) -> Result<Raw> {
     let t = Tiff::new(bytes)?;
     let ifds = all_ifds(&t);
     let Some(ri) = raw_ifd(&t, &ifds) else {

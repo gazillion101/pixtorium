@@ -13852,3 +13852,79 @@ fn layer_styles_are_added_changed_and_taken_off_from_the_layers_panel() {
     r.settle();
     assert_eq!(r.h.state().styles_for_test(), ["drop_shadow:true"]);
 }
+
+/// A plain 16-bit DNG (an uncompressed RGGB mosaic with a white level), as
+/// the RAW reader's own tests build one.
+fn dng_file(dir: &std::path::Path, w: usize, h: usize) -> PathBuf {
+    let le16 = |v: u16| v.to_le_bytes().to_vec();
+    let le32 = |v: u32| v.to_le_bytes().to_vec();
+    let data: Vec<u8> = (0..w * h)
+        .flat_map(|i| ((400 + (i % w) * 60) as u16).to_le_bytes())
+        .collect();
+    let mut entries: Vec<(u16, u16, Vec<u8>)> = vec![
+        (254, 4, le32(0)),
+        (256, 4, le32(w as u32)),
+        (257, 4, le32(h as u32)),
+        (258, 3, le16(16)),
+        (259, 3, le16(1)),
+        (262, 3, le16(32803)),
+        (273, 4, le32(0)),
+        (277, 3, le16(1)),
+        (278, 4, le32(h as u32)),
+        (279, 4, le32(data.len() as u32)),
+        (33421, 3, [le16(2), le16(2)].concat()),
+        (33422, 1, vec![0, 1, 1, 2]),
+        (50706, 1, vec![1, 4, 0, 0]),
+        (50717, 3, le16(4000)),
+    ];
+    entries.sort_by_key(|e| e.0);
+    let ifd_len = 2 + 12 * entries.len() + 4;
+    let data_off = 8 + ifd_len;
+    let mut out = b"II*\0".to_vec();
+    out.extend(le32(8));
+    out.extend(le16(entries.len() as u16));
+    for (tag, typ, v) in &entries {
+        let count = match typ {
+            3 => v.len() / 2,
+            4 => v.len() / 4,
+            _ => v.len(),
+        } as u32;
+        out.extend(le16(*tag));
+        out.extend(le16(*typ));
+        out.extend(le32(count));
+        let mut field = if *tag == 273 {
+            le32(data_off as u32)
+        } else {
+            v.clone()
+        };
+        field.resize(4, 0);
+        out.extend(field);
+    }
+    out.extend(le32(0));
+    out.extend(data);
+    let p = dir.join("shot.dng");
+    std::fs::write(&p, out).unwrap();
+    p
+}
+
+/// #304, F-7: a camera RAW file opens as a 16-bit layer, with nothing to
+/// say about it.
+#[test]
+fn a_raw_file_opens_as_sixteen_bits() {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let dng = dng_file(dir.path(), 64, 48);
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![dng], false));
+    h.run_steps(6);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    assert_eq!(o.tabs[0].1, 64, "{o:?}");
+    assert_eq!(o.bits, 16, "{o:?}");
+    assert_eq!(o.message.unwrap_or_default(), "");
+}

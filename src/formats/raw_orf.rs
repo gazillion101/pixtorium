@@ -193,7 +193,7 @@ fn maker_note<'a>(bytes: &'a [u8], t: &Tiff, ifd0: &Ifd) -> Option<(Tiff<'a>, If
     Some((mt, ifd, base))
 }
 
-fn read_orf(bytes: &[u8]) -> Result<Raw> {
+pub(super) fn read_orf(bytes: &[u8]) -> Result<Raw> {
     let le = bytes.starts_with(b"II");
     let t = Tiff {
         b: bytes,

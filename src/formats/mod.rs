@@ -607,6 +607,28 @@ pub fn load_bytes_rgba(
     Ok((img, Some(crate::core::Mask { w, h, data: alpha })))
 }
 
+/// The sensor data of a camera RAW file of any kind read (F-6), or `None`
+/// for another file.
+fn read_raw(bytes: &[u8]) -> Option<Result<raw::Raw>> {
+    Some(if raw::is_dng(bytes) {
+        raw::read_dng(bytes)
+    } else if raw_cr2::is_cr2(bytes) {
+        raw_cr2::read_cr2(bytes)
+    } else if raw_nef::is_nef(bytes) {
+        raw_nef::read_nef(bytes)
+    } else if raw_arw::is_arw(bytes) {
+        raw_arw::read_arw(bytes)
+    } else if raw_rw2::is_rw2(bytes) {
+        raw_rw2::read_rw2(bytes)
+    } else if raw_orf::is_orf(bytes) {
+        raw_orf::read_orf(bytes)
+    } else if raw_raf::is_raf(bytes) {
+        raw_raf::read_raf(bytes)
+    } else {
+        return None;
+    })
+}
+
 /// L-110: a PNG or TIFF with more than 8 bits per channel as its 8-bit
 /// picture, coverage and the fractions that make it 16 bits; `None` for any
 /// other file (opened the usual way). The embedded profile (F-4) is applied
@@ -615,17 +637,13 @@ pub fn load_deep(
     bytes: &[u8],
     hint: Option<Format>,
 ) -> Result<Option<(Image, Option<crate::core::Mask>, crate::depth::Deep)>> {
-    let special = psd::is_psd(bytes)
-        || pcx::is_pcx(bytes)
-        || ora::is_ora(bytes)
-        || heic::is_heic(bytes)
-        || raw::is_dng(bytes)
-        || raw_cr2::is_cr2(bytes)
-        || raw_nef::is_nef(bytes)
-        || raw_arw::is_arw(bytes)
-        || raw_rw2::is_rw2(bytes)
-        || raw_orf::is_orf(bytes)
-        || raw_raf::is_raf(bytes);
+    // #304: a camera RAW file is developed to 16 bits.
+    if let Some(raw) = read_raw(bytes) {
+        let (picture, deep) = raw::develop_deep(&raw?);
+        return Ok(Some((picture, None, deep)));
+    }
+    let special =
+        psd::is_psd(bytes) || pcx::is_pcx(bytes) || ora::is_ora(bytes) || heic::is_heic(bytes);
     if special || deep_color(bytes, hint).is_none() {
         return Ok(None);
     }
@@ -3045,6 +3063,24 @@ mod tests {
 
     /// F-6: a camera RAW file says it is RAW and what to do, not "Unknown
     /// file format"; an ordinary TIFF is still opened.
+    /// #304: a camera RAW file opens as a 16-bit layer (L-110), the 8-bit
+    /// picture the same as the plain open gives.
+    #[test]
+    fn a_raw_file_opens_at_sixteen_bits() {
+        let dng = raw::tests::sample_dng(24, 16, 1);
+        let (img, alpha, deep) = load_deep(&dng, None).unwrap().expect("16 bits");
+        assert!(alpha.is_none());
+        assert_eq!((img.w, img.h), (24, 16));
+        let plain = raw::decode_dng(&dng).unwrap();
+        for (a, b) in img.px.iter().zip(&plain.px) {
+            for c in 0..3 {
+                assert!((a[c] as i32 - b[c] as i32).abs() <= 1, "{a:?} vs {b:?}");
+            }
+        }
+        assert_eq!(deep.to_u16(&img).len(), 24 * 16);
+        assert!(load_deep(b"not a file", None).unwrap().is_none());
+    }
+
     #[test]
     fn camera_raw_files_say_what_to_do() {
         // An older Canon layout (CR2 opens, F-6a).

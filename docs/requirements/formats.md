@@ -54,8 +54,11 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   clipped are untouched), baseline exposure is applied, the default crop (else the active area) is
   taken, and the orientation is turned upright; a linear-raw DNG (3 samples
   per pixel) skips the mosaic step. The result is an ordinary 8-bit sRGB
-  picture to edit; saving it does not write a DNG. No outside RAW library is
-  used (the available ones are copyleft). Not read yet, each with a clear
+  picture to edit, as a 16-bit layer (L-110, #304: the sensor's 12 to 16
+  bits reach the layer with the tone curve's stretch of the shadows, and
+  the 8-bit picture shown is the same as before within a level); saving it
+  does not write a DNG. No outside RAW library is used (the available ones
+  are copyleft). Not read yet, each with a clear
   message: a DNG whose color filter is not 2 x 2 (X-Trans), one compressed
   as deflate, with lossy JPEG ("DNG files with lossy compression can't be
   opened yet", pointing to lossless compression in Adobe's DNG Converter) or
@@ -211,7 +214,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   tests code a picture with an encoder written from the decoder's rules and
   read it back: exactly when lossless, within the step when lossy.
 - **F-7 More than 8 bits are kept, up to 16.** Opening a PNG or TIFF with
-  16 bits per channel gives a 16-bit layer (layers.md L-110): it says
+  16 bits per channel, or a camera RAW file (F-6), gives a 16-bit layer (layers.md L-110): it says
   nothing, edits keep the bits (L-111), and saving as PNG or TIFF writes 16
   bits (L-113); saving as another format writes 8, as before. A file with
   more than 16 bits (floating point) says, in the status bar: "This file has

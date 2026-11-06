@@ -312,7 +312,7 @@ fn unpack_low_first(row: &[u8], bits: usize, n: usize) -> Vec<u16> {
         .collect()
 }
 
-fn read_nef(bytes: &[u8]) -> Result<Raw> {
+pub(super) fn read_nef(bytes: &[u8]) -> Result<Raw> {
     let t = Tiff::new(bytes)?;
     let ifds = all_ifds(&t);
     let Some(ri) = raw_ifd(&t, &ifds) else {

@@ -282,7 +282,7 @@ pub fn decode_dng(bytes: &[u8]) -> Result<Image> {
     Ok(develop(&raw))
 }
 
-fn read_dng(bytes: &[u8]) -> Result<Raw> {
+pub(super) fn read_dng(bytes: &[u8]) -> Result<Raw> {
     let t = Tiff::new(bytes)?;
     let ifd0 = t.ifd(t.first_ifd)?;
     if ifd0.entry(T_DNG_VERSION).is_none() {
@@ -998,21 +998,64 @@ pub(super) fn inverse(m: M3) -> Option<M3> {
 }
 
 fn srgb(v: f64) -> u8 {
+    (srgb_f(v) * 255.0 + 0.5) as u8
+}
+
+/// The sRGB tone curve, linear 0..1 to encoded 0..1.
+fn srgb_f(v: f64) -> f64 {
     let v = v.clamp(0.0, 1.0);
-    let e = if v <= 0.003_130_8 {
+    if v <= 0.003_130_8 {
         12.92 * v
     } else {
         1.055 * v.powf(1.0 / 2.4) - 0.055
-    };
-    (e * 255.0 + 0.5) as u8
+    }
 }
 
+/// The developed picture, 8 bits per channel.
 pub(super) fn develop(raw: &Raw) -> Image {
+    let (w, h) = crop_size(raw);
+    // sRGB tone values for linear 0..1 in 4096 steps.
+    let lut: Vec<u8> = (0..4096).map(|i| srgb(i as f64 / 4095.0)).collect();
+    let mut out = Image::new(w, h, [0, 0, 0]);
+    linear_srgb(raw, |x, y, rgb| {
+        out.set(
+            x,
+            y,
+            rgb.map(|v| lut[(v.clamp(0.0, 1.0) * 4095.0 + 0.5) as usize]),
+        );
+    });
+    orient(out, raw.orientation)
+}
+
+/// The developed picture at 16 bits per channel (#304): the sensor's 12 to
+/// 16 bits reach the layer with the tone curve's stretch of the shadows
+/// intact, as the picture and the fractions of a 16-bit layer (L-110).
+pub(super) fn develop_deep(raw: &Raw) -> (Image, crate::depth::Deep) {
+    let (w, h) = crop_size(raw);
+    // The same curve in 65536 steps.
+    let lut: Vec<u16> = (0..65536)
+        .map(|i| (srgb_f(i as f64 / 65535.0) * 65535.0 + 0.5) as u16)
+        .collect();
+    let mut px = vec![[0u16; 3]; w * h];
+    linear_srgb(raw, |x, y, rgb| {
+        px[y * w + x] = rgb.map(|v| lut[(v.clamp(0.0, 1.0) * 65535.0 + 0.5) as usize]);
+    });
+    let (px, tw, th) = turned(&px, w, h, raw.orientation);
+    crate::depth::Deep::from_u16(tw, th, &px)
+}
+
+fn crop_size(raw: &Raw) -> (usize, usize) {
+    let (y0, x0, y1, x1) = raw.crop;
+    (x1 - x0, y1 - y0)
+}
+
+/// Each pixel of the crop as linear sRGB (white balanced, clipped channels
+/// held neutral, baseline exposure applied), to `f(x, y, rgb)`.
+fn linear_srgb(raw: &Raw, mut f: impl FnMut(usize, usize, [f64; 3])) {
     let p = &raw.plane;
     let (y0, x0, y1, x1) = raw.crop;
     let (w, h) = (x1 - x0, y1 - y0);
     let gain = 2f64.powf(raw.exposure);
-    let mut out = Image::new(w, h, [0, 0, 0]);
     let level = |x: usize, y: usize, s: usize| -> f64 {
         let v = p.data[(y * p.w + x) * p.spp + s] as f64;
         let b = raw.black[(y & 1) * 2 + (x & 1)];
@@ -1030,9 +1073,6 @@ pub(super) fn develop(raw: &Raw) -> Image {
     } else {
         Vec::new()
     };
-    // sRGB tone values for linear 0..1 in 4096 steps.
-    let lut: Vec<u8> = (0..4096).map(|i| srgb(i as f64 / 4095.0)).collect();
-    let tone = |v: f64| lut[((v * gain).clamp(0.0, 1.0) * 4095.0 + 0.5) as usize];
     for y in 0..h {
         let sy = y + y0;
         for x in 0..w {
@@ -1055,11 +1095,10 @@ pub(super) fn develop(raw: &Raw) -> Image {
                     cam[c] = cam[c].min(raw.clip[c]);
                 }
             }
-            let rgb = apply(raw.to_srgb, cam);
-            out.set(x, y, [tone(rgb[0]), tone(rgb[1]), tone(rgb[2])]);
+            let rgb = apply(raw.to_srgb, cam).map(|v| v * gain);
+            f(x, y, rgb);
         }
     }
-    orient(out, raw.orientation)
 }
 
 /// The three colors at (x, y) of a Bayer mosaic of 0..1 values, by the
@@ -1160,13 +1199,21 @@ fn xtrans_colors(
 
 /// Turns the picture upright by the TIFF orientation (1 to 8).
 fn orient(img: Image, o: u16) -> Image {
+    let (px, w, h) = turned(&img.px, img.w, img.h, o);
+    let mut out = Image::new(w, h, [0, 0, 0]);
+    out.px = px;
+    out
+}
+
+/// The samples of a `w` x `h` picture turned upright by the EXIF
+/// orientation `o`, with the upright size.
+fn turned<T: Copy + Default>(px: &[T], w: usize, h: usize, o: u16) -> (Vec<T>, usize, usize) {
     if !(2..=8).contains(&o) {
-        return img;
+        return (px.to_vec(), w, h);
     }
-    let (w, h) = (img.w, img.h);
     let swap = o >= 5;
     let (nw, nh) = if swap { (h, w) } else { (w, h) };
-    let mut out = Image::new(nw, nh, [0, 0, 0]);
+    let mut out = vec![T::default(); nw * nh];
     for y in 0..h {
         for x in 0..w {
             // Where the pixel goes in the upright picture.
@@ -1179,10 +1226,10 @@ fn orient(img: Image, o: u16) -> Image {
                 7 => (h - 1 - y, w - 1 - x),
                 _ => (y, w - 1 - x),
             };
-            out.set(tx, ty, img.get(x, y));
+            out[ty * nw + tx] = px[y * w + x];
         }
     }
-    out
+    (out, nw, nh)
 }
 
 #[cfg(test)]
@@ -1457,6 +1504,47 @@ pub(super) mod tests {
         .build();
         let b = Spec::new(8, 4, words(&samples)).build();
         assert_eq!(decode_dng(&a).unwrap().px, decode_dng(&b).unwrap().px);
+    }
+    /// A plain 16-bit DNG of a smooth mosaic, `w` x `h` (both even), with
+    /// the EXIF orientation `o`: for tests elsewhere.
+    pub(crate) fn sample_dng(w: usize, h: usize, o: u16) -> Vec<u8> {
+        let data: Vec<u8> = (0..w * h)
+            .flat_map(|i| {
+                let (x, y) = (i % w, i / w);
+                let v = 300 + (x * 3000 / w) + (y * 600 / h);
+                (v as u16).to_le_bytes()
+            })
+            .collect();
+        Spec::new(w, h, data).with(274, 3, le16(o)).build()
+    }
+
+    /// #304: the 16-bit picture agrees with the 8-bit one and carries more
+    /// than its top 8 bits; it is turned upright the same way.
+    #[test]
+    fn sixteen_bits_follow_the_eight_with_more_between() {
+        let raw = read_dng(&sample_dng(40, 30, 1)).unwrap();
+        let lo = develop(&raw);
+        let (img, deep) = develop_deep(&raw);
+        assert_eq!((img.w, img.h), (lo.w, lo.h));
+        let hi = deep.to_u16(&img);
+        let mut fine = 0;
+        for (i, p) in hi.iter().enumerate() {
+            let q = lo.px[i];
+            for c in 0..3 {
+                let top = (p[c] >> 8) as i32;
+                assert!((top - q[c] as i32).abs() <= 1, "at {i}: {p:?} vs {q:?}");
+                if p[c] % 257 != 0 {
+                    fine += 1;
+                }
+            }
+        }
+        assert!(fine > hi.len(), "only whole 8-bit values: {fine}");
+        let raw = read_dng(&sample_dng(40, 30, 6)).unwrap();
+        let (img, deep) = develop_deep(&raw);
+        assert_eq!((img.w, img.h), (30, 40));
+        let turned = deep.to_u16(&img);
+        // The top-left source pixel lands top-right, as for 8 bits.
+        assert_eq!(turned[29], hi[0]);
     }
 
     /// The crop and the orientation: the default crop is taken out, and an

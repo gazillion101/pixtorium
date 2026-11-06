@@ -69,7 +69,7 @@ fn place_slices(stream: &[u16], slices: &[usize], w: usize, h: usize) -> Vec<u16
     out
 }
 
-fn read_cr2(bytes: &[u8]) -> Result<Raw> {
+pub(super) fn read_cr2(bytes: &[u8]) -> Result<Raw> {
     let t = Tiff::new(bytes)?;
     // The IFD chain: preview, thumbnail, a second preview, the raw image.
     let mut ifds = Vec::new();
