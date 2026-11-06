@@ -295,6 +295,37 @@ fn fitted(start: &[(u16, u16)], target: &[f64; 256]) -> (Vec<(u16, u16)>, bool) 
     (pts, false)
 }
 
+/// Posterize (post), `n` levels: Photoshop's steps are
+/// floor(floor(v·n/256)·255/(n−1)) (fitted on its pictures, exact), not
+/// Pixtorium's. Up to 16 levels that staircase is straight-segment Curves
+/// (two points a step, at most 32; inputs are whole numbers, so the
+/// one-level ramps between steps are never hit); more levels stay
+/// Pixtorium's Posterize, approximated.
+fn posterize(n: u16) -> Converted {
+    if n > 16 {
+        return Converted {
+            layers: vec![adj("posterize", json!({"levels": n}))],
+            approximated: true,
+        };
+    }
+    let n = n as u32;
+    let mut pts = Vec::new();
+    for k in 0..n {
+        let out = k * 255 / (n - 1);
+        let x0 = (k * 256).div_ceil(n);
+        let x1 = ((k + 1) * 256).div_ceil(n).min(256) - 1;
+        pts.push(json!([x0, out]));
+        pts.push(json!([x1, out]));
+    }
+    Converted {
+        layers: vec![adj(
+            "curves",
+            json!({"channel": "all", "points": pts, "smooth": false}),
+        )],
+        approximated: false,
+    }
+}
+
 /// Levels expressing v' = a·v + b on 0..255, clipped (exact for any line).
 fn line_levels(a: f64, b: f64) -> Adj {
     let f = |v: f64| a * v + b;
@@ -753,13 +784,7 @@ pub fn convert_in(
         b"curv" => curves(data, inks),
         b"brit" => brightness_contrast(data, cged),
         b"hue2" => hue_saturation(data),
-        b"post" => {
-            let n = be16(data, 0)?.clamp(2, 64);
-            Some(Converted {
-                layers: vec![adj("posterize", json!({"levels": n}))],
-                approximated: true,
-            })
-        }
+        b"post" => Some(posterize(be16(data, 0)?.clamp(2, 64))),
         b"expA" => exposure(data),
         b"phfl" => photo_filter(data),
         b"vibA" => Some(Converted {
@@ -975,6 +1000,30 @@ mod tests {
             (p["out_black"].clone(), p["out_white"].clone()),
             (json!(20.0), json!(255.0))
         );
+    }
+
+    /// Posterize is Photoshop's exactly up to 16 levels (a staircase of
+    /// Curves), and Pixtorium's, approximated, above.
+    #[test]
+    fn posterize_is_photoshop_s_up_to_sixteen_levels() {
+        for n in [2u16, 3, 7, 13, 16] {
+            let c = convert(b"post", &be(&[n]), None).unwrap();
+            valid(&c);
+            assert!(!c.approximated, "{n}");
+            let op = catalog::find(c.layers[0].op).unwrap();
+            let mut img = crate::core::Image::new(256, 1, [0, 0, 0]);
+            for v in 0..256 {
+                img.set(v, 0, [v as u8; 3]);
+            }
+            let out =
+                catalog::run(op, &c.layers[0].params, &img, None, &Default::default()).unwrap();
+            for v in 0..256u32 {
+                let want = (v * n as u32 / 256) * 255 / (n as u32 - 1);
+                assert_eq!(out.get(v as usize, 0)[1] as u32, want, "{n} levels at {v}");
+            }
+        }
+        let c = convert(b"post", &be(&[21]), None).unwrap();
+        assert_eq!((c.layers[0].op, c.approximated), ("posterize", true));
     }
 
     /// Photoshop's Colorize, as fitted on its pictures (within a level of

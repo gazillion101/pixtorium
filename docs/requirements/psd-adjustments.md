@@ -20,7 +20,7 @@ The channels of an adjustment's per-channel settings are the file's (#590), for 
 | Vibrance | Vibrance / saturation | both values | close |
 | Black & White | Black & white | the six color sliders as *custom*, tint if on (full strength) | exact for the sliders |
 | Exposure | Light, or Curves | exposure alone in stops (linear light, as Photoshop); with an offset or gamma, Photoshop's own curve as Curves (fitted on its pictures within a level: on a 2.2 gamma, the linear value times 2^exposure, plus the offset, to the power 1/gamma), up to 32 points | exact (within a level) |
-| Posterize | Posterize | levels | close (Pixtorium spaces the steps slightly differently) |
+| Posterize | Curves, or Posterize | up to 16 levels, Photoshop's steps exactly (floor(floor(v·n/256)·255/(n−1)), fitted on its pictures) as a staircase of straight-segment Curves, two points a step; more levels as Pixtorium's Posterize, whose steps differ slightly | exact up to 16 levels; close above |
 | Invert | Invert | — | exact |
 | Photo Filter | a color fill adjustment layer, Multiply, opacity = density | Photoshop's filter is that blend; "preserve luminosity" is not kept | approximated |
 
