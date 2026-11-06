@@ -127,9 +127,13 @@ fn curves(d: &[u8]) -> Option<Converted> {
         let mut pts = Vec::with_capacity(n);
         for _ in 0..n {
             let (out, inp) = (be16(d, at)?, be16(d, at + 2)?);
-            pts.push(json!([inp.min(255), out.min(255)]));
+            pts.push((inp.min(255), out.min(255)));
             at += 4;
         }
+        let pts: Vec<Value> = drawn_as_photoshop(&pts)
+            .into_iter()
+            .map(|(i, o)| json!([i, o]))
+            .collect();
         by_channel.push((id, pts));
     }
     let channel = |id: u32| match id {
@@ -162,6 +166,90 @@ fn curves(d: &[u8]) -> Option<Converted> {
         layers,
         approximated: false,
     })
+}
+
+/// Photoshop's curve through `points` (input, output): a natural cubic
+/// spline, clipped to 0..255 and level beyond the first and last point.
+fn natural_curve(points: &[(u16, u16)]) -> [f64; 256] {
+    let mut p: Vec<(f64, f64)> = points.iter().map(|&(i, o)| (i as f64, o as f64)).collect();
+    p.sort_by(|a, b| a.0.total_cmp(&b.0));
+    p.dedup_by(|a, b| a.0 == b.0);
+    let mut out = [0.0; 256];
+    if p.len() < 2 {
+        let v = p.first().map_or(0.0, |q| q.1);
+        return out.map(|_| v);
+    }
+    let n = p.len();
+    // Second derivatives, zero at both ends (natural), by the tridiagonal
+    // system of the spline's continuity conditions.
+    let mut m = vec![0.0; n];
+    let (mut c, mut r) = (vec![0.0; n], vec![0.0; n]);
+    for k in 1..n - 1 {
+        let (h0, h1) = (p[k].0 - p[k - 1].0, p[k + 1].0 - p[k].0);
+        let rhs = 6.0 * ((p[k + 1].1 - p[k].1) / h1 - (p[k].1 - p[k - 1].1) / h0);
+        let diag = 2.0 * (h0 + h1) - h0 * c[k - 1];
+        c[k] = h1 / diag;
+        r[k] = (rhs - h0 * r[k - 1]) / diag;
+    }
+    for k in (1..n - 1).rev() {
+        m[k] = r[k] - c[k] * m[k + 1];
+    }
+    for (x, v) in out.iter_mut().enumerate() {
+        let x = (x as f64).clamp(p[0].0, p[n - 1].0);
+        let k = p.partition_point(|q| q.0 <= x).clamp(1, n - 1);
+        let ((x0, y0), (x1, y1)) = (p[k - 1], p[k]);
+        let h = x1 - x0;
+        let (a, b) = ((x1 - x) / h, (x - x0) / h);
+        let y =
+            a * y0 + b * y1 + ((a * a * a - a) * m[k - 1] + (b * b * b - b) * m[k]) * h * h / 6.0;
+        *v = y.clamp(0.0, 255.0);
+    }
+    out
+}
+
+/// A curve's points for Pixtorium's Curves, drawn as Photoshop draws them:
+/// the file's points with the ends made explicit (Photoshop holds the
+/// first and last outputs; Curves would otherwise run to 0 and 255), and
+/// where Photoshop's spline swings past the points (Pixtorium's never
+/// overshoots) further points of it, until no input is more than a level
+/// off (at most Curves' 32 points).
+fn drawn_as_photoshop(points: &[(u16, u16)]) -> Vec<(u16, u16)> {
+    let target = natural_curve(points);
+    let mut pts: Vec<(u16, u16)> = points.to_vec();
+    pts.sort();
+    pts.dedup_by_key(|q| q.0);
+    let at = |x: usize| target[x].round() as u16;
+    if pts.first().is_none_or(|q| q.0 > 0) {
+        pts.insert(0, (0, at(0)));
+    }
+    if pts.last().is_some_and(|q| q.0 < 255) {
+        pts.push((255, at(255)));
+    }
+    while pts.len() < 32 {
+        let norm: Vec<(f32, f32)> = pts
+            .iter()
+            .map(|&(i, o)| (i as f32 / 255.0, o as f32 / 255.0))
+            .collect();
+        let ours = crate::ops::develop::tone::Monotone::new(&norm);
+        let (worst, err) = (0..256)
+            .map(|x| {
+                (
+                    x,
+                    (ours.eval(x as f32 / 255.0) as f64 * 255.0 - target[x]).abs(),
+                )
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap_or((0, 0.0));
+        if err <= 1.0 {
+            break;
+        }
+        let k = pts.partition_point(|q| (q.0 as usize) < worst);
+        if pts.get(k).is_some_and(|q| q.0 as usize == worst) {
+            break;
+        }
+        pts.insert(k, (worst as u16, at(worst)));
+    }
+    pts
 }
 
 /// Levels expressing v' = a·v + b on 0..255, clipped (exact for any line).
@@ -677,10 +765,66 @@ mod tests {
         let c = convert(b"curv", &d, None).unwrap();
         valid(&c);
         assert_eq!(c.layers[0].params["channel"], "blue");
-        assert_eq!(
-            c.layers[1].params["points"],
-            json!([[0, 5], [131, 102], [248, 236]])
-        );
+        // The file's points, and the end held level past the last one.
+        let pts = c.layers[1].params["points"].as_array().unwrap().clone();
+        for q in [
+            json!([0, 5]),
+            json!([131, 102]),
+            json!([248, 236]),
+            json!([255, 236]),
+        ] {
+            assert!(pts.contains(&q), "{q} in {pts:?}");
+        }
+    }
+
+    /// The curve Pixtorium draws through an imported curve's points.
+    fn drawn(points: &Value) -> Vec<f64> {
+        let p: Vec<(f32, f32)> = points
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|q| {
+                (
+                    q[0].as_f64().unwrap() as f32 / 255.0,
+                    q[1].as_f64().unwrap() as f32 / 255.0,
+                )
+            })
+            .collect();
+        let m = crate::ops::develop::tone::Monotone::new(&p);
+        (0..256)
+            .map(|x| m.eval(x as f32 / 255.0) as f64 * 255.0)
+            .collect()
+    }
+
+    /// An imported curve looks as in Photoshop, whose spline swings past
+    /// steep points (Curves never does): points are added where it does,
+    /// so no input is more than a level off; a gentle curve keeps its own.
+    #[test]
+    fn a_steep_curve_is_drawn_as_photoshop_draws_it() {
+        // Photoshop's blue curve of a test file: 0 at 78, 115 at 91, 133 at
+        // 182; its spline reaches about 160 near 130.
+        let steep = [(78, 0), (91, 115), (182, 133), (255, 255)];
+        let photoshop = natural_curve(&steep);
+        assert!(photoshop[130] > 150.0, "{}", photoshop[130]);
+        let pts = drawn_as_photoshop(&steep);
+        assert!(pts.len() > 5 && pts.len() <= 32, "{pts:?}");
+        let ours = drawn(&json!(
+            pts.iter().map(|&(i, o)| json!([i, o])).collect::<Vec<_>>()
+        ));
+        for x in 0..256 {
+            assert!(
+                (ours[x] - photoshop[x]).abs() <= 1.5,
+                "at {x}: {} vs {}",
+                ours[x],
+                photoshop[x]
+            );
+        }
+        assert!(ours[40] < 1.0, "level at 0 below the first point");
+        // A gentle S keeps its points, with few added.
+        let gentle = [(0, 0), (64, 50), (192, 205), (255, 255)];
+        let pts = drawn_as_photoshop(&gentle);
+        assert!(gentle.iter().all(|q| pts.contains(q)), "{pts:?}");
+        assert!(pts.len() <= 6, "{pts:?}");
     }
 
     #[test]

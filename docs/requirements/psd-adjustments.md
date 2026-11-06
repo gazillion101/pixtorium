@@ -11,7 +11,7 @@ building (exact vs approximated named per row; P-5 added).
 | Photoshop | Becomes | Conversion | Exact? |
 |---|---|---|---|
 | Levels | Levels | each color channel whose record is not the identity becomes a Levels layer on that channel (R, G, B, applied first, as in Photoshop), then the composite record | exact |
-| Curves | Curves | channel curves as Curves layers on their channels (applied first), then the composite curve | close (Photoshop's spline vs ours through the same points) |
+| Curves | Curves | channel curves as Curves layers on their channels (applied first), then the composite curve; the file's points, the ends held level as Photoshop holds them, and where Photoshop's spline (a natural cubic one) swings past steep points, which Curves never does, points of it added until no input is more than a level off (at most 32) | exact within a level (psd-tools' curves_rgb.psd: 0.0 mean error with Photoshop's spline) |
 | Brightness/Contrast, legacy | Levels | brightness and contrast are a straight-line map, which Levels' input/output range expresses exactly | exact |
 | Brightness/Contrast | Curves | brightness moves the midtone, contrast steepens around the stored mean | approximated |
 | Hue/Saturation | Hue / saturation, Levels | master hue as the hue shift and master saturation (-100..100, as -255..255) as saturation, in one Hue / saturation layer (its saturation keeps lightness as Photoshop's does, UX-147); lightness as Levels' output range (Photoshop blends toward white or black, which is that range); colorize mode becomes Colorize with the color from hue, saturation and lightness | hue, lightness and taking color out exact; a saturation boost close |
