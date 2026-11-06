@@ -1174,16 +1174,34 @@ pub fn is_layered_path(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("ora"))
 }
 
-/// UX-27: the name to offer for saving `name`: as it is when it can
-/// be written, else its stem as OpenRaster (several layers) or PNG.
-pub fn save_name(name: &str, layers: usize) -> String {
-    if can_save_to(Path::new(name)) {
+/// UX-372: whether a flat file (JPEG, PNG...) keeps all of the picture: one
+/// layer of pixels, with no mask, editable text or styles. Anything more is
+/// lost when it is flattened, so Save offers an .ora file instead.
+pub fn flat_file_keeps(stack: &crate::engine::layers::Stack) -> bool {
+    stack.layers.len() == 1
+        && stack.layers.iter().all(|l| {
+            !l.is_adjustment() && l.mask.is_none() && l.text.is_none() && l.styles.is_empty()
+        })
+}
+
+/// UX-27, UX-372: the name to offer for saving `name`: an .ora name when
+/// the picture has what a flat file would lose (`layered`), else `name` when
+/// it can be written, else its stem as PNG.
+pub fn save_name(name: &str, layered: bool) -> String {
+    let path = Path::new(name);
+    if is_layered_path(path) || (!layered && can_save_to(path)) {
         return name.to_string();
     }
-    let stem = Path::new(name)
+    let stem = path
         .file_stem()
         .map_or("image".into(), |s| s.to_string_lossy().into_owned());
-    format!("{stem}.{}", if layers > 1 { "ora" } else { "png" })
+    format!("{stem}.{}", if layered { "ora" } else { "png" })
+}
+
+/// UX-372: whether Save (Ctrl+S) writes to `path` without asking: a file
+/// Pixtorium writes, flat only when a flat file keeps all of the picture.
+pub fn saves_in_place(path: &Path, stack: &crate::engine::layers::Stack) -> bool {
+    is_layered_path(path) || (can_save_to(path) && flat_file_keeps(stack))
 }
 
 /// The browser's Save As (UX-256): the file name a download gets for what
@@ -2321,12 +2339,13 @@ mod tests {
     /// .ora with layers, .png without; no name gets a usable one.
     #[test]
     fn save_names_offer_a_writable_format() {
-        assert_eq!(save_name("trip.jpg", 3), "trip.jpg");
-        assert_eq!(save_name("work.ora", 1), "work.ora");
-        assert_eq!(save_name("layered.psd", 4), "layered.ora");
-        assert_eq!(save_name("flat.psd", 1), "flat.png");
-        assert_eq!(save_name("Sample photo", 1), "Sample photo.png");
-        assert_eq!(save_name("", 2), "image.ora");
+        assert_eq!(save_name("trip.jpg", false), "trip.jpg");
+        assert_eq!(save_name("trip.jpg", true), "trip.ora", "UX-372");
+        assert_eq!(save_name("work.ora", false), "work.ora");
+        assert_eq!(save_name("layered.psd", true), "layered.ora");
+        assert_eq!(save_name("flat.psd", false), "flat.png");
+        assert_eq!(save_name("Sample photo", false), "Sample photo.png");
+        assert_eq!(save_name("", true), "image.ora");
     }
 
     fn sample() -> Image {

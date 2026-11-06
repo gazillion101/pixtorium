@@ -2671,6 +2671,36 @@ fn a_project_file_keeps_the_photo_details() {
     assert_eq!(back.metadata, st.metadata);
 }
 
+/// UX-372: Ctrl+S saves a plain retouched photo back where it was, but a
+/// photo with another layer is not overwritten flattened: Save asks for a
+/// name (here, with no dialogs, as if canceled) and the file stays.
+#[test]
+fn save_never_flattens_a_picture_without_asking() {
+    // SAFETY: as in the other tests that set it, before the app starts.
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut r = start(&[("trip.png", 60, 40)], ONBOARDED);
+    let path = r._dir.path().join("trip.png");
+    let before = std::fs::read(&path).unwrap();
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::New);
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    r.h.run_steps(3);
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        before,
+        "not overwritten flattened"
+    );
+    assert!(r.h.state().observe().modified, "still unsaved");
+    // One layer again: Save writes the photo where it was.
+    r.h.state_mut()
+        .layer_command_for_test(pixtorium::engine::layers::LayerCmd::Delete);
+    r.h.run_steps(2);
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    r.settle();
+    assert!(!r.h.state().observe().modified, "saved in place");
+}
+
 #[test]
 fn curves_are_edited_by_dragging_on_the_histogram() {
     let mut r = start(&[("a.png", 80, 60)], "");

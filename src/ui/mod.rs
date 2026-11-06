@@ -2495,10 +2495,12 @@ impl App {
         let Some(doc) = self.docs.get(self.active) else {
             return;
         };
-        // UX-27: a name that cannot be written (a Photoshop file)
-        // asks for one, offered as .ora with layers, else .png.
-        if ask || !formats::can_save_to(std::path::Path::new(&doc.name)) {
-            let name = formats::save_name(&doc.name, doc.stack.layers.len());
+        // UX-27, UX-372: a name that cannot be written (a Photoshop file),
+        // or a flat one that would lose layers, asks for one, offered as
+        // .ora when there is more than a flat file keeps, else .png.
+        if ask || !formats::saves_in_place(std::path::Path::new(&doc.name), &doc.stack) {
+            let layered = !formats::flat_file_keeps(&doc.stack);
+            let name = formats::save_name(&doc.name, layered);
             self.dialog = Some(Dialog::SaveName(name, None));
         } else {
             let name = doc.name.clone();
@@ -2550,11 +2552,12 @@ impl App {
             return;
         };
         let path = match (&doc.path, ask) {
-            (Some(p), false) if formats::can_save_to(p) => Some(p.clone()),
+            (Some(p), false) if formats::saves_in_place(p, &doc.stack) => Some(p.clone()),
             _ => {
-                // A Photoshop file is saved as OpenRaster (layers) or PNG
-                // (UX-27, shared with the browser).
-                let name = formats::save_name(&doc.name, doc.stack.layers.len());
+                // A Photoshop file, or a flat file that would lose layers,
+                // is offered as OpenRaster (UX-27, UX-372, shared with the
+                // browser); a flat picture as its own name or PNG.
+                let name = formats::save_name(&doc.name, !formats::flat_file_keeps(&doc.stack));
                 if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
                     return; // tests: as if canceled
                 }

@@ -349,6 +349,18 @@ checked (e2e test unless said).
   format says \"Saved the visible result, flattened; save as .ora to keep
   the layers.\" Finding: a PSD downloaded as name.psd.png, flattened, with
   no word.
+- **UX-372 Save never flattens a picture without asking.** Save (Ctrl+S)
+  writes a picture back to the JPEG, PNG or other flat file it came from
+  only when that file keeps all of it: one layer of pixels, with no mask,
+  editable text or styles (a retouched photo is saved where it was, as
+  before). When there is more (layers, adjustment layers, a mask, text,
+  styles), Save opens Save As with the name as OpenRaster (`trip.jpg` →
+  `trip.ora`), Pixtorium's own file, which keeps all of it; an .ora file
+  is saved in place. A flat copy is File › Export, which leaves the picture
+  as it is; choosing a flat name in Save As still flattens, and says so
+  (UX-27). The browser does the same. Finding: a photo with an added layer,
+  saved with Ctrl+S, was overwritten flattened, and its layers were gone
+  when it was opened again; the message saying so came after.
 
 ## Waiting
 
