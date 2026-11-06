@@ -1052,7 +1052,8 @@ fn read_layers(
             .and_then(|v| vector_mask(v, w, h))
             .map(|data| soften(Mask { w, h, data }, rec.density.1, rec.feather.1));
         // The box a fill aligned with its layer spans: the shape's, else
-        // the layer's, else the image.
+        // the layer's, else where its layer mask shows it (a fill layer
+        // keeps no pixels, so its box is its mask's), else the image.
         let fill_box = vector
             .as_ref()
             .and_then(crate::engine::catalog::mask_bounds)
@@ -1065,6 +1066,18 @@ fn read_layers(
                 )
             })
             .or_else(|| (lw * lh > 0).then_some((l as f32, t as f32, rr as f32, b as f32)))
+            .or_else(|| {
+                user.as_ref()
+                    .and_then(crate::engine::catalog::mask_bounds)
+                    .map(|b| {
+                        (
+                            b.x as f32,
+                            b.y as f32,
+                            (b.x + b.w) as f32,
+                            (b.y + b.h) as f32,
+                        )
+                    })
+            })
             .unwrap_or((0.0, 0.0, w as f32, h as f32));
         let own = times(user, vector);
         match rec.section {
@@ -2286,6 +2299,89 @@ mod tests {
             (125..=130).contains(&p[0]) && (125..=130).contains(&p[2]),
             "{p:?}"
         );
+    }
+
+    /// #592: a gradient fill layer keeps no pixels and no shape; aligned
+    /// with its layer, the gradient spans where its layer mask shows it (as
+    /// Photoshop draws it), not the whole image.
+    #[test]
+    fn a_gradient_fill_spans_its_mask() {
+        use crate::formats::descriptor::tests::*;
+        let stop = |loc: i32, r: f64, b: f64| {
+            obj(desc(
+                "Clrt",
+                &[
+                    ("Clr ", rgb(r, 0.0, b)),
+                    ("Type", enumerated("Clry", "UsrS")),
+                    ("Lctn", long(loc)),
+                    ("Mdpn", long(50)),
+                ],
+            ))
+        };
+        let opaque = |loc: i32| {
+            obj(desc(
+                "TrnS",
+                &[
+                    ("Opct", unit("#Prc", 100.0)),
+                    ("Lctn", long(loc)),
+                    ("Mdpn", long(50)),
+                ],
+            ))
+        };
+        let grad = obj(desc(
+            "Grdn",
+            &[
+                ("GrdF", enumerated("GrdF", "CstS")),
+                (
+                    "Clrs",
+                    list(vec![stop(0, 255.0, 0.0), stop(4096, 0.0, 255.0)]),
+                ),
+                ("Trns", list(vec![opaque(0), opaque(4096)])),
+            ],
+        ));
+        let mut gdfl = 16u32.to_be_bytes().to_vec();
+        gdfl.extend(desc(
+            "null",
+            &[
+                ("Grad", grad),
+                ("Type", enumerated("GrdT", "Lnr ")),
+                ("Angl", unit("#Ang", 90.0)),
+            ],
+        ));
+        let bytes = psd(
+            4,
+            20,
+            &[
+                TestLayer {
+                    name: "White",
+                    rect: (0, 0, 20, 4),
+                    rgba: [255, 255, 255, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Gradient",
+                    // Shown in rows 10 to 20 only.
+                    mask: Some(((10, 0, 20, 4), 0, 255)),
+                    blocks: vec![(*b"GdFl", gdfl)],
+                    ..Default::default()
+                },
+            ],
+            [0, 0, 0],
+        );
+        let (s, _) = decode(&bytes).unwrap();
+        let out = s.flattened();
+        // Angle 90: the first stop (red) at the bottom, the last (blue) at
+        // the top of the mask's rows, not of the image's.
+        let (top, bottom) = (out.get(1, 10), out.get(1, 19));
+        assert!(
+            top[2] > 220 && top[0] < 35,
+            "blue at the mask's top: {top:?}"
+        );
+        assert!(
+            bottom[0] > 220 && bottom[2] < 35,
+            "red at its bottom: {bottom:?}"
+        );
+        assert_eq!(out.get(1, 5), [255, 255, 255], "hidden above");
     }
 
     #[test]

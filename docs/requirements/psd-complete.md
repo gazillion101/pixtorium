@@ -18,8 +18,9 @@ are checked by unit tests and against Photoshop's merged images.
 - **F-1 Gradient fill** layers (and shapes filled with a gradient) are
   drawn: linear, radial, angle, reflected and diamond gradients; color
   stops with their midpoints; opacity stops; angle, scale, reverse, offset,
-  "align with layer" (the gradient spans the layer's bounds, else the
-  image). They become a pixel layer (ours: Pixtorium has no live fill
+  "align with layer" (the gradient spans the layer's bounds: its shape's,
+  else its pixels', else, for a fill layer that keeps neither, where its
+  layer mask shows it, as Photoshop draws it (#592); else the image). They become a pixel layer (ours: Pixtorium has no live fill
   layers; the gradient tool redraws one), shown through the layer's masks.
 - **F-2 Pattern fill** layers (and shapes filled with a pattern) are drawn
   with the pattern stored in the file, tiled from the image's corner, at
