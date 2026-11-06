@@ -103,6 +103,45 @@ and filter layers, agents, the brush):
   Color Lookup converts when the file carries the table as cube data;
   other forms (ICC device links, `.3dl`) are named in the note.
 
+## What is not read
+
+The limits of the import, in one place (owner, 2026-11-06: "document what is
+not supported in Photoshop files"). The note shown when a file opens names
+what applies to that file (P-2, S-4); the site's Photoshop page lists the
+same for users. Each item says what happens instead.
+
+- **N-1 Blend If and knockout.** The blending ranges of a layer ("Blend If"
+  in the layer style) and knockout (shallow or deep) are not read: the
+  layer blends as if it had neither. Knockout needs an engine feature
+  (10 of the psd-tools files differ by it). Blend interior effects as a
+  group is read.
+- **N-2 Text, smart objects and vector shapes come in as pixels.** A text
+  layer is the pixels Photoshop rendered (not editable text; L-50 text is
+  Pixtorium's own), a smart object its rendered pixels (not re-linkable or
+  re-editable), a shape layer its fill and stroke drawn (F-1, F-2; not a
+  vector), and a vector mask is rasterized into the mask.
+- **N-3 Approximated, and named in the note.** Layer styles: bevel and
+  emboss, satin, and an inner or outer glow whose range is not 50 % (S-2,
+  S-4); a pattern overlay may be placed a little off (#598); a noise
+  gradient is its mean color. Adjustments: modern Brightness/Contrast,
+  Hue/Saturation edits of single color ranges (the master values are
+  taken), and every adjustment in a CMYK file (converted in RGB, Photoshop
+  adjusts the inks). A layer clipped to a group with a hidden member
+  shows differently (#597).
+- **N-4 Color modes and depth.** Lab and multichannel files are refused
+  ("PSD in Lab color" / "in multichannel"). Bitmap, grayscale, indexed,
+  duotone and CMYK files open converted to RGB (CMYK by the plain
+  formula, no profile). 16- and 32-bit channels open as 8 bits (32-bit
+  linear values tone-mapped); unlike PNG and TIFF (F-7) the depth is not
+  kept.
+- **N-5 Left out without a note.** Paths, alpha and spot channels, layer
+  comps, guides, grids, slices, annotations, the embedded ICC profile
+  (F-4 does not apply) and EXIF/XMP metadata (F-13: none is carried in).
+  The Dissolve blend mode shows as Normal and is named in the note.
+- **N-6 No PSD is written.** Layers are saved as OpenRaster (.ora, F-10)
+  and Save never flattens without asking (UX-372); a PSD opened and saved
+  back is an .ora or a flat picture, never a PSD.
+
 ## Acceptance
 
 - **X-1** On the psd-tools test files, every file that differed from

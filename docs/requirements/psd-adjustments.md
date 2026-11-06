@@ -29,9 +29,10 @@ order given, each with the Photoshop layer's name (numbered), visibility,
 opacity, blend mode, mask and clipping.
 
 - **P-2** The note shown when the file opens names the adjustments that
-  were approximated. Adjustments not in the table (Color Balance, Channel Mixer,
-  Selective Color, Gradient Map, Color Lookup, Threshold) are left out and
-  named in the note shown when the file opens (as now).
+  were approximated. Color Balance, Channel Mixer, Selective Color, Gradient
+  Map, Color Lookup and Threshold convert too (psd-complete.md, A-1 to A-6);
+  an adjustment whose block cannot be read is left out and named in that
+  note. What the import leaves out as a whole: psd-complete.md, N-1 to N-6.
 - **P-3** Acceptance: each conversion has a unit test on its stored block
   checking the parameters; the exact ones are checked on pixels against
   Photoshop's documented formula (Levels, legacy Brightness/Contrast,
