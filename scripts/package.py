@@ -238,6 +238,19 @@ cp -a {root}/. %{{buildroot}}/
     return out
 
 
+def sign(system, *files):
+    """D-22: scripts/sign.sh, unless PIXTORIUM_SIGN=0 or there are no secrets
+    (then the files stay unsigned, and it says so)."""
+    if os.environ.get('PIXTORIUM_SIGN') == '0':
+        print('not signing (PIXTORIUM_SIGN=0)')
+        return
+    conf = os.environ.get('PIXTORIUM_SIGN_CONF', os.path.expanduser('~/.config/pixtorium'))
+    if not os.path.exists(os.path.join(conf, 'sign.env')):
+        print('not signing: no ' + os.path.join(conf, 'sign.env'))
+        return
+    run(os.path.join(ROOT, 'scripts', 'sign.sh'), system, *files)
+
+
 def windows(args):
     arch = args[0]
     assert arch in ('x64', 'arm64'), 'windows x64|arm64 --bins DIR'
@@ -245,12 +258,14 @@ def windows(args):
     stage = fresh(os.path.join(DIST, f'windows-{arch}'))
     for b in ['pixtorium.exe', 'pixtorium-mcp.exe']:
         shutil.copy2(os.path.join(bins, b), stage)
+    sign('windows', *[os.path.join(stage, b) for b in ['pixtorium.exe', 'pixtorium-mcp.exe']])
     docs_into(stage)
     fetch_llama(f'windows-{arch}', os.path.join(stage, 'llama'))
     out = os.path.join(DIST, f'pixtorium-{version()}-windows-{arch}-setup.exe')
     run('makensis', '-V2', f'-DVERSION={version()}', f'-DARCH={arch}', f'-DSTAGE={stage}',
         f'-DOUT={out}', f'-DICON={os.path.join(ROOT, "assets", "appicon", "pixtorium.ico")}',
         os.path.join(ROOT, 'packaging', 'windows', 'pixtorium.nsi'))
+    sign('windows', out)
     print(out)
     return out
 

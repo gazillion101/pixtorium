@@ -41,6 +41,12 @@ gh run download "$run" --dir dist/ci
 python3 scripts/package.py windows x64 --bins dist/ci/windows-x64
 python3 scripts/package.py windows arm64 --bins dist/ci/windows-arm64
 cp dist/ci/macos-*/pixtorium-*.dmg dist/
+# D-22: signed and notarized here (scripts/sign.sh macos), unless PIXTORIUM_SIGN=0.
+if [ "${PIXTORIUM_SIGN:-1}" != 0 ] && [ -f "$HOME/.config/pixtorium/sign.env" ]; then
+  scripts/sign.sh macos "dist/pixtorium-$version-macos-arm64.dmg"
+else
+  echo "not signing the macOS image (PIXTORIUM_SIGN=0 or no sign.env)"
+fi
 
 files=(
   "dist/pixtorium-$version-windows-x64-setup.exe|windows|Windows x64"

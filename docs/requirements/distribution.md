@@ -31,9 +31,11 @@ formal spec.
   (`pixtorium-VERSION-macos-arm64.dmg`; not yet for Intel Macs: the
   on-device models' runtime, onnxruntime through ort, has no prebuilt build
   for them) with Pixtorium.app and
-  a link to Applications. The app and everything in it carries an ad-hoc
-  signature, so macOS opens it once allowed (it is not "damaged").
-- **D-5** Not signed or notarized yet: the download page says so and what
+  a link to Applications. The workflow gives the app and everything in it
+  an ad-hoc signature, so macOS opens it once allowed (it is not
+  "damaged"); the published image is then signed and notarized here (D-22).
+- **D-5** Until the first release signed under D-22 (the certificates exist
+  since 2026-11-06): the download page says so and what
   to do. Windows: SmartScreen's "Windows protected your PC", then *More
   info › Run anyway*. macOS: open it once, then System Settings › Privacy &
   Security › *Open Anyway*. Linux: nothing.
@@ -124,8 +126,9 @@ site's bucket).
   (repository `gazillion101/homebrew-tap`, `Casks/pixtorium.rb` written by
   `scripts/repos.py cask` from the download list). The cask installs the
   app, puts `pixtorium-mcp` on the PATH and clears the quarantine mark, as
-  the app is ad-hoc signed (D-4). The official cask list wants a notarized
-  app (D-5), so the tap is the way until then.
+  the app was ad-hoc signed (D-4; a notarized one needs no clearing). The
+  official cask list wants a notarized app (D-22), so the tap is the way
+  until then.
 - **D-19** Linux, any distribution: an AppImage,
   `pixtorium-VERSION-x86_64.AppImage` (`scripts/package.py appimage`),
   built from the same files as the `.deb` with the editor and `llama/`
@@ -135,3 +138,37 @@ site's bucket).
 - **D-20** A release updates every channel: `scripts/release.sh` runs
   `scripts/publish_repos.sh`, after the downloads are published, so a tag
   never leaves a repository on the old version.
+- **D-22** Signed installers, from Linux (owner, 2026-11-06: "I'd prefer
+  linux tools - we need to automate the signing"). `scripts/sign.sh`
+  signs from this computer, after the workflow's build, with no Mac or
+  Windows in the loop:
+  - macOS: the workflow's disk image is opened (7-Zip), every program and
+    library in Pixtorium.app is signed with the Developer ID Application
+    certificate and the hardened runtime (rcodesign, the apple-codesign
+    project), the app as a whole last, a new image is built (an HFS+
+    volume with the Applications link, compressed, from libdmg-hfsplus's
+    tools), signed, submitted to Apple's notary service through an App
+    Store Connect API key and stapled, so Gatekeeper opens it without a
+    warning or a right-click. One certificate covers the programs, the
+    app and the image; a Developer ID Installer certificate is for .pkg
+    files only, which Pixtorium does not ship.
+  - Windows: `pixtorium.exe`, `pixtorium-mcp.exe` and the installer are
+    signed with Authenticode through Azure Trusted Signing (jsign; the
+    access token from the app registration's client credentials), with an
+    RFC 3161 timestamp from Microsoft's authority, so the signature
+    outlives the certificate. `package.py windows` signs the two programs
+    before the installer is made and the installer after.
+  - The secrets are never in the repository or in GitHub:
+    `~/.config/pixtorium/sign.env` (the team id, the API key's ids, the
+    Azure tenant, client id and secret, the signing account, profile and
+    endpoint; mode 600) and `~/.config/pixtorium/sign/` (the Developer ID
+    private key and certificate as PEM, the App Store Connect key as the
+    JSON `rcodesign encode-app-store-connect-api-key` writes). The
+    identity is the owner's own (a personal project): the installers name
+    Igor Plotnikov as the publisher.
+  - `PIXTORIUM_SIGN=0` skips signing (the files stay as the workflow made
+    them, and the scripts say so); `PIXTORIUM_SIGN_DRY=1` runs every step
+    but the signing and notarizing, for a check without secrets;
+    `scripts/sign.sh check` says what is missing. The script refuses
+    before touching a file when a secret or a tool is absent
+    (`scripts/test_sign.py`, in the gate).
