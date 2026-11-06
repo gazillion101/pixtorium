@@ -1421,6 +1421,26 @@ fn read_layers(
     }
     out.reverse();
     clip.reverse();
+    // A Pass Through group a layer is clipped to shows only where its own
+    // layers have pixels (as Photoshop draws it): with adjustments and no
+    // pixels it changes nothing, as a Normal group of them does.
+    for i in 0..out.len().saturating_sub(1) {
+        if out[i].is_group()
+            && out[i].blend == BlendMode::PassThrough
+            && out[i + 1].depth == out[i].depth
+            && clip[i + 1] == Some(true)
+        {
+            let d = out[i].depth;
+            let no_pixels = out[..i]
+                .iter()
+                .rev()
+                .take_while(|l| l.depth > d)
+                .all(|l| !matches!(l.content, Content::Pixels { .. }));
+            if no_pixels {
+                out[i].blend = BlendMode::Normal;
+            }
+        }
+    }
     // Clipping masks: a clipped layer shows only where the layer it is
     // clipped to (the nearest unclipped one below) does. Kept by folding
     // that layer's coverage into the clipped one's mask.
@@ -2314,6 +2334,62 @@ mod tests {
             s.flattened().get(1, 1),
             [0, 0, 0],
             "the white below is inverted"
+        );
+    }
+
+    /// A Pass Through group a layer is clipped to shows only where its
+    /// layers have pixels: an adjustment alone in it changes nothing, as
+    /// in Photoshop; without the clipped layer it changes what is below.
+    #[test]
+    fn a_clipping_base_group_of_adjustments_changes_nothing() {
+        let full = (0, 0, 4, 4);
+        let file = |clipped: bool| {
+            let mut layers = vec![
+                TestLayer {
+                    name: "Base",
+                    rect: full,
+                    rgba: [255, 255, 255, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "</Layer group>",
+                    section: Some(3),
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Invert",
+                    blocks: vec![(*b"nvrt", Vec::new())],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Group",
+                    section: Some(1),
+                    blend: b"pass",
+                    ..Default::default()
+                },
+            ];
+            if clipped {
+                layers.push(TestLayer {
+                    name: "Clipped",
+                    rect: (1, 1, 2, 2),
+                    rgba: [0, 0, 255, 255],
+                    clipped: true,
+                    ..Default::default()
+                });
+            }
+            psd(4, 4, &layers, [0, 0, 0])
+        };
+        let (s, _) = decode(&file(false)).unwrap();
+        assert_eq!(
+            s.flattened().get(3, 3),
+            [0, 0, 0],
+            "Pass Through: inverts below"
+        );
+        let (s, _) = decode(&file(true)).unwrap();
+        assert_eq!(
+            s.flattened().get(3, 3),
+            [255, 255, 255],
+            "a clipping base: no pixels, no change"
         );
     }
 
