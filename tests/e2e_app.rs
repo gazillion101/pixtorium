@@ -3928,6 +3928,14 @@ fn the_text_tool_makes_editable_text_layers() {
     assert_eq!(o.history.last().map(String::as_str), Some("Edit text"));
 }
 
+/// A point of the picture that is on screen, left of the middle of what the
+/// window shows of it (a zoom keeps the view's middle, UX-373).
+fn on_screen(r: &Run) -> egui::Pos2 {
+    let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
+    let seen = r.h.get_by_label("Canvas").rect().intersect(window);
+    seen.center() - egui::vec2(seen.width() / 4.0, 0.0)
+}
+
 /// UX-302: with Space held, a drag on the picture moves the view (whatever
 /// the tool), and without it the same drag selects.
 #[test]
@@ -3954,8 +3962,9 @@ fn space_and_a_drag_pan_the_view() {
         r.h.drop_at(to);
         r.h.run_steps(2);
     };
-    // A point inside the window (the canvas is 3000 x 2000: its middle is off screen).
-    let from = r.h.get_by_label("Canvas").rect().min + egui::vec2(500.0, 300.0);
+    // A point inside the window (the canvas is 3000 x 2000, shown from its
+    // middle: its corners are off screen).
+    let from = on_screen(&r);
     let before = center(&r);
     // Space held: dragging left moves the view right over the picture.
     r.h.key_down(egui::Key::Space);
@@ -8799,7 +8808,7 @@ fn the_split_divider_starts_in_the_middle_of_the_view() {
     r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
     r.settle();
     // Move the view to the right with Space and a drag.
-    let from = r.h.get_by_label("Canvas").rect().min + egui::vec2(500.0, 300.0);
+    let from = on_screen(&r);
     r.h.key_down(egui::Key::Space);
     r.h.run_steps(2);
     r.h.hover_at(from);
@@ -13185,6 +13194,194 @@ fn a_pinch_only_zooms() {
         assert!(o.selection.is_none(), "{o:?}");
         assert_eq!(px(&r, 150, 80), photo_px(150, 80), "{key:?} at {first:?}");
     }
+}
+
+/// Where a finger lands and where it lifts (picture pixels).
+type FingerPath = ((f32, f32), (f32, f32));
+
+/// Fingers on the view, as the browser reports them: touch events for
+/// each, pointer events for the first, in one frame (the harness gives a
+/// queued event a frame each, too slow for a tap). All land together at their starts
+/// (picture pixels of a picture `w` wide, from the canvas's place when they
+/// land), move to their ends in `steps` and lift.
+fn fingers(r: &mut Run, w: f32, from_to: &[FingerPath], steps: usize) {
+    use egui::{Event, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / w;
+    let at = |(x, y): (f32, f32)| canvas.min + egui::vec2(x, y) * scale;
+    let touch = |id: usize, phase, pos| Event::Touch {
+        device_id: TouchDeviceId(1),
+        id: TouchId(id as u64),
+        phase,
+        pos,
+        force: None,
+    };
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for (i, (a, _)) in from_to.iter().enumerate() {
+        r.h.input_mut()
+            .events
+            .push(touch(i, TouchPhase::Start, at(*a)));
+        if i == 0 {
+            r.h.input_mut().events.push(Event::PointerMoved(at(*a)));
+            r.h.input_mut().events.push(button(at(*a), true));
+        }
+    }
+    // A gesture begins the frame after the fingers land (egui reads the
+    // pointer as it was before the frame), so a frame passes first; a tap
+    // (no steps) lifts at once.
+    r.h.run_steps(if steps > 0 { 2 } else { 1 });
+    for k in 1..=steps {
+        let t = k as f32 / steps as f32;
+        for (i, (a, b)) in from_to.iter().enumerate() {
+            let p = at(*a) + (at(*b) - at(*a)) * t;
+            r.h.input_mut().events.push(touch(i, TouchPhase::Move, p));
+            if i == 0 {
+                r.h.input_mut().events.push(Event::PointerMoved(p));
+            }
+        }
+        r.h.run_steps(1);
+    }
+    for (i, (_, b)) in from_to.iter().enumerate() {
+        r.h.input_mut()
+            .events
+            .push(touch(i, TouchPhase::End, at(*b)));
+        if i == 0 {
+            r.h.input_mut().events.push(button(at(*b), false));
+            r.h.input_mut().events.push(Event::PointerGone);
+        }
+    }
+    r.h.run_steps(3);
+}
+
+/// UX-373 (#561): a zoom keeps the middle of the view on the same spot,
+/// two fingers moving together carry the view with them, and a pinch
+/// keeps the picture point between the fingers where it is.
+#[test]
+fn two_fingers_carry_the_view_and_a_pinch_zooms_about_them() {
+    let mut r = start(&[("a.png", 2000, 1000)], ONBOARDED);
+    r.h.key_press(egui::Key::M);
+    r.h.run_steps(2);
+    let o = r.h.state().observe();
+    assert!(o.zoom < 1.0, "fitted: {o:?}");
+    let (cx, cy) = o.view_center.expect("view center");
+    assert!(
+        (cx - 1000.0).abs() < 3.0 && (cy - 500.0).abs() < 3.0,
+        "{o:?}"
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    r.h.run_steps(3);
+    let o = r.h.state().observe();
+    assert_eq!(o.zoom, 1.0, "{o:?}");
+    let (cx, cy) = o.view_center.expect("view center");
+    // The scroll bars that appear take 10 points off the view.
+    assert!(
+        (cx - 1000.0).abs() < 8.0 && (cy - 500.0).abs() < 8.0,
+        "1:1 about the middle: {o:?}"
+    );
+    // Two fingers 100 points left and 50 up: the picture goes with them.
+    let c0 = r.h.get_by_label("Canvas").rect();
+    fingers(
+        &mut r,
+        2000.0,
+        &[
+            ((800.0, 400.0), (700.0, 350.0)),
+            ((1200.0, 600.0), (1100.0, 550.0)),
+        ],
+        4,
+    );
+    let c1 = r.h.get_by_label("Canvas").rect();
+    let moved = c1.min - c0.min;
+    assert!(
+        (moved.x + 100.0).abs() < 2.0 && (moved.y + 50.0).abs() < 2.0,
+        "the view followed the fingers: {moved:?}"
+    );
+    let o = r.h.state().observe();
+    assert_eq!(o.zoom, 1.0, "{o:?}");
+    assert!(o.history.is_empty() && o.selection.is_none(), "{o:?}");
+    // A pinch spreading about (1000, 500) to twice the distance.
+    let m = c1.min + egui::vec2(1000.0, 500.0);
+    fingers(
+        &mut r,
+        2000.0,
+        &[
+            ((900.0, 450.0), (800.0, 400.0)),
+            ((1100.0, 550.0), (1200.0, 600.0)),
+        ],
+        4,
+    );
+    let o = r.h.state().observe();
+    assert!((o.zoom - 2.0).abs() < 0.05, "{o:?}");
+    let c2 = r.h.get_by_label("Canvas").rect();
+    let under = (m - c2.min) / o.zoom;
+    assert!(
+        (under.x - 1000.0).abs() < 3.0 && (under.y - 500.0).abs() < 3.0,
+        "the spot between the fingers stayed: {under:?}"
+    );
+}
+
+/// UX-374 (#561): two fingers tapped on the view undo, three redo; one
+/// finger is a click; the taps record nothing.
+#[test]
+fn two_fingers_tapped_undo_and_three_redo() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    assert_eq!(px(&r, 100, 50), [255, 0, 0]);
+    fingers(
+        &mut r,
+        200.0,
+        &[
+            ((100.0, 50.0), (100.0, 50.0)),
+            ((140.0, 70.0), (140.0, 70.0)),
+        ],
+        0,
+    );
+    let o = r.h.state().observe();
+    assert!(o.history.is_empty(), "undone: {o:?}");
+    assert_eq!(o.redo, vec!["Generate: block"]);
+    assert_eq!(px(&r, 100, 50), photo_px(100, 50));
+    fingers(
+        &mut r,
+        200.0,
+        &[
+            ((100.0, 50.0), (100.0, 50.0)),
+            ((140.0, 70.0), (140.0, 70.0)),
+            ((60.0, 30.0), (60.0, 30.0)),
+        ],
+        0,
+    );
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Generate: block"], "redone: {o:?}");
+    assert_eq!(px(&r, 100, 50), [255, 0, 0]);
+    fingers(&mut r, 200.0, &[((150.0, 80.0), (150.0, 80.0))], 0);
+    let o = r.h.state().observe();
+    assert_eq!(o.history, vec!["Generate: block"], "one finger: {o:?}");
+    assert!(o.redo.is_empty(), "{o:?}");
+}
+
+/// UX-375 (#561): 11 points outside a corner a finger takes the handle and
+/// scales the layer, where a pointer turns it.
+#[test]
+fn a_finger_takes_a_handle_from_farther_than_a_pointer() {
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    fingers(&mut r, 200.0, &[((131.0, 60.0), (151.0, 70.0))], 2);
+    assert_eq!(px(&r, 130, 65), [255, 0, 0], "scaled by a finger");
+    assert_eq!(px(&r, 90, 45), [255, 0, 0], "from the opposite corner");
+
+    let mut r = start(&[("a.png", 200, 100)], "");
+    block_layer(&mut r);
+    drag_over(
+        &mut r,
+        200.0,
+        &[(131.0, 60.0), (141.0, 65.0), (151.0, 70.0)],
+    );
+    assert_eq!(px(&r, 130, 65), photo_px(130, 65), "turned by a pointer");
+    assert_eq!(px(&r, 100, 50), [255, 0, 0]);
 }
 
 /// L-3, S-1 (#453): Width 0 with Fill off draws nothing: no step, and the

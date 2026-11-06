@@ -51,6 +51,7 @@ mod teaser;
 mod text_ui;
 mod tone_ui;
 mod tools;
+mod touch;
 mod trackpad;
 #[cfg(target_arch = "wasm32")]
 mod web_a11y;
@@ -985,6 +986,9 @@ pub struct App {
     popup_was_open: bool,
     /// A menu or popup was open as the last frame ended.
     popup_last: bool,
+    /// UX-374: Undo or Redo from a tap with several fingers, run after the
+    /// canvas's events.
+    tap_cmd: Option<Cmd>,
     /// Last settings text written, to save only on change.
     saved_settings: String,
     /// UX-167: the gradients of the last .grd file loaded into Gradient map,
@@ -1594,6 +1598,7 @@ impl App {
             brush: None,
             popup_was_open: false,
             popup_last: false,
+            tap_cmd: None,
             saved_settings: String::new(),
             grd: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -2844,7 +2849,9 @@ impl App {
         }
     }
 
-    fn set_zoom(&mut self, z: f32) {
+    /// Zooms to `z`, keeping the picture point under the screen point `at`
+    /// (or, `None`, under the middle of the view) where it is (UX-373).
+    fn set_zoom_at(&mut self, z: f32, at: Option<egui::Pos2>) {
         // Two fingers that meet make the pinch's ratio 0 / 0: no zoom is
         // not a number (#466).
         if !z.is_finite() || z <= 0.0 {
@@ -2852,7 +2859,14 @@ impl App {
         }
         if let Some(d) = self.doc() {
             let crossed = (d.zoom >= 1.0) != (z >= 1.0);
+            let was = d.zoom;
             d.zoom = z.clamp(1.0 / 32.0, 32.0);
+            if d.zoom != was {
+                // A zoom in the same frame as an earlier one keeps the first
+                // one's starting point.
+                let from = d.zoom_anchor.map_or(was, |(_, z0)| z0);
+                d.zoom_anchor = Some((at, from));
+            }
             d.fit_mode = false;
             if crossed {
                 d.mark_stale(); // texture filtering changes at 1:1
@@ -2860,9 +2874,17 @@ impl App {
         }
     }
 
+    fn set_zoom(&mut self, z: f32) {
+        self.set_zoom_at(z, None);
+    }
+
     fn zoom_by(&mut self, f: f32) {
+        self.zoom_by_at(f, None);
+    }
+
+    fn zoom_by_at(&mut self, f: f32, at: Option<egui::Pos2>) {
         if let Some(z) = self.docs.get(self.active).map(|d| d.zoom) {
-            self.set_zoom(z * f);
+            self.set_zoom_at(z * f, at);
         }
     }
 
@@ -3996,6 +4018,15 @@ impl App {
                 Event::BrushUp => {
                     self.mask_stroke = None;
                     self.brush_event(Deferred::Up);
+                }
+                // UX-374: two fingers tapped undo, three redo (as Edit's
+                // commands do, once the canvas is done with this frame).
+                Event::Tap(fingers) => {
+                    self.tap_cmd = match fingers {
+                        2 => Some(Cmd::Undo),
+                        3 => Some(Cmd::Redo),
+                        _ => None,
+                    };
                 }
                 Event::CloneRef(p) => {
                     self.ensure_brush();
@@ -8295,10 +8326,18 @@ impl App {
                 self.nudge(ctx, dx, dy);
             }
         }
-        // Ctrl + wheel (and pinch) zoom smoothly.
-        let zd = ctx.input(|i| i.zoom_delta());
+        // Ctrl + wheel (and pinch) zoom smoothly, about the pointer or the
+        // fingers' midpoint (UX-373).
+        let (zd, at) = ctx.input(|i| {
+            (
+                i.zoom_delta(),
+                i.multi_touch()
+                    .map(|t| t.center_pos)
+                    .or_else(|| i.pointer.hover_pos()),
+            )
+        });
         if zd != 1.0 && zd.is_finite() && zd > 0.0 {
-            self.zoom_by(zd);
+            self.zoom_by_at(zd, at);
         }
         let dropped: Vec<egui::DroppedFile> = ctx.input(|i| i.raw.dropped_files.clone());
         for f in dropped {
@@ -9963,6 +10002,9 @@ impl eframe::App for App {
                 None => Vec::new(),
             };
             self.handle_canvas(events);
+            if let Some(cmd) = self.tap_cmd.take() {
+                self.invoke(cmd, ui.ctx());
+            }
         });
         self.show_toast(ui.ctx(), central.response.rect);
         self.dialogs(&ctx);

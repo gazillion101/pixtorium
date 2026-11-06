@@ -247,6 +247,10 @@ pub struct Doc {
     /// unchanged when it is back there (UX-19).
     clean_at: Option<usize>,
     pub zoom: f32,
+    /// UX-373: the zoom just changed from this one, and the view keeps the
+    /// picture point under this screen point (or, `None`, its middle) where
+    /// it is; the canvas takes it on its next frame.
+    pub zoom_anchor: Option<(Option<egui::Pos2>, f32)>,
     /// The middle of what the main view shows, in image pixels (set while
     /// drawing): the second view opens there (UX-99).
     pub view_center: Option<egui::Pos2>,
@@ -310,6 +314,7 @@ impl Doc {
             evicted_count: 0,
             clean_at: Some(0),
             zoom: 1.0,
+            zoom_anchor: None,
             view_center: None,
             saved_selections: Vec::new(),
             guides: Vec::new(),

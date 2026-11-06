@@ -1897,6 +1897,31 @@ issues closed).
   before that drag stays as it was). The tools listen again once every
   finger is lifted. Fingers that meet at one point leave the zoom as it
   was (a pinch's ratio of no distance is not a zoom).
+- **UX-373 The view zooms about the pointer and follows two fingers.**
+  Ctrl + wheel and a pinch keep the picture point under the pointer (the
+  fingers' midpoint) where it is on the screen; View › Zoom in, Zoom out,
+  the zoom presets and their keys keep the point in the middle of the
+  view. Two fingers on the picture or around it move the view with them
+  (the first finger's drag does not move it a second time); one finger
+  moves it only around the picture (UX-302). Finding (#561): a zoom kept
+  the view's scroll position, so the corner of the picture stayed put and
+  the spot being looked at slid away; two fingers zoomed but could not pan.
+- **UX-374 Two fingers tapped undo, three redo.** Fingers that land on the
+  view together (within 0.4 s of the first), hold still (none moves more
+  than 10 points) and lift within 0.4 s of the first landing are a tap:
+  two fingers undo and three redo, as Edit › Undo and Redo do, with the
+  same guards (an open transform is closed first, as for the commands). The
+  tools record nothing from the tap (UX-260). A finger that lands late,
+  moves, or lifts late is a pinch or a drag, not a tap. A brush stroke a
+  single finger began before the others landed stays as drawn (UX-260: the
+  pinch ends it), and the tap then takes it back.
+- **UX-375 Handles are finger-sized.** When the press on the picture is a
+  finger's, a transform handle (M-8), a placed fragment's handle and a crop
+  grip are taken from within 16 screen points (17 for the crop) rather than
+  7 (8), and the Move tool's turn zone reaches 32 points outside a corner
+  rather than 24; a short frame's inside still wins (M-8). With a pointer
+  nothing changes. Finding (#561): on a tablet a 7-point handle under a
+  finger was a matter of luck.
 - **UX-261 A macro never plays itself.** Keeping a macro that would play
   itself (a `macro play` or `macro batch` step naming it, directly or
   through other macros) is refused, naming the chain ("A → B → A"); one

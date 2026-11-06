@@ -339,22 +339,30 @@ fn inside_quad(q: &[(f64, f64); 4], p: (f64, f64)) -> bool {
     true
 }
 
+/// UX-375: how near a press must come to a handle, in screen points: a
+/// finger is wider than a pointer.
+fn grab_reach(finger: bool) -> f32 {
+    if finger { 16.0 } else { 7.0 }
+}
+
 /// M-8: the zone of the image point `p` over the frame `f` shown at
-/// `zoom`: a handle within 7 screen pixels, inside the frame, or the turn
-/// zone up to 24 screen pixels outside a corner; anywhere else moves, as
-/// the Move tool always did. On a small frame the inside wins: inside it a
-/// handle takes only a quarter of the frame's shorter side, so a press on
-/// a short line of text moves it.
-fn frame_zone(f: &Frame, p: Pos2, zoom: f32) -> Zone {
+/// `zoom`: a handle within 7 screen pixels (16 for a finger, UX-375),
+/// inside the frame, or the turn zone up to 24 screen pixels (32) outside
+/// a corner; anywhere else moves, as the Move tool always did. On a small
+/// frame the inside wins: inside it a handle takes only a quarter of the
+/// frame's shorter side, so a press on a short line of text moves it.
+fn frame_zone(f: &Frame, p: Pos2, zoom: f32, finger: bool) -> Zone {
     let (corners, mids) = frame_points(f);
     let p = (p.x as f64, p.y as f64);
     let side = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).hypot(a.1 - b.1) * zoom as f64;
     let short = side(corners[0], corners[1]).min(side(corners[0], corners[3]));
+    let grab = grab_reach(finger) as f64;
     let reach = if inside_quad(&corners, p) {
-        (short / 4.0).min(7.0)
+        (short / 4.0).min(grab)
     } else {
-        7.0
+        grab
     };
+    let turn = if finger { 32.0 } else { 24.0 };
     let near = |q: (f64, f64), px: f64| ((q.0 - p.0).hypot(q.1 - p.1)) * zoom as f64 <= px;
     for (q, h) in corners.iter().zip(CORNER_HANDLES) {
         if near(*q, reach) {
@@ -369,10 +377,22 @@ fn frame_zone(f: &Frame, p: Pos2, zoom: f32) -> Zone {
     if inside_quad(&corners, p) {
         return Zone::Move;
     }
-    if corners.iter().any(|q| near(*q, 24.0)) {
+    if corners.iter().any(|q| near(*q, turn)) {
         return Zone::Rotate;
     }
     Zone::Move
+}
+
+/// UX-373: the scroll offset that keeps the picture point under `at` (a
+/// screen point relative to the view's corner) where it is when the zoom
+/// goes from `z0` to `z1`. The content is the picture, `img` pixels, padded
+/// to the middle of a view `avail` big when it is smaller.
+fn anchored_offset(offset: Vec2, at: Vec2, avail: Vec2, img: Vec2, z0: f32, z1: f32) -> Vec2 {
+    let pad = |z: f32| ((avail - img * z) / 2.0).max(Vec2::ZERO);
+    let q = (offset + at - pad(z0)) / z0;
+    let want = pad(z1) + q * z1 - at;
+    let most = (img * z1 - avail).max(Vec2::ZERO);
+    want.clamp(Vec2::ZERO, most)
 }
 
 /// Interaction state that lives across frames.
@@ -405,11 +425,21 @@ pub struct Interaction {
     held_off: bool,
     /// UX-274: follows the brush stroke for its pressure.
     pen: super::pressure::Pen,
+    /// UX-374: taps with several fingers.
+    taps: super::touch::Taps,
+    /// UX-375: the last press on the picture was a finger's.
+    finger: bool,
 }
 
 impl Interaction {
     pub fn clear(&mut self) {
-        *self = Interaction::default();
+        let taps = std::mem::take(&mut self.taps);
+        let finger = self.finger;
+        *self = Interaction {
+            taps,
+            finger,
+            ..Interaction::default()
+        };
     }
 
     pub fn drawing(&self) -> bool {
@@ -521,6 +551,8 @@ pub enum Event {
     /// UX-260: a pinch began during a drag on the frame: the transform
     /// goes back to what it was before that drag.
     TransformBack(Affine),
+    /// UX-374: this many fingers tapped the view together.
+    Tap(usize),
     /// UX-177: the Ruler's line, while dragging and when let go.
     Measure(Pos2, Pos2),
     /// UX-180: a gradient dragged from the first point to the second.
@@ -621,11 +653,39 @@ pub fn canvas(
     let (iw, ih) = (doc.img.w, doc.img.h);
 
     let mut seen_center = None;
+    // UX-373: the zoom just changed: the view keeps the picture point under
+    // the pointer (or the fingers, or the view's middle) where it was; and
+    // two fingers move the view with them.
+    let view_id = ui.make_persistent_id(egui::IdSalt::new("view"));
+    let view_rect = ui.available_rect_before_wrap();
+    let two_fingers = ui.input(|i| i.multi_touch().map(|t| t.translation_delta));
+    if doc.zoom_anchor.is_some() || two_fingers.is_some() {
+        let mut state = egui::scroll_area::State::load(ui.ctx(), view_id).unwrap_or_default();
+        if let Some((at, z0)) = doc.zoom_anchor.take() {
+            let at = at.unwrap_or(view_rect.center()) - view_rect.min;
+            let img = vec2(iw as f32, ih as f32);
+            state.offset = anchored_offset(state.offset, at, avail, img, z0, zoom);
+        }
+        if let Some(moved) = two_fingers {
+            state.offset -= moved;
+        }
+        state.store(ui.ctx(), view_id);
+    }
     // UX-302: dragging moves the view where nothing else takes the drag (the
-    // picture does not while Space or the middle button pan).
+    // picture does not while Space or the middle button pan). Two fingers
+    // move it above, not the first of them again.
+    let source = egui::containers::scroll_area::ScrollSource {
+        drag: if two_fingers.is_some() {
+            egui::containers::scroll_area::DragScroll::Never
+        } else {
+            egui::containers::scroll_area::DragScroll::Always
+        },
+        ..egui::containers::scroll_area::ScrollSource::ALL
+    };
     egui::ScrollArea::both()
+        .id_salt("view")
         .auto_shrink(false)
-        .scroll_source(egui::containers::scroll_area::ScrollSource::ALL)
+        .scroll_source(source)
         .show(ui, |ui| {
             // Cropping: the area around the picture turns the frame too. The
             // Move tool's handles and turn zone (M-8) and a shape's first
@@ -861,12 +921,28 @@ pub fn canvas(
 
                 // UX-260: a second finger makes it a pinch, which only zooms:
                 // the drag the first finger began is dropped, nothing recorded.
-                let (pinch, down) = ui.input(|i| {
+                let (pinch, down, pressed_now) = ui.input(|i| {
                     (
                         i.multi_touch().is_some(),
                         i.pointer.any_down() || i.any_touches(),
+                        i.pointer.any_pressed(),
                     )
                 });
+                // UX-374, UX-375: the fingers' taps, and whether the press
+                // on the picture is a finger's.
+                for e in ui.input(|i| i.events.clone()) {
+                    if let egui::Event::Touch { id, phase, pos, .. } = e {
+                        let time = ui.input(|i| i.time);
+                        if let Some(tap) = it.taps.feed(id.0, phase, pos, time)
+                            && clip.contains(tap.at)
+                        {
+                            ev.push(Event::Tap(tap.fingers));
+                        }
+                    }
+                }
+                if pressed_now {
+                    it.finger = it.taps.fingers() > 0;
+                }
                 // A press that closes a menu or a popup only closes it (#453).
                 if view.popup && ui.input(|i| i.pointer.any_pressed()) && !it.held_off {
                     it.clear();
@@ -923,6 +999,7 @@ pub fn canvas(
                             1.0
                         };
                         if !it.held_off {
+                            let finger = it.finger;
                             tool_interaction(
                                 pressure,
                                 pen as f32,
@@ -936,6 +1013,7 @@ pub fn canvas(
                                 view.selection,
                                 view.frame,
                                 zoom,
+                                finger,
                                 &mut ev,
                             );
                         }
@@ -1113,7 +1191,8 @@ pub fn canvas(
                                         );
                                     }
                                     let over = it.transform_drag.map(|(z, ..)| z).or_else(|| {
-                                        act.hover_pos().map(|p| frame_zone(&f, to_img(p), zoom))
+                                        act.hover_pos()
+                                            .map(|p| frame_zone(&f, to_img(p), zoom, it.finger))
                                     });
                                     zone = over;
                                     if let (Zone::Rotate, Some(p)) =
@@ -1306,8 +1385,9 @@ pub fn canvas(
                                 egui::StrokeKind::Middle,
                             );
                         }
+                        let grab = grab_reach(it.finger) / zoom;
                         let handle_at = |p: Pos2| -> Option<Handle> {
-                            let tol = 7.0 / zoom;
+                            let tol = grab;
                             let (l, r, t, b) = (
                                 (p.x - rect.left()).abs() < tol,
                                 (p.x - rect.right()).abs() < tol,
@@ -1443,7 +1523,7 @@ pub fn canvas(
                             Color32::WHITE,
                         );
                     }
-                    let tol = 8.0 / zoom;
+                    let tol = (grab_reach(it.finger) + 1.0) / zoom;
                     let hover_grip = resp
                         .hover_pos()
                         .map(to_img)
@@ -1537,6 +1617,7 @@ fn tool_interaction(
     selection: Option<&Selection>,
     frame: Option<Frame>,
     zoom: f32,
+    finger: bool,
     ev: &mut Vec<Event>,
 ) {
     let combine = combine_of(mods);
@@ -1715,7 +1796,7 @@ fn tool_interaction(
                 // M-8: a handle, the turn zone, or (while a transform is
                 // open) anywhere adjusts the transform; otherwise a plain
                 // move (M-2).
-                let zone = frame.map(|f| (f, frame_zone(&f, p, zoom)));
+                let zone = frame.map(|f| (f, frame_zone(&f, p, zoom, finger)));
                 match zone {
                     Some((f, z)) if z != Zone::Move || f.open || f.lifts => {
                         it.transform_drag = Some((z, f.affine, p));
@@ -2294,24 +2375,24 @@ mod frame_tests {
     #[test]
     fn inside_a_small_frame_moves() {
         let f = frame(60, 18);
-        assert_eq!(frame_zone(&f, pos2(16.0, 19.0), 1.0), Zone::Move);
-        assert_eq!(frame_zone(&f, pos2(14.0, 14.0), 1.0), Zone::Move);
+        assert_eq!(frame_zone(&f, pos2(16.0, 19.0), 1.0, false), Zone::Move);
+        assert_eq!(frame_zone(&f, pos2(14.0, 14.0), 1.0, false), Zone::Move);
         assert_eq!(
-            frame_zone(&f, pos2(7.0, 7.0), 1.0),
+            frame_zone(&f, pos2(7.0, 7.0), 1.0, false),
             Zone::Scale(Handle::LT),
             "from outside"
         );
         assert_eq!(
-            frame_zone(&f, pos2(11.0, 11.0), 1.0),
+            frame_zone(&f, pos2(11.0, 11.0), 1.0, false),
             Zone::Scale(Handle::LT)
         );
         let big = frame(200, 100);
         assert_eq!(
-            frame_zone(&big, pos2(14.0, 14.0), 1.0),
+            frame_zone(&big, pos2(14.0, 14.0), 1.0, false),
             Zone::Scale(Handle::LT)
         );
         assert_eq!(
-            frame_zone(&big, pos2(15.0, 60.0), 1.0),
+            frame_zone(&big, pos2(15.0, 60.0), 1.0, false),
             Zone::Scale(Handle::L)
         );
     }
@@ -2543,5 +2624,61 @@ mod preview_area_tests {
             preview_area(vec2(800.0, 600.0), vec2(400.0, 300.0)),
             vec2(400.0, 300.0)
         );
+    }
+}
+
+#[cfg(test)]
+mod finger_tests {
+    use super::*;
+
+    /// UX-375: a finger takes a handle from 16 points and turns from 32,
+    /// where a pointer has 7 and 24.
+    #[test]
+    fn a_finger_reaches_farther() {
+        let f = Frame {
+            affine: Affine::IDENTITY,
+            bounds: crate::core::Rect {
+                x: 80,
+                y: 40,
+                w: 40,
+                h: 20,
+            },
+            open: false,
+            lifts: false,
+        };
+        let p = pos2(131.0, 60.0);
+        assert_eq!(frame_zone(&f, p, 1.0, false), Zone::Rotate);
+        assert_eq!(frame_zone(&f, p, 1.0, true), Zone::Scale(Handle::RB));
+        let far = pos2(148.0, 60.0);
+        assert_eq!(frame_zone(&f, far, 1.0, false), Zone::Move);
+        assert_eq!(frame_zone(&f, far, 1.0, true), Zone::Rotate);
+        // Inside a short frame the inside still wins.
+        assert_eq!(frame_zone(&f, pos2(112.0, 50.0), 1.0, true), Zone::Move);
+    }
+
+    /// UX-373: the point under the anchor stays put through a zoom, within
+    /// the scroll's range; a picture smaller than the view is centered.
+    #[test]
+    fn the_anchored_point_stays_put() {
+        let avail = vec2(1000.0, 800.0);
+        let img = vec2(2000.0, 1000.0);
+        // At 1:1, scrolled to (300, 100), the point under (400, 300) is
+        // (700, 400); at 2:1 it wants to be there still.
+        let o = anchored_offset(vec2(300.0, 100.0), vec2(400.0, 300.0), avail, img, 1.0, 2.0);
+        assert_eq!(o, vec2(1000.0, 500.0));
+        // Zooming out to a fitted size: nothing to scroll.
+        let o = anchored_offset(
+            vec2(300.0, 100.0),
+            vec2(400.0, 300.0),
+            avail,
+            img,
+            1.0,
+            0.25,
+        );
+        assert_eq!(o, Vec2::ZERO);
+        // Never past the end or before the start: zooming out from the
+        // far corner, the picture's bottom edge stays at the view's.
+        let o = anchored_offset(vec2(900.0, 150.0), vec2(990.0, 790.0), avail, img, 1.0, 0.6);
+        assert_eq!(o, vec2(144.0, 0.0));
     }
 }
