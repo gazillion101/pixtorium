@@ -429,6 +429,60 @@ class EditorLinkTests(unittest.TestCase):
                     self.assertTrue(h.endswith(f'&lang={tag}'), (tag, page, h))
 
 
+class FirstStartTests(unittest.TestCase):
+    """D-5: the download page's first-start note follows which files the
+    list records as signed (D-22)."""
+
+    def page(self, windows, macos):
+        files = [{'name': 'a.exe', 'system': 'windows', 'label': 'x64', 'size': 1, 'sha256': '0'},
+                 {'name': 'b.exe', 'system': 'windows', 'label': 'ARM64', 'size': 1, 'sha256': '0'},
+                 {'name': 'c.dmg', 'system': 'macos', 'label': 'Apple Silicon', 'size': 1, 'sha256': '0'},
+                 {'name': 'd.deb', 'system': 'linux', 'label': 'deb', 'size': 1, 'sha256': '0'}]
+        for x in files:
+            flag = {'windows': windows, 'macos': macos}.get(x['system'])
+            if flag is not None:
+                x['signed'] = flag
+        return download_page.download('en', {'version': '9.9.9', 'files': files})
+
+    def test_nothing_signed_says_both_ask(self):
+        text = self.page(False, False)
+        self.assertIn('These builds are not yet signed', text)
+        self.assertIn('Run anyway', text)
+        self.assertIn('Open Anyway', text)
+        self.assertNotIn('notarized', text)
+
+    def test_a_list_from_before_signing_counts_as_unsigned(self):
+        text = self.page(None, None)
+        self.assertIn('These builds are not yet signed', text)
+        self.assertIn('Open Anyway', text)
+
+    def test_only_macos_signed_says_windows_asks_and_macos_opens(self):
+        text = self.page(False, True)
+        self.assertIn('The Windows installers are not yet signed', text)
+        self.assertIn('Run anyway', text)
+        self.assertNotIn('Open Anyway', text)
+        self.assertIn('signed and notarized by Apple', text)
+
+    def test_only_windows_signed_says_macos_asks(self):
+        text = self.page(True, False)
+        self.assertIn('The macOS app is not yet signed', text)
+        self.assertNotIn('Run anyway', text)
+        self.assertIn('Open Anyway', text)
+
+    def test_everything_signed_asks_nothing(self):
+        text = self.page(True, True)
+        self.assertNotIn('not yet signed', text)
+        self.assertNotIn('Run anyway', text)
+        self.assertNotIn('Open Anyway', text)
+        self.assertIn('signed and notarized by Apple', text)
+
+    def test_a_system_is_signed_only_when_every_file_is(self):
+        d = {'version': '1', 'files': [
+            {'system': 'windows', 'signed': True}, {'system': 'windows', 'signed': False}]}
+        self.assertFalse(download_page.signed(d, 'windows'))
+        self.assertFalse(download_page.signed(d, 'macos'), 'no file at all')
+
+
 class OfferTests(unittest.TestCase):
     """W-36: which language the bar offers (site/lang.js, run by node)."""
 

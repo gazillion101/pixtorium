@@ -35,36 +35,43 @@ done
 python3 scripts/package.py deb --bins target-compat/release
 python3 scripts/package.py rpm --bins target-compat/release
 
+# D-22: each system is signed when its secrets and tools are in place
+# (scripts/sign.sh ready), unless PIXTORIUM_SIGN=0; the other is left as
+# the workflow made it, and the list below records which (D-5).
+signed() {
+  [ "${PIXTORIUM_SIGN:-1}" != 0 ] && scripts/sign.sh ready "$1"
+}
+windows_signed=false; macos_signed=false
+signed windows && windows_signed=true || echo "the Windows installers stay unsigned"
+signed macos && macos_signed=true || echo "the macOS image stays unsigned"
+
 # Windows and macOS, from the workflow run.
 rm -rf dist/ci && mkdir -p dist/ci
 gh run download "$run" --dir dist/ci
 python3 scripts/package.py windows x64 --bins dist/ci/windows-x64
 python3 scripts/package.py windows arm64 --bins dist/ci/windows-arm64
 cp dist/ci/macos-*/pixtorium-*.dmg dist/
-# D-22: signed and notarized here (scripts/sign.sh macos), unless PIXTORIUM_SIGN=0.
-if [ "${PIXTORIUM_SIGN:-1}" != 0 ] && [ -f "$HOME/.config/pixtorium/sign.env" ]; then
+if $macos_signed; then
   scripts/sign.sh macos "dist/pixtorium-$version-macos-arm64.dmg"
-else
-  echo "not signing the macOS image (PIXTORIUM_SIGN=0 or no sign.env)"
 fi
 
 files=(
-  "dist/pixtorium-$version-windows-x64-setup.exe|windows|Windows x64"
-  "dist/pixtorium-$version-windows-arm64-setup.exe|windows|Windows ARM64"
-  "dist/pixtorium-$version-macos-arm64.dmg|macos|Apple Silicon"
-  "dist/pixtorium_${version}_amd64.deb|linux|Ubuntu, Debian (.deb)"
-  "dist/pixtorium-$version-1.x86_64.rpm|linux|Fedora, RHEL, openSUSE (.rpm)"
+  "dist/pixtorium-$version-windows-x64-setup.exe|windows|Windows x64|$windows_signed"
+  "dist/pixtorium-$version-windows-arm64-setup.exe|windows|Windows ARM64|$windows_signed"
+  "dist/pixtorium-$version-macos-arm64.dmg|macos|Apple Silicon|$macos_signed"
+  "dist/pixtorium_${version}_amd64.deb|linux|Ubuntu, Debian (.deb)|"
+  "dist/pixtorium-$version-1.x86_64.rpm|linux|Fedora, RHEL, openSUSE (.rpm)|"
 )
 entries=()
 for f in "${files[@]}"; do
-  IFS='|' read -r path system label <<< "$f"
+  IFS='|' read -r path system label is_signed <<< "$f"
   [ -f "$path" ] || { echo "missing $path" >&2; exit 1; }
   name=$(basename "$path")
   aws s3 cp "$path" "s3://pixtorium-website/downloads/$name" \
     --cache-control "public, max-age=300" --content-disposition "attachment; filename=\"$name\""
   sha=$(sha256sum "$path" | cut -d' ' -f1)
   size=$(stat -c %s "$path")
-  entries+=("{\"name\": \"$name\", \"system\": \"$system\", \"label\": \"$label\", \"size\": $size, \"sha256\": \"$sha\"}")
+  entries+=("{\"name\": \"$name\", \"system\": \"$system\", \"label\": \"$label\", \"size\": $size, \"sha256\": \"$sha\"${is_signed:+, \"signed\": $is_signed}}")
 done
 {
   echo "{\"version\": \"$version\", \"files\": ["

@@ -2,6 +2,7 @@
 # D-22: signs the installers from this computer, with Linux tools only.
 #
 #   scripts/sign.sh check                    the secrets and tools are in place
+#   scripts/sign.sh ready macos|windows      the same for one system (exit 1 says why not)
 #   scripts/sign.sh windows FILE...          Authenticode, Azure Trusted Signing (jsign)
 #   scripts/sign.sh macos DMG                Developer ID, notarized and stapled (rcodesign)
 #
@@ -10,7 +11,9 @@
 # (the Developer ID key and certificate, the App Store Connect API key).
 # PIXTORIUM_SIGN=0 skips signing (package.py and publish_downloads.sh ask);
 # PIXTORIUM_SIGN_DRY=1 does everything but the signing and notarizing, for
-# a check without secrets.
+# a check without secrets. The two systems are independent: package.py and
+# publish_downloads.sh sign what `ready` says can be signed and leave the
+# rest as the workflow made it, saying so.
 #
 # macOS: the workflow's disk image (ad-hoc signed, D-4) is opened with 7-Zip,
 # every program and library in the app is signed with the hardened runtime,
@@ -155,6 +158,13 @@ shift || true
 load_env
 case "$cmd" in
   check) check_macos; check_windows; say "ready" ;;
+  ready)
+    case "${1:-}" in
+      macos) check_macos ;;
+      windows) check_windows ;;
+      *) die "ready: macos or windows" ;;
+    esac
+    say "$1: ready" ;;
   windows) sign_windows "$@" ;;
   macos) sign_macos "$@" ;;
   *) sed -n '2,20p' "$0" >&2; exit 2 ;;

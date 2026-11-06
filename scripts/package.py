@@ -239,16 +239,17 @@ cp -a {root}/. %{{buildroot}}/
 
 
 def sign(system, *files):
-    """D-22: scripts/sign.sh, unless PIXTORIUM_SIGN=0 or there are no secrets
-    (then the files stay unsigned, and it says so)."""
+    """D-22: scripts/sign.sh, unless PIXTORIUM_SIGN=0 or that system's secrets
+    or tools are not in place (then the files stay unsigned, and it says why)."""
     if os.environ.get('PIXTORIUM_SIGN') == '0':
         print('not signing (PIXTORIUM_SIGN=0)')
         return
-    conf = os.environ.get('PIXTORIUM_SIGN_CONF', os.path.expanduser('~/.config/pixtorium'))
-    if not os.path.exists(os.path.join(conf, 'sign.env')):
-        print('not signing: no ' + os.path.join(conf, 'sign.env'))
+    script = os.path.join(ROOT, 'scripts', 'sign.sh')
+    r = subprocess.run([script, 'ready', system], stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        print(f'not signing {system}: {r.stderr.strip()}')
         return
-    run(os.path.join(ROOT, 'scripts', 'sign.sh'), system, *files)
+    run(script, system, *files)
 
 
 def windows(args):

@@ -34,11 +34,14 @@ formal spec.
   a link to Applications. The workflow gives the app and everything in it
   an ad-hoc signature, so macOS opens it once allowed (it is not
   "damaged"); the published image is then signed and notarized here (D-22).
-- **D-5** Until the first release signed under D-22 (the certificates exist
-  since 2026-11-06): the download page says so and what
-  to do. Windows: SmartScreen's "Windows protected your PC", then *More
-  info › Run anyway*. macOS: open it once, then System Settings › Privacy &
-  Security › *Open Anyway*. Linux: nothing.
+- **D-5** The downloads list records, for each Windows and macOS file,
+  whether it was signed under D-22, and the download page's first-start
+  note follows: a system whose files are not signed is said to be, with
+  what to do (Windows: SmartScreen's "Windows protected your PC", then
+  *More info › Run anyway*; macOS: open it once, then System Settings ›
+  Privacy & Security › *Open Anyway*); a signed one is said to open like
+  any other app (macOS: drag to Applications). Linux: nothing either way.
+  A list without the record (before 2026-11-06) counts as unsigned.
 - **D-14** The licenses of what is inside the program ask that their texts
   travel with it: every package (the `.deb` and `.rpm` under
   `/opt/pixtorium`, the Windows installer's folder, the macOS bundle's
@@ -169,6 +172,12 @@ site's bucket).
   - `PIXTORIUM_SIGN=0` skips signing (the files stay as the workflow made
     them, and the scripts say so); `PIXTORIUM_SIGN_DRY=1` runs every step
     but the signing and notarizing, for a check without secrets;
-    `scripts/sign.sh check` says what is missing. The script refuses
-    before touching a file when a secret or a tool is absent
-    (`scripts/test_sign.py`, in the gate).
+    `scripts/sign.sh check` says what is missing, and `scripts/sign.sh
+    ready macos|windows` whether that one system can be signed. The
+    script refuses before touching a file when a secret or a tool is
+    absent (`scripts/test_sign.py`, in the gate). The two systems are
+    independent (owner, 2026-11-06: "I want to do a release but I want to
+    sign at least the mac version"): `package.py` and
+    `publish_downloads.sh` ask `ready` for each, sign what is ready, leave
+    the other as the workflow made it and say which and why, and the
+    downloads list records the outcome (D-5).

@@ -43,6 +43,25 @@ class Sign(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn('dry: would sign a.exe b.exe', r.stderr)
 
+    def test_ready_answers_for_one_system(self):
+        """The two systems are independent: a missing Azure secret does not
+        stop the macOS signing, and the reason is said."""
+        with tempfile.TemporaryDirectory() as d:
+            r = run(['ready', 'windows'], conf=d)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('sign.env', r.stderr)
+            if shutil.which('jsign'):
+                with open(os.path.join(d, 'sign.env'), 'w') as f:
+                    f.write('APPLE_TEAM_ID=T\n')
+                r = run(['ready', 'windows'], conf=d)
+                self.assertEqual(r.returncode, 1)
+                self.assertIn('AZURE_TENANT_ID is not set', r.stderr)
+            r = run(['ready', 'windows'], env={'PIXTORIUM_SIGN_DRY': '1'}, conf=d)
+            self.assertEqual(r.returncode, 0 if shutil.which('jsign') else 1, r.stderr)
+            r = run(['ready', 'linux'], conf=d)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('macos or windows', r.stderr)
+
     def test_macos_wants_the_tools_before_the_image(self):
         with tempfile.TemporaryDirectory() as d:
             r = run(['macos', os.path.join(d, 'none.dmg')], env={'PIXTORIUM_SIGN_DRY': '1'}, conf=d)

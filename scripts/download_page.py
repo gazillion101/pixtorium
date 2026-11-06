@@ -99,6 +99,23 @@ def release_notes(site=SITE):
     L.write(site, tag, 'release-notes', page)
 
 
+def signed(d, system):
+    """D-5: every file of the system is recorded as signed (D-22); a list
+    without the record is from before signing and counts as unsigned."""
+    files = [x for x in d['files'] if x['system'] == system]
+    return bool(files) and all(x.get('signed') for x in files)
+
+
+def first_start(tag, d):
+    """The paragraph saying which systems ask before the first start: both,
+    one, or none (then nothing)."""
+    unsigned = [s for s in ('windows', 'macos') if not signed(d, s)]
+    if not unsigned:
+        return ''
+    key = 'dl.first.p' if len(unsigned) == 2 else f'dl.first.p.{unsigned[0]}'
+    return f'      <p>{L.msg(tag, key)}</p>\n'
+
+
 def download(tag, d):
     m = lambda k, **kw: L.msg(tag, k, **kw)
     v = html.escape(d['version'])
@@ -118,10 +135,9 @@ def download(tag, d):
         rows.append('      </table>\n')
     first = f'''    <section class="wrap">
       <h2>{m('dl.first.h')}</h2>
-      <p>{m('dl.first.p')}</p>
-      <ul>
-        <li>{m('dl.first.windows')}</li>
-        <li>{m('dl.first.macos')}</li>
+{first_start(tag, d)}      <ul>
+        <li>{m('dl.first.windows.signed' if signed(d, 'windows') else 'dl.first.windows')}</li>
+        <li>{m('dl.first.macos.signed' if signed(d, 'macos') else 'dl.first.macos')}</li>
         <li>{m('dl.first.linux', version=v)}</li>
       </ul>
       <p class="muted">{m('dl.first.note')}</p>

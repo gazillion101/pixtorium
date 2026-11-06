@@ -3,6 +3,14 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.7.3 — 2026-11-06
+
+- The desktop installers catch up with the web editor: everything from 0.7.1 and 0.7.2 (Merge to HDR, Tone map and Panorama; Fujifilm RAF; touch gestures; Photoshop files closer to Photoshop; project files that keep a photo's details; Relight, Depth blur, Frequency separation, Path blur and Satin) is in them.
+- The macOS app is signed with a Developer ID and notarized by Apple, so it opens like any other app. The Windows installers are not signed yet; SmartScreen still asks once.
+- Fujifilm's compressed RAF files open, lossless and lossy, and so do the X-A5 and X-T100's; every Fujifilm RAW tried so far opens.
+- Camera RAW files open as 16-bit layers, so the sensor's full range is there for Light, Curves and the other adjustments before anything is thrown away.
+- Everything new is translated in all eight languages.
+
 ## 0.7.2 — 2026-11-06
 
 - This release is for the web editor at pixtorium.com; the desktop installers are not part of it.
