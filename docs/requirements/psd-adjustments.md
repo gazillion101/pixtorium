@@ -46,8 +46,11 @@ opacity, blend mode, mask and clipping.
   group with a fill opacity is drawn on its own first, as Normal, as
   Photoshop does. A Pass Through group a layer is clipped to shows only
   where its own layers have pixels (Photoshop's picture): one holding only
-  adjustments changes nothing, and is read as Normal. Out of scope: knockout and clipping of a group of its
-  own.
+  adjustments changes nothing, and is read as Normal. A group can be
+  clipped (the clipping flag on its folder record): it then shows only
+  where the layer below it in its own group does; and a group can be a
+  base, its coverage being what its visible pixel layers cover, through its
+  mask. Out of scope: knockout.
 - **P-4** Clipped adjustment layers (applying to one layer only) keep
   their clipping by masking (as clipped pixel layers do now); the note
   names any that cannot be represented.

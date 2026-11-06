@@ -1108,7 +1108,9 @@ fn read_layers(
             // visibility, opacity, blend mode (Pass Through: "pass") and
             // mask are its own; 1 open, 2 closed in the Layers panel.
             1 | 2 => {
-                clip.push(None);
+                // A group can be clipped (to the layer below it) and be a
+                // base itself.
+                clip.push(Some(rec.clipped));
                 out.push(Layer {
                     styles: Vec::new(),
                     id: 0,
@@ -1441,35 +1443,64 @@ fn read_layers(
             }
         }
     }
-    // Clipping masks: a clipped layer shows only where the layer it is
-    // clipped to (the nearest unclipped one below) does. Kept by folding
-    // that layer's coverage into the clipped one's mask.
-    let mut base: Option<(Vec<u8>, bool)> = None;
-    for (l, clipped) in out.iter_mut().zip(clip) {
-        let Some(clipped) = clipped else {
+    // Clipping masks: a clipped layer (or group) shows only where the layer
+    // it is clipped to (the nearest unclipped one below it in its group)
+    // does. Kept by folding that layer's coverage into the clipped one's
+    // mask. A group's coverage is what its pixel layers cover, through its
+    // own mask.
+    let times = |a: &mut [u8], m: &[u8]| {
+        for (v, m) in a.iter_mut().zip(m) {
+            *v = ((*v as u32 * *m as u32 + 127) / 255) as u8;
+        }
+    };
+    let cover = |l: &Layer| -> Option<Vec<u8>> {
+        let Content::Pixels { alpha, .. } = &l.content else {
+            return None;
+        };
+        let mut a = alpha.data.clone();
+        if let Some(m) = &l.mask {
+            times(&mut a, &m.data);
+        }
+        Some(a)
+    };
+    // The base at each depth, bottom first.
+    let mut bases: Vec<Option<(Vec<u8>, bool)>> = vec![None; 257];
+    for i in 0..out.len() {
+        let Some(clipped) = clip[i] else {
             continue;
         };
+        let d = out[i].depth as usize;
+        if out[i].is_group() {
+            // Its contents (just below it, deeper) are closed: their bases
+            // go.
+            for b in &mut bases[d + 1..] {
+                *b = None;
+            }
+        }
         if !clipped {
-            base = match &l.content {
-                Content::Pixels { alpha, .. } => {
-                    let mut a = alpha.data.clone();
-                    if let Some(m) = &l.mask {
-                        for (v, m) in a.iter_mut().zip(&m.data) {
-                            *v = ((*v as u32 * *m as u32 + 127) / 255) as u8;
+            bases[d] = if out[i].is_group() {
+                let mut a = vec![0u8; w * h];
+                for l in out[..i].iter().rev().take_while(|l| l.depth as usize > d) {
+                    if let (true, Some(c)) = (l.visible, cover(l)) {
+                        for (v, c) in a.iter_mut().zip(c) {
+                            *v = (*v).max(c);
                         }
                     }
-                    Some((a, l.visible))
                 }
-                Content::Adjustment { .. } | Content::Group => None,
+                if let Some(m) = &out[i].mask {
+                    times(&mut a, &m.data);
+                }
+                Some((a, out[i].visible))
+            } else {
+                cover(&out[i]).map(|a| (a, out[i].visible))
             };
             continue;
         }
-        match &base {
+        match &bases[d] {
             Some((a, shown)) => {
+                let l = &mut out[i];
                 let m = l.mask.get_or_insert_with(|| Mask::full(w, h));
-                for (v, b) in m.data.iter_mut().zip(a) {
-                    *v = ((*v as u32 * *b as u32 + 127) / 255) as u8;
-                }
+                times(&mut m.data, a);
                 l.visible &= *shown;
             }
             None => clipped_loose += 1,
@@ -2391,6 +2422,99 @@ mod tests {
             [255, 255, 255],
             "a clipping base: no pixels, no change"
         );
+    }
+
+    /// A clipped group shows only over the layer below it; a layer clipped
+    /// to a group shows only where the group's pixel layers are.
+    #[test]
+    fn groups_clip_and_are_clipped_to() {
+        let row = |y: i32| (y, 0, y + 1, 6);
+        let bytes = psd(
+            6,
+            6,
+            &[
+                // The base: rows 1 to 3.
+                TestLayer {
+                    name: "Base",
+                    rect: (1, 0, 4, 6),
+                    rgba: [0, 0, 0, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "</Layer group>",
+                    section: Some(3),
+                    ..Default::default()
+                },
+                // In the clipped group: red over all rows.
+                TestLayer {
+                    name: "Red",
+                    rect: (0, 0, 6, 6),
+                    rgba: [255, 0, 0, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Clipped group",
+                    section: Some(1),
+                    clipped: true,
+                    ..Default::default()
+                },
+                // Clipped too: to the same base, so not in row 5.
+                TestLayer {
+                    name: "Blue",
+                    rect: row(5),
+                    rgba: [0, 0, 255, 255],
+                    clipped: true,
+                    ..Default::default()
+                },
+            ],
+            [0, 0, 0],
+        );
+        let (s, notes) = decode(&bytes).unwrap();
+        assert!(notes.is_empty(), "{notes:?}");
+        let out = s.flattened();
+        assert_eq!(out.get(2, 2), [255, 0, 0], "red over the base");
+        assert_eq!(out.get(2, 0), [255, 255, 255], "not past it");
+        assert_eq!(
+            out.get(2, 5),
+            [255, 255, 255],
+            "blue clipped to the same base"
+        );
+        // An unclipped group as the base: its red is in rows 0 to 2 only.
+        let bytes = psd(
+            6,
+            6,
+            &[
+                TestLayer {
+                    name: "</Layer group>",
+                    section: Some(3),
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Red",
+                    rect: (0, 0, 3, 6),
+                    rgba: [255, 0, 0, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Group",
+                    section: Some(1),
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Blue",
+                    rect: (0, 0, 6, 6),
+                    rgba: [0, 0, 255, 255],
+                    clipped: true,
+                    ..Default::default()
+                },
+            ],
+            [0, 0, 0],
+        );
+        let (s, notes) = decode(&bytes).unwrap();
+        assert!(notes.is_empty(), "{notes:?}");
+        let out = s.flattened();
+        assert_eq!(out.get(2, 1), [0, 0, 255], "blue over the group's pixels");
+        assert_eq!(out.get(2, 4), [255, 255, 255], "not where it has none");
     }
 
     /// #591: a group's fill opacity fades it as its opacity does: a blue
