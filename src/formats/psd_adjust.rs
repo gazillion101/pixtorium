@@ -401,15 +401,31 @@ fn hue_saturation(d: &[u8]) -> Option<Converted> {
     };
     let mut layers = Vec::new();
     if colorize {
-        // The color of hue `ch`, saturation `cs` %, at mid lightness.
-        let rgb = hsl(ch as f64, cs.clamp(0, 100) as f64 / 100.0, 0.5);
-        layers.push(adj("colorize", json!({"color": hex(rgb)})));
+        // Photoshop's Colorize (fitted on its pictures within a level): each
+        // pixel's HSL lightness, moved toward white or black by the
+        // lightness, given the hue and saturation. Here: gray at the same
+        // HSL lightness, the lightness as Levels, then on each channel the
+        // color's value for that lightness, which bends only at mid gray
+        // (straight Curves through black, mid gray and white).
+        layers.push(adj("hue_saturation", json!({"saturation": -255})));
         if cl != 0 {
             layers.push(lightness(cl));
         }
+        let sat = cs.clamp(0, 100) as f64 / 100.0;
+        for (k, channel) in ["red", "green", "blue"].into_iter().enumerate() {
+            let at = |v: u16| hsl(ch as f64, sat, v as f64 / 255.0)[k];
+            let pts: Vec<Value> = [0u16, 127, 128, 255]
+                .into_iter()
+                .map(|v| json!([v, at(v)]))
+                .collect();
+            layers.push(adj(
+                "curves",
+                json!({"channel": channel, "points": pts, "smooth": false}),
+            ));
+        }
         return Some(Converted {
             layers,
-            approximated: true,
+            approximated: false,
         });
     }
     // UX-147 made Hue / saturation's saturation Photoshop's (HSL, lightness
@@ -959,6 +975,65 @@ mod tests {
             (p["out_black"].clone(), p["out_white"].clone()),
             (json!(20.0), json!(255.0))
         );
+    }
+
+    /// Photoshop's Colorize, as fitted on its pictures (within a level of
+    /// them): the HSL lightness moved by `cl` %, given hue `h` and
+    /// saturation `s` %.
+    fn colorized(c: [u8; 3], h: f64, s: f64, cl: f64) -> [u8; 3] {
+        let (mx, mn) = (
+            *c.iter().max().unwrap() as f64,
+            *c.iter().min().unwrap() as f64,
+        );
+        let l = (mx + mn) / 2.0 / 255.0;
+        let cl = cl / 100.0;
+        let l = if cl >= 0.0 {
+            l + (1.0 - l) * cl
+        } else {
+            l * (1.0 + cl)
+        };
+        hsl(h, s / 100.0, l)
+    }
+
+    /// Colorize is Photoshop's, within a level on every color: gray at the
+    /// same HSL lightness, the lightness, then the color per channel.
+    #[test]
+    fn colorize_is_photoshop_s() {
+        for (h, s, cl) in [(-118i16, 45i16, 14i16), (31, 100, -47), (200, 0, 0)] {
+            let mut d = be(&[2]);
+            d.extend([1, 0]);
+            d.extend(be(&[h as u16, s as u16, cl as u16]));
+            d.extend(be(&[0, 0, 0]));
+            let c = convert(b"hue2", &d, None).unwrap();
+            valid(&c);
+            assert!(!c.approximated);
+            let mut img = crate::core::Image::new(64, 4, [0, 0, 0]);
+            for i in 0..64 {
+                let v = i as u8 * 4;
+                img.set(i, 0, [v, 255 - v, v / 2]);
+                img.set(i, 1, [v, v, v]);
+                img.set(i, 2, [255, v, 0]);
+                img.set(i, 3, [v / 3, 200, 255 - v]);
+            }
+            let mut out = img.clone();
+            for a in &c.layers {
+                let op = catalog::find(a.op).unwrap();
+                out = catalog::run(op, &a.params, &out, None, &Default::default()).unwrap();
+            }
+            for y in 0..4 {
+                for x in 0..64 {
+                    let want = colorized(img.get(x, y), h as f64, s as f64, cl as f64);
+                    let got = out.get(x, y);
+                    for k in 0..3 {
+                        assert!(
+                            (want[k] as i32 - got[k] as i32).abs() <= 2,
+                            "{h} {s} {cl}: {:?} -> {got:?}, want {want:?}",
+                            img.get(x, y)
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
