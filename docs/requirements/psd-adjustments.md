@@ -19,7 +19,7 @@ The channels of an adjustment's per-channel settings are the file's (#590), for 
 | Hue/Saturation | Hue / saturation, Levels | master hue as the hue shift and master saturation (-100..100, as -255..255) as saturation, in one Hue / saturation layer (its saturation keeps lightness as Photoshop's does, UX-147); lightness as Levels' output range (Photoshop blends toward white or black, which is that range); colorize mode becomes Colorize with the color from hue, saturation and lightness | hue, lightness and taking color out exact; a saturation boost close |
 | Vibrance | Vibrance / saturation | both values | close |
 | Black & White | Black & white | the six color sliders as *custom*, tint if on (full strength) | exact for the sliders |
-| Exposure | Light, Levels | exposure in stops (linear light, as Photoshop); gamma as Levels' midtone, offset as Levels' output black or white | exposure exact; offset and gamma close |
+| Exposure | Light, or Curves | exposure alone in stops (linear light, as Photoshop); with an offset or gamma, Photoshop's own curve as Curves (fitted on its pictures within a level: on a 2.2 gamma, the linear value times 2^exposure, plus the offset, to the power 1/gamma), up to 32 points | exact (within a level) |
 | Posterize | Posterize | levels | close (Pixtorium spaces the steps slightly differently) |
 | Invert | Invert | — | exact |
 | Photo Filter | a color fill adjustment layer, Multiply, opacity = density | Photoshop's filter is that blend; "preserve luminosity" is not kept | approximated |

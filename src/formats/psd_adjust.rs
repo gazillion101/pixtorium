@@ -250,8 +250,15 @@ fn natural_curve(points: &[(u16, u16)]) -> [f64; 256] {
 /// overshoots) further points of it, until no input is more than a level
 /// off (at most Curves' 32 points).
 fn drawn_as_photoshop(points: &[(u16, u16)]) -> Vec<(u16, u16)> {
-    let target = natural_curve(points);
-    let mut pts: Vec<(u16, u16)> = points.to_vec();
+    fitted(points, &natural_curve(points)).0
+}
+
+/// Points for Curves that draw `target` (0..255 for each input): `start`
+/// and the ends, then the input most off at a time, until none is more
+/// than a level off or Curves' 32 points are used; and whether it got
+/// there.
+fn fitted(start: &[(u16, u16)], target: &[f64; 256]) -> (Vec<(u16, u16)>, bool) {
+    let mut pts: Vec<(u16, u16)> = start.to_vec();
     pts.sort();
     pts.dedup_by_key(|q| q.0);
     let at = |x: usize| target[x].round() as u16;
@@ -277,15 +284,15 @@ fn drawn_as_photoshop(points: &[(u16, u16)]) -> Vec<(u16, u16)> {
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .unwrap_or((0, 0.0));
         if err <= 1.0 {
-            break;
+            return (pts, true);
         }
         let k = pts.partition_point(|q| (q.0 as usize) < worst);
         if pts.get(k).is_some_and(|q| q.0 as usize == worst) {
-            break;
+            return (pts, false);
         }
         pts.insert(k, (worst as u16, at(worst)));
     }
-    pts
+    (pts, false)
 }
 
 /// Levels expressing v' = a·v + b on 0..255, clipped (exact for any line).
@@ -532,23 +539,31 @@ fn exposure(d: &[u8]) -> Option<Converted> {
         Some(f32::from_be_bytes(d.get(at..at + 4)?.try_into().ok()?))
     };
     let (e, offset, gamma) = (f(2)?, f(6)?, f(10)?);
-    let mut layers = vec![adj(
-        "light",
-        json!({"exposure": (e as f64).clamp(-4.0, 4.0)}),
-    )];
-    let close = offset.abs() > 1e-4 || (gamma - 1.0).abs() > 1e-4;
-    if close {
-        let o = (offset.clamp(-0.5, 0.5) * 255.0) as f64;
-        layers.push(adj(
-            "levels",
-            json!({"channel": "rgb", "in_black": 0, "in_white": 255,
-                   "gamma": (gamma as f64).clamp(0.1, 9.99),
-                   "out_black": o.max(0.0).round(), "out_white": (255.0 + o.min(0.0)).round()}),
-        ));
+    if offset.abs() <= 1e-4 && (gamma - 1.0).abs() <= 1e-4 {
+        return Some(Converted {
+            layers: vec![adj(
+                "light",
+                json!({"exposure": (e as f64).clamp(-4.0, 4.0)}),
+            )],
+            approximated: false,
+        });
     }
+    // With an offset or gamma: Photoshop's curve, fitted on its pictures
+    // (on a 2.2 gamma: linear values times 2^exposure, plus the offset,
+    // to the power 1/gamma), as Curves.
+    let (e, offset, gamma) = (e as f64, offset as f64, (gamma as f64).max(0.01));
+    let mut target = [0.0; 256];
+    for (v, t) in target.iter_mut().enumerate() {
+        let lin = (v as f64 / 255.0).powf(2.2) * e.exp2() + offset;
+        *t = (lin.max(0.0).powf(1.0 / gamma).min(1.0).powf(1.0 / 2.2) * 255.0).clamp(0.0, 255.0);
+    }
+    let (pts, exact) = fitted(&[], &target);
     Some(Converted {
-        layers,
-        approximated: close,
+        layers: vec![adj(
+            "curves",
+            json!({"channel": "all", "points": pts.iter().map(|&(i, o)| json!([i, o])).collect::<Vec<_>>(), "smooth": true}),
+        )],
+        approximated: !exact,
     })
 }
 
@@ -1009,8 +1024,28 @@ mod tests {
         }
         let c = convert(b"expA", &d, None).unwrap();
         valid(&c);
-        assert_eq!(c.layers[0].op, "light");
-        assert!(c.approximated, "offset and gamma");
+        // With an offset and gamma: Photoshop's curve as Curves, within a
+        // level (#590: fitted on its pictures): 128 to about 110.
+        assert_eq!(c.layers[0].op, "curves");
+        assert!(!c.approximated, "within a level");
+        let pts = c.layers[0].params["points"].as_array().unwrap();
+        let lin = |v: f64| {
+            ((v / 255.0f64).powf(2.2) * (-0.39f64).exp2() + 0.0168)
+                .powf(1.0 / 0.91)
+                .powf(1.0 / 2.2)
+                * 255.0
+        };
+        for p in pts {
+            let (i, o) = (p[0].as_f64().unwrap(), p[1].as_f64().unwrap());
+            assert!((o - lin(i).min(255.0)).abs() <= 0.6, "{i} -> {o}");
+        }
+        // Exposure alone stays Light, exact.
+        let mut d = be(&[1]);
+        for f in [1.5f32, 0.0, 1.0] {
+            d.extend(f.to_be_bytes());
+        }
+        let c = convert(b"expA", &d, None).unwrap();
+        assert_eq!((c.layers[0].op, c.approximated), ("light", false));
         // Photo filter: Lab (67.06, 32, 120), density 25 %: an orange
         // color fill, multiplied at 25 %.
         let mut p = be(&[2, 7, 6706, 3200, 12000, 0]);
