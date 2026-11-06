@@ -25,6 +25,7 @@ mod raw_cr2;
 mod raw_fit;
 mod raw_nef;
 mod raw_orf;
+mod raw_raf;
 mod raw_rw2;
 
 use std::path::Path;
@@ -293,18 +294,17 @@ pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
         _ => {}
     }
     // Camera RAW files, by content: Canon CR2 (a TIFF with "CR" at 8), CR3
-    // (an ISO file of brand crx), Fujifilm RAF, Olympus ORF, Panasonic RW2.
+    // (an ISO file of brand crx), Olympus ORF, Panasonic RW2.
     let tiff_le = bytes.starts_with(b"II*\0");
     let raw = (tiff_le && bytes.len() >= 11 && &bytes[8..10] == b"CR" && bytes[10] != 2)
         || brand == Some(b"crx ")
-        || bytes.starts_with(b"FUJIFILMCCD-RAW")
         || bytes.starts_with(b"IIRO")
         || bytes.starts_with(b"IIRS")
         || bytes.starts_with(b"MMOR")
         || bytes.starts_with(b"IIU\0");
     if raw {
         return Some(crate::i18n::n_(
-            "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
+            "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
         ));
     }
     if bytes.starts_with(b"%PDF") {
@@ -551,6 +551,9 @@ pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
     if raw_orf::is_orf(bytes) {
         return raw_orf::decode_orf(bytes);
     }
+    if raw_raf::is_raf(bytes) {
+        return raw_raf::decode_raf(bytes);
+    }
     Ok(Image::from_rgb_image(&decode(bytes, hint)?.to_rgb8()))
 }
 
@@ -583,6 +586,9 @@ pub fn load_bytes_rgba(
     }
     if raw_orf::is_orf(bytes) {
         return Ok((raw_orf::decode_orf(bytes)?, None));
+    }
+    if raw_raf::is_raf(bytes) {
+        return Ok((raw_raf::decode_raf(bytes)?, None));
     }
     let decoded = decode(bytes, hint)?;
     if !decoded.color().has_alpha() {
@@ -617,7 +623,8 @@ pub fn load_deep(
         || raw_nef::is_nef(bytes)
         || raw_arw::is_arw(bytes)
         || raw_rw2::is_rw2(bytes)
-        || raw_orf::is_orf(bytes);
+        || raw_orf::is_orf(bytes)
+        || raw_raf::is_raf(bytes);
     if special || deep_color(bytes, hint).is_none() {
         return Ok(None);
     }
@@ -3047,7 +3054,6 @@ mod tests {
         for raw in [
             cr2,
             cr3,
-            b"FUJIFILMCCD-RAW 0201".to_vec(),
             b"IIRO\x08\0\0\0".to_vec(),
             b"IIU\0\x18\0\0\0".to_vec(),
         ] {
@@ -3057,14 +3063,17 @@ mod tests {
         }
         // A plain TIFF header is not RAW.
         assert!(not_yet(b"II*\0\x08\0\0\0\0\0\0\0").is_none());
-        // A Canon CR2 that is damaged says so, never the refusal above.
+        // A Canon CR2 or a Fujifilm RAF that is damaged says so, never the
+        // refusal above (both open, F-6a, F-6f).
         let mut bad = b"II*\0\x10\0\0\0CR\x02\0".to_vec();
         bad.resize(64, 0);
-        let e = load_bytes(&bad, None).unwrap_err().to_string();
-        assert!(
-            !e.starts_with("Camera RAW files can't be opened yet"),
-            "{e}"
-        );
+        for bad in [bad, b"FUJIFILMCCD-RAW 0201".to_vec()] {
+            let e = load_bytes(&bad, None).unwrap_err().to_string();
+            assert!(
+                !e.starts_with("Camera RAW files can't be opened yet"),
+                "{e}"
+            );
+        }
     }
 
     /// F-3: a multi-page TIFF is counted, a single page and other files are

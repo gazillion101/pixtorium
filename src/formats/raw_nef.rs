@@ -440,6 +440,7 @@ fn read_nef(bytes: &[u8]) -> Result<Raw> {
         .unwrap_or(1) as u16;
 
     let mut raw = Raw {
+        xtrans: None,
         plane: Plane {
             w,
             h,

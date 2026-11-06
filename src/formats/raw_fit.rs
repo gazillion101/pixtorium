@@ -63,6 +63,10 @@ pub(super) fn typical(raw: &Raw, prior: M3) -> M3 {
 /// cameras differ, and the file does not say.
 pub(super) const PATTERNS: [[u8; 4]; 4] = [[0, 1, 1, 2], [1, 0, 2, 1], [1, 2, 0, 1], [2, 1, 1, 0]];
 
+/// The classes of an X-Trans mosaic (`Raw::xtrans`): the three colors, the
+/// fourth class green again, so the fit treats it as a cell of four.
+pub(super) const XTRANS_CLASSES: [u8; 4] = [0, 1, 2, 1];
+
 /// The picture and its preview reduced to blocks: the mean of each of the
 /// four mosaic positions (black off, 0..1), the preview's linear color, and
 /// whether the block has a clipped sample.
@@ -75,7 +79,12 @@ struct Blocks {
 fn blocks(raw: &Raw, prev: &image::RgbImage) -> Option<Blocks> {
     let (y0, x0, y1, x1) = raw.crop;
     let (aw, ah) = (x1 - x0, y1 - y0);
-    let k = ((aw / 400).max(2)) & !1;
+    // Blocks of whole cells, so every class is in each: 2 x 2, or on an
+    // X-Trans sensor a multiple of 6.
+    let k = match raw.xtrans {
+        Some(_) => (aw / 400).max(6) / 6 * 6,
+        None => ((aw / 400).max(2)) & !1,
+    };
     let (bw, bh) = (aw / k, ah / k);
     if bw < 8 || bh < 8 || prev.width() < 8 || prev.height() < 8 {
         return None;
@@ -83,23 +92,36 @@ fn blocks(raw: &Raw, prev: &image::RgbImage) -> Option<Blocks> {
     let p = &raw.plane;
     let mut classes = vec![[0f64; 4]; bw * bh];
     let mut clipped = vec![false; bw * bh];
-    let per = ((k / 2) * (k / 2)) as f64;
+    // A sample's class: its place in the 2 x 2 cell, or, on an X-Trans
+    // sensor, its color (the second green class is given green's mean).
+    let class = |sx: usize, sy: usize| match &raw.xtrans {
+        Some(cell) => cell[sy % 6][sx % 6] as usize,
+        None => (sy & 1) * 2 + (sx & 1),
+    };
     for by in 0..bh {
         for bx in 0..bw {
-            let mut s = [0f64; 4];
+            let (mut s, mut n) = ([0f64; 4], [0f64; 4]);
             for y in by * k..(by + 1) * k {
                 for x in bx * k..(bx + 1) * k {
                     let (sx, sy) = (x + x0, y + y0);
-                    let i = (sy & 1) * 2 + (sx & 1);
-                    let v =
-                        (p.data[sy * p.w + sx] as f64 - raw.black[i]) / (raw.white - raw.black[i]);
+                    let i = class(sx, sy);
+                    let b = raw.black[(sy & 1) * 2 + (sx & 1)];
+                    let v = (p.data[sy * p.w + sx] as f64 - b) / (raw.white - b);
                     s[i] += v.max(0.0);
+                    n[i] += 1.0;
                     if v >= 0.98 {
                         clipped[by * bw + bx] = true;
                     }
                 }
             }
-            classes[by * bw + bx] = s.map(|v| v / per);
+            let mut c = [0f64; 4];
+            for i in 0..4 {
+                c[i] = if n[i] > 0.0 { s[i] / n[i] } else { 0.0 };
+            }
+            if raw.xtrans.is_some() {
+                c[3] = c[1];
+            }
+            classes[by * bw + bx] = c;
         }
     }
     // The preview, in linear light, averaged over the same blocks.
@@ -236,10 +258,17 @@ pub(super) fn fit_colors(
     }
     let green_on_anti = level[1] + level[2] >= level[0] + level[3];
     let mut best: Option<(usize, f64)> = None;
-    for (k, pattern) in PATTERNS.iter().enumerate() {
+    // An X-Trans mosaic has its one arrangement of classes.
+    let candidates: Vec<[u8; 4]> = match known {
+        Some(k) if k == XTRANS_CLASSES => vec![k],
+        _ => PATTERNS.to_vec(),
+    };
+    for (k, pattern) in candidates.iter().enumerate() {
         // Patterns 0 and 3 have green on the anti-diagonal, 1 and 2 on the main.
         // (A pattern the file gives is not second-guessed.)
-        if known.map_or((k == 0 || k == 3) != green_on_anti, |kn| kn != *pattern) {
+        if candidates.len() == 4
+            && known.map_or((k == 0 || k == 3) != green_on_anti, |kn| kn != *pattern)
+        {
             continue;
         }
         if let Some((_, resid)) = gains_and_residual(&sums(&b, &usable, pattern), prior)
@@ -251,7 +280,7 @@ pub(super) fn fit_colors(
     let Some((k, _)) = best else {
         return (known.unwrap_or(PATTERNS[0]), typical(raw, prior));
     };
-    let pattern = PATTERNS[k];
+    let pattern = candidates[k];
     let t = sums(&b, &usable, &pattern);
     let gray = [0, 1, 2].map(|c| {
         if t.sa[c] > 0.0 {

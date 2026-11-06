@@ -325,6 +325,7 @@ fn read_arw(bytes: &[u8]) -> Result<Raw> {
         .filter(|o| (1..=8).contains(o))
         .unwrap_or(1) as u16;
     let mut raw = Raw {
+        xtrans: None,
         plane: Plane {
             w,
             h,

@@ -59,9 +59,9 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   message: a DNG whose color filter is not 2 x 2 (X-Trans), one compressed
   as deflate, with lossy JPEG ("DNG files with lossy compression can't be
   opened yet", pointing to lossless compression in Adobe's DNG Converter) or
-  with JPEG XL (newer phones), and Canon CR3, Fujifilm RAF, Olympus ORF
-  and Panasonic RW2 (Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF open: F-6a to F-6e), which are recognized by content and answer: "Camera RAW
-  files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free
+  with JPEG XL (newer phones), and Canon CR3 (Canon CR2, Nikon NEF, Sony ARW,
+  Panasonic RW2, Olympus ORF and Fujifilm RAF open: F-6a to F-6f), which is recognized by content and answers: "Camera RAW
+  files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free
   DNG Converter, or export a JPEG or TIFF from your camera's own software
   (…), then open that." Checked on real files (public-domain samples from raw.pixls.us): an
   Adobe DNG Converter file from a Canon 5D Mark III (lossless JPEG tiles), a
@@ -177,6 +177,30 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   TG-4, XZ-1): the mosaic equals a reference decoder's bit for bit, the
   pattern is right in all, and the pictures are close to the camera's own
   JPEG (mean difference 4 to 23 levels).
+- **F-6f Fujifilm RAF opens (issue #303).** A Fujifilm RAF file (starts with
+  "FUJIFILMCCD-RAW") opens by the same steps. Its directory (big-endian
+  words from byte 84) says where the camera's JPEG, a block of tagged
+  records and the sensor data lie; the records give the crop (its origin
+  and size) and, for an X-Trans sensor, the 6 x 6 cell of colors (listed
+  last position first); the sensor data is a little-endian TIFF whose
+  sub-IFD gives the size, the bits, the black levels (their mean is taken)
+  and where the samples are: plain 16-bit words, or 12-bit samples packed
+  two in three bytes, low bits first (the older cameras). The white level
+  is found from the picture under the bits' maximum; the colors are fitted
+  to the camera's JPEG, whose EXIF orientation turns the picture upright.
+  On an X-Trans sensor the two missing colors at each pixel are the means
+  of their samples among the 8 neighbors (every 3 x 3 of the cell holds all
+  three colors), and the color fit takes its blocks in whole cells. Files
+  with Fujifilm's compressed sensor data (lossless or lossy; the X-A5 and
+  X-T100 write only that) say "This Fujifilm RAF file holds compressed
+  sensor data, which can't be opened yet. Set the camera to uncompressed
+  RAW, or convert the file to DNG with Adobe's free DNG Converter, then open
+  that." Checked on 13 uncompressed samples (X-Trans: X-Pro1, X-E1, X-E2,
+  X100S, X-T1, X-T2, X-T3, X-H1, X-S10; Bayer: FinePix X100, X-A1, GFX 50S,
+  GFX 100): the mosaic equals a reference decoder's bit for bit in all,
+  and the pictures are close to the camera's own JPEG (mean difference 6 to
+  32 levels; the camera's own tone curve makes most of it). Four compressed
+  samples (X-A5, X-T100, X-H1, X-S10) answer as above.
 - **F-7 More than 8 bits are kept, up to 16.** Opening a PNG or TIFF with
   16 bits per channel gives a 16-bit layer (layers.md L-110): it says
   nothing, edits keep the bits (L-111), and saving as PNG or TIFF writes 16

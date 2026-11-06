@@ -9,8 +9,8 @@
 //! file's own matrices, white balance and exposure.
 //!
 //! The other makers' formats have their own readers (`raw_cr2`, `raw_nef`,
-//! `raw_arw`, `raw_orf`, `raw_rw2`); Canon CR3 and Fujifilm RAF are not read
-//! yet, and a DNG converter makes a DNG from either.
+//! `raw_arw`, `raw_orf`, `raw_rw2`, `raw_raf`); Canon CR3 is not read
+//! yet, and a DNG converter makes a DNG from it.
 
 use super::{Error, Result};
 use crate::core::Image;
@@ -258,6 +258,10 @@ pub(super) struct Plane {
 pub(super) struct Raw {
     pub(super) plane: Plane,
     pub(super) cfa: [u8; 4],
+    /// An X-Trans sensor: its 6 x 6 cell of colors (0 red, 1 green, 2
+    /// blue) from the mosaic's corner; `cfa` then only names the classes
+    /// of the color fit. `None`: a 2 x 2 Bayer mosaic.
+    pub(super) xtrans: Option<[[u8; 6]; 6]>,
     pub(super) black: [f64; 4],
     pub(super) white: f64,
     /// Rows, columns, in samples: the picture's part that is not margin.
@@ -465,6 +469,7 @@ fn read_dng(bytes: &[u8]) -> Result<Raw> {
         .and_then(|v| v.first().copied())
         .unwrap_or(1) as u16;
     Ok(Raw {
+        xtrans: None,
         plane,
         cfa,
         black,
@@ -1034,6 +1039,8 @@ pub(super) fn develop(raw: &Raw) -> Image {
             let sx = x + x0;
             let cam = if p.spp == 3 {
                 [level(sx, sy, 0), level(sx, sy, 1), level(sx, sy, 2)]
+            } else if let Some(cell) = &raw.xtrans {
+                xtrans_colors(&norm, p.w, p.h, cell, sx, sy).map(|v| v.max(0.0) as f64)
             } else {
                 mhc(&norm, p.w, p.h, &raw.cfa, sx, sy).map(|v| v.max(0.0) as f64)
             };
@@ -1097,6 +1104,56 @@ fn mhc(norm: &[f32], w: usize, h: usize, cfa: &[u8; 4], x: usize, y: usize) -> [
         // the diagonals.
         out[1] = (4.0 * c0 + 2.0 * cross - far_h - far_v) / 8.0;
         out[2 - here] = (6.0 * c0 + 2.0 * diag - 1.5 * (far_h + far_v)) / 8.0;
+    }
+    out
+}
+
+/// The three colors at (x, y) of an X-Trans mosaic of 0..1 values, whose
+/// `cell` (6 x 6, from the mosaic's corner) says each sample's color: the
+/// pixel's own color as is, each other color the mean of its samples among
+/// the 8 neighbors (every 3 x 3 of the cell holds all three colors; a
+/// cell that does not reaches 2 further). Beyond the picture's edge the
+/// mosaic is mirrored, each sample keeping its own color.
+fn xtrans_colors(
+    norm: &[f32],
+    w: usize,
+    h: usize,
+    cell: &[[u8; 6]; 6],
+    x: usize,
+    y: usize,
+) -> [f32; 3] {
+    let mirror = |v: i64, n: usize| -> usize {
+        let n = n as i64;
+        let v = if v < 0 { -v } else { v };
+        let v = if v >= n { 2 * (n - 1) - v } else { v };
+        v.clamp(0, n - 1) as usize
+    };
+    let here = cell[y % 6][x % 6] as usize;
+    let mut out = [0f32; 3];
+    out[here] = norm[y * w + x];
+    let mut done = 1 << here;
+    for reach in [1i64, 2] {
+        let (mut sum, mut n) = ([0f32; 3], [0f32; 3]);
+        for dy in -reach..=reach {
+            for dx in -reach..=reach {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let (xx, yy) = (mirror(x as i64 + dx, w), mirror(y as i64 + dy, h));
+                let c = cell[yy % 6][xx % 6] as usize;
+                sum[c] += norm[yy * w + xx];
+                n[c] += 1.0;
+            }
+        }
+        for c in 0..3 {
+            if done & (1 << c) == 0 && n[c] > 0.0 {
+                out[c] = sum[c] / n[c];
+                done |= 1 << c;
+            }
+        }
+        if done == 7 {
+            break;
+        }
     }
     out
 }
@@ -2085,5 +2142,57 @@ pub(super) mod tests {
                 let _ = decode_dng(&b);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod xtrans_tests {
+    use super::*;
+
+    const CELL: [[u8; 6]; 6] = [
+        [0, 2, 1, 2, 0, 1],
+        [1, 1, 0, 1, 1, 2],
+        [1, 1, 2, 1, 1, 0],
+        [2, 0, 1, 0, 2, 1],
+        [1, 1, 2, 1, 1, 0],
+        [1, 1, 0, 1, 1, 2],
+    ];
+
+    /// Every 3 x 3 of the cell holds all three colors, so the demosaic
+    /// needs no farther reach; a gradient of 1 % per pixel comes back within
+    /// 2 % (the neighbors of a color lie up to a pixel and a half to one
+    /// side), at the edges too.
+    #[test]
+    fn a_smooth_picture_comes_back_from_the_neighbors() {
+        for y in 0..6 {
+            for x in 0..6 {
+                let mut seen = 0u8;
+                for dy in 0..3 {
+                    for dx in 0..3 {
+                        seen |= 1 << CELL[(y + dy + 5) % 6][(x + dx + 5) % 6];
+                    }
+                }
+                assert_eq!(seen, 7, "at {x},{y}");
+            }
+        }
+        let (w, h) = (48, 36);
+        let scene = |x: usize, y: usize| -> [f32; 3] {
+            let (fx, fy) = (x as f32 / w as f32, y as f32 / h as f32);
+            [0.2 + 0.5 * fx, 0.6 - 0.3 * fy, 0.3 + 0.2 * fx * fy]
+        };
+        let norm: Vec<f32> = (0..w * h)
+            .map(|i| scene(i % w, i / w)[CELL[(i / w) % 6][(i % w) % 6] as usize])
+            .collect();
+        let mut worst = 0f32;
+        for y in 0..h {
+            for x in 0..w {
+                let got = xtrans_colors(&norm, w, h, &CELL, x, y);
+                let want = scene(x, y);
+                for c in 0..3 {
+                    worst = worst.max((got[c] - want[c]).abs());
+                }
+            }
+        }
+        assert!(worst < 0.02, "{worst}");
     }
 }

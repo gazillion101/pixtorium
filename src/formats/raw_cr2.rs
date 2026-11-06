@@ -217,6 +217,7 @@ fn read_cr2(bytes: &[u8]) -> Result<Raw> {
         data: mosaic,
     };
     let mut raw = Raw {
+        xtrans: None,
         plane,
         cfa,
         black,
