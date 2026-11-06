@@ -353,6 +353,8 @@ struct Record {
     /// lsct's own blend mode for a group, when it has one: Photoshop keeps
     /// Pass Through there, the record's mode then saying Normal.
     section_blend: Option<Vec<u8>>,
+    /// An artboard's rectangle and background color.
+    artboard: Option<Artboard>,
     fill: Option<u8>,
     adjustment: Option<(&'static str, Vec<u8>, [u8; 4])>,
     /// A solid color fill layer (or shape).
@@ -488,6 +490,23 @@ fn record(r: &mut Reader) -> Result<Record> {
                 }
             }
             b"iOpa" => rec.fill = Some(d.u8()?),
+            // F-3 (psd-complete.md): an artboard: its rectangle and background (white, black,
+            // transparent or a color of its own).
+            b"artb" | b"artd" | b"abdd" => {
+                let v = d.take(d.left())?;
+                if let Some(a) = super::descriptor::read_versioned(v) {
+                    let color = match a.num("artboardBackgroundType").unwrap_or(1.0) as i32 {
+                        2 => Some([0, 0, 0]),
+                        3 => None,
+                        4 => descriptor_color(v),
+                        _ => Some([255, 255, 255]),
+                    };
+                    if let Some(r) = a.obj("artboardRect") {
+                        let n = |k: &str| r.num(k).unwrap_or(0.0).round() as i32;
+                        rec.artboard = Some(((n("Left"), n("Top "), n("Rght"), n("Btom")), color));
+                    }
+                }
+            }
             b"infx" => rec.interior_group = d.u8()? != 0,
             // Shapes keep their fill as vector content (newer files) or
             // as a solid color sheet.
@@ -925,6 +944,10 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
     Ok((Stack::from_layers(w, h, layers, active), notes))
 }
 
+/// An artboard's rectangle (left, top, right, bottom) and background color
+/// (none: transparent).
+type Artboard = ((i32, i32, i32, i32), Option<[u8; 3]>);
+
 /// What the layers need from the rest of the file.
 #[derive(Default)]
 struct Ctx {
@@ -974,7 +997,7 @@ fn read_layers(
     let (w, h) = (hd.w, hd.h);
     let mut out = Vec::new();
     // Groups, innermost last: (visible, opacity, masks).
-    let mut groups: Vec<(bool, u8, Option<Mask>)> = Vec::new();
+    let mut groups: Vec<(bool, u8, Option<Mask>, Option<Artboard>)> = Vec::new();
     let mut skipped: Vec<&'static str> = Vec::new();
     let mut odd_blend = Vec::new();
     let (mut clip, mut clipped_loose, mut effects) = (Vec::new(), 0, 0);
@@ -1114,10 +1137,46 @@ fn read_layers(
                     deep: None,
                     light: None,
                 });
-                groups.push((!rec.hidden, rec.opacity, own));
+                groups.push((!rec.hidden, rec.opacity, own, rec.artboard));
                 continue;
             }
             3 => {
+                // F-3: an artboard's background, under its contents.
+                if let Some((_, _, _, Some(((x0, y0, x1, y1), Some(c))))) = groups.last() {
+                    let (cx0, cy0) = (
+                        (*x0).clamp(0, w as i32) as usize,
+                        (*y0).clamp(0, h as i32) as usize,
+                    );
+                    let (cx1, cy1) = (
+                        (*x1).clamp(0, w as i32) as usize,
+                        (*y1).clamp(0, h as i32) as usize,
+                    );
+                    let mut alpha = Mask::empty(w, h);
+                    for y in cy0..cy1 {
+                        alpha.data[y * w + cx0..y * w + cx1].fill(255);
+                    }
+                    clip.push(None);
+                    out.push(Layer {
+                        styles: Vec::new(),
+                        id: 0,
+                        name: "Artboard background".into(),
+                        visible: true,
+                        opacity: 100,
+                        blend: BlendMode::Normal,
+                        mask: None,
+                        content: Content::Pixels {
+                            img: Image::new(w, h, *c),
+                            alpha,
+                        },
+                        text: None,
+                        lock: Default::default(),
+                        clipped: false,
+                        depth: groups.len() as u8,
+                        expanded: true,
+                        deep: None,
+                        light: None,
+                    });
+                }
                 groups.pop();
                 continue;
             }
@@ -2382,6 +2441,83 @@ mod tests {
             "red at its bottom: {bottom:?}"
         );
         assert_eq!(out.get(1, 5), [255, 255, 255], "hidden above");
+    }
+
+    /// F-3: an artboard's own background color is a layer at the bottom of
+    /// its group, filling its rectangle; a transparent one adds none.
+    #[test]
+    fn an_artboard_keeps_its_background() {
+        use crate::formats::descriptor::tests::*;
+        let artb = |kind: i32| {
+            let mut v = 16u32.to_be_bytes().to_vec();
+            v.extend(desc(
+                "artboard",
+                &[
+                    (
+                        "artboardRect",
+                        obj(desc(
+                            "classFloatRect",
+                            &[
+                                ("Top ", doub(0.0)),
+                                ("Left", doub(2.0)),
+                                ("Btom", doub(4.0)),
+                                ("Rght", doub(6.0)),
+                            ],
+                        )),
+                    ),
+                    ("Clr ", rgb(18.0, 108.0, 200.0)),
+                    ("artboardBackgroundType", long(kind)),
+                ],
+            ));
+            v
+        };
+        let file = |kind: i32| {
+            psd(
+                8,
+                6,
+                &[
+                    TestLayer {
+                        name: "</Layer group>",
+                        section: Some(3),
+                        ..Default::default()
+                    },
+                    TestLayer {
+                        name: "Dot",
+                        rect: (1, 3, 2, 4),
+                        rgba: [255, 0, 0, 255],
+                        ..Default::default()
+                    },
+                    TestLayer {
+                        name: "Artboard 1",
+                        section: Some(1),
+                        blend: b"pass",
+                        blocks: vec![(*b"artb", artb(kind))],
+                        ..Default::default()
+                    },
+                ],
+                [0, 0, 0],
+            )
+        };
+        let (s, _) = decode(&file(4)).unwrap();
+        let names: Vec<_> = s
+            .layers
+            .iter()
+            .map(|l| (l.name.as_str(), l.depth))
+            .collect();
+        assert_eq!(
+            names,
+            [("Artboard background", 1), ("Dot", 1), ("Artboard 1", 0)]
+        );
+        let out = s.flattened();
+        assert_eq!(
+            out.get(2, 0),
+            [18, 108, 200],
+            "its color inside its rectangle"
+        );
+        assert_eq!(out.get(3, 1), [255, 0, 0], "under its contents");
+        assert_eq!(out.get(7, 5), [255, 255, 255], "nothing outside it");
+        let (s, _) = decode(&file(3)).unwrap();
+        assert_eq!(s.layers.len(), 2, "a transparent background adds none");
     }
 
     #[test]

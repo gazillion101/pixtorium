@@ -27,6 +27,13 @@ are checked by unit tests and against Photoshop's merged images.
   the stored scale; a pixel layer as in F-1. A pattern missing from the
   file is named in the note.
 
+- **F-3 Artboards** keep their background: an artboard (a group with an
+  artboard block) whose background is white, black or a color of its own
+  gets a layer of that color filling its rectangle, at the bottom of the
+  group, named "Artboard background" (Photoshop draws it behind the
+  artboard's contents); a transparent background adds none. psd-tools'
+  artboard-bgcolor.psd then matches Photoshop's picture.
+
 ## Layer styles
 
 - **S-1** Each enabled effect of a layer's style becomes its own pixel
