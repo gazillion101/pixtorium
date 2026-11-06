@@ -2584,12 +2584,9 @@ impl App {
                 // F-13: a save to a format that drops the photo's details says so.
                 if !stack.metadata.is_empty() {
                     let fmt = Format::from_path(&path).filter(|_| !formats::is_layered_path(&path));
-                    match fmt {
-                        Some(f) if formats::metadata::keeps(f) => {}
-                        Some(f) => self.message = Some(shown(&formats::metadata::dropped_note(f))),
-                        None => self.message = Some(
-                            tr("Photo details (camera, copyright) are not kept in an OpenRaster file.").into(),
-                        ),
+                    // OpenRaster (no format here) keeps them beside the layers.
+                    if let Some(f) = fmt.filter(|f| !formats::metadata::keeps(*f)) {
+                        self.message = Some(shown(&formats::metadata::dropped_note(f)));
                     }
                 }
                 let p = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());

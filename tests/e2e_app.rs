@@ -2637,6 +2637,40 @@ fn opens_openraster_with_its_layers() {
     assert_eq!(h.state().pixel(5, 5), Some([0, 0, 200]));
 }
 
+/// F-13: a project file keeps a photo's details: saving it again (Ctrl+S)
+/// says nothing about losing them, and the file still has them.
+#[test]
+fn a_project_file_keeps_the_photo_details() {
+    use pixtorium::engine::layers::Stack;
+    use pixtorium::formats::metadata::Metadata;
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = Stack::new(Image::new(50, 30, [0, 0, 200]));
+    st.new_layer();
+    st.metadata = Metadata {
+        exif: Some(b"II*\0\x08\0\0\0\0\0".to_vec()),
+        xmp: Some(b"<x:xmpmeta/>".to_vec()),
+    };
+    let path = dir.path().join("trip.ora");
+    std::fs::write(&path, pixtorium::formats::ora::encode(&st).unwrap()).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    let open = path.clone();
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![open], false));
+    h.run_steps(4);
+    std::fs::remove_file(&path).unwrap();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    h.run_steps(3);
+    let m = h.state().observe().message.unwrap_or_default();
+    assert!(!m.contains("Photo details"), "{m}");
+    let back = pixtorium::formats::ora::decode(&std::fs::read(&path).expect("saved")).unwrap();
+    assert_eq!(back.metadata, st.metadata);
+}
+
 #[test]
 fn curves_are_edited_by_dragging_on_the_histogram() {
     let mut r = start(&[("a.png", 80, 60)], "");

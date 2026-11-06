@@ -2102,6 +2102,13 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                             .map_err(|e| format!("cannot save: {e}"))?;
                     std::fs::write(&path, bytes).map_err(|e| format!("cannot save: {e}"))?;
                 }
+                // An .ora file keeps the details too, unless asked not to.
+                None if strip => {
+                    let mut bare = stack.clone();
+                    bare.metadata = Default::default();
+                    formats::save_layers(&path, &bare, format)
+                        .map_err(|e| format!("cannot save: {e}"))?
+                }
                 _ => formats::save_layers(&path, &stack, format)
                     .map_err(|e| format!("cannot save: {e}"))?,
             }
@@ -2110,18 +2117,13 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             } else {
                 String::new()
             };
-            // F-13: the photo's details are kept in JPEG, PNG and WebP; a
-            // save to anything else says they are not.
-            if !stack.metadata.is_empty() && !strip {
-                match format {
-                    Some(f) if !formats::metadata::keeps(f) => {
-                        note.push_str(&format!(" NOTE: {}", formats::metadata::dropped_note(f)));
-                    }
-                    None => note.push_str(
-                        " NOTE: Photo details (camera, copyright) are not kept in an OpenRaster file.",
-                    ),
-                    _ => {}
-                }
+            // F-13: the photo's details are kept in JPEG, PNG, WebP, AVIF and
+            // OpenRaster; a save to anything else says they are not.
+            if !stack.metadata.is_empty()
+                && !strip
+                && let Some(f) = format.filter(|f| !formats::metadata::keeps(*f))
+            {
+                note.push_str(&format!(" NOTE: {}", formats::metadata::dropped_note(f)));
             }
             // F-8: an export is a copy; the picture stays as it was, still
             // unsaved if it was, and not tied to the copy's file.
@@ -2928,7 +2930,7 @@ fn all_tools() -> Vec<Value> {
                        "size_percent": {"type": "integer", "minimum": 1, "maximum": 40, "description": "Letter height, percent of the shorter side (default 4)"},
                        "opacity": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Percent (default 70)"},
                        "dark": {"type": "boolean", "description": "Dark letters for a light picture (default white)"}}, "required": ["text"]},
-                   "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file (export); by default JPEG, PNG and WebP keep them"}}}}),
+                   "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file; by default JPEG, PNG, WebP, AVIF and .ora keep them"}}}}),
     ]
 }
 
@@ -4849,6 +4851,21 @@ mod tests {
             "{}",
             said(&r)
         );
+        // A project file keeps them, and they come back when it opens; with
+        // strip_metadata it keeps none.
+        let out = dir.path().join("project.ora");
+        let r = tool(&mut s, "save_image", json!({"path": &out}));
+        assert!(!said(&r).contains("NOTE"), "{}", said(&r));
+        let back = formats::ora::decode(&std::fs::read(&out).unwrap()).unwrap();
+        assert_eq!(back.metadata, m);
+        let out = dir.path().join("bare.ora");
+        tool(
+            &mut s,
+            "save_image",
+            json!({"path": &out, "strip_metadata": true}),
+        );
+        let back = formats::ora::decode(&std::fs::read(&out).unwrap()).unwrap();
+        assert!(back.metadata.is_empty());
     }
 
     /// F-8: exporting a copy (quality or long_side) leaves the picture

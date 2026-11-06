@@ -352,13 +352,17 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   out (it is a small copy of it, and a crop or a retouch would still show
   in it: #507; the same for the thumbnails an editor stored in the XMP packet), and the dimension tags are the saved picture's size (a resized
   export says its own size); nothing else is added or changed in the details.
-  A save to TIFF, BMP, GIF, TARGA, PCX, EPS or
-  OpenRaster does not keep them, and the saved message or `save_image`'s
+  An OpenRaster file, Pixtorium's own layered file, keeps them beside the
+  layers as they came (`pixtorium/exif.bin`, `pixtorium/xmp.xml`, which
+  other readers pass over), so a photo saved as a project and opened again
+  still has them, and a later export writes them out; the session kept for
+  a restart keeps them too. A save to TIFF, BMP, GIF, TARGA, PCX or EPS
+  does not keep them, and the saved message or `save_image`'s
   result says so when there were any ("Photo details (camera, copyright)
   are not kept in a TIFF file"). File › Export has "Keep photo details"
   (on by default; off strips everything, for a picture shared in public),
-  and `save_image` takes `strip_metadata: true`. Layered files (PSD, ORA)
-  carry none in. The session restored after a crash carries none either.
+  and `save_image` takes `strip_metadata: true` (an .ora file then keeps
+  none). A Photoshop file carries none in.
 
 - **F-12 WebP has a quality, and TIFF is compressed.** A WebP
   exported at a quality below 100 (File › Export's slider, `save_image`'s

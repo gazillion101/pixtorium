@@ -298,6 +298,14 @@ pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
         }
         None => z.write_all(&merged)?,
     }
+    // F-13: the photo's details, as they came (other readers pass over
+    // them); a save to JPEG, PNG, WebP or AVIF writes them out.
+    for (name, block) in [(EXIF, &stack.metadata.exif), (XMP, &stack.metadata.xmp)] {
+        if let Some(b) = block {
+            z.start_file(name, deflate).map_err(zip_err)?;
+            z.write_all(b)?;
+        }
+    }
     let thumb = crate::engine::thumbnail(&stack.flattened(), 256);
     z.start_file("Thumbnails/thumbnail.png", png)
         .map_err(zip_err)?;
@@ -611,12 +619,20 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
         .ok()
         .filter(|p| super::icc::is_wide(p))
         .map(std::sync::Arc::new);
+    stack.metadata = super::metadata::Metadata {
+        exif: read(EXIF).ok().filter(|b| !b.is_empty()),
+        xmp: read(XMP).ok().filter(|b| !b.is_empty()),
+    };
     Ok((stack, notes))
 }
 
 /// F-4: where an OpenRaster file of Pixtorium's keeps the picture's color
 /// profile (other readers pass over it).
 const PROFILE: &str = "pixtorium/profile.icc";
+
+/// F-13: where it keeps the photo's EXIF block and XMP packet.
+const EXIF: &str = "pixtorium/exif.bin";
+const XMP: &str = "pixtorium/xmp.xml";
 
 #[cfg(test)]
 mod tests {
@@ -916,5 +932,22 @@ mod tests {
             assert!(x.abs_diff(*y) <= 1);
         }
         assert!(back.layers[0].mask.is_some());
+    }
+    /// F-13: the photo's details are kept beside the layers and come back
+    /// as they were; a picture without them gets none.
+    #[test]
+    fn photo_details_are_kept() {
+        let mut st = sample();
+        st.metadata = crate::formats::metadata::Metadata {
+            exif: Some(b"II*\0\x08\0\0\0\0\0".to_vec()),
+            xmp: Some(b"<x:xmpmeta/>".to_vec()),
+        };
+        let back = decode(&encode(&st).unwrap()).unwrap();
+        assert_eq!(back.metadata, st.metadata);
+        st.metadata.xmp = None;
+        let back = decode(&encode(&st).unwrap()).unwrap();
+        assert_eq!(back.metadata, st.metadata, "only the EXIF block");
+        let back = decode(&encode(&sample()).unwrap()).unwrap();
+        assert!(back.metadata.is_empty());
     }
 }
