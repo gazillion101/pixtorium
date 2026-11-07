@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 
 use super::blend::{BlendMode, Mix};
 use super::catalog::{self, Images};
-use super::layers::{Content, Layer, Stack};
+use super::layers::{Content, Layer, LayerData, Stack};
 use crate::core::{Image, Mask};
 use crate::formats::{Export, Format};
 
@@ -550,7 +550,7 @@ fn get_stack<'a>(
             }
             None => None,
         };
-        layers.push(Layer {
+        layers.push(Layer::from(LayerData {
             styles: crate::engine::styles::list_from_json(&l["styles"]),
             id: l["id"].as_u64().ok_or_else(bad)?,
             name: l["name"].as_str().unwrap_or_default().to_string(),
@@ -574,7 +574,7 @@ fn get_stack<'a>(
             expanded: l["expanded"].as_bool().unwrap_or(true),
             deep,
             light,
-        });
+        }));
     }
     Ok(Stack::from_parts(
         n(&v["w"])?,

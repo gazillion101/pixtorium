@@ -3,7 +3,7 @@
 //! a background (docs/requirements/usability.md, UX-299).
 
 use super::blend::BlendMode;
-use super::layers::{Content, Layer, Stack};
+use super::layers::{Content, Layer, LayerData, Stack};
 use crate::core::{Image, Mask, Rgb};
 
 /// A template: its cells as fractions of the area inside the margin
@@ -254,7 +254,7 @@ fn cell_layer(
             alpha.data[i] = (cover * own * 255.0).round() as u8;
         }
     }
-    Layer {
+    Layer::from(LayerData {
         styles: Vec::new(),
         id: 0,
         name: name.to_string(),
@@ -270,7 +270,7 @@ fn cell_layer(
         expanded: true,
         deep: None,
         light: None,
-    }
+    })
 }
 
 /// The collage: a background layer and one layer per picture that has a

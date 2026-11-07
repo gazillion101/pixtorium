@@ -16,7 +16,7 @@ use super::{Error, Result};
 use crate::core::{Image, Mask};
 use crate::engine::blend::BlendMode;
 use crate::engine::catalog;
-use crate::engine::layers::{Content, Layer, Stack};
+use crate::engine::layers::{Content, Layer, LayerData, Stack};
 
 const MIMETYPE: &str = "image/openraster";
 
@@ -571,7 +571,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
         if get("selected") == Some("true") {
             active = Some(k);
         }
-        layers.push(Layer {
+        layers.push(Layer::from(LayerData {
             id: k as u64,
             name: get("name").unwrap_or("Layer").to_string(),
             visible: get("visibility") != Some("hidden"),
@@ -607,7 +607,7 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             expanded: get("pixtorium:expanded") != Some("false"),
             deep,
             light,
-        });
+        }));
     }
     if layers.is_empty() {
         // No layers: the merged image, if any, as the only layer.

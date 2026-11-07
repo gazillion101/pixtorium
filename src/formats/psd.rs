@@ -9,7 +9,7 @@
 use super::{Error, Result};
 use crate::core::{Image, Mask, checked_area};
 use crate::engine::blend::BlendMode;
-use crate::engine::layers::{Content, Layer, Stack};
+use crate::engine::layers::{Content, Layer, LayerData, Stack};
 use crate::ops::develop::color::linear_to_srgb;
 
 pub fn is_psd(bytes: &[u8]) -> bool {
@@ -1111,7 +1111,7 @@ fn read_layers(
                 // A group can be clipped (to the layer below it) and be a
                 // base itself.
                 clip.push(Some(rec.clipped));
-                out.push(Layer {
+                out.push(Layer::from(LayerData {
                     styles: Vec::new(),
                     id: 0,
                     name: rec.name.clone(),
@@ -1138,7 +1138,7 @@ fn read_layers(
                     expanded: rec.section == 1,
                     deep: None,
                     light: None,
-                });
+                }));
                 groups.push((!rec.hidden, rec.opacity, own, rec.artboard));
                 continue;
             }
@@ -1158,7 +1158,7 @@ fn read_layers(
                         alpha.data[y * w + cx0..y * w + cx1].fill(255);
                     }
                     clip.push(None);
-                    out.push(Layer {
+                    out.push(Layer::from(LayerData {
                         styles: Vec::new(),
                         id: 0,
                         name: "Artboard background".into(),
@@ -1177,7 +1177,7 @@ fn read_layers(
                         expanded: true,
                         deep: None,
                         light: None,
-                    });
+                    }));
                 }
                 groups.pop();
                 continue;
@@ -1348,7 +1348,7 @@ fn read_layers(
                         } else {
                             1.0
                         };
-                        let layer = Layer {
+                        let layer = Layer::from(LayerData {
                             styles: Vec::new(),
                             id: 0,
                             name: format!("{} · {}", rec.name, e.name),
@@ -1367,7 +1367,7 @@ fn read_layers(
                             expanded: true,
                             deep: None,
                             light: None,
-                        };
+                        });
                         if e.above {
                             fx_above.push(layer)
                         } else {
@@ -1395,7 +1395,7 @@ fn read_layers(
             .collect();
         for (k, (content, own_blend, own_opacity)) in all.into_iter().enumerate() {
             clip.push(Some(rec.clipped));
-            out.push(Layer {
+            out.push(Layer::from(LayerData {
                 styles: if k == 0 {
                     own_styles.clone()
                 } else {
@@ -1419,7 +1419,7 @@ fn read_layers(
                 expanded: true,
                 deep: None,
                 light: None,
-            });
+            }));
         }
         for l in fx_below.into_iter().rev() {
             clip.push(fx_clip);

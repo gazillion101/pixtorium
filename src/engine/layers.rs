@@ -129,8 +129,48 @@ pub const PIXELS_LOCKED_TRANSFORM: &str = crate::i18n::n_(
 pub const BELOW_LOCKED: &str =
     crate::i18n::n_("The layer below is locked; nothing can be merged into it.");
 
+/// A layer: its data behind a shared pointer, copied only when changed
+/// (L-140). Cloning a stack for an undo step, or duplicating a layer, then
+/// shares the pixels instead of copying them (a duplicate of a 100-megapixel
+/// layer took 2 s of copying at the 8th layer and kept 1.2 GB more). Reads
+/// go through `Deref`; writing through `DerefMut` makes a private copy first
+/// if the data is shared.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Layer {
+pub struct Layer(std::sync::Arc<LayerData>);
+
+impl std::ops::Deref for Layer {
+    type Target = LayerData;
+    fn deref(&self) -> &LayerData {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Layer {
+    fn deref_mut(&mut self) -> &mut LayerData {
+        std::sync::Arc::make_mut(&mut self.0)
+    }
+}
+
+impl Layer {
+    /// Whether the two handles hold the same data (nothing has been copied).
+    pub fn shares_data_with(&self, other: &Layer) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// The data, taking it from the handle when nothing else shares it.
+    pub fn into_data(self) -> LayerData {
+        std::sync::Arc::try_unwrap(self.0).unwrap_or_else(|a| (*a).clone())
+    }
+}
+
+impl From<LayerData> for Layer {
+    fn from(d: LayerData) -> Layer {
+        Layer(std::sync::Arc::new(d))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerData {
     /// Identity (spec/Layers.agda `ident`).
     pub id: u64,
     pub name: String,
@@ -164,7 +204,7 @@ pub struct Layer {
     pub styles: Vec<super::styles::LayerStyle>,
 }
 
-impl Layer {
+impl LayerData {
     pub fn is_pixels(&self) -> bool {
         matches!(self.content, Content::Pixels { .. })
     }
@@ -353,7 +393,7 @@ impl Stack {
         Stack {
             w,
             h,
-            layers: vec![Layer {
+            layers: vec![Layer::from(LayerData {
                 styles: Vec::new(),
                 id: 0,
                 name: crate::i18n::default_name("Background", &[]),
@@ -372,7 +412,7 @@ impl Stack {
                 expanded: true,
                 deep: None,
                 light: None,
-            }],
+            })],
             active: 0,
             next: 1,
             metadata: Default::default(),
@@ -408,7 +448,7 @@ impl Stack {
 
     /// Memory held by the pixels, for undo budgets.
     pub fn bytes(&self) -> usize {
-        self.layers.iter().map(Layer::bytes).sum()
+        self.layers.iter().map(|l| l.bytes()).sum()
     }
 
     /// Only one plain, opaque, visible pixel layer: the composite is that
@@ -433,7 +473,7 @@ impl Stack {
 
     /// An empty, transparent layer directly above the active one.
     pub fn new_layer(&mut self) -> bool {
-        let layer = Layer {
+        let layer = Layer::from(LayerData {
             styles: Vec::new(),
             id: self.next,
             name: self.fresh_name(),
@@ -452,7 +492,7 @@ impl Stack {
             expanded: true,
             deep: None,
             light: None,
-        };
+        });
         self.push(layer);
         true
     }
@@ -463,7 +503,7 @@ impl Stack {
         if (img.w, img.h) != (self.w, self.h) || (alpha.w, alpha.h) != (self.w, self.h) {
             return false;
         }
-        let layer = Layer {
+        let layer = Layer::from(LayerData {
             styles: Vec::new(),
             id: self.next,
             name: self.fresh_name(),
@@ -479,7 +519,7 @@ impl Stack {
             expanded: true,
             deep: None,
             light: None,
-        };
+        });
         self.push(layer);
         true
     }
@@ -487,7 +527,7 @@ impl Stack {
     /// A text layer directly above the active one.
     pub fn new_text(&mut self, spec: crate::text::TextSpec) -> bool {
         let (img, alpha) = crate::text::render(&spec, self.w, self.h);
-        let layer = Layer {
+        let layer = Layer::from(LayerData {
             styles: Vec::new(),
             id: self.next,
             name: spec.title(),
@@ -503,7 +543,7 @@ impl Stack {
             expanded: true,
             deep: None,
             light: None,
-        };
+        });
         self.push(layer);
         true
     }
@@ -515,7 +555,7 @@ impl Stack {
         title: &str,
         params: Map<String, Value>,
     ) -> bool {
-        let layer = Layer {
+        let layer = Layer::from(LayerData {
             styles: Vec::new(),
             id: self.next,
             name: title.to_string(),
@@ -531,7 +571,7 @@ impl Stack {
             expanded: true,
             deep: None,
             light: None,
-        };
+        });
         self.push(layer);
         true
     }
@@ -634,7 +674,7 @@ impl Stack {
         if !self.has_lower(self.active) {
             return false;
         }
-        let l = &mut self.layers[self.active];
+        let l = &mut *self.layers[self.active];
         l.clipped = !l.clipped;
         true
     }
@@ -815,13 +855,15 @@ impl Stack {
                 h: self.h,
                 layers: self.layers[b..=a]
                     .iter()
-                    .map(|l| Layer {
-                        clipped: if l.depth == self.layers[a].depth {
-                            false
-                        } else {
-                            l.clipped
-                        },
-                        ..l.clone()
+                    .map(|l| {
+                        Layer::from(LayerData {
+                            clipped: if l.depth == self.layers[a].depth {
+                                false
+                            } else {
+                                l.clipped
+                            },
+                            ..(**l).clone()
+                        })
                     })
                     .collect(),
                 active: a - b,
@@ -831,7 +873,7 @@ impl Stack {
             };
             let (rgb, alpha, deep, light) = part.composite_with_depth();
             let g = &self.layers[a];
-            let merged = Layer {
+            let merged = Layer::from(LayerData {
                 styles: Vec::new(),
                 id: g.id,
                 name: g.name.clone(),
@@ -847,7 +889,7 @@ impl Stack {
                 expanded: true,
                 deep,
                 light,
-            };
+            });
             self.layers.splice(b..=a, [merged]);
             self.active = b;
             self.tidy();
@@ -869,15 +911,15 @@ impl Stack {
             w: self.w,
             h: self.h,
             layers: vec![
-                Layer {
+                Layer::from(LayerData {
                     clipped: false,
                     depth: 0,
-                    ..self.layers[lo].clone()
-                },
-                Layer {
+                    ..(*self.layers[lo]).clone()
+                }),
+                Layer::from(LayerData {
                     depth: 0,
-                    ..self.layers[hi].clone()
-                },
+                    ..(*self.layers[hi]).clone()
+                }),
             ],
             active: 0,
             next: 0,
@@ -911,7 +953,7 @@ impl Stack {
         for l in &mut self.layers[b..=a] {
             l.depth += 1;
         }
-        let g = Layer {
+        let g = Layer::from(LayerData {
             styles: Vec::new(),
             id: self.next,
             name,
@@ -927,7 +969,7 @@ impl Stack {
             expanded: true,
             deep: None,
             light: None,
-        };
+        });
         self.next += 1;
         self.layers.insert(a + 1, g);
         self.active = a + 1;
@@ -944,6 +986,7 @@ impl Stack {
         }
         let b = self.start(a);
         for l in &mut self.layers[b..a] {
+            let l = &mut **l;
             l.depth -= 1;
         }
         self.layers.remove(a);
@@ -981,7 +1024,8 @@ impl Stack {
 }
 
 /// L-60: one layer moved by (dx, dy): its pixels or text and its mask.
-fn offset_layer(l: &mut Layer, w: usize, h: usize, dx: i64, dy: i64) -> bool {
+fn offset_layer(layer: &mut Layer, w: usize, h: usize, dx: i64, dy: i64) -> bool {
+    let l = &mut **layer;
     {
         if matches!(l.content, Content::Adjustment { .. } | Content::Group) && l.mask.is_none() {
             return false;
@@ -1143,7 +1187,7 @@ impl Stack {
         if lifts {
             let sel = selection.expect("a selection lifts");
             let bottom = self.active == 0 || self.active_locks().alpha;
-            let l = &mut self.layers[self.active];
+            let l = &mut *self.layers[self.active];
             let was_deep = l.bits();
             let Content::Pixels { img, alpha } = &mut l.content else {
                 unreachable!("a plain pixel layer");
@@ -1476,6 +1520,7 @@ impl Stack {
         use crate::depth::{Bits, Deep, Light};
         let mut changed = false;
         for l in &mut self.layers {
+            let l = &mut **l;
             if l.text.is_some() || !l.is_pixels() {
                 continue;
             }
@@ -1520,7 +1565,7 @@ impl Stack {
             .layers
             .iter()
             .filter(|l| l.is_pixels() && l.text.is_none())
-            .map(Layer::bits);
+            .map(|l| l.bits());
         let first = seen.next()?;
         seen.all(|d| d == first).then_some(first)
     }
@@ -1607,7 +1652,7 @@ impl Stack {
 
     /// L-110: does any layer hold 16 bits?
     pub fn is_deep(&self) -> bool {
-        self.layers.iter().any(Layer::is_deep)
+        self.layers.iter().any(|l| l.is_deep())
     }
 
     /// L-113: the visible result at 16 bits, straight color and coverage
@@ -2640,7 +2685,7 @@ impl Stack {
                     Some(m) => m.clone(),
                     None => Mask::full(w, h),
                 };
-                let layer = Layer {
+                let layer = Layer::from(LayerData {
                     styles: Vec::new(),
                     id: self.next,
                     name: crate::i18n::default_name(
@@ -2662,7 +2707,7 @@ impl Stack {
                     expanded: true,
                     deep: None,
                     light: None,
-                };
+                });
                 self.push(layer);
                 true
             }
@@ -2813,7 +2858,7 @@ impl Stack {
         let to = matching::stats(&scene, Some(&around))
             .ok_or_else(|| crate::i18n::en_args("match colors: nothing below this layer", &[]))?;
         let out = matching::transfer(img, &from, &to, strength, true);
-        let l = &mut self.layers[self.active];
+        let l = &mut *self.layers[self.active];
         let mut changed = false;
         if let Content::Pixels { img, .. } = &mut l.content
             && *img != out
@@ -2970,6 +3015,7 @@ impl Stack {
         let mut layers = self.layers.clone();
         let (mut w, mut h) = (self.w, self.h);
         for (k, l) in layers.iter_mut().enumerate() {
+            let l = &mut **l;
             if let Content::Pixels { img, alpha } = &mut l.content {
                 let deep = l.deep.take().filter(|d| d.matches(img));
                 let light = l.light.take().filter(|d| d.matches(img));
@@ -3077,7 +3123,7 @@ impl Stack {
         if self.active_locks().coverage() {
             return;
         }
-        let l = &mut self.layers[self.active];
+        let l = &mut *self.layers[self.active];
         if let Content::Pixels { img, alpha } = &mut l.content {
             let deep = l.deep.take().filter(|d| d.matches(img));
             let light = l.light.take().filter(|d| d.matches(img));
@@ -3116,7 +3162,7 @@ impl Stack {
         if locks.pixels() {
             return Err(PIXELS_LOCKED.into());
         }
-        let l = &mut self.layers[self.active];
+        let l = &mut *self.layers[self.active];
         // L-18: with transparency locked it whitens, as on the bottom layer
         // (Photoshop fills with the background color).
         let bottom = self.active == 0 || locks.alpha;
@@ -3212,7 +3258,7 @@ impl Stack {
                     // Painted on: no longer editable as text.
                     let text = l.text.clone().filter(|_| *img == new);
                     let deep = l.deep.as_ref().and_then(|d| d.after_edit(img, &new));
-                    Layer {
+                    Layer::from(LayerData {
                         styles: l.styles.clone(),
                         id: l.id,
                         name: l.name.clone(),
@@ -3232,7 +3278,7 @@ impl Stack {
                         deep,
                         // L-122: the pixels left alone keep their light.
                         light: l.light.as_ref().and_then(|d| d.after_edit(img, &new)),
-                    }
+                    })
                 }
                 _ => l.clone(),
             })
@@ -3274,7 +3320,7 @@ impl Stack {
 
     pub fn set_active_pixels(&mut self, new: Image) -> Result<(), String> {
         let at = self.active;
-        let l = &mut self.layers[at];
+        let l = &mut *self.layers[at];
         match &mut l.content {
             Content::Pixels { img, .. } if (img.w, img.h) == (new.w, new.h) => {
                 // W-24: a layer that keeps nothing about its pixels (no
@@ -3560,6 +3606,42 @@ fn set_lum(c: [f32; 3], l: f32) -> [f32; 3] {
 
 #[cfg(test)]
 mod tests {
+    /// L-140: a copy of a stack shares its layers; changing a layer of one
+    /// copies only that layer, and never changes the other stack.
+    #[test]
+    fn a_copy_of_a_stack_shares_its_layers_until_one_changes() {
+        let mut a = Stack::new(Image::new(8, 6, [10, 20, 30]));
+        a.apply_cmd(&LayerCmd::Duplicate, None).unwrap();
+        let mut b = a.clone();
+        assert!(
+            a.layers
+                .iter()
+                .zip(&b.layers)
+                .all(|(x, y)| x.shares_data_with(y))
+        );
+        // Paint the top layer of the copy.
+        if let Content::Pixels { img, .. } = &mut b.layers[1].content {
+            img.set(0, 0, [200, 0, 0]);
+        }
+        assert!(
+            !a.layers[1].shares_data_with(&b.layers[1]),
+            "the changed one is its own"
+        );
+        assert!(
+            a.layers[0].shares_data_with(&b.layers[0]),
+            "the other is still shared"
+        );
+        let px = |s: &Stack, l: usize| match &s.layers[l].content {
+            Content::Pixels { img, .. } => img.get(0, 0),
+            _ => unreachable!(),
+        };
+        assert_eq!(px(&a, 1), [10, 20, 30], "the original is untouched");
+        assert_eq!(px(&b, 1), [200, 0, 0]);
+        // A rename of the copy is a change too, and copies the data.
+        b.layers[0].name = "x".into();
+        assert_eq!(a.layers[0].name, "Background");
+    }
+
     /// `paint_alpha` says whether it changed anything, without copying the
     /// layer to find out (a fill on a 24 MP layer took 1.6 s for it).
     #[test]

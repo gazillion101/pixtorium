@@ -5165,13 +5165,15 @@ impl App {
                 Some(input) => platform::run_task(input, platform::Lane::Preview, ctx, |r| {
                     r.and_then(|o| match o {
                         // A geometry preview: the one layer's pixels.
-                        crate::engine::work::Output::Stack(mut st) => match st.layers.pop() {
-                            Some(crate::engine::layers::Layer {
-                                content: crate::engine::layers::Content::Pixels { img, .. },
-                                ..
-                            }) => Ok(img),
-                            _ => Err("not a picture".into()),
-                        },
+                        crate::engine::work::Output::Stack(mut st) => {
+                            match st.layers.pop().map(crate::engine::layers::Layer::into_data) {
+                                Some(crate::engine::layers::LayerData {
+                                    content: crate::engine::layers::Content::Pixels { img, .. },
+                                    ..
+                                }) => Ok(img),
+                                _ => Err("not a picture".into()),
+                            }
+                        }
                         o => o.image(),
                     })
                 }),

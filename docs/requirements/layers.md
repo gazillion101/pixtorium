@@ -363,3 +363,15 @@ open per psd-adjustments.md and the PSD reader's tests).
   converts it to sRGB at 16 bits (formats.md F-4). A 16-bit stack in
   memory is 6 bytes a pixel for the color against 3 (24 megapixels: 144
   MB), and Undo counts it.
+
+- **L-140 Layers are shared until changed.** A layer's data (its pixels,
+  mask, styles) is held behind a shared pointer and copied only when one
+  holder changes it. A copy of the stack (the undo step of a layer command,
+  the stack an agent reads, a preview) shares every layer's pixels, so it
+  costs the list, not the pictures. Not a rule of the spec (nothing a
+  person sees changes), a rule of the cost. Finding (stress test, #608):
+  with a 100-megapixel picture, every layer command copied every layer for
+  its undo step; the 15th Duplicate took 20 s and 1.2 GB more than the 14th,
+  now 7.5 s and 0.4 GB (the duplicate's own pixels). Tests:
+  `a_copy_of_a_stack_shares_its_layers_until_one_changes` and the whole
+  layer suite, which none of it may change.
