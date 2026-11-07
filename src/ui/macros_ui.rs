@@ -325,7 +325,7 @@ impl App {
             let step = p
                 .steps
                 .get(p.next.saturating_sub(1))
-                .map(Step::describe_shown)
+                .map(step_title)
                 .unwrap_or_default();
             self.message = Some(tr_args(
                 "Macro \u{201c}{name}\u{201d} stopped at step {n} ({step}): {e}",
@@ -378,7 +378,7 @@ impl App {
                     let tip = m
                         .steps
                         .iter()
-                        .map(Step::describe_shown)
+                        .map(step_title)
                         .collect::<Vec<_>>()
                         .join(", ");
                     if ui
@@ -422,7 +422,7 @@ impl App {
                 ui.label(
                     r.steps
                         .iter()
-                        .map(Step::describe_shown)
+                        .map(step_title)
                         .collect::<Vec<_>>()
                         .join(", "),
                 );
@@ -500,11 +500,55 @@ fn reply_error(reply: Option<&str>) -> Option<String> {
     })
 }
 
+/// UX-202: a step as the menus and History name it, in the interface's
+/// language: an operation's title, a built-in command's title; the other
+/// steps as [`Step::describe_shown`] puts them. (The name box listed
+/// "RgbTv, vibrance".)
+fn step_title(step: &Step) -> String {
+    match step {
+        Step::Tool { tool, arguments } if tool == "apply" => {
+            let name = arguments["operation"].as_str().unwrap_or("");
+            crate::engine::catalog::find(name)
+                .map_or_else(|| step.describe_shown(), super::catalog_ui::ui_title)
+        }
+        Step::Classic { command, .. } => CLASSIC
+            .iter()
+            .find(|c| format!("{c:?}") == *command)
+            .map_or_else(|| step.describe_shown(), |c| tr(c.title()).to_string()),
+        _ => step.describe_shown(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::core::Image;
     use crate::engine::styles::{LayerStyle, StyleKind};
+
+    /// UX-202: the steps are listed by their titles, never by the
+    /// internal names they are kept under.
+    #[test]
+    fn a_step_is_listed_by_its_title() {
+        assert_eq!(
+            step_title(&Step::tool(
+                "apply",
+                json!({"operation": "vibrance", "parameters": {}})
+            )),
+            "Vibrance / saturation"
+        );
+        assert_eq!(
+            step_title(&Step::Classic {
+                command: "RgbTv".into(),
+                params: json!({}),
+                blend: "Normal".into(),
+                opacity: 100,
+            }),
+            "Brightness / contrast (basic)"
+        );
+        // The rest keep their words.
+        let select = Step::tool("select", json!({"shape": "all"}));
+        assert_eq!(step_title(&select), select.describe_shown());
+    }
 
     /// Layer styles are recorded as the `layer` tool calls that make them,
     /// and replaying those gives the same styles.

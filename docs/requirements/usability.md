@@ -1732,7 +1732,11 @@ issues closed).
   stroke, a paste, a generated picture or a drag in Layers is not kept
   (counted when the macro is named). Stop recording asks for a name and
   keeps the macro (in macros.json beside the settings; the browser's
-  storage on the web); Play runs its steps one after another on the active
+  storage on the web); the name box, the Play items' tips and a stopped
+  macro's message list the steps by the titles the menus and History use
+  ("Brightness / contrast (basic), Vibrance / saturation"), never by the
+  internal names (`a_step_is_listed_by_its_title`; QA of 0.7.3 saw "RgbTv,
+  vibrance"); Play runs its steps one after another on the active
   picture, each as the step it was (heavy ones away from the page), and
   stops at the first that fails, saying which; Delete removes one. Each
   step is kept as what an agent would ask for (the `apply`, `select`,
