@@ -160,6 +160,15 @@ same for users. Each item says what happens instead.
   (`a_scaled_pattern_is_sampled_from_the_pixel_centers`). What is left is
   Photoshop's own resampling of the tile (bilinear fits slightly better).
 
+- **N-9 A group's own styles.** A group's layer style (a drop shadow or
+  stroke of the group as a whole) is read, from the newer `lfxs` block as
+  from `lfx2` and `lmfx`, and kept as the group's editable styles (S-5)
+  when every effect is one of Pixtorium's and the group has no fill opacity
+  of its own; before, a group had none. Measured: ag-psd's
+  `group-drop-shadows` 13.2% of pixels off, now under 1%, and psd-tools'
+  `group-stroke-off-canvas` 15.3%, now 1.7%; no file of the 394 gets worse
+  (`a_group_keeps_its_own_drop_shadow`).
+
 ## Acceptance
 
 - **X-1** On the psd-tools test files, every file that differed from

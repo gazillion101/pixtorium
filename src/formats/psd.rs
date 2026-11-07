@@ -545,9 +545,9 @@ fn record(r: &mut Reader) -> Result<Record> {
                     .any(|w| w[..on.len()] == on[..] && w[on.len()] == 1);
             }
             b"lrFX" => rec.effects = true,
-            // The style's descriptor; lmfx (several effects of a kind)
-            // supersedes lfx2.
-            b"lfx2" | b"lmfx" => {
+            // The style's descriptor (lfxs is the newer object-based block);
+            // lmfx (several effects of a kind) supersedes lfx2.
+            b"lfx2" | b"lmfx" | b"lfxs" => {
                 rec.effects = true;
                 let v = d.take(d.left())?.to_vec();
                 if &key == b"lmfx" || rec.fx.is_none() {
@@ -1121,8 +1121,24 @@ fn read_layers(
                 // A group can be clipped (to the layer below it) and be a
                 // base itself.
                 clip.push(Some(rec.clipped));
+                // S-5: the group's own styles (a drop shadow of the group as
+                // a whole), when every effect is one of Pixtorium's and the
+                // group has no fill opacity of its own.
+                let group_styles = rec
+                    .fx
+                    .as_deref()
+                    .and_then(super::descriptor::read_versioned)
+                    .filter(|_| rec.fill.is_none_or(|f| f == 255) && !styles_as_layers())
+                    .and_then(|d| {
+                        let light = super::psd_style::Light {
+                            angle: ctx.angle,
+                            altitude: ctx.altitude,
+                        };
+                        super::psd_style::editable(&d, &light)
+                    })
+                    .unwrap_or_default();
                 out.push(Layer::from(LayerData {
-                    styles: Vec::new(),
+                    styles: group_styles,
                     id: 0,
                     name: rec.name.clone(),
                     visible: !rec.hidden,
@@ -2431,6 +2447,87 @@ mod tests {
             [0, 0, 0],
             "the white below is inverted"
         );
+    }
+
+    /// S-5: a group's own style (a drop shadow of the group as a whole),
+    /// kept under the newer lfxs block key, is the group's editable style
+    /// and is drawn around everything in it.
+    #[test]
+    fn a_group_keeps_its_own_drop_shadow() {
+        use super::super::descriptor::tests::*;
+        let mut fx = 0u32.to_be_bytes().to_vec();
+        fx.extend(16u32.to_be_bytes());
+        fx.extend(desc(
+            "null",
+            &[
+                ("masterFXSwitch", boolean(true)),
+                (
+                    "DrSh",
+                    obj(desc(
+                        "DrSh",
+                        &[
+                            ("enab", boolean(true)),
+                            ("Md  ", enumerated("BlnM", "Nrml")),
+                            ("Clr ", rgb(255.0, 0.0, 0.0)),
+                            ("Opct", unit("#Prc", 100.0)),
+                            ("uglg", boolean(false)),
+                            ("lagl", unit("#Ang", 0.0)),
+                            ("Dstn", unit("#Pxl", 6.0)),
+                            ("blur", unit("#Pxl", 0.0)),
+                        ],
+                    )),
+                ),
+            ],
+        ));
+        let mut lsct = vec![0, 0, 0, 1];
+        lsct.extend_from_slice(b"8BIMpass");
+        let bytes = psd(
+            24,
+            24,
+            &[
+                TestLayer {
+                    name: "Base",
+                    rect: (0, 0, 24, 24),
+                    rgba: [255, 255, 255, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "</Layer group>",
+                    section: Some(3),
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Badge",
+                    rect: (6, 6, 12, 12),
+                    rgba: [0, 0, 0, 255],
+                    ..Default::default()
+                },
+                TestLayer {
+                    name: "Group",
+                    blend: b"norm",
+                    blocks: vec![(*b"lsct", lsct), (*b"lfxs", fx)],
+                    ..Default::default()
+                },
+            ],
+            [255, 255, 255],
+        );
+        let (s, notes) = decode(&bytes).unwrap();
+        let g = s.layers.iter().find(|l| l.name == "Group").unwrap();
+        assert!(g.is_group(), "{notes:?}");
+        assert_eq!(g.styles.len(), 1, "the group's own style");
+        assert_eq!(
+            g.styles[0].kind,
+            crate::engine::styles::StyleKind::DropShadow
+        );
+        // The shadow shows beside the badge (the light is at 0 degrees, so
+        // the shadow falls to the left): red where the picture was white.
+        let flat = s.flattened();
+        let shadowed = (0..24)
+            .flat_map(|y| (0..24).map(move |x| (x, y)))
+            .filter(|&(x, y)| !(6..12).contains(&x) || !(6..12).contains(&y))
+            .filter(|&(x, y)| flat.get(x, y) != [255, 255, 255])
+            .count();
+        assert!(shadowed > 10, "{shadowed} pixels of shadow");
     }
 
     /// A Pass Through group a layer is clipped to shows only where its
