@@ -4283,6 +4283,13 @@ fn any_operation_can_be_the_brush_effect() {
         r.h.state().observe().operation.as_deref(),
         Some("Posterize")
     );
+    // UX-377: the pill over the picture names that button too.
+    r.h.run_steps(3);
+    let banner = r.h.state().banner_for_test().unwrap_or_default();
+    assert!(
+        banner.contains("Use for brush or Cancel in the panel"),
+        "{banner:?}"
+    );
     r.h.get_by_label("Use for brush").click();
     r.h.run_steps(2);
     let o = r.h.state().observe();

@@ -278,7 +278,7 @@ fn run_inner(input: Input) -> Result<Output, String> {
             let images = stacks
                 .into_iter()
                 .filter_map(|(name, path, st, modified)| {
-                    crate::formats::ora::encode(&st)
+                    crate::formats::ora::encode_quick(&st)
                         .ok()
                         .map(|ora| crate::storage::Kept {
                             name,

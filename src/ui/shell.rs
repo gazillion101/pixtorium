@@ -1851,6 +1851,7 @@ impl App {
                     use_open: None,
                 };
                 let brush = self.tools.tool.paints() && cmd.paintable();
+                self.panel_for_brush = brush;
                 let previewing = (apply::has_preview(cmd)
                     || apply::geometry_preview(cmd, self.selection().is_some()))
                     && !brush;
@@ -2113,6 +2114,7 @@ impl App {
                 // C-6: with the Brush tool, a pixel operation that needs no
                 // other image becomes the brush's effect.
                 let brush = self.brushable(op, &params);
+                self.panel_for_brush = brush;
                 if brush {
                     ui.label(RichText::new(tr("Sets the brush's effect")).weak());
                 }

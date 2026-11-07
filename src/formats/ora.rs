@@ -147,6 +147,12 @@ fn zip_err(e: zip::result::ZipError) -> Error {
 }
 
 /// Writes the layers as OpenRaster.
+/// [`encode`] for the copy kept for the next session: its 16-bit layers
+/// are written with the quick PNG setting (ST-7).
+pub fn encode_quick(stack: &Stack) -> Result<Vec<u8>> {
+    super::quickly(|| encode(stack))
+}
+
 pub fn encode(stack: &Stack) -> Result<Vec<u8>> {
     let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
@@ -871,6 +877,34 @@ mod tests {
         };
         assert_eq!(shape(&t), shape(&s));
         assert_eq!(t.flattened(), s.flattened());
+    }
+
+    /// ST-7: the session's copy opens as the same stack (16-bit layer and
+    /// mask included) and leaves the quick setting off afterwards.
+    #[test]
+    fn the_quick_copy_for_the_session_opens_the_same() {
+        use crate::depth::{Deep, Rgb16};
+        let (w, h) = (64, 48);
+        let v: Vec<Rgb16> = (0..w * h)
+            .map(|i| {
+                [
+                    (i * 251 + 3) as u16,
+                    (i * 97) as u16,
+                    65535 - (i * 13) as u16,
+                ]
+            })
+            .collect();
+        let (img, deep) = Deep::from_u16(w, h, &v);
+        let mut s = Stack::new(img);
+        s.layers[0].deep = Some(deep);
+        let quick = encode_quick(&s).unwrap();
+        let slow = encode(&s).unwrap();
+        let (a, b) = (decode(&quick).unwrap(), decode(&slow).unwrap());
+        assert_eq!(a.layers[0].deep, b.layers[0].deep);
+        assert_eq!(a.flattened(), b.flattened());
+        assert_eq!(a.layers[0].deep, s.layers[0].deep, "exact at 16 bits");
+        // Off again: the next normal encode is the same bytes as before.
+        assert_eq!(encode(&s).unwrap(), slow);
     }
 
     /// L-113: a 16-bit layer is saved as a 16-bit PNG and opens as a 16-bit

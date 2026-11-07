@@ -1046,6 +1046,9 @@ pub struct App {
     gallery: shell::Gallery,
     looks: looks_ui::Looks,
     settings_warned: bool,
+    /// The open panel's button reads "Use for brush" (the Brush tool is
+    /// active and the operation can paint): the preview banner says so.
+    panel_for_brush: bool,
     /// The open images kept for the next session.
     session: session_ui::Keeper,
     /// The Move tool's outline: (doc, version, layer) and its bounds.
@@ -1650,6 +1653,7 @@ impl App {
             gallery: shell::Gallery::default(),
             looks: looks_ui::Looks::default(),
             settings_warned: false,
+            panel_for_brush: false,
             session: session_ui::Keeper::start(),
             move_bounds_cache: None,
             transform: None,
@@ -9955,16 +9959,17 @@ impl eframe::App for App {
                 && self.preview.computing.is_some()
                 && ui.input(|i| i.time) - self.preview.started > 0.4;
             self.banner = None;
+            // UX-377: the words name the button the panel has.
+            let panel_words = if self.panel_for_brush {
+                tr("Use for brush or Cancel in the panel")
+            } else {
+                tr("Apply or Cancel in the panel")
+            };
             if display.is_some() || updating {
                 let (title, how) = match &self.dialog {
                     _ if updating => (self.dialog_title(), tr("updating…")),
-                    Some(Dialog::Op(cmd, _)) => (
-                        cmd.ui_title().to_string(),
-                        tr("Apply or Cancel in the panel"),
-                    ),
-                    Some(Dialog::Catalog(op, _)) => {
-                        (catalog_ui::ui_title(op), tr("Apply or Cancel in the panel"))
-                    }
+                    Some(Dialog::Op(cmd, _)) => (cmd.ui_title().to_string(), panel_words),
+                    Some(Dialog::Catalog(op, _)) => (catalog_ui::ui_title(op), panel_words),
                     Some(Dialog::TextLayer(_)) => {
                         (tr("Text").to_string(), tr("OK or Cancel in the window"))
                     }

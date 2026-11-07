@@ -2147,18 +2147,39 @@ pub fn encode_16(
     }
 }
 
+thread_local! {
+    /// Set while a copy for the session is being made (see [`quickly`]).
+    static QUICK_PNG: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with the PNGs it writes made quickly (ST-7).
+pub fn quickly<T>(f: impl FnOnce() -> T) -> T {
+    struct Reset(bool);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            QUICK_PNG.with(|q| q.set(self.0));
+        }
+    }
+    let _reset = Reset(QUICK_PNG.with(|q| q.replace(true)));
+    f()
+}
+
 /// PNG bytes with the encoder's balanced setting and per-row filter choice:
 /// about a fifth smaller than the library's fast default (1.9 MB against
 /// 2.4 MB for the sample photo), for a few milliseconds a megapixel more.
 fn png_bytes(raw: &[u8], w: usize, h: usize, color: image::ExtendedColorType) -> Result<Vec<u8>> {
     use image::ImageEncoder;
+    use image::codecs::png::{CompressionType, FilterType};
+    // ST-7: a copy kept for the next session is private and short-lived:
+    // the quick setting, several times faster for a few tenths more bytes.
+    let (level, filter) = if QUICK_PNG.with(std::cell::Cell::get) {
+        (CompressionType::Fast, FilterType::Sub)
+    } else {
+        (CompressionType::Default, FilterType::Adaptive)
+    };
     let mut out = Vec::new();
-    image::codecs::png::PngEncoder::new_with_quality(
-        &mut out,
-        image::codecs::png::CompressionType::Default,
-        image::codecs::png::FilterType::Adaptive,
-    )
-    .write_image(raw, w as u32, h as u32, color)?;
+    image::codecs::png::PngEncoder::new_with_quality(&mut out, level, filter)
+        .write_image(raw, w as u32, h as u32, color)?;
     Ok(out)
 }
 

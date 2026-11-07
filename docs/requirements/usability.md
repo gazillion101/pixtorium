@@ -1937,6 +1937,11 @@ issues closed).
   file past the limit says the same (every reader's size check, #606: it
   said "Unsupported sub format: 10001x10001 image is too large"; test
   `a_file_past_the_limit_says_the_limit`).
+- **UX-377 The preview pill names the panel's button.** With the Brush tool
+  and an operation that can paint, the panel's button reads "Use for brush"
+  (B-3); the pill over the picture says "Preview: Blur — Use for brush or
+  Cancel in the panel", not "Apply or Cancel". Finding (#602). Tested in
+  `any_operation_can_be_the_brush_effect`.
 - **UX-261 A macro never plays itself.** Keeping a macro that would play
   itself (a `macro play` or `macro batch` step naming it, directly or
   through other macros) is refused, naming the chain ("A → B → A"); one

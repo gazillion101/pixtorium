@@ -57,7 +57,11 @@ the web build.
   window's thread: with a 102-megapixel RAW open, every save after a change
   held the window for 48 s, so opening or closing a picture seemed to take
   a minute); only closing the window waits, for a save still being
-  written and then for its own (`a_session_kept_in_the_background_is_whole_when_the_window_closes`). At
+  written and then for its own (`a_session_kept_in_the_background_is_whole_when_the_window_closes`).
+  The kept copy's PNGs are written with the quick setting, not the one for
+  files people keep: a 102-megapixel 16-bit RAW took 48 s to encode, and a
+  20-megapixel 16-bit layer takes 3.1 s against 11 s for a quarter more
+  bytes (`the_quick_copy_for_the_session_opens_the_same`, #601). At
   the next start, if a session was kept, the editor offers it back:
   "Restore N images from your last session?" (Restore / Discard). Closing
   an image removes it from the session; a session nobody restores is

@@ -39,7 +39,7 @@ fn encode(
     let images = stacks
         .into_iter()
         .filter_map(|(name, path, st, modified)| {
-            formats::ora::encode(&st).ok().map(|ora| Kept {
+            formats::ora::encode_quick(&st).ok().map(|ora| Kept {
                 name,
                 path,
                 ora,
