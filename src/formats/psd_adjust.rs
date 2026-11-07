@@ -372,14 +372,16 @@ fn brightness_contrast(brit: &[u8], cged: Option<&[u8]>) -> Option<Converted> {
         ),
     };
     if legacy {
-        // v' = (v − mean)·k + mean + brightness.
+        // v' = (v + brightness − mean)·k + mean: the brightness goes in
+        // before the contrast scales (fitted on Photoshop's picture: 0.09
+        // levels of error, against 13.5 with the brightness added after).
         let k = if c >= 0.0 {
             100.0 / (100.0 - c.min(99.0))
         } else {
             (100.0 + c) / 100.0
         };
         return Some(Converted {
-            layers: vec![line_levels(k, mean - mean * k + b)],
+            layers: vec![line_levels(k, mean - mean * k + b * k)],
             approximated: false,
         });
     }
@@ -985,6 +987,29 @@ mod tests {
         assert!(pts.len() <= 6, "{pts:?}");
     }
 
+    /// Photoshop's own pictures (psd-tools' brightnesscontrast_legacy_rgb:
+    /// brightness 20, contrast 57): 60 becomes 18, 100 becomes 111, 140
+    /// becomes 204 and 160 becomes 250, to a level; the brightness is
+    /// scaled by the contrast too.
+    #[test]
+    fn legacy_brightness_with_contrast_matches_photoshops_picture() {
+        let c = convert(b"brit", &be(&[20, 57, 127, 0]), None).unwrap();
+        let p = &c.layers[0].params;
+        // The line the Levels layer draws: black and white points mapped.
+        let (ib, iw) = (
+            p["in_black"].as_f64().unwrap(),
+            p["in_white"].as_f64().unwrap(),
+        );
+        let (ob, ow) = (
+            p["out_black"].as_f64().unwrap(),
+            p["out_white"].as_f64().unwrap(),
+        );
+        let at = |v: f64| ob + (v - ib) / (iw - ib) * (ow - ob);
+        for (v, want) in [(60.0, 18.0), (100.0, 111.0), (140.0, 204.0), (160.0, 250.0)] {
+            assert!((at(v) - want).abs() <= 1.5, "{v}: {} vs {want}", at(v));
+        }
+    }
+
     #[test]
     fn legacy_brightness_contrast_is_an_exact_line() {
         // Brightness +20, no contrast: everything 20 brighter, clipped.
@@ -1231,12 +1256,13 @@ mod tests {
                 "{what}: {got} vs {want:.1}"
             );
         };
-        // Legacy Brightness/Contrast: v' = (v − 127)·k + 127 + b, clipped.
+        // Legacy Brightness/Contrast: v' = (v + b − 127)·k + 127, clipped
+        // (the brightness before the contrast scales it).
         let c = convert(b"brit", &be(&[(-30i16) as u16, 40, 127, 0]), None).unwrap();
         let out = run(&c.layers[0], &ramp());
         let k = 100.0 / 60.0;
         for v in (0..256).step_by(17) {
-            let want = ((v as f64 - 127.0) * k + 127.0 - 30.0).clamp(0.0, 255.0);
+            let want = ((v as f64 - 30.0 - 127.0) * k + 127.0).clamp(0.0, 255.0);
             close(
                 out.get(v, 0)[0],
                 want,
