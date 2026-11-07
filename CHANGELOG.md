@@ -11,6 +11,7 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 - A picture or size past 100 megapixels says why ("A picture can have at most 100 megapixels; 20000 × 20000 would be 400.") when you create it, resize it or open a file.
 - Arabic: the names of effects, settings and looks on the panels read correctly (they came out scrambled).
 - The download page no longer scrolls sideways, and its file table reads on a phone.
+- Photoshop files come out closer to Photoshop: a shape whose path crosses itself is filled by the rule its file names, a scaled pattern is sampled from the pixel's center, and a group keeps its own drop shadow or stroke.
 - Smaller fixes: a macro's steps are named as in the menus; the Paste panel's tolerance slider is labeled like the others; the preview note says "Use for brush" when that is the button.
 - Everything new is translated in all eight languages.
 
