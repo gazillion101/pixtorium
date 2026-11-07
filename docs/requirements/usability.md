@@ -2264,6 +2264,9 @@ issues closed).
   every tool's options strip has only named controls (buttons, sliders,
   combos, check boxes), so assistive tools and the driver can find them; two
   tests walk them all (the prompt bar's field is the one known exception).
+  A slider's name is a Title-case label to its left, as in every panel
+  (the Paste panel's "tolerance" was lowercase and after the box;
+  `paste_with_options_keeps_the_transparency_choices`).
 
 - **UX-283 No two controls overlap.** In every catalog operation's panel
   no two controls (buttons, sliders, combos, check boxes, fields) overlap

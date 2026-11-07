@@ -697,10 +697,16 @@ pub fn dialog_ui(ui: &mut egui::Ui, cmd: Cmd, p: &mut OpParams, env: &mut Dialog
                     tr("White"),
                 );
             });
-            ui.add_enabled(
-                p.paste_logic != PasteLogic::Replace,
-                egui::Slider::new(&mut p.paste_level, 0..=255).text(tr("tolerance")),
-            );
+            // UX-282: named like every other slider, by a label to its left.
+            grid("paste").show(ui, |ui| {
+                let l = ui.label(tr("Tolerance"));
+                ui.add_enabled(
+                    p.paste_logic != PasteLogic::Replace,
+                    egui::Slider::new(&mut p.paste_level, 0..=255),
+                )
+                .labelled_by(l.id);
+                ui.end_row();
+            });
         }
         _ => {}
     }

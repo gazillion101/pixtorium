@@ -5899,6 +5899,10 @@ fn paste_with_options_keeps_the_transparency_choices() {
     r.h.get_by_label_contains("Paste with options").click();
     r.h.run_steps(3);
     assert_eq!(r.h.state().observe().operation.as_deref(), Some("Paste"));
+    // UX-282: the tolerance slider is named like every other, by a
+    // Title-case label (it read "tolerance", after the box).
+    r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Tolerance");
+    assert!(r.h.query_by_label("tolerance").is_none());
 }
 
 #[test]

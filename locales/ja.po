@@ -2646,8 +2646,8 @@ msgstr "黒"
 msgid "White"
 msgstr "白"
 
-#: src/ui/apply.rs:702
-msgid "tolerance"
+#: src/ui/apply.rs:702 src/ui/mod.rs:7372 src/ui/mod.rs:8008
+msgid "Tolerance"
 msgstr "許容値"
 
 #: src/ui/assistant_ui.rs:69
@@ -5234,10 +5234,6 @@ msgstr "1 ピクセル"
 #: src/ui/mod.rs:7367 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr "エッジ"
-
-#: src/ui/mod.rs:7372 src/ui/mod.rs:8008
-msgid "Tolerance"
-msgstr "許容値"
 
 #: src/ui/mod.rs:7375
 msgid "RGB"
@@ -15948,6 +15944,9 @@ msgstr "傾き補正"
 #: src/engine/develop.rs:918
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
+
+#~ msgid "tolerance"
+#~ msgstr "許容値"
 
 #~ msgid "This Fujifilm RAF file holds compressed sensor data, which can't be opened yet. Set the camera to uncompressed RAW, or convert the file to DNG with Adobe's free DNG Converter, then open that."
 #~ msgstr "この Fujifilm の RAF ファイルには圧縮されたセンサーデータが含まれており、まだ開けません。カメラを非圧縮 RAW に設定するか、Adobe の無料の DNG Converter でファイルを DNG に変換してから開いてください。"

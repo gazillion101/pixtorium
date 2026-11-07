@@ -2646,8 +2646,8 @@ msgstr "黑色"
 msgid "White"
 msgstr "白色"
 
-#: src/ui/apply.rs:702
-msgid "tolerance"
+#: src/ui/apply.rs:702 src/ui/mod.rs:7372 src/ui/mod.rs:8008
+msgid "Tolerance"
 msgstr "容差"
 
 #: src/ui/assistant_ui.rs:69
@@ -5234,10 +5234,6 @@ msgstr "1 像素"
 #: src/ui/mod.rs:7367 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr "边缘"
-
-#: src/ui/mod.rs:7372 src/ui/mod.rs:8008
-msgid "Tolerance"
-msgstr "容差"
 
 #: src/ui/mod.rs:7375
 msgid "RGB"
@@ -15948,6 +15944,9 @@ msgstr "拉直"
 #: src/engine/develop.rs:918
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "tolerance"
+#~ msgstr "容差"
 
 #~ msgid "This Fujifilm RAF file holds compressed sensor data, which can't be opened yet. Set the camera to uncompressed RAW, or convert the file to DNG with Adobe's free DNG Converter, then open that."
 #~ msgstr "这个富士 RAF 文件包含压缩的传感器数据，暂时无法打开。请将相机设置为无压缩 RAW，或用 Adobe 免费的 DNG Converter 把文件转换为 DNG，然后再打开。"
