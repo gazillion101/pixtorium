@@ -10023,9 +10023,12 @@ impl eframe::App for App {
         self.popup_last = ctx.any_popup_open() || egui::Popup::is_any_open(&ctx);
     }
 
-    /// On closing the window or leaving the page: keep the session now.
+    /// The toolkit asks every thirty seconds and on closing the window:
+    /// the session is kept on a thread of its own (ST-7: keeping a
+    /// 102-megapixel RAW here held the window for 48 s, and again at each
+    /// ask); closing the window waits for it in `on_exit`.
     fn save(&mut self, _storage: &mut dyn eframe::Storage) {
-        self.keep_session();
+        self.keep_session_with(false);
     }
 
     fn on_exit(&mut self) {

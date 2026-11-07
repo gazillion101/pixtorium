@@ -72,6 +72,10 @@ pub struct Keeper {
     /// UX-115: the offer was on screen in an earlier frame, so its
     /// keys are answers to it (not the key that closed the welcome).
     offer_seen: bool,
+    /// ST-7: the save being written on a thread of its own, if one is;
+    /// closing the window waits for it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pending: Option<std::thread::JoinHandle<Result<(), String>>>,
 }
 
 /// ST-7: is there work that leaving the page now would lose? Open
@@ -141,6 +145,12 @@ impl App {
         }
         let sig = self.session_sig();
         if self.session.saved == Some(sig) {
+            // ST-7: closing the window waits for a save still being
+            // written on its thread.
+            #[cfg(not(target_arch = "wasm32"))]
+            if now {
+                self.finish_pending();
+            }
             return;
         }
         let (stacks, active) = self.session_stacks();
@@ -199,15 +209,38 @@ impl App {
             *last = seq;
             storage::save_session(&place, &s)
         };
+        // ST-7: on the desktop the OpenRaster encoding runs on a thread of
+        // its own while the window is in use (a 102-megapixel RAW took
+        // 48 s to encode, and the toolkit asks for a save every thirty
+        // seconds: each one held the window that long). Only closing the
+        // window (`now`) waits, first for a save already being written.
         #[cfg(not(target_arch = "wasm32"))]
-        if !now {
-            std::thread::spawn(work);
-            return;
+        {
+            if !now {
+                self.session.pending = Some(std::thread::spawn(work));
+                return;
+            }
+            self.finish_pending();
         }
         let _ = now;
-        if let Err(e) = work()
-            && !self.session.warned
+        if let Err(e) = work() {
+            self.session_failed(e);
+        }
+    }
+
+    /// ST-7: waits for the save being written on its thread, if one is.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_pending(&mut self) {
+        if let Some(h) = self.session.pending.take()
+            && let Ok(Err(e)) = h.join()
         {
+            self.session_failed(e);
+        }
+    }
+
+    /// ST-8: storage that fails is said once.
+    fn session_failed(&mut self, e: String) {
+        if !self.session.warned {
             self.session.warned = true;
             self.message = Some(tr_args("Open images can't be kept here: {e}", &[("e", &e)]));
         }
@@ -418,6 +451,14 @@ impl App {
     /// For tests: keep the session now.
     pub fn keep_session_for_test(&mut self) {
         self.keep_session();
+    }
+
+    #[doc(hidden)]
+    /// For tests: keep the session on a thread of its own, as while the
+    /// window is in use.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn keep_session_in_background_for_test(&mut self) {
+        self.keep_session_with(false);
     }
 
     #[doc(hidden)]

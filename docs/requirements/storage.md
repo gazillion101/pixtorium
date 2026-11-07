@@ -51,7 +51,13 @@ the web build.
   kept even while changes go on (continuous editing had kept nothing:
   leaving then lost every image, not only the last edit), and at once when
   the window is closed or the page is hidden (the web editor checks each
-  frame, which keeps running while the page is hidden). At
+  frame, which keeps running while the page is hidden). On the desktop
+  the session is encoded on a thread of its own whenever the window is in
+  use, the toolkit's own periodic save included (that one encoded on the
+  window's thread: with a 102-megapixel RAW open, every save after a change
+  held the window for 48 s, so opening or closing a picture seemed to take
+  a minute); only closing the window waits, for a save still being
+  written and then for its own (`a_session_kept_in_the_background_is_whole_when_the_window_closes`). At
   the next start, if a session was kept, the editor offers it back:
   "Restore N images from your last session?" (Restore / Discard). Closing
   an image removes it from the session; a session nobody restores is

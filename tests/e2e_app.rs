@@ -4678,6 +4678,57 @@ fn open_images_come_back_after_a_restart() {
     assert!(!h.state().session_offered_for_test());
 }
 
+/// ST-7: while the window is in use the session is kept on a thread of
+/// its own; closing the window waits for that save, so what it kept is
+/// whole on disk when the process ends.
+#[test]
+fn a_session_kept_in_the_background_is_whole_when_the_window_closes() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // Large enough that its encoding takes a moment.
+    let mut h = launch_at(&settings, vec![photo(dir.path(), "big.png", 2400, 1600)]);
+    h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::N,
+    );
+    h.run_steps(2);
+    let file = dir.path().join("session.bin");
+    // (A save older than one a parallel test has written is dropped, as in
+    // `the_session_is_offered_after_the_welcome`: add a layer and keep
+    // again until this one is on disk.)
+    let mut found = None;
+    for _ in 0..20 {
+        // The periodic save: the window's thread is not held, and the
+        // file is written by the other thread.
+        h.state_mut().keep_session_in_background_for_test();
+        // Closing the window: waits for it. Without the wait the file is
+        // not there yet, or holds an earlier save with fewer layers.
+        h.state_mut().keep_session_for_test();
+        if let Ok(bytes) = std::fs::read(&file) {
+            found = Some((bytes, h.state().observe().layers.len()));
+            break;
+        }
+        h.key_press_modifiers(
+            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            egui::Key::N,
+        );
+        h.run_steps(2);
+    }
+    let (bytes, layers) = found.expect("kept");
+    let kept = pixtorium::storage::Session::decode(&bytes).expect("whole");
+    assert_eq!(kept.images.len(), 1);
+    assert_eq!(kept.images[0].name, "big.png");
+    assert!(kept.images[0].modified);
+    let stack = pixtorium::formats::ora::decode(&kept.images[0].ora).expect("layers");
+    assert_eq!(stack.layers.len(), layers, "the save closing the window waited for");
+    assert!(
+        kept.images[0].ora.len() > 10_000,
+        "{}",
+        kept.images[0].ora.len()
+    );
+}
+
 /// Launches an app whose settings (and so session) live at `settings`.
 fn launch_at(settings: &Path, files: Vec<PathBuf>) -> Harness<'static, App> {
     let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
