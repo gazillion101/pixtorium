@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # D-8: builds the installers and puts them on pixtorium.com/download/.
 #
-#   scripts/publish_downloads.sh RUN_ID
+#   scripts/publish_downloads.sh RUN_ID...
 #
 # RUN_ID is a finished run of the release workflow (Actions › release ›
-# Run workflow; `gh run list -w release`), which built Windows and macOS.
+# Run workflow; `gh run list -w release`), which built Windows and macOS;
+# several when the builds come from more than one run (a platform run
+# again after a runner failure).
 # Linux is built here in the manylinux 2.28 image (glibc 2.28, so it runs
 # on the distributions still supported, D-2), the Windows installers made
 # here with NSIS. Uploads dist/ to downloads/ and writes
@@ -12,7 +14,8 @@
 # page.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-run=${1:?the release workflow run id (gh run list -w release)}
+[ $# -gt 0 ] || { echo "usage: scripts/publish_downloads.sh RUN_ID... (gh run list -w release)" >&2; exit 1; }
+runs=("$@")
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-2}"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 
@@ -47,7 +50,7 @@ signed macos && macos_signed=true || echo "the macOS image stays unsigned"
 
 # Windows and macOS, from the workflow run.
 rm -rf dist/ci && mkdir -p dist/ci
-gh run download "$run" --dir dist/ci
+for run in "${runs[@]}"; do gh run download "$run" --dir dist/ci; done
 python3 scripts/package.py windows x64 --bins dist/ci/windows-x64
 python3 scripts/package.py windows arm64 --bins dist/ci/windows-arm64
 cp dist/ci/macos-*/pixtorium-*.dmg dist/

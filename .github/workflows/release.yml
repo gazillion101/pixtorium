@@ -54,7 +54,7 @@ jobs:
           # Intel Macs (D-4).
           - arch: arm64
             target: aarch64-apple-darwin
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.94
