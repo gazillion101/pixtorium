@@ -151,7 +151,10 @@ sign_macos() {
   if [ "$dry" != 1 ]; then
     # shellcheck disable=SC2046
     tool rcodesign sign $(apple_args) "$out" >/dev/null
-    tool rcodesign notary-submit --api-key-file "$dir/app-store-connect-api-key.json" --staple "$out"
+    # Apple's verdict usually comes within minutes, but a new identity's
+    # first submissions took longer than rcodesign's ten-minute limit.
+    tool rcodesign notary-submit --api-key-file "$dir/app-store-connect-api-key.json" \
+      --max-wait-seconds 5400 --staple "$out"
     say "notarized and stapled $out"
   else
     say "dry: would sign and notarize $out"
