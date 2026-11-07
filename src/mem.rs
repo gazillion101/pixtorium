@@ -177,7 +177,47 @@ pub fn available_bytes() -> Option<u64> {
         }
         Some(free)
     }
-    #[cfg(not(target_os = "linux"))]
+    // macOS: what is free, can be had back at once (inactive, purgeable)
+    // or is kept for the next use (speculative).
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: host_statistics64 fills the structure it is given, whose
+        // size in words is the count passed.
+        #[allow(deprecated)] // mach_host_self: libc's own, no extra crate
+        let (stats, ok) = unsafe {
+            let mut stats: libc::vm_statistics64 = std::mem::zeroed();
+            let mut count = libc::HOST_VM_INFO64_COUNT;
+            let r = libc::host_statistics64(
+                libc::mach_host_self(),
+                libc::HOST_VM_INFO64,
+                std::ptr::addr_of_mut!(stats).cast(),
+                &mut count,
+            );
+            (stats, r == 0)
+        };
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        if !ok || page <= 0 {
+            return None;
+        }
+        let pages = u64::from(stats.free_count)
+            + u64::from(stats.inactive_count)
+            + u64::from(stats.purgeable_count)
+            + u64::from(stats.speculative_count);
+        Some(pages * page as u64)
+    }
+    // Windows: the physical memory available, as the system counts it.
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        // SAFETY: the structure is zeroed and its length set, as the call asks.
+        let mut m: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+        m.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+        if unsafe { GlobalMemoryStatusEx(&mut m) } == 0 {
+            return None;
+        }
+        Some(m.ullAvailPhys)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     None
 }
 
@@ -276,6 +316,15 @@ mod tests {
         assert!(check_available(Some(0), 1).is_err());
         // An edit peaks at three times its copies on the desktop.
         assert_eq!(EDIT_PEAK, if cfg!(target_arch = "wasm32") { 1 } else { 3 });
+    }
+
+    /// W-35: where the system can be asked (Linux, macOS, Windows), the free
+    /// memory is known and is some.
+    #[test]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    fn the_system_says_how_much_memory_is_free() {
+        let free = available_bytes().expect("readable");
+        assert!(free > 1 << 20, "{free}");
     }
 
     /// W-23: the counting allocator counts what it hands out and gets back.

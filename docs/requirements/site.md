@@ -349,11 +349,12 @@ that reason.
   hold, and gives back what it frees.** Before a step that needs much more
   memory (the same estimates as W-23), the desktop reads what the system
   has available (on Linux `MemAvailable`, and the control group's headroom
-  when it has a limit) and, when the step needs more than four fifths of
+  when it has a limit; on macOS the free, inactive, purgeable and speculative
+  pages; on Windows `GlobalMemoryStatusEx`'s available physical memory) and, when the step needs more than four fifths of
   it, does not start and says so: "There isn't enough free memory on this
   computer for this (about N MB more is needed, M MB is free). Close other
   images or layers you don't need." Where the free memory cannot be read
-  nothing is refused. Closing a picture returns its memory to the system
+  (any other system) nothing is refused. Closing a picture returns its memory to the system
   (`malloc_trim` with glibc): after closing 400 pictures and several of 100
   megapixels the process still held 15 GB. Finding (stress test, #607): 15
   layers of a 100-megapixel picture and one more edit were killed by the
