@@ -311,6 +311,22 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
             ));
         }
     };
+    // W-35: an agent's edit is held to the same memory as a person's: it
+    // is refused, in words, rather than the system killing the editor.
+    let makes_copies = match name {
+        "apply" => true,
+        "layer" => matches!(
+            a.get("action").and_then(Value::as_str),
+            Some("new" | "duplicate")
+        ),
+        _ => false,
+    };
+    if makes_copies && let Ok((_, d)) = ws.doc(doc_id) {
+        let (w, h) = d.size();
+        let need = (w as u64 * h as u64)
+            .saturating_mul(crate::mem::EDIT_PER_PIXEL * crate::mem::EDIT_PEAK);
+        crate::mem::room_for(need).map_err(|e| crate::i18n::shown(&e))?;
+    }
     match name {
         // UX-202: recorded macros.
         "macro" => {

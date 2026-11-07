@@ -29,6 +29,10 @@ msgstr "浏览器剩余内存不足，无法完成此操作（还需要约 {mb} 
 msgid "The memory this page has taken from the browser is nearly full (about {mb} MB more is needed), and it is not given back while the page is open. Save what you need and reload the page, or use the desktop app for very large pictures."
 msgstr "此页面从浏览器获得的内存已几乎满（还需要约 {mb} MB），页面打开期间不会归还。请保存所需内容并重新加载页面，或使用桌面应用处理非常大的图片。"
 
+#: src/mem.rs:173
+msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
+msgstr "这台电脑的可用内存不足以完成此操作（还需要约 {mb} MB，可用 {free} MB）。请关闭不需要的图片或图层。"
+
 #: src/storage.rs:265
 msgid "the browser's storage for this site is full"
 msgstr "此网站的浏览器存储空间已满"
@@ -905,17 +909,17 @@ msgid "{name} copy"
 msgstr "{name} 副本"
 
 #: src/engine/layers.rs:2274 src/ui/layers_ui.rs:843 src/ui/mod.rs:6485
-#: src/ui/mod.rs:8934 src/ui/shell.rs:935
+#: src/ui/mod.rs:8936 src/ui/shell.rs:935
 msgid "New layer"
 msgstr "新建图层"
 
 #: src/engine/layers.rs:2275 src/ui/commands.rs:219 src/ui/commands.rs:269
-#: src/ui/mod.rs:8671 src/ui/mod.rs:8928
+#: src/ui/mod.rs:8673 src/ui/mod.rs:8930
 msgid "Paste"
 msgstr "粘贴"
 
 #: src/engine/layers.rs:2276 src/ui/layers_ui.rs:855 src/ui/mod.rs:6486
-#: src/ui/mod.rs:8935 src/ui/shell.rs:941
+#: src/ui/mod.rs:8937 src/ui/shell.rs:941
 msgid "Duplicate layer"
 msgstr "复制图层"
 
@@ -2311,7 +2315,7 @@ msgstr "{done} / {total} MB"
 #: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:449 src/ui/mod.rs:6963
 #: src/ui/mod.rs:6975 src/ui/mod.rs:7191 src/ui/mod.rs:7752 src/ui/mod.rs:7795
 #: src/ui/mod.rs:7848 src/ui/mod.rs:7884 src/ui/mod.rs:7928 src/ui/mod.rs:7957
-#: src/ui/mod.rs:7987 src/ui/mod.rs:8773 src/ui/shell.rs:1704
+#: src/ui/mod.rs:7987 src/ui/mod.rs:8775 src/ui/shell.rs:1704
 #: src/ui/shell.rs:1712 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "取消"
@@ -3264,7 +3268,7 @@ msgstr "剪切"
 msgid "Clear"
 msgstr "清除"
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8927
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8929
 msgid "Copy"
 msgstr "复制"
 
@@ -3276,7 +3280,7 @@ msgstr "从文件粘贴"
 msgid "Paste with options"
 msgstr "选项粘贴"
 
-#: src/ui/commands.rs:222 src/ui/mod.rs:8919
+#: src/ui/commands.rs:222 src/ui/mod.rs:8921
 msgid "New image"
 msgstr "新建图像"
 
@@ -3292,11 +3296,11 @@ msgstr "魔棒选项"
 msgid "Edit"
 msgstr "编辑"
 
-#: src/ui/commands.rs:264 src/ui/mod.rs:8923
+#: src/ui/commands.rs:264 src/ui/mod.rs:8925
 msgid "Undo"
 msgstr "撤销"
 
-#: src/ui/commands.rs:265 src/ui/mod.rs:8924
+#: src/ui/commands.rs:265 src/ui/mod.rs:8926
 msgid "Redo"
 msgstr "重做"
 
@@ -3586,7 +3590,7 @@ msgstr "深色"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "水印字体无法显示:{letters}"
 
-#: src/ui/export_ui.rs:142 src/ui/export_ui.rs:456 src/ui/mod.rs:8922
+#: src/ui/export_ui.rs:142 src/ui/export_ui.rs:456 src/ui/mod.rs:8924
 msgid "Export"
 msgstr "导出"
 
@@ -4066,7 +4070,7 @@ msgid "Name of the look"
 msgstr "风格名称"
 
 #: src/ui/looks_ui.rs:365 src/ui/mod.rs:6150 src/ui/mod.rs:7189
-#: src/ui/mod.rs:8767 src/ui/mod.rs:8920 src/ui/shell.rs:780
+#: src/ui/mod.rs:8769 src/ui/mod.rs:8922 src/ui/shell.rs:780
 msgid "Save"
 msgstr "存储"
 
@@ -4384,7 +4388,7 @@ msgstr "OpenRaster（保留图层）"
 msgid "The clipboard holds no picture."
 msgstr "剪贴板中没有图片。"
 
-#: src/ui/mod.rs:2772 src/ui/mod.rs:8918
+#: src/ui/mod.rs:2772 src/ui/mod.rs:8920
 msgid "Open"
 msgstr "打开"
 
@@ -4392,15 +4396,15 @@ msgstr "打开"
 msgid "Reload"
 msgstr "重新载入"
 
-#: src/ui/mod.rs:2829 src/ui/mod.rs:8929
+#: src/ui/mod.rs:2829 src/ui/mod.rs:8931
 msgid "Select all"
 msgstr "全选"
 
-#: src/ui/mod.rs:2836 src/ui/mod.rs:3895 src/ui/mod.rs:4051 src/ui/mod.rs:8930
+#: src/ui/mod.rs:2836 src/ui/mod.rs:3895 src/ui/mod.rs:4051 src/ui/mod.rs:8932
 msgid "Deselect"
 msgstr "取消选择"
 
-#: src/ui/mod.rs:2849 src/ui/mod.rs:8931
+#: src/ui/mod.rs:2849 src/ui/mod.rs:8933
 msgid "Invert selection"
 msgstr "反选"
 
@@ -4716,7 +4720,7 @@ msgstr "上移一层"
 msgid "Send backward"
 msgstr "下移一层"
 
-#: src/ui/mod.rs:6518 src/ui/mod.rs:8939 src/ui/shell.rs:995
+#: src/ui/mod.rs:6518 src/ui/mod.rs:8941 src/ui/shell.rs:995
 msgid "Ungroup"
 msgstr "取消编组"
 
@@ -4758,7 +4762,7 @@ msgstr "放大"
 msgid "Zoom out"
 msgstr "缩小"
 
-#: src/ui/mod.rs:6611 src/ui/mod.rs:8940 src/ui/shell.rs:794
+#: src/ui/mod.rs:6611 src/ui/mod.rs:8942 src/ui/shell.rs:794
 msgid "Fit in window"
 msgstr "适合窗口"
 
@@ -4766,7 +4770,7 @@ msgstr "适合窗口"
 msgid "Original size [1:1]"
 msgstr "原始大小 [1:1]"
 
-#: src/ui/mod.rs:6625 src/ui/mod.rs:8942
+#: src/ui/mod.rs:6625 src/ui/mod.rs:8944
 msgid "Zoom"
 msgstr "缩放"
 
@@ -4866,7 +4870,7 @@ msgstr "工具箱"
 msgid "Operation panel"
 msgstr "操作面板"
 
-#: src/ui/mod.rs:6756 src/ui/mod.rs:8943 src/ui/shell.rs:265
+#: src/ui/mod.rs:6756 src/ui/mod.rs:8945 src/ui/shell.rs:265
 #: src/ui/shell.rs:2394
 msgid "Second view"
 msgstr "第二视图"
@@ -5537,268 +5541,268 @@ msgstr "© 2026 Igor Plotnikov"
 msgid "Can't read {name}: {e}"
 msgstr "无法读取 {name}：{e}"
 
-#: src/ui/mod.rs:8534
+#: src/ui/mod.rs:8536
 msgid "Tools"
 msgstr "工具"
 
-#: src/ui/mod.rs:8544
+#: src/ui/mod.rs:8546
 msgid "Commands"
 msgstr "命令"
 
-#: src/ui/mod.rs:8553 src/ui/mod.rs:8568
+#: src/ui/mod.rs:8555 src/ui/mod.rs:8570
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
-#: src/ui/mod.rs:8571
+#: src/ui/mod.rs:8573
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "在 Mac 上，用 ⌘ 代替 Ctrl。"
 
-#: src/ui/mod.rs:8573 src/ui/shell.rs:1315
+#: src/ui/mod.rs:8575 src/ui/shell.rs:1315
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "再按一次当前工具的快捷键，可切换到同组的下一个工具。"
 
-#: src/ui/mod.rs:8611
+#: src/ui/mod.rs:8613
 msgid "Sample photo"
 msgstr "示例照片"
 
-#: src/ui/mod.rs:8623
+#: src/ui/mod.rs:8625
 msgid "Can't open the sample: {e}"
 msgstr "无法打开示例：{e}"
 
-#: src/ui/mod.rs:8646
+#: src/ui/mod.rs:8648
 msgid "Open a picture to start"
 msgstr "打开图片即可开始"
 
-#: src/ui/mod.rs:8652
+#: src/ui/mod.rs:8654
 msgid "or drop a file anywhere on this window"
 msgstr "或把文件拖到此窗口的任意位置"
 
-#: src/ui/mod.rs:8667
+#: src/ui/mod.rs:8669
 msgid "Open a picture…"
 msgstr "打开图片…"
 
-#: src/ui/mod.rs:8668
+#: src/ui/mod.rs:8670
 msgid "New image…"
 msgstr "新建图像…"
 
-#: src/ui/mod.rs:8669
+#: src/ui/mod.rs:8671
 msgid "Try a sample"
 msgstr "试试示例"
 
-#: src/ui/mod.rs:8672
+#: src/ui/mod.rs:8674
 msgid "Make a new image of the picture on the clipboard"
 msgstr "用剪贴板中的图片新建图像"
 
-#: src/ui/mod.rs:8678
+#: src/ui/mod.rs:8680
 msgid "Opens a different sample photo each time. Next: {title}. More in File › Open a sample"
 msgstr "每次打开不同的示例照片。下一张：{title}。更多请见 文件 › 打开示例"
 
-#: src/ui/mod.rs:8717
+#: src/ui/mod.rs:8719
 msgid "On-device AI and much faster effects are in the desktop app."
 msgstr "设备端 AI 和快得多的效果都在桌面版应用中。"
 
-#: src/ui/mod.rs:8722
+#: src/ui/mod.rs:8724
 msgid "See what the desktop app adds"
 msgstr "查看桌面版应用的更多功能"
 
-#: src/ui/mod.rs:8728
+#: src/ui/mod.rs:8730
 msgid "Recent"
 msgstr "最近"
 
-#: src/ui/mod.rs:8761
+#: src/ui/mod.rs:8763
 msgid "Save changes to {name}?"
 msgstr "要将更改保存到 {name} 吗？"
 
-#: src/ui/mod.rs:8765
+#: src/ui/mod.rs:8767
 msgid "Your changes will be lost if you don't save them."
 msgstr "不保存的话，您的更改将会丢失。"
 
-#: src/ui/mod.rs:8770
+#: src/ui/mod.rs:8772
 msgid "Don't save"
 msgstr "不保存"
 
-#: src/ui/mod.rs:8803
+#: src/ui/mod.rs:8805
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr "颜色相差多少仍会被选中：低值只选很接近的颜色，高值会包含更多色调。"
 
-#: src/ui/mod.rs:8806
+#: src/ui/mod.rs:8808
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr "按红、绿、蓝比较颜色：颜色更深或更浅的版本算作不同。"
 
-#: src/ui/mod.rs:8809
+#: src/ui/mod.rs:8811
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr "先按色相比较颜色：明暗影响较小，所以阳光下和阴影里的天空会一起被选中。"
 
-#: src/ui/mod.rs:8812
+#: src/ui/mod.rs:8814
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr "开：只选与点击处相连的区域。关：选取图片中任何位置所有匹配的颜色。"
 
-#: src/ui/mod.rs:8817
+#: src/ui/mod.rs:8819
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr "选区边缘如何融合：“锐利”只改变所选像素；“柔和”“更柔和”“最柔和”会把改变在边缘周围更宽的范围内渐隐，使之融入图片。"
 
-#: src/ui/mod.rs:8820
+#: src/ui/mod.rs:8822
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr "画笔边缘如何渐隐：“锐利”绘出硬边；“柔和”“更柔和”“最柔和”依次渐隐得更多。"
 
-#: src/ui/mod.rs:8921
+#: src/ui/mod.rs:8923
 msgid "Save as"
 msgstr "另存为"
 
-#: src/ui/mod.rs:8925
+#: src/ui/mod.rs:8927
 msgid "Cut: copy the selection, then clear it"
 msgstr "剪切：复制选区，然后清除"
 
-#: src/ui/mod.rs:8926
+#: src/ui/mod.rs:8928
 msgid "Clear the selected area"
 msgstr "清除所选区域"
 
-#: src/ui/mod.rs:8932
+#: src/ui/mod.rs:8934
 msgid "Search commands"
 msgstr "搜索命令"
 
-#: src/ui/mod.rs:8933
+#: src/ui/mod.rs:8935
 msgid "Close the picture"
 msgstr "关闭图片"
 
-#: src/ui/mod.rs:8936
+#: src/ui/mod.rs:8938
 msgid "Merge layer down"
 msgstr "向下合并图层"
 
-#: src/ui/mod.rs:8937 src/ui/shell.rs:1013
+#: src/ui/mod.rs:8939 src/ui/shell.rs:1013
 msgid "Create or release clipping mask"
 msgstr "创建或释放剪贴蒙版"
 
-#: src/ui/mod.rs:8938
+#: src/ui/mod.rs:8940
 msgid "Group the layer"
 msgstr "将图层编组"
 
-#: src/ui/mod.rs:8941
+#: src/ui/mod.rs:8943
 msgid "Actual size"
 msgstr "实际大小"
 
-#: src/ui/mod.rs:8942
+#: src/ui/mod.rs:8944
 msgid "Ctrl+Plus / Minus"
 msgstr "Ctrl+加号 / 减号"
 
-#: src/ui/mod.rs:8944
+#: src/ui/mod.rs:8946
 msgid "[ and ]"
 msgstr "[ 和 ]"
 
-#: src/ui/mod.rs:8944
+#: src/ui/mod.rs:8946
 msgid "Brush size"
 msgstr "画笔大小"
 
-#: src/ui/mod.rs:8947
+#: src/ui/mod.rs:8949
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr "裁剪、接受放置的图片，或应用变换"
 
-#: src/ui/mod.rs:8951
+#: src/ui/mod.rs:8953
 msgid "Close the operation panel, or cancel a transform"
 msgstr "关闭操作面板，或取消变换"
 
-#: src/ui/mod.rs:8953
+#: src/ui/mod.rs:8955
 msgid "\\ (hold)"
 msgstr "\\（按住）"
 
-#: src/ui/mod.rs:8953
+#: src/ui/mod.rs:8955
 msgid "Compare a preview with the original"
 msgstr "把预览与原图对比"
 
-#: src/ui/mod.rs:8955
+#: src/ui/mod.rs:8957
 msgid "Space (hold)"
 msgstr "空格键(按住)"
 
-#: src/ui/mod.rs:8956
+#: src/ui/mod.rs:8958
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "在窗口中移动图片:拖动(鼠标中键也可以)"
 
-#: src/ui/mod.rs:9957 src/ui/shell.rs:2638
+#: src/ui/mod.rs:9959 src/ui/shell.rs:2638
 msgid "updating…"
 msgstr "正在更新…"
 
-#: src/ui/mod.rs:9960 src/ui/mod.rs:9963
+#: src/ui/mod.rs:9962 src/ui/mod.rs:9965
 msgid "Apply or Cancel in the panel"
 msgstr "在面板中点“应用”或“取消”"
 
-#: src/ui/mod.rs:9966 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:9968 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr "文字"
 
-#: src/ui/mod.rs:9966
+#: src/ui/mod.rs:9968
 msgid "OK or Cancel in the window"
 msgstr "在窗口中点“确定”或“取消”"
 
-#: src/ui/mod.rs:9968
+#: src/ui/mod.rs:9970
 msgid "Apply or Cancel"
 msgstr "应用或取消"
 
-#: src/ui/mod.rs:10141
+#: src/ui/mod.rs:10143
 msgid "Can't open {name}: {detail}."
 msgstr "无法打开 {name}：{detail}。"
 
-#: src/ui/mod.rs:10146
+#: src/ui/mod.rs:10148
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "无法打开 {name}：它超过 {mp} 百万像素，这是 Pixtorium 能编辑的上限。"
 
-#: src/ui/mod.rs:10155
+#: src/ui/mod.rs:10157
 msgid "Can't open {name}: {detail}"
 msgstr "无法打开 {name}：{detail}"
 
-#: src/ui/mod.rs:10160
+#: src/ui/mod.rs:10162
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "无法打开 {name}：这是一张 HEIC 图片，但已损坏或被截断。"
 
-#: src/ui/mod.rs:10165
+#: src/ui/mod.rs:10167
 msgid "Can't open {name}: it is an AVIF picture, but damaged or cut short."
 msgstr "无法打开 {name}：这是一张 AVIF 图片，但已损坏或被截断。"
 
-#: src/ui/mod.rs:10172
+#: src/ui/mod.rs:10174
 msgid "Can't open {name}: the file is not there (any more)."
 msgstr "无法打开 {name}：该文件已不存在。"
 
-#: src/ui/mod.rs:10179
+#: src/ui/mod.rs:10181
 msgid "Can't open {name}: you don't have permission to read it."
 msgstr "无法打开 {name}：你没有读取它的权限。"
 
-#: src/ui/mod.rs:10184
+#: src/ui/mod.rs:10186
 msgid "Can't open {name}: the file is empty."
 msgstr "无法打开 {name}：文件是空的。"
 
-#: src/ui/mod.rs:10186
+#: src/ui/mod.rs:10188
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "无法打开 {name}：它不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:10195
+#: src/ui/mod.rs:10197
 msgid "{name} (empty)"
 msgstr "{name}（空）"
 
-#: src/ui/mod.rs:10202
+#: src/ui/mod.rs:10204
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "无法打开 {list}：不是 Pixtorium 能读取的图片，或者已损坏。"
 
-#: src/ui/mod.rs:10258
+#: src/ui/mod.rs:10260
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "文件或其所在文件夹是只读的。请用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:10261
+#: src/ui/mod.rs:10263
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "磁盘已满。请腾出一些空间，或用“文件 › 另存为…”保存到别处。"
 
-#: src/ui/mod.rs:10264
+#: src/ui/mod.rs:10266
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "它所在的文件夹已不存在。请用“文件 › 另存为…”另选位置。"
 
-#: src/ui/mod.rs:10271
+#: src/ui/mod.rs:10273
 msgid "{plain}."
 msgstr "{plain}。"
 
-#: src/ui/mod.rs:10273
+#: src/ui/mod.rs:10275
 msgid "Can't save {name}: {why}"
 msgstr "无法保存 {name}：{why}"
 
-#: src/ui/mod.rs:10315
+#: src/ui/mod.rs:10317
 msgid "The preview could not be made; Apply may say why."
 msgstr "无法生成预览；点“应用”或许能看到原因。"
 

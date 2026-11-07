@@ -2152,7 +2152,8 @@ impl App {
     /// W-23: the bytes an edit of the open picture needs, about.
     fn edit_need(&self) -> u64 {
         self.docs.get(self.active).map_or(0, |d| {
-            (d.stack.w as u64 * d.stack.h as u64).saturating_mul(crate::mem::EDIT_PER_PIXEL)
+            (d.stack.w as u64 * d.stack.h as u64)
+                .saturating_mul(crate::mem::EDIT_PER_PIXEL * crate::mem::EDIT_PEAK)
         })
     }
 
@@ -8511,6 +8512,8 @@ impl App {
 
     fn close_doc(&mut self, i: usize) {
         self.docs.remove(i);
+        // The allocator keeps a closed picture's memory unless asked.
+        crate::mem::give_back();
         let a = if i < self.active {
             self.active - 1
         } else {

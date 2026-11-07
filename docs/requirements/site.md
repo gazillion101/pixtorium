@@ -345,6 +345,23 @@ that reason.
   it is decoded: decoding a refused 10000 × 10000 PNG first had taken the
   page's memory to 973 MB, which a browser page never gives back.
 
+- **W-35 The desktop editor refuses what the computer's free memory cannot
+  hold, and gives back what it frees.** Before a step that needs much more
+  memory (the same estimates as W-23), the desktop reads what the system
+  has available (on Linux `MemAvailable`, and the control group's headroom
+  when it has a limit) and, when the step needs more than four fifths of
+  it, does not start and says so: "There isn't enough free memory on this
+  computer for this (about N MB more is needed, M MB is free). Close other
+  images or layers you don't need." Where the free memory cannot be read
+  nothing is refused. Closing a picture returns its memory to the system
+  (`malloc_trim` with glibc): after closing 400 pictures and several of 100
+  megapixels the process still held 15 GB. Finding (stress test, #607): 15
+  layers of a 100-megapixel picture and one more edit were killed by the
+  operating system with no word; an edit counts three times its copies, the
+  step's measured peak (a duplicated 100-megapixel layer stayed 1.2 GB and
+  peaked at 3.8 GB)
+  (`the_desktop_refuses_what_the_free_memory_cannot_hold`).
+
 - **W-33 A missing page says so.** An address with nothing there (`/nope/`,
   `/img/nope.png`) answers 404 with the site's own page, "Page not found"
   (in every language of the site, W-34),

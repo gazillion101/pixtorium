@@ -29,6 +29,10 @@ msgstr "В браузере не хватает памяти (нужно еще 
 msgid "The memory this page has taken from the browser is nearly full (about {mb} MB more is needed), and it is not given back while the page is open. Save what you need and reload the page, or use the desktop app for very large pictures."
 msgstr "Память, которую эта страница взяла у браузера, почти заполнена (нужно ещё около {mb} МБ), и пока страница открыта, она не возвращается. Сохраните нужное и перезагрузите страницу или используйте настольное приложение для очень больших изображений."
 
+#: src/mem.rs:173
+msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
+msgstr "На этом компьютере недостаточно свободной памяти (нужно ещё около {mb} МБ, свободно {free} МБ). Закройте ненужные изображения или слои."
+
 #: src/storage.rs:265
 msgid "the browser's storage for this site is full"
 msgstr "хранилище браузера для этого сайта заполнено"
@@ -907,17 +911,17 @@ msgid "{name} copy"
 msgstr "{name} копия"
 
 #: src/engine/layers.rs:2274 src/ui/layers_ui.rs:843 src/ui/mod.rs:6485
-#: src/ui/mod.rs:8934 src/ui/shell.rs:935
+#: src/ui/mod.rs:8936 src/ui/shell.rs:935
 msgid "New layer"
 msgstr "Новый слой"
 
 #: src/engine/layers.rs:2275 src/ui/commands.rs:219 src/ui/commands.rs:269
-#: src/ui/mod.rs:8671 src/ui/mod.rs:8928
+#: src/ui/mod.rs:8673 src/ui/mod.rs:8930
 msgid "Paste"
 msgstr "Вставить"
 
 #: src/engine/layers.rs:2276 src/ui/layers_ui.rs:855 src/ui/mod.rs:6486
-#: src/ui/mod.rs:8935 src/ui/shell.rs:941
+#: src/ui/mod.rs:8937 src/ui/shell.rs:941
 msgid "Duplicate layer"
 msgstr "Дублировать слой"
 
@@ -2317,7 +2321,7 @@ msgstr "{done} из {total} МБ"
 #: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:449 src/ui/mod.rs:6963
 #: src/ui/mod.rs:6975 src/ui/mod.rs:7191 src/ui/mod.rs:7752 src/ui/mod.rs:7795
 #: src/ui/mod.rs:7848 src/ui/mod.rs:7884 src/ui/mod.rs:7928 src/ui/mod.rs:7957
-#: src/ui/mod.rs:7987 src/ui/mod.rs:8773 src/ui/shell.rs:1704
+#: src/ui/mod.rs:7987 src/ui/mod.rs:8775 src/ui/shell.rs:1704
 #: src/ui/shell.rs:1712 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "Отмена"
@@ -3274,7 +3278,7 @@ msgstr "Вырезать"
 msgid "Clear"
 msgstr "Очистить"
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8927
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8929
 msgid "Copy"
 msgstr "Копировать"
 
@@ -3286,7 +3290,7 @@ msgstr "Вставить из файла"
 msgid "Paste with options"
 msgstr "Вставить с параметрами"
 
-#: src/ui/commands.rs:222 src/ui/mod.rs:8919
+#: src/ui/commands.rs:222 src/ui/mod.rs:8921
 msgid "New image"
 msgstr "Новое изображение"
 
@@ -3302,11 +3306,11 @@ msgstr "Параметры волшебной палочки"
 msgid "Edit"
 msgstr "Правка"
 
-#: src/ui/commands.rs:264 src/ui/mod.rs:8923
+#: src/ui/commands.rs:264 src/ui/mod.rs:8925
 msgid "Undo"
 msgstr "Отменить"
 
-#: src/ui/commands.rs:265 src/ui/mod.rs:8924
+#: src/ui/commands.rs:265 src/ui/mod.rs:8926
 msgid "Redo"
 msgstr "Повторить"
 
@@ -3596,7 +3600,7 @@ msgstr "Темная"
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "Шрифт водяного знака не может отобразить: {letters}"
 
-#: src/ui/export_ui.rs:142 src/ui/export_ui.rs:456 src/ui/mod.rs:8922
+#: src/ui/export_ui.rs:142 src/ui/export_ui.rs:456 src/ui/mod.rs:8924
 msgid "Export"
 msgstr "Экспорт"
 
@@ -4076,7 +4080,7 @@ msgid "Name of the look"
 msgstr "Название стиля"
 
 #: src/ui/looks_ui.rs:365 src/ui/mod.rs:6150 src/ui/mod.rs:7189
-#: src/ui/mod.rs:8767 src/ui/mod.rs:8920 src/ui/shell.rs:780
+#: src/ui/mod.rs:8769 src/ui/mod.rs:8922 src/ui/shell.rs:780
 msgid "Save"
 msgstr "Сохранить"
 
@@ -4404,7 +4408,7 @@ msgstr "OpenRaster (сохраняет слои)"
 msgid "The clipboard holds no picture."
 msgstr "В буфере обмена нет изображения."
 
-#: src/ui/mod.rs:2772 src/ui/mod.rs:8918
+#: src/ui/mod.rs:2772 src/ui/mod.rs:8920
 msgid "Open"
 msgstr "Открыть"
 
@@ -4412,15 +4416,15 @@ msgstr "Открыть"
 msgid "Reload"
 msgstr "Перезагрузить"
 
-#: src/ui/mod.rs:2829 src/ui/mod.rs:8929
+#: src/ui/mod.rs:2829 src/ui/mod.rs:8931
 msgid "Select all"
 msgstr "Выделить все"
 
-#: src/ui/mod.rs:2836 src/ui/mod.rs:3895 src/ui/mod.rs:4051 src/ui/mod.rs:8930
+#: src/ui/mod.rs:2836 src/ui/mod.rs:3895 src/ui/mod.rs:4051 src/ui/mod.rs:8932
 msgid "Deselect"
 msgstr "Снять выделение"
 
-#: src/ui/mod.rs:2849 src/ui/mod.rs:8931
+#: src/ui/mod.rs:2849 src/ui/mod.rs:8933
 msgid "Invert selection"
 msgstr "Инвертировать выделение"
 
@@ -4736,7 +4740,7 @@ msgstr "Переместить вперед"
 msgid "Send backward"
 msgstr "Переместить назад"
 
-#: src/ui/mod.rs:6518 src/ui/mod.rs:8939 src/ui/shell.rs:995
+#: src/ui/mod.rs:6518 src/ui/mod.rs:8941 src/ui/shell.rs:995
 msgid "Ungroup"
 msgstr "Разгруппировать"
 
@@ -4778,7 +4782,7 @@ msgstr "Увеличить"
 msgid "Zoom out"
 msgstr "Уменьшить"
 
-#: src/ui/mod.rs:6611 src/ui/mod.rs:8940 src/ui/shell.rs:794
+#: src/ui/mod.rs:6611 src/ui/mod.rs:8942 src/ui/shell.rs:794
 msgid "Fit in window"
 msgstr "Показать целиком"
 
@@ -4786,7 +4790,7 @@ msgstr "Показать целиком"
 msgid "Original size [1:1]"
 msgstr "Реальный размер [1:1]"
 
-#: src/ui/mod.rs:6625 src/ui/mod.rs:8942
+#: src/ui/mod.rs:6625 src/ui/mod.rs:8944
 msgid "Zoom"
 msgstr "Масштаб"
 
@@ -4886,7 +4890,7 @@ msgstr "Инструменты"
 msgid "Operation panel"
 msgstr "Панель операции"
 
-#: src/ui/mod.rs:6756 src/ui/mod.rs:8943 src/ui/shell.rs:265
+#: src/ui/mod.rs:6756 src/ui/mod.rs:8945 src/ui/shell.rs:265
 #: src/ui/shell.rs:2394
 msgid "Second view"
 msgstr "Второй вид"
@@ -5557,268 +5561,268 @@ msgstr "© 2026 Igor Plotnikov"
 msgid "Can't read {name}: {e}"
 msgstr "Не удается прочитать {name}: {e}"
 
-#: src/ui/mod.rs:8534
+#: src/ui/mod.rs:8536
 msgid "Tools"
 msgstr "Инструменты"
 
-#: src/ui/mod.rs:8544
+#: src/ui/mod.rs:8546
 msgid "Commands"
 msgstr "Команды"
 
-#: src/ui/mod.rs:8553 src/ui/mod.rs:8568
+#: src/ui/mod.rs:8555 src/ui/mod.rs:8570
 msgid "Keyboard shortcuts"
 msgstr "Сочетания клавиш"
 
-#: src/ui/mod.rs:8571
+#: src/ui/mod.rs:8573
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr "На Mac вместо Ctrl используйте ⌘."
 
-#: src/ui/mod.rs:8573 src/ui/shell.rs:1315
+#: src/ui/mod.rs:8575 src/ui/shell.rs:1315
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr "Нажмите клавишу текущего инструмента ещё раз, чтобы перейти к следующему инструменту его группы."
 
-#: src/ui/mod.rs:8611
+#: src/ui/mod.rs:8613
 msgid "Sample photo"
 msgstr "Пример фото"
 
-#: src/ui/mod.rs:8623
+#: src/ui/mod.rs:8625
 msgid "Can't open the sample: {e}"
 msgstr "Не удается открыть пример: {e}"
 
-#: src/ui/mod.rs:8646
+#: src/ui/mod.rs:8648
 msgid "Open a picture to start"
 msgstr "Откройте изображение, чтобы начать"
 
-#: src/ui/mod.rs:8652
+#: src/ui/mod.rs:8654
 msgid "or drop a file anywhere on this window"
 msgstr "или перетащите файл в любое место окна"
 
-#: src/ui/mod.rs:8667
+#: src/ui/mod.rs:8669
 msgid "Open a picture…"
 msgstr "Открыть изображение…"
 
-#: src/ui/mod.rs:8668
+#: src/ui/mod.rs:8670
 msgid "New image…"
 msgstr "Новое изображение…"
 
-#: src/ui/mod.rs:8669
+#: src/ui/mod.rs:8671
 msgid "Try a sample"
 msgstr "Попробовать пример"
 
-#: src/ui/mod.rs:8672
+#: src/ui/mod.rs:8674
 msgid "Make a new image of the picture on the clipboard"
 msgstr "Создать новое изображение из картинки в буфере обмена"
 
-#: src/ui/mod.rs:8678
+#: src/ui/mod.rs:8680
 msgid "Opens a different sample photo each time. Next: {title}. More in File › Open a sample"
 msgstr "Каждый раз открывает другое фото-пример. Следующее: {title}. Ещё больше: Файл › Открыть пример"
 
-#: src/ui/mod.rs:8717
+#: src/ui/mod.rs:8719
 msgid "On-device AI and much faster effects are in the desktop app."
 msgstr "ИИ на устройстве и намного более быстрые эффекты — в настольном приложении."
 
-#: src/ui/mod.rs:8722
+#: src/ui/mod.rs:8724
 msgid "See what the desktop app adds"
 msgstr "Посмотреть, что добавляет настольное приложение"
 
-#: src/ui/mod.rs:8728
+#: src/ui/mod.rs:8730
 msgid "Recent"
 msgstr "Недавние"
 
-#: src/ui/mod.rs:8761
+#: src/ui/mod.rs:8763
 msgid "Save changes to {name}?"
 msgstr "Сохранить изменения в {name}?"
 
-#: src/ui/mod.rs:8765
+#: src/ui/mod.rs:8767
 msgid "Your changes will be lost if you don't save them."
 msgstr "Если не сохранить, изменения будут потеряны."
 
-#: src/ui/mod.rs:8770
+#: src/ui/mod.rs:8772
 msgid "Don't save"
 msgstr "Не сохранять"
 
-#: src/ui/mod.rs:8803
+#: src/ui/mod.rs:8805
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr "Насколько цвет может отличаться и все же быть выделенным: малое значение берет только очень близкие цвета, большое — больше оттенков."
 
-#: src/ui/mod.rs:8806
+#: src/ui/mod.rs:8808
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr "Сравнивать цвета по красному, зеленому и синему: более темный или светлый вариант цвета считается другим."
 
-#: src/ui/mod.rs:8809
+#: src/ui/mod.rs:8811
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr "Сравнивать цвета прежде всего по цветовому тону: свет и тень важны меньше, поэтому небо на солнце и в тени выделяется вместе."
 
-#: src/ui/mod.rs:8812
+#: src/ui/mod.rs:8814
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr "Вкл.: только область, связанная с точкой щелчка. Выкл.: все подходящие цвета по всему изображению."
 
-#: src/ui/mod.rs:8817
+#: src/ui/mod.rs:8819
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr "Как край выделения вплавляется в изображение: «Резкий» меняет ровно выделенные пиксели; «Мягкий», «Мягче» и «Самый мягкий» плавно сводят изменение на нет в более широкой полосе у края, поэтому оно сливается с изображением."
 
-#: src/ui/mod.rs:8820
+#: src/ui/mod.rs:8822
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr "Как затухает край кисти: «Резкий» рисует жесткий край; «Мягкий», «Мягче» и «Самый мягкий» затушевывают его все сильнее."
 
-#: src/ui/mod.rs:8921
+#: src/ui/mod.rs:8923
 msgid "Save as"
 msgstr "Сохранить как"
 
-#: src/ui/mod.rs:8925
+#: src/ui/mod.rs:8927
 msgid "Cut: copy the selection, then clear it"
 msgstr "Вырезать: скопировать выделение, затем очистить его"
 
-#: src/ui/mod.rs:8926
+#: src/ui/mod.rs:8928
 msgid "Clear the selected area"
 msgstr "Очистить выделенную область"
 
-#: src/ui/mod.rs:8932
+#: src/ui/mod.rs:8934
 msgid "Search commands"
 msgstr "Поиск команд"
 
-#: src/ui/mod.rs:8933
+#: src/ui/mod.rs:8935
 msgid "Close the picture"
 msgstr "Закрыть изображение"
 
-#: src/ui/mod.rs:8936
+#: src/ui/mod.rs:8938
 msgid "Merge layer down"
 msgstr "Объединить слой с нижним"
 
-#: src/ui/mod.rs:8937 src/ui/shell.rs:1013
+#: src/ui/mod.rs:8939 src/ui/shell.rs:1013
 msgid "Create or release clipping mask"
 msgstr "Создать или освободить обтравочную маску"
 
-#: src/ui/mod.rs:8938
+#: src/ui/mod.rs:8940
 msgid "Group the layer"
 msgstr "Сгруппировать слой"
 
-#: src/ui/mod.rs:8941
+#: src/ui/mod.rs:8943
 msgid "Actual size"
 msgstr "Реальный размер"
 
-#: src/ui/mod.rs:8942
+#: src/ui/mod.rs:8944
 msgid "Ctrl+Plus / Minus"
 msgstr "Ctrl+Плюс / Минус"
 
-#: src/ui/mod.rs:8944
+#: src/ui/mod.rs:8946
 msgid "[ and ]"
 msgstr "[ и ]"
 
-#: src/ui/mod.rs:8944
+#: src/ui/mod.rs:8946
 msgid "Brush size"
 msgstr "Размер кисти"
 
-#: src/ui/mod.rs:8947
+#: src/ui/mod.rs:8949
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr "Кадрировать, принять вставленное изображение или применить трансформацию"
 
-#: src/ui/mod.rs:8951
+#: src/ui/mod.rs:8953
 msgid "Close the operation panel, or cancel a transform"
 msgstr "Закрыть панель операции или отменить трансформацию"
 
-#: src/ui/mod.rs:8953
+#: src/ui/mod.rs:8955
 msgid "\\ (hold)"
 msgstr "\\ (удерживать)"
 
-#: src/ui/mod.rs:8953
+#: src/ui/mod.rs:8955
 msgid "Compare a preview with the original"
 msgstr "Сравнить просмотр с оригиналом"
 
-#: src/ui/mod.rs:8955
+#: src/ui/mod.rs:8957
 msgid "Space (hold)"
 msgstr "Пробел (удерживать)"
 
-#: src/ui/mod.rs:8956
+#: src/ui/mod.rs:8958
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Двигать картинку в окне: перетаскивайте (средняя кнопка мыши тоже)"
 
-#: src/ui/mod.rs:9957 src/ui/shell.rs:2638
+#: src/ui/mod.rs:9959 src/ui/shell.rs:2638
 msgid "updating…"
 msgstr "обновляется…"
 
-#: src/ui/mod.rs:9960 src/ui/mod.rs:9963
+#: src/ui/mod.rs:9962 src/ui/mod.rs:9965
 msgid "Apply or Cancel in the panel"
 msgstr "«Применить» или «Отмена» в панели"
 
-#: src/ui/mod.rs:9966 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:9968 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr "Текст"
 
-#: src/ui/mod.rs:9966
+#: src/ui/mod.rs:9968
 msgid "OK or Cancel in the window"
 msgstr "«ОК» или «Отмена» в окне"
 
-#: src/ui/mod.rs:9968
+#: src/ui/mod.rs:9970
 msgid "Apply or Cancel"
 msgstr "«Применить» или «Отмена»"
 
-#: src/ui/mod.rs:10141
+#: src/ui/mod.rs:10143
 msgid "Can't open {name}: {detail}."
 msgstr "Не удается открыть {name}: {detail}."
 
-#: src/ui/mod.rs:10146
+#: src/ui/mod.rs:10148
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "Не удается открыть {name}: оно больше {mp} мегапикселей, а это максимум, который может править Pixtorium."
 
-#: src/ui/mod.rs:10155
+#: src/ui/mod.rs:10157
 msgid "Can't open {name}: {detail}"
 msgstr "Не удается открыть {name}: {detail}"
 
-#: src/ui/mod.rs:10160
+#: src/ui/mod.rs:10162
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "Не удается открыть {name}: это изображение HEIC, но оно повреждено или обрывается."
 
-#: src/ui/mod.rs:10165
+#: src/ui/mod.rs:10167
 msgid "Can't open {name}: it is an AVIF picture, but damaged or cut short."
 msgstr "Не удается открыть {name}: это изображение AVIF, но оно повреждено или обрывается."
 
-#: src/ui/mod.rs:10172
+#: src/ui/mod.rs:10174
 msgid "Can't open {name}: the file is not there (any more)."
 msgstr "Не удаётся открыть {name}: файла больше нет на месте."
 
-#: src/ui/mod.rs:10179
+#: src/ui/mod.rs:10181
 msgid "Can't open {name}: you don't have permission to read it."
 msgstr "Не удаётся открыть {name}: нет разрешения на чтение."
 
-#: src/ui/mod.rs:10184
+#: src/ui/mod.rs:10186
 msgid "Can't open {name}: the file is empty."
 msgstr "Не удается открыть {name}: файл пуст."
 
-#: src/ui/mod.rs:10186
+#: src/ui/mod.rs:10188
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "Не удается открыть {name}: это не изображение, которое может прочитать Pixtorium, или оно повреждено."
 
-#: src/ui/mod.rs:10195
+#: src/ui/mod.rs:10197
 msgid "{name} (empty)"
 msgstr "{name} (пусто)"
 
-#: src/ui/mod.rs:10202
+#: src/ui/mod.rs:10204
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "Не удается открыть {list}: это не изображения, которые может прочитать Pixtorium, или они повреждены."
 
-#: src/ui/mod.rs:10258
+#: src/ui/mod.rs:10260
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "файл или его папка доступны только для чтения. Сохраните его в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:10261
+#: src/ui/mod.rs:10263
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "диск заполнен. Освободите место или сохраните в другом месте через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:10264
+#: src/ui/mod.rs:10266
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "ее папки больше нет. Выберите другую через «Файл» › «Сохранить как…»."
 
-#: src/ui/mod.rs:10271
+#: src/ui/mod.rs:10273
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:10273
+#: src/ui/mod.rs:10275
 msgid "Can't save {name}: {why}"
 msgstr "Не удается сохранить {name}: {why}"
 
-#: src/ui/mod.rs:10315
+#: src/ui/mod.rs:10317
 msgid "The preview could not be made; Apply may say why."
 msgstr "Не удалось создать просмотр; причину может назвать «Применить»."
 

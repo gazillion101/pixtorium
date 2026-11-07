@@ -84,6 +84,12 @@ pub const BUDGET: u64 = 3 << 30;
 /// 35 MP 1.9 GB), and for each further layer or edit of it.
 pub const OPEN_PER_PIXEL: u64 = 56;
 pub const EDIT_PER_PIXEL: u64 = 16;
+/// W-35: how many times an edit's copies the desktop holds at the worst
+/// moment, against what it keeps afterwards. Measured on a 100-megapixel
+/// picture: each duplicated layer stayed 1.2 GB (the estimate: 1.6 GB) but
+/// the step peaked at up to 3.8 GB, past a 4 GB headroom that the estimate
+/// had passed. The browser's own check counts its heap instead (W-23).
+pub const EDIT_PEAK: u64 = if cfg!(target_arch = "wasm32") { 1 } else { 3 };
 
 /// The refusal when `need` more bytes would pass `budget` with `used` held.
 pub fn check_with(used: u64, need: u64, budget: u64) -> Result<(), String> {
@@ -123,14 +129,95 @@ pub fn heap_bytes() -> u64 {
     0
 }
 
-/// W-23: may a step that needs about `need` more bytes start? Always on the
-/// desktop.
+/// The memory this computer can still give the editor, in bytes: what the
+/// system says is available, and on Linux inside a control group (a
+/// container, a service) the group's headroom if that is less. None where
+/// it cannot be read (then nothing is refused).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn available_bytes() -> Option<u64> {
+    // For tests and for trying the refusal: the free memory, in MB.
+    if let Some(mb) = std::env::var("PIXTORIUM_FREE_MEMORY_MB")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+    {
+        return Some(mb * 1_000_000);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let kb = |text: &str, key: &str| -> Option<u64> {
+            text.lines()
+                .find_map(|l| l.strip_prefix(key))?
+                .split_whitespace()
+                .next()?
+                .parse::<u64>()
+                .ok()
+                .map(|n| n * 1024)
+        };
+        let mut free = kb(
+            &std::fs::read_to_string("/proc/meminfo").ok()?,
+            "MemAvailable:",
+        )?;
+        // The control group's own limit, if it has one.
+        let group = std::fs::read_to_string("/proc/self/cgroup")
+            .ok()
+            .and_then(|t| {
+                t.lines()
+                    .find_map(|l| l.strip_prefix("0::").map(str::to_string))
+            });
+        if let Some(g) = group {
+            let dir = format!("/sys/fs/cgroup{}", g.trim());
+            let read = |f: &str| {
+                std::fs::read_to_string(format!("{dir}/{f}"))
+                    .ok()
+                    .and_then(|t| t.trim().parse::<u64>().ok())
+            };
+            if let (Some(max), Some(now)) = (read("memory.max"), read("memory.current")) {
+                free = free.min(max.saturating_sub(now));
+            }
+        }
+        Some(free)
+    }
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+/// W-23: the refusal when `need` more bytes would not fit in the `free`
+/// ones the computer has (a fifth is kept for the system and the copies a
+/// step makes that the estimate does not count). None free known: fits.
+pub fn check_available(free: Option<u64>, need: u64) -> Result<(), String> {
+    let Some(free) = free else { return Ok(()) };
+    if need <= free / 5 * 4 {
+        return Ok(());
+    }
+    Err(crate::i18n::en_args(
+        "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need.",
+        &[
+            ("mb", &need.div_ceil(1_000_000)),
+            ("free", &(free / 1_000_000)),
+        ],
+    ))
+}
+
+/// W-23: may a step that needs about `need` more bytes start? In the
+/// browser by its budget and heap; on the desktop by the free memory.
 pub fn room_for(need: u64) -> Result<(), String> {
-    if cfg!(target_arch = "wasm32") {
+    #[cfg(target_arch = "wasm32")]
+    {
         check_with(used() as u64, need, BUDGET)?;
         check_heap(heap_bytes(), need, HEAP_LIMIT)
-    } else {
-        Ok(())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    check_available(available_bytes(), need)
+}
+
+/// Gives the system the memory the editor has freed (a closed picture's
+/// pixels): the allocator keeps it otherwise, and a session on big pictures
+/// only grew (15 GB resident after closing them all).
+pub fn give_back() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: malloc_trim only returns free memory to the system.
+    unsafe {
+        libc::malloc_trim(0);
     }
 }
 
@@ -153,7 +240,7 @@ mod tests {
         );
         assert!(e.contains("about 2000 MB more"), "{e}");
         assert!(check_with(u64::MAX, u64::MAX, BUDGET).is_err());
-        assert!(room_for(u64::MAX / 2).is_ok(), "the desktop is not limited");
+        assert!(room_for(0).is_ok());
     }
 
     /// W-23: a step that would take the heap past its limit is refused
@@ -173,6 +260,22 @@ mod tests {
         assert!(e.contains("reload the page"), "{e}");
         assert!(check_heap(u64::MAX, u64::MAX, HEAP_LIMIT).is_err());
         assert_eq!(heap_bytes(), 0, "the desktop has no heap to count");
+    }
+
+    /// W-23: on the desktop a step needing more than four fifths of the
+    /// free memory is refused with both numbers; unknown free memory
+    /// refuses nothing.
+    #[test]
+    fn the_desktop_refuses_what_the_free_memory_cannot_hold() {
+        let gb = 1_000_000_000;
+        assert!(check_available(Some(10 * gb), 8 * gb).is_ok());
+        let e = check_available(Some(10 * gb), 9 * gb).unwrap_err();
+        assert!(e.contains("about 9000 MB more"), "{e}");
+        assert!(e.contains("10000 MB is free"), "{e}");
+        assert!(check_available(None, u64::MAX).is_ok());
+        assert!(check_available(Some(0), 1).is_err());
+        // An edit peaks at three times its copies on the desktop.
+        assert_eq!(EDIT_PEAK, if cfg!(target_arch = "wasm32") { 1 } else { 3 });
     }
 
     /// W-23: the counting allocator counts what it hands out and gets back.

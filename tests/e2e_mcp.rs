@@ -23,8 +23,14 @@ struct Mcp {
 
 impl Mcp {
     fn start() -> Mcp {
+        Mcp::start_with(&[])
+    }
+
+    /// [`Mcp::start`] with more variables in the server's environment.
+    fn start_with(env: &[(&str, &str)]) -> Mcp {
         let dir = tempfile::tempdir().expect("temp dir");
         let mut child = Command::new(env!("CARGO_BIN_EXE_pixtorium-mcp"))
+            .envs(env.iter().copied())
             .env("PIXTORIUM_SETTINGS", dir.path().join("pixtorium.ini"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -533,6 +539,33 @@ fn the_gui_driver_sees_and_drives_the_window() {
         );
     }
     tester.join().expect("driver test");
+}
+
+/// W-35: an agent's edit that the free memory cannot hold is refused in
+/// words (the editor was killed by the system instead); with room it runs.
+#[test]
+fn an_agents_edit_is_refused_when_the_free_memory_cannot_hold_it() {
+    let args = json!({"width": 2000, "height": 2000, "color": "#2aa040"});
+    let mut m = Mcp::start_with(&[("PIXTORIUM_FREE_MEMORY_MB", "50")]);
+    m.tool("new_image", args.clone(), true);
+    let said = m.tool(
+        "apply",
+        json!({"operation": "brightness_contrast", "parameters": {"brightness": 10}}),
+        false,
+    );
+    assert!(said.contains("enough free memory"), "{said}");
+    assert!(said.contains("50 MB is free"), "{said}");
+    let said = m.tool("layer", json!({"action": "duplicate"}), false);
+    assert!(said.contains("enough free memory"), "{said}");
+    // A rename needs nothing.
+    m.tool("layer", json!({"action": "rename", "name": "x"}), true);
+    let mut m = Mcp::start_with(&[("PIXTORIUM_FREE_MEMORY_MB", "5000")]);
+    m.tool("new_image", args, true);
+    m.tool(
+        "apply",
+        json!({"operation": "brightness_contrast", "parameters": {"brightness": 10}}),
+        true,
+    );
 }
 
 #[test]
