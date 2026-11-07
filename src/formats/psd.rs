@@ -597,7 +597,8 @@ fn vector_mask(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
     // Components: (operation, subpaths of [preceding, anchor, leaving]).
     type Knot = [[f32; 2]; 3];
     type Subpath = (bool, Vec<Knot>);
-    let mut components: Vec<(i16, Vec<Subpath>)> = Vec::new();
+    // (operation, even-odd fill rule, subpaths).
+    let mut components: Vec<(i16, bool, Vec<Subpath>)> = Vec::new();
     let mut initial_fill = false;
     while r.left() >= 26 {
         let mut rec = r.sub(26).ok()?;
@@ -606,11 +607,15 @@ fn vector_mask(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
             0 | 3 => {
                 let _count = rec.u16().ok()?;
                 let op = rec.i16().ok()?;
+                // The record's next field is the shape's fill rule: 1 is
+                // even-odd, 2 non-zero (a star drawn with itself crossing
+                // is hollow in the first, solid in the second).
+                let even_odd = rec.u16().ok()? == 1;
                 let sub = (sel == 0, Vec::new());
                 if op == -1 && !components.is_empty() {
-                    components.last_mut()?.1.push(sub);
+                    components.last_mut()?.2.push(sub);
                 } else {
-                    components.push((op, vec![sub]));
+                    components.push((op, even_odd, vec![sub]));
                 }
             }
             1 | 2 | 4 | 5 => {
@@ -620,7 +625,7 @@ fn vector_mask(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
                     Some([x, y])
                 };
                 let knot = [pt()?, pt()?, pt()?];
-                if let Some((_, subs)) = components.last_mut()
+                if let Some((_, _, subs)) = components.last_mut()
                     && let Some(sub) = subs.last_mut()
                 {
                     sub.1.push(knot);
@@ -639,7 +644,7 @@ fn vector_mask(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
         };
         n
     ];
-    for (k, (op, subs)) in components.iter().enumerate() {
+    for (k, (op, even_odd, subs)) in components.iter().enumerate() {
         // Each subpath flattened into a polygon.
         let mut polys = Vec::new();
         for (closed, knots) in subs {
@@ -674,7 +679,7 @@ fn vector_mask(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
         if polys.is_empty() {
             continue;
         }
-        let plane = fill_polygons(&polys, w, h);
+        let plane = fill_polygons(&polys, w, h, *even_odd);
         if k == 0 && matches!(op, 2 | 3) {
             mask.fill(1.0);
         }
@@ -697,9 +702,9 @@ fn vector_mask(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
     )
 }
 
-/// Coverage (0..1) of polygons filled with the non-zero rule: four
-/// sub-rows per pixel, exact horizontally.
-fn fill_polygons(polys: &[Vec<[f32; 2]>], w: usize, h: usize) -> Vec<f32> {
+/// Coverage (0..1) of polygons filled with the non-zero rule, or the
+/// even-odd rule: four sub-rows per pixel, exact horizontally.
+fn fill_polygons(polys: &[Vec<[f32; 2]>], w: usize, h: usize, even_odd: bool) -> Vec<f32> {
     const SUB: usize = 4;
     let mut out = vec![0f32; w * h];
     let mut xs: Vec<(f32, i32)> = Vec::new();
@@ -722,7 +727,12 @@ fn fill_polygons(polys: &[Vec<[f32; 2]>], w: usize, h: usize) -> Vec<f32> {
                 let before = wind;
                 wind += xs[k].1;
                 // Inside between the previous crossing and this one.
-                if before != 0 && k > 0 {
+                let inside = if even_odd {
+                    before & 1 != 0
+                } else {
+                    before != 0
+                };
+                if inside && k > 0 {
                     let (x0, x1) = (xs[k - 1].0.max(0.0), xs[k].0.min(w as f32));
                     let row = &mut out[y * w..(y + 1) * w];
                     let mut x = x0;
@@ -1866,6 +1876,50 @@ fn styles_as_layers() -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// N-7: a pentagram drawn in one stroke is hollow at the center under
+    /// the even-odd rule (1) and solid under non-zero (2).
+    #[test]
+    fn a_path_that_crosses_itself_is_filled_by_the_rule_the_file_names() {
+        let rec = |sel: u16, body: &[u8]| {
+            let mut r = sel.to_be_bytes().to_vec();
+            r.extend_from_slice(body);
+            r.resize(26, 0);
+            r
+        };
+        let fixed = |v: f32| ((v * 16_777_216.0) as i32).to_be_bytes();
+        let star = |rule: u16| {
+            let mut d = vec![0, 0, 0, 3, 0, 0, 0, 0];
+            d.extend(rec(6, &[]));
+            d.extend(rec(8, &[]));
+            let mut head = 5u16.to_be_bytes().to_vec();
+            head.extend(1i16.to_be_bytes());
+            head.extend(rule.to_be_bytes());
+            d.extend(rec(0, &head));
+            // The points of a pentagram, visiting every second vertex.
+            for k in 0..5 {
+                let a = std::f32::consts::TAU * (k * 2) as f32 / 5.0 - std::f32::consts::FRAC_PI_2;
+                let (x, y) = (0.5 + 0.45 * a.cos(), 0.5 + 0.45 * a.sin());
+                let mut body = Vec::new();
+                for _ in 0..3 {
+                    body.extend(fixed(y));
+                    body.extend(fixed(x));
+                }
+                d.extend(rec(2, &body));
+            }
+            d
+        };
+        let at = |m: &[u8]| (m[50 * 100 + 50], m[10 * 100 + 50]);
+        let even = vector_mask(&star(1), 100, 100).unwrap();
+        let non_zero = vector_mask(&star(2), 100, 100).unwrap();
+        // The middle: hollow, then solid. A point of the star: filled by both.
+        assert_eq!(at(&even).0, 0, "hollow at the center");
+        assert_eq!(at(&non_zero).0, 255, "solid at the center");
+        assert!(
+            at(&even).1 > 200 && at(&non_zero).1 > 200,
+            "the points are filled"
+        );
+    }
+
     use super::fixture::{TestLayer, psd};
     use super::*;
 

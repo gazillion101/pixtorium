@@ -142,6 +142,15 @@ same for users. Each item says what happens instead.
   and Save never flattens without asking (UX-372); a PSD opened and saved
   back is an .ora or a flat picture, never a PSD.
 
+- **N-7 A shape's fill rule.** A shape whose path crosses itself is filled
+  by the rule the file names in its path record (the field after the
+  operation: 1 is even-odd, 2 non-zero): a star drawn in one stroke is
+  hollow in the middle with the first and solid with the second. Measured
+  on ag-psd's `winding-even-odd` and `winding-non-zero` files (9.7% of
+  pixels off with one rule for both, 0 now) and on every shape of both
+  test sets, none of which gets worse
+  (`a_path_that_crosses_itself_is_filled_by_the_rule_the_file_names`).
+
 ## Acceptance
 
 - **X-1** On the psd-tools test files, every file that differed from
