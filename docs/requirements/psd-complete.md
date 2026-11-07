@@ -151,6 +151,15 @@ same for users. Each item says what happens instead.
   test sets, none of which gets worse
   (`a_path_that_crosses_itself_is_filled_by_the_rule_the_file_names`).
 
+- **N-8 A scaled pattern is sampled from the pixel's center.** A pattern
+  fill or overlay at a scale other than 100% reads its tile at
+  `(x + 0.5 - phase) / scale`, from the canvas origin, not from the pixel's
+  corner: from the corner the pattern slipped half a source pixel and
+  streaked. Measured on ag-psd's `pattern.psd` (Tie Dye at 81%): 4.2% of
+  pixels off, 2.2% now, and no file of the other 393 changes
+  (`a_scaled_pattern_is_sampled_from_the_pixel_centers`). What is left is
+  Photoshop's own resampling of the tile (bilinear fits slightly better).
+
 ## Acceptance
 
 - **X-1** On the psd-tools test files, every file that differed from

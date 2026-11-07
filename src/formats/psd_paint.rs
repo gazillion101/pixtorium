@@ -291,8 +291,11 @@ pub fn draw_pattern(
     let mut alpha = Mask::empty(w, h);
     for y in 0..h {
         for x in 0..w {
-            let sx = (((x as f32 - ox) / s).floor() as i64).rem_euclid(pw as i64) as usize;
-            let sy = (((y as f32 - oy) / s).floor() as i64).rem_euclid(ph as i64) as usize;
+            // From the pixel's center, as Photoshop does: from its corner the
+            // scaled tile slips half a source pixel (streaks across a
+            // pattern at 81%).
+            let sx = (((x as f32 + 0.5 - ox) / s).floor() as i64).rem_euclid(pw as i64) as usize;
+            let sy = (((y as f32 + 0.5 - oy) / s).floor() as i64).rem_euclid(ph as i64) as usize;
             let i = y * w + x;
             img.px[i] = p.img.get(sx, sy);
             alpha.data[i] = p.alpha.get(sx, sy);
@@ -739,5 +742,23 @@ mod tests {
         );
         assert_eq!(a.get(4, 2), 255);
         assert!(read_patterns(&[0, 0, 0, 200, 1, 2]).is_empty(), "damaged");
+    }
+
+    /// N-8: a scaled pattern is sampled from each pixel's center: a 4-wide
+    /// tile at 75% reads source pixels 0, 2, 3, 0 (from the corner it read
+    /// 0, 1, 2, 0 and slipped half a source pixel).
+    #[test]
+    fn a_scaled_pattern_is_sampled_from_the_pixel_centers() {
+        let mut p = Pattern {
+            id: "x".into(),
+            img: Image::new(4, 1, [0, 0, 0]),
+            alpha: Mask::full(4, 1),
+        };
+        for x in 0..4 {
+            p.img.set(x, 0, [x as u8 * 10, 0, 0]);
+        }
+        let (img, _) = draw_pattern(&p, 0.75, 0.0, 0.0, 4, 1);
+        let got: Vec<u8> = (0..4).map(|x| img.get(x, 0)[0]).collect();
+        assert_eq!(got, vec![0, 20, 30, 0]);
     }
 }
