@@ -1922,6 +1922,14 @@ issues closed).
   rather than 24; a short frame's inside still wins (M-8). With a pointer
   nothing changes. Finding (#561): on a tablet a 7-point handle under a
   finger was a matter of luck.
+- **UX-376 A size the editor cannot hold is refused with the limit.** File ›
+  New and Image › Size with a width and height past 100 megapixels say "A
+  picture can have at most 100 megapixels; 20000 × 20000 would be 400."
+  (the size's own megapixels rounded up, so one just over never reads as
+  the 100 allowed); a zero side says "Width and height must be at least 1
+  pixel." (`a_size_past_the_limit_is_refused_with_the_limit`,
+  `a_new_picture_past_the_limit_says_the_limit`). Finding (QA of 0.7.3):
+  both said "Incorrect parameters.", nothing of what was wrong.
 - **UX-261 A macro never plays itself.** Keeping a macro that would play
   itself (a `macro play` or `macro batch` step naming it, directly or
   through other macros) is refused, naming the chain ("A → B → A"); one

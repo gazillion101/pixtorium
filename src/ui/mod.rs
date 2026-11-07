@@ -314,6 +314,47 @@ mod room_to_open_tests {
     }
 }
 
+/// UX-376: why a new picture or a new size of `w` x `h` is refused, with
+/// the limit; None when it fits. ("Incorrect parameters." said nothing of
+/// what was wrong with 20000 x 20000.)
+fn size_refusal(w: usize, h: usize) -> Option<String> {
+    if w == 0 || h == 0 {
+        return Some(tr("Width and height must be at least 1 pixel.").to_string());
+    }
+    let pixels = w.saturating_mul(h);
+    (pixels > MAX_PIXELS).then(|| {
+        tr_args(
+            "A picture can have at most {max} megapixels; {w} × {h} would be {mp}.",
+            &[
+                ("max", &(MAX_PIXELS / 1_000_000)),
+                ("w", &w),
+                ("h", &h),
+                ("mp", &pixels.div_ceil(1_000_000)),
+            ],
+        )
+    })
+}
+
+#[cfg(test)]
+mod size_refusal_tests {
+    use super::*;
+
+    /// UX-376: a size past the limit is refused with the limit and the
+    /// size's own megapixels; a zero side with the least allowed; a size
+    /// that fits, not at all.
+    #[test]
+    fn a_size_past_the_limit_is_refused_with_the_limit() {
+        assert_eq!(size_refusal(6000, 4000), None);
+        assert_eq!(size_refusal(10000, 10000), None, "the limit itself fits");
+        let e = size_refusal(20000, 20000).unwrap();
+        assert!(e.contains("at most 100 megapixels"), "{e}");
+        assert!(e.contains("20000 × 20000 would be 400"), "{e}");
+        // Just over: said as 101, never as the 100 that is allowed.
+        assert!(size_refusal(10001, 10000).unwrap().contains("would be 101"));
+        assert!(size_refusal(0, 500).unwrap().contains("at least 1 pixel"));
+    }
+}
+
 /// The Eyedropper on a fully transparent spot (it keeps the color).
 const TRANSPARENT_PICK: &str = n_("That spot is transparent: it has no color to pick.");
 
@@ -2937,8 +2978,8 @@ impl App {
             Cmd::New => return self.new_image(&params),
             Cmd::Size => {
                 let (nw, nh) = params.new_size;
-                if nw == 0 || nh == 0 || nw.saturating_mul(nh) > MAX_PIXELS {
-                    self.message = Some(tr("Incorrect parameters.").into());
+                if let Some(why) = size_refusal(nw, nh) {
+                    self.message = Some(why);
                     return;
                 }
                 return self.run_geometry_task(
@@ -2978,8 +3019,8 @@ impl App {
 
     fn new_image(&mut self, p: &OpParams) {
         let (w, h) = p.new_size;
-        if w == 0 || h == 0 || w.saturating_mul(h) > MAX_PIXELS {
-            self.message = Some(tr("Incorrect parameters.").into());
+        if let Some(why) = size_refusal(w, h) {
+            self.message = Some(why);
             return;
         }
         self.add_doc(

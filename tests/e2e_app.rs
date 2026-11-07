@@ -1188,6 +1188,42 @@ fn new_image_shows_no_selection_line() {
     );
 }
 
+/// UX-376: File › New with a size past the limit says the limit and the
+/// size's own megapixels, and opens nothing.
+#[test]
+fn a_new_picture_past_the_limit_says_the_limit() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::N);
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("New image")
+    );
+    // The panel's boxes: width, then height.
+    for i in 0..2 {
+        r.h.get_all_by_role(egui::accesskit::Role::SpinButton)
+            .nth(i)
+            .unwrap()
+            .click();
+        r.h.run_steps(2);
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        r.h.event(egui::Event::Text("20000".into()));
+        r.h.run_steps(1);
+        r.h.key_press(egui::Key::Enter);
+        r.h.run_steps(2);
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    let said = o.message.clone().unwrap_or_default();
+    assert!(
+        said.contains("at most 100 megapixels") && said.contains("20000 × 20000 would be 400"),
+        "{said:?}"
+    );
+    assert_eq!(o.tabs.len(), 1, "nothing opened: {o:?}");
+}
+
 #[test]
 fn opens_images_into_tabs() {
     let mut r = start(&[("a.png", 64, 48), ("b.png", 32, 32)], "");
@@ -4721,7 +4757,11 @@ fn a_session_kept_in_the_background_is_whole_when_the_window_closes() {
     assert_eq!(kept.images[0].name, "big.png");
     assert!(kept.images[0].modified);
     let stack = pixtorium::formats::ora::decode(&kept.images[0].ora).expect("layers");
-    assert_eq!(stack.layers.len(), layers, "the save closing the window waited for");
+    assert_eq!(
+        stack.layers.len(),
+        layers,
+        "the save closing the window waited for"
+    );
     assert!(
         kept.images[0].ora.len() > 10_000,
         "{}",
