@@ -1878,87 +1878,95 @@ msgstr ""
 msgid "SVG, as traced shapes"
 msgstr ""
 
-#: src/formats/mod.rs:212
+#: src/formats/mod.rs:198 src/ui/mod.rs:322
+msgid "Width and height must be at least 1 pixel."
+msgstr ""
+
+#: src/formats/mod.rs:200 src/ui/mod.rs:326
+msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
+msgstr ""
+
+#: src/formats/mod.rs:232
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr ""
 
-#: src/formats/mod.rs:221
+#: src/formats/mod.rs:241
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr ""
 
-#: src/formats/mod.rs:286
+#: src/formats/mod.rs:306
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr ""
 
-#: src/formats/mod.rs:291
+#: src/formats/mod.rs:311
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr ""
 
-#: src/formats/mod.rs:307
+#: src/formats/mod.rs:327
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr ""
 
-#: src/formats/mod.rs:312
+#: src/formats/mod.rs:332
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr ""
 
-#: src/formats/mod.rs:317
+#: src/formats/mod.rs:337
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr ""
 
-#: src/formats/mod.rs:323
+#: src/formats/mod.rs:343
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr ""
 
-#: src/formats/mod.rs:913
+#: src/formats/mod.rs:933
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr ""
 
-#: src/formats/mod.rs:921
+#: src/formats/mod.rs:941
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr ""
 
-#: src/formats/mod.rs:928
+#: src/formats/mod.rs:948
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr ""
 
-#: src/formats/mod.rs:942
+#: src/formats/mod.rs:962
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr ""
 
-#: src/formats/mod.rs:948
+#: src/formats/mod.rs:968
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr ""
 
-#: src/formats/mod.rs:956
+#: src/formats/mod.rs:976
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr ""
 
-#: src/formats/mod.rs:1244
+#: src/formats/mod.rs:1264
 msgid "Type a file name."
 msgstr ""
 
-#: src/formats/mod.rs:1274
+#: src/formats/mod.rs:1294
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr ""
 
-#: src/formats/mod.rs:1331
+#: src/formats/mod.rs:1351
 msgid "Web (JPEG, 2048 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1343
+#: src/formats/mod.rs:1363
 msgid "Full quality (PNG)"
 msgstr ""
 
-#: src/formats/mod.rs:1355
+#: src/formats/mod.rs:1375
 msgid "Small (JPEG, 1080 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1367
+#: src/formats/mod.rs:1387
 msgid "Print (JPEG, best)"
 msgstr ""
 
-#: src/formats/mod.rs:1379
+#: src/formats/mod.rs:1399
 msgid "Web, transparent (WebP)"
 msgstr ""
 
@@ -4197,14 +4205,6 @@ msgstr ""
 
 #: src/ui/mod.rs:179
 msgid "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this."
-msgstr ""
-
-#: src/ui/mod.rs:322
-msgid "Width and height must be at least 1 pixel."
-msgstr ""
-
-#: src/ui/mod.rs:326
-msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
 msgstr ""
 
 #: src/ui/mod.rs:359

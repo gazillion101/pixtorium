@@ -26,7 +26,7 @@ pub fn decode(b: &[u8]) -> Result<Image> {
     }
     let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
     if checked_area(w, h).is_none() {
-        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+        return Err(Error::TooLarge(w, h));
     }
     let planes = b[65] as usize;
     if !matches!((bpp, planes), (8, 3) | (8, 1) | (1, 1..=4) | (4, 1)) {

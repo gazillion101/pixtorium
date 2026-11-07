@@ -1879,87 +1879,95 @@ msgstr "SVG (三角形)"
 msgid "SVG, as traced shapes"
 msgstr "SVG（トレースした図形）"
 
-#: src/formats/mod.rs:212
+#: src/formats/mod.rs:198 src/ui/mod.rs:322
+msgid "Width and height must be at least 1 pixel."
+msgstr "幅と高さは 1 ピクセル以上にしてください。"
+
+#: src/formats/mod.rs:200 src/ui/mod.rs:326
+msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
+msgstr "画像は最大 {max} メガピクセルまでです。{w} × {h} では {mp} メガピクセルになります。"
+
+#: src/formats/mod.rs:232
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "通常のファイルではありません (フォルダー、デバイス、パイプのいずれかです)"
 
-#: src/formats/mod.rs:221
+#: src/formats/mod.rs:241
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "ファイルが {size} GB あり、Pixtorium で開ける上限 ({max} GB) を超えています"
 
-#: src/formats/mod.rs:286
+#: src/formats/mod.rs:306
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "この HEIF 画像の符号化方式にはまだ対応しておらず、開けません。作成したプログラムで JPEG か PNG に書き出してから開いてください (iPhone の場合: 共有 › JPEG として保存、または設定 › カメラ › フォーマット › 互換性優先)。"
 
-#: src/formats/mod.rs:291
+#: src/formats/mod.rs:311
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "AVIF 画像はまだ開けません。JPEG、PNG、WebP のいずれかで保存して (ブラウザーや写真アプリで可能です) から開いてください。"
 
-#: src/formats/mod.rs:307
+#: src/formats/mod.rs:327
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "DNG、Canon の CR2、Nikon の NEF、Sony の ARW、Fujifilm の RAF、Panasonic の RW2、Olympus の ORF 以外のカメラ RAW ファイルはまだ開けません。Adobe の無料の DNG Converter で DNG に変換するか、カメラ付属のソフトウェアから JPEG か TIFF に書き出して (またはカメラで JPEG も同時に撮影するよう設定して) から開いてください。"
 
-#: src/formats/mod.rs:312
+#: src/formats/mod.rs:332
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "PDF ドキュメントはまだ開けません。Pixtorium は画像を開きます。ページを PNG に書き出してから開いてください。"
 
-#: src/formats/mod.rs:317
+#: src/formats/mod.rs:337
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "JPEG XL 画像はまだ開けません。JPEG か PNG で保存してから開いてください。"
 
-#: src/formats/mod.rs:323
+#: src/formats/mod.rs:343
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "SVG の図形はまだ開けません。Pixtorium はピクセルでできた画像を編集します。PNG に書き出してから開いてください。"
 
-#: src/formats/mod.rs:913
+#: src/formats/mod.rs:933
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "この {kind} ファイルは不完全です (途中で切れています)。読み込めた部分を表示しています。"
 
-#: src/formats/mod.rs:921
+#: src/formats/mod.rs:941
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "この TIFF は {pages} ページあり、Pixtorium は最初の 1 ページを開きます。保存すると 1 ページのファイルになるため、ほかのページを残すには別の名前で保存してください。"
 
-#: src/formats/mod.rs:928
+#: src/formats/mod.rs:948
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "この {kind} は {frames} フレームのアニメーションで、Pixtorium は最初の 1 フレームを開きます。保存すると静止画になるため、アニメーションを残すには別の名前で保存してください。"
 
-#: src/formats/mod.rs:942
+#: src/formats/mod.rs:962
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "この {kind} は HDR 写真です。Pixtorium は HDR のライトを保ったまま開きました。写真の明るい部分は白より明るく、この画面では白で表示されます (画像 › モード › 32 ビット/チャンネル)。JPEG で保存すると HDR (Ultra HDR) が保たれます。"
 
-#: src/formats/mod.rs:948
+#: src/formats/mod.rs:968
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "この {kind} は HDR 写真です（HDR 画面でハイライトをより明るく表示するためのゲインマップを持っています）。Pixtorium は標準の画像を開いて編集します。保存すると、HDR の部分を含まない標準の画像だけが書き込まれます。"
 
-#: src/formats/mod.rs:956
+#: src/formats/mod.rs:976
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "このファイルはカラーチャンネルあたり {bits} ビットです。Pixtorium は 16 ビットを保持するため、保存すると階調が減ります。"
 
-#: src/formats/mod.rs:1244
+#: src/formats/mod.rs:1264
 msgid "Type a file name."
 msgstr "ファイル名を入力してください。"
 
-#: src/formats/mod.rs:1274
+#: src/formats/mod.rs:1294
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium は .{ext} ファイルを書き出せません。{formats} を使うか、レイヤーを残すには .ora を使ってください。"
 
-#: src/formats/mod.rs:1331
+#: src/formats/mod.rs:1351
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG、2048 px)"
 
-#: src/formats/mod.rs:1343
+#: src/formats/mod.rs:1363
 msgid "Full quality (PNG)"
 msgstr "最高品質 (PNG)"
 
-#: src/formats/mod.rs:1355
+#: src/formats/mod.rs:1375
 msgid "Small (JPEG, 1080 px)"
 msgstr "小 (JPEG、1080 px)"
 
-#: src/formats/mod.rs:1367
+#: src/formats/mod.rs:1387
 msgid "Print (JPEG, best)"
 msgstr "印刷 (JPEG、最高画質)"
 
-#: src/formats/mod.rs:1379
+#: src/formats/mod.rs:1399
 msgid "Web, transparent (WebP)"
 msgstr "Web、透明 (WebP)"
 
@@ -4192,14 +4200,6 @@ msgstr "ノイズ軽減"
 #: src/ui/mod.rs:179
 msgid "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this."
 msgstr "Claude Code や Codex などの外部の AI ツールを接続して、ここで画像を編集できるようにします。アシスタントタブは、これがなくても使えます。"
-
-#: src/ui/mod.rs:322
-msgid "Width and height must be at least 1 pixel."
-msgstr "幅と高さは 1 ピクセル以上にしてください。"
-
-#: src/ui/mod.rs:326
-msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
-msgstr "画像は最大 {max} メガピクセルまでです。{w} × {h} では {mp} メガピクセルになります。"
 
 #: src/ui/mod.rs:359
 msgid "That spot is transparent: it has no color to pick."

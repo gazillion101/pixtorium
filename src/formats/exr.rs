@@ -40,7 +40,7 @@ fn decode_inner(bytes: &[u8]) -> Result<Decoded> {
     let (w, h) = reader.into_dimensions()?;
     let (w, h) = (w as usize, h as usize);
     if w == 0 || h == 0 || checked_area(w, h).is_none() {
-        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+        return Err(Error::TooLarge(w, h));
     }
     let mut reader = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt);
     let mut limits = image::Limits::default();

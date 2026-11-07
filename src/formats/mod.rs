@@ -170,6 +170,8 @@ pub enum Error {
     Image(image::ImageError),
     UnknownFormat,
     Unsupported(String),
+    /// UX-376: a picture past the size limit, as its width and height.
+    TooLarge(usize, usize),
     Corrupt(String),
     /// F-2: a format we recognize but cannot open yet, with what to do.
     NotYet(&'static str),
@@ -182,10 +184,28 @@ impl std::fmt::Display for Error {
             Error::Image(e) => write!(f, "{e}"),
             Error::UnknownFormat => write!(f, "Unknown file format"),
             Error::Unsupported(s) => write!(f, "Unsupported sub format: {s}"),
+            Error::TooLarge(w, h) => write!(f, "{}", too_large_text(*w, *h)),
             Error::Corrupt(s) => write!(f, "Error in image file structure: {s}"),
             Error::NotYet(s) => write!(f, "{s}"),
         }
     }
+}
+
+/// UX-376: the sentence for a picture past the limit, in English (it is
+/// remembered, so the interface shows it in the person's language).
+pub fn too_large_text(w: usize, h: usize) -> String {
+    if w == 0 || h == 0 {
+        return crate::i18n::n_("Width and height must be at least 1 pixel.").to_string();
+    }
+    crate::i18n::en_args(
+        "A picture can have at most {max} megapixels; {w} × {h} would be {mp}.",
+        &[
+            ("max", &(crate::core::MAX_PIXELS / 1_000_000)),
+            ("w", &w),
+            ("h", &h),
+            ("mp", &w.saturating_mul(h).div_ceil(1_000_000)),
+        ],
+    )
 }
 
 impl std::error::Error for Error {}
@@ -474,7 +494,7 @@ fn decode_parts(
     reader.limits(limits);
     let (w, h) = reader.into_dimensions().map_err(palette_tiff)?;
     if checked_area(w as usize, h as usize).is_none() {
-        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+        return Err(Error::TooLarge(w as usize, h as usize));
     }
     let mut reader = image::ImageReader::with_format(std::io::Cursor::new(bytes), fmt);
     let mut limits = image::Limits::default();
@@ -2163,6 +2183,22 @@ mod cut_short_tests {
 
 #[cfg(test)]
 mod tests {
+    /// UX-376: a file past the size limit is refused with the limit and its
+    /// own megapixels, whatever the format (it said "Unsupported sub format:
+    /// 10001x10001 image is too large").
+    #[test]
+    fn a_file_past_the_limit_says_the_limit() {
+        let mut psd = b"8BPS\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03".to_vec();
+        psd.extend(10001u32.to_be_bytes());
+        psd.extend(10001u32.to_be_bytes());
+        psd.extend([0, 8, 0, 3]); // 8 bits, RGB
+        psd.extend([0u8; 16]);
+        let e = load_bytes(&psd, None).unwrap_err().to_string();
+        assert!(e.contains("at most 100 megapixels"), "{e}");
+        assert!(e.contains("10001 \u{d7} 10001 would be 101"), "{e}");
+        assert!(!e.contains("Unsupported"), "{e}");
+    }
+
     /// UX-308: output sharpening lifts an edge, in steps, and leaves flat
     /// areas and the picture's size alone.
     #[test]

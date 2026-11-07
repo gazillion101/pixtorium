@@ -127,7 +127,7 @@ fn decode_inner(bytes: &[u8]) -> Result<DynamicImage> {
         _ => return Err(Error::Corrupt("HEIC picture: no size".into())),
     };
     if checked_area(w, h).is_none() {
-        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+        return Err(Error::TooLarge(w, h));
     }
     let pixels = dec.decode().map_err(|e| {
         // Some cameras (HDR modes) write 10-bit pictures; the decoder reads

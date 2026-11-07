@@ -843,7 +843,7 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
         return Err(Error::Unsupported(format!("PSD with {depth}-bit channels")));
     }
     if w == 0 || h == 0 || checked_area(w, h).is_none() {
-        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+        return Err(Error::TooLarge(w, h));
     }
     let n = r.len(false)?;
     let palette = r.take(n)?.to_vec();

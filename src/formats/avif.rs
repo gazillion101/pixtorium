@@ -167,7 +167,7 @@ fn decode_inner(bytes: &[u8]) -> Result<Opened> {
     };
     let (w, h) = (coded.width, coded.height);
     if w == 0 || h == 0 || checked_area(w, h).is_none() {
-        return Err(Error::Unsupported(format!("{w}x{h} image is too large")));
+        return Err(Error::TooLarge(w, h));
     }
     let nclx = coded.nclx;
     let deep = coded.bits > 8;

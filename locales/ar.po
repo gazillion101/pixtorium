@@ -1884,87 +1884,95 @@ msgstr "SVG، كمثلثات"
 msgid "SVG, as traced shapes"
 msgstr "SVG، كأشكال مرسومة بالتتبع"
 
-#: src/formats/mod.rs:212
+#: src/formats/mod.rs:198 src/ui/mod.rs:322
+msgid "Width and height must be at least 1 pixel."
+msgstr "يجب ألا يقل العرض والارتفاع عن بكسل واحد."
+
+#: src/formats/mod.rs:200 src/ui/mod.rs:326
+msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
+msgstr "يمكن أن تحتوي الصورة على {max} ميغابكسل على الأكثر؛ {w} × {h} ستكون {mp}."
+
+#: src/formats/mod.rs:232
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "ليس ملفا عاديا (مجلد أو جهاز أو أنبوب)"
 
-#: src/formats/mod.rs:221
+#: src/formats/mod.rs:241
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "حجم الملف {size} GB، وهو أكبر مما يفتحه Pixtorium ({max} GB كحد أقصى)"
 
-#: src/formats/mod.rs:286
+#: src/formats/mod.rs:306
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "لا يمكن فتح ترميز صورة HEIF هذه بعد. صدرها بصيغة JPEG أو PNG من البرنامج الذي أنشأها (على iPhone: مشاركة › حفظ بصيغة JPEG، أو الإعدادات › الكاميرا › الصيغ › الأكثر توافقا)، ثم افتح الناتج."
 
-#: src/formats/mod.rs:291
+#: src/formats/mod.rs:311
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "لا يمكن فتح صور AVIF بعد. احفظها بصيغة JPEG أو PNG أو WebP (يستطيع ذلك أي متصفح أو تطبيق صور)، ثم افتح الناتج."
 
-#: src/formats/mod.rs:307
+#: src/formats/mod.rs:327
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "لا يمكن فتح ملفات RAW من الكاميرا بعد، عدا DNG وCR2 من Canon وNEF من Nikon وARW من Sony وRAF من Fujifilm وRW2 من Panasonic وORF من Olympus. حولها إلى DNG بمحول DNG Converter المجاني من Adobe، أو صدر JPEG أو TIFF من برنامج الكاميرا نفسها (أو اضبط الكاميرا على التصوير بصيغة JPEG أيضا)، ثم افتح الناتج."
 
-#: src/formats/mod.rs:312
+#: src/formats/mod.rs:332
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "لا يمكن فتح مستندات PDF بعد؛ ف Pixtorium يفتح الصور. صدر الصفحة بصيغة PNG، ثم افتحها."
 
-#: src/formats/mod.rs:317
+#: src/formats/mod.rs:337
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "لا يمكن فتح صور JPEG XL بعد. احفظها بصيغة JPEG أو PNG، ثم افتح الناتج."
 
-#: src/formats/mod.rs:323
+#: src/formats/mod.rs:343
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "لا يمكن فتح رسومات SVG بعد؛ ف Pixtorium يحرر الصور المكونة من بكسلات. صدرها بصيغة PNG، ثم افتحها."
 
-#: src/formats/mod.rs:913
+#: src/formats/mod.rs:933
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "ملف {kind} هذا غير مكتمل (مقطوع): يعرض الجزء الذي أمكن قراءته."
 
-#: src/formats/mod.rs:921
+#: src/formats/mod.rs:941
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "يحتوي ملف TIFF هذا على {pages} صفحات؛ يفتح Pixtorium الأولى. الحفظ يجعله ملفا من صفحة واحدة، فاحفظ باسم آخر للإبقاء على البقية."
 
-#: src/formats/mod.rs:928
+#: src/formats/mod.rs:948
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "هذا {kind} رسم متحرك من {frames} إطارا؛ يفتح Pixtorium الأول. الحفظ يجعله صورة ثابتة، فاحفظ باسم آخر للإبقاء على الرسم المتحرك."
 
-#: src/formats/mod.rs:942
+#: src/formats/mod.rs:962
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "هذا الـ {kind} صورة HDR: فتحها Pixtorium بضوئها HDR، أسطع من الأبيض حيث تكون في الصورة (صورة › الوضع › 32 بت/قناة)، ويظهر أبيض على هذه الشاشة. حفظها بصيغة JPEG يبقي HDR (Ultra HDR)."
 
-#: src/formats/mod.rs:948
+#: src/formats/mod.rs:968
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "هذا الـ {kind} صورة HDR (فيها خريطة كسب تستخدمها شاشات HDR لإظهار إضاءاتها أسطع). يفتح Pixtorium صورتها القياسية ويحررها؛ والحفظ يكتبها وحدها دون جزء HDR."
 
-#: src/formats/mod.rs:956
+#: src/formats/mod.rs:976
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "لهذا الملف {bits} بت لكل قناة لون؛ يحتفظ Pixtorium بـ 16 بت، لذا سيقلل الحفظ دقته."
 
-#: src/formats/mod.rs:1244
+#: src/formats/mod.rs:1264
 msgid "Type a file name."
 msgstr "اكتب اسم ملف."
 
-#: src/formats/mod.rs:1274
+#: src/formats/mod.rs:1294
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "لا يستطيع Pixtorium كتابة ملفات .{ext}. استخدم {formats}، أو .ora للإبقاء على الطبقات."
 
-#: src/formats/mod.rs:1331
+#: src/formats/mod.rs:1351
 msgid "Web (JPEG, 2048 px)"
 msgstr "ويب (JPEG، 2048 px)"
 
-#: src/formats/mod.rs:1343
+#: src/formats/mod.rs:1363
 msgid "Full quality (PNG)"
 msgstr "جودة كاملة (PNG)"
 
-#: src/formats/mod.rs:1355
+#: src/formats/mod.rs:1375
 msgid "Small (JPEG, 1080 px)"
 msgstr "صغير (JPEG، 1080 px)"
 
-#: src/formats/mod.rs:1367
+#: src/formats/mod.rs:1387
 msgid "Print (JPEG, best)"
 msgstr "طباعة (JPEG، أفضل جودة)"
 
-#: src/formats/mod.rs:1379
+#: src/formats/mod.rs:1399
 msgid "Web, transparent (WebP)"
 msgstr "ويب، شفاف (WebP)"
 
@@ -4232,14 +4240,6 @@ msgstr "تقليل الضوضاء"
 #: src/ui/mod.rs:179
 msgid "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this."
 msgstr "اربط أدوات ذكاء اصطناعي خارجية، مثل Claude Code أو Codex، لتعدل صورك هنا. يعمل تبويب المساعد بدون هذا."
-
-#: src/ui/mod.rs:322
-msgid "Width and height must be at least 1 pixel."
-msgstr "يجب ألا يقل العرض والارتفاع عن بكسل واحد."
-
-#: src/ui/mod.rs:326
-msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
-msgstr "يمكن أن تحتوي الصورة على {max} ميغابكسل على الأكثر؛ {w} × {h} ستكون {mp}."
 
 #: src/ui/mod.rs:359
 msgid "That spot is transparent: it has no color to pick."

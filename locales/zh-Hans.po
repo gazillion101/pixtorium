@@ -1879,87 +1879,95 @@ msgstr "SVG（三角形）"
 msgid "SVG, as traced shapes"
 msgstr "SVG，描摹的形状"
 
-#: src/formats/mod.rs:212
+#: src/formats/mod.rs:198 src/ui/mod.rs:322
+msgid "Width and height must be at least 1 pixel."
+msgstr "宽度和高度至少为 1 像素。"
+
+#: src/formats/mod.rs:200 src/ui/mod.rs:326
+msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
+msgstr "图片最多 {max} 百万像素；{w} × {h} 将达到 {mp}。"
+
+#: src/formats/mod.rs:232
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "这不是普通文件（是文件夹、设备或管道）"
 
-#: src/formats/mod.rs:221
+#: src/formats/mod.rs:241
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "文件有 {size} GB，超过了 Pixtorium 能打开的上限（最大 {max} GB）"
 
-#: src/formats/mod.rs:286
+#: src/formats/mod.rs:306
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "暂时无法打开这张 HEIF 图片的编码。请在创建它的程序中导出为 JPEG 或 PNG（iPhone 上：分享 › 存储为 JPEG，或 设置 › 相机 › 格式 › 兼容性最佳），然后再打开。"
 
-#: src/formats/mod.rs:291
+#: src/formats/mod.rs:311
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "暂时无法打开 AVIF 图片。请另存为 JPEG、PNG 或 WebP（任何浏览器或照片应用都可以），然后再打开。"
 
-#: src/formats/mod.rs:307
+#: src/formats/mod.rs:327
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "暂时无法打开相机 RAW 文件，DNG、佳能 CR2、尼康 NEF、索尼 ARW、富士 RAF、松下 RW2 和奥林巴斯 ORF 除外。请用 Adobe 免费的 DNG Converter 转换为 DNG，或用相机自带的软件导出 JPEG 或 TIFF（或让相机同时拍摄 JPEG），然后再打开。"
 
-#: src/formats/mod.rs:312
+#: src/formats/mod.rs:332
 msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
 msgstr "暂时无法打开 PDF 文档；Pixtorium 打开的是图片。请把该页导出为 PNG，然后再打开。"
 
-#: src/formats/mod.rs:317
+#: src/formats/mod.rs:337
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "暂时无法打开 JPEG XL 图片。请另存为 JPEG 或 PNG，然后再打开。"
 
-#: src/formats/mod.rs:323
+#: src/formats/mod.rs:343
 msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
 msgstr "暂时无法打开 SVG 图形；Pixtorium 编辑的是由像素构成的图片。请导出为 PNG，然后再打开。"
 
-#: src/formats/mod.rs:913
+#: src/formats/mod.rs:933
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "这个 {kind} 文件不完整（被截断了）：显示的是能读取的部分。"
 
-#: src/formats/mod.rs:921
+#: src/formats/mod.rs:941
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "这个 TIFF 有 {pages} 页；Pixtorium 打开第一页。保存会得到单页文件，请换个名字保存，以保留其他页。"
 
-#: src/formats/mod.rs:928
+#: src/formats/mod.rs:948
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "这个 {kind} 是 {frames} 帧的动画；Pixtorium 打开第一帧。保存会得到静态图片，请换个名字保存，以保留动画。"
 
-#: src/formats/mod.rs:942
+#: src/formats/mod.rs:962
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "这张 {kind} 是 HDR 照片：Pixtorium 以其 HDR 光线打开，照片中比白色更亮的部分保持更亮（图像 › 模式 › 32 位/通道），在此屏幕上以白色显示。存储为 JPEG 会保留 HDR（Ultra HDR）。"
 
-#: src/formats/mod.rs:948
+#: src/formats/mod.rs:968
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "这张 {kind} 是 HDR 照片（它带有增益图，HDR 屏幕用它把高光显示得更亮）。Pixtorium 打开并编辑它的标准图片；存储时只写入标准图片，不含 HDR 部分。"
 
-#: src/formats/mod.rs:956
+#: src/formats/mod.rs:976
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "此文件每个颜色通道有 {bits} 位；Pixtorium 保留 16 位，保存时会降低位数。"
 
-#: src/formats/mod.rs:1244
+#: src/formats/mod.rs:1264
 msgid "Type a file name."
 msgstr "请输入文件名。"
 
-#: src/formats/mod.rs:1274
+#: src/formats/mod.rs:1294
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium 无法写入 .{ext} 文件。请使用 {formats}，或使用 .ora 保留图层。"
 
-#: src/formats/mod.rs:1331
+#: src/formats/mod.rs:1351
 msgid "Web (JPEG, 2048 px)"
 msgstr "网页（JPEG，2048 px）"
 
-#: src/formats/mod.rs:1343
+#: src/formats/mod.rs:1363
 msgid "Full quality (PNG)"
 msgstr "完整质量（PNG）"
 
-#: src/formats/mod.rs:1355
+#: src/formats/mod.rs:1375
 msgid "Small (JPEG, 1080 px)"
 msgstr "小图（JPEG，1080 px）"
 
-#: src/formats/mod.rs:1367
+#: src/formats/mod.rs:1387
 msgid "Print (JPEG, best)"
 msgstr "打印（JPEG，最佳）"
 
-#: src/formats/mod.rs:1379
+#: src/formats/mod.rs:1399
 msgid "Web, transparent (WebP)"
 msgstr "网页，透明（WebP）"
 
@@ -4192,14 +4200,6 @@ msgstr "降噪"
 #: src/ui/mod.rs:179
 msgid "Connect outside AI tools, such as Claude Code or Codex, so they can edit your pictures here. The Assistant tab works without this."
 msgstr "连接外部 AI 工具，例如 Claude Code 或 Codex，让它们可以在这里编辑您的图片。没有这一步，“助手”标签页照常可用。"
-
-#: src/ui/mod.rs:322
-msgid "Width and height must be at least 1 pixel."
-msgstr "宽度和高度至少为 1 像素。"
-
-#: src/ui/mod.rs:326
-msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
-msgstr "图片最多 {max} 百万像素；{w} × {h} 将达到 {mp}。"
 
 #: src/ui/mod.rs:359
 msgid "That spot is transparent: it has no color to pick."

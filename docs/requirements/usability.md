@@ -1933,7 +1933,10 @@ issues closed).
   the 100 allowed); a zero side says "Width and height must be at least 1
   pixel." (`a_size_past_the_limit_is_refused_with_the_limit`,
   `a_new_picture_past_the_limit_says_the_limit`). Finding (QA of 0.7.3):
-  both said "Incorrect parameters.", nothing of what was wrong.
+  both said "Incorrect parameters.", nothing of what was wrong. Opening a
+  file past the limit says the same (every reader's size check, #606: it
+  said "Unsupported sub format: 10001x10001 image is too large"; test
+  `a_file_past_the_limit_says_the_limit`).
 - **UX-261 A macro never plays itself.** Keeping a macro that would play
   itself (a `macro play` or `macro batch` step naming it, directly or
   through other macros) is refused, naming the chain ("A → B → A"); one
