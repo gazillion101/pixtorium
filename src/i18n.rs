@@ -358,11 +358,14 @@ pub fn tr_str_ctx(ctx: &str, s: &str) -> String {
     match current() {
         Lang::En => s.to_string(),
         Lang::Pseudo => pseudo(s),
-        l => l
-            .catalog()
-            .and_then(|c| c.get(Some(ctx), s))
-            .and_then(|f| f.first())
-            .map_or_else(|| s.to_string(), String::clone),
+        // LC-17: joined and in reading order like every other path out of
+        // here (an operation's title, a parameter's label, a look's name
+        // came out scrambled: the toolkit shaped the raw letters again).
+        Lang::Ar => raw(Lang::Ar, Some(ctx), s).map_or_else(
+            || s.to_string(),
+            |t| crate::arabic::shape_cached(t).to_string(),
+        ),
+        l => raw(l, Some(ctx), s).map_or_else(|| s.to_string(), str::to_string),
     }
 }
 
@@ -1184,6 +1187,33 @@ mod tests {
         assert_eq!(seen[0], seen[2]);
         assert!(seen[0].contains(&"Deutsch (system) (beta)".to_string()));
         assert!(seen[0].contains(&"English".to_string()));
+    }
+
+    /// LC-17: a translation leaves every path joined and in reading order,
+    /// with no raw Arabic letter left for the toolkit to shape again: an
+    /// operation's title and a parameter's label (the context paths) came
+    /// out scrambled on the panel.
+    #[test]
+    fn every_translation_path_shapes_arabic() {
+        let before = current();
+        set(Lang::Ar);
+        let raw = |s: &str| s.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c));
+        let texts = [
+            tr("Exposure").to_string(),
+            tr_str("Exposure"),
+            tr_str_ctx("parameter", "Exposure"),
+            tr_str_ctx("operation", "Light"),
+            tr_args("Applied {op}", &[("op", &"Light")]),
+            tr_n("{n} layer", "{n} layers", 3, &[]),
+        ];
+        set(before);
+        for t in &texts {
+            assert!(!t.is_empty());
+            assert!(!raw(t), "raw Arabic letters in {t:?}");
+        }
+        // The context paths are translated, not just left in English.
+        assert_ne!(texts[2], "Exposure");
+        assert_ne!(texts[3], "Light");
     }
 
     /// The nine languages' Plural-Forms, as their PO files carry them,

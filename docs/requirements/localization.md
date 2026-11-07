@@ -256,7 +256,12 @@ their own; the numbered rules above are).
   interface reads right: letters in the order and the forms of the writing
   (initial, medial, final, isolated, the lam-alef ligature), words in right
   to left order, Latin names, numbers and shortcuts in their own order
-  inside the line. A test lays out the words the toolkit is given and checks
+  inside the line. Every path a translation leaves by shapes it: the fixed
+  texts, the texts known only while running, those with a context (an
+  operation's title, a parameter's label, a look's name: these came out
+  scrambled, the toolkit shaped the raw letters again), the filled
+  templates and the counted forms (`every_translation_path_shapes_arabic`).
+  A test lays out the words the toolkit is given and checks
   each form is drawn once, in the order given, as wide as it is on its own
   (`the_toolkit_draws_the_forms_in_the_order_given`; it fails when the
   toolkit joins or reverses them again); others check the fonts have every
