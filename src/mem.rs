@@ -96,11 +96,39 @@ pub fn check_with(used: u64, need: u64, budget: u64) -> Result<(), String> {
     ))
 }
 
+/// W-23: the most the page's WebAssembly memory can be: the 4 GB a browser
+/// gives, less what the page itself needs beside it.
+pub const HEAP_LIMIT: u64 = 4_190_000_000;
+
+/// W-23: the refusal when the heap, which only grows, would pass `limit`
+/// with `need` more bytes. Freed memory inside it is not counted as room:
+/// measured, a 25-megapixel picture's layers stopped fitting (the page
+/// trapped) with 1.3 GB of it free, as it is in pieces too small to hold
+/// a layer.
+pub fn check_heap(heap: u64, need: u64, limit: u64) -> Result<(), String> {
+    if heap.saturating_add(need) <= limit {
+        return Ok(());
+    }
+    Err(crate::i18n::en_args(
+        "The memory this page has taken from the browser is nearly full (about {mb} MB more is needed), and it is not given back while the page is open. Save what you need and reload the page, or use the desktop app for very large pictures.",
+        &[("mb", &need.div_ceil(1_000_000))],
+    ))
+}
+
+/// The WebAssembly memory's size in bytes (0 on the desktop).
+pub fn heap_bytes() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    return core::arch::wasm32::memory_size(0) as u64 * 65536;
+    #[cfg(not(target_arch = "wasm32"))]
+    0
+}
+
 /// W-23: may a step that needs about `need` more bytes start? Always on the
 /// desktop.
 pub fn room_for(need: u64) -> Result<(), String> {
     if cfg!(target_arch = "wasm32") {
-        check_with(used() as u64, need, BUDGET)
+        check_with(used() as u64, need, BUDGET)?;
+        check_heap(heap_bytes(), need, HEAP_LIMIT)
     } else {
         Ok(())
     }
@@ -126,6 +154,25 @@ mod tests {
         assert!(e.contains("about 2000 MB more"), "{e}");
         assert!(check_with(u64::MAX, u64::MAX, BUDGET).is_err());
         assert!(room_for(u64::MAX / 2).is_ok(), "the desktop is not limited");
+    }
+
+    /// W-23: a step that would take the heap past its limit is refused
+    /// though the bytes held are under the budget (the 11th layer of a
+    /// 25-megapixel picture: held 2.8 GB, heap 4.1 GB, trapped).
+    #[test]
+    fn the_heap_that_only_grows_is_counted() {
+        let mb = 1_000_000;
+        // Held 2777 MB passes the budget; the heap, 4102 MB, does not.
+        assert!(check_with(2777 * mb, 400 * mb, BUDGET).is_ok());
+        assert!(
+            check_heap(3702 * mb, 400 * mb, HEAP_LIMIT).is_ok(),
+            "the 9th fit"
+        );
+        let e = check_heap(4102 * mb, 400 * mb, HEAP_LIMIT).unwrap_err();
+        assert!(e.contains("about 400 MB more"), "{e}");
+        assert!(e.contains("reload the page"), "{e}");
+        assert!(check_heap(u64::MAX, u64::MAX, HEAP_LIMIT).is_err());
+        assert_eq!(heap_bytes(), 0, "the desktop has no heap to count");
     }
 
     /// W-23: the counting allocator counts what it hands out and gets back.

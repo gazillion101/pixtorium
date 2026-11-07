@@ -332,6 +332,15 @@ that reason.
   images kept in this browser will be offered back. The desktop is
   unchanged. Measured in headless Chrome: a new 12-megapixel picture holds
   468 MB, 35 megapixels 1.9 GB, each extra layer about 15 bytes a pixel.
+  The page's WebAssembly memory only grows, and freed memory inside it
+  does not hold a layer again (an edit's copies need whole pieces): a
+  step is also refused when the memory the page has taken from the
+  browser, plus what the step needs, would pass 4.19 GB, saying so ("The
+  memory this page has taken from the browser is nearly full …Save what
+  you need and reload the page"). Measured: duplicating the layers of a
+  25-megapixel picture held 2.8 GB and had a 4.1 GB heap at the 10th, and
+  the 11th trapped ("the app stopped"; `the_heap_that_only_grows_is_counted`,
+  #605).
   An opened picture is judged by the size its file's header gives, before
   it is decoded: decoding a refused 10000 × 10000 PNG first had taken the
   page's memory to 973 MB, which a browser page never gives back.
