@@ -6382,8 +6382,10 @@ fn raw_and_16_bit_files_say_what_will_happen() {
     let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
     unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
     // (A Canon CR2 opens: F-6a.)
-    let raw = dir.path().join("shot.raf");
-    let mut bytes = b"FUJIFILMCCD-RAW 0201".to_vec();
+    // A Canon CR3 (an ISO file of brand crx): not read yet. (A Fujifilm
+    // RAF stood here until RAF files opened, F-6f.)
+    let raw = dir.path().join("shot.cr3");
+    let mut bytes = b"\0\0\0\x18ftypcrx \0\0\0\x01crx isom".to_vec();
     bytes.resize(64, 0);
     std::fs::write(&raw, bytes).unwrap();
     let deep = dir.path().join("deep.png");
@@ -9847,11 +9849,13 @@ fn a_dropped_dng_opens_and_other_raw_files_point_to_dng() {
     let o = r.h.state().observe();
     assert_eq!(o.tabs.len(), 2, "{o:?}");
     assert_eq!(o.tabs[1].0, "shot.dng");
-    let mut raf = b"FUJIFILMCCD-RAW 0201".to_vec();
-    raf.resize(64, 0);
+    // A Canon CR3 (an ISO file of brand crx): not read yet. (A Fujifilm
+    // RAF stood here until RAF files opened, F-6f.)
+    let mut cr3 = b"\0\0\0\x18ftypcrx \0\0\0\x01crx isom".to_vec();
+    cr3.resize(64, 0);
     r.h.input_mut().dropped_files.push(egui::DroppedFile {
-        name: "DSCF0001.RAF".into(),
-        bytes: Some(raf.into()),
+        name: "IMG_0001.CR3".into(),
+        bytes: Some(cr3.into()),
         ..Default::default()
     });
     r.h.run_steps(3);
