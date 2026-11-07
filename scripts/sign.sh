@@ -109,13 +109,17 @@ sign_macos() {
   [ -f "$in" ] || die "no $in"
   local work app vol out size
   work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT
-  # The image's volume holds Pixtorium.app and the Applications link.
-  7z x -o"$work/in" "$in" >/dev/null
+  # The folder's name is expanded now: the function's variables are gone
+  # when the trap runs.
+  # shellcheck disable=SC2064
+  trap "rm -rf '$work'" EXIT
+  # The image's volume holds Pixtorium.app and the Applications link; the
+  # link is not taken out (7-Zip refuses an absolute one), it is made anew.
+  tool 7z x -xr'!Applications' -o"$work/in" "$in" >/dev/null
   app=$(find "$work/in" -maxdepth 3 -name Pixtorium.app -type d | head -1)
   [ -n "$app" ] || die "no Pixtorium.app in $in"
   vol=$(dirname "$app")
-  rm -f "$vol/Applications" "$vol"/.??* 2>/dev/null || true
+  rm -f "${vol:?}/Applications" "${vol:?}"/.??* 2>/dev/null || true
   if [ "$dry" != 1 ]; then
     # Every program and library inside, then the app as a whole (its
     # signature seals the rest).
@@ -133,14 +137,17 @@ sign_macos() {
   else
     say "dry: would sign $app"
   fi
-  # A new disk image: HFS+, with the Applications link, compressed.
+  # A new disk image: HFS+, with the Applications link, compressed. The
+  # volume is twice the files (the filler needs the room, and the free
+  # space packs to nothing); the app's symbolic links stay links, so the
+  # bundle's seal still matches.
   size=$(du -sm "$vol" | cut -f1)
-  dd if=/dev/zero of="$work/vol.hfs" bs=1M count=0 seek=$((size + size / 5 + 8)) status=none
-  mkfs.hfsplus -v Pixtorium "$work/vol.hfs" >/dev/null
-  hfsplus "$work/vol.hfs" addall "$vol" >/dev/null
-  hfsplus "$work/vol.hfs" symlink Applications /Applications >/dev/null
+  dd if=/dev/zero of="$work/vol.hfs" bs=1M count=0 seek=$((size * 2 + 32)) status=none
+  tool mkfs.hfsplus -v Pixtorium "$work/vol.hfs" >/dev/null
+  tool hfsplus --symlinks clone_link "$work/vol.hfs" addall "$vol" >/dev/null
+  tool hfsplus "$work/vol.hfs" symlink Applications /Applications >/dev/null
   out="${in%.dmg}.signed.dmg"
-  dmg dmg "$work/vol.hfs" "$out" >/dev/null
+  tool dmg dmg "$work/vol.hfs" "$out" >/dev/null
   if [ "$dry" != 1 ]; then
     # shellcheck disable=SC2046
     tool rcodesign sign $(apple_args) "$out" >/dev/null
