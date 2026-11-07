@@ -36,7 +36,12 @@ formal spec.
   2026-10-14: the privacy and security addresses went).
 - **W-6** Fast and plain: one HTML page, its own CSS, no scripts beyond a
   few lines of our own, no third-party requests (fonts, analytics,
-  trackers). Works on phones (no horizontal scroll at 360 px), in light
+  trackers). Works on phones (no horizontal scroll at 360 px, on every
+  page: the download page's command blocks scroll inside their box, and
+  its file table keeps its own cells, not the comparison tables' narrow
+  centered ones; the page scrolled sideways by the width of the apt
+  commands at every size, and on a phone the file names stood in a 67 px
+  column, `the_download_page_fits_a_phone`), in light
   and dark mode, with readable contrast and alt text on every image.
   The navigation's anchor links jump to their section without animation
   (owner, 2026-10-13: in one browser profile the animated scroll was cut

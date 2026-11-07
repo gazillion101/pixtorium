@@ -570,5 +570,22 @@ class ColorTests(unittest.TestCase):
         self.assertGreaterEqual((a + 0.05) / (b + 0.05), 4.5, (accent, bg))
 
 
+class DownloadLayoutTests(unittest.TestCase):
+    """W-6: the download page has no horizontal scroll on a phone."""
+
+    def test_the_download_page_fits_a_phone(self):
+        css = open(os.path.join(ROOT, 'site', 'style.css')).read()
+        rule = lambda selector: re.search(r'(?m)^' + re.escape(selector) + r'\s*\{([^}]*)\}', css)
+        # The command blocks scroll inside their box (the apt commands made
+        # the page as wide as they are).
+        self.assertIn('overflow-x: auto', rule('pre').group(1))
+        # The file table's cells are its own, not the comparison tables'
+        # narrow centered ones (a 67 px column for the file names).
+        cells = rule('table.dl td').group(1)
+        self.assertIn('width: auto', cells)
+        self.assertIn('text-align: start', cells)
+        self.assertRegex(css, r'(?m)^td \{[^}]*width: 6\.5rem', 'the comparison tables keep theirs')
+
+
 if __name__ == '__main__':
     unittest.main()

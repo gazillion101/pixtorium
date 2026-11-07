@@ -81,7 +81,11 @@ nav a.btn { color: var(--accent-ink); }
 
 /* D-7: the download page's files */
 table.dl { width: 100%; border-collapse: collapse; margin: 0.4em 0 2em; }
-table.dl td { padding: 10px 12px 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); vertical-align: middle; }
+/* W-6: not the comparison tables' narrow centered cells (those squeezed the
+   file names into a 67 px column on a phone). */
+table.dl td { padding: 10px 12px 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); vertical-align: middle; width: auto; text-align: start; color: inherit; font-weight: inherit; }
+/* W-6: a command block scrolls inside its box, never the page. */
+pre { max-width: 100%; overflow-x: auto; }
 table.dl td.sha code { font-size: 0.72rem; word-break: break-all; opacity: 0.7; }
 @media (max-width: 640px) {
   table.dl, table.dl tbody, table.dl tr, table.dl td { display: block; }
