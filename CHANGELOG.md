@@ -3,6 +3,17 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.7.4 — 2026-11-07
+
+- Large pictures are safer. The desktop app checks the computer's free memory before an edit and says so, with the numbers, instead of being shut down by the system; closing a picture gives its memory back (after closing many pictures the app used to keep 15 GB). The web editor no longer stops with "the app stopped" when layers of a big picture fill the browser's memory: it asks you to save and reload first.
+- Layer commands are lighter on big pictures: copies kept for Undo share unchanged layers, so the 15th Duplicate layer of a 100-megapixel picture takes 7 s and 0.4 GB more, not 20 s and 1.2 GB.
+- The app no longer freezes for up to a minute when a very large RAW is open: the open pictures are kept for the next session in the background, with a faster setting.
+- A picture or size past 100 megapixels says why ("A picture can have at most 100 megapixels; 20000 × 20000 would be 400.") when you create it, resize it or open a file.
+- Arabic: the names of effects, settings and looks on the panels read correctly (they came out scrambled).
+- The download page no longer scrolls sideways, and its file table reads on a phone.
+- Smaller fixes: a macro's steps are named as in the menus; the Paste panel's tolerance slider is labeled like the others; the preview note says "Use for brush" when that is the button.
+- Everything new is translated in all eight languages.
+
 ## 0.7.3 — 2026-11-06
 
 - The desktop installers catch up with the web editor: everything from 0.7.1 and 0.7.2 (Merge to HDR, Tone map and Panorama; Fujifilm RAF; touch gestures; Photoshop files closer to Photoshop; project files that keep a photo's details; Relight, Depth blur, Frequency separation, Path blur and Satin) is in them.
