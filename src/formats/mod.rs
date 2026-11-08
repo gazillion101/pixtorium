@@ -1551,6 +1551,41 @@ pub fn fit_export(
     }
 }
 
+/// #614: the picture as a copy for a target: the visible result cropped to
+/// the proportions of `size` and scaled to exactly it (as Crop's Fit for),
+/// and, with `white`, transparent areas filled with white (a passport or
+/// store photo has no transparency, whatever the file format). The photo's
+/// details stay with it. One flat layer, so it can be exported as any other
+/// picture, its size estimated, or fitted to a file size.
+pub fn fit_stack(
+    stack: &crate::engine::layers::Stack,
+    size: Option<(usize, usize)>,
+    white: bool,
+) -> crate::engine::layers::Stack {
+    use crate::engine::layers::{Content, Layer, Stack};
+    let base = stack.in_srgb();
+    let (mut rgb, mut alpha) = base.composite_rgba(None);
+    if let Some(size) = size {
+        (rgb, alpha) = fit_to(&rgb, &alpha, size);
+    }
+    if white {
+        for (p, &a) in rgb.px.iter_mut().zip(&alpha.data) {
+            if a < 255 {
+                *p = p.map(|v| ((v as u32 * a as u32 + 255 * (255 - a as u32) + 127) / 255) as u8);
+            }
+        }
+        alpha.data.fill(255);
+    }
+    let mut out = Stack::new(rgb.clone());
+    if alpha.data.iter().any(|&a| a < 255) {
+        let mut d = out.layers.remove(0).into_data();
+        d.content = Content::Pixels { alpha, img: rgb };
+        out.layers.push(Layer::from(d));
+    }
+    out.metadata = base.metadata.clone();
+    out
+}
+
 /// AC-12: the picture cropped to the proportions of `size` (the biggest
 /// centered part that has them) and scaled to exactly that size, up or down,
 /// as the Crop tool's "Fit for" does (UX-295).
@@ -2271,6 +2306,46 @@ mod tests {
         assert!(e.contains("at most 100 megapixels"), "{e}");
         assert!(e.contains("10001 \u{d7} 10001 would be 101"), "{e}");
         assert!(!e.contains("Unsupported"), "{e}");
+    }
+
+    /// #614: a copy for a target is exactly its size, cropped from the
+    /// middle, and with `white` has no transparency left (the left part of
+    /// this picture is clear, and is white afterwards); the photo's details
+    /// stay with it.
+    #[test]
+    fn a_copy_for_a_target_has_its_size_and_a_white_background_when_asked() {
+        use crate::engine::layers::{Content, Layer, Stack};
+        let mut s = Stack::new(Image::new(120, 80, [200, 30, 30]));
+        let mut d = s.layers.remove(0).into_data();
+        let mut a = crate::core::Mask {
+            w: 120,
+            h: 80,
+            data: vec![255; 120 * 80],
+        };
+        for y in 0..80 {
+            for x in 0..30 {
+                a.data[y * 120 + x] = 0;
+            }
+        }
+        d.content = Content::Pixels {
+            alpha: a,
+            img: Image::new(120, 80, [200, 30, 30]),
+        };
+        s.layers.push(Layer::from(d));
+        s.metadata.exif = Some(vec![1, 2, 3]);
+        let clear = fit_stack(&s, Some((60, 60)), false);
+        assert_eq!((clear.w, clear.h), (60, 60));
+        assert!(clear.composite_rgba(None).1.data.iter().any(|&v| v < 255));
+        let white = fit_stack(&s, Some((60, 60)), true);
+        let (rgb, alpha) = white.composite_rgba(None);
+        assert!(alpha.data.iter().all(|&v| v == 255));
+        // The 80 x 80 middle starts at x = 20: its left 10 columns were clear.
+        assert_eq!(rgb.get(2, 30), [255, 255, 255]);
+        assert_eq!(rgb.get(50, 30), [200, 30, 30]);
+        assert_eq!(white.metadata.exif, Some(vec![1, 2, 3]));
+        // No target: the size stays.
+        let plain = fit_stack(&s, None, true);
+        assert_eq!((plain.w, plain.h), (120, 80));
     }
 
     /// #615: the best quality that fits the size asked, the picture scaled

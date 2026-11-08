@@ -3986,3 +3986,22 @@ issues closed).
   convert's Macro box and by name for agents, and cannot be deleted. There
   are no conditions or variables in a macro.
 
+- **UX-383 Targets in Export and Batch, a white background, and a warning
+  after Redact (#614, #617).** File > Export and File > Batch convert have
+  *Fit for*, the same nine targets as Crop's (UX-295): each copy is cut from
+  the middle to the target's proportions and scaled to exactly its size, up
+  or down, and the Longest side is not used (choosing a target clears it;
+  Fit to size may still lower it to reach a file size). *White background*
+  fills what is clear with white, in any format (a JPEG is over white
+  already; a PNG or WebP of a cutout keeps its transparency otherwise), for
+  store and passport photos; Export offers it when the picture has
+  transparency. The Result line says the target's size; the file-size
+  estimate, Fit to size and the written file all use the cut copy. The
+  `macro` tool's `batch` has `fit_for` (the names of `save_image`'s) and
+  `white_background`; `fit_for` with `long_side` is refused. The cut copy
+  is one flat layer that keeps the photo's details. After *Redact* (UX-379),
+  Export warns, beside the Photo details box, that the file still carries
+  the camera, copyright and location details while the box is ticked, and
+  says to untick it; no warning for a picture that was not redacted or
+  has no details.
+

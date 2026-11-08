@@ -109,6 +109,14 @@ def wrote(n, ext):
     return len(files) == n and all(f.endswith('.' + ext) for f in files)
 
 
+def sized(w, h):
+    try:
+        from PIL import Image
+        return all(Image.open(os.path.join(BATCH_OUT, f)).size == (w, h) for f in os.listdir(BATCH_OUT))
+    except ImportError:
+        return True
+
+
 def is_gray(r):
     try:
         from PIL import Image
@@ -150,6 +158,7 @@ CASES = [
     (f'Make a copy of every picture in {BATCH_IN} as a JPEG no wider than 800 px and put them in {BATCH_OUT}', lambda r: wrote(3, 'jpg')),
     (f'Turn every picture in {BATCH_IN} black and white and save the results to {BATCH_OUT} as PNG', lambda r: wrote(3, 'png') and is_gray(r)),
     (f'Shrink all the photos in {BATCH_IN}, including the folders inside it, to 1000 px and save them in {BATCH_OUT}', lambda r: len(os.listdir(BATCH_OUT)) >= 3 and os.path.isdir(os.path.join(BATCH_OUT, 'more'))),
+    (f'Make store product photos of every picture in {BATCH_IN} as JPEG on a white background and put them in {BATCH_OUT}', lambda r: wrote(3, 'jpg') and sized(2000, 2000)),
     ('remove the person on the left', lambda r: any(h.startswith('Remove object') for h in r['history']), CAMPFIRE),
 ]
 

@@ -4,6 +4,7 @@
 use eframe::egui::{self, RichText};
 
 use super::{App, widgets};
+use crate::engine::layers::Stack;
 use crate::formats::{self, Export, Format};
 use crate::i18n::{tr, tr_args};
 
@@ -35,14 +36,38 @@ pub struct ExportSize {
 /// that finds the settings, and what it said.
 pub struct ExportFit {
     pub kb: u32,
+    /// #614: the target the copy is cut to (0 none, else 1 + its place in
+    /// `crop::FITS`), and whether transparent areas are filled with white.
+    pub target: usize,
+    pub white: bool,
     run: Option<std::sync::mpsc::Receiver<Option<Export>>>,
     note: Option<String>,
+}
+
+impl ExportFit {
+    /// The target's size, when one is chosen.
+    pub fn size(&self) -> Option<(usize, usize)> {
+        let (_, w, h, _) = *super::crop::FITS.get(self.target.checked_sub(1)?)?;
+        Some((w, h))
+    }
+
+    /// What is exported: the picture cut to the target and filled with
+    /// white as chosen. (Choosing a target clears the longest side; Fit to
+    /// size may set it again, to go below the target's size.)
+    pub fn prepared(&self, stack: &Stack, e: &Export) -> (Stack, Export) {
+        if self.size().is_none() && !self.white {
+            return (stack.clone(), *e);
+        }
+        (formats::fit_stack(stack, self.size(), self.white), *e)
+    }
 }
 
 impl Default for ExportFit {
     fn default() -> Self {
         ExportFit {
             kb: 200,
+            target: 0,
+            white: false,
             run: None,
             note: None,
         }
@@ -126,6 +151,13 @@ impl App {
             .docs
             .get(self.active)
             .is_some_and(|d| !d.stack.metadata.is_empty());
+        // #617: a picture that was redacted and still carries its details.
+        let redacted = self.docs.get(self.active).is_some_and(|d| {
+            d.history().iter().any(|h| {
+                h.starts_with("Redact")
+                    || h.starts_with(&crate::i18n::tr_str_ctx("operation", "Redact"))
+            })
+        });
         // F-28: "AVIF, HDR" holds light, so it is offered for a picture that has some.
         let has_light = self
             .docs
@@ -290,13 +322,51 @@ impl App {
                         ui.checkbox(&mut keep, tr("Keep camera, copyright, location"));
                         e.strip_metadata = !keep;
                         ui.end_row();
+                        if redacted && keep {
+                            ui.label("");
+                            ui.label(
+                                RichText::new(tr(
+                                    "This picture was redacted, but the file still carries its camera, copyright and location details. Untick the box to leave them out.",
+                                ))
+                                .color(ui.visuals().warn_fg_color),
+                            );
+                            ui.end_row();
+                        }
                     }
                     sharpen_row(ui, &mut e.sharpen);
+                    // #614: a target's size, as Crop's Fit for, and white
+                    // behind what is clear.
+                    ui.label(tr("Fit for"));
+                    ui.horizontal(|ui| {
+                        let was = self.export_fit.target;
+                        let now = super::crop::FITS.get(self.export_fit.target.wrapping_sub(1));
+                        let combo = egui::ComboBox::from_id_salt("export-fit-for")
+                            .selected_text(now.map_or(tr("None"), |f| tr(f.0)))
+                            .height(320.0)
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(&mut self.export_fit.target, 0, tr("None"));
+                                for (k, (name, _, _, why)) in super::crop::FITS.iter().enumerate() {
+                                    ui.selectable_value(&mut self.export_fit.target, k + 1, tr(name))
+                                        .on_hover_text(tr(why));
+                                }
+                            });
+                        widgets::named_combo(combo.response, tr("Export fit for"));
+                        if self.export_fit.target != was && self.export_fit.target != 0 {
+                            e.long_side = 0;
+                        }
+                        if can_be_clear {
+                            ui.checkbox(&mut self.export_fit.white, tr("White background"));
+                        }
+                    });
+                    ui.end_row();
                     let l = ui.label(tr("Longest side"));
                     ui.horizontal(|ui| {
                         let mut v = e.long_side as u32;
-                        ui.add(egui::DragValue::new(&mut v).range(0..=30000).suffix(" px"))
-                            .labelled_by(l.id);
+                        ui.add_enabled(
+                            self.export_fit.target == 0,
+                            egui::DragValue::new(&mut v).range(0..=30000).suffix(" px"),
+                        )
+                        .labelled_by(l.id);
                         e.long_side = v as usize;
                         ui.label(RichText::new(tr("(0 = as is)")).weak());
                     });
@@ -315,11 +385,8 @@ impl App {
                         if ui.add_enabled(!busy, egui::Button::new(tr("Fit"))).clicked()
                             && let Some(d) = self.docs.get(self.active)
                         {
-                            let (stack, want, max) = (
-                                d.current_stack(),
-                                *e,
-                                self.export_fit.kb as usize * 1000,
-                            );
+                            let (stack, want) = self.export_fit.prepared(&d.current_stack(), e);
+                            let max = self.export_fit.kb as usize * 1000;
                             self.export_fit.run = Some(super::platform::spawn(move || {
                                 formats::fit_export(&stack, &want, max)
                             }));
@@ -332,14 +399,17 @@ impl App {
                     ui.end_row();
                     watermark_cells(ui, &mut wm, &mut e.mark);
                     ui.end_row();
-                    let (ow, oh) = formats::export_size(w, h, e.long_side);
+                    let target = self.export_fit.size();
+                    let (ow, oh) = target.unwrap_or_else(|| formats::export_size(w, h, e.long_side));
                     ui.label(tr("Result"));
                     let kept = if can_be_clear && formats::keeps_transparency(e.format) {
                         tr(", transparency kept")
                     } else {
                         ""
                     };
-                    if (ow, oh) != (w, h) {
+                    if target.is_some() {
+                        ui.label(format!("{ow} × {oh}{kept}"));
+                    } else if (ow, oh) != (w, h) {
                         // UX-149: a copy scaled down says so, plainly.
                         ui.label(
                             RichText::new(tr_args(
@@ -389,11 +459,15 @@ impl App {
     /// background after the settings rest for a moment (UX-59).
     fn export_estimate(&mut self, ctx: &egui::Context, e: Export) -> Option<usize> {
         let now = ctx.input(|i| i.time);
-        let key = if e.mark {
+        let mut key = if e.mark {
             format!("{:?}", self.tools.watermark)
         } else {
             String::new()
         };
+        key.push_str(&format!(
+            "|{}|{}",
+            self.export_fit.target, self.export_fit.white
+        ));
         let s = self.export_size.get_or_insert_with(|| ExportSize {
             settings: e,
             mark_key: key.clone(),
@@ -429,7 +503,7 @@ impl App {
             if now - s.since < 0.3 {
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
             } else if let Some(d) = self.docs.get(self.active) {
-                let stack = d.current_stack();
+                let (stack, e) = self.export_fit.prepared(&d.current_stack(), &e);
                 s.computing = Some(super::platform::spawn(move || {
                     formats::export(&stack, &e).ok().map(|b| b.len())
                 }));
@@ -483,6 +557,10 @@ impl App {
             .file_stem()
             .map_or("image".into(), |s| s.to_string_lossy().into_owned());
         let name = format!("{stem}.{}", e.format.extensions()[0]);
+        // #614: the picture as the target and the background ask.
+        #[cfg(not(target_arch = "wasm32"))]
+        let target = self.export_fit.size();
+        let (shown, e) = self.export_fit.prepared(&d.current_stack(), &e);
         // F-29: in the browser an AVIF is made in a worker, so that the page
         // keeps drawing; it is downloaded when it is ready.
         #[cfg(target_arch = "wasm32")]
@@ -500,7 +578,7 @@ impl App {
                 alpha: None,
                 sel: None,
                 images: Default::default(),
-                stack: Some(d.current_stack()),
+                stack: Some(shown.clone()),
             };
             let rx =
                 super::platform::run_task(input, super::platform::Lane::Keep, &self.egui, |r| {
@@ -516,7 +594,7 @@ impl App {
             self.notice = Some((tr("Making the AVIF…").to_string(), until));
             return;
         }
-        let bytes = match formats::export(&d.current_stack(), &e) {
+        let bytes = match formats::export(&shown, &e) {
             Ok(b) => b,
             Err(err) => {
                 self.message = Some(tr_args("Can't export: {err}", &[("err", &err)]));
@@ -539,8 +617,13 @@ impl App {
             match std::fs::write(&path, &bytes) {
                 Ok(()) => {
                     // UX-149: a copy scaled down says so.
-                    let (ow, oh) = formats::export_size(d.img.w, d.img.h, e.long_side);
-                    let scaled = if (ow, oh) != (d.img.w, d.img.h) {
+                    let (ow, oh) = formats::export_size(shown.w, shown.h, e.long_side);
+                    let scaled = if target.is_some() && (ow, oh) == (shown.w, shown.h) {
+                        tr_args(
+                            " at {ow} × {oh} px, cropped to fit",
+                            &[("ow", &ow), ("oh", &oh)],
+                        )
+                    } else if (ow, oh) != (d.img.w, d.img.h) {
                         tr_args(
                             " at {ow} × {oh} px, scaled down from {w} × {h}",
                             &[("ow", &ow), ("oh", &oh), ("w", &d.img.w), ("h", &d.img.h)],

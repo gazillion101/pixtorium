@@ -166,6 +166,11 @@ pub struct Options {
     pub suffix: String,
     /// Each file at most this many KB (0: the export settings as they are).
     pub max_kb: u32,
+    /// #614: every copy cropped from the middle to a target's proportions
+    /// and scaled to exactly its size (the longest side is then not used).
+    pub fit: Option<(usize, usize)>,
+    /// #614: transparent areas filled with white, whatever the format.
+    pub white: bool,
 }
 
 /// Why a picture failed, and whether it was in opening the file.
@@ -185,14 +190,23 @@ fn convert_one(
     out: &Path,
     e: &Export,
     m: Option<&Macro>,
-    max_kb: u32,
+    opts: &Options,
 ) -> Result<Vec<String>, Failure> {
+    let max_kb = opts.max_kb;
     // What opening it says (cut short, many pages …) is said here too.
     let (mut stack, notes) =
         formats::open_layers_path_noted(f).map_err(|err| (err.to_string(), true))?;
     if let Some(m) = m {
         stack = crate::mcp::macro_on(stack, m).map_err(|err| (err, false))?;
     }
+    let mut at = *e;
+    if opts.fit.is_some() || opts.white {
+        stack = formats::fit_stack(&stack, opts.fit, opts.white);
+        if opts.fit.is_some() {
+            at.long_side = 0;
+        }
+    }
+    let e = &at;
     let e = if max_kb > 0 {
         formats::fit_export(&stack, e, max_kb as usize * 1000)
             .ok_or_else(|| (tr("No picture that small can be made.").to_string(), false))?
@@ -251,7 +265,7 @@ pub fn convert_folder(
                 let j = job.lock().unwrap();
                 (j.from.clone(), j.to.clone())
             };
-            let r = convert_one(&from, &to, e, m, opts.max_kb).map(|notes| (to, notes));
+            let r = convert_one(&from, &to, e, m, opts).map(|notes| (to, notes));
             job.lock().unwrap().outcome = Some(r);
             progress.done.fetch_add(1, Ordering::Relaxed);
         }
@@ -452,8 +466,32 @@ impl super::App {
                 }
                 ui.label(tr("Longest side"));
                 ui.horizontal(|ui| {
-                    ui.add(egui::DragValue::new(&mut d.export.long_side).range(0..=30000).suffix(" px"));
+                    ui.add_enabled(
+                        d.opts.fit.is_none(),
+                        egui::DragValue::new(&mut d.export.long_side).range(0..=30000).suffix(" px"),
+                    );
                     ui.label(egui::RichText::new(tr("0 keeps the size; never enlarged")).weak());
+                });
+                ui.end_row();
+                // #614: a target's size, as Crop's Fit for.
+                ui.label(tr("Fit for"));
+                ui.horizontal(|ui| {
+                    let now = d
+                        .opts
+                        .fit
+                        .and_then(|s| super::crop::FITS.iter().find(|f| (f.1, f.2) == s));
+                    let combo = egui::ComboBox::from_id_salt("batch-fit")
+                        .selected_text(now.map_or(tr("None"), |f| tr(f.0)))
+                        .height(320.0)
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut d.opts.fit, None, tr("None"));
+                            for (name, w, h, why) in super::crop::FITS {
+                                ui.selectable_value(&mut d.opts.fit, Some((w, h)), tr(name))
+                                    .on_hover_text(tr(why));
+                            }
+                        });
+                    super::widgets::named_combo(combo.response, tr("Batch fit for"));
+                    ui.checkbox(&mut d.opts.white, tr("White background"));
                 });
                 ui.end_row();
                 // #620: the size limit, as File > Export's Fit to size.
@@ -907,5 +945,53 @@ mod tests {
         )
         .unwrap();
         assert_eq!(r.summary(), "There are no pictures in the source folder.");
+    }
+
+    /// #614: every copy is a target's exact size, cropped from the middle,
+    /// and with a white background asked for a cutout's clear areas are
+    /// white in a PNG too.
+    #[test]
+    fn copies_are_cut_to_a_target_on_white() {
+        use crate::engine::layers::{Content, Layer, Stack};
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        let mut s = Stack::new(Image::new(200, 100, [200, 30, 30]));
+        let mut d = s.layers.remove(0).into_data();
+        let mut a = crate::core::Mask {
+            w: 200,
+            h: 100,
+            data: vec![255; 200 * 100],
+        };
+        a.data[..200 * 100 / 2].fill(0);
+        d.content = Content::Pixels {
+            alpha: a,
+            img: Image::new(200, 100, [200, 30, 30]),
+        };
+        s.layers.push(Layer::from(d));
+        let mut png = Export::PRESETS[0].1;
+        png.format = Format::Png;
+        std::fs::write(src.join("cutout.png"), formats::export(&s, &png).unwrap()).unwrap();
+        let opts = Options {
+            fit: Some((60, 60)),
+            white: true,
+            ..Options::default()
+        };
+        let r = convert_folder(
+            &src,
+            &dst,
+            &png,
+            None,
+            &opts,
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        assert_eq!(r.written.len(), 1, "{r:?}");
+        let (img, alpha) =
+            formats::load_bytes_rgba(&std::fs::read(&r.written[0]).unwrap(), None).unwrap();
+        assert_eq!((img.w, img.h), (60, 60));
+        assert!(alpha.is_none_or(|a| a.data.iter().all(|&v| v == 255)));
+        assert_eq!(img.get(30, 5), [255, 255, 255], "the clear top is white");
+        assert_eq!(img.get(30, 55), [200, 30, 30]);
     }
 }

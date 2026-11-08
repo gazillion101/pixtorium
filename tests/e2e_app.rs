@@ -10250,6 +10250,8 @@ fn batch_convert_takes_subfolders_a_suffix_and_a_size() {
     r.h.get_by_label("Include subfolders").click();
     r.h.run_steps(2);
     r.h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Fit to size");
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Batch fit for");
+    r.h.get_by_label("White background");
     r.h.get_by_label("Convert").click();
     r.h.run_steps(2);
     r.settle();
@@ -10281,6 +10283,77 @@ fn macros_come_ready_made_and_can_be_exported_and_imported() {
         r.h.get_by_label(l);
     }
     r.h.get_by_label_contains("Export macro");
+}
+
+/// UX-383: File > Export can cut the copy to a target, and says its size.
+#[test]
+fn export_cuts_the_copy_to_a_target() {
+    let mut r = start(&[("a.png", 400, 300)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    assert!(r.h.query_by_label_contains("600 × 600").is_none());
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Export fit for")
+        .click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Passport photo, 2 × 2 in").click();
+    r.h.run_steps(3);
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains("600 × 600").is_some(),
+        "the result is the target's size"
+    );
+}
+
+/// UX-383: a redacted picture that would carry its camera and location
+/// details into the file is warned, until the details are left out.
+#[test]
+fn export_warns_when_a_redacted_picture_keeps_its_details() {
+    use pixtorium::engine::layers::Stack;
+    use pixtorium::formats::metadata::Metadata;
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = Stack::new(Image::new(80, 60, [0, 0, 200]));
+    st.metadata = Metadata {
+        exif: Some(b"II*\0\x08\0\0\0\0\0".to_vec()),
+        xmp: None,
+    };
+    let path = dir.path().join("trip.ora");
+    std::fs::write(&path, pixtorium::formats::ora::encode(&st).unwrap()).unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let mut r = Run {
+        h: Harness::builder()
+            .with_size(egui::vec2(1400.0, 900.0))
+            .build_eframe(move |cc| App::new(cc, vec![path], false)),
+        _dir: dir,
+    };
+    r.h.run_steps(4);
+    let warn = "This picture was redacted";
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    assert!(
+        r.h.query_by_label_contains(warn).is_none(),
+        "not redacted yet"
+    );
+    r.h.get_by_label("Cancel").click();
+    r.h.run_steps(3);
+    r.palette("redact");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    assert!(r.h.query_by_label_contains(warn).is_some(), "the warning");
+    r.h.get_by_label("Keep camera, copyright, location").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains(warn).is_none(),
+        "left out: no warning"
+    );
 }
 
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on

@@ -2330,7 +2330,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} di {total} MB"
 
 #: src/ui/ai_ui.rs:356 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:373 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/export_ui.rs:443 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512 src/ui/mod.rs:6973
 #: src/ui/mod.rs:6985 src/ui/mod.rs:7201 src/ui/mod.rs:7764 src/ui/mod.rs:7807
 #: src/ui/mod.rs:7860 src/ui/mod.rs:7896 src/ui/mod.rs:7940 src/ui/mod.rs:7969
@@ -2637,7 +2637,7 @@ msgstr "Onde"
 msgid "Whirlpools"
 msgstr "Vortici"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:94
+#: src/ui/apply.rs:574 src/ui/export_ui.rs:119
 msgid "Strength"
 msgstr "Intensità"
 
@@ -2734,7 +2734,7 @@ msgstr "Chiedi a Pixtorium: “rendila più calda”, “togli gli occhi rossi�
 msgid "Ask"
 msgstr "Chiedi"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:526
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:564
 #: src/ui/mod.rs:7668 src/ui/shell.rs:1811 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2842,130 +2842,144 @@ msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "{n} immagine aperta con una nota:"
 msgstr[1] "{n} immagini aperte con una nota:"
 
-#: src/ui/batch.rs:198 src/ui/export_ui.rs:171
+#: src/ui/batch.rs:212 src/ui/export_ui.rs:203
 msgid "No picture that small can be made."
 msgstr "Non è possibile creare un'immagine così piccola."
 
-#: src/ui/batch.rs:378
+#: src/ui/batch.rs:392
 msgid "Batch convert"
 msgstr "Conversione in batch"
 
-#: src/ui/batch.rs:380
+#: src/ui/batch.rs:394
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Copie convertite di ogni immagine in una cartella. Gli originali restano come sono."
 
-#: src/ui/batch.rs:389
+#: src/ui/batch.rs:403
 msgid "Source folder"
 msgstr "Cartella di origine"
 
-#: src/ui/batch.rs:389
+#: src/ui/batch.rs:403
 msgid "Pictures to convert"
 msgstr "Immagini da convertire"
 
-#: src/ui/batch.rs:390
+#: src/ui/batch.rs:404
 msgid "Destination folder"
 msgstr "Cartella di destinazione"
 
-#: src/ui/batch.rs:390
+#: src/ui/batch.rs:404
 msgid "Where the copies go"
 msgstr "Dove vanno le copie"
 
-#: src/ui/batch.rs:395
+#: src/ui/batch.rs:409
 msgid "Choose…"
 msgstr "Scegli…"
 
-#: src/ui/batch.rs:404
+#: src/ui/batch.rs:418
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:407 src/ui/batch.rs:409 src/ui/catalog_ui.rs:979
-#: src/ui/catalog_ui.rs:992 src/ui/commands.rs:328 src/ui/export_ui.rs:576
-#: src/ui/export_ui.rs:583 src/ui/mod.rs:7412
+#: src/ui/batch.rs:421 src/ui/batch.rs:423 src/ui/batch.rs:484
+#: src/ui/batch.rs:487 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
+#: src/ui/commands.rs:328 src/ui/export_ui.rs:344 src/ui/export_ui.rs:347
+#: src/ui/export_ui.rs:659 src/ui/export_ui.rs:666 src/ui/mod.rs:7412
 msgid "None"
 msgstr "Nessuna"
 
-#: src/ui/batch.rs:414
+#: src/ui/batch.rs:428
 msgid "Batch macro"
 msgstr "Macro per il batch"
 
-#: src/ui/batch.rs:416 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:430 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "Impostazione"
 
-#: src/ui/batch.rs:418
+#: src/ui/batch.rs:432
 msgid "Ready-made…"
 msgstr "Predefinita…"
 
-#: src/ui/batch.rs:427
+#: src/ui/batch.rs:441
 msgid "Batch setting"
 msgstr "Impostazione per il batch"
 
-#: src/ui/batch.rs:429 src/ui/export_ui.rs:218
+#: src/ui/batch.rs:443 src/ui/export_ui.rs:250
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/batch.rs:437
+#: src/ui/batch.rs:451
 msgid "Batch format"
 msgstr "Formato per il batch"
 
-#: src/ui/batch.rs:444 src/ui/export_ui.rs:279
+#: src/ui/batch.rs:458 src/ui/export_ui.rs:311
 msgid "Quality"
 msgstr "Qualità"
 
-#: src/ui/batch.rs:449 src/ui/export_ui.rs:283
+#: src/ui/batch.rs:463 src/ui/export_ui.rs:315
 msgid "100 = lossless"
 msgstr "100 = senza perdita"
 
-#: src/ui/batch.rs:453 src/ui/export_ui.rs:295
+#: src/ui/batch.rs:467 src/ui/export_ui.rs:362
 msgid "Longest side"
 msgstr "Lato più lungo"
 
-#: src/ui/batch.rs:456
+#: src/ui/batch.rs:473
 msgid "0 keeps the size; never enlarged"
 msgstr "0 mantiene la dimensione; mai ingrandita"
 
-#: src/ui/batch.rs:460 src/ui/export_ui.rs:305
+#: src/ui/batch.rs:477 src/ui/export_ui.rs:339 src/ui/mod.rs:7311
+#: src/ui/mod.rs:7326
+msgid "Fit for"
+msgstr "Adatta a"
+
+#: src/ui/batch.rs:493
+msgid "Batch fit for"
+msgstr "Adatta a (batch)"
+
+#: src/ui/batch.rs:494 src/ui/export_ui.rs:358
+msgid "White background"
+msgstr "Sfondo bianco"
+
+#: src/ui/batch.rs:498 src/ui/export_ui.rs:375
 msgid "Fit to size"
 msgstr "Adatta alla dimensione"
 
-#: src/ui/batch.rs:464 src/ui/export_ui.rs:301
+#: src/ui/batch.rs:502 src/ui/export_ui.rs:371
 msgid "(0 = as is)"
 msgstr "(0 = invariato)"
 
-#: src/ui/batch.rs:467 src/ui/export_ui.rs:288
+#: src/ui/batch.rs:505 src/ui/export_ui.rs:320
 msgid "Photo details"
 msgstr "Dettagli della foto"
 
-#: src/ui/batch.rs:469 src/ui/export_ui.rs:290
+#: src/ui/batch.rs:507 src/ui/export_ui.rs:322
 msgid "Keep camera, copyright, location"
 msgstr "Conserva fotocamera, copyright, posizione"
 
-#: src/ui/batch.rs:472
+#: src/ui/batch.rs:510
 msgid "Folders"
 msgstr "Cartelle"
 
-#: src/ui/batch.rs:473
+#: src/ui/batch.rs:511
 msgid "Include subfolders"
 msgstr "Includi le sottocartelle"
 
-#: src/ui/batch.rs:475
+#: src/ui/batch.rs:513
 msgid "Add to the name"
 msgstr "Aggiungi al nome"
 
-#: src/ui/batch.rs:490
+#: src/ui/batch.rs:528
 msgid "{done} of {total}"
 msgstr "{done} di {total}"
 
-#: src/ui/batch.rs:499
+#: src/ui/batch.rs:537
 msgid "Convert"
 msgstr "Converti"
 
-#: src/ui/batch.rs:514 src/ui/mod.rs:6132 src/ui/mod.rs:8489
+#: src/ui/batch.rs:552 src/ui/mod.rs:6132 src/ui/mod.rs:8489
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "Chiudi"
 
-#: src/ui/batch.rs:520
+#: src/ui/batch.rs:558
 msgid "Choose a source and a destination folder to start."
 msgstr "Scegli una cartella di origine e una di destinazione per iniziare."
 
@@ -3144,7 +3158,7 @@ msgstr "Immagini aperte disposte in un modello, ciascuna su un livello proprio. 
 msgid "Layout"
 msgstr "Disposizione"
 
-#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:205
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:237
 #: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:251
 msgid "Custom"
 msgstr "Personalizzato"
@@ -3181,7 +3195,7 @@ msgstr "Crea"
 msgid "Collage {n}"
 msgstr "Collage {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:93 src/ui/generative_ui.rs:130
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:118 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:7057 src/ui/mod.rs:7283 src/ui/pressure.rs:41
 #: src/ui/shell.rs:2078 src/ui/shell.rs:2089 src/ui/styles_ui.rs:22
 #: src/ui/text_ui.rs:219
@@ -3639,156 +3653,168 @@ msgstr "Il livello attivo è un gruppo; seleziona un livello al suo interno per 
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr "Il livello attivo è un livello di regolazione; seleziona un livello di pixel per modificare i pixel."
 
-#: src/ui/export_ui.rs:65
+#: src/ui/export_ui.rs:90
 msgid "Watermark"
 msgstr "Filigrana"
 
-#: src/ui/export_ui.rs:67
+#: src/ui/export_ui.rs:92
 msgid "Add a watermark"
 msgstr "Aggiungi filigrana"
 
-#: src/ui/export_ui.rs:73
+#: src/ui/export_ui.rs:98
 msgid "© Your name, or a web address"
 msgstr "© Il tuo nome o un indirizzo web"
 
-#: src/ui/export_ui.rs:77
+#: src/ui/export_ui.rs:102
 msgid "Watermark text"
 msgstr "Testo della filigrana"
 
-#: src/ui/export_ui.rs:88
+#: src/ui/export_ui.rs:113
 msgid "Watermark place"
 msgstr "Posizione della filigrana"
 
-#: src/ui/export_ui.rs:89 src/ui/mod.rs:6655
+#: src/ui/export_ui.rs:114 src/ui/mod.rs:6655
 msgid "Light"
 msgstr "Chiaro"
 
-#: src/ui/export_ui.rs:90 src/ui/mod.rs:6654
+#: src/ui/export_ui.rs:115 src/ui/mod.rs:6654
 msgid "Dark"
 msgstr "Scuro"
 
-#: src/ui/export_ui.rs:106
+#: src/ui/export_ui.rs:131
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "Il carattere della filigrana non può disegnare: {letters}"
 
-#: src/ui/export_ui.rs:158
+#: src/ui/export_ui.rs:190
 msgid ", {side} px"
 msgstr ", {side} px"
 
-#: src/ui/export_ui.rs:164
+#: src/ui/export_ui.rs:196
 msgid "Quality {q}%{side}"
 msgstr "Qualità {q}%{side}"
 
-#: src/ui/export_ui.rs:166
+#: src/ui/export_ui.rs:198
 msgid "Fitted{side}"
 msgstr "Adattato{side}"
 
-#: src/ui/export_ui.rs:189 src/ui/export_ui.rs:532 src/ui/mod.rs:8936
+#: src/ui/export_ui.rs:221 src/ui/export_ui.rs:610 src/ui/mod.rs:8936
 msgid "Export"
 msgstr "Esporta"
 
-#: src/ui/export_ui.rs:191
+#: src/ui/export_ui.rs:223
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr "Una copia di ciò che vedi, da condividere. L'immagine e il suo file restano come sono."
 
-#: src/ui/export_ui.rs:201
+#: src/ui/export_ui.rs:233
 msgid "Preset"
 msgstr "Predefinito"
 
-#: src/ui/export_ui.rs:216
+#: src/ui/export_ui.rs:248
 msgid "Export preset"
 msgstr "Predefinito di esportazione"
 
-#: src/ui/export_ui.rs:234
+#: src/ui/export_ui.rs:266
 msgid "Animation"
 msgstr "Animazione"
 
-#: src/ui/export_ui.rs:237
+#: src/ui/export_ui.rs:269
 msgid "Animate the layers"
 msgstr "Anima i livelli"
 
-#: src/ui/export_ui.rs:243
+#: src/ui/export_ui.rs:275
 msgid "Each frame"
 msgstr "Ogni fotogramma"
 
-#: src/ui/export_ui.rs:247
+#: src/ui/export_ui.rs:279
 msgid "{n} frames"
 msgstr "{n} fotogrammi"
 
-#: src/ui/export_ui.rs:257
+#: src/ui/export_ui.rs:289
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
 msgstr "Vettori: l'immagine come triangoli che seguono i suoi bordi (Effetti › Mosaico e tessere › Triangolazione)"
 
-#: src/ui/export_ui.rs:267
+#: src/ui/export_ui.rs:299
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "Vettori: l'immagine tracciata in forme di colore uniforme con contorni morbidi (le mostra Effetti › Mosaico e tessere › Vettorizza)"
 
-#: src/ui/export_ui.rs:315
+#: src/ui/export_ui.rs:328
+msgid "This picture was redacted, but the file still carries its camera, copyright and location details. Untick the box to leave them out."
+msgstr "Questa immagine è stata oscurata, ma il file porta ancora i dati di fotocamera, copyright e posizione. Deseleziona la casella per ometterli."
+
+#: src/ui/export_ui.rs:353
+msgid "Export fit for"
+msgstr "Adatta a (esporta)"
+
+#: src/ui/export_ui.rs:385
 msgid "Fit"
 msgstr "Adatta"
 
-#: src/ui/export_ui.rs:326 src/ui/export_ui.rs:358
+#: src/ui/export_ui.rs:393 src/ui/export_ui.rs:428
 msgid "working it out…"
 msgstr "calcolo in corso…"
 
-#: src/ui/export_ui.rs:336
+#: src/ui/export_ui.rs:404
 msgid "Result"
 msgstr "Risultato"
 
-#: src/ui/export_ui.rs:338
+#: src/ui/export_ui.rs:406
 msgid ", transparency kept"
 msgstr ", trasparenza mantenuta"
 
-#: src/ui/export_ui.rs:345
+#: src/ui/export_ui.rs:415
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}, ridotta da {w} × {h}{kept}"
 
-#: src/ui/export_ui.rs:355
+#: src/ui/export_ui.rs:425
 msgid "File size"
 msgstr "Dimensione del file"
 
-#: src/ui/export_ui.rs:357
+#: src/ui/export_ui.rs:427
 msgid "about {size}"
 msgstr "circa {size}"
 
-#: src/ui/export_ui.rs:365 src/ui/mod.rs:6146 src/ui/shell.rs:787
+#: src/ui/export_ui.rs:435 src/ui/mod.rs:6146 src/ui/shell.rs:787
 msgid "Export…"
 msgstr "Esporta…"
 
-#: src/ui/export_ui.rs:462 src/ui/export_ui.rs:467 src/ui/export_ui.rs:469
-#: src/ui/export_ui.rs:522 src/ui/export_ui.rs:560 src/ui/export_ui.rs:565
+#: src/ui/export_ui.rs:536 src/ui/export_ui.rs:541 src/ui/export_ui.rs:543
+#: src/ui/export_ui.rs:600 src/ui/export_ui.rs:643 src/ui/export_ui.rs:648
 msgid "Can't export: {err}"
 msgstr "Impossibile esportare: {err}"
 
-#: src/ui/export_ui.rs:491
+#: src/ui/export_ui.rs:569
 msgid "An export is still being made; wait for it."
 msgstr "Un'esportazione è ancora in corso; attendi che finisca."
 
-#: src/ui/export_ui.rs:516
+#: src/ui/export_ui.rs:594
 msgid "Making the AVIF…"
 msgstr "Creazione dell'AVIF…"
 
-#: src/ui/export_ui.rs:544
+#: src/ui/export_ui.rs:622
+msgid " at {ow} × {oh} px, cropped to fit"
+msgstr " a {ow} × {oh} px, ritagliata per adattarsi"
+
+#: src/ui/export_ui.rs:627
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr " a {ow} × {oh} px, ridotta da {w} × {h}"
 
-#: src/ui/export_ui.rs:551
+#: src/ui/export_ui.rs:634
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "Esportato {path} ({kb} KB){scaled}."
 
-#: src/ui/export_ui.rs:573 src/ui/export_ui.rs:591 src/ui/mod.rs:164
+#: src/ui/export_ui.rs:656 src/ui/export_ui.rs:674 src/ui/mod.rs:164
 msgid "Sharpen"
 msgstr "Contrasta"
 
-#: src/ui/export_ui.rs:577 src/ui/export_ui.rs:584
+#: src/ui/export_ui.rs:660 src/ui/export_ui.rs:667
 msgid "Low"
 msgstr "Bassa"
 
-#: src/ui/export_ui.rs:578 src/ui/export_ui.rs:585
+#: src/ui/export_ui.rs:661 src/ui/export_ui.rs:668
 msgid "Standard"
 msgstr "Standard"
 
-#: src/ui/export_ui.rs:579 src/ui/export_ui.rs:586
+#: src/ui/export_ui.rs:662 src/ui/export_ui.rs:669
 msgid "High"
 msgstr "Alta"
 
@@ -5309,10 +5335,6 @@ msgstr "Proporzioni"
 #: src/ui/mod.rs:7302
 msgid "Portrait / landscape"
 msgstr "Verticale / orizzontale"
-
-#: src/ui/mod.rs:7311 src/ui/mod.rs:7326
-msgid "Fit for"
-msgstr "Adatta a"
 
 #: src/ui/mod.rs:7319
 msgid "Any size"
