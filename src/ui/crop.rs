@@ -63,7 +63,7 @@ impl Aspect {
 /// UX-295: ready-made targets: the proportions and the size a crop ends at,
 /// for a post, a story, a thumbnail. Name, width, height, and what it is
 /// for (the hover text).
-pub const FITS: [(&str, usize, usize, &str); 6] = [
+pub const FITS: [(&str, usize, usize, &str); 9] = [
     (
         crate::i18n::n_("Portrait post"),
         1080,
@@ -99,6 +99,24 @@ pub const FITS: [(&str, usize, usize, &str); 6] = [
         1000,
         1500,
         crate::i18n::n_("1000 × 1500, 2 : 3: Pinterest pins"),
+    ),
+    (
+        crate::i18n::n_("Product photo"),
+        2000,
+        2000,
+        crate::i18n::n_("2000 × 2000, 1 : 1: product photos for stores and marketplaces"),
+    ),
+    (
+        crate::i18n::n_("Passport photo, 2 × 2 in"),
+        600,
+        600,
+        crate::i18n::n_("600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"),
+    ),
+    (
+        crate::i18n::n_("Passport photo, 35 × 45 mm"),
+        600,
+        771,
+        crate::i18n::n_("600 × 771, 35 : 45: European and UK passport and ID photos"),
     ),
 ];
 

@@ -2939,7 +2939,7 @@ fn all_tools() -> Vec<Value> {
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
                    "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "Output sharpening after the scaling, for a copy to share (export; default none)"},
-                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin"], "description": "Crop the copy to a target and scale it to exactly that size, as the Crop tool's Fit for does: portrait_post 1080 x 1350 (Instagram, Facebook), square_post 1080 x 1080, story 1080 x 1920 (Stories, Reels, Shorts, TikTok), thumbnail 1280 x 720 (YouTube), link_preview 1200 x 630 (Facebook, X, LinkedIn), pin 1000 x 1500 (Pinterest). The biggest centered part with those proportions is kept; the picture itself is not changed. Not with long_side, not for .ora"},
+                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45"], "description": "Crop the copy to a target and scale it to exactly that size, as the Crop tool's Fit for does: portrait_post 1080 x 1350 (Instagram, Facebook), square_post 1080 x 1080, story 1080 x 1920 (Stories, Reels, Shorts, TikTok), thumbnail 1280 x 720 (YouTube), link_preview 1200 x 630 (Facebook, X, LinkedIn), pin 1000 x 1500 (Pinterest), product_photo 2000 x 2000 (stores, marketplaces), passport_2x2 600 x 600 (US passport and visa photos), passport_35x45 600 x 771 (European and UK passport and ID photos). The biggest centered part with those proportions is kept; the picture itself is not changed. Not with long_side, not for .ora"},
                    "watermark": {"type": "object", "description": "Put a text watermark on the copy (export), after the scaling and sharpening; the picture itself is not changed", "properties": {
                        "text": {"type": "string", "description": "The words, for example \"© Anna Lee\""},
                        "corner": {"type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left", "center"], "description": "Where (default bottom-right)"},
@@ -2953,13 +2953,16 @@ fn all_tools() -> Vec<Value> {
 /// AC-11: the `watermark` of `save_image`.
 /// AC-12: the targets `save_image` can fit a copy to, in the order of the
 /// Crop tool's "Fit for" choice (`ui::crop::FITS`).
-const FIT_FOR: [&str; 6] = [
+const FIT_FOR: [&str; 9] = [
     "portrait_post",
     "square_post",
     "story",
     "thumbnail",
     "link_preview",
     "pin",
+    "product_photo",
+    "passport_2x2",
+    "passport_35x45",
 ];
 
 fn parse_watermark(w: &Value) -> Result<crate::watermark::Watermark, String> {
@@ -5937,6 +5940,9 @@ mod tests {
             (1280, 720),
             (1200, 630),
             (1000, 1500),
+            (2000, 2000),
+            (600, 600),
+            (600, 771),
         ];
         assert_eq!(FIT_FOR.len(), crate::ui::crop::FITS.len());
         for (i, (_, w, h, _)) in crate::ui::crop::FITS.iter().enumerate() {

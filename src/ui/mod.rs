@@ -7312,6 +7312,8 @@ impl App {
                     };
                     let combo = egui::ComboBox::from_id_salt("crop-fit")
                         .width(110.0)
+                        // All the targets show, without a scroll bar.
+                        .height(320.0)
                         .selected_text(fit_name)
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut fit, 0, tr("Any size"));

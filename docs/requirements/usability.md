@@ -2348,11 +2348,14 @@ issues closed).
   chips show and hide the tiles.
 
 - **UX-295 Crop to a target: "Fit for".** The Crop tool's options have a
-  "Fit for" choice next to Proportions, with Any size and six targets: Portrait
+  "Fit for" choice next to Proportions, with Any size and nine targets: Portrait
   post (1080 × 1350, 4 : 5), Square post (1080 × 1080), Story or Reel
   (1080 × 1920, 9 : 16), Video thumbnail (1280 × 720), Link preview
-  (1200 × 630) and Pin (1000 × 1500, 2 : 3); the hover text says which
-  services use each. Choosing one sets the frame's proportions and the crop
+  (1200 × 630), Pin (1000 × 1500, 2 : 3) and (#614) Product photo
+  (2000 × 2000), Passport photo 2 × 2 in (600 × 600) and Passport photo
+  35 × 45 mm (600 × 771); the hover text says which services use each.
+  A portal's own pixel and file-size rules win: Export's Fit to size (UX-378)
+  brings the file under its limit. Choosing one sets the frame's proportions and the crop
   ends at exactly that size (scaled up or down, one History step "Crop"); the
   portrait / landscape button turns the target; choosing other proportions by
   hand clears it. A whole-picture frame with a target still crops (to fit).

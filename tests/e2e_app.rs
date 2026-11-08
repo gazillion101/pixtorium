@@ -2969,9 +2969,12 @@ fn crop_fits_a_picture_to_a_post_story_or_thumbnail() {
     r.h.key_press(egui::Key::C);
     r.h.run_steps(2);
     for (name, want) in [
+        ("Passport photo, 35 × 45 mm", (600, 771)),
+        ("Passport photo, 2 × 2 in", (600, 600)),
         ("Story or Reel", (1080, 1920)),
         ("Portrait post", (1080, 1350)),
         ("Video thumbnail", (1280, 720)),
+        ("Product photo", (2000, 2000)),
     ] {
         r.h.get_by_label("Fit for").click();
         r.h.run_steps(2);
