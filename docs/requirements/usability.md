@@ -3937,3 +3937,14 @@ issues closed).
   fits it says "No picture that small can be made." and changes nothing. The
   settings stay editable afterwards. The size is a limit, not a promise about
   a portal's rules.
+
+- **UX-379 Redact (#617).** The command search finds *Redact* (Fill group;
+  the operation `redact` for agents). It covers the selection, or the whole
+  picture when nothing is selected, so that what was there cannot be brought
+  back: *Block* (a solid color, black to start) or *Tiles* (flat tiles of
+  8 to 64 pixels, 16 to start, each holding one color). It is not a blur,
+  which software can sometimes undo. The result is ordinary pixels, so any
+  export keeps it covered; layers below a pixel layer are not touched, so
+  flatten or redact the picture the person is sending. The description says
+  to use it for faces, plates and text.
+

@@ -10276,6 +10276,24 @@ fn batch_convert_plays_a_macro_on_each_picture() {
     );
 }
 
+/// #617: Redact is found by its name and covers the picture for good in one
+/// History step.
+#[test]
+fn redact_is_found_and_covers_the_picture() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.palette("redact");
+    r.settle();
+    assert_eq!(r.h.state().observe().operation.as_deref(), Some("Redact"));
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.history[0].starts_with("Redact"), "{o:?}");
+    assert_eq!(r.h.state().pixel(10, 10), Some([0, 0, 0]));
+    assert_eq!(r.h.state().pixel(70, 50), Some([0, 0, 0]));
+}
+
 /// UX-205, UX-235: "cutout" finds Cutout; with nothing selected
 /// Apply makes a frame in one History step: the rim in the frame's color,
 /// the picture kept in the middle, the rim's shadow inside its upper left.

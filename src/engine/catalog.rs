@@ -144,6 +144,8 @@ const fn boolean(name: &'static str, default: bool, help: &'static str) -> Param
 const WINDOW: Param = int("size", 2, 15, 3, "Filter window, pixels (square)");
 const TILE: Param = int("tile", 2, 64, 8, "Tile size, pixels");
 
+const REDACT_STYLES: &[&str] = &["block", "tiles"];
+
 const DEFORM_KINDS: &[&str] = &[
     "elliptic_convex_mirror",
     "elliptic_concave_mirror",
@@ -460,6 +462,19 @@ pub const OPERATIONS: &[Operation] = &[
         description: "Fills the selection (or image) with a flat color.",
         reach: Reach::Pixels,
         params: &[color("color", [255, 255, 255], "Color")],
+    },
+    // #617: an irreversible cover.
+    Operation {
+        name: "redact",
+        title: "Redact",
+        group: "fill",
+        description: "Covers the selection (or image) so what was there cannot be brought back: a solid block, or coarse tiles that keep only one color each (not a blur, which software can sometimes undo). Use it for faces, plates and text.",
+        reach: Reach::Pixels,
+        params: &[
+            choice("style", REDACT_STYLES, "block", "Cover"),
+            color("color", [0, 0, 0], "Block color"),
+            int("tile", 8, 64, 16, "Tile size, pixels (tiles only)"),
+        ],
     },
     // UX-209: the stamp brush.
     Operation {
@@ -2044,6 +2059,20 @@ fn run_pixels(
             p.color = a.color("color")?;
             Cmd::FillPlain
         }
+        "redact" => match a.choice("style")? {
+            "tiles" => {
+                let t = (a.int("tile")? as usize)
+                    .min(roi.w.max(2))
+                    .min(roi.h.max(2))
+                    .max(2);
+                p.filter = FilterSize::new(t, t);
+                Cmd::Mosaic
+            }
+            _ => {
+                p.color = a.color("color")?;
+                Cmd::FillPlain
+            }
+        },
         "fill_fluctuated" => {
             p.color = a.color("color")?;
             p.fluct.grain = a.int("grain")? as i32;
@@ -2990,6 +3019,44 @@ mod tests {
         );
         let tiny = scaled_params(op, p, 0.01);
         assert_eq!(tiny["smallest"].as_i64(), Some(1), "not below the minimum");
+    }
+
+    /// #617: Redact covers the selection for good: a block is one color,
+    /// tiles keep one color each, and nothing outside is touched.
+    #[test]
+    fn redact_leaves_nothing_of_what_it_covers() {
+        let mut img = Image::new(64, 64, [0, 0, 0]);
+        let mut seed = 7u32;
+        for p in img.px.iter_mut() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            *p = [(seed >> 8) as u8, (seed >> 16) as u8, (seed >> 24) as u8];
+        }
+        let mut sel = Mask::empty(64, 64);
+        for y in 16..48 {
+            for x in 16..48 {
+                sel.data[y * 64 + x] = 255;
+            }
+        }
+        let op = find("redact").unwrap();
+        let images = Images::new();
+        let go = |p: Value| run(op, p.as_object().unwrap(), &img, Some(&sel), &images).unwrap();
+        let blocked = go(json!({"style": "block", "color": "#102030", "tile": 16}));
+        let tiled = go(json!({"style": "tiles", "tile": 16}));
+        let mut colors = std::collections::HashSet::new();
+        for y in 0..64 {
+            for x in 0..64 {
+                let inside = (16..48).contains(&x) && (16..48).contains(&y);
+                if inside {
+                    assert_eq!(blocked.get(x, y), [16, 32, 48], "one color");
+                    colors.insert(tiled.get(x, y));
+                } else {
+                    assert_eq!(blocked.get(x, y), img.get(x, y), "outside is kept");
+                    assert_eq!(tiled.get(x, y), img.get(x, y), "outside is kept");
+                }
+            }
+        }
+        // A 32 px square meets at most 3 x 3 tiles of 16 px: nine colors from 1024 pixels.
+        assert!(colors.len() <= 9, "a color per tile: {}", colors.len());
     }
 
     #[test]
