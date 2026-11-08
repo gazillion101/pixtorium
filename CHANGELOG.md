@@ -3,7 +3,7 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
-## 0.7.4 — 2026-11-07
+## 0.7.4 — 2026-11-08
 
 - Large pictures are safer. The desktop app checks the computer's free memory before an edit and says so, with the numbers, instead of being shut down by the system; closing a picture gives its memory back (after closing many pictures the app used to keep 15 GB). The web editor no longer stops with "the app stopped" when layers of a big picture fill the browser's memory: it asks you to save and reload first.
 - Layer commands are lighter on big pictures: copies kept for Undo share unchanged layers, so the 15th Duplicate layer of a 100-megapixel picture takes 7 s and 0.4 GB more, not 20 s and 1.2 GB.
@@ -12,6 +12,11 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 - Arabic: the names of effects, settings and looks on the panels read correctly (they came out scrambled).
 - The download page no longer scrolls sideways, and its file table reads on a phone.
 - Photoshop files come out closer to Photoshop: a shape whose path crosses itself is filled by the rule its file names, a scaled pattern is sampled from the pixel's center, and a group keeps its own drop shadow or stroke.
+- A whole folder in one go. File › Batch convert can now include the folders below, add to each name (`-web`, or `-{n}` to number them), fit each file to a size in KB, leave the photo's details out, cut every copy to a target's size, and fill what is clear with white. It works on several pictures at once. Select › Subject and Remove background are recorded in a macro, so a folder can be cut out. The assistant can do all of this from one request ("make a small JPEG of every picture in this folder, black and white"), and says plainly what it wrote; it used to say it had saved pictures when it had not.
+- Output for places: Export has Fit to size (the best quality that fits a size in KB), Fit for (the same targets as Crop: posts, stories, thumbnails, link previews, product photo, and passport photos 2 × 2 in, 35 × 45, 50 × 70 and 33 × 48 mm), White background, and a Preview of the copy as the file will show it. File › Export for platforms… writes one copy for each place you tick into a folder.
+- Redact (Edit › Fill) covers the selection for good, with a solid block or coarse tiles, unlike a blur. Select › All faces finds every face to cover, and Export warns when a redacted picture would still carry its camera and location details.
+- Macros can be handed on: Edit › Macros has Export macro and Import a macro… (only the steps a recording makes are accepted from a file), and four ready-made macros come with the app.
+- Photoshop files: a picture saved with Photoshop's older Brightness/Contrast now comes out as Photoshop shows it.
 - Smaller fixes: a macro's steps are named as in the menus; the Paste panel's tolerance slider is labeled like the others; the preview note says "Use for brush" when that is the button.
 - Everything new is translated in all eight languages.
 
