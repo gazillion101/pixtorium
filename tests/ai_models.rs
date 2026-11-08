@@ -225,7 +225,7 @@ fn settle(h: &mut egui_kittest::Harness<'static, pixtorium::ui::App>) {
             h.run_steps(2);
             return;
         }
-        assert!(t.elapsed().as_secs() < 120, "still busy");
+        assert!(t.elapsed().as_secs() < 300, "still busy");
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }

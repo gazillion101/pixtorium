@@ -20,6 +20,8 @@ mod assistant_ui;
 pub(crate) mod batch;
 mod canvas;
 mod catalog_ui;
+#[cfg(not(target_arch = "wasm32"))]
+mod platforms;
 pub use catalog_ui::history_shown;
 mod collage_ui;
 pub mod commands;
@@ -1023,6 +1025,9 @@ pub struct App {
     /// UX-178: File › Batch convert…, while open.
     #[cfg(not(target_arch = "wasm32"))]
     batch: Option<batch::Dialog>,
+    /// #618: File › Export for platforms…, while open.
+    #[cfg(not(target_arch = "wasm32"))]
+    platforms: Option<platforms::Dialog>,
     brush: Option<BrushSession>,
     /// A menu or popup was open when the frame started (Esc closes it
     /// before the canvas sees the key).
@@ -1642,6 +1647,8 @@ impl App {
             ruler: None,
             #[cfg(not(target_arch = "wasm32"))]
             batch: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            platforms: None,
             brush: None,
             popup_was_open: false,
             popup_last: false,
@@ -6044,6 +6051,8 @@ impl App {
         let mut select_part: Option<crate::ai::parts::Part> = None;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut select_text = false;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut, unused_variables))]
+        let mut select_faces = false;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut refine_edge = false;
         let mut modify_sel: Option<crate::engine::Modify> = None;
@@ -6154,6 +6163,15 @@ impl App {
                     #[cfg(not(target_arch = "wasm32"))]
                     if ui.button(tr("Batch convert…")).clicked() {
                         self.batch = Some(batch::Dialog::default());
+                        ui.close();
+                    }
+                    // #618: one picture, a copy for every platform.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Export for platforms…")))
+                        .clicked()
+                    {
+                        self.platforms = Some(platforms::Dialog::default());
                         ui.close();
                     }
                     ui.separator();
@@ -6416,6 +6434,16 @@ impl App {
                                 .on_hover_text(tr(
                                     "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)",
                                 ));
+                                if ui
+                                    .button(tr("All faces"))
+                                    .on_hover_text(tr(
+                                        "Selects the face of every person in the picture, to cover or retouch them (on-device model)",
+                                    ))
+                                    .clicked()
+                                {
+                                    select_faces = true;
+                                    ui.close();
+                                }
                                 if ui
                                     .button(tr("All text"))
                                     .on_hover_text(tr(
@@ -6841,6 +6869,10 @@ impl App {
         }
         if select_words {
             self.dialog = Some(Dialog::SelectWords(String::new()));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if select_faces {
+            self.select_faces(crate::engine::Combine::Replace);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if select_text {
@@ -7731,6 +7763,8 @@ impl App {
         self.model_download_dialog(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.batch_dialog(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.platforms_dialog(ctx);
         self.generative_window(ctx);
         match self.dialog.take() {
             Some(Dialog::Export(mut e)) => match self.export_dialog(ctx, &mut e) {
@@ -9299,7 +9333,8 @@ impl App {
                 || self.brush.as_ref().is_some_and(|b| b.preparing.is_some() || !b.deferred.is_empty())
                 || {
                     #[cfg(not(target_arch = "wasm32"))]
-                    let b = self.batch.as_ref().is_some_and(|d| d.busy());
+                    let b = self.batch.as_ref().is_some_and(|d| d.busy())
+                        || self.platforms.as_ref().is_some_and(|d| d.busy());
                     #[cfg(target_arch = "wasm32")]
                     let b = false;
                     b

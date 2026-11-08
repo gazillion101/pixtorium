@@ -2348,12 +2348,13 @@ issues closed).
   chips show and hide the tiles.
 
 - **UX-295 Crop to a target: "Fit for".** The Crop tool's options have a
-  "Fit for" choice next to Proportions, with Any size and nine targets: Portrait
+  "Fit for" choice next to Proportions, with Any size and eleven targets: Portrait
   post (1080 × 1350, 4 : 5), Square post (1080 × 1080), Story or Reel
   (1080 × 1920, 9 : 16), Video thumbnail (1280 × 720), Link preview
   (1200 × 630), Pin (1000 × 1500, 2 : 3) and (#614) Product photo
   (2000 × 2000), Passport photo 2 × 2 in (600 × 600) and Passport photo
-  35 × 45 mm (600 × 771); the hover text says which services use each.
+  35 × 45 mm (600 × 771) and, for other countries, Passport photo 50 × 70 mm
+  (600 × 840: Canada, Brazil) and 33 × 48 mm (390 × 567: China); the hover text says which services use each.
   A portal's own pixel and file-size rules win: Export's Fit to size (UX-378)
   brings the file under its limit. Choosing one sets the frame's proportions and the crop
   ends at exactly that size (scaled up or down, one History step "Crop"); the
@@ -3988,7 +3989,7 @@ issues closed).
 
 - **UX-383 Targets in Export and Batch, a white background, and a warning
   after Redact (#614, #617).** File > Export and File > Batch convert have
-  *Fit for*, the same nine targets as Crop's (UX-295): each copy is cut from
+  *Fit for*, the same eleven targets as Crop's (UX-295): each copy is cut from
   the middle to the target's proportions and scaled to exactly its size, up
   or down, and the Longest side is not used (choosing a target clears it;
   Fit to size may still lower it to reach a file size). *White background*
@@ -4005,3 +4006,38 @@ issues closed).
   says to untick it; no warning for a picture that was not redacted or
   has no details.
 
+- **UX-384 Select › All faces, more passport sizes, numbered copies (#617,
+  #614, #616).** *Select › All faces* (the command search finds it; `select
+  {shape: faces}` for agents) selects the face of every person, each
+  outline (the hairline to the chin) grown by a tenth, found by the face
+  finder (the Beauty model; offered for download when missing); no face is
+  "No faces found." and selects nothing. It is for covering faces with
+  Redact (UX-379). Crop's Fit for, Export, Batch convert and the agents'
+  `fit_for` also have *Passport photo, 50 × 70 mm* (600 × 840: Canada,
+  Brazil) and *33 × 48 mm* (390 × 567: China). In Batch convert's *Add to the
+  name* (and `suffix` for agents), `{n}` is the picture's number in the run,
+  padded to the count's width (`-{n}` on ten pictures gives `-01` to `-10`).
+
+- **UX-385 Export previews the copy (#615).** Under the file size, File >
+  Export has *Preview*: *None* (to start, so the dialog stays short),
+  *Copy* or *Original*. Copy shows a small picture (in a 360 × 240 box that
+  is kept free while it is made, so the buttons do not move) of the copy as
+  the file will show it: the file is made, read again and shown, so a low
+  quality, a size limit or a target's crop can be seen, not guessed.
+  Original shows the picture it is made from (cut to the target when one is
+  chosen), the same size. It is made in the background with the size
+  estimate and only while it is asked for, and the last one stays until the
+  next is ready; a format that cannot be read back (the vector one) shows
+  none. The e2e harness refuses native file dialogs for every test.
+
+- **UX-386 File › Export for platforms… (#618).** One picture, a copy for
+  every place it will be shown (desktop). The dialog lists Crop's targets
+  (UX-295) with their sizes, to tick; the six social ones (the posts, the
+  story, the thumbnail, the link preview, the pin) are ticked to start. A
+  folder (typed or chosen) and *Export* write one JPEG per target, quality
+  90, a light output sharpening and a white background, each cut from the
+  middle to exactly the target's size, named `picture-target.jpg`
+  (`trip-story-or-reel.jpg`); nothing is overwritten (" (1)" is added). The
+  originals are not changed and the open picture stays as it was. The end
+  says how many copies were written. Agents do the same with `save_image`'s
+  `fit_for` for each target, or `macro batch` with `fit_for` for a folder.

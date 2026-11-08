@@ -4,6 +4,7 @@
 use eframe::egui::{self, RichText};
 
 use super::{App, widgets};
+use crate::core::Image;
 use crate::engine::layers::Stack;
 use crate::formats::{self, Export, Format};
 use crate::i18n::{tr, tr_args};
@@ -29,7 +30,49 @@ pub struct ExportSize {
     /// When the settings were last changed.
     since: f64,
     bytes: Option<usize>,
-    computing: Option<std::sync::mpsc::Receiver<Option<usize>>>,
+    computing: Option<std::sync::mpsc::Receiver<Option<Made>>>,
+    /// #615: the copy as the file will show it and the picture it is made
+    /// from, small, the same size (the copy's, then the picture before it).
+    preview: Option<[egui::TextureHandle; 2]>,
+}
+
+/// What the worker makes: the file's size and the two small pictures.
+type Made = (usize, Option<(Image, Image)>);
+
+/// The preview's box, in points.
+const PREVIEW: (usize, usize) = (360, 240);
+
+/// `img` scaled to fit the preview's box (never enlarged).
+fn thumb(img: &Image) -> Image {
+    let k = (PREVIEW.0 as f32 / img.w as f32)
+        .min(PREVIEW.1 as f32 / img.h as f32)
+        .min(1.0);
+    let (w, h) = (
+        ((img.w as f32 * k).round() as usize).max(1),
+        ((img.h as f32 * k).round() as usize).max(1),
+    );
+    crate::ops::transform::resize(img, w, h)
+}
+
+/// The size of the file `e` makes of `stack`, and the preview pictures: the
+/// copy decoded again (what the file shows), and the picture before.
+fn make_preview(stack: &Stack, e: &Export, want: bool) -> Option<Made> {
+    let bytes = formats::export(stack, e).ok()?;
+    if !want {
+        return Some((bytes.len(), None));
+    }
+    let copy = formats::load_bytes(&bytes, Some(e.format)).ok().map(|c| {
+        let before = stack.composite_rgba(None).0;
+        let (c, b) = (thumb(&c), thumb(&before));
+        // The copy may differ by a pixel in size: show both alike.
+        let c = if (c.w, c.h) == (b.w, b.h) {
+            c
+        } else {
+            crate::ops::transform::resize(&c, b.w, b.h)
+        };
+        (c, b)
+    });
+    Some((bytes.len(), copy))
 }
 
 /// #615: File › Export's "Fit to size": the largest file wanted, the run
@@ -40,6 +83,8 @@ pub struct ExportFit {
     /// `crop::FITS`), and whether transparent areas are filled with white.
     pub target: usize,
     pub white: bool,
+    /// #615: the preview: 0 none (to start), 1 the copy, 2 the picture before.
+    pub preview: u8,
     run: Option<std::sync::mpsc::Receiver<Option<Export>>>,
     note: Option<String>,
 }
@@ -68,6 +113,7 @@ impl Default for ExportFit {
             kb: 200,
             target: 0,
             white: false,
+            preview: 0,
             run: None,
             note: None,
         }
@@ -208,6 +254,11 @@ impl App {
             }
         }
         let size = self.export_estimate(ctx, *e);
+        let preview = self
+            .export_size
+            .as_ref()
+            .and_then(|s| s.preview.as_ref())
+            .cloned();
         // Modal, with Esc and Enter (UX-59).
         let keys_free = !ctx.egui_wants_keyboard_input();
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -428,6 +479,41 @@ impl App {
                         None => tr("working it out…").into(),
                     });
                     ui.end_row();
+                    // #615: the copy as the file shows it, or the picture
+                    // before it, one to look at over the other (off to
+                    // start: it makes the dialog tall).
+                    ui.label(tr("Preview"));
+                    ui.vertical(|ui| {
+                        ui.horizontal(|ui| {
+                            ui.selectable_value(&mut self.export_fit.preview, 0, tr("None"));
+                            ui.selectable_value(&mut self.export_fit.preview, 1, tr("Copy"));
+                            ui.selectable_value(&mut self.export_fit.preview, 2, tr("Original"));
+                        });
+                        if self.export_fit.preview != 0 {
+                            let (w, h) = (PREVIEW.0 as f32, PREVIEW.1 as f32);
+                            let (rect, _) = ui.allocate_exact_size(
+                                egui::vec2(w, h),
+                                egui::Sense::hover(),
+                            );
+                            match &preview {
+                                Some([copy, before]) => {
+                                    let tex = if self.export_fit.preview == 2 { before } else { copy };
+                                    let at = egui::Rect::from_center_size(rect.center(), tex.size_vec2());
+                                    egui::Image::new(tex).paint_at(ui, at);
+                                }
+                                None => {
+                                    ui.painter().text(
+                                        rect.center(),
+                                        egui::Align2::CENTER_CENTER,
+                                        tr("working it out…"),
+                                        egui::FontId::proportional(13.0),
+                                        ui.visuals().weak_text_color(),
+                                    );
+                                }
+                            }
+                        }
+                    });
+                    ui.end_row();
                 });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -465,8 +551,10 @@ impl App {
             String::new()
         };
         key.push_str(&format!(
-            "|{}|{}",
-            self.export_fit.target, self.export_fit.white
+            "|{}|{}|{}",
+            self.export_fit.target,
+            self.export_fit.white,
+            self.export_fit.preview != 0
         ));
         let s = self.export_size.get_or_insert_with(|| ExportSize {
             settings: e,
@@ -474,20 +562,34 @@ impl App {
             since: now,
             bytes: None,
             computing: None,
+            preview: None,
         });
         if s.settings != e || s.mark_key != key {
+            // The last preview stays until the new one is ready.
             *s = ExportSize {
                 settings: e,
                 mark_key: key,
                 since: now,
                 bytes: None,
                 computing: None,
+                preview: s.preview.take(),
             };
         }
         if let Some(rx) = &s.computing {
             match rx.try_recv() {
-                Ok(n) => {
-                    s.bytes = n;
+                Ok(made) => {
+                    s.bytes = made.as_ref().map(|m| m.0);
+                    if let Some((_, Some((copy, before)))) = made {
+                        let tex = |name: &str, i: &Image| {
+                            ctx.load_texture(
+                                name,
+                                egui::ColorImage::from_rgb([i.w, i.h], i.px.as_flattened()),
+                                egui::TextureOptions::LINEAR,
+                            )
+                        };
+                        s.preview =
+                            Some([tex("export-copy", &copy), tex("export-before", &before)]);
+                    }
                     s.computing = None;
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => s.computing = None,
@@ -504,8 +606,9 @@ impl App {
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
             } else if let Some(d) = self.docs.get(self.active) {
                 let (stack, e) = self.export_fit.prepared(&d.current_stack(), &e);
+                let want = self.export_fit.preview != 0;
                 s.computing = Some(super::platform::spawn(move || {
-                    formats::export(&stack, &e).ok().map(|b| b.len())
+                    make_preview(&stack, &e, want)
                 }));
                 ctx.request_repaint_after(std::time::Duration::from_millis(50));
             }
@@ -691,5 +794,48 @@ mod tests {
         assert_eq!(formats::export_size(300, 200, 2048), (300, 200));
         assert_eq!(formats::export_size(300, 200, 0), (300, 200));
         assert_eq!(formats::export_size(1000, 3000, 1080), (360, 1080));
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+
+    fn picture() -> Stack {
+        let mut img = Image::new(480, 320, [0; 3]);
+        for y in 0..320 {
+            for x in 0..480 {
+                let v = ((x * 5 + y * 3) % 251) as u8;
+                img.set(x, y, [v, 255 - v, ((x * y) % 256) as u8]);
+            }
+        }
+        Stack::new(img)
+    }
+
+    /// #615: the preview's copy is what the file decodes to, so a harsh
+    /// quality shows against the original and a lossless copy shows none; both
+    /// are small and the same size.
+    #[test]
+    fn the_preview_shows_what_the_file_keeps() {
+        let mut e = Export::PRESETS[0].1;
+        e.long_side = 0;
+        e.format = Format::Jpeg;
+        e.quality = 10;
+        let (bytes, pair) = make_preview(&picture(), &e, true).unwrap();
+        let (copy, before) = pair.unwrap();
+        assert!(bytes > 0);
+        assert_eq!((copy.w, copy.h), (before.w, before.h));
+        assert!(copy.w <= PREVIEW.0 && copy.h <= PREVIEW.1);
+        let off = copy
+            .px
+            .iter()
+            .zip(&before.px)
+            .map(|(a, b)| a[0].abs_diff(b[0]) as u32)
+            .sum::<u32>();
+        assert!(off > copy.px.len() as u32, "a quality of 10 shows: {off}");
+        e.format = Format::Png;
+        let (_, pair) = make_preview(&picture(), &e, true).unwrap();
+        let (copy, before) = pair.unwrap();
+        assert_eq!(copy.px, before.px, "a lossless copy is the original");
     }
 }

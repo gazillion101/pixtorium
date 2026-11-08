@@ -174,6 +174,9 @@ impl Palette {
 enum Act {
     #[cfg(not(target_arch = "wasm32"))]
     Batch,
+    /// #618: File › Export for platforms….
+    #[cfg(not(target_arch = "wasm32"))]
+    Platforms,
     /// OM-2.
     #[cfg(not(target_arch = "wasm32"))]
     SelectWords,
@@ -183,6 +186,9 @@ enum Act {
     /// OM-5: Select › All text.
     #[cfg(not(target_arch = "wasm32"))]
     SelectText,
+    /// #617: Select › All faces.
+    #[cfg(not(target_arch = "wasm32"))]
+    SelectFaces,
     SaveSelection,
     AddGuide,
     ClearGuides,
@@ -805,6 +811,8 @@ fn entries() -> Vec<Entry> {
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("File › Batch convert…", Act::Batch),
         #[cfg(not(target_arch = "wasm32"))]
+        Entry::Action("File › Export for platforms…", Act::Platforms),
+        #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("Select › By words…", Act::SelectWords),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
@@ -923,6 +931,8 @@ fn entries() -> Vec<Entry> {
     // After the tools, so "text" finds the Text tool first.
     #[cfg(not(target_arch = "wasm32"))]
     v.push(Entry::Action("Select › All text", Act::SelectText));
+    #[cfg(not(target_arch = "wasm32"))]
+    v.push(Entry::Action("Select › All faces", Act::SelectFaces));
     v
 }
 
@@ -2987,11 +2997,15 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             Act::Batch => self.batch = Some(super::batch::Dialog::default()),
             #[cfg(not(target_arch = "wasm32"))]
+            Act::Platforms if has_doc => self.platforms = Some(super::platforms::Dialog::default()),
+            #[cfg(not(target_arch = "wasm32"))]
             Act::SelectPart(part) if has_doc => {
                 self.select_part(part, crate::engine::Combine::Replace)
             }
             #[cfg(not(target_arch = "wasm32"))]
             Act::SelectText if has_doc => self.select_text(crate::engine::Combine::Replace),
+            #[cfg(not(target_arch = "wasm32"))]
+            Act::SelectFaces if has_doc => self.select_faces(crate::engine::Combine::Replace),
             #[cfg(not(target_arch = "wasm32"))]
             Act::SelectWords if has_doc => {
                 self.dialog = Some(super::Dialog::SelectWords(String::new()));
@@ -3026,9 +3040,11 @@ impl App {
             Act::OperationPanel => self.panel.visible = !self.panel.visible,
             Act::AddGuide => {}
             #[cfg(not(target_arch = "wasm32"))]
-            Act::SelectWords | Act::SelectPart(_) | Act::SelectText => {
-                self.message = Some(tr("Open a picture first.").into())
-            }
+            Act::SelectWords
+            | Act::SelectPart(_)
+            | Act::SelectText
+            | Act::SelectFaces
+            | Act::Platforms => self.message = Some(tr("Open a picture first.").into()),
         }
     }
 }

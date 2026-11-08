@@ -339,3 +339,72 @@ pub fn cached(img: &Image) -> Result<Vec<Face>, String> {
     }
     Ok(faces)
 }
+
+/// #617: the area of every face in `img`, each face's outline grown a little
+/// (the hairline and the jaw are in it), for covering them with Redact.
+pub fn faces_mask(img: &Image) -> Result<crate::core::Mask, String> {
+    let found = cached(img)?;
+    if found.is_empty() {
+        return Err(crate::i18n::en_args("No faces found.", &[]));
+    }
+    Ok(outlines_mask(img.w, img.h, &found))
+}
+
+/// The union of the faces' outlines, each grown by a tenth from its center.
+fn outlines_mask(w: usize, h: usize, faces: &[Face]) -> crate::core::Mask {
+    let mut m = crate::core::Mask::empty(w, h);
+    for f in faces {
+        let pts: Vec<[f32; 2]> = crate::ops::develop::face::OVAL
+            .iter()
+            .filter_map(|&i| f.points.get(i).copied())
+            .collect();
+        if pts.len() < 3 {
+            continue;
+        }
+        let n = pts.len() as f32;
+        let c = [
+            pts.iter().map(|p| p[0]).sum::<f32>() / n,
+            pts.iter().map(|p| p[1]).sum::<f32>() / n,
+        ];
+        let poly: Vec<(i32, i32)> = pts
+            .iter()
+            .map(|p| {
+                (
+                    (c[0] + (p[0] - c[0]) * 1.1).round() as i32,
+                    (c[1] + (p[1] - c[1]) * 1.1).round() as i32,
+                )
+            })
+            .collect();
+        let one = crate::engine::workspace::polygon_mask(w, h, &poly);
+        for (a, b) in m.data.iter_mut().zip(&one.data) {
+            *a = (*a).max(*b);
+        }
+    }
+    m
+}
+
+#[cfg(test)]
+mod mask_tests {
+    use super::*;
+
+    /// #617: two faces' outlines make one selection, a little bigger than the
+    /// outlines, and nothing else (no model needed: the points are given).
+    #[test]
+    fn the_faces_selection_is_their_outlines_grown() {
+        let face = |cx: f32, cy: f32, r: f32| {
+            let mut points = vec![[0.0, 0.0]; 478];
+            for (k, &i) in crate::ops::develop::face::OVAL.iter().enumerate() {
+                let a = k as f32 / 36.0 * std::f32::consts::TAU;
+                points[i] = [cx + r * a.cos(), cy + r * a.sin()];
+            }
+            Face { points }
+        };
+        let m = outlines_mask(200, 100, &[face(50.0, 50.0, 20.0), face(150.0, 50.0, 10.0)]);
+        let at = |x: usize, y: usize| m.data[y * 200 + x];
+        assert_eq!((at(50, 50), at(150, 50)), (255, 255));
+        assert!(at(50 + 21, 50) > 0, "grown past the outline (r 22)");
+        assert_eq!(at(100, 50), 0, "between the faces");
+        assert_eq!(at(150, 80), 0, "outside the small one");
+        assert!(at(150 + 10, 50) > 0 && at(150 + 13, 50) == 0);
+    }
+}

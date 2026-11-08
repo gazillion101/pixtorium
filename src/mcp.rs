@@ -1998,6 +1998,15 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         workspace::combine(d.selection(), m, how, feather),
                     )
                 }
+                // #617: the face of every person.
+                #[cfg(not(target_arch = "wasm32"))]
+                "faces" => {
+                    let m = crate::ai::faces::faces_mask(&d.image())?;
+                    (
+                        "Select all faces".to_string(),
+                        workspace::combine(d.selection(), m, how, feather),
+                    )
+                }
                 // OM-3: a part of every person.
                 #[cfg(not(target_arch = "wasm32"))]
                 "person_part" => {
@@ -2014,7 +2023,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     )
                 }
                 #[cfg(target_arch = "wasm32")]
-                "subject" | "object" | "words" | "person_part" | "text" => {
+                "subject" | "object" | "words" | "person_part" | "text" | "faces" => {
                     return Err(format!(
                         "selecting the {shape} needs the desktop app (it runs a model on this computer)"
                     ));
@@ -2060,7 +2069,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             // sees what it got without a second call.
             if matches!(
                 shape,
-                "object" | "subject" | "color" | "sky" | "words" | "person_part" | "text"
+                "object" | "subject" | "color" | "sky" | "words" | "person_part" | "text" | "faces"
             ) && let Some((m, r)) = sel
                 .as_ref()
                 .and_then(|m| catalog::mask_bounds(m).map(|r| (m, r)))
@@ -2870,7 +2879,7 @@ fn for_the_web(tools: &mut Vec<Value>) {
     for t in tools.iter_mut().filter(|t| t["name"] == "select") {
         if let Some(e) = t["inputSchema"]["properties"]["shape"]["enum"].as_array_mut() {
             e.retain(|s| {
-                !["subject", "object", "words", "person_part", "text"]
+                !["subject", "object", "words", "person_part", "text", "faces"]
                     .contains(&s.as_str().unwrap_or(""))
             });
         }
@@ -2945,11 +2954,11 @@ fn all_tools() -> Vec<Value> {
                    "objects": {"type": "boolean"}}}}),
         json!({"name": "pick_color", "description": "The color of one pixel.",
                "inputSchema": {"type": "object", "properties": {"image": image, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}),
-        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); words (what a few `words` name, by on-device models: \"the sky\", \"the person on the left\" (left, right, top, bottom, middle, largest, smallest pick one of several), \"all the windows\"); person_part (a `part` of every person, by an on-device model: person, hair, skin, face_skin, body_skin, clothes, accessories); text (every line of text in the picture, by an on-device model); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
+        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); words (what a few `words` name, by on-device models: \"the sky\", \"the person on the left\" (left, right, top, bottom, middle, largest, smallest pick one of several), \"all the windows\"); person_part (a `part` of every person, by an on-device model: person, hair, skin, face_skin, body_skin, clothes, accessories); text (every line of text in the picture, by an on-device model); faces (the face of every person, by an on-device model: for covering them with the redact operation); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
                "inputSchema": {"type": "object", "properties": rect_props(json!({
                    "box": {"type": "array", "items": {"type": "number"}, "description": "object: [x, y, width, height] around the object"},
                    "cells": {"type": "array", "items": {"type": "string"}, "description": "object: the ruler cells the object covers, like [\"F2\", \"F3\"]"},
-                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "linear_gradient", "radial_gradient", "subject", "sky", "object", "words", "person_part", "text", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
+                   "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "linear_gradient", "radial_gradient", "subject", "sky", "object", "words", "person_part", "text", "faces", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
                    "part": {"type": "string", "enum": ["person", "hair", "skin", "face_skin", "body_skin", "clothes", "accessories"], "description": "person_part: which part of every person (default person)"},
                    "words": {"type": "string", "description": "words: what to select, in a few words (\"the sky\", \"the person on the left\", \"all the windows\")"},
                    "name": {"type": "string", "description": "The saved selection's name, for save and load"},
@@ -3055,7 +3064,7 @@ fn all_tools() -> Vec<Value> {
                    "strip_metadata": {"type": "boolean", "description": "batch: leave the photos' details (camera, copyright, location) out"},
                    "subfolders": {"type": "boolean", "description": "batch: also the pictures in the folders below `from`; the copies keep that layout"},
                    "suffix": {"type": "string", "description": "batch: added to each file name, for example -web"},
-                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45"], "description": "batch: crop every copy to a target and scale it to exactly that size, as save_image's fit_for (product_photo 2000 x 2000, passport_2x2 600 x 600, passport_35x45 600 x 771, story 1080 x 1920, ...); not with long_side"},
+                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "batch: crop every copy to a target and scale it to exactly that size, as save_image's fit_for (product_photo 2000 x 2000, passport_2x2 600 x 600, passport_35x45 600 x 771, story 1080 x 1920, ...); not with long_side"},
                    "white_background": {"type": "boolean", "description": "batch: fill transparent areas with white, whatever the format (for example after a cutout, for a store or passport photo)"},
                    "name": {"type": "string", "description": "A saved macro's name (play, batch, delete) or the name to keep (save)"},
                    "operation": {"type": "string", "description": "batch: one operation to apply to every picture, for example black_and_white or unsharp_mask (see list_operations), with its `parameters`"},
@@ -3071,7 +3080,7 @@ fn all_tools() -> Vec<Value> {
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
                    "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "Output sharpening after the scaling, for a copy to share (export; default none)"},
-                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45"], "description": "Crop the copy to a target and scale it to exactly that size, as the Crop tool's Fit for does: portrait_post 1080 x 1350 (Instagram, Facebook), square_post 1080 x 1080, story 1080 x 1920 (Stories, Reels, Shorts, TikTok), thumbnail 1280 x 720 (YouTube), link_preview 1200 x 630 (Facebook, X, LinkedIn), pin 1000 x 1500 (Pinterest), product_photo 2000 x 2000 (stores, marketplaces), passport_2x2 600 x 600 (US passport and visa photos), passport_35x45 600 x 771 (European and UK passport and ID photos). The biggest centered part with those proportions is kept; the picture itself is not changed. Not with long_side, not for .ora"},
+                   "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "Crop the copy to a target and scale it to exactly that size, as the Crop tool's Fit for does: portrait_post 1080 x 1350 (Instagram, Facebook), square_post 1080 x 1080, story 1080 x 1920 (Stories, Reels, Shorts, TikTok), thumbnail 1280 x 720 (YouTube), link_preview 1200 x 630 (Facebook, X, LinkedIn), pin 1000 x 1500 (Pinterest), product_photo 2000 x 2000 (stores, marketplaces), passport_2x2 600 x 600 (US passport and visa photos), passport_35x45 600 x 771 (European and UK passport and ID photos), passport_50x70 600 x 840 (Canadian and Brazilian passport photos), passport_33x48 390 x 567 (Chinese passport and visa photos). The biggest centered part with those proportions is kept; the picture itself is not changed. Not with long_side, not for .ora"},
                    "watermark": {"type": "object", "description": "Put a text watermark on the copy (export), after the scaling and sharpening; the picture itself is not changed", "properties": {
                        "text": {"type": "string", "description": "The words, for example \"© Anna Lee\""},
                        "corner": {"type": "string", "enum": ["bottom-right", "bottom-left", "top-right", "top-left", "center"], "description": "Where (default bottom-right)"},
@@ -3085,7 +3094,7 @@ fn all_tools() -> Vec<Value> {
 /// AC-11: the `watermark` of `save_image`.
 /// AC-12: the targets `save_image` can fit a copy to, in the order of the
 /// Crop tool's "Fit for" choice (`ui::crop::FITS`).
-const FIT_FOR: [&str; 9] = [
+const FIT_FOR: [&str; 11] = [
     "portrait_post",
     "square_post",
     "story",
@@ -3095,6 +3104,8 @@ const FIT_FOR: [&str; 9] = [
     "product_photo",
     "passport_2x2",
     "passport_35x45",
+    "passport_50x70",
+    "passport_33x48",
 ];
 
 fn parse_watermark(w: &Value) -> Result<crate::watermark::Watermark, String> {
@@ -3633,6 +3644,63 @@ mod tests {
             "{}",
             said(&r)
         );
+    }
+
+    /// #617: `select {shape: faces}` covers the faces of a portrait (and
+    /// nothing of a landscape: no faces is an error), and Redact then leaves
+    /// nothing of them. Skipped when the face finder is not downloaded.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn faces_are_selected_and_redacted() {
+        if !crate::ai::ready(&crate::ai::FACES) {
+            assert!(std::env::var_os("PIXTORIUM_REQUIRE_MODELS").is_none());
+            eprintln!("skipped: the face finder is not downloaded");
+            return;
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/samples");
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        let r = tool(
+            &mut s,
+            "open_image",
+            json!({"path": root.join("portrait_1.jpg")}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let before = crate::formats::load(&root.join("portrait_1.jpg")).unwrap();
+        let r = tool(&mut s, "select", json!({"shape": "faces"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "redact", "parameters": {"style": "block"}}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let out = dir.path().join("redacted.png");
+        let r = tool(&mut s, "save_image", json!({"path": &out}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let after = crate::formats::load(&out).unwrap();
+        let black = after.px.iter().filter(|p| **p == [0, 0, 0]).count();
+        let changed = after
+            .px
+            .iter()
+            .zip(&before.px)
+            .filter(|(a, b)| a != b)
+            .count();
+        assert!(
+            black > before.px.len() / 40,
+            "a face is covered: {black} px"
+        );
+        assert!(changed < before.px.len() / 2, "only the face: {changed} px");
+        let r = tool(&mut s, "new_image", json!({"width": 300, "height": 200}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "select", json!({"shape": "faces"}));
+        assert_eq!(
+            r["isError"],
+            json!(true),
+            "no face in a blank page: {}",
+            said(&r)
+        );
+        assert!(said(&r).contains("No faces found"), "{}", said(&r));
     }
 
     /// #619: a folder is converted without any macro, or edited by steps
@@ -6171,6 +6239,8 @@ mod tests {
             (2000, 2000),
             (600, 600),
             (600, 771),
+            (600, 840),
+            (390, 567),
         ];
         assert_eq!(FIT_FOR.len(), crate::ui::crop::FITS.len());
         for (i, (_, w, h, _)) in crate::ui::crop::FITS.iter().enumerate() {

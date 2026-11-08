@@ -60,6 +60,9 @@ fn start(files: &[(&str, usize, usize)], ini: &str) -> Run {
     // The labels these tests look for are English, whatever the
     // computer's language (LC-5; tests/l10n.rs tests the others).
     unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    // No test opens a native file dialog on the person's screen (a test that
+    // presses Export's Enter would otherwise ask where to save).
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
     let paths: Vec<PathBuf> = files
         .iter()
         .map(|(n, w, h)| photo(dir.path(), n, *w, *h))
@@ -2970,6 +2973,8 @@ fn crop_fits_a_picture_to_a_post_story_or_thumbnail() {
     r.h.run_steps(2);
     for (name, want) in [
         ("Passport photo, 35 × 45 mm", (600, 771)),
+        ("Passport photo, 50 × 70 mm", (600, 840)),
+        ("Passport photo, 33 × 48 mm", (390, 567)),
         ("Passport photo, 2 × 2 in", (600, 600)),
         ("Story or Reel", (1080, 1920)),
         ("Portrait post", (1080, 1350)),
@@ -10324,6 +10329,7 @@ fn export_warns_when_a_redacted_picture_keeps_its_details() {
     // SAFETY: as in `start`.
     unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
     unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
     let mut r = Run {
         h: Harness::builder()
             .with_size(egui::vec2(1400.0, 900.0))
@@ -10354,6 +10360,94 @@ fn export_warns_when_a_redacted_picture_keeps_its_details() {
         r.h.query_by_label_contains(warn).is_none(),
         "left out: no warning"
     );
+}
+
+/// UX-384: Select > All faces is in the menu, found by what people type,
+/// and asks for the face finder when it is missing, selecting nothing.
+#[test]
+fn select_all_faces_offers_the_face_finder() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("All faces").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().model_offered_for_test(), Some("Face finder"));
+    assert!(r.h.state().observe().history.is_empty());
+    r.h.state_mut().finish_model_download_for_test();
+    // The face search that was waiting for the finder runs now; let it end.
+    r.settle();
+    r.h.state_mut().hide_models_for_test(true);
+    r.palette("all faces");
+    r.settle();
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Face finder"),
+        "found in the command search"
+    );
+}
+
+/// UX-385: Export shows the copy as the file will show it, with the picture
+/// before it to switch to.
+#[test]
+fn export_previews_the_copy_and_the_original() {
+    let mut r = start(&[("a.png", 400, 300)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    assert!(r.h.query_by_label("Preview").is_some(), "the preview row");
+    // Off to start: the dialog keeps its height.
+    let before = r.h.get_by_label("Cancel").rect();
+    r.h.get_all_by_label("Copy").last().expect("Copy").click();
+    r.h.run_steps(4);
+    let shown = r.h.get_by_label("Cancel").rect();
+    assert!(
+        shown.min.y > before.min.y,
+        "the preview makes room for itself"
+    );
+    r.h.get_all_by_label("Original")
+        .last()
+        .expect("Original")
+        .click();
+    r.h.run_steps(3);
+    // Another look does not move the buttons.
+    assert_eq!(r.h.get_by_label("Cancel").rect(), shown);
+}
+
+/// UX-386: File > Export for platforms writes a copy for each target ticked
+/// into the folder typed, each exactly its size.
+#[test]
+fn export_for_platforms_writes_a_copy_for_each_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("copies");
+    let mut r = start(&[("trip.png", 400, 300)], "");
+    menu(&mut r, "File", &["Export for platforms…"]);
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Folder")
+        .click();
+    r.h.run_steps(1);
+    r.h.event(egui::Event::Text(out.display().to_string()));
+    r.h.run_steps(2);
+    // Ticked to start: the five social targets. Add the product photo.
+    r.h.get_by_label_contains("Product photo").click();
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::Button, "Export")
+        .click();
+    r.h.run_steps(2);
+    // Seven large JPEGs in a debug build take a while.
+    for _ in 0..600 {
+        if out.join("trip-product-photo.jpg").is_file() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        r.h.run_steps(2);
+    }
+    let got: Vec<String> = std::fs::read_dir(&out)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(got.len(), 7, "{got:?}");
+    let story = pixtorium::formats::load(&out.join("trip-story-or-reel.jpg")).unwrap();
+    assert_eq!((story.w, story.h), (1080, 1920));
 }
 
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on

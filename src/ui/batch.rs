@@ -162,7 +162,8 @@ pub struct Options {
     /// Also the pictures in the folders below the source; the copies keep
     /// that layout.
     pub subfolders: bool,
-    /// Added to each name before the extension (`photo` → `photo-web.jpg`).
+    /// Added to each name before the extension (`photo` → `photo-web.jpg`);
+    /// `{n}` stands for the picture's number in the run (`-{n}` → `-07`).
     pub suffix: String,
     /// Each file at most this many KB (0: the export settings as they are).
     pub max_kb: u32,
@@ -239,10 +240,16 @@ pub fn convert_folder(
     progress.total.store(found.len(), Ordering::Relaxed);
     let ext = e.format.extensions()[0];
     let mut taken = std::collections::HashSet::new();
+    let digits = found.len().to_string().len();
     let jobs: Vec<std::sync::Mutex<Job>> = found
         .into_iter()
-        .map(|(from, rel)| {
-            let to = named(&from, &dst.join(rel), &opts.suffix, ext, &taken);
+        .enumerate()
+        .map(|(i, (from, rel))| {
+            // #616: {n} is the picture's number in the run, 001, 002 ...
+            let suffix = opts
+                .suffix
+                .replace("{n}", &format!("{:0digits$}", i + 1, digits = digits));
+            let to = named(&from, &dst.join(rel), &suffix, ext, &taken);
             taken.insert(to.clone());
             std::sync::Mutex::new(Job {
                 from,
@@ -360,7 +367,7 @@ const FORMATS: &[formats::Format] = &[
     formats::Format::Bmp,
 ];
 
-fn choose_folder(title: &str) -> Option<PathBuf> {
+pub(super) fn choose_folder(title: &str) -> Option<PathBuf> {
     // For tests that press anything: no native dialog.
     if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
         return None;
@@ -511,7 +518,7 @@ impl super::App {
                 ui.checkbox(&mut d.opts.subfolders, tr("Include subfolders"));
                 ui.end_row();
                 let l = ui.label(tr("Add to the name"));
-                ui.add(egui::TextEdit::singleline(&mut d.opts.suffix).desired_width(120.0).hint_text("-web"))
+                ui.add(egui::TextEdit::singleline(&mut d.opts.suffix).desired_width(120.0).hint_text("-web, -{n}"))
                     .labelled_by(l.id);
                 ui.end_row();
                 // UX-308: the same output sharpening as File › Export.
@@ -993,5 +1000,27 @@ mod tests {
         assert!(alpha.is_none_or(|a| a.data.iter().all(|&v| v == 255)));
         assert_eq!(img.get(30, 5), [255, 255, 255], "the clear top is white");
         assert_eq!(img.get(30, 55), [200, 30, 30]);
+    }
+
+    /// #616: `{n}` in the added text is the picture's number in the run,
+    /// padded to the count's width, so a series is numbered.
+    #[test]
+    fn the_added_text_can_number_the_pictures() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        for i in 0..10 {
+            formats::save(&src.join(format!("p{i}.png")), &fresh(20, 20, i), None).unwrap();
+        }
+        let mut e = Export::PRESETS[0].1;
+        e.format = Format::Png;
+        let opts = Options {
+            suffix: "-{n}".into(),
+            ..Options::default()
+        };
+        let r =
+            convert_folder(&src, &dst, &e, None, &opts, &Arc::new(Progress::default())).unwrap();
+        assert_eq!(r.written.len(), 10, "{r:?}");
+        assert!(dst.join("p0-01.png").is_file() && dst.join("p9-10.png").is_file());
     }
 }

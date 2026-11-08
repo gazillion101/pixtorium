@@ -291,6 +291,15 @@ impl App {
         });
     }
 
+    /// #617: the face of every person in the picture.
+    pub(super) fn select_faces(&mut self, how: crate::engine::Combine) {
+        self.run_model_job(
+            crate::i18n::n_("Select all faces"),
+            &ai::FACES,
+            move |img| Ok(Output::Selection(ai::faces::faces_mask(&img)?, how)),
+        );
+    }
+
     /// UX-135: the open sky, found without a model.
     pub(super) fn select_sky(&mut self, how: crate::engine::Combine) {
         self.run_picture_job(crate::i18n::n_("Select sky"), move |img| {
