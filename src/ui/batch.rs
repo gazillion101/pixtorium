@@ -37,6 +37,9 @@ pub struct Report {
 impl Report {
     /// The panel's line at the end.
     pub fn summary(&self) -> String {
+        if self.written.is_empty() && self.failed.is_empty() && !self.stopped {
+            return tr("There are no pictures in the source folder.").into();
+        }
         let mut s = tr_n(
             "Converted {n} picture",
             "Converted {n} pictures",
@@ -100,71 +103,200 @@ pub fn pictures_in(dir: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(v)
 }
 
-/// Where `src`'s copy goes in `dst`: its name with the format's extension,
-/// " (1)", " (2)" … added rather than overwrite anything.
-pub fn target(src: &Path, dst: &Path, ext: &str) -> PathBuf {
+/// The pictures in `dir` and, with `subfolders`, in the folders below it,
+/// each with the folder it sits in, relative to `dir` (empty for `dir`
+/// itself). `skip` (the destination, when it lies inside) is not entered.
+fn pictures_under(
+    dir: &Path,
+    subfolders: bool,
+    skip: &Path,
+) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+    let mut all = Vec::new();
+    let mut todo = vec![PathBuf::new()];
+    while let Some(rel) = todo.pop() {
+        let here = dir.join(&rel);
+        all.extend(pictures_in(&here)?.into_iter().map(|p| (p, rel.clone())));
+        if subfolders {
+            let mut below: Vec<PathBuf> = std::fs::read_dir(&here)
+                .map_err(|e| format!("{}: {e}", here.display()))?
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.is_dir() && p.as_path() != skip)
+                .collect();
+            below.sort();
+            todo.extend(
+                below
+                    .into_iter()
+                    .rev()
+                    .filter_map(|p| p.file_name().map(|n| rel.join(n))),
+            );
+        }
+    }
+    Ok(all)
+}
+
+/// Where `src`'s copy goes in `dst`: its name and `suffix` with the format's
+/// extension, " (1)", " (2)" … added rather than overwrite anything or take a
+/// name in `taken` (copies planned but not yet written).
+fn named(
+    src: &Path,
+    dst: &Path,
+    suffix: &str,
+    ext: &str,
+    taken: &std::collections::HashSet<PathBuf>,
+) -> PathBuf {
     let stem = src
         .file_stem()
         .map_or_else(|| "picture".into(), |s| s.to_string_lossy().into_owned());
-    let mut p = dst.join(format!("{stem}.{ext}"));
+    let mut p = dst.join(format!("{stem}{suffix}.{ext}"));
     let mut n = 1;
-    while p.exists() {
-        p = dst.join(format!("{stem} ({n}).{ext}"));
+    while p.exists() || taken.contains(&p) {
+        p = dst.join(format!("{stem}{suffix} ({n}).{ext}"));
         n += 1;
     }
     p
 }
 
+/// What a run does besides the export settings.
+#[derive(Clone, Debug, Default)]
+pub struct Options {
+    /// Also the pictures in the folders below the source; the copies keep
+    /// that layout.
+    pub subfolders: bool,
+    /// Added to each name before the extension (`photo` → `photo-web.jpg`).
+    pub suffix: String,
+    /// Each file at most this many KB (0: the export settings as they are).
+    pub max_kb: u32,
+}
+
+/// Why a picture failed, and whether it was in opening the file.
+type Failure = (String, bool);
+
+/// One picture's turn: where it goes, and what happened.
+struct Job {
+    from: PathBuf,
+    to: PathBuf,
+    outcome: Option<Result<(PathBuf, Vec<String>), Failure>>,
+}
+
+/// Opens `f`, plays the macro, writes the copy to `out`. The error, and
+/// whether it was in opening the file.
+fn convert_one(
+    f: &Path,
+    out: &Path,
+    e: &Export,
+    m: Option<&Macro>,
+    max_kb: u32,
+) -> Result<Vec<String>, Failure> {
+    // What opening it says (cut short, many pages …) is said here too.
+    let (mut stack, notes) =
+        formats::open_layers_path_noted(f).map_err(|err| (err.to_string(), true))?;
+    if let Some(m) = m {
+        stack = crate::mcp::macro_on(stack, m).map_err(|err| (err, false))?;
+    }
+    let e = if max_kb > 0 {
+        formats::fit_export(&stack, e, max_kb as usize * 1000)
+            .ok_or_else(|| (tr("No picture that small can be made.").to_string(), false))?
+    } else {
+        *e
+    };
+    let bytes = formats::export(&stack, &e).map_err(|err| (err.to_string(), false))?;
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir).map_err(|err| (err.to_string(), false))?;
+    }
+    std::fs::write(out, bytes).map_err(|err| (err.to_string(), false))?;
+    Ok(notes)
+}
+
 /// Converts every picture in `src` into `dst` by `e`, with the macro `m`
 /// played on each first (UX-178), counting in `progress`. A file
-/// that fails is reported and the rest go on.
+/// that fails is reported and the rest go on. The pictures are done on
+/// several threads at once (UX-380); the names are settled first, in the
+/// folder's order, so no two copies take the same one.
 pub fn convert_folder(
     src: &Path,
     dst: &Path,
     e: &Export,
     m: Option<&Macro>,
+    opts: &Options,
     progress: &Arc<Progress>,
 ) -> Result<Report, String> {
-    let files = pictures_in(src)?;
     std::fs::create_dir_all(dst).map_err(|err| format!("{}: {err}", dst.display()))?;
-    progress.total.store(files.len(), Ordering::Relaxed);
+    let found = pictures_under(src, opts.subfolders, dst)?;
+    progress.total.store(found.len(), Ordering::Relaxed);
     let ext = e.format.extensions()[0];
-    let mut report = Report::default();
-    for f in files {
-        if progress.stop.load(Ordering::Relaxed) {
-            report.stopped = true;
-            break;
-        }
-        // The error, and whether it was in opening the file.
-        let one = || -> Result<(PathBuf, Vec<String>), (String, bool)> {
-            // What opening it says (cut short, many pages …) is said here too.
-            let (mut stack, notes) =
-                formats::open_layers_path_noted(&f).map_err(|err| (err.to_string(), true))?;
-            if let Some(m) = m {
-                stack = crate::mcp::macro_on(stack, m).map_err(|err| (err, false))?;
+    let mut taken = std::collections::HashSet::new();
+    let jobs: Vec<std::sync::Mutex<Job>> = found
+        .into_iter()
+        .map(|(from, rel)| {
+            let to = named(&from, &dst.join(rel), &opts.suffix, ext, &taken);
+            taken.insert(to.clone());
+            std::sync::Mutex::new(Job {
+                from,
+                to,
+                outcome: None,
+            })
+        })
+        .collect();
+    let next = AtomicUsize::new(0);
+    let work = || {
+        loop {
+            if progress.stop.load(Ordering::Relaxed) {
+                return;
             }
-            let bytes = formats::export(&stack, e).map_err(|err| (err.to_string(), false))?;
-            let out = target(&f, dst, ext);
-            std::fs::write(&out, bytes).map_err(|err| (err.to_string(), false))?;
-            Ok((out, notes))
-        };
-        match one() {
-            Ok((out, notes)) => {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some(job) = jobs.get(i) else {
+                return;
+            };
+            let (from, to) = {
+                let j = job.lock().unwrap();
+                (j.from.clone(), j.to.clone())
+            };
+            let r = convert_one(&from, &to, e, m, opts.max_kb).map(|notes| (to, notes));
+            job.lock().unwrap().outcome = Some(r);
+            progress.done.fetch_add(1, Ordering::Relaxed);
+        }
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let threads = batch_threads().min(jobs.len().max(1));
+        std::thread::scope(|s| {
+            for _ in 1..threads {
+                s.spawn(work);
+            }
+            work();
+        });
+    }
+    #[cfg(target_arch = "wasm32")]
+    work();
+    let mut report = Report::default();
+    for job in jobs {
+        let j = job.into_inner().unwrap();
+        match j.outcome {
+            Some(Ok((out, notes))) => {
                 for note in notes {
-                    report.noted.push((f.clone(), note));
+                    report.noted.push((j.from.clone(), note));
                 }
                 report.written.push(out);
             }
-            Err((why, opening)) => {
+            Some(Err((why, opening))) => {
                 if opening {
-                    report.unopened.push(f.clone());
+                    report.unopened.push(j.from.clone());
                 }
-                report.failed.push((f, why));
+                report.failed.push((j.from, why));
             }
+            None => report.stopped = true,
         }
-        progress.done.fetch_add(1, Ordering::Relaxed);
     }
     Ok(report)
+}
+
+/// How many pictures are worked on at once: the cores but one, at most
+/// four (each holds a whole picture, and the effects use cores too).
+#[cfg(not(target_arch = "wasm32"))]
+fn batch_threads() -> usize {
+    std::thread::available_parallelism()
+        .map_or(1, |n| n.get().saturating_sub(1))
+        .clamp(1, 4)
 }
 
 /// A run's result, when it arrives.
@@ -177,6 +309,7 @@ pub struct Dialog {
     pub export: Export,
     /// The macro played on each picture first, by name.
     pub play: Option<String>,
+    pub opts: Options,
     run: Option<(Arc<Progress>, Running)>,
     result: Option<String>,
 }
@@ -188,6 +321,7 @@ impl Default for Dialog {
             dst: String::new(),
             export: Export::PRESETS[0].1,
             play: None,
+            opts: Options::default(),
             run: None,
             result: None,
         }
@@ -322,6 +456,26 @@ impl super::App {
                     ui.label(egui::RichText::new(tr("0 keeps the size; never enlarged")).weak());
                 });
                 ui.end_row();
+                // #620: the size limit, as File > Export's Fit to size.
+                let l = ui.label(tr("Fit to size"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::DragValue::new(&mut d.opts.max_kb).range(0..=50000).suffix(" KB"))
+                        .labelled_by(l.id);
+                    ui.label(egui::RichText::new(tr("(0 = as is)")).weak());
+                });
+                ui.end_row();
+                ui.label(tr("Photo details"));
+                let mut keep = !d.export.strip_metadata;
+                ui.checkbox(&mut keep, tr("Keep camera, copyright, location"));
+                d.export.strip_metadata = !keep;
+                ui.end_row();
+                ui.label(tr("Folders"));
+                ui.checkbox(&mut d.opts.subfolders, tr("Include subfolders"));
+                ui.end_row();
+                let l = ui.label(tr("Add to the name"));
+                ui.add(egui::TextEdit::singleline(&mut d.opts.suffix).desired_width(120.0).hint_text("-web"))
+                    .labelled_by(l.id);
+                ui.end_row();
                 // UX-308: the same output sharpening as File › Export.
                 super::export_ui::sharpen_row(ui, &mut d.export.sharpen);
                 // UX-296: the same watermark as File › Export.
@@ -344,11 +498,16 @@ impl super::App {
                 if idle {
                     if ui.add_enabled(ready, egui::Button::new(tr("Convert"))).clicked() {
                         let p = Arc::new(Progress::default());
-                        let (src, dst, e, q) =
-                            (PathBuf::from(d.src.trim()), PathBuf::from(d.dst.trim()), d.export, p.clone());
+                        let (src, dst, e, q, o) = (
+                            PathBuf::from(d.src.trim()),
+                            PathBuf::from(d.dst.trim()),
+                            d.export,
+                            p.clone(),
+                            d.opts.clone(),
+                        );
                         let m = d.play.as_deref().and_then(macros::find);
                         crate::watermark::set(wm.clone());
-                        let rx = super::platform::spawn(move || convert_folder(&src, &dst, &e, m.as_ref(), &q));
+                        let rx = super::platform::spawn(move || convert_folder(&src, &dst, &e, m.as_ref(), &o, &q));
                         d.run = Some((p, rx));
                         d.result = None;
                     }
@@ -419,7 +578,7 @@ mod tests {
             sharpen: 0,
         };
         let p = Arc::new(Progress::default());
-        let r = convert_folder(&src, &dst, &e, None, &p).unwrap();
+        let r = convert_folder(&src, &dst, &e, None, &Options::default(), &p).unwrap();
         assert_eq!(r.written.len(), 2, "{r:?}");
         assert_eq!(r.failed.len(), 1, "{r:?}");
         assert!(r.failed[0].0.ends_with("broken.png"));
@@ -440,7 +599,15 @@ mod tests {
             "original untouched"
         );
         // Again into the same folder: copies, not overwrites.
-        let again = convert_folder(&src, &dst, &e, None, &Arc::new(Progress::default())).unwrap();
+        let again = convert_folder(
+            &src,
+            &dst,
+            &e,
+            None,
+            &Options::default(),
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
         assert!(again.written[0].ends_with("a (1).jpg"), "{again:?}");
         assert!(
             r.summary()
@@ -471,7 +638,15 @@ mod tests {
             frame_ms: 0,
             sharpen: 0,
         };
-        let r = convert_folder(&src, &dst, &e, None, &Arc::new(Progress::default())).unwrap();
+        let r = convert_folder(
+            &src,
+            &dst,
+            &e,
+            None,
+            &Options::default(),
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
         assert_eq!(r.written.len(), 2, "{r:?}");
         for n in ["a.png", "b.png"] {
             let img = formats::load(&dst.join(n)).unwrap();
@@ -509,6 +684,7 @@ mod tests {
             &dir.path().join("out"),
             &e,
             None,
+            &Options::default(),
             &Arc::new(Progress::default()),
         )
         .unwrap();
@@ -584,9 +760,152 @@ mod tests {
             &dir.path().join("out"),
             &Export::PRESETS[0].1,
             None,
+            &Options::default(),
             &p,
         )
         .unwrap();
         assert!(r.stopped && r.written.is_empty());
+    }
+
+    fn fresh(w: usize, h: usize, seed: usize) -> Image {
+        let mut img = Image::new(w, h, [0; 3]);
+        for y in 0..h {
+            for x in 0..w {
+                let v = (x * 7 + y * 13 + seed * 31) % 251;
+                img.set(x, y, [v as u8, (v * 3 % 256) as u8, (x * y % 256) as u8]);
+            }
+        }
+        img
+    }
+
+    /// #620: the folders below are done too and the copies keep the layout,
+    /// a destination inside the source is not entered again, and the suffix
+    /// goes before the extension.
+    #[test]
+    fn subfolders_keep_their_layout_and_a_suffix_is_added() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("in").join("out"));
+        std::fs::create_dir_all(src.join("a").join("b")).unwrap();
+        for p in ["top.png", "a/mid.png", "a/b/deep.png"] {
+            formats::save(&src.join(p), &fresh(40, 30, 1), None).unwrap();
+        }
+        let mut e = Export::PRESETS[0].1;
+        e.format = Format::Png;
+        let opts = Options {
+            subfolders: true,
+            suffix: "-web".into(),
+            ..Options::default()
+        };
+        let p = Arc::new(Progress::default());
+        let r = convert_folder(&src, &dst, &e, None, &opts, &p).unwrap();
+        assert_eq!(r.written.len(), 3, "{r:?}");
+        for p in ["top-web.png", "a/mid-web.png", "a/b/deep-web.png"] {
+            assert!(dst.join(p).is_file(), "{p}");
+        }
+        // Run again: the copies are not copied (the destination is skipped), and nothing is overwritten.
+        let r = convert_folder(&src, &dst, &e, None, &opts, &p).unwrap();
+        assert_eq!(r.written.len(), 3, "{r:?}");
+        assert!(dst.join("top-web (1).png").is_file());
+        assert!(!dst.join("out").exists());
+        // Without the option the folders below are left alone.
+        let flat = dir.path().join("flat");
+        let r = convert_folder(&src, &flat, &e, None, &Options::default(), &p).unwrap();
+        assert_eq!(r.written.len(), 1, "{r:?}");
+    }
+
+    /// #620: a size limit gives each file at most that many KB.
+    #[test]
+    fn each_file_is_fitted_to_the_size_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        for i in 0..2 {
+            formats::save(&src.join(format!("p{i}.png")), &fresh(600, 400, i), None).unwrap();
+        }
+        let mut e = Export::PRESETS[0].1;
+        e.format = Format::Jpeg;
+        e.quality = 95;
+        e.long_side = 0;
+        let big = convert_folder(
+            &src,
+            &dst.join("big"),
+            &e,
+            None,
+            &Options::default(),
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        let big_size = std::fs::metadata(&big.written[0]).unwrap().len();
+        let opts = Options {
+            max_kb: 20,
+            ..Options::default()
+        };
+        let r = convert_folder(
+            &src,
+            &dst.join("small"),
+            &e,
+            None,
+            &opts,
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        assert_eq!(r.written.len(), 2, "{r:?}");
+        for f in &r.written {
+            let n = std::fs::metadata(f).unwrap().len();
+            assert!(n <= 20_000 && n < big_size, "{} is {n} bytes", f.display());
+        }
+    }
+
+    /// #622: many pictures done at once all arrive, each under its own name
+    /// even when two share a stem, and the report keeps the folder's order.
+    #[test]
+    fn a_crowd_of_pictures_is_converted_in_order_under_distinct_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        for i in 0..24 {
+            formats::save(&src.join(format!("p{i:02}.png")), &fresh(64, 48, i), None).unwrap();
+        }
+        // The same stem in two formats.
+        formats::save(&src.join("p00.bmp"), &fresh(64, 48, 99), None).unwrap();
+        let mut e = Export::PRESETS[0].1;
+        e.format = Format::Png;
+        e.long_side = 0;
+        let p = Arc::new(Progress::default());
+        let r = convert_folder(&src, &dst, &e, None, &Options::default(), &p).unwrap();
+        assert_eq!(r.written.len(), 25, "{r:?}");
+        assert_eq!(p.done.load(Ordering::Relaxed), 25);
+        let names: Vec<String> = r
+            .written
+            .iter()
+            .map(|f| f.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        let mut sorted = names.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted.len(), 25, "distinct names: {names:?}");
+        // Sorted source order: p00.bmp before p00.png.
+        assert_eq!(&names[..3], ["p00.png", "p00 (1).png", "p01.png"]);
+        // Each copy is its own picture, not another's.
+        let again = formats::load(&dst.join("p05.png")).unwrap();
+        assert_eq!(again.px, fresh(64, 48, 5).px);
+    }
+
+    /// #619: nothing to convert is said, never reported as done.
+    #[test]
+    fn an_empty_folder_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        let r = convert_folder(
+            &src,
+            &dir.path().join("out"),
+            &Export::PRESETS[0].1,
+            None,
+            &Options::default(),
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        assert_eq!(r.summary(), "There are no pictures in the source folder.");
     }
 }

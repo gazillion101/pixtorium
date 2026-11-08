@@ -339,6 +339,54 @@ impl App {
         }
     }
 
+    /// UX-382: Edit › Macros › Export macro: the macro as `name.json`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn export_macro(&mut self, name: &str) {
+        if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
+            return;
+        }
+        let Some(path) = rfd::FileDialog::new()
+            .set_title(tr("Export macro"))
+            .set_file_name(format!("{name}.json"))
+            .add_filter("JSON", &["json"])
+            .save_file()
+        else {
+            return;
+        };
+        self.message = Some(
+            match std::fs::write(&path, macros::export_text(&[name.to_string()])) {
+                Ok(()) => tr_args("Saved {file}", &[("file", &path.display())]),
+                Err(e) => e.to_string(),
+            },
+        );
+    }
+
+    /// UX-382: Edit › Macros › Import a macro…: a file of macros, kept.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn import_macro(&mut self) {
+        if std::env::var_os("PIXTORIUM_NO_DIALOGS").is_some() {
+            return;
+        }
+        let Some(path) = rfd::FileDialog::new()
+            .set_title(tr("Import a macro…"))
+            .add_filter("JSON", &["json"])
+            .pick_file()
+        else {
+            return;
+        };
+        let said = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|t| macros::import_text(&t));
+        self.message = Some(match said {
+            Ok(kept) => {
+                tr_n("Kept {n} macro", "Kept {n} macros", kept.len() as u64, &[])
+                    + ": "
+                    + &kept.join(", ")
+            }
+            Err(why) => tr_args("Can't import: {why}", &[("why", &why)]),
+        });
+    }
+
     /// Edit › Macros.
     pub(super) fn macros_menu(&mut self, ui: &mut egui::Ui) {
         ui.menu_button(tr("Macros"), |ui| {
@@ -370,6 +418,11 @@ impl App {
                     }
                 }
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            if ui.button(tr("Import a macro…")).clicked() {
+                self.import_macro();
+                ui.close();
+            }
             let all = macros::all();
             if !all.is_empty() {
                 ui.separator();
@@ -396,6 +449,16 @@ impl App {
                         ui.close();
                     }
                 }
+                // UX-382: a macro as a file, to hand to someone (desktop).
+                #[cfg(not(target_arch = "wasm32"))]
+                ui.menu_button(tr("Export macro"), |ui| {
+                    for m in &all {
+                        if ui.button(macro_shown(&m.name)).clicked() {
+                            self.export_macro(&m.name);
+                            ui.close();
+                        }
+                    }
+                });
                 ui.menu_button(tr("Delete"), |ui| {
                     for m in all.iter().filter(|m| !macros::is_ready_made(&m.name)) {
                         if ui.button(macro_shown(&m.name)).clicked() {

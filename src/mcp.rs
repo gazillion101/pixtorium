@@ -355,14 +355,55 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                         said.join(", ")
                     ))])
                 }
-                // UX-178, UX-202: Batch convert with a macro.
+                // UX-178, UX-202: Batch convert, with a saved macro (`name`),
+                // steps given here (`steps`), or none.
                 #[cfg(not(target_arch = "wasm32"))]
                 "batch" => {
-                    let n = name_of()?;
-                    let m = macros::find(n).ok_or(format!("macro: there is no macro `{n}`"))?;
-                    if let Some(path) = macros::loop_in(&m, &macros::all()) {
-                        return Err(format!("macro {}: {}", m.name, macros::loop_message(&path)));
-                    }
+                    // One operation for every picture is the usual case and
+                    // is given flat; `steps` is for several.
+                    let inline = match (a.get("operation"), a.get("steps")) {
+                        (Some(_), Some(_)) => {
+                            return Err("macro batch: give `operation` or `steps`, not both".into());
+                        }
+                        (Some(op), None) => {
+                            let op = op
+                                .as_str()
+                                .ok_or("macro batch: `operation` is an operation's name")?;
+                            let mut arguments = json!({"operation": op});
+                            if let Some(p) = a.get("parameters") {
+                                arguments["parameters"] = p.clone();
+                            }
+                            Some(vec![Step::tool("apply", arguments)])
+                        }
+                        (None, Some(_)) => Some(steps_of(a, "macro batch")?),
+                        (None, None) => None,
+                    };
+                    let named = a
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .filter(|n| !n.trim().is_empty());
+                    let m = match (named, inline) {
+                        (Some(n), None) => {
+                            let m =
+                                macros::find(n).ok_or(format!("macro: there is no macro `{n}`"))?;
+                            if let Some(path) = macros::loop_in(&m, &macros::all()) {
+                                return Err(format!(
+                                    "macro {}: {}",
+                                    m.name,
+                                    macros::loop_message(&path)
+                                ));
+                            }
+                            Some(m)
+                        }
+                        (None, Some(steps)) => Some(Macro {
+                            name: "steps".into(),
+                            steps,
+                        }),
+                        (None, None) => None,
+                        (Some(_), Some(_)) => {
+                            return Err("macro batch: give a saved macro's `name` or what to do (`operation` or `steps`), not both; with neither, the pictures are only converted".into());
+                        }
+                    };
                     let folder = |k: &str| {
                         a.get(k)
                             .and_then(Value::as_str)
@@ -381,30 +422,67 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     if let Some(l) = a.get("long_side").and_then(Value::as_u64) {
                         e.long_side = l as usize;
                     }
+                    if let Some(s) = a.get("sharpen").and_then(Value::as_str) {
+                        e.sharpen = match s {
+                            "none" => 0,
+                            "low" => 1,
+                            "standard" => 2,
+                            "high" => 3,
+                            other => {
+                                return Err(format!(
+                                    "macro batch: sharpen is none, low, standard or high, not `{other}`"
+                                ));
+                            }
+                        };
+                    }
+                    if let Some(s) = a.get("strip_metadata").and_then(Value::as_bool) {
+                        e.strip_metadata = s;
+                    }
+                    let opts = crate::ui::batch::Options {
+                        subfolders: a
+                            .get("subfolders")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                        suffix: a
+                            .get("suffix")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        max_kb: a.get("max_kb").and_then(Value::as_u64).unwrap_or(0) as u32,
+                    };
+                    if opts.suffix.contains(['/', '\\']) {
+                        return Err("macro batch: `suffix` is part of a file name".into());
+                    }
                     let progress = std::sync::Arc::new(crate::ui::batch::Progress::default());
-                    let report =
-                        crate::ui::batch::convert_folder(&from, &to, &e, Some(&m), &progress)?;
-                    Ok(vec![text(&report.summary())])
+                    let report = crate::ui::batch::convert_folder(
+                        &from,
+                        &to,
+                        &e,
+                        m.as_ref(),
+                        &opts,
+                        &progress,
+                    )?;
+                    // Said as it is: nothing written is an error, never a success.
+                    let said = report.summary();
+                    if report.written.is_empty() {
+                        return Err(format!("macro batch: nothing was written. {said}"));
+                    }
+                    Ok(vec![text(&format!(
+                        "{said}\nWritten to {}: {}",
+                        to.display(),
+                        report
+                            .written
+                            .iter()
+                            .filter_map(|p| p.strip_prefix(&to).ok())
+                            .map(|p| p.display().to_string())
+                            .take(12)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ))])
                 }
                 "save" => {
                     let n = name_of()?;
-                    let steps: Vec<Step> = a
-                        .get("steps")
-                        .and_then(Value::as_array)
-                        .ok_or("macro save: give `steps`, each {tool, arguments}")?
-                        .iter()
-                        .map(|s| {
-                            Ok(Step::tool(
-                                s["tool"]
-                                    .as_str()
-                                    .ok_or("macro save: each step needs `tool`")?,
-                                s["arguments"].clone(),
-                            ))
-                        })
-                        .collect::<Result<_, String>>()?;
-                    if steps.is_empty() {
-                        return Err("macro save: a macro needs at least one step".into());
-                    }
+                    let steps = steps_of(a, "macro save")?;
                     let count = steps.len();
                     macros::keep(Macro {
                         name: n.trim().to_string(),
@@ -2241,6 +2319,31 @@ fn where_text(x: i32, y: i32, (w, h): (usize, usize)) -> String {
     )
 }
 
+/// The `steps` of a macro tool call: each {tool, arguments}.
+fn steps_of(
+    a: &serde_json::Map<String, Value>,
+    what: &str,
+) -> Result<Vec<crate::engine::macros::Step>, String> {
+    let steps: Vec<_> = a
+        .get("steps")
+        .and_then(Value::as_array)
+        .ok_or(format!("{what}: give `steps`, each {{tool, arguments}}"))?
+        .iter()
+        .map(|s| {
+            Ok(crate::engine::macros::Step::tool(
+                s["tool"]
+                    .as_str()
+                    .ok_or(format!("{what}: each step needs `tool`"))?,
+                s["arguments"].clone(),
+            ))
+        })
+        .collect::<Result<_, String>>()?;
+    if steps.is_empty() {
+        return Err(format!("{what}: needs at least one step"));
+    }
+    Ok(steps)
+}
+
 /// AS-40: an unknown tool says which exist, so a model that made one up
 /// (set_adjustment: it is an action of `layer`) can pick a real one.
 /// UX-202: plays `m`'s steps in order on the image `doc_id` (the
@@ -2918,7 +3021,7 @@ fn all_tools() -> Vec<Value> {
                    "lesson": {"type": "string", "description": "start, check: the lesson (its id or title)"},
                    "image": {"type": "string", "description": "check: the image (the current one by default)"}},
                    "required": ["action"]}}),
-        json!({"name": "macro", "description": "Recorded macros (Edit › Macros in the app): list them with their steps; play one on the image (its steps run in order, as the tools they are; a step that is a classic command plays only in the app); batch: play one on every picture in the folder `from` and write the results to the folder `to` (desktop; `format` such as jpg or png, `quality`, `long_side`; nothing is overwritten); save one from `steps` (each {tool, arguments}, as you would call the tools: for example after doing something the person wants to repeat on other pictures); delete one.",
+        json!({"name": "macro", "description": "Recorded macros (Edit › Macros in the app): list them with their steps; play one on the image (its steps run in order, as the tools they are; a step that is a classic command plays only in the app); batch: for a whole folder of pictures: write a converted copy of each picture in the folder `from` to the folder `to` (desktop; `format` such as jpg or png, `quality`, `long_side`, `max_kb`, `sharpen`, `strip_metadata`, `subfolders`, `suffix`), after playing a saved macro (`name`), an `operation` (with `parameters`) or several `steps` on each; with none of these, the pictures are only converted; nothing is overwritten and the originals stay; save one from `steps` (each {tool, arguments}, as you would call the tools: for example after doing something the person wants to repeat on other pictures); delete one.",
                "inputSchema": {"type": "object", "properties": {
                    "image": image,
                    "action": {"type": "string", "enum": ["list", "play", "batch", "save", "delete"]},
@@ -2927,8 +3030,15 @@ fn all_tools() -> Vec<Value> {
                    "format": {"type": "string", "description": "batch: jpg (the default), png, webp, tif or bmp"},
                    "quality": {"type": "integer", "description": "batch: JPEG or WebP quality, 1 to 100"},
                    "long_side": {"type": "integer", "description": "batch: the longest side in pixels (0 keeps the size; never enlarged)"},
-                   "name": {"type": "string"},
-                   "steps": {"type": "array", "items": {"type": "object"}, "description": "save: [{tool, arguments}, ...]"}},
+                   "max_kb": {"type": "integer", "description": "batch: each file at most this many KB (the quality, then the size, is lowered to fit)"},
+                   "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "batch: output sharpening"},
+                   "strip_metadata": {"type": "boolean", "description": "batch: leave the photos' details (camera, copyright, location) out"},
+                   "subfolders": {"type": "boolean", "description": "batch: also the pictures in the folders below `from`; the copies keep that layout"},
+                   "suffix": {"type": "string", "description": "batch: added to each file name, for example -web"},
+                   "name": {"type": "string", "description": "A saved macro's name (play, batch, delete) or the name to keep (save)"},
+                   "operation": {"type": "string", "description": "batch: one operation to apply to every picture, for example black_and_white or unsharp_mask (see list_operations), with its `parameters`"},
+                   "parameters": {"type": "object", "description": "batch: the operation's parameters"},
+                   "steps": {"type": "array", "items": {"type": "object"}, "description": "save: [{tool, arguments}, ...]; batch: several things to do to every picture, the same steps (not kept)"}},
                    "required": ["action"]}}),
         json!({"name": "undo", "description": "Undoes the last step(s), including selection changes.",
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
@@ -3501,6 +3611,85 @@ mod tests {
             "{}",
             said(&r)
         );
+    }
+
+    /// #619: a folder is converted without any macro, or edited by steps
+    /// given in the call, and the reply says what was written; nothing written
+    /// is an error. (The assistant asked for "every picture as a small JPEG"
+    /// was refused for want of a macro name, and claimed success when the
+    /// folder was empty.)
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_folder_is_converted_with_or_without_a_macro() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(src.join("more")).unwrap();
+        for n in ["a.png", "more/b.png"] {
+            crate::formats::save(&src.join(n), &Image::new(400, 200, [200, 40, 40]), None).unwrap();
+        }
+        let mut s = Server::new();
+        // Only converted: no name, no steps.
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": dst, "format": "jpg", "long_side": 100,
+                   "suffix": "-small", "subfolders": true}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).starts_with("Converted 2 pictures"), "{}", said(&r));
+        assert!(said(&r).contains("a-small.jpg"), "{}", said(&r));
+        let out = crate::formats::load(&dst.join("more").join("b-small.jpg")).unwrap();
+        assert_eq!((out.w, out.h), (100, 50));
+        // Steps in the call, nothing kept.
+        let again = dir.path().join("gray");
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": again, "format": "png",
+                   "operation": "black_and_white"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let px = crate::formats::load(&again.join("a.png"))
+            .unwrap()
+            .get(5, 5);
+        assert!(px[0] == px[1] && px[1] == px[2], "gray: {px:?}");
+        let r = tool(&mut s, "macro", json!({"action": "list"}));
+        assert!(
+            !said(&r).contains("\"name\":\"steps\""),
+            "nothing was kept: {}",
+            said(&r)
+        );
+        // A name and steps together, an empty folder and a bad suffix are errors.
+        for (why, args) in [
+            (
+                "both",
+                json!({"action": "batch", "name": "x", "steps": [{"tool": "undo"}], "from": src, "to": dst}),
+            ),
+            (
+                "operation and steps",
+                json!({"action": "batch", "operation": "invert", "steps": [{"tool": "undo"}], "from": src, "to": dst}),
+            ),
+            (
+                "empty",
+                json!({"action": "batch", "from": dir.path().join("none"), "to": dst}),
+            ),
+            (
+                "suffix",
+                json!({"action": "batch", "from": src, "to": dst, "suffix": "../x"}),
+            ),
+        ] {
+            let r = tool(&mut s, "macro", args);
+            assert_eq!(r["isError"], json!(true), "{why}: {}", said(&r));
+        }
+        std::fs::create_dir_all(dir.path().join("empty")).unwrap();
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": dir.path().join("empty"), "to": dst}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(said(&r).contains("no pictures"), "{}", said(&r));
     }
 
     /// UX-261: a macro that plays itself, directly or through others, is

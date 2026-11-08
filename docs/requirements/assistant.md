@@ -938,3 +938,22 @@ choice of model turns them off, and none needs them.
   that counts them needs the models (`PIXTORIUM_DATA` names the folder that
   holds them): with them, about 40 of 42.
 
+- **AS-106 A folder is one call, and the reply is believed (#619).** Asked
+  (2026-11-08, the built-in path with gemma4:e4b) to "make a copy of every
+  picture in a folder as a JPEG no wider than 800 px" the assistant called
+  `macro batch` and was refused for want of a macro name, then said
+  nothing was done; asked to "turn every picture in a folder black and white
+  and save them as PNG" it called the same, failed twice and answered "I
+  saved the black and white versions", with the folder empty. Now `macro
+  batch` takes a saved macro by `name`, one `operation` with its `parameters`
+  (the flat form: the built-in model broke its own tool call on a nested
+  list of steps and wrote nothing), several `steps` (as `save` takes them),
+  or neither (the pictures are only converted); nothing is kept; it has `long_side`, `max_kb`, `sharpen`, `strip_metadata`,
+  `subfolders` and `suffix` besides; its reply names how many copies were
+  written and which; and a run that writes nothing (no pictures, every one
+  failing) is an error, never a success. The prompt (desktop only: the
+  browser has no folders) tells the assistant to use it for a whole folder
+  in one call, to ask for a destination when the person named none, and to
+  say plainly when the call failed. The benchmark (AS-71) has the two requests
+  as cases (`batch resize`, `batch gray`) that check the folder.
+

@@ -87,6 +87,40 @@ def selected_by(r, word):
                for n, a in r['calls'])
 
 
+# AS-106: a folder of pictures to work on (copies go to `out`, emptied
+# before every run).
+BATCH = os.path.join(ROOT, 'target', 'assistant-bench', 'batch')
+BATCH_IN, BATCH_OUT = os.path.join(BATCH, 'in'), os.path.join(BATCH, 'out')
+
+
+def batch_folder():
+    import shutil
+    shutil.rmtree(BATCH, ignore_errors=True)
+    os.makedirs(os.path.join(BATCH_IN, 'more'))
+    os.makedirs(BATCH_OUT)
+    for i, n in enumerate(['campfire', 'portrait_1', 'portrait_2']):
+        shutil.copy(os.path.join(ROOT, 'assets', 'samples', n + '.jpg'), BATCH_IN)
+    shutil.copy(CAMPFIRE, os.path.join(BATCH_IN, 'more', 'deep.jpg'))
+
+
+def wrote(n, ext):
+    """`n` copies in `out`, under the names they had."""
+    files = sorted(os.listdir(BATCH_OUT))
+    return len(files) == n and all(f.endswith('.' + ext) for f in files)
+
+
+def is_gray(r):
+    try:
+        from PIL import Image
+        for f in os.listdir(BATCH_OUT):
+            px = Image.open(os.path.join(BATCH_OUT, f)).convert('RGB').getpixel((50, 50))
+            if max(px) - min(px) > 2:
+                return False
+        return True
+    except ImportError:
+        return True
+
+
 # (what a person types, what must hold afterwards: judged on the picture
 # where there is a measurable direction, on the call where there is not)
 CASES = [
@@ -112,6 +146,10 @@ CASES = [
     # AS-99: things named in words, on pictures with people.
     ('make her hair darker', lambda r: selected_by(r, 'hair') and shift(r, 'bright') < 0, PORTRAIT),
     ('brighten her face', lambda r: selected_by(r, 'face') and shift(r, 'bright') > 0, PORTRAIT),
+    # AS-106: a whole folder, one call, and the copies are there.
+    (f'Make a copy of every picture in {BATCH_IN} as a JPEG no wider than 800 px and put them in {BATCH_OUT}', lambda r: wrote(3, 'jpg')),
+    (f'Turn every picture in {BATCH_IN} black and white and save the results to {BATCH_OUT} as PNG', lambda r: wrote(3, 'png') and is_gray(r)),
+    (f'Shrink all the photos in {BATCH_IN}, including the folders inside it, to 1000 px and save them in {BATCH_OUT}', lambda r: len(os.listdir(BATCH_OUT)) >= 3 and os.path.isdir(os.path.join(BATCH_OUT, 'more'))),
     ('remove the person on the left', lambda r: any(h.startswith('Remove object') for h in r['history']), CAMPFIRE),
 ]
 
@@ -143,6 +181,7 @@ def shift(r, key):
 def run_one(prompt, image=None):
     """A fresh scratch app, one request (on the sample, or on `image`);
     what happened."""
+    batch_folder()
     url = f'URL={URL}\n' if URL else ''
     ini = f'[ASSISTANT]\nPROVIDER={PROVIDER}\nMODEL={MODEL}\n{url}[ONBOARDING]\nDONE=1\n'
     os.environ['ADHOC_INI'] = ini

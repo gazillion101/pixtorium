@@ -3948,3 +3948,41 @@ issues closed).
   flatten or redact the picture the person is sending. The description says
   to use it for faces, plates and text.
 
+- **UX-380 Batch convert does the usual jobs of a folder (#620, #619).**
+  Besides the folders, the macro, the format, the quality, the longest side,
+  the sharpening and the watermark (UX-178), the dialog has *Fit to size*
+  (KB, 0 = as it is: each file is the best quality that fits, as File >
+  Export's, and a picture that cannot be made that small fails alone, saying
+  so), *Photo details* (kept, as in Export), *Include subfolders* (the
+  folders below the source are done too and the copies keep that layout; a
+  destination inside the source is not entered again) and *Add to the name*
+  (`-web` makes `photo-web.jpg`). Nothing is overwritten. The `macro` tool's
+  `batch` has the same as `max_kb`, `strip_metadata`, `subfolders` and
+  `suffix`, with `sharpen`; it takes a saved macro's `name`, steps given in
+  the call (`steps`, nothing is kept), or neither, and its reply names the
+  copies written. A run that writes nothing says so: "There are no pictures
+  in the source folder." (an error to an agent, never a success).
+
+- **UX-381 Batch convert uses the cores (#622).** The pictures of a run are
+  worked on several at once (the cores but one, at most four). Their names
+  are settled first, in the folder's order, so two results never take one
+  name, whatever finishes first; the report lists them in that order; Stop
+  ends the run after the pictures being worked on, and the rest are not
+  started.
+
+- **UX-382 Macros are handed on, and some come ready (#621).** Edit >
+  Macros has *Export macro* (a submenu naming each macro; the desktop asks
+  where to put `name.json`) and *Import a macro…* (a file of macros from
+  another person or machine; the browser has no files). An imported macro is
+  the person's own: a name already taken gets " (2)", " (3)", and nothing is
+  replaced. A file is refused whole, saying why, when it is not a macros
+  file, has a macro without steps, or has a step that is not one a recording
+  makes: only `apply`, `select`, `layer` and `looks` (and the built-in
+  commands) may be in a shared macro, so a file cannot save over a picture,
+  run a batch over folders or generate on the person's account. Ready-made
+  macros besides the two dust cleaners: *Make it black and white*,
+  *Sharpen gently*, *Enhance in one click* and *Cut out the subject* (select the subject and
+  mask from it; it needs the subject model). They play from the menu, in Batch
+  convert's Macro box and by name for agents, and cannot be deleted. There
+  are no conditions or variables in a macro.
+

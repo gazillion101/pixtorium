@@ -241,6 +241,14 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 - The person wants to learn ('teach me', 'a lesson', 'how do I fix ...' as a lesson): lesson {action: list}, then lesson {action: start, lesson} for the closest one, and teach as its reply says. A 'how do I' about their own picture is Guide me's way, without a lesson.\n\
 - Do only what was asked. When done, answer in one short sentence saying what you changed.";
 
+/// AS-106: where the system prompt says what it cannot do.
+#[cfg(not(target_arch = "wasm32"))]
+const NOTHING_LINE: &str = "- What you cannot do,";
+
+/// AS-106: a whole folder is one call, not a loop over images.
+#[cfg(not(target_arch = "wasm32"))]
+const BATCH_LINE: &str = "- Every picture in a folder ('resize all photos in X', 'make copies of the pictures in X black and white', 'a small JPEG of each'): ONE call, macro {action: batch, from: the folder, to: the folder for the copies, format, long_side, subfolders: true when the folders inside it are wanted too, ...}; the edit, if any, is `operation` (and `parameters`) as for apply, for example operation: black_and_white (several edits: `steps`, the same calls you would make for one picture). No picture needs to be open, and none is opened: the call does it all, and nothing is done until you make it, so make it before you answer. The originals stay; a copy never replaces a file. If the person named no destination, ask for one. Say how many copies the reply counts and where they are; if the call failed, say so.\n";
+
 /// Added when generating is not available (AS-31).
 pub const NO_GENERATE: &str = "\n- Generating pictures is not set up: for a request to add, replace or change content, answer exactly: ";
 
@@ -339,6 +347,11 @@ pub const PARTS_LINE: &str = "- Hair, skin, a face's skin, clothes or accessorie
 /// is not set up.
 pub fn system_prompt(can_generate: bool, eyes: Eyes) -> String {
     let mut policy = SYSTEM.to_string();
+    // AS-106: a folder of pictures (the desktop has folders).
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        policy = policy.replace(NOTHING_LINE, &format!("{BATCH_LINE}{NOTHING_LINE}"));
+    }
     if eyes.words {
         policy = policy
             .replace(RULER_LOOK, EYES_LOOK)

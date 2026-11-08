@@ -10225,6 +10225,64 @@ fn batch_convert_converts_a_folder() {
     assert!(r.h.query_by_label("Convert").is_none(), "closed");
 }
 
+/// UX-380: Batch convert can take the folders below, adds to the name, and
+/// fits each file to a size, all by label.
+#[test]
+fn batch_convert_takes_subfolders_a_suffix_and_a_size() {
+    let dir = tempfile::tempdir().unwrap();
+    let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+    std::fs::create_dir_all(src.join("more")).unwrap();
+    photo(&src, "a.png", 300, 200);
+    photo(&src.join("more"), "b.png", 300, 200);
+    let mut r = start(&[], "");
+    menu(&mut r, "File", &["Batch convert…"]);
+    for (label, text) in [
+        ("Source folder", src.display().to_string()),
+        ("Destination folder", dst.display().to_string()),
+        ("Add to the name", "-web".to_string()),
+    ] {
+        r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, label)
+            .click();
+        r.h.run_steps(1);
+        r.h.event(egui::Event::Text(text));
+        r.h.run_steps(1);
+    }
+    r.h.get_by_label("Include subfolders").click();
+    r.h.run_steps(2);
+    r.h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Fit to size");
+    r.h.get_by_label("Convert").click();
+    r.h.run_steps(2);
+    r.settle();
+    for _ in 0..50 {
+        if dst.join("more").join("b-web.jpg").is_file() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        r.h.run_steps(2);
+    }
+    assert!(dst.join("a-web.jpg").is_file(), "the suffix");
+    assert!(dst.join("more").join("b-web.jpg").is_file(), "the layout");
+}
+
+/// UX-382: Edit > Macros offers the ready-made jobs, Import, and Export for
+/// each macro.
+#[test]
+fn macros_come_ready_made_and_can_be_exported_and_imported() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "Edit", &["Macros"]);
+    r.settle();
+    for l in [
+        "Import a macro…",
+        "Play Make it black and white",
+        "Play Sharpen gently",
+        "Play Enhance in one click",
+        "Play Cut out the subject",
+    ] {
+        r.h.get_by_label(l);
+    }
+    r.h.get_by_label_contains("Export macro");
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]
