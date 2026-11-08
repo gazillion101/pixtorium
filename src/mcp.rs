@@ -3362,6 +3362,65 @@ mod tests {
 
     /// Coverage: the layer actions, a polygon selection and saving (flat,
     /// with a quality, layered) each do what they say, and bad input is an
+    /// #616: a cutout (select the subject, mask from the selection) is a
+    /// macro that a batch plays on every picture of a folder, and each copy
+    /// keeps its file name. Skipped when the subject model is not downloaded.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_batch_cuts_out_the_subject_of_every_picture() {
+        if !crate::ai::ready(&crate::ai::SUBJECT) {
+            assert!(std::env::var_os("PIXTORIUM_REQUIRE_MODELS").is_none());
+            eprintln!("skipped: the subject model is not downloaded");
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        // A red ball on a green lawn, twice, under SKU-like names.
+        let mut ball = Image::new(320, 240, [0, 0, 0]);
+        for y in 0..240 {
+            for x in 0..320 {
+                let t = ((x * 7 + y * 13) % 17) as u8;
+                let (dx, dy) = (x as f32 - 160.0, y as f32 - 120.0);
+                let c = if dx * dx + dy * dy < 3600.0 {
+                    [(200.0 - dy) as u8, 30, 30]
+                } else {
+                    [40 + t, 120 + 2 * t, 40 + t]
+                };
+                ball.set(x, y, c);
+            }
+        }
+        for n in ["SKU-1001.png", "SKU-1002.png"] {
+            crate::formats::save(&src.join(n), &ball, None).unwrap();
+        }
+        let mut s = Server::new();
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "save", "name": "Cut out", "steps": [
+                {"tool": "select", "arguments": {"shape": "subject", "mode": "replace"}},
+                {"tool": "layer", "arguments": {"action": "add_mask"}}
+            ]}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "name": "Cut out", "from": src.to_str().unwrap(),
+                   "to": dst.to_str().unwrap(), "format": "png"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        for n in ["SKU-1001.png", "SKU-1002.png"] {
+            let bytes = std::fs::read(dst.join(n)).expect("the copy keeps the name");
+            let (out, alpha) = crate::formats::load_bytes_rgba(&bytes, None).unwrap();
+            assert_eq!((out.w, out.h), (320, 240));
+            let alpha = alpha.expect("the lawn is transparent");
+            assert!(alpha.data[120 * 320 + 160] > 200, "the ball stays");
+            assert!(alpha.data[4 * 320 + 4] < 60, "the lawn is gone");
+        }
+    }
+
     /// error that says what to give.
     /// an agent keeps a macro, lists it and plays it (with the
     /// Blend), and is told what went wrong with a bad one.

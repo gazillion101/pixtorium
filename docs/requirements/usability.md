@@ -1621,6 +1621,11 @@ issues closed).
   copy is written, and a picture it cannot do fails with the step and why.
   Agents: `macro {action: "batch", name, from, to, format, quality,
   long_side}`. Not in the browser (it has no folders).
+  A cutout is a macro (#616): while recording, Select > Subject records
+  the agent's `select` with the subject, and Remove background records that
+  and a mask from the selection, so a folder of product photos can be cut
+  out by playing the macro in Batch convert. Each copy keeps the name of
+  its original.
 
   A picture that opens with a note (cut short, a TIFF of many pages, an
   animation) is converted all the same, and the summary names it with the

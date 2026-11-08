@@ -53,6 +53,29 @@ impl ModelDownload {
     }
 }
 
+/// The macro steps that replay Select subject (and, with `mask`, Remove
+/// background: the same selection, then a mask from it) on other pictures.
+pub fn subject_steps(how: crate::engine::Combine, mask: bool) -> Vec<crate::engine::macros::Step> {
+    use crate::engine::{Combine, macros::Step};
+    let mode = match how {
+        Combine::Replace => "replace",
+        Combine::Add => "add",
+        Combine::Subtract => "subtract",
+        Combine::Intersect => "intersect",
+    };
+    let mut steps = vec![Step::tool(
+        "select",
+        serde_json::json!({"shape": "subject", "mode": mode}),
+    )];
+    if mask {
+        steps.push(Step::tool(
+            "layer",
+            serde_json::json!({"action": "add_mask"}),
+        ));
+    }
+    steps
+}
+
 /// UX-259: what an agent is told when a model it needs is missing and the
 /// window now offers the download.
 pub fn offered_to_agent(reply: &str, spec: &ModelSpec) -> String {
@@ -216,6 +239,11 @@ impl App {
             &ai::SUBJECT,
             move |img| Ok(Output::Selection(ai::subject_mask(&img)?, how)),
         );
+        if self.job.is_some() {
+            for step in subject_steps(how, false) {
+                self.record_step(Some(step));
+            }
+        }
     }
 
     /// OM-2: what the words name, found by Florence-2 and outlined by
@@ -288,6 +316,11 @@ impl App {
         self.run_model_job(crate::i18n::n_("Remove background"), &ai::SUBJECT, |img| {
             Ok(Output::LayerMask(ai::subject_mask(&img)?))
         });
+        if self.job.is_some() {
+            for step in subject_steps(crate::engine::Combine::Replace, true) {
+                self.record_step(Some(step));
+            }
+        }
     }
 
     /// The download dialog, while one is wanted.
@@ -412,5 +445,32 @@ mod tests {
         assert_eq!(with(Some(2)), Some("realesrgan-x2"));
         assert_eq!(with(Some(3)), Some("realesrgan"));
         assert_eq!(with(Some(4)), Some("realesrgan"));
+    }
+}
+
+#[cfg(test)]
+mod subject_step_tests {
+    use super::*;
+    use crate::engine::Combine;
+
+    /// #616: a cutout done in the app is kept in a macro as the tools that
+    /// repeat it on other pictures.
+    #[test]
+    fn a_cutout_is_recorded_as_the_tools_that_repeat_it() {
+        let v: Vec<_> = subject_steps(Combine::Add, false)
+            .iter()
+            .map(|s| s.describe_shown())
+            .collect();
+        assert_eq!(v.len(), 1);
+        let steps = subject_steps(Combine::Replace, true);
+        assert_eq!(steps.len(), 2);
+        let text = format!(
+            "{:?}",
+            steps.iter().map(|s| s.describe_shown()).collect::<Vec<_>>()
+        );
+        assert!(
+            text.contains("select subject") && text.contains("add mask"),
+            "{text}"
+        );
     }
 }
