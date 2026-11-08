@@ -971,6 +971,8 @@ pub struct App {
     cube_name: String,
     /// What Export's file will weigh (UX-59).
     export_size: Option<export_ui::ExportSize>,
+    /// #615: the target size in File › Export and the fitting run.
+    export_fit: export_ui::ExportFit,
     /// F-29: an AVIF being made in the browser's worker: the file's name
     /// and where its bytes will come from.
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
@@ -1607,6 +1609,7 @@ impl App {
             files: platform::Files::new(cc.egui_ctx.clone()),
             cube_name: String::new(),
             export_size: None,
+            export_fit: export_ui::ExportFit::default(),
             export_job: None,
             banner: None,
             paste_params: None,

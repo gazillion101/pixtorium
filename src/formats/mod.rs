@@ -1498,6 +1498,59 @@ pub fn export(stack: &crate::engine::layers::Stack, e: &Export) -> Result<Vec<u8
     export_marked(stack, e, mark.as_ref(), None)
 }
 
+/// #615: the settings that make the best copy of at most `max_bytes`.
+/// Quality goes as high as the file allows (JPEG, WebP, AVIF); if even the
+/// lowest quality is too big, or the format has no quality, the picture is
+/// scaled down in steps and the quality searched again at that size.
+/// `None` when no size down to 32 pixels fits.
+pub fn fit_export(
+    stack: &crate::engine::layers::Stack,
+    e: &Export,
+    max_bytes: usize,
+) -> Option<Export> {
+    let lossy = matches!(
+        e.format,
+        Format::Jpeg | Format::WebP | Format::Avif | Format::AvifHdr
+    );
+    let full = stack.w.max(stack.h);
+    let start = if e.long_side == 0 {
+        full
+    } else {
+        e.long_side.min(full)
+    };
+    let size = |x: &Export| export(stack, x).ok().map(|b| b.len());
+    let mut side = start;
+    loop {
+        let at = |q: u8| Export {
+            quality: q,
+            long_side: if side >= full { e.long_side } else { side },
+            ..*e
+        };
+        if !lossy {
+            if size(&at(e.quality)).is_some_and(|n| n <= max_bytes) {
+                return Some(at(e.quality));
+            }
+        } else if size(&at(10)).is_some_and(|n| n <= max_bytes) {
+            // The highest quality that fits (WebP's 100 is lossless: not asked).
+            let top = if e.format == Format::WebP { 99 } else { 100 };
+            let (mut lo, mut hi) = (10u8, top);
+            while lo < hi {
+                let mid = lo + (hi - lo).div_ceil(2);
+                if size(&at(mid)).is_some_and(|n| n <= max_bytes) {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            return Some(at(lo));
+        }
+        if side <= 32 {
+            return None;
+        }
+        side = ((side as f64 * 0.85) as usize).max(32);
+    }
+}
+
 /// AC-12: the picture cropped to the proportions of `size` (the biggest
 /// centered part that has them) and scaled to exactly that size, up or down,
 /// as the Crop tool's "Fit for" does (UX-295).
@@ -2218,6 +2271,62 @@ mod tests {
         assert!(e.contains("at most 100 megapixels"), "{e}");
         assert!(e.contains("10001 \u{d7} 10001 would be 101"), "{e}");
         assert!(!e.contains("Unsupported"), "{e}");
+    }
+
+    /// #615: the best quality that fits the size asked, the picture scaled
+    /// down only when the lowest quality is still too big, and nothing
+    /// when no size fits.
+    #[test]
+    fn a_copy_is_fitted_to_the_size_asked() {
+        let mut img = Image::new(400, 300, [0, 0, 0]);
+        let mut seed = 12345u32;
+        for p in img.px.iter_mut() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            *p = [(seed >> 8) as u8, (seed >> 16) as u8, (seed >> 24) as u8];
+        }
+        let stack = crate::engine::layers::Stack::new(img);
+        let jpeg = |q| Export {
+            format: Format::Jpeg,
+            quality: q,
+            long_side: 0,
+            strip_metadata: false,
+            mark: false,
+            frame_ms: 0,
+            sharpen: 0,
+        };
+        let len = |e: &Export| export(&stack, e).unwrap().len();
+        // Room to spare: the top quality, at full size.
+        let big = len(&jpeg(100)) + 1;
+        let e = fit_export(&stack, &jpeg(50), big).unwrap();
+        assert_eq!((e.quality, e.long_side), (100, 0));
+        // A middle size: the highest quality that fits, and one more would not.
+        let mid = len(&jpeg(60));
+        let e = fit_export(&stack, &jpeg(90), mid).unwrap();
+        assert_eq!(e.long_side, 0, "not scaled");
+        assert!(len(&e) <= mid && e.quality >= 60, "{e:?}");
+        if e.quality < 100 {
+            assert!(
+                len(&Export {
+                    quality: e.quality + 1,
+                    ..e
+                }) > mid
+            );
+        }
+        // Below the lowest quality: scaled down, and it fits.
+        let small = len(&jpeg(10)) / 3;
+        let e = fit_export(&stack, &jpeg(90), small).unwrap();
+        assert!(e.long_side > 0 && e.long_side < 400, "{e:?}");
+        assert!(len(&e) <= small);
+        // A format with no quality is only scaled.
+        let png = Export {
+            format: Format::Png,
+            ..jpeg(90)
+        };
+        let target = len(&png) / 4;
+        let e = fit_export(&stack, &png, target).unwrap();
+        assert!(e.long_side < 400 && len(&e) <= target, "{e:?}");
+        // Nothing fits in a few bytes.
+        assert!(fit_export(&stack, &jpeg(90), 10).is_none());
     }
 
     /// UX-308: output sharpening lifts an edge, in steps, and leaves flat

@@ -3924,3 +3924,13 @@ issues closed).
   blurred, drawn above the layer in a color, blend mode and opacity of its
   own, with an angle, a distance, a size and *Invert*. A layer has up to nine
   styles, one of each kind (L-130, L-131; the spec's most is nine).
+
+- **UX-378 Export fits a size (#615).** File › Export has *Fit to size*: a
+  largest file in KB (200 to start) and a *Fit* button. It sets the highest
+  quality (JPEG, WebP, AVIF) whose file is at most that size, and says
+  "Quality 72%". If even the lowest quality is too big, or the format has no
+  quality, the longest side is also lowered in steps of about 15 percent and
+  the line says it ("Quality 40%, 1300 px"). When no size down to 32 pixels
+  fits it says "No picture that small can be made." and changes nothing. The
+  settings stay editable afterwards. The size is a limit, not a promise about
+  a portal's rules.

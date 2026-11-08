@@ -31,6 +31,24 @@ pub struct ExportSize {
     computing: Option<std::sync::mpsc::Receiver<Option<usize>>>,
 }
 
+/// #615: File › Export's "Fit to size": the largest file wanted, the run
+/// that finds the settings, and what it said.
+pub struct ExportFit {
+    pub kb: u32,
+    run: Option<std::sync::mpsc::Receiver<Option<Export>>>,
+    note: Option<String>,
+}
+
+impl Default for ExportFit {
+    fn default() -> Self {
+        ExportFit {
+            kb: 200,
+            run: None,
+            note: None,
+        }
+    }
+}
+
 /// "412 KB", "3.1 MB".
 pub fn file_size(bytes: usize) -> String {
     if bytes >= 1_000_000 {
@@ -128,6 +146,35 @@ impl App {
         // UX-296: edited here, kept in the settings, used by the export.
         let mut wm = self.tools.watermark.clone();
         crate::watermark::set(wm.clone());
+        if let Some(rx) = &self.export_fit.run {
+            match rx.try_recv() {
+                Ok(found) => {
+                    self.export_fit.run = None;
+                    self.export_fit.note = Some(match found {
+                        Some(f) => {
+                            let side = if f.long_side == 0 {
+                                String::new()
+                            } else {
+                                tr_args(", {side} px", &[("side", &f.long_side)])
+                            };
+                            let said = if matches!(
+                                f.format,
+                                Format::Jpeg | Format::WebP | Format::Avif | Format::AvifHdr
+                            ) {
+                                tr_args("Quality {q}%{side}", &[("q", &f.quality), ("side", &side)])
+                            } else {
+                                tr_args("Fitted{side}", &[("side", &side)])
+                            };
+                            *e = f;
+                            said
+                        }
+                        None => tr("No picture that small can be made.").into(),
+                    });
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.export_fit.run = None,
+                Err(_) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
+            }
+        }
         let size = self.export_estimate(ctx, *e);
         // Modal, with Esc and Enter (UX-59).
         let keys_free = !ctx.egui_wants_keyboard_input();
@@ -252,6 +299,35 @@ impl App {
                             .labelled_by(l.id);
                         e.long_side = v as usize;
                         ui.label(RichText::new(tr("(0 = as is)")).weak());
+                    });
+                    ui.end_row();
+                    // #615: the best settings for a file of at most this size.
+                    let l = ui.label(tr("Fit to size"));
+                    ui.horizontal(|ui| {
+                        let busy = self.export_fit.run.is_some();
+                        ui.add_enabled(
+                            !busy,
+                            egui::DragValue::new(&mut self.export_fit.kb)
+                                .range(5..=50000)
+                                .suffix(" KB"),
+                        )
+                        .labelled_by(l.id);
+                        if ui.add_enabled(!busy, egui::Button::new(tr("Fit"))).clicked()
+                            && let Some(d) = self.docs.get(self.active)
+                        {
+                            let (stack, want, max) = (
+                                d.current_stack(),
+                                *e,
+                                self.export_fit.kb as usize * 1000,
+                            );
+                            self.export_fit.run = Some(super::platform::spawn(move || {
+                                formats::fit_export(&stack, &want, max)
+                            }));
+                            self.export_fit.note = Some(tr("working it out…").into());
+                        }
+                        if let Some(n) = &self.export_fit.note {
+                            ui.label(RichText::new(n.as_str()).weak());
+                        }
                     });
                     ui.end_row();
                     watermark_cells(ui, &mut wm, &mut e.mark);

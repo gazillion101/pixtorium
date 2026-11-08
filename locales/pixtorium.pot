@@ -27,7 +27,7 @@ msgstr ""
 msgid "The memory this page has taken from the browser is nearly full (about {mb} MB more is needed), and it is not given back while the page is open. Save what you need and reload the page, or use the desktop app for very large pictures."
 msgstr ""
 
-#: src/mem.rs:192
+#: src/mem.rs:232
 msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
 msgstr ""
 
@@ -180,7 +180,7 @@ msgstr ""
 msgid "No text found."
 msgstr ""
 
-#: src/ai/parts.rs:56 src/ui/mod.rs:6402
+#: src/ai/parts.rs:56 src/ui/mod.rs:6407
 msgid "Person"
 msgstr ""
 
@@ -249,7 +249,7 @@ msgid "Choose at least one side."
 msgstr ""
 
 #: src/assistant/generative.rs:333 src/engine/collage.rs:143
-#: src/ui/apply.rs:382 src/ui/mod.rs:7070
+#: src/ui/apply.rs:382 src/ui/mod.rs:7075
 msgid "Square"
 msgstr ""
 
@@ -623,18 +623,18 @@ msgstr ""
 msgid "Subtract"
 msgstr ""
 
-#: src/engine/blend.rs:105 src/ui/mod.rs:7130
+#: src/engine/blend.rs:105 src/ui/mod.rs:7135
 msgid "Hue"
 msgstr ""
 
-#: src/engine/blend.rs:106 src/ui/apply.rs:442 src/ui/mod.rs:7130
+#: src/engine/blend.rs:106 src/ui/apply.rs:442 src/ui/mod.rs:7135
 msgid "Saturation"
 msgstr ""
 
 #: src/engine/blend.rs:107 src/ui/apply.rs:416 src/ui/apply.rs:485
 #: src/ui/collage_ui.rs:144 src/ui/commands.rs:194 src/ui/commands.rs:280
-#: src/ui/layers_ui.rs:120 src/ui/mod.rs:155 src/ui/mod.rs:6210
-#: src/ui/mod.rs:7789 src/ui/styles_ui.rs:16 src/ui/text_ui.rs:228
+#: src/ui/layers_ui.rs:120 src/ui/mod.rs:155 src/ui/mod.rs:6215
+#: src/ui/mod.rs:7794 src/ui/styles_ui.rs:16 src/ui/text_ui.rs:228
 #: src/ui/text_ui.rs:295
 msgid "Color"
 msgstr ""
@@ -895,257 +895,257 @@ msgstr ""
 msgid "The layer below is locked; nothing can be merged into it."
 msgstr ""
 
-#: src/engine/layers.rs:359 src/ui/collage_ui.rs:142 src/ui/text_ui.rs:287
+#: src/engine/layers.rs:399 src/ui/collage_ui.rs:142 src/ui/text_ui.rs:287
 msgid "Background"
 msgstr ""
 
-#: src/engine/layers.rs:427
+#: src/engine/layers.rs:467
 msgid "Layer {n}"
 msgstr ""
 
-#: src/engine/layers.rs:659
+#: src/engine/layers.rs:699
 msgid "{name} copy"
 msgstr ""
 
-#: src/engine/layers.rs:2274 src/ui/layers_ui.rs:843 src/ui/mod.rs:6490
-#: src/ui/mod.rs:8941 src/ui/shell.rs:935
+#: src/engine/layers.rs:2319 src/ui/layers_ui.rs:843 src/ui/mod.rs:6495
+#: src/ui/mod.rs:8946 src/ui/shell.rs:935
 msgid "New layer"
 msgstr ""
 
-#: src/engine/layers.rs:2275 src/ui/commands.rs:219 src/ui/commands.rs:269
-#: src/ui/mod.rs:8678 src/ui/mod.rs:8935
+#: src/engine/layers.rs:2320 src/ui/commands.rs:219 src/ui/commands.rs:269
+#: src/ui/mod.rs:8683 src/ui/mod.rs:8940
 msgid "Paste"
 msgstr ""
 
-#: src/engine/layers.rs:2276 src/ui/layers_ui.rs:855 src/ui/mod.rs:6491
-#: src/ui/mod.rs:8942 src/ui/shell.rs:941
+#: src/engine/layers.rs:2321 src/ui/layers_ui.rs:855 src/ui/mod.rs:6496
+#: src/ui/mod.rs:8947 src/ui/shell.rs:941
 msgid "Duplicate layer"
 msgstr ""
 
-#: src/engine/layers.rs:2277 src/ui/layers_ui.rs:887 src/ui/mod.rs:6492
+#: src/engine/layers.rs:2322 src/ui/layers_ui.rs:887 src/ui/mod.rs:6497
 #: src/ui/shell.rs:947
 msgid "Delete layer"
 msgstr ""
 
-#: src/engine/layers.rs:2279
+#: src/engine/layers.rs:2324
 msgid "Layer order"
 msgstr ""
 
-#: src/engine/layers.rs:2281 src/ui/layers_ui.rs:876 src/ui/mod.rs:6527
+#: src/engine/layers.rs:2326 src/ui/layers_ui.rs:876 src/ui/mod.rs:6532
 #: src/ui/shell.rs:1001
 msgid "Merge down"
 msgstr ""
 
-#: src/engine/layers.rs:2282 src/ui/layers_ui.rs:883 src/ui/mod.rs:6532
+#: src/engine/layers.rs:2327 src/ui/layers_ui.rs:883 src/ui/mod.rs:6537
 #: src/ui/shell.rs:1007
 msgid "Flatten image"
 msgstr ""
 
-#: src/engine/layers.rs:2283
+#: src/engine/layers.rs:2328
 msgid "Select layer"
 msgstr ""
 
-#: src/engine/layers.rs:2284
+#: src/engine/layers.rs:2329
 msgid "Layer visibility"
 msgstr ""
 
-#: src/engine/layers.rs:2285
+#: src/engine/layers.rs:2330
 msgid "Rename layer"
 msgstr ""
 
-#: src/engine/layers.rs:2286 src/ui/layers_ui.rs:537
+#: src/engine/layers.rs:2331 src/ui/layers_ui.rs:537
 msgid "Layer opacity"
 msgstr ""
 
-#: src/engine/layers.rs:2287 src/ui/shell.rs:1584 src/ui/styles_ui.rs:17
+#: src/engine/layers.rs:2332 src/ui/shell.rs:1584 src/ui/styles_ui.rs:17
 msgid "Blend mode"
 msgstr ""
 
-#: src/engine/layers.rs:2291 src/ui/mod.rs:6494
+#: src/engine/layers.rs:2336 src/ui/mod.rs:6499
 msgid "New adjustment layer"
 msgstr ""
 
-#: src/engine/layers.rs:2295 src/ui/layers_ui.rs:890
+#: src/engine/layers.rs:2340 src/ui/layers_ui.rs:890
 msgid "Adjustment"
 msgstr ""
 
-#: src/engine/layers.rs:2296
+#: src/engine/layers.rs:2341
 msgid "Add layer mask"
 msgstr ""
 
-#: src/engine/layers.rs:2297
+#: src/engine/layers.rs:2342
 msgid "Delete layer mask"
 msgstr ""
 
-#: src/engine/layers.rs:2298
+#: src/engine/layers.rs:2343
 msgid "Invert layer mask"
 msgstr ""
 
-#: src/engine/layers.rs:2299
+#: src/engine/layers.rs:2344
 msgid "Match colors"
 msgstr ""
 
-#: src/engine/layers.rs:2300
+#: src/engine/layers.rs:2345
 msgid "Refine mask edge"
 msgstr ""
 
-#: src/engine/layers.rs:2301
+#: src/engine/layers.rs:2346
 msgid "Look"
 msgstr ""
 
-#: src/engine/layers.rs:2302
+#: src/engine/layers.rs:2347
 msgid "New text layer"
 msgstr ""
 
-#: src/engine/layers.rs:2303 src/ui/text_ui.rs:194
+#: src/engine/layers.rs:2348 src/ui/text_ui.rs:194
 msgid "Edit text"
 msgstr ""
 
-#: src/engine/layers.rs:2304 src/engine/layers.rs:2306
+#: src/engine/layers.rs:2349 src/engine/layers.rs:2351
 msgid "Move layer"
 msgstr ""
 
-#: src/engine/layers.rs:2308
+#: src/engine/layers.rs:2353
 msgid "Transform layer"
 msgstr ""
 
-#: src/engine/layers.rs:2310 src/ui/generative_ui.rs:264
+#: src/engine/layers.rs:2355 src/ui/generative_ui.rs:264
 msgid "Generate"
 msgstr ""
 
-#: src/engine/layers.rs:2313
+#: src/engine/layers.rs:2358
 msgid "Clipping mask"
 msgstr ""
 
-#: src/engine/layers.rs:2314
+#: src/engine/layers.rs:2359
 msgid "Group layers"
 msgstr ""
 
-#: src/engine/layers.rs:2315
+#: src/engine/layers.rs:2360
 msgid "Ungroup layers"
 msgstr ""
 
-#: src/engine/layers.rs:2316
+#: src/engine/layers.rs:2361
 msgid "Open or close group"
 msgstr ""
 
-#: src/engine/layers.rs:2317
+#: src/engine/layers.rs:2362
 msgid "Add layer style"
 msgstr ""
 
-#: src/engine/layers.rs:2318
+#: src/engine/layers.rs:2363
 msgid "Change layer style"
 msgstr ""
 
-#: src/engine/layers.rs:2319
+#: src/engine/layers.rs:2364
 msgid "Remove layer style"
 msgstr ""
 
-#: src/engine/layers.rs:2320 src/ui/styles_ui.rs:193
+#: src/engine/layers.rs:2365 src/ui/styles_ui.rs:193
 msgid "Clear layer style"
 msgstr ""
 
-#: src/engine/layers.rs:2321 src/ui/styles_ui.rs:211
+#: src/engine/layers.rs:2366 src/ui/styles_ui.rs:211
 msgid "Paste layer style"
 msgstr ""
 
-#: src/engine/layers.rs:2322 src/ui/mod.rs:6280 src/ui/shell.rs:1037
+#: src/engine/layers.rs:2367 src/ui/mod.rs:6285 src/ui/shell.rs:1037
 msgid "32 Bits/Channel"
 msgstr ""
 
-#: src/engine/layers.rs:2323 src/ui/mod.rs:6276 src/ui/shell.rs:1031
+#: src/engine/layers.rs:2368 src/ui/mod.rs:6281 src/ui/shell.rs:1031
 msgid "16 Bits/Channel"
 msgstr ""
 
-#: src/engine/layers.rs:2324 src/ui/mod.rs:6275 src/ui/shell.rs:1025
+#: src/engine/layers.rs:2369 src/ui/mod.rs:6280 src/ui/shell.rs:1025
 msgid "8 Bits/Channel"
 msgstr ""
 
-#: src/engine/layers.rs:2357
+#: src/engine/layers.rs:2402
 msgid "the layer has this style already"
 msgstr ""
 
-#: src/engine/layers.rs:2371 src/engine/layers.rs:2384
+#: src/engine/layers.rs:2416 src/engine/layers.rs:2429
 msgid "the layer has no such style"
 msgstr ""
 
-#: src/engine/layers.rs:2483
+#: src/engine/layers.rs:2528
 msgid "Group {n}"
 msgstr ""
 
-#: src/engine/layers.rs:2583 src/engine/layers.rs:2597
+#: src/engine/layers.rs:2628 src/engine/layers.rs:2642
 msgid "give some text"
 msgstr ""
 
-#: src/engine/layers.rs:2591
+#: src/engine/layers.rs:2636
 msgid "the active layer is not a text layer"
 msgstr ""
 
-#: src/engine/layers.rs:2622
+#: src/engine/layers.rs:2667
 msgid "the picture would be placed outside the image"
 msgstr ""
 
-#: src/engine/layers.rs:2646
+#: src/engine/layers.rs:2691
 msgid "Generated: {prompt}"
 msgstr ""
 
-#: src/engine/layers.rs:2674 src/engine/looks.rs:1024
+#: src/engine/layers.rs:2719 src/engine/looks.rs:1024
 msgid "{title} can't be part of a look"
 msgstr ""
 
-#: src/engine/layers.rs:2712
+#: src/engine/layers.rs:2757
 msgid "the active layer is not an adjustment layer"
 msgstr ""
 
-#: src/engine/layers.rs:2721
+#: src/engine/layers.rs:2766
 msgid "this layer has a mask already"
 msgstr ""
 
-#: src/engine/layers.rs:2740
+#: src/engine/layers.rs:2785
 msgid "refine mask: this layer has no mask"
 msgstr ""
 
-#: src/engine/layers.rs:2760
+#: src/engine/layers.rs:2805
 msgid "match colors: there are no layers below this one"
 msgstr ""
 
-#: src/engine/layers.rs:2766
+#: src/engine/layers.rs:2811
 msgid "match colors works on a pixel layer"
 msgstr ""
 
-#: src/engine/layers.rs:2779 src/engine/layers.rs:2785
+#: src/engine/layers.rs:2824 src/engine/layers.rs:2830
 msgid "match colors: the layer is empty"
 msgstr ""
 
-#: src/engine/layers.rs:2814
+#: src/engine/layers.rs:2859
 msgid "match colors: nothing below this layer"
 msgstr ""
 
-#: src/engine/layers.rs:2886
+#: src/engine/layers.rs:2931
 msgid "frequency separation works on a pixel layer: select one"
 msgstr ""
 
-#: src/engine/layers.rs:2892
+#: src/engine/layers.rs:2937
 msgid "frequency separation works on 8-bit layers (Image › Mode › 8 Bits/Channel)"
 msgstr ""
 
-#: src/engine/layers.rs:2916
+#: src/engine/layers.rs:2961
 msgid "{name}: low frequency"
 msgstr ""
 
-#: src/engine/layers.rs:2922
+#: src/engine/layers.rs:2967
 msgid "{name}: high frequency"
 msgstr ""
 
-#: src/engine/layers.rs:2944
+#: src/engine/layers.rs:2989
 msgid "Frame"
 msgstr ""
 
-#: src/engine/layers.rs:3124 src/engine/layers.rs:3298
+#: src/engine/layers.rs:3170 src/engine/layers.rs:3344
 msgid "the active layer is an adjustment layer; select a pixel layer"
 msgstr ""
 
-#: src/engine/layers.rs:3302
+#: src/engine/layers.rs:3348
 msgid "the active layer is a group; select a layer in it"
 msgstr ""
 
@@ -1677,8 +1677,8 @@ msgstr ""
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr ""
 
-#: src/engine/mod.rs:207 src/ui/doc.rs:884 src/ui/mod.rs:3767
-#: src/ui/mod.rs:6304
+#: src/engine/mod.rs:207 src/ui/doc.rs:884 src/ui/mod.rs:3770
+#: src/ui/mod.rs:6309
 msgid "Convert to sRGB"
 msgstr ""
 
@@ -1818,7 +1818,7 @@ msgstr ""
 msgid "Stroke"
 msgstr ""
 
-#: src/engine/work.rs:168 src/ui/ai_ui.rs:175
+#: src/engine/work.rs:168 src/ui/ai_ui.rs:198
 msgid "Unknown error."
 msgstr ""
 
@@ -1978,7 +1978,7 @@ msgstr ""
 msgid "Web, transparent (WebP)"
 msgstr ""
 
-#: src/formats/ora.rs:472
+#: src/formats/ora.rs:478
 msgid "An adjustment layer was left empty: {e}."
 msgstr ""
 
@@ -2030,35 +2030,35 @@ msgstr ""
 msgid "transparency stops are not kept"
 msgstr ""
 
-#: src/formats/psd.rs:1518
+#: src/formats/psd.rs:1544
 msgid "{n} clipped layer now shows over everything below."
 msgid_plural "{n} clipped layers now show over everything below."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/formats/psd.rs:1526
+#: src/formats/psd.rs:1552
 msgid "Layer styles on {n} layer could not be read."
 msgid_plural "Layer styles on {n} layers could not be read."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/formats/psd.rs:1538
+#: src/formats/psd.rs:1564
 msgid "{what} fill layers aren't drawn."
 msgstr ""
 
-#: src/formats/psd.rs:1546
+#: src/formats/psd.rs:1572
 msgid "Approximated layer style effects: {list}."
 msgstr ""
 
-#: src/formats/psd.rs:1554
+#: src/formats/psd.rs:1580
 msgid "Approximated adjustment layers: {list}."
 msgstr ""
 
-#: src/formats/psd.rs:1561
+#: src/formats/psd.rs:1587
 msgid "Left out adjustment layers Pixtorium can't read yet: {list}."
 msgstr ""
 
-#: src/formats/psd.rs:1569
+#: src/formats/psd.rs:1595
 msgid "Blend modes shown as Normal: {list}."
 msgstr ""
 
@@ -2238,98 +2238,98 @@ msgstr ""
 msgid "Scratch removal needs an area at least {min} pixels each way."
 msgstr ""
 
-#: src/ui/ai_ui.rs:198
+#: src/ui/ai_ui.rs:221
 msgid "Make a selection first (Select > Subject works well), then refine its edge."
 msgstr ""
 
-#: src/ui/ai_ui.rs:205 src/ui/mod.rs:6445 src/ui/mod.rs:6515
+#: src/ui/ai_ui.rs:228 src/ui/mod.rs:6450 src/ui/mod.rs:6520
 #: src/ui/shell.rs:971
 msgid "Refine edge"
 msgstr ""
 
-#: src/ui/ai_ui.rs:215 src/ui/mod.rs:6393
+#: src/ui/ai_ui.rs:238 src/ui/mod.rs:6398
 msgid "Select subject"
 msgstr ""
 
-#: src/ui/ai_ui.rs:235 src/ui/mod.rs:7912
+#: src/ui/ai_ui.rs:263 src/ui/mod.rs:7917
 msgid "Select by words"
 msgstr ""
 
-#: src/ui/ai_ui.rs:246
+#: src/ui/ai_ui.rs:274
 msgid "Select person"
 msgstr ""
 
-#: src/ui/ai_ui.rs:247
+#: src/ui/ai_ui.rs:275
 msgid "Select hair"
 msgstr ""
 
-#: src/ui/ai_ui.rs:248
+#: src/ui/ai_ui.rs:276
 msgid "Select skin"
 msgstr ""
 
-#: src/ui/ai_ui.rs:249
+#: src/ui/ai_ui.rs:277
 msgid "Select face skin"
 msgstr ""
 
-#: src/ui/ai_ui.rs:250
+#: src/ui/ai_ui.rs:278
 msgid "Select body skin"
 msgstr ""
 
-#: src/ui/ai_ui.rs:251
+#: src/ui/ai_ui.rs:279
 msgid "Select clothes"
 msgstr ""
 
-#: src/ui/ai_ui.rs:252
+#: src/ui/ai_ui.rs:280
 msgid "Select accessories"
 msgstr ""
 
-#: src/ui/ai_ui.rs:261
+#: src/ui/ai_ui.rs:289
 msgid "Select all text"
 msgstr ""
 
-#: src/ui/ai_ui.rs:268 src/ui/mod.rs:6435
+#: src/ui/ai_ui.rs:296 src/ui/mod.rs:6440
 msgid "Select sky"
 msgstr ""
 
-#: src/ui/ai_ui.rs:277
+#: src/ui/ai_ui.rs:305
 msgid "Select object"
 msgstr ""
 
-#: src/ui/ai_ui.rs:288 src/ui/mod.rs:6555 src/ui/shell.rs:281
+#: src/ui/ai_ui.rs:316 src/ui/mod.rs:6560 src/ui/shell.rs:281
 msgid "Remove background"
 msgstr ""
 
-#: src/ui/ai_ui.rs:305
+#: src/ui/ai_ui.rs:338
 msgid "Download {title}"
 msgstr ""
 
-#: src/ui/ai_ui.rs:306
+#: src/ui/ai_ui.rs:339
 msgid "This needs {title}. {purpose} It runs on this computer: your pictures stay here. One-time download: about {mb} MB."
 msgstr ""
 
-#: src/ui/ai_ui.rs:319
+#: src/ui/ai_ui.rs:352
 msgid "{done} of {total} MB"
 msgstr ""
 
-#: src/ui/ai_ui.rs:323 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:297 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
-#: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:449 src/ui/mod.rs:6968
-#: src/ui/mod.rs:6980 src/ui/mod.rs:7196 src/ui/mod.rs:7757 src/ui/mod.rs:7800
-#: src/ui/mod.rs:7853 src/ui/mod.rs:7889 src/ui/mod.rs:7933 src/ui/mod.rs:7962
-#: src/ui/mod.rs:7992 src/ui/mod.rs:8780 src/ui/shell.rs:1704
+#: src/ui/ai_ui.rs:356 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
+#: src/ui/export_ui.rs:373 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:449 src/ui/mod.rs:6973
+#: src/ui/mod.rs:6985 src/ui/mod.rs:7201 src/ui/mod.rs:7762 src/ui/mod.rs:7805
+#: src/ui/mod.rs:7858 src/ui/mod.rs:7894 src/ui/mod.rs:7938 src/ui/mod.rs:7967
+#: src/ui/mod.rs:7997 src/ui/mod.rs:8785 src/ui/shell.rs:1704
 #: src/ui/shell.rs:1712 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr ""
 
-#: src/ui/ai_ui.rs:337 src/ui/assistant_ui.rs:318 src/ui/mod.rs:7752
+#: src/ui/ai_ui.rs:370 src/ui/assistant_ui.rs:318 src/ui/mod.rs:7757
 msgid "Download"
 msgstr ""
 
-#: src/ui/ai_ui.rs:350 src/ui/ai_ui.rs:352
+#: src/ui/ai_ui.rs:383 src/ui/ai_ui.rs:385
 msgid "Not now"
 msgstr ""
 
-#: src/ui/ai_ui.rs:391
+#: src/ui/ai_ui.rs:424
 msgid "{title} is ready."
 msgstr ""
 
@@ -2522,7 +2522,7 @@ msgid "Window"
 msgstr ""
 
 #: src/ui/apply.rs:371 src/ui/apply.rs:640 src/ui/catalog_ui.rs:766
-#: src/ui/generative_ui.rs:144 src/ui/mod.rs:7239
+#: src/ui/generative_ui.rs:144 src/ui/mod.rs:7244
 msgid "Width"
 msgstr ""
 
@@ -2535,7 +2535,7 @@ msgstr ""
 msgid "Contrast"
 msgstr ""
 
-#: src/ui/apply.rs:412 src/ui/apply.rs:441 src/ui/mod.rs:7130
+#: src/ui/apply.rs:412 src/ui/apply.rs:441 src/ui/mod.rs:7135
 msgid "Brightness"
 msgstr ""
 
@@ -2619,7 +2619,7 @@ msgstr ""
 msgid "Whirlpools"
 msgstr ""
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:76
+#: src/ui/apply.rs:574 src/ui/export_ui.rs:94
 msgid "Strength"
 msgstr ""
 
@@ -2663,7 +2663,7 @@ msgstr ""
 msgid "White"
 msgstr ""
 
-#: src/ui/apply.rs:702 src/ui/mod.rs:7377 src/ui/mod.rs:8013
+#: src/ui/apply.rs:702 src/ui/mod.rs:7382 src/ui/mod.rs:8018
 msgid "Tolerance"
 msgstr ""
 
@@ -2717,7 +2717,7 @@ msgid "Ask"
 msgstr ""
 
 #: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:367
-#: src/ui/mod.rs:7661 src/ui/shell.rs:1811 src/ui/web_assist.rs:246
+#: src/ui/mod.rs:7666 src/ui/shell.rs:1811 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr ""
@@ -2853,8 +2853,8 @@ msgid "Macro"
 msgstr ""
 
 #: src/ui/batch.rs:273 src/ui/batch.rs:275 src/ui/catalog_ui.rs:979
-#: src/ui/catalog_ui.rs:992 src/ui/commands.rs:326 src/ui/export_ui.rs:500
-#: src/ui/export_ui.rs:507 src/ui/mod.rs:7405
+#: src/ui/catalog_ui.rs:992 src/ui/commands.rs:326 src/ui/export_ui.rs:576
+#: src/ui/export_ui.rs:583 src/ui/mod.rs:7410
 msgid "None"
 msgstr ""
 
@@ -2874,7 +2874,7 @@ msgstr ""
 msgid "Batch setting"
 msgstr ""
 
-#: src/ui/batch.rs:295 src/ui/export_ui.rs:171
+#: src/ui/batch.rs:295 src/ui/export_ui.rs:218
 msgid "Format"
 msgstr ""
 
@@ -2882,15 +2882,15 @@ msgstr ""
 msgid "Batch format"
 msgstr ""
 
-#: src/ui/batch.rs:310 src/ui/export_ui.rs:232
+#: src/ui/batch.rs:310 src/ui/export_ui.rs:279
 msgid "Quality"
 msgstr ""
 
-#: src/ui/batch.rs:315 src/ui/export_ui.rs:236
+#: src/ui/batch.rs:315 src/ui/export_ui.rs:283
 msgid "100 = lossless"
 msgstr ""
 
-#: src/ui/batch.rs:319 src/ui/export_ui.rs:248
+#: src/ui/batch.rs:319 src/ui/export_ui.rs:295
 msgid "Longest side"
 msgstr ""
 
@@ -2906,7 +2906,7 @@ msgstr ""
 msgid "Convert"
 msgstr ""
 
-#: src/ui/batch.rs:355 src/ui/mod.rs:6127 src/ui/mod.rs:8482
+#: src/ui/batch.rs:355 src/ui/mod.rs:6132 src/ui/mod.rs:8487
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr ""
@@ -3090,7 +3090,7 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:158
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:205
 #: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:251
 msgid "Custom"
 msgstr ""
@@ -3107,7 +3107,7 @@ msgstr ""
 msgid "Margin"
 msgstr ""
 
-#: src/ui/collage_ui.rs:135 src/ui/mod.rs:7252
+#: src/ui/collage_ui.rs:135 src/ui/mod.rs:7257
 msgid "Corners"
 msgstr ""
 
@@ -3127,8 +3127,8 @@ msgstr ""
 msgid "Collage {n}"
 msgstr ""
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:75 src/ui/generative_ui.rs:130
-#: src/ui/mod.rs:7052 src/ui/mod.rs:7278 src/ui/pressure.rs:41
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:93 src/ui/generative_ui.rs:130
+#: src/ui/mod.rs:7057 src/ui/mod.rs:7283 src/ui/pressure.rs:41
 #: src/ui/shell.rs:2078 src/ui/shell.rs:2089 src/ui/styles_ui.rs:22
 #: src/ui/text_ui.rs:219
 msgid "Size"
@@ -3150,7 +3150,7 @@ msgstr ""
 msgid "Flip vertical"
 msgstr ""
 
-#: src/ui/commands.rs:186 src/ui/commands.rs:525 src/ui/mod.rs:6975
+#: src/ui/commands.rs:186 src/ui/commands.rs:525 src/ui/mod.rs:6980
 msgid "Rubber"
 msgstr ""
 
@@ -3262,16 +3262,16 @@ msgstr ""
 msgid "Revert area"
 msgstr ""
 
-#: src/ui/commands.rs:216 src/ui/commands.rs:267 src/ui/mod.rs:2886
+#: src/ui/commands.rs:216 src/ui/commands.rs:267 src/ui/mod.rs:2889
 msgid "Cut"
 msgstr ""
 
-#: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2888
-#: src/ui/mod.rs:7271 src/ui/shell.rs:2108
+#: src/ui/commands.rs:217 src/ui/commands.rs:273 src/ui/mod.rs:2891
+#: src/ui/mod.rs:7276 src/ui/shell.rs:2108
 msgid "Clear"
 msgstr ""
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8934
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/mod.rs:8939
 msgid "Copy"
 msgstr ""
 
@@ -3283,15 +3283,15 @@ msgstr ""
 msgid "Paste with options"
 msgstr ""
 
-#: src/ui/commands.rs:222 src/ui/mod.rs:8926
+#: src/ui/commands.rs:222 src/ui/mod.rs:8931
 msgid "New image"
 msgstr ""
 
-#: src/ui/commands.rs:223 src/ui/mod.rs:6083 src/ui/shell.rs:769
+#: src/ui/commands.rs:223 src/ui/mod.rs:6088 src/ui/shell.rs:769
 msgid "New from clipboard"
 msgstr ""
 
-#: src/ui/commands.rs:224 src/ui/mod.rs:8011
+#: src/ui/commands.rs:224 src/ui/mod.rs:8016
 msgid "Magic wand options"
 msgstr ""
 
@@ -3299,11 +3299,11 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: src/ui/commands.rs:264 src/ui/mod.rs:8930
+#: src/ui/commands.rs:264 src/ui/mod.rs:8935
 msgid "Undo"
 msgstr ""
 
-#: src/ui/commands.rs:265 src/ui/mod.rs:8931
+#: src/ui/commands.rs:265 src/ui/mod.rs:8936
 msgid "Redo"
 msgstr ""
 
@@ -3315,7 +3315,7 @@ msgstr ""
 msgid "Paste from…"
 msgstr ""
 
-#: src/ui/commands.rs:278 src/ui/mod.rs:7245 src/ui/shell.rs:757
+#: src/ui/commands.rs:278 src/ui/mod.rs:7250 src/ui/shell.rs:757
 msgid "Fill"
 msgstr ""
 
@@ -3359,15 +3359,15 @@ msgstr ""
 msgid "Generative fill…"
 msgstr ""
 
-#: src/ui/commands.rs:323 src/ui/mod.rs:7927
+#: src/ui/commands.rs:323 src/ui/mod.rs:7932
 msgid "Select"
 msgstr ""
 
-#: src/ui/commands.rs:325 src/ui/looks_ui.rs:211 src/ui/mod.rs:7408
+#: src/ui/commands.rs:325 src/ui/looks_ui.rs:211 src/ui/mod.rs:7413
 msgid "All"
 msgstr ""
 
-#: src/ui/commands.rs:327 src/ui/mod.rs:6513 src/ui/mod.rs:7402
+#: src/ui/commands.rs:327 src/ui/mod.rs:6518 src/ui/mod.rs:7407
 #: src/ui/shell.rs:959 src/ui/styles_ui.rs:37
 msgid "Invert"
 msgstr ""
@@ -3561,152 +3561,176 @@ msgstr ""
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr ""
 
-#: src/ui/export_ui.rs:47
+#: src/ui/export_ui.rs:65
 msgid "Watermark"
 msgstr ""
 
-#: src/ui/export_ui.rs:49
+#: src/ui/export_ui.rs:67
 msgid "Add a watermark"
 msgstr ""
 
-#: src/ui/export_ui.rs:55
+#: src/ui/export_ui.rs:73
 msgid "© Your name, or a web address"
 msgstr ""
 
-#: src/ui/export_ui.rs:59
+#: src/ui/export_ui.rs:77
 msgid "Watermark text"
 msgstr ""
 
-#: src/ui/export_ui.rs:70
+#: src/ui/export_ui.rs:88
 msgid "Watermark place"
 msgstr ""
 
-#: src/ui/export_ui.rs:71 src/ui/mod.rs:6650
+#: src/ui/export_ui.rs:89 src/ui/mod.rs:6655
 msgid "Light"
 msgstr ""
 
-#: src/ui/export_ui.rs:72 src/ui/mod.rs:6649
+#: src/ui/export_ui.rs:90 src/ui/mod.rs:6654
 msgid "Dark"
 msgstr ""
 
-#: src/ui/export_ui.rs:88
+#: src/ui/export_ui.rs:106
 msgid "The watermark's font cannot draw: {letters}"
 msgstr ""
 
-#: src/ui/export_ui.rs:142 src/ui/export_ui.rs:456 src/ui/mod.rs:8929
+#: src/ui/export_ui.rs:158
+msgid ", {side} px"
+msgstr ""
+
+#: src/ui/export_ui.rs:164
+msgid "Quality {q}%{side}"
+msgstr ""
+
+#: src/ui/export_ui.rs:166
+msgid "Fitted{side}"
+msgstr ""
+
+#: src/ui/export_ui.rs:171
+msgid "No picture that small can be made."
+msgstr ""
+
+#: src/ui/export_ui.rs:189 src/ui/export_ui.rs:532 src/ui/mod.rs:8934
 msgid "Export"
 msgstr ""
 
-#: src/ui/export_ui.rs:144
+#: src/ui/export_ui.rs:191
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr ""
 
-#: src/ui/export_ui.rs:154
+#: src/ui/export_ui.rs:201
 msgid "Preset"
 msgstr ""
 
-#: src/ui/export_ui.rs:169
+#: src/ui/export_ui.rs:216
 msgid "Export preset"
 msgstr ""
 
-#: src/ui/export_ui.rs:187
+#: src/ui/export_ui.rs:234
 msgid "Animation"
 msgstr ""
 
-#: src/ui/export_ui.rs:190
+#: src/ui/export_ui.rs:237
 msgid "Animate the layers"
 msgstr ""
 
-#: src/ui/export_ui.rs:196
+#: src/ui/export_ui.rs:243
 msgid "Each frame"
 msgstr ""
 
-#: src/ui/export_ui.rs:200
+#: src/ui/export_ui.rs:247
 msgid "{n} frames"
 msgstr ""
 
-#: src/ui/export_ui.rs:210
+#: src/ui/export_ui.rs:257
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
 msgstr ""
 
-#: src/ui/export_ui.rs:220
+#: src/ui/export_ui.rs:267
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr ""
 
-#: src/ui/export_ui.rs:241
+#: src/ui/export_ui.rs:288
 msgid "Photo details"
 msgstr ""
 
-#: src/ui/export_ui.rs:243
+#: src/ui/export_ui.rs:290
 msgid "Keep camera, copyright, location"
 msgstr ""
 
-#: src/ui/export_ui.rs:254
+#: src/ui/export_ui.rs:301
 msgid "(0 = as is)"
 msgstr ""
 
-#: src/ui/export_ui.rs:260
-msgid "Result"
+#: src/ui/export_ui.rs:305
+msgid "Fit to size"
 msgstr ""
 
-#: src/ui/export_ui.rs:262
-msgid ", transparency kept"
+#: src/ui/export_ui.rs:315
+msgid "Fit"
 msgstr ""
 
-#: src/ui/export_ui.rs:269
-msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
-msgstr ""
-
-#: src/ui/export_ui.rs:279
-msgid "File size"
-msgstr ""
-
-#: src/ui/export_ui.rs:281
-msgid "about {size}"
-msgstr ""
-
-#: src/ui/export_ui.rs:282
+#: src/ui/export_ui.rs:326 src/ui/export_ui.rs:358
 msgid "working it out…"
 msgstr ""
 
-#: src/ui/export_ui.rs:289 src/ui/mod.rs:6141 src/ui/shell.rs:787
+#: src/ui/export_ui.rs:336
+msgid "Result"
+msgstr ""
+
+#: src/ui/export_ui.rs:338
+msgid ", transparency kept"
+msgstr ""
+
+#: src/ui/export_ui.rs:345
+msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
+msgstr ""
+
+#: src/ui/export_ui.rs:355
+msgid "File size"
+msgstr ""
+
+#: src/ui/export_ui.rs:357
+msgid "about {size}"
+msgstr ""
+
+#: src/ui/export_ui.rs:365 src/ui/mod.rs:6146 src/ui/shell.rs:787
 msgid "Export…"
 msgstr ""
 
-#: src/ui/export_ui.rs:386 src/ui/export_ui.rs:391 src/ui/export_ui.rs:393
-#: src/ui/export_ui.rs:446 src/ui/export_ui.rs:484 src/ui/export_ui.rs:489
+#: src/ui/export_ui.rs:462 src/ui/export_ui.rs:467 src/ui/export_ui.rs:469
+#: src/ui/export_ui.rs:522 src/ui/export_ui.rs:560 src/ui/export_ui.rs:565
 msgid "Can't export: {err}"
 msgstr ""
 
-#: src/ui/export_ui.rs:415
+#: src/ui/export_ui.rs:491
 msgid "An export is still being made; wait for it."
 msgstr ""
 
-#: src/ui/export_ui.rs:440
+#: src/ui/export_ui.rs:516
 msgid "Making the AVIF…"
 msgstr ""
 
-#: src/ui/export_ui.rs:468
+#: src/ui/export_ui.rs:544
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr ""
 
-#: src/ui/export_ui.rs:475
+#: src/ui/export_ui.rs:551
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr ""
 
-#: src/ui/export_ui.rs:497 src/ui/export_ui.rs:515 src/ui/mod.rs:164
+#: src/ui/export_ui.rs:573 src/ui/export_ui.rs:591 src/ui/mod.rs:164
 msgid "Sharpen"
 msgstr ""
 
-#: src/ui/export_ui.rs:501 src/ui/export_ui.rs:508
+#: src/ui/export_ui.rs:577 src/ui/export_ui.rs:584
 msgid "Low"
 msgstr ""
 
-#: src/ui/export_ui.rs:502 src/ui/export_ui.rs:509
+#: src/ui/export_ui.rs:578 src/ui/export_ui.rs:585
 msgid "Standard"
 msgstr ""
 
-#: src/ui/export_ui.rs:503 src/ui/export_ui.rs:510
+#: src/ui/export_ui.rs:579 src/ui/export_ui.rs:586
 msgid "High"
 msgstr ""
 
@@ -3778,7 +3802,7 @@ msgstr ""
 msgid "Choose a size of 1 to {max} pixels on each side."
 msgstr ""
 
-#: src/ui/generative_ui.rs:346 src/ui/mod.rs:3032
+#: src/ui/generative_ui.rs:346 src/ui/mod.rs:3035
 msgid "Untitled {n}"
 msgstr ""
 
@@ -3794,16 +3818,16 @@ msgstr ""
 msgid "The graphics card could not be used for previews ({why}); the processor makes them."
 msgstr ""
 
-#: src/ui/layers_ui.rs:66 src/ui/mod.rs:6587 src/ui/shell.rs:756
+#: src/ui/layers_ui.rs:66 src/ui/mod.rs:6592 src/ui/shell.rs:756
 #: src/ui/shell.rs:2255
 msgid "Effects"
 msgstr ""
 
-#: src/ui/layers_ui.rs:119 src/ui/mod.rs:6204
+#: src/ui/layers_ui.rs:119 src/ui/mod.rs:6209
 msgid "Tone"
 msgstr ""
 
-#: src/ui/layers_ui.rs:121 src/ui/mod.rs:6214
+#: src/ui/layers_ui.rs:121 src/ui/mod.rs:6219
 msgid "Creative"
 msgstr ""
 
@@ -3887,7 +3911,7 @@ msgstr ""
 msgid "Layer mask: black hides, white shows. Click to paint on it, Alt-click to see it alone."
 msgstr ""
 
-#: src/ui/layers_ui.rs:723 src/ui/mod.rs:6505 src/ui/shell.rs:953
+#: src/ui/layers_ui.rs:723 src/ui/mod.rs:6510 src/ui/shell.rs:953
 #: src/ui/shell.rs:959 src/ui/shell.rs:965 src/ui/shell.rs:971
 msgid "Layer mask"
 msgstr ""
@@ -3900,7 +3924,7 @@ msgstr ""
 msgid "Double-click to edit the text"
 msgstr ""
 
-#: src/ui/layers_ui.rs:848 src/ui/mod.rs:6522 src/ui/shell.rs:989
+#: src/ui/layers_ui.rs:848 src/ui/mod.rs:6527 src/ui/shell.rs:989
 msgid "Group layer"
 msgstr ""
 
@@ -3940,7 +3964,7 @@ msgstr ""
 msgid "Delete mask"
 msgstr ""
 
-#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:441 src/ui/mod.rs:7191
+#: src/ui/layers_ui.rs:933 src/ui/macros_ui.rs:441 src/ui/mod.rs:7196
 msgid "Name"
 msgstr ""
 
@@ -4072,8 +4096,8 @@ msgstr ""
 msgid "Name of the look"
 msgstr ""
 
-#: src/ui/looks_ui.rs:365 src/ui/mod.rs:6155 src/ui/mod.rs:7194
-#: src/ui/mod.rs:8774 src/ui/mod.rs:8927 src/ui/shell.rs:780
+#: src/ui/looks_ui.rs:365 src/ui/mod.rs:6160 src/ui/mod.rs:7199
+#: src/ui/mod.rs:8779 src/ui/mod.rs:8932 src/ui/shell.rs:780
 msgid "Save"
 msgstr ""
 
@@ -4153,7 +4177,7 @@ msgstr ""
 msgid "Play {name}"
 msgstr ""
 
-#: src/ui/macros_ui.rs:399 src/ui/mod.rs:6514 src/ui/shell.rs:965
+#: src/ui/macros_ui.rs:399 src/ui/mod.rs:6519 src/ui/shell.rs:965
 msgid "Delete"
 msgstr ""
 
@@ -4239,471 +4263,471 @@ msgstr ""
 msgid "Paint with the effect · right-drag restores the original · choose Clone in Effect to copy one spot onto another"
 msgstr ""
 
-#: src/ui/mod.rs:1197
+#: src/ui/mod.rs:1199
 msgid "Fill with color"
 msgstr ""
 
-#: src/ui/mod.rs:1199
+#: src/ui/mod.rs:1201
 msgid "Processing"
 msgstr ""
 
-#: src/ui/mod.rs:1730
+#: src/ui/mod.rs:1733
 msgid "Can't start the GUI driver on port {port}: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:1772
+#: src/ui/mod.rs:1775
 msgid "Can't listen on port {port} for agents: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:1795
+#: src/ui/mod.rs:1798
 msgid "Connect"
 msgstr ""
 
-#: src/ui/mod.rs:1799 src/ui/mod.rs:1815
+#: src/ui/mod.rs:1802 src/ui/mod.rs:1818
 msgid "Copy command"
 msgstr ""
 
-#: src/ui/mod.rs:1803 src/ui/mod.rs:1821
+#: src/ui/mod.rs:1806 src/ui/mod.rs:1824
 msgid "Copy command for {agent}"
 msgstr ""
 
-#: src/ui/mod.rs:1808
+#: src/ui/mod.rs:1811
 msgid "Claude Code command copied: paste it in a terminal"
 msgstr ""
 
-#: src/ui/mod.rs:1817
+#: src/ui/mod.rs:1820
 msgid "For the Codex app, CLI and IDE extension alike"
 msgstr ""
 
-#: src/ui/mod.rs:1824
+#: src/ui/mod.rs:1827
 msgid "Codex command copied: paste it in a terminal"
 msgstr ""
 
-#: src/ui/mod.rs:1835
+#: src/ui/mod.rs:1838
 msgid "Add to Claude Desktop"
 msgstr ""
 
-#: src/ui/mod.rs:1838
+#: src/ui/mod.rs:1841
 msgid "Adds Pixtorium to {path}"
 msgstr ""
 
-#: src/ui/mod.rs:1845
+#: src/ui/mod.rs:1848
 msgid "Added. Restart Claude Desktop to connect."
 msgstr ""
 
-#: src/ui/mod.rs:1851
+#: src/ui/mod.rs:1854
 msgid "Copy settings"
 msgstr ""
 
-#: src/ui/mod.rs:1854
+#: src/ui/mod.rs:1857
 msgid "Settings copied: add them to claude_desktop_config.json"
 msgstr ""
 
-#: src/ui/mod.rs:1860
+#: src/ui/mod.rs:1863
 msgid "needs pixtorium-mcp beside Pixtorium"
 msgstr ""
 
-#: src/ui/mod.rs:1870
+#: src/ui/mod.rs:1873
 msgid "connects only to servers on the internet, not to this computer"
 msgstr ""
 
-#: src/ui/mod.rs:1881 src/ui/mod.rs:3119
+#: src/ui/mod.rs:1884 src/ui/mod.rs:3122
 msgid "Can't copy to the clipboard: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:2054
+#: src/ui/mod.rs:2057
 msgid "Select color range"
 msgstr ""
 
-#: src/ui/mod.rs:2075
+#: src/ui/mod.rs:2078
 msgid "Select radial gradient"
 msgstr ""
 
-#: src/ui/mod.rs:2077
+#: src/ui/mod.rs:2080
 msgid "Select gradient"
 msgstr ""
 
-#: src/ui/mod.rs:2097
+#: src/ui/mod.rs:2100
 msgid "Saved the selection as \"{name}\" (Select › Load selection)."
 msgstr ""
 
-#: src/ui/mod.rs:2113 src/ui/mod.rs:6379
+#: src/ui/mod.rs:2116 src/ui/mod.rs:6384
 msgid "Load selection"
 msgstr ""
 
-#: src/ui/mod.rs:2278
+#: src/ui/mod.rs:2281
 msgid "Settings can't be kept here: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:2296
+#: src/ui/mod.rs:2299
 msgid "{name} holds only identity curves: nothing to load."
 msgstr ""
 
-#: src/ui/mod.rs:2310
+#: src/ui/mod.rs:2313
 msgid "Loaded the {channel} curve of {name}. Its {left} curve can be loaded one at a time from an agent (add_curves_file adds them all as layers)."
 msgid_plural "Loaded the {channel} curve of {name}. Its {left} curves can be loaded one at a time from an agent (add_curves_file adds them all as layers)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/mod.rs:2323 src/ui/mod.rs:2369 src/ui/mod.rs:2417
+#: src/ui/mod.rs:2326 src/ui/mod.rs:2372 src/ui/mod.rs:2420
 msgid "{name}: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:2347
+#: src/ui/mod.rs:2350
 msgid "Loaded {title} (1 of {n} in {name}; pick another from the list)"
 msgstr ""
 
-#: src/ui/mod.rs:2352
+#: src/ui/mod.rs:2355
 msgid "Loaded {title} from {name}"
 msgstr ""
 
-#: src/ui/mod.rs:2361
+#: src/ui/mod.rs:2364
 msgid "{said}. Not kept: {kept}."
 msgstr ""
 
-#: src/ui/mod.rs:2389
+#: src/ui/mod.rs:2392
 msgid "{name} holds only default levels: nothing to load."
 msgstr ""
 
-#: src/ui/mod.rs:2404
+#: src/ui/mod.rs:2407
 msgid "Loaded the {channel} set of {name}. Its {left} set can be loaded one at a time from an agent (add_levels_file adds them all as layers)."
 msgid_plural "Loaded the {channel} set of {name}. Its {left} sets can be loaded one at a time from an agent (add_levels_file adds them all as layers)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/mod.rs:2442
+#: src/ui/mod.rs:2445
 msgid "{name} is not a 3D color lookup table (.cube) that Pixtorium can read."
 msgstr ""
 
-#: src/ui/mod.rs:2531 src/ui/mod.rs:2689 src/ui/mod.rs:2754
+#: src/ui/mod.rs:2534 src/ui/mod.rs:2692 src/ui/mod.rs:2757
 msgid "Pasted {n}"
 msgstr ""
 
-#: src/ui/mod.rs:2589 src/ui/mod.rs:2634
+#: src/ui/mod.rs:2592 src/ui/mod.rs:2637
 msgid "Saved the visible result, flattened; save as .ora to keep the layers."
 msgstr ""
 
-#: src/ui/mod.rs:2616 src/ui/mod.rs:7743
+#: src/ui/mod.rs:2619 src/ui/mod.rs:7748
 msgid "Save As"
 msgstr ""
 
-#: src/ui/mod.rs:2619
+#: src/ui/mod.rs:2622
 msgid "OpenRaster (keeps layers)"
 msgstr ""
 
-#: src/ui/mod.rs:2675 src/ui/mod.rs:2759 src/ui/mod.rs:3010
+#: src/ui/mod.rs:2678 src/ui/mod.rs:2762 src/ui/mod.rs:3013
 #: src/ui/platform.rs:222
 msgid "The clipboard holds no picture."
 msgstr ""
 
-#: src/ui/mod.rs:2777 src/ui/mod.rs:8925
+#: src/ui/mod.rs:2780 src/ui/mod.rs:8930
 msgid "Open"
 msgstr ""
 
-#: src/ui/mod.rs:2798 src/ui/mod.rs:6137
+#: src/ui/mod.rs:2801 src/ui/mod.rs:6142
 msgid "Reload"
 msgstr ""
 
-#: src/ui/mod.rs:2834 src/ui/mod.rs:8936
+#: src/ui/mod.rs:2837 src/ui/mod.rs:8941
 msgid "Select all"
 msgstr ""
 
-#: src/ui/mod.rs:2841 src/ui/mod.rs:3900 src/ui/mod.rs:4056 src/ui/mod.rs:8937
+#: src/ui/mod.rs:2844 src/ui/mod.rs:3903 src/ui/mod.rs:4059 src/ui/mod.rs:8942
 msgid "Deselect"
 msgstr ""
 
-#: src/ui/mod.rs:2854 src/ui/mod.rs:8938
+#: src/ui/mod.rs:2857 src/ui/mod.rs:8943
 msgid "Invert selection"
 msgstr ""
 
-#: src/ui/mod.rs:3017
+#: src/ui/mod.rs:3020
 msgid "Paste from"
 msgstr ""
 
-#: src/ui/mod.rs:3079 src/ui/mod.rs:3110
+#: src/ui/mod.rs:3082 src/ui/mod.rs:3113
 msgid "Copied {w} × {h} to the clipboard"
 msgstr ""
 
-#: src/ui/mod.rs:3084
+#: src/ui/mod.rs:3087
 msgid "Can't copy: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:3124
+#: src/ui/mod.rs:3127
 msgid "Select the area to crop to first."
 msgstr ""
 
-#: src/ui/mod.rs:3149
+#: src/ui/mod.rs:3152
 msgid "Select the area to duplicate first."
 msgstr ""
 
-#: src/ui/mod.rs:3245
+#: src/ui/mod.rs:3248
 msgid "Drag the frame's edges or corners to crop, or outside it to straighten."
 msgstr ""
 
-#: src/ui/mod.rs:3607
+#: src/ui/mod.rs:3610
 msgid "Slow"
 msgstr ""
 
-#: src/ui/mod.rs:3638
+#: src/ui/mod.rs:3641
 msgid "Stopped"
 msgstr ""
 
-#: src/ui/mod.rs:3740
+#: src/ui/mod.rs:3743
 msgid "Operation failed."
 msgstr ""
 
-#: src/ui/mod.rs:3806 src/ui/mod.rs:6963
+#: src/ui/mod.rs:3809 src/ui/mod.rs:6968
 msgid "Place"
 msgstr ""
 
-#: src/ui/mod.rs:3824
+#: src/ui/mod.rs:3827
 msgid "Fragment too large."
 msgstr ""
 
-#: src/ui/mod.rs:3940
+#: src/ui/mod.rs:3943
 msgid "Nothing to draw: Width is 0 and Fill is off. Set a width or turn Fill on."
 msgstr ""
 
-#: src/ui/mod.rs:3990
+#: src/ui/mod.rs:3993
 msgid "Object selection needs the desktop app (it runs a model on this computer)."
 msgstr ""
 
-#: src/ui/mod.rs:4019
+#: src/ui/mod.rs:4022
 msgid "Ellipse selection"
 msgstr ""
 
-#: src/ui/mod.rs:4020
+#: src/ui/mod.rs:4023
 msgid "Polygon selection"
 msgstr ""
 
-#: src/ui/mod.rs:4021
+#: src/ui/mod.rs:4024
 msgid "Lasso selection"
 msgstr ""
 
-#: src/ui/mod.rs:4022
+#: src/ui/mod.rs:4025
 msgid "Rectangle selection"
 msgstr ""
 
-#: src/ui/mod.rs:4049 src/ui/tools.rs:62
+#: src/ui/mod.rs:4052 src/ui/tools.rs:62
 msgid "Magic wand"
 msgstr ""
 
-#: src/ui/mod.rs:4054
+#: src/ui/mod.rs:4057
 msgid "Move selection"
 msgstr ""
 
-#: src/ui/mod.rs:4462
+#: src/ui/mod.rs:4465
 msgid "Brush stroke"
 msgstr ""
 
-#: src/ui/mod.rs:4482
+#: src/ui/mod.rs:4485
 msgid "Paint mask"
 msgstr ""
 
-#: src/ui/mod.rs:4589
+#: src/ui/mod.rs:4592
 msgid "Shift-click the spot to clone from first"
 msgstr ""
 
-#: src/ui/mod.rs:5298
+#: src/ui/mod.rs:5303
 msgid "Shift-click the spot to clone from, then paint"
 msgstr ""
 
-#: src/ui/mod.rs:5358
+#: src/ui/mod.rs:5363
 msgid "Saved the brush as \"{name}\""
 msgstr ""
 
-#: src/ui/mod.rs:5461
+#: src/ui/mod.rs:5466
 msgid "Text selection"
 msgstr ""
 
-#: src/ui/mod.rs:5463
+#: src/ui/mod.rs:5468
 msgid "Can't render this text."
 msgstr ""
 
-#: src/ui/mod.rs:5686
+#: src/ui/mod.rs:5691
 msgid "The layer's position is locked: it cannot be moved or transformed (Lock position in Layers)"
 msgstr ""
 
-#: src/ui/mod.rs:5692
+#: src/ui/mod.rs:5697
 msgid "The layer's pixels are locked: it can be moved but not scaled or turned (Lock image pixels in Layers)"
 msgstr ""
 
-#: src/ui/mod.rs:5695
+#: src/ui/mod.rs:5700
 msgid "Drag to move the group with its contents · arrow keys nudge it (a group has no transform handles)"
 msgstr ""
 
-#: src/ui/mod.rs:5703
+#: src/ui/mod.rs:5708
 msgid "Turning or scaling one way makes the text a pixel layer; moving and corner-dragging keep it editable"
 msgstr ""
 
-#: src/ui/mod.rs:5706
+#: src/ui/mod.rs:5711
 msgid "Transforming: drag the handles again to adjust, inside to move · Enter applies as one step, Esc cancels"
 msgstr ""
 
-#: src/ui/mod.rs:5710
+#: src/ui/mod.rs:5715
 msgid "An adjustment layer without a mask has nothing to move or transform (add one with Layer › Layer mask)"
 msgstr ""
 
-#: src/ui/mod.rs:5718
+#: src/ui/mod.rs:5723
 msgid "The layer is empty: there is nothing to move or transform"
 msgstr ""
 
-#: src/ui/mod.rs:5721
+#: src/ui/mod.rs:5726
 msgid "Drag to turn about the center · Shift turns in 15° steps"
 msgstr ""
 
-#: src/ui/mod.rs:5722
+#: src/ui/mod.rs:5727
 msgid "Drag to scale this way only"
 msgstr ""
 
-#: src/ui/mod.rs:5723
+#: src/ui/mod.rs:5728
 msgid "Drag to scale, keeping the proportions · Shift scales freely"
 msgstr ""
 
-#: src/ui/mod.rs:5724
+#: src/ui/mod.rs:5729
 msgid "Drag to move the layer · corners scale, sides stretch, just outside a corner turns · arrow keys nudge, Shift by 10"
 msgstr ""
 
-#: src/ui/mod.rs:5842
+#: src/ui/mod.rs:5847
 msgid "Applied {op}"
 msgstr ""
 
-#: src/ui/mod.rs:6079 src/ui/shell.rs:767 src/ui/shell.rs:769
+#: src/ui/mod.rs:6084 src/ui/shell.rs:767 src/ui/shell.rs:769
 #: src/ui/shell.rs:774 src/ui/shell.rs:778 src/ui/shell.rs:779
 #: src/ui/shell.rs:780 src/ui/shell.rs:782 src/ui/shell.rs:787
 msgid "File"
 msgstr ""
 
-#: src/ui/mod.rs:6080 src/ui/shell.rs:767
+#: src/ui/mod.rs:6085 src/ui/shell.rs:767
 msgid "New…"
 msgstr ""
 
-#: src/ui/mod.rs:6092 src/ui/shell.rs:774
+#: src/ui/mod.rs:6097 src/ui/shell.rs:774
 msgid "New from a description…"
 msgstr ""
 
-#: src/ui/mod.rs:6099 src/ui/shell.rs:778
+#: src/ui/mod.rs:6104 src/ui/shell.rs:778
 msgid "New collage…"
 msgstr ""
 
-#: src/ui/mod.rs:6100 src/ui/shell.rs:779
+#: src/ui/mod.rs:6105 src/ui/shell.rs:779
 msgid "Open…"
 msgstr ""
 
-#: src/ui/mod.rs:6102
+#: src/ui/mod.rs:6107
 msgid "Open a sample"
 msgstr ""
 
-#: src/ui/mod.rs:6108
+#: src/ui/mod.rs:6113
 msgid "Open recent"
 msgstr ""
 
-#: src/ui/mod.rs:6150
+#: src/ui/mod.rs:6155
 msgid "Batch convert…"
 msgstr ""
 
-#: src/ui/mod.rs:6158 src/ui/shell.rs:782
+#: src/ui/mod.rs:6163 src/ui/shell.rs:782
 msgid "Save As…"
 msgstr ""
 
-#: src/ui/mod.rs:6167
+#: src/ui/mod.rs:6172
 msgid "Exit"
 msgstr ""
 
-#: src/ui/mod.rs:6239
+#: src/ui/mod.rs:6244
 msgid "Looks…"
 msgstr ""
 
-#: src/ui/mod.rs:6240
+#: src/ui/mod.rs:6245
 msgid "One-tap styles for the whole picture: color, warm & cool, film, mood, mono"
 msgstr ""
 
-#: src/ui/mod.rs:6272 src/ui/shell.rs:1025 src/ui/shell.rs:1031
+#: src/ui/mod.rs:6277 src/ui/shell.rs:1025 src/ui/shell.rs:1031
 #: src/ui/shell.rs:1037
 msgid "Mode"
 msgstr ""
 
-#: src/ui/mod.rs:6281
+#: src/ui/mod.rs:6286
 msgid "Floating-point light (half floats): brighter than white where the picture is, for HDR"
 msgstr ""
 
-#: src/ui/mod.rs:6297
+#: src/ui/mod.rs:6302
 msgid "Color profile"
 msgstr ""
 
-#: src/ui/mod.rs:6300
+#: src/ui/mod.rs:6305
 msgid "This picture: {profile}"
 msgstr ""
 
-#: src/ui/mod.rs:6305
+#: src/ui/mod.rs:6310
 msgid "Converts every layer's colors to sRGB, the space most screens and the web assume, and drops the profile"
 msgstr ""
 
-#: src/ui/mod.rs:6314
+#: src/ui/mod.rs:6319
 msgid "Combine with another image"
 msgstr ""
 
-#: src/ui/mod.rs:6325
+#: src/ui/mod.rs:6330
 msgid "Modify"
 msgstr ""
 
-#: src/ui/mod.rs:6341
+#: src/ui/mod.rs:6346
 msgid "Color Range…"
 msgstr ""
 
-#: src/ui/mod.rs:6343
+#: src/ui/mod.rs:6348
 msgid "Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)"
 msgstr ""
 
-#: src/ui/mod.rs:6353
+#: src/ui/mod.rs:6358
 msgid "Gradient…"
 msgstr ""
 
-#: src/ui/mod.rs:6355
+#: src/ui/mod.rs:6360
 msgid "Selects the area of a graduated or radial filter, softly: darken a sky, or lift a face, with the adjustment that follows"
 msgstr ""
 
-#: src/ui/mod.rs:6366
+#: src/ui/mod.rs:6371
 msgid "Save selection…"
 msgstr ""
 
-#: src/ui/mod.rs:6367
+#: src/ui/mod.rs:6372
 msgid "Keeps the selection under a name, to load again later"
 msgstr ""
 
-#: src/ui/mod.rs:6395
+#: src/ui/mod.rs:6400
 msgid "Selects the main subject of the photo (on-device model)"
 msgstr ""
 
-#: src/ui/mod.rs:6411
+#: src/ui/mod.rs:6416
 msgid "Selects a part of every person in the picture: hair, skin, clothes, accessories (on-device model)"
 msgstr ""
 
-#: src/ui/mod.rs:6415
+#: src/ui/mod.rs:6420
 msgid "All text"
 msgstr ""
 
-#: src/ui/mod.rs:6416
+#: src/ui/mod.rs:6421
 msgid "Selects every line of text in the picture (on-device model)"
 msgstr ""
 
-#: src/ui/mod.rs:6425
+#: src/ui/mod.rs:6430
 msgid "By words…"
 msgstr ""
 
-#: src/ui/mod.rs:6426
+#: src/ui/mod.rs:6431
 msgid "Selects what you name: “the sky”, “the person on the left”, “all the windows” (on-device models)"
 msgstr ""
 
-#: src/ui/mod.rs:6437
+#: src/ui/mod.rs:6442
 msgid "Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."
 msgstr ""
 
-#: src/ui/mod.rs:6447
+#: src/ui/mod.rs:6452
 msgid "The selection's edges follow the picture: hair, fur, leaves"
 msgstr ""
 
-#: src/ui/mod.rs:6468 src/ui/shell.rs:279 src/ui/shell.rs:281
+#: src/ui/mod.rs:6473 src/ui/shell.rs:279 src/ui/shell.rs:281
 #: src/ui/shell.rs:935 src/ui/shell.rs:941 src/ui/shell.rs:947
 #: src/ui/shell.rs:953 src/ui/shell.rs:959 src/ui/shell.rs:965
 #: src/ui/shell.rs:971 src/ui/shell.rs:977 src/ui/shell.rs:983
@@ -4712,1109 +4736,1109 @@ msgstr ""
 msgid "Layer"
 msgstr ""
 
-#: src/ui/mod.rs:6500
+#: src/ui/mod.rs:6505
 msgid "New filter layer"
 msgstr ""
 
-#: src/ui/mod.rs:6508 src/ui/shell.rs:953
+#: src/ui/mod.rs:6513 src/ui/shell.rs:953
 msgid "Add from selection"
 msgstr ""
 
-#: src/ui/mod.rs:6518 src/ui/shell.rs:977
+#: src/ui/mod.rs:6523 src/ui/shell.rs:977
 msgid "Bring forward"
 msgstr ""
 
-#: src/ui/mod.rs:6519 src/ui/shell.rs:983
+#: src/ui/mod.rs:6524 src/ui/shell.rs:983
 msgid "Send backward"
 msgstr ""
 
-#: src/ui/mod.rs:6523 src/ui/mod.rs:8946 src/ui/shell.rs:995
+#: src/ui/mod.rs:6528 src/ui/mod.rs:8951 src/ui/shell.rs:995
 msgid "Ungroup"
 msgstr ""
 
-#: src/ui/mod.rs:6527
+#: src/ui/mod.rs:6532
 msgid "Merge group"
 msgstr ""
 
-#: src/ui/mod.rs:6537
+#: src/ui/mod.rs:6542
 msgid "Release clipping mask"
 msgstr ""
 
-#: src/ui/mod.rs:6539
+#: src/ui/mod.rs:6544
 msgid "Create clipping mask"
 msgstr ""
 
-#: src/ui/mod.rs:6548 src/ui/shell.rs:1019
+#: src/ui/mod.rs:6553 src/ui/shell.rs:1019
 msgid "Match colors to layers below"
 msgstr ""
 
-#: src/ui/mod.rs:6557
+#: src/ui/mod.rs:6562
 msgid "Hides everything but the subject with a layer mask (on-device model)"
 msgstr ""
 
-#: src/ui/mod.rs:6565
+#: src/ui/mod.rs:6570
 msgid "Layers panel"
 msgstr ""
 
-#: src/ui/mod.rs:6596 src/ui/shell.rs:265 src/ui/shell.rs:273
+#: src/ui/mod.rs:6601 src/ui/shell.rs:265 src/ui/shell.rs:273
 #: src/ui/shell.rs:274 src/ui/shell.rs:275 src/ui/shell.rs:791
 #: src/ui/shell.rs:792 src/ui/shell.rs:794
 msgid "View"
 msgstr ""
 
-#: src/ui/mod.rs:6600 src/ui/shell.rs:791 src/ui/shell.rs:2409
+#: src/ui/mod.rs:6605 src/ui/shell.rs:791 src/ui/shell.rs:2409
 msgid "Zoom in"
 msgstr ""
 
-#: src/ui/mod.rs:6608 src/ui/shell.rs:792 src/ui/shell.rs:2419
+#: src/ui/mod.rs:6613 src/ui/shell.rs:792 src/ui/shell.rs:2419
 msgid "Zoom out"
 msgstr ""
 
-#: src/ui/mod.rs:6616 src/ui/mod.rs:8947 src/ui/shell.rs:794
+#: src/ui/mod.rs:6621 src/ui/mod.rs:8952 src/ui/shell.rs:794
 msgid "Fit in window"
 msgstr ""
 
-#: src/ui/mod.rs:6624
+#: src/ui/mod.rs:6629
 msgid "Original size [1:1]"
 msgstr ""
 
-#: src/ui/mod.rs:6630 src/ui/mod.rs:8949
+#: src/ui/mod.rs:6635 src/ui/mod.rs:8954
 msgid "Zoom"
 msgstr ""
 
-#: src/ui/mod.rs:6646
+#: src/ui/mod.rs:6651
 msgid "Theme"
 msgstr ""
 
-#: src/ui/mod.rs:6651
+#: src/ui/mod.rs:6656
 msgid "Follow system"
 msgstr ""
 
-#: src/ui/mod.rs:6662 src/ui/onboarding.rs:177
+#: src/ui/mod.rs:6667 src/ui/onboarding.rs:177
 msgid "Language"
 msgstr ""
 
-#: src/ui/mod.rs:6680
+#: src/ui/mod.rs:6685
 msgid "Interface size"
 msgstr ""
 
-#: src/ui/mod.rs:6682
+#: src/ui/mod.rs:6687
 msgid "Now {n}%"
 msgstr ""
 
-#: src/ui/mod.rs:6683 src/ui/shell.rs:273
+#: src/ui/mod.rs:6688 src/ui/shell.rs:273
 msgid "Larger interface"
 msgstr ""
 
-#: src/ui/mod.rs:6686 src/ui/shell.rs:274
+#: src/ui/mod.rs:6691 src/ui/shell.rs:274
 msgid "Smaller interface"
 msgstr ""
 
-#: src/ui/mod.rs:6689 src/ui/shell.rs:275
+#: src/ui/mod.rs:6694 src/ui/shell.rs:275
 msgid "Normal interface size"
 msgstr ""
 
-#: src/ui/mod.rs:6696
+#: src/ui/mod.rs:6701
 msgid "Animate selection"
 msgstr ""
 
-#: src/ui/mod.rs:6702
+#: src/ui/mod.rs:6707
 msgid "Show rulers"
 msgstr ""
 
-#: src/ui/mod.rs:6703
+#: src/ui/mod.rs:6708
 msgid "Show clipping"
 msgstr ""
 
-#: src/ui/mod.rs:6704
+#: src/ui/mod.rs:6709
 msgid "Paints the clipped highlights red and the clipped shadows blue over the picture"
 msgstr ""
 
-#: src/ui/mod.rs:6710
+#: src/ui/mod.rs:6715
 msgid "HDR view"
 msgstr ""
 
-#: src/ui/mod.rs:6714
+#: src/ui/mod.rs:6719
 msgid "As it is (up to white)"
 msgstr ""
 
-#: src/ui/mod.rs:6716
+#: src/ui/mod.rs:6721
 msgid "{n} stops darker"
 msgstr ""
 
-#: src/ui/mod.rs:6728
+#: src/ui/mod.rs:6733
 msgid "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged"
 msgstr ""
 
-#: src/ui/mod.rs:6732
+#: src/ui/mod.rs:6737
 msgid "Add guide…"
 msgstr ""
 
-#: src/ui/mod.rs:6738
+#: src/ui/mod.rs:6743
 msgid "Clear guides"
 msgstr ""
 
-#: src/ui/mod.rs:6746
+#: src/ui/mod.rs:6751
 msgid "Show grid"
 msgstr ""
 
-#: src/ui/mod.rs:6747
+#: src/ui/mod.rs:6752
 msgid "Snap to grid and guides"
 msgstr ""
 
-#: src/ui/mod.rs:6748
+#: src/ui/mod.rs:6753
 msgid "Grid spacing"
 msgstr ""
 
-#: src/ui/mod.rs:6751
+#: src/ui/mod.rs:6756
 msgid "{n} px"
 msgstr ""
 
-#: src/ui/mod.rs:6758
+#: src/ui/mod.rs:6763
 msgid "Toolbox"
 msgstr ""
 
-#: src/ui/mod.rs:6759
+#: src/ui/mod.rs:6764
 msgid "Operation panel"
 msgstr ""
 
-#: src/ui/mod.rs:6761 src/ui/mod.rs:8950 src/ui/shell.rs:265
+#: src/ui/mod.rs:6766 src/ui/mod.rs:8955 src/ui/shell.rs:265
 #: src/ui/shell.rs:2396
 msgid "Second view"
 msgstr ""
 
-#: src/ui/mod.rs:6766
+#: src/ui/mod.rs:6771
 msgid "Command palette…"
 msgstr ""
 
-#: src/ui/mod.rs:6772
+#: src/ui/mod.rs:6777
 msgid "Agents"
 msgstr ""
 
-#: src/ui/mod.rs:6776
+#: src/ui/mod.rs:6781
 msgid "Let AI agents edit (MCP)"
 msgstr ""
 
-#: src/ui/mod.rs:6780
+#: src/ui/mod.rs:6785
 msgid "Endpoint: {url}"
 msgstr ""
 
-#: src/ui/mod.rs:6782
+#: src/ui/mod.rs:6787
 msgid "Local connections only; agents can open and save files."
 msgstr ""
 
-#: src/ui/mod.rs:6789
+#: src/ui/mod.rs:6794
 msgid "Help"
 msgstr ""
 
-#: src/ui/mod.rs:6792
+#: src/ui/mod.rs:6797
 msgid "Welcome and setup…"
 msgstr ""
 
-#: src/ui/mod.rs:6798
+#: src/ui/mod.rs:6803
 msgid "Send feedback…"
 msgstr ""
 
-#: src/ui/mod.rs:6801
+#: src/ui/mod.rs:6806
 msgid "Keyboard shortcuts…"
 msgstr ""
 
-#: src/ui/mod.rs:6807
+#: src/ui/mod.rs:6812
 msgid "Release notes…"
 msgstr ""
 
-#: src/ui/mod.rs:6810
+#: src/ui/mod.rs:6815
 msgid "What the desktop app adds…"
 msgstr ""
 
-#: src/ui/mod.rs:6813
+#: src/ui/mod.rs:6818
 msgid "About Pixtorium…"
 msgstr ""
 
-#: src/ui/mod.rs:6817
+#: src/ui/mod.rs:6822
 msgid "Menu"
 msgstr ""
 
-#: src/ui/mod.rs:6823 src/ui/shell.rs:267 src/ui/shell.rs:268
+#: src/ui/mod.rs:6828 src/ui/shell.rs:267 src/ui/shell.rs:268
 #: src/ui/shell.rs:269
 msgid "Panel"
 msgstr ""
 
-#: src/ui/mod.rs:6964
+#: src/ui/mod.rs:6969
 msgid "Drag to move, drag the corners to resize (Ctrl keeps proportions, Shift-click = original size)"
 msgstr ""
 
-#: src/ui/mod.rs:6965 src/ui/mod.rs:6977
+#: src/ui/mod.rs:6970 src/ui/mod.rs:6982
 msgid "✔ Apply"
 msgstr ""
 
-#: src/ui/mod.rs:6976
+#: src/ui/mod.rs:6981
 msgid "Drag a point to where it should go"
 msgstr ""
 
-#: src/ui/mod.rs:6993 src/ui/mod.rs:7700
+#: src/ui/mod.rs:6998 src/ui/mod.rs:7705
 msgid "Crop waits until the open panel is applied or cancelled"
 msgstr ""
 
-#: src/ui/mod.rs:6999
+#: src/ui/mod.rs:7004
 msgid "Painting the mask:"
 msgstr ""
 
-#: src/ui/mod.rs:7000
+#: src/ui/mod.rs:7005
 msgid "Hide"
 msgstr ""
 
-#: src/ui/mod.rs:7001
+#: src/ui/mod.rs:7006
 msgid "Reveal"
 msgstr ""
 
-#: src/ui/mod.rs:7004
+#: src/ui/mod.rs:7009
 msgid "Paints with"
 msgstr ""
 
-#: src/ui/mod.rs:7025
+#: src/ui/mod.rs:7030
 msgid "Any operation…"
 msgstr ""
 
-#: src/ui/mod.rs:7032 src/ui/mod.rs:7033
+#: src/ui/mod.rs:7037 src/ui/mod.rs:7038
 msgid "Brush color"
 msgstr ""
 
-#: src/ui/mod.rs:7045
+#: src/ui/mod.rs:7050
 msgid "Settings…"
 msgstr ""
 
-#: src/ui/mod.rs:7045
+#: src/ui/mod.rs:7050
 msgid "Change the effect's settings"
 msgstr ""
 
-#: src/ui/mod.rs:7056 src/ui/mod.rs:7239 src/ui/mod.rs:7252 src/ui/mod.rs:7278
+#: src/ui/mod.rs:7061 src/ui/mod.rs:7244 src/ui/mod.rs:7257 src/ui/mod.rs:7283
 #: src/ui/shell.rs:2082 src/ui/shell.rs:2094
 msgid " px"
 msgstr ""
 
-#: src/ui/mod.rs:7058
+#: src/ui/mod.rs:7063
 msgid "Brush size ([ and ] change it)"
 msgstr ""
 
-#: src/ui/mod.rs:7069
+#: src/ui/mod.rs:7074
 msgid "Round"
 msgstr ""
 
-#: src/ui/mod.rs:7072 src/ui/tools.rs:73
+#: src/ui/mod.rs:7077 src/ui/tools.rs:73
 msgid "Shape"
 msgstr ""
 
-#: src/ui/mod.rs:7073
+#: src/ui/mod.rs:7078
 msgid "Softness"
 msgstr ""
 
-#: src/ui/mod.rs:7075
+#: src/ui/mod.rs:7080
 msgid "What makes the brush thinner: nothing, a fast stroke, or a pen's or trackpad's light touch"
 msgstr ""
 
-#: src/ui/mod.rs:7078 src/ui/mod.rs:7086
+#: src/ui/mod.rs:7083 src/ui/mod.rs:7091
 msgid "Pressure"
 msgstr ""
 
-#: src/ui/mod.rs:7098
+#: src/ui/mod.rs:7103
 msgid "What the pressure changes: the size of the brush, how strongly it paints, or both"
 msgstr ""
 
-#: src/ui/mod.rs:7099
+#: src/ui/mod.rs:7104
 msgid "Pressure controls"
 msgstr ""
 
-#: src/ui/mod.rs:7100
+#: src/ui/mod.rs:7105
 msgid "Least"
 msgstr ""
 
-#: src/ui/mod.rs:7104
+#: src/ui/mod.rs:7109
 msgid "How small or how light a dab gets with no pressure, as a share of the full brush or paint"
 msgstr ""
 
-#: src/ui/mod.rs:7118
+#: src/ui/mod.rs:7123
 msgid "Brush mode"
 msgstr ""
 
-#: src/ui/mod.rs:7125 src/ui/mod.rs:7125
+#: src/ui/mod.rs:7130 src/ui/mod.rs:7130
 msgid "Variation"
 msgstr ""
 
-#: src/ui/mod.rs:7129
+#: src/ui/mod.rs:7134
 msgid "How far each dab's color may vary"
 msgstr ""
 
-#: src/ui/mod.rs:7130
+#: src/ui/mod.rs:7135
 msgid "Hue variation"
 msgstr ""
 
-#: src/ui/mod.rs:7130
+#: src/ui/mod.rs:7135
 msgid "Saturation variation"
 msgstr ""
 
-#: src/ui/mod.rs:7130
+#: src/ui/mod.rs:7135
 msgid "Brightness variation"
 msgstr ""
 
-#: src/ui/mod.rs:7142 src/ui/mod.rs:7150 src/ui/mod.rs:7152
+#: src/ui/mod.rs:7147 src/ui/mod.rs:7155 src/ui/mod.rs:7157
 #: src/ui/styles_ui.rs:19
 msgid "Angle"
 msgstr ""
 
-#: src/ui/mod.rs:7142
+#: src/ui/mod.rs:7147
 msgid "Brush angle"
 msgstr ""
 
-#: src/ui/mod.rs:7158
+#: src/ui/mod.rs:7163
 msgid "Jitter"
 msgstr ""
 
-#: src/ui/mod.rs:7160
+#: src/ui/mod.rs:7165
 msgid "Angle jitter"
 msgstr ""
 
-#: src/ui/mod.rs:7163
+#: src/ui/mod.rs:7168
 msgid "Along the stroke"
 msgstr ""
 
-#: src/ui/mod.rs:7164
+#: src/ui/mod.rs:7169
 msgid "Each dab turns to the stroke's direction"
 msgstr ""
 
-#: src/ui/mod.rs:7171
+#: src/ui/mod.rs:7176
 msgid "Saved"
 msgstr ""
 
-#: src/ui/mod.rs:7179
+#: src/ui/mod.rs:7184
 msgid "Delete this brush"
 msgstr ""
 
-#: src/ui/mod.rs:7180
+#: src/ui/mod.rs:7185
 msgid "Delete {name}"
 msgstr ""
 
-#: src/ui/mod.rs:7186
+#: src/ui/mod.rs:7191
 msgid "Saved brushes"
 msgstr ""
 
-#: src/ui/mod.rs:7192
+#: src/ui/mod.rs:7197
 msgid "Brush name"
 msgstr ""
 
-#: src/ui/mod.rs:7201
+#: src/ui/mod.rs:7206
 msgid "Save brush…"
 msgstr ""
 
-#: src/ui/mod.rs:7201
+#: src/ui/mod.rs:7206
 msgid "Keep this brush under a name"
 msgstr ""
 
-#: src/ui/mod.rs:7209 src/ui/mod.rs:7210 src/ui/styles_ui.rs:33
+#: src/ui/mod.rs:7214 src/ui/mod.rs:7215 src/ui/styles_ui.rs:33
 msgid "Start color"
 msgstr ""
 
-#: src/ui/mod.rs:7211
+#: src/ui/mod.rs:7216
 msgid "Swap the colors"
 msgstr ""
 
-#: src/ui/mod.rs:7214 src/ui/mod.rs:7215 src/ui/styles_ui.rs:34
+#: src/ui/mod.rs:7219 src/ui/mod.rs:7220 src/ui/styles_ui.rs:34
 msgid "End color"
 msgstr ""
 
-#: src/ui/mod.rs:7217 src/ui/mod.rs:7829 src/ui/styles_ui.rs:72
+#: src/ui/mod.rs:7222 src/ui/mod.rs:7834 src/ui/styles_ui.rs:72
 msgid "Linear"
 msgstr ""
 
-#: src/ui/mod.rs:7217 src/ui/mod.rs:7830 src/ui/styles_ui.rs:72
+#: src/ui/mod.rs:7222 src/ui/mod.rs:7835 src/ui/styles_ui.rs:72
 msgid "Radial"
 msgstr ""
 
-#: src/ui/mod.rs:7217
+#: src/ui/mod.rs:7222
 msgid "Reflected"
 msgstr ""
 
-#: src/ui/mod.rs:7235
+#: src/ui/mod.rs:7240
 msgid "Kind"
 msgstr ""
 
-#: src/ui/mod.rs:7235
+#: src/ui/mod.rs:7240
 msgid "What to draw"
 msgstr ""
 
-#: src/ui/mod.rs:7240
+#: src/ui/mod.rs:7245
 msgid "Stroke width"
 msgstr ""
 
-#: src/ui/mod.rs:7241
+#: src/ui/mod.rs:7246
 msgid "Stroke width; 0 draws no stroke"
 msgstr ""
 
-#: src/ui/mod.rs:7241
+#: src/ui/mod.rs:7246
 msgid "Line width"
 msgstr ""
 
-#: src/ui/mod.rs:7242 src/ui/mod.rs:7243
+#: src/ui/mod.rs:7247 src/ui/mod.rs:7248
 msgid "Stroke color"
 msgstr ""
 
-#: src/ui/mod.rs:7245
+#: src/ui/mod.rs:7250
 msgid "Fill the inside"
 msgstr ""
 
-#: src/ui/mod.rs:7247 src/ui/mod.rs:7248
+#: src/ui/mod.rs:7252 src/ui/mod.rs:7253
 msgid "Fill color"
 msgstr ""
 
-#: src/ui/mod.rs:7253
+#: src/ui/mod.rs:7258
 msgid "Corner radius"
 msgstr ""
 
-#: src/ui/mod.rs:7254
+#: src/ui/mod.rs:7259
 msgid "Radius of the rounded corners"
 msgstr ""
 
-#: src/ui/mod.rs:7257
+#: src/ui/mod.rs:7262
 msgid "Head {n} px"
 msgstr ""
 
-#: src/ui/mod.rs:7261
+#: src/ui/mod.rs:7266
 msgid "The head at the end of the drag follows the width"
 msgstr ""
 
-#: src/ui/mod.rs:7268 src/ui/mod.rs:7341
+#: src/ui/mod.rs:7273 src/ui/mod.rs:7346
 msgid "Straighten"
 msgstr ""
 
-#: src/ui/mod.rs:7269
+#: src/ui/mod.rs:7274
 msgid "Turn the picture so the line is level or upright"
 msgstr ""
 
-#: src/ui/mod.rs:7273
+#: src/ui/mod.rs:7278
 msgid "Drag on the picture to measure"
 msgstr ""
 
-#: src/ui/mod.rs:7280
+#: src/ui/mod.rs:7285
 msgid "[ and ] change the size"
 msgstr ""
 
-#: src/ui/mod.rs:7294
+#: src/ui/mod.rs:7299
 msgid "Proportions"
 msgstr ""
 
-#: src/ui/mod.rs:7297
+#: src/ui/mod.rs:7302
 msgid "Portrait / landscape"
 msgstr ""
 
-#: src/ui/mod.rs:7306 src/ui/mod.rs:7319
+#: src/ui/mod.rs:7311 src/ui/mod.rs:7324
 msgid "Fit for"
 msgstr ""
 
-#: src/ui/mod.rs:7312
+#: src/ui/mod.rs:7317
 msgid "Any size"
 msgstr ""
 
-#: src/ui/mod.rs:7318
+#: src/ui/mod.rs:7323
 msgid "Crop to the proportions and size a post, story or thumbnail needs"
 msgstr ""
 
-#: src/ui/mod.rs:7342
+#: src/ui/mod.rs:7347
 msgid "Or drag outside the frame"
 msgstr ""
 
-#: src/ui/mod.rs:7351
+#: src/ui/mod.rs:7356
 msgid "✔ Crop"
 msgstr ""
 
-#: src/ui/mod.rs:7351
+#: src/ui/mod.rs:7356
 msgid "Enter or double-click"
 msgstr ""
 
-#: src/ui/mod.rs:7354 src/ui/shell.rs:1711 src/ui/shell.rs:1719
+#: src/ui/mod.rs:7359 src/ui/shell.rs:1711 src/ui/shell.rs:1719
 #: src/ui/shell.rs:1736
 msgid "Reset"
 msgstr ""
 
-#: src/ui/mod.rs:7364
+#: src/ui/mod.rs:7369
 msgid "R {r}  G {g}  B {b}"
 msgstr ""
 
-#: src/ui/mod.rs:7366
+#: src/ui/mod.rs:7371
 msgid "Sample"
 msgstr ""
 
-#: src/ui/mod.rs:7367
+#: src/ui/mod.rs:7372
 msgid "1 pixel"
 msgstr ""
 
-#: src/ui/mod.rs:7372 src/ui/styles_ui.rs:59
+#: src/ui/mod.rs:7377 src/ui/styles_ui.rs:59
 msgid "Edge"
 msgstr ""
 
-#: src/ui/mod.rs:7380
+#: src/ui/mod.rs:7385
 msgid "RGB"
 msgstr ""
 
-#: src/ui/mod.rs:7382
+#: src/ui/mod.rs:7387
 msgid "HSV"
 msgstr ""
 
-#: src/ui/mod.rs:7384 src/ui/mod.rs:8023
+#: src/ui/mod.rs:7389 src/ui/mod.rs:8028
 msgid "Contiguous"
 msgstr ""
 
-#: src/ui/mod.rs:7390
+#: src/ui/mod.rs:7395
 msgid "Selection {w} × {h}"
 msgstr ""
 
-#: src/ui/mod.rs:7391 src/ui/shell.rs:1563
+#: src/ui/mod.rs:7396 src/ui/shell.rs:1563
 msgid "Whole image"
 msgstr ""
 
-#: src/ui/mod.rs:7486
+#: src/ui/mod.rs:7491
 msgid "{label}: select an area first; it works inside the selection."
 msgstr ""
 
-#: src/ui/mod.rs:7574
+#: src/ui/mod.rs:7579
 msgid "Dismiss"
 msgstr ""
 
-#: src/ui/mod.rs:7608
+#: src/ui/mod.rs:7613
 msgid "Agent: {what}"
 msgstr ""
 
-#: src/ui/mod.rs:7609
+#: src/ui/mod.rs:7614
 msgid "Agents on"
 msgstr ""
 
-#: src/ui/mod.rs:7616
+#: src/ui/mod.rs:7621
 msgid "AI agents can edit the open images through MCP at {url}"
 msgstr ""
 
-#: src/ui/mod.rs:7654
+#: src/ui/mod.rs:7659
 msgid "● Recording a macro ({n})"
 msgstr ""
 
-#: src/ui/mod.rs:7661 src/ui/shell.rs:1812
+#: src/ui/mod.rs:7666 src/ui/shell.rs:1812
 msgid "Cancel this and keep the picture as it was"
 msgstr ""
 
-#: src/ui/mod.rs:7667 src/ui/mod.rs:7671
+#: src/ui/mod.rs:7672 src/ui/mod.rs:7676
 msgid "Preparing {what}…"
 msgstr ""
 
-#: src/ui/mod.rs:7675
+#: src/ui/mod.rs:7680
 msgid "Preparing {what} around the brush…"
 msgstr ""
 
-#: src/ui/mod.rs:7682
+#: src/ui/mod.rs:7687
 msgid "Open an image to start (Ctrl+O), or drop files on the window"
 msgstr ""
 
-#: src/ui/mod.rs:7684
+#: src/ui/mod.rs:7689
 msgid "the selection"
 msgstr ""
 
-#: src/ui/mod.rs:7684
+#: src/ui/mod.rs:7689
 msgid "the whole image"
 msgstr ""
 
-#: src/ui/mod.rs:7686
+#: src/ui/mod.rs:7691
 msgid "Drag to move, drag corners to resize (Ctrl keeps proportions); double-click or Apply"
 msgstr ""
 
-#: src/ui/mod.rs:7687
+#: src/ui/mod.rs:7692
 msgid "Drag a point to where it should go, then Apply"
 msgstr ""
 
-#: src/ui/mod.rs:7689
+#: src/ui/mod.rs:7694
 msgid "Drag from where the gradient starts to where it ends · in {what}"
 msgstr ""
 
-#: src/ui/mod.rs:7690
+#: src/ui/mod.rs:7695
 msgid "Drag from one corner to the opposite one · Shift keeps it square (round) · in {what}"
 msgstr ""
 
-#: src/ui/mod.rs:7691
+#: src/ui/mod.rs:7696
 msgid "Drag from where the {shape} starts to where it ends · Shift keeps it at a multiple of 45° · in {what}"
 msgstr ""
 
-#: src/ui/mod.rs:7694
+#: src/ui/mod.rs:7699
 msgid "Drag on the picture to measure a distance and an angle"
 msgstr ""
 
-#: src/ui/mod.rs:7696
+#: src/ui/mod.rs:7701
 msgid "Click the image to pick the current color"
 msgstr ""
 
-#: src/ui/mod.rs:7698
+#: src/ui/mod.rs:7703
 msgid "Click an object to select it · Shift-click adds · Alt-click subtracts"
 msgstr ""
 
-#: src/ui/mod.rs:7699
+#: src/ui/mod.rs:7704
 msgid "Click a blemish, or brush along a scratch; it heals from the texture around it"
 msgstr ""
 
-#: src/ui/mod.rs:7701
+#: src/ui/mod.rs:7706
 msgid "Drag the edges or corners to crop · drag inside to move · drag outside to straighten · Enter or double-click crops"
 msgstr ""
 
-#: src/ui/mod.rs:7704
+#: src/ui/mod.rs:7709
 msgid "Click the corners, double-click to close"
 msgstr ""
 
-#: src/ui/mod.rs:7705
+#: src/ui/mod.rs:7710
 msgid "Click where the text starts"
 msgstr ""
 
-#: src/ui/mod.rs:7706
+#: src/ui/mod.rs:7711
 msgid "Click a color"
 msgstr ""
 
-#: src/ui/mod.rs:7707
+#: src/ui/mod.rs:7712
 msgid "Drag to select"
 msgstr ""
 
-#: src/ui/mod.rs:7709
+#: src/ui/mod.rs:7714
 msgid "{how} · Shift adds · Alt subtracts · drag inside to move · commands apply to {what}"
 msgstr ""
 
-#: src/ui/mod.rs:7744
+#: src/ui/mod.rs:7749
 msgid "File name (the extension picks the format)"
 msgstr ""
 
-#: src/ui/mod.rs:7781
+#: src/ui/mod.rs:7786
 msgid "Color Range"
 msgstr ""
 
-#: src/ui/mod.rs:7783
+#: src/ui/mod.rs:7788
 msgid "Selects every pixel close to the color, all over the picture, softly by how close it is."
 msgstr ""
 
-#: src/ui/mod.rs:7791
+#: src/ui/mod.rs:7796
 msgid "(pick one with the Eyedropper first)"
 msgstr ""
 
-#: src/ui/mod.rs:7793
+#: src/ui/mod.rs:7798
 msgid "Fuzziness"
 msgstr ""
 
-#: src/ui/mod.rs:7794
+#: src/ui/mod.rs:7799
 msgid "How far a color may be from it and still count"
 msgstr ""
 
-#: src/ui/mod.rs:7796 src/ui/mod.rs:7849 src/ui/mod.rs:7885 src/ui/mod.rs:7957
-#: src/ui/mod.rs:7987 src/ui/mod.rs:8025 src/ui/mod.rs:8115
+#: src/ui/mod.rs:7801 src/ui/mod.rs:7854 src/ui/mod.rs:7890 src/ui/mod.rs:7962
+#: src/ui/mod.rs:7992 src/ui/mod.rs:8030 src/ui/mod.rs:8120
 #: src/ui/text_ui.rs:358
 msgid "OK"
 msgstr ""
 
-#: src/ui/mod.rs:7821
+#: src/ui/mod.rs:7826
 msgid "Gradient selection"
 msgstr ""
 
-#: src/ui/mod.rs:7823
+#: src/ui/mod.rs:7828
 msgid "Selects the area a graduated or radial filter would cover, fading out softly. Then adjust: only the selected area changes, fading with it."
 msgstr ""
 
-#: src/ui/mod.rs:7833
+#: src/ui/mod.rs:7838
 msgid "Center x, %"
 msgstr ""
 
-#: src/ui/mod.rs:7834
+#: src/ui/mod.rs:7839
 msgid "Center y, %"
 msgstr ""
 
-#: src/ui/mod.rs:7835
+#: src/ui/mod.rs:7840
 msgid "Width, %"
 msgstr ""
 
-#: src/ui/mod.rs:7836
+#: src/ui/mod.rs:7841
 msgid "Height, %"
 msgstr ""
 
-#: src/ui/mod.rs:7837 src/ui/mod.rs:7841
+#: src/ui/mod.rs:7842 src/ui/mod.rs:7846
 msgid "Angle, degrees"
 msgstr ""
 
-#: src/ui/mod.rs:7838 src/ui/mod.rs:7845
+#: src/ui/mod.rs:7843 src/ui/mod.rs:7850
 msgid "Feather, %"
 msgstr ""
 
-#: src/ui/mod.rs:7839
+#: src/ui/mod.rs:7844
 msgid "Outside the oval"
 msgstr ""
 
-#: src/ui/mod.rs:7842
+#: src/ui/mod.rs:7847
 msgid "0 selects the top and fades downward; 90 selects the left"
 msgstr ""
 
-#: src/ui/mod.rs:7843
+#: src/ui/mod.rs:7848
 msgid "Position, %"
 msgstr ""
 
-#: src/ui/mod.rs:7844
+#: src/ui/mod.rs:7849
 msgid "Where the middle of the fall-off lies"
 msgstr ""
 
-#: src/ui/mod.rs:7846
+#: src/ui/mod.rs:7851
 msgid "The width of the fall-off"
 msgstr ""
 
-#: src/ui/mod.rs:7873
+#: src/ui/mod.rs:7878
 msgid "Add guide"
 msgstr ""
 
-#: src/ui/mod.rs:7875
+#: src/ui/mod.rs:7880
 msgid "Vertical"
 msgstr ""
 
-#: src/ui/mod.rs:7876
+#: src/ui/mod.rs:7881
 msgid "Horizontal"
 msgstr ""
 
-#: src/ui/mod.rs:7879 src/ui/styles_ui.rs:36 src/ui/text_ui.rs:264
+#: src/ui/mod.rs:7884 src/ui/styles_ui.rs:36 src/ui/text_ui.rs:264
 msgid "Position"
 msgstr ""
 
-#: src/ui/mod.rs:7881
+#: src/ui/mod.rs:7886
 msgid "px"
 msgstr ""
 
-#: src/ui/mod.rs:7914
+#: src/ui/mod.rs:7919
 msgid "Name what to select: “the sky”, “the person on the left”, “all the windows”."
 msgstr ""
 
-#: src/ui/mod.rs:7920
+#: src/ui/mod.rs:7925
 msgid "What to select"
 msgstr ""
 
-#: src/ui/mod.rs:7953
+#: src/ui/mod.rs:7958
 msgid "Save selection"
 msgstr ""
 
-#: src/ui/mod.rs:7954
+#: src/ui/mod.rs:7959
 msgid "Name (one already kept under it is replaced)"
 msgstr ""
 
-#: src/ui/mod.rs:7979
+#: src/ui/mod.rs:7984
 msgid "{how} selection"
 msgstr ""
 
-#: src/ui/mod.rs:7984
+#: src/ui/mod.rs:7989
 msgid "Amount"
 msgstr ""
 
-#: src/ui/mod.rs:8017
+#: src/ui/mod.rs:8022
 msgid "Matching"
 msgstr ""
 
-#: src/ui/mod.rs:8043 src/ui/mod.rs:8057
+#: src/ui/mod.rs:8048 src/ui/mod.rs:8062
 msgid "Release notes"
 msgstr ""
 
-#: src/ui/mod.rs:8086
+#: src/ui/mod.rs:8091
 msgid "An approachable, AI-native image editor"
 msgstr ""
 
-#: src/ui/mod.rs:8088
+#: src/ui/mod.rs:8093
 msgid "Version {version}"
 msgstr ""
 
-#: src/ui/mod.rs:8093
+#: src/ui/mod.rs:8098
 msgid "Open beta: expect rough edges, and keep copies of pictures that matter"
 msgstr ""
 
-#: src/ui/mod.rs:8102
+#: src/ui/mod.rs:8107
 msgid "Paint with just about any effect, filter or transformation: choose the Brush, then any command."
 msgstr ""
 
-#: src/ui/mod.rs:8104
+#: src/ui/mod.rs:8109
 msgid "Pixtorium is ideologically rooted in Picture Man, a popular image editor from the 90s that Igor Plotnikov, Pixtorium's author, helped develop early in his career."
 msgstr ""
 
-#: src/ui/mod.rs:8105
+#: src/ui/mod.rs:8110
 msgid "Picture Man on GitHub"
 msgstr ""
 
-#: src/ui/mod.rs:8107
+#: src/ui/mod.rs:8112
 msgid "Third-party components and licenses"
 msgstr ""
 
-#: src/ui/mod.rs:8109
+#: src/ui/mod.rs:8114
 msgid "© 2026 Igor Plotnikov"
 msgstr ""
 
-#: src/ui/mod.rs:8412
+#: src/ui/mod.rs:8417
 msgid "Can't read {name}: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:8541
+#: src/ui/mod.rs:8546
 msgid "Tools"
 msgstr ""
 
-#: src/ui/mod.rs:8551
+#: src/ui/mod.rs:8556
 msgid "Commands"
 msgstr ""
 
-#: src/ui/mod.rs:8560 src/ui/mod.rs:8575
+#: src/ui/mod.rs:8565 src/ui/mod.rs:8580
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: src/ui/mod.rs:8578
+#: src/ui/mod.rs:8583
 msgid "On a Mac, use ⌘ for Ctrl."
 msgstr ""
 
-#: src/ui/mod.rs:8580 src/ui/shell.rs:1315
+#: src/ui/mod.rs:8585 src/ui/shell.rs:1315
 msgid "Press the key of the tool in use again to try the next tool in its group."
 msgstr ""
 
-#: src/ui/mod.rs:8618
+#: src/ui/mod.rs:8623
 msgid "Sample photo"
 msgstr ""
 
-#: src/ui/mod.rs:8630
+#: src/ui/mod.rs:8635
 msgid "Can't open the sample: {e}"
 msgstr ""
 
-#: src/ui/mod.rs:8653
+#: src/ui/mod.rs:8658
 msgid "Open a picture to start"
 msgstr ""
 
-#: src/ui/mod.rs:8659
+#: src/ui/mod.rs:8664
 msgid "or drop a file anywhere on this window"
 msgstr ""
 
-#: src/ui/mod.rs:8674
+#: src/ui/mod.rs:8679
 msgid "Open a picture…"
 msgstr ""
 
-#: src/ui/mod.rs:8675
+#: src/ui/mod.rs:8680
 msgid "New image…"
 msgstr ""
 
-#: src/ui/mod.rs:8676
+#: src/ui/mod.rs:8681
 msgid "Try a sample"
 msgstr ""
 
-#: src/ui/mod.rs:8679
+#: src/ui/mod.rs:8684
 msgid "Make a new image of the picture on the clipboard"
 msgstr ""
 
-#: src/ui/mod.rs:8685
+#: src/ui/mod.rs:8690
 msgid "Opens a different sample photo each time. Next: {title}. More in File › Open a sample"
 msgstr ""
 
-#: src/ui/mod.rs:8724
+#: src/ui/mod.rs:8729
 msgid "On-device AI and much faster effects are in the desktop app."
 msgstr ""
 
-#: src/ui/mod.rs:8729
+#: src/ui/mod.rs:8734
 msgid "See what the desktop app adds"
 msgstr ""
 
-#: src/ui/mod.rs:8735
+#: src/ui/mod.rs:8740
 msgid "Recent"
 msgstr ""
 
-#: src/ui/mod.rs:8768
+#: src/ui/mod.rs:8773
 msgid "Save changes to {name}?"
 msgstr ""
 
-#: src/ui/mod.rs:8772
+#: src/ui/mod.rs:8777
 msgid "Your changes will be lost if you don't save them."
 msgstr ""
 
-#: src/ui/mod.rs:8777
+#: src/ui/mod.rs:8782
 msgid "Don't save"
 msgstr ""
 
-#: src/ui/mod.rs:8810
+#: src/ui/mod.rs:8815
 msgid "How different a color may be and still be selected: low picks only very close colors, high takes in more shades."
 msgstr ""
 
-#: src/ui/mod.rs:8813
+#: src/ui/mod.rs:8818
 msgid "Compare colors by their red, green and blue: a darker or lighter version of a color counts as different."
 msgstr ""
 
-#: src/ui/mod.rs:8816
+#: src/ui/mod.rs:8821
 msgid "Compare colors by their hue first: light and shade matter less, so a sky in sun and shadow is picked together."
 msgstr ""
 
-#: src/ui/mod.rs:8819
+#: src/ui/mod.rs:8824
 msgid "On: only the area connected to where you click. Off: every matching color anywhere in the picture."
 msgstr ""
 
-#: src/ui/mod.rs:8824
+#: src/ui/mod.rs:8829
 msgid "How the selection's edge blends in: Sharp changes exactly the selected pixels; Soft, Softer and Softest fade the change out across a wider band around the edge, so it blends into the picture."
 msgstr ""
 
-#: src/ui/mod.rs:8827
+#: src/ui/mod.rs:8832
 msgid "How the brush's edge fades: Sharp paints a hard edge; Soft, Softer and Softest fade it out more and more."
 msgstr ""
 
-#: src/ui/mod.rs:8928
+#: src/ui/mod.rs:8933
 msgid "Save as"
 msgstr ""
 
-#: src/ui/mod.rs:8932
+#: src/ui/mod.rs:8937
 msgid "Cut: copy the selection, then clear it"
 msgstr ""
 
-#: src/ui/mod.rs:8933
+#: src/ui/mod.rs:8938
 msgid "Clear the selected area"
 msgstr ""
 
-#: src/ui/mod.rs:8939
+#: src/ui/mod.rs:8944
 msgid "Search commands"
 msgstr ""
 
-#: src/ui/mod.rs:8940
+#: src/ui/mod.rs:8945
 msgid "Close the picture"
 msgstr ""
 
-#: src/ui/mod.rs:8943
+#: src/ui/mod.rs:8948
 msgid "Merge layer down"
 msgstr ""
 
-#: src/ui/mod.rs:8944 src/ui/shell.rs:1013
+#: src/ui/mod.rs:8949 src/ui/shell.rs:1013
 msgid "Create or release clipping mask"
 msgstr ""
 
-#: src/ui/mod.rs:8945
+#: src/ui/mod.rs:8950
 msgid "Group the layer"
 msgstr ""
 
-#: src/ui/mod.rs:8948
+#: src/ui/mod.rs:8953
 msgid "Actual size"
 msgstr ""
 
-#: src/ui/mod.rs:8949
+#: src/ui/mod.rs:8954
 msgid "Ctrl+Plus / Minus"
 msgstr ""
 
-#: src/ui/mod.rs:8951
+#: src/ui/mod.rs:8956
 msgid "[ and ]"
 msgstr ""
 
-#: src/ui/mod.rs:8951
+#: src/ui/mod.rs:8956
 msgid "Brush size"
 msgstr ""
 
-#: src/ui/mod.rs:8954
+#: src/ui/mod.rs:8959
 msgid "Crop, accept a placed picture, or apply a transform"
 msgstr ""
 
-#: src/ui/mod.rs:8958
+#: src/ui/mod.rs:8963
 msgid "Close the operation panel, or cancel a transform"
 msgstr ""
 
-#: src/ui/mod.rs:8960
+#: src/ui/mod.rs:8965
 msgid "\\ (hold)"
 msgstr ""
 
-#: src/ui/mod.rs:8960
+#: src/ui/mod.rs:8965
 msgid "Compare a preview with the original"
 msgstr ""
 
-#: src/ui/mod.rs:8962
+#: src/ui/mod.rs:8967
 msgid "Space (hold)"
 msgstr ""
 
-#: src/ui/mod.rs:8963
+#: src/ui/mod.rs:8968
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr ""
 
-#: src/ui/mod.rs:9964
+#: src/ui/mod.rs:9969
 msgid "Use for brush or Cancel in the panel"
 msgstr ""
 
-#: src/ui/mod.rs:9966
+#: src/ui/mod.rs:9971
 msgid "Apply or Cancel in the panel"
 msgstr ""
 
-#: src/ui/mod.rs:9970 src/ui/shell.rs:2640
+#: src/ui/mod.rs:9975 src/ui/shell.rs:2640
 msgid "updating…"
 msgstr ""
 
-#: src/ui/mod.rs:9974 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
+#: src/ui/mod.rs:9979 src/ui/text_ui.rs:194 src/ui/text_ui.rs:324
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr ""
 
-#: src/ui/mod.rs:9974
+#: src/ui/mod.rs:9979
 msgid "OK or Cancel in the window"
 msgstr ""
 
-#: src/ui/mod.rs:9976
+#: src/ui/mod.rs:9981
 msgid "Apply or Cancel"
 msgstr ""
 
-#: src/ui/mod.rs:10149
+#: src/ui/mod.rs:10154
 msgid "Can't open {name}: {detail}."
 msgstr ""
 
-#: src/ui/mod.rs:10154
+#: src/ui/mod.rs:10159
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr ""
 
-#: src/ui/mod.rs:10163
+#: src/ui/mod.rs:10168
 msgid "Can't open {name}: {detail}"
 msgstr ""
 
-#: src/ui/mod.rs:10168
+#: src/ui/mod.rs:10173
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr ""
 
-#: src/ui/mod.rs:10173
+#: src/ui/mod.rs:10178
 msgid "Can't open {name}: it is an AVIF picture, but damaged or cut short."
 msgstr ""
 
-#: src/ui/mod.rs:10180
+#: src/ui/mod.rs:10185
 msgid "Can't open {name}: the file is not there (any more)."
 msgstr ""
 
-#: src/ui/mod.rs:10187
+#: src/ui/mod.rs:10192
 msgid "Can't open {name}: you don't have permission to read it."
 msgstr ""
 
-#: src/ui/mod.rs:10192
+#: src/ui/mod.rs:10197
 msgid "Can't open {name}: the file is empty."
 msgstr ""
 
-#: src/ui/mod.rs:10194
+#: src/ui/mod.rs:10199
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr ""
 
-#: src/ui/mod.rs:10203
+#: src/ui/mod.rs:10208
 msgid "{name} (empty)"
 msgstr ""
 
-#: src/ui/mod.rs:10210
+#: src/ui/mod.rs:10215
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr ""
 
-#: src/ui/mod.rs:10266
+#: src/ui/mod.rs:10271
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr ""
 
-#: src/ui/mod.rs:10269
+#: src/ui/mod.rs:10274
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr ""
 
-#: src/ui/mod.rs:10272
+#: src/ui/mod.rs:10277
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr ""
 
-#: src/ui/mod.rs:10279
+#: src/ui/mod.rs:10284
 msgid "{plain}."
 msgstr ""
 
-#: src/ui/mod.rs:10281
+#: src/ui/mod.rs:10286
 msgid "Can't save {name}: {why}"
 msgstr ""
 
-#: src/ui/mod.rs:10323
+#: src/ui/mod.rs:10328
 msgid "The preview could not be made; Apply may say why."
 msgstr ""
 

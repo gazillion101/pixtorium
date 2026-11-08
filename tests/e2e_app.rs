@@ -2313,6 +2313,35 @@ fn export_says_transparency_kept_only_where_there_is_some() {
     );
 }
 
+/// #615: Export's "Fit to size" finds the quality that makes a file of at
+/// most the size asked, and says what it set.
+#[test]
+fn export_fits_the_file_to_the_size_asked() {
+    let mut r = start(&[("a.png", 400, 300)], "");
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    r.h.get_by_label("JPEG").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Quality ").is_none(),
+        "nothing said yet"
+    );
+    r.h.get_by_label("Fit").click();
+    r.h.run_steps(3);
+    r.settle();
+    for _ in 0..50 {
+        if r.h.query_by_label_contains("Quality ").is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        r.h.run_steps(2);
+    }
+    assert!(
+        r.h.query_by_label_contains("Quality ").is_some(),
+        "it says the quality it chose"
+    );
+}
+
 /// docs/requirements/usability.md UX-341: a Format row that wraps leaves the
 /// next row below it, not under its second line.
 #[test]
