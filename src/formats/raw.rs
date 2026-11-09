@@ -9,8 +9,8 @@
 //! file's own matrices, white balance and exposure.
 //!
 //! The other makers' formats have their own readers (`raw_cr2`, `raw_nef`,
-//! `raw_arw`, `raw_orf`, `raw_rw2`, `raw_raf`); Canon CR3 is not read
-//! yet, and a DNG converter makes a DNG from it.
+//! `raw_arw`, `raw_orf`, `raw_rw2`, `raw_raf`); a Canon CR3's sensor data is
+//! not read yet, and it opens from the camera's own JPEG (`raw_cr3`).
 
 use super::{Error, Result};
 use crate::core::Image;

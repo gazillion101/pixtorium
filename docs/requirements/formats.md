@@ -617,3 +617,15 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   open. *Not read, said so:* an animated AVIF, and a gain map of three channels
   on an SDR base (the photo opens as SDR with the note of F-19; reading it was
   tried and could not be checked against a reference, so it is left).
+
+- **F-6g Canon CR3 opens from the camera's own JPEG (#303).** A CR3 (an ISO
+  file of brand `crx `) keeps its sensor data in Canon's own compression,
+  which is not read yet. Every CR3 also holds the camera's JPEG of the shot:
+  the full-size one on the newer bodies (6720 × 4480 on the EOS R), a
+  1620 × 1080 preview and a thumbnail on all. The picture opens from the
+  biggest JPEG in the file, at 8 bits as the camera processed it (not
+  developed from the sensor), and says so: "This Canon CR3 file is shown as
+  the camera's own JPEG (6720 × 4480, 8 bits, as the camera processed it);
+  the sensor data of CR3 files is not read yet." A CR3 with no JPEG in it
+  keeps the refusal (F-6). #303 stays open for the sensor data (CRX).
+

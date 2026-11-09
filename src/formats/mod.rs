@@ -23,6 +23,7 @@ mod raf_compressed;
 mod raw;
 mod raw_arw;
 mod raw_cr2;
+mod raw_cr3;
 mod raw_fit;
 mod raw_nef;
 mod raw_orf;
@@ -318,7 +319,7 @@ pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
     // (an ISO file of brand crx), Olympus ORF, Panasonic RW2.
     let tiff_le = bytes.starts_with(b"II*\0");
     let raw = (tiff_le && bytes.len() >= 11 && &bytes[8..10] == b"CR" && bytes[10] != 2)
-        || brand == Some(b"crx ")
+        || (brand == Some(b"crx ") && raw_cr3::embedded_size(bytes).is_none())
         || bytes.starts_with(b"IIRO")
         || bytes.starts_with(b"IIRS")
         || bytes.starts_with(b"MMOR")
@@ -575,6 +576,9 @@ pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
     if raw_raf::is_raf(bytes) {
         return raw_raf::decode_raf(bytes);
     }
+    if raw_cr3::is_cr3(bytes) && raw_cr3::embedded_size(bytes).is_some() {
+        return raw_cr3::decode_cr3(bytes);
+    }
     Ok(Image::from_rgb_image(&decode(bytes, hint)?.to_rgb8()))
 }
 
@@ -610,6 +614,9 @@ pub fn load_bytes_rgba(
     }
     if raw_raf::is_raf(bytes) {
         return Ok((raw_raf::decode_raf(bytes)?, None));
+    }
+    if raw_cr3::is_cr3(bytes) && raw_cr3::embedded_size(bytes).is_some() {
+        return Ok((raw_cr3::decode_cr3(bytes)?, None));
     }
     let decoded = decode(bytes, hint)?;
     if !decoded.color().has_alpha() {
@@ -933,6 +940,15 @@ pub fn open_layers_noted(
         notes.push(crate::i18n::en_args(
             "This {kind} file is incomplete (it was cut short): the part that could be read is shown.",
             &[("kind", &kind)],
+        ));
+    }
+    if raw_cr3::is_cr3(bytes)
+        && let Some((w, h)) = raw_cr3::embedded_size(bytes)
+    {
+        // F-6g.
+        notes.push(crate::i18n::en_args(
+            "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); the sensor data of CR3 files is not read yet.",
+            &[("w", &w), ("h", &h)],
         ));
     }
     let pages = icc::tiff_pages(bytes);
