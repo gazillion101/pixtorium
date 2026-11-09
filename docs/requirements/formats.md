@@ -629,3 +629,9 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   the sensor data of CR3 files is not read yet." A CR3 with no JPEG in it
   keeps the refusal (F-6). #303 stays open for the sensor data (CRX).
 
+- **F-2a HEIC opens in the browser too (#625).** The web editor reads an
+  iPhone's HEIC as the desktop does (the same decoder): an 8-bit photo opens
+  at its size, an HDR one with its light (UX notes in F-4), and a 10-bit one
+  says it cannot be opened yet and opens nothing. The browser smoke test
+  drops a HEIC file on the page (a file in a DataTransfer) and checks both.
+

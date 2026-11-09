@@ -173,6 +173,38 @@ async function memoryCase(port, base) {
     await page.close();
   }
 }
+// F-2 (#625): an iPhone's HEIC dropped on the page opens in the browser (a
+// file in a DataTransfer, as a drop from the desktop gives it), and a 10-bit
+// one says in words that it cannot be opened yet.
+async function heicCase(port, base) {
+  const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP]);
+  try {
+    const st = await started(page);
+    check(st.ok, `F-2: with ?driver the app starts${st.ok ? "" : `: ${st.note}`}`);
+    let ready = false;
+    for (let i = 0; i < 100 && !ready; i++) {
+      ready = (await page.evaluate("typeof window.pixtorium === 'object' && typeof window.pixtorium.state === 'function'")) === true;
+      if (!ready) await sleep(100);
+    }
+    if (!ready) return check(false, "F-2: window.pixtorium is installed");
+    const drop = async (name, file) => {
+      const b64 = fs.readFileSync(path.join(root, "tests", "data", file)).toString("base64");
+      await page.run(`(() => { const bin = Uint8Array.from(atob("${b64}"), c => c.charCodeAt(0)); const dt = new DataTransfer(); dt.items.add(new File([bin], "${name}", { type: "image/heic" })); const c = document.querySelector("canvas"); for (const t of ["dragenter", "dragover", "drop"]) c.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true })); return true; })()`);
+      let s = null;
+      for (let i = 0; i < 40; i++) { await sleep(250); s = (await page.run("window.pixtorium.state()")).value; if (s?.tabs?.some((t) => t.name === name) || /Can't open/.test(s?.message ?? "")) break; }
+      return s;
+    };
+    let s = await drop("IMG_0001.HEIC", "blocks.heic");
+    check(s?.tabs?.some((t) => t.name === "IMG_0001.HEIC" && t.width === 64 && t.height === 48), `F-2: a HEIC photo opens in the browser (${JSON.stringify(s?.tabs)})`);
+    const dead = (await page.evaluate("document.body.innerText.includes('stopped working')")) === true;
+    check(!dead, "F-2: opening it does not crash the editor");
+    s = await drop("IMG_0002.HEIC", "deep.heic");
+    check(/more than 8 bits per color/.test(s?.message ?? ""), `F-2: a 10-bit HEIC says it cannot be opened yet (${s?.message ?? "no message"})`);
+    check(s?.tabs?.length === 1, "F-2: and opens nothing");
+  } finally {
+    await page.close();
+  }
+}
 // W-26: the widgets are elements of the page, with their roles,
 // names and values, for browsers, screen readers and browser tests.
 async function a11yCase(port, base) {
@@ -926,6 +958,7 @@ async function main() {
     await stoppedCase(port, base);
     await blockedStorageCase(port, base);
     await memoryCase(port, base);
+    await heicCase(port, base);
   } finally {
     await cleanup();
   }
