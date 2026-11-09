@@ -1754,11 +1754,15 @@ msgstr "一键增强"
 msgid "Product shadow"
 msgstr "产品阴影"
 
-#: src/engine/macros.rs:198
+#: src/engine/macros.rs:200
+msgid "Repair an old photo"
+msgstr "修复老照片"
+
+#: src/engine/macros.rs:209
 msgid "Cut out the subject"
 msgstr "抠出主体"
 
-#: src/engine/macros.rs:291
+#: src/engine/macros.rs:302
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr "宏不能播放自己，而“{name}”会这样做（{path}）"
 
@@ -2710,7 +2714,7 @@ msgstr "波浪"
 msgid "Whirlpools"
 msgstr "旋涡"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:172
+#: src/ui/apply.rs:574 src/ui/batch.rs:571 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "强度"
 
@@ -2807,7 +2811,7 @@ msgstr "问问 Pixtorium：“调暖一点”“去除红眼”“裁剪成正�
 msgid "Ask"
 msgstr "提问"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:590
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:637
 #: src/ui/mod.rs:7708 src/ui/shell.rs:1824 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2913,154 +2917,163 @@ msgid "{n} picture opened with a note:"
 msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "{n} 张图片打开时带有提示："
 
-#: src/ui/batch.rs:216 src/ui/export_ui.rs:256
+#: src/ui/batch.rs:224 src/ui/export_ui.rs:256
 msgid "No picture that small can be made."
 msgstr "无法生成这么小的图片。"
 
-#: src/ui/batch.rs:402
+#: src/ui/batch.rs:420
 msgid "Batch convert"
 msgstr "批量转换"
 
-#: src/ui/batch.rs:404
+#: src/ui/batch.rs:422
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "把文件夹中每张图片转换成副本。原图保持不变。"
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Source folder"
 msgstr "源文件夹"
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Pictures to convert"
 msgstr "要转换的图片"
 
-#: src/ui/batch.rs:414
+#: src/ui/batch.rs:432
 msgid "Destination folder"
 msgstr "目标文件夹"
 
-#: src/ui/batch.rs:414 src/ui/platforms.rs:133
+#: src/ui/batch.rs:432 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "副本存放的位置"
 
-#: src/ui/batch.rs:419 src/ui/layout_ui.rs:80 src/ui/platforms.rs:132
+#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:80
+#: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "选择…"
 
-#: src/ui/batch.rs:428
+#: src/ui/batch.rs:446
 msgid "Macro"
 msgstr "宏"
 
-#: src/ui/batch.rs:431 src/ui/batch.rs:433 src/ui/batch.rs:494
-#: src/ui/batch.rs:497 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
+#: src/ui/batch.rs:449 src/ui/batch.rs:451 src/ui/batch.rs:512
+#: src/ui/batch.rs:515 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:402 src/ui/export_ui.rs:405
 #: src/ui/export_ui.rs:511 src/ui/export_ui.rs:786 src/ui/export_ui.rs:793
 #: src/ui/mod.rs:7452
 msgid "None"
 msgstr "无"
 
-#: src/ui/batch.rs:438
+#: src/ui/batch.rs:456
 msgid "Batch macro"
 msgstr "批处理宏"
 
-#: src/ui/batch.rs:440 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:458 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "设置"
 
-#: src/ui/batch.rs:442
+#: src/ui/batch.rs:460
 msgid "Ready-made…"
 msgstr "现成的…"
 
-#: src/ui/batch.rs:451
+#: src/ui/batch.rs:469
 msgid "Batch setting"
 msgstr "批处理设置"
 
-#: src/ui/batch.rs:453 src/ui/export_ui.rs:308
+#: src/ui/batch.rs:471 src/ui/export_ui.rs:308
 msgid "Format"
 msgstr "格式"
 
-#: src/ui/batch.rs:461
+#: src/ui/batch.rs:479
 msgid "Batch format"
 msgstr "批处理格式"
 
-#: src/ui/batch.rs:468 src/ui/export_ui.rs:369
+#: src/ui/batch.rs:486 src/ui/export_ui.rs:369
 msgid "Quality"
 msgstr "质量"
 
-#: src/ui/batch.rs:473 src/ui/export_ui.rs:373
+#: src/ui/batch.rs:491 src/ui/export_ui.rs:373
 msgid "100 = lossless"
 msgstr "100 = 无损"
 
-#: src/ui/batch.rs:477 src/ui/export_ui.rs:436
+#: src/ui/batch.rs:495 src/ui/export_ui.rs:436
 msgid "Longest side"
 msgstr "长边"
 
-#: src/ui/batch.rs:483
+#: src/ui/batch.rs:501
 msgid "0 keeps the size; never enlarged"
 msgstr "0 表示保持尺寸；不会放大"
 
-#: src/ui/batch.rs:487 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
+#: src/ui/batch.rs:505 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
 #: src/ui/mod.rs:7366
 msgid "Fit for"
 msgstr "适配"
 
-#: src/ui/batch.rs:503
+#: src/ui/batch.rs:521
 msgid "Batch fit for"
 msgstr "适配（批量）"
 
-#: src/ui/batch.rs:504 src/ui/export_ui.rs:416
+#: src/ui/batch.rs:522 src/ui/export_ui.rs:416
 msgid "White background"
 msgstr "白色背景"
 
-#: src/ui/batch.rs:512 src/ui/export_ui.rs:425
+#: src/ui/batch.rs:530 src/ui/export_ui.rs:425
 msgid "Keep the whole picture"
 msgstr "保留整张图片"
 
-#: src/ui/batch.rs:515 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
+#: src/ui/batch.rs:533 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
 msgid "Margin"
 msgstr "边距"
 
-#: src/ui/batch.rs:524 src/ui/export_ui.rs:449
+#: src/ui/batch.rs:542 src/ui/export_ui.rs:449
 msgid "Fit to size"
 msgstr "适配文件大小"
 
-#: src/ui/batch.rs:528 src/ui/export_ui.rs:445
+#: src/ui/batch.rs:546 src/ui/export_ui.rs:445
 msgid "(0 = as is)"
 msgstr "（0 = 保持原样）"
 
-#: src/ui/batch.rs:531 src/ui/export_ui.rs:378
+#: src/ui/batch.rs:550 src/ui/batch.rs:559 src/ui/batch.rs:563
+msgid "Look like"
+msgstr "风格同"
+
+#: src/ui/batch.rs:557 src/ui/layout_ui.rs:76
+msgid "a picture, or none"
+msgstr "一张图片，或不用"
+
+#: src/ui/batch.rs:578 src/ui/export_ui.rs:378
 msgid "Photo details"
 msgstr "照片信息"
 
-#: src/ui/batch.rs:533 src/ui/export_ui.rs:380
+#: src/ui/batch.rs:580 src/ui/export_ui.rs:380
 msgid "Keep camera, copyright, location"
 msgstr "保留相机、版权、位置"
 
-#: src/ui/batch.rs:536
+#: src/ui/batch.rs:583
 msgid "Folders"
 msgstr "文件夹"
 
-#: src/ui/batch.rs:537
+#: src/ui/batch.rs:584
 msgid "Include subfolders"
 msgstr "包括子文件夹"
 
-#: src/ui/batch.rs:539
+#: src/ui/batch.rs:586
 msgid "Add to the name"
 msgstr "添加到名称"
 
-#: src/ui/batch.rs:554
+#: src/ui/batch.rs:601
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#: src/ui/batch.rs:563
+#: src/ui/batch.rs:610
 msgid "Convert"
 msgstr "转换"
 
-#: src/ui/batch.rs:578 src/ui/mod.rs:6149 src/ui/mod.rs:8532
+#: src/ui/batch.rs:625 src/ui/mod.rs:6149 src/ui/mod.rs:8532
 #: src/ui/platforms.rs:157 src/ui/teaser.rs:137 src/ui/widgets.rs:105
 #: src/ui/widgets.rs:106
 msgid "Close"
 msgstr "关闭"
 
-#: src/ui/batch.rs:584
+#: src/ui/batch.rs:631
 msgid "Choose a source and a destination folder to start."
 msgstr "请选择来源文件夹和目标文件夹后开始。"
 
@@ -4195,10 +4208,6 @@ msgstr "品牌字体"
 #: src/ui/layout_ui.rs:71 src/ui/layout_ui.rs:83
 msgid "Logo file"
 msgstr "徽标文件"
-
-#: src/ui/layout_ui.rs:76
-msgid "a picture, or none"
-msgstr "一张图片，或不用"
 
 #: src/ui/layout_ui.rs:118
 msgid "{layout} {n}"

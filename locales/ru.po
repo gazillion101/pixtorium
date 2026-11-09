@@ -1756,11 +1756,15 @@ msgstr "Улучшить одним щелчком"
 msgid "Product shadow"
 msgstr "Тень предмета"
 
-#: src/engine/macros.rs:198
+#: src/engine/macros.rs:200
+msgid "Repair an old photo"
+msgstr "Восстановить старое фото"
+
+#: src/engine/macros.rs:209
 msgid "Cut out the subject"
 msgstr "Вырезать объект"
 
-#: src/engine/macros.rs:291
+#: src/engine/macros.rs:302
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr "макрос не может запускать сам себя, а «{name}» запустил бы ({path})"
 
@@ -2716,7 +2720,7 @@ msgstr "Волны"
 msgid "Whirlpools"
 msgstr "Водовороты"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:172
+#: src/ui/apply.rs:574 src/ui/batch.rs:571 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "Сила"
 
@@ -2813,7 +2817,7 @@ msgstr "Спросите Pixtorium: «сделай теплее», «убери 
 msgid "Ask"
 msgstr "Спросить"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:590
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:637
 #: src/ui/mod.rs:7708 src/ui/shell.rs:1824 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2923,154 +2927,163 @@ msgstr[0] "{n} изображение открыто с примечанием:"
 msgstr[1] "{n} изображения открыто с примечанием:"
 msgstr[2] "{n} изображений открыто с примечанием:"
 
-#: src/ui/batch.rs:216 src/ui/export_ui.rs:256
+#: src/ui/batch.rs:224 src/ui/export_ui.rs:256
 msgid "No picture that small can be made."
 msgstr "Такую маленькую картинку получить нельзя."
 
-#: src/ui/batch.rs:402
+#: src/ui/batch.rs:420
 msgid "Batch convert"
 msgstr "Пакетное преобразование"
 
-#: src/ui/batch.rs:404
+#: src/ui/batch.rs:422
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Преобразованные копии всех изображений из папки. Оригиналы не меняются."
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Source folder"
 msgstr "Исходная папка"
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Pictures to convert"
 msgstr "Изображения для преобразования"
 
-#: src/ui/batch.rs:414
+#: src/ui/batch.rs:432
 msgid "Destination folder"
 msgstr "Папка назначения"
 
-#: src/ui/batch.rs:414 src/ui/platforms.rs:133
+#: src/ui/batch.rs:432 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "Куда попадут копии"
 
-#: src/ui/batch.rs:419 src/ui/layout_ui.rs:80 src/ui/platforms.rs:132
+#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:80
+#: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "Выбрать…"
 
-#: src/ui/batch.rs:428
+#: src/ui/batch.rs:446
 msgid "Macro"
 msgstr "Макрос"
 
-#: src/ui/batch.rs:431 src/ui/batch.rs:433 src/ui/batch.rs:494
-#: src/ui/batch.rs:497 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
+#: src/ui/batch.rs:449 src/ui/batch.rs:451 src/ui/batch.rs:512
+#: src/ui/batch.rs:515 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:402 src/ui/export_ui.rs:405
 #: src/ui/export_ui.rs:511 src/ui/export_ui.rs:786 src/ui/export_ui.rs:793
 #: src/ui/mod.rs:7452
 msgid "None"
 msgstr "Нет"
 
-#: src/ui/batch.rs:438
+#: src/ui/batch.rs:456
 msgid "Batch macro"
 msgstr "Макрос для пакета"
 
-#: src/ui/batch.rs:440 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:458 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "Настройка"
 
-#: src/ui/batch.rs:442
+#: src/ui/batch.rs:460
 msgid "Ready-made…"
 msgstr "Готовые…"
 
-#: src/ui/batch.rs:451
+#: src/ui/batch.rs:469
 msgid "Batch setting"
 msgstr "Настройка для пакета"
 
-#: src/ui/batch.rs:453 src/ui/export_ui.rs:308
+#: src/ui/batch.rs:471 src/ui/export_ui.rs:308
 msgid "Format"
 msgstr "Формат"
 
-#: src/ui/batch.rs:461
+#: src/ui/batch.rs:479
 msgid "Batch format"
 msgstr "Формат для пакета"
 
-#: src/ui/batch.rs:468 src/ui/export_ui.rs:369
+#: src/ui/batch.rs:486 src/ui/export_ui.rs:369
 msgid "Quality"
 msgstr "Качество"
 
-#: src/ui/batch.rs:473 src/ui/export_ui.rs:373
+#: src/ui/batch.rs:491 src/ui/export_ui.rs:373
 msgid "100 = lossless"
 msgstr "100 = без потерь"
 
-#: src/ui/batch.rs:477 src/ui/export_ui.rs:436
+#: src/ui/batch.rs:495 src/ui/export_ui.rs:436
 msgid "Longest side"
 msgstr "Длинная сторона"
 
-#: src/ui/batch.rs:483
+#: src/ui/batch.rs:501
 msgid "0 keeps the size; never enlarged"
 msgstr "0 — размер не меняется; увеличения не бывает"
 
-#: src/ui/batch.rs:487 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
+#: src/ui/batch.rs:505 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
 #: src/ui/mod.rs:7366
 msgid "Fit for"
 msgstr "Подогнать под"
 
-#: src/ui/batch.rs:503
+#: src/ui/batch.rs:521
 msgid "Batch fit for"
 msgstr "Подогнать под (пакет)"
 
-#: src/ui/batch.rs:504 src/ui/export_ui.rs:416
+#: src/ui/batch.rs:522 src/ui/export_ui.rs:416
 msgid "White background"
 msgstr "Белый фон"
 
-#: src/ui/batch.rs:512 src/ui/export_ui.rs:425
+#: src/ui/batch.rs:530 src/ui/export_ui.rs:425
 msgid "Keep the whole picture"
 msgstr "Сохранить картинку целиком"
 
-#: src/ui/batch.rs:515 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
+#: src/ui/batch.rs:533 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
 msgid "Margin"
 msgstr "Поля"
 
-#: src/ui/batch.rs:524 src/ui/export_ui.rs:449
+#: src/ui/batch.rs:542 src/ui/export_ui.rs:449
 msgid "Fit to size"
 msgstr "Уложить в размер"
 
-#: src/ui/batch.rs:528 src/ui/export_ui.rs:445
+#: src/ui/batch.rs:546 src/ui/export_ui.rs:445
 msgid "(0 = as is)"
 msgstr "(0 = как есть)"
 
-#: src/ui/batch.rs:531 src/ui/export_ui.rs:378
+#: src/ui/batch.rs:550 src/ui/batch.rs:559 src/ui/batch.rs:563
+msgid "Look like"
+msgstr "Как на снимке"
+
+#: src/ui/batch.rs:557 src/ui/layout_ui.rs:76
+msgid "a picture, or none"
+msgstr "картинка или ничего"
+
+#: src/ui/batch.rs:578 src/ui/export_ui.rs:378
 msgid "Photo details"
 msgstr "Сведения о снимке"
 
-#: src/ui/batch.rs:533 src/ui/export_ui.rs:380
+#: src/ui/batch.rs:580 src/ui/export_ui.rs:380
 msgid "Keep camera, copyright, location"
 msgstr "Сохранить камеру, авторские права, место съемки"
 
-#: src/ui/batch.rs:536
+#: src/ui/batch.rs:583
 msgid "Folders"
 msgstr "Папки"
 
-#: src/ui/batch.rs:537
+#: src/ui/batch.rs:584
 msgid "Include subfolders"
 msgstr "Включая вложенные папки"
 
-#: src/ui/batch.rs:539
+#: src/ui/batch.rs:586
 msgid "Add to the name"
 msgstr "Добавить к имени"
 
-#: src/ui/batch.rs:554
+#: src/ui/batch.rs:601
 msgid "{done} of {total}"
 msgstr "{done} из {total}"
 
-#: src/ui/batch.rs:563
+#: src/ui/batch.rs:610
 msgid "Convert"
 msgstr "Преобразовать"
 
-#: src/ui/batch.rs:578 src/ui/mod.rs:6149 src/ui/mod.rs:8532
+#: src/ui/batch.rs:625 src/ui/mod.rs:6149 src/ui/mod.rs:8532
 #: src/ui/platforms.rs:157 src/ui/teaser.rs:137 src/ui/widgets.rs:105
 #: src/ui/widgets.rs:106
 msgid "Close"
 msgstr "Закрыть"
 
-#: src/ui/batch.rs:584
+#: src/ui/batch.rs:631
 msgid "Choose a source and a destination folder to start."
 msgstr "Чтобы начать, выберите исходную папку и папку назначения."
 
@@ -4205,10 +4218,6 @@ msgstr "Шрифт бренда"
 #: src/ui/layout_ui.rs:71 src/ui/layout_ui.rs:83
 msgid "Logo file"
 msgstr "Файл логотипа"
-
-#: src/ui/layout_ui.rs:76
-msgid "a picture, or none"
-msgstr "картинка или ничего"
 
 #: src/ui/layout_ui.rs:118
 msgid "{layout} {n}"

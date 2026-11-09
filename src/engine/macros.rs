@@ -194,6 +194,17 @@ pub fn ready_made() -> Vec<Macro> {
             ),
         ],
     ));
+    // #626: an old print or scan in one step: the dust and scratches out,
+    // the faded levels back.
+    v.push(one(
+        crate::i18n::n_("Repair an old photo"),
+        vec![
+            Step::tool("select", json!({"shape": "none"})),
+            pass(true, 14, 3),
+            apply("auto_levels", json!({})),
+            apply("auto_enhance", json!({})),
+        ],
+    ));
     v.push(one(
         crate::i18n::n_("Cut out the subject"),
         vec![

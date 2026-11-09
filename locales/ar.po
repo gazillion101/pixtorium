@@ -1759,11 +1759,15 @@ msgstr "تحسين بنقرة واحدة"
 msgid "Product shadow"
 msgstr "ظل المنتج"
 
-#: src/engine/macros.rs:198
+#: src/engine/macros.rs:200
+msgid "Repair an old photo"
+msgstr "إصلاح صورة قديمة"
+
+#: src/engine/macros.rs:209
 msgid "Cut out the subject"
 msgstr "اقتطاع العنصر الرئيسي"
 
-#: src/engine/macros.rs:291
+#: src/engine/macros.rs:302
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr "لا يمكن للماكرو أن يشغل نفسه، و\"{name}\" سيفعل ذلك ({path})"
 
@@ -2725,7 +2729,7 @@ msgstr "موجات"
 msgid "Whirlpools"
 msgstr "دوامات"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:172
+#: src/ui/apply.rs:574 src/ui/batch.rs:571 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "القوة"
 
@@ -2822,7 +2826,7 @@ msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين ال
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:590
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:637
 #: src/ui/mod.rs:7708 src/ui/shell.rs:1824 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2938,154 +2942,163 @@ msgstr[3] "{n} صور فُتحت مع ملاحظة:"
 msgstr[4] "{n} صورة فُتحت مع ملاحظة:"
 msgstr[5] "{n} صورة فُتحت مع ملاحظة:"
 
-#: src/ui/batch.rs:216 src/ui/export_ui.rs:256
+#: src/ui/batch.rs:224 src/ui/export_ui.rs:256
 msgid "No picture that small can be made."
 msgstr "لا يمكن إنشاء صورة بهذا الصغر."
 
-#: src/ui/batch.rs:402
+#: src/ui/batch.rs:420
 msgid "Batch convert"
 msgstr "تحويل دفعي"
 
-#: src/ui/batch.rs:404
+#: src/ui/batch.rs:422
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "نسخ محولة من كل صورة في مجلد. تبقى الأصول كما هي."
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Source folder"
 msgstr "مجلد المصدر"
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Pictures to convert"
 msgstr "الصور المراد تحويلها"
 
-#: src/ui/batch.rs:414
+#: src/ui/batch.rs:432
 msgid "Destination folder"
 msgstr "مجلد الوجهة"
 
-#: src/ui/batch.rs:414 src/ui/platforms.rs:133
+#: src/ui/batch.rs:432 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "أين تذهب النسخ"
 
-#: src/ui/batch.rs:419 src/ui/layout_ui.rs:80 src/ui/platforms.rs:132
+#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:80
+#: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "اختيار…"
 
-#: src/ui/batch.rs:428
+#: src/ui/batch.rs:446
 msgid "Macro"
 msgstr "ماكرو"
 
-#: src/ui/batch.rs:431 src/ui/batch.rs:433 src/ui/batch.rs:494
-#: src/ui/batch.rs:497 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
+#: src/ui/batch.rs:449 src/ui/batch.rs:451 src/ui/batch.rs:512
+#: src/ui/batch.rs:515 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:402 src/ui/export_ui.rs:405
 #: src/ui/export_ui.rs:511 src/ui/export_ui.rs:786 src/ui/export_ui.rs:793
 #: src/ui/mod.rs:7452
 msgid "None"
 msgstr "بلا"
 
-#: src/ui/batch.rs:438
+#: src/ui/batch.rs:456
 msgid "Batch macro"
 msgstr "ماكرو دفعي"
 
-#: src/ui/batch.rs:440 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:458 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "إعداد"
 
-#: src/ui/batch.rs:442
+#: src/ui/batch.rs:460
 msgid "Ready-made…"
 msgstr "جاهز…"
 
-#: src/ui/batch.rs:451
+#: src/ui/batch.rs:469
 msgid "Batch setting"
 msgstr "إعداد دفعي"
 
-#: src/ui/batch.rs:453 src/ui/export_ui.rs:308
+#: src/ui/batch.rs:471 src/ui/export_ui.rs:308
 msgid "Format"
 msgstr "الصيغة"
 
-#: src/ui/batch.rs:461
+#: src/ui/batch.rs:479
 msgid "Batch format"
 msgstr "صيغة دفعية"
 
-#: src/ui/batch.rs:468 src/ui/export_ui.rs:369
+#: src/ui/batch.rs:486 src/ui/export_ui.rs:369
 msgid "Quality"
 msgstr "الجودة"
 
-#: src/ui/batch.rs:473 src/ui/export_ui.rs:373
+#: src/ui/batch.rs:491 src/ui/export_ui.rs:373
 msgid "100 = lossless"
 msgstr "100 = بلا فقد"
 
-#: src/ui/batch.rs:477 src/ui/export_ui.rs:436
+#: src/ui/batch.rs:495 src/ui/export_ui.rs:436
 msgid "Longest side"
 msgstr "أطول ضلع"
 
-#: src/ui/batch.rs:483
+#: src/ui/batch.rs:501
 msgid "0 keeps the size; never enlarged"
 msgstr "0 يبقي الحجم؛ ولا يكبر أبدا"
 
-#: src/ui/batch.rs:487 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
+#: src/ui/batch.rs:505 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
 #: src/ui/mod.rs:7366
 msgid "Fit for"
 msgstr "ملاءمة لـ"
 
-#: src/ui/batch.rs:503
+#: src/ui/batch.rs:521
 msgid "Batch fit for"
 msgstr "الملاءمة مع (دفعة)"
 
-#: src/ui/batch.rs:504 src/ui/export_ui.rs:416
+#: src/ui/batch.rs:522 src/ui/export_ui.rs:416
 msgid "White background"
 msgstr "خلفية بيضاء"
 
-#: src/ui/batch.rs:512 src/ui/export_ui.rs:425
+#: src/ui/batch.rs:530 src/ui/export_ui.rs:425
 msgid "Keep the whole picture"
 msgstr "الإبقاء على الصورة كاملة"
 
-#: src/ui/batch.rs:515 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
+#: src/ui/batch.rs:533 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
 msgid "Margin"
 msgstr "الهامش"
 
-#: src/ui/batch.rs:524 src/ui/export_ui.rs:449
+#: src/ui/batch.rs:542 src/ui/export_ui.rs:449
 msgid "Fit to size"
 msgstr "ملاءمة الحجم"
 
-#: src/ui/batch.rs:528 src/ui/export_ui.rs:445
+#: src/ui/batch.rs:546 src/ui/export_ui.rs:445
 msgid "(0 = as is)"
 msgstr "(0 = كما هي)"
 
-#: src/ui/batch.rs:531 src/ui/export_ui.rs:378
+#: src/ui/batch.rs:550 src/ui/batch.rs:559 src/ui/batch.rs:563
+msgid "Look like"
+msgstr "مماثلة لـ"
+
+#: src/ui/batch.rs:557 src/ui/layout_ui.rs:76
+msgid "a picture, or none"
+msgstr "صورة، أو لا شيء"
+
+#: src/ui/batch.rs:578 src/ui/export_ui.rs:378
 msgid "Photo details"
 msgstr "تفاصيل الصورة"
 
-#: src/ui/batch.rs:533 src/ui/export_ui.rs:380
+#: src/ui/batch.rs:580 src/ui/export_ui.rs:380
 msgid "Keep camera, copyright, location"
 msgstr "الاحتفاظ بالكاميرا وحقوق النشر والموقع"
 
-#: src/ui/batch.rs:536
+#: src/ui/batch.rs:583
 msgid "Folders"
 msgstr "المجلدات"
 
-#: src/ui/batch.rs:537
+#: src/ui/batch.rs:584
 msgid "Include subfolders"
 msgstr "تضمين المجلدات الفرعية"
 
-#: src/ui/batch.rs:539
+#: src/ui/batch.rs:586
 msgid "Add to the name"
 msgstr "إضافة إلى الاسم"
 
-#: src/ui/batch.rs:554
+#: src/ui/batch.rs:601
 msgid "{done} of {total}"
 msgstr "{done} من {total}"
 
-#: src/ui/batch.rs:563
+#: src/ui/batch.rs:610
 msgid "Convert"
 msgstr "تحويل"
 
-#: src/ui/batch.rs:578 src/ui/mod.rs:6149 src/ui/mod.rs:8532
+#: src/ui/batch.rs:625 src/ui/mod.rs:6149 src/ui/mod.rs:8532
 #: src/ui/platforms.rs:157 src/ui/teaser.rs:137 src/ui/widgets.rs:105
 #: src/ui/widgets.rs:106
 msgid "Close"
 msgstr "إغلاق"
 
-#: src/ui/batch.rs:584
+#: src/ui/batch.rs:631
 msgid "Choose a source and a destination folder to start."
 msgstr "اختر مجلد المصدر ومجلد الوجهة للبدء."
 
@@ -4220,10 +4233,6 @@ msgstr "خط العلامة التجارية"
 #: src/ui/layout_ui.rs:71 src/ui/layout_ui.rs:83
 msgid "Logo file"
 msgstr "ملف الشعار"
-
-#: src/ui/layout_ui.rs:76
-msgid "a picture, or none"
-msgstr "صورة، أو لا شيء"
 
 #: src/ui/layout_ui.rs:118
 msgid "{layout} {n}"

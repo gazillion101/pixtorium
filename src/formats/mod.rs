@@ -1612,6 +1612,33 @@ pub fn fit_stack(
     out
 }
 
+/// #627: `stack` with the color and brightness of a reference (its
+/// statistics, from `ops::develop::matching`) taken on, by `strength`
+/// percent: the visible result, one flat layer that keeps its clear areas and
+/// the photo's details.
+pub fn match_stack(
+    stack: &crate::engine::layers::Stack,
+    to: &crate::ops::develop::matching::Stats,
+    strength: u8,
+) -> crate::engine::layers::Stack {
+    use crate::engine::layers::{Content, Layer, Stack};
+    use crate::ops::develop::matching;
+    let base = stack.in_srgb();
+    let (rgb, alpha) = base.composite_rgba(None);
+    let rgb = match matching::stats(&rgb, Some(&alpha)) {
+        Some(from) => matching::transfer(&rgb, &from, to, strength.min(100) as f32 / 100.0, true),
+        None => rgb,
+    };
+    let mut out = Stack::new(rgb.clone());
+    if alpha.data.iter().any(|&a| a < 255) {
+        let mut d = out.layers.remove(0).into_data();
+        d.content = Content::Pixels { alpha, img: rgb };
+        out.layers.push(Layer::from(d));
+    }
+    out.metadata = base.metadata.clone();
+    out
+}
+
 /// #624: `rgb` with its clear edges trimmed (when it has any), scaled to fit
 /// inside `size` less `margin` percent on each side, and centered on a clear
 /// canvas of `size`.

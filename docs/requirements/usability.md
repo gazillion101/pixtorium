@@ -4075,3 +4075,13 @@ issues closed).
   done: reflowing a design to another size (File › Export for platforms…
   and Fit for cut copies from it) and a library of brand sets.
 
+- **UX-390 Look like one picture; Repair an old photo (#627, #626).** File ›
+  Batch convert has *Look like*: a picture (typed or chosen) and a
+  *Strength* (80 % to start), and every copy takes on its color and
+  brightness (Match colors' statistics) before anything else is done to
+  it, so a whole shoot comes out alike. Agents: `macro batch` with
+  `match_to` (a file path) and `match_strength`. A reference that cannot
+  be read stops the run in words. The ready-made macro *Repair an old
+  photo* (UX-382) removes dust and scratches (the Dust cleaner for dark
+  specks), puts the levels back and enhances, in one step and in a batch.
+

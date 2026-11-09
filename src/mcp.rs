@@ -469,6 +469,15 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                             .get("white_background")
                             .and_then(Value::as_bool)
                             .unwrap_or(false),
+                        match_to: a.get("match_to").and_then(Value::as_str).map(|p| {
+                            (
+                                PathBuf::from(p),
+                                a.get("match_strength")
+                                    .and_then(Value::as_u64)
+                                    .unwrap_or(80)
+                                    .min(100) as u8,
+                            )
+                        }),
                         whole: if a.get("keep_whole").and_then(Value::as_bool) == Some(true) {
                             Some(
                                 a.get("margin_percent")
@@ -3079,6 +3088,8 @@ fn all_tools() -> Vec<Value> {
                    "suffix": {"type": "string", "description": "batch: added to each file name, for example -web"},
                    "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "batch: crop every copy to a target and scale it to exactly that size, as save_image's fit_for (product_photo 2000 x 2000, passport_2x2 600 x 600, passport_35x45 600 x 771, story 1080 x 1920, ...); not with long_side"},
                    "white_background": {"type": "boolean", "description": "batch: fill transparent areas with white, whatever the format (for example after a cutout, for a store or passport photo)"},
+                   "match_to": {"type": "string", "description": "batch: a picture (a file path) whose color and brightness every copy takes on, so a whole shoot comes out consistent"},
+                   "match_strength": {"type": "integer", "minimum": 0, "maximum": 100, "description": "batch, with match_to: how far, percent (default 80)"},
                    "keep_whole": {"type": "boolean", "description": "batch, with fit_for: keep the whole picture instead of cropping it: a cutout is trimmed to the product, scaled to fit the target less the margin, and centered (for store photos)"},
                    "margin_percent": {"type": "integer", "minimum": 0, "maximum": 40, "description": "batch, with keep_whole: room left on each side, percent of the target (default 10)"},
                    "name": {"type": "string", "description": "A saved macro's name (play, batch, delete) or the name to keep (save)"},

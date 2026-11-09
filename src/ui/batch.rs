@@ -175,6 +175,9 @@ pub struct Options {
     /// #624: with a target, keep the whole picture (a cutout trimmed to the
     /// product) inside it with this margin in percent, not cropped.
     pub whole: Option<u8>,
+    /// #627: a picture whose color and brightness every copy takes on (a
+    /// file path), and how far, percent: a shoot comes out consistent.
+    pub match_to: Option<(PathBuf, u8)>,
 }
 
 /// Why a picture failed, and whether it was in opening the file.
@@ -195,13 +198,18 @@ fn convert_one(
     e: &Export,
     m: Option<&Macro>,
     opts: &Options,
+    reference: &Option<(crate::ops::develop::matching::Stats, u8)>,
 ) -> Result<Vec<String>, Failure> {
     let max_kb = opts.max_kb;
+    let reference = reference.as_ref();
     // What opening it says (cut short, many pages …) is said here too.
     let (mut stack, notes) =
         formats::open_layers_path_noted(f).map_err(|err| (err.to_string(), true))?;
     if let Some(m) = m {
         stack = crate::mcp::macro_on(stack, m).map_err(|err| (err, false))?;
+    }
+    if let Some((to, strength)) = reference {
+        stack = formats::match_stack(&stack, to, *strength);
     }
     let mut at = *e;
     if opts.fit.is_some() || opts.white {
@@ -241,6 +249,16 @@ pub fn convert_folder(
     std::fs::create_dir_all(dst).map_err(|err| format!("{}: {err}", dst.display()))?;
     let found = pictures_under(src, opts.subfolders, dst)?;
     progress.total.store(found.len(), Ordering::Relaxed);
+    // #627: the reference's color, worked out once.
+    let reference = match &opts.match_to {
+        None => None,
+        Some((path, strength)) => {
+            let img = formats::load(path).map_err(|err| format!("{}: {err}", path.display()))?;
+            let stats = crate::ops::develop::matching::stats(&img, None)
+                .ok_or_else(|| format!("{}: the picture is empty", path.display()))?;
+            Some((stats, *strength))
+        }
+    };
     let ext = e.format.extensions()[0];
     let mut taken = std::collections::HashSet::new();
     let digits = found.len().to_string().len();
@@ -275,7 +293,7 @@ pub fn convert_folder(
                 let j = job.lock().unwrap();
                 (j.from.clone(), j.to.clone())
             };
-            let r = convert_one(&from, &to, e, m, opts).map(|notes| (to, notes));
+            let r = convert_one(&from, &to, e, m, opts, &reference).map(|notes| (to, notes));
             job.lock().unwrap().outcome = Some(r);
             progress.done.fetch_add(1, Ordering::Relaxed);
         }
@@ -526,6 +544,35 @@ impl super::App {
                     ui.add(egui::DragValue::new(&mut d.opts.max_kb).range(0..=50000).suffix(" KB"))
                         .labelled_by(l.id);
                     ui.label(egui::RichText::new(tr("(0 = as is)")).weak());
+                });
+                ui.end_row();
+                // #627: every copy takes on the color of one picture.
+                ui.label(tr("Look like"));
+                ui.horizontal(|ui| {
+                    let mut path = d.opts.match_to.as_ref().map_or(String::new(), |m| m.0.display().to_string());
+                    let strength = d.opts.match_to.as_ref().map_or(80, |m| m.1);
+                    let r = ui.add(
+                        egui::TextEdit::singleline(&mut path)
+                            .desired_width(200.0)
+                            .hint_text(tr("a picture, or none")),
+                    );
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, tr("Look like")));
+                    if ui.button(tr("Choose…")).clicked()
+                        && std::env::var_os("PIXTORIUM_NO_DIALOGS").is_none()
+                        && let Some(p) = rfd::FileDialog::new()
+                            .set_title(tr("Look like"))
+                            .add_filter("Pictures", super::platform::IMAGE_EXTS)
+                            .pick_file()
+                    {
+                        path = p.display().to_string();
+                    }
+                    let mut st = strength as u32;
+                    if !path.trim().is_empty() {
+                        let l = ui.label(tr("Strength"));
+                        ui.add(egui::DragValue::new(&mut st).range(0..=100).suffix(" %"))
+                            .labelled_by(l.id);
+                    }
+                    d.opts.match_to = (!path.trim().is_empty()).then(|| (PathBuf::from(path.trim()), st as u8));
                 });
                 ui.end_row();
                 ui.label(tr("Photo details"));
@@ -1041,5 +1088,81 @@ mod tests {
             convert_folder(&src, &dst, &e, None, &opts, &Arc::new(Progress::default())).unwrap();
         assert_eq!(r.written.len(), 10, "{r:?}");
         assert!(dst.join("p0-01.png").is_file() && dst.join("p9-10.png").is_file());
+    }
+
+    /// #627: every copy takes on the reference's color and brightness, so a
+    /// dark and a bright picture of one shoot come out alike.
+    #[test]
+    fn copies_take_on_the_color_of_a_reference() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        let dark = {
+            let mut i = Image::new(60, 40, [0; 3]);
+            for y in 0..40 {
+                for x in 0..60 {
+                    let v = (20 + x / 3 + y / 4) as u8;
+                    i.set(x, y, [v, v, v + 10]);
+                }
+            }
+            i
+        };
+        formats::save(&src.join("dark.png"), &dark, None).unwrap();
+        let mut light = dark.clone();
+        for p in &mut light.px {
+            *p = p.map(|v| v.saturating_add(150));
+        }
+        let reference = dir.path().join("ref.png");
+        formats::save(&reference, &light, None).unwrap();
+        let mut e = Export::PRESETS[0].1;
+        e.format = Format::Png;
+        e.long_side = 0;
+        let plain = convert_folder(
+            &src,
+            &dst.join("a"),
+            &e,
+            None,
+            &Options::default(),
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        let opts = Options {
+            match_to: Some((reference, 100)),
+            ..Options::default()
+        };
+        let matched = convert_folder(
+            &src,
+            &dst.join("b"),
+            &e,
+            None,
+            &opts,
+            &Arc::new(Progress::default()),
+        )
+        .unwrap();
+        let mean = |p: &std::path::Path| {
+            let i = formats::load(p).unwrap();
+            i.px.iter().map(|p| p[0] as u32).sum::<u32>() / i.px.len() as u32
+        };
+        let (before, after) = (mean(&plain.written[0]), mean(&matched.written[0]));
+        let want = light.px.iter().map(|p| p[0] as u32).sum::<u32>() / light.px.len() as u32;
+        assert!(after > before + 80, "brighter: {before} -> {after}");
+        assert!(
+            after.abs_diff(want) < 25,
+            "near the reference's {want}: {after}"
+        );
+        // A reference that is not there fails the run in words.
+        let opts = Options {
+            match_to: Some((dir.path().join("none.png"), 100)),
+            ..Options::default()
+        };
+        let r = convert_folder(
+            &src,
+            &dst.join("c"),
+            &e,
+            None,
+            &opts,
+            &Arc::new(Progress::default()),
+        );
+        assert!(r.is_err());
     }
 }

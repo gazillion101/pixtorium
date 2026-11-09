@@ -10257,6 +10257,7 @@ fn batch_convert_takes_subfolders_a_suffix_and_a_size() {
     r.h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Fit to size");
     r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Batch fit for");
     r.h.get_by_label("White background");
+    r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Look like");
     r.h.get_by_label("Convert").click();
     r.h.run_steps(2);
     r.settle();
@@ -10284,6 +10285,7 @@ fn macros_come_ready_made_and_can_be_exported_and_imported() {
         "Play Sharpen gently",
         "Play Enhance in one click",
         "Play Product shadow",
+        "Play Repair an old photo",
         "Play Cut out the subject",
     ] {
         r.h.get_by_label(l);

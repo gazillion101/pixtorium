@@ -1755,11 +1755,15 @@ msgstr "Mejorar con un clic"
 msgid "Product shadow"
 msgstr "Sombra de producto"
 
-#: src/engine/macros.rs:198
+#: src/engine/macros.rs:200
+msgid "Repair an old photo"
+msgstr "Reparar una foto antigua"
+
+#: src/engine/macros.rs:209
 msgid "Cut out the subject"
 msgstr "Recortar el sujeto"
 
-#: src/engine/macros.rs:291
+#: src/engine/macros.rs:302
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr "una macro no puede reproducirse a sí misma, y «{name}» lo haría ({path})"
 
@@ -2713,7 +2717,7 @@ msgstr "Ondas"
 msgid "Whirlpools"
 msgstr "Remolinos"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:172
+#: src/ui/apply.rs:574 src/ui/batch.rs:571 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "Intensidad"
 
@@ -2810,7 +2814,7 @@ msgstr "Pregunta a Pixtorium: «hazla más cálida», «quita los ojos rojos», 
 msgid "Ask"
 msgstr "Preguntar"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:590
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:637
 #: src/ui/mod.rs:7708 src/ui/shell.rs:1824 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2918,154 +2922,163 @@ msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "{n} imagen se abrió con una nota:"
 msgstr[1] "{n} imágenes se abrieron con una nota:"
 
-#: src/ui/batch.rs:216 src/ui/export_ui.rs:256
+#: src/ui/batch.rs:224 src/ui/export_ui.rs:256
 msgid "No picture that small can be made."
 msgstr "No se puede crear una imagen tan pequeña."
 
-#: src/ui/batch.rs:402
+#: src/ui/batch.rs:420
 msgid "Batch convert"
 msgstr "Conversión por lotes"
 
-#: src/ui/batch.rs:404
+#: src/ui/batch.rs:422
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Copias convertidas de todas las imágenes de una carpeta. Los originales no se tocan."
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Source folder"
 msgstr "Carpeta de origen"
 
-#: src/ui/batch.rs:413
+#: src/ui/batch.rs:431
 msgid "Pictures to convert"
 msgstr "Imágenes que convertir"
 
-#: src/ui/batch.rs:414
+#: src/ui/batch.rs:432
 msgid "Destination folder"
 msgstr "Carpeta de destino"
 
-#: src/ui/batch.rs:414 src/ui/platforms.rs:133
+#: src/ui/batch.rs:432 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "Dónde se guardan las copias"
 
-#: src/ui/batch.rs:419 src/ui/layout_ui.rs:80 src/ui/platforms.rs:132
+#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:80
+#: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "Elegir…"
 
-#: src/ui/batch.rs:428
+#: src/ui/batch.rs:446
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:431 src/ui/batch.rs:433 src/ui/batch.rs:494
-#: src/ui/batch.rs:497 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
+#: src/ui/batch.rs:449 src/ui/batch.rs:451 src/ui/batch.rs:512
+#: src/ui/batch.rs:515 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:402 src/ui/export_ui.rs:405
 #: src/ui/export_ui.rs:511 src/ui/export_ui.rs:786 src/ui/export_ui.rs:793
 #: src/ui/mod.rs:7452
 msgid "None"
 msgstr "Ninguno"
 
-#: src/ui/batch.rs:438
+#: src/ui/batch.rs:456
 msgid "Batch macro"
 msgstr "Macro del lote"
 
-#: src/ui/batch.rs:440 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:458 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "Ajuste"
 
-#: src/ui/batch.rs:442
+#: src/ui/batch.rs:460
 msgid "Ready-made…"
 msgstr "Predefinido…"
 
-#: src/ui/batch.rs:451
+#: src/ui/batch.rs:469
 msgid "Batch setting"
 msgstr "Ajuste del lote"
 
-#: src/ui/batch.rs:453 src/ui/export_ui.rs:308
+#: src/ui/batch.rs:471 src/ui/export_ui.rs:308
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/batch.rs:461
+#: src/ui/batch.rs:479
 msgid "Batch format"
 msgstr "Formato del lote"
 
-#: src/ui/batch.rs:468 src/ui/export_ui.rs:369
+#: src/ui/batch.rs:486 src/ui/export_ui.rs:369
 msgid "Quality"
 msgstr "Calidad"
 
-#: src/ui/batch.rs:473 src/ui/export_ui.rs:373
+#: src/ui/batch.rs:491 src/ui/export_ui.rs:373
 msgid "100 = lossless"
 msgstr "100 = sin pérdida"
 
-#: src/ui/batch.rs:477 src/ui/export_ui.rs:436
+#: src/ui/batch.rs:495 src/ui/export_ui.rs:436
 msgid "Longest side"
 msgstr "Lado más largo"
 
-#: src/ui/batch.rs:483
+#: src/ui/batch.rs:501
 msgid "0 keeps the size; never enlarged"
 msgstr "0 conserva el tamaño; nunca se amplía"
 
-#: src/ui/batch.rs:487 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
+#: src/ui/batch.rs:505 src/ui/export_ui.rs:397 src/ui/mod.rs:7351
 #: src/ui/mod.rs:7366
 msgid "Fit for"
 msgstr "Ajustar a"
 
-#: src/ui/batch.rs:503
+#: src/ui/batch.rs:521
 msgid "Batch fit for"
 msgstr "Ajustar a (lote)"
 
-#: src/ui/batch.rs:504 src/ui/export_ui.rs:416
+#: src/ui/batch.rs:522 src/ui/export_ui.rs:416
 msgid "White background"
 msgstr "Fondo blanco"
 
-#: src/ui/batch.rs:512 src/ui/export_ui.rs:425
+#: src/ui/batch.rs:530 src/ui/export_ui.rs:425
 msgid "Keep the whole picture"
 msgstr "Mantener la imagen entera"
 
-#: src/ui/batch.rs:515 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
+#: src/ui/batch.rs:533 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
 msgid "Margin"
 msgstr "Margen"
 
-#: src/ui/batch.rs:524 src/ui/export_ui.rs:449
+#: src/ui/batch.rs:542 src/ui/export_ui.rs:449
 msgid "Fit to size"
 msgstr "Ajustar al tamaño"
 
-#: src/ui/batch.rs:528 src/ui/export_ui.rs:445
+#: src/ui/batch.rs:546 src/ui/export_ui.rs:445
 msgid "(0 = as is)"
 msgstr "(0 = tal cual)"
 
-#: src/ui/batch.rs:531 src/ui/export_ui.rs:378
+#: src/ui/batch.rs:550 src/ui/batch.rs:559 src/ui/batch.rs:563
+msgid "Look like"
+msgstr "Parecerse a"
+
+#: src/ui/batch.rs:557 src/ui/layout_ui.rs:76
+msgid "a picture, or none"
+msgstr "una imagen, o ninguna"
+
+#: src/ui/batch.rs:578 src/ui/export_ui.rs:378
 msgid "Photo details"
 msgstr "Detalles de la foto"
 
-#: src/ui/batch.rs:533 src/ui/export_ui.rs:380
+#: src/ui/batch.rs:580 src/ui/export_ui.rs:380
 msgid "Keep camera, copyright, location"
 msgstr "Conservar cámara, derechos de autor y ubicación"
 
-#: src/ui/batch.rs:536
+#: src/ui/batch.rs:583
 msgid "Folders"
 msgstr "Carpetas"
 
-#: src/ui/batch.rs:537
+#: src/ui/batch.rs:584
 msgid "Include subfolders"
 msgstr "Incluir subcarpetas"
 
-#: src/ui/batch.rs:539
+#: src/ui/batch.rs:586
 msgid "Add to the name"
 msgstr "Añadir al nombre"
 
-#: src/ui/batch.rs:554
+#: src/ui/batch.rs:601
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
-#: src/ui/batch.rs:563
+#: src/ui/batch.rs:610
 msgid "Convert"
 msgstr "Convertir"
 
-#: src/ui/batch.rs:578 src/ui/mod.rs:6149 src/ui/mod.rs:8532
+#: src/ui/batch.rs:625 src/ui/mod.rs:6149 src/ui/mod.rs:8532
 #: src/ui/platforms.rs:157 src/ui/teaser.rs:137 src/ui/widgets.rs:105
 #: src/ui/widgets.rs:106
 msgid "Close"
 msgstr "Cerrar"
 
-#: src/ui/batch.rs:584
+#: src/ui/batch.rs:631
 msgid "Choose a source and a destination folder to start."
 msgstr "Elige una carpeta de origen y una de destino para empezar."
 
@@ -4200,10 +4213,6 @@ msgstr "Fuente de la marca"
 #: src/ui/layout_ui.rs:71 src/ui/layout_ui.rs:83
 msgid "Logo file"
 msgstr "Archivo del logotipo"
-
-#: src/ui/layout_ui.rs:76
-msgid "a picture, or none"
-msgstr "una imagen, o ninguna"
 
 #: src/ui/layout_ui.rs:118
 msgid "{layout} {n}"
