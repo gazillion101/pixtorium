@@ -23,6 +23,7 @@ mod catalog_ui;
 mod layout_ui;
 #[cfg(not(target_arch = "wasm32"))]
 mod platforms;
+mod reflow_ui;
 pub use catalog_ui::history_shown;
 mod collage_ui;
 pub mod commands;
@@ -802,6 +803,8 @@ enum Dialog {
     Collage(Box<collage_ui::State>),
     /// UX-389: File › New from a layout.
     Layout(Box<layout_ui::State>),
+    /// UX-391: File › Resize design for…: the target's place in `crop::FITS`.
+    Reflow(usize),
     WandOptions,
     /// UX-148: Select › Modify › Expand, Contract, Smooth or Border, with
     /// the amount in pixels.
@@ -6119,6 +6122,14 @@ impl App {
                         self.open_layout();
                         ui.close();
                     }
+                    // UX-391: the open design on another target's canvas.
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Resize design for…")))
+                        .clicked()
+                    {
+                        self.open_reflow();
+                        ui.close();
+                    }
                     item(ui, tr("Open…"), Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
                     // UX-229.
                     ui.menu_button(tr("Open a sample"), |ui| {
@@ -7822,6 +7833,7 @@ impl App {
             Some(Dialog::TextLayer(e)) => self.text_layer_dialog(ctx, e),
             Some(Dialog::Collage(st)) => self.collage_dialog(ctx, st),
             Some(Dialog::Layout(st)) => self.layout_dialog(ctx, st),
+            Some(Dialog::Reflow(i)) => self.reflow_dialog(ctx, i),
             Some(Dialog::ColorRange(mut color, mut fuzz)) => {
                 // UX-150: a color (the eyedropper's to start), a fuzziness,
                 // OK or Cancel (Enter, Esc).

@@ -4085,3 +4085,17 @@ issues closed).
   photo* (UX-382) removes dust and scratches (the Dust cleaner for dark
   specks), puts the levels back and enhances, in one step and in a batch.
 
+- **UX-391 Resize design for… (#618).** File › Resize design for… (and the
+  command search) lists Crop's targets (UX-295); *Create* makes the open
+  design on a canvas of that size as a new picture named "name (target)",
+  the open one untouched. A layer that fills the canvas (what is not clear
+  spans 90 % of both sides) is a background: it is scaled to cover the new
+  canvas and cropped from the middle. Every other layer keeps its shape (one
+  scale for all of them, the smaller of the two that fit the new canvas) and
+  its place in proportion (its center, kept inside the canvas); its mask
+  moves with it. Text stays a text layer, its size scaled by the same, and
+  made smaller if it would be wider than the canvas. Layer styles are not
+  scaled, adjustment layers keep their settings, and a layer's extra light
+  (HDR) is not carried. Used on a layout (UX-389) it gives the banner as a
+  story, the post as a thumbnail.
+

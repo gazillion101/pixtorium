@@ -176,6 +176,8 @@ enum Act {
     Batch,
     /// UX-389: File › New from a layout….
     NewLayout,
+    /// UX-391: File › Resize design for….
+    Reflow,
     /// #618: File › Export for platforms….
     #[cfg(not(target_arch = "wasm32"))]
     Platforms,
@@ -931,6 +933,8 @@ fn entries() -> Vec<Entry> {
             None,
         ));
     }
+    // After the rest, so "resize" finds Image › Size first.
+    v.push(Entry::Action("File › Resize design for…", Act::Reflow));
     // After the tools, so "text" finds the Text tool first.
     #[cfg(not(target_arch = "wasm32"))]
     v.push(Entry::Action("Select › All text", Act::SelectText));
@@ -3000,6 +3004,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             Act::Batch => self.batch = Some(super::batch::Dialog::default()),
             Act::NewLayout => self.open_layout(),
+            Act::Reflow => self.open_reflow(),
             #[cfg(not(target_arch = "wasm32"))]
             Act::Platforms if has_doc => self.platforms = Some(super::platforms::Dialog::default()),
             #[cfg(not(target_arch = "wasm32"))]

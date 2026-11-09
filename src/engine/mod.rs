@@ -13,6 +13,7 @@ pub mod lessons;
 pub mod looks;
 pub mod macros;
 pub mod on_light;
+pub mod reflow;
 pub mod samples;
 pub mod style_draw;
 pub mod styles;

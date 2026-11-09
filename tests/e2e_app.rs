@@ -10511,6 +10511,32 @@ fn new_from_a_layout_makes_a_picture_of_text_layers() {
     );
 }
 
+/// UX-391: File > Resize design for makes the open design on another
+/// target's canvas as a new picture, its layers kept.
+#[test]
+fn resize_design_for_a_target_makes_a_new_picture() {
+    let mut r = start(&[("poster.png", 120, 80)], "");
+    menu(&mut r, "File", &["New from a layout…"]);
+    r.settle();
+    r.h.get_by_label("Create").click();
+    r.h.run_steps(3);
+    r.settle();
+    let banner = r.h.state().observe();
+    assert_eq!(banner.tabs.len(), 2, "{banner:?}");
+    menu(&mut r, "File", &["Resize design for…"]);
+    r.settle();
+    r.h.get_by_label_contains("Story or Reel").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Create").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 3, "{o:?}");
+    assert_eq!((o.tabs[2].1, o.tabs[2].2), (1080, 1920), "{:?}", o.tabs);
+    assert!(o.tabs[2].0.contains("Story or Reel"), "{:?}", o.tabs);
+    assert_eq!(o.layers.len(), banner.layers.len(), "the layers are kept");
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]
