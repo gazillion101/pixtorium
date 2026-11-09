@@ -144,9 +144,14 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
     sets. **Clean.** Styles from any picture (AdaIN, EFDM): the released
     decoder was trained on WikiArt and its README states no license for the
     weights, which fails ML-2, so the decoder is retrained by us on CC0
-    paintings and permissive photos. Not read (blocked): the Art Institute of
-    Chicago and Met open-access pages; their CC0 status is taken from
-    `training-data.md`.
+    paintings and permissive photos. The museums' terms,
+    read on 2026-11-09 from their own interfaces: the Art Institute of
+    Chicago's API says all its data except descriptions is "licensed under a
+    Creative Commons Zero (CC0) 1.0 designation" and flags public-domain
+    works (`is_public_domain`); the Met's open-access repository says its
+    datasets are for "unrestricted commercial and noncommercial use" under
+    CC0, and its open-access images carry the CC0 mark on the collection
+    pages. Take only works that are flagged public domain or CC0.
 
 ## Findings for the owner
 
