@@ -10485,6 +10485,30 @@ fn a_canon_cr3_opens_from_its_jpeg_and_says_so() {
     );
 }
 
+/// UX-389: File > New from a layout makes a picture of ordinary layers, its
+/// size the layout's, with the words as text layers.
+#[test]
+fn new_from_a_layout_makes_a_picture_of_text_layers() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["New from a layout…"]);
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Brand font");
+    r.h.get_by_label_contains("Flyer").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Create").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{o:?}");
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (1240, 1754), "{:?}", o.tabs);
+    assert!(o.tabs[1].0.starts_with("Flyer"), "{:?}", o.tabs);
+    assert!(
+        o.layers.len() >= 4,
+        "a background and its words: {:?}",
+        o.layers
+    );
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]

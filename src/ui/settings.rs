@@ -254,6 +254,22 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             w.dark = v != 0;
         }
     }
+    // UX-389: the brand.
+    {
+        let b = &mut tools.brand;
+        if let Some(c) = get("BRAND", "ACCENT").and_then(|v| crate::text::parse_hex(v)) {
+            b.accent = c;
+        }
+        if let Some(c) = get("BRAND", "TEXT").and_then(|v| crate::text::parse_hex(v)) {
+            b.text = c;
+        }
+        if let Some(f) = get("BRAND", "FONT") {
+            b.font = f.to_string();
+        }
+        if let Some(l) = get("BRAND", "LOGO") {
+            b.logo = l.to_string();
+        }
+    }
     // UX-274.
     if let Some(v) = num("MODE", "PRESSURE") {
         tools.pressure = match v {
@@ -526,6 +542,19 @@ pub fn serialize(
             w.dark as u8
         );
     }
+    // UX-389: the brand, once it is not the starting one.
+    if tools.brand != Default::default() {
+        let b = &tools.brand;
+        let hex = |c: [u8; 3]| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
+        let _ = writeln!(
+            s,
+            "\n[BRAND]\nACCENT={}\nTEXT={}\nFONT={}\nLOGO={}",
+            hex(b.accent),
+            hex(b.text),
+            b.font,
+            b.logo
+        );
+    }
     // UX-179: saved brushes, one JSON line each.
     if !tools.brush_presets.is_empty() {
         let _ = writeln!(s, "\n[BRUSHES]");
@@ -640,6 +669,30 @@ mod tests {
         };
         let ini = parse(&serialize(&l, &p, false, &[]));
         assert_eq!(ini["VIEW"]["LANGUAGE"], "ru");
+        // UX-389: the brand is kept once it is not the starting one.
+        assert!(!ini.contains_key("BRAND"));
+        let b = Tools {
+            brand: crate::engine::layouts::Brand {
+                accent: [200, 20, 20],
+                text: [10, 20, 30],
+                font: "Serif".into(),
+                logo: "/pictures/logo.png".into(),
+            },
+            ..Default::default()
+        };
+        let ini = parse(&serialize(&b, &p, false, &[]));
+        assert_eq!(ini["BRAND"]["ACCENT"], "#c81414");
+        assert_eq!(ini["BRAND"]["TEXT"], "#0a141e");
+        assert_eq!(ini["BRAND"]["FONT"], "Serif");
+        assert_eq!(ini["BRAND"]["LOGO"], "/pictures/logo.png");
+        let mut back = Tools::default();
+        let mut params = OpParams::default();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pixtorium.ini");
+        std::fs::write(&path, serialize(&b, &p, false, &[])).unwrap();
+        pin_for_test(path);
+        load(&mut back, &mut params);
+        assert_eq!(back.brand, b.brand, "the brand comes back");
         // UX-296: the watermark is kept once it has text.
         assert!(!ini.contains_key("WATERMARK"));
         let w = Tools {

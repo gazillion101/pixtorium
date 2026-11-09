@@ -174,6 +174,8 @@ impl Palette {
 enum Act {
     #[cfg(not(target_arch = "wasm32"))]
     Batch,
+    /// UX-389: File › New from a layout….
+    NewLayout,
     /// #618: File › Export for platforms….
     #[cfg(not(target_arch = "wasm32"))]
     Platforms,
@@ -810,6 +812,7 @@ fn entries() -> Vec<Entry> {
         Entry::Cmd("File › Reload".into(), Cmd::Reload, None),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("File › Batch convert…", Act::Batch),
+        Entry::Action("File › New from a layout…", Act::NewLayout),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("File › Export for platforms…", Act::Platforms),
         #[cfg(not(target_arch = "wasm32"))]
@@ -2996,6 +2999,7 @@ impl App {
         match act {
             #[cfg(not(target_arch = "wasm32"))]
             Act::Batch => self.batch = Some(super::batch::Dialog::default()),
+            Act::NewLayout => self.open_layout(),
             #[cfg(not(target_arch = "wasm32"))]
             Act::Platforms if has_doc => self.platforms = Some(super::platforms::Dialog::default()),
             #[cfg(not(target_arch = "wasm32"))]

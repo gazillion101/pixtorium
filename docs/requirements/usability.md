@@ -4058,3 +4058,20 @@ issues closed).
   The layer's own pixels are not touched, and the shadow stays an editable
   layer style. It plays on every picture of a batch, after a cutout.
 
+- **UX-389 Starting layouts and a Brand (#618).** File › New from a layout…
+  (and the command search) makes a new picture from one of four layouts:
+  Sale banner (1200 × 628), Product card (1080 × 1080), Social post
+  (1080 × 1350) and Flyer (1240 × 1754). Each is ordinary layers, nothing
+  locked: the background (with the main color in its big area: all of it, a
+  band under a card, a flyer's header), one editable text layer for each line
+  of words ("SALE", "Up to 50% off", "Product name", "Your headline here",
+  "Event title" and so on, in the interface's language) and, when the brand
+  has a logo, a layer of its own in the top left corner, at most a fifth of
+  the canvas. The window has *Your brand*: a *Main color*, a *Text color*
+  (the color of words on the main color; words on the page itself are
+  dark), a *Font* and a *Logo file*, kept in the settings ([BRAND]) so the
+  next layout starts from them; a logo that cannot be opened says so and
+  nothing is made. No cloud templates, nothing to subscribe to. What is not
+  done: reflowing a design to another size (File › Export for platforms…
+  and Fit for cut copies from it) and a library of brand sets.
+

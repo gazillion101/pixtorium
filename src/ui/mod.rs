@@ -20,6 +20,7 @@ mod assistant_ui;
 pub(crate) mod batch;
 mod canvas;
 mod catalog_ui;
+mod layout_ui;
 #[cfg(not(target_arch = "wasm32"))]
 mod platforms;
 pub use catalog_ui::history_shown;
@@ -799,6 +800,8 @@ enum Dialog {
     TextLayer(text_ui::TextEdit),
     /// UX-299: File › New collage.
     Collage(Box<collage_ui::State>),
+    /// UX-389: File › New from a layout.
+    Layout(Box<layout_ui::State>),
     WandOptions,
     /// UX-148: Select › Modify › Expand, Contract, Smooth or Border, with
     /// the amount in pixels.
@@ -6111,6 +6114,11 @@ impl App {
                     );
                     // UX-299.
                     item(ui, tr("New collage…"), None, Cmd::NewCollage, has_doc, &mut chosen);
+                    // UX-389: a starting layout in the person's brand.
+                    if ui.button(tr("New from a layout…")).clicked() {
+                        self.open_layout();
+                        ui.close();
+                    }
                     item(ui, tr("Open…"), Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
                     // UX-229.
                     ui.menu_button(tr("Open a sample"), |ui| {
@@ -7813,6 +7821,7 @@ impl App {
             }
             Some(Dialog::TextLayer(e)) => self.text_layer_dialog(ctx, e),
             Some(Dialog::Collage(st)) => self.collage_dialog(ctx, st),
+            Some(Dialog::Layout(st)) => self.layout_dialog(ctx, st),
             Some(Dialog::ColorRange(mut color, mut fuzz)) => {
                 // UX-150: a color (the eyedropper's to start), a fuzziness,
                 // OK or Cancel (Enter, Esc).

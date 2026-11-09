@@ -302,6 +302,8 @@ pub struct Tools {
     pub language: Option<crate::i18n::Lang>,
     /// UX-296: the watermark exports and batch conversions can add.
     pub watermark: crate::watermark::Watermark,
+    /// UX-389: the brand the starting layouts use.
+    pub brand: crate::engine::layouts::Brand,
     /// Serve MCP so AI agents can edit the open images.
     pub agents: bool,
     /// The first-run welcome has been seen (UX-44).
@@ -366,6 +368,7 @@ impl Default for Tools {
             theme: egui::ThemePreference::Dark,
             language: None,
             watermark: Default::default(),
+            brand: Default::default(),
             agents: false,
             onboarded: false,
             sample_next: 0,

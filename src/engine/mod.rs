@@ -8,6 +8,7 @@ pub mod collage;
 pub mod develop;
 pub mod fx;
 pub mod layers;
+pub mod layouts;
 pub mod lessons;
 pub mod looks;
 pub mod macros;
