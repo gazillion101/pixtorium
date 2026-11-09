@@ -618,16 +618,32 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   on an SDR base (the photo opens as SDR with the note of F-19; reading it was
   tried and could not be checked against a reference, so it is left).
 
-- **F-6g Canon CR3 opens from the camera's own JPEG (#303).** A CR3 (an ISO
-  file of brand `crx `) keeps its sensor data in Canon's own compression,
-  which is not read yet. Every CR3 also holds the camera's JPEG of the shot:
-  the full-size one on the newer bodies (6720 × 4480 on the EOS R), a
-  1620 × 1080 preview and a thumbnail on all. The picture opens from the
+- **F-6g Canon CR3 opens from the camera's own JPEG (#303).** The fallback
+  for a CR3 (an ISO file of brand `crx `) whose sensor data the reader of
+  F-6h refuses. Every CR3 also holds the camera's JPEG of the shot: the
+  full-size one on the newer bodies (6720 × 4480 on the EOS R), a
+  1620 × 1080 preview and a thumbnail on all. The picture then opens from the
   biggest JPEG in the file, at 8 bits as the camera processed it (not
   developed from the sensor), and says so: "This Canon CR3 file is shown as
   the camera's own JPEG (6720 × 4480, 8 bits, as the camera processed it);
-  the sensor data of CR3 files is not read yet." A CR3 with no JPEG in it
-  keeps the refusal (F-6). #303 stays open for the sensor data (CRX).
+  its sensor data could not be read." A file that opens from the sensor data
+  (F-6h) gets no such note. A CR3 with no JPEG in it and sensor data that is
+  refused keeps the refusal (F-6).
+
+- **F-6h Canon CR3 opens from the sensor data (#303).** A CR3 opens like the
+  other RAW readers do: the picture is the sensor's own mosaic (the four
+  color samples of every 2 × 2 cell, at the bit depth of the camera, 14 bits
+  on the cameras seen), with the black level and the picture area the file
+  gives, and the camera's JPEG is no longer the picture. Both kinds of CR3
+  open: the lossless one ("RAW") and the smaller, lossy one ("CRAW"); a file
+  with several tiles opens as one picture; a dual pixel file opens as its
+  main image. The note of F-6g goes away for a file that opens this way. What
+  the reader does not understand it refuses, saying so, and then F-6g applies
+  (the camera's JPEG, with its note): a file of a kind not covered by the
+  specification (spec/Crx.agda), a header or a bit stream that is not what
+  that specification says, data that ends early. It never guesses a
+  picture. The format is stated in spec/Crx.agda; the decoder is written from
+  that specification alone (docs/clean-room-crx.md).
 
 - **F-2a HEIC opens in the browser too (#625).** The web editor reads an
   iPhone's HEIC as the desktop does (the same decoder): an 8-bit photo opens

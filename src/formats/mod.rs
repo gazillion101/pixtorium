@@ -5,6 +5,9 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod avif;
 mod avif_write;
+mod crx_codec;
+#[cfg(test)]
+mod crx_vectors;
 pub mod descriptor;
 mod eps;
 mod exr;
@@ -24,6 +27,7 @@ mod raw;
 mod raw_arw;
 mod raw_cr2;
 mod raw_cr3;
+mod raw_crx;
 mod raw_fit;
 mod raw_nef;
 mod raw_orf;
@@ -576,8 +580,8 @@ pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
     if raw_raf::is_raf(bytes) {
         return raw_raf::decode_raf(bytes);
     }
-    if raw_cr3::is_cr3(bytes) && raw_cr3::embedded_size(bytes).is_some() {
-        return raw_cr3::decode_cr3(bytes);
+    if let Some(img) = raw_cr3::decode_cr3(bytes) {
+        return img;
     }
     Ok(Image::from_rgb_image(&decode(bytes, hint)?.to_rgb8()))
 }
@@ -615,8 +619,8 @@ pub fn load_bytes_rgba(
     if raw_raf::is_raf(bytes) {
         return Ok((raw_raf::decode_raf(bytes)?, None));
     }
-    if raw_cr3::is_cr3(bytes) && raw_cr3::embedded_size(bytes).is_some() {
-        return Ok((raw_cr3::decode_cr3(bytes)?, None));
+    if let Some(img) = raw_cr3::decode_cr3(bytes) {
+        return Ok((img?, None));
     }
     let decoded = decode(bytes, hint)?;
     if !decoded.color().has_alpha() {
@@ -651,6 +655,10 @@ fn read_raw(bytes: &[u8]) -> Option<Result<raw::Raw>> {
         raw_orf::read_orf(bytes)
     } else if raw_raf::is_raf(bytes) {
         raw_raf::read_raf(bytes)
+    } else if raw_cr3::is_cr3(bytes) {
+        // F-6h: a CR3 whose sensor data is refused is not raw here; F-6g
+        // opens it from the camera's JPEG.
+        return raw_crx::read_cr3(bytes).ok().map(Ok);
     } else {
         return None;
     })
@@ -943,11 +951,12 @@ pub fn open_layers_noted(
         ));
     }
     if raw_cr3::is_cr3(bytes)
+        && stack.layers.first().is_some_and(|l| l.deep.is_none())
         && let Some((w, h)) = raw_cr3::embedded_size(bytes)
     {
-        // F-6g.
+        // F-6g: only for a file whose sensor data the reader refused (F-6h).
         notes.push(crate::i18n::en_args(
-            "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); the sensor data of CR3 files is not read yet.",
+            "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); its sensor data could not be read.",
             &[("w", &w), ("h", &h)],
         ));
     }
@@ -3481,6 +3490,33 @@ mod tests {
         }
         assert_eq!(deep.to_u16(&img).len(), 24 * 16);
         assert!(load_deep(b"not a file", None).unwrap().is_none());
+    }
+
+    /// F-6h: a CR3 whose sensor data is read opens developed at 16 bits and
+    /// without the note of F-6g; one the reader refuses falls back to the
+    /// camera's JPEG with that note.
+    #[test]
+    fn a_cr3_opens_from_the_sensor_data_or_falls_back_to_the_jpeg() {
+        let jpeg = encode_jpeg(&Image::new(64, 48, [200, 40, 40]), 90).unwrap();
+        let mut good = raw_crx::tests::SMALL.to_vec();
+        good.extend_from_slice(&jpeg);
+        let (stack, notes) = open_layers_noted(&good, None).unwrap();
+        assert!(stack.layers[0].deep.is_some(), "16 bits");
+        assert_eq!((stack.w, stack.h), (88, 88));
+        assert!(notes.is_empty(), "{notes:?}");
+        // The same file with its sensor data damaged: the JPEG, and the note.
+        let mut damaged = raw_crx::tests::SMALL.to_vec();
+        let at = damaged.len() - 3000;
+        damaged[at - 12_000..at].fill(0);
+        damaged.extend_from_slice(&jpeg);
+        let (stack, notes) = open_layers_noted(&damaged, None).unwrap();
+        assert_eq!((stack.w, stack.h), (64, 48));
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("Canon CR3 file is shown as the camera's own JPEG (64 × 48")),
+            "{notes:?}"
+        );
     }
 
     #[test]

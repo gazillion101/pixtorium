@@ -10487,6 +10487,35 @@ fn a_canon_cr3_opens_from_its_jpeg_and_says_so() {
     );
 }
 
+/// F-6h: a Canon CR3 whose sensor data is read opens as the developed
+/// picture (the picture area of the file) and says nothing of the JPEG.
+#[test]
+fn a_canon_cr3_opens_from_its_sensor_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("IMG_0002.CR3");
+    std::fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/crx_small.cr3"),
+        &path,
+    )
+    .unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1400.0, 900.0))
+        .build_eframe(move |cc| App::new(cc, vec![path], false));
+    h.run_steps(4);
+    let o = h.state().observe();
+    assert_eq!(o.tabs.len(), 1, "{o:?}");
+    // The file's picture area is 88 x 88, turned a quarter by its orientation.
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (88, 88));
+    let said = o.message.unwrap_or_default();
+    assert!(!said.contains("Canon CR3"), "{said}");
+}
+
 /// UX-389: File > New from a layout makes a picture of ordinary layers, its
 /// size the layout's, with the words as text layers.
 #[test]

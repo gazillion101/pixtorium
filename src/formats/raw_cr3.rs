@@ -1,8 +1,8 @@
-//! Canon CR3 (F-6g): an ISO file whose sensor data is in Canon's own
-//! compression, which is not read. Every CR3 also carries the camera's own
-//! JPEG of the shot (the full-size one on the newer bodies, a smaller
-//! preview and a thumbnail on every one), so the picture opens from that, at
-//! 8 bits as the camera processed it, and the open says so.
+//! Canon CR3 (F-6g, F-6h): an ISO file whose sensor data `raw_crx` reads. A
+//! file whose sensor data it refuses still has the camera's own JPEG of the
+//! shot (the full-size one on the newer bodies, a smaller preview and a
+//! thumbnail on every one), so the picture opens from that, at 8 bits as the
+//! camera processed it, and the open says so.
 
 use super::{Error, Result};
 use crate::core::Image;
@@ -58,13 +58,32 @@ fn biggest_jpeg(bytes: &[u8]) -> Option<(usize, (usize, usize))> {
     best
 }
 
+/// The bytes of the camera's biggest JPEG, from its start to the end of the
+/// file (a decoder stops at the end of the picture).
+pub fn biggest_jpeg_bytes(bytes: &[u8]) -> Option<&[u8]> {
+    biggest_jpeg(bytes).map(|(at, _)| &bytes[at..])
+}
+
 /// The size of the camera's own JPEG in a CR3, when it has one.
 pub fn embedded_size(bytes: &[u8]) -> Option<(usize, usize)> {
     biggest_jpeg(bytes).map(|(_, s)| s)
 }
 
+/// The picture of a CR3: the developed sensor data (F-6h), else the camera's
+/// own JPEG (F-6g); `None` for a file that is not a CR3 or has neither.
+pub fn decode_cr3(bytes: &[u8]) -> Option<Result<Image>> {
+    if !is_cr3(bytes) {
+        return None;
+    }
+    if let Ok(raw) = super::raw_crx::read_cr3(bytes) {
+        return Some(Ok(super::raw::develop(&raw)));
+    }
+    embedded_size(bytes)?;
+    Some(decode_jpeg(bytes))
+}
+
 /// The picture from the camera's own JPEG.
-pub fn decode_cr3(bytes: &[u8]) -> Result<Image> {
+fn decode_jpeg(bytes: &[u8]) -> Result<Image> {
     let (at, _) = biggest_jpeg(bytes)
         .ok_or_else(|| Error::Unsupported("this Canon CR3 file has no JPEG in it".into()))?;
     super::load_bytes(&bytes[at..], Some(super::Format::Jpeg))
@@ -98,13 +117,13 @@ mod tests {
         f.extend_from_slice(&[0; 40]);
         assert!(is_cr3(&f));
         assert_eq!(embedded_size(&f), Some((64, 48)));
-        let img = decode_cr3(&f).unwrap();
+        let img = decode_cr3(&f).unwrap().unwrap();
         assert_eq!((img.w, img.h), (64, 48));
         let p = img.get(30, 20);
         assert!(p[0] > 150 && p[1] < 90, "{p:?}");
         let mut bare = vec![0, 0, 0, 0x18];
         bare.extend_from_slice(b"ftypcrx \0\0\0\0crx isom");
-        assert!(decode_cr3(&bare).is_err());
+        assert!(decode_cr3(&bare).is_none());
     }
 
     /// A real file (set PIXTORIUM_CR3 to one): its full-size JPEG opens.
@@ -113,7 +132,7 @@ mod tests {
     fn a_real_cr3_opens() {
         let path = std::env::var("PIXTORIUM_CR3").expect("PIXTORIUM_CR3");
         let bytes = std::fs::read(path).unwrap();
-        let img = decode_cr3(&bytes).unwrap();
+        let img = decode_cr3(&bytes).unwrap().unwrap();
         assert!(img.w >= 1620, "{} x {}", img.w, img.h);
     }
 }
