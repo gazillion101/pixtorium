@@ -122,6 +122,32 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
   little crisper on people but has the same sky; neither is a gain for Lens
   blur, so neither is integrated and V2 small stays.
 
+- **ML-9 TEED, DCT-Net and the painterly styles read (2026-11-09; #549, #555,
+  #559), and cleared under ML-7.** From the sources:
+  - **TEED** (edge outlines): code MIT (`LICENSE`), and its pretrained
+    checkpoints sit in that MIT repository. Trained on BIPED (250 photos): the
+    TEED and DexiNed READMEs state no license or restriction for it, a
+    catalogue lists it as "Other", and the Kaggle page's license field could
+    not be read; ML-5's note that it is non-commercial found no source. No
+    clause reaches trained models. **Allowed.** To confirm in a browser: the
+    license field of kaggle.com/datasets/xavysp/biped.
+  - **DCT-Net** (cartoon portraits): code Apache-2.0 (`LICENSE`), the
+    ModelScope weights' license field "Apache License 2.0". Trained on FFHQ
+    and on cartoon exemplars that the authors say they cannot release "due to
+    copyright issues" (scraped studio art). No clause reaches trained models,
+    so **allowed by ML-7**; the open point is not a license but that its styles
+    imitate copyrighted cartoon work (the owner's call, 2026-11-09: proceed).
+  - **Painterly styles** (#559): the fast style network's training script is
+    BSD-3-Clause (pytorch/examples `LICENSE`); we train our own styles from
+    public-domain paintings we choose and content photos from PD12M
+    (CDLA-Permissive-2.0; its images public domain or CC0) and ImageNet-class
+    sets. **Clean.** Styles from any picture (AdaIN, EFDM): the released
+    decoder was trained on WikiArt and its README states no license for the
+    weights, which fails ML-2, so the decoder is retrained by us on CC0
+    paintings and permissive photos. Not read (blocked): the Art Institute of
+    Chicago and Met open-access pages; their CC0 status is taken from
+    `training-data.md`.
+
 ## Findings for the owner
 
 1. **No model is clearly blocked.** Every weights file carries MIT, Apache-2.0
