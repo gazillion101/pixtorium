@@ -83,6 +83,9 @@ pub struct ExportFit {
     /// `crop::FITS`), and whether transparent areas are filled with white.
     pub target: usize,
     pub white: bool,
+    /// #624: with a target, the whole picture inside it with this margin in
+    /// percent (None: cropped to the target's proportions).
+    pub whole: Option<u8>,
     /// #615: the preview: 0 none (to start), 1 the copy, 2 the picture before.
     pub preview: u8,
     run: Option<std::sync::mpsc::Receiver<Option<Export>>>,
@@ -103,7 +106,10 @@ impl ExportFit {
         if self.size().is_none() && !self.white {
             return (stack.clone(), *e);
         }
-        (formats::fit_stack(stack, self.size(), self.white), *e)
+        (
+            formats::fit_stack(stack, self.size(), self.white, self.whole),
+            *e,
+        )
     }
 }
 
@@ -113,6 +119,7 @@ impl Default for ExportFit {
             kb: 200,
             target: 0,
             white: false,
+            whole: None,
             preview: 0,
             run: None,
             note: None,
@@ -410,6 +417,22 @@ impl App {
                         }
                     });
                     ui.end_row();
+                    // #624: the product whole, in the middle, with room around it.
+                    if self.export_fit.target != 0 {
+                        ui.label("");
+                        ui.horizontal(|ui| {
+                            let mut on = self.export_fit.whole.is_some();
+                            ui.checkbox(&mut on, tr("Keep the whole picture"));
+                            let mut m = self.export_fit.whole.unwrap_or(10);
+                            if on {
+                                let l = ui.label(tr("Margin"));
+                                ui.add(egui::DragValue::new(&mut m).range(0..=40).suffix(" %"))
+                                    .labelled_by(l.id);
+                            }
+                            self.export_fit.whole = on.then_some(m);
+                        });
+                        ui.end_row();
+                    }
                     let l = ui.label(tr("Longest side"));
                     ui.horizontal(|ui| {
                         let mut v = e.long_side as u32;
@@ -551,9 +574,10 @@ impl App {
             String::new()
         };
         key.push_str(&format!(
-            "|{}|{}|{}",
+            "|{}|{}|{:?}|{}",
             self.export_fit.target,
             self.export_fit.white,
+            self.export_fit.whole,
             self.export_fit.preview != 0
         ));
         let s = self.export_size.get_or_insert_with(|| ExportSize {

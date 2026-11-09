@@ -179,6 +179,21 @@ pub fn ready_made() -> Vec<Macro> {
         crate::i18n::n_("Enhance in one click"),
         vec![apply("auto_enhance", json!({}))],
     ));
+    // #623: a soft contact shadow under a cutout, which follows its shape.
+    v.push(one(
+        crate::i18n::n_("Product shadow"),
+        vec![
+            Step::tool(
+                "layer",
+                json!({"action": "add_style", "style": "drop_shadow"}),
+            ),
+            Step::tool(
+                "layer",
+                json!({"action": "set_style", "style": "drop_shadow", "settings":
+                    {"opacity": 45, "angle": 100, "distance": 18, "size": 28, "spread": 0}}),
+            ),
+        ],
+    ));
     v.push(one(
         crate::i18n::n_("Cut out the subject"),
         vec![
@@ -442,7 +457,7 @@ mod tests {
                 assert_eq!(m.steps.len(), 2);
                 continue;
             }
-            if m.name.contains("dust") {
+            if m.name.contains("dust") || m.name == "Product shadow" {
                 continue;
             }
             let out = crate::mcp::macro_on(Stack::new(img.clone()), &m)
@@ -507,5 +522,48 @@ mod tests {
         // A macro that plays itself under its new name is refused too.
         let selfplay = r#"{"pixtorium_macros":1,"macros":[{"name":"A","steps":[{"tool":"apply","arguments":{"operation":"posterize"}}]},{"name":"B","steps":[]}]}"#;
         assert!(import_text(selfplay).is_err(), "a macro without steps");
+    }
+
+    /// #623: Product shadow puts a soft shadow under what is not clear, and
+    /// leaves the pixels of the layer as they are.
+    #[test]
+    fn the_product_shadow_falls_under_a_cutout() {
+        use crate::engine::layers::{Content, Layer, Stack};
+        let mut s = Stack::new(crate::core::Image::new(120, 120, [230, 230, 230]));
+        let mut d = s.layers.remove(0).into_data();
+        let mut a = crate::core::Mask {
+            w: 120,
+            h: 120,
+            data: vec![0; 120 * 120],
+        };
+        for y in 30..70 {
+            for x in 40..80 {
+                a.data[y * 120 + x] = 255;
+            }
+        }
+        d.content = Content::Pixels {
+            alpha: a,
+            img: crate::core::Image::new(120, 120, [230, 230, 230]),
+        };
+        s.layers.push(Layer::from(d));
+        let m = ready_made()
+            .into_iter()
+            .find(|m| m.name == "Product shadow")
+            .unwrap();
+        let before = s.flattened();
+        let out = crate::mcp::macro_on(s, &m).unwrap();
+        let after = out.flattened();
+        // Below the block the page is darker than it was; far away it is not.
+        assert!(
+            after.get(60, 82)[0] < before.get(60, 82)[0],
+            "{:?}",
+            after.get(60, 82)
+        );
+        assert_eq!(after.get(5, 5), before.get(5, 5));
+        assert_eq!(
+            after.get(60, 50),
+            before.get(60, 50),
+            "the product is not touched"
+        );
     }
 }

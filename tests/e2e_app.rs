@@ -10283,6 +10283,7 @@ fn macros_come_ready_made_and_can_be_exported_and_imported() {
         "Play Make it black and white",
         "Play Sharpen gently",
         "Play Enhance in one click",
+        "Play Product shadow",
         "Play Cut out the subject",
     ] {
         r.h.get_by_label(l);
@@ -10307,6 +10308,10 @@ fn export_cuts_the_copy_to_a_target() {
         r.h.query_by_label_contains("600 × 600").is_some(),
         "the result is the target's size"
     );
+    // #624: with a target, the whole picture can be kept with a margin.
+    r.h.get_by_label("Keep the whole picture").click();
+    r.h.run_steps(3);
+    r.h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Margin");
 }
 
 /// UX-383: a redacted picture that would carry its camera and location

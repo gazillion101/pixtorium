@@ -62,7 +62,7 @@ pub fn export_for(
     let mut written = Vec::new();
     for &i in targets {
         let (name, w, h, _) = super::crop::FITS[i];
-        let copy = formats::fit_stack(stack, Some((w, h)), true);
+        let copy = formats::fit_stack(stack, Some((w, h)), true, None);
         let bytes = formats::export(&copy, &e).map_err(|err| err.to_string())?;
         let mut path = dir.join(format!("{stem}-{}.jpg", slug(name)));
         let mut n = 1;

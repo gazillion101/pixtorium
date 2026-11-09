@@ -1557,16 +1557,26 @@ pub fn fit_export(
 /// store photo has no transparency, whatever the file format). The photo's
 /// details stay with it. One flat layer, so it can be exported as any other
 /// picture, its size estimated, or fitted to a file size.
+///
+/// With `whole` (a margin in percent of each side, 0 to 40) the whole picture
+/// is kept instead of cropped: a cutout is trimmed to what is not clear,
+/// scaled to fit inside the target's size less the margin, and centered on
+/// white or on clear (#624: a store wants the product in the middle with
+/// room around it).
 pub fn fit_stack(
     stack: &crate::engine::layers::Stack,
     size: Option<(usize, usize)>,
     white: bool,
+    whole: Option<u8>,
 ) -> crate::engine::layers::Stack {
     use crate::engine::layers::{Content, Layer, Stack};
     let base = stack.in_srgb();
     let (mut rgb, mut alpha) = base.composite_rgba(None);
     if let Some(size) = size {
-        (rgb, alpha) = fit_to(&rgb, &alpha, size);
+        (rgb, alpha) = match whole {
+            Some(margin) => contain_in(&rgb, &alpha, size, margin),
+            None => fit_to(&rgb, &alpha, size),
+        };
     }
     if white {
         for (p, &a) in rgb.px.iter_mut().zip(&alpha.data) {
@@ -1584,6 +1594,71 @@ pub fn fit_stack(
     }
     out.metadata = base.metadata.clone();
     out
+}
+
+/// #624: `rgb` with its clear edges trimmed (when it has any), scaled to fit
+/// inside `size` less `margin` percent on each side, and centered on a clear
+/// canvas of `size`.
+fn contain_in(
+    rgb: &Image,
+    alpha: &crate::core::Mask,
+    (tw, th): (usize, usize),
+    margin: u8,
+) -> (Image, crate::core::Mask) {
+    let (w, h) = (rgb.w, rgb.h);
+    // What is not (nearly) clear.
+    let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+    for y in 0..h {
+        for x in 0..w {
+            if alpha.data[y * w + x] > 8 {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x + 1);
+                y1 = y1.max(y + 1);
+            }
+        }
+    }
+    let trimmed = alpha.data.iter().any(|&a| a < 255) && x1 > x0 && y1 > y0;
+    let at = if trimmed {
+        crate::core::Rect {
+            x: x0,
+            y: y0,
+            w: x1 - x0,
+            h: y1 - y0,
+        }
+    } else {
+        crate::core::Rect { x: 0, y: 0, w, h }
+    };
+    let a = Image {
+        w: alpha.w,
+        h: alpha.h,
+        px: alpha.data.iter().map(|&v| [v, v, v]).collect(),
+    };
+    let (rgb, a) = (rgb.crop(at), a.crop(at));
+    let room = 1.0 - 2.0 * (margin.min(40) as f64 / 100.0);
+    let k = (tw as f64 * room / at.w as f64).min(th as f64 * room / at.h as f64);
+    let (nw, nh) = (
+        ((at.w as f64 * k).round() as usize).clamp(1, tw),
+        ((at.h as f64 * k).round() as usize).clamp(1, th),
+    );
+    let (small, small_a) = (
+        crate::ops::transform::resize(&rgb, nw, nh),
+        crate::ops::transform::resize(&a, nw, nh),
+    );
+    let mut out = Image::new(tw, th, [255, 255, 255]);
+    let mut out_a = crate::core::Mask {
+        w: tw,
+        h: th,
+        data: vec![0; tw * th],
+    };
+    let (ox, oy) = ((tw - nw) / 2, (th - nh) / 2);
+    for y in 0..nh {
+        for x in 0..nw {
+            out.set(ox + x, oy + y, small.get(x, y));
+            out_a.data[(oy + y) * tw + ox + x] = small_a.get(x, y)[0];
+        }
+    }
+    (out, out_a)
 }
 
 /// AC-12: the picture cropped to the proportions of `size` (the biggest
@@ -2308,6 +2383,49 @@ mod tests {
         assert!(!e.contains("Unsupported"), "{e}");
     }
 
+    /// #624: the whole picture kept: a cutout is trimmed to the product,
+    /// scaled to fit inside the target less the margin, centered, on white.
+    #[test]
+    fn a_cutout_is_centered_with_a_margin_on_white() {
+        use crate::engine::layers::{Content, Layer, Stack};
+        let mut s = Stack::new(Image::new(300, 200, [200, 30, 30]));
+        let mut d = s.layers.remove(0).into_data();
+        let mut a = crate::core::Mask {
+            w: 300,
+            h: 200,
+            data: vec![0; 300 * 200],
+        };
+        // The product: a 100 x 40 block off to one side.
+        for y in 20..60 {
+            for x in 10..110 {
+                a.data[y * 300 + x] = 255;
+            }
+        }
+        d.content = Content::Pixels {
+            alpha: a,
+            img: Image::new(300, 200, [200, 30, 30]),
+        };
+        s.layers.push(Layer::from(d));
+        let out = fit_stack(&s, Some((200, 200)), true, Some(10));
+        assert_eq!((out.w, out.h), (200, 200));
+        let (rgb, alpha) = out.composite_rgba(None);
+        assert!(alpha.data.iter().all(|&v| v == 255));
+        // 160 wide (200 less 10 % each side), 64 tall, in the middle.
+        let at = |x: usize, y: usize| rgb.get(x, y);
+        assert_eq!(at(100, 100), [200, 30, 30], "the product is in the middle");
+        assert_eq!(at(15, 100), [255, 255, 255], "room on the left");
+        assert_eq!(at(100, 60), [255, 255, 255], "room above");
+        assert_eq!(at(25, 100), [200, 30, 30], "a margin of 10 % = 20 px");
+        assert_eq!(at(100, 66), [255, 255, 255]);
+        assert_eq!(at(100, 74), [200, 30, 30]);
+        // A picture with nothing clear is not trimmed, only fitted whole.
+        let plain = Stack::new(Image::new(300, 100, [10, 20, 30]));
+        let out = fit_stack(&plain, Some((100, 100)), true, Some(0));
+        let (rgb, _) = out.composite_rgba(None);
+        assert_eq!(rgb.get(50, 50), [10, 20, 30]);
+        assert_eq!(rgb.get(50, 5), [255, 255, 255], "bands above and below");
+    }
+
     /// #614: a copy for a target is exactly its size, cropped from the
     /// middle, and with `white` has no transparency left (the left part of
     /// this picture is clear, and is white afterwards); the photo's details
@@ -2333,10 +2451,10 @@ mod tests {
         };
         s.layers.push(Layer::from(d));
         s.metadata.exif = Some(vec![1, 2, 3]);
-        let clear = fit_stack(&s, Some((60, 60)), false);
+        let clear = fit_stack(&s, Some((60, 60)), false, None);
         assert_eq!((clear.w, clear.h), (60, 60));
         assert!(clear.composite_rgba(None).1.data.iter().any(|&v| v < 255));
-        let white = fit_stack(&s, Some((60, 60)), true);
+        let white = fit_stack(&s, Some((60, 60)), true, None);
         let (rgb, alpha) = white.composite_rgba(None);
         assert!(alpha.data.iter().all(|&v| v == 255));
         // The 80 x 80 middle starts at x = 20: its left 10 columns were clear.
@@ -2344,7 +2462,7 @@ mod tests {
         assert_eq!(rgb.get(50, 30), [200, 30, 30]);
         assert_eq!(white.metadata.exif, Some(vec![1, 2, 3]));
         // No target: the size stays.
-        let plain = fit_stack(&s, None, true);
+        let plain = fit_stack(&s, None, true, None);
         assert_eq!((plain.w, plain.h), (120, 80));
     }
 

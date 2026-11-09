@@ -4041,3 +4041,20 @@ issues closed).
   originals are not changed and the open picture stays as it was. The end
   says how many copies were written. Agents do the same with `save_image`'s
   `fit_for` for each target, or `macro batch` with `fit_for` for a folder.
+
+- **UX-387 Keep the whole picture, with a margin (#624).** With a target
+  chosen (UX-383), File > Export and File > Batch convert offer *Keep the
+  whole picture* and a *Margin* (0 to 40 %, 10 to start): the picture is not
+  cropped to the target's proportions but fitted inside it, centered, with
+  that room on each side, on white (*White background*) or on clear. A
+  cutout is trimmed to what is not clear first, so the product, not the
+  empty page around it, is what is centered and sized. Agents: `macro batch`
+  with `fit_for`, `keep_whole` and `margin_percent`; `keep_whole` without
+  `fit_for` is refused.
+
+- **UX-388 Product shadow (#623).** A ready-made macro (UX-382): the active
+  layer gets a soft drop shadow (45 % opacity, 18 px down and a little
+  right, 28 px soft) that follows its shape, so a cutout stands on its page.
+  The layer's own pixels are not touched, and the shadow stays an editable
+  layer style. It plays on every picture of a batch, after a cutout.
+

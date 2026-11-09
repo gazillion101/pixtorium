@@ -172,6 +172,9 @@ pub struct Options {
     pub fit: Option<(usize, usize)>,
     /// #614: transparent areas filled with white, whatever the format.
     pub white: bool,
+    /// #624: with a target, keep the whole picture (a cutout trimmed to the
+    /// product) inside it with this margin in percent, not cropped.
+    pub whole: Option<u8>,
 }
 
 /// Why a picture failed, and whether it was in opening the file.
@@ -202,7 +205,7 @@ fn convert_one(
     }
     let mut at = *e;
     if opts.fit.is_some() || opts.white {
-        stack = formats::fit_stack(&stack, opts.fit, opts.white);
+        stack = formats::fit_stack(&stack, opts.fit, opts.white, opts.whole);
         if opts.fit.is_some() {
             at.long_side = 0;
         }
@@ -501,6 +504,22 @@ impl super::App {
                     ui.checkbox(&mut d.opts.white, tr("White background"));
                 });
                 ui.end_row();
+                // #624: the product whole, in the middle, with room around it.
+                if d.opts.fit.is_some() {
+                    ui.label("");
+                    ui.horizontal(|ui| {
+                        let mut on = d.opts.whole.is_some();
+                        ui.checkbox(&mut on, tr("Keep the whole picture"));
+                        let mut m = d.opts.whole.unwrap_or(10);
+                        if on {
+                            let l = ui.label(tr("Margin"));
+                            ui.add(egui::DragValue::new(&mut m).range(0..=40).suffix(" %"))
+                                .labelled_by(l.id);
+                        }
+                        d.opts.whole = on.then_some(m);
+                    });
+                    ui.end_row();
+                }
                 // #620: the size limit, as File > Export's Fit to size.
                 let l = ui.label(tr("Fit to size"));
                 ui.horizontal(|ui| {

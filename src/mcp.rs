@@ -469,7 +469,20 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                             .get("white_background")
                             .and_then(Value::as_bool)
                             .unwrap_or(false),
+                        whole: if a.get("keep_whole").and_then(Value::as_bool) == Some(true) {
+                            Some(
+                                a.get("margin_percent")
+                                    .and_then(Value::as_u64)
+                                    .unwrap_or(10)
+                                    .min(40) as u8,
+                            )
+                        } else {
+                            None
+                        },
                     };
+                    if opts.whole.is_some() && opts.fit.is_none() {
+                        return Err("macro batch: keep_whole needs fit_for (the target it is kept whole in)".into());
+                    }
                     if opts.suffix.contains(['/', '\\']) {
                         return Err("macro batch: `suffix` is part of a file name".into());
                     }
@@ -3066,6 +3079,8 @@ fn all_tools() -> Vec<Value> {
                    "suffix": {"type": "string", "description": "batch: added to each file name, for example -web"},
                    "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "batch: crop every copy to a target and scale it to exactly that size, as save_image's fit_for (product_photo 2000 x 2000, passport_2x2 600 x 600, passport_35x45 600 x 771, story 1080 x 1920, ...); not with long_side"},
                    "white_background": {"type": "boolean", "description": "batch: fill transparent areas with white, whatever the format (for example after a cutout, for a store or passport photo)"},
+                   "keep_whole": {"type": "boolean", "description": "batch, with fit_for: keep the whole picture instead of cropping it: a cutout is trimmed to the product, scaled to fit the target less the margin, and centered (for store photos)"},
+                   "margin_percent": {"type": "integer", "minimum": 0, "maximum": 40, "description": "batch, with keep_whole: room left on each side, percent of the target (default 10)"},
                    "name": {"type": "string", "description": "A saved macro's name (play, batch, delete) or the name to keep (save)"},
                    "operation": {"type": "string", "description": "batch: one operation to apply to every picture, for example black_and_white or unsharp_mask (see list_operations), with its `parameters`"},
                    "parameters": {"type": "object", "description": "batch: the operation's parameters"},
@@ -3783,6 +3798,27 @@ mod tests {
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
         let out = crate::formats::load(&fitted.join("a.jpg")).unwrap();
         assert_eq!((out.w, out.h), (600, 600));
+        // The whole picture kept, with room around it, on white.
+        let whole = dir.path().join("whole");
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": whole, "format": "png",
+                   "fit_for": "product_photo", "keep_whole": true, "margin_percent": 10,
+                   "white_background": true}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let out = crate::formats::load(&whole.join("a.png")).unwrap();
+        assert_eq!((out.w, out.h), (2000, 2000));
+        assert_eq!(out.get(1000, 1000), [200, 40, 40], "the picture, whole");
+        assert_eq!(out.get(1000, 50), [255, 255, 255], "room above it");
+        assert_eq!(out.get(50, 1000), [255, 255, 255], "and at the sides");
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": whole, "keep_whole": true}),
+        );
+        assert_eq!(r["isError"], json!(true), "keep_whole needs a target");
         for args in [
             json!({"action": "batch", "from": src, "to": fitted, "fit_for": "poster"}),
             json!({"action": "batch", "from": src, "to": fitted, "fit_for": "pin", "long_side": 100}),

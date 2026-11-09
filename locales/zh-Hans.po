@@ -1690,11 +1690,15 @@ msgstr "轻度锐化"
 msgid "Enhance in one click"
 msgstr "一键增强"
 
-#: src/engine/macros.rs:183
+#: src/engine/macros.rs:184
+msgid "Product shadow"
+msgstr "产品阴影"
+
+#: src/engine/macros.rs:198
 msgid "Cut out the subject"
 msgstr "抠出主体"
 
-#: src/engine/macros.rs:276
+#: src/engine/macros.rs:291
 msgid "a macro can't play itself, and “{name}” would ({path})"
 msgstr "宏不能播放自己，而“{name}”会这样做（{path}）"
 
@@ -2335,7 +2339,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:365 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:529 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/export_ui.rs:552 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512 src/ui/mod.rs:7005
 #: src/ui/mod.rs:7017 src/ui/mod.rs:7233 src/ui/mod.rs:7798 src/ui/mod.rs:7841
 #: src/ui/mod.rs:7894 src/ui/mod.rs:7930 src/ui/mod.rs:7974 src/ui/mod.rs:8003
@@ -2642,7 +2646,7 @@ msgstr "波浪"
 msgid "Whirlpools"
 msgstr "旋涡"
 
-#: src/ui/apply.rs:574 src/ui/export_ui.rs:165
+#: src/ui/apply.rs:574 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "强度"
 
@@ -2739,7 +2743,7 @@ msgstr "问问 Pixtorium：“调暖一点”“去除红眼”“裁剪成正�
 msgid "Ask"
 msgstr "提问"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:571
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:590
 #: src/ui/mod.rs:7700 src/ui/shell.rs:1821 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -2845,146 +2849,154 @@ msgid "{n} picture opened with a note:"
 msgid_plural "{n} pictures opened with a note:"
 msgstr[0] "{n} 张图片打开时带有提示："
 
-#: src/ui/batch.rs:213 src/ui/export_ui.rs:249
+#: src/ui/batch.rs:216 src/ui/export_ui.rs:256
 msgid "No picture that small can be made."
 msgstr "无法生成这么小的图片。"
 
-#: src/ui/batch.rs:399
+#: src/ui/batch.rs:402
 msgid "Batch convert"
 msgstr "批量转换"
 
-#: src/ui/batch.rs:401
+#: src/ui/batch.rs:404
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "把文件夹中每张图片转换成副本。原图保持不变。"
 
-#: src/ui/batch.rs:410
+#: src/ui/batch.rs:413
 msgid "Source folder"
 msgstr "源文件夹"
 
-#: src/ui/batch.rs:410
+#: src/ui/batch.rs:413
 msgid "Pictures to convert"
 msgstr "要转换的图片"
 
-#: src/ui/batch.rs:411
+#: src/ui/batch.rs:414
 msgid "Destination folder"
 msgstr "目标文件夹"
 
-#: src/ui/batch.rs:411 src/ui/platforms.rs:133
+#: src/ui/batch.rs:414 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "副本存放的位置"
 
-#: src/ui/batch.rs:416 src/ui/platforms.rs:132
+#: src/ui/batch.rs:419 src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "选择…"
 
-#: src/ui/batch.rs:425
+#: src/ui/batch.rs:428
 msgid "Macro"
 msgstr "宏"
 
-#: src/ui/batch.rs:428 src/ui/batch.rs:430 src/ui/batch.rs:491
-#: src/ui/batch.rs:494 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
-#: src/ui/commands.rs:328 src/ui/export_ui.rs:395 src/ui/export_ui.rs:398
-#: src/ui/export_ui.rs:488 src/ui/export_ui.rs:762 src/ui/export_ui.rs:769
+#: src/ui/batch.rs:431 src/ui/batch.rs:433 src/ui/batch.rs:494
+#: src/ui/batch.rs:497 src/ui/catalog_ui.rs:979 src/ui/catalog_ui.rs:992
+#: src/ui/commands.rs:328 src/ui/export_ui.rs:402 src/ui/export_ui.rs:405
+#: src/ui/export_ui.rs:511 src/ui/export_ui.rs:786 src/ui/export_ui.rs:793
 #: src/ui/mod.rs:7444
 msgid "None"
 msgstr "无"
 
-#: src/ui/batch.rs:435
+#: src/ui/batch.rs:438
 msgid "Batch macro"
 msgstr "批处理宏"
 
-#: src/ui/batch.rs:437 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:440 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "设置"
 
-#: src/ui/batch.rs:439
+#: src/ui/batch.rs:442
 msgid "Ready-made…"
 msgstr "现成的…"
 
-#: src/ui/batch.rs:448
+#: src/ui/batch.rs:451
 msgid "Batch setting"
 msgstr "批处理设置"
 
-#: src/ui/batch.rs:450 src/ui/export_ui.rs:301
+#: src/ui/batch.rs:453 src/ui/export_ui.rs:308
 msgid "Format"
 msgstr "格式"
 
-#: src/ui/batch.rs:458
+#: src/ui/batch.rs:461
 msgid "Batch format"
 msgstr "批处理格式"
 
-#: src/ui/batch.rs:465 src/ui/export_ui.rs:362
+#: src/ui/batch.rs:468 src/ui/export_ui.rs:369
 msgid "Quality"
 msgstr "质量"
 
-#: src/ui/batch.rs:470 src/ui/export_ui.rs:366
+#: src/ui/batch.rs:473 src/ui/export_ui.rs:373
 msgid "100 = lossless"
 msgstr "100 = 无损"
 
-#: src/ui/batch.rs:474 src/ui/export_ui.rs:413
+#: src/ui/batch.rs:477 src/ui/export_ui.rs:436
 msgid "Longest side"
 msgstr "长边"
 
-#: src/ui/batch.rs:480
+#: src/ui/batch.rs:483
 msgid "0 keeps the size; never enlarged"
 msgstr "0 表示保持尺寸；不会放大"
 
-#: src/ui/batch.rs:484 src/ui/export_ui.rs:390 src/ui/mod.rs:7343
+#: src/ui/batch.rs:487 src/ui/export_ui.rs:397 src/ui/mod.rs:7343
 #: src/ui/mod.rs:7358
 msgid "Fit for"
 msgstr "适配"
 
-#: src/ui/batch.rs:500
+#: src/ui/batch.rs:503
 msgid "Batch fit for"
 msgstr "适配（批量）"
 
-#: src/ui/batch.rs:501 src/ui/export_ui.rs:409
+#: src/ui/batch.rs:504 src/ui/export_ui.rs:416
 msgid "White background"
 msgstr "白色背景"
 
-#: src/ui/batch.rs:505 src/ui/export_ui.rs:426
+#: src/ui/batch.rs:512 src/ui/export_ui.rs:425
+msgid "Keep the whole picture"
+msgstr "保留整张图片"
+
+#: src/ui/batch.rs:515 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:428
+msgid "Margin"
+msgstr "边距"
+
+#: src/ui/batch.rs:524 src/ui/export_ui.rs:449
 msgid "Fit to size"
 msgstr "适配文件大小"
 
-#: src/ui/batch.rs:509 src/ui/export_ui.rs:422
+#: src/ui/batch.rs:528 src/ui/export_ui.rs:445
 msgid "(0 = as is)"
 msgstr "（0 = 保持原样）"
 
-#: src/ui/batch.rs:512 src/ui/export_ui.rs:371
+#: src/ui/batch.rs:531 src/ui/export_ui.rs:378
 msgid "Photo details"
 msgstr "照片信息"
 
-#: src/ui/batch.rs:514 src/ui/export_ui.rs:373
+#: src/ui/batch.rs:533 src/ui/export_ui.rs:380
 msgid "Keep camera, copyright, location"
 msgstr "保留相机、版权、位置"
 
-#: src/ui/batch.rs:517
+#: src/ui/batch.rs:536
 msgid "Folders"
 msgstr "文件夹"
 
-#: src/ui/batch.rs:518
+#: src/ui/batch.rs:537
 msgid "Include subfolders"
 msgstr "包括子文件夹"
 
-#: src/ui/batch.rs:520
+#: src/ui/batch.rs:539
 msgid "Add to the name"
 msgstr "添加到名称"
 
-#: src/ui/batch.rs:535
+#: src/ui/batch.rs:554
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#: src/ui/batch.rs:544
+#: src/ui/batch.rs:563
 msgid "Convert"
 msgstr "转换"
 
-#: src/ui/batch.rs:559 src/ui/mod.rs:6141 src/ui/mod.rs:8523
+#: src/ui/batch.rs:578 src/ui/mod.rs:6141 src/ui/mod.rs:8523
 #: src/ui/platforms.rs:157 src/ui/teaser.rs:137 src/ui/widgets.rs:105
 #: src/ui/widgets.rs:106
 msgid "Close"
 msgstr "关闭"
 
-#: src/ui/batch.rs:565
+#: src/ui/batch.rs:584
 msgid "Choose a source and a destination folder to start."
 msgstr "请选择来源文件夹和目标文件夹后开始。"
 
@@ -3163,7 +3175,7 @@ msgstr "把已打开的图片按模板排列,每张在自己的图层上。原�
 msgid "Layout"
 msgstr "布局"
 
-#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:288
+#: src/ui/collage_ui.rs:114 src/ui/export_ui.rs:295
 #: src/ui/generative_ui.rs:142 src/ui/text_ui.rs:251
 msgid "Custom"
 msgstr "自定义"
@@ -3175,10 +3187,6 @@ msgstr "拼贴尺寸"
 #: src/ui/collage_ui.rs:133
 msgid "Gap"
 msgstr "间距"
-
-#: src/ui/collage_ui.rs:134
-msgid "Margin"
-msgstr "边距"
 
 #: src/ui/collage_ui.rs:135 src/ui/mod.rs:7289
 msgid "Corners"
@@ -3200,7 +3208,7 @@ msgstr "创建"
 msgid "Collage {n}"
 msgstr "拼贴 {n}"
 
-#: src/ui/commands.rs:181 src/ui/export_ui.rs:164 src/ui/generative_ui.rs:130
+#: src/ui/commands.rs:181 src/ui/export_ui.rs:171 src/ui/generative_ui.rs:130
 #: src/ui/mod.rs:7089 src/ui/mod.rs:7315 src/ui/pressure.rs:41
 #: src/ui/shell.rs:2088 src/ui/shell.rs:2099 src/ui/styles_ui.rs:22
 #: src/ui/text_ui.rs:219
@@ -3344,7 +3352,7 @@ msgstr "剪切"
 msgid "Clear"
 msgstr "清除"
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/export_ui.rs:489
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/export_ui.rs:512
 #: src/ui/mod.rs:8975
 msgid "Copy"
 msgstr "复制"
@@ -3575,7 +3583,7 @@ msgstr "爆裂与崩塌"
 msgid "Free"
 msgstr "自由"
 
-#: src/ui/crop.rs:20 src/ui/export_ui.rs:490 src/ui/shell.rs:2358
+#: src/ui/crop.rs:20 src/ui/export_ui.rs:513 src/ui/shell.rs:2358
 msgid "Original"
 msgstr "原始"
 
@@ -3675,174 +3683,174 @@ msgstr "当前图层是组；请选择组内的图层来编辑像素。"
 msgid "The active layer is an adjustment layer; select a pixel layer to edit pixels."
 msgstr "当前图层是调整图层；请选择像素图层来编辑像素。"
 
-#: src/ui/export_ui.rs:136
+#: src/ui/export_ui.rs:143
 msgid "Watermark"
 msgstr "水印"
 
-#: src/ui/export_ui.rs:138
+#: src/ui/export_ui.rs:145
 msgid "Add a watermark"
 msgstr "添加水印"
 
-#: src/ui/export_ui.rs:144
+#: src/ui/export_ui.rs:151
 msgid "© Your name, or a web address"
 msgstr "© 你的名字或网址"
 
-#: src/ui/export_ui.rs:148
+#: src/ui/export_ui.rs:155
 msgid "Watermark text"
 msgstr "水印文字"
 
-#: src/ui/export_ui.rs:159
+#: src/ui/export_ui.rs:166
 msgid "Watermark place"
 msgstr "水印位置"
 
-#: src/ui/export_ui.rs:160 src/ui/mod.rs:6683
+#: src/ui/export_ui.rs:167 src/ui/mod.rs:6683
 msgid "Light"
 msgstr "浅色"
 
-#: src/ui/export_ui.rs:161 src/ui/mod.rs:6682
+#: src/ui/export_ui.rs:168 src/ui/mod.rs:6682
 msgid "Dark"
 msgstr "深色"
 
-#: src/ui/export_ui.rs:177
+#: src/ui/export_ui.rs:184
 msgid "The watermark's font cannot draw: {letters}"
 msgstr "水印字体无法显示:{letters}"
 
-#: src/ui/export_ui.rs:236
+#: src/ui/export_ui.rs:243
 msgid ", {side} px"
 msgstr "，{side} px"
 
-#: src/ui/export_ui.rs:242
+#: src/ui/export_ui.rs:249
 msgid "Quality {q}%{side}"
 msgstr "质量 {q}%{side}"
 
-#: src/ui/export_ui.rs:244
+#: src/ui/export_ui.rs:251
 msgid "Fitted{side}"
 msgstr "已适配{side}"
 
-#: src/ui/export_ui.rs:272 src/ui/export_ui.rs:713 src/ui/mod.rs:8970
+#: src/ui/export_ui.rs:279 src/ui/export_ui.rs:737 src/ui/mod.rs:8970
 #: src/ui/platforms.rs:143
 msgid "Export"
 msgstr "导出"
 
-#: src/ui/export_ui.rs:274
+#: src/ui/export_ui.rs:281
 msgid "A copy of what you see, for sharing. The image and its file stay as they are."
 msgstr "所见内容的副本，用于分享。图像及其文件保持不变。"
 
-#: src/ui/export_ui.rs:284
+#: src/ui/export_ui.rs:291
 msgid "Preset"
 msgstr "预设"
 
-#: src/ui/export_ui.rs:299
+#: src/ui/export_ui.rs:306
 msgid "Export preset"
 msgstr "导出预设"
 
-#: src/ui/export_ui.rs:317
+#: src/ui/export_ui.rs:324
 msgid "Animation"
 msgstr "动画"
 
-#: src/ui/export_ui.rs:320
+#: src/ui/export_ui.rs:327
 msgid "Animate the layers"
 msgstr "让图层动起来"
 
-#: src/ui/export_ui.rs:326
+#: src/ui/export_ui.rs:333
 msgid "Each frame"
 msgstr "每一帧"
 
-#: src/ui/export_ui.rs:330
+#: src/ui/export_ui.rs:337
 msgid "{n} frames"
 msgstr "{n} 帧"
 
-#: src/ui/export_ui.rs:340
+#: src/ui/export_ui.rs:347
 msgid "Vectors: the picture as triangles that follow its edges (Effects › Mosaic & tiles › Triangulate)"
 msgstr "矢量：图片变成沿边缘分布的三角形（效果 › 马赛克与拼贴 › 三角化）"
 
-#: src/ui/export_ui.rs:350
+#: src/ui/export_ui.rs:357
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "矢量：图片被描摹成平涂色块和平滑轮廓的形状（效果 › 马赛克与拼贴 › 矢量化 可以显示它们）"
 
-#: src/ui/export_ui.rs:379
+#: src/ui/export_ui.rs:386
 msgid "This picture was redacted, but the file still carries its camera, copyright and location details. Untick the box to leave them out."
 msgstr "此图片已涂抹，但文件仍带有相机、版权和位置信息。取消勾选该框即可不保存这些信息。"
 
-#: src/ui/export_ui.rs:404
+#: src/ui/export_ui.rs:411
 msgid "Export fit for"
 msgstr "适配（导出）"
 
-#: src/ui/export_ui.rs:436
+#: src/ui/export_ui.rs:459
 msgid "Fit"
 msgstr "适配"
 
-#: src/ui/export_ui.rs:444 src/ui/export_ui.rs:479 src/ui/export_ui.rs:508
+#: src/ui/export_ui.rs:467 src/ui/export_ui.rs:502 src/ui/export_ui.rs:531
 msgid "working it out…"
 msgstr "正在计算…"
 
-#: src/ui/export_ui.rs:455
+#: src/ui/export_ui.rs:478
 msgid "Result"
 msgstr "结果"
 
-#: src/ui/export_ui.rs:457
+#: src/ui/export_ui.rs:480
 msgid ", transparency kept"
 msgstr "，保留透明度"
 
-#: src/ui/export_ui.rs:466
+#: src/ui/export_ui.rs:489
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}，由 {w} × {h} 缩小{kept}"
 
-#: src/ui/export_ui.rs:476
+#: src/ui/export_ui.rs:499
 msgid "File size"
 msgstr "文件大小"
 
-#: src/ui/export_ui.rs:478
+#: src/ui/export_ui.rs:501
 msgid "about {size}"
 msgstr "约 {size}"
 
-#: src/ui/export_ui.rs:485 src/ui/shell.rs:1653
+#: src/ui/export_ui.rs:508 src/ui/shell.rs:1653
 msgid "Preview"
 msgstr "预览"
 
-#: src/ui/export_ui.rs:521 src/ui/mod.rs:6155 src/ui/shell.rs:793
+#: src/ui/export_ui.rs:544 src/ui/mod.rs:6155 src/ui/shell.rs:793
 msgid "Export…"
 msgstr "导出…"
 
-#: src/ui/export_ui.rs:639 src/ui/export_ui.rs:644 src/ui/export_ui.rs:646
-#: src/ui/export_ui.rs:703 src/ui/export_ui.rs:746 src/ui/export_ui.rs:751
+#: src/ui/export_ui.rs:663 src/ui/export_ui.rs:668 src/ui/export_ui.rs:670
+#: src/ui/export_ui.rs:727 src/ui/export_ui.rs:770 src/ui/export_ui.rs:775
 #: src/ui/platforms.rs:95
 msgid "Can't export: {err}"
 msgstr "无法导出：{err}"
 
-#: src/ui/export_ui.rs:672
+#: src/ui/export_ui.rs:696
 msgid "An export is still being made; wait for it."
 msgstr "仍有导出正在进行；请等待其完成。"
 
-#: src/ui/export_ui.rs:697
+#: src/ui/export_ui.rs:721
 msgid "Making the AVIF…"
 msgstr "正在生成 AVIF…"
 
-#: src/ui/export_ui.rs:725
+#: src/ui/export_ui.rs:749
 msgid " at {ow} × {oh} px, cropped to fit"
 msgstr " 为 {ow} × {oh} 像素，已裁剪以适配"
 
-#: src/ui/export_ui.rs:730
+#: src/ui/export_ui.rs:754
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr "，{ow} × {oh} 像素，由 {w} × {h} 缩小"
 
-#: src/ui/export_ui.rs:737
+#: src/ui/export_ui.rs:761
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "已导出 {path}（{kb} KB）{scaled}。"
 
-#: src/ui/export_ui.rs:759 src/ui/export_ui.rs:777 src/ui/mod.rs:166
+#: src/ui/export_ui.rs:783 src/ui/export_ui.rs:801 src/ui/mod.rs:166
 msgid "Sharpen"
 msgstr "锐化"
 
-#: src/ui/export_ui.rs:763 src/ui/export_ui.rs:770
+#: src/ui/export_ui.rs:787 src/ui/export_ui.rs:794
 msgid "Low"
 msgstr "低"
 
-#: src/ui/export_ui.rs:764 src/ui/export_ui.rs:771
+#: src/ui/export_ui.rs:788 src/ui/export_ui.rs:795
 msgid "Standard"
 msgstr "标准"
 
-#: src/ui/export_ui.rs:765 src/ui/export_ui.rs:772
+#: src/ui/export_ui.rs:789 src/ui/export_ui.rs:796
 msgid "High"
 msgstr "高"
 
