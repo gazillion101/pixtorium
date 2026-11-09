@@ -89,6 +89,39 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
     card PDF (training data) is to be read before integrating. MediaPipe's other
     models here are Apache-2.0 on Google's own captures.
 
+- **ML-7 The training-data rule is narrowed (owner, 2026-11-09).** Asked why
+  a model with Apache weights should be refused for what it was trained on,
+  the owner chose to judge a model by **its weights' own license**: if that
+  allows commercial use and redistribution, the model may ship, whatever the
+  terms of the datasets it learned from. ML-4's exclusion becomes a short
+  **deny-list of datasets whose terms explicitly reach the models trained on
+  them**: the Waymo Open Dataset ("You must not use or deploy the Dataset, any
+  models trained on or refined using the Dataset ... in any Production
+  Systems"). A model trained on a deny-listed dataset stays out; add a dataset
+  to the list when its own terms say so, with the line quoted. Known
+  exceptions (BiRefNet lite, SA-1B, ImageNet) stay as recorded. What this
+  changes for the open items, to be decided one by one: BiRefNet-matting
+  (#530, MIT weights; its training sets' own terms to be read for a clause
+  like Waymo's), the Depth Anything 3 Apache checkpoints (#544, below), and the
+  items ML-5 blocked by data alone (Depth Anything 3, TEED, DCT-Net, the
+  style sets) are open again if their weights allow commercial use.
+  **MoGe-2** (#544) stays out: it is trained on the Waymo Open Dataset.
+- **ML-8 Depth Anything 3 measured (2026-11-09, #544).** Read from the
+  sources: the code is Apache-2.0; the weights of DA3-SMALL, DA3-BASE,
+  DA3MONO-LARGE and DA3METRIC-LARGE are Apache-2.0 (their cards), those of
+  LARGE, GIANT and the nested model CC BY-NC 4.0 (never those); the training
+  data is "public academic datasets only" and includes Co3Dv2 (CC BY-NC 4.0),
+  ARKitScenes (Apple's terms, non-commercial), Map-free (Niantic's agreement,
+  non-commercial) and others not read (ScanNet++, DL3DV, WildRGBD, MegaDepth);
+  none of those terms reach trained models as Waymo's do. MoGe-2 (MIT weights)
+  is trained on Waymo (the clause above), Argoverse 2 (CC BY-NC-SA 4.0) and
+  ARKitScenes. **Measured against Depth Anything V2 small, which ships:** on
+  the sample photos DA3-SMALL (105 MB, 0.25 s a picture on this computer's CPU,
+  the same as V2 small) draws the sky as a noisy gray where V2 gives a clean
+  far plane, and its edges are no sharper; DA3-BASE (412 MB, 0.6 s) is a
+  little crisper on people but has the same sky; neither is a gain for Lens
+  blur, so neither is integrated and V2 small stays.
+
 ## Findings for the owner
 
 1. **No model is clearly blocked.** Every weights file carries MIT, Apache-2.0
