@@ -6,7 +6,7 @@
 .PHONY: typecheck oracle spec-check test
 
 AGDA ?= agda
-SAFE_MODULES := Selection History Panel Layers Assistant Oracle
+SAFE_MODULES := Selection History Panel Layers Assistant Oracle Crx
 
 # Every rule module is checked under --safe on its own; Main.agda (the IO
 # boundary, one FFI call) is checked last without it.

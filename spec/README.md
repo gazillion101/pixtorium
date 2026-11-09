@@ -13,6 +13,7 @@ skill of agda-guardrails).
 | `Layers.agda` | The layer stack, exhaustively: every layer command (structure, attributes, adjustments, looks, masks, text, moving), pixel edits and geometry, on every kind of layer (pixels, text, adjustment); kinds, masks, opacity, blend modes; which are history steps. Requirements: [docs/requirements/layers.md](../docs/requirements/layers.md) |
 | `Panel.agda` | The docked operation panel: open, apply (pinned or not), a failed apply (stays open), cancel, Esc, switching images, the pin |
 | `Assistant.agda` | The assistant's request loop: a content edit (remove, generate) is checked before the answer is accepted; the answer's record lists exactly the successful steps. Requirements: [docs/requirements/assistant.md](../docs/requirements/assistant.md) |
+| `Crx.agda` | Canon CR3 sensor data (CRX): the box structure, the entropy code, quantization, the inverse wavelet and the mapping to the Bayer mosaic, stated for a decoder; checked against 15 public files. Requirement: [F-6h](../docs/requirements/formats.md); provenance: [docs/clean-room-crx.md](../docs/clean-room-crx.md). Not part of the oracle (`Main.agda` does not import it); type-check it alone with `agda --safe Crx.agda` |
 | `Oracle.agda` | Wire adapter: parser, printer, vocabulary with completeness and round-trip proofs |
 | `Main.agda` | IO boundary (the only module not `--safe`) |
 
