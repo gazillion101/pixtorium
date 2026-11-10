@@ -22,6 +22,8 @@ SHOTS = {
     'remove-background-offline': 'background',
     'linux-image-editor': 'looks',
     'hdr-photo-editor': None,
+    # The questions people ask: a page of questions and answers, no picture.
+    'faq': None,
 }
 assert list(SHOTS) == L.TOPICS
 
@@ -96,7 +98,16 @@ def page(tag, slug):
                    for s in L.TOPICS if s != slug)
     have = L.have_all()
     title = f'{L.msg(tag, k + "title")} {m("topic.title_suffix")}'
-    head = L.head(tag, slug, have, title, m(k + 'description'), m(k + 'keywords'))
+    ld = None
+    if slug == 'faq':
+        # The questions as structured data (a FAQPage), as the landing page's.
+        plain = lambda x: re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', x)).strip()
+        ld = [{'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': L.BY_TAG[tag][1],
+               'mainEntity': [{'@type': 'Question', 'name': plain(L.msg(tag, h)),
+                               'acceptedAnswer': {'@type': 'Answer',
+                                                  'text': ' '.join(plain(L.msg(tag, key)) for _, key in items)}}
+                              for h, items in sections(slug)]}]
+    head = L.head(tag, slug, have, title, m(k + 'description'), m(k + 'keywords'), ld=ld)
     figure = f'''      <figure class="shot">
         <img src="/img/{shot}-2000.webp"
              srcset="/img/{shot}-1000.webp 1000w, /img/{shot}-2000.webp 2000w"

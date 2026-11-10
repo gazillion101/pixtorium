@@ -43,7 +43,7 @@ BY_TAG = {l[0]: l for l in LANGS}
 
 # The pages that are not the landing page, as the topic pages' slugs.
 TOPICS = ['free-photoshop-alternative', 'paint-with-any-effect', 'ai-agent-image-editor',
-          'remove-background-offline', 'linux-image-editor', 'hdr-photo-editor']
+          'remove-background-offline', 'linux-image-editor', 'hdr-photo-editor', 'faq']
 
 # W-14: the editor is reached from every page with where the link was.
 SHOT_ALT = {'looks': 'shot.looks', 'background': 'shot.background', 'grading': 'shot.grading'}
