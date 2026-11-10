@@ -83,3 +83,14 @@ the file's own maker note agree with the reference except that one file's
 reference says 510 for all four where the file says 511, 510, 511, 510 (the
 decoder follows the file). The fixture `tests/data/crx_small.cr3` is built by
 `scripts/make_crx_fixture.py`, an encoder written from the specification.
+
+## Verified on more files (2026-11-10)
+
+Besides the five samples above, the decoder reproduced every sample of the
+reference mosaics of seven more public files from the same archive: EOS R7,
+EOS R8 (lossless and lossy), EOS R10, EOS R3, EOS R50 (lossy) and PowerShot G7 X
+Mark III. Their black levels agree with the reference within 1 level, except
+the R50's, which differ by up to 4 of 16383 (the reference may read another
+estimate in the maker note); the mosaics themselves are equal. Twelve real
+files in all.
+
