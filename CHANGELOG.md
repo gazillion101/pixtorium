@@ -11,6 +11,7 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 - New picture effects on the desktop: Styles (AI) in Effects › Paint & ink, nine painting looks from public-domain works (Van Gogh, Hokusai, Kandinsky, Munch, Gauguin, Cezanne, Turner, Toulouse-Lautrec and an ink landscape); Cartoon portrait (AI) in anime, 3D, hand-drawn and sketch styles; Outline (AI), a clean edge drawing of a photo.
 - Layouts and brands: File › New from a layout… has seven layouts (sale banner, product card, social post, flyer, invitation, YouTube thumbnail, story promo) as ordinary layers in your colors, font and logo, and keeps brands under a name. File › Resize design for… puts a design on another platform's canvas, and File › Export for platforms… writes one copy for each place you tick.
 - For stores and shoots: Export and Batch can keep the whole picture inside a target with a margin (a cutout is centered on white), Batch's Look like gives every copy one picture's color and brightness, Export can show the copy as the file will look before you save, and two ready-made macros, Product shadow and Repair an old photo, join the others.
+- For agents and the assistant: a `passport_photo` tool makes the passport photo in one call, and `save_image` takes `max_kb` for a file that must fit a size limit. Export's rows scroll in a short window, so Export and Cancel stay on the screen.
 - Everything new is translated in all eight languages.
 
 ## 0.7.4 — 2026-11-08
