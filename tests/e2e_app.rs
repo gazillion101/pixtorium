@@ -10866,10 +10866,11 @@ fn export_stays_reachable_in_a_short_window() {
     r.h.run_steps(4);
     menu(&mut r, "File", &["Export…"]);
     r.settle();
-    for l in ["Cancel"] {
-        let rect = r.h.get_by_label(l).rect();
-        assert!(rect.max.y <= 460.0, "{l} at {rect:?} is below the window");
-    }
+    let rect = r.h.get_by_label("Cancel").rect();
+    assert!(
+        rect.max.y <= 460.0,
+        "Cancel at {rect:?} is below the window"
+    );
 }
 
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
