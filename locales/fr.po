@@ -1195,49 +1195,85 @@ msgstr "Publication sociale"
 msgid "Flyer"
 msgstr "Affiche"
 
-#: src/engine/layouts.rs:95
+#: src/engine/layouts.rs:41
+msgid "Invitation"
+msgstr "Invitation"
+
+#: src/engine/layouts.rs:42
+msgid "YouTube thumbnail"
+msgstr "Miniature YouTube"
+
+#: src/engine/layouts.rs:43
+msgid "Story promo"
+msgstr "Promo pour story"
+
+#: src/engine/layouts.rs:111
 msgid "SALE"
 msgstr "SOLDES"
 
-#: src/engine/layouts.rs:99
+#: src/engine/layouts.rs:115
 msgid "Up to 50% off"
 msgstr "Jusqu'à 50 % de réduction"
 
-#: src/engine/layouts.rs:107
+#: src/engine/layouts.rs:123
 msgid "This weekend only"
 msgstr "Ce week-end seulement"
 
-#: src/engine/layouts.rs:117
+#: src/engine/layouts.rs:133 src/engine/layouts.rs:241
 msgid "Product name"
 msgstr "Nom du produit"
 
-#: src/engine/layouts.rs:125
+#: src/engine/layouts.rs:141
 msgid "A short description"
 msgstr "Une courte description"
 
-#: src/engine/layouts.rs:130
+#: src/engine/layouts.rs:146
 msgid "$19"
 msgstr "19 €"
 
-#: src/engine/layouts.rs:136
+#: src/engine/layouts.rs:152
 msgid "Your headline here"
 msgstr "Votre titre ici"
 
-#: src/engine/layouts.rs:144
+#: src/engine/layouts.rs:160
 msgid "Add a line about it"
 msgstr "Ajoutez une ligne à ce sujet"
 
-#: src/engine/layouts.rs:154
+#: src/engine/layouts.rs:170
+msgid "You are invited"
+msgstr "Vous êtes invité"
+
+#: src/engine/layouts.rs:178 src/engine/layouts.rs:259
 msgid "Event title"
 msgstr "Titre de l'événement"
 
-#: src/engine/layouts.rs:162
+#: src/engine/layouts.rs:186 src/engine/layouts.rs:267
 msgid "Date and place"
 msgstr "Date et lieu"
 
-#: src/engine/layouts.rs:170
+#: src/engine/layouts.rs:194 src/engine/layouts.rs:275
 msgid "Details"
 msgstr "Détails"
+
+#: src/engine/layouts.rs:202
+msgid "Your video title"
+msgstr "Le titre de votre vidéo"
+
+#: src/engine/layouts.rs:218
+msgid "Episode 1"
+msgstr "Épisode 1"
+
+#: src/engine/layouts.rs:229
+msgid "NEW"
+msgstr "NOUVEAU"
+
+#: src/engine/layouts.rs:233
+msgid "Tell your story"
+msgstr "Racontez votre histoire"
+
+#: src/engine/layouts.rs:249
+msgid "Swipe up"
+msgstr "Balayez vers le haut"
 
 #: src/engine/lessons.rs:34
 msgid "Fix a dark photo"
@@ -2435,7 +2471,7 @@ msgstr "{done} sur {total} Mo"
 
 #: src/ui/ai_ui.rs:388 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:552 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
-#: src/ui/layout_ui.rs:100 src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512
+#: src/ui/layout_ui.rs:138 src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512
 #: src/ui/mod.rs:7049 src/ui/mod.rs:7061 src/ui/mod.rs:7277 src/ui/mod.rs:7842
 #: src/ui/mod.rs:7889 src/ui/mod.rs:7942 src/ui/mod.rs:7978 src/ui/mod.rs:8022
 #: src/ui/mod.rs:8051 src/ui/mod.rs:8081 src/ui/mod.rs:8869
@@ -2975,7 +3011,7 @@ msgstr "Dossier de destination"
 msgid "Where the copies go"
 msgstr "Où vont les copies"
 
-#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:80
+#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:86
 #: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "Choisir…"
@@ -3065,7 +3101,7 @@ msgstr "(0 = tel quel)"
 msgid "Look like"
 msgstr "Ressembler à"
 
-#: src/ui/batch.rs:557 src/ui/layout_ui.rs:76
+#: src/ui/batch.rs:557 src/ui/layout_ui.rs:82
 msgid "a picture, or none"
 msgstr "une image, ou aucune"
 
@@ -3307,7 +3343,7 @@ msgstr "Images : {chosen} choisies, {cells} emplacements"
 msgid "More pictures than places: the last ones are left out."
 msgstr "Plus d'images que d'emplacements : les dernières sont laissées de côté."
 
-#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:97 src/ui/passport_ui.rs:114
+#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:114
 #: src/ui/reflow_ui.rs:35
 msgid "Create"
 msgstr "Créer"
@@ -4205,47 +4241,72 @@ msgstr "Nom du calque"
 msgid "Double-click an adjustment layer to change it."
 msgstr "Double-cliquez sur un calque de réglage pour le modifier."
 
-#: src/ui/layout_ui.rs:33
+#: src/ui/layout_ui.rs:39
 msgid "New from a layout"
 msgstr "Nouveau à partir d'un modèle"
 
-#: src/ui/layout_ui.rs:35
+#: src/ui/layout_ui.rs:41
 msgid "A new picture of ordinary layers in your colors, font and logo: the words are text layers you can edit."
 msgstr "Une nouvelle image de calques ordinaires à vos couleurs, police et logo : les mots sont des calques de texte modifiables."
 
-#: src/ui/layout_ui.rs:45
+#: src/ui/layout_ui.rs:51
 msgid "Your brand"
 msgstr "Votre marque"
 
-#: src/ui/layout_ui.rs:47
+#: src/ui/layout_ui.rs:53
 msgid "Main color"
 msgstr "Couleur principale"
 
-#: src/ui/layout_ui.rs:50
+#: src/ui/layout_ui.rs:56
 msgid "Text color"
 msgstr "Couleur du texte"
 
-#: src/ui/layout_ui.rs:53 src/ui/text_ui.rs:199
+#: src/ui/layout_ui.rs:59 src/ui/text_ui.rs:199
 msgid "Font"
 msgstr "Police"
 
-#: src/ui/layout_ui.rs:56 src/ui/layout_ui.rs:64
+#: src/ui/layout_ui.rs:62 src/ui/layout_ui.rs:70
 msgid "Default"
 msgstr "Par défaut"
 
-#: src/ui/layout_ui.rs:69
+#: src/ui/layout_ui.rs:75
 msgid "Brand font"
 msgstr "Police de la marque"
 
-#: src/ui/layout_ui.rs:71 src/ui/layout_ui.rs:83
+#: src/ui/layout_ui.rs:77 src/ui/layout_ui.rs:89
 msgid "Logo file"
 msgstr "Fichier du logo"
 
-#: src/ui/layout_ui.rs:118
+#: src/ui/layout_ui.rs:101 src/ui/layout_ui.rs:112
+msgid "Saved brands"
+msgstr "Marques enregistrées"
+
+#: src/ui/layout_ui.rs:104
+msgid "none yet"
+msgstr "aucune pour l'instant"
+
+#: src/ui/layout_ui.rs:116
+msgid "a name"
+msgstr "un nom"
+
+#: src/ui/layout_ui.rs:119
+msgid "Brand name"
+msgstr "Nom de la marque"
+
+#: src/ui/layout_ui.rs:122
+msgid "Save brand"
+msgstr "Enregistrer la marque"
+
+#: src/ui/layout_ui.rs:126 src/ui/macros_ui.rs:462 src/ui/mod.rs:6587
+#: src/ui/shell.rs:995
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/ui/layout_ui.rs:181
 msgid "{layout} {n}"
 msgstr "{layout} {n}"
 
-#: src/ui/layout_ui.rs:126
+#: src/ui/layout_ui.rs:189
 msgid "Can't open the logo: {err}"
 msgstr "Impossible d'ouvrir le logo : {err}"
 
@@ -4471,10 +4532,6 @@ msgstr "Enregistrer une macro"
 #: src/ui/macros_ui.rs:440
 msgid "Play {name}"
 msgstr "Lire {name}"
-
-#: src/ui/macros_ui.rs:462 src/ui/mod.rs:6587 src/ui/shell.rs:995
-msgid "Delete"
-msgstr "Supprimer"
 
 #: src/ui/macros_ui.rs:483
 msgid "Keep the macro"
@@ -7741,7 +7798,7 @@ msgstr "Plus doux"
 msgid "Softest"
 msgstr "Très doux"
 
-#: src/ui/tools.rs:527
+#: src/ui/tools.rs:530
 msgid "Length {len} px · Angle {angle}° · W {w} px · H {h} px"
 msgstr "Longueur {len} px · Angle {angle}° · L {w} px · H {h} px"
 

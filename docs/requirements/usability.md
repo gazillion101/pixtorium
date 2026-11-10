@@ -4119,3 +4119,16 @@ issues closed).
   nothing; the models (face finder, and the subject model for white) are
   offered for download when missing.
 
+- **UX-393 Three more layouts, and brands kept by name (#618).** File › New
+  from a layout… (UX-389) has three more layouts: *Invitation* (1080 × 1528:
+  a frame of the main color around a light page; "You are invited", the
+  event's title, date and place, details), *YouTube thumbnail* (1280 × 720:
+  the main color, the title large and left, a light tag with "Episode 1") and
+  *Story promo* (1080 × 1920: the main color in the top three fifths with
+  "NEW" and a line, the product's name and "Swipe up" on the light part).
+  Like the first four they are ordinary layers, the words text layers. Under
+  *Your brand* the window keeps brands under a name: *Saved brands* lists them
+  (choosing one fills the colors, font and logo), *Save brand* keeps the
+  present one under the name typed (the same name replaces it), *Delete*
+  removes the one named. They are in the settings ([BRANDS]) in their order.
+

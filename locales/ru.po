@@ -1196,49 +1196,85 @@ msgstr "Пост для соцсетей"
 msgid "Flyer"
 msgstr "Листовка"
 
-#: src/engine/layouts.rs:95
+#: src/engine/layouts.rs:41
+msgid "Invitation"
+msgstr "Приглашение"
+
+#: src/engine/layouts.rs:42
+msgid "YouTube thumbnail"
+msgstr "Превью для YouTube"
+
+#: src/engine/layouts.rs:43
+msgid "Story promo"
+msgstr "Промо для сторис"
+
+#: src/engine/layouts.rs:111
 msgid "SALE"
 msgstr "РАСПРОДАЖА"
 
-#: src/engine/layouts.rs:99
+#: src/engine/layouts.rs:115
 msgid "Up to 50% off"
 msgstr "Скидки до 50 %"
 
-#: src/engine/layouts.rs:107
+#: src/engine/layouts.rs:123
 msgid "This weekend only"
 msgstr "Только в эти выходные"
 
-#: src/engine/layouts.rs:117
+#: src/engine/layouts.rs:133 src/engine/layouts.rs:241
 msgid "Product name"
 msgstr "Название товара"
 
-#: src/engine/layouts.rs:125
+#: src/engine/layouts.rs:141
 msgid "A short description"
 msgstr "Краткое описание"
 
-#: src/engine/layouts.rs:130
+#: src/engine/layouts.rs:146
 msgid "$19"
 msgstr "19 ₽"
 
-#: src/engine/layouts.rs:136
+#: src/engine/layouts.rs:152
 msgid "Your headline here"
 msgstr "Ваш заголовок здесь"
 
-#: src/engine/layouts.rs:144
+#: src/engine/layouts.rs:160
 msgid "Add a line about it"
 msgstr "Добавьте строку об этом"
 
-#: src/engine/layouts.rs:154
+#: src/engine/layouts.rs:170
+msgid "You are invited"
+msgstr "Вы приглашены"
+
+#: src/engine/layouts.rs:178 src/engine/layouts.rs:259
 msgid "Event title"
 msgstr "Название события"
 
-#: src/engine/layouts.rs:162
+#: src/engine/layouts.rs:186 src/engine/layouts.rs:267
 msgid "Date and place"
 msgstr "Дата и место"
 
-#: src/engine/layouts.rs:170
+#: src/engine/layouts.rs:194 src/engine/layouts.rs:275
 msgid "Details"
 msgstr "Подробности"
+
+#: src/engine/layouts.rs:202
+msgid "Your video title"
+msgstr "Название вашего видео"
+
+#: src/engine/layouts.rs:218
+msgid "Episode 1"
+msgstr "Серия 1"
+
+#: src/engine/layouts.rs:229
+msgid "NEW"
+msgstr "НОВИНКА"
+
+#: src/engine/layouts.rs:233
+msgid "Tell your story"
+msgstr "Расскажите свою историю"
+
+#: src/engine/layouts.rs:249
+msgid "Swipe up"
+msgstr "Смахните вверх"
 
 #: src/engine/lessons.rs:34
 msgid "Fix a dark photo"
@@ -2438,7 +2474,7 @@ msgstr "{done} из {total} МБ"
 
 #: src/ui/ai_ui.rs:388 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
 #: src/ui/export_ui.rs:552 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
-#: src/ui/layout_ui.rs:100 src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512
+#: src/ui/layout_ui.rs:138 src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512
 #: src/ui/mod.rs:7049 src/ui/mod.rs:7061 src/ui/mod.rs:7277 src/ui/mod.rs:7842
 #: src/ui/mod.rs:7889 src/ui/mod.rs:7942 src/ui/mod.rs:7978 src/ui/mod.rs:8022
 #: src/ui/mod.rs:8051 src/ui/mod.rs:8081 src/ui/mod.rs:8869
@@ -2980,7 +3016,7 @@ msgstr "Папка назначения"
 msgid "Where the copies go"
 msgstr "Куда попадут копии"
 
-#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:80
+#: src/ui/batch.rs:437 src/ui/batch.rs:560 src/ui/layout_ui.rs:86
 #: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "Выбрать…"
@@ -3070,7 +3106,7 @@ msgstr "(0 = как есть)"
 msgid "Look like"
 msgstr "Как на снимке"
 
-#: src/ui/batch.rs:557 src/ui/layout_ui.rs:76
+#: src/ui/batch.rs:557 src/ui/layout_ui.rs:82
 msgid "a picture, or none"
 msgstr "картинка или ничего"
 
@@ -3312,7 +3348,7 @@ msgstr "Картинки: выбрано {chosen}, мест {cells}"
 msgid "More pictures than places: the last ones are left out."
 msgstr "Картинок больше, чем мест: последние не войдут."
 
-#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:97 src/ui/passport_ui.rs:114
+#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:114
 #: src/ui/reflow_ui.rs:35
 msgid "Create"
 msgstr "Создать"
@@ -4210,47 +4246,72 @@ msgstr "Имя слоя"
 msgid "Double-click an adjustment layer to change it."
 msgstr "Дважды щелкните корректирующий слой, чтобы изменить его."
 
-#: src/ui/layout_ui.rs:33
+#: src/ui/layout_ui.rs:39
 msgid "New from a layout"
 msgstr "Новое из макета"
 
-#: src/ui/layout_ui.rs:35
+#: src/ui/layout_ui.rs:41
 msgid "A new picture of ordinary layers in your colors, font and logo: the words are text layers you can edit."
 msgstr "Новая картинка из обычных слоёв в ваших цветах, шрифте и с вашим логотипом: слова — текстовые слои, которые можно править."
 
-#: src/ui/layout_ui.rs:45
+#: src/ui/layout_ui.rs:51
 msgid "Your brand"
 msgstr "Ваш бренд"
 
-#: src/ui/layout_ui.rs:47
+#: src/ui/layout_ui.rs:53
 msgid "Main color"
 msgstr "Основной цвет"
 
-#: src/ui/layout_ui.rs:50
+#: src/ui/layout_ui.rs:56
 msgid "Text color"
 msgstr "Цвет текста"
 
-#: src/ui/layout_ui.rs:53 src/ui/text_ui.rs:199
+#: src/ui/layout_ui.rs:59 src/ui/text_ui.rs:199
 msgid "Font"
 msgstr "Шрифт"
 
-#: src/ui/layout_ui.rs:56 src/ui/layout_ui.rs:64
+#: src/ui/layout_ui.rs:62 src/ui/layout_ui.rs:70
 msgid "Default"
 msgstr "По умолчанию"
 
-#: src/ui/layout_ui.rs:69
+#: src/ui/layout_ui.rs:75
 msgid "Brand font"
 msgstr "Шрифт бренда"
 
-#: src/ui/layout_ui.rs:71 src/ui/layout_ui.rs:83
+#: src/ui/layout_ui.rs:77 src/ui/layout_ui.rs:89
 msgid "Logo file"
 msgstr "Файл логотипа"
 
-#: src/ui/layout_ui.rs:118
+#: src/ui/layout_ui.rs:101 src/ui/layout_ui.rs:112
+msgid "Saved brands"
+msgstr "Сохранённые бренды"
+
+#: src/ui/layout_ui.rs:104
+msgid "none yet"
+msgstr "пока нет"
+
+#: src/ui/layout_ui.rs:116
+msgid "a name"
+msgstr "имя"
+
+#: src/ui/layout_ui.rs:119
+msgid "Brand name"
+msgstr "Название бренда"
+
+#: src/ui/layout_ui.rs:122
+msgid "Save brand"
+msgstr "Сохранить бренд"
+
+#: src/ui/layout_ui.rs:126 src/ui/macros_ui.rs:462 src/ui/mod.rs:6587
+#: src/ui/shell.rs:995
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/ui/layout_ui.rs:181
 msgid "{layout} {n}"
 msgstr "{layout} {n}"
 
-#: src/ui/layout_ui.rs:126
+#: src/ui/layout_ui.rs:189
 msgid "Can't open the logo: {err}"
 msgstr "Не удалось открыть логотип: {err}"
 
@@ -4479,10 +4540,6 @@ msgstr "Записать макрос"
 #: src/ui/macros_ui.rs:440
 msgid "Play {name}"
 msgstr "Выполнить: {name}"
-
-#: src/ui/macros_ui.rs:462 src/ui/mod.rs:6587 src/ui/shell.rs:995
-msgid "Delete"
-msgstr "Удалить"
 
 #: src/ui/macros_ui.rs:483
 msgid "Keep the macro"
@@ -7755,7 +7812,7 @@ msgstr "Мягче"
 msgid "Softest"
 msgstr "Самый мягкий"
 
-#: src/ui/tools.rs:527
+#: src/ui/tools.rs:530
 msgid "Length {len} px · Angle {angle}° · W {w} px · H {h} px"
 msgstr "Длина {len} пикс. · Угол {angle}° · Ш {w} пикс. · В {h} пикс."
 
