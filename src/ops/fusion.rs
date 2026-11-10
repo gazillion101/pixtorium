@@ -460,3 +460,61 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod bench {
+    use super::*;
+
+    fn peak_mb() -> u64 {
+        std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|s| {
+                s.lines()
+                    .find(|l| l.starts_with("VmHWM:"))
+                    .and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())
+            })
+            .unwrap_or(0)
+            / 1024
+    }
+
+    /// #638: time and peak memory of a fusion of three 45 MP shots. Run:
+    /// cargo test --release --lib -- --ignored --nocapture merge_cost_on_big_files
+    #[test]
+    #[ignore = "a measurement"]
+    fn merge_cost_on_big_files() {
+        let (w, h) = (8000usize, 5600usize);
+        let shot = |k: u8| {
+            let mut img = Image::new(w, h, [0; 3]);
+            for y in 0..h {
+                for x in 0..w {
+                    let v = (((x / 40 + y / 40) % 2) * 120) as u8 + k;
+                    img.set(x, y, [v, v / 2, 255 - v]);
+                }
+            }
+            img
+        };
+        let shots = [shot(10), shot(60), shot(100)];
+        let refs: Vec<&Image> = shots.iter().collect();
+        let base = peak_mb();
+        for how in [
+            Weights::Exposure {
+                contrast: 1.0,
+                saturation: 1.0,
+                exposure: 1.0,
+            },
+            Weights::Sharpness { sharpness: 4.0 },
+        ] {
+            let t = std::time::Instant::now();
+            let out = fuse(&refs, Rect { x: 0, y: 0, w, h }, how).unwrap();
+            eprintln!(
+                "FUSE {:?}: {} x {} in {:.1} s, peak {} MB (inputs alone {} MB)",
+                how,
+                out.w,
+                out.h,
+                t.elapsed().as_secs_f32(),
+                peak_mb(),
+                base
+            );
+        }
+    }
+}

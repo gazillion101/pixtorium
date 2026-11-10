@@ -4230,3 +4230,15 @@ issues closed).
   .pdf and one that exists. Not done: whitening the page and removing the
   shadow of a phone photo, a text layer from OCR, a page size apart from the
   picture's.
+
+- **UX-403 What a merge costs on a big file (#638, measured 2026-11-10).**
+  Exposure fusion and Focus stack of three 45-megapixel pictures (8000 x 5600)
+  take about 27 and 29 seconds on this development machine (release build,
+  other work running) and peak at about 4 GB of memory, 395 MB of it the
+  pictures themselves: about 4 bytes a pixel for each shot beyond the inputs,
+  so five 100-megapixel shots would want about 15 GB, which W-35 refuses in
+  words when the computer lacks it. Nothing hangs or takes hours. The
+  measurement is `cargo test --release --lib -- --ignored --nocapture
+  merge_cost_on_big_files`. Not yet measured: Panorama (needs real overlapping
+  pictures) and a tiled, memory-bounded fusion, which would be the next step if
+  a set does not fit.
