@@ -258,4 +258,23 @@ mod tests {
             "the picture's edge repeated when not white"
         );
     }
+
+    /// UX-392: no face worth the name (points all alike, or all zero) makes a
+    /// plan and a photo without a panic or a NaN.
+    #[test]
+    fn a_degenerate_face_makes_a_photo_not_a_panic() {
+        for pts in [[0.0f32, 0.0], [5.0, 5.0], [-3.0, 7.0]] {
+            let f = Face {
+                points: vec![pts; 478],
+            };
+            let p = plan(&f, (60, 77), 0.74);
+            assert!(p.s.is_finite() && p.eyes[0].is_finite() && p.to[1].is_finite());
+            let out = render(&Image::new(9, 9, [10, 20, 30]), None, &p, (60, 77));
+            assert_eq!((out.w, out.h), (60, 77));
+            // And with a mask the size of the picture, on a one-pixel photo.
+            let m = Mask::empty(9, 9);
+            let one = render(&Image::new(9, 9, [10, 20, 30]), Some(&m), &p, (1, 1));
+            assert_eq!((one.w, one.h), (1, 1));
+        }
+    }
 }

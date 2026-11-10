@@ -2435,6 +2435,32 @@ mod tests {
         assert!(!e.contains("Unsupported"), "{e}");
     }
 
+    /// #614, #624: tiny pictures and targets, a margin at its most, and a
+    /// picture with nothing in it all give a photo of the size asked.
+    #[test]
+    fn a_copy_for_a_target_survives_tiny_and_extreme_input() {
+        use crate::engine::layers::Stack;
+        for (w, h) in [(1usize, 1usize), (1, 40), (40, 1), (3, 2)] {
+            let s = Stack::new(Image::new(w, h, [9, 9, 9]));
+            for target in [(1usize, 1usize), (2, 5), (600, 771)] {
+                for whole in [None, Some(0u8), Some(40), Some(200)] {
+                    let o = fit_stack(&s, Some(target), true, whole);
+                    assert_eq!((o.w, o.h), target, "{w}x{h} -> {target:?} {whole:?}");
+                }
+            }
+        }
+        // A clear picture (nothing to trim to) is only fitted.
+        let mut s = Stack::new(Image::new(30, 20, [9, 9, 9]));
+        let mut d = s.layers.remove(0).into_data();
+        d.content = crate::engine::layers::Content::Pixels {
+            alpha: crate::core::Mask::empty(30, 20),
+            img: Image::new(30, 20, [9, 9, 9]),
+        };
+        s.layers.push(crate::engine::layers::Layer::from(d));
+        let o = fit_stack(&s, Some((64, 64)), true, Some(10));
+        assert_eq!((o.w, o.h), (64, 64));
+    }
+
     /// #624: the whole picture kept: a cutout is trimmed to the product,
     /// scaled to fit inside the target less the margin, centered, on white.
     #[test]
