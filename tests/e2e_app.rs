@@ -10927,6 +10927,24 @@ fn save_all_as_pdf_is_a_file_menu_item() {
     );
 }
 
+/// #640: File > Suggest alt text… asks for the picture reader when it is
+/// missing, and starts nothing.
+#[test]
+fn suggest_alt_text_asks_for_the_picture_reader() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "File", &["Suggest alt text…"]);
+    r.settle();
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Florence-2 (base-ft)")
+    );
+    assert!(
+        r.h.query_by_label("Description").is_none(),
+        "no window without the model"
+    );
+}
+
 /// #631: File > Check for a store… measures the picture against the store's
 /// rules, says what fails, and Make a fixed copy opens a new picture.
 #[test]

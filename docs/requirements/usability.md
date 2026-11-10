@@ -4242,3 +4242,10 @@ issues closed).
   merge_cost_on_big_files`. Not yet measured: Panorama (needs real overlapping
   pictures) and a tiled, memory-bounded fusion, which would be the next step if
   a set does not fit.
+
+- **UX-404 Alt text (#640).** File › Suggest alt text… (desktop) reads the
+  open picture with the on-device picture reader (Florence-2, the model the
+  assistant uses) and shows a one-sentence description in a window to edit
+  and copy, saying the reader can be wrong. Without the model it offers to
+  download it, then runs. Nothing leaves the computer. Not done: writing it
+  into the file's description on export, and a Decorative choice.

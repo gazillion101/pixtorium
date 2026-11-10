@@ -12,6 +12,8 @@
 mod agent;
 #[cfg(not(target_arch = "wasm32"))]
 mod ai_ui;
+#[cfg(not(target_arch = "wasm32"))]
+mod alt_ui;
 pub mod apply;
 mod assets;
 #[cfg(not(target_arch = "wasm32"))]
@@ -1045,6 +1047,9 @@ pub struct App {
     platforms: Option<platforms::Dialog>,
     /// #631: File › Check for a store…, while open.
     marketplace: Option<marketplace_ui::Dialog>,
+    /// #640: File › Suggest alt text…, while open.
+    #[cfg(not(target_arch = "wasm32"))]
+    alt_text: Option<alt_ui::State>,
     /// #637: Edit › Take snapshot…: the name, while the window is open.
     snapshot_name: Option<String>,
     brush: Option<BrushSession>,
@@ -1669,6 +1674,8 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             platforms: None,
             marketplace: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            alt_text: None,
             snapshot_name: None,
             brush: None,
             popup_was_open: false,
@@ -6228,6 +6235,15 @@ impl App {
                         self.save_all_as_pdf();
                         ui.close();
                     }
+                    // #640: a description for the web, from the picture reader.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Suggest alt text…")))
+                        .clicked()
+                    {
+                        self.open_alt_text();
+                        ui.close();
+                    }
                     // #631: the picture against a store's main-image rules.
                     if ui
                         .add_enabled(has_doc, egui::Button::new(tr("Check for a store…")))
@@ -7839,6 +7855,8 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         self.platforms_dialog(ctx);
         self.marketplace_dialog(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.alt_text_dialog(ctx);
         self.snapshot_dialog(ctx);
         self.generative_window(ctx);
         match self.dialog.take() {
