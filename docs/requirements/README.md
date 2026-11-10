@@ -35,6 +35,12 @@ Requirement ids (`L-12`) are cited in the Agda modules and the tests.
 | [formats.md](formats.md) | Opening and saving files: orientation, animation, color profiles, formats we cannot read | unit tests |
 | [geometry.md](geometry.md) | Resampling when rotating, straightening and resizing | unit tests (numeric) |
 | [assistant.md](assistant.md) | The assistant's policy: tools for adjustments, on-device models to find and remove, a picture model to add or replace, a check after every content edit, and an honest record | `spec/Assistant.agda`, `spec/Layers.agda` (L-90) |
+| [ai-enhance.md](ai-enhance.md) | AI photo enhancement: denoise, sharpen, upscale | model tests (numeric) |
+| [distribution.md](distribution.md) | Desktop installers and downloads | scripts and release checks |
+| [model-licenses.md](model-licenses.md) | The audit of every model's license and the rules for choosing models (ML-1 to ML-10) | — |
+| [privacy.md](privacy.md) | What the program and the site say about privacy, and what keeps it true | unit and site tests |
+| [region-edit.md](region-edit.md) | Edit the selection with AI, at full resolution | proposed |
+| [styles-provenance.md](styles-provenance.md) | The painting styles: provenance and training | — |
 
 Status words: **done** (implemented and tested), **specified** (spec and
 tests exist, code may lag), **proposed** (awaiting the product owner).
