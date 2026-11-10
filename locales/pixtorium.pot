@@ -238,6 +238,22 @@ msgstr ""
 msgid "No face found in the picture."
 msgstr ""
 
+#: src/ai/passport.rs:182
+msgid "4 × 6 in"
+msgstr ""
+
+#: src/ai/passport.rs:183
+msgid "5 × 7 in"
+msgstr ""
+
+#: src/ai/passport.rs:184
+msgid "A6"
+msgstr ""
+
+#: src/ai/passport.rs:185
+msgid "A4"
+msgstr ""
+
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
 msgstr ""
@@ -1875,7 +1891,7 @@ msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr ""
 
 #: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:417
-#: src/ui/passport_ui.rs:97
+#: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr ""
 
@@ -2539,7 +2555,7 @@ msgstr ""
 #: src/ui/mod.rs:7061 src/ui/mod.rs:7073 src/ui/mod.rs:7289 src/ui/mod.rs:7855
 #: src/ui/mod.rs:7902 src/ui/mod.rs:7955 src/ui/mod.rs:7991 src/ui/mod.rs:8035
 #: src/ui/mod.rs:8064 src/ui/mod.rs:8094 src/ui/mod.rs:8882
-#: src/ui/passport_ui.rs:117 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1741
+#: src/ui/passport_ui.rs:156 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1741
 #: src/ui/shell.rs:1749 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr ""
@@ -3088,7 +3104,7 @@ msgstr ""
 #: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:403 src/ui/export_ui.rs:406
 #: src/ui/export_ui.rs:512 src/ui/export_ui.rs:797 src/ui/export_ui.rs:804
-#: src/ui/mod.rs:7500
+#: src/ui/mod.rs:7500 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr ""
 
@@ -3403,7 +3419,7 @@ msgstr ""
 msgid "More pictures than places: the last ones are left out."
 msgstr ""
 
-#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:114
+#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:153
 #: src/ui/reflow_ui.rs:35
 msgid "Create"
 msgstr ""
@@ -3845,7 +3861,7 @@ msgid "Passport photo, 2 × 2 in"
 msgstr ""
 
 #: src/ui/crop.rs:113
-msgid "600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"
+msgid "600 × 600, 1 : 1 (2 × 2 in): US and Indian passport and visa photos"
 msgstr ""
 
 #: src/ui/crop.rs:116
@@ -3853,22 +3869,22 @@ msgid "Passport photo, 35 × 45 mm"
 msgstr ""
 
 #: src/ui/crop.rs:119
-msgid "600 × 771, 35 : 45: European and UK passport and ID photos"
+msgid "600 × 771, 35 : 45: passport and ID photos of the UK, the EU, Australia, Japan, Korea, Russia and many others"
 msgstr ""
 
-#: src/ui/crop.rs:122
+#: src/ui/crop.rs:124
 msgid "Passport photo, 50 × 70 mm"
 msgstr ""
 
-#: src/ui/crop.rs:125
+#: src/ui/crop.rs:127
 msgid "600 × 840, 5 : 7 (50 × 70 mm): Canadian and Brazilian passport photos"
 msgstr ""
 
-#: src/ui/crop.rs:128
+#: src/ui/crop.rs:130
 msgid "Passport photo, 33 × 48 mm"
 msgstr ""
 
-#: src/ui/crop.rs:131
+#: src/ui/crop.rs:133
 msgid "390 × 567, 33 : 48 (33 × 48 mm): Chinese passport and visa photos"
 msgstr ""
 
@@ -3978,7 +3994,7 @@ msgid "Fit"
 msgstr ""
 
 #: src/ui/export_ui.rs:468 src/ui/export_ui.rs:503 src/ui/export_ui.rs:532
-#: src/ui/passport_ui.rs:110
+#: src/ui/passport_ui.rs:149
 msgid "working it out…"
 msgstr ""
 
@@ -6467,19 +6483,31 @@ msgstr ""
 msgid "Welcome and setup is always in the Help menu."
 msgstr ""
 
-#: src/ui/passport_ui.rs:58
+#: src/ui/passport_ui.rs:61
 msgid "{name} (passport photo)"
 msgstr ""
 
-#: src/ui/passport_ui.rs:81
+#: src/ui/passport_ui.rs:71
+msgid "{name} (sheet, {sheet})"
+msgstr ""
+
+#: src/ui/passport_ui.rs:76
+msgid "A sheet of {n} copies. Print it at 100% (300 dpi) and cut along the lines."
+msgstr ""
+
+#: src/ui/passport_ui.rs:104
 msgid "Passport photo"
 msgstr ""
 
-#: src/ui/passport_ui.rs:83
+#: src/ui/passport_ui.rs:106
 msgid "Finds the face, sizes and places the head for the standard, makes the exact size, and puts the person on white. Then Export fits the file's size. Check the result against your country's rules: the head size is estimated."
 msgstr ""
 
-#: src/ui/passport_ui.rs:99
+#: src/ui/passport_ui.rs:122 src/ui/passport_ui.rs:134
+msgid "Print sheet"
+msgstr ""
+
+#: src/ui/passport_ui.rs:138
 msgid "File size up to"
 msgstr ""
 
@@ -7608,7 +7636,7 @@ msgstr ""
 msgid "Select an area first."
 msgstr ""
 
-#: src/ui/shell.rs:3082
+#: src/ui/shell.rs:3081 src/ui/shell.rs:3082
 msgid "Open a picture first."
 msgstr ""
 

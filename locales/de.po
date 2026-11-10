@@ -240,6 +240,22 @@ msgstr "Kein Bereich „{part}“ gefunden."
 msgid "No face found in the picture."
 msgstr "Im Bild wurde kein Gesicht gefunden."
 
+#: src/ai/passport.rs:182
+msgid "4 × 6 in"
+msgstr "4 × 6 Zoll"
+
+#: src/ai/passport.rs:183
+msgid "5 × 7 in"
+msgstr "5 × 7 Zoll"
+
+#: src/ai/passport.rs:184
+msgid "A6"
+msgstr "A6"
+
+#: src/ai/passport.rs:185
+msgid "A4"
+msgstr "A4"
+
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
 msgstr "Der Anbieter listet für diesen Schlüssel keine Modelle auf."
@@ -1877,7 +1893,7 @@ msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr "nur {pct} % des Rands sind reinweiß (255, 255, 255)"
 
 #: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:417
-#: src/ui/passport_ui.rs:97
+#: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr "Weißer Hintergrund"
 
@@ -2541,7 +2557,7 @@ msgstr "{done} von {total} MB"
 #: src/ui/mod.rs:7061 src/ui/mod.rs:7073 src/ui/mod.rs:7289 src/ui/mod.rs:7855
 #: src/ui/mod.rs:7902 src/ui/mod.rs:7955 src/ui/mod.rs:7991 src/ui/mod.rs:8035
 #: src/ui/mod.rs:8064 src/ui/mod.rs:8094 src/ui/mod.rs:8882
-#: src/ui/passport_ui.rs:117 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1741
+#: src/ui/passport_ui.rs:156 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1741
 #: src/ui/shell.rs:1749 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -3090,7 +3106,7 @@ msgstr "Makro"
 #: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:403 src/ui/export_ui.rs:406
 #: src/ui/export_ui.rs:512 src/ui/export_ui.rs:797 src/ui/export_ui.rs:804
-#: src/ui/mod.rs:7500
+#: src/ui/mod.rs:7500 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr "Keine"
 
@@ -3405,7 +3421,7 @@ msgstr "Bilder: {chosen} gewählt, {cells} Plätze"
 msgid "More pictures than places: the last ones are left out."
 msgstr "Mehr Bilder als Plätze: die letzten bleiben draußen."
 
-#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:114
+#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:153
 #: src/ui/reflow_ui.rs:35
 msgid "Create"
 msgstr "Erstellen"
@@ -3847,30 +3863,30 @@ msgid "Passport photo, 2 × 2 in"
 msgstr "Passfoto, 2 × 2 Zoll"
 
 #: src/ui/crop.rs:113
-msgid "600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"
-msgstr "600 × 600, 1 : 1 (2 × 2 Zoll): US-Pass- und Visumfotos"
+msgid "600 × 600, 1 : 1 (2 × 2 in): US and Indian passport and visa photos"
+msgstr "600 × 600, 1 : 1 (2 × 2 Zoll): Pass- und Visumfotos der USA und Indiens"
 
 #: src/ui/crop.rs:116
 msgid "Passport photo, 35 × 45 mm"
 msgstr "Passfoto, 35 × 45 mm"
 
 #: src/ui/crop.rs:119
-msgid "600 × 771, 35 : 45: European and UK passport and ID photos"
-msgstr "600 × 771, 35 : 45: Pass- und Ausweisfotos in Europa und Großbritannien"
+msgid "600 × 771, 35 : 45: passport and ID photos of the UK, the EU, Australia, Japan, Korea, Russia and many others"
+msgstr "600 × 771, 35 : 45: Pass- und Ausweisfotos des Vereinigten Königreichs, der EU, Australiens, Japans, Koreas, Russlands und vieler anderer"
 
-#: src/ui/crop.rs:122
+#: src/ui/crop.rs:124
 msgid "Passport photo, 50 × 70 mm"
 msgstr "Passfoto, 50 × 70 mm"
 
-#: src/ui/crop.rs:125
+#: src/ui/crop.rs:127
 msgid "600 × 840, 5 : 7 (50 × 70 mm): Canadian and Brazilian passport photos"
 msgstr "600 × 840, 5 : 7 (50 × 70 mm): Passfotos für Kanada und Brasilien"
 
-#: src/ui/crop.rs:128
+#: src/ui/crop.rs:130
 msgid "Passport photo, 33 × 48 mm"
 msgstr "Passfoto, 33 × 48 mm"
 
-#: src/ui/crop.rs:131
+#: src/ui/crop.rs:133
 msgid "390 × 567, 33 : 48 (33 × 48 mm): Chinese passport and visa photos"
 msgstr "390 × 567, 33 : 48 (33 × 48 mm): Pass- und Visumfotos für China"
 
@@ -3980,7 +3996,7 @@ msgid "Fit"
 msgstr "Anpassen"
 
 #: src/ui/export_ui.rs:468 src/ui/export_ui.rs:503 src/ui/export_ui.rs:532
-#: src/ui/passport_ui.rs:110
+#: src/ui/passport_ui.rs:149
 msgid "working it out…"
 msgstr "wird berechnet …"
 
@@ -6469,19 +6485,31 @@ msgstr "Das Beispielfoto öffnen"
 msgid "Welcome and setup is always in the Help menu."
 msgstr "„Willkommen und Einrichtung“ finden Sie immer im Hilfe-Menü."
 
-#: src/ui/passport_ui.rs:58
+#: src/ui/passport_ui.rs:61
 msgid "{name} (passport photo)"
 msgstr "{name} (Passfoto)"
 
-#: src/ui/passport_ui.rs:81
+#: src/ui/passport_ui.rs:71
+msgid "{name} (sheet, {sheet})"
+msgstr "{name} (Bogen, {sheet})"
+
+#: src/ui/passport_ui.rs:76
+msgid "A sheet of {n} copies. Print it at 100% (300 dpi) and cut along the lines."
+msgstr "Ein Bogen mit {n} Kopien. Mit 100 % (300 dpi) drucken und an den Linien ausschneiden."
+
+#: src/ui/passport_ui.rs:104
 msgid "Passport photo"
 msgstr "Passfoto"
 
-#: src/ui/passport_ui.rs:83
+#: src/ui/passport_ui.rs:106
 msgid "Finds the face, sizes and places the head for the standard, makes the exact size, and puts the person on white. Then Export fits the file's size. Check the result against your country's rules: the head size is estimated."
 msgstr "Findet das Gesicht, bemisst und platziert den Kopf nach der Norm, erzeugt die genaue Größe und stellt die Person auf Weiß. Danach passt Exportieren die Dateigröße an. Prüfen Sie das Ergebnis anhand der Regeln Ihres Landes: Die Kopfgröße wird geschätzt."
 
-#: src/ui/passport_ui.rs:99
+#: src/ui/passport_ui.rs:122 src/ui/passport_ui.rs:134
+msgid "Print sheet"
+msgstr "Druckbogen"
+
+#: src/ui/passport_ui.rs:138
 msgid "File size up to"
 msgstr "Dateigröße bis zu"
 
@@ -7610,7 +7638,7 @@ msgstr "{glyph} Vorschau: {title} — {how}"
 msgid "Select an area first."
 msgstr "Wählen Sie zuerst einen Bereich aus."
 
-#: src/ui/shell.rs:3082
+#: src/ui/shell.rs:3081 src/ui/shell.rs:3082
 msgid "Open a picture first."
 msgstr "Öffnen Sie zuerst ein Bild."
 
@@ -16647,6 +16675,12 @@ msgstr "Geraderichten"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Richtet ein geneigtes Bild aus: dreht es um Winkel (gegen den Uhrzeigersinn, Grad) und schneidet es mit „Freistellen“ auf das größte Rechteck gleicher Proportionen ohne leere Ecken zu. Mit „Auto“ wird die Neigung aus den langen geraden Kanten des Bildes ermittelt (ein Horizont, die Seiten eines Gebäudes) und Winkel nicht verwendet; gibt es keine, wird das gemeldet."
+
+#~ msgid "600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"
+#~ msgstr "600 × 600, 1 : 1 (2 × 2 Zoll): US-Pass- und Visumfotos"
+
+#~ msgid "600 × 771, 35 : 45: European and UK passport and ID photos"
+#~ msgstr "600 × 771, 35 : 45: Pass- und Ausweisfotos in Europa und Großbritannien"
 
 #~ msgid "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); the sensor data of CR3 files is not read yet."
 #~ msgstr "Diese Canon-CR3-Datei wird als das JPEG der Kamera selbst gezeigt ({w} × {h}, 8 Bit, so wie die Kamera es verarbeitet hat); die Sensordaten von CR3-Dateien werden noch nicht gelesen."

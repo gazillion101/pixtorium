@@ -240,6 +240,22 @@ msgstr "{part} は見つかりませんでした。"
 msgid "No face found in the picture."
 msgstr "画像に顔が見つかりません。"
 
+#: src/ai/passport.rs:182
+msgid "4 × 6 in"
+msgstr "4 × 6 インチ"
+
+#: src/ai/passport.rs:183
+msgid "5 × 7 in"
+msgstr "5 × 7 インチ"
+
+#: src/ai/passport.rs:184
+msgid "A6"
+msgstr "A6"
+
+#: src/ai/passport.rs:185
+msgid "A4"
+msgstr "A4"
+
 #: src/assistant/discover.rs:33
 msgid "The provider lists no models for this key."
 msgstr "このキーで使えるモデルがプロバイダーにありません。"
@@ -1876,7 +1892,7 @@ msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr "端の純白 (255, 255, 255) は {pct}% だけです"
 
 #: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:417
-#: src/ui/passport_ui.rs:97
+#: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr "白い背景"
 
@@ -2538,7 +2554,7 @@ msgstr "{done} / {total} MB"
 #: src/ui/mod.rs:7061 src/ui/mod.rs:7073 src/ui/mod.rs:7289 src/ui/mod.rs:7855
 #: src/ui/mod.rs:7902 src/ui/mod.rs:7955 src/ui/mod.rs:7991 src/ui/mod.rs:8035
 #: src/ui/mod.rs:8064 src/ui/mod.rs:8094 src/ui/mod.rs:8882
-#: src/ui/passport_ui.rs:117 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1741
+#: src/ui/passport_ui.rs:156 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1741
 #: src/ui/shell.rs:1749 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "キャンセル"
@@ -3085,7 +3101,7 @@ msgstr "マクロ"
 #: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:403 src/ui/export_ui.rs:406
 #: src/ui/export_ui.rs:512 src/ui/export_ui.rs:797 src/ui/export_ui.rs:804
-#: src/ui/mod.rs:7500
+#: src/ui/mod.rs:7500 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr "なし"
 
@@ -3400,7 +3416,7 @@ msgstr "画像:{chosen}枚を選択、{cells}か所"
 msgid "More pictures than places: the last ones are left out."
 msgstr "画像が場所より多いため、最後の画像は入りません。"
 
-#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:114
+#: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:153
 #: src/ui/reflow_ui.rs:35
 msgid "Create"
 msgstr "作成"
@@ -3842,30 +3858,30 @@ msgid "Passport photo, 2 × 2 in"
 msgstr "パスポート写真、2 × 2 インチ"
 
 #: src/ui/crop.rs:113
-msgid "600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"
-msgstr "600 × 600、1 : 1（2 × 2 インチ）：米国のパスポート・ビザ用写真"
+msgid "600 × 600, 1 : 1 (2 × 2 in): US and Indian passport and visa photos"
+msgstr "600 × 600、1 : 1（2 × 2 インチ）：米国とインドのパスポート・ビザ用写真"
 
 #: src/ui/crop.rs:116
 msgid "Passport photo, 35 × 45 mm"
 msgstr "パスポート写真、35 × 45 mm"
 
 #: src/ui/crop.rs:119
-msgid "600 × 771, 35 : 45: European and UK passport and ID photos"
-msgstr "600 × 771、35 : 45：ヨーロッパと英国のパスポート・証明写真"
+msgid "600 × 771, 35 : 45: passport and ID photos of the UK, the EU, Australia, Japan, Korea, Russia and many others"
+msgstr "600 × 771、35 : 45：英国、EU、オーストラリア、日本、韓国、ロシアなど多くの国のパスポート・証明写真"
 
-#: src/ui/crop.rs:122
+#: src/ui/crop.rs:124
 msgid "Passport photo, 50 × 70 mm"
 msgstr "パスポート写真、50 × 70 mm"
 
-#: src/ui/crop.rs:125
+#: src/ui/crop.rs:127
 msgid "600 × 840, 5 : 7 (50 × 70 mm): Canadian and Brazilian passport photos"
 msgstr "600 × 840、5 : 7（50 × 70 mm）：カナダとブラジルのパスポート写真"
 
-#: src/ui/crop.rs:128
+#: src/ui/crop.rs:130
 msgid "Passport photo, 33 × 48 mm"
 msgstr "パスポート写真、33 × 48 mm"
 
-#: src/ui/crop.rs:131
+#: src/ui/crop.rs:133
 msgid "390 × 567, 33 : 48 (33 × 48 mm): Chinese passport and visa photos"
 msgstr "390 × 567、33 : 48（33 × 48 mm）：中国のパスポート・ビザ写真"
 
@@ -3975,7 +3991,7 @@ msgid "Fit"
 msgstr "合わせる"
 
 #: src/ui/export_ui.rs:468 src/ui/export_ui.rs:503 src/ui/export_ui.rs:532
-#: src/ui/passport_ui.rs:110
+#: src/ui/passport_ui.rs:149
 msgid "working it out…"
 msgstr "計算中…"
 
@@ -6458,19 +6474,31 @@ msgstr "サンプル写真を開く"
 msgid "Welcome and setup is always in the Help menu."
 msgstr "「ようこそとセットアップ」は、いつでもヘルプメニューにあります。"
 
-#: src/ui/passport_ui.rs:58
+#: src/ui/passport_ui.rs:61
 msgid "{name} (passport photo)"
 msgstr "{name}（証明写真）"
 
-#: src/ui/passport_ui.rs:81
+#: src/ui/passport_ui.rs:71
+msgid "{name} (sheet, {sheet})"
+msgstr "{name}（シート、{sheet}）"
+
+#: src/ui/passport_ui.rs:76
+msgid "A sheet of {n} copies. Print it at 100% (300 dpi) and cut along the lines."
+msgstr "{n} 枚のシートです。100%（300 dpi）で印刷し、線に沿って切ってください。"
+
+#: src/ui/passport_ui.rs:104
 msgid "Passport photo"
 msgstr "証明写真"
 
-#: src/ui/passport_ui.rs:83
+#: src/ui/passport_ui.rs:106
 msgid "Finds the face, sizes and places the head for the standard, makes the exact size, and puts the person on white. Then Export fits the file's size. Check the result against your country's rules: the head size is estimated."
 msgstr "顔を見つけ、規格に合わせて頭の大きさと位置を決め、正確なサイズにして、人物を白い背景に置きます。続けて「書き出し」でファイルサイズを合わせます。国の規定に照らして確認してください。頭の大きさは推定です。"
 
-#: src/ui/passport_ui.rs:99
+#: src/ui/passport_ui.rs:122 src/ui/passport_ui.rs:134
+msgid "Print sheet"
+msgstr "印刷用シート"
+
+#: src/ui/passport_ui.rs:138
 msgid "File size up to"
 msgstr "ファイルサイズの上限"
 
@@ -7596,7 +7624,7 @@ msgstr "{glyph} プレビュー: {title} — {how}"
 msgid "Select an area first."
 msgstr "先に範囲を選択してください。"
 
-#: src/ui/shell.rs:3082
+#: src/ui/shell.rs:3081 src/ui/shell.rs:3082
 msgid "Open a picture first."
 msgstr "先に画像を開いてください。"
 
@@ -16633,6 +16661,12 @@ msgstr "傾き補正"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "傾いた画像を水平にします。角度 (度、反時計回り) だけ回転し、切り抜きをオンにすると、空の角がない、同じ縦横比で最大の長方形に切り抜きます。自動では、画像の長い直線的なエッジ (水平線や建物の側面) から傾きを求め、角度は使いません。手がかりがなければ、その旨を伝えます。"
+
+#~ msgid "600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"
+#~ msgstr "600 × 600、1 : 1（2 × 2 インチ）：米国のパスポート・ビザ用写真"
+
+#~ msgid "600 × 771, 35 : 45: European and UK passport and ID photos"
+#~ msgstr "600 × 771、35 : 45：ヨーロッパと英国のパスポート・証明写真"
 
 #~ msgid "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); the sensor data of CR3 files is not read yet."
 #~ msgstr "このキヤノン CR3 ファイルは、カメラ自身の JPEG（{w} × {h}、8 ビット、カメラで処理されたもの）として表示されています。CR3 のセンサーデータはまだ読み込めません。"
