@@ -133,7 +133,7 @@ pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
                 tr("Product name"),
                 hf * 0.07,
                 INK,
-                (hf * 0.60) as i32,
+                (hf * 0.55) as i32,
             );
             centered(
                 &mut s,
@@ -141,7 +141,7 @@ pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
                 tr("A short description"),
                 hf * 0.04,
                 INK,
-                (hf * 0.69) as i32,
+                (hf * 0.645) as i32,
             );
             centered(&mut s, brand, tr("$19"), hf * 0.10, t, (hf * 0.82) as i32);
         }
@@ -280,14 +280,16 @@ pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
         }
     }
     if let Some(logo) = logo {
-        add_logo(&mut s, logo);
+        // An invitation's logo sits inside its frame, not on it.
+        let margin = s.w / 24 + if which == 4 { s.w / 18 } else { 0 };
+        add_logo(&mut s, logo, margin);
     }
     s
 }
 
 /// The logo, at most a fifth of the canvas wide, in its top left corner, on a
 /// layer of its own.
-fn add_logo(s: &mut Stack, logo: &Image) {
+fn add_logo(s: &mut Stack, logo: &Image, margin: usize) {
     let k = (s.w as f32 * 0.2 / logo.w as f32)
         .min(s.h as f32 * 0.2 / logo.h as f32)
         .min(1.0);
@@ -296,7 +298,6 @@ fn add_logo(s: &mut Stack, logo: &Image) {
         ((logo.h as f32 * k) as usize).max(1),
     );
     let small = crate::ops::transform::resize(logo, lw, lh);
-    let margin = s.w / 24;
     let mut img = Image::new(s.w, s.h, [0; 3]);
     let mut alpha = Mask::empty(s.w, s.h);
     for y in 0..lh {
@@ -335,12 +336,9 @@ mod tests {
             let flat = s.flattened();
             // The accent is somewhere in the brand's color.
             assert!(flat.px.contains(&[200, 20, 20]), "layout {i}");
-            // The logo is in the top left.
-            assert_eq!(
-                flat.get(*w / 24 + 2, *w / 24 + 2),
-                [0, 200, 0],
-                "layout {i}"
-            );
+            // The logo is in the top left (inside an invitation's frame).
+            let m = *w / 24 + if i == 4 { *w / 18 } else { 0 };
+            assert_eq!(flat.get(m + 2, m + 2), [0, 200, 0], "layout {i}");
             assert!(s.layers.iter().all(|l| !l.lock.all), "nothing is locked");
         }
         // No logo, no extra layer.
