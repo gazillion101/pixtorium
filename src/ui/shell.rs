@@ -184,6 +184,8 @@ enum Act {
     /// #618: File › Export for platforms….
     #[cfg(not(target_arch = "wasm32"))]
     Platforms,
+    /// #631: File › Check for a store….
+    Marketplace,
     /// OM-2.
     #[cfg(not(target_arch = "wasm32"))]
     SelectWords,
@@ -832,6 +834,7 @@ fn entries() -> Vec<Entry> {
         Entry::Action("File › New from a layout…", Act::NewLayout),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("File › Export for platforms…", Act::Platforms),
+        Entry::Action("File › Check for a store…", Act::Marketplace),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("Select › By words…", Act::SelectWords),
         #[cfg(not(target_arch = "wasm32"))]
@@ -3025,6 +3028,9 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             Act::Passport => self.open_passport(),
             #[cfg(not(target_arch = "wasm32"))]
+            Act::Marketplace if has_doc => {
+                self.marketplace = Some(super::marketplace_ui::Dialog::default())
+            }
             Act::Platforms if has_doc => self.platforms = Some(super::platforms::Dialog::default()),
             #[cfg(not(target_arch = "wasm32"))]
             Act::SelectPart(part) if has_doc => {
@@ -3072,7 +3078,8 @@ impl App {
             | Act::SelectPart(_)
             | Act::SelectText
             | Act::SelectFaces
-            | Act::Platforms => self.message = Some(tr("Open a picture first.").into()),
+            | Act::Platforms
+            | Act::Marketplace => self.message = Some(tr("Open a picture first.").into()),
         }
     }
 }

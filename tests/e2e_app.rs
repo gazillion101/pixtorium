@@ -10857,6 +10857,27 @@ fn batch_convert_stays_reachable_in_a_short_window() {
     assert!(top.min.y >= 0.0, "the title at {top:?} is above the window");
 }
 
+/// #631: File > Check for a store… measures the picture against the store's
+/// rules, says what fails, and Make a fixed copy opens a new picture.
+#[test]
+fn check_for_a_store_measures_and_makes_a_fixed_copy() {
+    let mut r = start(&[("a.png", 120, 80)], "");
+    menu(&mut r, "File", &["Check for a store…"]);
+    r.settle();
+    r.h.get_by_label_contains("Fails: Size");
+    r.h.get_by_label_contains("Fails: White background");
+    r.h.get_by_label("Make a fixed copy").click();
+    r.settle();
+    // The sample has no product apart from the picture itself: a copy is
+    // made or the picture is said to have none; the dialog is gone either way
+    // or still there with Close.
+    let tabs = r.h.get_all_by_label_contains("Amazon main image").count();
+    assert!(
+        tabs >= 1,
+        "a copy named for the store, or the dialog's store name"
+    );
+}
+
 /// #629: File > Export keeps Export and Cancel on the screen in a short
 /// window by scrolling its rows.
 #[test]

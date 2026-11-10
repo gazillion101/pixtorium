@@ -22,8 +22,9 @@ mod canvas;
 mod catalog_ui;
 mod layout_ui;
 #[cfg(not(target_arch = "wasm32"))]
-mod passport_ui;
+mod marketplace_ui;
 #[cfg(not(target_arch = "wasm32"))]
+mod passport_ui;
 mod platforms;
 mod reflow_ui;
 pub use catalog_ui::history_shown;
@@ -1039,6 +1040,8 @@ pub struct App {
     /// #618: File › Export for platforms…, while open.
     #[cfg(not(target_arch = "wasm32"))]
     platforms: Option<platforms::Dialog>,
+    /// #631: File › Check for a store…, while open.
+    marketplace: Option<marketplace_ui::Dialog>,
     brush: Option<BrushSession>,
     /// A menu or popup was open when the frame started (Esc closes it
     /// before the canvas sees the key).
@@ -1660,6 +1663,7 @@ impl App {
             batch: None,
             #[cfg(not(target_arch = "wasm32"))]
             platforms: None,
+            marketplace: None,
             brush: None,
             popup_was_open: false,
             popup_last: false,
@@ -6209,6 +6213,14 @@ impl App {
                         self.platforms = Some(platforms::Dialog::default());
                         ui.close();
                     }
+                    // #631: the picture against a store's main-image rules.
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Check for a store…")))
+                        .clicked()
+                    {
+                        self.marketplace = Some(marketplace_ui::Dialog::default());
+                        ui.close();
+                    }
                     ui.separator();
                     item(ui, tr("Save"), Some("Ctrl+S"), Cmd::Save, has_doc, &mut chosen);
                     item(
@@ -7809,6 +7821,7 @@ impl App {
         self.batch_dialog(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.platforms_dialog(ctx);
+        self.marketplace_dialog(ctx);
         self.generative_window(ctx);
         match self.dialog.take() {
             Some(Dialog::Export(mut e)) => match self.export_dialog(ctx, &mut e) {

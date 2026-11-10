@@ -4158,3 +4158,19 @@ issues closed).
 
 
 - **UX-396 Export in a short window (#629).** When the window is under 760 px high, the rows of File > Export scroll inside the dialog, so Export and Cancel stay on the screen; in a taller window they are laid out as before.
+
+- **UX-397 Check for a store (#631, #642).** File › Check for a store…
+  measures the open picture against a store's main-image rules and says, for
+  each rule, whether it passes and what was measured: the smallest size (the
+  longest side), a pure white background (RGB 255, 255, 255 on the picture's
+  edge, saying how much is only nearly white, which a store may suppress) and
+  the product's share of the frame (Amazon main image: 85 percent). The
+  stores are Amazon main image, eBay, Etsy and Shopify; the rules are each
+  store's published guidance as of 2026-11, the dialog says they change, and
+  nothing says a store will accept the picture. Make a fixed copy opens a new
+  picture: the product (what is neither clear nor nearly white) trimmed,
+  scaled to fill the store's share (the rule plus 2 percent, else 90
+  percent) of a square and centered on pure white; with no product it says
+  so. The same is the tool `marketplace_check {image, store, fix}`. Padding a
+  whole catalog to square without cropping is Batch with Fit for a square
+  target, Keep whole and White background (UX-382).

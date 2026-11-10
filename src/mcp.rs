@@ -630,6 +630,56 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                 ))])
             }
         }
+        // #631: the picture against a store's rules, and optionally fixed.
+        "marketplace_check" => {
+            use crate::engine::marketplace as mk;
+            let store = a.get("store").and_then(Value::as_str).unwrap_or("amazon");
+            let rules = match store {
+                "amazon" => &mk::STORES[0],
+                "ebay" => &mk::STORES[1],
+                "etsy" => &mk::STORES[2],
+                "shopify" => &mk::STORES[3],
+                other => {
+                    return Err(format!(
+                        "store: `{other}` is not one of amazon, ebay, etsy, shopify"
+                    ));
+                }
+            };
+            let (src_id, stack) = {
+                let (id, d) = ws.doc(doc_id)?;
+                (id, d.stack())
+            };
+            let mut lines: Vec<String> = mk::check(&stack, rules)
+                .iter()
+                .map(|f| {
+                    format!(
+                        "{}: {}: {}",
+                        if f.ok { "pass" } else { "fails" },
+                        f.what,
+                        f.said
+                    )
+                })
+                .collect();
+            if a.get("fix").and_then(Value::as_bool).unwrap_or(false) {
+                match mk::fix(&stack, rules) {
+                    Some(fixed) => {
+                        let (w, h) = (fixed.w, fixed.h);
+                        let id = ws.add(fixed.flattened(), None);
+                        lines.push(format!(
+                            "Created \"{id}\": {w} x {h} px, the product centered on pure white."
+                        ));
+                    }
+                    None => lines.push(
+                        "No fix: no product was found (the picture is all white or clear).".into(),
+                    ),
+                }
+            }
+            Ok(vec![text(&format!(
+                "\"{src_id}\" against {}:\n{}",
+                rules.name,
+                lines.join("\n")
+            ))])
+        }
         "new_image" => {
             let (w, h) = (int_arg(a, "width")?, int_arg(a, "height")?);
             if w < 1 || h < 1 {
@@ -3019,6 +3069,11 @@ fn all_tools() -> Vec<Value> {
                    "image": image,
                    "standard": {"type": "string", "enum": ["passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "passport_2x2: 600 x 600 (US passport and visa); passport_35x45: 600 x 771 (EU, UK and many others; the default); passport_50x70: 600 x 840 (Canada, Brazil); passport_33x48: 390 x 567 (China)"},
                    "white_background": {"type": "boolean", "description": "Put the person on white (default true)"}}}}),
+        json!({"name": "marketplace_check", "description": "Measures the picture against an online store's main-image rules (Amazon main image: pure white background, at least 1000 px, product filling 85 percent; eBay, Etsy and Shopify: smallest size) and says what passes and fails. With fix: true it also makes a new image: the product trimmed, scaled to fill the frame and centered on pure white, in a square. The rules are each store's published guidance and change; it never promises acceptance.",
+               "inputSchema": {"type": "object", "properties": {
+                   "image": image,
+                   "store": {"type": "string", "enum": ["amazon", "ebay", "etsy", "shopify"], "description": "Which store's rules (default amazon)"},
+                   "fix": {"type": "boolean", "description": "Also make the fixed copy as a new image"}}}}),
         json!({"name": "new_image", "description": "Creates a blank image.",
                "inputSchema": {"type": "object", "properties": {
                    "width": {"type": "integer"}, "height": {"type": "integer"},
@@ -3830,6 +3885,38 @@ mod tests {
         }
         let listed = format!("{:?}", tools());
         assert!(listed.contains("fine_edges"));
+    }
+
+    /// #631: marketplace_check says what passes and fails, refuses an unknown
+    /// store, and with fix makes a new image of the right size.
+    #[test]
+    fn marketplace_check_measures_and_fixes() {
+        let mut s = Server::new();
+        let mut img = Image::new(600, 400, [250, 250, 250]);
+        for y in 100..250 {
+            for x in 200..350 {
+                img.set(x, y, [200, 30, 30]);
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("p.png");
+        crate::formats::save(&src, &img, None).unwrap();
+        tool(&mut s, "open_image", json!({"path": &src}));
+        let r = tool(&mut s, "marketplace_check", json!({}));
+        let first = said(&r);
+        assert!(first.contains("fails: White background"), "{first}");
+        let r = tool(
+            &mut s,
+            "marketplace_check",
+            json!({"store": "ebay", "fix": true}),
+        );
+        let said2 = said(&r);
+        assert!(
+            said2.contains("pass: Size") && said2.contains("Created"),
+            "{said2}"
+        );
+        let r = tool(&mut s, "marketplace_check", json!({"store": "nowhere"}));
+        assert_eq!(r["isError"], json!(true));
     }
 
     /// #615: save_image with max_kb writes the best copy that fits the size

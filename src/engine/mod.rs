@@ -12,6 +12,7 @@ pub mod layouts;
 pub mod lessons;
 pub mod looks;
 pub mod macros;
+pub mod marketplace;
 pub mod on_light;
 pub mod reflow;
 pub mod samples;
