@@ -1358,3 +1358,141 @@ fn a_local_effect_made_for_a_square_matches_the_whole_picture() {
         &serde_json::Map::new()
     ));
 }
+
+/// OM-21: Outline (AI) draws a ball on a lawn as a ring of ink on paper
+/// (no lines on the flat parts, none along the picture's borders), more
+/// detail draws more, a larger thickness draws thicker lines, strength 0
+/// changes nothing, and a selection is drawn alone.
+#[test]
+fn outline_draws_the_edges() {
+    use pixtorium::engine::catalog;
+    let (img, ball) = scene();
+    // A flat picture with one square: the square's border and nothing else.
+    let mut square = Image::new(200, 160, [230, 230, 230]);
+    for y in 50..110 {
+        for x in 60..140 {
+            square.set(x, y, [30, 60, 140]);
+        }
+    }
+    let op = catalog::find("outline_ai").unwrap();
+    let run = |img: &Image, k: &str, v: i64, selection: Option<&Mask>| {
+        let mut p = serde_json::Map::new();
+        p.insert(k.into(), v.into());
+        catalog::run(op, &p, img, selection, &catalog::Images::new())
+    };
+    assert_eq!(run(&img, "strength", 0, None).unwrap().px, img.px);
+    if !have(&ai::OUTLINE) {
+        return;
+    }
+    let dark = |img: &Image| img.px.iter().filter(|p| p[0] < 128).count();
+    let t = std::time::Instant::now();
+    let out = run(&square, "detail", 50, None).unwrap();
+    eprintln!("outline of 0.03 megapixel in {:?}", t.elapsed());
+    assert_eq!((out.w, out.h), (square.w, square.h));
+    let ink = dark(&out);
+    assert!(ink > 100 && ink < 1500, "a ring of ink ({ink})");
+    assert!(
+        out.row(0).iter().all(|p| p[0] > 200),
+        "no line along the picture's border"
+    );
+    assert!(out.get(100, 80)[0] > 200, "the flat inside is paper");
+    // The line is near the square's border.
+    let near = |x: usize, y: usize| {
+        let (dx, dy) = (
+            (x as f32 - 100.0).abs() - 40.0,
+            (y as f32 - 80.0).abs() - 30.0,
+        );
+        dx.max(dy).abs() < 8.0
+    };
+    let off = (0..out.h)
+        .flat_map(|y| (0..out.w).map(move |x| (x, y)))
+        .filter(|&(x, y)| out.get(x, y)[0] < 128 && !near(x, y))
+        .count();
+    assert!(off * 20 < ink, "ink away from the border: {off} of {ink}");
+    // More thickness draws thicker lines.
+    let thick = dark(&run(&square, "thickness", 100, None).unwrap());
+    assert!(thick > ink * 2, "thicker: {thick} against {ink}");
+    // More detail draws at least as much on a textured picture.
+    let few = dark(&run(&img, "detail", 10, None).unwrap());
+    let many = dark(&run(&img, "detail", 90, None).unwrap());
+    assert!(many >= few && many > 0, "detail: {few} then {many}");
+    // The colors asked for.
+    let mut p = serde_json::Map::new();
+    p.insert("ink".into(), serde_json::json!("#ffffff"));
+    p.insert("paper".into(), serde_json::json!("#0000ff"));
+    let blue = catalog::run(op, &p, &square, None, &catalog::Images::new()).unwrap();
+    let blues = blue.px.iter().filter(|p| p[2] > 200 && p[0] < 60).count();
+    assert!(blues * 2 > blue.px.len(), "blue paper");
+    // A selection is drawn alone; the rest is the picture.
+    let mut part = Mask::empty(square.w, square.h);
+    for y in 0..square.h {
+        for x in 0..100 {
+            part.data[y * square.w + x] = 255;
+        }
+    }
+    let half = run(&square, "detail", 50, Some(&part)).unwrap();
+    assert_eq!(half.get(150, 80), square.get(150, 80));
+    assert_eq!(half.get(120, 50), square.get(120, 50));
+    let inside = (0..square.h)
+        .flat_map(|y| (0..100).map(move |x| (x, y)))
+        .filter(|&(x, y)| half.get(x, y)[0] < 128 && square.get(x, y)[0] > 128)
+        .count();
+    assert!(inside > 50, "the selection has its lines ({inside})");
+    // The ball's own ring is found in the lawn scene.
+    let full = run(&img, "detail", 50, None).unwrap();
+    let ring = (0..full.h)
+        .flat_map(|y| (0..full.w).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let d = ((x as f32 - 160.0).powi(2) + (y as f32 - 120.0).powi(2)).sqrt();
+            full.get(x, y)[0] < 128 && (d - 60.0).abs() < 6.0
+        })
+        .count();
+    assert!(ring > 150, "the ball's ring: {ring}");
+    let _ = ball;
+}
+
+/// OM-21: the same outline made in squares equals the whole picture's in
+/// the middle of each (the brush and a selection read context).
+#[test]
+fn outline_in_a_region_matches_the_whole() {
+    use pixtorium::core::Rect;
+    use pixtorium::engine::develop;
+    let (img, _) = scene();
+    if !have(&ai::OUTLINE) {
+        return;
+    }
+    let whole =
+        develop::outline_region(&img, img.rect(), 0.5, 0.0, [0, 0, 0], [255, 255, 255], 1.0)
+            .unwrap();
+    let roi = Rect {
+        x: 100,
+        y: 40,
+        w: 120,
+        h: 120,
+    };
+    let part =
+        develop::outline_region(&img, roi, 0.5, 0.0, [0, 0, 0], [255, 255, 255], 1.0).unwrap();
+    // Lines may sit a pixel or two apart (the region is read at its own
+    // grid); each line pixel of one has a line pixel of the other near it.
+    let near = |ax: usize, ay: usize, b: &Image| {
+        (ay.saturating_sub(3)..(ay + 4).min(b.h))
+            .any(|y| (ax.saturating_sub(3)..(ax + 4).min(b.w)).any(|x| b.get(x, y)[0] < 128))
+    };
+    let (mut ink, mut lost) = (0, 0);
+    for y in 0..roi.h {
+        for x in 0..roi.w {
+            if part.get(x, y)[0] < 128 {
+                ink += 1;
+                let (wx, wy) = (roi.x + x, roi.y + y);
+                if !near(wx, wy, &whole) {
+                    lost += 1;
+                }
+            }
+        }
+    }
+    assert!(ink > 50, "the region has lines ({ink})");
+    assert!(
+        lost * 10 < ink,
+        "{lost} of {ink} line pixels are not in the whole"
+    );
+}

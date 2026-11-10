@@ -843,6 +843,42 @@ fn line_drawing_is_in_paper_art_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-21: Effects › Paper art lists Outline (AI)…, the search finds it by
+/// what people type, its panel has detail, thickness, the colors and the
+/// strength, and it asks for its model when it is missing, applying nothing.
+#[test]
+fn outline_is_in_paper_art_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Effects", &["Paper art"]);
+    r.h.run_steps(3);
+    r.h.get_by_label("Outline (AI)…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Outline (AI)")
+    );
+    for typed in ["Outline (AI)", "outline edges ai"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Outline (AI)"),
+            "found by {typed:?}"
+        );
+    }
+    for label in ["Detail", "Thickness", "Strength", "Ink", "Paper"] {
+        assert!(r.h.query_all_by_label(label).count() > 0, "{label}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("TEED (outlines)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// BE-4 to BE-7: Filters › Face & skin lists Beauty… and Reshape face…,
 /// each opens its panel, the search finds them by what people type, and
 /// each asks for the face finder when it is missing, applying nothing.

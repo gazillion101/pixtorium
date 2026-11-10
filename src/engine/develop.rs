@@ -324,6 +324,21 @@ pub const OPERATIONS: &[Operation] = &[
             int("strength", 0, 100, 100, "Strength, %"),
         ],
     },
+    // OM-21: an outline of the picture's edges (on-device-models.md).
+    Operation {
+        name: "outline_ai",
+        title: "Outline (AI)",
+        group: "artistic",
+        description: "Draws the outlines of the picture's edges, found by an on-device edge detector: the borders of things rather than every change of texture. detail: how faint an edge is still drawn (more draws more, less keeps only the sure ones); thickness: how thick the lines are (0 is as the model draws them); ink and paper: the colors of the lines and of the paper; strength: how much of the drawing replaces the picture (100 is the drawing alone). A selection is drawn alone.",
+        reach: Reach::Pixels,
+        params: &[
+            int("detail", 0, 100, 40, "Detail, %"),
+            int("thickness", 0, 100, 0, "Line thickness, %"),
+            color("ink", [0, 0, 0], "The color of the lines"),
+            color("paper", [255, 255, 255], "The color of the paper"),
+            int("strength", 0, 100, 100, "Strength, %"),
+        ],
+    },
     // BE-4, BE-6: portrait retouches that find the face (beauty.md).
     Operation {
         name: "beauty",
@@ -1186,6 +1201,65 @@ fn line_drawing_of(
     ))
 }
 
+/// OM-21: the outline of the whole picture, put on the selection's area.
+#[cfg(not(target_arch = "wasm32"))]
+fn outline_of(
+    src: &Image,
+    roi: Rect,
+    detail: f32,
+    weight: f32,
+    ink: [u8; 3],
+    paper: [u8; 3],
+    strength: f32,
+) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    let drawn = outline_region(src, roi, detail, weight, ink, paper, strength)?;
+    let mut out = src.clone();
+    for y in 0..roi.h {
+        out.row_mut(roi.y + y)[roi.x..roi.x + roi.w].copy_from_slice(drawn.row(y));
+    }
+    Ok(out)
+}
+
+/// OM-14: the outline of `roi` only (`roi.w` by `roi.h`).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn outline_region(
+    src: &Image,
+    roi: Rect,
+    detail: f32,
+    weight: f32,
+    ink: [u8; 3],
+    paper: [u8; 3],
+    strength: f32,
+) -> Result<Image, String> {
+    let lines = crate::ai::outline::paper_region(src, roi, detail, weight)?;
+    Ok(crate::ai::outline::apply(
+        &src.crop(roi),
+        &lines,
+        ink,
+        paper,
+        strength,
+    ))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn outline_of(
+    _: &Image,
+    _: Rect,
+    _: f32,
+    _: f32,
+    _: [u8; 3],
+    _: [u8; 3],
+    _: f32,
+) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Outline (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 /// BE-1, BE-3: the faces in `src` (found once per picture).
 #[cfg(not(target_arch = "wasm32"))]
 fn faces_of(src: &Image) -> Result<Vec<face::Face>, String> {
@@ -1302,6 +1376,15 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 src,
                 roi,
                 p.choice("style")? == "bold",
+                p.color("ink")?,
+                p.color("paper")?,
+                f("strength")? / 100.0,
+            )?,
+            "outline_ai" => outline_of(
+                src,
+                roi,
+                f("detail")? / 100.0,
+                f("thickness")? / 100.0,
                 p.color("ink")?,
                 p.color("paper")?,
                 f("strength")? / 100.0,

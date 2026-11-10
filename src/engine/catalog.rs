@@ -1037,6 +1037,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "jpeg_ai",
     "colorize_ai",
     "line_drawing",
+    "outline_ai",
     "beauty",
     "reshape_face",
 ];
@@ -1090,6 +1091,7 @@ pub const NOT_ADJUSTMENTS: &[&str] = &[
     "jpeg_ai",
     "colorize_ai",
     "line_drawing",
+    "outline_ai",
     "beauty",
     "reshape_face",
 ];
@@ -1099,7 +1101,7 @@ pub const NOT_ADJUSTMENTS: &[&str] = &[
 /// the fine Line drawing) instead of for the whole picture?
 pub fn is_local(op: &Operation, params: &Map<String, Value>) -> bool {
     match op.name {
-        "denoise" | "jpeg_ai" => true,
+        "denoise" | "jpeg_ai" | "outline_ai" => true,
         "line_drawing" => params.get("style").and_then(Value::as_str) != Some("bold"),
         _ => false,
     }
@@ -1123,6 +1125,15 @@ pub fn local_region(
             src,
             rect,
             a.choice("style")? == "bold",
+            a.color("ink")?,
+            a.color("paper")?,
+            a.int("strength")? as f32 / 100.0,
+        ),
+        "outline_ai" => super::develop::outline_region(
+            src,
+            rect,
+            a.int("detail")? as f32 / 100.0,
+            a.int("thickness")? as f32 / 100.0,
             a.color("ink")?,
             a.color("paper")?,
             a.int("strength")? as f32 / 100.0,
@@ -2110,6 +2121,7 @@ pub fn scale_free(op: &Operation) -> bool {
         // (OM-15).
         "colorize_ai"
             | "line_drawing"
+            | "outline_ai"
             | "brightness_contrast"
             | "auto_levels"
             | "equalize"
@@ -3849,6 +3861,7 @@ mod tests {
                     | "jpeg_ai"
                     | "colorize_ai"
                     | "line_drawing"
+                    | "outline_ai"
                     | "beauty"
                     | "reshape_face"
                     | "remove_text"

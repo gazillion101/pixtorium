@@ -381,6 +381,32 @@ which before choosing.
     assistant's is not measured either (docs/design/assistant-small-model.md,
     5.7).
 
+- **OM-21 Effects › Paper art › Outline (AI)** (#549, `outline_ai`): draws
+  the edges of the picture as ink lines on paper, found by TEED (Soria et
+  al., "Tiny and Efficient Edge Detector", MIT; 58 thousand weights, trained
+  on BIPED), beside Line drawing (AI). Where Line drawing draws the picture
+  as a pen would, this finds the borders of things and nothing else: clean
+  continuous lines, none on flat or finely textured areas. Parameters:
+  **Detail**, 0 to 100, default 40: how faint an edge is still drawn (more
+  draws more, less keeps only the sure ones); **Thickness**, 0 to 100,
+  default 0: how much the lines are thickened (up to three pixels of the
+  model's reading; 0 is as the model draws them); **Ink** and **Paper**:
+  the colors (black and white to start); **Strength**, 0 to 100, default
+  100: how much of the drawing replaces the picture; 0 returns the picture
+  without running the model. The model reads the picture at 1024 pixels on
+  its longest side at most (a larger photo's lines are enlarged with the
+  drawing) and a small one enlarged to 512, with the picture's edges
+  reflected so that its borders are not drawn as lines. The selection is
+  drawn alone. It is a step like the other model operations (OM-13), previews
+  live on the reduced copy of a large picture (OM-15), can be the brush's
+  effect (OM-14: it reads a square with 32 pixels of context) and is an
+  agent operation and a macro step. The model is one file of 0.25 MB,
+  exported from the authors' weights by Pixtorium (`deploy/README.md`) and
+  pinned by checksum; the web editor does not offer it, though it would be
+  small enough to run there. Measured on this machine's processor: 0.4
+  seconds per megapixel of what the model reads, so about 0.4 seconds for
+  any photo of 1024 pixels or more on the long side.
+
 - **OM-20 A model gives back the memory a run used.** (A test run of all
   the model tests together reached 20 GB; the cause was the runtime's
   memory arena on the processor, which only grows: a model that ran once

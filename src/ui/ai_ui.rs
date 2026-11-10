@@ -118,6 +118,7 @@ pub fn model_for(
         "jpeg_ai" => Some(&ai::JPEG),
         "colorize_ai" => Some(&ai::COLORIZE),
         "line_drawing" => Some(&ai::LINEART),
+        "outline_ai" => Some(&ai::OUTLINE),
         "scan_document" => Some(&ai::UVDOC),
         "beauty" | "reshape_face" => Some(&ai::FACES),
         _ => None,

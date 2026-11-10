@@ -69,3 +69,16 @@ aws s3 cp nafnet-sidd-width32.onnx s3://pixtorium-website/downloads/models/ \
   --cache-control "public, max-age=86400" --content-type application/octet-stream
 sha256sum nafnet-sidd-width32.onnx   # must equal the pin in src/ai/mod.rs
 ```
+
+### TEED (Outline (AI))
+
+`teed.onnx` (0.25 MB) is our own export of the authors' BIPED checkpoint
+(`checkpoints/BIPED/7/7_model.pth` in https://github.com/xavysp/TEED, MIT):
+the network with a sigmoid on its fused output, dynamic height and width,
+opset 17, one file. Upload it the same way, to the same folder:
+
+```sh
+aws s3 cp teed.onnx s3://pixtorium-website/downloads/models/ \
+  --cache-control "public, max-age=86400" --content-type application/octet-stream
+sha256sum teed.onnx   # 0680d0f778148f89fb91a103c106f2a6e2be7ab8110f5e2ab587e88b907a53dd
+```

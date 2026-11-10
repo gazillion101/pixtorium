@@ -1001,6 +1001,7 @@ pub fn suits_a_look(op: &Operation) -> bool {
                 | "jpeg_ai"
                 | "colorize_ai"
                 | "line_drawing"
+                | "outline_ai"
         )
 }
 

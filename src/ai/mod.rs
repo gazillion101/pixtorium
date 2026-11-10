@@ -281,6 +281,22 @@ pub const LINEART: ModelSpec = ModelSpec {
 };
 pub mod lineart;
 
+/// OM-21: TEED, a tiny edge detector (Soria et al., MIT; trained on BIPED),
+/// exported to ONNX from the authors' published weights by Pixtorium (one
+/// file, any size, 0.25 MB).
+pub const OUTLINE: ModelSpec = ModelSpec {
+    id: "outline",
+    title: "TEED (outlines)",
+    purpose: crate::i18n::n_("Finds the edges of a picture, to draw it as an outline."),
+    files: &[ModelFile {
+        name: "teed.onnx",
+        url: "https://pixtorium.com/downloads/models/teed.onnx",
+        sha256: "0680d0f778148f89fb91a103c106f2a6e2be7ab8110f5e2ab587e88b907a53dd",
+    }],
+    megabytes: 1,
+};
+pub mod outline;
+
 /// OM-17: FBCNN (Jiang et al., Apache-2.0; trained on DIV2K, Flickr2K and
 /// other public photo sets): removes the blocks and ringing of a
 /// compressed JPEG. A third party's ONNX conversion (mixed precision, one
@@ -337,7 +353,7 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 16] = [
+pub const ALL: [&ModelSpec; 17] = [
     &SUBJECT,
     &OBJECTS,
     &INPAINT,
@@ -353,6 +369,7 @@ pub const ALL: [&ModelSpec; 16] = [
     &TEXT,
     &UVDOC,
     &LINEART,
+    &OUTLINE,
     &JPEG,
 ];
 

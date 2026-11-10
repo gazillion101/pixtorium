@@ -437,6 +437,10 @@ impl Entry {
                     "search words",
                     "line drawing pen ink sketch outline contour lineart line art ai",
                 ),
+                "outline_ai" => nc_(
+                    "search words",
+                    "outline edges edge detection contour line drawing sketch ink ai",
+                ),
                 "colorize_ai" => nc_(
                     "search words",
                     "colorize old colourise colorise restore color ai",
