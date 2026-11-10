@@ -424,42 +424,33 @@ pub fn coverage(spec: &TextSpec, w: usize, h: usize) -> Mask {
     let Ok(font) = FontRef::try_from_slice(&data) else {
         return m;
     };
+    let arabic = arabic_font();
     let px = spec.size.clamp(4.0, 2000.0);
     let sf = font.as_scaled(PxScale::from(px));
     let line_h = sf.height() + sf.line_gap();
     let lines: Vec<&str> = spec.text.split('\n').collect();
-    let width = |line: &str| {
-        let (mut x, mut prev) = (0.0f32, None);
-        for ch in line.chars() {
-            let id = sf.glyph_id(ch);
-            if let Some(p) = prev {
-                x += sf.kern(p, id);
-            }
-            x += sf.h_advance(id);
-            prev = Some(id);
-        }
-        x
-    };
-    let widths: Vec<f32> = lines.iter().map(|l| width(l)).collect();
-    let box_w = widths.iter().copied().fold(0.0, f32::max);
-    for (row, line) in lines.iter().enumerate() {
-        let mut x = spec.x as f32
+    let laid: Vec<(Vec<Placed>, f32)> = lines
+        .iter()
+        .map(|l| lay_out(&font, arabic.as_ref(), px, l))
+        .collect();
+    let box_w = laid.iter().map(|l| l.1).fold(0.0, f32::max);
+    for (row, (glyphs, width)) in laid.iter().enumerate() {
+        let x0 = spec.x as f32
             + match spec.align {
                 Align::Left => 0.0,
-                Align::Center => (box_w - widths[row]) / 2.0,
-                Align::Right => box_w - widths[row],
+                Align::Center => (box_w - width) / 2.0,
+                Align::Right => box_w - width,
             };
         let base = spec.y as f32 + sf.ascent() + row as f32 * line_h;
-        let mut prev = None;
-        for ch in line.chars() {
-            let id = sf.glyph_id(ch);
-            if let Some(p) = prev {
-                x += sf.kern(p, id);
-            }
-            let g = id.with_scale_and_position(px, ab_glyph::point(x, base));
-            x += sf.h_advance(id);
-            prev = Some(id);
-            let Some(o) = font.outline_glyph(g) else {
+        for g in glyphs {
+            let f = if g.arabic {
+                arabic.as_ref().unwrap_or(&font)
+            } else {
+                &font
+            };
+            let glyph =
+                g.id.with_scale_and_position(px, ab_glyph::point(x0 + g.x, base));
+            let Some(o) = f.outline_glyph(glyph) else {
                 continue;
             };
             let b = o.px_bounds();
@@ -480,6 +471,69 @@ pub fn coverage(spec: &TextSpec, w: usize, h: usize) -> Mask {
     m
 }
 
+/// A glyph to draw: which, in which font (the Arabic one for joined
+/// letters), and where along the line.
+struct Placed {
+    id: ab_glyph::GlyphId,
+    arabic: bool,
+    x: f32,
+}
+
+/// The Arabic font of the program (desktop) or the one that has arrived
+/// (web), for the joined letters of a text layer (#645).
+fn arabic_font() -> Option<FontRef<'static>> {
+    FontRef::try_from_slice(crate::fonts::Script::Ar.bytes()?).ok()
+}
+
+/// One line laid out: Arabic letters joined and the line put in visual order
+/// (src/arabic.rs; the letters come from the Arabic font), the rest in
+/// `font`; the glyphs with their places, and the line's width.
+fn lay_out(
+    font: &FontRef<'_>,
+    arabic: Option<&FontRef<'_>>,
+    px: f32,
+    line: &str,
+) -> (Vec<Placed>, f32) {
+    let shaped;
+    let text = if arabic.is_some() && crate::arabic::needs_shaping(line) {
+        shaped = crate::arabic::shape(line);
+        shaped.as_str()
+    } else {
+        line
+    };
+    let main = font.as_scaled(PxScale::from(px));
+    let ar = arabic.map(|f| f.as_scaled(PxScale::from(px)));
+    let (mut x, mut prev, mut out) = (0.0f32, None::<(bool, ab_glyph::GlyphId)>, Vec::new());
+    for ch in text.chars() {
+        let joined = arabic.is_some()
+            && (('\u{F0000}'..='\u{F03FF}').contains(&ch)
+                || crate::arabic::needs_shaping(&ch.to_string()));
+        let id = match (&ar, joined) {
+            (Some(a), true) => a.glyph_id(ch),
+            _ => main.glyph_id(ch),
+        };
+        if let Some((pa, p)) = prev
+            && pa == joined
+        {
+            x += match (&ar, joined) {
+                (Some(a), true) => a.kern(p, id),
+                _ => main.kern(p, id),
+            };
+        }
+        out.push(Placed {
+            id,
+            arabic: joined,
+            x,
+        });
+        x += match (&ar, joined) {
+            (Some(a), true) => a.h_advance(id),
+            _ => main.h_advance(id),
+        };
+        prev = Some((joined, id));
+    }
+    (out, x)
+}
+
 /// The text's box, in image pixels: (x, y, width, height).
 pub fn bounds(spec: &TextSpec) -> (i32, i32, i32, i32) {
     let data = font_for(&spec.font);
@@ -489,9 +543,11 @@ pub fn bounds(spec: &TextSpec) -> (i32, i32, i32, i32) {
     let sf = font.as_scaled(PxScale::from(spec.size.clamp(4.0, 2000.0)));
     let line_h = sf.height() + sf.line_gap();
     let lines: Vec<&str> = spec.text.split('\n').collect();
+    let arabic = arabic_font();
+    let px = spec.size.clamp(4.0, 2000.0);
     let w = lines
         .iter()
-        .map(|l| l.chars().map(|c| sf.h_advance(sf.glyph_id(c))).sum::<f32>())
+        .map(|l| lay_out(&font, arabic.as_ref(), px, l).1)
         .fold(0.0, f32::max);
     let h = sf.height() + (lines.len().max(1) - 1) as f32 * line_h;
     (spec.x, spec.y, w.ceil() as i32, h.ceil() as i32)
@@ -692,8 +748,11 @@ pub fn missing_letters(text: &str, name: &str) -> Vec<char> {
         return Vec::new();
     };
     let mut out = Vec::new();
+    let joined = arabic_font().is_some();
     for ch in text.chars() {
-        if !ch.is_whitespace() && font.glyph_id(ch).0 == 0 && !out.contains(&ch) {
+        // (#645: Arabic letters are joined and drawn from the Arabic font.)
+        let arabic = joined && crate::arabic::needs_shaping(&ch.to_string());
+        if !ch.is_whitespace() && !arabic && font.glyph_id(ch).0 == 0 && !out.contains(&ch) {
             out.push(ch);
         }
     }
@@ -1053,5 +1112,48 @@ mod tests {
         }
         assert!(Style::READY[0].1.is_plain());
         assert!(Style::READY[1..].iter().all(|(_, s)| !s.is_plain()));
+    }
+
+    /// #645: Arabic in a text layer is joined and runs right to left: a word
+    /// of letters that join on both sides is one connected stroke, narrower
+    /// than the same letters drawn apart; Latin words inside it keep their own
+    /// order; none of it is a row of empty boxes.
+    #[test]
+    fn arabic_text_is_joined_and_in_visual_order() {
+        let spec = |text: &str| TextSpec {
+            text: text.into(),
+            size: 64.0,
+            x: 10,
+            y: 10,
+            ..TextSpec::default()
+        };
+        let ink = |t: &str| {
+            let m = coverage(&spec(t), 700, 140);
+            let cols: Vec<bool> = (0..700)
+                .map(|x| (0..140).any(|y| m.data[y * 700 + x] > 64))
+                .collect();
+            cols
+        };
+        let cols = ink("بسم");
+        let (first, last) = (
+            cols.iter().position(|&c| c).expect("ink"),
+            cols.iter().rposition(|&c| c).unwrap(),
+        );
+        assert!(
+            cols[first..=last].iter().all(|&c| c),
+            "the joined letters are one stroke with no empty column"
+        );
+        // Drawn apart (isolated forms) the three letters are wider.
+        let apart = bounds(&spec("ب س م")).2;
+        assert!(bounds(&spec("بسم")).2 < apart, "{apart}");
+        // A Latin word in an Arabic sentence stays left of it (right-to-left
+        // paragraph): the first ink is Latin, so it starts at the left edge.
+        let mixed = ink("بسم abc");
+        let abc = ink("abc");
+        let lm = mixed.iter().position(|&c| c).unwrap();
+        let la = abc.iter().position(|&c| c).unwrap();
+        assert_eq!(lm, la, "abc keeps its place at the left");
+        // The letters are all drawable: none is reported missing.
+        assert!(missing_letters("بسم", "").is_empty());
     }
 }

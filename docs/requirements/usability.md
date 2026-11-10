@@ -4197,3 +4197,17 @@ issues closed).
   and WebP keeps the place when asked to (tested for each). The agent tools
   take `strip_location` (save_image and the macro tool's batch). Not done
   here: editing IPTC fields and a metadata template for Batch.
+
+- **UX-400 Arabic in a text layer (#645).** A text layer's Arabic is drawn
+  joined (initial, medial, final and isolated forms, lam-alef) and in visual
+  order for a right-to-left line, by the same rules and the same font as the
+  interface (`src/arabic.rs`, Noto Sans Arabic): an Arabic word is one
+  connected stroke, a Latin word or a number inside an Arabic sentence keeps
+  its own left-to-right order, the Arabic-Indic digits are drawn, and the
+  "letters this font cannot draw" warning does not list Arabic letters. The
+  rest of the line is in the font the layer has. On the desktop the Arabic
+  font is part of the program; on the web it is the one fetched for an
+  Arabic interface, so a text layer made in another language shows the
+  letters apart until it has arrived (a gap to close with a fetch on first
+  Arabic text). Not done: vowel marks (the shaper leaves them out), Persian
+  and Hebrew corpora, colour emoji (#645 stays open for them).
