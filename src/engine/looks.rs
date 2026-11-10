@@ -1003,6 +1003,7 @@ pub fn suits_a_look(op: &Operation) -> bool {
                 | "line_drawing"
                 | "outline_ai"
                 | "cartoon_portrait"
+                | "styles_ai"
         )
 }
 

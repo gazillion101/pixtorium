@@ -380,6 +380,146 @@ pub const CARTOON_SKETCH: ModelSpec = ModelSpec {
 const CARTOON_PURPOSE: &str =
     crate::i18n::n_("Draws a picture, and the faces in it, as a cartoon portrait.");
 pub mod cartoon;
+// BEGIN styles (the styles' networks, docs/requirements/styles-provenance.md)
+const STYLE_VAN_GOGH: ModelSpec = ModelSpec {
+    id: "style-van_gogh",
+    title: "Van Gogh style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-van_gogh.onnx",
+        url: "https://pixtorium.com/downloads/models/style-van_gogh.onnx",
+        sha256: "8ce7c591a2023d326676a0fc3cfc1b61d0704877aa50d2eedcb5318d96747b9a",
+    }],
+    megabytes: 7,
+};
+const STYLE_MUNCH: ModelSpec = ModelSpec {
+    id: "style-munch",
+    title: "Munch style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-munch.onnx",
+        url: "https://pixtorium.com/downloads/models/style-munch.onnx",
+        sha256: "5679e67973dd3c6568843affcc6238a35998e9f0f99fd8059630b05a4a3dcd82",
+    }],
+    megabytes: 7,
+};
+const STYLE_KANDINSKY: ModelSpec = ModelSpec {
+    id: "style-kandinsky",
+    title: "Kandinsky style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-kandinsky.onnx",
+        url: "https://pixtorium.com/downloads/models/style-kandinsky.onnx",
+        sha256: "fc007c41f38d82cbaf765a5a648d0b6d4e17281a42ab9d69fdc967a01f9fce45",
+    }],
+    megabytes: 7,
+};
+const STYLE_GAUGUIN: ModelSpec = ModelSpec {
+    id: "style-gauguin",
+    title: "Gauguin style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-gauguin.onnx",
+        url: "https://pixtorium.com/downloads/models/style-gauguin.onnx",
+        sha256: "ffea8108f02e4b3e483ae21683203399ae8e4008a3666b8f55c729f4ae2db5bc",
+    }],
+    megabytes: 7,
+};
+const STYLE_CEZANNE: ModelSpec = ModelSpec {
+    id: "style-cezanne",
+    title: "Cezanne style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-cezanne.onnx",
+        url: "https://pixtorium.com/downloads/models/style-cezanne.onnx",
+        sha256: "ab8b7d1ba44a1ad3ac26f15be2ede7c4f42cfd8364cd9e43507cdea966ae951c",
+    }],
+    megabytes: 7,
+};
+const STYLE_TURNER: ModelSpec = ModelSpec {
+    id: "style-turner",
+    title: "Turner style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-turner.onnx",
+        url: "https://pixtorium.com/downloads/models/style-turner.onnx",
+        sha256: "432623398529959623f0820f03663dcbe368bf4076d7821734cb770f80c11aec",
+    }],
+    megabytes: 7,
+};
+const STYLE_LAUTREC: ModelSpec = ModelSpec {
+    id: "style-lautrec",
+    title: "Toulouse-Lautrec style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-lautrec.onnx",
+        url: "https://pixtorium.com/downloads/models/style-lautrec.onnx",
+        sha256: "2f101bee201b381f6dd65831b3e6af6dd0f8821a81a3253724868a8c437ace73",
+    }],
+    megabytes: 7,
+};
+const STYLE_HOKUSAI: ModelSpec = ModelSpec {
+    id: "style-hokusai",
+    title: "Hokusai style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-hokusai.onnx",
+        url: "https://pixtorium.com/downloads/models/style-hokusai.onnx",
+        sha256: "169d848d3038f82b2d8d4a138a57607a9d4c8bbf9fb50100e97e3a4a3fc0aded",
+    }],
+    megabytes: 7,
+};
+const STYLE_INK_LANDSCAPE: ModelSpec = ModelSpec {
+    id: "style-ink_landscape",
+    title: "Ink landscape style",
+    purpose: crate::i18n::n_("Paints a picture in the style of one public-domain painting."),
+    files: &[ModelFile {
+        name: "style-ink_landscape.onnx",
+        url: "https://pixtorium.com/downloads/models/style-ink_landscape.onnx",
+        sha256: "fe73fe3baadce7fd7255cb7d30678c2d2eb5092f8bb8eae19a695bf2fa0ec77e",
+    }],
+    megabytes: 7,
+};
+pub const STYLE_LIST: [styles::Style; 9] = [
+    styles::Style {
+        id: "van_gogh",
+        spec: &STYLE_VAN_GOGH,
+    },
+    styles::Style {
+        id: "munch",
+        spec: &STYLE_MUNCH,
+    },
+    styles::Style {
+        id: "kandinsky",
+        spec: &STYLE_KANDINSKY,
+    },
+    styles::Style {
+        id: "gauguin",
+        spec: &STYLE_GAUGUIN,
+    },
+    styles::Style {
+        id: "cezanne",
+        spec: &STYLE_CEZANNE,
+    },
+    styles::Style {
+        id: "turner",
+        spec: &STYLE_TURNER,
+    },
+    styles::Style {
+        id: "lautrec",
+        spec: &STYLE_LAUTREC,
+    },
+    styles::Style {
+        id: "hokusai",
+        spec: &STYLE_HOKUSAI,
+    },
+    styles::Style {
+        id: "ink_landscape",
+        spec: &STYLE_INK_LANDSCAPE,
+    },
+];
+// END styles
+pub mod styles;
 
 /// OM-17: FBCNN (Jiang et al., Apache-2.0; trained on DIV2K, Flickr2K and
 /// other public photo sets): removes the blocks and ringing of a
@@ -437,7 +577,7 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 22] = [
+pub const ALL: [&ModelSpec; 31] = [
     &SUBJECT,
     &MATTING,
     &OBJECTS,
@@ -460,6 +600,15 @@ pub const ALL: [&ModelSpec; 22] = [
     &CARTOON_3D,
     &CARTOON_HANDDRAWN,
     &CARTOON_SKETCH,
+    &STYLE_VAN_GOGH,
+    &STYLE_MUNCH,
+    &STYLE_KANDINSKY,
+    &STYLE_GAUGUIN,
+    &STYLE_CEZANNE,
+    &STYLE_TURNER,
+    &STYLE_LAUTREC,
+    &STYLE_HOKUSAI,
+    &STYLE_INK_LANDSCAPE,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

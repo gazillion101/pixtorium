@@ -356,6 +356,34 @@ pub const OPERATIONS: &[Operation] = &[
             int("strength", 0, 100, 100, "Strength, %"),
         ],
     },
+    // OM-23: a painting's style from a small network of our own
+    // (on-device-models.md).
+    Operation {
+        name: "styles_ai",
+        title: "Styles (AI)",
+        group: "artistic",
+        description: "Paints the picture in the style of a public-domain painting with an on-device network of our own, one per style. style: whose look to paint in; strength: how much of the painting replaces the picture (100 is the painting alone). The picture is painted at up to 768 pixels on its longest side and the painting enlarged. A selection is painted alone.",
+        reach: Reach::Pixels,
+        params: &[
+            choice(
+                "style",
+                &[
+                    "van_gogh",
+                    "munch",
+                    "kandinsky",
+                    "gauguin",
+                    "cezanne",
+                    "turner",
+                    "lautrec",
+                    "hokusai",
+                    "ink_landscape",
+                ],
+                "van_gogh",
+                "Whose painting to paint in",
+            ),
+            int("strength", 0, 100, 100, "Strength, %"),
+        ],
+    },
     // BE-4, BE-6: portrait retouches that find the face (beauty.md).
     Operation {
         name: "beauty",
@@ -1301,6 +1329,31 @@ fn cartoon_of(_: &Image, _: Rect, _: &str, _: f32) -> Result<Image, String> {
     ))
 }
 
+/// OM-23: the whole picture painted in `style`, put on the selection's area.
+#[cfg(not(target_arch = "wasm32"))]
+fn styles_of(src: &Image, roi: Rect, style: &str, strength: f32) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    let painted = crate::ai::styles::paint(src, style)?;
+    let mixed = crate::ai::styles::apply(src, &painted, strength);
+    let mut out = src.clone();
+    for y in 0..roi.h {
+        let row = roi.y + y;
+        out.row_mut(row)[roi.x..roi.x + roi.w]
+            .copy_from_slice(&mixed.row(row)[roi.x..roi.x + roi.w]);
+    }
+    Ok(out)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn styles_of(_: &Image, _: Rect, _: &str, _: f32) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Styles (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 /// BE-1, BE-3: the faces in `src` (found once per picture).
 #[cfg(not(target_arch = "wasm32"))]
 fn faces_of(src: &Image) -> Result<Vec<face::Face>, String> {
@@ -1431,6 +1484,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 f("strength")? / 100.0,
             )?,
             "cartoon_portrait" => cartoon_of(src, roi, p.choice("style")?, f("strength")? / 100.0)?,
+            "styles_ai" => styles_of(src, roi, p.choice("style")?, f("strength")? / 100.0)?,
             "colorize_ai" => {
                 colorize_of(src, roi, f("strength")? / 100.0, f("vividness")? / 100.0)?
             }

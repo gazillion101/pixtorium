@@ -213,7 +213,7 @@ sponsored by Igor Plotnikov (see [LICENSE](LICENSE)).
 Third-party notices are in [NOTICE](NOTICE).
 Models are downloaded from their publishers and keep their own licenses:
 BiRefNet (MIT), SAM 2.1 tiny (Apache-2.0), Florence-2 (MIT), MediaPipe Selfie Multiclass (Apache-2.0), DDColor (Apache-2.0), PP-OCRv4 (Apache-2.0), UVDoc (MIT), LaMa
-(Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), Informative Drawings (MIT), FBCNN (Apache-2.0), NAFNet (MIT),
+(Apache-2.0), MI-GAN (MIT), Depth Anything V2 small (Apache-2.0), Real-ESRGAN (BSD-3-Clause), Informative Drawings (MIT), the painting styles (our own networks, trained on public-domain pictures), FBCNN (Apache-2.0), NAFNet (MIT),
 MediaPipe's BlazeFace and face landmarks (Apache-2.0), Qwen3-VL (Apache-2.0).
 
 © 2026 Igor Plotnikov

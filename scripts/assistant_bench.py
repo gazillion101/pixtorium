@@ -145,6 +145,7 @@ CASES = [
     ('add a white border', called('border')),
     ('make it look like an old film photo', called('looks')),
     ('turn it into a pen drawing', lambda r: any(n == 'apply' and 'line_drawing' in a for n, a in r['calls'])),
+    ('paint it in the style of Kandinsky', lambda r: any(n == 'apply' and 'styles_ai' in a for n, a in r['calls'])),
     ('make the colors pop', called('vibrance', 'looks', 'auto_enhance')),
     ('remove the background', lambda r: 'Add layer mask' in r['history'] and not any(h.startswith('Remove object') for h in r['history'])),
     ('blur the background', lambda r: any(h.startswith('Lens blur') for h in r['history'])),

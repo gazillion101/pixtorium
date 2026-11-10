@@ -41,6 +41,11 @@ their own licenses:
 - Real-ESRGAN x2plus (BSD-3-Clause), ONNX conversion by JoPmt;
 - Informative Drawings (MIT), by Caroline Chan et al., ONNX conversions by
   Joseph Rocca and x-Liola-x;
+- The painting styles (Styles (AI)): networks trained by Pixtorium on
+  public-domain photographs (PD12M, CDLA-Permissive-2.0) to paint like public-domain
+  paintings; the training follows Johnson, Alahi and Fei-Fei's fast style transfer,
+  as in the pytorch/examples script (BSD-3-Clause), with the VGG16 ImageNet weights of
+  torchvision (BSD-3-Clause) in its loss; served from pixtorium.com;
 - FBCNN (Apache-2.0), by Jiaxi Jiang et al., ONNX conversion by artiva-ai;
 - NAFNet SIDD width 32 (code MIT, by Liangyu Chen et al., megvii-research;
   trained on the SIDD dataset, MIT, by Abdelhamed et al.), ONNX by ailia,

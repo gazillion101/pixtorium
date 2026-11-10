@@ -1679,3 +1679,127 @@ fn fine_edges_cut_out_soft_hair_and_every_person() {
         area(&lite)
     );
 }
+
+/// OM-23: every style that is downloaded paints the portrait in its own
+/// look: the picture's size, its shapes kept (lightness correlates with the
+/// photograph's), its colors changed, a selection painted alone, strength 0
+/// leaves the picture, and the styles differ from each other.
+#[test]
+fn every_style_paints_the_portrait() {
+    use pixtorium::engine::catalog;
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/portrait_1.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let photo = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    let op = catalog::find("styles_ai").unwrap();
+    let run = |style: &str, strength: i64, selection: Option<&Mask>| {
+        let mut p = serde_json::Map::new();
+        p.insert("style".into(), style.into());
+        p.insert("strength".into(), strength.into());
+        catalog::run(op, &p, &photo, selection, &catalog::Images::new())
+    };
+    assert_eq!(run("hokusai", 0, None).unwrap().px, photo.px);
+    let luma = |p: &[u8; 3]| 0.299 * p[0] as f64 + 0.587 * p[1] as f64 + 0.114 * p[2] as f64;
+    // The correlation of two pictures' lightness at a coarse grid.
+    let correlation = |a: &Image, b: &Image| {
+        let (mut sa, mut sb, mut saa, mut sbb, mut sab, mut n) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        for y in (0..a.h).step_by(8) {
+            for x in (0..a.w).step_by(8) {
+                let (u, v) = (luma(&a.get(x, y)), luma(&b.get(x, y)));
+                sa += u;
+                sb += v;
+                saa += u * u;
+                sbb += v * v;
+                sab += u * v;
+                n += 1.0;
+            }
+        }
+        let (ma, mb) = (sa / n, sb / n);
+        (sab / n - ma * mb) / ((saa / n - ma * ma).sqrt() * (sbb / n - mb * mb).sqrt())
+    };
+    let mut made: Vec<(&str, Image)> = vec![];
+    for style in pixtorium::ai::styles::STYLES {
+        if !have(style.spec) {
+            continue;
+        }
+        let t = std::time::Instant::now();
+        let out = run(style.id, 100, None).unwrap();
+        eprintln!("{}: painted in {:?}", style.id, t.elapsed());
+        assert_eq!((out.w, out.h), (photo.w, photo.h));
+        let c = correlation(&photo, &out);
+        assert!(c > 0.3, "{}: the picture's shapes are kept ({c})", style.id);
+        let changed = out
+            .px
+            .iter()
+            .zip(&photo.px)
+            .filter(|(a, b)| (0..3).any(|k| a[k].abs_diff(b[k]) > 24))
+            .count();
+        assert!(changed * 2 > out.px.len(), "{}: it is painted", style.id);
+        made.push((style.id, out));
+    }
+    for (i, (a, x)) in made.iter().enumerate() {
+        for (b, y) in &made[i + 1..] {
+            let diff: u64 =
+                x.px.iter()
+                    .zip(&y.px)
+                    .step_by(7)
+                    .map(|(p, q)| (0..3).map(|k| p[k].abs_diff(q[k]) as u64).sum::<u64>())
+                    .sum();
+            assert!(diff > 0, "{a} and {b} look alike");
+        }
+    }
+    // A selection is painted alone, and half strength is in between.
+    let Some(style) = pixtorium::ai::styles::STYLES
+        .iter()
+        .find(|s| ai::ready(s.spec))
+    else {
+        return;
+    };
+    let mut part = Mask::empty(photo.w, photo.h);
+    for y in 200..400 {
+        for x in 200..400 {
+            part.data[y * photo.w + x] = 255;
+        }
+    }
+    let out = run(style.id, 100, Some(&part)).unwrap();
+    assert_ne!(out.get(300, 300), photo.get(300, 300), "inside is painted");
+    assert_eq!(out.get(10, 10), photo.get(10, 10), "outside is untouched");
+    let full = run(style.id, 100, None).unwrap().get(300, 300);
+    let half = run(style.id, 50, None).unwrap().get(300, 300);
+    let own = photo.get(300, 300);
+    for k in 0..3 {
+        let mid = (own[k] as i32 + full[k] as i32) / 2;
+        assert!(
+            (half[k] as i32 - mid).abs() <= 1,
+            "half way: {own:?} {half:?} {full:?}"
+        );
+    }
+}
+
+/// OM-23: a large picture is painted at the network's size and the painting
+/// enlarged, so the result has the picture's size and the time does not
+/// grow with it.
+#[test]
+fn a_large_picture_is_painted_at_the_networks_size() {
+    use pixtorium::ai::styles;
+    let Some(style) = styles::STYLES.iter().find(|s| ai::ready(s.spec)) else {
+        if std::env::var_os("PIXTORIUM_REQUIRE_MODELS").is_some() {
+            panic!("no style is downloaded");
+        }
+        eprintln!("skipped: no style is downloaded");
+        return;
+    };
+    let (w, h) = (3000, 2000);
+    let mut img = Image::new(w, h, [0, 0, 0]);
+    for y in 0..h {
+        for x in 0..w {
+            img.set(x, y, [(x * 255 / w) as u8, (y * 255 / h) as u8, 128]);
+        }
+    }
+    let t = std::time::Instant::now();
+    let out = styles::paint(&img, style.id).unwrap();
+    eprintln!("{} MP painted in {:?}", w * h / 1_000_000, t.elapsed());
+    assert_eq!((out.w, out.h), (w, h));
+}

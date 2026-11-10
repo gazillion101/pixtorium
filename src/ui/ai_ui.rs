@@ -127,7 +127,7 @@ pub fn model_for(
         "colorize_ai" => Some(&ai::COLORIZE),
         "line_drawing" => Some(&ai::LINEART),
         "outline_ai" => Some(&ai::OUTLINE),
-        // OM-21: one model for each style.
+        // OM-23: one model for each style.
         "cartoon_portrait" => Some(
             ai::cartoon::style(
                 params
@@ -137,6 +137,13 @@ pub fn model_for(
             )
             .map_or(&ai::CARTOON_ANIME, |s| s.spec),
         ),
+        "styles_ai" => {
+            let id = params
+                .get("style")
+                .and_then(|v| v.as_str())
+                .unwrap_or("van_gogh");
+            ai::styles::find(id).map(|s| s.spec)
+        }
         "scan_document" => Some(&ai::UVDOC),
         "beauty" | "reshape_face" => Some(&ai::FACES),
         _ => None,

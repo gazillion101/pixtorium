@@ -262,6 +262,41 @@ which before choosing.
   it. The authors do not publish their training data's terms; the
   pictures are photographs and the drawings an artist's (ML-5).
 
+- **OM-23 Effects › Paint & ink › Styles (AI)** (#559, `styles_ai`): paints
+  the picture in the look of one public-domain painting. Parameters
+  **Style** (nine: Van Gogh, Munch, Kandinsky, Gauguin, Cezanne, Turner,
+  Lautrec, Hokusai, Ink landscape; the default is Van Gogh) and **Strength**,
+  0 to 100, default 100 (100 is the painting alone, 0 returns the picture
+  without running the network). Each style is its own network of about 7 MB
+  (a fast style transfer network after Johnson et al.), trained by us on
+  public-domain photographs to paint like one painting that its museum
+  flags as public domain; what was used, why each is free, how each was
+  trained and which styles were tried and dropped is in
+  `styles-provenance.md` (ML-7, ML-9). The files are our own, served from
+  `https://pixtorium.com/downloads/models/style-<name>.onnx` and pinned by
+  checksum (`deploy/README.md` says how to upload them); each is downloaded
+  the first time its style is used (UX-259), so choosing another style asks
+  for that one.
+  - **One scale.** A style is a look at one scale: the picture is read at
+    768 pixels at most on its longest side and the painting enlarged to the
+    picture's size (a larger picture is not painted in finer strokes, which
+    is also why the time does not grow with it: 1 to 2 seconds on the
+    processor for any picture, 1.1 s for 6 megapixels). A picture is not
+    cut into tiles: the network normalizes each picture as a whole, so
+    tiles would be painted in different tones.
+  - **Like Colorize, not like Denoise.** It reads the whole picture, so it
+    is a global effect: it previews on the reduced copy of a large picture
+    (OM-15, UX-56), the brush paints with it from one painting made for the
+    picture in the background (OM-14), a selection is painted alone but
+    from the whole picture, and it is a step, never an adjustment layer
+    (AE-11). Agents and macros call it as any operation (`apply`
+    `styles_ai`). The web editor lists it as a desktop effect (UX-188).
+  - **Honest quality** (the sample photographs, `styles-provenance.md`):
+    very good: Kandinsky, Hokusai, Ink landscape; good: Van Gogh, Munch,
+    Gauguin; fair: Cezanne, Turner, Lautrec (subtle, or dark). Seurat,
+    Rembrandt and Monet were trained and dropped because they did not look
+    like their painting. "Styles from any picture" is a later follow-up.
+
 ## Painting with the effects
 
 - **OM-14 The brush paints with the model effects too** (owner,

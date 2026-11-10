@@ -448,6 +448,10 @@ impl Entry {
                     "search words",
                     "cartoon portrait anime comic caricature avatar toon face animation 3d sketch ai",
                 ),
+                "styles_ai" => nc_(
+                    "search words",
+                    "styles style painting painter art public-domain kandinsky gauguin toulouse lautrec ink landscape chinese neural transfer ai",
+                ),
                 "colorize_ai" => nc_(
                     "search words",
                     "colorize old colourise colorise restore color ai",

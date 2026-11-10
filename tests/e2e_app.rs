@@ -915,6 +915,44 @@ fn cartoon_portrait_is_in_paper_art_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-23: Effects › Paint & ink lists Styles (AI)…, the search finds it by
+/// what people type (a painter's name too), its panel has the style and the
+/// strength, and it asks for the chosen style's network when it is missing,
+/// applying nothing.
+#[test]
+fn styles_is_in_paint_and_ink_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Effects", &["Paint & ink"]);
+    r.h.run_steps(3);
+    r.h.get_by_label("Styles (AI)…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Styles (AI)")
+    );
+    for typed in ["styles", "kandinsky", "toulouse lautrec"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Styles (AI)"),
+            "found by {typed:?}"
+        );
+    }
+    for label in ["Style", "Strength"] {
+        assert!(r.h.query_all_by_label(label).count() > 0, "{label}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("Van Gogh style"),
+        "the first style's network"
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// BE-4 to BE-7: Filters › Face & skin lists Beauty… and Reshape face…,
 /// each opens its panel, the search finds them by what people type, and
 /// each asks for the face finder when it is missing, applying nothing.
@@ -4627,6 +4665,96 @@ fn a_model_effect_previews_like_every_other_effect() {
         r.h.state().preview_size_for_test(),
         Some((700, 300)),
         "the preview is made"
+    );
+}
+
+/// OM-23: Styles (AI) previews like every other effect, with the chosen
+/// style's network, and applies as one step named for it.
+#[test]
+fn styles_preview_and_apply_like_every_other_effect() {
+    use pixtorium::ai;
+    let first = &ai::styles::STYLES[0];
+    if !ai::ready(first.spec) {
+        return;
+    }
+    let mut r = start(&[("a.png", 300, 200)], "");
+    r.palette("Styles (AI)");
+    r.settle();
+    for label in ["Preview", "Hold to compare", "Split"] {
+        assert!(
+            r.h.query_by_label_contains(label).is_some(),
+            "{label} is there"
+        );
+    }
+    let begin = std::time::Instant::now();
+    while r.h.state().preview_size_for_test().is_none()
+        && begin.elapsed() < std::time::Duration::from_secs(60)
+    {
+        r.h.run_steps(1);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(
+        r.h.state().preview_size_for_test(),
+        Some((300, 200)),
+        "the preview is made"
+    );
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Styles (AI)"]);
+}
+
+/// OM-23, OM-14: the brush paints with Styles (AI): choosing it as the
+/// brush's effect asks for the style's network first, and with it a stroke
+/// paints the picture in the style where the brush goes and nowhere else.
+#[test]
+fn the_brush_paints_with_a_style() {
+    use pixtorium::ai;
+    let first = &ai::styles::STYLES[0];
+    let mut r = start(&[("a.png", 700, 300)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.key_press(egui::Key::B);
+    r.h.run_steps(2);
+    r.palette("Styles (AI)");
+    r.settle();
+    r.h.get_by_label("Use for brush").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some(first.spec.title),
+        "the network first"
+    );
+    if !ai::ready(first.spec) {
+        return;
+    }
+    r.h.state_mut().hide_models_for_test(false);
+    r.h.state_mut().finish_model_download_for_test();
+    r.h.run_steps(3);
+    r.settle();
+    if r.h.query_by_label("Use for brush").is_some() {
+        r.h.get_by_label("Use for brush").click();
+        r.h.run_steps(3);
+    }
+    let canvas = r.h.get_by_label("Canvas").rect();
+    let scale = canvas.width() / 700.0;
+    let at = |x: f32, y: f32| canvas.min + egui::vec2(x, y) * scale;
+    let before = r.h.state().pixel(60, 40).unwrap();
+    let far = r.h.state().pixel(600, 250).unwrap();
+    r.h.hover_at(at(40.0, 40.0));
+    r.settle();
+    r.h.drag_at(at(40.0, 40.0));
+    r.h.run_steps(1);
+    for k in 1..=8 {
+        r.h.hover_at(at(40.0 + 5.0 * k as f32, 40.0));
+        r.h.run_steps(1);
+    }
+    r.h.drop_at(at(80.0, 40.0));
+    r.settle();
+    assert_eq!(r.h.state().observe().history, vec!["Brush stroke"]);
+    assert_ne!(r.h.state().pixel(60, 40).unwrap(), before, "painted");
+    assert_eq!(
+        r.h.state().pixel(600, 250).unwrap(),
+        far,
+        "far away is untouched"
     );
 }
 

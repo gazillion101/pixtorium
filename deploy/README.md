@@ -93,5 +93,18 @@ for s in anime 3d handdrawn sketch; do
   aws s3 cp cartoon-$s.onnx s3://pixtorium-website/downloads/models/ \
     --cache-control "public, max-age=86400" --content-type application/octet-stream
   sha256sum cartoon-$s.onnx
+### The painting styles (Styles (AI), OM-23)
+
+Each style is its own network, trained by us (docs/requirements/styles-provenance.md),
+about 7 MB, in one file `style-<name>.onnx`. Upload them the same way as the
+denoise model, then check each file's SHA-256 against the pin in
+`src/ai/mod.rs` (`STYLE_*`); the app refuses a file that differs. Nothing is
+downloaded from a third party for them.
+
+```sh
+for f in style-*.onnx; do
+  aws s3 cp "$f" s3://pixtorium-website/downloads/models/ \
+    --cache-control "public, max-age=86400" --content-type application/octet-stream
+  sha256sum "$f"   # must equal the pin of that style in src/ai/mod.rs
 done
 ```
