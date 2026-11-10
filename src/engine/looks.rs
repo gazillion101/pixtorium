@@ -1002,6 +1002,7 @@ pub fn suits_a_look(op: &Operation) -> bool {
                 | "colorize_ai"
                 | "line_drawing"
                 | "outline_ai"
+                | "cartoon_portrait"
         )
 }
 

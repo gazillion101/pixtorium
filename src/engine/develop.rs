@@ -339,6 +339,23 @@ pub const OPERATIONS: &[Operation] = &[
             int("strength", 0, 100, 100, "Strength, %"),
         ],
     },
+    // OM-22: a cartoon portrait of the picture (on-device-models.md).
+    Operation {
+        name: "cartoon_portrait",
+        title: "Cartoon portrait (AI)",
+        group: "artistic",
+        description: "Draws the picture as a cartoon with an on-device model: each face it finds is drawn with care and the rest of the picture in the same style. style: anime, 3d, hand drawn or sketch; strength: how much of the drawing replaces the picture (100 is the drawing alone). A picture with no face is drawn as a whole, which suits people and portraits best. The picture is read at 720 pixels on its shorter side, so a large one is drawn at that size and enlarged. A selection is drawn alone.",
+        reach: Reach::Pixels,
+        params: &[
+            choice(
+                "style",
+                &["anime", "3d", "hand_drawn", "sketch"],
+                "anime",
+                "The kind of cartoon",
+            ),
+            int("strength", 0, 100, 100, "Strength, %"),
+        ],
+    },
     // BE-4, BE-6: portrait retouches that find the face (beauty.md).
     Operation {
         name: "beauty",
@@ -1260,6 +1277,30 @@ fn outline_of(
     ))
 }
 
+/// OM-22: the cartoon of the whole picture, put on the selection's area.
+#[cfg(not(target_arch = "wasm32"))]
+fn cartoon_of(src: &Image, roi: Rect, style: &str, strength: f32) -> Result<Image, String> {
+    if strength <= 0.0 || roi.w == 0 || roi.h == 0 {
+        return Ok(src.clone());
+    }
+    let style = crate::ai::cartoon::style(style).ok_or("no such cartoon style")?;
+    let drawn = crate::ai::cartoon::draw(src, style)?;
+    let mixed = crate::ai::cartoon::mix(src, &drawn, strength);
+    let mut out = src.clone();
+    for y in roi.y..roi.y + roi.h {
+        out.row_mut(y)[roi.x..roi.x + roi.w].copy_from_slice(&mixed.row(y)[roi.x..roi.x + roi.w]);
+    }
+    Ok(out)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn cartoon_of(_: &Image, _: Rect, _: &str, _: f32) -> Result<Image, String> {
+    Err(crate::i18n::en_args(
+        "Cartoon portrait (AI) needs the desktop app (it runs a model on this computer).",
+        &[],
+    ))
+}
+
 /// BE-1, BE-3: the faces in `src` (found once per picture).
 #[cfg(not(target_arch = "wasm32"))]
 fn faces_of(src: &Image) -> Result<Vec<face::Face>, String> {
@@ -1389,6 +1430,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 p.color("paper")?,
                 f("strength")? / 100.0,
             )?,
+            "cartoon_portrait" => cartoon_of(src, roi, p.choice("style")?, f("strength")? / 100.0)?,
             "colorize_ai" => {
                 colorize_of(src, roi, f("strength")? / 100.0, f("vividness")? / 100.0)?
             }

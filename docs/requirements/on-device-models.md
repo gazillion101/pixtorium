@@ -415,3 +415,43 @@ which before choosing.
   buffers a run needs go back when it ends. The answers are the same as
   before. Measured on the model tests (`tests/ai_models.rs`, 25 tests run
   together): the peak fell from 20 GB to 11 GB in the same time (150 s).
+
+- **OM-22 Effects › Paper art › Cartoon portrait (AI)** (#555,
+  `cartoon_portrait`): draws the picture as a cartoon with DCT-Net (Alibaba
+  DAMO; code and weights Apache-2.0, ML-9). **Style**: Anime, 3D,
+  Hand-drawn or Sketch, each its own model, downloaded the first time it is
+  chosen (6 MB, 3 MB for 3D, and the face finder's 5 MB); **Strength** mixes
+  the drawing with the picture (100 % is the drawing alone). The selection
+  is drawn alone. Not offered: the Art style set of the same authors, whose
+  drawing on the sample portraits is a posterized photograph, not a cartoon
+  (2026-11-09); the two Stable Diffusion styles are not published as plain
+  networks.
+  - **How it is drawn.** Each style's file holds two networks of the authors:
+    the *background* network, which reads the whole picture (any size, padded
+    with white to a multiple of 16) and draws all of it, people too, and the
+    *head* network, which reads a 288 by 288 crop of one face and draws it
+    with more care. The picture is read at 720 pixels on its shorter side at
+    most (a larger picture is reduced, and the drawing enlarged back, so its
+    lines do not depend on the picture's size). Faces come from the face
+    finder (BE-1), not a detector of the authors': the eyes' irises, the nose
+    tip and the mouth corners place the crop (a similarity transform onto
+    the authors' reference positions, the face taking three quarters of the
+    crop), the head network draws the crop, and its drawing is put back over
+    the background's through a soft mask. Up to ten faces, the largest
+    first. A face narrower than 40 pixels (BE-1) is left to the background
+    network.
+  - **A picture with no face** is drawn whole by the background network, so
+    Anime and Sketch turn a landscape or a group into a soft cartoon or a
+    pencil sketch, and 3D and Hand-drawn change it little. The panel says
+    that the effect suits portraits.
+  - **Measured** (2026-11-09, this computer's CPU, 24 cores): 1.4 to 1.8 s
+    for a 1048 by 1600 portrait with one face (3 s with the first load of
+    Anime), 1.1 to 1.3 s without a face. The result of the last two pictures
+    is kept (OM-15), so Strength does not run the networks again.
+  - **Like the other model effects:** a step, not an adjustment layer; scale
+    free for its preview (OM-15); the web editor lists it as a desktop
+    effect (UX-188); the assistant and macros use `cartoon_portrait` with
+    `style` and `strength`. The models are our own conversions (the
+    authors' TensorFlow graphs through tf2onnx, weights stored at half
+    precision; the largest difference from the originals' answers is one
+    level of 255) served from `downloads/models/` (deploy/README.md).

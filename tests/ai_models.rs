@@ -1496,3 +1496,90 @@ fn outline_in_a_region_matches_the_whole() {
         "{lost} of {ink} line pixels are not in the whole"
     );
 }
+
+/// OM-22: Cartoon portrait (AI) draws the sample portraits in each style
+/// (the face with the head network, one face each), a picture with no face
+/// whole, mixes by strength and draws a selection alone.
+#[test]
+fn cartoon_portrait_draws_each_style() {
+    use pixtorium::engine::catalog;
+    let load = |f: &str| {
+        let bytes = std::fs::read(format!(
+            "{}/assets/samples/{f}.jpg",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        pixtorium::formats::load_bytes(&bytes, None).unwrap()
+    };
+    let op = catalog::find("cartoon_portrait").unwrap();
+    let run = |img: &Image, style: &str, strength: i64, selection: Option<&Mask>| {
+        let mut p = serde_json::Map::new();
+        p.insert("style".into(), style.into());
+        p.insert("strength".into(), strength.into());
+        catalog::run(op, &p, img, selection, &catalog::Images::new())
+    };
+    let portrait = load("portrait_1");
+    assert_eq!(run(&portrait, "anime", 0, None).unwrap().px, portrait.px);
+    let mean_diff = |a: &Image, b: &Image| {
+        let s: u64 =
+            a.px.iter()
+                .zip(&b.px)
+                .map(|(p, q)| (0..3).map(|c| p[c].abs_diff(q[c]) as u64).sum::<u64>())
+                .sum();
+        s as f64 / (a.px.len() * 3) as f64
+    };
+    for style in ai::cartoon::STYLES.iter() {
+        if !have(style.spec) {
+            continue;
+        }
+        for pic in ["portrait_1", "portrait_2"] {
+            let img = load(pic);
+            let t = std::time::Instant::now();
+            let (out, report) = ai::cartoon::draw_reported(&img, style).unwrap();
+            eprintln!(
+                "{pic} {}: {:?}, {} face",
+                style.id,
+                t.elapsed(),
+                report.faces
+            );
+            assert_eq!((out.w, out.h), (img.w, img.h));
+            assert_eq!(report.faces, 1, "{pic} {}", style.id);
+            let d = mean_diff(&out, &img);
+            assert!(d > 6.0, "{pic} {}: drawn, not copied ({d})", style.id);
+            if style.id == "sketch" {
+                // Pencil on paper: nearly no color.
+                let tint: u64 = out.px.iter().map(|p| p[0].abs_diff(p[2]) as u64).sum();
+                assert!(
+                    (tint as f64 / out.px.len() as f64) < 12.0,
+                    "{pic}: sketch is gray"
+                );
+            }
+        }
+    }
+    if !have(&ai::CARTOON_ANIME) {
+        return;
+    }
+    // A picture with no face is drawn whole.
+    let house = load("bavarian_house");
+    let (out, report) =
+        ai::cartoon::draw_reported(&house, ai::cartoon::style("anime").unwrap()).unwrap();
+    assert_eq!(report.faces, 0);
+    assert_eq!((out.w, out.h), (house.w, house.h));
+    assert!(mean_diff(&out, &house) > 6.0);
+    // Strength mixes: halfway is between the picture and the drawing.
+    let full = run(&portrait, "anime", 100, None).unwrap();
+    let half = run(&portrait, "anime", 50, None).unwrap();
+    let (a, b) = (mean_diff(&half, &portrait), mean_diff(&full, &portrait));
+    assert!(a > b * 0.35 && a < b * 0.65, "half {a} of full {b}");
+    // A selection is drawn alone.
+    let mut part = Mask::empty(portrait.w, portrait.h);
+    for y in 600..900 {
+        for x in 300..600 {
+            part.data[y * portrait.w + x] = 255;
+        }
+    }
+    let some = run(&portrait, "anime", 100, Some(&part)).unwrap();
+    assert_eq!(some.get(10, 10), portrait.get(10, 10));
+    assert_ne!(some.get(450, 700), portrait.get(450, 700));
+    assert_eq!(some.get(450, 700), full.get(450, 700));
+}

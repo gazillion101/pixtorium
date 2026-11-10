@@ -119,6 +119,16 @@ pub fn model_for(
         "colorize_ai" => Some(&ai::COLORIZE),
         "line_drawing" => Some(&ai::LINEART),
         "outline_ai" => Some(&ai::OUTLINE),
+        // OM-21: one model for each style.
+        "cartoon_portrait" => Some(
+            ai::cartoon::style(
+                params
+                    .get("style")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("anime"),
+            )
+            .map_or(&ai::CARTOON_ANIME, |s| s.spec),
+        ),
         "scan_document" => Some(&ai::UVDOC),
         "beauty" | "reshape_face" => Some(&ai::FACES),
         _ => None,
@@ -455,6 +465,22 @@ mod tests {
         assert_eq!(with(Some(2)), Some("realesrgan-x2"));
         assert_eq!(with(Some(3)), Some("realesrgan"));
         assert_eq!(with(Some(4)), Some("realesrgan"));
+    }
+
+    /// OM-22: each cartoon style has its own model; the default is anime.
+    #[test]
+    fn a_cartoon_style_picks_its_model() {
+        let with = |s: Option<&str>| {
+            let mut m = serde_json::Map::new();
+            if let Some(s) = s {
+                m.insert("style".into(), s.into());
+            }
+            model_for("cartoon_portrait", &m).map(|s| s.id)
+        };
+        assert_eq!(with(None), Some("cartoon-anime"));
+        assert_eq!(with(Some("3d")), Some("cartoon-3d"));
+        assert_eq!(with(Some("hand_drawn")), Some("cartoon-handdrawn"));
+        assert_eq!(with(Some("sketch")), Some("cartoon-sketch"));
     }
 }
 

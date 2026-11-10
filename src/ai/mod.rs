@@ -165,19 +165,18 @@ pub const FACES: ModelSpec = ModelSpec {
     id: "faces",
     title: "Face finder",
     purpose: crate::i18n::n_("Finds faces and their features, for Beauty and Reshape face."),
-    files: &[
-        ModelFile {
-            name: "face-detector-short.onnx",
-            url: "https://huggingface.co/fernandotonon/QtMeshEditor-blazeface-onnx/resolve/50f2c66ffbdf84beae8c267df2b49e5c5a5162e9/face_detector.onnx",
-            sha256: "02a04d5d37c3558dc4d5274f7f8f0f0f01ac94e46c5ffb2cee82395d47e23181",
-        },
-        ModelFile {
-            name: "face-landmarks.onnx",
-            url: "https://huggingface.co/naklitechie/face-landmarks-onnx/resolve/575c33816c840c5b156398adb485e4f8d138adc2/face_landmarks.onnx",
-            sha256: "f38c3321ceffbc9e95103480ad38cc3f52e7e1bde2bcee7cd9355d0b9138ac0c",
-        },
-    ],
+    files: &[FACE_DETECTOR, FACE_LANDMARKS],
     megabytes: 5,
+};
+const FACE_DETECTOR: ModelFile = ModelFile {
+    name: "face-detector-short.onnx",
+    url: "https://huggingface.co/fernandotonon/QtMeshEditor-blazeface-onnx/resolve/50f2c66ffbdf84beae8c267df2b49e5c5a5162e9/face_detector.onnx",
+    sha256: "02a04d5d37c3558dc4d5274f7f8f0f0f01ac94e46c5ffb2cee82395d47e23181",
+};
+const FACE_LANDMARKS: ModelFile = ModelFile {
+    name: "face-landmarks.onnx",
+    url: "https://huggingface.co/naklitechie/face-landmarks-onnx/resolve/575c33816c840c5b156398adb485e4f8d138adc2/face_landmarks.onnx",
+    sha256: "f38c3321ceffbc9e95103480ad38cc3f52e7e1bde2bcee7cd9355d0b9138ac0c",
 };
 
 pub mod bpe;
@@ -296,6 +295,73 @@ pub const OUTLINE: ModelSpec = ModelSpec {
     megabytes: 1,
 };
 pub mod outline;
+/// OM-22: DCT-Net (Alibaba DAMO, Apache-2.0), one model per cartoon style:
+/// our conversion of the authors' TensorFlow graphs (the head network and
+/// the background network in one ONNX file, weights stored at half
+/// precision), served from the site. Each also needs the face finder.
+pub const CARTOON_ANIME: ModelSpec = ModelSpec {
+    id: "cartoon-anime",
+    title: "DCT-Net (anime)",
+    purpose: CARTOON_PURPOSE,
+    files: &[
+        ModelFile {
+            name: "cartoon-anime.onnx",
+            url: "https://pixtorium.com/downloads/models/cartoon-anime.onnx",
+            sha256: "fa359a93f54430d6197d53d37d456d2976741ec4e3fe1d6e26bfd851a957becb",
+        },
+        FACE_DETECTOR,
+        FACE_LANDMARKS,
+    ],
+    megabytes: 11,
+};
+pub const CARTOON_3D: ModelSpec = ModelSpec {
+    id: "cartoon-3d",
+    title: "DCT-Net (3D)",
+    purpose: CARTOON_PURPOSE,
+    files: &[
+        ModelFile {
+            name: "cartoon-3d.onnx",
+            url: "https://pixtorium.com/downloads/models/cartoon-3d.onnx",
+            sha256: "a6c3e21a4c691e95fb5963d5efa57a98f0d28a26838cad463b3c9a861a466cfb",
+        },
+        FACE_DETECTOR,
+        FACE_LANDMARKS,
+    ],
+    megabytes: 8,
+};
+pub const CARTOON_HANDDRAWN: ModelSpec = ModelSpec {
+    id: "cartoon-handdrawn",
+    title: "DCT-Net (hand-drawn)",
+    purpose: CARTOON_PURPOSE,
+    files: &[
+        ModelFile {
+            name: "cartoon-handdrawn.onnx",
+            url: "https://pixtorium.com/downloads/models/cartoon-handdrawn.onnx",
+            sha256: "9f001b7f0285a005412426b069ef845ae3e938d1c32d46cac6e26199248da0c3",
+        },
+        FACE_DETECTOR,
+        FACE_LANDMARKS,
+    ],
+    megabytes: 11,
+};
+pub const CARTOON_SKETCH: ModelSpec = ModelSpec {
+    id: "cartoon-sketch",
+    title: "DCT-Net (sketch)",
+    purpose: CARTOON_PURPOSE,
+    files: &[
+        ModelFile {
+            name: "cartoon-sketch.onnx",
+            url: "https://pixtorium.com/downloads/models/cartoon-sketch.onnx",
+            sha256: "cdb6d5fc08cb378992ac65fc58091ef11d9ec2f4821e74d5120c8a87456e37aa",
+        },
+        FACE_DETECTOR,
+        FACE_LANDMARKS,
+    ],
+    megabytes: 11,
+};
+const CARTOON_PURPOSE: &str =
+    crate::i18n::n_("Draws a picture, and the faces in it, as a cartoon portrait.");
+pub mod cartoon;
 
 /// OM-17: FBCNN (Jiang et al., Apache-2.0; trained on DIV2K, Flickr2K and
 /// other public photo sets): removes the blocks and ringing of a
@@ -353,7 +419,7 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 17] = [
+pub const ALL: [&ModelSpec; 21] = [
     &SUBJECT,
     &OBJECTS,
     &INPAINT,
@@ -371,6 +437,10 @@ pub const ALL: [&ModelSpec; 17] = [
     &LINEART,
     &OUTLINE,
     &JPEG,
+    &CARTOON_ANIME,
+    &CARTOON_3D,
+    &CARTOON_HANDDRAWN,
+    &CARTOON_SKETCH,
 ];
 
 fn path(file: &str) -> Option<PathBuf> {

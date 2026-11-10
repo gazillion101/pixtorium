@@ -1038,6 +1038,7 @@ pub const NEEDS_DESKTOP: &[&str] = &[
     "colorize_ai",
     "line_drawing",
     "outline_ai",
+    "cartoon_portrait",
     "beauty",
     "reshape_face",
 ];
@@ -1092,6 +1093,7 @@ pub const NOT_ADJUSTMENTS: &[&str] = &[
     "colorize_ai",
     "line_drawing",
     "outline_ai",
+    "cartoon_portrait",
     "beauty",
     "reshape_face",
 ];
@@ -2122,6 +2124,7 @@ pub fn scale_free(op: &Operation) -> bool {
         "colorize_ai"
             | "line_drawing"
             | "outline_ai"
+            | "cartoon_portrait"
             | "brightness_contrast"
             | "auto_levels"
             | "equalize"
@@ -3862,6 +3865,7 @@ mod tests {
                     | "colorize_ai"
                     | "line_drawing"
                     | "outline_ai"
+                    | "cartoon_portrait"
                     | "beauty"
                     | "reshape_face"
                     | "remove_text"

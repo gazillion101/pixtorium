@@ -475,6 +475,7 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 Op("hand_drawing"),
                 Op("line_drawing"),
                 Op("outline_ai"),
+                Op("cartoon_portrait"),
                 Op("note_paper"),
                 Op("page_curl"),
                 Sep,

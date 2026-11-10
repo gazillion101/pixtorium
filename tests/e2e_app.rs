@@ -879,6 +879,42 @@ fn outline_is_in_paper_art_and_offers_its_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// OM-22: Effects › Paper art lists Cartoon portrait (AI)…, the search finds
+/// it by what people type, its panel has the style and the strength, and it
+/// asks for the model of the style when it is missing, applying nothing.
+#[test]
+fn cartoon_portrait_is_in_paper_art_and_offers_its_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "Effects", &["Paper art"]);
+    r.h.run_steps(3);
+    r.h.get_by_label("Cartoon portrait (AI)…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Cartoon portrait (AI)")
+    );
+    for typed in ["cartoon portrait", "anime", "avatar"] {
+        r.palette(typed);
+        r.settle();
+        assert_eq!(
+            r.h.state().observe().operation.as_deref(),
+            Some("Cartoon portrait (AI)"),
+            "found by {typed:?}"
+        );
+    }
+    for label in ["Style", "Strength"] {
+        assert!(r.h.query_all_by_label(label).count() > 0, "{label}");
+    }
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("DCT-Net (anime)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// BE-4 to BE-7: Filters › Face & skin lists Beauty… and Reshape face…,
 /// each opens its panel, the search finds them by what people type, and
 /// each asks for the face finder when it is missing, applying nothing.

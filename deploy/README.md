@@ -81,4 +81,17 @@ opset 17, one file. Upload it the same way, to the same folder:
 aws s3 cp teed.onnx s3://pixtorium-website/downloads/models/ \
   --cache-control "public, max-age=86400" --content-type application/octet-stream
 sha256sum teed.onnx   # 0680d0f778148f89fb91a103c106f2a6e2be7ab8110f5e2ab587e88b907a53dd
+The four cartoon portrait models (OM-22) are served the same way, from
+`downloads/models/cartoon-anime.onnx`, `cartoon-3d.onnx`,
+`cartoon-handdrawn.onnx` and
+`cartoon-sketch.onnx` (3 to 6 MB each; `scripts/export_cartoon_models.py`
+makes them from the authors' graphs). Upload each as above and check each
+SHA-256 against the pin in `src/ai/mod.rs` (`CARTOON_ANIME` and the others):
+
+```sh
+for s in anime 3d handdrawn sketch; do
+  aws s3 cp cartoon-$s.onnx s3://pixtorium-website/downloads/models/ \
+    --cache-control "public, max-age=86400" --content-type application/octet-stream
+  sha256sum cartoon-$s.onnx
+done
 ```

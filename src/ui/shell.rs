@@ -441,6 +441,10 @@ impl Entry {
                     "search words",
                     "outline edges edge detection contour line drawing sketch ink ai",
                 ),
+                "cartoon_portrait" => nc_(
+                    "search words",
+                    "cartoon portrait anime comic caricature avatar toon face animation 3d sketch ai",
+                ),
                 "colorize_ai" => nc_(
                     "search words",
                     "colorize old colourise colorise restore color ai",
