@@ -10866,7 +10866,6 @@ fn batch_convert_stays_reachable_in_a_short_window() {
     assert!(top.min.y >= 0.0, "the title at {top:?} is above the window");
 }
 
-<<<<<<< HEAD
 /// #637: Edit > Take snapshot… keeps the layers under a name; after an edit,
 /// Go back to snapshot brings them back as one step, and Undo takes that back.
 #[test]
@@ -10911,7 +10910,6 @@ fn a_snapshot_is_kept_and_gone_back_to_as_one_step() {
         r.h.state().pixel(40, 30).unwrap(),
         inverted,
         "Undo takes it back"
-=======
 /// #644: File > Save all as PDF… is in the menu, with a picture open, and
 /// leaves the window as it was when the file dialog is canceled.
 #[test]
@@ -10923,7 +10921,6 @@ fn save_all_as_pdf_is_a_file_menu_item() {
     assert!(
         r.h.query_by_label("Cancel").is_none(),
         "no window was left open"
->>>>>>> 0a094fc0 (Save all as PDF: the open pictures as one PDF, a page each, and the save_pdf tool (UX-402, #644))
     );
 }
 
