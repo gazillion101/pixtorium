@@ -588,9 +588,7 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
         "passport_photo" => {
             #[cfg(target_arch = "wasm32")]
             {
-                return Err(
-                    "passport_photo needs the desktop app (it runs models on this computer)".into(),
-                );
+                Err("passport_photo needs the desktop app (it runs models on this computer)".into())
             }
             #[cfg(not(target_arch = "wasm32"))]
             {
