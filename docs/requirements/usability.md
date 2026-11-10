@@ -4174,3 +4174,16 @@ issues closed).
   so. The same is the tool `marketplace_check {image, store, fix}`. Padding a
   whole catalog to square without cropping is Batch with Fit for a square
   target, Keep whole and White background (UX-382).
+
+- **UX-398 Passport photo: a sheet of copies, and the countries named (#632).**
+  The Passport photo window has Print sheet (None, 4 × 6 in, 5 × 7 in, A6,
+  A4). Asked, it makes a second picture of the paper at 300 dpi, portrait or
+  turned (whichever holds more), with as many copies as fit at the standard's
+  printed size (2 × 2 in, 35 × 45, 50 × 70, 33 × 48 mm), a 2 mm gap, a 3 mm
+  margin, the grid centered, and a thin gray line round each copy to cut
+  along; it says how many copies and to print at 100 percent. The photo is
+  still made and still opens Export. A photo bigger than the paper makes no
+  sheet. The standards' descriptions name the countries they serve: 2 × 2 in
+  for the US and India; 35 × 45 mm for the UK, the EU, Australia, Japan,
+  Korea, Russia and many others; 50 × 70 mm for Canada and Brazil; 33 × 48 mm
+  for China. (Other sizes are added as a standard when its head share is known.)

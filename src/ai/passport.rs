@@ -174,6 +174,73 @@ pub fn make(
     Ok(render(img, person.as_ref(), &plan, size))
 }
 
+/// The photos' printed sizes in millimeters, in the order of [`STANDARDS`].
+pub const PRINT_MM: [(f32, f32); 4] = [(50.8, 50.8), (35.0, 45.0), (50.0, 70.0), (33.0, 48.0)];
+
+/// Print sheets: name and size in millimeters (portrait).
+pub const SHEETS: [(&str, f32, f32); 4] = [
+    (crate::i18n::n_("4 × 6 in"), 101.6, 152.4),
+    (crate::i18n::n_("5 × 7 in"), 127.0, 177.8),
+    (crate::i18n::n_("A6"), 105.0, 148.0),
+    (crate::i18n::n_("A4"), 210.0, 297.0),
+];
+
+/// #632: dots per inch of a sheet.
+pub const SHEET_DPI: f32 = 300.0;
+
+/// A sheet of copies of `photo` printed at `mm` on paper `paper_mm`
+/// (portrait or landscape, whichever holds more), as many as fit with a
+/// 2 mm gap and a 3 mm margin, in a grid centered on white, each with a thin
+/// gray line round it to cut along. `None` when not even one fits.
+pub fn sheet(photo: &Image, mm: (f32, f32), paper_mm: (f32, f32)) -> Option<(Image, usize)> {
+    let px = |v: f32| (v / 25.4 * SHEET_DPI).round() as usize;
+    let (pw, ph) = (px(mm.0).max(1), px(mm.1).max(1));
+    let (gap, margin) = (px(2.0), px(3.0));
+    let mut best: Option<(usize, usize, usize, usize, usize)> = None;
+    for (a, b) in [(paper_mm.0, paper_mm.1), (paper_mm.1, paper_mm.0)] {
+        let (sw, sh) = (px(a), px(b));
+        let fit = |len: usize, one: usize| (len.saturating_sub(2 * margin) + gap) / (one + gap);
+        let (cols, rows) = (fit(sw, pw), fit(sh, ph));
+        if cols * rows > best.map_or(0, |x| x.2 * x.3) {
+            best = Some((sw, sh, cols, rows, 0));
+        }
+    }
+    let (sw, sh, cols, rows, _) = best?;
+    let small = crate::ops::transform::resize(photo, pw, ph);
+    let mut out = Image::new(sw, sh, [255, 255, 255]);
+    let (gw, gh) = (cols * pw + (cols - 1) * gap, rows * ph + (rows - 1) * gap);
+    let (ox, oy) = ((sw - gw) / 2, (sh - gh) / 2);
+    for r in 0..rows {
+        for c in 0..cols {
+            let (x0, y0) = (ox + c * (pw + gap), oy + r * (ph + gap));
+            for y in 0..ph {
+                for x in 0..pw {
+                    out.set(x0 + x, y0 + y, small.get(x, y));
+                }
+            }
+            // The cut line, just outside the photo, where there is room.
+            let line = [190, 190, 190];
+            for x in x0.saturating_sub(1)..(x0 + pw + 1).min(sw) {
+                if y0 > 0 {
+                    out.set(x, y0 - 1, line);
+                }
+                if y0 + ph < sh {
+                    out.set(x, y0 + ph, line);
+                }
+            }
+            for y in y0.saturating_sub(1)..(y0 + ph + 1).min(sh) {
+                if x0 > 0 {
+                    out.set(x0 - 1, y, line);
+                }
+                if x0 + pw < sw {
+                    out.set(x0 + pw, y, line);
+                }
+            }
+        }
+    }
+    Some((out, cols * rows))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,5 +343,25 @@ mod tests {
             let one = render(&Image::new(9, 9, [10, 20, 30]), Some(&m), &p, (1, 1));
             assert_eq!((one.w, one.h), (1, 1));
         }
+    }
+
+    /// #632: a sheet holds as many copies as fit, each at its printed size,
+    /// centered, with cut lines; a photo bigger than the paper makes none.
+    #[test]
+    fn a_sheet_holds_the_copies_that_fit() {
+        let photo = Image::new(600, 771, [120, 90, 70]);
+        // 35 x 45 mm on 4 x 6 in: 4 across and 2 down on the turned sheet.
+        let (img, n) = sheet(&photo, PRINT_MM[1], (SHEETS[0].1, SHEETS[0].2)).unwrap();
+        assert_eq!(
+            n, 8,
+            "8 copies of 35 x 45 mm fit a 4 x 6 in sheet, 4 across and 2 down"
+        );
+        assert!(img.w == 1200 && img.h == 1800 || img.w == 1800 && img.h == 1200);
+        assert!(img.px.contains(&[120, 90, 70]) && img.px.contains(&[190, 190, 190]));
+        assert_eq!(img.get(0, 0), [255, 255, 255], "the margin is white");
+        // A4 holds more; a 50 x 70 mm photo on A6 is two at most, not zero.
+        let (_, a4) = sheet(&photo, PRINT_MM[1], (SHEETS[3].1, SHEETS[3].2)).unwrap();
+        assert!(a4 > 8, "{a4}");
+        assert!(sheet(&photo, (200.0, 300.0), (SHEETS[2].1, SHEETS[2].2)).is_none());
     }
 }

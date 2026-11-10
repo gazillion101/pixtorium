@@ -110,13 +110,15 @@ pub const FITS: [(&str, usize, usize, &str); 11] = [
         crate::i18n::n_("Passport photo, 2 × 2 in"),
         600,
         600,
-        crate::i18n::n_("600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"),
+        crate::i18n::n_("600 × 600, 1 : 1 (2 × 2 in): US and Indian passport and visa photos"),
     ),
     (
         crate::i18n::n_("Passport photo, 35 × 45 mm"),
         600,
         771,
-        crate::i18n::n_("600 × 771, 35 : 45: European and UK passport and ID photos"),
+        crate::i18n::n_(
+            "600 × 771, 35 : 45: passport and ID photos of the UK, the EU, Australia, Japan, Korea, Russia and many others",
+        ),
     ),
     (
         crate::i18n::n_("Passport photo, 50 × 70 mm"),

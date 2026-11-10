@@ -17,6 +17,8 @@ pub struct State {
     which: usize,
     white: bool,
     kb: u32,
+    /// A print sheet of copies as well: 0 none, else a place in `SHEETS` + 1.
+    sheet: usize,
     run: Option<Receiver<Result<Image, String>>>,
     error: Option<String>,
 }
@@ -31,6 +33,7 @@ impl App {
             which: 1,
             white: true,
             kb: 200,
+            sheet: 0,
             run: None,
             error: None,
         })));
@@ -56,6 +59,26 @@ impl App {
                         .get(self.active)
                         .map_or(String::new(), |d| d.name.clone());
                     let shown = tr_args("{name} (passport photo)", &[("name", &name)]);
+                    // A sheet of copies, as its own picture, before the photo
+                    // (the photo stays the one Export opens for).
+                    if let Some(k) = st.sheet.checked_sub(1) {
+                        let (sname, pw, ph) = crate::ai::passport::SHEETS[k];
+                        if let Some((sheet, n)) = crate::ai::passport::sheet(
+                            &img,
+                            crate::ai::passport::PRINT_MM[st.which],
+                            (pw, ph),
+                        ) {
+                            let shown = tr_args(
+                                "{name} (sheet, {sheet})",
+                                &[("name", &name), ("sheet", &tr(sname))],
+                            );
+                            self.add_doc(shown, None, sheet);
+                            self.message = Some(tr_args(
+                                "A sheet of {n} copies. Print it at 100% (300 dpi) and cut along the lines.",
+                                &[("n", &n.to_string())],
+                            ));
+                        }
+                    }
                     self.add_doc(shown, None, img);
                     // Export opens to fit the file's size.
                     self.export_fit.kb = st.kb;
@@ -95,6 +118,22 @@ impl App {
             }
             ui.add_space(4.0);
             ui.add_enabled(idle, egui::Checkbox::new(&mut st.white, tr("White background")));
+            ui.horizontal(|ui| {
+                let l = ui.label(tr("Print sheet"));
+                let combo = egui::ComboBox::from_id_salt("passport-sheet")
+                    .selected_text(match st.sheet.checked_sub(1) {
+                        None => tr("None"),
+                        Some(k) => tr(crate::ai::passport::SHEETS[k].0),
+                    })
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut st.sheet, 0, tr("None"));
+                        for (k, (name, _, _)) in crate::ai::passport::SHEETS.iter().enumerate() {
+                            ui.selectable_value(&mut st.sheet, k + 1, tr(name));
+                        }
+                    });
+                super::widgets::named_combo(combo.response, tr("Print sheet"));
+                let _ = l;
+            });
             ui.horizontal(|ui| {
                 let l = ui.label(tr("File size up to"));
                 ui.add_enabled(
