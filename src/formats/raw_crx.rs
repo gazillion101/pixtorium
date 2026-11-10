@@ -923,6 +923,46 @@ pub(super) mod tests {
     /// Every sample of every real file's mosaic equals the reference's. Set
     /// PIXTORIUM_CRX_SAMPLES to a folder with `samples/NAME.cr3` and
     /// `oracle/NAME_mosaic.npy`.
+    /// A damaged file (cut short, bytes flipped) is refused or opened, never a
+    /// panic. Needs the sample folder (PIXTORIUM_CRX_SAMPLES), like the real-file test.
+    #[test]
+    #[ignore = "needs real CR3 files"]
+    fn damaged_files_never_panic() {
+        let dir = std::path::PathBuf::from(std::env::var("PIXTORIUM_CRX_SAMPLES").unwrap());
+        let mut seed = 0x9e3779b97f4a7c15u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for e in std::fs::read_dir(dir.join("samples")).unwrap().take(3) {
+            let file = std::fs::read(e.unwrap().path()).unwrap();
+            for cut in [
+                0usize,
+                1,
+                100,
+                4000,
+                file.len() / 3,
+                file.len() / 2,
+                file.len() - 1,
+            ] {
+                let _ = read_cr3(&file[..cut.min(file.len())]);
+            }
+            for _ in 0..40 {
+                let mut f = file.clone();
+                // Flip bytes in the headers and in the sensor data alike.
+                for _ in 0..8 {
+                    let at = (next() as usize)
+                        % f.len()
+                            .min(if next() % 2 == 0 { 20_000 } else { usize::MAX });
+                    f[at] ^= (next() % 255 + 1) as u8;
+                }
+                let _ = read_cr3(&f);
+            }
+        }
+    }
+
     #[test]
     #[ignore = "needs real CR3 files: PIXTORIUM_CRX_SAMPLES=folder"]
     fn real_files_match_the_reference_mosaics() {
