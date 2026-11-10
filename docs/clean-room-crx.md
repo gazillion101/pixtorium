@@ -91,6 +91,8 @@ reference mosaics of seven more public files from the same archive: EOS R7,
 EOS R8 (lossless and lossy), EOS R10, EOS R3, EOS R50 (lossy) and PowerShot G7 X
 Mark III. Their black levels agree with the reference within 1 level, except
 the R50's, which differ by up to 4 of 16383 (the reference may read another
-estimate in the maker note); the mosaics themselves are equal. Twelve real
-files in all.
+estimate in the maker note); the mosaics themselves are equal. Eight more
+files then matched as well: EOS M50 (lossy), EOS M6 Mark II, EOS RP, EOS 850D,
+EOS 90D (lossless and lossy), EOS-1D X Mark III (lossy) and PowerShot SX70 HS.
+Twenty real files in all, every mosaic equal.
 
