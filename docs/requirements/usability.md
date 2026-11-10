@@ -4140,3 +4140,19 @@ issues closed).
   Layouts (UX-389, UX-393): an invitation's logo sits inside its frame, and a
   product card's name and description keep clear of the price band.
 
+- **UX-395 Agents: a passport photo and a size limit (#614, #615).** The
+  tool `passport_photo {image, standard, white_background}` makes the
+  passport photo of UX-392 as a new image (the standard is passport_2x2,
+  passport_35x45 by default, passport_50x70 or passport_33x48; the person on
+  white unless `white_background: false`); it says the head size is
+  estimated, and, without the face finder (or the subject model for white)
+  downloaded, says which is missing; with no face it says so. It is desktop
+  only. `save_image` takes `max_kb` (5 to 50000): the copy is the highest
+  quality that makes a file of at most that many KB (the picture scaled down
+  only when even the lowest quality is too big), after the cut of `fit_for`
+  when there is one; with a `fit_for` the target's size is exact, so a limit
+  that only fits a smaller picture is refused, saying so; with `long_side`
+  it is refused. The assistant's prompt tells it that a passport, visa or ID
+  photo is one call to `passport_photo`, then `save_image` with `max_kb` when
+  a file size was asked.
+

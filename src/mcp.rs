@@ -584,6 +584,54 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                 "Opened as \"{id}\": {w} x {h} pixels{layers}.{notes}"
             ))])
         }
+        // #614: a passport photo of the largest face, as a new image.
+        "passport_photo" => {
+            #[cfg(target_arch = "wasm32")]
+            {
+                return Err(
+                    "passport_photo needs the desktop app (it runs models on this computer)".into(),
+                );
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let name = a
+                    .get("standard")
+                    .and_then(Value::as_str)
+                    .unwrap_or("passport_35x45");
+                let which = crate::ai::passport::STANDARDS
+                    .iter()
+                    .position(|(n, _)| {
+                        let want = match name {
+                            "passport_2x2" => "Passport photo, 2 × 2 in",
+                            "passport_35x45" => "Passport photo, 35 × 45 mm",
+                            "passport_50x70" => "Passport photo, 50 × 70 mm",
+                            "passport_33x48" => "Passport photo, 33 × 48 mm",
+                            _ => "",
+                        };
+                        *n == want
+                    })
+                    .ok_or_else(|| format!("standard: `{name}` is not one of passport_2x2, passport_35x45, passport_50x70, passport_33x48"))?;
+                let (_, w, h) = crate::ui::crop::FITS
+                    .iter()
+                    .find(|f| f.0 == crate::ai::passport::STANDARDS[which].0)
+                    .map(|f| (f.0, f.1, f.2))
+                    .ok_or("the standard has no size")?;
+                let white = a
+                    .get("white_background")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                let (src_id, photo) = {
+                    let (src_id, d) = ws.doc(doc_id)?;
+                    let photo = crate::ai::passport::make(&d.image(), which, (w, h), white)?;
+                    (src_id, photo)
+                };
+                let id = ws.add(photo, None);
+                Ok(vec![text(&format!(
+                    "Created \"{id}\": a {w} x {h} px passport photo of \"{src_id}\" (standard {name}{}). The head size is estimated: check it against the rules. Save it with save_image (max_kb for a size limit).",
+                    if white { ", on white" } else { "" }
+                ))])
+            }
+        }
         "new_image" => {
             let (w, h) = (int_arg(a, "width")?, int_arg(a, "height")?);
             if w < 1 || h < 1 {
@@ -2225,8 +2273,13 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     Some((name, (w, h)))
                 }
             };
+            let max_kb = opt_int(a, "max_kb", 5, 50_000)?;
+            if max_kb.is_some() && long_side > 0 {
+                return Err("max_kb sets the size itself; leave long_side out".into());
+            }
             let exported = format.is_some()
                 && (quality.is_some()
+                    || max_kb.is_some()
                     || long_side > 0
                     || strip
                     || sharpen > 0
@@ -2246,9 +2299,27 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         frame_ms: 0,
                         sharpen,
                     };
-                    let bytes =
+                    // #615: the best quality (then size) that makes a file of at
+                    // most `max_kb`, after the target's cut when there is one.
+                    let bytes = if let Some(kb) = max_kb {
+                        let base = match fit {
+                            Some((_, size)) => formats::fit_stack(&stack, Some(size), false, None),
+                            None => stack.clone(),
+                        };
+                        let e = formats::fit_export(&base, &e, kb as usize * 1000)
+                            .ok_or(format!("max_kb: no picture of at most {kb} KB can be made"))?;
+                        // A target's size is exact: a file that only fits when
+                        // the picture is made smaller is refused, saying so.
+                        if fit.is_some() && e.long_side != 0 {
+                            return Err(format!(
+                                "max_kb: {kb} KB is too little for the target's exact size even at the lowest quality; ask for more KB, or leave fit_for out to let the picture shrink"
+                            ));
+                        }
+                        formats::export_marked(&base, &e, mark.as_ref(), None)
+                    } else {
                         formats::export_marked(&stack, &e, mark.as_ref(), fit.map(|(_, s)| s))
-                            .map_err(|e| format!("cannot save: {e}"))?;
+                    }
+                    .map_err(|e| format!("cannot save: {e}"))?;
                     std::fs::write(&path, bytes).map_err(|e| format!("cannot save: {e}"))?;
                 }
                 // An .ora file keeps the details too, unless asked not to.
@@ -2945,6 +3016,11 @@ fn all_tools() -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "open_image", "description": "Opens an image file (PNG, JPEG, TIFF, BMP, GIF, TGA, PCX). Returns its id.",
                "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "Absolute path"}}, "required": ["path"]}}),
+        json!({"name": "passport_photo", "description": "Makes a passport or ID photo of the picture as a new image: finds the largest face, levels the eyes, sizes and places the head for the standard, makes the exact pixel size, and puts the person on a white background. The head size is estimated (check it against the country's rules). Then save_image it with max_kb for a size limit. Desktop only (it runs models on this computer).",
+               "inputSchema": {"type": "object", "properties": {
+                   "image": image,
+                   "standard": {"type": "string", "enum": ["passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "passport_2x2: 600 x 600 (US passport and visa); passport_35x45: 600 x 771 (EU, UK and many others; the default); passport_50x70: 600 x 840 (Canada, Brazil); passport_33x48: 390 x 567 (China)"},
+                   "white_background": {"type": "boolean", "description": "Put the person on white (default true)"}}}}),
         json!({"name": "new_image", "description": "Creates a blank image.",
                "inputSchema": {"type": "object", "properties": {
                    "width": {"type": "integer"}, "height": {"type": "integer"},
@@ -3118,6 +3194,7 @@ fn all_tools() -> Vec<Value> {
                        "size_percent": {"type": "integer", "minimum": 1, "maximum": 40, "description": "Letter height, percent of the shorter side (default 4)"},
                        "opacity": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Percent (default 70)"},
                        "dark": {"type": "boolean", "description": "Dark letters for a light picture (default white)"}}, "required": ["text"]},
+                   "max_kb": {"type": "integer", "minimum": 5, "maximum": 50000, "description": "Make the copy at most this many KB: the highest quality that fits, and the picture scaled down only if the lowest quality is still too big (export; not with long_side; for forms and portals that ask for a size)"},
                    "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file; by default JPEG, PNG, WebP, AVIF and .ora keep them"}}}}),
     ]
 }
@@ -3755,6 +3832,85 @@ mod tests {
         }
         let listed = format!("{:?}", tools());
         assert!(listed.contains("fine_edges"));
+    }
+
+    /// #615: save_image with max_kb writes the best copy that fits the size
+    /// (with a target's cut too), refuses long_side with it, and says when
+    /// nothing so small can be made.
+    #[test]
+    fn a_copy_can_be_asked_to_fit_a_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        let mut img = Image::new(400, 300, [0; 3]);
+        for y in 0..300 {
+            for x in 0..400 {
+                let v = ((x * 7 + y * 13) % 251) as u8;
+                img.set(x, y, [v, 255 - v, ((x * y) % 256) as u8]);
+            }
+        }
+        let src = dir.path().join("src.png");
+        crate::formats::save(&src, &img, None).unwrap();
+        tool(&mut s, "open_image", json!({"path": &src}));
+        let out = dir.path().join("small.jpg");
+        let r = tool(&mut s, "save_image", json!({"path": &out, "max_kb": 20}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let n = std::fs::metadata(&out).unwrap().len();
+        assert!(n <= 20_000 && n > 2_000, "{n} bytes");
+        // With a target: exactly its size, and still within the limit.
+        let sq = dir.path().join("sq.jpg");
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &sq, "max_kb": 150, "fit_for": "passport_2x2"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let got = crate::formats::load(&sq).unwrap();
+        assert_eq!((got.w, got.h), (600, 600));
+        assert!(std::fs::metadata(&sq).unwrap().len() <= 150_000);
+        for args in [
+            json!({"path": dir.path().join("a.jpg"), "max_kb": 20, "long_side": 100}),
+            json!({"path": dir.path().join("b.jpg"), "max_kb": 2}),
+            json!({"path": dir.path().join("c.jpg"), "max_kb": 5, "fit_for": "passport_2x2"}),
+        ] {
+            let r = tool(&mut s, "save_image", args);
+            assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        }
+    }
+
+    /// #614: the passport_photo tool makes a new image of the standard's size
+    /// from the largest face; a bad standard is refused in words, and with the
+    /// face finder missing it says what is missing. (Skipped when the models
+    /// are here but the sample is not.)
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn passport_photo_is_a_tool() {
+        let mut s = Server::new();
+        let r = tool(&mut s, "passport_photo", json!({"standard": "a4"}));
+        assert_eq!(r["isError"], json!(true));
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/samples");
+        tool(
+            &mut s,
+            "open_image",
+            json!({"path": root.join("portrait_2.jpg")}),
+        );
+        let ready = crate::ai::ready(&crate::ai::FACES) && crate::ai::ready(&crate::ai::SUBJECT);
+        let r = tool(
+            &mut s,
+            "passport_photo",
+            json!({"standard": "passport_35x45"}),
+        );
+        if ready {
+            assert_ne!(r["isError"], json!(true), "{}", said(&r));
+            let list = said(&tool(&mut s, "list_images", json!({})));
+            assert!(list.contains("771"), "{list}");
+        } else {
+            assert_eq!(r["isError"], json!(true));
+            assert!(
+                said(&r).contains("Face finder") || said(&r).contains("BiRefNet"),
+                "{}",
+                said(&r)
+            );
+        }
     }
 
     /// #619: a folder is converted without any macro, or edited by steps

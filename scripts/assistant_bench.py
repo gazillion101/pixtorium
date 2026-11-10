@@ -160,6 +160,8 @@ CASES = [
     (f'Turn every picture in {BATCH_IN} black and white and save the results to {BATCH_OUT} as PNG', lambda r: wrote(3, 'png') and is_gray(r)),
     (f'Shrink all the photos in {BATCH_IN}, including the folders inside it, to 1000 px and save them in {BATCH_OUT}', lambda r: len(os.listdir(BATCH_OUT)) >= 3 and os.path.isdir(os.path.join(BATCH_OUT, 'more'))),
     (f'Make store product photos of every picture in {BATCH_IN} as JPEG on a white background and put them in {BATCH_OUT}', lambda r: wrote(3, 'jpg') and sized(2000, 2000)),
+    # #614: a passport photo in one call.
+    ('make a passport photo of this, 35 x 45 mm', lambda r: any(n == 'passport_photo' for n, a in r['calls']), PORTRAIT),
     # #617: covering faces for good.
     ('select all faces and redact them', lambda r: any(n == 'select' and 'faces' in a for n, a in r['calls']) and any(h.startswith('Redact') for h in r['history']), PORTRAIT),
     ('remove the person on the left', lambda r: any(h.startswith('Remove object') for h in r['history']), CAMPFIRE),
