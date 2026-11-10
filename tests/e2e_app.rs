@@ -10910,6 +10910,9 @@ fn a_snapshot_is_kept_and_gone_back_to_as_one_step() {
         r.h.state().pixel(40, 30).unwrap(),
         inverted,
         "Undo takes it back"
+    );
+}
+
 /// #644: File > Save all as PDF… is in the menu, with a picture open, and
 /// leaves the window as it was when the file dialog is canceled.
 #[test]
