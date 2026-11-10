@@ -3027,10 +3027,10 @@ impl App {
             Act::Reflow => self.open_reflow(),
             #[cfg(not(target_arch = "wasm32"))]
             Act::Passport => self.open_passport(),
-            #[cfg(not(target_arch = "wasm32"))]
             Act::Marketplace if has_doc => {
                 self.marketplace = Some(super::marketplace_ui::Dialog::default())
             }
+            #[cfg(not(target_arch = "wasm32"))]
             Act::Platforms if has_doc => self.platforms = Some(super::platforms::Dialog::default()),
             #[cfg(not(target_arch = "wasm32"))]
             Act::SelectPart(part) if has_doc => {
@@ -3078,8 +3078,8 @@ impl App {
             | Act::SelectPart(_)
             | Act::SelectText
             | Act::SelectFaces
-            | Act::Platforms
-            | Act::Marketplace => self.message = Some(tr("Open a picture first.").into()),
+            | Act::Platforms => self.message = Some(tr("Open a picture first.").into()),
+            Act::Marketplace => self.message = Some(tr("Open a picture first.").into()),
         }
     }
 }

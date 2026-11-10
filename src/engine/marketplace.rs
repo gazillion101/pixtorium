@@ -1,7 +1,7 @@
 //! #631, #642: a picture checked against a store's main-image rules (a pure
 //! white background, a smallest size, the product filling the frame), and
-//! fixed: the product trimmed, scaled to fill the asked share, centered on
-//! white in a square.
+//! made right: the product trimmed, scaled to fill the asked share, centered
+//! on white in a square.
 //!
 //! The rules are each store's published guidance as of 2026-11 and change;
 //! the dialog says so. A check says what is measured, never that the store

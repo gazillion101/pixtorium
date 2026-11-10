@@ -21,10 +21,10 @@ pub(crate) mod batch;
 mod canvas;
 mod catalog_ui;
 mod layout_ui;
-#[cfg(not(target_arch = "wasm32"))]
 mod marketplace_ui;
 #[cfg(not(target_arch = "wasm32"))]
 mod passport_ui;
+#[cfg(not(target_arch = "wasm32"))]
 mod platforms;
 mod reflow_ui;
 pub use catalog_ui::history_shown;
