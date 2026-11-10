@@ -131,7 +131,7 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
   - **TEED** (edge outlines): code MIT (`LICENSE`), and its pretrained
     checkpoints sit in that MIT repository. Trained on BIPED (250 photos): the
     TEED and DexiNed READMEs state no license or restriction for it, a
-    catalogue lists it as "Other", and the Kaggle page's license field could
+    catalog lists it as "Other", and the Kaggle page's license field could
     not be read; ML-5's note that it is non-commercial found no source. No
     clause reaches trained models. **Allowed.** To confirm in a browser: the
     license field of kaggle.com/datasets/xavysp/biped.

@@ -214,7 +214,7 @@ fn predict(left: i32, above: i32, dh: i32, dv: i32) -> i32 {
 //
 // An extended line of W values holds W + 2 numbers: the pad, the values and
 // the end, so the next line can read its above-left, above and above-right
-// neighbours of position x from places x, x + 1, x + 2.
+// neighbors of position x from places x, x + 1, x + 2.
 
 /// A predicted line. `above` is the extended line above, none on the first
 /// line; `out` is the extended line to fill (W + 2 numbers).
@@ -566,7 +566,7 @@ pub fn step_tables(levels: usize, h: usize, grid: &[Vec<u64>]) -> Vec<Vec<Vec<u6
 }
 
 /// Where a subband sits among the extra rows and columns it carries from
-/// neighbouring tiles.
+/// neighboring tiles.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct Box {
     pub w: usize,
@@ -631,7 +631,7 @@ fn overlap(levels: usize, r: usize, j: usize) -> usize {
         .unwrap_or(0) as usize
 }
 
-/// Which sides of a tile have a neighbour.
+/// Which sides of a tile have a neighbor.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct Side {
     pub left: bool,
@@ -1267,7 +1267,7 @@ mod tests {
         assert_eq!(run_1d(&[], &[], 3, true, true), [0, 0, 0]);
     }
 
-    /// The transform's forward step (no neighbours) and its inverse agree.
+    /// The transform's forward step (no neighbors) and its inverse agree.
     #[test]
     fn the_inverse_step_undoes_the_forward_one() {
         let sets: [&[i32]; 5] = [

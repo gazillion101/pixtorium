@@ -249,7 +249,7 @@ runTailBits = 0 ∷ 0 ∷ 0 ∷ 0 ∷ 1 ∷ 1 ∷ 1 ∷ 1 ∷ 2 ∷ 2 ∷ 2 ∷ 
 stepBase : List ℕ
 stepBase = 40 ∷ 45 ∷ 51 ∷ 57 ∷ 64 ∷ 72 ∷ []
 
--- Overlap between neighbouring tiles (see §4). A table of 3 × 8 × 6
+-- Overlap between neighboring tiles (see §4). A table of 3 × 8 × 6
 -- entries, flattened: entry  48·(L-1) + 6·r + j,  where L is the number of
 -- wavelet levels (1..3), r is the tile's width (or height) mod 8 and j in
 -- 0..5 selects one of the two counts for each of up to three levels:
@@ -257,7 +257,7 @@ stepBase = 40 ∷ 45 ∷ 51 ∷ 57 ∷ 64 ∷ 72 ∷ []
 -- The first of the pair is the number of extra coefficients that the
 -- "high" bands carry past the tile edge, the second the number that the
 -- "low" bands carry; they are only used on a side where the tile has a
--- neighbour (right for widths, bottom for heights).
+-- neighbor (right for widths, bottom for heights).
 overlapTable : List ℕ
 overlapTable =
   -- one level
@@ -406,7 +406,7 @@ escape-examples = refl , refl
 -- parallel. Two line codes exist.
 --
 --   · "predicted": every value is the sum of a prediction from its
---     neighbours (left, above, above-left, above-right) and a decoded
+--     neighbors (left, above, above-left, above-right) and a decoded
 --     error. Used for subband 0 of a tile-plane whose component header
 --     has the flag (§3; set in every sample file seen).
 --   · "plain": the values themselves are decoded (no prediction), but the
@@ -415,9 +415,9 @@ escape-examples = refl , refl
 --
 -- A line is held as a list. The "extended" form of a line of W values is
 --   pad ∷ v₀ ∷ … ∷ v_{W-1} ∷ end ∷ []
--- where `pad` and `end` are neighbours that do not exist: they are given
+-- where `pad` and `end` are neighbors that do not exist: they are given
 -- below for each code, and the next line reads its above-left, above and
--- above-right neighbours of position x from places x, x+1, x+2 of the
+-- above-right neighbors of position x from places x, x+1, x+2 of the
 -- extended line above.
 
 -- The median-edge predictor. Inputs: the left value, the value above, the
@@ -439,7 +439,7 @@ extendPredicted : List ℤ → List ℤ
 extendPredicted acc = reverse acc ++ ((headᶻ acc +ᶻ + 1) ∷ [])
 
 -- The error half of the update: new k after a value whose code was `code`
--- and whose right-hand neighbour above makes the step `d` (the "next
+-- and whose right-hand neighbor above makes the step `d` (the "next
 -- delta"): the rule steers k with the mean of the code and twice the
 -- gradient above.
 steer : ℕ → ℤ → ℕ
@@ -448,8 +448,8 @@ steer code d = half (code + 2 * absᶻ d)
 ----------------------------------------------------------------------
 -- 6.1  Predicted line, first line of the subband.
 --
--- There is no line above: the left neighbour of the first value is 0
--- (pad = 0) and every value is predicted by its left neighbour only.
+-- There is no line above: the left neighbor of the first value is 0
+-- (pad = 0) and every value is predicted by its left neighbor only.
 -- Reading position by position with `len` positions left (at the start
 -- len = W), while len ≥ 2:
 --   · left ≠ 0: read a code c; value = left + zigzag c.
@@ -489,7 +489,7 @@ predTopLine w c = predTopGo w w (+ 0 ∷ []) c >>= λ { (acc , c′) → just (e
 ----------------------------------------------------------------------
 -- 6.2  Predicted line, later lines.
 --
--- `P` is the extended line above. The left neighbour of the first value
+-- `P` is the extended line above. The left neighbor of the first value
 -- is the first value above (so the pad of this line is P's first value).
 -- At position x (x = 0 for the first value) with len = W − x ≥ 2 left:
 --   let left = the value just decoded (or the pad), p0, p1, p2 = P at
@@ -546,7 +546,7 @@ predNextLine p w c =
 ----------------------------------------------------------------------
 -- 6.3  Plain line, first line of the subband.
 --
--- The left neighbour of the first value is 0. For each position with at
+-- The left neighbor of the first value is 0. For each position with at
 -- least 2 left (`len`), with left = the value just decoded:
 --   · left ≠ 0: read a code c; value = zigzag c.
 --   · left = 0: read a run n; fill n zeros (their recorded k is 0); if
@@ -959,11 +959,11 @@ qpTest-steps = refl
 -- numbered row by row, left to right. Each tile-plane is coded and
 -- decoded on its own.
 --
--- A tile knows which of its four sides have a neighbour tile. With
+-- A tile knows which of its four sides have a neighbor tile. With
 -- wavelets (levels ≥ 1) the subbands of a tile carry a few columns/rows
--- of the neighbour's coefficients, so that the inverse transform of the
--- tile does not need the neighbour's output: "overlap". A side with no
--- neighbour is mirrored instead (§8).
+-- of the neighbor's coefficients, so that the inverse transform of the
+-- tile does not need the neighbor's output: "overlap". A side with no
+-- neighbor is mirrored instead (§8).
 
 record Side : Set where
   constructor side
@@ -987,7 +987,7 @@ tileExtent size tile count c = if suc c <ᵇ count then tile else size ∸ (tile
 
 -- Where one subband sits: its size and the numbers of extra columns /
 -- rows at its start (left, top) and end (right, bottom) that come from
--- neighbour tiles. Only the quantization map (§7.3) looks at the extras
+-- neighbor tiles. Only the quantization map (§7.3) looks at the extras
 -- separately; the transform just uses the sizes.
 record Box : Set where
   constructor box
@@ -1139,7 +1139,7 @@ geomOut-6 = refl
 --   hi  – the high-pass samples (odd positions) with, when `left` is
 --         set, one extra sample in front (the one that belongs at
 --         position −1); hi[i] ↔ x[2i+1] (shifted by one place when `left`);
---         when `right` is set the tile has a neighbour on that side, and
+--         when `right` is set the tile has a neighbor on that side, and
 --         the arrays carry the extras that the formulas below read.
 -- With  H(i) = high sample i  (H(−1) is the extra in front if `left`,
 -- else H(0): mirror; H(i) past the last one is the last one, which can
@@ -1244,7 +1244,7 @@ reconTest-0 = refl
 reconTest-1 : reconstruct 2 9 7 (side true true true true) ((((-[1+ 13 ]) ∷ (+ 17) ∷ (+ 3) ∷ []) ∷ ((-[1+ 1 ]) ∷ (-[1+ 17 ]) ∷ (+ 7) ∷ []) ∷ ((-[1+ 14 ]) ∷ (-[1+ 6 ]) ∷ (+ 1) ∷ []) ∷ []) ∷ (((+ 12) ∷ (+ 19) ∷ (+ 3) ∷ (-[1+ 10 ]) ∷ []) ∷ ((+ 1) ∷ (-[1+ 2 ]) ∷ (+ 14) ∷ (-[1+ 14 ]) ∷ []) ∷ ((-[1+ 0 ]) ∷ (+ 0) ∷ (-[1+ 0 ]) ∷ (-[1+ 8 ]) ∷ []) ∷ []) ∷ (((-[1+ 14 ]) ∷ (+ 20) ∷ (-[1+ 10 ]) ∷ []) ∷ ((-[1+ 0 ]) ∷ (+ 10) ∷ (-[1+ 9 ]) ∷ []) ∷ ((-[1+ 16 ]) ∷ (-[1+ 14 ]) ∷ (+ 18) ∷ []) ∷ ((+ 14) ∷ (+ 5) ∷ (-[1+ 17 ]) ∷ []) ∷ []) ∷ (((-[1+ 4 ]) ∷ (+ 18) ∷ (+ 2) ∷ (-[1+ 3 ]) ∷ []) ∷ ((+ 9) ∷ (+ 6) ∷ (-[1+ 10 ]) ∷ (-[1+ 16 ]) ∷ []) ∷ ((+ 20) ∷ (-[1+ 17 ]) ∷ (+ 11) ∷ (+ 1) ∷ []) ∷ ((-[1+ 6 ]) ∷ (-[1+ 11 ]) ∷ (+ 16) ∷ (-[1+ 11 ]) ∷ []) ∷ []) ∷ (((+ 20) ∷ (+ 6) ∷ (-[1+ 13 ]) ∷ (-[1+ 9 ]) ∷ (+ 7) ∷ (+ 3) ∷ []) ∷ ((-[1+ 10 ]) ∷ (-[1+ 16 ]) ∷ (+ 6) ∷ (-[1+ 1 ]) ∷ (-[1+ 10 ]) ∷ (+ 9) ∷ []) ∷ ((+ 19) ∷ (-[1+ 9 ]) ∷ (+ 13) ∷ (+ 9) ∷ (+ 11) ∷ (+ 0) ∷ []) ∷ ((+ 10) ∷ (-[1+ 2 ]) ∷ (-[1+ 1 ]) ∷ (+ 10) ∷ (+ 5) ∷ (-[1+ 10 ]) ∷ []) ∷ ((-[1+ 12 ]) ∷ (+ 4) ∷ (+ 14) ∷ (-[1+ 8 ]) ∷ (+ 20) ∷ (+ 11) ∷ []) ∷ []) ∷ (((+ 1) ∷ (-[1+ 8 ]) ∷ (-[1+ 14 ]) ∷ (+ 11) ∷ (-[1+ 2 ]) ∷ []) ∷ ((+ 12) ∷ (+ 15) ∷ (+ 12) ∷ (+ 3) ∷ (-[1+ 15 ]) ∷ []) ∷ ((+ 2) ∷ (+ 17) ∷ (-[1+ 17 ]) ∷ (-[1+ 0 ]) ∷ (+ 3) ∷ []) ∷ ((+ 15) ∷ (-[1+ 2 ]) ∷ (+ 11) ∷ (-[1+ 3 ]) ∷ (-[1+ 1 ]) ∷ []) ∷ ((+ 1) ∷ (-[1+ 8 ]) ∷ (+ 17) ∷ (-[1+ 19 ]) ∷ (+ 10) ∷ []) ∷ []) ∷ (((+ 15) ∷ (-[1+ 3 ]) ∷ (+ 0) ∷ (-[1+ 2 ]) ∷ (+ 9) ∷ (-[1+ 1 ]) ∷ []) ∷ ((+ 12) ∷ (+ 2) ∷ (+ 2) ∷ (-[1+ 2 ]) ∷ (+ 2) ∷ (+ 6) ∷ []) ∷ ((+ 2) ∷ (-[1+ 8 ]) ∷ (+ 8) ∷ (+ 3) ∷ (+ 1) ∷ (+ 13) ∷ []) ∷ ((-[1+ 10 ]) ∷ (+ 13) ∷ (-[1+ 9 ]) ∷ (-[1+ 7 ]) ∷ (+ 3) ∷ (+ 10) ∷ []) ∷ ((-[1+ 1 ]) ∷ (-[1+ 14 ]) ∷ (+ 6) ∷ (-[1+ 9 ]) ∷ (+ 19) ∷ (+ 17) ∷ []) ∷ []) ∷ []) ≡ (((-[1+ 24 ]) ∷ (-[1+ 1 ]) ∷ (+ 7) ∷ (-[1+ 5 ]) ∷ (+ 10) ∷ (+ 1) ∷ (+ 10) ∷ (+ 15) ∷ (+ 11) ∷ []) ∷ ((-[1+ 7 ]) ∷ (+ 3) ∷ (+ 19) ∷ (+ 15) ∷ (+ 18) ∷ (+ 5) ∷ (+ 10) ∷ (-[1+ 0 ]) ∷ (-[1+ 8 ]) ∷ []) ∷ ((-[1+ 6 ]) ∷ (-[1+ 17 ]) ∷ (+ 3) ∷ (+ 7) ∷ (+ 3) ∷ (+ 2) ∷ (+ 5) ∷ (-[1+ 4 ]) ∷ (+ 8) ∷ []) ∷ ((-[1+ 0 ]) ∷ (-[1+ 17 ]) ∷ (+ 12) ∷ (+ 6) ∷ (-[1+ 32 ]) ∷ (-[1+ 8 ]) ∷ (+ 1) ∷ (+ 2) ∷ (+ 4) ∷ []) ∷ ((-[1+ 2 ]) ∷ (-[1+ 18 ]) ∷ (-[1+ 12 ]) ∷ (-[1+ 5 ]) ∷ (-[1+ 25 ]) ∷ (-[1+ 0 ]) ∷ (+ 2) ∷ (+ 12) ∷ (+ 2) ∷ []) ∷ ((-[1+ 2 ]) ∷ (-[1+ 9 ]) ∷ (-[1+ 28 ]) ∷ (-[1+ 26 ]) ∷ (-[1+ 15 ]) ∷ (-[1+ 1 ]) ∷ (+ 4) ∷ (+ 13) ∷ (+ 6) ∷ []) ∷ ((-[1+ 30 ]) ∷ (-[1+ 36 ]) ∷ (-[1+ 35 ]) ∷ (-[1+ 37 ]) ∷ (-[1+ 35 ]) ∷ (+ 2) ∷ (+ 13) ∷ (+ 16) ∷ (+ 21) ∷ []) ∷ [])
 reconTest-1 = refl
 
--- The forward step for a whole line with no neighbours, to state what
+-- The forward step for a whole line with no neighbors, to state what
 -- `inv1` inverts: with x the samples and the mirror x[n] = x[n−2],
 --   h[i] = x[2i+1] − ((x[2i] + x[2i+2]) >> 1)
 --   l[i] = x[2i]   + ((h[i−1] + h[i] + 2) >> 2)     (h[−1] = h[0], h past the end = last h)
@@ -1267,7 +1267,7 @@ fwdLow x = map lo (range (ceilHalf (length x)))
     lo : ℕ → ℤ
     lo i = indexᶻ x (2 * i) +ᶻ asr (h i +ᶻ h (suc i) +ᶻ + 2) 2
 
--- Round trips, no neighbours: 2 to 9 samples.
+-- Round trips, no neighbors: 2 to 9 samples.
 roundTrip : List ℤ → Bool
 roundTrip x = eqList (inv1 (fwdLow x) (fwdHigh x) (length x) false false) x
   where
