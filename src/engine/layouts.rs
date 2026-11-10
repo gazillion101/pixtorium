@@ -348,4 +348,26 @@ mod tests {
             1 + plain.layers.iter().filter(|l| l.text.is_some()).count()
         );
     }
+
+    /// Logos of any shape (a dot, a hairline, a banner, a huge one) fit every
+    /// layout without a panic, and the page keeps its size.
+    #[test]
+    fn odd_logos_fit_every_layout() {
+        let brand = Brand::default();
+        for (lw, lh) in [
+            (1usize, 1usize),
+            (1, 900),
+            (4000, 1),
+            (3000, 3000),
+            (200, 50),
+        ] {
+            let logo = Image::new(lw, lh, [200, 30, 30]);
+            for which in 0..LAYOUTS.len() {
+                let s = compose(which, &brand, Some(&logo));
+                let (_, w, h) = LAYOUTS[which];
+                assert_eq!((s.w, s.h), (w, h), "{which} with a {lw}x{lh} logo");
+                let _ = s.flattened();
+            }
+        }
+    }
 }
