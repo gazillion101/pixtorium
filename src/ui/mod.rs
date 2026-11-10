@@ -22,6 +22,8 @@ mod canvas;
 mod catalog_ui;
 mod layout_ui;
 #[cfg(not(target_arch = "wasm32"))]
+mod passport_ui;
+#[cfg(not(target_arch = "wasm32"))]
 mod platforms;
 mod reflow_ui;
 pub use catalog_ui::history_shown;
@@ -803,6 +805,9 @@ enum Dialog {
     Collage(Box<collage_ui::State>),
     /// UX-389: File › New from a layout.
     Layout(Box<layout_ui::State>),
+    /// UX-392: File › Passport photo….
+    #[cfg(not(target_arch = "wasm32"))]
+    Passport(Box<passport_ui::State>),
     /// UX-391: File › Resize design for…: the target's place in `crop::FITS`.
     Reflow(usize),
     WandOptions,
@@ -6122,6 +6127,15 @@ impl App {
                         self.open_layout();
                         ui.close();
                     }
+                    // UX-392: a passport photo in one step (desktop).
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Passport photo…")))
+                        .clicked()
+                    {
+                        self.open_passport();
+                        ui.close();
+                    }
                     // UX-391: the open design on another target's canvas.
                     if ui
                         .add_enabled(has_doc, egui::Button::new(tr("Resize design for…")))
@@ -7833,6 +7847,8 @@ impl App {
             Some(Dialog::TextLayer(e)) => self.text_layer_dialog(ctx, e),
             Some(Dialog::Collage(st)) => self.collage_dialog(ctx, st),
             Some(Dialog::Layout(st)) => self.layout_dialog(ctx, st),
+            #[cfg(not(target_arch = "wasm32"))]
+            Some(Dialog::Passport(st)) => self.passport_dialog(ctx, st),
             Some(Dialog::Reflow(i)) => self.reflow_dialog(ctx, i),
             Some(Dialog::ColorRange(mut color, mut fuzz)) => {
                 // UX-150: a color (the eyedropper's to start), a fuzziness,

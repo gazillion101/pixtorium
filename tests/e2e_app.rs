@@ -10638,6 +10638,23 @@ fn resize_design_for_a_target_makes_a_new_picture() {
     assert_eq!(o.layers.len(), banner.layers.len(), "the layers are kept");
 }
 
+/// UX-392: File > Passport photo lists the standards with their sizes and
+/// asks for the face finder when it is missing, making nothing.
+#[test]
+fn passport_photo_lists_the_standards_and_asks_for_its_model() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    menu(&mut r, "File", &["Passport photo…"]);
+    r.settle();
+    r.h.get_by_label_contains("Passport photo, 35 × 45 mm (600 × 771)");
+    r.h.get_by_label_contains("Passport photo, 2 × 2 in (600 × 600)");
+    r.h.get_by_label("White background");
+    r.h.get_by_label("Create").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.state().model_offered_for_test(), Some("Face finder"));
+    assert_eq!(r.h.state().observe().tabs.len(), 1, "nothing was made");
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]

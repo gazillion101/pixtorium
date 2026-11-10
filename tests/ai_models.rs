@@ -1583,3 +1583,61 @@ fn cartoon_portrait_draws_each_style() {
     assert_ne!(some.get(450, 700), portrait.get(450, 700));
     assert_eq!(some.get(450, 700), full.get(450, 700));
 }
+
+/// UX-392: the passport photo of a portrait has the standard's exact size,
+/// is white around the person, and the face finder finds the head where the
+/// plan put it: centered, eyes level, the chin at its place.
+#[test]
+fn a_passport_photo_puts_the_head_where_the_standard_asks() {
+    use pixtorium::ai::passport;
+    if !have(&ai::FACES) || !have(&ai::SUBJECT) {
+        return;
+    }
+    let bytes = std::fs::read(format!(
+        "{}/assets/samples/portrait_2.jpg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let shot = pixtorium::formats::load_bytes(&bytes, None).unwrap();
+    // The portrait smaller, on a gray wall with room around it: a snapshot,
+    // not a close-up.
+    let small = pixtorium::ops::transform::resize(&shot, shot.w * 6 / 10, shot.h * 6 / 10);
+    let mut img = Image::new(shot.w * 2, shot.h * 2, [120, 130, 140]);
+    let (ox, oy) = ((img.w - small.w) / 2, img.h - small.h - shot.h / 10);
+    for y in 0..small.h {
+        for x in 0..small.w {
+            img.set(ox + x, oy + y, small.get(x, y));
+        }
+    }
+    let (w, h) = (600usize, 771usize);
+    let out = passport::make(&img, 1, (w, h), true).unwrap();
+    if let Some(dir) = std::env::var_os("PIXTORIUM_DUMP") {
+        let p = std::path::Path::new(&dir).join("passport.png");
+        pixtorium::formats::save(&p, &out, None).unwrap();
+    }
+    assert_eq!((out.w, out.h), (w, h));
+    // White around the person: beside the neck, where the sample has its
+    // old backdrop.
+    for (x, y) in [(w - 20, 600), (w - 40, 540)] {
+        let p = out.get(x, y);
+        assert!(p.iter().all(|&v| v > 235), "white at ({x}, {y}): {p:?}");
+    }
+    // And the person stays: the middle of the face is not white.
+    assert!(out.get(w / 2, 400).iter().any(|&v| v < 235));
+    // The face in the result.
+    let faces = pixtorium::ai::faces::find(&out).unwrap();
+    assert_eq!(faces.len(), 1, "one face in the passport photo");
+    let f = &faces[0];
+    let (re, le) = (f.eye(false), f.eye(true));
+    assert!(
+        ((re[0] + le[0]) / 2.0 - w as f32 / 2.0).abs() < 0.03 * w as f32,
+        "centered: {re:?} {le:?}"
+    );
+    assert!((re[1] - le[1]).abs() < 0.02 * h as f32, "eyes level");
+    // The chin where the plan puts it: 46 % + half the head's 74 % down.
+    let chin = f.at(152)[1] / h as f32;
+    assert!((chin - 0.83).abs() < 0.05, "chin at {chin}");
+    // Without white, no mask is used: the picture's own surroundings stay.
+    let plain = passport::make(&img, 1, (w, h), false).unwrap();
+    assert_eq!((plain.w, plain.h), (w, h));
+}

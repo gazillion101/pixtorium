@@ -295,6 +295,8 @@ pub const OUTLINE: ModelSpec = ModelSpec {
     megabytes: 1,
 };
 pub mod outline;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod passport;
 /// OM-22: DCT-Net (Alibaba DAMO, Apache-2.0), one model per cartoon style:
 /// our conversion of the authors' TensorFlow graphs (the head network and
 /// the background network in one ONNX file, weights stored at half

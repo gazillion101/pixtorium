@@ -4099,3 +4099,23 @@ issues closed).
   (HDR) is not carried. Used on a layout (UX-389) it gives the banner as a
   story, the post as a thumbnail.
 
+- **UX-392 Passport photo in one step (#614, desktop).** File › Passport
+  photo… (and the command search) makes a passport photo of the open picture:
+  the largest face the face finder sees; the picture turned so the eyes are
+  level; the head scaled and placed for the chosen standard, on its exact
+  pixel size (the four of Crop's Fit for: 2 × 2 in 600 × 600, 35 × 45 mm
+  600 × 771, 50 × 70 mm 600 × 840, 33 × 48 mm 390 × 567); with *White
+  background* (on to start) the person on white (the subject model's mask),
+  and white where the picture has nothing. The head (chin to crown, the
+  crown estimated 22 % above the forehead point's distance from the chin) is
+  60 % of the height for the 2 × 2 in, 74 % for 35 × 45 mm, 48 % for
+  50 × 70 mm and 62 % for 33 × 48 mm (the middles of what the authorities ask),
+  centered across with its middle at 46 % of the height, which puts the eyes
+  about 57 % up from the bottom. *File size up to* (200 KB to start) is used
+  when the new picture is made: it opens as a new picture and File ›
+  Export opens at once, as a JPEG without the photo's details, with that size
+  for Fit to size. The window says the head size is estimated and to check
+  it against the country's rules. A picture with no face says so and makes
+  nothing; the models (face finder, and the subject model for white) are
+  offered for download when missing.
+
