@@ -213,3 +213,63 @@ Not found, so not ranked: GIF and video needs, scans and receipts, fonts,
 wide-gamut P3 display on the web and Linux, student-specific demand, and
 anything from Reddit. A third pass with seller forums (Etsy, Shopify,
 Amazon), Hacker News and photography forums would fill these.
+
+## Third pass (2026-11-10): sellers, animation, scans, text, pro forums
+
+Same method and limits as the second pass, aimed at what it did not reach.
+The evidence is thinner: Reddit is blocked, seller forums did not open in
+search, and much of the seller material is how-to and vendor content, so
+frequency means how often a topic recurs in advice, not how many people
+complain. What it added:
+
+- **Sellers:** the exact-white background rule (RGB 255, about 18 guides,
+  tolerances quoted differ) and a pass-or-fail "will this be suppressed"
+  check; square listing images for Etsy and bulk padding to square; mockups
+  (frame and scene) as a big template market; garment photos for resale;
+  recompression of shadows by the platform.
+- **Animation:** GIF "too large" for Slack, Discord and email is the
+  recurring complaint, with a known recipe; platform limits are quoted
+  inconsistently, so presets need a *last verified* date.
+- **Scans:** deskew, whiten, shadow removal and multi-page PDF; receipts with
+  local OCR is a stretch.
+- **Text:** Arabic and right-to-left shaping fails in image editors; colour
+  emoji get flattened; text on a path is wanted by designers (weak evidence).
+- **Professional forums:** smart objects (the best-evidenced pro gap), AI
+  masks and fill without a subscription (we have them), honest wide-gamut
+  display on Wayland and the web, screen-reader and keyboard access to the
+  editor (solid evidence, nobody has fixed it), RAW quality (highlights,
+  denoise, local masks), vector import, puppet warp, JPEG XL (we read and
+  write it: table stakes).
+
+Not found: eBay and variant and color-swap complaints, student-specific
+demand, animated WebP demand, anything useful on CLI and plugin wishes
+(MCP and macros are our answer), Windows HDR display complaints.
+
+## Work plan
+
+Issues are filed; the numbers are in the table. **Rules:** each item is
+requirement, then the Agda spec where the rule is one the spec covers, then
+code, tests and translation in eight languages, then a gate; nothing is
+released or deployed without the owner.
+
+| Step | What | Issues | Size | Needs the owner |
+|---|---|---|---|---|
+| 1 | The pledge and the speed numbers: pay once, nothing metered, no watermark, offline | #630 | small | wording; naming competitors (suggest not) |
+| 2 | Seller loop: marketplace presets and the suppression check, pad to square, refine brush for cutout edges | #631, #642, #633 | medium | none |
+| 3 | ID photo loop: sheets of copies, more countries | #632 | small | none |
+| 4 | Export honesty: location apart from camera and copyright, IPTC, round trips through every format | #636 | small | none |
+| 5 | Check HDR export in Apple Photos, Google Photos, Chrome; publish what displays where | #639 | small | a Mac, an iPhone or a Pixel |
+| 6 | Photographer basics: soft proofing, camera profiles, snapshots, monitor profile | #634, #635, #637, #648 | medium | none |
+| 7 | Big-file merge: measure, bound memory, focus stacking; RAW quality benchmark | #638, #650 | medium | none |
+| 8 | Text correctness: Arabic and right-to-left corpus, colour emoji | #645 | small | none |
+| 9 | Output for places: GIF fit to a size, scans to PDF | #643, #644 | medium | none |
+| 10 | Small and distinctive: alt text, numbered callouts | #640, #641 | small | none |
+| 11 | Accessibility audit of the editor | #649 | medium | none |
+| 12 | Big bets: smart objects, mockups | #647, #646 | large | scope and an Agda note first |
+| ? | Vector import, puppet warp | #651 | unknown | in or out of scope |
+
+Order is by reach and cost: 1 to 5 are small and answer the loudest themes
+(price, sellers, passports, trust); 6 to 8 serve photographers and Arabic
+users; 9 to 11 are medium; 12 waits for a decision. Steps 1 and 5 are not
+code. Steps 2, 3 and 4 can run in parallel in separate worktrees (they
+touch Export, Batch and the passport dialog, so land them in turn).
