@@ -3,6 +3,16 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.7.5 — 2026-11-10
+
+- Passport photos in one step (desktop): File › Passport photo… finds the face, levels the eyes, sizes and places the head for the standard you pick (2 × 2 in, 35 × 45 mm, 50 × 70 mm or 33 × 48 mm), makes the exact size with the person on white, and opens Export to fit the file's size. The head size is estimated: check it against your country's rules.
+- Canon CR3 files open from their sensor data, the lossless and the lossy kind, as 16-bit pictures you can develop. Before, they showed only the camera's own JPEG.
+- Cutouts with fine edges: Select › Fine edges (hair) makes Select subject and Remove background keep hair and fur as soft strands, and find everyone in a group. It uses a larger model (about 1 GB, downloaded when you first use it), so it is slower.
+- New picture effects on the desktop: Styles (AI) in Effects › Paint & ink, nine painting looks from public-domain works (Van Gogh, Hokusai, Kandinsky, Munch, Gauguin, Cezanne, Turner, Toulouse-Lautrec and an ink landscape); Cartoon portrait (AI) in anime, 3D, hand-drawn and sketch styles; Outline (AI), a clean edge drawing of a photo.
+- Layouts and brands: File › New from a layout… has seven layouts (sale banner, product card, social post, flyer, invitation, YouTube thumbnail, story promo) as ordinary layers in your colors, font and logo, and keeps brands under a name. File › Resize design for… puts a design on another platform's canvas, and File › Export for platforms… writes one copy for each place you tick.
+- For stores and shoots: Export and Batch can keep the whole picture inside a target with a margin (a cutout is centered on white), Batch's Look like gives every copy one picture's color and brightness, Export can show the copy as the file will look before you save, and two ready-made macros, Product shadow and Repair an old photo, join the others.
+- Everything new is translated in all eight languages.
+
 ## 0.7.4 — 2026-11-08
 
 - Large pictures are safer. The desktop app checks the computer's free memory before an edit and says so, with the numbers, instead of being shut down by the system; closing a picture gives its memory back (after closing many pictures the app used to keep 15 GB). The web editor no longer stops with "the app stopped" when layers of a big picture fill the browser's memory: it asks you to save and reload first.
