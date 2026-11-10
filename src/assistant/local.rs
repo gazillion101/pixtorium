@@ -961,6 +961,8 @@ mod server_tests {
             assert!(
                 f.url.contains("/resolve/")
                     || f.url.contains("/releases/v")
+                    // A release asset of a tagged version (BiRefNet-matting).
+                    || f.url.contains("/releases/download/v")
                     || f.url.starts_with("https://pixtorium.com/downloads/models/"),
                 "{}",
                 f.url
