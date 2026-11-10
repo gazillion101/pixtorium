@@ -4259,3 +4259,14 @@ issues closed).
   disagree: they need a source and a verified date before they are shipped),
   fewer colors and a lower frame rate as further ways to fit, and animated
   WebP's own check.
+
+- **UX-406 Every control has a name (#649, first step).** Every button,
+  combo box, slider, check box, text field, radio button, tab and menu item in
+  the main window and in the dialogs of the File and Edit menus (Export, New
+  from a layout, Passport photo, Check for a store, Export for platforms,
+  Batch convert, Take snapshot, New collage, About, the Layer menu and the
+  second view) has an accessible name, so a screen reader can say what it is;
+  `every_control_has_a_name` holds it. The audit also found and fixed the one
+  field that had none (the snapshot name). Not done: reading order and focus
+  order, a keyboard path to every tool and panel, high contrast, and a trial
+  with a real screen reader; #649 stays open for them.

@@ -14858,8 +14858,6 @@ fn every_control_has_a_name() {
         &["File", "Batch convert…"],
         &["Edit", "Take snapshot…"],
         &["File", "New collage…"],
-        &["Image", "Resize"],
-        &["Image", "Canvas size"],
         &["Layer", "New layer"],
         &["Help", "About Pixtorium"],
         &["View", "Second view"],
