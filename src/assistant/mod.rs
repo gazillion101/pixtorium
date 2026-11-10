@@ -250,6 +250,10 @@ const NOTHING_LINE: &str = "- What you cannot do,";
 #[cfg(not(target_arch = "wasm32"))]
 const PASSPORT_LINE: &str = "- A passport, visa or ID photo ('make a passport photo of this', 'for my visa application'): ONE call, passport_photo {standard: passport_2x2 (US), passport_35x45 (EU, UK and most others; the default), passport_50x70 (Canada, Brazil) or passport_33x48 (China)}; it makes a new image of the exact size with the head placed and a white background. If a file size was given ('under 200 KB'), then save_image {path, max_kb}. Say the head size is estimated.\n";
 
+/// #631: a store listing photo is checked and fixed in one call.
+#[cfg(not(target_arch = "wasm32"))]
+const STORE_LINE: &str = "- A photo for a store listing ('will Amazon accept this', 'make this an Amazon main image', 'check my eBay photo'): ONE call, marketplace_check {store: amazon, ebay, etsy or shopify, fix: true to also make the corrected copy}; it says what passes and fails (pure white background, size, how much the product fills). Say the rules are the store's published guidance and can change.\n";
+
 /// AS-106: a whole folder is one call, not a loop over images.
 #[cfg(not(target_arch = "wasm32"))]
 const BATCH_LINE: &str = "- Every picture in a folder ('resize all photos in X', 'make copies of the pictures in X black and white', 'a small JPEG of each'): ONE call, macro {action: batch, from: the folder, to: the folder for the copies, format, long_side, subfolders: true when the folders inside it are wanted too, fit_for: a target such as product_photo, passport_2x2, passport_35x45, passport_50x70, passport_33x48 or story, white_background: true for store and passport photos, match_to: a picture's path so every copy takes on its color (match_strength), keep_whole: true (with margin_percent) to keep a product whole in the middle with room around it instead of cropping, ...}; the edit, if any, is `operation` (and `parameters`) as for apply, for example operation: black_and_white (several edits: `steps`, the same calls you would make for one picture). No picture needs to be open, and none is opened: the call does it all, and nothing is done until you make it, so make it before you answer. The originals stay; a copy never replaces a file. If the person named no destination, ask for one. Say how many copies the reply counts and where they are; if the call failed, say so.\n";
@@ -357,7 +361,7 @@ pub fn system_prompt(can_generate: bool, eyes: Eyes) -> String {
     {
         policy = policy.replace(
             NOTHING_LINE,
-            &format!("{PASSPORT_LINE}{BATCH_LINE}{NOTHING_LINE}"),
+            &format!("{PASSPORT_LINE}{STORE_LINE}{BATCH_LINE}{NOTHING_LINE}"),
         );
     }
     if eyes.words {
