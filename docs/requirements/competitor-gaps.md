@@ -104,3 +104,112 @@ with randomized strokes, pay once with no subscription.
 
 Each item is built as Stroke painting was: requirement, tests, the effect in
 the catalog and menus, translation in all eight languages, a gate.
+
+## Second pass: what people say they need (survey of 2026-11-10)
+
+The first pass above came from the catalog and from knowledge of the
+products. This one asks what people write: four searches by audience
+(complaints about price, speed and learning curve; AI wishes and
+disappointments; photographers; sellers and creators), over Adobe, Affinity,
+GIMP, Darktable and Topaz forums, review sites (G2, Trustpilot, Capterra),
+Product Hunt and vendor and review blogs. **Limits:** Reddit is blocked to
+the search tool; Hacker News and photography forums surfaced little; many
+hits are vendor blogs; frequencies are judgments from recurring themes, not
+counts; several sources are older than 2024. Treat it as a direction, and
+check a large item against a second source before building it.
+
+### What is said most (many sources, every audience)
+
+1. **Pay once, no subscription; no credit meters on AI; no paywalled
+   essentials, watermarks or low-resolution free exports.** The loudest
+   theme by far: Adobe's generative credits ("not enough credits" mid-job),
+   Photoroom and remove.bg credits and free-tier caps, Luminar going
+   subscription-only, fear that Affinity will follow after Canva bought it.
+   Wasted credits on failed or blank results and cancellation friction are
+   named separately. *Fit: the business model is the answer. Cost: none to
+   build; a public pledge and honest pages (no ads, no upsells, no remote
+   feature gating, credits that never expire, nothing charged on failure).*
+2. **Speed and stability on big files** (Lightroom "too slow", merges that
+   take hours, crashes after updates, GIMP slow on large canvases). *Fit:
+   native Rust and the optimization work; publish measured numbers on
+   45 to 100 MP files.*
+3. **Easy to learn** (GIMP "dated and confusing"; text on a photo "really
+   hard"; Paint.NET easy but Windows only; Photopea ad-supported). *Fit:
+   the positioning. Keep measuring it with first-run tests.*
+4. **Cutout and background removal that works** on hair, glass and jewelry,
+   with a natural shadow, and in batch for catalogs. *Fit: Fine edges,
+   Product shadow, Batch exist; hard materials (glass, jewelry) are the open
+   part.*
+5. **Passport and visa photos that the portal accepts**, including the file
+   size limit. *Fit: Passport photo and `max_kb` landed in 0.7.5; more
+   countries and a printed 4 x 6 sheet are the gap (below).*
+6. **Marketplace-ready product images in one step** (pure white background,
+   at least 1000 px, product filling about 85 percent) and the same canvas,
+   margins and shadow across a whole catalog. *Fit: Export for platforms,
+   Batch with keep-whole margins and Look like exist; marketplace presets
+   with a fill check are the gap.*
+7. **Object removal without side effects** (the object turned into
+   something else, grain not matched, block lines with denoise, a 2048 px
+   cap on the patch). *Fit: remove object (AI) exists; check grain
+   matching and full-resolution patches.*
+8. **Merge and stacking built in, fast and memory-bounded** (HDR,
+   panorama; focus stacking is missing in Lightroom and Capture One).
+   *Fit: Merge to HDR, Panorama and fusion exist; focus stacking is in
+   `ops/fusion.rs` for exposure only; check memory on 45 to 100 MP.*
+9. **Gain-map (Ultra HDR) and HDR export that looks right** in Apple
+   Photos, Google Photos and Chrome (exports come out dim or without a gain
+   map elsewhere). *Fit: done; verify against those three viewers and say
+   so.*
+10. **PSD in and layered out, no lock-in.** *Fit: PSD import (fidelity
+    corpus); layered export is `.ora`; PSD export is not planned.*
+
+### Said by some (a specific audience)
+
+- **Local, offline, private AI; no cloud content filter** that refuses
+  harmless photos ("community guidelines" on Lightroom's generative remove).
+  A selling point, not a build item.
+- **Redaction that destroys the pixels, stripped metadata and GPS**, and
+  **metadata that survives** editing and HEIC to JPEG (GPS lost in
+  Photoshop). Redact exists; add a "strip location" toggle if Export has
+  only all-or-nothing, and test that EXIF, GPS and IPTC survive every path.
+- **Screenshot annotation**: arrows, numbered steps, blur and pixelate, and
+  finding emails and faces to cover. Shapes and Redact exist; numbered
+  callouts do not.
+- **Thumbnail and social templates**, one design for every platform size.
+  Layouts, Resize design and Export for platforms cover it.
+- **Alt text for web images**, suggested on export by the on-device vision
+  model. Nobody offers it; cheap with the model the assistant already uses.
+- **Restoration of old photos** (scratches, creases, colorize, face
+  restoration without plastic skin). Colorize and dust and scratches exist;
+  scratch and crease detection is #531; a strength slider and before and
+  after belong on any face restoration.
+- **Soft proofing and printing** (load a lab's printer profile, rendering
+  intent, paper simulation). We have none; cheap to medium.
+- **Lens correction** without a profile (a barrel and pincushion slider,
+  chromatic aberration, vignette); camera color profiles (DCP import);
+  focus-point overlay from the maker note; named snapshots; tethering
+  (expensive and fragile; skip).
+- **ProRAW and phone files** (Apple ProRAW, Pixel DNG): not tested here.
+
+### What this changes in the order above
+
+1. **Say what we are** (cheap, highest reach): a "pay once, nothing
+   metered, nothing watermarked, no ads, offline" page and message set, on
+   the landing page and in the store listings, with the measured speed
+   numbers. This answers the top three themes without code.
+2. **Close the seller and ID-photo loop** (builds on 0.7.5): marketplace
+   presets (white background, minimum size, fill percentage, with a check
+   that says what is not met), more passport countries and a printable
+   sheet of copies, hard-material cutouts with a refine brush.
+3. **Photographers' basics we lack**: soft proofing with printer profiles,
+   a manual lens correction slider and chromatic aberration (#581), DCP
+   import, metadata and location handling on export, snapshots.
+4. **Merge on big files**: memory and speed on 45 to 100 MP, focus
+   stacking, and a published check of the gain-map export in the three
+   viewers.
+5. **Alt text and numbered annotations**: small, distinctive, local.
+
+Not found, so not ranked: GIF and video needs, scans and receipts, fonts,
+wide-gamut P3 display on the web and Linux, student-specific demand, and
+anything from Reddit. A third pass with seller forums (Etsy, Shopify,
+Amazon), Hacker News and photography forums would fill these.
