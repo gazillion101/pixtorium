@@ -284,6 +284,7 @@ impl App {
                 .weak(),
             );
             ui.add_space(6.0);
+            let mut rows = |ui: &mut egui::Ui| {
             egui::Grid::new("export")
                 .num_columns(2)
                 .spacing([10.0, 8.0])
@@ -538,6 +539,16 @@ impl App {
                     });
                     ui.end_row();
                 });
+            };
+            // On a short window the rows scroll, so Export and Cancel stay on
+            // screen (#629); a tall one lays them out plainly.
+            if ctx.content_rect().height() < 760.0 {
+                egui::ScrollArea::vertical()
+                    .max_height((ctx.content_rect().height() - 190.0).max(160.0))
+                    .show(ui, |ui| rows(ui));
+            } else {
+                rows(ui);
+            }
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let primary = egui::Button::new(

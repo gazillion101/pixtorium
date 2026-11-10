@@ -4156,3 +4156,5 @@ issues closed).
   photo is one call to `passport_photo`, then `save_image` with `max_kb` when
   a file size was asked.
 
+
+- **UX-396 Export in a short window (#629).** When the window is under 760 px high, the rows of File > Export scroll inside the dialog, so Export and Cancel stay on the screen; in a taller window they are laid out as before.

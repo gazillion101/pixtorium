@@ -10857,6 +10857,21 @@ fn batch_convert_stays_reachable_in_a_short_window() {
     assert!(top.min.y >= 0.0, "the title at {top:?} is above the window");
 }
 
+/// #629: File > Export keeps Export and Cancel on the screen in a short
+/// window by scrolling its rows.
+#[test]
+fn export_stays_reachable_in_a_short_window() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.set_size(egui::vec2(1200.0, 460.0));
+    r.h.run_steps(4);
+    menu(&mut r, "File", &["Export…"]);
+    r.settle();
+    for l in ["Cancel"] {
+        let rect = r.h.get_by_label(l).rect();
+        assert!(rect.max.y <= 460.0, "{l} at {rect:?} is below the window");
+    }
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]
