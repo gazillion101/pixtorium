@@ -14841,3 +14841,56 @@ fn a_raw_file_opens_as_sixteen_bits() {
     assert_eq!(o.bits, 16, "{o:?}");
     assert_eq!(o.message.unwrap_or_default(), "");
 }
+
+/// #649: every interactive control has an accessible name, in the main
+/// window and in each dialog the File and Edit menus open (a screen reader
+/// reads them by name).
+#[test]
+fn every_control_has_a_name() {
+    use egui::accesskit::Role;
+    let items: &[&[&str]] = &[
+        &[],
+        &["File", "Export…"],
+        &["File", "New from a layout…"],
+        &["File", "Passport photo…"],
+        &["File", "Check for a store…"],
+        &["File", "Export for platforms…"],
+        &["File", "Batch convert…"],
+        &["Edit", "Take snapshot…"],
+        &["File", "New collage…"],
+        &["Image", "Resize"],
+        &["Image", "Canvas size"],
+        &["Layer", "New layer"],
+        &["Help", "About Pixtorium"],
+        &["View", "Second view"],
+    ];
+    for path in items {
+        let mut r = start(&[("a.png", 80, 60)], "");
+        r.h.set_size(egui::vec2(1200.0, 800.0));
+        r.h.run_steps(3);
+        if !path.is_empty() {
+            let (top, rest) = path.split_first().unwrap();
+            menu(&mut r, top, rest);
+        }
+        let mut bad = Vec::new();
+        for n in r.h.query_all_by(|n| {
+            matches!(
+                n.role(),
+                Role::Button
+                    | Role::ComboBox
+                    | Role::Slider
+                    | Role::CheckBox
+                    | Role::TextInput
+                    | Role::RadioButton
+                    | Role::Tab
+                    | Role::MenuItem
+            )
+        }) {
+            let name = n.accesskit_node().label().unwrap_or_default().to_string();
+            if name.trim().is_empty() {
+                bad.push(format!("{:?} {:?}", n.accesskit_node().role(), n.rect()));
+            }
+        }
+        assert!(bad.is_empty(), "unnamed controls with {path:?}: {bad:?}");
+    }
+}

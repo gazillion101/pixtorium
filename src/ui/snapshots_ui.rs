@@ -102,8 +102,8 @@ impl super::App {
         let mut result = None;
         egui::Modal::new(egui::Id::new("snapshot")).show(ctx, |ui| {
             ui.heading(tr("Take snapshot"));
-            ui.label(tr("Name (one already kept under it is replaced)"));
-            ui.text_edit_singleline(&mut name);
+            let l = ui.label(tr("Name (one already kept under it is replaced)"));
+            ui.text_edit_singleline(&mut name).labelled_by(l.id);
             ui.horizontal(|ui| {
                 if ui.button(tr("OK")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     result = Some(true);
