@@ -27,6 +27,7 @@ mod passport_ui;
 #[cfg(not(target_arch = "wasm32"))]
 mod platforms;
 mod reflow_ui;
+mod snapshots_ui;
 pub use catalog_ui::history_shown;
 mod collage_ui;
 pub mod commands;
@@ -1042,6 +1043,8 @@ pub struct App {
     platforms: Option<platforms::Dialog>,
     /// #631: File › Check for a store…, while open.
     marketplace: Option<marketplace_ui::Dialog>,
+    /// #637: Edit › Take snapshot…: the name, while the window is open.
+    snapshot_name: Option<String>,
     brush: Option<BrushSession>,
     /// A menu or popup was open when the frame started (Esc closes it
     /// before the canvas sees the key).
@@ -1664,6 +1667,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             platforms: None,
             marketplace: None,
+            snapshot_name: None,
             brush: None,
             popup_was_open: false,
             popup_last: false,
@@ -6334,6 +6338,8 @@ impl App {
                             // UX-202.
                             if title == "Edit" {
                                 ui.separator();
+                                self.snapshots_menu(ui);
+                                ui.separator();
                                 self.macros_menu(ui);
                             }
                             if title == "Image" {
@@ -7822,6 +7828,7 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         self.platforms_dialog(ctx);
         self.marketplace_dialog(ctx);
+        self.snapshot_dialog(ctx);
         self.generative_window(ctx);
         match self.dialog.take() {
             Some(Dialog::Export(mut e)) => match self.export_dialog(ctx, &mut e) {

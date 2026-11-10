@@ -4211,3 +4211,12 @@ issues closed).
   letters apart until it has arrived (a gap to close with a fetch on first
   Arabic text). Not done: vowel marks (the shaper leaves them out), Persian
   and Hebrew corpora, colour emoji (#645 stays open for them).
+
+- **UX-401 Snapshots (#637).** Edit › Take snapshot… keeps the picture's
+  layers under a name (the default is "Snapshot N"; a name already used is
+  replaced; at most 8 are kept, the oldest going first, each being a copy of
+  the layers). Edit › Go back to snapshot › name brings those layers back as
+  one History step, "Go back to snapshot name", that Undo takes back like any
+  step; Delete snapshot › name forgets one. Snapshots belong to the open
+  picture: they are not written to files and not History steps themselves.
+  Named in the command palette as Edit › Take snapshot….

@@ -10866,6 +10866,53 @@ fn batch_convert_stays_reachable_in_a_short_window() {
     assert!(top.min.y >= 0.0, "the title at {top:?} is above the window");
 }
 
+/// #637: Edit > Take snapshot… keeps the layers under a name; after an edit,
+/// Go back to snapshot brings them back as one step, and Undo takes that back.
+#[test]
+fn a_snapshot_is_kept_and_gone_back_to_as_one_step() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    let original = r.h.state().pixel(40, 30).unwrap();
+    menu(&mut r, "Edit", &["Take snapshot…"]);
+    r.settle();
+    r.h.get_by_label("OK").click();
+    r.settle();
+    r.palette("posterize");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let inverted = r.h.state().pixel(40, 30).unwrap();
+    assert_ne!(inverted, original);
+    r.h.get_by_label("Edit").click();
+    r.h.run_steps(3);
+    // (The submenu's own button comes first; a later match is the status line.)
+    r.h.get_all_by_label_contains("Go back to snapshot")
+        .next()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label("Snapshot 1").last().unwrap().click();
+    r.settle();
+    assert_eq!(
+        r.h.state().pixel(40, 30).unwrap(),
+        original,
+        "the snapshot is back"
+    );
+    let steps = r.h.state().observe().history;
+    assert!(
+        steps
+            .last()
+            .is_some_and(|l| l.contains("Go back to snapshot")),
+        "{steps:?}"
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(
+        r.h.state().pixel(40, 30).unwrap(),
+        inverted,
+        "Undo takes it back"
+    );
+}
+
 /// #631: File > Check for a store… measures the picture against the store's
 /// rules, says what fails, and Make a fixed copy opens a new picture.
 #[test]

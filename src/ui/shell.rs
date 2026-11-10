@@ -199,6 +199,8 @@ enum Act {
     #[cfg(not(target_arch = "wasm32"))]
     SelectFaces,
     SaveSelection,
+    /// #637: Edit › Take snapshot….
+    TakeSnapshot,
     AddGuide,
     ClearGuides,
     Rulers,
@@ -873,6 +875,7 @@ fn entries() -> Vec<Entry> {
             Act::SelectPart(crate::ai::parts::Part::Accessories),
         ),
         Entry::Action("Select › Save selection…", Act::SaveSelection),
+        Entry::Action("Edit › Take snapshot…", Act::TakeSnapshot),
         Entry::Action("View › Add guide…", Act::AddGuide),
         Entry::Action("View › Clear guides", Act::ClearGuides),
         Entry::Action("View › Show rulers", Act::Rulers),
@@ -3044,6 +3047,7 @@ impl App {
             Act::SelectWords if has_doc => {
                 self.dialog = Some(super::Dialog::SelectWords(String::new()));
             }
+            Act::TakeSnapshot if has_doc => self.snapshot_name = Some("Snapshot".into()),
             Act::SaveSelection => {
                 let has_sel = self
                     .docs
@@ -3079,7 +3083,9 @@ impl App {
             | Act::SelectText
             | Act::SelectFaces
             | Act::Platforms => self.message = Some(tr("Open a picture first.").into()),
-            Act::Marketplace => self.message = Some(tr("Open a picture first.").into()),
+            Act::Marketplace | Act::TakeSnapshot => {
+                self.message = Some(tr("Open a picture first.").into())
+            }
         }
     }
 }

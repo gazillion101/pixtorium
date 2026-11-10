@@ -257,6 +257,9 @@ pub struct Doc {
     /// UX-151: selections kept under a name, as they were (soft or not);
     /// not written to files, not history steps.
     pub saved_selections: Vec<(String, Selection)>,
+    /// #637: the layers kept under a name (not written to files, not
+    /// history steps; going back to one is).
+    pub snapshots: Vec<(String, Stack)>,
     /// UX-159: guides, (vertical?, position in image pixels); view
     /// aids kept with the open picture, not written to files.
     pub guides: Vec<(bool, f32)>,
@@ -317,6 +320,7 @@ impl Doc {
             zoom_anchor: None,
             view_center: None,
             saved_selections: Vec::new(),
+            snapshots: Vec::new(),
             guides: Vec::new(),
             tex: None,
             tex_mip: 1,
