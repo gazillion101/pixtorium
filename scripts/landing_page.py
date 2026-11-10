@@ -81,6 +81,7 @@ def landing(tag, downloads):
     main = L.fill(template, tag, {'downloads': dl, 'app_hero': L.app(tag, 'hero'),
                                  'app_pricing': L.app(tag, 'pricing'),
                                  'hdr_page': L.path(tag, 'hdr-photo-editor'),
+                                 'faq_page': L.path(tag, 'faq'),
                                  'hdr_compare': L.compare(tag, '/img/hdr-sdr.jpg', '/img/hdr-photo.jpg',
                                                           'topic.hdr-photo-editor.demo.alt',
                                                           'topic.hdr-photo-editor.demo.left',
