@@ -25,6 +25,8 @@ mod marketplace_ui;
 #[cfg(not(target_arch = "wasm32"))]
 mod passport_ui;
 #[cfg(not(target_arch = "wasm32"))]
+mod pdf_ui;
+#[cfg(not(target_arch = "wasm32"))]
 mod platforms;
 mod reflow_ui;
 mod snapshots_ui;
@@ -6215,6 +6217,15 @@ impl App {
                         .clicked()
                     {
                         self.platforms = Some(platforms::Dialog::default());
+                        ui.close();
+                    }
+                    // #644: every open picture, a page each.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Save all as PDF…")))
+                        .clicked()
+                    {
+                        self.save_all_as_pdf();
                         ui.close();
                     }
                     // #631: the picture against a store's main-image rules.

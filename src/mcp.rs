@@ -683,6 +683,68 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                 lines.join("\n")
             ))])
         }
+        // #644: the open pictures as one PDF.
+        "save_pdf" => {
+            #[cfg(target_arch = "wasm32")]
+            {
+                Err("save_pdf needs the desktop app".into())
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let path = std::path::PathBuf::from(
+                    a.get("path")
+                        .and_then(Value::as_str)
+                        .ok_or("give the `path` of the .pdf to write")?,
+                );
+                if path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(str::to_ascii_lowercase)
+                    != Some("pdf".into())
+                {
+                    return Err("path: the file must end in .pdf".into());
+                }
+                if path.exists() && !a.get("overwrite").and_then(Value::as_bool).unwrap_or(false) {
+                    return Err(format!(
+                        "{} exists; pass overwrite: true to replace it",
+                        path.display()
+                    ));
+                }
+                let ids: Vec<String> = match a.get("images") {
+                    Some(Value::Array(v)) => v
+                        .iter()
+                        .map(|x| {
+                            x.as_str()
+                                .map(String::from)
+                                .ok_or("images: ids are strings")
+                        })
+                        .collect::<Result<_, _>>()?,
+                    _ => ws.list().into_iter().map(|d| d.id).collect(),
+                };
+                if ids.is_empty() {
+                    return Err("no open images to put in a PDF".into());
+                }
+                let mut pages = Vec::new();
+                for id in &ids {
+                    pages.push(
+                        ws.image(id)
+                            .ok_or_else(|| format!("no open image `{id}`"))?,
+                    );
+                }
+                let dpi = opt_int(a, "dpi", 36, 1200)?.unwrap_or(200) as f32;
+                let quality = opt_int(a, "quality", 1, 100)?.unwrap_or(85) as u8;
+                let bytes = formats::pdf::write(&pages, dpi, quality)
+                    .map_err(|e| format!("cannot write the PDF: {e}"))?;
+                std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+                Ok(vec![text(&format!(
+                    "Wrote {} ({} page{}, {} KB).",
+                    path.display(),
+                    pages.len(),
+                    if pages.len() == 1 { "" } else { "s" },
+                    bytes.len() / 1000
+                ))])
+            }
+        }
         "new_image" => {
             let (w, h) = (int_arg(a, "width")?, int_arg(a, "height")?);
             if w < 1 || h < 1 {
@@ -3082,6 +3144,13 @@ fn all_tools() -> Vec<Value> {
                    "image": image,
                    "store": {"type": "string", "enum": ["amazon", "ebay", "etsy", "shopify"], "description": "Which store's rules (default amazon)"},
                    "fix": {"type": "boolean", "description": "Also make the fixed copy as a new image"}}}}),
+        json!({"name": "save_pdf", "description": "Saves open images as one PDF file, a page for each in the order given (default: every open image in the order of list_images), each page the picture at `dpi` dots per inch. For scans, receipts and documents. Desktop only.",
+               "inputSchema": {"type": "object", "required": ["path"], "properties": {
+                   "path": {"type": "string", "description": "The .pdf file to write"},
+                   "images": {"type": "array", "items": {"type": "string"}, "description": "Ids of the images, in page order"},
+                   "dpi": {"type": "integer", "minimum": 36, "maximum": 1200, "description": "Dots per inch of the pages (default 200)"},
+                   "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality of the pages (default 85)"},
+                   "overwrite": {"type": "boolean"}}}}),
         json!({"name": "new_image", "description": "Creates a blank image.",
                "inputSchema": {"type": "object", "properties": {
                    "width": {"type": "integer"}, "height": {"type": "integer"},
@@ -3928,6 +3997,30 @@ mod tests {
         tool(&mut s, "save_image", json!({"path": &kept, "quality": 90}));
         let m = crate::formats::metadata::read(&std::fs::read(&kept).unwrap());
         assert!(crate::formats::metadata::has_location(&m));
+    }
+
+    /// #644: save_pdf makes a PDF with a page for each image given (or open),
+    /// refuses a wrong extension and an unknown id.
+    #[test]
+    fn save_pdf_writes_a_page_for_each_image() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 60, "height": 40}));
+        tool(&mut s, "new_image", json!({"width": 30, "height": 50}));
+        let out = dir.path().join("scan.pdf");
+        let r = tool(&mut s, "save_pdf", json!({"path": &out, "dpi": 100}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let bytes = std::fs::read(&out).unwrap();
+        assert!(bytes.starts_with(b"%PDF-1.4"));
+        assert!(String::from_utf8_lossy(&bytes).contains("/Count 2"));
+        for args in [
+            json!({"path": dir.path().join("a.txt")}),
+            json!({"path": dir.path().join("b.pdf"), "images": ["nope"]}),
+            json!({"path": &out}),
+        ] {
+            let r = tool(&mut s, "save_pdf", args);
+            assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        }
     }
 
     /// #631: marketplace_check says what passes and fails, refuses an unknown

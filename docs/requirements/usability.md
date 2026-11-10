@@ -4220,3 +4220,13 @@ issues closed).
   step; Delete snapshot › name forgets one. Snapshots belong to the open
   picture: they are not written to files and not History steps themselves.
   Named in the command palette as Edit › Take snapshot….
+
+- **UX-402 Pictures to one PDF (#644).** File › Save all as PDF… (desktop)
+  writes every open picture into one PDF, a page each in the order of the
+  tabs, each page the picture's visible result as a JPEG at quality 85 and as
+  big as the picture at 200 dpi, so it prints at its size. The tool
+  `save_pdf {path, images, dpi, quality, overwrite}` does the same for the
+  images named (default: all open), refusing a path that does not end in
+  .pdf and one that exists. Not done: whitening the page and removing the
+  shadow of a phone photo, a text layer from OCR, a page size apart from the
+  picture's.

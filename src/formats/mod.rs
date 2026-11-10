@@ -17,6 +17,7 @@ pub mod icc;
 pub mod metadata;
 pub mod ora;
 mod pcx;
+pub mod pdf;
 pub mod presets;
 pub mod psd;
 mod psd_adjust;
