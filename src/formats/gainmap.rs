@@ -569,6 +569,47 @@ pub fn gain_map_of(sdr: &crate::core::Image, light: &[crate::depth::RgbLight]) -
 /// screen (single channel, a quarter of the size each way, as the format
 /// advises). `exif` and `profile` go into the first picture. `None` when
 /// nothing is brighter than the picture as shown (an ordinary JPEG does).
+/// #639: the ISO 21496-1 namespace of the APP2 segments an Ultra HDR JPEG
+/// carries so that Apple's Photos (iOS 18, macOS 15) and other readers of the
+/// ISO format see the gain map, besides the `hdrgm` XMP Google's readers use.
+const ISO_NS: &[u8] = b"urn:iso:std:iso:ts:21496:-1\0";
+
+/// The ISO 21496-1 metadata of a gain map of one channel, as the gain map's
+/// own APP2 segment holds it (minimum and writer versions 0, flags, the
+/// headrooms in log2 stops, the gain's range, gamma 1, offsets 1/64).
+pub fn iso_metadata(min: f32, max: f32) -> Vec<u8> {
+    const D: u32 = 1_000_000;
+    let u = |v: f32| {
+        let mut b = ((v.max(0.0) * D as f32).round() as u32)
+            .to_be_bytes()
+            .to_vec();
+        b.extend_from_slice(&D.to_be_bytes());
+        b
+    };
+    let s = |v: f32| {
+        let mut b = ((v * D as f32).round() as i32).to_be_bytes().to_vec();
+        b.extend_from_slice(&D.to_be_bytes());
+        b
+    };
+    let off = (GAIN_OFFSET * 64.0).round() as u32;
+    let frac = |n: u32, d: u32| {
+        let mut x = n.to_be_bytes().to_vec();
+        x.extend_from_slice(&d.to_be_bytes());
+        x
+    };
+    // Versions 0 and 0, flags: one channel, the gain map is in the base's
+    // color space.
+    let mut b = vec![0, 0, 0, 0, 0x40];
+    b.extend(u(0.0));
+    b.extend(u(max));
+    b.extend(s(min));
+    b.extend(s(max));
+    b.extend(u(1.0));
+    b.extend(frac(off, 64));
+    b.extend(frac(off, 64));
+    b
+}
+
 pub fn encode_ultra_hdr(
     sdr: &crate::core::Image,
     light: &[crate::depth::RgbLight],
@@ -588,6 +629,11 @@ pub fn encode_ultra_hdr(
     body.extend_from_slice(gm_xmp.as_bytes());
     let at = after_app_segments(&gm);
     insert(&mut gm, at, &segment(0xE1, &body));
+    // The same description in ISO 21496-1, for the readers of that format.
+    let mut iso = ISO_NS.to_vec();
+    iso.extend(iso_metadata(min, max));
+    let at = after_app_segments(&gm);
+    insert(&mut gm, at, &segment(0xE2, &iso));
     // The first picture, with its details, its profile, the description of
     // the gain map that follows it, and the MPF index of both.
     let mut primary = super::encode_jpeg(sdr, quality).ok()?;
@@ -615,6 +661,11 @@ pub fn encode_ultra_hdr(
             head.extend(segment(0xE2, &b));
         }
     }
+    // The ISO 21496-1 version of the description (the first picture holds
+    // only the versions, the gain map's segment the numbers).
+    let mut iso = ISO_NS.to_vec();
+    iso.extend_from_slice(&[0, 0, 0, 0]);
+    head.extend(segment(0xE2, &iso));
     // MPF: a TIFF structure; offsets from its header.
     let mpf_at = head.len();
     let mut mpf = b"MPF\0".to_vec();
@@ -1161,5 +1212,42 @@ mod tests {
                 .starts_with("This AVIF is an HDR photo: Pixtorium opened it with its HDR light")),
             "{notes:?}"
         );
+    }
+
+    /// #639: an Ultra HDR JPEG carries the ISO 21496-1 segments, the version
+    /// in the first picture and the metadata in the gain map, besides the
+    /// `hdrgm` XMP, and reads back to the same light.
+    #[test]
+    fn an_ultra_hdr_jpeg_carries_the_iso_segments() {
+        let sdr = crate::core::Image::new(32, 24, [120, 120, 120]);
+        let light: Vec<crate::depth::RgbLight> = (0..32 * 24)
+            .map(|i| {
+                let v = if (i % 32) < 16 { 0.2 } else { 1.8 };
+                [half::f16::from_f32(v); 3]
+            })
+            .collect();
+        let bytes = encode_ultra_hdr(&sdr, &light, 90, None, None).expect("a gain map");
+        let ns = ISO_NS;
+        let at: Vec<usize> = bytes
+            .windows(ns.len())
+            .enumerate()
+            .filter(|(_, w)| *w == ns)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(at.len(), 2, "one in each picture");
+        // The first picture's holds only the versions; the gain map's the metadata.
+        assert_eq!(
+            &bytes[at[0] + ns.len()..at[0] + ns.len() + 4],
+            &[0, 0, 0, 0]
+        );
+        let meta = &bytes[at[1] + ns.len()..];
+        let (min, max) = (0.0f32, 1.0f32);
+        let want = iso_metadata(min, max);
+        assert_eq!(meta[..5], want[..5], "versions and flags");
+        // The recipe an ISO reader makes of it (with the HEIF version byte).
+        let mut with_version = vec![0u8];
+        with_version.extend_from_slice(&meta[..want.len()]);
+        assert!(iso_recipe(&with_version).is_some());
+        assert!(detect(&bytes).is_some());
     }
 }

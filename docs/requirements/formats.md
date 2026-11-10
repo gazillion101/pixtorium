@@ -668,4 +668,18 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   pure-Rust crates (resvg, hayro; permissive licenses, listed in NOTICE).
   Not done: choosing the size or the page in the Open dialog, opening every
   page of a PDF at once, PDF forms and annotations, and saving as a drawing.
+- **F-25 The Ultra HDR JPEG says it in ISO 21496-1 too (#639).** The JPEG
+  F-21 writes carries the gain map's description in two forms: Google's
+  `hdrgm` XMP, which Android, Chrome and Google Photos read, and ISO 21496-1,
+  which Apple's Photos (iOS 18, macOS 15) reads: an APP2 segment with the
+  namespace `urn:iso:std:iso:ts:21496:-1` in the first picture holding the
+  versions (minimum 0, writer 0) and one in the gain map holding the metadata
+  (one channel, base headroom 0, alternate headroom and gain range from the
+  map, gamma 1, offsets 1/64), as Google's Ultra HDR 1.1 writes them. Found
+  when an Ultra HDR photo made by another program showed its HDR in Google
+  Photos and in the browser but was shown as an ordinary picture by Apple's
+  Photos once saved there: that file has only the `hdrgm` form. The HDR
+  page's download (site/img/hdr-photo.jpg) is now the sample as Pixtorium
+  saves it. Apple's Photos has not yet been checked against a file made this
+  way: the owner's iPhone test is what closes #639.
 

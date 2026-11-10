@@ -17,6 +17,7 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 - Text layers draw Arabic joined and in the right order, with the Arabic-Indic digits.
 - Edit › Take snapshot… keeps the layers under a name, and Go back to snapshot returns to them as one step that Undo takes back. File › Save all as PDF… makes one PDF of the open pictures, a page each. File › Suggest alt text… describes the picture on your computer, to edit and copy. An animated GIF can be fitted to a size limit like any other copy.
 - SVG drawings and PDF pages open as pictures (desktop and browser): an SVG is drawn 2000 pixels along its longer side, with its clear areas kept; a PDF opens its first page at 150 dpi, and the assistant can open any page or another size. Saving makes a picture of pixels, so keep your file.
+- Ultra HDR photos saved by Pixtorium describe their gain map in ISO 21496-1 as well as in Google's form, which Apple's Photos needs to show the HDR.
 - For agents and the assistant: a `passport_photo` tool makes the passport photo in one call, and `save_image` takes `max_kb` for a file that must fit a size limit. Export's rows scroll in a short window, so Export and Cancel stay on the screen.
 - Everything new is translated in all eight languages.
 
