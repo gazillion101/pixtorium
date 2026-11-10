@@ -426,6 +426,12 @@ impl super::App {
             );
             ui.add_space(6.0);
             let idle = d.run.is_none();
+            // The rows scroll when the window is short, so Convert stays in reach.
+            let room = (ctx.content_rect().height() - 230.0).max(160.0);
+            egui::ScrollArea::vertical()
+                .max_height(room)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
             egui::Grid::new("batch").num_columns(3).spacing([10.0, 8.0]).show(ui, |ui| {
                 for (label, path, title) in [
                     (tr("Source folder"), &mut d.src, tr("Pictures to convert")),
@@ -593,6 +599,7 @@ impl super::App {
                 super::export_ui::watermark_cells(ui, &mut wm, &mut d.export.mark);
                 ui.end_row();
             });
+                });
             ui.add_space(6.0);
             if let Some((p, _)) = &d.run {
                 let (done, total) = (p.done.load(Ordering::Relaxed), p.total.load(Ordering::Relaxed));

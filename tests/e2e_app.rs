@@ -10839,6 +10839,24 @@ fn fine_edges_ask_for_the_matting_model() {
     assert!(r.h.state().observe().history.is_empty());
 }
 
+/// UX-394: Batch convert on a short window scrolls its rows, so Convert and
+/// Close stay on the screen.
+#[test]
+fn batch_convert_stays_reachable_in_a_short_window() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    r.h.set_size(egui::vec2(1200.0, 460.0));
+    r.h.run_steps(4);
+    menu(&mut r, "File", &["Batch convert…"]);
+    r.settle();
+    for l in ["Convert", "Close"] {
+        let rect = r.h.get_by_label(l).rect();
+        assert!(rect.max.y <= 460.0, "{l} at {rect:?} is below the window");
+    }
+    // And the top of the window is not pushed off the screen.
+    let top = r.h.get_all_by_label("Batch convert").last().unwrap().rect();
+    assert!(top.min.y >= 0.0, "the title at {top:?} is above the window");
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]
