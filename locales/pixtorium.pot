@@ -1890,7 +1890,7 @@ msgstr ""
 msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr ""
 
-#: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:417
+#: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:425
 #: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr ""
@@ -2192,23 +2192,23 @@ msgstr ""
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr ""
 
-#: src/formats/mod.rs:1376
+#: src/formats/mod.rs:1378
 msgid "Web (JPEG, 2048 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1388
+#: src/formats/mod.rs:1391
 msgid "Full quality (PNG)"
 msgstr ""
 
-#: src/formats/mod.rs:1400
+#: src/formats/mod.rs:1404
 msgid "Small (JPEG, 1080 px)"
 msgstr ""
 
-#: src/formats/mod.rs:1412
+#: src/formats/mod.rs:1417
 msgid "Print (JPEG, best)"
 msgstr ""
 
-#: src/formats/mod.rs:1424
+#: src/formats/mod.rs:1430
 msgid "Web, transparent (WebP)"
 msgstr ""
 
@@ -2550,7 +2550,7 @@ msgid "{done} of {total} MB"
 msgstr ""
 
 #: src/ui/ai_ui.rs:395 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:563 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/export_ui.rs:571 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/layout_ui.rs:138 src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512
 #: src/ui/mod.rs:7061 src/ui/mod.rs:7073 src/ui/mod.rs:7289 src/ui/mod.rs:7855
 #: src/ui/mod.rs:7902 src/ui/mod.rs:7955 src/ui/mod.rs:7991 src/ui/mod.rs:8035
@@ -2955,7 +2955,7 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:644
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:651
 #: src/ui/mod.rs:7756 src/ui/shell.rs:1848 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -3102,8 +3102,8 @@ msgstr ""
 
 #: src/ui/batch.rs:455 src/ui/batch.rs:457 src/ui/batch.rs:518
 #: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
-#: src/ui/commands.rs:328 src/ui/export_ui.rs:403 src/ui/export_ui.rs:406
-#: src/ui/export_ui.rs:512 src/ui/export_ui.rs:797 src/ui/export_ui.rs:804
+#: src/ui/commands.rs:328 src/ui/export_ui.rs:411 src/ui/export_ui.rs:414
+#: src/ui/export_ui.rs:520 src/ui/export_ui.rs:805 src/ui/export_ui.rs:812
 #: src/ui/mod.rs:7500 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr ""
@@ -3140,7 +3140,7 @@ msgstr ""
 msgid "100 = lossless"
 msgstr ""
 
-#: src/ui/batch.rs:501 src/ui/export_ui.rs:437
+#: src/ui/batch.rs:501 src/ui/export_ui.rs:445
 msgid "Longest side"
 msgstr ""
 
@@ -3148,7 +3148,7 @@ msgstr ""
 msgid "0 keeps the size; never enlarged"
 msgstr ""
 
-#: src/ui/batch.rs:511 src/ui/export_ui.rs:398 src/ui/mod.rs:7399
+#: src/ui/batch.rs:511 src/ui/export_ui.rs:406 src/ui/mod.rs:7399
 #: src/ui/mod.rs:7414
 msgid "Fit for"
 msgstr ""
@@ -3157,19 +3157,19 @@ msgstr ""
 msgid "Batch fit for"
 msgstr ""
 
-#: src/ui/batch.rs:536 src/ui/export_ui.rs:426
+#: src/ui/batch.rs:536 src/ui/export_ui.rs:434
 msgid "Keep the whole picture"
 msgstr ""
 
-#: src/ui/batch.rs:539 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:429
+#: src/ui/batch.rs:539 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:437
 msgid "Margin"
 msgstr ""
 
-#: src/ui/batch.rs:548 src/ui/export_ui.rs:450
+#: src/ui/batch.rs:548 src/ui/export_ui.rs:458
 msgid "Fit to size"
 msgstr ""
 
-#: src/ui/batch.rs:552 src/ui/export_ui.rs:446
+#: src/ui/batch.rs:552 src/ui/export_ui.rs:454
 msgid "(0 = as is)"
 msgstr ""
 
@@ -3186,36 +3186,40 @@ msgid "Photo details"
 msgstr ""
 
 #: src/ui/batch.rs:586 src/ui/export_ui.rs:381
-msgid "Keep camera, copyright, location"
+msgid "Keep camera and copyright"
 msgstr ""
 
-#: src/ui/batch.rs:589
+#: src/ui/batch.rs:592 src/ui/export_ui.rs:388
+msgid "Keep where it was taken (GPS)"
+msgstr ""
+
+#: src/ui/batch.rs:596
 msgid "Folders"
 msgstr ""
 
-#: src/ui/batch.rs:590
+#: src/ui/batch.rs:597
 msgid "Include subfolders"
 msgstr ""
 
-#: src/ui/batch.rs:592
+#: src/ui/batch.rs:599
 msgid "Add to the name"
 msgstr ""
 
-#: src/ui/batch.rs:608
+#: src/ui/batch.rs:615
 msgid "{done} of {total}"
 msgstr ""
 
-#: src/ui/batch.rs:617
+#: src/ui/batch.rs:624
 msgid "Convert"
 msgstr ""
 
-#: src/ui/batch.rs:632 src/ui/marketplace_ui.rs:59 src/ui/mod.rs:6180
+#: src/ui/batch.rs:639 src/ui/marketplace_ui.rs:59 src/ui/mod.rs:6180
 #: src/ui/mod.rs:8584 src/ui/platforms.rs:157 src/ui/teaser.rs:137
 #: src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr ""
 
-#: src/ui/batch.rs:638
+#: src/ui/batch.rs:645
 msgid "Choose a source and a destination folder to start."
 msgstr ""
 
@@ -3565,7 +3569,7 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/export_ui.rs:513
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/export_ui.rs:521
 #: src/ui/mod.rs:9036
 msgid "Copy"
 msgstr ""
@@ -3796,7 +3800,7 @@ msgstr ""
 msgid "Free"
 msgstr ""
 
-#: src/ui/crop.rs:20 src/ui/export_ui.rs:514 src/ui/shell.rs:2385
+#: src/ui/crop.rs:20 src/ui/export_ui.rs:522 src/ui/shell.rs:2385
 msgid "Original"
 msgstr ""
 
@@ -3940,7 +3944,7 @@ msgstr ""
 msgid "Fitted{side}"
 msgstr ""
 
-#: src/ui/export_ui.rs:279 src/ui/export_ui.rs:748 src/ui/mod.rs:9031
+#: src/ui/export_ui.rs:279 src/ui/export_ui.rs:756 src/ui/mod.rs:9031
 #: src/ui/platforms.rs:143
 msgid "Export"
 msgstr ""
@@ -3981,90 +3985,90 @@ msgstr ""
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr ""
 
-#: src/ui/export_ui.rs:387
+#: src/ui/export_ui.rs:395
 msgid "This picture was redacted, but the file still carries its camera, copyright and location details. Untick the box to leave them out."
 msgstr ""
 
-#: src/ui/export_ui.rs:412
+#: src/ui/export_ui.rs:420
 msgid "Export fit for"
 msgstr ""
 
-#: src/ui/export_ui.rs:460
+#: src/ui/export_ui.rs:468
 msgid "Fit"
 msgstr ""
 
-#: src/ui/export_ui.rs:468 src/ui/export_ui.rs:503 src/ui/export_ui.rs:532
+#: src/ui/export_ui.rs:476 src/ui/export_ui.rs:511 src/ui/export_ui.rs:540
 #: src/ui/passport_ui.rs:149
 msgid "working it out…"
 msgstr ""
 
-#: src/ui/export_ui.rs:479
+#: src/ui/export_ui.rs:487
 msgid "Result"
 msgstr ""
 
-#: src/ui/export_ui.rs:481
+#: src/ui/export_ui.rs:489
 msgid ", transparency kept"
 msgstr ""
 
-#: src/ui/export_ui.rs:490
+#: src/ui/export_ui.rs:498
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr ""
 
-#: src/ui/export_ui.rs:500
+#: src/ui/export_ui.rs:508
 msgid "File size"
 msgstr ""
 
-#: src/ui/export_ui.rs:502
+#: src/ui/export_ui.rs:510
 msgid "about {size}"
 msgstr ""
 
-#: src/ui/export_ui.rs:509 src/ui/shell.rs:1680
+#: src/ui/export_ui.rs:517 src/ui/shell.rs:1680
 msgid "Preview"
 msgstr ""
 
-#: src/ui/export_ui.rs:555 src/ui/mod.rs:6194 src/ui/shell.rs:814
+#: src/ui/export_ui.rs:563 src/ui/mod.rs:6194 src/ui/shell.rs:814
 msgid "Export…"
 msgstr ""
 
-#: src/ui/export_ui.rs:674 src/ui/export_ui.rs:679 src/ui/export_ui.rs:681
-#: src/ui/export_ui.rs:738 src/ui/export_ui.rs:781 src/ui/export_ui.rs:786
+#: src/ui/export_ui.rs:682 src/ui/export_ui.rs:687 src/ui/export_ui.rs:689
+#: src/ui/export_ui.rs:746 src/ui/export_ui.rs:789 src/ui/export_ui.rs:794
 #: src/ui/platforms.rs:95
 msgid "Can't export: {err}"
 msgstr ""
 
-#: src/ui/export_ui.rs:707
+#: src/ui/export_ui.rs:715
 msgid "An export is still being made; wait for it."
 msgstr ""
 
-#: src/ui/export_ui.rs:732
+#: src/ui/export_ui.rs:740
 msgid "Making the AVIF…"
 msgstr ""
 
-#: src/ui/export_ui.rs:760
+#: src/ui/export_ui.rs:768
 msgid " at {ow} × {oh} px, cropped to fit"
 msgstr ""
 
-#: src/ui/export_ui.rs:765
+#: src/ui/export_ui.rs:773
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr ""
 
-#: src/ui/export_ui.rs:772
+#: src/ui/export_ui.rs:780
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr ""
 
-#: src/ui/export_ui.rs:794 src/ui/export_ui.rs:812 src/ui/mod.rs:171
+#: src/ui/export_ui.rs:802 src/ui/export_ui.rs:820 src/ui/mod.rs:171
 msgid "Sharpen"
 msgstr ""
 
-#: src/ui/export_ui.rs:798 src/ui/export_ui.rs:805
+#: src/ui/export_ui.rs:806 src/ui/export_ui.rs:813
 msgid "Low"
 msgstr ""
 
-#: src/ui/export_ui.rs:799 src/ui/export_ui.rs:806
+#: src/ui/export_ui.rs:807 src/ui/export_ui.rs:814
 msgid "Standard"
 msgstr ""
 
-#: src/ui/export_ui.rs:800 src/ui/export_ui.rs:807
+#: src/ui/export_ui.rs:808 src/ui/export_ui.rs:815
 msgid "High"
 msgstr ""
 

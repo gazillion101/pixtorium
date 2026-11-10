@@ -1891,7 +1891,7 @@ msgstr "边缘只有 {pct}% 是纯白 (255, 255, 255)；{near}% 接近白色，�
 msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr "边缘只有 {pct}% 是纯白 (255, 255, 255)"
 
-#: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:417
+#: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:425
 #: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr "白色背景"
@@ -2193,23 +2193,23 @@ msgstr "请输入文件名。"
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium 无法写入 .{ext} 文件。请使用 {formats}，或使用 .ora 保留图层。"
 
-#: src/formats/mod.rs:1376
+#: src/formats/mod.rs:1378
 msgid "Web (JPEG, 2048 px)"
 msgstr "网页（JPEG，2048 px）"
 
-#: src/formats/mod.rs:1388
+#: src/formats/mod.rs:1391
 msgid "Full quality (PNG)"
 msgstr "完整质量（PNG）"
 
-#: src/formats/mod.rs:1400
+#: src/formats/mod.rs:1404
 msgid "Small (JPEG, 1080 px)"
 msgstr "小图（JPEG，1080 px）"
 
-#: src/formats/mod.rs:1412
+#: src/formats/mod.rs:1417
 msgid "Print (JPEG, best)"
 msgstr "打印（JPEG，最佳）"
 
-#: src/formats/mod.rs:1424
+#: src/formats/mod.rs:1430
 msgid "Web, transparent (WebP)"
 msgstr "网页，透明（WebP）"
 
@@ -2549,7 +2549,7 @@ msgid "{done} of {total} MB"
 msgstr "{done} / {total} MB"
 
 #: src/ui/ai_ui.rs:395 src/ui/assistant_ui.rs:103 src/ui/collage_ui.rs:169
-#: src/ui/export_ui.rs:563 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
+#: src/ui/export_ui.rs:571 src/ui/generative_ui.rs:270 src/ui/layers_ui.rs:335
 #: src/ui/layout_ui.rs:138 src/ui/looks_ui.rs:379 src/ui/macros_ui.rs:512
 #: src/ui/mod.rs:7061 src/ui/mod.rs:7073 src/ui/mod.rs:7289 src/ui/mod.rs:7855
 #: src/ui/mod.rs:7902 src/ui/mod.rs:7955 src/ui/mod.rs:7991 src/ui/mod.rs:8035
@@ -2954,7 +2954,7 @@ msgstr "问问 Pixtorium：“调暖一点”“去除红眼”“裁剪成正�
 msgid "Ask"
 msgstr "提问"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:644
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:651
 #: src/ui/mod.rs:7756 src/ui/shell.rs:1848 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -3099,8 +3099,8 @@ msgstr "宏"
 
 #: src/ui/batch.rs:455 src/ui/batch.rs:457 src/ui/batch.rs:518
 #: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
-#: src/ui/commands.rs:328 src/ui/export_ui.rs:403 src/ui/export_ui.rs:406
-#: src/ui/export_ui.rs:512 src/ui/export_ui.rs:797 src/ui/export_ui.rs:804
+#: src/ui/commands.rs:328 src/ui/export_ui.rs:411 src/ui/export_ui.rs:414
+#: src/ui/export_ui.rs:520 src/ui/export_ui.rs:805 src/ui/export_ui.rs:812
 #: src/ui/mod.rs:7500 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr "无"
@@ -3137,7 +3137,7 @@ msgstr "质量"
 msgid "100 = lossless"
 msgstr "100 = 无损"
 
-#: src/ui/batch.rs:501 src/ui/export_ui.rs:437
+#: src/ui/batch.rs:501 src/ui/export_ui.rs:445
 msgid "Longest side"
 msgstr "长边"
 
@@ -3145,7 +3145,7 @@ msgstr "长边"
 msgid "0 keeps the size; never enlarged"
 msgstr "0 表示保持尺寸；不会放大"
 
-#: src/ui/batch.rs:511 src/ui/export_ui.rs:398 src/ui/mod.rs:7399
+#: src/ui/batch.rs:511 src/ui/export_ui.rs:406 src/ui/mod.rs:7399
 #: src/ui/mod.rs:7414
 msgid "Fit for"
 msgstr "适配"
@@ -3154,19 +3154,19 @@ msgstr "适配"
 msgid "Batch fit for"
 msgstr "适配（批量）"
 
-#: src/ui/batch.rs:536 src/ui/export_ui.rs:426
+#: src/ui/batch.rs:536 src/ui/export_ui.rs:434
 msgid "Keep the whole picture"
 msgstr "保留整张图片"
 
-#: src/ui/batch.rs:539 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:429
+#: src/ui/batch.rs:539 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:437
 msgid "Margin"
 msgstr "边距"
 
-#: src/ui/batch.rs:548 src/ui/export_ui.rs:450
+#: src/ui/batch.rs:548 src/ui/export_ui.rs:458
 msgid "Fit to size"
 msgstr "适配文件大小"
 
-#: src/ui/batch.rs:552 src/ui/export_ui.rs:446
+#: src/ui/batch.rs:552 src/ui/export_ui.rs:454
 msgid "(0 = as is)"
 msgstr "（0 = 保持原样）"
 
@@ -3183,36 +3183,40 @@ msgid "Photo details"
 msgstr "照片信息"
 
 #: src/ui/batch.rs:586 src/ui/export_ui.rs:381
-msgid "Keep camera, copyright, location"
-msgstr "保留相机、版权、位置"
+msgid "Keep camera and copyright"
+msgstr "保留相机和版权信息"
 
-#: src/ui/batch.rs:589
+#: src/ui/batch.rs:592 src/ui/export_ui.rs:388
+msgid "Keep where it was taken (GPS)"
+msgstr "保留拍摄地点 (GPS)"
+
+#: src/ui/batch.rs:596
 msgid "Folders"
 msgstr "文件夹"
 
-#: src/ui/batch.rs:590
+#: src/ui/batch.rs:597
 msgid "Include subfolders"
 msgstr "包括子文件夹"
 
-#: src/ui/batch.rs:592
+#: src/ui/batch.rs:599
 msgid "Add to the name"
 msgstr "添加到名称"
 
-#: src/ui/batch.rs:608
+#: src/ui/batch.rs:615
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#: src/ui/batch.rs:617
+#: src/ui/batch.rs:624
 msgid "Convert"
 msgstr "转换"
 
-#: src/ui/batch.rs:632 src/ui/marketplace_ui.rs:59 src/ui/mod.rs:6180
+#: src/ui/batch.rs:639 src/ui/marketplace_ui.rs:59 src/ui/mod.rs:6180
 #: src/ui/mod.rs:8584 src/ui/platforms.rs:157 src/ui/teaser.rs:137
 #: src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
 msgstr "关闭"
 
-#: src/ui/batch.rs:638
+#: src/ui/batch.rs:645
 msgid "Choose a source and a destination folder to start."
 msgstr "请选择来源文件夹和目标文件夹后开始。"
 
@@ -3562,7 +3566,7 @@ msgstr "剪切"
 msgid "Clear"
 msgstr "清除"
 
-#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/export_ui.rs:513
+#: src/ui/commands.rs:218 src/ui/commands.rs:268 src/ui/export_ui.rs:521
 #: src/ui/mod.rs:9036
 msgid "Copy"
 msgstr "复制"
@@ -3793,7 +3797,7 @@ msgstr "爆裂与崩塌"
 msgid "Free"
 msgstr "自由"
 
-#: src/ui/crop.rs:20 src/ui/export_ui.rs:514 src/ui/shell.rs:2385
+#: src/ui/crop.rs:20 src/ui/export_ui.rs:522 src/ui/shell.rs:2385
 msgid "Original"
 msgstr "原始"
 
@@ -3937,7 +3941,7 @@ msgstr "质量 {q}%{side}"
 msgid "Fitted{side}"
 msgstr "已适配{side}"
 
-#: src/ui/export_ui.rs:279 src/ui/export_ui.rs:748 src/ui/mod.rs:9031
+#: src/ui/export_ui.rs:279 src/ui/export_ui.rs:756 src/ui/mod.rs:9031
 #: src/ui/platforms.rs:143
 msgid "Export"
 msgstr "导出"
@@ -3978,90 +3982,90 @@ msgstr "矢量：图片变成沿边缘分布的三角形（效果 › 马赛克�
 msgid "Vectors: the picture traced into shapes of flat color with smooth outlines (Effects › Mosaic & tiles › Vectorize shows them)"
 msgstr "矢量：图片被描摹成平涂色块和平滑轮廓的形状（效果 › 马赛克与拼贴 › 矢量化 可以显示它们）"
 
-#: src/ui/export_ui.rs:387
+#: src/ui/export_ui.rs:395
 msgid "This picture was redacted, but the file still carries its camera, copyright and location details. Untick the box to leave them out."
 msgstr "此图片已涂抹，但文件仍带有相机、版权和位置信息。取消勾选该框即可不保存这些信息。"
 
-#: src/ui/export_ui.rs:412
+#: src/ui/export_ui.rs:420
 msgid "Export fit for"
 msgstr "适配（导出）"
 
-#: src/ui/export_ui.rs:460
+#: src/ui/export_ui.rs:468
 msgid "Fit"
 msgstr "适配"
 
-#: src/ui/export_ui.rs:468 src/ui/export_ui.rs:503 src/ui/export_ui.rs:532
+#: src/ui/export_ui.rs:476 src/ui/export_ui.rs:511 src/ui/export_ui.rs:540
 #: src/ui/passport_ui.rs:149
 msgid "working it out…"
 msgstr "正在计算…"
 
-#: src/ui/export_ui.rs:479
+#: src/ui/export_ui.rs:487
 msgid "Result"
 msgstr "结果"
 
-#: src/ui/export_ui.rs:481
+#: src/ui/export_ui.rs:489
 msgid ", transparency kept"
 msgstr "，保留透明度"
 
-#: src/ui/export_ui.rs:490
+#: src/ui/export_ui.rs:498
 msgid "{ow} × {oh}, scaled down from {w} × {h}{kept}"
 msgstr "{ow} × {oh}，由 {w} × {h} 缩小{kept}"
 
-#: src/ui/export_ui.rs:500
+#: src/ui/export_ui.rs:508
 msgid "File size"
 msgstr "文件大小"
 
-#: src/ui/export_ui.rs:502
+#: src/ui/export_ui.rs:510
 msgid "about {size}"
 msgstr "约 {size}"
 
-#: src/ui/export_ui.rs:509 src/ui/shell.rs:1680
+#: src/ui/export_ui.rs:517 src/ui/shell.rs:1680
 msgid "Preview"
 msgstr "预览"
 
-#: src/ui/export_ui.rs:555 src/ui/mod.rs:6194 src/ui/shell.rs:814
+#: src/ui/export_ui.rs:563 src/ui/mod.rs:6194 src/ui/shell.rs:814
 msgid "Export…"
 msgstr "导出…"
 
-#: src/ui/export_ui.rs:674 src/ui/export_ui.rs:679 src/ui/export_ui.rs:681
-#: src/ui/export_ui.rs:738 src/ui/export_ui.rs:781 src/ui/export_ui.rs:786
+#: src/ui/export_ui.rs:682 src/ui/export_ui.rs:687 src/ui/export_ui.rs:689
+#: src/ui/export_ui.rs:746 src/ui/export_ui.rs:789 src/ui/export_ui.rs:794
 #: src/ui/platforms.rs:95
 msgid "Can't export: {err}"
 msgstr "无法导出：{err}"
 
-#: src/ui/export_ui.rs:707
+#: src/ui/export_ui.rs:715
 msgid "An export is still being made; wait for it."
 msgstr "仍有导出正在进行；请等待其完成。"
 
-#: src/ui/export_ui.rs:732
+#: src/ui/export_ui.rs:740
 msgid "Making the AVIF…"
 msgstr "正在生成 AVIF…"
 
-#: src/ui/export_ui.rs:760
+#: src/ui/export_ui.rs:768
 msgid " at {ow} × {oh} px, cropped to fit"
 msgstr " 为 {ow} × {oh} 像素，已裁剪以适配"
 
-#: src/ui/export_ui.rs:765
+#: src/ui/export_ui.rs:773
 msgid " at {ow} × {oh} px, scaled down from {w} × {h}"
 msgstr "，{ow} × {oh} 像素，由 {w} × {h} 缩小"
 
-#: src/ui/export_ui.rs:772
+#: src/ui/export_ui.rs:780
 msgid "Exported {path} ({kb} KB){scaled}."
 msgstr "已导出 {path}（{kb} KB）{scaled}。"
 
-#: src/ui/export_ui.rs:794 src/ui/export_ui.rs:812 src/ui/mod.rs:171
+#: src/ui/export_ui.rs:802 src/ui/export_ui.rs:820 src/ui/mod.rs:171
 msgid "Sharpen"
 msgstr "锐化"
 
-#: src/ui/export_ui.rs:798 src/ui/export_ui.rs:805
+#: src/ui/export_ui.rs:806 src/ui/export_ui.rs:813
 msgid "Low"
 msgstr "低"
 
-#: src/ui/export_ui.rs:799 src/ui/export_ui.rs:806
+#: src/ui/export_ui.rs:807 src/ui/export_ui.rs:814
 msgid "Standard"
 msgstr "标准"
 
-#: src/ui/export_ui.rs:800 src/ui/export_ui.rs:807
+#: src/ui/export_ui.rs:808 src/ui/export_ui.rs:815
 msgid "High"
 msgstr "高"
 
@@ -16661,6 +16665,9 @@ msgstr "拉直"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "Keep camera, copyright, location"
+#~ msgstr "保留相机、版权、位置"
 
 #~ msgid "600 × 600, 1 : 1 (2 × 2 in): US passport and visa photos"
 #~ msgstr "600 × 600，1 : 1（2 × 2 英寸）：美国护照和签证照片"
