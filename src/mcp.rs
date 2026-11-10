@@ -438,6 +438,9 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     if let Some(s) = a.get("strip_metadata").and_then(Value::as_bool) {
                         e.strip_metadata = s;
                     }
+                    if let Some(s) = a.get("strip_location").and_then(Value::as_bool) {
+                        e.strip_location = s;
+                    }
                     let opts = crate::ui::batch::Options {
                         subfolders: a
                             .get("subfolders")
@@ -2328,6 +2331,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             let exported = format.is_some()
                 && (quality.is_some()
                     || max_kb.is_some()
+                    || a.get("strip_location").and_then(Value::as_bool) == Some(true)
                     || long_side > 0
                     || strip
                     || sharpen > 0
@@ -2343,6 +2347,10 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                         quality: quality.unwrap_or(90),
                         long_side,
                         strip_metadata: strip,
+                        strip_location: a
+                            .get("strip_location")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
                         mark: false,
                         frame_ms: 0,
                         sharpen,
@@ -3218,6 +3226,7 @@ fn all_tools() -> Vec<Value> {
                    "max_kb": {"type": "integer", "description": "batch: each file at most this many KB (the quality, then the size, is lowered to fit)"},
                    "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "batch: output sharpening"},
                    "strip_metadata": {"type": "boolean", "description": "batch: leave the photos' details (camera, copyright, location) out"},
+                   "strip_location": {"type": "boolean", "description": "batch: keep the details but leave out where each photo was taken (GPS)"},
                    "subfolders": {"type": "boolean", "description": "batch: also the pictures in the folders below `from`; the copies keep that layout"},
                    "suffix": {"type": "string", "description": "batch: added to each file name, for example -web"},
                    "fit_for": {"type": "string", "enum": ["portrait_post", "square_post", "story", "thumbnail", "link_preview", "pin", "product_photo", "passport_2x2", "passport_35x45", "passport_50x70", "passport_33x48"], "description": "batch: crop every copy to a target and scale it to exactly that size, as save_image's fit_for (product_photo 2000 x 2000, passport_2x2 600 x 600, passport_35x45 600 x 771, story 1080 x 1920, ...); not with long_side"},
@@ -3248,7 +3257,8 @@ fn all_tools() -> Vec<Value> {
                        "opacity": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Percent (default 70)"},
                        "dark": {"type": "boolean", "description": "Dark letters for a light picture (default white)"}}, "required": ["text"]},
                    "max_kb": {"type": "integer", "minimum": 5, "maximum": 50000, "description": "Make the copy at most this many KB: the highest quality that fits, and the picture scaled down only if the lowest quality is still too big (export; not with long_side; for forms and portals that ask for a size)"},
-                   "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file; by default JPEG, PNG, WebP, AVIF and .ora keep them"}}}}),
+                   "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file; by default JPEG, PNG, WebP, AVIF and .ora keep them"},
+                   "strip_location": {"type": "boolean", "description": "Keep the photo's details (camera, copyright) but leave out where it was taken (GPS); no effect with strip_metadata"}}}}),
     ]
 }
 
@@ -3885,6 +3895,39 @@ mod tests {
         }
         let listed = format!("{:?}", tools());
         assert!(listed.contains("fine_edges"));
+    }
+
+    /// #636: save_image with strip_location keeps the camera and copyright
+    /// and leaves the place out of the file.
+    #[test]
+    fn save_image_can_leave_the_location_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Server::new();
+        let src = dir.path().join("p.jpg");
+        let mut stack = crate::engine::layers::Stack::new(Image::new(30, 20, [80, 90, 100]));
+        stack.metadata = crate::formats::metadata::Metadata {
+            exif: Some(crate::formats::metadata::tests_exif_with_gps()),
+            xmp: None,
+        };
+        std::fs::write(
+            &src,
+            crate::formats::export(&stack, &crate::formats::Export::PRESETS[0].1).unwrap(),
+        )
+        .unwrap();
+        tool(&mut s, "open_image", json!({"path": &src}));
+        let out = dir.path().join("o.jpg");
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": &out, "strip_location": true}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let m = crate::formats::metadata::read(&std::fs::read(&out).unwrap());
+        assert!(m.exif.is_some() && !crate::formats::metadata::has_location(&m));
+        let kept = dir.path().join("k.jpg");
+        tool(&mut s, "save_image", json!({"path": &kept, "quality": 90}));
+        let m = crate::formats::metadata::read(&std::fs::read(&kept).unwrap());
+        assert!(crate::formats::metadata::has_location(&m));
     }
 
     /// #631: marketplace_check says what passes and fails, refuses an unknown

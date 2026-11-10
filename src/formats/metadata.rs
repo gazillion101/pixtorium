@@ -114,6 +114,132 @@ fn without_thumbnails(xmp: &[u8]) -> Vec<u8> {
     out
 }
 
+/// #636: whether the details say where the picture was taken (an EXIF GPS
+/// directory, or `exif:GPS` values in the XMP).
+pub fn has_location(m: &Metadata) -> bool {
+    let exif = m.exif.as_deref().is_some_and(|e| {
+        let Some(t) = Tiff::of(e) else { return false };
+        t.r32(e, 4)
+            .and_then(|o| t.entries(e, o as usize))
+            .is_some_and(|(list, _)| list.iter().any(|x| x.1 == 0x8825))
+    });
+    exif || m
+        .xmp
+        .as_deref()
+        .is_some_and(|x| x.windows(8).any(|w| w == b"exif:GPS"))
+}
+
+/// #636: the details without the place: the GPS directory is taken out of
+/// the EXIF block, with its values (nothing of the coordinates stays in the
+/// bytes), and the `exif:GPS` values out of the XMP packet. The rest is kept.
+pub fn without_location(m: &Metadata) -> Metadata {
+    Metadata {
+        exif: m.exif.as_deref().map(exif_without_location),
+        xmp: m.xmp.as_deref().map(xmp_without_location),
+    }
+}
+
+fn exif_without_location(exif: &[u8]) -> Vec<u8> {
+    let mut b = exif.to_vec();
+    let Some(t) = Tiff::of(&b) else { return b };
+    let Some(ifd0) = t.r32(&b, 4).map(|v| v as usize) else {
+        return b;
+    };
+    let Some((list, next)) = t.entries(&b, ifd0) else {
+        return b;
+    };
+    let Some(at) = list.iter().position(|x| x.1 == 0x8825) else {
+        return b;
+    };
+    // The GPS directory and what its entries point to are zeroed.
+    if let Some(gps) = t.r32(&b, list[at].0 + 8).map(|v| v as usize)
+        && let Some((entries, gnext)) = t.entries(&b, gps)
+    {
+        for (e, _, ty, count) in &entries {
+            let unit = match ty {
+                1 | 2 | 6 | 7 => 1usize,
+                3 | 8 => 2,
+                4 | 9 | 11 => 4,
+                5 | 10 | 12 => 8,
+                _ => 0,
+            };
+            let size = unit.saturating_mul(*count as usize);
+            if size > 4
+                && let Some(off) = t.r32(&b, e + 8).map(|v| v as usize)
+                && let Some(r) = b.get_mut(off..off.saturating_add(size))
+            {
+                r.fill(0);
+            }
+        }
+        if let Some(r) = b.get_mut(gps..gnext + 4) {
+            r.fill(0);
+        }
+    }
+    // The entry leaves IFD0: the later ones move up, the next-directory
+    // offset follows them, the vacated bytes are zero.
+    let n = list.len();
+    let end = next + 4;
+    let next_ifd = t.r32(&b, next).unwrap_or(0);
+    for i in at..n - 1 {
+        let from = list[i + 1].0;
+        let chunk: Vec<u8> = b[from..from + 12].to_vec();
+        b[list[i].0..list[i].0 + 12].copy_from_slice(&chunk);
+    }
+    t.w16(&mut b, ifd0, (n - 1) as u16);
+    let new_next = next - 12;
+    t.w32(&mut b, new_next, next_ifd);
+    if let Some(r) = b.get_mut(new_next + 4..end) {
+        r.fill(0);
+    }
+    b
+}
+
+/// The XMP packet without its `exif:GPS` values, as attributes
+/// (` exif:GPSLatitude="…"`) or as elements (`<exif:GPSLatitude>…</…>`).
+fn xmp_without_location(xmp: &[u8]) -> Vec<u8> {
+    let Ok(text) = std::str::from_utf8(xmp) else {
+        return xmp.to_vec();
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(p) = rest.find("exif:GPS") {
+        // An element: `<exif:GPSx ...>...</exif:GPSx>` or a self-closing one.
+        if rest[..p].ends_with('<') {
+            let start = p - 1;
+            let name_end = rest[p..]
+                .find(|c: char| c.is_whitespace() || c == '>' || c == '/')
+                .map_or(rest.len(), |i| p + i);
+            let name = &rest[p..name_end];
+            let close = format!("</{name}>");
+            out.push_str(&rest[..start]);
+            let after = &rest[name_end..];
+            let tag_end = after.find('>').map_or(after.len(), |i| i + 1);
+            if after[..tag_end].ends_with("/>") {
+                rest = &after[tag_end..];
+            } else if let Some(c) = after.find(&close) {
+                rest = &after[c + close.len()..];
+            } else {
+                rest = &after[tag_end..];
+            }
+            continue;
+        }
+        // An attribute: ` exif:GPSx="…"` (leading space too).
+        let start = rest[..p].trim_end_matches(' ').len();
+        let val_start = rest[p..].find('"').map(|i| p + i + 1);
+        if let Some(v) = val_start
+            && let Some(len) = rest[v..].find('"')
+        {
+            out.push_str(&rest[..start]);
+            rest = &rest[v + len + 1..];
+            continue;
+        }
+        out.push_str(&rest[..p + 8]);
+        rest = &rest[p + 8..];
+    }
+    out.push_str(rest);
+    out.into_bytes()
+}
+
 /// One directory entry: where it is, its tag, its type and its count.
 type Entry = (usize, u16, u16, u32);
 
@@ -630,6 +756,12 @@ fn write_webp(bytes: Vec<u8>, m: &Metadata) -> Vec<u8> {
     out
 }
 
+/// A camera-like EXIF block with a GPS directory, for tests elsewhere.
+#[cfg(test)]
+pub fn tests_exif_with_gps() -> Vec<u8> {
+    tests::exif_with_gps(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{Format, encode, encode_rgba, encode_webp, load_bytes, load_bytes_rgba};
@@ -1016,5 +1148,116 @@ mod tests {
             xmp: None,
         };
         let _ = write(encode(&img, Format::Jpeg).unwrap(), Format::Jpeg, &junk);
+    }
+
+    /// An EXIF block with a GPS directory: IFD0 (Artist, GPS pointer), the GPS
+    /// directory (latitude ref, latitude as three rationals out of line).
+    pub(super) fn exif_with_gps(le: bool) -> Vec<u8> {
+        let w16 = |v: u16| if le { v.to_le_bytes() } else { v.to_be_bytes() };
+        let w32 = |v: u32| if le { v.to_le_bytes() } else { v.to_be_bytes() };
+        let artist = b"Test Owner\0";
+        let off_artist = 8 + 2 + 2 * 12 + 4;
+        let off_gps = off_artist + artist.len();
+        let off_lat = off_gps + 2 + 2 * 12 + 4;
+        let mut t = if le { b"II".to_vec() } else { b"MM".to_vec() };
+        t.extend_from_slice(&w16(42));
+        t.extend_from_slice(&w32(8));
+        t.extend_from_slice(&w16(2));
+        for (tag, ty, count, val) in [
+            (0x013B, 2, artist.len() as u32, off_artist as u32),
+            (0x8825, 4, 1, off_gps as u32),
+        ] {
+            t.extend_from_slice(&w16(tag));
+            t.extend_from_slice(&w16(ty));
+            t.extend_from_slice(&w32(count));
+            t.extend_from_slice(&w32(val));
+        }
+        t.extend_from_slice(&w32(0));
+        t.extend_from_slice(artist);
+        t.extend_from_slice(&w16(2));
+        t.extend_from_slice(&w16(1));
+        t.extend_from_slice(&w16(2));
+        t.extend_from_slice(&w32(2));
+        t.extend_from_slice(b"N\0\0\0");
+        t.extend_from_slice(&w16(2));
+        t.extend_from_slice(&w16(5));
+        t.extend_from_slice(&w32(3));
+        t.extend_from_slice(&w32(off_lat as u32));
+        t.extend_from_slice(&w32(0));
+        for v in [48u32, 1, 51, 1, 1234, 100] {
+            t.extend_from_slice(&w32(v));
+        }
+        t
+    }
+
+    /// #636: the place is taken out of the EXIF block and the XMP packet, with
+    /// the coordinates' bytes; the rest is kept and still reads.
+    #[test]
+    fn the_location_is_taken_out_and_the_rest_kept() {
+        for le in [true, false] {
+            let m = Metadata {
+                exif: Some(exif_with_gps(le)),
+                xmp: Some(b"<x:xmpmeta><rdf:Description exif:GPSLatitude=\"48,51N\" dc:creator=\"A\"><exif:GPSLongitude>2,21E</exif:GPSLongitude><exif:GPSAltitude/><dc:title>t</dc:title></rdf:Description></x:xmpmeta>".to_vec()),
+            };
+            assert!(has_location(&m));
+            let n = without_location(&m);
+            assert!(!has_location(&n), "{le}");
+            let e = n.exif.as_deref().unwrap();
+            let t = Tiff::of(e).unwrap();
+            let (list, _) = t.entries(e, t.r32(e, 4).unwrap() as usize).unwrap();
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].1, 0x013B, "the artist stays");
+            let off = t.r32(e, list[0].0 + 8).unwrap() as usize;
+            assert_eq!(&e[off..off + 10], b"Test Owner");
+            // No rational of the latitude is left anywhere in the block.
+            let lat: Vec<u8> = [48u32, 1, 51, 1]
+                .iter()
+                .flat_map(|v| if le { v.to_le_bytes() } else { v.to_be_bytes() })
+                .collect();
+            assert!(!e.windows(lat.len()).any(|w| w == lat.as_slice()), "{le}");
+            let x = String::from_utf8(n.xmp.unwrap()).unwrap();
+            assert!(!x.contains("GPS"), "{x}");
+            assert!(
+                x.contains("dc:creator=\"A\"") && x.contains("<dc:title>t</dc:title>"),
+                "{x}"
+            );
+        }
+        // Nothing to take out: the same bytes.
+        let plain = Metadata {
+            exif: Some(exif(true, 1)),
+            xmp: None,
+        };
+        assert!(!has_location(&plain));
+        assert_eq!(without_location(&plain), plain);
+    }
+
+    /// #636: Export keeps the place through JPEG, PNG and WebP, and with
+    /// strip_location leaves it out while the camera and copyright stay; with
+    /// strip_metadata nothing stays.
+    #[test]
+    fn export_keeps_or_drops_the_location_in_each_format() {
+        use crate::engine::layers::Stack;
+        let mut stack = Stack::new(Image::new(24, 16, [90, 120, 150]));
+        stack.metadata = Metadata {
+            exif: Some(exif_with_gps(true)),
+            xmp: None,
+        };
+        for f in [Format::Jpeg, Format::Png, Format::WebP] {
+            let mut e = super::super::Export::PRESETS[0].1;
+            e.format = f;
+            e.strip_metadata = false;
+            e.strip_location = false;
+            let kept = read(&super::super::export(&stack, &e).unwrap());
+            assert!(has_location(&kept), "{f:?} keeps the place");
+            e.strip_location = true;
+            let cut = read(&super::super::export(&stack, &e).unwrap());
+            assert!(
+                !has_location(&cut) && cut.exif.is_some(),
+                "{f:?} drops only the place"
+            );
+            e.strip_metadata = true;
+            let none = read(&super::super::export(&stack, &e).unwrap());
+            assert!(none.is_empty(), "{f:?} drops everything");
+        }
     }
 }

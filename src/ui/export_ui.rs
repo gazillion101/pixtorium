@@ -378,9 +378,17 @@ impl App {
                     if has_details {
                         ui.label(tr("Photo details"));
                         let mut keep = !e.strip_metadata;
-                        ui.checkbox(&mut keep, tr("Keep camera, copyright, location"));
+                        ui.checkbox(&mut keep, tr("Keep camera and copyright"));
                         e.strip_metadata = !keep;
                         ui.end_row();
+                        if keep {
+                            // #636: the place apart from the rest.
+                            ui.label("");
+                            let mut place = !e.strip_location;
+                            ui.checkbox(&mut place, tr("Keep where it was taken (GPS)"));
+                            e.strip_location = !place;
+                            ui.end_row();
+                        }
                         if redacted && keep {
                             ui.label("");
                             ui.label(

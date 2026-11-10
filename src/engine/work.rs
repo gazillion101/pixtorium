@@ -679,6 +679,7 @@ fn input_parts(input: &Input) -> (Value, Vec<&[u8]>) {
         Task::ExportAvif { export, mark } => json!({"export_avif": {
             "hdr": export.format == Format::AvifHdr, "quality": export.quality,
             "long_side": export.long_side, "strip": export.strip_metadata,
+            "strip_location": export.strip_location,
             "sharpen": export.sharpen, "mark": export.mark,
             "watermark": mark.as_ref().map(|m| json!({
                 "text": m.text, "corner": m.corner as u8, "size": m.size,
@@ -769,6 +770,7 @@ pub fn decode_input(bytes: &[u8]) -> Result<Input, String> {
                 quality: n("quality") as u8,
                 long_side: n("long_side") as usize,
                 strip_metadata: e["strip"].as_bool().unwrap_or(false),
+                strip_location: e["strip_location"].as_bool().unwrap_or(false),
                 mark: e["mark"].as_bool().unwrap_or(false),
                 frame_ms: 0,
                 sharpen: n("sharpen") as u8,
@@ -993,6 +995,7 @@ mod tests {
                     quality: 70,
                     long_side: 48,
                     strip_metadata: true,
+                    strip_location: false,
                     mark: mark.is_some(),
                     frame_ms: 0,
                     sharpen: 1,

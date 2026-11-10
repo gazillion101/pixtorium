@@ -1359,6 +1359,8 @@ pub struct Export {
     pub long_side: usize,
     /// F-13: leave the photo's details (camera, copyright, location) out.
     pub strip_metadata: bool,
+    /// #636: keep the details but leave the place (GPS) out.
+    pub strip_location: bool,
     /// UX-296: put the watermark (`crate::watermark::current`) on the copy.
     pub mark: bool,
     /// UX-300: for GIF and WebP, an animation of the layers: how long each
@@ -1379,6 +1381,7 @@ impl Export {
                 quality: 85,
                 long_side: 2048,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -1391,6 +1394,7 @@ impl Export {
                 quality: 100,
                 long_side: 0,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -1403,6 +1407,7 @@ impl Export {
                 quality: 80,
                 long_side: 1080,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -1415,6 +1420,7 @@ impl Export {
                 quality: 95,
                 long_side: 0,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -1427,6 +1433,7 @@ impl Export {
                 quality: 85,
                 long_side: 2048,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -1764,6 +1771,16 @@ pub fn export_marked(
     mark: Option<&crate::watermark::Watermark>,
     fit: Option<(usize, usize)>,
 ) -> Result<Vec<u8>> {
+    // #636: the place left out of the details, the rest kept.
+    if e.strip_location && !e.strip_metadata && metadata::has_location(&stack.metadata) {
+        let mut plain = stack.clone();
+        plain.metadata = metadata::without_location(&stack.metadata);
+        let e = Export {
+            strip_location: false,
+            ..*e
+        };
+        return export_marked(&plain, &e, mark, fit);
+    }
     // F-4: as encode_stack (an Ultra HDR JPEG carries the profile itself).
     if stack.profile.is_some() && !(e.format == Format::Jpeg && stack.has_light()) {
         if !icc::embeds(e.format) {
@@ -2561,6 +2578,7 @@ mod tests {
             quality: q,
             long_side: 0,
             strip_metadata: false,
+            strip_location: false,
             mark: false,
             frame_ms: 0,
             sharpen: 0,
@@ -2875,6 +2893,7 @@ mod tests {
             quality: 100,
             long_side: 0,
             strip_metadata: true,
+            strip_location: false,
             mark: false,
             frame_ms: 0,
             sharpen: 0,
@@ -2930,6 +2949,7 @@ mod tests {
             quality: 100,
             long_side: 0,
             strip_metadata: true,
+            strip_location: false,
             mark: false,
             frame_ms: 120,
             sharpen: 0,
@@ -2980,6 +3000,7 @@ mod tests {
             quality: 30,
             long_side: 100,
             strip_metadata: false,
+            strip_location: false,
             mark: false,
             frame_ms: 0,
             sharpen: 0,
@@ -2992,6 +3013,7 @@ mod tests {
             &Export {
                 long_side: 0,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -3009,6 +3031,7 @@ mod tests {
                 quality: 100,
                 long_side: 4000,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -3078,6 +3101,7 @@ mod tests {
                 quality: 90,
                 long_side: 4,
                 strip_metadata: false,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -3088,6 +3112,7 @@ mod tests {
             );
             let e = Export {
                 strip_metadata: true,
+                strip_location: false,
                 mark: false,
                 frame_ms: 0,
                 sharpen: 0,
@@ -3382,6 +3407,7 @@ mod tests {
             quality,
             long_side: 0,
             strip_metadata: false,
+            strip_location: false,
             mark: false,
             frame_ms: 0,
             sharpen: 0,

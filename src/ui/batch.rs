@@ -583,9 +583,16 @@ impl super::App {
                 ui.end_row();
                 ui.label(tr("Photo details"));
                 let mut keep = !d.export.strip_metadata;
-                ui.checkbox(&mut keep, tr("Keep camera, copyright, location"));
+                ui.checkbox(&mut keep, tr("Keep camera and copyright"));
                 d.export.strip_metadata = !keep;
                 ui.end_row();
+                if keep {
+                    ui.label("");
+                    let mut place = !d.export.strip_location;
+                    ui.checkbox(&mut place, tr("Keep where it was taken (GPS)"));
+                    d.export.strip_location = !place;
+                    ui.end_row();
+                }
                 ui.label(tr("Folders"));
                 ui.checkbox(&mut d.opts.subfolders, tr("Include subfolders"));
                 ui.end_row();
@@ -691,6 +698,7 @@ mod tests {
             quality: 85,
             long_side: 100,
             strip_metadata: false,
+            strip_location: false,
             mark: false,
             frame_ms: 0,
             sharpen: 0,
@@ -752,6 +760,7 @@ mod tests {
             quality: 100,
             long_side: 0,
             strip_metadata: true,
+            strip_location: false,
             mark: true,
             frame_ms: 0,
             sharpen: 0,

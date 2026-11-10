@@ -10561,8 +10561,15 @@ fn export_warns_when_a_redacted_picture_keeps_its_details() {
     menu(&mut r, "File", &["Export…"]);
     r.settle();
     assert!(r.h.query_by_label_contains(warn).is_some(), "the warning");
-    r.h.get_by_label("Keep camera, copyright, location").click();
+    // #636: the place is a choice of its own while the details are kept.
+    r.h.get_by_label("Keep where it was taken (GPS)");
+    r.h.get_by_label("Keep camera and copyright").click();
     r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label("Keep where it was taken (GPS)")
+            .is_none(),
+        "nothing is kept: no choice about the place"
+    );
     assert!(
         r.h.query_by_label_contains(warn).is_none(),
         "left out: no warning"

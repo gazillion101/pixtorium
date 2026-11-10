@@ -4187,3 +4187,13 @@ issues closed).
   for the US and India; 35 × 45 mm for the UK, the EU, Australia, Japan,
   Korea, Russia and many others; 50 × 70 mm for Canada and Brazil; 33 × 48 mm
   for China. (Other sizes are added as a standard when its head share is known.)
+
+- **UX-399 Export: the place apart from the rest (#636).** Export and Batch
+  have *Keep camera and copyright* (on: the photo's details stay; off: none
+  do) and, while it is on, *Keep where it was taken (GPS)*. Unticked, the
+  place is taken out of the EXIF block (the GPS directory and the bytes of
+  its values, so no coordinate stays in the file) and of the XMP packet
+  (`exif:GPS` values), and everything else is kept. Saving through JPEG, PNG
+  and WebP keeps the place when asked to (tested for each). The agent tools
+  take `strip_location` (save_image and the macro tool's batch). Not done
+  here: editing IPTC fields and a metadata template for Batch.

@@ -876,6 +876,7 @@ mod tests {
             quality: 90,
             long_side: 0,
             strip_metadata: false,
+            strip_location: false,
             mark: false,
             frame_ms: 0,
             sharpen: 0,
