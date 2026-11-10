@@ -4132,3 +4132,11 @@ issues closed).
   present one under the name typed (the same name replaces it), *Delete*
   removes the one named. They are in the settings ([BRANDS]) in their order.
 
+- **UX-394 A dialog stays reachable on a short window (QA, 2026-11-10).**
+  File › Batch convert has many rows (about 770 px tall with its newer
+  options). In a window shorter than that its rows scroll (the window's
+  height less 230 px, at least 160) and *Convert* and *Close* stay on the
+  screen, with the title not pushed off the top. The same for Export is #629.
+  Layouts (UX-389, UX-393): an invitation's logo sits inside its frame, and a
+  product card's name and description keep clear of the price band.
+
