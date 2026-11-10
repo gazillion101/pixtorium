@@ -543,3 +543,14 @@ Japanese.
   paint-after.jpg, 1200 pixels across) are made by
   `cargo run --release --example paint_site_images`. The effect is also a
   bullet of "What you can paint". All nine languages have every message.
+
+- **W-46 The pledge (#630).** The pricing section of the landing page lists, in
+  every language, what the product promises: pay once and never a
+  subscription; nothing metered (on-device AI has no credits or daily limits;
+  only a cloud picture model costs, paid to its provider); no watermark of
+  ours and full resolution out; no ads, no upsells, no account in the browser;
+  the desktop app works offline once a model is downloaded; open formats, no
+  lock-in. The speed claim (heavy effects 5 to 25 times faster on the desktop)
+  stays in the lead above it. Each line is true of the product today; a line
+  that stops being true is removed before the release.
+

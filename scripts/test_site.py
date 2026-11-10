@@ -508,6 +508,20 @@ class OfferTests(unittest.TestCase):
         self.assertEqual(self.run_pick(['fr', 'es'], 'en'), 'es', 'the first one the site has')
 
 
+class PledgeTests(unittest.TestCase):
+    """W-46: the pricing section lists what we promise, in every language."""
+
+    def test_the_pledge_is_on_the_landing_page_in_every_language(self):
+        html = open(os.path.join(ROOT, 'site', '_src', 'index.html'), encoding='utf8').read()
+        langs = [f[:-5] for f in os.listdir(os.path.join(ROOT, 'site', 'i18n')) if f.endswith('.json')]
+        self.assertGreaterEqual(len(langs), 8)
+        for n in range(1, 7):
+            self.assertIn('{{pledge.%d}}' % n, html)
+            for lang in langs:
+                msgs = json.load(open(os.path.join(ROOT, 'site', 'i18n', lang + '.json'), encoding='utf8'))
+                self.assertTrue(msgs.get('pledge.%d' % n, '').strip(), f'{lang} lacks pledge.{n}')
+
+
 class LanguageMenuTests(unittest.TestCase):
     """W-36: the language menu closes on Escape, outside clicks and when focus
     leaves it (site/lang.js, run by node against a minimal stand-in page)."""
