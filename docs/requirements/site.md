@@ -397,7 +397,7 @@ Japanese.
   linked from every language, which says so by marking them `lang="en"`.
   The editor (`/app/`) already follows the browser's language (LC-5). The
   missing-page page (W-33) answers in every language at once.
-- **W-35 Searchable in each language.** What a search engine reads is
+- **W-45 Searchable in each language.** What a search engine reads is
   written for that language, not translated word for word: every page's
   title, description and keywords use the phrases people of that language
   search with (a free Photoshop alternative, removing a background without

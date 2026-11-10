@@ -214,7 +214,7 @@ def head(tag, page, have, title, description, keywords, og_title=None, og_descri
         '<meta name="color-scheme" content="light dark">',
         f'<link rel="canonical" href="{me}">',
     ]
-    # W-35: every language of the page, and the default for the rest.
+    # W-45: every language of the page, and the default for the rest.
     for t in have:
         out.append(f'<link rel="alternate" hreflang="{BY_TAG[t][1]}" href="{url(t, page)}">')
     if 'en' in have:

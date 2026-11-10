@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W-30, W-35: build/site/sitemap.xml from the pages the build made: every
+"""W-30, W-45: build/site/sitemap.xml from the pages the build made: every
 <page>/index.html except the editor's (W-31 keeps it out of search), in
 every language it exists in, each with the other languages as alternates
 and the date its source last changed in git."""

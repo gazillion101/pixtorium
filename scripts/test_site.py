@@ -215,7 +215,7 @@ class MessageTests(unittest.TestCase):
 
 
 class SearchTests(unittest.TestCase):
-    """W-31, W-32, W-35."""
+    """W-31, W-32, W-45."""
 
     def check_page(self, tag, page):
         text = read(tag, page)
@@ -234,7 +234,7 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(t['twitter:card'], 'summary_large_image', where)
         self.assertEqual(t['og:locale'], L.BY_TAG[tag][4], where)
         self.assertIn('Pixtorium', t['title'] + t['description'], where)
-        # W-35: every language of the page, the page itself included, and
+        # W-45: every language of the page, the page itself included, and
         # the default.
         alt = alternates(text)
         want = {L.BY_TAG[x][1]: L.url(x, page) for x in L.TAGS}
