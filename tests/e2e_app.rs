@@ -10697,6 +10697,11 @@ fn fine_edges_ask_for_the_matting_model() {
     r.h.run_steps(3);
     r.h.get_by_label("Fine edges (hair)").click();
     r.h.run_steps(3);
+    // The choice can close the menu: open it again if it did.
+    if r.h.query_by_label("Select subject").is_none() {
+        r.h.get_by_label("Select").click();
+        r.h.run_steps(3);
+    }
     r.h.get_by_label("Select subject").click();
     r.h.run_steps(3);
     assert_eq!(
