@@ -273,3 +273,27 @@ Order is by reach and cost: 1 to 5 are small and answer the loudest themes
 users; 9 to 11 are medium; 12 waits for a decision. Steps 1 and 5 are not
 code. Steps 2, 3 and 4 can run in parallel in separate worktrees (they
 touch Export, Batch and the passport dialog, so land them in turn).
+
+### Status of the work plan (2026-11-10, end of the first five-hour run)
+
+Landed on main, not released (0.7.5 is not cut): step 1 the pledge (#630,
+W-46); step 2 the store check with a fixed copy and the `marketplace_check`
+tool (#631, #642: padding to square is Batch with a square target, Keep whole
+and White background); step 3 the passport sheet and the named countries
+(#632); step 4 the location choice in Export and Batch (#636, without IPTC
+editing); step 6 snapshots (#637); step 7 the measurement of fusion on 45 MP
+(#638: about 27 s and 4 GB for three shots); step 8 Arabic in text layers
+(#645, without Persian and Hebrew corpora and colour emoji); step 9 the PDF of
+the open pictures (#644, without whitening the page) and the GIF size fit
+(#643, which the existing Fit to size already did: now tested); step 10 alt
+text (#640).
+
+Not done, and why: the refine brush for cutout edges (#633), numbered
+callouts (#641: the Shape tool draws into pixels, so a callout needs a
+counter and text in that path), soft proofing (#634: the color code reads
+matrix profiles only; a printer profile is a lookup-table one, so this needs
+an ICC engine first), DCP profiles (#635), the monitor profile (#648: the
+display path converts from the picture's profile only), the RAW quality
+benchmark (#650), the HDR check in the three viewers (#639: needs a Mac and
+a phone), the accessibility audit (#649), smart objects and mockups (#647,
+#646: scope first) and the vector question (#651: the owner's).
