@@ -270,6 +270,25 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             b.logo = l.to_string();
         }
     }
+    // UX-393: brands kept under a name.
+    if let Some(n) = num("BRANDS", "COUNT") {
+        for i in 1..=n.min(50) {
+            let key = |k: &str| format!("{k}{i}");
+            let Some(name) = get("BRANDS", &key("NAME")).filter(|n| !n.trim().is_empty()) else {
+                continue;
+            };
+            let mut b = crate::engine::layouts::Brand::default();
+            if let Some(c) = get("BRANDS", &key("ACCENT")).and_then(|v| crate::text::parse_hex(v)) {
+                b.accent = c;
+            }
+            if let Some(c) = get("BRANDS", &key("TEXT")).and_then(|v| crate::text::parse_hex(v)) {
+                b.text = c;
+            }
+            b.font = get("BRANDS", &key("FONT")).map_or(String::new(), |f| f.to_string());
+            b.logo = get("BRANDS", &key("LOGO")).map_or(String::new(), |f| f.to_string());
+            tools.brands.push((name.to_string(), b));
+        }
+    }
     // UX-274.
     if let Some(v) = num("MODE", "PRESSURE") {
         tools.pressure = match v {
@@ -555,6 +574,23 @@ pub fn serialize(
             b.logo
         );
     }
+    // UX-393: the named brands.
+    if !tools.brands.is_empty() {
+        let hex = |c: [u8; 3]| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
+        let _ = writeln!(s, "\n[BRANDS]\nCOUNT={}", tools.brands.len());
+        for (i, (name, b)) in tools.brands.iter().enumerate() {
+            let i = i + 1;
+            let _ = writeln!(
+                s,
+                "NAME{i}={}\nACCENT{i}={}\nTEXT{i}={}\nFONT{i}={}\nLOGO{i}={}",
+                name.replace('\n', " "),
+                hex(b.accent),
+                hex(b.text),
+                b.font,
+                b.logo
+            );
+        }
+    }
     // UX-179: saved brushes, one JSON line each.
     if !tools.brush_presets.is_empty() {
         let _ = writeln!(s, "\n[BRUSHES]");
@@ -669,6 +705,35 @@ mod tests {
         };
         let ini = parse(&serialize(&l, &p, false, &[]));
         assert_eq!(ini["VIEW"]["LANGUAGE"], "ru");
+        // UX-393: named brands come back in their order.
+        assert!(!ini.contains_key("BRANDS"));
+        let named = Tools {
+            brands: vec![
+                (
+                    "Shop".into(),
+                    crate::engine::layouts::Brand {
+                        accent: [1, 2, 3],
+                        ..Default::default()
+                    },
+                ),
+                (
+                    "Client".into(),
+                    crate::engine::layouts::Brand {
+                        text: [9, 8, 7],
+                        font: "Serif".into(),
+                        ..Default::default()
+                    },
+                ),
+            ],
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pixtorium.ini");
+        std::fs::write(&path, serialize(&named, &p, false, &[])).unwrap();
+        pin_for_test(path);
+        let mut back = Tools::default();
+        load(&mut back, &mut OpParams::default());
+        assert_eq!(back.brands, named.brands, "the named brands come back");
         // UX-389: the brand is kept once it is not the starting one.
         assert!(!ini.contains_key("BRAND"));
         let b = Tools {

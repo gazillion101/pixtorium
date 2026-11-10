@@ -304,6 +304,8 @@ pub struct Tools {
     pub watermark: crate::watermark::Watermark,
     /// UX-389: the brand the starting layouts use.
     pub brand: crate::engine::layouts::Brand,
+    /// UX-393: brands kept under a name (a shop, a client), each a [`Brand`].
+    pub brands: Vec<(String, crate::engine::layouts::Brand)>,
     /// Serve MCP so AI agents can edit the open images.
     pub agents: bool,
     /// The first-run welcome has been seen (UX-44).
@@ -369,6 +371,7 @@ impl Default for Tools {
             language: None,
             watermark: Default::default(),
             brand: Default::default(),
+            brands: Vec::new(),
             agents: false,
             onboarded: false,
             sample_next: 0,

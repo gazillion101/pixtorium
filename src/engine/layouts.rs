@@ -33,11 +33,14 @@ impl Default for Brand {
 }
 
 /// The layouts: name and size.
-pub const LAYOUTS: [(&str, usize, usize); 4] = [
+pub const LAYOUTS: [(&str, usize, usize); 7] = [
     (crate::i18n::n_("Sale banner"), 1200, 628),
     (crate::i18n::n_("Product card"), 1080, 1080),
     (crate::i18n::n_("Social post"), 1080, 1350),
     (crate::i18n::n_("Flyer"), 1240, 1754),
+    (crate::i18n::n_("Invitation"), 1080, 1528),
+    (crate::i18n::n_("YouTube thumbnail"), 1280, 720),
+    (crate::i18n::n_("Story promo"), 1080, 1920),
 ];
 
 /// The dark of words on a light page.
@@ -87,7 +90,20 @@ pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
         // A post: the accent all over.
         2 => fill(&mut page, 0, 0, w, h, a),
         // A flyer: the accent in a header.
-        _ => fill(&mut page, 0, 0, w, h * 3 / 10, a),
+        3 => fill(&mut page, 0, 0, w, h * 3 / 10, a),
+        // An invitation: a frame of the accent around a light page.
+        4 => {
+            fill(&mut page, 0, 0, w, h, a);
+            let m = w / 18;
+            fill(&mut page, m, m, w - 2 * m, h - 2 * m, PAGE);
+        }
+        // A thumbnail: the accent all over, a light tag under the title.
+        5 => {
+            fill(&mut page, 0, 0, w, h, a);
+            fill(&mut page, w / 16, h * 68 / 100, w * 3 / 10, h / 8, PAGE);
+        }
+        // A story: the accent in the top three fifths.
+        _ => fill(&mut page, 0, 0, w, h * 3 / 5, a),
     }
     let mut s = Stack::new(page);
     match which {
@@ -145,6 +161,95 @@ pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
                 wf * 0.045,
                 t,
                 (hf * 0.52) as i32,
+            );
+        }
+        4 => {
+            centered(
+                &mut s,
+                brand,
+                tr("You are invited"),
+                wf * 0.10,
+                a,
+                (hf * 0.14) as i32,
+            );
+            centered(
+                &mut s,
+                brand,
+                tr("Event title"),
+                wf * 0.075,
+                INK,
+                (hf * 0.34) as i32,
+            );
+            centered(
+                &mut s,
+                brand,
+                tr("Date and place"),
+                wf * 0.045,
+                INK,
+                (hf * 0.52) as i32,
+            );
+            centered(
+                &mut s,
+                brand,
+                tr("Details"),
+                wf * 0.035,
+                INK,
+                (hf * 0.62) as i32,
+            );
+        }
+        5 => {
+            let mut title = TextSpec {
+                text: tr("Your video title").to_string(),
+                font: brand.font.clone(),
+                size: hf * 0.17,
+                color: t,
+                x: (wf / 16.0) as i32,
+                y: (hf * 0.20) as i32,
+                align: Align::Left,
+                ..TextSpec::default()
+            };
+            // Shrunk to fit the width, as long titles go.
+            let (_, _, tw, _) = crate::text::bounds(&title);
+            if tw as f32 > wf * 0.88 {
+                title.size *= wf * 0.88 / tw as f32;
+            }
+            s.new_text(title);
+            s.new_text(TextSpec {
+                text: tr("Episode 1").to_string(),
+                font: brand.font.clone(),
+                size: hf * 0.07,
+                color: INK,
+                x: (wf / 16.0 + wf * 0.02) as i32,
+                y: (hf * 0.70) as i32,
+                align: Align::Left,
+                ..TextSpec::default()
+            });
+        }
+        6 => {
+            centered(&mut s, brand, tr("NEW"), hf * 0.20, t, (hf * 0.14) as i32);
+            centered(
+                &mut s,
+                brand,
+                tr("Tell your story"),
+                hf * 0.05,
+                t,
+                (hf * 0.38) as i32,
+            );
+            centered(
+                &mut s,
+                brand,
+                tr("Product name"),
+                hf * 0.05,
+                INK,
+                (hf * 0.68) as i32,
+            );
+            centered(
+                &mut s,
+                brand,
+                tr("Swipe up"),
+                hf * 0.035,
+                INK,
+                (hf * 0.80) as i32,
             );
         }
         _ => {

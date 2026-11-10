@@ -13,6 +13,8 @@ use crate::i18n::{tr, tr_args};
 pub struct State {
     pub which: usize,
     pub brand: Brand,
+    /// UX-393: the name a brand is kept or deleted under.
+    save_name: String,
     problem: Option<String>,
 }
 
@@ -22,12 +24,16 @@ impl App {
         self.dialog = Some(Dialog::Layout(Box::new(State {
             which: 0,
             brand: self.tools.brand.clone(),
+            save_name: String::new(),
             problem: None,
         })));
     }
 
     pub(super) fn layout_dialog(&mut self, ctx: &egui::Context, mut st: Box<State>) {
         let mut result = None;
+        // UX-393: what the saved-brands row asks for, done after the window.
+        let saved = self.tools.brands.clone();
+        let (mut pick, mut keep, mut forget): (Option<usize>, bool, bool) = (None, false, false);
         egui::Modal::new(egui::Id::new("layout")).show(ctx, |ui| {
             ui.set_max_width(420.0);
             ui.heading(tr("New from a layout"));
@@ -89,6 +95,38 @@ impl App {
                 });
                 ui.end_row();
             });
+            // UX-393: brands kept under a name.
+            ui.horizontal_wrapped(|ui| {
+                let combo = egui::ComboBox::from_id_salt("brand-saved")
+                    .selected_text(tr("Saved brands"))
+                    .show_ui(ui, |ui| {
+                        if saved.is_empty() {
+                            ui.label(RichText::new(tr("none yet")).weak());
+                        }
+                        for (i, (n, _)) in saved.iter().enumerate() {
+                            if ui.selectable_label(false, n).clicked() {
+                                pick = Some(i);
+                            }
+                        }
+                    });
+                super::widgets::named_combo(combo.response, tr("Saved brands"));
+                let r = ui.add(
+                    egui::TextEdit::singleline(&mut st.save_name)
+                        .desired_width(110.0)
+                        .hint_text(tr("a name")),
+                );
+                r.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, tr("Brand name"))
+                });
+                let name = st.save_name.trim();
+                if ui.add_enabled(!name.is_empty(), egui::Button::new(tr("Save brand"))).clicked() {
+                    keep = true;
+                }
+                let exists = saved.iter().any(|(n, _)| n.eq_ignore_ascii_case(name));
+                if ui.add_enabled(exists, egui::Button::new(tr("Delete"))).clicked() {
+                    forget = true;
+                }
+            });
             if let Some(p) = &st.problem {
                 ui.label(RichText::new(p.as_str()).color(ui.visuals().warn_fg_color));
             }
@@ -102,6 +140,31 @@ impl App {
                 }
             });
         });
+        if let Some(i) = pick
+            && let Some((n, b)) = saved.get(i)
+        {
+            st.brand = b.clone();
+            st.save_name = n.clone();
+        }
+        let name = st.save_name.trim().to_string();
+        if keep {
+            let b = st.brand.clone();
+            match self
+                .tools
+                .brands
+                .iter_mut()
+                .find(|(n, _)| n.eq_ignore_ascii_case(&name))
+            {
+                Some(e) => *e = (name.clone(), b),
+                None => self.tools.brands.push((name.clone(), b)),
+            }
+        }
+        if forget {
+            self.tools
+                .brands
+                .retain(|(n, _)| !n.eq_ignore_ascii_case(&name));
+            st.save_name.clear();
+        }
         match result {
             Some(true) => {
                 let logo = st.brand.logo.trim();

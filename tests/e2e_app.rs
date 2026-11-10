@@ -10655,6 +10655,38 @@ fn passport_photo_lists_the_standards_and_asks_for_its_model() {
     assert_eq!(r.h.state().observe().tabs.len(), 1, "nothing was made");
 }
 
+/// UX-393: the new layouts exist (a story promo is 1080 x 1920), and a brand
+/// can be kept under a name and found again in the window.
+#[test]
+fn layouts_include_a_story_and_brands_are_kept_by_name() {
+    let mut r = start(&[("a.png", 80, 60)], "");
+    menu(&mut r, "File", &["New from a layout…"]);
+    r.settle();
+    for l in ["Invitation (1080 × 1528)", "YouTube thumbnail (1280 × 720)"] {
+        r.h.get_by_label_contains(l);
+    }
+    r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Brand name")
+        .click();
+    r.h.run_steps(1);
+    r.h.event(egui::Event::Text("Shop".into()));
+    r.h.run_steps(2);
+    r.h.get_by_label("Save brand").click();
+    r.h.run_steps(3);
+    r.h.get_by_label_contains("Story promo").click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Create").click();
+    r.h.run_steps(3);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (1080, 1920), "{:?}", o.tabs);
+    // The window opened again lists the brand (the Delete button is on for its name).
+    menu(&mut r, "File", &["New from a layout…"]);
+    r.settle();
+    r.h.get_by_label("Saved brands").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Shop");
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]
