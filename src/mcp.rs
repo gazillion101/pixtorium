@@ -1924,7 +1924,11 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 "subject" => {
-                    let m = crate::ai::subject_mask(&d.image())?;
+                    let fine = a
+                        .get("fine_edges")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    let m = crate::ai::subject_mask_choice(&d.image(), fine)?;
                     (
                         "Select subject".to_string(),
                         workspace::combine(d.selection(), m, how, feather),
@@ -2976,11 +2980,12 @@ fn all_tools() -> Vec<Value> {
                    "objects": {"type": "boolean"}}}}),
         json!({"name": "pick_color", "description": "The color of one pixel.",
                "inputSchema": {"type": "object", "properties": {"image": image, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}),
-        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); words (what a few `words` name, by on-device models: \"the sky\", \"the person on the left\" (left, right, top, bottom, middle, largest, smallest pick one of several), \"all the windows\"); person_part (a `part` of every person, by an on-device model: person, hair, skin, face_skin, body_skin, clothes, accessories); text (every line of text in the picture, by an on-device model); faces (the face of every person, by an on-device model: for covering them with the redact operation); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
+        json!({"name": "select", "description": "Selects an area; later operations apply only inside it. Shapes: all; none; invert; rectangle or ellipse (x, y, width, height, or `box` [x, y, width, height]); polygon (points); color (like a magic wand: similar colors around x, y); subject (a photo's main subject, by an on-device model; `fine_edges: true` uses the larger matting model for soft, natural edges around hair and fur, a download of about 1 GB and slower); sky (the open sky that reaches the top of the picture, found by its smooth blue or bright look; an error if there is none; branches and skylines are left out); object (a thing, by an on-device model: give the ruler cells it covers, `cells` like [\"F2\", \"F3\"] from view_image with ruler true, or `box` [x, y, width, height] around it, or `points` on it, with `exclude` points on what to leave out); words (what a few `words` name, by on-device models: \"the sky\", \"the person on the left\" (left, right, top, bottom, middle, largest, smallest pick one of several), \"all the windows\"); person_part (a `part` of every person, by an on-device model: person, hair, skin, face_skin, body_skin, clothes, accessories); text (every line of text in the picture, by an on-device model); faces (the face of every person, by an on-device model: for covering them with the redact operation); refine (the selection's edges follow the picture: hair, fur, leaves); save (keep the selection under `name`, until the picture is closed) and load (bring one back, with mode and feather); linear_gradient (the area a graduated filter covers, soft: `angle` degrees, 0 selects the top and fades downward, 90 the left; `position` 0..100, where the middle of the fall-off lies, default 50; `feather_percent` 0..100, the width of the fall-off, default 50) and radial_gradient (an oval that fades out: `center_x`, `center_y` 0..100 percent, default 50; `oval_width`, `oval_height` percent of the picture, default 60; `angle`; `feather_percent`, how far in from the edge the fade starts, default 50; `invert` to select outside), both for use with a following adjustment or add_mask; color_range (Photoshop's Color Range: every pixel by how close it is to `color` #rrggbb, or to the color at x, y, with `fuzziness` 1..255, default 40, as a soft selection; not contiguous); expand, contract, smooth, border (Photoshop's Select › Modify on the current selection, by `amount` pixels, default 4: grow, shrink, round the jaggies, or a band along the edge). mode: replace (default), add, subtract, intersect; feather: soft edge in pixels. The result says how much of the picture is selected; a found object or subject also shows itself as a picture, so you can check it.",
                "inputSchema": {"type": "object", "properties": rect_props(json!({
                    "box": {"type": "array", "items": {"type": "number"}, "description": "object: [x, y, width, height] around the object"},
                    "cells": {"type": "array", "items": {"type": "string"}, "description": "object: the ruler cells the object covers, like [\"F2\", \"F3\"]"},
                    "shape": {"type": "string", "enum": ["all", "none", "invert", "rectangle", "ellipse", "polygon", "color", "color_range", "linear_gradient", "radial_gradient", "subject", "sky", "object", "words", "person_part", "text", "faces", "refine", "save", "load", "expand", "contract", "smooth", "border"]},
+                   "fine_edges": {"type": "boolean", "description": "subject: soft, fine edges around hair and fur (a larger model, about 1 GB, slower)"},
                    "part": {"type": "string", "enum": ["person", "hair", "skin", "face_skin", "body_skin", "clothes", "accessories"], "description": "person_part: which part of every person (default person)"},
                    "words": {"type": "string", "description": "words: what to select, in a few words (\"the sky\", \"the person on the left\", \"all the windows\")"},
                    "name": {"type": "string", "description": "The saved selection's name, for save and load"},
@@ -3727,6 +3732,29 @@ mod tests {
             said(&r)
         );
         assert!(said(&r).contains("No faces found"), "{}", said(&r));
+    }
+
+    /// #530: `select {shape: subject, fine_edges: true}` takes the matting
+    /// model; without it downloaded the answer says what is missing, with it
+    /// the selection is made. (Skipped on the answer when the model is here.)
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn agents_can_ask_for_fine_edges() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 64}));
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "subject", "fine_edges": true}),
+        );
+        if crate::ai::ready(&crate::ai::MATTING) {
+            assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        } else {
+            assert_eq!(r["isError"], json!(true));
+            assert!(said(&r).contains("BiRefNet (matting)"), "{}", said(&r));
+        }
+        let listed = format!("{:?}", tools());
+        assert!(listed.contains("fine_edges"));
     }
 
     /// #619: a folder is converted without any macro, or edited by steps

@@ -35,6 +35,22 @@ pub const SUBJECT: ModelSpec = ModelSpec {
     megabytes: 224,
 };
 
+/// #530: BiRefNet-matting (the authors' general matting weights, MIT code):
+/// the same network at full size, trained for soft alpha, so hair and fur
+/// keep their strands. One file of 972 MB, from the authors' release, used
+/// when the person chooses Fine edges.
+pub const MATTING: ModelSpec = ModelSpec {
+    id: "birefnet-matting",
+    title: "BiRefNet (matting)",
+    purpose: crate::i18n::n_("Cuts out a subject with soft, fine edges around hair and fur."),
+    files: &[ModelFile {
+        name: "birefnet-matting.onnx",
+        url: "https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-matting-epoch_100.onnx",
+        sha256: "6065d27c615ea27308f5b88598dd8db116eb07436c7a323ca40d13b2866c309e",
+    }],
+    megabytes: 973,
+};
+
 /// OM-1: SAM 2.1 tiny (Meta, Apache-2.0): its graph and, beside it under
 /// the name the graph gives, its weights.
 pub const OBJECTS: ModelSpec = ModelSpec {
@@ -421,8 +437,9 @@ pub const UVDOC: ModelSpec = ModelSpec {
 
 pub mod document;
 
-pub const ALL: [&ModelSpec; 21] = [
+pub const ALL: [&ModelSpec; 22] = [
     &SUBJECT,
+    &MATTING,
     &OBJECTS,
     &INPAINT,
     &LAMA,
@@ -581,6 +598,24 @@ fn resize_plane(src: &[f32], w: usize, h: usize, nw: usize, nh: usize) -> Vec<f3
 
 /// The subject of the photo, as a soft mask (255 = subject).
 pub fn subject_mask(img: &Image) -> Result<Mask, String> {
+    subject_mask_by(img, &SUBJECT, "birefnet-lite.onnx")
+}
+
+/// #530: the subject with fine edges (hair, fur) from the matting model.
+pub fn subject_mask_fine(img: &Image) -> Result<Mask, String> {
+    subject_mask_by(img, &MATTING, "birefnet-matting.onnx")
+}
+
+/// The subject with fine edges when `fine`, else the usual.
+pub fn subject_mask_choice(img: &Image, fine: bool) -> Result<Mask, String> {
+    if fine {
+        subject_mask_fine(img)
+    } else {
+        subject_mask(img)
+    }
+}
+
+fn subject_mask_by(img: &Image, spec: &ModelSpec, file: &'static str) -> Result<Mask, String> {
     const S: usize = 1024;
     let small = crate::ops::transform::resize(img, S, S);
     let (mean, std) = ([0.485f32, 0.456, 0.406], [0.229f32, 0.224, 0.225]);
@@ -590,7 +625,7 @@ pub fn subject_mask(img: &Image) -> Result<Mask, String> {
             input[c * S * S + i] = (p[c] as f32 / 255.0 - mean[c]) / std[c];
         }
     }
-    let logits = with_session(&SUBJECT, "birefnet-lite.onnx", |s| {
+    let logits = with_session(spec, file, |s| {
         let t = Tensor::from_array(([1usize, 3, S, S], input)).map_err(err)?;
         let out = s.run(ort::inputs!["input_image" => t]).map_err(err)?;
         let (_, data) = out["output_image"]

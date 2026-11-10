@@ -10687,6 +10687,25 @@ fn layouts_include_a_story_and_brands_are_kept_by_name() {
     r.h.get_by_label("Shop");
 }
 
+/// #530: Select has a Fine edges (hair) choice; with it on, Select subject
+/// asks for the matting model, and the choice is kept.
+#[test]
+fn fine_edges_ask_for_the_matting_model() {
+    let mut r = start(&[("a.png", 24, 16)], "");
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Fine edges (hair)").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Select subject").click();
+    r.h.run_steps(3);
+    assert_eq!(
+        r.h.state().model_offered_for_test(),
+        Some("BiRefNet (matting)")
+    );
+    assert!(r.h.state().observe().history.is_empty());
+}
+
 /// UX-178, UX-202: Batch convert with a macro chosen plays it on
 /// every picture before the copy is written.
 #[test]

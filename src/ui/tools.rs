@@ -306,6 +306,8 @@ pub struct Tools {
     pub brand: crate::engine::layouts::Brand,
     /// UX-393: brands kept under a name (a shop, a client), each a [`Brand`].
     pub brands: Vec<(String, crate::engine::layouts::Brand)>,
+    /// #530: cutouts use the matting model (soft edges around hair).
+    pub fine_edges: bool,
     /// Serve MCP so AI agents can edit the open images.
     pub agents: bool,
     /// The first-run welcome has been seen (UX-44).
@@ -372,6 +374,7 @@ impl Default for Tools {
             watermark: Default::default(),
             brand: Default::default(),
             brands: Vec::new(),
+            fine_edges: false,
             agents: false,
             onboarded: false,
             sample_next: 0,

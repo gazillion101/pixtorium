@@ -455,3 +455,19 @@ which before choosing.
     authors' TensorFlow graphs through tf2onnx, weights stored at half
     precision; the largest difference from the originals' answers is one
     level of 255) served from `downloads/models/` (deploy/README.md).
+
+- **OM-24 Fine edges (hair) for cutouts** (#530, `select {shape: subject,
+  fine_edges: true}`). Select has a *Fine edges (hair)* choice (kept in the
+  settings): Select subject and Remove background then use BiRefNet-matting
+  instead of the lite model, which gives soft alpha around hair and fur
+  (the lite one a crisp outline) and finds every person of a group (it
+  finds those in front). The model is one file of 972 MB from the authors'
+  release (`birefnet-matting.onnx`, pinned by checksum, offered for download
+  the first time); it takes about 13 s a picture on 8 CPU cores against 8 s
+  for the lite one, at 1024 pixels. Macros record the choice
+  (`fine_edges: true` in their select step), so a batch cuts out with the
+  same model; Passport photo uses it for its white background when it is
+  downloaded. Measured 2026-11-09 on the sample portraits and the campfire
+  group: the soft strands and all the people appear in the matting mask
+  (`tests/ai_models.rs`).
+

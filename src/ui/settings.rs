@@ -254,6 +254,10 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             w.dark = v != 0;
         }
     }
+    // #530: cutouts with fine edges.
+    if let Some(v) = num("CUTOUT", "FINE") {
+        tools.fine_edges = v != 0;
+    }
     // UX-389: the brand.
     {
         let b = &mut tools.brand;
@@ -560,6 +564,10 @@ pub fn serialize(
             w.opacity,
             w.dark as u8
         );
+    }
+    // #530: kept once chosen.
+    if tools.fine_edges {
+        let _ = writeln!(s, "\n[CUTOUT]\nFINE=1");
     }
     // UX-389: the brand, once it is not the starting one.
     if tools.brand != Default::default() {

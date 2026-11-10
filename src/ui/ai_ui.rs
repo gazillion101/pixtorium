@@ -55,7 +55,11 @@ impl ModelDownload {
 
 /// The macro steps that replay Select subject (and, with `mask`, Remove
 /// background: the same selection, then a mask from it) on other pictures.
-pub fn subject_steps(how: crate::engine::Combine, mask: bool) -> Vec<crate::engine::macros::Step> {
+pub fn subject_steps(
+    how: crate::engine::Combine,
+    mask: bool,
+    fine: bool,
+) -> Vec<crate::engine::macros::Step> {
     use crate::engine::{Combine, macros::Step};
     let mode = match how {
         Combine::Replace => "replace",
@@ -65,7 +69,11 @@ pub fn subject_steps(how: crate::engine::Combine, mask: bool) -> Vec<crate::engi
     };
     let mut steps = vec![Step::tool(
         "select",
-        serde_json::json!({"shape": "subject", "mode": mode}),
+        if fine {
+            serde_json::json!({"shape": "subject", "mode": mode, "fine_edges": true})
+        } else {
+            serde_json::json!({"shape": "subject", "mode": mode})
+        },
     )];
     if mask {
         steps.push(Step::tool(
@@ -245,13 +253,14 @@ impl App {
     }
 
     pub(super) fn select_subject(&mut self, how: crate::engine::Combine) {
+        let fine = self.tools.fine_edges;
         self.run_model_job(
             crate::i18n::n_("Select subject"),
-            &ai::SUBJECT,
-            move |img| Ok(Output::Selection(ai::subject_mask(&img)?, how)),
+            if fine { &ai::MATTING } else { &ai::SUBJECT },
+            move |img| Ok(Output::Selection(ai::subject_mask_choice(&img, fine)?, how)),
         );
         if self.job.is_some() {
-            for step in subject_steps(how, false) {
+            for step in subject_steps(how, false, fine) {
                 self.record_step(Some(step));
             }
         }
@@ -333,11 +342,14 @@ impl App {
     /// The subject stays, the rest is hidden by a layer mask (nothing is
     /// deleted; the mask can be edited or removed).
     pub(super) fn remove_background(&mut self) {
-        self.run_model_job(crate::i18n::n_("Remove background"), &ai::SUBJECT, |img| {
-            Ok(Output::LayerMask(ai::subject_mask(&img)?))
-        });
+        let fine = self.tools.fine_edges;
+        self.run_model_job(
+            crate::i18n::n_("Remove background"),
+            if fine { &ai::MATTING } else { &ai::SUBJECT },
+            move |img| Ok(Output::LayerMask(ai::subject_mask_choice(&img, fine)?)),
+        );
         if self.job.is_some() {
-            for step in subject_steps(crate::engine::Combine::Replace, true) {
+            for step in subject_steps(crate::engine::Combine::Replace, true, fine) {
                 self.record_step(Some(step));
             }
         }
@@ -493,12 +505,14 @@ mod subject_step_tests {
     /// repeat it on other pictures.
     #[test]
     fn a_cutout_is_recorded_as_the_tools_that_repeat_it() {
-        let v: Vec<_> = subject_steps(Combine::Add, false)
+        let v: Vec<_> = subject_steps(Combine::Add, false, false)
             .iter()
             .map(|s| s.describe_shown())
             .collect();
         assert_eq!(v.len(), 1);
-        let steps = subject_steps(Combine::Replace, true);
+        let steps = subject_steps(Combine::Replace, true, false);
+        let fine = subject_steps(Combine::Replace, true, true);
+        assert!(format!("{:?}", fine).contains("fine_edges"));
         assert_eq!(steps.len(), 2);
         let text = format!(
             "{:?}",

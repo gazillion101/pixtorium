@@ -6054,6 +6054,8 @@ impl App {
         let mut chosen_op: Option<&'static Operation> = None;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut select_subject = false;
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut, unused_variables))]
+        let mut fine_edges = self.tools.fine_edges;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut select_sky = false;
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
@@ -6455,6 +6457,11 @@ impl App {
                                     select_subject = true;
                                     ui.close();
                                 }
+                                // #530: soft edges around hair, from a larger model.
+                                ui.checkbox(&mut fine_edges, tr("Fine edges (hair)"))
+                                    .on_hover_text(tr(
+                                        "Cuts out the subject, and removes backgrounds, with soft edges around hair and fur. Uses a larger model (about 1 GB) and is slower.",
+                                    ));
                                 ui.menu_button(tr("Person"), |ui| {
                                     for part in crate::ai::parts::Part::ALL {
                                         if ui.button(tr(part.title())).clicked() {
@@ -6914,6 +6921,10 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(part) = select_part {
             self.select_part(part, crate::engine::Combine::Replace);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.tools.fine_edges = fine_edges;
         }
         #[cfg(not(target_arch = "wasm32"))]
         if select_subject {

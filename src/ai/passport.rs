@@ -164,7 +164,10 @@ pub fn make(
     let head = STANDARDS[standard.min(STANDARDS.len() - 1)].1;
     let plan = plan(face, size, head);
     let person = if white {
-        Some(crate::ai::subject_mask(img)?)
+        Some(crate::ai::subject_mask_choice(
+            img,
+            crate::ai::ready(&crate::ai::MATTING),
+        )?)
     } else {
         None
     };

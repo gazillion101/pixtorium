@@ -26,6 +26,7 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
 | Model | File's source | Code | Weights | Training data | Note |
 |---|---|---|---|---|---|
 | BiRefNet (lite) | onnx-community/BiRefNet_lite-ONNX | MIT | card: MIT; upstream states none | not stated (DIS5K and similar, academic sets) | A different model built on BiRefNet, RMBG-2.0, is non-commercial; this is not that. |
+| BiRefNet (matting) (#530) | the authors' release asset `BiRefNet-matting-epoch_100.onnx` (ZhengPeng7/BiRefNet, v1) | MIT | none stated separately (the repository is MIT) | P3M-10k, AM-2k, BG-20k (MIT per their agreements), PPM-100 annotations (CC BY-NC-SA), others unread; no clause on trained models | 972 MB, optional (Fine edges); see ML-10. |
 | SAM 2.1 tiny (replaced MobileSAM, OM-1) | onnx-community/sam2.1-hiera-tiny-ONNX | Apache-2.0 (facebookresearch/sam2) | Apache-2.0 (the checkpoints, per the upstream repository) | SA-1B, whose own licence is for research (as for MobileSAM before it), and SA-V (CC-BY-4.0); both from memory, not re-read | An ONNX export by onnx-community, format only. |
 | Florence-2 base-ft (OM-2) | onnx-community/Florence-2-base-ft | MIT | MIT (Microsoft's card) | FLD-5B (Microsoft's own, built from public sets; the card does not name their terms) | An ONNX export by onnx-community, format only. |
 | MediaPipe Selfie Multiclass 256 (OM-3) | senty-au/selfie_multiclass_256x256-ONNX | Apache-2.0 (Google) | Apache-2.0 (Google's model card) | Google's own consented captures (card) | A conversion by a third party (tf2onnx); on three sample photos its output matches Google's TFLite file within 5e-5 (checked 2026-10-31). |
@@ -154,6 +155,17 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
     datasets are for "unrestricted commercial and noncommercial use" under
     CC0, and its open-access images carry the CC0 mark on the collection
     pages. Take only works that are flagged public domain or CC0.
+
+- **ML-10 BiRefNet-matting read (2026-11-09, #530), cleared under ML-7.** The
+  code is MIT; the weights are the authors' release asset
+  `BiRefNet-matting-epoch_100.onnx` (972 MB, pinned by checksum), with no
+  separate license stated, in a repository labeled MIT. Its matting training
+  sets: P3M-10k, AM-2k and BG-20k carry release agreements that each say
+  "The Dataset is under MIT license" (read from their PDFs; this corrects
+  ML-4's list, which called them non-commercial); PPM-100's annotations are
+  CC BY-NC-SA 4.0 and its photos Flickr CC; Distinctions-646, AIM-500, TR-humans,
+  Human-2K and HIM2K were not read. None of the terms read reaches trained
+  models as the Waymo clause does. **Allowed.**
 
 ## Findings for the owner
 

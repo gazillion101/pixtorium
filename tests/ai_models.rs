@@ -1641,3 +1641,41 @@ fn a_passport_photo_puts_the_head_where_the_standard_asks() {
     let plain = passport::make(&img, 1, (w, h), false).unwrap();
     assert_eq!((plain.w, plain.h), (w, h));
 }
+
+/// #530: Fine edges keep hair as soft alpha (more in-between values on a
+/// portrait) and find every person in a group, where the usual model finds
+/// the two in front.
+#[test]
+fn fine_edges_cut_out_soft_hair_and_every_person() {
+    use pixtorium::ai::{subject_mask, subject_mask_fine};
+    if !have(&ai::SUBJECT) || !have(&ai::MATTING) {
+        return;
+    }
+    let load = |f: &str| {
+        let bytes = std::fs::read(format!(
+            "{}/assets/samples/{f}.jpg",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        pixtorium::formats::load_bytes(&bytes, None).unwrap()
+    };
+    let soft = |m: &Mask| m.data.iter().filter(|&&v| (16..240).contains(&v)).count();
+    let area = |m: &Mask| m.data.iter().filter(|&&v| v > 128).count();
+    let p = load("portrait_1");
+    let (lite, fine) = (subject_mask(&p).unwrap(), subject_mask_fine(&p).unwrap());
+    assert_eq!((fine.w, fine.h), (p.w, p.h));
+    assert!(
+        soft(&fine) > soft(&lite),
+        "soft hair: {} vs {}",
+        soft(&fine),
+        soft(&lite)
+    );
+    let g = load("campfire");
+    let (lite, fine) = (subject_mask(&g).unwrap(), subject_mask_fine(&g).unwrap());
+    assert!(
+        area(&fine) * 10 > area(&lite) * 13,
+        "everyone: {} vs {}",
+        area(&fine),
+        area(&lite)
+    );
+}
