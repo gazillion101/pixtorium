@@ -2929,6 +2929,54 @@ mod tests {
         assert!(k > 10 && k * 4 < n, "{k} against {n}");
     }
 
+    /// #643: an animated GIF fits a size limit: the frames are scaled down
+    /// until the file is at most that many bytes, and every frame stays.
+    #[test]
+    fn an_animated_gif_fits_a_size_limit() {
+        use crate::engine::layers::{Content, LayerCmd, Stack};
+        let noisy = |k: usize| {
+            let mut img = Image::new(240, 180, [0; 3]);
+            for y in 0..180 {
+                for x in 0..240 {
+                    let v = ((x * 7 + y * 13 + k * 40) % 251) as u8;
+                    img.set(x, y, [v, v.wrapping_mul(3), 255 - v]);
+                }
+            }
+            img
+        };
+        let mut st = Stack::new(noisy(0));
+        for _ in 0..3 {
+            st.apply_cmd(&LayerCmd::Duplicate, None).unwrap();
+        }
+        for k in 1..4 {
+            let Content::Pixels { img, .. } = &mut st.layers[k].content else {
+                panic!()
+            };
+            *img = noisy(k);
+        }
+        let e = Export {
+            format: Format::Gif,
+            quality: 100,
+            long_side: 0,
+            strip_metadata: true,
+            strip_location: false,
+            mark: false,
+            frame_ms: 100,
+            sharpen: 0,
+        };
+        let big = export(&st, &e).unwrap().len();
+        let limit = big / 3;
+        let fitted = fit_export(&st, &e, limit).expect("a size that fits");
+        assert!(
+            fitted.long_side > 0 && fitted.long_side < 240,
+            "{}",
+            fitted.long_side
+        );
+        let bytes = export(&st, &fitted).unwrap();
+        assert!(bytes.len() <= limit, "{} > {limit}", bytes.len());
+        assert_eq!(gif_frames(&bytes), 4, "every frame stays");
+    }
+
     /// UX-300: an export can be an animation of the layers (GIF, WebP): a
     /// frame for each visible pixel layer, bottom first, with the delay; a
     /// single layer is a still picture.

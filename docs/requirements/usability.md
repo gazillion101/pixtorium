@@ -4249,3 +4249,13 @@ issues closed).
   and copy, saying the reader can be wrong. Without the model it offers to
   download it, then runs. Nothing leaves the computer. Not done: writing it
   into the file's description on export, and a Decorative choice.
+
+- **UX-405 An animated GIF under a size limit (#643).** Export's Fit to size
+  (and `save_image`'s `max_kb`, Batch's size limit) works for an animated GIF
+  as for a still: the frames, all of them, are scaled down in steps until the
+  file is at most that many KB (a GIF has no quality to give up first). Tested
+  with four noisy frames cut to a third of their size. Not done: presets for
+  chat services' limits (the numbers quoted for Discord, Slack and email
+  disagree: they need a source and a verified date before they are shipped),
+  fewer colors and a lower frame rate as further ways to fit, and animated
+  WebP's own check.
