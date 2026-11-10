@@ -2062,155 +2062,159 @@ msgstr "Parámetros incorrectos."
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "Los detalles de la foto (cámara, derechos de autor) no se conservan en un archivo {format}."
 
-#: src/formats/mod.rs:110
+#: src/formats/mod.rs:111
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:111
+#: src/formats/mod.rs:112
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:112 src/ui/platform.rs:96
+#: src/formats/mod.rs:113 src/ui/platform.rs:96
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:113 src/ui/platform.rs:90
+#: src/formats/mod.rs:114 src/ui/platform.rs:90
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:114
+#: src/formats/mod.rs:115
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:115
+#: src/formats/mod.rs:116
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:116 src/ui/platform.rs:91
+#: src/formats/mod.rs:117 src/ui/platform.rs:91
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:117
+#: src/formats/mod.rs:118
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:118 src/ui/platform.rs:92
+#: src/formats/mod.rs:119 src/ui/platform.rs:92
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:119 src/ui/platform.rs:95
+#: src/formats/mod.rs:120 src/ui/platform.rs:95
 msgid "OpenEXR"
 msgstr "OpenEXR"
 
-#: src/formats/mod.rs:120 src/ui/platform.rs:94
+#: src/formats/mod.rs:121 src/ui/platform.rs:94
 msgid "AVIF"
 msgstr "AVIF"
 
-#: src/formats/mod.rs:121
+#: src/formats/mod.rs:122
 msgid "AVIF, HDR (10 bits)"
 msgstr "AVIF, HDR (10 bits)"
 
-#: src/formats/mod.rs:122
+#: src/formats/mod.rs:123
 msgid "SVG, as triangles"
 msgstr "SVG, como triángulos"
 
-#: src/formats/mod.rs:123
+#: src/formats/mod.rs:124
 msgid "SVG, as traced shapes"
 msgstr "SVG, como formas vectorizadas"
 
-#: src/formats/mod.rs:204 src/ui/mod.rs:334
+#: src/formats/mod.rs:205 src/ui/mod.rs:334
 msgid "Width and height must be at least 1 pixel."
 msgstr "El ancho y el alto deben ser de al menos 1 píxel."
 
-#: src/formats/mod.rs:206 src/ui/mod.rs:338
+#: src/formats/mod.rs:207 src/ui/mod.rs:338
 msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
 msgstr "Una imagen puede tener como máximo {max} megapíxeles; {w} × {h} serían {mp}."
 
-#: src/formats/mod.rs:238
+#: src/formats/mod.rs:239
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "no es un archivo normal (es una carpeta, un dispositivo o una tubería)"
 
-#: src/formats/mod.rs:247
+#: src/formats/mod.rs:248
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "el archivo pesa {size} GB, más de lo que Pixtorium abre (máximo {max} GB)"
 
-#: src/formats/mod.rs:312
+#: src/formats/mod.rs:313
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "Todavía no se puede abrir la codificación de esta imagen HEIF. Expórtala como JPEG o PNG desde el programa que la creó (en un iPhone: Compartir › Guardar como JPEG, o Ajustes › Cámara › Formatos › Más compatible) y abre ese archivo."
 
-#: src/formats/mod.rs:317
+#: src/formats/mod.rs:318
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "Todavía no se pueden abrir imágenes AVIF. Guárdala como JPEG, PNG o WebP (cualquier navegador o aplicación de fotos puede hacerlo) y abre ese archivo."
 
-#: src/formats/mod.rs:333
+#: src/formats/mod.rs:334
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "Todavía no se pueden abrir archivos RAW de cámara, salvo DNG y los CR2 de Canon, los NEF de Nikon, los ARW de Sony, los RAF de Fujifilm, los RW2 de Panasonic y los ORF de Olympus. Conviértelo a DNG con el Adobe DNG Converter gratuito, o exporta un JPEG o TIFF desde el software de tu cámara (o configura la cámara para que también dispare en JPEG) y abre ese archivo."
 
-#: src/formats/mod.rs:338
-msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
-msgstr "Todavía no se pueden abrir documentos PDF; Pixtorium abre imágenes. Exporta la página como PNG y abre ese archivo."
-
-#: src/formats/mod.rs:343
+#: src/formats/mod.rs:339
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "Todavía no se pueden abrir imágenes JPEG XL. Guárdala como JPEG o PNG y abre ese archivo."
 
-#: src/formats/mod.rs:349
-msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
-msgstr "Todavía no se pueden abrir dibujos SVG; Pixtorium edita imágenes hechas de píxeles. Expórtalo como PNG y abre ese archivo."
-
-#: src/formats/mod.rs:949
+#: src/formats/mod.rs:952
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "Este archivo {kind} está incompleto (se cortó antes de terminar): se muestra la parte que se pudo leer."
 
-#: src/formats/mod.rs:959
+#: src/formats/mod.rs:962
 msgid "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); its sensor data could not be read."
 msgstr "Este archivo Canon CR3 se muestra como el JPEG de la propia cámara ({w} × {h}, 8 bits, tal como lo procesó la cámara); no se pudieron leer sus datos del sensor."
 
-#: src/formats/mod.rs:967
+#: src/formats/mod.rs:969
+msgid "This SVG drawing is drawn as a picture of {w} × {h} pixels; saving makes a picture of pixels, not a drawing, so keep your file."
+msgstr "Este dibujo SVG se ha dibujado como una imagen de {w} × {h} píxeles; al guardar se hace una imagen de píxeles, no un dibujo, así que conserva tu archivo."
+
+#: src/formats/mod.rs:977
+msgid "This PDF has {pages} pages; Pixtorium opens the first one as a picture, and the assistant can open another page. Saving makes a picture, so keep your file."
+msgstr "Este PDF tiene {pages} páginas; Pixtorium abre la primera como imagen, y el asistente puede abrir otra página. Al guardar se hace una imagen, así que conserva tu archivo."
+
+#: src/formats/mod.rs:982
+msgid "This PDF page is drawn as a picture of {w} × {h} pixels; saving makes a picture, so keep your file."
+msgstr "Esta página PDF se ha dibujado como una imagen de {w} × {h} píxeles; al guardar se hace una imagen, así que conserva tu archivo."
+
+#: src/formats/mod.rs:991
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "Este TIFF tiene {pages} páginas; Pixtorium abre la primera. Al guardar se convierte en un archivo de una sola página, así que guárdalo con otro nombre para conservar las demás."
 
-#: src/formats/mod.rs:974
+#: src/formats/mod.rs:998
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "Este {kind} es una animación de {frames} fotogramas; Pixtorium abre el primero. Al guardar se convierte en una imagen fija, así que guárdalo con otro nombre para conservar la animación."
 
-#: src/formats/mod.rs:988
+#: src/formats/mod.rs:1012
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "Este {kind} es una foto HDR: Pixtorium la abrió con su luz HDR, más brillante que el blanco donde la foto lo es (Imagen › Modo › 32 bits/canal), mostrada en blanco en esta pantalla. Al guardarla como JPEG se conserva el HDR (Ultra HDR)."
 
-#: src/formats/mod.rs:994
+#: src/formats/mod.rs:1018
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "Este {kind} es una foto HDR (tiene un mapa de ganancia, que las pantallas HDR usan para mostrar sus luces más brillantes). Pixtorium abre y edita su imagen estándar; al guardar solo se escribe esta, sin la parte HDR."
 
-#: src/formats/mod.rs:1002
+#: src/formats/mod.rs:1026
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "Este archivo tiene {bits} bits por canal de color; Pixtorium conserva 16, así que al guardar se reducen."
 
-#: src/formats/mod.rs:1290
+#: src/formats/mod.rs:1314
 msgid "Type a file name."
 msgstr "Escribe un nombre de archivo."
 
-#: src/formats/mod.rs:1320
+#: src/formats/mod.rs:1344
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium no puede escribir archivos .{ext}. Usa {formats}, o .ora para conservar las capas."
 
-#: src/formats/mod.rs:1379
+#: src/formats/mod.rs:1403
 msgid "Web (JPEG, 2048 px)"
 msgstr "Web (JPEG, 2048 px)"
 
-#: src/formats/mod.rs:1392
+#: src/formats/mod.rs:1416
 msgid "Full quality (PNG)"
 msgstr "Calidad total (PNG)"
 
-#: src/formats/mod.rs:1405
+#: src/formats/mod.rs:1429
 msgid "Small (JPEG, 1080 px)"
 msgstr "Pequeña (JPEG, 1080 px)"
 
-#: src/formats/mod.rs:1418
+#: src/formats/mod.rs:1442
 msgid "Print (JPEG, best)"
 msgstr "Impresión (JPEG, la mejor)"
 
-#: src/formats/mod.rs:1431
+#: src/formats/mod.rs:1455
 msgid "Web, transparent (WebP)"
 msgstr "Web, transparente (WebP)"
 
@@ -2321,6 +2325,26 @@ msgstr "Este archivo RAF de Fujifilm guarda los datos del sensor de una forma qu
 #: src/formats/raw_rw2.rs:35
 msgid "This kind of Panasonic RW2 file (from a newer camera) can't be opened yet. Export a JPEG or TIFF from Panasonic's software, or shoot JPEG too, then open that."
 msgstr "Todavía no se puede abrir este tipo de archivo RW2 de Panasonic (de una cámara más reciente). Exporta un JPEG o TIFF desde el software de Panasonic, o dispara también en JPEG, y abre ese archivo."
+
+#: src/formats/vector.rs:93 src/formats/vector.rs:110
+msgid "this SVG drawing can't be read: {err}"
+msgstr "no se puede leer este dibujo SVG: {err}"
+
+#: src/formats/vector.rs:118
+msgid "this SVG drawing has no size to draw at"
+msgstr "este dibujo SVG no tiene un tamaño con el que dibujar"
+
+#: src/formats/vector.rs:146 src/formats/vector.rs:158
+msgid "this PDF can't be read: {err}"
+msgstr "no se puede leer este PDF: {err}"
+
+#: src/formats/vector.rs:165
+msgid "this PDF has {n} page(s); there is no page {page}"
+msgstr "este PDF tiene {n} página(s); no hay página {page}"
+
+#: src/formats/vector.rs:185
+msgid "this PDF page can't be drawn"
+msgstr "no se puede dibujar esta página PDF"
 
 #: src/ops/shapes.rs:43 src/ui/tools.rs:58
 msgid "Rectangle"
@@ -4891,7 +4915,7 @@ msgid "OpenRaster (keeps layers)"
 msgstr "OpenRaster (conserva las capas)"
 
 #: src/ui/mod.rs:2713 src/ui/mod.rs:2797 src/ui/mod.rs:3048
-#: src/ui/platform.rs:222
+#: src/ui/platform.rs:224
 msgid "The clipboard holds no picture."
 msgstr "El portapapeles no contiene ninguna imagen."
 
@@ -6589,39 +6613,47 @@ msgstr "RAW de cámara (DNG, CR2, NEF, ARW, RW2, ORF)"
 msgid "Netpbm (PBM, PGM, PPM)"
 msgstr "Netpbm (PBM, PGM, PPM)"
 
-#: src/ui/platform.rs:124
+#: src/ui/platform.rs:108
+msgid "SVG drawing"
+msgstr "Dibujo SVG"
+
+#: src/ui/platform.rs:109
+msgid "PDF document (first page)"
+msgstr "Documento PDF (primera página)"
+
+#: src/ui/platform.rs:126
 msgid "Color lookup tables"
 msgstr "Tablas de búsqueda de color"
 
-#: src/ui/platform.rs:126 src/ui/platform.rs:272
+#: src/ui/platform.rs:128 src/ui/platform.rs:274
 msgid "Photoshop curves"
 msgstr "Curvas de Photoshop"
 
-#: src/ui/platform.rs:128 src/ui/platform.rs:273
+#: src/ui/platform.rs:130 src/ui/platform.rs:275
 msgid "Photoshop levels"
 msgstr "Niveles de Photoshop"
 
-#: src/ui/platform.rs:130 src/ui/platform.rs:274
+#: src/ui/platform.rs:132 src/ui/platform.rs:276
 msgid "Photoshop gradients"
 msgstr "Degradados de Photoshop"
 
-#: src/ui/platform.rs:132 src/ui/platform.rs:275
+#: src/ui/platform.rs:134 src/ui/platform.rs:277
 msgid "Lightroom presets"
 msgstr "Preajustes de Lightroom"
 
-#: src/ui/platform.rs:136 src/ui/platform.rs:301
+#: src/ui/platform.rs:138 src/ui/platform.rs:303
 msgid "All images"
 msgstr "Todas las imágenes"
 
-#: src/ui/platform.rs:198
+#: src/ui/platform.rs:200
 msgid "The browser would not copy the picture: {e}"
 msgstr "El navegador no quiso copiar la imagen: {e}"
 
-#: src/ui/platform.rs:225
+#: src/ui/platform.rs:227
 msgid "The browser would not let Pixtorium read the clipboard: {e}"
 msgstr "El navegador no permitió que Pixtorium leyera el portapapeles: {e}"
 
-#: src/ui/platform.rs:271
+#: src/ui/platform.rs:273
 msgid "Color lookup tables (.cube)"
 msgstr "Tablas de búsqueda de color (.cube)"
 
@@ -16739,6 +16771,12 @@ msgstr "Enderezar"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Nivela una imagen inclinada: la gira el ángulo indicado (en grados en sentido antihorario) y, con recorte, la corta al mayor rectángulo de las mismas proporciones sin esquinas vacías. Con auto, la inclinación se deduce de los bordes rectos largos de la imagen (un horizonte, los lados de un edificio) y no se usa el ángulo; avisa si no hay ninguno en que basarse."
+
+#~ msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
+#~ msgstr "Todavía no se pueden abrir documentos PDF; Pixtorium abre imágenes. Exporta la página como PNG y abre ese archivo."
+
+#~ msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
+#~ msgstr "Todavía no se pueden abrir dibujos SVG; Pixtorium edita imágenes hechas de píxeles. Expórtalo como PNG y abre ese archivo."
 
 #~ msgid "Keep camera, copyright, location"
 #~ msgstr "Conservar cámara, derechos de autor y ubicación"

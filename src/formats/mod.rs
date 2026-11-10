@@ -34,6 +34,7 @@ mod raw_nef;
 mod raw_orf;
 mod raw_raf;
 mod raw_rw2;
+pub mod vector;
 
 use std::path::Path;
 
@@ -334,20 +335,9 @@ pub fn not_yet(bytes: &[u8]) -> Option<&'static str> {
             "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that.",
         ));
     }
-    if bytes.starts_with(b"%PDF") {
-        return Some(crate::i18n::n_(
-            "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that.",
-        ));
-    }
     if bytes.starts_with(&[0xFF, 0x0A]) || bytes.starts_with(b"\0\0\0\x0cJXL ") {
         return Some(crate::i18n::n_(
             "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that.",
-        ));
-    }
-    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
-    if head.contains("<svg") {
-        return Some(crate::i18n::n_(
-            "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that.",
         ));
     }
     None
@@ -554,6 +544,13 @@ pub fn dimensions(bytes: &[u8], hint: Option<Format>) -> Option<(usize, usize)> 
 
 /// Decode an image from memory as 24-bit RGB.
 pub fn load_bytes(bytes: &[u8], hint: Option<Format>) -> Result<Image> {
+    // #651: an SVG drawing or the first page of a PDF, drawn as a picture.
+    if vector::is_pdf(bytes) {
+        return vector::render_pdf(bytes, 0, None);
+    }
+    if vector::is_svg(bytes) {
+        return Ok(vector::render_svg(bytes, vector::SVG_SIDE)?.0);
+    }
     if psd::is_psd(bytes) {
         return Ok(psd::decode(bytes)?.0.flattened());
     }
@@ -593,6 +590,12 @@ pub fn load_bytes_rgba(
     bytes: &[u8],
     hint: Option<Format>,
 ) -> Result<(Image, Option<crate::core::Mask>)> {
+    if vector::is_pdf(bytes) {
+        return Ok((vector::render_pdf(bytes, 0, None)?, None));
+    }
+    if vector::is_svg(bytes) {
+        return vector::render_svg(bytes, vector::SVG_SIDE);
+    }
     if psd::is_psd(bytes) {
         return Ok((psd::decode(bytes)?.0.flattened(), None));
     }
@@ -960,6 +963,27 @@ pub fn open_layers_noted(
             "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); its sensor data could not be read.",
             &[("w", &w), ("h", &h)],
         ));
+    }
+    // #651: a drawing or a page is a picture of pixels from now on.
+    if vector::is_svg(bytes) {
+        notes.push(crate::i18n::en_args(
+            "This SVG drawing is drawn as a picture of {w} × {h} pixels; saving makes a picture of pixels, not a drawing, so keep your file.",
+            &[("w", &stack.w), ("h", &stack.h)],
+        ));
+    }
+    if vector::is_pdf(bytes) {
+        let pages = vector::pdf_pages(bytes).unwrap_or(1);
+        if pages > 1 {
+            notes.push(crate::i18n::en_args(
+                "This PDF has {pages} pages; Pixtorium opens the first one as a picture, and the assistant can open another page. Saving makes a picture, so keep your file.",
+                &[("pages", &pages)],
+            ));
+        } else {
+            notes.push(crate::i18n::en_args(
+                "This PDF page is drawn as a picture of {w} × {h} pixels; saving makes a picture, so keep your file.",
+                &[("w", &stack.w), ("h", &stack.h)],
+            ));
+        }
     }
     let pages = icc::tiff_pages(bytes);
     if pages > 1 {
@@ -3244,18 +3268,21 @@ mod tests {
         assert!(e.contains("AVIF picture"), "{e}");
         #[cfg(target_arch = "wasm32")]
         assert!(e.starts_with("AVIF pictures"), "{e}");
+        // #651: a PDF and an SVG are drawn; a damaged one says so.
         assert!(
             load_bytes(b"%PDF-1.7\n", None)
                 .unwrap_err()
                 .to_string()
-                .starts_with("PDF documents")
+                .starts_with("this PDF can't be read")
         );
         let svg = br#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>"#;
+        // (An empty drawing is a clear picture; a broken one says so.)
+        let (_, clear) = load_bytes_rgba(svg, None).unwrap();
+        assert!(clear.is_some_and(|m| m.data.iter().all(|&a| a == 0)));
         assert!(
-            load_bytes(svg, None)
-                .unwrap_err()
-                .to_string()
-                .starts_with("SVG drawings")
+            load_bytes(b"<svg xmlns='http://www.w3.org/2000/svg'><", None)
+                .err()
+                .is_some_and(|e| e.to_string().starts_with("this SVG drawing can't be read"))
         );
         assert!(load_bytes_rgba(&heic, None).is_err());
         // An ordinary MP4 is not mistaken for a photo format.

@@ -2061,155 +2061,159 @@ msgstr "参数不正确。"
 msgid "Photo details (camera, copyright) are not kept in a {format} file."
 msgstr "{format} 文件不保存照片信息（相机、版权）。"
 
-#: src/formats/mod.rs:110
+#: src/formats/mod.rs:111
 msgid "Windows Bitmap"
 msgstr "Windows Bitmap"
 
-#: src/formats/mod.rs:111
+#: src/formats/mod.rs:112
 msgid "CompuServe GIF"
 msgstr "CompuServe GIF"
 
-#: src/formats/mod.rs:112 src/ui/platform.rs:96
+#: src/formats/mod.rs:113 src/ui/platform.rs:96
 msgid "TIFF"
 msgstr "TIFF"
 
-#: src/formats/mod.rs:113 src/ui/platform.rs:90
+#: src/formats/mod.rs:114 src/ui/platform.rs:90
 msgid "JPEG"
 msgstr "JPEG"
 
-#: src/formats/mod.rs:114
+#: src/formats/mod.rs:115
 msgid "TARGA"
 msgstr "TARGA"
 
-#: src/formats/mod.rs:115
+#: src/formats/mod.rs:116
 msgid "ZSoft PaintBrush PCX"
 msgstr "ZSoft PaintBrush PCX"
 
-#: src/formats/mod.rs:116 src/ui/platform.rs:91
+#: src/formats/mod.rs:117 src/ui/platform.rs:91
 msgid "PNG"
 msgstr "PNG"
 
-#: src/formats/mod.rs:117
+#: src/formats/mod.rs:118
 msgid "PostScript EPI"
 msgstr "PostScript EPI"
 
-#: src/formats/mod.rs:118 src/ui/platform.rs:92
+#: src/formats/mod.rs:119 src/ui/platform.rs:92
 msgid "WebP"
 msgstr "WebP"
 
-#: src/formats/mod.rs:119 src/ui/platform.rs:95
+#: src/formats/mod.rs:120 src/ui/platform.rs:95
 msgid "OpenEXR"
 msgstr "OpenEXR"
 
-#: src/formats/mod.rs:120 src/ui/platform.rs:94
+#: src/formats/mod.rs:121 src/ui/platform.rs:94
 msgid "AVIF"
 msgstr "AVIF"
 
-#: src/formats/mod.rs:121
+#: src/formats/mod.rs:122
 msgid "AVIF, HDR (10 bits)"
 msgstr "AVIF，HDR（10 位）"
 
-#: src/formats/mod.rs:122
+#: src/formats/mod.rs:123
 msgid "SVG, as triangles"
 msgstr "SVG（三角形）"
 
-#: src/formats/mod.rs:123
+#: src/formats/mod.rs:124
 msgid "SVG, as traced shapes"
 msgstr "SVG，描摹的形状"
 
-#: src/formats/mod.rs:204 src/ui/mod.rs:334
+#: src/formats/mod.rs:205 src/ui/mod.rs:334
 msgid "Width and height must be at least 1 pixel."
 msgstr "宽度和高度至少为 1 像素。"
 
-#: src/formats/mod.rs:206 src/ui/mod.rs:338
+#: src/formats/mod.rs:207 src/ui/mod.rs:338
 msgid "A picture can have at most {max} megapixels; {w} × {h} would be {mp}."
 msgstr "图片最多 {max} 百万像素；{w} × {h} 将达到 {mp}。"
 
-#: src/formats/mod.rs:238
+#: src/formats/mod.rs:239
 msgid "it is not an ordinary file (a folder, a device or a pipe)"
 msgstr "这不是普通文件（是文件夹、设备或管道）"
 
-#: src/formats/mod.rs:247
+#: src/formats/mod.rs:248
 msgid "the file is {size} GB, more than Pixtorium opens ({max} GB at most)"
 msgstr "文件有 {size} GB，超过了 Pixtorium 能打开的上限（最大 {max} GB）"
 
-#: src/formats/mod.rs:312
+#: src/formats/mod.rs:313
 msgid "This HEIF picture's coding can't be opened yet. Export it as JPEG or PNG from the program that made it (on an iPhone: Share › Save as JPEG, or Settings › Camera › Formats › Most Compatible), then open that."
 msgstr "暂时无法打开这张 HEIF 图片的编码。请在创建它的程序中导出为 JPEG 或 PNG（iPhone 上：分享 › 存储为 JPEG，或 设置 › 相机 › 格式 › 兼容性最佳），然后再打开。"
 
-#: src/formats/mod.rs:317
+#: src/formats/mod.rs:318
 msgid "AVIF pictures can't be opened yet. Save it as JPEG, PNG or WebP (any browser or photo app can), then open that."
 msgstr "暂时无法打开 AVIF 图片。请另存为 JPEG、PNG 或 WebP（任何浏览器或照片应用都可以），然后再打开。"
 
-#: src/formats/mod.rs:333
+#: src/formats/mod.rs:334
 msgid "Camera RAW files can't be opened yet, except DNG, Canon CR2, Nikon NEF, Sony ARW, Fujifilm RAF, Panasonic RW2 and Olympus ORF. Convert it to DNG with Adobe's free DNG Converter, or export a JPEG or TIFF from your camera's own software (or set the camera to shoot JPEG too), then open that."
 msgstr "暂时无法打开相机 RAW 文件，DNG、佳能 CR2、尼康 NEF、索尼 ARW、富士 RAF、松下 RW2 和奥林巴斯 ORF 除外。请用 Adobe 免费的 DNG Converter 转换为 DNG，或用相机自带的软件导出 JPEG 或 TIFF（或让相机同时拍摄 JPEG），然后再打开。"
 
-#: src/formats/mod.rs:338
-msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
-msgstr "暂时无法打开 PDF 文档；Pixtorium 打开的是图片。请把该页导出为 PNG，然后再打开。"
-
-#: src/formats/mod.rs:343
+#: src/formats/mod.rs:339
 msgid "JPEG XL pictures can't be opened yet. Save it as JPEG or PNG, then open that."
 msgstr "暂时无法打开 JPEG XL 图片。请另存为 JPEG 或 PNG，然后再打开。"
 
-#: src/formats/mod.rs:349
-msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
-msgstr "暂时无法打开 SVG 图形；Pixtorium 编辑的是由像素构成的图片。请导出为 PNG，然后再打开。"
-
-#: src/formats/mod.rs:949
+#: src/formats/mod.rs:952
 msgid "This {kind} file is incomplete (it was cut short): the part that could be read is shown."
 msgstr "这个 {kind} 文件不完整（被截断了）：显示的是能读取的部分。"
 
-#: src/formats/mod.rs:959
+#: src/formats/mod.rs:962
 msgid "This Canon CR3 file is shown as the camera's own JPEG ({w} × {h}, 8 bits, as the camera processed it); its sensor data could not be read."
 msgstr "此 Canon CR3 文件显示为相机自带的 JPEG（{w} × {h}，8 位，为相机处理后的效果）；无法读取其传感器数据。"
 
-#: src/formats/mod.rs:967
+#: src/formats/mod.rs:969
+msgid "This SVG drawing is drawn as a picture of {w} × {h} pixels; saving makes a picture of pixels, not a drawing, so keep your file."
+msgstr "此 SVG 图形已绘制为 {w} × {h} 像素的图片；保存会得到像素图片而不是矢量图，请保留你的原文件。"
+
+#: src/formats/mod.rs:977
+msgid "This PDF has {pages} pages; Pixtorium opens the first one as a picture, and the assistant can open another page. Saving makes a picture, so keep your file."
+msgstr "此 PDF 共 {pages} 页；Pixtorium 将第一页作为图片打开，助手可以打开其他页。保存会得到图片，请保留你的文件。"
+
+#: src/formats/mod.rs:982
+msgid "This PDF page is drawn as a picture of {w} × {h} pixels; saving makes a picture, so keep your file."
+msgstr "此 PDF 页面已绘制为 {w} × {h} 像素的图片；保存会得到图片，请保留你的文件。"
+
+#: src/formats/mod.rs:991
 msgid "This TIFF has {pages} pages; Pixtorium opens the first one. Saving makes it a single-page file, so save under another name to keep the others."
 msgstr "这个 TIFF 有 {pages} 页；Pixtorium 打开第一页。保存会得到单页文件，请换个名字保存，以保留其他页。"
 
-#: src/formats/mod.rs:974
+#: src/formats/mod.rs:998
 msgid "This {kind} is an animation of {frames} frames; Pixtorium opens the first one. Saving makes it a still picture, so save under another name to keep the animation."
 msgstr "这个 {kind} 是 {frames} 帧的动画；Pixtorium 打开第一帧。保存会得到静态图片，请换个名字保存，以保留动画。"
 
-#: src/formats/mod.rs:988
+#: src/formats/mod.rs:1012
 msgid "This {kind} is an HDR photo: Pixtorium opened it with its HDR light, brighter than white where the photo is (Image › Mode › 32 Bits/Channel), shown at white on this screen. Saving it as JPEG keeps the HDR (Ultra HDR)."
 msgstr "这张 {kind} 是 HDR 照片：Pixtorium 以其 HDR 光线打开，照片中比白色更亮的部分保持更亮（图像 › 模式 › 32 位/通道），在此屏幕上以白色显示。存储为 JPEG 会保留 HDR（Ultra HDR）。"
 
-#: src/formats/mod.rs:994
+#: src/formats/mod.rs:1018
 msgid "This {kind} is an HDR photo (it has a gain map, which HDR screens use to show its highlights brighter). Pixtorium opens and edits its standard picture; saving writes that alone, without the HDR part."
 msgstr "这张 {kind} 是 HDR 照片（它带有增益图，HDR 屏幕用它把高光显示得更亮）。Pixtorium 打开并编辑它的标准图片；存储时只写入标准图片，不含 HDR 部分。"
 
-#: src/formats/mod.rs:1002
+#: src/formats/mod.rs:1026
 msgid "This file has {bits} bits per color channel; Pixtorium keeps 16, so saving reduces it."
 msgstr "此文件每个颜色通道有 {bits} 位；Pixtorium 保留 16 位，保存时会降低位数。"
 
-#: src/formats/mod.rs:1290
+#: src/formats/mod.rs:1314
 msgid "Type a file name."
 msgstr "请输入文件名。"
 
-#: src/formats/mod.rs:1320
+#: src/formats/mod.rs:1344
 msgid "Pixtorium can't write .{ext} files. Use {formats}, or .ora to keep the layers."
 msgstr "Pixtorium 无法写入 .{ext} 文件。请使用 {formats}，或使用 .ora 保留图层。"
 
-#: src/formats/mod.rs:1379
+#: src/formats/mod.rs:1403
 msgid "Web (JPEG, 2048 px)"
 msgstr "网页（JPEG，2048 px）"
 
-#: src/formats/mod.rs:1392
+#: src/formats/mod.rs:1416
 msgid "Full quality (PNG)"
 msgstr "完整质量（PNG）"
 
-#: src/formats/mod.rs:1405
+#: src/formats/mod.rs:1429
 msgid "Small (JPEG, 1080 px)"
 msgstr "小图（JPEG，1080 px）"
 
-#: src/formats/mod.rs:1418
+#: src/formats/mod.rs:1442
 msgid "Print (JPEG, best)"
 msgstr "打印（JPEG，最佳）"
 
-#: src/formats/mod.rs:1431
+#: src/formats/mod.rs:1455
 msgid "Web, transparent (WebP)"
 msgstr "网页，透明（WebP）"
 
@@ -2318,6 +2322,26 @@ msgstr "这个富士 RAF 文件以暂时无法读取的方式存储传感器数�
 #: src/formats/raw_rw2.rs:35
 msgid "This kind of Panasonic RW2 file (from a newer camera) can't be opened yet. Export a JPEG or TIFF from Panasonic's software, or shoot JPEG too, then open that."
 msgstr "暂时无法打开这类松下 RW2 文件（来自较新的相机）。请用松下的软件导出 JPEG 或 TIFF，或同时拍摄 JPEG，然后再打开。"
+
+#: src/formats/vector.rs:93 src/formats/vector.rs:110
+msgid "this SVG drawing can't be read: {err}"
+msgstr "无法读取此 SVG 图形：{err}"
+
+#: src/formats/vector.rs:118
+msgid "this SVG drawing has no size to draw at"
+msgstr "此 SVG 图形没有可用于绘制的尺寸"
+
+#: src/formats/vector.rs:146 src/formats/vector.rs:158
+msgid "this PDF can't be read: {err}"
+msgstr "无法读取此 PDF：{err}"
+
+#: src/formats/vector.rs:165
+msgid "this PDF has {n} page(s); there is no page {page}"
+msgstr "此 PDF 共 {n} 页；没有第 {page} 页"
+
+#: src/formats/vector.rs:185
+msgid "this PDF page can't be drawn"
+msgstr "无法绘制此 PDF 页面"
 
 #: src/ops/shapes.rs:43 src/ui/tools.rs:58
 msgid "Rectangle"
@@ -4880,7 +4904,7 @@ msgid "OpenRaster (keeps layers)"
 msgstr "OpenRaster（保留图层）"
 
 #: src/ui/mod.rs:2713 src/ui/mod.rs:2797 src/ui/mod.rs:3048
-#: src/ui/platform.rs:222
+#: src/ui/platform.rs:224
 msgid "The clipboard holds no picture."
 msgstr "剪贴板中没有图片。"
 
@@ -6578,39 +6602,47 @@ msgstr "相机 RAW（DNG、CR2、NEF、ARW、RW2、ORF）"
 msgid "Netpbm (PBM, PGM, PPM)"
 msgstr "Netpbm（PBM、PGM、PPM）"
 
-#: src/ui/platform.rs:124
+#: src/ui/platform.rs:108
+msgid "SVG drawing"
+msgstr "SVG 图形"
+
+#: src/ui/platform.rs:109
+msgid "PDF document (first page)"
+msgstr "PDF 文档（第一页）"
+
+#: src/ui/platform.rs:126
 msgid "Color lookup tables"
 msgstr "颜色查找表"
 
-#: src/ui/platform.rs:126 src/ui/platform.rs:272
+#: src/ui/platform.rs:128 src/ui/platform.rs:274
 msgid "Photoshop curves"
 msgstr "Photoshop 曲线"
 
-#: src/ui/platform.rs:128 src/ui/platform.rs:273
+#: src/ui/platform.rs:130 src/ui/platform.rs:275
 msgid "Photoshop levels"
 msgstr "Photoshop 色阶"
 
-#: src/ui/platform.rs:130 src/ui/platform.rs:274
+#: src/ui/platform.rs:132 src/ui/platform.rs:276
 msgid "Photoshop gradients"
 msgstr "Photoshop 渐变"
 
-#: src/ui/platform.rs:132 src/ui/platform.rs:275
+#: src/ui/platform.rs:134 src/ui/platform.rs:277
 msgid "Lightroom presets"
 msgstr "Lightroom 预设"
 
-#: src/ui/platform.rs:136 src/ui/platform.rs:301
+#: src/ui/platform.rs:138 src/ui/platform.rs:303
 msgid "All images"
 msgstr "所有图像"
 
-#: src/ui/platform.rs:198
+#: src/ui/platform.rs:200
 msgid "The browser would not copy the picture: {e}"
 msgstr "浏览器不允许复制图片：{e}"
 
-#: src/ui/platform.rs:225
+#: src/ui/platform.rs:227
 msgid "The browser would not let Pixtorium read the clipboard: {e}"
 msgstr "浏览器不允许 Pixtorium 读取剪贴板：{e}"
 
-#: src/ui/platform.rs:271
+#: src/ui/platform.rs:273
 msgid "Color lookup tables (.cube)"
 msgstr "颜色查找表（.cube）"
 
@@ -16725,6 +16757,12 @@ msgstr "拉直"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgid "PDF documents can't be opened yet; Pixtorium opens pictures. Export the page as PNG, then open that."
+#~ msgstr "暂时无法打开 PDF 文档；Pixtorium 打开的是图片。请把该页导出为 PNG，然后再打开。"
+
+#~ msgid "SVG drawings can't be opened yet; Pixtorium edits pictures made of pixels. Export it as PNG, then open that."
+#~ msgstr "暂时无法打开 SVG 图形；Pixtorium 编辑的是由像素构成的图片。请导出为 PNG，然后再打开。"
 
 #~ msgid "Keep camera, copyright, location"
 #~ msgstr "保留相机、版权、位置"

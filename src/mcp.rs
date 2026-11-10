@@ -569,6 +569,41 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
         }
         "open_image" => {
             let path = PathBuf::from(str_arg(a, "path")?);
+            // #651: an SVG drawing or a PDF page at a size and page asked.
+            let page = opt_int(a, "page", 1, 100_000)?;
+            let long = opt_int(a, "long_side", 16, 20_000)?.map(|v| v as usize);
+            if page.is_some() || long.is_some() {
+                let bytes = formats::read_file(&path)
+                    .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+                if formats::vector::is_pdf(&bytes) || formats::vector::is_svg(&bytes) {
+                    let (img, cover) = if formats::vector::is_pdf(&bytes) {
+                        let img = formats::vector::render_pdf(
+                            &bytes,
+                            page.map_or(0, |p| p as usize - 1),
+                            long,
+                        )
+                        .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+                        (img, None)
+                    } else {
+                        formats::vector::render_svg(
+                            &bytes,
+                            long.unwrap_or(formats::vector::SVG_SIDE),
+                        )
+                        .map_err(|e| format!("cannot open {}: {e}", path.display()))?
+                    };
+                    let (w, h) = (img.w, img.h);
+                    let mut stack = crate::engine::layers::Stack::new(img.clone());
+                    if let Some(c) = cover {
+                        let mut d = stack.layers.remove(0).into_data();
+                        d.content = crate::engine::layers::Content::Pixels { alpha: c, img };
+                        stack.layers.push(crate::engine::layers::Layer::from(d));
+                    }
+                    let id = ws.add_layers(stack, Some(path));
+                    return Ok(vec![text(&format!(
+                        "Opened as \"{id}\": {w} x {h} pixels."
+                    ))]);
+                }
+            }
             let (stack, notes) = formats::open_layers_path_noted(&path)
                 .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
             let (w, h, n) = (stack.w, stack.h, stack.layers.len());
@@ -3132,8 +3167,10 @@ fn all_tools() -> Vec<Value> {
     vec![
         json!({"name": "list_operations", "description": "All image operations with their parameters, ranges and defaults.",
                "inputSchema": {"type": "object", "properties": {}}}),
-        json!({"name": "open_image", "description": "Opens an image file (PNG, JPEG, TIFF, BMP, GIF, TGA, PCX). Returns its id.",
-               "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "Absolute path"}}, "required": ["path"]}}),
+        json!({"name": "open_image", "description": "Opens an image file (PNG, JPEG, TIFF, BMP, GIF, TGA, PCX, and more) or draws an SVG drawing or a PDF page as a picture. Returns its id.",
+               "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "Absolute path"},
+                   "page": {"type": "integer", "minimum": 1, "description": "PDF: which page to draw (default 1; each page is its own image)"},
+                   "long_side": {"type": "integer", "minimum": 16, "maximum": 20000, "description": "SVG or PDF: the picture's longer side in pixels (SVG default 2000; PDF 150 dpi, at most 4000)"}}, "required": ["path"]}}),
         json!({"name": "passport_photo", "description": "Makes a passport or ID photo of the picture as a new image: finds the largest face, levels the eyes, sizes and places the head for the standard, makes the exact pixel size, and puts the person on a white background. The head size is estimated (check it against the country's rules). Then save_image it with max_kb for a size limit. Desktop only (it runs models on this computer).",
                "inputSchema": {"type": "object", "properties": {
                    "image": image,
@@ -4021,6 +4058,40 @@ mod tests {
             let r = tool(&mut s, "save_pdf", args);
             assert_eq!(r["isError"], json!(true), "{}", said(&r));
         }
+    }
+
+    /// #651: open_image draws an SVG and a PDF page at the size and page
+    /// asked, and the plain open does it at the default size.
+    #[test]
+    fn open_image_draws_svg_and_pdf_pages() {
+        let dir = tempfile::tempdir().unwrap();
+        let svg = dir.path().join("d.svg");
+        std::fs::write(&svg, br##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="40" height="40" fill="#00ff00"/></svg>"##).unwrap();
+        let pdf = dir.path().join("p.pdf");
+        let pages = [
+            Image::new(300, 200, [200, 30, 30]),
+            Image::new(150, 300, [30, 30, 200]),
+        ];
+        std::fs::write(&pdf, crate::formats::pdf::write(&pages, 150.0, 90).unwrap()).unwrap();
+        let mut s = Server::new();
+        let r = tool(&mut s, "open_image", json!({"path": &svg}));
+        assert!(said(&r).contains("2000 x 1000"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "open_image",
+            json!({"path": &svg, "long_side": 160}),
+        );
+        assert!(said(&r).contains("160 x 80"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "open_image",
+            json!({"path": &pdf, "page": 2, "long_side": 300}),
+        );
+        assert!(said(&r).contains("150 x 300"), "{}", said(&r));
+        let r = tool(&mut s, "open_image", json!({"path": &pdf}));
+        assert!(said(&r).contains("300 x 200"), "{}", said(&r));
+        let r = tool(&mut s, "open_image", json!({"path": &pdf, "page": 9}));
+        assert_eq!(r["isError"], json!(true));
     }
 
     /// #631: marketplace_check says what passes and fails, refuses an unknown

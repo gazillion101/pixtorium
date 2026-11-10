@@ -651,3 +651,21 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   says it cannot be opened yet and opens nothing. The browser smoke test
   drops a HEIC file on the page (a file in a DataTransfer) and checks both.
 
+- **F-24 SVG drawings and PDF pages open as pictures (#651).** An SVG file
+  and a PDF, recognized by their content (F-2 said they could not be opened),
+  open as ordinary pictures of pixels, in the desktop program and in the
+  browser. An SVG is drawn with its longer side 2000 pixels (a drawing has
+  no pixels of its own), with its clear areas as coverage and the colors,
+  gradients, paths and text it says (the program's own font where the
+  computer has none); scripts and animation are left out. A PDF opens its first
+  page on white at 150 dots per inch, at most 4000 pixels on the longer side;
+  a PDF of several pages says so and that the assistant can open another page (the tool
+  `open_image` takes `page` and `long_side`, which also give an SVG
+  another size); an encrypted or damaged PDF, and a damaged SVG, say what is
+  wrong in words. A note on opening says the file became a picture and to
+  keep the file, since saving writes pixels. Both are listed in the Open
+  dialog ("SVG drawing", "PDF document (first page)"). The drawing is done by
+  pure-Rust crates (resvg, hayro; permissive licenses, listed in NOTICE).
+  Not done: choosing the size or the page in the Open dialog, opening every
+  page of a PDF at once, PDF forms and annotations, and saving as a drawing.
+

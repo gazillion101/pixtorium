@@ -80,7 +80,7 @@ const GRD_EXTS: &[&str] = &["grd"];
 pub(crate) const IMAGE_EXTS: &[&str] = &[
     "bmp", "dib", "gif", "tif", "tiff", "jpg", "jpeg", "tga", "pcx", "png", "webp", "heic", "heif",
     "avif", "exr", "ora", "psd", "psb", "dng", "cr2", "nef", "arw", "rw2", "orf", "pbm", "pgm",
-    "ppm", "pnm",
+    "ppm", "pnm", "svg", "pdf",
 ];
 
 /// UX-165: the Open dialog's file types, one choice each beside "All
@@ -105,6 +105,8 @@ pub const OPEN_FILTERS: &[(&str, &[&str])] = &[
         &["dng", "cr2", "nef", "arw", "rw2", "orf"],
     ),
     (n_("Netpbm (PBM, PGM, PPM)"), &["pbm", "pgm", "ppm", "pnm"]),
+    (n_("SVG drawing"), &["svg"]),
+    (n_("PDF document (first page)"), &["pdf"]),
 ];
 
 impl Files {

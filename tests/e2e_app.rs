@@ -67,6 +67,11 @@ fn start(files: &[(&str, usize, usize)], ini: &str) -> Run {
         .iter()
         .map(|(n, w, h)| photo(dir.path(), n, *w, *h))
         .collect();
+    start_in(dir, paths)
+}
+
+/// [`start`] with files that are already there (the directory is kept).
+fn start_in(dir: tempfile::TempDir, paths: Vec<PathBuf>) -> Run {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
         .build_eframe(move |cc| App::new(cc, paths, false));
@@ -10943,6 +10948,42 @@ fn suggest_alt_text_asks_for_the_picture_reader() {
         r.h.query_by_label("Description").is_none(),
         "no window without the model"
     );
+}
+
+/// #651: an SVG drawing and a PDF open as pictures with a note saying what
+/// they became, through the same path as any file.
+#[test]
+fn an_svg_and_a_pdf_open_as_pictures() {
+    let dir = tempfile::tempdir().unwrap();
+    let svg = dir.path().join("logo.svg");
+    std::fs::write(
+        &svg,
+        br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="50" height="50" fill="#0000ff"/></svg>"##,
+    )
+    .unwrap();
+    let pages = [
+        pixtorium::core::Image::new(200, 100, [200, 30, 30]),
+        pixtorium::core::Image::new(100, 200, [30, 30, 200]),
+    ];
+    let pdf = dir.path().join("two.pdf");
+    std::fs::write(
+        &pdf,
+        pixtorium::formats::pdf::write(&pages, 100.0, 90).unwrap(),
+    )
+    .unwrap();
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, "").unwrap();
+    // SAFETY: as in `start`.
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
+    let mut r = start_in(dir, vec![svg, pdf]);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{:?}", o.tabs);
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (2000, 1000), "{:?}", o.tabs);
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (300, 150), "{:?}", o.tabs);
 }
 
 /// #631: File > Check for a store… measures the picture against the store's
