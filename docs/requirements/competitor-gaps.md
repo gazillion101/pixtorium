@@ -295,5 +295,7 @@ matrix profiles only; a printer profile is a lookup-table one, so this needs
 an ICC engine first), DCP profiles (#635), the monitor profile (#648: the
 display path converts from the picture's profile only), the RAW quality
 benchmark (#650), the HDR check in the three viewers (#639: needs a Mac and
-a phone), the accessibility audit (#649), smart objects and mockups (#647,
+a phone), most of the accessibility audit (#649: a first step landed, a test
+that every control has a name, UX-406; focus order, keyboard paths and a
+screen-reader trial remain), smart objects and mockups (#647,
 #646: scope first) and the vector question (#651: the owner's).
