@@ -88,11 +88,28 @@ drive the editor through MCP.
 - **Selections**: rectangle, ellipse, polygon, freehand, magic wand, Select
   subject, sky and object; Modify (expand, contract, smooth, border), Color
   Range, and saved selections you can load again.
-- **Formats**: PNG, JPEG, WebP (lossy or lossless), TIFF (compressed, palette
-  files open), BMP, GIF, TARGA, PCX, EPS (write), OpenRaster and Photoshop
-  PSD/PSB, iPhone HEIC and Adobe DNG camera RAW (read); transparency kept in PNG, WebP and TIFF; a photo's details
-  (camera, copyright) kept in JPEG, PNG and WebP; File › Export with presets
-  for the web, email and print.
+- **Formats**: PNG, JPEG, WebP (lossy or lossless), AVIF, TIFF (compressed,
+  palette files open), BMP, GIF (animated from layers), TARGA, PCX, OpenEXR,
+  EPS (write), OpenRaster and Photoshop PSD/PSB, iPhone HEIC, SVG drawings
+  and PDF pages (drawn as pictures; every page of a PDF opens), and camera
+  RAW from Canon (CR2, CR3), Nikon, Sony, Panasonic, Olympus, Fujifilm (RAF)
+  and Adobe DNG, as 16-bit pictures (read); transparency kept in PNG, WebP
+  and TIFF; a photo's details (camera, copyright, and where it was taken,
+  which can be left out apart from the rest) kept in JPEG, PNG and WebP;
+  File › Export with presets for the web, email and print, Fit to size (the
+  best quality under a number of KB), a preview of the copy, and Save all as
+  PDF.
+- **HDR photos**: Ultra HDR JPEG and HDR AVIF open with their light above
+  white, can be graded there, merged from exposures, tone mapped, and saved
+  again as Ultra HDR JPEG, gain-map AVIF, HDR AVIF or OpenEXR.
+- **Jobs people ask for**: Passport photo (US, EU and others, with a print
+  sheet of copies and a file size limit), Check for a store (Amazon, eBay,
+  Etsy, Shopify main-image rules, with a fixed copy), layouts in your brand
+  (sale banner, product card, social post, flyer, invitation, thumbnail,
+  story), Resize design for another size, Export for platforms, Batch
+  convert for whole folders (sizes, KB limits, numbering, macros), Redact for
+  faces and text, Snapshots of the layers, and alt text suggested on this
+  computer.
 
 ## Install it
 
