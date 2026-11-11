@@ -506,3 +506,20 @@ which before choosing.
   group: the soft strands and all the people appear in the matting mask
   (`tests/ai_models.rs`).
 
+
+- **OM-25 The program knows what this computer can run (phase A of
+  `docs/design/on-device-resources.md`, #657).** `hardware::detect` reads the
+  computers' compute devices (kind CUDA, Vulkan or Metal; name; memory total
+  and free in MiB) from the model server's own `--list-devices` listing, which
+  ships with the app and sees all three back ends, and the system's memory
+  and processor cores; it never fails (no server, no device: no devices) and
+  asks once. The tier follows the device with the most memory: A at 12 GB and
+  more, B from 6 GB (an 8 GB gaming card, an Apple chip with 16 GB), C from
+  3 GB (an 8 GB Apple chip, which reports about 5.4 GB to use), D below that
+  or with none. `PIXTORIUM_HARDWARE` (`ram=16384/12000;cores=8;cuda:Name:8192:7000`)
+  makes any machine any tier, for tests; a broken value is ignored. The
+  measured footprints (assistant 5.8 GB, picture generator 3.3 GB at 512
+  pixels and 4.0 GB at 1024) say whether the two can stay loaded together
+  (12 GB and more). Tests: `the_device_listing_is_read`,
+  `the_tier_follows_the_biggest_device`, `the_override_makes_any_computer`,
+  `two_models_at_once_need_a_big_card`, `detecting_gives_a_profile`.

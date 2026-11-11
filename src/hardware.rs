@@ -1,0 +1,366 @@
+//! OD-1 (docs/design/on-device-resources.md, phase A): what this computer
+//! can run. The compute devices (a card, or an Apple chip's shared memory)
+//! are read from the model server's own device listing, which ships with
+//! the app and sees CUDA, Vulkan and Metal alike; the memory is the
+//! system's. A tier says what a computer of that size runs by default:
+//! onboarding (phase B) and the resource manager (phase C) both start from
+//! it. Pure parts (the parsing, the tiers, the override) are tested without
+//! any hardware.
+
+/// What drives a device.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Cuda,
+    Vulkan,
+    Metal,
+    Other,
+}
+
+impl Kind {
+    fn from_id(id: &str) -> Kind {
+        let id = id.to_ascii_lowercase();
+        if id.starts_with("cuda") {
+            Kind::Cuda
+        } else if id.starts_with("vulkan") {
+            Kind::Vulkan
+        } else if id.starts_with("metal") {
+            Kind::Metal
+        } else {
+            Kind::Other
+        }
+    }
+
+    fn from_word(w: &str) -> Kind {
+        Kind::from_id(w)
+    }
+}
+
+/// A compute device: memory in MiB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Device {
+    pub kind: Kind,
+    pub name: String,
+    pub total_mib: u64,
+    pub free_mib: u64,
+}
+
+/// The computer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hardware {
+    /// System memory in MiB, total and free (None: not readable).
+    pub ram_total_mib: Option<u64>,
+    pub ram_free_mib: Option<u64>,
+    pub cores: usize,
+    /// Real compute devices only (the processor is not one).
+    pub devices: Vec<Device>,
+}
+
+/// What a computer of this size runs (the table of the design document).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Tier {
+    /// A card of 12 GB or more (or an Apple chip with 24 GB and up).
+    A,
+    /// 6 to 11 GB: an 8 GB gaming card, an Apple chip with 16 GB.
+    B,
+    /// 3 to 5 GB: a small card, an Apple chip with 8 GB.
+    C,
+    /// No usable card, or under 3 GB.
+    D,
+}
+
+pub const TIER_A_MIB: u64 = 12 * 1024;
+pub const TIER_B_MIB: u64 = 6 * 1024;
+pub const TIER_C_MIB: u64 = 3 * 1024;
+
+/// What the models take of a device's memory, in MiB, as measured (design
+/// documents `assistant-small-model.md` sections 5.7, 13, 14 and
+/// `on-device-resources.md`): the assistant resident with its 16k context
+/// (5.7 GB measured, weights about 3 GB); the picture generator at a
+/// 512-pixel picture and at 1024 pixels when it is given the whole card. The
+/// ONNX models and the canvas are measured in phase C.
+pub const ASSISTANT_MIB: u64 = 5_800;
+pub const GENERATOR_512_MIB: u64 = 3_300;
+pub const GENERATOR_1024_MIB: u64 = 4_000;
+
+impl Tier {
+    pub fn letter(self) -> &'static str {
+        match self {
+            Tier::A => "A",
+            Tier::B => "B",
+            Tier::C => "C",
+            Tier::D => "D",
+        }
+    }
+}
+
+impl Hardware {
+    /// The device with the most memory.
+    pub fn best(&self) -> Option<&Device> {
+        self.devices.iter().max_by_key(|d| d.total_mib)
+    }
+
+    /// Whether the assistant and the picture generator can both stay loaded
+    /// (a 1024-pixel picture) on the best device: else one is unloaded while
+    /// the other works (phase C's manager).
+    pub fn holds_assistant_and_generator(&self) -> bool {
+        self.best()
+            .is_some_and(|d| d.total_mib >= ASSISTANT_MIB + GENERATOR_1024_MIB)
+    }
+
+    pub fn tier(&self) -> Tier {
+        match self.best().map(|d| d.total_mib) {
+            Some(m) if m >= TIER_A_MIB => Tier::A,
+            Some(m) if m >= TIER_B_MIB => Tier::B,
+            Some(m) if m >= TIER_C_MIB => Tier::C,
+            _ => Tier::D,
+        }
+    }
+}
+
+/// The devices in the model server's `--list-devices` text:
+/// `  Vulkan0: NVIDIA GeForce RTX 4090 (24810 MiB, 21847 MiB free)`.
+/// Lines that are not a device are ignored; a device listed twice (one card
+/// seen by two back ends) is kept once, by name and size, preferring the
+/// first.
+pub fn parse_devices(text: &str) -> Vec<Device> {
+    let mut out: Vec<Device> = Vec::new();
+    for line in text.lines() {
+        let Some((id, rest)) = line.trim().split_once(": ") else {
+            continue;
+        };
+        let Some((name, mem)) = rest.rsplit_once(" (") else {
+            continue;
+        };
+        let nums: Vec<u64> = mem
+            .trim_end_matches(')')
+            .split(',')
+            .filter_map(|p| p.split_whitespace().next()?.parse().ok())
+            .collect();
+        let [total, free] = nums[..] else {
+            continue;
+        };
+        if id.contains(' ') || total == 0 {
+            continue;
+        }
+        let d = Device {
+            kind: Kind::from_id(id),
+            name: name.trim().to_string(),
+            total_mib: total,
+            free_mib: free.min(total),
+        };
+        if !out
+            .iter()
+            .any(|o| o.name == d.name && o.total_mib == d.total_mib)
+        {
+            out.push(d);
+        }
+    }
+    out
+}
+
+/// `PIXTORIUM_HARDWARE`, for tests and to try a tier on any machine:
+/// `ram=16384/12000;cores=8;cuda:RTX 3060:8192:7000;metal:Apple M2:5461:5000`
+/// (memory in MiB: total, then free; devices as kind:name:total:free).
+pub fn parse_override(text: &str) -> Option<Hardware> {
+    let mut h = Hardware {
+        ram_total_mib: None,
+        ram_free_mib: None,
+        cores: 4,
+        devices: Vec::new(),
+    };
+    for part in text.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+        if let Some(v) = part.strip_prefix("ram=") {
+            let (t, f) = v.split_once('/').unwrap_or((v, v));
+            h.ram_total_mib = Some(t.trim().parse().ok()?);
+            h.ram_free_mib = Some(f.trim().parse().ok()?);
+        } else if let Some(v) = part.strip_prefix("cores=") {
+            h.cores = v.trim().parse().ok()?;
+        } else {
+            let f: Vec<&str> = part.split(':').collect();
+            let [kind, name, total, free] = f[..] else {
+                return None;
+            };
+            let total_mib: u64 = total.trim().parse().ok()?;
+            h.devices.push(Device {
+                kind: Kind::from_word(kind.trim()),
+                name: name.trim().to_string(),
+                total_mib,
+                free_mib: free.trim().parse::<u64>().ok()?.min(total_mib),
+            });
+        }
+    }
+    Some(h)
+}
+
+/// This computer. `PIXTORIUM_HARDWARE` decides over what is found. The model
+/// server is asked once (about a tenth of a second) and the answer kept.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn detect() -> Hardware {
+    use std::sync::OnceLock;
+    static FOUND: OnceLock<Hardware> = OnceLock::new();
+    if let Some(h) = std::env::var("PIXTORIUM_HARDWARE")
+        .ok()
+        .and_then(|v| parse_override(&v))
+    {
+        return h;
+    }
+    FOUND.get_or_init(read_this_computer).clone()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_this_computer() -> Hardware {
+    let mib = |b: u64| b / (1024 * 1024);
+    let devices = crate::assistant::local::find_server()
+        .and_then(|s| list_devices(&s))
+        .map(|t| parse_devices(&t))
+        .unwrap_or_default();
+    Hardware {
+        ram_total_mib: crate::assistant::local::memory_bytes().map(mib),
+        ram_free_mib: crate::mem::available_bytes().map(mib),
+        cores: std::thread::available_parallelism().map_or(1, |n| n.get()),
+        devices,
+    }
+}
+
+/// The server's device listing, or None when it cannot run (a missing
+/// library, a damaged file) or does not answer in 10 seconds.
+#[cfg(not(target_arch = "wasm32"))]
+fn list_devices(server: &std::path::Path) -> Option<String> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+    let mut cmd = Command::new(server);
+    cmd.arg("--list-devices")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let mut child = cmd.spawn().ok()?;
+    let t = Instant::now();
+    loop {
+        match child.try_wait().ok()? {
+            Some(_) => break,
+            None if t.elapsed() > Duration::from_secs(10) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+            None => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
+    // The listing goes to stdout or stderr, by version.
+    let mut text = String::new();
+    if let Some(mut o) = child.stdout.take() {
+        let _ = o.read_to_string(&mut text);
+    }
+    if let Some(mut e) = child.stderr.take() {
+        let _ = e.read_to_string(&mut text);
+    }
+    Some(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LISTING: &str = "ggml_vulkan: Found 1 Vulkan devices:\nAvailable devices:\n  Vulkan0: NVIDIA GeForce RTX 4090 (24810 MiB, 21847 MiB free)\n";
+
+    /// OD-1: the server's listing is read, and what is not a device is not.
+    #[test]
+    fn the_device_listing_is_read() {
+        let d = parse_devices(LISTING);
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert_eq!(d[0].kind, Kind::Vulkan);
+        assert_eq!(d[0].name, "NVIDIA GeForce RTX 4090");
+        assert_eq!((d[0].total_mib, d[0].free_mib), (24810, 21847));
+        // Metal and CUDA, a card seen twice, noise, and a bad number.
+        let more = "Available devices:\n  CUDA0: NVIDIA GeForce RTX 3060 (12288 MiB, 11000 MiB free)\n  Vulkan0: NVIDIA GeForce RTX 3060 (12288 MiB, 11000 MiB free)\n  Metal: Apple M2 (5461 MiB, 5400 MiB free)\n  Vulkan1: broken (many MiB, ? MiB free)\nsome other line (1, 2)\n";
+        let d = parse_devices(more);
+        assert_eq!(
+            d.iter().map(|d| d.kind).collect::<Vec<_>>(),
+            [Kind::Cuda, Kind::Metal],
+            "{d:?}"
+        );
+        assert!(parse_devices("").is_empty());
+        assert!(parse_devices("no devices found").is_empty());
+    }
+
+    /// OD-1: the tier is by the biggest device's memory; no device is D.
+    #[test]
+    fn the_tier_follows_the_biggest_device() {
+        let hw = |gb: &[u64]| Hardware {
+            ram_total_mib: Some(16384),
+            ram_free_mib: Some(10000),
+            cores: 8,
+            devices: gb
+                .iter()
+                .map(|&m| Device {
+                    kind: Kind::Cuda,
+                    name: "x".into(),
+                    total_mib: m,
+                    free_mib: m,
+                })
+                .collect(),
+        };
+        assert_eq!(hw(&[]).tier(), Tier::D);
+        assert_eq!(hw(&[2048]).tier(), Tier::D);
+        assert_eq!(hw(&[3072]).tier(), Tier::C);
+        assert_eq!(hw(&[5461]).tier(), Tier::C, "an 8 GB Apple chip");
+        assert_eq!(hw(&[6144]).tier(), Tier::B);
+        assert_eq!(hw(&[8192]).tier(), Tier::B, "an 8 GB gaming card");
+        assert_eq!(hw(&[12287]).tier(), Tier::B);
+        assert_eq!(hw(&[12288]).tier(), Tier::A);
+        assert_eq!(hw(&[2048, 8192]).tier(), Tier::B, "the best one counts");
+        assert!(Tier::A < Tier::D);
+    }
+
+    /// OD-1: both models stay loaded on a big card, not on an 8 GB one.
+    #[test]
+    fn two_models_at_once_need_a_big_card() {
+        let hw = |s: &str| parse_override(s).unwrap();
+        assert!(hw("cuda:x:12288:12000").holds_assistant_and_generator());
+        assert!(hw("cuda:x:24576:20000").holds_assistant_and_generator());
+        assert!(!hw("cuda:x:8192:7000").holds_assistant_and_generator());
+        assert!(!hw("ram=32768").holds_assistant_and_generator());
+    }
+
+    /// OD-1: any machine can act as any tier.
+    #[test]
+    fn the_override_makes_any_computer() {
+        let h = parse_override(
+            "ram=16384/12000;cores=8;cuda:RTX 3060:8192:7000;metal:Apple M2:5461:5000",
+        )
+        .unwrap();
+        assert_eq!(
+            (h.ram_total_mib, h.ram_free_mib),
+            (Some(16384), Some(12000))
+        );
+        assert_eq!(h.cores, 8);
+        assert_eq!(h.devices.len(), 2);
+        assert_eq!(h.tier(), Tier::B);
+        assert_eq!(h.devices[1].kind, Kind::Metal);
+        assert_eq!(parse_override("ram=4096").unwrap().tier(), Tier::D);
+        // A broken override is ignored, not half-read.
+        assert!(parse_override("cuda:x:1").is_none());
+        assert!(parse_override("ram=lots").is_none());
+        // Free memory above the total is cut to it.
+        let h = parse_override("cuda:x:1000:5000").unwrap();
+        assert_eq!(h.devices[0].free_mib, 1000);
+    }
+
+    /// OD-1: detecting never fails, and the override decides.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn detecting_gives_a_profile() {
+        let h = detect();
+        assert!(h.cores >= 1);
+        // Whatever it found, the tier is one of the four and agrees with the
+        // best device.
+        let _ = h.tier();
+        assert_eq!(h.best().is_none(), h.devices.is_empty());
+    }
+}

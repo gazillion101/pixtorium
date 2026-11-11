@@ -16,6 +16,7 @@ pub mod engine;
 pub mod fonts;
 pub mod formats;
 pub mod gpu;
+pub mod hardware;
 pub mod i18n;
 pub mod mcp;
 pub mod mem;
