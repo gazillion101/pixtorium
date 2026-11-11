@@ -375,3 +375,15 @@ open per psd-adjustments.md and the PSD reader's tests).
   now 7.5 s and 0.4 GB (the duplicate's own pixels). Tests:
   `a_copy_of_a_stack_shares_its_layers_until_one_changes` and the whole
   layer suite, which none of it may change.
+
+- **L-141 A resize keeps the light (#652).** A picture that holds light above
+  white (an HDR photo, L-120) keeps it through the geometry that does not just
+  move whole pixels: a resize, a canvas change, a turn by an angle. The light
+  is resampled as a gain over the new 8-bit picture (the ratio of the light to
+  the picture's own linear level, per channel, with the Ultra HDR offset of
+  1/64, coded a sixteenth of a stop to the byte and carried through the same
+  geometry as the picture), and put back over it; uncovered areas have no
+  gain. Before, these operations kept the picture and replaced its light by
+  the picture's own levels, so a resized HDR photo saved as an ordinary JPEG
+  with no gain map. A crop and a turn by a quarter still move the light with
+  the pixels (L-122). Test: `geometry_keeps_the_light_of_an_hdr_photo`.

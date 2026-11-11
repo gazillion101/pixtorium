@@ -3045,6 +3045,13 @@ impl Stack {
                     _ => None,
                 };
                 let out = f(img, None)?;
+                // #652: a change that is not a move of whole pixels (a resize,
+                // a canvas change, a turn by an angle) resamples the light as
+                // a gain over the new picture, as an Ultra HDR file keeps it.
+                let regained = match (&light, exact) {
+                    (Some(d), false) => regain_light(img, d, &out, f)?,
+                    _ => None,
+                };
                 let a = f(
                     &as_image(alpha),
                     Some(if k == 0 { [255; 3] } else { [0; 3] }),
@@ -3087,7 +3094,12 @@ impl Stack {
                         // The 8-bit picture is the moved one already.
                         Some(crate::depth::Light::for_image(img, px))
                     }
-                    (Some(_), _) => Some(crate::depth::Light::exact(img)),
+                    (Some(_), _) => Some(match regained {
+                        Some(px) if px.len() == img.px.len() => {
+                            crate::depth::Light::for_image(img, px)
+                        }
+                        _ => crate::depth::Light::exact(img),
+                    }),
                     _ => None,
                 };
             }
@@ -3604,8 +3616,98 @@ fn set_lum(c: [f32; 3], l: f32) -> [f32; 3] {
     c.map(|v| v.clamp(0.0, 1.0))
 }
 
+/// The offset of a gain (as in the Ultra HDR formula), so that black has one.
+const GAIN_OFFSET: f32 = 1.0 / 64.0;
+
+/// #652: the light of `old` (a picture with light `d`) for `new`, the picture
+/// `f` makes of it by resampling or moving it: the gain of the light over the
+/// 8-bit picture, per channel, is coded as a byte (a sixteenth of a stop each,
+/// 64 being no gain), carried through `f` like a picture, and put back over
+/// the new picture. `None` when `f` changes the size of what it is given
+/// differently from the picture.
+fn regain_light(
+    old: &Image,
+    d: &crate::depth::Light,
+    new: &Image,
+    f: &GeometryFn<'_>,
+) -> Result<Option<Vec<crate::depth::RgbLight>>, String> {
+    let lin = |v: u8| crate::depth::decode(v as f32 / 255.0);
+    let coded = Image {
+        w: old.w,
+        h: old.h,
+        px: old
+            .px
+            .iter()
+            .zip(&d.px)
+            .map(|(p, l)| {
+                std::array::from_fn(|c| {
+                    let g = (l[c].to_f32().max(0.0) + GAIN_OFFSET) / (lin(p[c]) + GAIN_OFFSET);
+                    (g.log2() * 16.0 + 64.0).round().clamp(0.0, 255.0) as u8
+                })
+            })
+            .collect(),
+    };
+    let moved = f(&coded, Some([64; 3]))?;
+    if (moved.w, moved.h) != (new.w, new.h) {
+        return Ok(None);
+    }
+    Ok(Some(
+        new.px
+            .iter()
+            .zip(&moved.px)
+            .map(|(p, g)| {
+                std::array::from_fn(|c| {
+                    let gain = ((g[c] as f32 - 64.0) / 16.0).exp2();
+                    half::f16::from_f32(((lin(p[c]) + GAIN_OFFSET) * gain - GAIN_OFFSET).max(0.0))
+                })
+            })
+            .collect(),
+    ))
+}
+
 #[cfg(test)]
 mod tests {
+    /// #652: the light of an HDR photo survives the geometry operations: a
+    /// crop and a canvas change move it with the pixels, a resize resamples it
+    /// (the brightest value stays far above white, not cut to it).
+    #[test]
+    fn geometry_keeps_the_light_of_an_hdr_photo() {
+        let bytes = include_bytes!("../../assets/samples/shanghai_night_hdr.jpg");
+        let (stack, _) = crate::formats::open_layers_noted(bytes, None).unwrap();
+        assert!(stack.has_light());
+        let peak = |s: &Stack| {
+            s.composite_light(true)
+                .0
+                .iter()
+                .flat_map(|p| p.iter().map(|v| v.to_f32()))
+                .fold(0.0f32, f32::max)
+        };
+        let before = peak(&stack);
+        assert!(before > 3.0, "{before}");
+        let ops: [(&str, serde_json::Value); 3] = [
+            ("resize", serde_json::json!({"width": 800})),
+            (
+                "crop",
+                serde_json::json!({"x": 0, "y": 0, "width": 1620, "height": 1080}),
+            ),
+            (
+                "canvas_size",
+                serde_json::json!({"width": 1700, "height": 1100}),
+            ),
+        ];
+        let mut failed = Vec::new();
+        for (name, params) in ops {
+            let mut s = stack.clone();
+            let op = catalog::find(name).unwrap();
+            let params = params.as_object().unwrap().clone();
+            s.transform(op, &params, None).unwrap();
+            let after = peak(&s);
+            if !s.has_light() || after < before * 0.5 {
+                failed.push(format!("{name}: peak {after} of {before}"));
+            }
+        }
+        assert!(failed.is_empty(), "{failed:?}");
+    }
     /// L-140: a copy of a stack shares its layers; changing a layer of one
     /// copies only that layer, and never changes the other stack.
     #[test]
