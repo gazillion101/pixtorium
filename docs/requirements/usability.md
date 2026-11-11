@@ -4311,3 +4311,8 @@ issues closed).
   go on without the subject model), and when the download arrives Create is
   pressed again with the same choices. The window used to close, and open
   again with its defaults after a download.
+
+- **UX-413 The new copy-making tools ask for room (QA 2026-11-11).**
+  `passport_photo` and `marketplace_check` with `fix` are held to the same
+  memory as an edit (W-35): a picture the computer has no room to work on is
+  refused in words rather than the system ending the program.

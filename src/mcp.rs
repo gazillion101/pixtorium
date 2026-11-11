@@ -314,7 +314,9 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
     // W-35: an agent's edit is held to the same memory as a person's: it
     // is refused, in words, rather than the system killing the editor.
     let makes_copies = match name {
-        "apply" => true,
+        "apply" | "passport_photo" => true,
+        // A fixed copy of a picture (a copy of its product, a cut and a mask).
+        "marketplace_check" => a.get("fix").and_then(Value::as_bool).unwrap_or(false),
         "layer" => matches!(
             a.get("action").and_then(Value::as_str),
             Some("new" | "duplicate")
