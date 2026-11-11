@@ -4285,3 +4285,9 @@ issues closed).
   refuses a `strip_location` that is not true or false. Batch convert says,
   for each copy that came out smaller than its target (Fit for) because the
   size limit could not be met at the target's size, what size it is and why.
+
+- **UX-409 Snapshots hold a bounded amount of memory (QA 2026-11-11).** Taking
+  a snapshot (UX-401) first asks for room as any copy of the picture does
+  (W-23, W-35) and says why when there is none; the snapshots of one picture
+  hold at most 1.5 GB between them: when a new one would take them past it
+  the oldest go (the newest stays), as they do past the eighth.

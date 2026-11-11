@@ -8,6 +8,21 @@ use crate::i18n::{n_, tr, tr_args};
 /// The most snapshots a picture keeps (each is a copy of the layers).
 pub const MOST: usize = 8;
 
+/// The most memory the snapshots of one picture hold, in bytes: the oldest go
+/// first when a new one would take them past it (a 100-megapixel picture's
+/// layers are hundreds of megabytes each).
+pub const MOST_BYTES: usize = 1_500_000_000;
+
+/// Drops the oldest snapshots while there are more than [`MOST`] or they hold
+/// more than `limit` bytes (the newest is always kept).
+pub fn trim(list: &mut Vec<(String, crate::engine::layers::Stack)>, limit: usize) {
+    while list.len() > MOST
+        || (list.len() > 1 && list.iter().map(|(_, s)| s.bytes()).sum::<usize>() > limit)
+    {
+        list.remove(0);
+    }
+}
+
 impl super::App {
     /// The Edit menu's snapshot entries.
     pub(super) fn snapshots_menu(&mut self, ui: &mut egui::Ui) {
@@ -63,15 +78,22 @@ impl super::App {
         if name.is_empty() {
             return;
         }
+        // W-23, W-35: a copy of the layers needs room, in the browser and on
+        // the desktop; says why when there is none.
+        let need = self
+            .docs
+            .get(self.active)
+            .map_or(0, |d| d.stack.bytes() as u64);
+        if !self.room_for(need) {
+            return;
+        }
         let Some(d) = self.docs.get_mut(self.active) else {
             return;
         };
         let stack = d.current_stack();
         d.snapshots.retain(|(n, _)| n != name);
         d.snapshots.push((name.to_string(), stack));
-        while d.snapshots.len() > MOST {
-            d.snapshots.remove(0);
-        }
+        trim(&mut d.snapshots, MOST_BYTES);
         self.message = Some(tr_args(
             "Kept the snapshot \"{name}\" (Edit › Go back to snapshot).",
             &[("name", &name)],
@@ -120,5 +142,34 @@ impl super::App {
             Some(false) => {}
             None => self.snapshot_name = Some(name),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::Image;
+    use crate::engine::layers::Stack;
+
+    /// QA 2026-11-11: snapshots of big pictures do not pile up: past the
+    /// memory limit the oldest go, the newest stays, and there are never more
+    /// than the most.
+    #[test]
+    fn old_snapshots_go_when_they_hold_too_much() {
+        let one = Stack::new(Image::new(100, 100, [1, 2, 3]));
+        let each = one.bytes();
+        let mut list: Vec<(String, Stack)> =
+            (0..5).map(|i| (format!("s{i}"), one.clone())).collect();
+        trim(&mut list, each * 2 + 1);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list.last().unwrap().0, "s4", "the newest stays");
+        let mut few: Vec<(String, Stack)> = vec![("only".into(), one.clone())];
+        trim(&mut few, 0);
+        assert_eq!(few.len(), 1, "one is always kept");
+        let mut many: Vec<(String, Stack)> =
+            (0..12).map(|i| (format!("m{i}"), one.clone())).collect();
+        trim(&mut many, usize::MAX);
+        assert_eq!(many.len(), MOST);
+        assert_eq!(many[0].0, "m4");
     }
 }
