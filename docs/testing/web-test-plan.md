@@ -151,6 +151,8 @@ Columns: **ID**, **P** (priority), **Steps**, **Expected** (requirement),
 | WEB-OPEN-10 | P2 | Open a 6000×4000 JPEG and a 12000×8000 PNG on a 4096-px GPU. | Opens; shown through a reduced copy; edits run at full size. (W-21, UX-17) | **Agent**: L-GPU + L-FILE; check `state()` size and a full-size export. |
 | WEB-OPEN-11 | P2 | Open from iOS Photos / Android gallery via the picker (HEIC from iPhone camera roll). | Picture opens; iOS's automatic HEIC→JPEG conversion does not break it. | **Owner (manual)**: iOS/Android photo pickers and their conversions exist only on devices. |
 | WEB-OPEN-12 | P3 | File › Open recent on the web. | Absent or clearly empty (no folders on the web). | **Agent**. |
+| WEB-OPEN-13 | P1 | Drop an SVG drawing, a one-page PDF and a PDF of eight pages (synthetic drop). | The SVG opens at 2000 px along its longer side with its clear areas, with the note that saving makes pixels; the PDF opens page 1 (150 dpi) and for eight pages eight tabs "name (page N)", page 1 in view, and the note "Opened the PDF's 8 pages". (F-30, #653) | **Agent**: L-DROP (QA 2026-11-11 did it by hand with a script). |
+| WEB-OPEN-14 | P2 | Drop an SVG that names a file of the computer (`<image href="/tmp/x.png">`), a nested-use bomb, a damaged PDF. | Nothing of the file is drawn; the bomb and the damaged PDF say "can't be read" quickly; the page stays alive. (F-33) | **Agent**. |
 
 ### 2.4 Clipboard (CLIP)
 
@@ -223,6 +225,9 @@ Columns: **ID**, **P** (priority), **Steps**, **Expected** (requirement),
 | WEB-OPS-10 | P2 | View › Fit, zoom levels, second view, Grid spacing; resize window. | A fitted picture stays fitted on resize; zoom stops where it was set. (UX-26) | **Agent**: L-VIEW resize. |
 | WEB-OPS-11 | P3 | Object selection tool and search entry on the web. | Tool not in the toolbox; key letter does nothing harmful. | **Agent**. |
 | WEB-OPS-12 | P3 | Interface size 50–300 %. | UI scales; nothing cut off at 832×545. | **Agent**. |
+| WEB-OPS-13 | P1 | File › New from a layout… (each of seven layouts, with and without a logo that has clear areas), then File › Check for a store… and Make a fixed copy. | Layouts are layers in the brand; a transparent logo keeps its clear areas (UX-407); the check says pass or fails with the numbers, the fixed copy is a 2000 × 2000 picture with a pure white edge. (UX-389, UX-397) | **Agent** (done by hand 2026-11-11). |
+| WEB-OPS-14 | P2 | Edit › Take snapshot…, edit, Go back to snapshot, Undo; take nine. | One undoable step; at most eight kept; memory is asked for first. (UX-401, UX-409) | **Agent**. |
+| WEB-OPS-15 | P2 | Open the landing page's pledge list and the questions page in each of the nine languages at 360 px, light and dark. | No sideways scroll; in Arabic the check marks are at the right, not over the text. (W-46, W-47) | **Agent**: scripts/test_site.py and a screenshot pass. |
 
 ### 2.9 Keyboard in a browser (KEY)
 
