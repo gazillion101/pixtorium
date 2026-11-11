@@ -703,6 +703,12 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     )
                 })
                 .collect();
+            if let Some(v) = a.get("fix")
+                && !v.is_boolean()
+                && !v.is_null()
+            {
+                return Err(format!("fix: true or false, not {v}"));
+            }
             if a.get("fix").and_then(Value::as_bool).unwrap_or(false) {
                 match mk::fix(&stack, rules) {
                     Some(fixed) => {
@@ -4186,6 +4192,10 @@ mod tests {
         );
         let r = tool(&mut s, "marketplace_check", json!({"store": "nowhere"}));
         assert_eq!(r["isError"], json!(true));
+        // A flag that is not a boolean is refused, not read as false.
+        let r = tool(&mut s, "marketplace_check", json!({"fix": "true"}));
+        assert_eq!(r["isError"], json!(true));
+        assert!(said(&r).contains("fix: true or false"), "{}", said(&r));
     }
 
     /// #615: save_image with max_kb writes the best copy that fits the size
