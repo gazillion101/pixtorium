@@ -79,8 +79,8 @@ const GRD_EXTS: &[&str] = &["grd"];
 /// Every picture file Pixtorium opens, by extension.
 pub(crate) const IMAGE_EXTS: &[&str] = &[
     "bmp", "dib", "gif", "tif", "tiff", "jpg", "jpeg", "tga", "pcx", "png", "webp", "heic", "heif",
-    "avif", "exr", "ora", "psd", "psb", "dng", "cr2", "nef", "arw", "rw2", "orf", "pbm", "pgm",
-    "ppm", "pnm", "svg", "pdf",
+    "avif", "exr", "ora", "psd", "psb", "dng", "cr2", "cr3", "nef", "arw", "rw2", "orf", "raf",
+    "pbm", "pgm", "ppm", "pnm", "svg", "pdf",
 ];
 
 /// UX-165: the Open dialog's file types, one choice each beside "All
@@ -101,8 +101,8 @@ pub const OPEN_FILTERS: &[(&str, &[&str])] = &[
     (n_("Photoshop (PSD, PSB)"), &["psd", "psb"]),
     (n_("OpenRaster (ORA)"), &["ora"]),
     (
-        n_("Camera RAW (DNG, CR2, NEF, ARW, RW2, ORF)"),
-        &["dng", "cr2", "nef", "arw", "rw2", "orf"],
+        n_("Camera RAW (DNG, CR2, CR3, NEF, ARW, RW2, ORF, RAF)"),
+        &["dng", "cr2", "cr3", "nef", "arw", "rw2", "orf", "raf"],
     ),
     (n_("Netpbm (PBM, PGM, PPM)"), &["pbm", "pgm", "ppm", "pnm"]),
     (n_("SVG drawing"), &["svg"]),
@@ -769,7 +769,8 @@ mod tests {
         let parts: Vec<&str> = open.split(',').collect();
         assert_eq!(parts[0], "image/*");
         for ext in [
-            ".heic", ".psd", ".dng", ".cr2", ".nef", ".arw", ".rw2", ".orf", ".ora", ".jpg",
+            ".heic", ".psd", ".dng", ".cr2", ".cr3", ".nef", ".arw", ".rw2", ".orf", ".raf",
+            ".ora", ".jpg",
         ] {
             assert!(parts.contains(&ext), "{ext} missing from {open}");
         }
@@ -811,7 +812,7 @@ mod tests {
             }
         }
         for e in [
-            "psd", "psb", "ora", "dng", "cr2", "nef", "arw", "rw2", "orf",
+            "psd", "psb", "ora", "dng", "cr2", "cr3", "nef", "arw", "rw2", "orf", "raf",
         ] {
             assert!(IMAGE_EXTS.contains(&e), "{e}");
         }

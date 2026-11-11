@@ -683,3 +683,11 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   open questions are the metadata's field order and units against what Apple
   expects, and the gamma and offsets. A reference file made by an iPhone or a
   Pixel 9 would settle it.
+
+- **F-32 Every kind of file the program opens is offered (QA 2026-11-11).**
+  The Open dialog's "All images" and its per-type choices, the browser's file
+  picker and the folder scan of Batch convert list every extension the program
+  reads: besides the older ones, Canon CR3 and Fujifilm RAF (camera RAW),
+  SVG and PDF. They were missing for CR3 and RAF, so those files could not be
+  picked in the dialog and a batch skipped them without saying so. The camera
+  RAW choice is named "Camera RAW (DNG, CR2, CR3, NEF, ARW, RW2, ORF, RAF)".

@@ -667,6 +667,34 @@ impl super::App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// QA 2026-11-11: a folder of camera files is scanned for every kind the
+    /// program opens: Canon CR3 and Fujifilm RAF were left out of the list, so
+    /// a batch skipped them without a word.
+    #[test]
+    fn a_folder_scan_lists_every_camera_raw_kind_and_svg_and_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        for n in [
+            "a.CR3", "b.raf", "c.dng", "d.nef", "e.svg", "f.PDF", "g.txt", "h.doc",
+        ] {
+            std::fs::write(dir.path().join(n), b"x").unwrap();
+        }
+        let names: Vec<String> = pictures_in(dir.path())
+            .unwrap()
+            .iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        for want in ["a.CR3", "b.raf", "c.dng", "d.nef", "e.svg", "f.PDF"] {
+            assert!(
+                names.iter().any(|n| n == want),
+                "{want} missing from {names:?}"
+            );
+        }
+        assert!(
+            !names.iter().any(|n| n == "g.txt" || n == "h.doc"),
+            "{names:?}"
+        );
+    }
     use crate::core::Image;
     use crate::formats::Format;
 
