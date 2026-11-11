@@ -2236,9 +2236,15 @@ impl App {
                     .file_name()
                     .map_or("image".into(), |n| n.to_string_lossy().into_owned());
                 self.remember(&path);
-                let is_pdf = path
-                    .extension()
-                    .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+                // By its content, as the opening is (a PDF named anything).
+                let is_pdf = {
+                    use std::io::Read;
+                    let mut head = [0u8; 4];
+                    std::fs::File::open(&path)
+                        .and_then(|mut f| f.read_exact(&mut head))
+                        .is_ok()
+                        && formats::vector::is_pdf(&head)
+                };
                 let (pdf_name, pdf_path) = (name.clone(), path.clone());
                 self.add_layered_doc(name, Some(path), stack);
                 self.say_open_notes(&notes);

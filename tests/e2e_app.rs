@@ -10977,7 +10977,8 @@ fn an_svg_and_a_pdf_open_as_pictures() {
         pixtorium::core::Image::new(200, 100, [200, 30, 30]),
         pixtorium::core::Image::new(100, 200, [30, 30, 200]),
     ];
-    let pdf = dir.path().join("two.pdf");
+    // (Named anything: a PDF is known by its content.)
+    let pdf = dir.path().join("two.pages");
     std::fs::write(
         &pdf,
         pixtorium::formats::pdf::write(&pages, 100.0, 90).unwrap(),
