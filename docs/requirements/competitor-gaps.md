@@ -299,3 +299,31 @@ a phone), most of the accessibility audit (#649: a first step landed, a test
 that every control has a name, UX-406; focus order, keyboard paths and a
 screen-reader trial remain), smart objects and mockups (#647,
 #646: scope first) and the vector question (#651: the owner's).
+
+### Update of 2026-11-11 (0.7.5 released; a QA run after it)
+
+**Released in 0.7.5:** steps 1 to 4, 6 to 10 of the work plan above, the
+questions page (`/faq/`) and SVG and PDF import (#651).
+
+**Found and fixed on main after the release (not yet released):** Canon CR3
+and Fujifilm RAF were missing from the Open dialog, the browser picker and
+Batch's folder scan (F-32); an SVG could pull a file of the computer into the
+picture (F-33, with a guard against a panic in the drawing libraries); a
+resize, canvas change or turn by an angle dropped an HDR photo's light (L-141,
+#652); a brand's transparent logo got a black box (UX-407); a PDF of several
+pages opened only its first page (every page now, #653); the answers of
+`save_image`, `save_pdf`, `open_image` and Batch say what was done (UX-408,
+#654); snapshots are bounded in memory (UX-409); the passport photo of a big
+picture is quick (UX-410) and its window survives the model offers (UX-412);
+the store fix draws the product until it fills the share (UX-411); the new
+copy-making tools ask for memory (UX-413); the pledge list overlapped the
+text in Arabic (W-47); the questions page named the wrong menu for Remove
+background.
+
+**Still open from this work:** #639 (Apple's Photos: with the ISO 21496-1
+segments it shows the picture flooded, without them as an ordinary picture;
+they are off until a reference file from an iPhone or a Pixel 9 is compared
+with `scripts/gainmap_dump.py`), #633, #634, #635, #641, #646, #647, #648,
+#649 (first step done), #650, #636 (IPTC), #640 (writing the alt text into
+the file), #644 (whitening the page), #645 (Persian and Hebrew corpora, colour
+emoji), #638 (panorama, tiled merge).
