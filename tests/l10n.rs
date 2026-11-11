@@ -933,6 +933,10 @@ fn click_leaf_text(r: &mut Run, menus: &[&str], leaf: &str) {
 /// Order of work, step 2), are in `l10n_gaps.txt`.
 #[test]
 fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
+    // The pseudo language exists in debug builds only (i18n.rs).
+    if !cfg!(debug_assertions) {
+        return;
+    }
     let _turn = one_at_a_time();
     let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
     assert_eq!(i18n::current(), Lang::Pseudo, "the setting is read");
@@ -976,6 +980,10 @@ fn the_pseudo_language_leaves_no_english_on_the_translated_screens() {
 /// the interface at once and is kept in the settings.
 #[test]
 fn view_language_switches_at_once_and_is_kept() {
+    // The pseudo language exists in debug builds only (i18n.rs).
+    if !cfg!(debug_assertions) {
+        return;
+    }
     let _turn = one_at_a_time();
     let mut r = start("[ONBOARDING]\nDONE=1\n", true);
     assert_eq!(i18n::current(), Lang::En);
@@ -1626,6 +1634,10 @@ fn the_dock_keeps_its_words_apart_in_every_language() {
 /// the screen: its close button is in reach.
 #[test]
 fn the_shortcuts_window_keeps_its_close_button_on_screen() {
+    // The pseudo language exists in debug builds only (i18n.rs).
+    if !cfg!(debug_assertions) {
+        return;
+    }
     let _turn = one_at_a_time();
     for w in [390.0, 640.0, 900.0] {
         let mut r = start_sized(
@@ -1766,6 +1778,10 @@ fn the_about_boxs_ok_is_always_in_reach() {
 
 #[test]
 fn long_text_fits_the_window_at_every_width() {
+    // The pseudo language exists in debug builds only (i18n.rs).
+    if !cfg!(debug_assertions) {
+        return;
+    }
     let _turn = one_at_a_time();
     let mut found = Vec::new();
     for (w, h) in [
@@ -1843,6 +1859,10 @@ fn the_assistant_record_lines_are_in_the_interface_language() {
 /// interface's language ("Background"), as one opened later is.
 #[test]
 fn the_first_layer_of_an_opened_picture_is_named_in_the_interface_language() {
+    // The pseudo language exists in debug builds only (i18n.rs).
+    if !cfg!(debug_assertions) {
+        return;
+    }
     let _turn = one_at_a_time();
     let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=pseudo\n", true);
     press(&mut r, "Layers");
