@@ -201,6 +201,15 @@ async function heicCase(port, base) {
     s = await drop("IMG_0002.HEIC", "deep.heic");
     check(/more than 8 bits per color/.test(s?.message ?? ""), `F-2: a 10-bit HEIC says it cannot be opened yet (${s?.message ?? "no message"})`);
     check(s?.tabs?.length === 1, "F-2: and opens nothing");
+    // F-30, #653: an SVG drawing and a PDF of three pages open as pictures in the browser.
+    s = await drop("shapes.svg", "shapes.svg");
+    check(s?.tabs?.some((t) => t.name === "shapes.svg" && t.width === 2000 && t.height === 1000), `F-30: an SVG drawing opens at 2000 px (${JSON.stringify(s?.tabs?.map((t) => t.name + " " + t.width))})`);
+    s = await drop("pages.pdf", "pages.pdf");
+    await sleep(800);
+    s = (await page.run("window.pixtorium.state()")).value;
+    const pages = (s?.tabs ?? []).filter((t) => t.name.startsWith("pages.pdf"));
+    check(pages.length === 3 && pages.some((t) => t.name === "pages.pdf (page 3)"), `F-30: a PDF of three pages opens three pictures (${JSON.stringify(pages.map((t) => t.name))})`);
+    check((await page.evaluate("document.body.innerText.includes('stopped working')")) !== true, "F-30: and the editor is still alive");
   } finally {
     await page.close();
   }
