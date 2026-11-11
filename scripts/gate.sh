@@ -39,6 +39,19 @@
 # One gate at a time per checkout: two at once share the machine and the
 # browser timing checks (W-24) fail from the load.
 cd "$(dirname "$0")/.." || exit 2
+# The gate runs inside its own memory limit, so a runaway build or test run
+# is killed alone and never takes the desktop with it (2026-11-11: a run of
+# the test binaries side by side reached 49 GB and systemd-oomd ended the
+# whole login session). GATE_MEMORY_HIGH / GATE_MEMORY_MAX set the limits
+# (default 22G and 28G: the machine has 62 GB), GATE_JOBS the compiler jobs.
+if [ -z "$GATE_IN_SCOPE" ] && command -v systemd-run >/dev/null 2>&1 \
+   && systemd-run --user --scope --quiet true 2>/dev/null; then
+  export GATE_IN_SCOPE=1
+  export CARGO_BUILD_JOBS="${GATE_JOBS:-${CARGO_BUILD_JOBS:-8}}"
+  exec systemd-run --user --scope --quiet --collect \
+    -p MemoryHigh="${GATE_MEMORY_HIGH:-22G}" -p MemoryMax="${GATE_MEMORY_MAX:-28G}" \
+    -p MemorySwapMax=2G bash "$0" "$@"
+fi
 exec 3>&1  # the step times, whatever a step's own output is redirected to
 fail=0
 log=$(mktemp -d)
