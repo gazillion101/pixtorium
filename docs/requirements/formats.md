@@ -651,7 +651,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   says it cannot be opened yet and opens nothing. The browser smoke test
   drops a HEIC file on the page (a file in a DataTransfer) and checks both.
 
-- **F-24 SVG drawings and PDF pages open as pictures (#651).** An SVG file
+- **F-30 SVG drawings and PDF pages open as pictures (#651).** An SVG file
   and a PDF, recognized by their content (F-2 said they could not be opened),
   open as ordinary pictures of pixels, in the desktop program and in the
   browser. An SVG is drawn with its longer side 2000 pixels (a drawing has
@@ -668,7 +668,7 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   pure-Rust crates (resvg, hayro; permissive licenses, listed in NOTICE).
   Not done: choosing the size or the page in the Open dialog, opening every
   page of a PDF at once, PDF forms and annotations, and saving as a drawing.
-- **F-25 The Ultra HDR JPEG says it in ISO 21496-1 too (#639).** The JPEG
+- **F-31 The Ultra HDR JPEG says it in ISO 21496-1 too (#639).** The JPEG
   F-21 writes carries the gain map's description in two forms: Google's
   `hdrgm` XMP, which Android, Chrome and Google Photos read, and ISO 21496-1,
   which Apple's Photos (iOS 18, macOS 15) reads: an APP2 segment with the
