@@ -436,3 +436,71 @@ it and is worth doing first.
   failed checks), 150 held-out tasks including six whole families the
   training never shows, three epochs (about an hour and a quarter), then the
   tuned file on the held-out set and the speed on four threads.
+
+## 13. Candidate bases measured, 2026-11-11 (MiniCPM5-1B and others)
+
+Question from the owner: could MiniCPM5-1B, or a similar model, tuned on our
+traces, be the assistant? Measured on this machine, CPU only (`llama-bench
+-dev none`, 8 threads, 512 prompt tokens and 64 generated), the shipped
+llama.cpp, and on two small tests below. Nothing was tuned.
+
+| Base (file) | Parameters | Size | Reading | Writing | Intent test, 8 languages |
+|---|---|---|---|---|---|
+| MiniCPM5-1B (Q4_K_M) | 1.08 B (0.68 B without embeddings) | 651 MiB | 258 tok/s at 4 threads, 436 at 8 | 42 to 44 tok/s | **28 of 54** |
+| Qwen3.5-0.8B (Q4_K_M) | 0.75 B | 497 MiB | 408 tok/s | 34 tok/s | **45 of 54** |
+| Qwen3-1.7B (Q8_0; section 2 has its Q4) | 1.72 B | 1.7 GiB | 178 tok/s | 13.5 tok/s | **47 of 54** |
+| Granite 4.0 1B (Q4_K_M) | 1.63 B | 973 MiB | 212 tok/s | 24 tok/s | 43 of 54 |
+
+All four are Apache-2.0 (weights; MiniCPM5's model card, the Qwen3.5 and
+Granite repositories say so). The intent test gives the model "a photo editor
+user wrote: ..." and six requests (warmer, cooler, brighter, darker,
+sharper, blur) in each of English, Spanish, Russian, French, German, Italian,
+Arabic, Chinese and Japanese, and asks for one word; temperature 0, no
+tools, no tuning, so it measures only whether the words are understood.
+
+**MiniCPM5-1B in detail.** A Llama-architecture dense model, 24 layers, 2
+key/value heads (a small cache: good for our long fixed prompt), 131,072
+tokens of context, XML-style tool calls with a thinking switch in its chat
+template. Its card lists English and Chinese only, and the test agrees: 6 of
+6 in English and in Chinese, 4 of 6 in Japanese, then 2 of 6 in Spanish,
+Russian, French and Italian, 3 in German and 1 in Arabic. The editor speaks
+eight languages, so as the single base it would fail most of them before
+tuning starts; our traces would have to teach it the languages as well as
+the tools, which is a different and larger job (and the Arabic and Cyrillic
+tokenization is also longer, so it loses part of its speed there). On the
+editor's own benchmark with the stock prompt it passed 2 of 25 cases (it asks
+for an image path, or answers that it cannot, instead of calling `apply`):
+that says only that it is untuned, as the 1.7B model's 15 of 44 did. Where it
+wins is speed: 2.3 times Qwen3-1.7B's reading and 3 times its writing at the
+same threads, so a 700-token compact first request would read in about 2
+seconds on 8 threads.
+
+**What this changes in the plan.** Nothing in sections 4 to 9 depends on
+the base; the spike's recipe is the same. The candidate table (5.1) changes:
+
+1. **Qwen3.5-0.8B joins the spike as the speed candidate.** It reads about
+   as fast as MiniCPM5-1B (408 against 436), writes at 34 tok/s, is smaller
+   (497 MiB), and understood eight languages almost as well as the 1.7B
+   (45 against 47 of 54). It uses the Qwen tool format the pipeline
+   (`slm_tune.py`, the chat template) already handles.
+2. **Qwen3-1.7B stays the quality candidate**, as in 5.1.
+3. **MiniCPM5-1B is run only if the 8-language need is relaxed or tuned in.**
+   If the owner would ship the small model first for English and Chinese
+   and keep the 4B for the other languages, it is the fastest option; a
+   third arm of the spike (the same tuning data in the eight languages) would
+   show whether tuning closes the gap, at the cost of a day of the card.
+4. **Granite 4.0 1B** is slower than the Qwen models at no gain here; not run.
+
+**Limits of these numbers.** The intent test is 54 one-word answers, a
+screen for understanding and not for tool use; the benchmark above ran each
+case once. Speeds are one desktop CPU, so read them against each other, not
+as a laptop's. Not checked: MiniCPM5's training data licences (its card names
+Ultra-FineWeb and UltraData-SFT-2605; the project's training-data line,
+training-data.md, applies before any use), the llama.cpp parser for its tool
+format (the stock server answered in prose, not in calls, untuned), and
+Qwen3.5-0.8B on the editor's benchmark.
+
+**Next, in order.** (a) Run the editor's 25-case benchmark on Qwen3.5-0.8B
+and Qwen3-1.7B untuned for the common baseline; (b) the section 8 spike on
+Qwen3.5-0.8B and Qwen3-1.7B with the same traces; (c) decide on MiniCPM5-1B
+after reading (b).
