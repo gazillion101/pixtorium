@@ -869,6 +869,7 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
     let n = r.len(false)?;
     let mut res = r.sub(n)?;
     let mut target = None;
+    let mut profile: Option<Vec<u8>> = None;
     let (mut global_angle, mut global_altitude) = (120.0, 30.0);
     let mut ctx = Ctx::default();
     while res.left() >= 12 {
@@ -882,6 +883,8 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
         let mut d = res.sub(size.min(res.left()))?;
         match id {
             0x0400 => target = d.u16().ok().map(|v| v as usize),
+            // The document's ICC profile.
+            0x040F => profile = Some(d.b[d.at..].to_vec()),
             // The global light for layer styles.
             0x040D => global_angle = d.u32().map(|v| v as i32 as f64).unwrap_or(120.0),
             0x0419 => global_altitude = d.u32().map(|v| v as i32 as f64).unwrap_or(30.0),
@@ -940,10 +943,38 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
     } else {
         Vec::new()
     };
+    // F-34: what the file's own RGB or gray profile says the numbers mean
+    // becomes sRGB, as for a JPEG. 32-bit files keep linear light; CMYK
+    // profiles are not read.
+    let to_srgb = match hd.mode {
+        Mode::Rgb | Mode::Gray if depth != 32 => profile
+            .as_deref()
+            .and_then(super::icc::ToSrgb::from_profile),
+        _ => None,
+    };
     if layers.is_empty() {
         notes.clear();
-        let img = merged(&mut r, &hd)?;
+        let mut img = merged(&mut r, &hd)?;
+        if let Some(t) = &to_srgb {
+            img = t.image(&img);
+        }
         return Ok((Stack::new(img), notes));
+    }
+    // Adjustment layers work on the numbers of the file's own space and
+    // Photoshop converts after composing them; a file with some keeps its
+    // numbers (and says so) rather than have them act on converted ones.
+    let adjusts = layers
+        .iter()
+        .any(|l| matches!(l.content, Content::Adjustment { .. }));
+    if to_srgb.is_some() && adjusts {
+        notes.push("Adjustment layers act on the file's own color numbers: its color profile is not applied.".to_string());
+    } else if let Some(t) = &to_srgb {
+        for l in &mut layers {
+            if let Content::Pixels { img, .. } = &mut l.content {
+                *img = t.image(img);
+            }
+        }
+        notes.push("Converted from the file's color profile to sRGB.".to_string());
     }
     let active = target.unwrap_or(layers.len() - 1).min(layers.len() - 1);
     for l in &mut layers {
@@ -2720,6 +2751,93 @@ mod tests {
             (125..=130).contains(&p[0]) && (125..=130).contains(&p[2]),
             "{p:?}"
         );
+    }
+
+    /// Puts `profile` into a PSD made by the fixture as its ICC image
+    /// resource (the file has none: the section's length is at byte 30).
+    fn with_profile(mut f: Vec<u8>, profile: &[u8]) -> Vec<u8> {
+        assert_eq!(&f[26..34], &[0u8; 8], "no color mode data, no resources");
+        let mut res = b"8BIM".to_vec();
+        res.extend(0x040Fu16.to_be_bytes());
+        res.extend([0, 0]);
+        res.extend((profile.len() as u32).to_be_bytes());
+        res.extend_from_slice(profile);
+        if profile.len() % 2 == 1 {
+            res.push(0);
+        }
+        let mut out = f[..30].to_vec();
+        out.extend((res.len() as u32).to_be_bytes());
+        out.extend(res);
+        out.extend_from_slice(&f.split_off(34));
+        out
+    }
+
+    /// F-34: the profile saved in the file says what the numbers mean: a
+    /// wide-gamut green becomes the sRGB that looks the same, in the
+    /// layers and in a file with no layers; sRGB's own profile changes
+    /// nothing.
+    #[test]
+    fn the_profile_in_the_file_is_applied() {
+        use crate::formats::icc::tests::{ADOBE_RGB, SRGB, profile};
+        let layer = || fixture::TestLayer {
+            rect: (0, 0, 2, 2),
+            rgba: [0, 200, 0, 255],
+            ..Default::default()
+        };
+        let plain = fixture::psd(2, 2, &[layer()], [0, 200, 0]);
+        let px = |f: &[u8]| decode(f).unwrap().0.flattened().px[0];
+        assert_eq!(px(&plain), [0, 200, 0]);
+        let adobe = with_profile(plain.clone(), &profile(ADOBE_RGB, 2.2));
+        let g = px(&adobe);
+        assert!(
+            g[1] > 200 && g[0] <= 2,
+            "Adobe RGB green is more vivid in sRGB: {g:?}"
+        );
+        let srgb = with_profile(plain, &profile(SRGB, 0.0));
+        assert_eq!(px(&srgb), [0, 200, 0], "sRGB's own profile changes nothing");
+        let notes = decode(&adobe).unwrap().1;
+        assert!(
+            notes.iter().any(|n| n.contains("color profile")),
+            "{notes:?}"
+        );
+        // Without layers, the merged picture.
+        let flat = with_profile(
+            fixture::psd(2, 2, &[], [0, 200, 0]),
+            &profile(ADOBE_RGB, 2.2),
+        );
+        assert!(decode(&flat).unwrap().0.flattened().px[0][1] > 200);
+    }
+
+    /// F-34: with an adjustment layer in the file the numbers stay as saved
+    /// (the adjustment acts on them), and the notes say so.
+    #[test]
+    fn a_file_with_adjustment_layers_keeps_its_numbers() {
+        use crate::formats::icc::tests::{ADOBE_RGB, profile};
+        let base = fixture::TestLayer {
+            rect: (0, 0, 2, 2),
+            rgba: [0, 200, 0, 255],
+            ..Default::default()
+        };
+        let invert = fixture::TestLayer {
+            blocks: vec![(*b"nvrt", Vec::new())],
+            ..Default::default()
+        };
+        let f = fixture::psd(2, 2, &[base, invert], [0, 55, 255]);
+        let f = with_profile(f, &profile(ADOBE_RGB, 2.2));
+        let (stack, notes) = decode(&f).unwrap();
+        let has_adjustment = stack
+            .layers
+            .iter()
+            .any(|l| matches!(l.content, Content::Adjustment { .. }));
+        assert!(has_adjustment, "{notes:?}");
+        assert!(
+            notes.iter().any(|n| n.contains("profile is not applied")),
+            "{notes:?}"
+        );
+        match &stack.layers[0].content {
+            Content::Pixels { img, .. } => assert_eq!(img.px[0], [0, 200, 0]),
+            _ => panic!("the first layer holds pixels"),
+        }
     }
 
     /// #592: a gradient fill layer keeps no pixels and no shape; aligned

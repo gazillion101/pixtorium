@@ -703,3 +703,15 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   A damaged or hostile file that makes the drawing library fail (even by a
   panic) is refused with "this … can't be drawn" and the program goes on; the
   test draws a hundred damaged copies of a PDF and an SVG without one.
+
+- **F-34 A Photoshop file's own color profile is applied (#656, QA 2026-11-11).**
+  A PSD that saves an RGB profile (Adobe RGB, Display P3, …) or a gray
+  profile (Dot Gain 20%, Gray Gamma 2.2) is converted to sRGB on open, as a
+  JPEG is, so it looks as it does in Photoshop: the layers' pixels (and the
+  merged picture of a file with no layers) are converted and a note says so.
+  Not converted: 32-bit files (kept in linear light), CMYK and other
+  profiles that are not an RGB matrix/curve or a gray curve, and a file with
+  adjustment layers, which act on the file's own numbers (Photoshop converts
+  after composing them); that one says so in the notes. A file in sRGB, or
+  with no profile, is unchanged. Gray curve profiles are read by the same
+  conversion every picture uses (formats/icc.rs).

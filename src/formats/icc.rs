@@ -201,30 +201,48 @@ fn srgb_encode(v: f64) -> f64 {
     }
 }
 
+fn k_on_all(k: [f32; 256]) -> [[f32; 256]; 3] {
+    [k, k, k]
+}
+
 impl ToSrgb {
-    /// The conversion for an RGB matrix/curve profile, or None when the
-    /// profile is not one, or already is sRGB (nothing to do).
+    /// The conversion for an RGB matrix/curve profile or a gray curve
+    /// profile (a gray level is the same on all three channels), or None
+    /// when the profile is neither, or already is sRGB (nothing to do).
     pub fn from_profile(p: &[u8]) -> Option<ToSrgb> {
-        if p.get(36..40)? != b"acsp" || p.get(16..20)? != b"RGB " {
+        if p.get(36..40)? != b"acsp" {
             return None;
         }
-        let r = xyz(tag(p, b"rXYZ")?)?;
-        let g = xyz(tag(p, b"gXYZ")?)?;
-        let b = xyz(tag(p, b"bXYZ")?)?;
-        let linear = [
-            curve(tag(p, b"rTRC")?)?,
-            curve(tag(p, b"gTRC")?)?,
-            curve(tag(p, b"bTRC")?)?,
-        ];
-        // Column j of the profile's matrix is its j-th primary.
-        let cols = [r, g, b];
-        let mut m = [[0f32; 3]; 3];
-        for (i, row) in XYZ_D50_TO_SRGB.iter().enumerate() {
-            for (j, col) in cols.iter().enumerate() {
-                let v: f64 = (0..3).map(|k| row[k] * col[k]).sum();
-                m[i][j] = v as f32;
+        let (linear, m) = match p.get(16..20)? {
+            b"RGB " => {
+                let r = xyz(tag(p, b"rXYZ")?)?;
+                let g = xyz(tag(p, b"gXYZ")?)?;
+                let b = xyz(tag(p, b"bXYZ")?)?;
+                let linear = [
+                    curve(tag(p, b"rTRC")?)?,
+                    curve(tag(p, b"gTRC")?)?,
+                    curve(tag(p, b"bTRC")?)?,
+                ];
+                // Column j of the profile's matrix is its j-th primary.
+                let cols = [r, g, b];
+                let mut m = [[0f32; 3]; 3];
+                for (i, row) in XYZ_D50_TO_SRGB.iter().enumerate() {
+                    for (j, col) in cols.iter().enumerate() {
+                        let v: f64 = (0..3).map(|k| row[k] * col[k]).sum();
+                        m[i][j] = v as f32;
+                    }
+                }
+                (linear, m)
             }
-        }
+            b"GRAY" => {
+                let k = curve(tag(p, b"kTRC")?)?;
+                (
+                    k_on_all(k),
+                    [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+                )
+            }
+            _ => return None,
+        };
         let encode = (0..=ENCODE_STEPS)
             .map(|i| (srgb_encode(i as f64 / ENCODE_STEPS as f64) * 255.0).round() as u8)
             .collect();
@@ -826,7 +844,36 @@ pub(crate) mod tests {
         assert!(ToSrgb::from_profile(b"not a profile").is_none());
         let mut gray = profile(SRGB, 0.0);
         gray[16..20].copy_from_slice(b"GRAY");
+        // (No kTRC tag: not a gray curve profile.)
         assert!(ToSrgb::from_profile(&gray).is_none());
+    }
+
+    /// F-34: a gray profile with a curve (here gamma 1.8) converts a level
+    /// to sRGB by its curve, the same on all three channels.
+    #[test]
+    fn a_gray_curve_profile_converts_levels() {
+        let mut p = vec![0u8; 128];
+        p[16..20].copy_from_slice(b"GRAY");
+        p[20..24].copy_from_slice(b"XYZ ");
+        p[36..40].copy_from_slice(b"acsp");
+        let mut t = b"curv\0\0\0\0".to_vec();
+        put32(&mut t, 1);
+        t.extend_from_slice(&((1.8f64 * 256.0).round() as u16).to_be_bytes());
+        t.extend_from_slice(&[0, 0]);
+        put32(&mut p, 1);
+        p.extend_from_slice(b"kTRC");
+        put32(&mut p, 128 + 4 + 12);
+        put32(&mut p, t.len() as u32);
+        p.extend(t);
+        let c = ToSrgb::from_profile(&p).expect("a gray curve profile");
+        let g = c.pixel([128, 128, 128]);
+        // Gamma 1.8 of 0.502 is 0.287 in linear light: sRGB-encoded, 0.57.
+        assert!(
+            g[0].abs_diff(145) <= 2 && g[0] == g[1] && g[1] == g[2],
+            "{g:?}"
+        );
+        assert_eq!(c.pixel([0, 0, 0]), [0, 0, 0]);
+        assert_eq!(c.pixel([255, 255, 255]), [255, 255, 255]);
     }
 
     /// L-110: the conversion is done at 16 bits: a ramp of 16-bit steps
