@@ -3,7 +3,7 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
-## 0.7.5 — 2026-11-10
+## 0.7.5 — 2026-11-11
 
 - Passport photos in one step (desktop): File › Passport photo… finds the face, levels the eyes, sizes and places the head for the standard you pick (2 × 2 in, 35 × 45 mm, 50 × 70 mm or 33 × 48 mm), makes the exact size with the person on white, and opens Export to fit the file's size. The head size is estimated: check it against your country's rules.
 - Canon CR3 files open from their sensor data, the lossless and the lossy kind, as 16-bit pictures you can develop. Before, they showed only the camera's own JPEG.
