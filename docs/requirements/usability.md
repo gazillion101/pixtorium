@@ -4270,3 +4270,9 @@ issues closed).
   field that had none (the snapshot name). Not done: reading order and focus
   order, a keyboard path to every tool and panel, high contrast, and a trial
   with a real screen reader; #649 stays open for them.
+
+- **UX-407 A brand's logo keeps its clear areas (QA 2026-11-11).** The logo
+  of New from a layout is read with its coverage (a transparent PNG or WebP,
+  an SVG drawing), and its clear areas stay clear on the logo's layer, so the
+  layout shows through; it was read as plain colors, which made a black box of
+  every clear area. Test: `a_logo_keeps_its_clear_areas`.

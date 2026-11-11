@@ -171,12 +171,20 @@ impl App {
                 let loaded = if logo.is_empty() {
                     Ok(None)
                 } else {
-                    crate::formats::load(std::path::Path::new(logo)).map(Some)
+                    // With its clear areas, if it has any (a PNG, an SVG).
+                    crate::formats::read_file(std::path::Path::new(logo))
+                        .map_err(crate::formats::Error::from)
+                        .and_then(|b| crate::formats::load_bytes_rgba(&b, None))
+                        .map(Some)
                 };
                 match loaded {
                     Ok(logo) => {
                         let stack = crate::i18n::as_person(|| {
-                            crate::engine::layouts::compose(st.which, &st.brand, logo.as_ref())
+                            crate::engine::layouts::compose_logo(
+                                st.which,
+                                &st.brand,
+                                logo.as_ref().map(|(i, m)| (i, m.as_ref())),
+                            )
                         });
                         let name = tr_args(
                             "{layout} {n}",

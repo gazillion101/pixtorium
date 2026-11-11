@@ -75,6 +75,12 @@ fn centered(stack: &mut Stack, brand: &Brand, text: &str, size: f32, color: Rgb,
 /// The layout `which` (a place in [`LAYOUTS`]) in `brand`; `logo` is the
 /// brand's picture, placed in a corner when there is one.
 pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
+    compose_logo(which, brand, logo.map(|l| (l, None)))
+}
+
+/// [`compose`] with a logo that may have clear areas (its coverage): a
+/// transparent PNG or an SVG keeps them, so the page shows through.
+pub fn compose_logo(which: usize, brand: &Brand, logo: Option<(&Image, Option<&Mask>)>) -> Stack {
     let (_, w, h) = {
         let l = LAYOUTS[which.min(LAYOUTS.len() - 1)];
         (l.0, l.1, l.2)
@@ -279,17 +285,17 @@ pub fn compose(which: usize, brand: &Brand, logo: Option<&Image>) -> Stack {
             );
         }
     }
-    if let Some(logo) = logo {
+    if let Some((logo, cover)) = logo {
         // An invitation's logo sits inside its frame, not on it.
         let margin = s.w / 24 + if which == 4 { s.w / 18 } else { 0 };
-        add_logo(&mut s, logo, margin);
+        add_logo(&mut s, logo, cover, margin);
     }
     s
 }
 
 /// The logo, at most a fifth of the canvas wide, in its top left corner, on a
 /// layer of its own.
-fn add_logo(s: &mut Stack, logo: &Image, margin: usize) {
+fn add_logo(s: &mut Stack, logo: &Image, cover: Option<&Mask>, margin: usize) {
     let k = (s.w as f32 * 0.2 / logo.w as f32)
         .min(s.h as f32 * 0.2 / logo.h as f32)
         .min(1.0);
@@ -298,6 +304,15 @@ fn add_logo(s: &mut Stack, logo: &Image, margin: usize) {
         ((logo.h as f32 * k) as usize).max(1),
     );
     let small = crate::ops::transform::resize(logo, lw, lh);
+    // Its clear areas, resampled with it (a mask is a picture of grays).
+    let small_cover = cover.map(|m| {
+        let gray = Image {
+            w: m.w,
+            h: m.h,
+            px: m.data.iter().map(|&v| [v, v, v]).collect(),
+        };
+        crate::ops::transform::resize(&gray, lw, lh)
+    });
     let mut img = Image::new(s.w, s.h, [0; 3]);
     let mut alpha = Mask::empty(s.w, s.h);
     for y in 0..lh {
@@ -305,7 +320,7 @@ fn add_logo(s: &mut Stack, logo: &Image, margin: usize) {
             let (px, py) = (margin + x, margin + y);
             if px < s.w && py < s.h {
                 img.set(px, py, small.get(x, y));
-                alpha.data[py * s.w + px] = 255;
+                alpha.data[py * s.w + px] = small_cover.as_ref().map_or(255, |c| c.get(x, y)[0]);
             }
         }
     }
@@ -369,5 +384,39 @@ mod tests {
                 let _ = s.flattened();
             }
         }
+    }
+
+    /// QA 2026-11-11: a logo with clear areas (a transparent PNG, an SVG) keeps
+    /// them: the layout shows through where the logo is clear.
+    #[test]
+    fn a_logo_keeps_its_clear_areas() {
+        let brand = Brand::default();
+        let logo = Image::new(40, 40, [0, 200, 0]);
+        let mut cover = Mask::empty(40, 40);
+        for y in 0..40 {
+            for x in 0..20 {
+                cover.data[y * 40 + x] = 255;
+            }
+        }
+        let s = compose_logo(0, &brand, Some((&logo, Some(&cover))));
+        let layer = s.layers.last().unwrap();
+        let crate::engine::layers::Content::Pixels { alpha, .. } = &layer.content else {
+            panic!("a pixel layer for the logo");
+        };
+        let (opaque, clear) = (
+            alpha.data.iter().filter(|&&a| a > 200).count(),
+            alpha.data.iter().filter(|&&a| a == 0).count(),
+        );
+        assert!(opaque > 0, "the opaque half is there");
+        // The logo's own clear half adds to the clear page around it: the
+        // layer is opaque on about half the logo's box, not all of it.
+        let boxed = {
+            let k = (s.w as f32 * 0.2 / 40.0)
+                .min(s.h as f32 * 0.2 / 40.0)
+                .min(1.0);
+            ((40.0 * k) as usize).pow(2)
+        };
+        assert!(opaque < boxed * 6 / 10, "{opaque} of {boxed}");
+        assert!(clear > 0);
     }
 }
