@@ -715,3 +715,20 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   after composing them); that one says so in the notes. A file in sRGB, or
   with no profile, is unchanged. Gray curve profiles are read by the same
   conversion every picture uses (formats/icc.rs).
+
+- **F-35 The monitor's space (#648).** Pixtorium's numbers are sRGB. On a
+  wide-gamut monitor that the system does not manage (a P3 screen under
+  Wayland or X11 without a profile loaded), sRGB colors look over-saturated.
+  *View › Monitor profile* sets the space the screen shows: sRGB (no
+  conversion, the default), Display P3, Adobe RGB, or a profile file of an
+  RGB matrix/curve kind. The picture on the canvas and its live previews are
+  converted for the screen only; the picture, its saved files, exports and
+  the thumbnails do not change. A file that is not such a profile (or is
+  sRGB itself) is refused with a message and the setting stays; a profile
+  that cannot be read at the next start is dropped. The choice is kept
+  between runs (`[VIEW] MONITOR`). Not done: finding the system's own
+  profile automatically (colord, X11's `_ICC_PROFILE`), HDR pictures'
+  display, and tagging the web canvas as display-p3 (the conversion here
+  works on the web too, from the menu). Tests:
+  `the_monitor_space_converts_for_the_screen`,
+  `the_monitor_profile_is_chosen_in_the_view_menu`, the settings round trip.

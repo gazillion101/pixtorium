@@ -229,6 +229,16 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
             _ => eframe::egui::ThemePreference::Dark,
         };
     }
+    // F-35: the monitor's space.
+    if let Some(v) = get("VIEW", "MONITOR") {
+        use crate::formats::icc::Monitor;
+        tools.monitor = match v.as_str() {
+            "p3" => Monitor::DisplayP3,
+            "adobe" => Monitor::AdobeRgb,
+            f if f.starts_with("file:") => Monitor::File(f[5..].to_string()),
+            _ => Monitor::Srgb,
+        };
+    }
     // LC-5: a language chosen in View › Language.
     if let Some(l) = get("VIEW", "LANGUAGE").and_then(|v| crate::i18n::Lang::from_tag(v)) {
         tools.language = Some(l);
@@ -549,6 +559,16 @@ pub fn serialize(
         eframe::egui::ThemePreference::System => 2,
     };
     let _ = writeln!(s, "\n[VIEW]\nTHEME={theme}");
+    {
+        use crate::formats::icc::Monitor;
+        let v = match &tools.monitor {
+            Monitor::Srgb => "srgb".to_string(),
+            Monitor::DisplayP3 => "p3".to_string(),
+            Monitor::AdobeRgb => "adobe".to_string(),
+            Monitor::File(p) => format!("file:{p}"),
+        };
+        let _ = writeln!(s, "MONITOR={v}");
+    }
     if let Some(l) = tools.language {
         let _ = writeln!(s, "LANGUAGE={}", l.tag());
     }
@@ -705,6 +725,23 @@ mod tests {
             ),
             ("1", "16", "1")
         );
+        // F-35: the monitor's space is kept.
+        assert_eq!(ini["VIEW"]["MONITOR"], "srgb");
+        for (m, want) in [
+            (crate::formats::icc::Monitor::DisplayP3, "p3"),
+            (crate::formats::icc::Monitor::AdobeRgb, "adobe"),
+            (
+                crate::formats::icc::Monitor::File("/x/y.icc".into()),
+                "file:/x/y.icc",
+            ),
+        ] {
+            let t = Tools {
+                monitor: m.clone(),
+                ..Default::default()
+            };
+            let ini = parse(&serialize(&t, &p, false, &[]));
+            assert_eq!(ini["VIEW"]["MONITOR"], want);
+        }
         // LC-5: the system's language until one is chosen, then that one.
         assert!(!ini["VIEW"].contains_key("LANGUAGE"));
         let l = Tools {

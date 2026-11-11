@@ -11028,6 +11028,23 @@ fn check_for_a_store_measures_and_makes_a_fixed_copy() {
     );
 }
 
+/// F-35 (#648): View > Monitor profile converts what is on screen to the
+/// monitor's space, and sRGB turns it off again.
+#[test]
+fn the_monitor_profile_is_chosen_in_the_view_menu() {
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    assert!(pixtorium::formats::icc::monitor().is_none());
+    menu(&mut r, "View", &["Monitor profile", "Display P3"]);
+    assert!(pixtorium::formats::icc::monitor().is_some(), "P3 is set");
+    menu(&mut r, "View", &["Monitor profile", "Adobe RGB"]);
+    assert!(pixtorium::formats::icc::monitor().is_some());
+    menu(&mut r, "View", &["Monitor profile", "sRGB (no conversion)"]);
+    assert!(
+        pixtorium::formats::icc::monitor().is_none(),
+        "sRGB turns it off"
+    );
+}
+
 /// QA 2026-11-11: going back to a snapshot brings the layers back (their
 /// number and the active one), one step that Undo and Redo walk through.
 #[test]

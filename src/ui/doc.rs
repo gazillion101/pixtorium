@@ -1321,9 +1321,13 @@ impl Doc {
                 .profile
                 .as_ref()
                 .and_then(crate::formats::icc::to_screen);
+            let monitor = crate::formats::icc::monitor();
             let for_screen = |raw: &mut [u8]| {
                 if let Some(t) = &screen {
                     t.rgb_bytes(raw);
+                }
+                if let Some(m) = &monitor {
+                    m.rgb_bytes(raw);
                 }
             };
             let r = Rect {
@@ -1445,11 +1449,15 @@ impl Doc {
         {
             t.rgb_bytes(raw);
         }
+        // F-35: then into the monitor's own space, when one is set.
+        if let Some(m) = crate::formats::icc::monitor() {
+            m.rgb_bytes(raw);
+        }
     }
 
     /// [`Doc::for_screen`] for a picture.
     pub fn image_for_screen<'a>(&self, img: &'a Image) -> std::borrow::Cow<'a, Image> {
-        match self
+        let shown = match self
             .stack
             .profile
             .as_ref()
@@ -1457,6 +1465,11 @@ impl Doc {
         {
             Some(t) => std::borrow::Cow::Owned(t.image(img)),
             None => std::borrow::Cow::Borrowed(img),
+        };
+        // F-35: and into the monitor's space.
+        match crate::formats::icc::monitor() {
+            Some(m) => std::borrow::Cow::Owned(m.image(&shown)),
+            None => shown,
         }
     }
 

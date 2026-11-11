@@ -447,6 +447,74 @@ impl FromSrgb {
     }
 }
 
+/// F-35: the colors the monitor shows. Pixtorium's numbers are sRGB; for a
+/// wide-gamut monitor the system does not manage, the picture on screen is
+/// converted to the monitor's own space (a view setting: the picture, its
+/// saved files and its exports are not touched).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Monitor {
+    /// An sRGB monitor, or one the system manages: no conversion.
+    #[default]
+    Srgb,
+    DisplayP3,
+    AdobeRgb,
+    /// A profile file the person chose: its path.
+    File(String),
+}
+
+impl Monitor {
+    /// The profile bytes of a monitor space (none for sRGB).
+    fn profile(&self) -> Result<Option<Vec<u8>>, String> {
+        Ok(match self {
+            Monitor::Srgb => None,
+            Monitor::DisplayP3 => Some(builtin::profile(builtin::P3, 0.0)),
+            Monitor::AdobeRgb => Some(builtin::profile(builtin::ADOBE_RGB, 2.19921875)),
+            Monitor::File(path) => Some(std::fs::read(path).map_err(|e| format!("{path}: {e}"))?),
+        })
+    }
+}
+
+static MONITOR: std::sync::RwLock<Option<std::sync::Arc<FromSrgb>>> = std::sync::RwLock::new(None);
+
+/// Sets the monitor space the picture on screen is converted to. A file that
+/// is not a matrix/curve RGB profile (or is sRGB itself) is refused in words
+/// and the setting stays as it was.
+pub fn set_monitor(m: &Monitor) -> Result<(), String> {
+    let conv = match m.profile()? {
+        None => None,
+        Some(p) => Some(std::sync::Arc::new(FromSrgb::from_profile(&p).ok_or_else(
+            || "this is not an RGB matrix profile of a space other than sRGB".to_string(),
+        )?)),
+    };
+    *MONITOR.write().unwrap_or_else(|e| e.into_inner()) = conv;
+    Ok(())
+}
+
+/// The conversion for the monitor, when one is set.
+pub fn monitor() -> Option<std::sync::Arc<FromSrgb>> {
+    MONITOR.read().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+impl FromSrgb {
+    /// RGB bytes (three a pixel) from sRGB into the profile's space, in
+    /// place.
+    pub fn rgb_bytes(&self, raw: &mut [u8]) {
+        let each = |chunk: &mut [u8]| {
+            for p in chunk.chunks_exact_mut(3) {
+                let o = self.pixel([p[0], p[1], p[2]]);
+                p.copy_from_slice(&o);
+            }
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use rayon::prelude::*;
+            raw.par_chunks_mut(3 * 4096).for_each(each);
+        }
+        #[cfg(target_arch = "wasm32")]
+        each(raw);
+    }
+}
+
 /// A picture in sRGB (from outside) as numbers in a picture with
 /// `profile` (`None`: sRGB, nothing to do).
 pub fn into_space(
@@ -752,11 +820,10 @@ pub fn tiff_profile(bytes: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
-    use super::*;
-
-    fn put32(v: &mut Vec<u8>, x: u32) {
+/// The matrix/curve profiles built in: Display P3 and Adobe RGB for the
+/// monitor (F-35), and the tests' stand-ins for pictures' own profiles.
+pub(crate) mod builtin {
+    pub(crate) fn put32(v: &mut Vec<u8>, x: u32) {
         v.extend_from_slice(&x.to_be_bytes());
     }
 
@@ -815,11 +882,29 @@ pub(crate) mod tests {
         [0.14919, 0.06322, 0.74457],
     ];
     /// sRGB's own primaries, D50-adapted.
+    #[cfg(test)]
     pub const SRGB: [[f64; 3]; 3] = [
         [0.43607, 0.22249, 0.01392],
         [0.38515, 0.71687, 0.09708],
         [0.14307, 0.06061, 0.71410],
     ];
+
+    /// Display P3 (D50-adapted primaries, sRGB curve): grays stay gray, the
+    /// primaries stay saturated, a pastel moves the way a color-managed
+    /// viewer shows it (P3 is wider, so its colors map to more saturated
+    /// sRGB ones).
+    pub const P3: [[f64; 3]; 3] = [
+        [0.51512, 0.24120, -0.00105],
+        [0.29198, 0.69225, 0.04189],
+        [0.15710, 0.06657, 0.78407],
+    ];
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub(crate) use super::builtin::{ADOBE_RGB, P3, SRGB, profile, put32};
 
     /// F-4: Adobe RGB's saturated colors come out as a color-managed
     /// viewer shows them (the issue's table).
@@ -962,16 +1047,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// Display P3 (D50-adapted primaries, sRGB curve): grays stay gray, the
-    /// primaries stay saturated, a pastel moves the way a color-managed
-    /// viewer shows it (P3 is wider, so its colors map to more saturated
-    /// sRGB ones).
-    const P3: [[f64; 3]; 3] = [
-        [0.51512, 0.24120, -0.00105],
-        [0.29198, 0.69225, 0.04189],
-        [0.15710, 0.06657, 0.78407],
-    ];
-
     /// A Display P3 profile, for other modules' tests.
     pub(crate) fn display_p3() -> Vec<u8> {
         profile(P3, 0.0)
@@ -991,6 +1066,50 @@ pub(crate) mod tests {
         let c = t.pixel([200, 100, 50]);
         assert!(c[0] > 200 && c[1] < 100 && c[2] < 50, "{c:?}");
     }
+
+    /// F-35: the monitor's space. sRGB red on a Display P3 monitor is a
+    /// less saturated P3 number; grays stay gray; Adobe RGB likewise; a file
+    /// that is not a profile is refused and nothing changes.
+    #[test]
+    fn the_monitor_space_converts_for_the_screen() {
+        let p3 = FromSrgb::from_profile(&builtin::profile(builtin::P3, 0.0)).unwrap();
+        let red = p3.pixel([255, 0, 0]);
+        assert!(
+            red[0] > 230 && red[0] < 240 && red[1] > 45 && red[1] < 60,
+            "{red:?}"
+        );
+        for v in [0u8, 64, 128, 255] {
+            let g = p3.pixel([v, v, v]);
+            assert!(g.iter().all(|c| c.abs_diff(v) <= 1), "{v}: {g:?}");
+        }
+        let adobe =
+            FromSrgb::from_profile(&builtin::profile(builtin::ADOBE_RGB, 2.19921875)).unwrap();
+        let green = adobe.pixel([0, 255, 0]);
+        assert!(green[0] > 100 && green[1] > 240, "{green:?}");
+        // The bytes of a picture in place, as the screen does.
+        let mut raw = [255u8, 0, 0, 0, 255, 0];
+        p3.rgb_bytes(&mut raw);
+        assert_eq!(&raw[..3], &red);
+        // The setting: refused for a bad file, kept as it was.
+        let _guard = MONITOR_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        set_monitor(&Monitor::DisplayP3).unwrap();
+        assert!(monitor().is_some());
+        let e = set_monitor(&Monitor::File("/no/such/profile.icc".into())).unwrap_err();
+        assert!(e.contains("profile.icc"), "{e}");
+        assert!(monitor().is_some(), "the setting stays as it was");
+        let dir = tempfile::tempdir().unwrap();
+        let bad = dir.path().join("x.icc");
+        std::fs::write(&bad, b"not a profile").unwrap();
+        assert!(set_monitor(&Monitor::File(bad.display().to_string())).is_err());
+        // A real profile file works, and sRGB turns it off.
+        let good = dir.path().join("p3.icc");
+        std::fs::write(&good, builtin::profile(builtin::P3, 0.0)).unwrap();
+        set_monitor(&Monitor::File(good.display().to_string())).unwrap();
+        set_monitor(&Monitor::Srgb).unwrap();
+        assert!(monitor().is_none());
+    }
+
+    static MONITOR_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// A damaged or hostile profile never panics: it is used or ignored.
     #[test]

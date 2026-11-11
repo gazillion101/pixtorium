@@ -1568,6 +1568,10 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::ai::device::set_wanted(tools.ai_gpu);
         cc.egui_ctx.set_theme(tools.theme);
+        // F-35: a monitor profile that cannot be read any more is dropped.
+        if crate::formats::icc::set_monitor(&tools.monitor).is_err() {
+            tools.monitor = Default::default();
+        }
         // LC-5: the chosen language, else the system's; a page of the site
         // in a language opens the editor in it (W-39).
         if let Some(l) = crate::i18n::requested() {
@@ -6791,6 +6795,49 @@ impl App {
                         ] {
                             if ui.radio_value(&mut self.tools.theme, t, l).clicked() {
                                 ui.ctx().set_theme(t);
+                            }
+                        }
+                    });
+                    // F-35: the space the monitor shows, for a wide-gamut
+                    // screen the system does not manage.
+                    ui.menu_button(tr("Monitor profile"), |ui| {
+                        use crate::formats::icc::Monitor;
+                        let mut pick: Option<Monitor> = None;
+                        for (m, l) in [
+                            (Monitor::Srgb, tr("sRGB (no conversion)")),
+                            (Monitor::DisplayP3, tr("Display P3")),
+                            (Monitor::AdobeRgb, tr("Adobe RGB")),
+                        ] {
+                            if ui.radio(self.tools.monitor == m, l).clicked() {
+                                pick = Some(m);
+                            }
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui.button(tr("Profile file…")).clicked()
+                            && std::env::var_os("PIXTORIUM_NO_DIALOGS").is_none()
+                            && let Some(p) = rfd::FileDialog::new()
+                                .set_title(tr("Monitor profile"))
+                                .add_filter("ICC profile", &["icc", "icm"])
+                                .pick_file()
+                        {
+                            pick = Some(Monitor::File(p.display().to_string()));
+                        }
+                        if let Some(m) = pick {
+                            match crate::formats::icc::set_monitor(&m) {
+                                Ok(()) => {
+                                    self.tools.monitor = m;
+                                    // The pictures on screen are drawn again.
+                                    for d in &mut self.docs {
+                                        d.mark_stale();
+                                    }
+                                    ui.close();
+                                }
+                                Err(e) => {
+                                    self.message = Some(tr_args(
+                                        "The monitor profile was not used: {why}",
+                                        &[("why", &e)],
+                                    ));
+                                }
                             }
                         }
                     });

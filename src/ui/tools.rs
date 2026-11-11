@@ -297,6 +297,8 @@ pub struct Tools {
     pub clipping: bool,
     pub backup: bool,
     pub theme: egui::ThemePreference,
+    /// F-35: the space the monitor shows (View › Monitor profile).
+    pub monitor: crate::formats::icc::Monitor,
     /// LC-5: the interface's language, once chosen in View › Language;
     /// until then the system's.
     pub language: Option<crate::i18n::Lang>,
@@ -370,6 +372,7 @@ impl Default for Tools {
             clipping: false,
             backup: true,
             theme: egui::ThemePreference::Dark,
+            monitor: Default::default(),
             language: None,
             watermark: Default::default(),
             brand: Default::default(),
