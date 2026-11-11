@@ -504,3 +504,35 @@ Qwen3.5-0.8B on the editor's benchmark.
 and Qwen3-1.7B untuned for the common baseline; (b) the section 8 spike on
 Qwen3.5-0.8B and Qwen3-1.7B with the same traces; (c) decide on MiniCPM5-1B
 after reading (b).
+
+## 14. Splitting the picture generator between card and processor (measured 2026-11-11)
+
+FLUX.2 klein 4B at 4 bits, stable-diffusion.cpp's `sd-cli` with its
+auto-fit planner (`--max-vram` sets the card's budget; the planner puts each
+part where it fits: the picture model, the text encoder, the decoder), 4
+steps, euler, 8 threads, RTX 4090 with other programs holding most of its
+memory. The parts are 2.3 GiB (picture model), 2.3 GiB (text encoder) and
+0.16 GiB (decoder), 4.8 GB in all. Time is one run from a cold start (the
+weights are brought from memory each run, so it is slower than a running
+server's 0.6 s to 1.7 s); read it against the other rows.
+
+| Budget | Peak card memory | 512 px | 1024 px |
+|---|---|---|---|
+| none (all on the card) | 3.2 GB | 8.5 s | |
+| 4 GiB | 3.2 GB | 8.3 s | 8.8 s (3.9 GB) |
+| 3 GiB | 3.2 GB | 8.1 s | |
+| 2 GiB | 2.5 GB | 12.9 s | 21.8 s (2.5 GB) |
+| 1.5 GiB | 2.1 GB | 21.7 s | |
+| 1 GiB | 1.5 GB | 23.8 s | |
+| 0.5 GiB | | fails | |
+| processor only | 0.4 GB | 172 s | |
+
+So the generator does split: with about 3 GB of card memory it costs nothing
+in time, with 2 GB it is about 1.5 times slower, with 1 to 1.5 GB about 3
+times, and below 1 GB it does not run. On a processor alone a 512-pixel
+picture takes about 3 minutes on this desktop (the estimate in 5.7 was 1 to
+2). The text encoder on the processor alone (`--backend te=cpu`) costs about
+2 s here; the decoder on the processor costs 16 s more. Peak memory on the
+card is lower than 5.7's 5.3 to 8.1 GB because the planner keeps weights in
+memory and tiles the decoder. Not measured: a real 8 GB card (other programs
+hold this one's memory), a Mac with Metal, an integrated graphics card.
