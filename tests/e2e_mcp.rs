@@ -557,6 +557,10 @@ fn an_agents_edit_is_refused_when_the_free_memory_cannot_hold_it() {
     assert!(said.contains("50 MB is free"), "{said}");
     let said = m.tool("layer", json!({"action": "duplicate"}), false);
     assert!(said.contains("enough free memory"), "{said}");
+    // QA 2026-11-11: a fixed copy for a store is a copy too; a check alone is not.
+    let said = m.tool("marketplace_check", json!({"fix": true}), false);
+    assert!(said.contains("enough free memory"), "{said}");
+    m.tool("marketplace_check", json!({}), true);
     // A rename needs nothing.
     m.tool("layer", json!({"action": "rename", "name": "x"}), true);
     let mut m = Mcp::start_with(&[("PIXTORIUM_FREE_MEMORY_MB", "5000")]);
