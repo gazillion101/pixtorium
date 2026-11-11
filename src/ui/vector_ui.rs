@@ -20,7 +20,12 @@ impl super::App {
         if total <= 1 {
             return;
         }
-        let first = self.docs.len().saturating_sub(1);
+        // Page 1 is the last picture opened: when it was refused (no room)
+        // the others are not opened either.
+        if self.docs.last().is_none_or(|d| d.name != name) {
+            return;
+        }
+        let first = self.docs.len() - 1;
         let upto = total.min(MOST_PAGES);
         let mut opened = 1;
         for page in 1..upto {
