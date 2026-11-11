@@ -682,7 +682,8 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   better than flooded, so the segments stay off until the reading is found:
   open questions are the metadata's field order and units against what Apple
   expects, and the gamma and offsets. A reference file made by an iPhone or a
-  Pixel 9 would settle it.
+  Pixel 9 would settle it: `scripts/gainmap_dump.py FILE.jpg` lists a file's
+  segments, MPF index, `hdrgm` values and ISO fields to compare it with ours.
 
 - **F-32 Every kind of file the program opens is offered (QA 2026-11-11).**
   The Open dialog's "All images" and its per-type choices, the browser's file
