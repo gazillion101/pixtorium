@@ -4303,3 +4303,11 @@ issues closed).
   white it is nearly) is under the share, it is drawn a little bigger, up to
   95 percent (past that the product would touch the edge, which stays pure
   white). Ten random pictures of any size go through check and fix in a test.
+
+- **UX-412 The Passport photo window survives the model offers (QA
+  2026-11-11).** When Create needs a model that is not here (the face finder,
+  then the subject model for the white background), the window stays open
+  under the offer: declining leaves it as it was (untick White background to
+  go on without the subject model), and when the download arrives Create is
+  pressed again with the same choices. The window used to close, and open
+  again with its defaults after a download.

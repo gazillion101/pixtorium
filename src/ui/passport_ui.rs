@@ -19,6 +19,8 @@ pub struct State {
     kb: u32,
     /// A print sheet of copies as well: 0 none, else a place in `SHEETS` + 1.
     sheet: usize,
+    /// Press Create again, once a model asked for has arrived.
+    auto: bool,
     run: Option<Receiver<Result<Image, String>>>,
     error: Option<String>,
 }
@@ -34,6 +36,7 @@ impl App {
             white: true,
             kb: 200,
             sheet: 0,
+            auto: false,
             run: None,
             error: None,
         })));
@@ -98,7 +101,12 @@ impl App {
                 Err(_) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
-        let mut result = None;
+        // After a model asked for has arrived: Create again, with the same choices.
+        let mut result = if std::mem::take(&mut st.auto) {
+            Some(true)
+        } else {
+            None
+        };
         egui::Modal::new(egui::Id::new("passport")).show(ctx, |ui| {
             ui.set_max_width(420.0);
             ui.heading(tr("Passport photo"));
@@ -163,13 +171,20 @@ impl App {
         match result {
             Some(true) => {
                 let white = st.white;
-                let again = |app: &mut App| app.open_passport();
+                // The window stays open under the offer (declining leaves it as
+                // it was); once the model is here, Create is pressed again.
+                let again = |app: &mut App| {
+                    if let Some(Dialog::Passport(st)) = &mut app.dialog {
+                        st.auto = true;
+                    }
+                };
                 let mut need: Vec<&'static crate::ai::ModelSpec> = vec![&crate::ai::FACES];
                 if white {
                     need.push(&crate::ai::SUBJECT);
                 }
                 for spec in need {
                     if !self.model_ready(spec) {
+                        self.dialog = Some(Dialog::Passport(st));
                         self.have_model(
                             spec,
                             Some(super::ai_ui::AfterDownload::Run(Box::new(again))),

@@ -10795,6 +10795,18 @@ fn passport_photo_lists_the_standards_and_asks_for_its_model() {
     r.h.run_steps(3);
     assert_eq!(r.h.state().model_offered_for_test(), Some("Face finder"));
     assert_eq!(r.h.state().observe().tabs.len(), 1, "nothing was made");
+    // QA 2026-11-11: the window stays under the offer, so declining it (or
+    // the download arriving) does not lose the choices made in it.
+    assert!(
+        r.h.get_all_by_label("Print sheet").count() >= 1,
+        "the window is still there"
+    );
+    r.h.get_by_label("Not now").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.get_all_by_label("Print sheet").count() >= 1,
+        "still there after Not now"
+    );
 }
 
 /// UX-393: the new layouts exist (a story promo is 1080 x 1920), and a brand
