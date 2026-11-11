@@ -699,3 +699,6 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   computer into the picture it becomes, or into what an agent then exports. A
   drawing built to explode (nested copies of copies) is refused by the
   reader's limit with the usual "can't be read" message, quickly.
+  A damaged or hostile file that makes the drawing library fail (even by a
+  panic) is refused with "this … can't be drawn" and the program goes on; the
+  test draws a hundred damaged copies of a PDF and an SVG without one.

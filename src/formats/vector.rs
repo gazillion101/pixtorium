@@ -98,6 +98,22 @@ fn safe_options() -> resvg::usvg::Options<'static> {
     opt
 }
 
+/// Runs `f`, and turns a panic inside a drawing library (a damaged or hostile
+/// file may find one) into an error instead of ending the program. (On the
+/// web a panic cannot be caught; the libraries there are the same.)
+fn guarded<T>(sorry: &str, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+            .unwrap_or_else(|_| Err(failed(sorry.to_string())))
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = sorry;
+        f()
+    }
+}
+
 /// The drawing's own size, in its units (pixels at 96 dpi).
 pub fn svg_size(bytes: &[u8]) -> Result<(f32, f32)> {
     let opt = safe_options();
@@ -114,6 +130,13 @@ pub fn svg_size(bytes: &[u8]) -> Result<(f32, f32)> {
 /// The SVG drawn with its longer side `long` pixels, and its coverage when
 /// it has clear areas.
 pub fn render_svg(bytes: &[u8], long: usize) -> Result<(Image, Option<Mask>)> {
+    guarded(
+        &crate::i18n::en_args("this SVG drawing can't be drawn", &[]),
+        || render_svg_unguarded(bytes, long),
+    )
+}
+
+fn render_svg_unguarded(bytes: &[u8], long: usize) -> Result<(Image, Option<Mask>)> {
     let opt = safe_options();
     let tree = resvg::usvg::Tree::from_data(bytes, &opt).map_err(|e| {
         failed(crate::i18n::en_args(
@@ -151,6 +174,13 @@ pub fn render_svg(bytes: &[u8], long: usize) -> Result<(Image, Option<Mask>)> {
 
 /// How many pages a PDF has.
 pub fn pdf_pages(bytes: &[u8]) -> Result<usize> {
+    guarded(
+        &crate::i18n::en_args("this PDF can't be drawn", &[]),
+        || pdf_pages_unguarded(bytes),
+    )
+}
+
+fn pdf_pages_unguarded(bytes: &[u8]) -> Result<usize> {
     let pdf = hayro::hayro_syntax::Pdf::new(bytes.to_vec()).map_err(|e| {
         failed(crate::i18n::en_args(
             "this PDF can't be read: {err}",
@@ -163,6 +193,13 @@ pub fn pdf_pages(bytes: &[u8]) -> Result<usize> {
 /// Page `page` (from 0) of a PDF on white, its longer side `long` pixels
 /// (`None`: 150 dots per inch, at most 4000 pixels).
 pub fn render_pdf(bytes: &[u8], page: usize, long: Option<usize>) -> Result<Image> {
+    guarded(
+        &crate::i18n::en_args("this PDF page can't be drawn", &[]),
+        || render_pdf_unguarded(bytes, page, long),
+    )
+}
+
+fn render_pdf_unguarded(bytes: &[u8], page: usize, long: Option<usize>) -> Result<Image> {
     let pdf = hayro::hayro_syntax::Pdf::new(bytes.to_vec()).map_err(|e| {
         failed(crate::i18n::en_args(
             "this PDF can't be read: {err}",
@@ -286,5 +323,51 @@ mod tests {
             cover.is_some_and(|m| m.data.iter().all(|&a| a == 0)),
             "nothing was drawn"
         );
+    }
+
+    /// QA 2026-11-11: damaged files (cut short, bytes changed) of both kinds
+    /// are drawn or refused, never a panic and never slow.
+    #[test]
+    fn damaged_drawings_and_pages_are_refused_not_fatal() {
+        let pages = [
+            Image::new(120, 80, [200, 30, 30]),
+            Image::new(60, 90, [30, 30, 200]),
+        ];
+        let pdf = super::super::pdf::write(&pages, 100.0, 80).unwrap();
+        let mut seed = 0x2545f4914f6cdd1du64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let started = std::time::Instant::now();
+        for src in [pdf.as_slice(), SVG] {
+            for cut in [
+                0usize,
+                1,
+                7,
+                40,
+                src.len() / 3,
+                src.len() / 2,
+                src.len() - 1,
+            ] {
+                let part = &src[..cut.min(src.len())];
+                let _ = pdf_pages(part);
+                let _ = render_pdf(part, 0, Some(64));
+                let _ = render_svg(part, 64);
+            }
+            for _ in 0..30 {
+                let mut f = src.to_vec();
+                for _ in 0..4 {
+                    let at = (next() as usize) % f.len().min(3000);
+                    f[at] = (next() % 256) as u8;
+                }
+                let _ = pdf_pages(&f);
+                let _ = render_pdf(&f, 0, Some(64));
+                let _ = render_svg(&f, 64);
+            }
+        }
+        assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
     }
 }

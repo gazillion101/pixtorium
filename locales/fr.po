@@ -2326,25 +2326,33 @@ msgstr "Ce fichier RAF de Fujifilm stocke les données du capteur sous une forme
 msgid "This kind of Panasonic RW2 file (from a newer camera) can't be opened yet. Export a JPEG or TIFF from Panasonic's software, or shoot JPEG too, then open that."
 msgstr "Ce type de fichier RW2 de Panasonic (d’un appareil plus récent) ne peut pas encore être ouvert. Exportez un JPEG ou un TIFF depuis le logiciel de Panasonic, ou photographiez aussi en JPEG, puis ouvrez-le."
 
-#: src/formats/vector.rs:93 src/formats/vector.rs:110
+#: src/formats/vector.rs:121 src/formats/vector.rs:142
 msgid "this SVG drawing can't be read: {err}"
 msgstr "ce dessin SVG ne peut pas être lu : {err}"
 
-#: src/formats/vector.rs:118
+#: src/formats/vector.rs:134
+msgid "this SVG drawing can't be drawn"
+msgstr "ce dessin SVG ne peut pas être dessiné"
+
+#: src/formats/vector.rs:150
 msgid "this SVG drawing has no size to draw at"
 msgstr "ce dessin SVG n'a pas de taille à laquelle le dessiner"
 
-#: src/formats/vector.rs:146 src/formats/vector.rs:158
+#: src/formats/vector.rs:178
+msgid "this PDF can't be drawn"
+msgstr "ce PDF ne peut pas être dessiné"
+
+#: src/formats/vector.rs:185 src/formats/vector.rs:204
 msgid "this PDF can't be read: {err}"
 msgstr "ce PDF ne peut pas être lu : {err}"
 
-#: src/formats/vector.rs:165
-msgid "this PDF has {n} page(s); there is no page {page}"
-msgstr "ce PDF a {n} page(s) ; il n'y a pas de page {page}"
-
-#: src/formats/vector.rs:185
+#: src/formats/vector.rs:197 src/formats/vector.rs:231
 msgid "this PDF page can't be drawn"
 msgstr "cette page PDF ne peut pas être dessinée"
+
+#: src/formats/vector.rs:211
+msgid "this PDF has {n} page(s); there is no page {page}"
+msgstr "ce PDF a {n} page(s) ; il n'y a pas de page {page}"
 
 #: src/ops/shapes.rs:43 src/ui/tools.rs:58
 msgid "Rectangle"
