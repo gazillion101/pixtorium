@@ -195,35 +195,58 @@ pub fn fix(stack: &Stack, rules: &Rules) -> Option<Stack> {
     let base = stack.in_srgb();
     let (rgb, alpha) = base.composite_rgba(None);
     let f = measure(&rgb, &alpha).frame?;
-    let share = if rules.fill > 0 {
-        rules.fill as f64 + 2.0
-    } else {
-        90.0
-    } / 100.0;
     let side = rules.target.max(rules.min_side);
-    let k = side as f64 * share / f.w.max(f.h) as f64;
-    let (nw, nh) = (
-        ((f.w as f64 * k).round() as usize).clamp(1, side),
-        ((f.h as f64 * k).round() as usize).clamp(1, side),
-    );
     let a = Image {
         w: alpha.w,
         h: alpha.h,
         px: alpha.data.iter().map(|&v| [v, v, v]).collect(),
     };
-    let (small, small_a) = (
-        crate::ops::transform::resize(&rgb.crop(f), nw, nh),
-        crate::ops::transform::resize(&a.crop(f), nw, nh),
-    );
-    let mut out = Image::new(side, side, [255, 255, 255]);
-    let (ox, oy) = ((side - nw) / 2, (side - nh) / 2);
-    for y in 0..nh {
-        for x in 0..nw {
-            let (p, al) = (small.get(x, y), small_a.get(x, y)[0] as u32);
-            // On pure white, so the edge is exactly white away from the product.
-            let mix = |v: u8| ((v as u32 * al + 255 * (255 - al) + 127) / 255) as u8;
-            out.set(ox + x, oy + y, [mix(p[0]), mix(p[1]), mix(p[2])]);
+    let draw = |share: f64| -> Image {
+        let k = side as f64 * share / f.w.max(f.h) as f64;
+        let (nw, nh) = (
+            ((f.w as f64 * k).round() as usize).clamp(1, side),
+            ((f.h as f64 * k).round() as usize).clamp(1, side),
+        );
+        let (small, small_a) = (
+            crate::ops::transform::resize(&rgb.crop(f), nw, nh),
+            crate::ops::transform::resize(&a.crop(f), nw, nh),
+        );
+        let mut out = Image::new(side, side, [255, 255, 255]);
+        let (ox, oy) = ((side - nw) / 2, (side - nh) / 2);
+        for y in 0..nh {
+            for x in 0..nw {
+                let (p, al) = (small.get(x, y), small_a.get(x, y)[0] as u32);
+                // On pure white, so the edge is exactly white away from the product.
+                let mix = |v: u8| ((v as u32 * al + 255 * (255 - al) + 127) / 255) as u8;
+                out.set(ox + x, oy + y, [mix(p[0]), mix(p[1]), mix(p[2])]);
+            }
         }
+        out
+    };
+    // The share asked, a little over (a soft edge of the product is nearly
+    // white and is not counted as product); a little more each time until
+    // what is measured on the result is enough.
+    let want = if rules.fill > 0 {
+        rules.fill as f64
+    } else {
+        90.0
+    };
+    let mut out = draw((want + 2.0) / 100.0);
+    for extra in [4.0, 6.0, 9.0, 12.0] {
+        let solid = crate::core::Mask {
+            w: out.w,
+            h: out.h,
+            data: vec![255; out.w * out.h],
+        };
+        let got = measure(&out, &solid)
+            .frame
+            .map_or(0.0, |r| (r.w.max(r.h) as f64 / side as f64) * 100.0);
+        // (past 95 percent the product would touch the edge, which has to
+        // stay pure white)
+        if got >= want || want + extra > 95.0 {
+            break;
+        }
+        out = draw((want + extra) / 100.0);
     }
     let mut s = Stack::new(out);
     s.metadata = base.metadata.clone();
@@ -323,5 +346,71 @@ mod tests {
         let r = check(&s, rules());
         assert!(!r[0].ok && r[1].ok && !r[2].ok);
         assert!(r[2].said.contains("no product"));
+    }
+
+    /// QA 2026-11-11: pictures of any size and any pixels (ten random
+    /// ones, some clear, some one pixel wide) are checked and fixed without a
+    /// panic, and a fix always passes what it can be made to pass.
+    #[test]
+    fn any_picture_is_checked_and_fixed_without_a_panic() {
+        use crate::engine::layers::{Content, Layer};
+        let mut seed = 0x1234_5678_9abc_def1u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for round in 0..10 {
+            let (w, h) = (1 + (next() % 60) as usize, 1 + (next() % 60) as usize);
+            let mut img = Image::new(w, h, [255, 255, 255]);
+            for p in img.px.iter_mut() {
+                if next() % 3 == 0 {
+                    *p = [
+                        (next() % 256) as u8,
+                        (next() % 256) as u8,
+                        (next() % 256) as u8,
+                    ];
+                }
+            }
+            let mut stack = Stack::new(img.clone());
+            if round % 2 == 0 {
+                let mut d = stack.layers.remove(0).into_data();
+                let mut alpha = crate::core::Mask::empty(w, h);
+                for a in alpha.data.iter_mut() {
+                    *a = if next() % 2 == 0 {
+                        255
+                    } else {
+                        (next() % 256) as u8
+                    };
+                }
+                d.content = Content::Pixels { alpha, img };
+                stack.layers.push(Layer::from(d));
+            }
+            for rules in STORES.iter() {
+                let _ = check(&stack, rules);
+                if let Some(fixed) = fix(&stack, rules) {
+                    assert_eq!(
+                        (fixed.w, fixed.h),
+                        (
+                            rules.target.max(rules.min_side),
+                            rules.target.max(rules.min_side)
+                        )
+                    );
+                    // (A source of a few pixels, blown up, has a soft edge that
+                    // cannot fill the share asked: the check then says so.)
+                    let bad: Vec<String> = check(&fixed, rules)
+                        .iter()
+                        .filter(|f| !f.ok && (w.min(h) >= 16 || f.what != "Product size"))
+                        .map(|f| f.said.clone())
+                        .collect();
+                    assert!(
+                        bad.is_empty(),
+                        "round {round} {} ({w}x{h}): {bad:?}",
+                        rules.name
+                    );
+                }
+            }
+        }
     }
 }

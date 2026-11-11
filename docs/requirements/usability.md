@@ -4296,3 +4296,10 @@ issues closed).
   picture of more than 4096 pixels along its longer side is worked on at that
   size (the photo itself is a few hundred pixels): a 54-megapixel portrait
   took a minute, now seconds.
+
+- **UX-411 The store fix tries again until the product fills the share (QA
+  2026-11-11).** The fixed copy of Check for a store is drawn at the share
+  asked plus a little; if what is measured on it (a soft edge counts as the
+  white it is nearly) is under the share, it is drawn a little bigger, up to
+  95 percent (past that the product would touch the edge, which stays pure
+  white). Ten random pictures of any size go through check and fix in a test.

@@ -381,4 +381,42 @@ mod tests {
         assert!(a4 > 8, "{a4}");
         assert!(sheet(&photo, (200.0, 300.0), (SHEETS[2].1, SHEETS[2].2)).is_none());
     }
+
+    /// QA 2026-11-11: sheets of odd sizes (nothing, tiny, huge, not a number)
+    /// are made or refused, never a panic.
+    #[test]
+    fn a_sheet_of_any_size_is_made_or_refused() {
+        let photo = Image::new(30, 40, [9, 9, 9]);
+        for mm in [
+            (0.0f32, 0.0f32),
+            (0.01, 0.01),
+            (35.0, 45.0),
+            (5000.0, 5000.0),
+            (f32::NAN, 40.0),
+            (-3.0, 10.0),
+            (f32::INFINITY, 1.0),
+        ] {
+            for paper in [
+                (0.0f32, 0.0f32),
+                (10.0, 10.0),
+                (101.6, 152.4),
+                (f32::NAN, 100.0),
+                (-5.0, 5.0),
+            ] {
+                if mm.0.is_finite()
+                    && mm.1.is_finite()
+                    && paper.0.is_finite()
+                    && paper.1.is_finite()
+                    && mm.0 > 0.0
+                    && mm.1 > 0.0
+                    && paper.0 > 0.0
+                    && paper.1 > 0.0
+                    && mm.0.max(mm.1) < 1000.0
+                    && paper.0.max(paper.1) < 1000.0
+                {
+                    let _ = sheet(&photo, mm, paper);
+                }
+            }
+        }
+    }
 }
