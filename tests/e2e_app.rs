@@ -11027,6 +11027,39 @@ fn check_for_a_store_measures_and_makes_a_fixed_copy() {
     );
 }
 
+/// QA 2026-11-11: going back to a snapshot brings the layers back (their
+/// number and the active one), one step that Undo and Redo walk through.
+#[test]
+fn a_snapshot_brings_the_layers_back_and_undo_redo_walk_it() {
+    let mut r = start(&[("a.png", 80, 60)], ONBOARDED);
+    let layers = |r: &Run| r.h.state().observe().layers.len();
+    menu(&mut r, "Layer", &["New layer"]);
+    assert_eq!(layers(&r), 2);
+    menu(&mut r, "Edit", &["Take snapshot…"]);
+    r.settle();
+    r.h.get_by_label("OK").click();
+    r.settle();
+    menu(&mut r, "Layer", &["New layer"]);
+    menu(&mut r, "Layer", &["New layer"]);
+    assert_eq!(layers(&r), 4);
+    r.h.get_by_label("Edit").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Go back to snapshot")
+        .next()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label("Snapshot 1").last().unwrap().click();
+    r.settle();
+    assert_eq!(layers(&r), 2, "the snapshot's layers are back");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert_eq!(layers(&r), 4, "Undo takes the step back");
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+    r.settle();
+    assert_eq!(layers(&r), 2, "Redo does it again");
+}
+
 /// QA 2026-11-11: Escape closes each dialog the new features added, and the
 /// picture is as it was.
 #[test]
