@@ -86,9 +86,21 @@ fn fonts() -> std::sync::Arc<resvg::usvg::fontdb::Database> {
     std::sync::Arc::new(db)
 }
 
+/// The options of a drawing from any source: pictures it names by a file path
+/// are not read (only those it carries in `data:` links), so a drawing cannot
+/// pull a file of this computer into the picture it becomes.
+fn safe_options() -> resvg::usvg::Options<'static> {
+    let mut opt = resvg::usvg::Options {
+        fontdb: fonts(),
+        ..Default::default()
+    };
+    opt.image_href_resolver.resolve_string = Box::new(|_, _| None);
+    opt
+}
+
 /// The drawing's own size, in its units (pixels at 96 dpi).
 pub fn svg_size(bytes: &[u8]) -> Result<(f32, f32)> {
-    let opt = resvg::usvg::Options::default();
+    let opt = safe_options();
     let tree = resvg::usvg::Tree::from_data(bytes, &opt).map_err(|e| {
         failed(crate::i18n::en_args(
             "this SVG drawing can't be read: {err}",
@@ -102,10 +114,7 @@ pub fn svg_size(bytes: &[u8]) -> Result<(f32, f32)> {
 /// The SVG drawn with its longer side `long` pixels, and its coverage when
 /// it has clear areas.
 pub fn render_svg(bytes: &[u8], long: usize) -> Result<(Image, Option<Mask>)> {
-    let opt = resvg::usvg::Options {
-        fontdb: fonts(),
-        ..Default::default()
-    };
+    let opt = safe_options();
     let tree = resvg::usvg::Tree::from_data(bytes, &opt).map_err(|e| {
         failed(crate::i18n::en_args(
             "this SVG drawing can't be read: {err}",
@@ -258,5 +267,24 @@ mod tests {
         assert!(e.contains("2 page") && e.contains("no page 6"), "{e}");
         // Through the loader: page 1.
         assert_eq!(load_bytes(&pdf, None).unwrap().w, 300);
+    }
+
+    /// QA 2026-11-11: an SVG that names a picture file of this computer draws
+    /// nothing for it (it once drew the file in).
+    #[test]
+    fn an_svg_does_not_read_files_of_this_computer() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = dir.path().join("secret.png");
+        crate::formats::save(&png, &Image::new(40, 40, [200, 10, 10]), None).unwrap();
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40"><image width="40" height="40" xlink:href="{}"/></svg>"##,
+            png.display()
+        );
+        let (img, cover) = render_svg(svg.as_bytes(), 40).unwrap();
+        assert!(!img.px.contains(&[200, 10, 10]), "the file was drawn in");
+        assert!(
+            cover.is_some_and(|m| m.data.iter().all(|&a| a == 0)),
+            "nothing was drawn"
+        );
     }
 }

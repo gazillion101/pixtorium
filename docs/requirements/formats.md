@@ -691,3 +691,11 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   SVG and PDF. They were missing for CR3 and RAF, so those files could not be
   picked in the dialog and a batch skipped them without saying so. The camera
   RAW choice is named "Camera RAW (DNG, CR2, CR3, NEF, ARW, RW2, ORF, RAF)".
+
+- **F-33 An SVG reads no file of this computer (QA 2026-11-11).** A drawing
+  that names a picture by a file path (`<image href="/home/…/photo.png">`)
+  gets nothing drawn for it: only pictures carried inside the drawing (`data:`
+  links) are used, so a drawing from anywhere cannot pull a file of this
+  computer into the picture it becomes, or into what an agent then exports. A
+  drawing built to explode (nested copies of copies) is refused by the
+  reader's limit with the usual "can't be read" message, quickly.
