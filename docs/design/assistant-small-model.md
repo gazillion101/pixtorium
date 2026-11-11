@@ -471,9 +471,9 @@ tokenization is also longer, so it loses part of its speed there). On the
 editor's own benchmark with the stock prompt it passed 2 of 25 cases (it asks
 for an image path, or answers that it cannot, instead of calling `apply`):
 that says only that it is untuned, as the 1.7B model's 15 of 44 did. Where it
-wins is speed: 2.3 times Qwen3-1.7B's reading and 3 times its writing at the
-same threads, so a 700-token compact first request would read in about 2
-seconds on 8 threads.
+wins is speed: about 2.3 times the reading and writing of section 2's
+Qwen3-1.7B (Q4; against the Q8 file measured today, 2.4 and 3.3 times), so a
+700-token compact first request would read in about 2 seconds on 8 threads.
 
 **What this changes in the plan.** Nothing in sections 4 to 9 depends on
 the base; the spike's recipe is the same. The candidate table (5.1) changes:
