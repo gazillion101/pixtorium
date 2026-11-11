@@ -574,6 +574,12 @@ pub fn gain_map_of(sdr: &crate::core::Image, light: &[crate::depth::RgbLight]) -
 /// ISO format see the gain map, besides the `hdrgm` XMP Google's readers use.
 const ISO_NS: &[u8] = b"urn:iso:std:iso:ts:21496:-1\0";
 
+/// Whether the Ultra HDR JPEG writer adds the ISO 21496-1 segments. Off: with
+/// them Apple's Photos shows the picture, but flooded with light (tested on an
+/// iPhone, #639), which is worse than the plain picture it shows without them;
+/// the cause (how Photos reads these numbers) is not found yet.
+pub const WRITE_ISO_SEGMENTS: bool = false;
+
 /// The ISO 21496-1 metadata of a gain map of one channel, as the gain map's
 /// own APP2 segment holds it (minimum and writer versions 0, flags, the
 /// headrooms in log2 stops, the gain's range, gamma 1, offsets 1/64).
@@ -630,10 +636,12 @@ pub fn encode_ultra_hdr(
     let at = after_app_segments(&gm);
     insert(&mut gm, at, &segment(0xE1, &body));
     // The same description in ISO 21496-1, for the readers of that format.
-    let mut iso = ISO_NS.to_vec();
-    iso.extend(iso_metadata(min, max));
-    let at = after_app_segments(&gm);
-    insert(&mut gm, at, &segment(0xE2, &iso));
+    if WRITE_ISO_SEGMENTS {
+        let mut iso = ISO_NS.to_vec();
+        iso.extend(iso_metadata(min, max));
+        let at = after_app_segments(&gm);
+        insert(&mut gm, at, &segment(0xE2, &iso));
+    }
     // The first picture, with its details, its profile, the description of
     // the gain map that follows it, and the MPF index of both.
     let mut primary = super::encode_jpeg(sdr, quality).ok()?;
@@ -663,9 +671,11 @@ pub fn encode_ultra_hdr(
     }
     // The ISO 21496-1 version of the description (the first picture holds
     // only the versions, the gain map's segment the numbers).
-    let mut iso = ISO_NS.to_vec();
-    iso.extend_from_slice(&[0, 0, 0, 0]);
-    head.extend(segment(0xE2, &iso));
+    if WRITE_ISO_SEGMENTS {
+        let mut iso = ISO_NS.to_vec();
+        iso.extend_from_slice(&[0, 0, 0, 0]);
+        head.extend(segment(0xE2, &iso));
+    }
     // MPF: a TIFF structure; offsets from its header.
     let mpf_at = head.len();
     let mut mpf = b"MPF\0".to_vec();
@@ -1234,6 +1244,13 @@ mod tests {
             .filter(|(_, w)| *w == ns)
             .map(|(i, _)| i)
             .collect();
+        if !WRITE_ISO_SEGMENTS {
+            assert!(
+                at.is_empty(),
+                "not written while Apple's reading is unknown"
+            );
+            return;
+        }
         assert_eq!(at.len(), 2, "one in each picture");
         // The first picture's holds only the versions; the gain map's the metadata.
         assert_eq!(
