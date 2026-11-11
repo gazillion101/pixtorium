@@ -11013,13 +11013,16 @@ fn check_for_a_store_measures_and_makes_a_fixed_copy() {
     r.h.get_by_label_contains("Fails: White background");
     r.h.get_by_label("Make a fixed copy").click();
     r.settle();
-    // The sample has no product apart from the picture itself: a copy is
-    // made or the picture is said to have none; the dialog is gone either way
-    // or still there with Close.
-    let tabs = r.h.get_all_by_label_contains("Amazon main image").count();
-    assert!(
-        tabs >= 1,
-        "a copy named for the store, or the dialog's store name"
+    // A second picture: the product (here the whole photo) on pure white,
+    // 2000 x 2000, named for the store.
+    let o = r.h.state().observe();
+    assert_eq!(o.tabs.len(), 2, "{:?}", o.tabs);
+    assert_eq!((o.tabs[1].1, o.tabs[1].2), (2000, 2000), "{:?}", o.tabs);
+    assert!(o.tabs[1].0.contains("Amazon main image"), "{:?}", o.tabs);
+    assert_eq!(
+        r.h.state().pixel(0, 0).unwrap(),
+        [255, 255, 255],
+        "pure white edge"
     );
 }
 
