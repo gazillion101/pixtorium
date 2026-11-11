@@ -4291,3 +4291,8 @@ issues closed).
   (W-23, W-35) and says why when there is none; the snapshots of one picture
   hold at most 1.5 GB between them: when a new one would take them past it
   the oldest go (the newest stays), as they do past the eighth.
+
+- **UX-410 The passport photo of a big picture is quick (QA 2026-11-11).** A
+  picture of more than 4096 pixels along its longer side is worked on at that
+  size (the photo itself is a few hundred pixels): a 54-megapixel portrait
+  took a minute, now seconds.

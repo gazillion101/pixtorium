@@ -156,6 +156,23 @@ pub fn make(
     size: (usize, usize),
     white: bool,
 ) -> Result<Image, String> {
+    // The photo is a few hundred pixels: a picture of many megapixels is
+    // worked on at 4096 along its longer side (QA 2026-11-11: a 54-megapixel
+    // portrait took a minute), which still has the head at more than the
+    // photo's own size.
+    const WORK_SIDE: usize = 4096;
+    let reduced;
+    let img = if img.w.max(img.h) > WORK_SIDE {
+        let k = WORK_SIDE as f64 / img.w.max(img.h) as f64;
+        reduced = crate::ops::transform::resize(
+            img,
+            ((img.w as f64 * k).round() as usize).max(1),
+            ((img.h as f64 * k).round() as usize).max(1),
+        );
+        &reduced
+    } else {
+        img
+    };
     let faces = crate::ai::faces::cached(img)?;
     let face = faces
         .iter()
