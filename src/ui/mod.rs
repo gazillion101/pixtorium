@@ -32,6 +32,7 @@ mod pdf_ui;
 mod platforms;
 mod reflow_ui;
 mod snapshots_ui;
+mod vector_ui;
 pub use catalog_ui::history_shown;
 mod collage_ui;
 pub mod commands;
@@ -2235,8 +2236,15 @@ impl App {
                     .file_name()
                     .map_or("image".into(), |n| n.to_string_lossy().into_owned());
                 self.remember(&path);
+                let is_pdf = path
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+                let (pdf_name, pdf_path) = (name.clone(), path.clone());
                 self.add_layered_doc(name, Some(path), stack);
                 self.say_open_notes(&notes);
+                if is_pdf && let Ok(bytes) = formats::read_file(&pdf_path) {
+                    self.open_more_pdf_pages(&pdf_name, &bytes);
+                }
             }
             Err(e) => {
                 let name = path.file_name().map_or_else(
@@ -2543,8 +2551,14 @@ impl App {
                 if let Some(path) = &p.path {
                     self.remember(path);
                 }
+                // A PDF of several pages: the other pages follow (#653).
+                let pdf =
+                    formats::vector::is_pdf(&p.bytes).then(|| (p.name.clone(), p.bytes.clone()));
                 self.add_layered_doc(p.name, p.path, stack);
                 self.say_open_notes(&notes);
+                if let Some((name, bytes)) = pdf {
+                    self.open_more_pdf_pages(&name, &bytes);
+                }
             }
             platform::Purpose::Pattern => {
                 if let Some(Dialog::Op(_, params)) = &mut self.dialog {

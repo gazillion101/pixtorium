@@ -975,7 +975,7 @@ pub fn open_layers_noted(
         let pages = vector::pdf_pages(bytes).unwrap_or(1);
         if pages > 1 {
             notes.push(crate::i18n::en_args(
-                "This PDF has {pages} pages; Pixtorium opens the first one as a picture, and the assistant can open another page. Saving makes a picture, so keep your file.",
+                "This PDF has {pages} pages; page 1 is drawn as a picture. Saving makes a picture, so keep your file.",
                 &[("pages", &pages)],
             ));
         } else {

@@ -659,15 +659,15 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   gradients, paths and text it says (the program's own font where the
   computer has none); scripts and animation are left out. A PDF opens its first
   page on white at 150 dots per inch, at most 4000 pixels on the longer side;
-  a PDF of several pages says so and that the assistant can open another page (the tool
-  `open_image` takes `page` and `long_side`, which also give an SVG
-  another size); an encrypted or damaged PDF, and a damaged SVG, say what is
+  a PDF of several pages opens every page, each as its own picture (the first
+  twenty, "name (page 2)" and so on, page 1 left in view, #653), in the window and
+  in the browser; the tool `open_image` takes `page` and `long_side` (which also
+  give an SVG another size) and opens one page; an encrypted or damaged PDF, and a damaged SVG, say what is
   wrong in words. A note on opening says the file became a picture and to
   keep the file, since saving writes pixels. Both are listed in the Open
   dialog ("SVG drawing", "PDF document (first page)"). The drawing is done by
   pure-Rust crates (resvg, hayro; permissive licenses, listed in NOTICE).
-  Not done: choosing the size or the page in the Open dialog, opening every
-  page of a PDF at once, PDF forms and annotations, and saving as a drawing.
+  Not done: choosing the size in the Open dialog, PDF forms and annotations, and saving as a drawing.
 - **F-31 The ISO 21496-1 segments of the Ultra HDR JPEG: written once, then
   switched off (#639).** The writer can add to the JPEG F-21 makes the gain
   map's description in ISO 21496-1 form (APP2 segments with the namespace

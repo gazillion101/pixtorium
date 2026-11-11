@@ -10981,9 +10981,13 @@ fn an_svg_and_a_pdf_open_as_pictures() {
     let mut r = start_in(dir, vec![svg, pdf]);
     r.settle();
     let o = r.h.state().observe();
-    assert_eq!(o.tabs.len(), 2, "{:?}", o.tabs);
+    // The drawing, then the PDF's two pages, each its own picture (#653).
+    assert_eq!(o.tabs.len(), 3, "{:?}", o.tabs);
     assert_eq!((o.tabs[0].1, o.tabs[0].2), (2000, 1000), "{:?}", o.tabs);
     assert_eq!((o.tabs[1].1, o.tabs[1].2), (300, 150), "{:?}", o.tabs);
+    assert_eq!((o.tabs[2].1, o.tabs[2].2), (150, 300), "{:?}", o.tabs);
+    assert!(o.tabs[2].0.contains("page 2"), "{:?}", o.tabs);
+    r.h.get_by_label_contains("Opened the PDF's 2 pages");
 }
 
 /// #631: File > Check for a store… measures the picture against the store's
