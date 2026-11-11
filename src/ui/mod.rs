@@ -6651,6 +6651,7 @@ impl App {
                             item(ui, tr("Invert"), "", has_mask, LayerCmd::InvertMask);
                             item(ui, tr("Delete"), "", has_mask, LayerCmd::DeleteMask);
                             item(ui, tr("Refine edge"), "", has_mask, LayerCmd::RefineMask(8));
+                            item(ui, tr("Harden edge"), "", has_mask, LayerCmd::HardenMask);
                         });
                         ui.separator();
                         item(ui, tr("Bring forward"), "Ctrl+]", a + 1 < n, LayerCmd::MoveUp);

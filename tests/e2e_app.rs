@@ -5236,6 +5236,7 @@ fn the_layer_menu_items_change_the_layers() {
     menu(&mut r, "Layer", &["Layer mask", "Add from selection"]);
     menu(&mut r, "Layer", &["Layer mask", "Invert"]);
     menu(&mut r, "Layer", &["Layer mask", "Refine edge"]);
+    menu(&mut r, "Layer", &["Layer mask", "Harden edge"]);
     menu(&mut r, "Layer", &["Layer mask", "Delete"]);
     menu(&mut r, "Layer", &["Merge down"]);
     assert_eq!(layers(&r).len(), 2, "{:?}", layers(&r));

@@ -1014,6 +1014,12 @@ fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'stat
             "refine mask edge hair",
         ),
         (
+            p_("Layer › Layer mask › Harden edge"),
+            LayerCmd::HardenMask,
+            None,
+            "harden mask edge sharper glass jewelry",
+        ),
+        (
             p_("Layer › Bring forward"),
             LayerCmd::MoveUp,
             Some("Ctrl+]"),

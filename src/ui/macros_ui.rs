@@ -114,6 +114,7 @@ pub fn layer_step(cmd: &LayerCmd, after: &Stack) -> Option<Step> {
         LayerCmd::DeleteMask => action("delete_mask", json!({})),
         LayerCmd::InvertMask => action("invert_mask", json!({})),
         LayerCmd::RefineMask(r) => action("refine_mask", json!({"radius": r})),
+        LayerCmd::HardenMask => action("harden_mask", json!({})),
         LayerCmd::MatchBelow(s) => action("match_below", json!({"strength": s})),
         LayerCmd::AddLook { name, .. } => Some(Step::tool(
             "looks",

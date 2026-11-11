@@ -378,6 +378,42 @@ impl Stack {
     }
 }
 
+/// `new` where `sel` selects (in proportion to how much), `old` elsewhere;
+/// all of `new` with no selection.
+fn within(old: &Mask, new: Mask, sel: Option<&Mask>) -> Mask {
+    let Some(sel) = sel.filter(|s| s.w == old.w && s.h == old.h) else {
+        return new;
+    };
+    let data = old
+        .data
+        .iter()
+        .zip(&new.data)
+        .zip(&sel.data)
+        .map(|((&o, &n), &k)| {
+            ((o as u32 * (255 - k as u32) + n as u32 * k as u32 + 127) / 255) as u8
+        })
+        .collect();
+    Mask {
+        w: old.w,
+        h: old.h,
+        data,
+    }
+}
+
+/// A mask's fall-off made steeper: the middle gray stays, a quarter of the
+/// way each side already is hidden or shown.
+fn harden(m: &Mask) -> Mask {
+    Mask {
+        w: m.w,
+        h: m.h,
+        data: m
+            .data
+            .iter()
+            .map(|&v| ((v as i32 - 128) * 4 + 128).clamp(0, 255) as u8)
+            .collect(),
+    }
+}
+
 fn opaque(w: usize, h: usize) -> Mask {
     Mask {
         w,
@@ -2248,8 +2284,11 @@ pub enum LayerCmd {
     /// (strength 0..100).
     MatchBelow(u8),
     /// Refines the active layer's mask edges to follow the picture
-    /// (radius in pixels).
+    /// (radius in pixels), only inside the selection when there is one.
     RefineMask(u8),
+    /// Makes the mask's soft edges harder (a steeper fall-off between
+    /// hidden and shown), only inside the selection when there is one.
+    HardenMask,
     /// One of your looks: its adjustments as adjustment layers above the
     /// active one, in order (one history step).
     AddLook {
@@ -2343,6 +2382,7 @@ impl LayerCmd {
             LayerCmd::InvertMask => crate::i18n::n_("Invert layer mask").into(),
             LayerCmd::MatchBelow(_) => crate::i18n::n_("Match colors").into(),
             LayerCmd::RefineMask(_) => crate::i18n::n_("Refine mask edge").into(),
+            LayerCmd::HardenMask => crate::i18n::n_("Harden mask edge").into(),
             LayerCmd::AddLook { name, .. } => format!("{}: {name}", crate::i18n::n_("Look")),
             LayerCmd::NewText(_) => crate::i18n::n_("New text layer").into(),
             LayerCmd::SetText(_) => crate::i18n::n_("Edit text").into(),
@@ -2464,6 +2504,7 @@ impl Stack {
             | LayerCmd::DeleteMask
             | LayerCmd::InvertMask
             | LayerCmd::RefineMask(_)
+            | LayerCmd::HardenMask
             | LayerCmd::SetText(_)
             | LayerCmd::Delete
             | LayerCmd::MergeDown
@@ -2790,8 +2831,22 @@ impl Stack {
                 let picture = self.flattened();
                 let refined =
                     crate::ops::develop::guided::refine_mask(&picture, &mask, *radius as usize);
+                let refined = within(&mask, refined, selection);
                 let changed = refined.data != mask.data;
                 self.active_layer_mut().mask = Some(refined);
+                changed
+            }
+            LayerCmd::HardenMask => {
+                let Some(mask) = self.active_layer().mask.clone() else {
+                    return Err(crate::i18n::en_args(
+                        "harden mask: this layer has no mask",
+                        &[],
+                    ));
+                };
+                let harder = harden(&mask);
+                let harder = within(&mask, harder, selection);
+                let changed = harder.data != mask.data;
+                self.active_layer_mut().mask = Some(harder);
                 changed
             }
         })
@@ -3912,6 +3967,65 @@ mod tests {
         s.layers[1].mask = Some(m);
         let f = s.flattened();
         assert_eq!((f.get(0, 0), f.get(1, 0)), ([255, 255, 255], [0, 0, 0]));
+    }
+
+    /// #633: Harden edge steepens a soft mask edge, and, like every
+    /// operation, works only inside the selection when there is one.
+    #[test]
+    fn harden_edge_works_inside_the_selection() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        set_pixels(&mut s, solid([255, 255, 255]), 255);
+        // A soft edge along every row: 0, 100, 160, 255.
+        let mut m = Mask::empty(4, 4);
+        for y in 0..4 {
+            for (x, v) in [0u8, 100, 160, 255].into_iter().enumerate() {
+                m.data[y * 4 + x] = v;
+            }
+        }
+        s.layers[1].mask = Some(m.clone());
+        // A selection of the left half only.
+        let mut sel = Mask::empty(4, 4);
+        for y in 0..4 {
+            for x in 0..2 {
+                sel.data[y * 4 + x] = 255;
+            }
+        }
+        assert!(s.apply_cmd(&LayerCmd::HardenMask, Some(&sel)).unwrap());
+        let got = s.layers[1].mask.clone().unwrap();
+        // Left: 100 (below the middle) falls to 16; the right half is
+        // untouched.
+        assert_eq!(&got.data[0..4], &[0, 16, 160, 255]);
+        // With no selection the whole edge is steeper: 160 goes to shown.
+        s.layers[1].mask = Some(m);
+        assert!(s.apply_cmd(&LayerCmd::HardenMask, None).unwrap());
+        assert_eq!(
+            &s.layers[1].mask.as_ref().unwrap().data[0..4],
+            &[0, 16, 255, 255]
+        );
+        // No mask: said, in words.
+        s.layers[1].mask = None;
+        let e = s.apply_cmd(&LayerCmd::HardenMask, None).unwrap_err();
+        assert!(e.contains("no mask"), "{e}");
+    }
+
+    /// #633: Refine edge only changes the mask inside the selection.
+    #[test]
+    fn refine_edge_works_inside_the_selection() {
+        let mut s = Stack::new(solid([0, 0, 0]));
+        s.new_layer();
+        set_pixels(&mut s, solid([255, 255, 255]), 255);
+        let mut m = Mask::empty(4, 4);
+        for y in 0..4 {
+            for x in 0..4 {
+                m.data[y * 4 + x] = if x < 2 { 0 } else { 255 };
+            }
+        }
+        s.layers[1].mask = Some(m.clone());
+        // A selection that covers nothing: nothing can change.
+        let none = Mask::empty(4, 4);
+        assert!(!s.apply_cmd(&LayerCmd::RefineMask(2), Some(&none)).unwrap());
+        assert_eq!(s.layers[1].mask.as_ref().unwrap().data, m.data);
     }
 
     #[test]

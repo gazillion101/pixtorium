@@ -387,3 +387,19 @@ open per psd-adjustments.md and the PSD reader's tests).
   the picture's own levels, so a resized HDR photo saved as an ordinary JPEG
   with no gain map. A crop and a turn by a quarter still move the light with
   the pixels (L-122). Test: `geometry_keeps_the_light_of_an_hdr_photo`.
+
+- **L-142 Refine and harden a mask's edge inside the selection (#633).**
+  *Layer › Layer mask › Refine edge* (the mask's edge follows the picture,
+  for hair and fur) and the new *Harden edge* (a soft edge made steeper,
+  for glass, jewelry and the hard edges of packaging: a quarter of the way
+  to hidden or shown each side of the middle) work only inside the
+  selection when there is one, as every operation does, and in proportion to
+  a soft selection; with none, on the whole mask. So the edge to work on is
+  chosen with any selection tool, softer where a hair meets the background,
+  harder where glass meets it. Both are one history step each, refused by
+  the locks like every mask change, say "no mask" when the layer has none,
+  and are the tools `layer` actions `refine_mask` and `harden_mask`. The
+  spec's event is the same as Refine edge's (the mask's content differs).
+  A shadow kept or dropped on its own layer is not part of this. Tests:
+  `harden_edge_works_inside_the_selection`,
+  `refine_edge_works_inside_the_selection`.
