@@ -145,19 +145,22 @@ About 16 to 18 working days with D's owner-side Mac checks. A and B alone
 (about 5 days) already fix what a new person sees, with the assistant as it
 is; C is what makes the picture model safe to ship.
 
-## 5. Decisions needed from the owner
+## 5. Decisions (owner, 2026-11-11)
 
-1. **Bundle the generator** (stable-diffusion.cpp, about 20 MB of binaries per
-   platform, MIT) and download its models on request: yes or no. Without it,
-   "pictures on this computer" stays a thing the person sets up by hand.
+1. **The generator is bundled** (stable-diffusion.cpp, MIT); its models are
+   downloaded on request.
 2. **Disk**: the full set is about 9 GB (assistant 3, finding models 1,
-   picture model 5). Offered as ticked boxes with sizes, never downloaded
-   without a click: agreed?
-3. **Cards**: NVIDIA (CUDA) and anything Vulkan (AMD, Intel) from the start,
-   or NVIDIA and Apple first?
-4. **A Mac to measure on** (a MacBook Air if possible), and the signing of
-   the extra binaries in the Mac build.
-5. **The default for tier C** (8 GB Mac): the 4B with the assistant unloaded
-   while pictures are made, or the small model, after its spike.
-6. **License check** of the generator's models for shipping (klein 4B and its
-   text encoder), recorded in the model-licenses document before C3.
+   picture model 5), offered as ticked boxes with sizes, never downloaded
+   without a click, and **explained**: the setup step says what each part is
+   for, what the person loses without it, that it works offline afterwards,
+   and where it is kept and how to remove it.
+3. **Cards**: NVIDIA (CUDA), Apple (Metal) and anything Vulkan (AMD, Intel),
+   from the start.
+4. **A MacBook Air is available** to measure on (phase D); the extra Mac
+   binaries are signed and notarized with the app's others.
+5. **Tier C default** (an 8 GB Mac or a 3 to 5 GB card): the 4B model with
+   the assistant unloaded while a picture is made; the small tuned model
+   takes over where its spike passes.
+6. **Licence check** of the generator's models for shipping (klein 4B and its
+   text encoder), recorded in the model-licenses document before C3: still
+   to do.
