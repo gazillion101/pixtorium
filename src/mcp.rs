@@ -4986,7 +4986,12 @@ mod tests {
     /// left out.)
     #[test]
     fn random_tool_calls_never_panic() {
-        let mut rng = crate::core::LcgRand::new(7);
+        // (PIXTORIUM_FUZZ_SEED: another run, to look for what seed 7 misses.)
+        let seed = std::env::var("PIXTORIUM_FUZZ_SEED")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(7);
+        let mut rng = crate::core::LcgRand::new(seed);
         let mut pick = |n: usize| rng.rand() as usize % n;
         let ops: Vec<&str> = catalog::all().map(|o| o.name).collect();
         let tools = [
@@ -5004,6 +5009,7 @@ mod tests {
             "split_channels",
             "list_operations",
             "close_image",
+            "marketplace_check",
         ];
         let shapes = ["rectangle", "ellipse", "polygon", "all", "none", "invert"];
         let actions = [
@@ -5077,6 +5083,14 @@ mod tests {
                     put("height", json!(8 + pick(40)));
                 }
                 "view_image" => put("max_size", json!(64)),
+                "marketplace_check" => {
+                    let stores = ["amazon", "ebay", "etsy", "shopify", "bogus"];
+                    put("store", json!(stores[pick(stores.len())]));
+                    // (A fix makes a 2000-pixel picture: only now and then.)
+                    if pick(12) == 0 {
+                        put("fix", json!(true));
+                    }
+                }
                 _ => {}
             }
             if matches!(tool_name, "close_image") && pick(3) != 0 {
