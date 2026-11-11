@@ -11026,6 +11026,40 @@ fn check_for_a_store_measures_and_makes_a_fixed_copy() {
     );
 }
 
+/// QA 2026-11-11: Escape closes each dialog the new features added, and the
+/// picture is as it was.
+#[test]
+fn escape_closes_the_new_dialogs() {
+    for (top, item, marker) in [
+        ("File", "Check for a store…", "Make a fixed copy"),
+        ("Edit", "Take snapshot…", "Name (one already kept"),
+        ("File", "Passport photo…", "Print sheet"),
+        ("File", "New from a layout…", "Your brand"),
+        ("File", "Export for platforms…", "Folder"),
+        ("File", "Resize design for…", "Resize design"),
+    ] {
+        let mut r = start(&[("a.png", 80, 60)], "");
+        menu(&mut r, top, &[item]);
+        r.settle();
+        assert!(
+            r.h.query_all_by_label_contains(marker).count() >= 1,
+            "{item} did not open"
+        );
+        r.h.key_press(egui::Key::Escape);
+        r.settle();
+        assert_eq!(
+            r.h.query_all_by_label_contains(marker).count(),
+            0,
+            "{item} is still open after Escape"
+        );
+        assert_eq!(
+            r.h.state().observe().tabs.len(),
+            1,
+            "{item} changed the open pictures"
+        );
+    }
+}
+
 /// #629: File > Export keeps Export and Cancel on the screen in a short
 /// window by scrolling its rows.
 #[test]
