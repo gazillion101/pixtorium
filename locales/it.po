@@ -1892,7 +1892,7 @@ msgstr "solo il {pct}% del bordo è bianco puro (255, 255, 255); il {near}% è q
 msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr "solo il {pct}% del bordo è bianco puro (255, 255, 255)"
 
-#: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:425
+#: src/engine/marketplace.rs:157 src/ui/batch.rs:547 src/ui/export_ui.rs:425
 #: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr "Sfondo bianco"
@@ -2627,7 +2627,7 @@ msgstr "Descrizione"
 msgid "Copy"
 msgstr "Copia"
 
-#: src/ui/alt_ui.rs:97 src/ui/batch.rs:639 src/ui/marketplace_ui.rs:59
+#: src/ui/alt_ui.rs:97 src/ui/batch.rs:658 src/ui/marketplace_ui.rs:59
 #: src/ui/mod.rs:6207 src/ui/mod.rs:8634 src/ui/platforms.rs:157
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
@@ -2919,7 +2919,7 @@ msgstr "Onde"
 msgid "Whirlpools"
 msgstr "Vortici"
 
-#: src/ui/apply.rs:574 src/ui/batch.rs:577 src/ui/export_ui.rs:172
+#: src/ui/apply.rs:574 src/ui/batch.rs:596 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "Intensità"
 
@@ -3016,7 +3016,7 @@ msgstr "Chiedi a Pixtorium: “rendila più calda”, “togli gli occhi rossi�
 msgid "Ask"
 msgstr "Chiedi"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:651
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:670
 #: src/ui/mod.rs:7803 src/ui/shell.rs:1851 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -3128,153 +3128,157 @@ msgstr[1] "{n} immagini aperte con una nota:"
 msgid "No picture that small can be made."
 msgstr "Non è possibile creare un'immagine così piccola."
 
-#: src/ui/batch.rs:420
+#: src/ui/batch.rs:235
+msgid "This copy is {w} × {h} px, smaller than the {tw} × {th} target, to fit {kb} KB."
+msgstr "Questa copia è di {w} × {h} px, più piccola del target di {tw} × {th}, per stare in {kb} KB."
+
+#: src/ui/batch.rs:439
 msgid "Batch convert"
 msgstr "Conversione in batch"
 
-#: src/ui/batch.rs:422
+#: src/ui/batch.rs:441
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "Copie convertite di ogni immagine in una cartella. Gli originali restano come sono."
 
-#: src/ui/batch.rs:437
+#: src/ui/batch.rs:456
 msgid "Source folder"
 msgstr "Cartella di origine"
 
-#: src/ui/batch.rs:437
+#: src/ui/batch.rs:456
 msgid "Pictures to convert"
 msgstr "Immagini da convertire"
 
-#: src/ui/batch.rs:438
+#: src/ui/batch.rs:457
 msgid "Destination folder"
 msgstr "Cartella di destinazione"
 
-#: src/ui/batch.rs:438 src/ui/platforms.rs:133
+#: src/ui/batch.rs:457 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "Dove vanno le copie"
 
-#: src/ui/batch.rs:443 src/ui/batch.rs:566 src/ui/layout_ui.rs:86
+#: src/ui/batch.rs:462 src/ui/batch.rs:585 src/ui/layout_ui.rs:86
 #: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "Scegli…"
 
-#: src/ui/batch.rs:452
+#: src/ui/batch.rs:471
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ui/batch.rs:455 src/ui/batch.rs:457 src/ui/batch.rs:518
-#: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
+#: src/ui/batch.rs:474 src/ui/batch.rs:476 src/ui/batch.rs:537
+#: src/ui/batch.rs:540 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:411 src/ui/export_ui.rs:414
 #: src/ui/export_ui.rs:520 src/ui/export_ui.rs:805 src/ui/export_ui.rs:812
 #: src/ui/mod.rs:7547 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr "Nessuna"
 
-#: src/ui/batch.rs:462
+#: src/ui/batch.rs:481
 msgid "Batch macro"
 msgstr "Macro per il batch"
 
-#: src/ui/batch.rs:464 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:483 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "Impostazione"
 
-#: src/ui/batch.rs:466
+#: src/ui/batch.rs:485
 msgid "Ready-made…"
 msgstr "Predefinita…"
 
-#: src/ui/batch.rs:475
+#: src/ui/batch.rs:494
 msgid "Batch setting"
 msgstr "Impostazione per il batch"
 
-#: src/ui/batch.rs:477 src/ui/export_ui.rs:309
+#: src/ui/batch.rs:496 src/ui/export_ui.rs:309
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/batch.rs:485
+#: src/ui/batch.rs:504
 msgid "Batch format"
 msgstr "Formato per il batch"
 
-#: src/ui/batch.rs:492 src/ui/export_ui.rs:370
+#: src/ui/batch.rs:511 src/ui/export_ui.rs:370
 msgid "Quality"
 msgstr "Qualità"
 
-#: src/ui/batch.rs:497 src/ui/export_ui.rs:374
+#: src/ui/batch.rs:516 src/ui/export_ui.rs:374
 msgid "100 = lossless"
 msgstr "100 = senza perdita"
 
-#: src/ui/batch.rs:501 src/ui/export_ui.rs:445
+#: src/ui/batch.rs:520 src/ui/export_ui.rs:445
 msgid "Longest side"
 msgstr "Lato più lungo"
 
-#: src/ui/batch.rs:507
+#: src/ui/batch.rs:526
 msgid "0 keeps the size; never enlarged"
 msgstr "0 mantiene la dimensione; mai ingrandita"
 
-#: src/ui/batch.rs:511 src/ui/export_ui.rs:406 src/ui/mod.rs:7446
+#: src/ui/batch.rs:530 src/ui/export_ui.rs:406 src/ui/mod.rs:7446
 #: src/ui/mod.rs:7461
 msgid "Fit for"
 msgstr "Adatta a"
 
-#: src/ui/batch.rs:527
+#: src/ui/batch.rs:546
 msgid "Batch fit for"
 msgstr "Adatta a (batch)"
 
-#: src/ui/batch.rs:536 src/ui/export_ui.rs:434
+#: src/ui/batch.rs:555 src/ui/export_ui.rs:434
 msgid "Keep the whole picture"
 msgstr "Mantieni l'immagine intera"
 
-#: src/ui/batch.rs:539 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:437
+#: src/ui/batch.rs:558 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:437
 msgid "Margin"
 msgstr "Margine"
 
-#: src/ui/batch.rs:548 src/ui/export_ui.rs:458
+#: src/ui/batch.rs:567 src/ui/export_ui.rs:458
 msgid "Fit to size"
 msgstr "Adatta alla dimensione"
 
-#: src/ui/batch.rs:552 src/ui/export_ui.rs:454
+#: src/ui/batch.rs:571 src/ui/export_ui.rs:454
 msgid "(0 = as is)"
 msgstr "(0 = invariato)"
 
-#: src/ui/batch.rs:556 src/ui/batch.rs:565 src/ui/batch.rs:569
+#: src/ui/batch.rs:575 src/ui/batch.rs:584 src/ui/batch.rs:588
 msgid "Look like"
 msgstr "Simile a"
 
-#: src/ui/batch.rs:563 src/ui/layout_ui.rs:82
+#: src/ui/batch.rs:582 src/ui/layout_ui.rs:82
 msgid "a picture, or none"
 msgstr "un'immagine, o nessuna"
 
-#: src/ui/batch.rs:584 src/ui/export_ui.rs:379
+#: src/ui/batch.rs:603 src/ui/export_ui.rs:379
 msgid "Photo details"
 msgstr "Dettagli della foto"
 
-#: src/ui/batch.rs:586 src/ui/export_ui.rs:381
+#: src/ui/batch.rs:605 src/ui/export_ui.rs:381
 msgid "Keep camera and copyright"
 msgstr "Mantieni fotocamera e copyright"
 
-#: src/ui/batch.rs:592 src/ui/export_ui.rs:388
+#: src/ui/batch.rs:611 src/ui/export_ui.rs:388
 msgid "Keep where it was taken (GPS)"
 msgstr "Mantieni il luogo dello scatto (GPS)"
 
-#: src/ui/batch.rs:596
+#: src/ui/batch.rs:615
 msgid "Folders"
 msgstr "Cartelle"
 
-#: src/ui/batch.rs:597
+#: src/ui/batch.rs:616
 msgid "Include subfolders"
 msgstr "Includi le sottocartelle"
 
-#: src/ui/batch.rs:599
+#: src/ui/batch.rs:618
 msgid "Add to the name"
 msgstr "Aggiungi al nome"
 
-#: src/ui/batch.rs:615
+#: src/ui/batch.rs:634
 msgid "{done} of {total}"
 msgstr "{done} di {total}"
 
-#: src/ui/batch.rs:624
+#: src/ui/batch.rs:643
 msgid "Convert"
 msgstr "Converti"
 
-#: src/ui/batch.rs:645
+#: src/ui/batch.rs:664
 msgid "Choose a source and a destination folder to start."
 msgstr "Scegli una cartella di origine e una di destinazione per iniziare."
 

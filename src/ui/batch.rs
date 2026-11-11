@@ -203,7 +203,7 @@ fn convert_one(
     let max_kb = opts.max_kb;
     let reference = reference.as_ref();
     // What opening it says (cut short, many pages …) is said here too.
-    let (mut stack, notes) =
+    let (mut stack, mut notes) =
         formats::open_layers_path_noted(f).map_err(|err| (err.to_string(), true))?;
     if let Some(m) = m {
         stack = crate::mcp::macro_on(stack, m).map_err(|err| (err, false))?;
@@ -225,6 +225,25 @@ fn convert_one(
     } else {
         *e
     };
+    // A target's size is exact unless the size limit could not be met at it:
+    // say which copies came out smaller (QA 2026-11-11, #654).
+    if let Some((tw, th)) = opts.fit
+        && e.long_side != 0
+    {
+        let (w, h) = formats::export_size(stack.w, stack.h, e.long_side);
+        if (w, h) != (tw, th) {
+            notes.push(crate::i18n::en_args(
+                "This copy is {w} × {h} px, smaller than the {tw} × {th} target, to fit {kb} KB.",
+                &[
+                    ("w", &w),
+                    ("h", &h),
+                    ("tw", &tw),
+                    ("th", &th),
+                    ("kb", &max_kb),
+                ],
+            ));
+        }
+    }
     let bytes = formats::export(&stack, &e).map_err(|err| (err.to_string(), false))?;
     if let Some(dir) = out.parent() {
         std::fs::create_dir_all(dir).map_err(|err| (err.to_string(), false))?;
@@ -1110,6 +1129,45 @@ mod tests {
         assert!(alpha.is_none_or(|a| a.data.iter().all(|&v| v == 255)));
         assert_eq!(img.get(30, 5), [255, 255, 255], "the clear top is white");
         assert_eq!(img.get(30, 55), [200, 30, 30]);
+    }
+
+    /// QA 2026-11-11, #654: a copy that came out smaller than its target
+    /// because the size limit could not be met at the target's size says so.
+    #[test]
+    fn a_copy_smaller_than_its_target_says_why() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        let mut noisy = Image::new(300, 300, [0; 3]);
+        for y in 0..300 {
+            for x in 0..300 {
+                noisy.set(
+                    x,
+                    y,
+                    [
+                        ((x * 31 + y * 17) % 256) as u8,
+                        ((x * y) % 256) as u8,
+                        ((x + 3 * y) % 256) as u8,
+                    ],
+                );
+            }
+        }
+        formats::save(&src.join("noise.png"), &noisy, None).unwrap();
+        let mut e = Export::PRESETS[0].1;
+        e.format = Format::Jpeg;
+        let opts = Options {
+            fit: Some((300, 300)),
+            max_kb: 5,
+            ..Options::default()
+        };
+        let r =
+            convert_folder(&src, &dst, &e, None, &opts, &Arc::new(Progress::default())).unwrap();
+        assert_eq!(r.written.len(), 1, "{r:?}");
+        let said = format!("{r:?}");
+        assert!(
+            said.contains("smaller than the 300 × 300 target, to fit 5 KB"),
+            "{said}"
+        );
     }
 
     /// #616: `{n}` in the added text is the picture's number in the run,

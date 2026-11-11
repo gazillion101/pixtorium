@@ -575,6 +575,9 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
             if page.is_some() || long.is_some() {
                 let bytes = formats::read_file(&path)
                     .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+                if page.is_some() && !formats::vector::is_pdf(&bytes) {
+                    return Err("page: only a PDF has pages".into());
+                }
                 if formats::vector::is_pdf(&bytes) || formats::vector::is_svg(&bytes) {
                     let (img, cover) = if formats::vector::is_pdf(&bytes) {
                         let img = formats::vector::render_pdf(
@@ -757,7 +760,11 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     _ => ws.list().into_iter().map(|d| d.id).collect(),
                 };
                 if ids.is_empty() {
-                    return Err("no open images to put in a PDF".into());
+                    return Err(if a.get("images").is_some() {
+                        "images: the list is empty; name the images (ids from list_images) or leave it out for every open image".into()
+                    } else {
+                        "no open images to put in a PDF".into()
+                    });
                 }
                 let mut pages = Vec::new();
                 for id in &ids {
@@ -2389,6 +2396,12 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 .get("strip_metadata")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
+            if let Some(v) = a.get("strip_location")
+                && !v.is_boolean()
+                && !v.is_null()
+            {
+                return Err(format!("strip_location: true or false, not {v}"));
+            }
             let sharpen = match a.get("sharpen").and_then(Value::as_str) {
                 None | Some("none") => 0u8,
                 Some("low") => 1,
@@ -2437,6 +2450,9 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             if mark.is_some() && format.is_none() {
                 return Err("watermark: only on a copy for sharing (.png, .jpg, .webp, ...); an .ora file keeps the layers as they are".into());
             }
+            // What a size limit (max_kb) made of the copy, to say it.
+            let mut size_said = String::new();
+            let mut eff_long = long_side;
             match format {
                 Some(f) if exported => {
                     let e = formats::Export {
@@ -2468,7 +2484,20 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                                 "max_kb: {kb} KB is too little for the target's exact size even at the lowest quality; ask for more KB, or leave fit_for out to let the picture shrink"
                             ));
                         }
-                        formats::export_marked(&base, &e, mark.as_ref(), None)
+                        eff_long = e.long_side;
+                        let out = formats::export_marked(&base, &e, mark.as_ref(), None);
+                        if let Ok(b) = &out {
+                            size_said = format!(
+                                " (limit {kb} KB: {} KB written{})",
+                                b.len().div_ceil(1000),
+                                if matches!(f, Format::Jpeg | Format::WebP | Format::Avif) {
+                                    format!(", quality {}", e.quality)
+                                } else {
+                                    String::new()
+                                }
+                            );
+                        }
+                        out
                     } else {
                         formats::export_marked(&stack, &e, mark.as_ref(), fit.map(|(_, s)| s))
                     }
@@ -2517,7 +2546,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 // UX-149: a copy scaled down says so.
                 let (ow, oh) = match fit {
                     Some((_, size)) => size,
-                    None => formats::export_size(stack.w, stack.h, long_side),
+                    None => formats::export_size(stack.w, stack.h, eff_long),
                 };
                 let scaled = if let Some((name, _)) = fit {
                     format!(" at {ow} × {oh} px, cropped to fit for {name}")
@@ -2530,7 +2559,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                     String::new()
                 };
                 return Ok(vec![text(&format!(
-                    "Exported a copy of \"{id}\" to {}{scaled}{note}. The picture itself is unchanged and not saved by this.{unused}",
+                    "Exported a copy of \"{id}\" to {}{scaled}{size_said}{note}. The picture itself is unchanged and not saved by this.{unused}",
                     path.display()
                 ))]);
             }
@@ -4094,6 +4123,37 @@ mod tests {
         assert_eq!(r["isError"], json!(true));
     }
 
+    /// #654: arguments that mean nothing are refused in words: a page of a
+    /// picture that has none, a list of no images, a flag that is not a flag.
+    #[test]
+    fn meaningless_arguments_are_said_not_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let svg = dir.path().join("d.svg");
+        std::fs::write(
+            &svg,
+            br##"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>"##,
+        )
+        .unwrap();
+        let mut s = Server::new();
+        let r = tool(&mut s, "open_image", json!({"path": &svg, "page": 2}));
+        assert_eq!(r["isError"], json!(true));
+        assert!(said(&r).contains("only a PDF has pages"), "{}", said(&r));
+        tool(&mut s, "new_image", json!({"width": 20, "height": 20}));
+        let r = tool(
+            &mut s,
+            "save_pdf",
+            json!({"path": dir.path().join("a.pdf"), "images": []}),
+        );
+        assert!(said(&r).contains("the list is empty"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("a.jpg"), "strip_location": "yes"}),
+        );
+        assert_eq!(r["isError"], json!(true));
+        assert!(said(&r).contains("strip_location"), "{}", said(&r));
+    }
+
     /// #631: marketplace_check says what passes and fails, refuses an unknown
     /// store, and with fix makes a new image of the right size.
     #[test]
@@ -4146,6 +4206,12 @@ mod tests {
         let out = dir.path().join("small.jpg");
         let r = tool(&mut s, "save_image", json!({"path": &out, "max_kb": 20}));
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        // #654: the answer says what the limit made.
+        assert!(
+            said(&r).contains("limit 20 KB") && said(&r).contains("KB written, quality"),
+            "{}",
+            said(&r)
+        );
         let n = std::fs::metadata(&out).unwrap().len();
         assert!(n <= 20_000 && n > 2_000, "{n} bytes");
         // With a target: exactly its size, and still within the limit.

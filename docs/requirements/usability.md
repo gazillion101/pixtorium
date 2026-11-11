@@ -4276,3 +4276,12 @@ issues closed).
   an SVG drawing), and its clear areas stay clear on the logo's layer, so the
   layout shows through; it was read as plain colors, which made a black box of
   every clear area. Test: `a_logo_keeps_its_clear_areas`.
+
+- **UX-408 The answers say what was done (#654).** `save_image` with
+  `max_kb` says the limit, the size written and the quality chosen, and the
+  size it came out at when the picture was scaled down to fit; `save_pdf` with
+  an empty list of images says the list is empty (not that nothing is open);
+  `open_image` refuses `page` for a file that has no pages, and `save_image`
+  refuses a `strip_location` that is not true or false. Batch convert says,
+  for each copy that came out smaller than its target (Fit for) because the
+  size limit could not be met at the target's size, what size it is and why.

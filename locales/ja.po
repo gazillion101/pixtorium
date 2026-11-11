@@ -1891,7 +1891,7 @@ msgstr "端の純白 (255, 255, 255) は {pct}% だけです。{near}% は白に
 msgid "only {pct}% of the edge is pure white (255, 255, 255)"
 msgstr "端の純白 (255, 255, 255) は {pct}% だけです"
 
-#: src/engine/marketplace.rs:157 src/ui/batch.rs:528 src/ui/export_ui.rs:425
+#: src/engine/marketplace.rs:157 src/ui/batch.rs:547 src/ui/export_ui.rs:425
 #: src/ui/passport_ui.rs:120
 msgid "White background"
 msgstr "白い背景"
@@ -2624,7 +2624,7 @@ msgstr "説明"
 msgid "Copy"
 msgstr "コピー"
 
-#: src/ui/alt_ui.rs:97 src/ui/batch.rs:639 src/ui/marketplace_ui.rs:59
+#: src/ui/alt_ui.rs:97 src/ui/batch.rs:658 src/ui/marketplace_ui.rs:59
 #: src/ui/mod.rs:6207 src/ui/mod.rs:8634 src/ui/platforms.rs:157
 #: src/ui/teaser.rs:137 src/ui/widgets.rs:105 src/ui/widgets.rs:106
 msgid "Close"
@@ -2916,7 +2916,7 @@ msgstr "波"
 msgid "Whirlpools"
 msgstr "渦巻き"
 
-#: src/ui/apply.rs:574 src/ui/batch.rs:577 src/ui/export_ui.rs:172
+#: src/ui/apply.rs:574 src/ui/batch.rs:596 src/ui/export_ui.rs:172
 msgid "Strength"
 msgstr "強さ"
 
@@ -3013,7 +3013,7 @@ msgstr "Pixtorium に頼みましょう:「暖かくして」「赤目を直し�
 msgid "Ask"
 msgstr "送信"
 
-#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:651
+#: src/ui/assistant_ui.rs:568 src/ui/assistant_ui.rs:610 src/ui/batch.rs:670
 #: src/ui/mod.rs:7803 src/ui/shell.rs:1851 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
@@ -3123,153 +3123,157 @@ msgstr[0] "{n} 枚の画像に注意事項があります："
 msgid "No picture that small can be made."
 msgstr "これほど小さい画像は作れません。"
 
-#: src/ui/batch.rs:420
+#: src/ui/batch.rs:235
+msgid "This copy is {w} × {h} px, smaller than the {tw} × {th} target, to fit {kb} KB."
+msgstr "このコピーは {w} × {h} px で、{kb} KB に収めるため、目標の {tw} × {th} より小さくなっています。"
+
+#: src/ui/batch.rs:439
 msgid "Batch convert"
 msgstr "一括変換"
 
-#: src/ui/batch.rs:422
+#: src/ui/batch.rs:441
 msgid "Converted copies of every picture in a folder. The originals stay as they are."
 msgstr "フォルダー内のすべての画像の変換済みコピーを作ります。元の画像はそのまま残ります。"
 
-#: src/ui/batch.rs:437
+#: src/ui/batch.rs:456
 msgid "Source folder"
 msgstr "元のフォルダー"
 
-#: src/ui/batch.rs:437
+#: src/ui/batch.rs:456
 msgid "Pictures to convert"
 msgstr "変換する画像"
 
-#: src/ui/batch.rs:438
+#: src/ui/batch.rs:457
 msgid "Destination folder"
 msgstr "保存先フォルダー"
 
-#: src/ui/batch.rs:438 src/ui/platforms.rs:133
+#: src/ui/batch.rs:457 src/ui/platforms.rs:133
 msgid "Where the copies go"
 msgstr "コピーの保存先"
 
-#: src/ui/batch.rs:443 src/ui/batch.rs:566 src/ui/layout_ui.rs:86
+#: src/ui/batch.rs:462 src/ui/batch.rs:585 src/ui/layout_ui.rs:86
 #: src/ui/platforms.rs:132
 msgid "Choose…"
 msgstr "選択…"
 
-#: src/ui/batch.rs:452
+#: src/ui/batch.rs:471
 msgid "Macro"
 msgstr "マクロ"
 
-#: src/ui/batch.rs:455 src/ui/batch.rs:457 src/ui/batch.rs:518
-#: src/ui/batch.rs:521 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
+#: src/ui/batch.rs:474 src/ui/batch.rs:476 src/ui/batch.rs:537
+#: src/ui/batch.rs:540 src/ui/catalog_ui.rs:981 src/ui/catalog_ui.rs:994
 #: src/ui/commands.rs:328 src/ui/export_ui.rs:411 src/ui/export_ui.rs:414
 #: src/ui/export_ui.rs:520 src/ui/export_ui.rs:805 src/ui/export_ui.rs:812
 #: src/ui/mod.rs:7547 src/ui/passport_ui.rs:125 src/ui/passport_ui.rs:129
 msgid "None"
 msgstr "なし"
 
-#: src/ui/batch.rs:462
+#: src/ui/batch.rs:481
 msgid "Batch macro"
 msgstr "一括処理のマクロ"
 
-#: src/ui/batch.rs:464 src/ui/styles_ui.rs:38
+#: src/ui/batch.rs:483 src/ui/styles_ui.rs:38
 msgid "Setting"
 msgstr "設定"
 
-#: src/ui/batch.rs:466
+#: src/ui/batch.rs:485
 msgid "Ready-made…"
 msgstr "既成の設定…"
 
-#: src/ui/batch.rs:475
+#: src/ui/batch.rs:494
 msgid "Batch setting"
 msgstr "一括処理の設定"
 
-#: src/ui/batch.rs:477 src/ui/export_ui.rs:309
+#: src/ui/batch.rs:496 src/ui/export_ui.rs:309
 msgid "Format"
 msgstr "形式"
 
-#: src/ui/batch.rs:485
+#: src/ui/batch.rs:504
 msgid "Batch format"
 msgstr "一括処理の形式"
 
-#: src/ui/batch.rs:492 src/ui/export_ui.rs:370
+#: src/ui/batch.rs:511 src/ui/export_ui.rs:370
 msgid "Quality"
 msgstr "画質"
 
-#: src/ui/batch.rs:497 src/ui/export_ui.rs:374
+#: src/ui/batch.rs:516 src/ui/export_ui.rs:374
 msgid "100 = lossless"
 msgstr "100 = 可逆圧縮"
 
-#: src/ui/batch.rs:501 src/ui/export_ui.rs:445
+#: src/ui/batch.rs:520 src/ui/export_ui.rs:445
 msgid "Longest side"
 msgstr "長辺"
 
-#: src/ui/batch.rs:507
+#: src/ui/batch.rs:526
 msgid "0 keeps the size; never enlarged"
 msgstr "0 でサイズを変更しません。拡大はされません"
 
-#: src/ui/batch.rs:511 src/ui/export_ui.rs:406 src/ui/mod.rs:7446
+#: src/ui/batch.rs:530 src/ui/export_ui.rs:406 src/ui/mod.rs:7446
 #: src/ui/mod.rs:7461
 msgid "Fit for"
 msgstr "用途に合わせる"
 
-#: src/ui/batch.rs:527
+#: src/ui/batch.rs:546
 msgid "Batch fit for"
 msgstr "合わせる（一括）"
 
-#: src/ui/batch.rs:536 src/ui/export_ui.rs:434
+#: src/ui/batch.rs:555 src/ui/export_ui.rs:434
 msgid "Keep the whole picture"
 msgstr "画像全体を残す"
 
-#: src/ui/batch.rs:539 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:437
+#: src/ui/batch.rs:558 src/ui/collage_ui.rs:134 src/ui/export_ui.rs:437
 msgid "Margin"
 msgstr "余白"
 
-#: src/ui/batch.rs:548 src/ui/export_ui.rs:458
+#: src/ui/batch.rs:567 src/ui/export_ui.rs:458
 msgid "Fit to size"
 msgstr "サイズに合わせる"
 
-#: src/ui/batch.rs:552 src/ui/export_ui.rs:454
+#: src/ui/batch.rs:571 src/ui/export_ui.rs:454
 msgid "(0 = as is)"
 msgstr "(0 = そのまま)"
 
-#: src/ui/batch.rs:556 src/ui/batch.rs:565 src/ui/batch.rs:569
+#: src/ui/batch.rs:575 src/ui/batch.rs:584 src/ui/batch.rs:588
 msgid "Look like"
 msgstr "色味を合わせる"
 
-#: src/ui/batch.rs:563 src/ui/layout_ui.rs:82
+#: src/ui/batch.rs:582 src/ui/layout_ui.rs:82
 msgid "a picture, or none"
 msgstr "画像、またはなし"
 
-#: src/ui/batch.rs:584 src/ui/export_ui.rs:379
+#: src/ui/batch.rs:603 src/ui/export_ui.rs:379
 msgid "Photo details"
 msgstr "写真の詳細"
 
-#: src/ui/batch.rs:586 src/ui/export_ui.rs:381
+#: src/ui/batch.rs:605 src/ui/export_ui.rs:381
 msgid "Keep camera and copyright"
 msgstr "カメラと著作権を残す"
 
-#: src/ui/batch.rs:592 src/ui/export_ui.rs:388
+#: src/ui/batch.rs:611 src/ui/export_ui.rs:388
 msgid "Keep where it was taken (GPS)"
 msgstr "撮影場所を残す (GPS)"
 
-#: src/ui/batch.rs:596
+#: src/ui/batch.rs:615
 msgid "Folders"
 msgstr "フォルダー"
 
-#: src/ui/batch.rs:597
+#: src/ui/batch.rs:616
 msgid "Include subfolders"
 msgstr "サブフォルダーを含める"
 
-#: src/ui/batch.rs:599
+#: src/ui/batch.rs:618
 msgid "Add to the name"
 msgstr "名前に追加"
 
-#: src/ui/batch.rs:615
+#: src/ui/batch.rs:634
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#: src/ui/batch.rs:624
+#: src/ui/batch.rs:643
 msgid "Convert"
 msgstr "変換"
 
-#: src/ui/batch.rs:645
+#: src/ui/batch.rs:664
 msgid "Choose a source and a destination folder to start."
 msgstr "開始するには、元のフォルダーと保存先のフォルダーを選んでください。"
 
