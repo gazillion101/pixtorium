@@ -164,6 +164,9 @@ CASES = [
     ('will Amazon accept this as a main image?', lambda r: any(n == 'marketplace_check' for n, a in r['calls']), PORTRAIT),
     # #614: a passport photo in one call.
     ('make a passport photo of this, 35 x 45 mm', lambda r: any(n == 'passport_photo' for n, a in r['calls']), PORTRAIT),
+    # QA 2026-11-11: privacy in one call, and pages to a PDF.
+    ('save a copy of this as /tmp/bench-private.jpg without the location it was taken at', lambda r: any(n == 'save_image' and ('strip_location' in a or 'strip_metadata' in a) for n, a in r['calls']), PORTRAIT),
+    ('put all my open pictures in one PDF at /tmp/bench-all.pdf', lambda r: any(n == 'save_pdf' for n, a in r['calls']), PORTRAIT),
     # #617: covering faces for good.
     ('select all faces and redact them', lambda r: any(n == 'select' and 'faces' in a for n, a in r['calls']) and any(h.startswith('Redact') for h in r['history']), PORTRAIT),
     ('remove the person on the left', lambda r: any(h.startswith('Remove object') for h in r['history']), CAMPFIRE),
