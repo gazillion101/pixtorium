@@ -185,7 +185,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 /* Pricing */
 .pricing { text-align: center; padding-bottom: 96px; }
 .pledge { list-style: none; margin: 1.6em auto 2em; padding: 0; max-width: 40rem; text-align: start; }
-.pledge li { padding: 0.5em 0 0.5em 1.6em; border-bottom: 1px solid var(--line); position: relative; }
+.pledge li { padding: 0.5em 0; padding-inline-start: 1.6em; border-bottom: 1px solid var(--line); position: relative; }
 .pledge li::before { content: "✓"; color: var(--accent); position: absolute; inset-inline-start: 0; }
 .pricing h2 { text-align: center; }
 .pricing .lead { margin: 0 auto 1.6em; }

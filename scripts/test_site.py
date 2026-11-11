@@ -511,6 +511,12 @@ class OfferTests(unittest.TestCase):
 class PledgeTests(unittest.TestCase):
     """W-46: the pricing section lists what we promise, in every language."""
 
+    def test_the_list_pads_by_the_start_of_the_line_so_arabic_is_not_overlapped(self):
+        css = open(os.path.join(ROOT, 'site', 'style.css'), encoding='utf-8').read()
+        rule = css[css.index('.pledge li {'):].split('}')[0]
+        self.assertIn('padding-inline-start', rule)
+        self.assertNotIn('padding-left', rule)
+
     def test_the_pledge_is_on_the_landing_page_in_every_language(self):
         html = open(os.path.join(ROOT, 'site', '_src', 'index.html'), encoding='utf8').read()
         langs = [f[:-5] for f in os.listdir(os.path.join(ROOT, 'site', 'i18n')) if f.endswith('.json')]

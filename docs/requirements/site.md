@@ -554,3 +554,8 @@ Japanese.
   stays in the lead above it. Each line is true of the product today; a line
   that stops being true is removed before the release.
 
+
+- **W-47 The pledge reads right to left (QA 2026-11-11).** The check marks of
+  the pledge list sit at the start of each line and the line's padding is on
+  the start side (`padding-inline-start`), so in Arabic the marks are on the
+  right and do not overlap the first letters (they did, with a left padding).
