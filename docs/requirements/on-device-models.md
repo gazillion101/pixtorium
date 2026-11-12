@@ -546,3 +546,32 @@ which before choosing.
   local models). Not yet: a picture model part (phase C3), and Settings
   › Models on this computer. Tests: `the_setup_step_describes_this_computer_and_offers_what_fits`,
   `the_offer_and_the_disk`, `a_folders_free_space_is_read`.
+
+- **OM-27 One owner of the card's memory (phase C1 of
+  `docs/design/on-device-resources.md`, #659).** `resources::Manager` decides
+  for each model that wants the card (the assistant's server, the picture
+  generator, later the on-device models) from the card's total memory, the
+  margin kept for the canvas (1.5 GB) and the free memory the card reports
+  now: *grant* (it fits), *make room* (unload the least recently used idle
+  components, only as many as needed), *squeeze* (load with less, slower: the
+  assistant down to 2.8 GB, the generator to 1.5 GB), or *processor*, with
+  why (no card, the card too small, or other programs using it). A busy
+  component (answering, generating) is never unloaded; a component that asks
+  again counts its own memory as free. Pure numbers in, decision out: tested
+  for a 24 GB card (both stay), an 8 GB card (they take turns), a 4 GB card
+  (the generator squeezed) and a card full of other programs' memory.
+  Tests: `a_big_card_holds_both`, `an_8gb_card_takes_turns`,
+  `a_4gb_card_squeezes_the_generator`, `the_processor_is_said_and_why`,
+  `the_least_recently_used_goes_first`, `a_loaded_component_may_ask_again`.
+  Not yet: the assistant's server, the generator and the on-device models
+  asking it (C2 to C4).
+
+- **OM-28 The generator's models are licensed to ship (owner decision 6 of
+  the plan, checked 2026-11-11).** FLUX.2 klein 4B (the picture model:
+  `flux-2-klein-4b-Q4_0.gguf` from leejet's repository, the same bytes as its
+  published sha256), its decoder (`flux2-vae.safetensors`, byte for byte the
+  `vae` of Black Forest Labs' own klein 4B repository) and the text encoder
+  (Qwen3 4B Q4_K_M, Unsloth's GGUF of Alibaba's model) are all Apache-2.0.
+  FLUX.2 [dev] and its `ae.safetensors` (a different, larger decoder) are
+  *not* used: they carry the non-commercial licence. Listed in
+  `assets/licenses/models.json`.

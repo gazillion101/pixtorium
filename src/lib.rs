@@ -24,6 +24,7 @@ pub mod mcp;
 pub mod mem;
 pub mod ops;
 pub mod recovery;
+pub mod resources;
 pub mod selection;
 pub mod storage;
 pub mod text;
