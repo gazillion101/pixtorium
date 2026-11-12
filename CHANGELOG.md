@@ -3,6 +3,23 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.8.0 (not released)
+
+- Pictures on your computer (desktop): Pixtorium carries a picture generator (stable-diffusion.cpp) and downloads the FLUX.2 klein model (about 5 GB, Apache-2.0) when you ask, from the welcome or the Assistant tab (Picture model: Built in). Pictures are made on your computer, never sent anywhere. A 512-pixel picture takes seconds on a graphics card and about four minutes on a processor alone; the card's memory is shared with the assistant, which steps aside while a picture is made.
+- The welcome now looks at your computer first (Your computer): the graphics card and its memory, what that means in plain words, and the parts to download with their sizes, what each is for, and the free disk space, in one button. Nothing downloads without a click. The old warning about 12 GB of memory no longer scares an 8 GB gaming card.
+- Settings (the gear in the Assistant tab): Models on this computer lists the assistant, the finding models and the picture model, how much of the graphics memory is in use and what is loaded, with Download and Remove (it asks first).
+- One owner of the graphics memory: the assistant, the picture model and the on-device models take turns, are squeezed or run on the processor when there is no room, and the Assistant tab says what happened in words ("Other programs are using the graphics memory, so the picture model runs on the processor").
+- View › Monitor profile: for a wide-gamut screen the system does not manage (a P3 monitor under Linux), the picture on screen is shown in the monitor's own space (sRGB, Display P3, Adobe RGB, or a profile file). Only the screen changes, never your files.
+- Photoshop files use the color profile saved in them (RGB and gray, Dot Gain included), as a JPEG does: a Display P3 or Adobe RGB file no longer looks flat, and a gray file with a Dot Gain profile matches Photoshop.
+- Layer › Layer mask: Harden edge (for glass, jewelry and hard edges), and Refine edge and Harden edge work only inside the selection when there is one.
+- Photos with light above white (HDR) keep it through a resize, a canvas change and a turn by an angle, so the saved JPEG still carries its gain map.
+- Open and Batch offer Canon CR3 and Fujifilm RAF files; a PDF opens all its pages (the first twenty), even when the file is named something else; an SVG can no longer pull a file of your computer into the picture.
+- Snapshots keep to a bounded amount of memory and ask for room; the passport photo of a big picture takes 23 s instead of 58 s and its window survives a model download; the store fix fills the share of the frame the store asks; a brand's transparent logo keeps its clear areas.
+- Clearer answers for agents: what a size limit made, an empty list, a flag that is not true or false, and the copies Batch made smaller than their target.
+- The pledge list no longer overlaps its text in Arabic, and the questions page names the right menu for Remove background.
+- For people who build it: scripts/build_sd.sh builds the picture server (Linux in a container, macOS with Metal), the gate runs inside its own memory limit and sizes its test threads by the free memory, and the graphics-device tests run one at a time.
+- Everything new is translated in all eight languages.
+
 ## 0.7.5 — 2026-11-11
 
 - Passport photos in one step (desktop): File › Passport photo… finds the face, levels the eyes, sizes and places the head for the standard you pick (2 × 2 in, 35 × 45 mm, 50 × 70 mm or 33 × 48 mm), makes the exact size with the person on white, and opens Export to fit the file's size. The head size is estimated: check it against your country's rules.

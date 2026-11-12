@@ -78,8 +78,13 @@ drive the editor through MCP.
   OpenAI-compatible server (Ollama, LM Studio, llama.cpp), or a hosted
   model with your own key: Anthropic (Claude), OpenAI, Google Gemini,
   OpenRouter, DeepSeek, Qwen, Kimi or GLM. Add or replace things with a
-  picture model: Google Gemini or OpenAI with your key, or a server on this
-  computer.
+  picture model: the one built in (FLUX.2 klein, Apache-2.0, a download of
+  about 5 GB that runs on this computer, on a graphics card of 4 GB and up
+  or, slowly, on the processor), Google Gemini or OpenAI with your key, or a
+  server on this computer. The welcome looks at your computer and offers
+  what suits it, with sizes and what each part is for; the assistant and
+  the picture model take turns on the graphics memory, and Settings lists
+  the models on this computer and what they hold.
 - **For agents**: Pixtorium is an MCP server. `pixtorium-mcp` edits files
   headless over stdio; the desktop app, with Agents › Let AI agents edit
   (MCP),

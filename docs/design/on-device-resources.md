@@ -164,3 +164,23 @@ is; C is what makes the picture model safe to ship.
 6. **Licence check** of the generator's models for shipping (klein 4B and its
    text encoder), recorded in the model-licenses document before C3: still
    to do.
+
+## 6. Status (2026-11-11, for 0.8)
+
+| Phase | State |
+|---|---|
+| A: the hardware profile and tiers (OM-25) | done |
+| B: the welcome's Your computer step, the parts and the disk (OM-26); Settings, Models on this computer (OM-30) | done |
+| C1: the manager (OM-27) | done |
+| C2: the assistant's server asks it | done |
+| C3: the picture generator ships and starts on demand (OM-29, OM-28) | done for Linux (built here), Windows (the project's release, pinned) and macOS (built by CI with Metal, **not yet run on a Mac**) |
+| C4: on-device models go on the card only with room | done |
+| C5, C6: the notes in words, the usage readout | done |
+| C7: the ballast test | `examples/hold_vram.rs` and `examples/try_manager.rs`, run by hand; see section 7 |
+| D: the targets | the card at an 8 GB budget by ballast: section 7; the MacBook Air, an AMD or Intel card and Windows: still to run |
+| E: the small tuned model | not started (the spike needs the owner's go) |
+
+Known limits: the Linux picture server needs glibc 2.39 (Ubuntu 24.04, Fedora
+40, Debian 13), and where it cannot start the app says picture making is not
+available; Windows on Arm and Intel Macs have no picture server; the
+processor-only picture takes about four minutes at 512 pixels.
