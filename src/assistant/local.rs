@@ -752,7 +752,7 @@ fn make_room_for_assistant() -> u32 {
     let Some(free) = free else {
         return 0;
     };
-    let extra = match m.request(resources::ASSISTANT, free) {
+    match m.request(resources::ASSISTANT, free) {
         Decision::Grant { mib } => {
             m.loaded_as(resources::ASSISTANT, mib);
             0
@@ -787,8 +787,7 @@ fn make_room_for_assistant() -> u32 {
             resources::say(Note::OnProcessor(Part::Assistant, why));
             0
         }
-    };
-    extra
+    }
 }
 
 /// Starts llama-server with the model and waits until it answers;
