@@ -247,6 +247,7 @@ fn welcome_page(ui: &mut egui::Ui) {
 }
 
 /// AS-104: the finding models, for the welcome.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 struct Local<'a> {
     /// What is left to download, GB (None: nothing).
     left: Option<f32>,
@@ -440,7 +441,9 @@ fn assistant_page(
     disc: &mut super::provider_ui::Discovery,
     model: &mut ModelSettings,
     desktop: bool,
-    #[allow(unused_mut)] mut local: Local,
+    #[allow(unused_mut)]
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    mut local: Local,
 ) {
     heading(ui, tr("Set up the assistant (optional)"));
     ui.add_space(4.0);
@@ -462,6 +465,7 @@ fn assistant_page(
         ui.label(RichText::new(said).weak());
         // OM-26: what this computer is, and what to download for it.
         ui.add_space(6.0);
+        #[cfg(not(target_arch = "wasm32"))]
         computer_block(ui, &mut local);
     } else {
         ui.label(
