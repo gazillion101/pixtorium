@@ -175,11 +175,18 @@ pub fn running() -> bool {
         .unwrap_or(true)
 }
 
-/// Unloads the server (for the assistant, after a quiet minute, or on exit).
-pub fn stop() {
+/// Ends the server process only: for a caller that holds the manager's
+/// lock and does the bookkeeping itself.
+pub fn stop_server() {
     if let Ok(mut g) = shared().lock() {
         *g = None;
     }
+}
+
+/// Unloads the server (after a quiet minute, or on exit), and tells the
+/// manager. Never call it with the manager's lock held: use `stop_server`.
+pub fn stop() {
+    stop_server();
     if let Ok(mut m) = resources::shared().lock() {
         m.unloaded(resources::GENERATOR.id);
     }

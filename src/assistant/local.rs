@@ -768,13 +768,34 @@ pub(super) fn spawn_tied(mut cmd: Command) -> std::io::Result<Child> {
 /// in the way, and returns how many MiB more than the usual margin llama.cpp
 /// is to keep free (the assistant is squeezed: fewer layers on the card).
 fn make_room_for_assistant() -> u32 {
-    use crate::resources::{self, Decision, Note, Part};
+    use crate::resources;
     let free = crate::hardware::best_free_mib();
     let Ok(mut m) = resources::shared().lock() else {
         return 0;
     };
+    // The manager's lock is held: the picture server is ended without
+    // touching it again (`stop_server`; `stop` would wait for this lock).
+    plan_assistant(&mut m, free, &mut super::generator::stop_server)
+}
+
+/// [`make_room_for_assistant`] on a manager given: for tests.
+fn plan_assistant(
+    m: &mut crate::resources::Manager,
+    free: Option<u64>,
+    stop_generator: &mut dyn FnMut(),
+) -> u32 {
+    use crate::resources::{self, Decision, Note, Part};
     let Some(free) = free else {
         return 0;
+    };
+    let mut unload_all = |unload: &[&'static str], m: &mut resources::Manager| {
+        for id in unload {
+            if *id == resources::GENERATOR.id {
+                stop_generator();
+                resources::say(Note::GeneratorUnloaded);
+            }
+            m.unloaded(id);
+        }
     };
     match m.request(resources::ASSISTANT, free) {
         Decision::Grant { mib } => {
@@ -782,24 +803,12 @@ fn make_room_for_assistant() -> u32 {
             0
         }
         Decision::MakeRoom { unload, mib } => {
-            for id in &unload {
-                if *id == resources::GENERATOR.id {
-                    super::generator::stop();
-                    resources::say(Note::GeneratorUnloaded);
-                }
-                m.unloaded(id);
-            }
+            unload_all(&unload, m);
             m.loaded_as(resources::ASSISTANT, mib);
             0
         }
         Decision::Squeeze { unload, mib } => {
-            for id in &unload {
-                if *id == resources::GENERATOR.id {
-                    super::generator::stop();
-                    resources::say(Note::GeneratorUnloaded);
-                }
-                m.unloaded(id);
-            }
+            unload_all(&unload, m);
             m.loaded_as(resources::ASSISTANT, mib);
             resources::say(Note::Squeezed(Part::Assistant));
             // Leave the rest of what it wanted free: llama.cpp then puts
@@ -991,6 +1000,35 @@ fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<S
         "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings.",
     ));
     Some(s)
+}
+
+#[cfg(test)]
+mod manager_tests {
+    use super::*;
+    use crate::resources::{self, MARGIN_MIB, Manager};
+
+    /// OM-27: the assistant asking for the card while the picture model holds
+    /// it unloads the picture model once, through the callback that does not
+    /// take the manager's lock (calling `generator::stop` there waited for it
+    /// for ever: found on 2026-11-11 by running the two models on one card).
+    #[test]
+    fn the_assistant_makes_room_without_waiting_on_its_own_lock() {
+        let mut m = Manager::new(8 * 1024, MARGIN_MIB);
+        m.loaded_as(resources::GENERATOR, 3300);
+        let mut stopped = 0;
+        // 8 GB card, the generator holds 3.3: 4.7 free: not room for 5.8.
+        let extra = plan_assistant(&mut m, Some(4700), &mut || stopped += 1);
+        assert_eq!(stopped, 1, "the picture model went");
+        assert_eq!(extra, 0);
+        assert_eq!(m.loaded(), ["assistant"]);
+        // Nothing to unload when the card is free enough: not touched.
+        let mut m2 = Manager::new(24 * 1024, MARGIN_MIB);
+        let mut s2 = 0;
+        plan_assistant(&mut m2, Some(20 * 1024), &mut || s2 += 1);
+        assert_eq!(s2, 0);
+        // No reading of the card: nothing decided.
+        assert_eq!(plan_assistant(&mut m2, None, &mut || s2 += 1), 0);
+    }
 }
 
 #[cfg(test)]
