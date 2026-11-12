@@ -608,3 +608,21 @@ which before choosing.
   full, so … runs more slowly", "other programs are using the graphics memory,
   so … runs on the processor") that the Assistant tab shows under the picture
   model.
+
+- **OM-30 Models on this computer, and what the card holds (phases B4, C4,
+  C6 of `docs/design/on-device-resources.md`, #658, #659).** The model
+  settings of the Assistant tab end with *Models on this computer*: the
+  graphics memory in use (of the best device: "{name}: 2.1 of 8 GB of
+  graphics memory in use"), what Pixtorium holds in it now (the assistant,
+  the picture model, with their sizes) or that nothing is loaded, and a row
+  for each part (built-in assistant, finding models, and the picture model
+  where the build carries its server): "On this computer (about N GB)" with
+  *Remove*, which asks "Remove …?" first and then says how much disk space it
+  freed, or "Not downloaded (about N GB)" with *Download*, or *Downloading…*.
+  Removing a model deletes its files only (the server is stopped first for
+  the assistant and the picture model). An on-device model (matting, depth,
+  finding) that the person lets use the card goes on it only when the card
+  has room for it beside the margin (1.2 GB and 1.5 GB), else on the
+  processor, as OM-19 allows. Tests: `the_settings_list_the_models_on_this_computer`,
+  `removing_a_models_files_frees_their_bytes`,
+  `a_model_goes_on_the_card_only_with_room`.

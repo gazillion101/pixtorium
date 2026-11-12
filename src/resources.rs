@@ -75,6 +75,11 @@ impl Manager {
         }
     }
 
+    /// The components loaded with what each holds, MiB.
+    pub fn loaded_mib(&self) -> Vec<(&'static str, u64)> {
+        self.loaded.iter().map(|l| (l.c.id, l.c.mib)).collect()
+    }
+
     /// The components loaded, by id.
     pub fn loaded(&self) -> Vec<&'static str> {
         self.loaded.iter().map(|l| l.c.id).collect()
@@ -274,6 +279,18 @@ pub fn words(n: Note) -> String {
     .to_string()
 }
 
+/// What the largest on-device model (matting, depth, finding) takes of the
+/// card when the person lets them use it (OM-19), MiB.
+pub const MODEL_MIB: u64 = 1200;
+
+/// Whether an on-device model may go on the card now (OM-27, C4): there is
+/// room for it beside the margin, with what the assistant and the picture
+/// model hold already counted by the card's own free figure. `free_mib` None
+/// (not readable): yes, as before.
+pub fn model_fits_on_card(free_mib: Option<u64>) -> bool {
+    free_mib.is_none_or(|f| f >= MODEL_MIB + MARGIN_MIB)
+}
+
 /// The assistant (the built-in model's server) as the manager sees it: 5.8 GB
 /// as measured; with layers moved to the processor it runs on 2.8 GB.
 pub const ASSISTANT: Component = Component {
@@ -446,5 +463,14 @@ mod tests {
             let w = words(Note::OnProcessor(Part::Assistant, why));
             assert!(w.contains(part) && w.contains("processor"), "{w}");
         }
+    }
+    /// OM-27 (C4): an on-device model goes on the card only with room for it.
+    #[test]
+    fn a_model_goes_on_the_card_only_with_room() {
+        assert!(model_fits_on_card(None), "unreadable: as before");
+        assert!(model_fits_on_card(Some(8 * GB)));
+        assert!(model_fits_on_card(Some(MODEL_MIB + MARGIN_MIB)));
+        assert!(!model_fits_on_card(Some(MODEL_MIB + MARGIN_MIB - 1)));
+        assert!(!model_fits_on_card(Some(1000)), "the assistant holds it");
     }
 }

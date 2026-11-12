@@ -186,7 +186,15 @@ fn on_processor(path: &std::path::Path) -> Result<Session, String> {
 /// Loads the model at `path` on the first provider that starts, else on the
 /// processor; records which one it was.
 pub fn load(path: &std::path::Path) -> Result<Session, String> {
-    for p in plan(wanted(), &compiled()) {
+    // OM-27: a card that the assistant or the picture model fills, or other
+    // programs, keeps the model on the processor.
+    let room = !wanted() || crate::resources::model_fits_on_card(crate::hardware::best_free_mib());
+    let providers = if room {
+        plan(wanted(), &compiled())
+    } else {
+        Vec::new()
+    };
+    for p in providers {
         match on_card(p, path) {
             Ok(s) => {
                 *ACTIVE.lock().unwrap_or_else(|e| e.into_inner()) = Some(p);

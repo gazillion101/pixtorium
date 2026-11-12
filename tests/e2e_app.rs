@@ -8699,6 +8699,53 @@ fn the_picture_model_is_offered_where_the_build_carries_its_server() {
     unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
 }
 
+/// OM-30: the model settings list the models on this computer with what each
+/// takes, the graphics memory in use, and a removal that asks first.
+#[test]
+fn the_settings_list_the_models_on_this_computer() {
+    let _env = ENV_HARDWARE.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe {
+        std::env::set_var(
+            "PIXTORIUM_HARDWARE",
+            "ram=32768/20000;cores=12;cuda:NVIDIA GeForce RTX 3060:8192:6000",
+        )
+    };
+    let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    r.h.get_by_label_contains("Assistant").click();
+    r.h.run_steps(3);
+    r.h.get_by_label("Model settings").click();
+    r.h.run_steps(4);
+    assert!(
+        r.h.query_by_label_contains("Models on this computer")
+            .is_some()
+    );
+    // The card and what is in use: 8 GB, 6 GB free: 2.1 of 8.
+    assert!(
+        r.h.query_by_label_contains(
+            "NVIDIA GeForce RTX 3060: 2.1 of 8 GB of graphics memory in use"
+        )
+        .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("Nothing is loaded in memory now")
+            .is_some()
+    );
+    // The assistant's and the finding models' rows, each either here or not.
+    for part in ["Built-in assistant", "Finding models"] {
+        r.h.get_by_label(part);
+    }
+    assert!(
+        r.h.query_all_by_label_contains("On this computer (about")
+            .next()
+            .is_some()
+            || r.h
+                .query_all_by_label_contains("Not downloaded (about")
+                .next()
+                .is_some()
+    );
+    unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
+}
+
 /// docs/requirements/usability.md UX-347: the setup step says Automatic is on
 /// only when it is.
 #[test]

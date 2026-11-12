@@ -132,6 +132,10 @@ pub struct Assist {
     /// OM-29: the built-in picture model's download.
     generator_download: Option<Download>,
     generator_error: Option<String>,
+    /// OM-30: a model whose removal is asked to be confirmed.
+    remove_ask: Option<&'static str>,
+    /// What the last removal freed, in words.
+    removed: Option<String>,
     /// AS-81: what this computer can run, looked up once.
     hardware_advice: Option<(Option<u64>, usize)>,
     /// What a local Ollama offers (installed, loaded), looked up in the
@@ -176,6 +180,8 @@ impl Assist {
             eyes_error: None,
             generator_download: None,
             generator_error: None,
+            remove_ask: None,
+            removed: None,
             hardware_advice: None,
             ollama: None,
             ollama_rx: None,
@@ -318,6 +324,153 @@ impl Assist {
         });
         self.generator_download = Some((p, rx));
         self.generator_error = None;
+    }
+
+    /// OM-30: Settings: the models on this computer, what they take, and
+    /// what the graphics memory holds now.
+    fn models_here(&mut self, ui: &mut egui::Ui) {
+        use crate::assistant::{eyes, generator, local};
+        use crate::hardware;
+        ui.separator();
+        ui.label(RichText::new(tr("Models on this computer")).strong());
+        // C6: the graphics memory, and what Pixtorium holds in it.
+        let hw = hardware::detect();
+        match (hw.best(), hardware::best_free_mib()) {
+            (Some(d), Some(free)) => {
+                let used = d.total_mib.saturating_sub(free);
+                ui.label(
+                    RichText::new(tr_args(
+                        "{name}: {used} of {total} GB of graphics memory in use.",
+                        &[
+                            ("name", &d.name),
+                            ("used", &format!("{:.1}", used as f32 / 1024.0)),
+                            ("total", &format!("{:.0}", d.total_mib as f32 / 1024.0)),
+                        ],
+                    ))
+                    .weak()
+                    .small(),
+                );
+            }
+            _ => {
+                ui.label(
+                    RichText::new(tr("No graphics card was found."))
+                        .weak()
+                        .small(),
+                );
+            }
+        }
+        let held: Vec<String> = crate::resources::shared()
+            .lock()
+            .map(|m| {
+                m.loaded_mib()
+                    .into_iter()
+                    .map(|(id, mib)| {
+                        let name = if id == crate::resources::GENERATOR.id {
+                            tr("Picture model")
+                        } else {
+                            tr("Assistant")
+                        };
+                        format!("{name} ({:.1} GB)", mib as f32 / 1024.0)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        ui.label(
+            RichText::new(if held.is_empty() {
+                tr("Nothing is loaded in memory now.").to_string()
+            } else {
+                tr_args("In memory now: {list}.", &[("list", &held.join(", "))])
+            })
+            .weak()
+            .small(),
+        );
+        // The parts: where each stands, with its download or removal.
+        let eyes_left = eyes::missing_megabytes();
+        let rows: [(&'static str, String, bool, bool, f32); 3] = [
+            (
+                "assistant",
+                tr("Built-in assistant").to_string(),
+                local::model_ready(),
+                self.downloading_model(),
+                local::DOWNLOAD_GB,
+            ),
+            (
+                "finding",
+                tr("Finding models").to_string(),
+                eyes_left == 0,
+                self.downloading_eyes(),
+                1.0,
+            ),
+            (
+                "pictures",
+                tr("Picture model").to_string(),
+                generator::models_ready(),
+                self.downloading_generator(),
+                generator::DOWNLOAD_GB,
+            ),
+        ];
+        for (id, title, here, busy, gb) in rows {
+            if id == "pictures" && generator::find_server().is_none() && !here {
+                continue;
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(&title).strong());
+                if busy {
+                    ui.label(tr("Downloading…"));
+                } else if here {
+                    ui.label(tr_args(
+                        "On this computer (about {gb} GB)",
+                        &[("gb", &format!("{gb:.0}"))],
+                    ));
+                    if self.remove_ask == Some(id) {
+                        ui.label(tr_args("Remove {what}?", &[("what", &title)]));
+                        if ui.button(tr("Yes, remove")).clicked() {
+                            let freed = match id {
+                                "assistant" => local::remove_model(),
+                                "finding" => eyes::remove_models(),
+                                _ => generator::remove_models(),
+                            };
+                            self.removed = Some(tr_args(
+                                "Removed {what}: {gb} GB of disk space freed.",
+                                &[
+                                    ("what", &title),
+                                    ("gb", &format!("{:.1}", freed as f64 / 1e9)),
+                                ],
+                            ));
+                            self.remove_ask = None;
+                        }
+                        if ui.button(tr("Keep")).clicked() {
+                            self.remove_ask = None;
+                        }
+                    } else if ui
+                        .button(tr("Remove"))
+                        .on_hover_text(tr_args("Remove {what}", &[("what", &title)]))
+                        .clicked()
+                    {
+                        self.remove_ask = Some(id);
+                    }
+                } else {
+                    ui.label(tr_args(
+                        "Not downloaded (about {gb} GB)",
+                        &[("gb", &format!("{gb:.0}"))],
+                    ));
+                    if ui
+                        .button(format!("{} {}", icon::DOWNLOAD_SIMPLE, tr("Download")))
+                        .on_hover_text(tr_args("Download {what}", &[("what", &title)]))
+                        .clicked()
+                    {
+                        match id {
+                            "assistant" => self.download_model(),
+                            "finding" => self.download_eyes(),
+                            _ => self.download_generator(),
+                        }
+                    }
+                }
+            });
+        }
+        if let Some(s) = &self.removed {
+            ui.label(RichText::new(s.as_str()).weak().small());
+        }
     }
 
     /// OM-29: is the built-in picture model's download running?
@@ -812,6 +965,7 @@ impl App {
                 if s.picture_provider == "builtin" {
                     a.generator_offer(ui);
                 }
+                a.models_here(ui);
             });
         }
         if refresh {

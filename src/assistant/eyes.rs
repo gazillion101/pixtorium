@@ -43,6 +43,21 @@ pub const MODELS: [&crate::ai::ModelSpec; 4] = [
     &crate::ai::TEXT,
 ];
 
+/// Deletes the finding models' files; the bytes freed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn remove_models() -> u64 {
+    let mut freed = 0;
+    for f in MODELS.iter().flat_map(|m| m.files.iter()) {
+        if let Some(p) = crate::ai::path(f.name)
+            && let Ok(m) = std::fs::metadata(&p)
+            && std::fs::remove_file(&p).is_ok()
+        {
+            freed += m.len();
+        }
+    }
+    freed
+}
+
 /// The files of the finding models not downloaded yet.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn missing_files() -> Vec<super::local::ModelFile> {

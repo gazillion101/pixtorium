@@ -79,6 +79,13 @@ pub fn models_ready() -> bool {
     local::models_dir().is_some_and(|d| FILES.iter().all(|f| d.join(f.name).is_file()))
 }
 
+/// Deletes the picture model's files, stopping the server first; the bytes
+/// freed.
+pub fn remove_models() -> u64 {
+    stop();
+    local::models_dir().map_or(0, |d| local::remove_in(&d, FILES.iter()))
+}
+
 /// The files still to download.
 pub fn missing_files() -> Vec<ModelFile> {
     let Some(d) = local::models_dir() else {

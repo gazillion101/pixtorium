@@ -33,43 +33,43 @@ msgstr "الذاكرة التي أخذتها هذه الصفحة من المتص
 msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
 msgstr "لا توجد ذاكرة حرة كافية في هذا الكمبيوتر لهذه العملية (يلزم نحو {mb} ميغابايت إضافية والمتاح {free} ميغابايت). أغلق الصور أو الطبقات التي لا تحتاجها."
 
-#: src/resources.rs:243
+#: src/resources.rs:248
 msgid "Making room: the assistant was unloaded while the picture is made, and loads again when you ask it something."
 msgstr "جارٍ إفساح المجال: أُزيل المساعد من الذاكرة أثناء إنشاء الصورة، ويُحمَّل من جديد عندما تسأله شيئًا."
 
-#: src/resources.rs:246
+#: src/resources.rs:251
 msgid "Making room: the picture model was unloaded for the assistant, and loads again when you make a picture."
 msgstr "جارٍ إفساح المجال: أُزيل نموذج الصور من الذاكرة من أجل المساعد، ويُحمَّل من جديد عندما تنشئ صورة."
 
-#: src/resources.rs:249
+#: src/resources.rs:254
 msgid "The graphics memory is nearly full, so the assistant uses less of it and runs more slowly."
 msgstr "ذاكرة الرسومات شبه ممتلئة، لذلك يستخدم المساعد منها أقل ويعمل بسرعة أقل."
 
-#: src/resources.rs:252
+#: src/resources.rs:257
 msgid "The graphics memory is nearly full, so the picture model uses less of it and runs more slowly."
 msgstr "ذاكرة الرسومات شبه ممتلئة، لذلك يستخدم نموذج الصور منها أقل ويعمل بسرعة أقل."
 
-#: src/resources.rs:255
+#: src/resources.rs:260
 msgid "There is no graphics card, so the assistant runs on the processor, which is slow."
 msgstr "لا توجد بطاقة رسومات، لذلك يعمل المساعد على المعالج، وهذا بطيء."
 
-#: src/resources.rs:258
+#: src/resources.rs:263
 msgid "There is no graphics card, so the picture model runs on the processor, which is slow."
 msgstr "لا توجد بطاقة رسومات، لذلك يعمل نموذج الصور على المعالج، وهذا بطيء."
 
-#: src/resources.rs:261
+#: src/resources.rs:266
 msgid "The graphics card is too small for the assistant, so it runs on the processor, which is slow."
 msgstr "بطاقة الرسومات أصغر من أن تتسع للمساعد، لذلك يعمل على المعالج، وهذا بطيء."
 
-#: src/resources.rs:264
+#: src/resources.rs:269
 msgid "The graphics card is too small for the picture model, so it runs on the processor, which is slow."
 msgstr "بطاقة الرسومات أصغر من أن تتسع لنموذج الصور، لذلك يعمل على المعالج، وهذا بطيء."
 
-#: src/resources.rs:267
+#: src/resources.rs:272
 msgid "Other programs are using the graphics memory, so the assistant runs on the processor, which is slow."
 msgstr "برامج أخرى تستخدم ذاكرة الرسومات، لذلك يعمل المساعد على المعالج، وهذا بطيء."
 
-#: src/resources.rs:270
+#: src/resources.rs:275
 msgid "Other programs are using the graphics memory, so the picture model runs on the processor, which is slow."
 msgstr "برامج أخرى تستخدم ذاكرة الرسومات، لذلك يعمل نموذج الصور على المعالج، وهذا بطيء."
 
@@ -300,11 +300,11 @@ msgstr "A4"
 msgid "The provider lists no models for this key."
 msgstr "لا يعرض المزود أي نماذج لهذا المفتاح."
 
-#: src/assistant/eyes.rs:69
+#: src/assistant/eyes.rs:84
 msgid "This model does not take pictures: the finding models describe them to it."
 msgstr "هذا النموذج لا يقبل الصور: تصفها له نماذج البحث."
 
-#: src/assistant/eyes.rs:73
+#: src/assistant/eyes.rs:88
 msgid "This model does not take pictures, so it works without seeing them."
 msgstr "هذا النموذج لا يقبل الصور، لذا يعمل دون أن يراها."
 
@@ -349,27 +349,27 @@ msgstr "عمودي"
 msgid "Wide"
 msgstr "عريض"
 
-#: src/assistant/local.rs:156
+#: src/assistant/local.rs:180
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr "جاهز على هذا الكمبيوتر؛ يبدأ عند طلبك (بضع ثوان في المرة الأولى)"
 
-#: src/assistant/local.rs:159
+#: src/assistant/local.rs:183
 msgid "Starting the model…"
 msgstr "جار تشغيل النموذج…"
 
-#: src/assistant/local.rs:160
+#: src/assistant/local.rs:184
 msgid "Running on this computer"
 msgstr "يعمل على هذا الكمبيوتر"
 
-#: src/assistant/local.rs:395
+#: src/assistant/local.rs:419
 msgid "Download canceled."
 msgstr "أُلغي التنزيل."
 
-#: src/assistant/local.rs:950
+#: src/assistant/local.rs:974
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "في هذا الحاسوب {gb} GB من الذاكرة؛ يحتاج {model} إلى نحو 6 GB حرة ليعمل جيدا، لذا سيكون بطيئا هنا."
 
-#: src/assistant/local.rs:957
+#: src/assistant/local.rs:981
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
@@ -379,7 +379,7 @@ msgstr[3] "مع {n} أنوية معالج، توقع أن تستغرق الرد�
 msgstr[4] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
 msgstr[5] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
 
-#: src/assistant/local.rs:966
+#: src/assistant/local.rs:990
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "استخدم Ollama على كمبيوتر أقوى، أو مفتاحك الخاص مع نموذج مستضاف، من الإعدادات."
 
@@ -2658,8 +2658,8 @@ msgstr "{done} من {total} MB"
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: src/ui/ai_ui.rs:409 src/ui/assistant_ui.rs:365 src/ui/assistant_ui.rs:402
-#: src/ui/mod.rs:7954
+#: src/ui/ai_ui.rs:409 src/ui/assistant_ui.rs:458 src/ui/assistant_ui.rs:518
+#: src/ui/assistant_ui.rs:555 src/ui/mod.rs:7954
 msgid "Download"
 msgstr "تنزيل"
 
@@ -3040,148 +3040,225 @@ msgstr "تم الإيقاف. ما أنجزه يبقى: تراجع عنه في ت
 msgid "{done} of {total} GB"
 msgstr "{done} من {total} GB"
 
-#: src/ui/assistant_ui.rs:197
+#: src/ui/assistant_ui.rs:203
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
 msgstr "يعمل {model} على هذا الحاسوب: خاص ومجاني وبلا حساب. يحتاج إلى تنزيل لمرة واحدة بنحو {gb} GB."
 
-#: src/ui/assistant_ui.rs:222
+#: src/ui/assistant_ui.rs:228
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr "النموذج موجود، لكن llama-server (الذي يشغله) غير موجود."
 
-#: src/ui/assistant_ui.rs:237
+#: src/ui/assistant_ui.rs:243
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
 msgstr "{new} هو النموذج المدمج الآن: إجاباته أفضل وحجمه أصغر ({gb} GB). بعد تنزيله يُزال {old}."
 
-#: src/ui/assistant_ui.rs:262
+#: src/ui/assistant_ui.rs:268
 msgid "Download {model}"
 msgstr "تنزيل {model}"
 
-#: src/ui/assistant_ui.rs:340
+#: src/ui/assistant_ui.rs:335
+msgid "Models on this computer"
+msgstr "النماذج على هذا الجهاز"
+
+#: src/ui/assistant_ui.rs:342
+msgid "{name}: {used} of {total} GB of graphics memory in use."
+msgstr "{name}: {used} من {total} غيغابايت من ذاكرة الرسومات قيد الاستخدام."
+
+#: src/ui/assistant_ui.rs:356
+msgid "No graphics card was found."
+msgstr "لم يُعثر على بطاقة رسومات."
+
+#: src/ui/assistant_ui.rs:369 src/ui/assistant_ui.rs:406
+#: src/ui/provider_ui.rs:301
+msgid "Picture model"
+msgstr "نموذج الصور"
+
+#: src/ui/assistant_ui.rs:371 src/ui/shell.rs:1433
+msgid "Assistant"
+msgstr "المساعد"
+
+#: src/ui/assistant_ui.rs:380
+msgid "Nothing is loaded in memory now."
+msgstr "لا شيء محمّل في الذاكرة الآن."
+
+#: src/ui/assistant_ui.rs:382
+msgid "In memory now: {list}."
+msgstr "في الذاكرة الآن: {list}."
+
+#: src/ui/assistant_ui.rs:392
+msgid "Built-in assistant"
+msgstr "المساعد المدمج"
+
+#: src/ui/assistant_ui.rs:399
+msgid "Finding models"
+msgstr "نماذج البحث"
+
+#: src/ui/assistant_ui.rs:419
+msgid "Downloading…"
+msgstr "جارٍ التنزيل…"
+
+#: src/ui/assistant_ui.rs:421
+msgid "On this computer (about {gb} GB)"
+msgstr "على هذا الجهاز (حوالي {gb} غيغابايت)"
+
+#: src/ui/assistant_ui.rs:426
+msgid "Remove {what}?"
+msgstr "هل تريد إزالة {what}؟"
+
+#: src/ui/assistant_ui.rs:427
+msgid "Yes, remove"
+msgstr "نعم، أزِل"
+
+#: src/ui/assistant_ui.rs:433
+msgid "Removed {what}: {gb} GB of disk space freed."
+msgstr "تمت إزالة {what}: حُرِّر {gb} غيغابايت من مساحة القرص."
+
+#: src/ui/assistant_ui.rs:442 src/ui/macros_ui.rs:508
+msgid "Keep"
+msgstr "احتفاظ"
+
+#: src/ui/assistant_ui.rs:446
+msgid "Remove"
+msgstr "إزالة"
+
+#: src/ui/assistant_ui.rs:447
+msgid "Remove {what}"
+msgstr "إزالة {what}"
+
+#: src/ui/assistant_ui.rs:453
+msgid "Not downloaded (about {gb} GB)"
+msgstr "غير منزَّل (حوالي {gb} غيغابايت)"
+
+#: src/ui/assistant_ui.rs:459
+msgid "Download {what}"
+msgstr "تنزيل {what}"
+
+#: src/ui/assistant_ui.rs:493
 msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
 msgstr "يعمل FLUX.2 klein 4B (مجاني، Apache-2.0) على هذا الجهاز عندما تطلب صورة: صورك لا تغادره أبدًا. يستخدم ذاكرة الرسومات فقط أثناء عمله، ويفسح المساعد له المجال إذا لم يتسعا معًا."
 
-#: src/ui/assistant_ui.rs:347 src/ui/onboarding.rs:402
+#: src/ui/assistant_ui.rs:500 src/ui/onboarding.rs:402
 msgid "The picture model is on this computer."
 msgstr "نموذج الصور موجود على هذا الجهاز."
 
-#: src/ui/assistant_ui.rs:350
+#: src/ui/assistant_ui.rs:503
 msgid "The picture server is not part of this build: picture making on this computer is not available here."
 msgstr "خادم الصور ليس جزءًا من هذا الإصدار: إنشاء الصور على هذا الجهاز غير متاح هنا."
 
-#: src/ui/assistant_ui.rs:359
+#: src/ui/assistant_ui.rs:512
 msgid "Download the picture model: about {gb} GB, once."
 msgstr "تنزيل نموذج الصور: حوالي {gb} غيغابايت، مرة واحدة."
 
-#: src/ui/assistant_ui.rs:366
+#: src/ui/assistant_ui.rs:519
 msgid "Download the picture model"
 msgstr "تنزيل نموذج الصور"
 
-#: src/ui/assistant_ui.rs:397
+#: src/ui/assistant_ui.rs:550
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr "البحث عن الأشياء بالاسم على هذا الحاسوب: نحو 1 GB، لمرة واحدة."
 
-#: src/ui/assistant_ui.rs:403
+#: src/ui/assistant_ui.rs:556
 msgid "Download the finding models"
 msgstr "تنزيل نماذج البحث"
 
-#: src/ui/assistant_ui.rs:637 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:790 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "اسأل المساعد"
 
-#: src/ui/assistant_ui.rs:640 src/ui/assistant_ui.rs:942
+#: src/ui/assistant_ui.rs:793 src/ui/assistant_ui.rs:1096
 msgid "Working…"
 msgstr "جار العمل…"
 
-#: src/ui/assistant_ui.rs:644
+#: src/ui/assistant_ui.rs:797
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "اسأل Pixtorium: \"اجعلها أدفأ\"، \"أزل العين الحمراء\"، \"اقتص إلى مربع\"…"
 
-#: src/ui/assistant_ui.rs:651 src/ui/assistant_ui.rs:700
+#: src/ui/assistant_ui.rs:804 src/ui/assistant_ui.rs:853
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "اسأل"
 
-#: src/ui/assistant_ui.rs:652 src/ui/assistant_ui.rs:694 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:805 src/ui/assistant_ui.rs:847 src/ui/batch.rs:670
 #: src/ui/mod.rs:7857 src/ui/shell.rs:1857 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "إيقاف"
 
-#: src/ui/assistant_ui.rs:726 src/ui/assistant_ui.rs:727
+#: src/ui/assistant_ui.rs:879 src/ui/assistant_ui.rs:880
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "محادثة جديدة"
 
-#: src/ui/assistant_ui.rs:733 src/ui/assistant_ui.rs:734
+#: src/ui/assistant_ui.rs:886 src/ui/assistant_ui.rs:887
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "إعدادات النموذج"
 
-#: src/ui/assistant_ui.rs:778
+#: src/ui/assistant_ui.rs:931
 msgid "Look again"
 msgstr "انظر مجددا"
 
-#: src/ui/assistant_ui.rs:788 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:941 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "النموذج"
 
-#: src/ui/assistant_ui.rs:796
+#: src/ui/assistant_ui.rs:949
 msgid "{model} (loaded)"
 msgstr "{model} (محمل)"
 
-#: src/ui/assistant_ui.rs:829
+#: src/ui/assistant_ui.rs:983
 msgid "Looking for Ollama…"
 msgstr "جار البحث عن Ollama…"
 
-#: src/ui/assistant_ui.rs:833
+#: src/ui/assistant_ui.rs:987
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "يستخدم {model} في Ollama، وهو محمل بالفعل."
 
-#: src/ui/assistant_ui.rs:835
+#: src/ui/assistant_ui.rs:989
 msgid "Uses {model} in Ollama."
 msgstr "يستخدم {model} في Ollama."
 
-#: src/ui/assistant_ui.rs:841
+#: src/ui/assistant_ui.rs:995
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "لا يوجد نموذج Gemma في Ollama: يستخدم النموذج المدمج."
 
-#: src/ui/assistant_ui.rs:843
+#: src/ui/assistant_ui.rs:997
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama لا يعمل هنا: يستخدم النموذج المدمج."
 
-#: src/ui/assistant_ui.rs:850
+#: src/ui/assistant_ui.rs:1004
 msgid "No Ollama answers at {url}."
 msgstr "لا يرد Ollama على {url}."
 
-#: src/ui/assistant_ui.rs:859
+#: src/ui/assistant_ui.rs:1013
 msgid "Ollama has no model {model}."
 msgstr "لا يوجد في Ollama النموذج {model}."
 
-#: src/ui/assistant_ui.rs:879 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1033 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr "اسأل بكلماتك"
 
-#: src/ui/assistant_ui.rs:881 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1035 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "اكتب أسفل الصورة. يعدل المساعد بالأدوات نفسها التي لديك؛ وكل خطوة في السجل ويمكن التراجع عنها."
 
-#: src/ui/assistant_ui.rs:929 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1083 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr "تم."
 
-#: src/ui/assistant_ui.rs:955
+#: src/ui/assistant_ui.rs:1109
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr "استخدام بطاقة الرسوميات للنماذج على هذا الجهاز (تجريبي)"
 
-#: src/ui/assistant_ui.rs:961
+#: src/ui/assistant_ui.rs:1115
 msgid "Models run on the graphics card ({device})."
 msgstr "تعمل النماذج على بطاقة الرسوميات ({device})."
 
-#: src/ui/assistant_ui.rs:966
+#: src/ui/assistant_ui.rs:1120
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr "تعمل النماذج على المعالج (تعذّر استخدام بطاقة رسوميات)."
 
-#: src/ui/assistant_ui.rs:968
+#: src/ui/assistant_ui.rs:1122
 msgid "Models run on the processor."
 msgstr "تعمل النماذج على المعالج."
 
@@ -4779,10 +4856,6 @@ msgstr[2] "تعذر الاحتفاظ بخطوة واحدة (ضربات الفر�
 msgstr[3] "تعذر الاحتفاظ بخطوتين (ضربات الفرشاة واللصق والسحب لا تعاد)."
 msgstr[4] "تعذر الاحتفاظ ب {n} خطوات (ضربات الفرشاة واللصق والسحب لا تعاد)."
 msgstr[5] "تعذر الاحتفاظ ب {n} خطوة (ضربات الفرشاة واللصق والسحب لا تعاد)."
-
-#: src/ui/macros_ui.rs:508
-msgid "Keep"
-msgstr "احتفاظ"
 
 #: src/ui/macros_ui.rs:524
 msgid "Nothing was recorded to keep."
@@ -7026,10 +7099,6 @@ msgstr "الصور"
 msgid "To add, replace or change things in a picture, the assistant needs a picture model: a hosted one with your key (pay as you go, no subscription), or one running on this computer."
 msgstr "لإضافة أشياء إلى الصورة أو استبدالها أو تغييرها، يحتاج المساعد إلى نموذج صور: نموذج مستضاف بمفتاحك (ادفع حسب الاستخدام، بلا اشتراك)، أو نموذج يعمل على هذا الكمبيوتر."
 
-#: src/ui/provider_ui.rs:301
-msgid "Picture model"
-msgstr "نموذج الصور"
-
 #: src/ui/provider_ui.rs:330
 msgid "Picture server address"
 msgstr "عنوان خادم الصور"
@@ -7756,10 +7825,6 @@ msgstr "العملية"
 #: src/ui/shell.rs:1426
 msgid "Gallery"
 msgstr "المعرض"
-
-#: src/ui/shell.rs:1433
-msgid "Assistant"
-msgstr "المساعد"
 
 #: src/ui/shell.rs:1543
 msgid "Close (Esc)"

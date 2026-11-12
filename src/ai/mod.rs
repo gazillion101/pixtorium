@@ -611,7 +611,7 @@ pub const ALL: [&ModelSpec; 31] = [
     &STYLE_INK_LANDSCAPE,
 ];
 
-fn path(file: &str) -> Option<PathBuf> {
+pub fn path(file: &str) -> Option<PathBuf> {
     crate::assistant::local::models_dir().map(|d| d.join(file))
 }
 

@@ -31,43 +31,43 @@ msgstr ""
 msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
 msgstr ""
 
-#: src/resources.rs:243
+#: src/resources.rs:248
 msgid "Making room: the assistant was unloaded while the picture is made, and loads again when you ask it something."
 msgstr ""
 
-#: src/resources.rs:246
+#: src/resources.rs:251
 msgid "Making room: the picture model was unloaded for the assistant, and loads again when you make a picture."
 msgstr ""
 
-#: src/resources.rs:249
+#: src/resources.rs:254
 msgid "The graphics memory is nearly full, so the assistant uses less of it and runs more slowly."
 msgstr ""
 
-#: src/resources.rs:252
+#: src/resources.rs:257
 msgid "The graphics memory is nearly full, so the picture model uses less of it and runs more slowly."
 msgstr ""
 
-#: src/resources.rs:255
+#: src/resources.rs:260
 msgid "There is no graphics card, so the assistant runs on the processor, which is slow."
 msgstr ""
 
-#: src/resources.rs:258
+#: src/resources.rs:263
 msgid "There is no graphics card, so the picture model runs on the processor, which is slow."
 msgstr ""
 
-#: src/resources.rs:261
+#: src/resources.rs:266
 msgid "The graphics card is too small for the assistant, so it runs on the processor, which is slow."
 msgstr ""
 
-#: src/resources.rs:264
+#: src/resources.rs:269
 msgid "The graphics card is too small for the picture model, so it runs on the processor, which is slow."
 msgstr ""
 
-#: src/resources.rs:267
+#: src/resources.rs:272
 msgid "Other programs are using the graphics memory, so the assistant runs on the processor, which is slow."
 msgstr ""
 
-#: src/resources.rs:270
+#: src/resources.rs:275
 msgid "Other programs are using the graphics memory, so the picture model runs on the processor, which is slow."
 msgstr ""
 
@@ -298,11 +298,11 @@ msgstr ""
 msgid "The provider lists no models for this key."
 msgstr ""
 
-#: src/assistant/eyes.rs:69
+#: src/assistant/eyes.rs:84
 msgid "This model does not take pictures: the finding models describe them to it."
 msgstr ""
 
-#: src/assistant/eyes.rs:73
+#: src/assistant/eyes.rs:88
 msgid "This model does not take pictures, so it works without seeing them."
 msgstr ""
 
@@ -347,33 +347,33 @@ msgstr ""
 msgid "Wide"
 msgstr ""
 
-#: src/assistant/local.rs:156
+#: src/assistant/local.rs:180
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr ""
 
-#: src/assistant/local.rs:159
+#: src/assistant/local.rs:183
 msgid "Starting the model…"
 msgstr ""
 
-#: src/assistant/local.rs:160
+#: src/assistant/local.rs:184
 msgid "Running on this computer"
 msgstr ""
 
-#: src/assistant/local.rs:395
+#: src/assistant/local.rs:419
 msgid "Download canceled."
 msgstr ""
 
-#: src/assistant/local.rs:950
+#: src/assistant/local.rs:974
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr ""
 
-#: src/assistant/local.rs:957
+#: src/assistant/local.rs:981
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/assistant/local.rs:966
+#: src/assistant/local.rs:990
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr ""
 
@@ -2644,8 +2644,8 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/ui/ai_ui.rs:409 src/ui/assistant_ui.rs:365 src/ui/assistant_ui.rs:402
-#: src/ui/mod.rs:7954
+#: src/ui/ai_ui.rs:409 src/ui/assistant_ui.rs:458 src/ui/assistant_ui.rs:518
+#: src/ui/assistant_ui.rs:555 src/ui/mod.rs:7954
 msgid "Download"
 msgstr ""
 
@@ -3026,148 +3026,225 @@ msgstr ""
 msgid "{done} of {total} GB"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:197
+#: src/ui/assistant_ui.rs:203
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:222
+#: src/ui/assistant_ui.rs:228
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:237
+#: src/ui/assistant_ui.rs:243
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:262
+#: src/ui/assistant_ui.rs:268
 msgid "Download {model}"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:340
+#: src/ui/assistant_ui.rs:335
+msgid "Models on this computer"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:342
+msgid "{name}: {used} of {total} GB of graphics memory in use."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:356
+msgid "No graphics card was found."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:369 src/ui/assistant_ui.rs:406
+#: src/ui/provider_ui.rs:301
+msgid "Picture model"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:371 src/ui/shell.rs:1433
+msgid "Assistant"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:380
+msgid "Nothing is loaded in memory now."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:382
+msgid "In memory now: {list}."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:392
+msgid "Built-in assistant"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:399
+msgid "Finding models"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:419
+msgid "Downloading…"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:421
+msgid "On this computer (about {gb} GB)"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:426
+msgid "Remove {what}?"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:427
+msgid "Yes, remove"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:433
+msgid "Removed {what}: {gb} GB of disk space freed."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:442 src/ui/macros_ui.rs:508
+msgid "Keep"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:446
+msgid "Remove"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:447
+msgid "Remove {what}"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:453
+msgid "Not downloaded (about {gb} GB)"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:459
+msgid "Download {what}"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:493
 msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:347 src/ui/onboarding.rs:402
+#: src/ui/assistant_ui.rs:500 src/ui/onboarding.rs:402
 msgid "The picture model is on this computer."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:350
+#: src/ui/assistant_ui.rs:503
 msgid "The picture server is not part of this build: picture making on this computer is not available here."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:359
+#: src/ui/assistant_ui.rs:512
 msgid "Download the picture model: about {gb} GB, once."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:366
+#: src/ui/assistant_ui.rs:519
 msgid "Download the picture model"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:397
+#: src/ui/assistant_ui.rs:550
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:403
+#: src/ui/assistant_ui.rs:556
 msgid "Download the finding models"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:637 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:790 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:640 src/ui/assistant_ui.rs:942
+#: src/ui/assistant_ui.rs:793 src/ui/assistant_ui.rs:1096
 msgid "Working…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:644
+#: src/ui/assistant_ui.rs:797
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:651 src/ui/assistant_ui.rs:700
+#: src/ui/assistant_ui.rs:804 src/ui/assistant_ui.rs:853
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:652 src/ui/assistant_ui.rs:694 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:805 src/ui/assistant_ui.rs:847 src/ui/batch.rs:670
 #: src/ui/mod.rs:7857 src/ui/shell.rs:1857 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:726 src/ui/assistant_ui.rs:727
+#: src/ui/assistant_ui.rs:879 src/ui/assistant_ui.rs:880
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:733 src/ui/assistant_ui.rs:734
+#: src/ui/assistant_ui.rs:886 src/ui/assistant_ui.rs:887
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:778
+#: src/ui/assistant_ui.rs:931
 msgid "Look again"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:788 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:941 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:796
+#: src/ui/assistant_ui.rs:949
 msgid "{model} (loaded)"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:829
+#: src/ui/assistant_ui.rs:983
 msgid "Looking for Ollama…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:833
+#: src/ui/assistant_ui.rs:987
 msgid "Uses {model} in Ollama, already loaded."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:835
+#: src/ui/assistant_ui.rs:989
 msgid "Uses {model} in Ollama."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:841
+#: src/ui/assistant_ui.rs:995
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:843
+#: src/ui/assistant_ui.rs:997
 msgid "Ollama is not running here: uses the built-in model."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:850
+#: src/ui/assistant_ui.rs:1004
 msgid "No Ollama answers at {url}."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:859
+#: src/ui/assistant_ui.rs:1013
 msgid "Ollama has no model {model}."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:879 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1033 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:881 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1035 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:929 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1083 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:955
+#: src/ui/assistant_ui.rs:1109
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:961
+#: src/ui/assistant_ui.rs:1115
 msgid "Models run on the graphics card ({device})."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:966
+#: src/ui/assistant_ui.rs:1120
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:968
+#: src/ui/assistant_ui.rs:1122
 msgid "Models run on the processor."
 msgstr ""
 
@@ -4741,10 +4818,6 @@ msgid "{n} step could not be kept (brush strokes, pastes and drags are not repla
 msgid_plural "{n} steps could not be kept (brush strokes, pastes and drags are not replayed)."
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/ui/macros_ui.rs:508
-msgid "Keep"
-msgstr ""
 
 #: src/ui/macros_ui.rs:524
 msgid "Nothing was recorded to keep."
@@ -6976,10 +7049,6 @@ msgstr ""
 msgid "To add, replace or change things in a picture, the assistant needs a picture model: a hosted one with your key (pay as you go, no subscription), or one running on this computer."
 msgstr ""
 
-#: src/ui/provider_ui.rs:301
-msgid "Picture model"
-msgstr ""
-
 #: src/ui/provider_ui.rs:330
 msgid "Picture server address"
 msgstr ""
@@ -7697,10 +7766,6 @@ msgstr ""
 
 #: src/ui/shell.rs:1426
 msgid "Gallery"
-msgstr ""
-
-#: src/ui/shell.rs:1433
-msgid "Assistant"
 msgstr ""
 
 #: src/ui/shell.rs:1543

@@ -95,6 +95,30 @@ fn files_here(files: &[ModelFile]) -> bool {
     models_dir().is_some_and(|d| files_in(&d, files))
 }
 
+/// Deletes the built-in model's files (and the earlier model's), stopping
+/// the server first; the bytes freed.
+pub fn remove_model() -> u64 {
+    shutdown();
+    let Some(d) = models_dir() else {
+        return 0;
+    };
+    remove_in(&d, FILES.iter().chain(EARLIER_FILES.iter()))
+}
+
+/// Deletes `files` from `dir`; the bytes freed.
+pub fn remove_in<'a>(dir: &Path, files: impl Iterator<Item = &'a ModelFile>) -> u64 {
+    let mut freed = 0;
+    for f in files {
+        let p = dir.join(f.name);
+        if let Ok(m) = std::fs::metadata(&p)
+            && std::fs::remove_file(&p).is_ok()
+        {
+            freed += m.len();
+        }
+    }
+    freed
+}
+
 /// Is the built-in model there (or the earlier one, AS-103)?
 pub fn model_ready() -> bool {
     files_here(&FILES) || files_here(&EARLIER_FILES)
@@ -967,6 +991,27 @@ fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<S
         "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings.",
     ));
     Some(s)
+}
+
+#[cfg(test)]
+mod removal_tests {
+    use super::*;
+
+    /// OM-30: removing deletes the files of a model only, and says how many
+    /// bytes were freed.
+    #[test]
+    fn removing_a_models_files_frees_their_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (FILES[0], FILES[1]);
+        std::fs::write(dir.path().join(a.name), vec![0u8; 1000]).unwrap();
+        std::fs::write(dir.path().join(b.name), vec![0u8; 234]).unwrap();
+        std::fs::write(dir.path().join("another-model.bin"), b"keep").unwrap();
+        let freed = remove_in(dir.path(), FILES.iter());
+        assert_eq!(freed, 1234);
+        assert!(!dir.path().join(a.name).exists());
+        assert!(dir.path().join("another-model.bin").exists(), "others stay");
+        assert_eq!(remove_in(dir.path(), FILES.iter()), 0, "nothing left");
+    }
 }
 
 #[cfg(test)]
