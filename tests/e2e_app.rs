@@ -8793,7 +8793,6 @@ fn every_menu_has_at_most_fourteen_entries() {
                 n.accesskit_node()
                     .label()
                     .or_else(|| n.accesskit_node().value())
-                    .map(String::from)
             })
             .collect()
     };

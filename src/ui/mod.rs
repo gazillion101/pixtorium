@@ -6578,17 +6578,16 @@ impl App {
                                 });
                             }
                             #[cfg(not(target_arch = "wasm32"))]
-                            if title == "Select" {
-                                if ui
-                                .add_enabled(has_sel, egui::Button::new(tr("Refine edge")))
-                                .on_hover_text(
-                                    tr("The selection's edges follow the picture: hair, fur, leaves"),
-                                )
-                                .clicked()
+                            if title == "Select"
+                                && ui
+                                    .add_enabled(has_sel, egui::Button::new(tr("Refine edge")))
+                                    .on_hover_text(
+                                        tr("The selection's edges follow the picture: hair, fur, leaves"),
+                                    )
+                                    .clicked()
                             {
                                 refine_edge = true;
                                 ui.close();
-                            }
                             }
                             if title == "Select" {
                                 ui.separator();
