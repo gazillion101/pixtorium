@@ -815,8 +815,8 @@ enum Dialog {
     /// UX-392: File › Passport photo….
     #[cfg(not(target_arch = "wasm32"))]
     Passport(Box<passport_ui::State>),
-    /// UX-391: File › Resize design for…: the target's place in `crop::FITS`.
-    Reflow(usize),
+    /// UX-391: File › Resize design for….
+    Reflow(reflow_ui::State),
     WandOptions,
     /// UX-148: Select › Modify › Expand, Contract, Smooth or Border, with
     /// the amount in pixels.
@@ -7977,7 +7977,7 @@ impl App {
             Some(Dialog::Layout(st)) => self.layout_dialog(ctx, st),
             #[cfg(not(target_arch = "wasm32"))]
             Some(Dialog::Passport(st)) => self.passport_dialog(ctx, st),
-            Some(Dialog::Reflow(i)) => self.reflow_dialog(ctx, i),
+            Some(Dialog::Reflow(st)) => self.reflow_dialog(ctx, st),
             Some(Dialog::ColorRange(mut color, mut fuzz)) => {
                 // UX-150: a color (the eyedropper's to start), a fuzziness,
                 // OK or Cancel (Enter, Esc).

@@ -4091,7 +4091,10 @@ issues closed).
   design on a canvas of that size as a new picture named "name (target)",
   the open one untouched. A layer that fills the canvas (what is not clear
   spans 90 % of both sides) is a background: it is scaled to cover the new
-  canvas and cropped from the middle. Every other layer keeps its shape (one
+  canvas and kept where it is positioned, the middle to start; the window
+  shows the new canvas with the picture in it, dragging the picture (or,
+  once it is clicked, the arrow keys) moves the part the canvas keeps, and
+  *Reset* brings the middle back. Every other layer keeps its shape (one
   scale for all of them, the smaller of the two that fit the new canvas) and
   its place in proportion (its center, kept inside the canvas); its mask
   moves with it. Text stays a text layer, its size scaled by the same, and

@@ -10937,6 +10937,23 @@ fn resize_design_for_a_target_makes_a_new_picture() {
     r.settle();
     r.h.get_by_label_contains("Story or Reel").click();
     r.h.run_steps(2);
+    // #667: the picture can be positioned in the new canvas before Create.
+    r.h.get_by_label_contains("Drag the picture");
+    let area = r.h.get_by_label("Picture position").rect();
+    r.h.hover_at(area.center());
+    r.h.run_steps(1);
+    r.h.drag_at(area.center());
+    r.h.run_steps(1);
+    r.h.hover_at(area.center() + egui::vec2(0.0, -30.0));
+    r.h.run_steps(1);
+    r.h.drop_at(area.center() + egui::vec2(0.0, -30.0));
+    r.h.run_steps(2);
+    r.h.get_by_label("Picture position").click();
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::ArrowDown);
+    r.h.run_steps(2);
+    r.h.get_by_label("Reset").click();
+    r.h.run_steps(2);
     r.h.get_by_label("Create").click();
     r.h.run_steps(3);
     r.settle();

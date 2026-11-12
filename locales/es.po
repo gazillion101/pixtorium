@@ -2641,7 +2641,7 @@ msgstr "{done} de {total} MB"
 #: src/ui/mod.rs:7162 src/ui/mod.rs:7174 src/ui/mod.rs:7390 src/ui/mod.rs:7959
 #: src/ui/mod.rs:8006 src/ui/mod.rs:8059 src/ui/mod.rs:8095 src/ui/mod.rs:8139
 #: src/ui/mod.rs:8168 src/ui/mod.rs:8198 src/ui/mod.rs:8986
-#: src/ui/passport_ui.rs:164 src/ui/reflow_ui.rs:38 src/ui/shell.rs:1750
+#: src/ui/passport_ui.rs:164 src/ui/reflow_ui.rs:158 src/ui/shell.rs:1750
 #: src/ui/shell.rs:1758 src/ui/snapshots_ui.rs:133 src/ui/text_ui.rs:361
 msgid "Cancel"
 msgstr "Cancelar"
@@ -3633,7 +3633,7 @@ msgid "More pictures than places: the last ones are left out."
 msgstr "Hay más imágenes que lugares: las últimas se dejan fuera."
 
 #: src/ui/collage_ui.rs:166 src/ui/layout_ui.rs:135 src/ui/passport_ui.rs:161
-#: src/ui/reflow_ui.rs:35
+#: src/ui/reflow_ui.rs:155
 msgid "Create"
 msgstr "Crear"
 
@@ -5981,8 +5981,8 @@ msgstr "✔ Recortar"
 msgid "Enter or double-click"
 msgstr "Intro o doble clic"
 
-#: src/ui/mod.rs:7550 src/ui/shell.rs:1757 src/ui/shell.rs:1765
-#: src/ui/shell.rs:1782
+#: src/ui/mod.rs:7550 src/ui/reflow_ui.rs:151 src/ui/shell.rs:1757
+#: src/ui/shell.rs:1765 src/ui/shell.rs:1782
 msgid "Reset"
 msgstr "Restablecer"
 
@@ -7079,15 +7079,23 @@ msgstr "Quita la clave de imágenes de este navegador o equipo"
 msgid "The key stays on this device and is sent only to {who}. Pictures are billed to your account there, a few cents each."
 msgstr "La clave se queda en este dispositivo y solo se envía a {who}. Las imágenes se facturan a tu cuenta allí, unos centavos cada una."
 
-#: src/ui/reflow_ui.rs:21
+#: src/ui/reflow_ui.rs:82
 msgid "Resize design"
 msgstr "Redimensionar el diseño"
 
-#: src/ui/reflow_ui.rs:23
+#: src/ui/reflow_ui.rs:84
 msgid "The same design on a canvas of another size, as a new picture: the background covers it, the other layers keep their shape and place, and the words stay text."
 msgstr "El mismo diseño en un lienzo de otro tamaño, como imagen nueva: el fondo lo cubre, las demás capas conservan su forma y su lugar, y las palabras siguen siendo texto."
 
-#: src/ui/reflow_ui.rs:53
+#: src/ui/reflow_ui.rs:109
+msgid "Picture position"
+msgstr "Posición de la imagen"
+
+#: src/ui/reflow_ui.rs:144
+msgid "Drag the picture to choose the part the canvas keeps; the arrow keys nudge it."
+msgstr "Arrastra la imagen para elegir la parte que conserva el lienzo; las flechas la mueven poco a poco."
+
+#: src/ui/reflow_ui.rs:179
 msgid "{name} ({target})"
 msgstr "{name} ({target})"
 

@@ -1,10 +1,11 @@
 //! Resize a design for another target (#618, UX-391): the same design on a
 //! canvas of another size and proportions. A layer that fills the canvas
-//! (a background) is scaled to cover it and cropped from the middle; every
-//! other layer keeps its shape (one scale for all, the smaller of the two
-//! that fit) and its place in proportion, kept inside the canvas; text stays
-//! text, its size scaled. Layer styles and adjustment settings are not
-//! scaled, and the layers' extra light (HDR) is not carried.
+//! (a background) is scaled to cover it and kept where the picture is
+//! positioned, the middle to start; every other layer keeps its shape (one
+//! scale for all, the smaller of the two that fit) and its place in
+//! proportion, kept inside the canvas; text stays text, its size scaled.
+//! Layer styles and adjustment settings are not scaled, and the layers'
+//! extra light (HDR) is not carried.
 
 use crate::core::{Image, Mask, Rect};
 use crate::engine::layers::{Content, Layer, Stack};
@@ -25,11 +26,13 @@ fn mask_of(i: &Image) -> Mask {
     }
 }
 
-/// How one layer's pixels move: covering the canvas, or a box of them
-/// placed at `at` after a scale of `k`.
+/// How one layer's pixels move: covering the canvas (kept where `at` says),
+/// or a box of them placed at `at` after a scale of `k`.
 #[derive(Clone, Copy)]
 enum Move {
-    Cover,
+    /// The background: scaled to cover the canvas, the window on it chosen
+    /// by `at` (0..1 across and down; (0.5, 0.5) is the middle).
+    Cover { at: (f64, f64) },
     Box {
         from: Rect,
         k: f64,
@@ -42,15 +45,17 @@ fn moved(img: &Image, alpha: &Mask, how: Move, (tw, th): (usize, usize)) -> (Ima
     let (w, h) = (img.w, img.h);
     let a = gray(alpha);
     match how {
-        Move::Cover => {
+        Move::Cover { at } => {
             let s = (tw as f64 / w as f64).max(th as f64 / h as f64);
             let (nw, nh) = (
                 ((w as f64 * s).ceil() as usize).max(tw),
                 ((h as f64 * s).ceil() as usize).max(th),
             );
+            let x = ((nw - tw) as f64 * at.0.clamp(0.0, 1.0)).round() as usize;
+            let y = ((nh - th) as f64 * at.1.clamp(0.0, 1.0)).round() as usize;
             let at = Rect {
-                x: (nw - tw) / 2,
-                y: (nh - th) / 2,
+                x: x.min(nw - tw),
+                y: y.min(nh - th),
                 w: tw,
                 h: th,
             };
@@ -110,8 +115,10 @@ fn place(from: Rect, k: f64, (w, h): (usize, usize), (tw, th): (usize, usize)) -
     (x.round() as usize, y.round() as usize)
 }
 
-/// The design on a canvas of `target`.
-pub fn reflow(stack: &Stack, target: (usize, usize)) -> Stack {
+/// The design on a canvas of `target`; the background is kept at `at`
+/// (0..1 across and down, the window's place on the cover-scaled picture;
+/// (0.5, 0.5) is the middle).
+pub fn reflow(stack: &Stack, target: (usize, usize), at: (f64, f64)) -> Stack {
     let (w, h) = (stack.w, stack.h);
     let (tw, th) = target;
     let k = (tw as f64 / w as f64).min(th as f64 / h as f64);
@@ -121,7 +128,7 @@ pub fn reflow(stack: &Stack, target: (usize, usize)) -> Stack {
         d.deep = None;
         d.light = None;
         // How this layer's pixels move; its mask moves the same way.
-        let mut how = Move::Cover;
+        let mut how = Move::Cover { at };
         if let Some(text) = &mut d.text {
             let (x, y, bw, bh) = crate::text::bounds(text);
             text.size = (text.size as f64 * k) as f32;
@@ -154,7 +161,7 @@ pub fn reflow(stack: &Stack, target: (usize, usize)) -> Stack {
         } else if let Content::Pixels { img, alpha } = &d.content {
             how = match covered(alpha) {
                 // A layer that fills the canvas is a background.
-                Some(r) if r.w * 10 >= w * 9 && r.h * 10 >= h * 9 => Move::Cover,
+                Some(r) if r.w * 10 >= w * 9 && r.h * 10 >= h * 9 => Move::Cover { at },
                 Some(r) => Move::Box {
                     from: r,
                     k,
@@ -211,7 +218,7 @@ mod tests {
         let logo = Image::new(100, 60, [0, 200, 0]);
         let banner = compose(0, &Brand::default(), Some(&logo));
         assert_eq!((banner.w, banner.h), (LAYOUTS[0].1, LAYOUTS[0].2));
-        let story = reflow(&banner, (1080, 1920));
+        let story = reflow(&banner, (1080, 1920), (0.5, 0.5));
         assert_eq!((story.w, story.h), (1080, 1920));
         assert_eq!(story.layers.len(), banner.layers.len());
         // The background (the main color) still covers every pixel.
@@ -241,11 +248,54 @@ mod tests {
         assert!((cx - 100.0 * 0.9).abs() < 3.0, "{r:?}");
         assert!((cy - 80.0 / 628.0 * 1920.0).abs() < 3.0, "{r:?}");
         // And to a wide shape: the words shrink to fit.
-        let wide = reflow(&compose(2, &Brand::default(), None), (1200, 628));
+        let wide = reflow(
+            &compose(2, &Brand::default(), None),
+            (1200, 628),
+            (0.5, 0.5),
+        );
         for l in wide.layers.iter().filter(|l| l.text.is_some()) {
             let (_, a) = pix(l).unwrap();
             let r = covered(a).unwrap();
             assert!(r.x + r.w <= 1200 && r.y + r.h <= 628, "{r:?}");
         }
+    }
+
+    /// UX-391: where the picture is placed decides which part of it the new
+    /// canvas keeps: the middle to start.
+    #[test]
+    fn the_picture_is_kept_where_it_is_placed() {
+        // A tall picture, red over blue, on a wide canvas: the canvas keeps
+        // a band of it.
+        let (w, h) = (200, 400);
+        let mut img = Image::new(w, h, [200, 30, 30]);
+        for y in 200..h {
+            for x in 0..w {
+                img.set(x, y, [30, 60, 200]);
+            }
+        }
+        let picture = Stack::new(img);
+        let band = |at: (f64, f64)| -> Image {
+            let out = reflow(&picture, (200, 100), at);
+            pix(&out.layers[0]).unwrap().0.clone()
+        };
+        let red = |q: &Image| q.px.iter().all(|p| p[0] > 150);
+        let blue = |q: &Image| q.px.iter().all(|p| p[2] > 150);
+        assert!(red(&band((0.5, 0.0))), "the top is kept at 0");
+        assert!(blue(&band((0.5, 1.0))), "the bottom is kept at 1");
+        let middle = band((0.5, 0.5));
+        assert!(
+            middle.px.iter().any(|p| p[0] > 150) && middle.px.iter().any(|p| p[2] > 150),
+            "both bands meet in the middle"
+        );
+        // The other layers do not move with the picture: the composition
+        // keeps its proportional place.
+        let logo = Image::new(100, 60, [0, 200, 0]);
+        let banner = compose(0, &Brand::default(), Some(&logo));
+        let logo_at = |at: (f64, f64)| {
+            let out = reflow(&banner, (1080, 1920), at);
+            let (_, a) = pix(out.layers.last().unwrap()).unwrap();
+            covered(a).unwrap()
+        };
+        assert_eq!(logo_at((0.0, 0.0)), logo_at((1.0, 1.0)));
     }
 }
