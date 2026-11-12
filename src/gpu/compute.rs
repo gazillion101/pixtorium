@@ -953,6 +953,14 @@ mod tests {
     use super::*;
     use crate::core::Rect;
 
+    /// One test at a time creates and uses the graphics device: made at once
+    /// by many test threads the driver sometimes jumped to a null function
+    /// (a SIGSEGV in one run of three, 2026-11-11); one at a time it does not.
+    fn serial() -> std::sync::MutexGuard<'static, ()> {
+        static ONE: Mutex<()> = Mutex::new(());
+        ONE.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn photo(w: usize, h: usize) -> Image {
         let mut img = Image::new(w, h, [0; 3]);
         for y in 0..h {
@@ -971,6 +979,7 @@ mod tests {
     /// A picture goes up and comes back as it was.
     #[test]
     fn a_picture_survives_the_round_trip() {
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
@@ -984,6 +993,7 @@ mod tests {
     /// the workgroup size.
     #[test]
     fn the_cards_blur_agrees_with_the_processors() {
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
@@ -1015,6 +1025,7 @@ mod tests {
     #[test]
     fn the_table_of_colors_does_what_the_operation_does() {
         use crate::engine::catalog::{self, Images};
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
@@ -1069,6 +1080,7 @@ mod tests {
     fn blending_is_exactly_the_processors() {
         use crate::core::Mask;
         use crate::engine::blend::Mix;
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
@@ -1120,6 +1132,7 @@ mod tests {
     /// The card's unsharp mask agrees with the processor's to a level.
     #[test]
     fn the_cards_unsharp_mask_agrees_with_the_processors() {
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
@@ -1155,6 +1168,7 @@ mod tests {
     /// at several angles and lengths.
     #[test]
     fn the_cards_motion_blur_agrees_with_the_processors() {
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
@@ -1186,6 +1200,7 @@ mod tests {
     #[test]
     fn the_cards_glow_agrees_with_the_processors() {
         use crate::ops::develop::film::{Bloom, bloom};
+        let _serial = serial();
         let Some(gpu) = Compute::headless() else {
             eprintln!("no graphics card that computes: skipped");
             return;
