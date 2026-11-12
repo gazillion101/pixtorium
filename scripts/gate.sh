@@ -52,6 +52,23 @@ if [ -z "$GATE_IN_SCOPE" ] && command -v systemd-run >/dev/null 2>&1 \
     -p MemoryHigh="${GATE_MEMORY_HIGH:-22G}" -p MemoryMax="${GATE_MEMORY_MAX:-28G}" \
     -p MemorySwapMax=2G bash "$0" "$@"
 fi
+# Each end-to-end test starts a whole editor (about 0.7 GB, 2 GB for the
+# heavy ones), and cargo runs as many tests at once as there are cores: 24
+# of them made 49 GB. So the test threads follow the memory that is free
+# now, 6 GB for each (the binaries that start editors, e2e_app and l10n, run
+# side by side), at most 6 (GATE_TEST_THREADS or RUST_TEST_THREADS decide).
+if [ -z "$RUST_TEST_THREADS" ]; then
+  if [ -n "$GATE_TEST_THREADS" ]; then
+    RUST_TEST_THREADS="$GATE_TEST_THREADS"
+  else
+    avail_gb=$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo 2>/dev/null)
+    t=$(( ${avail_gb:-36} / 6 ))
+    [ "$t" -lt 1 ] && t=1
+    [ "$t" -gt 6 ] && t=6
+    RUST_TEST_THREADS=$t
+  fi
+  export RUST_TEST_THREADS
+fi
 exec 3>&1  # the step times, whatever a step's own output is redirected to
 fail=0
 log=$(mktemp -d)
