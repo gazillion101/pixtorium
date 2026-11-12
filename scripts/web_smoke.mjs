@@ -73,13 +73,13 @@ async function driverCase(port, base) {
     check(/"File"/.test(tree) && /ref=e\d+/.test(tree), `W-22: pixtorium.snapshot() lists the File menu with refs${/"File"/.test(tree) ? "" : `; got: ${(snap.error ?? tree).slice(0, 300)}`}`);
     const click = await page.run("window.pixtorium.click('File')");
     check(!click.error, `W-22: pixtorium.click('File') resolves${click.error ? `: ${click.error}` : ""}`);
-    // A menu item's label ends with its shortcut: "New… Ctrl+N".
+    // A menu item's label ends with its shortcut: "Open… Ctrl+O".
     const open = (await page.run("window.pixtorium.snapshot()")).value ?? "";
-    check(open.includes('"New…'), `W-22: after click('File') the snapshot lists "New…"${open.includes('"New…') ? "" : `; got: ${open.slice(-400)}`}`);
+    check(open.includes('"Open…'), `W-22: after click('File') the snapshot lists "Open…"${open.includes('"Open…') ? "" : `; got: ${open.slice(-400)}`}`);
     const esc = await page.run("window.pixtorium.key('Escape')");
     check(!esc.error, `W-22: pixtorium.key('Escape') resolves${esc.error ? `: ${esc.error}` : ""}`);
     const closed = (await page.run("window.pixtorium.snapshot()")).value ?? "";
-    check(open.includes('"New…') && !closed.includes('"New…'), "W-22: Escape closes the File menu (\"New…\" is gone from the snapshot)");
+    check(open.includes('"Open…') && !closed.includes('"Open…'), "W-22: Escape closes the File menu (\"Open…\" is gone from the snapshot)");
     const state = await page.run("window.pixtorium.state().then((s) => typeof s === 'object' && Array.isArray(s.tabs) && typeof s.busy === 'boolean')");
     check(state.value === true, `W-22: pixtorium.state() is an object with tabs and busy${state.error ? `: ${state.error}` : ""}`);
     const idle = await page.run("window.pixtorium.idle()");

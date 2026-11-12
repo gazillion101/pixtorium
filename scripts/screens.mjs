@@ -72,6 +72,7 @@ export const screens = [
     steps: async (d) => {
       await sample(d);
       await d("click('View')");
+      await d("click('Show')");
       await d("click('Show clipping')");
     },
   },
