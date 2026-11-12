@@ -184,3 +184,25 @@ Known limits: the Linux picture server needs glibc 2.39 (Ubuntu 24.04, Fedora
 40, Debian 13), and where it cannot start the app says picture making is not
 available; Windows on Arm and Intel Macs have no picture server; the
 processor-only picture takes about four minutes at 512 pixels.
+
+## 7. The two models on one card, run for real (2026-11-11)
+
+`examples/hold_vram.rs` holds 15 GiB of the development card, leaving about
+6.5 GB free, as on an 8 GB card with the desktop on it; `examples/try_manager.rs`
+then asks, through the program's own code, for the assistant, a picture, and
+the assistant again (the earlier Gemma 4 E4B model stood in for the assistant,
+5.8 GB):
+
+| Step | Card free after | The manager holds | Note shown |
+|---|---|---|---|
+| start | 6.5 GB | nothing | |
+| the assistant is asked | 2.4 GB | assistant, squeezed to 5.0 GB | the card is nearly full, the assistant uses less and runs more slowly |
+| a 512-pixel picture is asked (4.5 s) | 6.4 GB | picture model, 3.3 GB | the assistant was unloaded while the picture is made, and loads again when asked |
+| the assistant is asked again | 2.4 GB | assistant, 5.8 GB | the picture model was unloaded for the assistant |
+
+The first run found a deadlock (the assistant asked the manager for room
+while holding its lock and called the function that takes the same lock); it
+is fixed and tested (`the_assistant_makes_room_without_waiting_on_its_own_lock`).
+The processor-only path also ran: a picture in 233 s with no card, and found
+a bug that only a slow picture shows (the quiet-minute timer stopped the
+server under a picture in the making; fixed, `a_picture_in_the_making_is_busy`).
