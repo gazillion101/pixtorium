@@ -8556,6 +8556,9 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
             || h.query_by_label_contains("Downloading the finding models")
                 .is_some()
     );
+    // The setup step is the tallest: its layout takes a few frames to settle
+    // (the button moves meanwhile), so wait before clicking.
+    h.run_steps(8);
     h.get_by_label("Next").click();
     h.run_steps(3);
     // Step 3: ready, with the sample photo.
