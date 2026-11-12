@@ -12,6 +12,8 @@ pub mod cli;
 pub mod connect;
 pub mod core;
 pub mod depth;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod disk;
 pub mod engine;
 pub mod fonts;
 pub mod formats;

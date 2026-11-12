@@ -523,3 +523,26 @@ which before choosing.
   (12 GB and more). Tests: `the_device_listing_is_read`,
   `the_tier_follows_the_biggest_device`, `the_override_makes_any_computer`,
   `two_models_at_once_need_a_big_card`, `detecting_gives_a_profile`.
+
+- **OM-26 The welcome sets up this computer (phase B of
+  `docs/design/on-device-resources.md`, #658).** The assistant step of the
+  welcome begins with *Your computer*: the card (name, graphics memory) or
+  "no graphics card", the memory in all, and one sentence of what the tier
+  (OM-25) means in plain words: both models ready at once; the assistant
+  pauses while pictures are made; limited, slower; or, with no card, slow
+  (a minute or more) and where to turn instead. Under it the parts, each a
+  tick box with its size and what it is for and what is lost without it:
+  the built-in assistant (about 3 GB) and the finding models (what is left
+  of about 1 GB); a part already here says so, one being downloaded says
+  where its progress is. The assistant is ticked unless the tier is D (no
+  card); the finding models always. Under the parts, the free disk space of
+  the folder the models go in, and what the ticked parts need (a tenth to
+  spare); too little is said in words and the button is off. One button,
+  *Download selected (about N GB)*, starts both downloads; nothing downloads
+  without that click. A line says where the models are kept and that
+  everything works offline afterwards. The AS-81 warning in the Assistant
+  tab (12 GB of system memory) is shown only for tiers C and D, so an 8 GB
+  gaming card is not told it will be slow. The browser has none of this (no
+  local models). Not yet: a picture model part (phase C3), and Settings
+  › Models on this computer. Tests: `the_setup_step_describes_this_computer_and_offers_what_fits`,
+  `the_offer_and_the_disk`, `a_folders_free_space_is_read`.

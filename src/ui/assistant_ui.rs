@@ -203,7 +203,9 @@ impl Assist {
                     std::thread::available_parallelism().map_or(1, |n| n.get()),
                 )
             });
-            if let Some(a) = local::hardware_advice_shown(memory, cores) {
+            if crate::hardware::detect().tier() >= crate::hardware::Tier::C
+                && let Some(a) = local::hardware_advice_shown(memory, cores)
+            {
                 ui.label(RichText::new(a).color(Color32::from_rgb(220, 120, 60)));
             }
             self.download_button(ui);
@@ -261,7 +263,7 @@ impl Assist {
     }
 
     /// Starts the built-in model's download, unless it runs.
-    fn download_model(&mut self) {
+    pub fn download_model(&mut self) {
         use crate::assistant::local;
         if self.download.is_some() {
             return;
@@ -290,6 +292,11 @@ impl Assist {
         });
         self.eyes_download = Some((p, rx));
         self.eyes_error = None;
+    }
+
+    /// OM-26: is the built-in assistant's download running?
+    pub fn downloading_model(&self) -> bool {
+        self.download.is_some()
     }
 
     /// AS-104: is the finding models' download running?

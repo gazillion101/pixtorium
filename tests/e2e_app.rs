@@ -8546,11 +8546,14 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
     // Step 2: the assistant, with a provider choice and what Automatic does.
     assert!(h.query_by_label_contains("Set up the assistant").is_some());
     assert!(h.query_by_label_contains("Automatic is on").is_some());
-    // AS-104: the finding models are offered, or said to be here.
+    // OM-26: this computer, and the finding models offered or said to be
+    // here.
+    assert!(h.query_by_label_contains("Your computer").is_some());
     assert!(
-        h.query_by_label_contains("Download the finding models (about")
-            .is_some()
-            || h.query_by_label_contains("Finding things by name is set up")
+        h.query_by_label_contains("Finding models (about").is_some()
+            || h.query_by_label_contains("The finding models are on this computer")
+                .is_some()
+            || h.query_by_label_contains("Downloading the finding models")
                 .is_some()
     );
     h.get_by_label("Next").click();
@@ -8576,6 +8579,68 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
         h.query_by_label_contains("An image editor you can talk to")
             .is_none()
     );
+}
+
+/// OM-26: the setup step says what this computer is, what that means, and
+/// offers the parts with their sizes; a computer with no card is told the
+/// assistant is slow and has it unticked.
+#[test]
+fn the_setup_step_describes_this_computer_and_offers_what_fits() {
+    let setup = |hardware: &str| {
+        // SAFETY: only the setup tests read it, and each sets it itself.
+        unsafe { std::env::set_var("PIXTORIUM_HARDWARE", hardware) };
+        let mut r = start(&[], "");
+        menu(&mut r, "Help", &["Welcome and setup…"]);
+        r.h.run_steps(3);
+        r.h.get_by_label("Next").click();
+        r.h.run_steps(3);
+        r
+    };
+    // An 8 GB gaming card.
+    let r = setup("ram=32768/20000;cores=12;cuda:NVIDIA GeForce RTX 3060:8192:7000");
+    assert!(
+        r.h.query_by_label_contains("NVIDIA GeForce RTX 3060, with 8 GB of graphics memory")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("Picture making will pause the assistant")
+            .is_some()
+    );
+    // The assistant is offered (ticked), or already here on this machine.
+    assert!(
+        r.h.query_by_label_contains("Built-in assistant (about 3 GB)")
+            .is_some()
+            || r.h
+                .query_by_label_contains("The built-in assistant is on this computer")
+                .is_some()
+            || r.h
+                .query_by_label_contains("Downloading the built-in assistant")
+                .is_some()
+    );
+    // What each part is for, in words.
+    assert!(
+        r.h.query_by_label_contains("Without it the assistant needs an online provider")
+            .is_some()
+            || r.h
+                .query_by_label_contains("The built-in assistant is on this computer")
+                .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("works without an internet connection")
+            .is_some()
+    );
+    drop(r);
+    // No graphics card.
+    let r = setup("ram=4096/2000;cores=2");
+    assert!(
+        r.h.query_by_label_contains("No graphics card was found; 4 GB of memory")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("answers slowly").is_some(),
+        "said before the download"
+    );
+    unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
 }
 
 /// docs/requirements/usability.md UX-347: the setup step says Automatic is on

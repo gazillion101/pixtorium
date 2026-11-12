@@ -117,6 +117,31 @@ impl Hardware {
     }
 }
 
+/// What the setup step offers for a computer of this tier (OM-26): which
+/// parts are ticked to begin with. The assistant is not ticked where it
+/// would answer in minutes (no card): the person can still tick it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Offer {
+    pub assistant: bool,
+    pub finding: bool,
+}
+
+impl Tier {
+    pub fn default_offer(self) -> Offer {
+        Offer {
+            assistant: self != Tier::D,
+            finding: true,
+        }
+    }
+}
+
+/// The downloads of the parts ticked, in GB (the assistant's, and what of
+/// the finding models is left, in MB) and whether the disk can hold them
+/// with a tenth to spare. `free` None (not readable): enough.
+pub fn fits_on_disk(need_gb: f32, free_bytes: Option<u64>) -> bool {
+    free_bytes.is_none_or(|f| f as f64 >= need_gb as f64 * 1.1 * 1e9)
+}
+
 /// The devices in the model server's `--list-devices` text:
 /// `  Vulkan0: NVIDIA GeForce RTX 4090 (24810 MiB, 21847 MiB free)`.
 /// Lines that are not a device are ignored; a device listed twice (one card
@@ -326,6 +351,25 @@ mod tests {
         assert!(hw("cuda:x:24576:20000").holds_assistant_and_generator());
         assert!(!hw("cuda:x:8192:7000").holds_assistant_and_generator());
         assert!(!hw("ram=32768").holds_assistant_and_generator());
+    }
+
+    /// OM-26: what is ticked at first, and when a download fits.
+    #[test]
+    fn the_offer_and_the_disk() {
+        assert_eq!(
+            Tier::A.default_offer(),
+            Offer {
+                assistant: true,
+                finding: true
+            }
+        );
+        assert!(Tier::C.default_offer().assistant);
+        assert!(!Tier::D.default_offer().assistant, "slow without a card");
+        assert!(Tier::D.default_offer().finding);
+        assert!(fits_on_disk(4.0, Some(10_000_000_000)));
+        assert!(!fits_on_disk(4.0, Some(4_200_000_000)), "a tenth to spare");
+        assert!(fits_on_disk(4.0, None), "unknown: not refused");
+        assert!(fits_on_disk(0.0, Some(0)));
     }
 
     /// OD-1: any machine can act as any tier.

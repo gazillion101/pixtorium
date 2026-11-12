@@ -13,6 +13,10 @@ use crate::i18n::{n_, tr, tr_args};
 pub struct Onboarding {
     pub open: bool,
     step: usize,
+    /// OM-26: the parts ticked on the setup step (None until the computer
+    /// is read: then the tier's offer), and whether the person changed them.
+    #[cfg(not(target_arch = "wasm32"))]
+    parts: Option<crate::hardware::Offer>,
 }
 
 const STEPS: usize = 3;
@@ -65,6 +69,18 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         let downloading = false;
         let mut download = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        let (assistant_here, assistant_downloading) = (
+            crate::assistant::local::model_ready(),
+            self.assist.downloading_model(),
+        );
+        #[cfg(target_arch = "wasm32")]
+        let (assistant_here, assistant_downloading) = (false, false);
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut parts = *self
+            .onboarding
+            .parts
+            .get_or_insert_with(|| crate::hardware::detect().tier().default_offer());
         let (ob, disc, model, language) = (
             &mut self.onboarding,
             &mut self.discovery,
@@ -106,6 +122,10 @@ impl App {
                         left,
                         downloading,
                         download: &mut download,
+                        assistant_here,
+                        assistant_downloading,
+                        #[cfg(not(target_arch = "wasm32"))]
+                        parts: &mut parts,
                     },
                 ),
                 _ => ready_page(ui, model, &mut sample),
@@ -137,8 +157,17 @@ impl App {
             });
         });
         #[cfg(not(target_arch = "wasm32"))]
-        if download {
-            self.assist.download_eyes();
+        {
+            self.onboarding.parts = Some(parts);
+            if download {
+                // OM-26: what is ticked, in one go.
+                if parts.finding {
+                    self.assist.download_eyes();
+                }
+                if parts.assistant && !assistant_here {
+                    self.assist.download_model();
+                }
+            }
         }
         if sample {
             self.open_sample();
@@ -224,6 +253,181 @@ struct Local<'a> {
     downloading: bool,
     /// Set when the Download button is pressed.
     download: &'a mut bool,
+    /// OM-26: the built-in assistant is on this computer / downloading.
+    assistant_here: bool,
+    assistant_downloading: bool,
+    /// The parts ticked.
+    #[cfg(not(target_arch = "wasm32"))]
+    parts: &'a mut crate::hardware::Offer,
+}
+
+/// OM-26: "Your computer": what was found, what it means, and the parts to
+/// download with their sizes, what each is for, and the disk they need.
+#[cfg(not(target_arch = "wasm32"))]
+fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
+    use crate::assistant::local as model;
+    use crate::hardware::{self, Tier};
+    let hw = hardware::detect();
+    heading(ui, tr("Your computer"));
+    ui.add_space(2.0);
+    let ram = hw
+        .ram_total_mib
+        .map(|m| format!("{:.0}", m as f32 / 1024.0));
+    let found = match (hw.best(), &ram) {
+        (Some(d), Some(ram)) => tr_args(
+            "{name}, with {gb} GB of graphics memory; {ram} GB of memory in all.",
+            &[
+                ("name", &d.name),
+                ("gb", &format!("{:.0}", d.total_mib as f32 / 1024.0)),
+                ("ram", ram),
+            ],
+        ),
+        (Some(d), None) => tr_args(
+            "{name}, with {gb} GB of graphics memory.",
+            &[
+                ("name", &d.name),
+                ("gb", &format!("{:.0}", d.total_mib as f32 / 1024.0)),
+            ],
+        ),
+        (None, Some(ram)) => tr_args(
+            "No graphics card was found; {ram} GB of memory. Everything runs on the processor.",
+            &[("ram", ram)],
+        ),
+        (None, None) => {
+            tr("No graphics card was found. Everything runs on the processor.").to_string()
+        }
+    };
+    ui.label(found);
+    ui.label(
+        RichText::new(match hw.tier() {
+            Tier::A => tr(
+                "This is well suited: the assistant and picture making can both stay ready at once.",
+            ),
+            Tier::B => tr(
+                "This runs the assistant well. Picture making will pause the assistant for a moment while it works.",
+            ),
+            Tier::C => tr(
+                "The graphics memory is limited: the assistant works, but not at the same time as picture making, and more slowly.",
+            ),
+            Tier::D => tr(
+                "With no graphics card the assistant answers slowly, about a minute or more. An online model, or Ollama on a stronger computer, is faster (below).",
+            ),
+        })
+        .weak(),
+    );
+    ui.add_space(6.0);
+    // The parts. A part that is here says so; the others are ticked boxes.
+    let mut need_gb = 0.0f32;
+    if local.assistant_here {
+        ui.label(tr("The built-in assistant is on this computer."));
+    } else if local.assistant_downloading {
+        ui.label(tr(
+            "Downloading the built-in assistant: it goes on after this window closes, and its progress is in the Assistant tab.",
+        ));
+    } else {
+        ui.checkbox(
+            &mut local.parts.assistant,
+            tr_args(
+                "Built-in assistant (about {gb} GB)",
+                &[("gb", &format!("{:.0}", model::DOWNLOAD_GB))],
+            ),
+        );
+        ui.label(
+            RichText::new(tr(
+                "Understands requests like \u{201c}make it warmer\u{201d} and does them, on this computer. Without it the assistant needs an online provider or Ollama; everything else works.",
+            ))
+            .weak()
+            .small(),
+        );
+        if local.parts.assistant {
+            need_gb += model::DOWNLOAD_GB;
+        }
+    }
+    match local.left {
+        None => {
+            ui.label(tr("The finding models are on this computer."));
+        }
+        Some(_) if local.downloading => {
+            ui.label(tr(
+                "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab.",
+            ));
+        }
+        Some(gb) => {
+            ui.checkbox(
+                &mut local.parts.finding,
+                tr_args(
+                    "Finding models (about {gb} GB)",
+                    &[("gb", &format!("{:.0}", gb.max(1.0)))],
+                ),
+            );
+            ui.label(
+                RichText::new(tr(
+                    "Florence-2 and SAM 2.1 find what you name in a picture, such as the sky or the person on the left (Select › By words), for any assistant. Without them those commands are unavailable.",
+                ))
+                .weak()
+                .small(),
+            );
+            if local.parts.finding {
+                need_gb += gb;
+            }
+        }
+    }
+    // The disk, and the one button.
+    let free = model::data_dir().and_then(|d| crate::disk::free_bytes(&d));
+    let fits = hardware::fits_on_disk(need_gb, free);
+    if need_gb > 0.0 {
+        ui.add_space(4.0);
+        if let Some(f) = free {
+            ui.label(
+                RichText::new(tr_args(
+                    "Free disk space: {free} GB. These downloads need about {need} GB.",
+                    &[
+                        ("free", &format!("{:.0}", f as f64 / 1e9)),
+                        ("need", &format!("{:.0}", need_gb.ceil())),
+                    ],
+                ))
+                .weak()
+                .small(),
+            );
+        }
+        if !fits {
+            ui.label(
+                RichText::new(tr(
+                    "There is not enough free space for what is ticked. Free some space or untick a part.",
+                ))
+                .color(Color32::from_rgb(220, 120, 60)),
+            );
+        }
+        let text = tr_args(
+            "Download selected (about {gb} GB)",
+            &[("gb", &format!("{:.0}", need_gb.ceil()))],
+        );
+        if ui
+            .add_enabled(
+                fits,
+                egui::Button::new(format!(
+                    "{} {text}",
+                    egui_phosphor::regular::DOWNLOAD_SIMPLE
+                )),
+            )
+            .clicked()
+        {
+            *local.download = true;
+        }
+    }
+    let place = model::data_dir()
+        .map(|d| d.display().to_string())
+        .unwrap_or_default();
+    ui.label(
+        RichText::new(tr_args(
+            "Kept on this computer, in {place}. Once downloaded, everything works without an internet connection.",
+            &[("place", &place)],
+        ))
+        .weak()
+        .small(),
+    );
+    ui.add_space(6.0);
+    ui.separator();
 }
 
 /// The browser's line on finding things (AS-104).
@@ -236,7 +440,7 @@ fn assistant_page(
     disc: &mut super::provider_ui::Discovery,
     model: &mut ModelSettings,
     desktop: bool,
-    local: Local,
+    #[allow(unused_mut)] mut local: Local,
 ) {
     heading(ui, tr("Set up the assistant (optional)"));
     ui.add_space(4.0);
@@ -256,36 +460,9 @@ fn assistant_page(
             )
         };
         ui.label(RichText::new(said).weak());
-        // AS-104: the finding models, whichever model is chosen.
+        // OM-26: what this computer is, and what to download for it.
         ui.add_space(6.0);
-        match local.left {
-            None => {
-                ui.label(tr("Finding things by name is set up on this computer."));
-            }
-            Some(_) if local.downloading => {
-                ui.label(tr(
-                    "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab.",
-                ));
-            }
-            Some(gb) => {
-                ui.label(tr(
-                    "Florence-2 and SAM 2.1 find what you name in a picture, on this computer: for Select › By words, and for the assistant, whichever model it uses.",
-                ));
-                let text = tr_args(
-                    "Download the finding models (about {gb} GB)",
-                    &[("gb", &format!("{:.0}", gb.max(1.0)))],
-                );
-                if ui
-                    .button(format!(
-                        "{} {text}",
-                        egui_phosphor::regular::DOWNLOAD_SIMPLE
-                    ))
-                    .clicked()
-                {
-                    *local.download = true;
-                }
-            }
-        }
+        computer_block(ui, &mut local);
     } else {
         ui.label(
             RichText::new(tr("In the browser, pick a provider and paste your own key, or use a model server on this computer."))
