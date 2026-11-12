@@ -95,7 +95,7 @@ impl super::App {
         d.snapshots.push((name.to_string(), stack));
         trim(&mut d.snapshots, MOST_BYTES);
         self.message = Some(tr_args(
-            "Kept the snapshot \"{name}\" (Edit › Go back to snapshot).",
+            "Kept the snapshot \"{name}\" (Edit › Snapshots › Go back to snapshot).",
             &[("name", &name)],
         ));
     }

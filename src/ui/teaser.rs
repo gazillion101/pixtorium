@@ -50,12 +50,12 @@ pub fn features() -> Vec<Feature> {
     ));
     v.push(extra(
         "select_words",
-        n_("Select › By words"),
+        n_("Select › Find › By words"),
         n_("Type what to select (\"the dog\", \"the blue car\") and get its outline."),
     ));
     v.push(extra(
         "select_person",
-        n_("Select › Person, and All text"),
+        n_("Select › Find › Person, and All text"),
         n_("Selects a person, their hair, skin or clothes, or every piece of text in the picture."),
     ));
     v.push(extra(

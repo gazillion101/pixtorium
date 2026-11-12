@@ -267,8 +267,13 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                 k(n_("Cut"), Cut, "Ctrl+X"),
                 k(n_("Copy"), Copy, "Ctrl+C"),
                 k(n_("Paste"), Paste, "Ctrl+V"),
-                c(n_("Paste with options…"), PasteOptions),
-                c(n_("Paste from…"), PasteFrom),
+                Sub(
+                    n_("Paste special"),
+                    vec![
+                        c(n_("Paste with options…"), PasteOptions),
+                        c(n_("Paste from…"), PasteFrom),
+                    ],
+                ),
                 Sep,
                 k(n_("Clear"), Clear, "Delete"),
                 c(n_("Revert area"), Erase),
@@ -315,10 +320,11 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         Sep,
                         Op("stroke"),
                         Op("picture_hose"),
+                        Sep,
+                        // UX-250.
+                        c(n_("Generative fill…"), GenerativeFill),
                     ],
                 ),
-                // UX-250.
-                c(n_("Generative fill…"), GenerativeFill),
             ],
         ),
         (
@@ -333,10 +339,8 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             n_("Image"),
             vec![
                 c(n_("Size…"), Size),
-                Op("content_aware_scale"),
-                c(n_("Crop to selection"), Clip),
                 Op("canvas_size"),
-                Op("upscale"),
+                c(n_("Crop to selection"), Clip),
                 Op("scan_document"),
                 Sep,
                 Sub(
@@ -352,12 +356,22 @@ pub fn image_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
                         Op("lens_distortion"),
                     ],
                 ),
+                // Content-aware scale, the AI enlarger and Generative expand:
+                // the three ways to change a picture's size by what is in it.
+                Sub(
+                    n_("Smart resize"),
+                    vec![
+                        Op("content_aware_scale"),
+                        Op("upscale"),
+                        // UX-250.
+                        c(n_("Generative expand…"), GenerativeExpand),
+                    ],
+                ),
+                Sep,
                 Op("border"),
                 Op("frame"),
                 Sep,
                 c(n_("Duplicate area"), Move),
-                // UX-250.
-                c(n_("Generative expand…"), GenerativeExpand),
             ],
         ),
         (

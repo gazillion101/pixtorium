@@ -6145,6 +6145,7 @@ impl App {
             let narrow = ui.available_width() < 700.0f32.max(bar_needs);
             let mut menus = |ui: &mut egui::Ui| {
                 ui.menu_button(tr("File"), |ui| {
+                    ui.menu_button(tr("New"), |ui| {
                     item(ui, tr("New…"), Some("Ctrl+N"), Cmd::New, true, &mut chosen);
                     item(
                         ui,
@@ -6170,23 +6171,7 @@ impl App {
                         self.open_layout();
                         ui.close();
                     }
-                    // UX-392: a passport photo in one step (desktop).
-                    #[cfg(not(target_arch = "wasm32"))]
-                    if ui
-                        .add_enabled(has_doc, egui::Button::new(tr("Passport photo…")))
-                        .clicked()
-                    {
-                        self.open_passport();
-                        ui.close();
-                    }
-                    // UX-391: the open design on another target's canvas.
-                    if ui
-                        .add_enabled(has_doc, egui::Button::new(tr("Resize design for…")))
-                        .clicked()
-                    {
-                        self.open_reflow();
-                        ui.close();
-                    }
+                    });
                     item(ui, tr("Open…"), Some("Ctrl+O"), Cmd::Open, true, &mut chosen);
                     // UX-229.
                     ui.menu_button(tr("Open a sample"), |ui| {
@@ -6241,6 +6226,9 @@ impl App {
                         self.batch = Some(batch::Dialog::default());
                         ui.close();
                     }
+                    // What a picture is made ready for: a platform, a store, a
+                    // page, an ID, the web.
+                    ui.menu_button(tr("Prepare for"), |ui| {
                     // #618: one picture, a copy for every platform.
                     #[cfg(not(target_arch = "wasm32"))]
                     if ui
@@ -6276,6 +6264,24 @@ impl App {
                         self.marketplace = Some(marketplace_ui::Dialog::default());
                         ui.close();
                     }
+                    // UX-392: a passport photo in one step (desktop).
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Passport photo…")))
+                        .clicked()
+                    {
+                        self.open_passport();
+                        ui.close();
+                    }
+                    // UX-391: the open design on another target's canvas.
+                    if ui
+                        .add_enabled(has_doc, egui::Button::new(tr("Resize design for…")))
+                        .clicked()
+                    {
+                        self.open_reflow();
+                        ui.close();
+                    }
+                    });
                     ui.separator();
                     item(ui, tr("Save"), Some("Ctrl+S"), Cmd::Save, has_doc, &mut chosen);
                     item(
@@ -6351,8 +6357,13 @@ impl App {
                                     .copied()
                                     .collect();
                                 if !rest.is_empty() {
+                                    // The graduated filter, local control
+                                    // points and frequency separation: the
+                                    // ones that work on a part of the picture.
                                     ui.separator();
-                                    chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &rest));
+                                    ui.menu_button(tr("Local"), |ui| {
+                                        chosen_op = chosen_op.or(catalog_ui::menu_items(ui, &rest));
+                                    });
                                 }
                                 return;
                             }
@@ -6389,8 +6400,7 @@ impl App {
                             // UX-202.
                             if title == "Edit" {
                                 ui.separator();
-                                self.snapshots_menu(ui);
-                                ui.separator();
+                                ui.menu_button(tr("Snapshots"), |ui| self.snapshots_menu(ui));
                                 self.macros_menu(ui);
                             }
                             if title == "Image" {
@@ -6445,74 +6455,6 @@ impl App {
                                     ));
                                 });
                             }
-                            if title == "Select" {
-                                // UX-148: Select › Modify.
-                                ui.separator();
-                                ui.add_enabled_ui(has_sel, |ui| {
-                                    ui.menu_button(tr("Modify"), |ui| {
-                                        for how in crate::engine::Modify::ALL {
-                                            if ui
-                                                .button(format!("{}…", tr(how.name())))
-                                                .on_hover_text(tr(how.help()))
-                                                .clicked()
-                                            {
-                                                modify_sel = Some(how);
-                                                ui.close();
-                                            }
-                                        }
-                                    });
-                                });
-                            }
-                            if title == "Select"
-                                && ui
-                                    .button(tr("Color Range…"))
-                                    .on_hover_text(
-                                        tr("Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)"),
-                                    )
-                                    .clicked()
-                            {
-                                // UX-150.
-                                color_range = true;
-                                ui.close();
-                            }
-                            if title == "Select"
-                                && ui
-                                    .button(tr("Gradient…"))
-                                    .on_hover_text(
-                                        tr("Selects the area of a graduated or radial filter, softly: darken a sky, or lift a face, with the adjustment that follows"),
-                                    )
-                                    .clicked()
-                            {
-                                // UX-306.
-                                gradient = true;
-                                ui.close();
-                            }
-                            if title == "Select" {
-                                // UX-151: Save selection…, Load selection ›.
-                                if ui
-                                    .add_enabled(has_sel, egui::Button::new(tr("Save selection…")))
-                                    .on_hover_text(tr("Keeps the selection under a name, to load again later"))
-                                    .clicked()
-                                {
-                                    save_selection = true;
-                                    ui.close();
-                                }
-                                let kept: Vec<String> = self
-                                    .docs
-                                    .get(self.active)
-                                    .map(|d| d.saved_selections.iter().map(|(n, _)| n.clone()).collect())
-                                    .unwrap_or_default();
-                                ui.add_enabled_ui(!kept.is_empty(), |ui| {
-                                    ui.menu_button(tr("Load selection"), |ui| {
-                                        for n in &kept {
-                                            if ui.button(n).clicked() {
-                                                load_selection = Some(n.clone());
-                                                ui.close();
-                                            }
-                                        }
-                                    });
-                                });
-                            }
                             #[cfg(not(target_arch = "wasm32"))]
                             if title == "Select" {
                                 ui.separator();
@@ -6531,6 +6473,18 @@ impl App {
                                     .on_hover_text(tr(
                                         "Cuts out the subject, and removes backgrounds, with soft edges around hair and fur. Uses a larger model (about 1 GB) and is slower.",
                                     ));
+                                if ui
+                                    .button(tr("Select sky"))
+                                    .on_hover_text(
+                                        tr("Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."),
+                                    )
+                                    .clicked()
+                                {
+                                    select_sky = true;
+                                    ui.close();
+                                }
+                                // Finding things by what they are (on-device models).
+                                ui.menu_button(tr("Find"), |ui| {
                                 ui.menu_button(tr("Person"), |ui| {
                                     for part in crate::ai::parts::Part::ALL {
                                         if ui.button(tr(part.title())).clicked() {
@@ -6573,16 +6527,58 @@ impl App {
                                     select_words = true;
                                     ui.close();
                                 }
-                                if ui
-                                    .button(tr("Select sky"))
+                                });
+                            }
+                            if title == "Select" {
+                                ui.separator();
+                            }
+                            if title == "Select"
+                                && ui
+                                    .button(tr("Color Range…"))
                                     .on_hover_text(
-                                        tr("Selects the open sky: the smooth blue or bright area that reaches the top of the picture. Branches and skylines are left out."),
+                                        tr("Selects every pixel close to a color, all over the picture, softly by how close it is (the eyedropper's color to start)"),
                                     )
                                     .clicked()
-                                {
-                                    select_sky = true;
-                                    ui.close();
-                                }
+                            {
+                                // UX-150.
+                                color_range = true;
+                                ui.close();
+                            }
+                            if title == "Select"
+                                && ui
+                                    .button(tr("Gradient…"))
+                                    .on_hover_text(
+                                        tr("Selects the area of a graduated or radial filter, softly: darken a sky, or lift a face, with the adjustment that follows"),
+                                    )
+                                    .clicked()
+                            {
+                                // UX-306.
+                                gradient = true;
+                                ui.close();
+                            }
+                            if title == "Select" {
+                                ui.separator();
+                            }
+                            if title == "Select" {
+                                // UX-148: Select › Modify.
+                                ui.separator();
+                                ui.add_enabled_ui(has_sel, |ui| {
+                                    ui.menu_button(tr("Modify"), |ui| {
+                                        for how in crate::engine::Modify::ALL {
+                                            if ui
+                                                .button(format!("{}…", tr(how.name())))
+                                                .on_hover_text(tr(how.help()))
+                                                .clicked()
+                                            {
+                                                modify_sel = Some(how);
+                                                ui.close();
+                                            }
+                                        }
+                                    });
+                                });
+                            }
+                            #[cfg(not(target_arch = "wasm32"))]
+                            if title == "Select" {
                                 if ui
                                 .add_enabled(has_sel, egui::Button::new(tr("Refine edge")))
                                 .on_hover_text(
@@ -6593,6 +6589,35 @@ impl App {
                                 refine_edge = true;
                                 ui.close();
                             }
+                            }
+                            if title == "Select" {
+                                ui.separator();
+                                // UX-151: saved selections, kept under a name.
+                                ui.menu_button(tr("Saved selections"), |ui| {
+                                if ui
+                                    .add_enabled(has_sel, egui::Button::new(tr("Save selection…")))
+                                    .on_hover_text(tr("Keeps the selection under a name, to load again later"))
+                                    .clicked()
+                                {
+                                    save_selection = true;
+                                    ui.close();
+                                }
+                                let kept: Vec<String> = self
+                                    .docs
+                                    .get(self.active)
+                                    .map(|d| d.saved_selections.iter().map(|(n, _)| n.clone()).collect())
+                                    .unwrap_or_default();
+                                ui.add_enabled_ui(!kept.is_empty(), |ui| {
+                                    ui.menu_button(tr("Load selection"), |ui| {
+                                        for n in &kept {
+                                            if ui.button(n).clicked() {
+                                                load_selection = Some(n.clone());
+                                                ui.close();
+                                            }
+                                        }
+                                    });
+                                });
+                                });
                             }
                         });
                     });
@@ -6658,8 +6683,10 @@ impl App {
                             item(ui, tr("Harden edge"), "", has_mask, LayerCmd::HardenMask);
                         });
                         ui.separator();
-                        item(ui, tr("Bring forward"), "Ctrl+]", a + 1 < n, LayerCmd::MoveUp);
-                        item(ui, tr("Send backward"), "Ctrl+[", a > 0, LayerCmd::MoveDown);
+                        ui.menu_button(tr("Arrange"), |ui| {
+                            item(ui, tr("Bring forward"), "Ctrl+]", a + 1 < n, LayerCmd::MoveUp);
+                            item(ui, tr("Send backward"), "Ctrl+[", a > 0, LayerCmd::MoveDown);
+                        });
                         ui.separator();
                         // L-100, L-101.
                         item(ui, tr("Group layer"), "Ctrl+G", true, LayerCmd::Group);
@@ -6704,12 +6731,6 @@ impl App {
                         remove_bg = true;
                         ui.close();
                     }
-                        ui.separator();
-                        if ui.button(tr("Layers panel")).clicked() {
-                            self.panel.tab = shell::DockTab::Layers;
-                            self.panel.visible = true;
-                            ui.close();
-                        }
                     });
                 });
                 if let Some(c) = layer_cmd {
@@ -6786,6 +6807,33 @@ impl App {
                         });
                     });
                     ui.separator();
+                    // UX-323: what is above white, on an ordinary screen.
+                    let light = self.docs.get(self.active).is_some_and(|d| d.stack.has_light());
+                    ui.add_enabled_ui(light, |ui| {
+                        ui.menu_button(tr("HDR view"), |ui| {
+                            let now = self.docs.get(self.active).map_or(0, |d| d.view_ev);
+                            for ev in [0i8, -1, -2, -3, -4] {
+                                let label = if ev == 0 {
+                                    tr("As it is (up to white)").to_string()
+                                } else {
+                                    tr_args("{n} stops darker", &[("n", &-ev)])
+                                };
+                                if ui.add(egui::Button::new(label).selected(now == ev)).clicked() {
+                                    if let Some(d) = self.docs.get_mut(self.active) {
+                                        d.view_ev = ev;
+                                        d.mark_stale();
+                                    }
+                                    ui.close();
+                                }
+                            }
+                        })
+                        .response
+                        .on_hover_text(tr(
+                            "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged",
+                        ));
+                    });
+                    // Preferences: how the program looks, not what it shows.
+                    ui.menu_button(tr("Appearance"), |ui| {
                     ui.menu_button(tr("Theme"), |ui| {
                         use egui::ThemePreference as T;
                         for (t, l) in [
@@ -6877,6 +6925,8 @@ impl App {
                             ui.close();
                         }
                     });
+                    });
+                    ui.menu_button(tr("Show"), |ui| {
                     check(
                         ui,
                         tr("Animate selection"),
@@ -6890,31 +6940,6 @@ impl App {
                         .on_hover_text(tr(
                             "Paints the clipped highlights red and the clipped shadows blue over the picture",
                         ));
-                    // UX-323: what is above white, on an ordinary screen.
-                    let light = self.docs.get(self.active).is_some_and(|d| d.stack.has_light());
-                    ui.add_enabled_ui(light, |ui| {
-                        ui.menu_button(tr("HDR view"), |ui| {
-                            let now = self.docs.get(self.active).map_or(0, |d| d.view_ev);
-                            for ev in [0i8, -1, -2, -3, -4] {
-                                let label = if ev == 0 {
-                                    tr("As it is (up to white)").to_string()
-                                } else {
-                                    tr_args("{n} stops darker", &[("n", &-ev)])
-                                };
-                                if ui.add(egui::Button::new(label).selected(now == ev)).clicked() {
-                                    if let Some(d) = self.docs.get_mut(self.active) {
-                                        d.view_ev = ev;
-                                        d.mark_stale();
-                                    }
-                                    ui.close();
-                                }
-                            }
-                        })
-                        .response
-                        .on_hover_text(tr(
-                            "Shows a picture with HDR light darker, so what is brighter than white can be seen on this screen; the picture is unchanged",
-                        ));
-                    });
                     if ui.button(tr("Add guide…")).clicked() {
                         self.dialog = Some(Dialog::AddGuide(true, String::new()));
                         ui.close();
@@ -6941,6 +6966,8 @@ impl App {
                             }
                         }
                     });
+                    });
+                    ui.menu_button(tr("Panels"), |ui| {
                     check(ui, tr("Toolbox"), self.show_toolbox, Cmd::Toolbox, &mut chosen);
                     ui.checkbox(&mut self.panel.visible, tr("Operation panel"));
                     let mut second = self.split.is_some();
@@ -6948,6 +6975,12 @@ impl App {
                         self.split = second.then_some(0.5);
                         self.second_fresh = second;
                     }
+                        if ui.button(tr("Layers panel")).clicked() {
+                            self.panel.tab = shell::DockTab::Layers;
+                            self.panel.visible = true;
+                            ui.close();
+                        }
+                    });
                     ui.separator();
                     if ui.button(format!("{}\tCtrl+K", tr("Command palette…"))).clicked() {
                         self.palette = Some(shell::Palette::default());

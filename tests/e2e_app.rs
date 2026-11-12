@@ -1008,6 +1008,11 @@ fn select_by_words_asks_for_words_and_its_model() {
     r.h.state_mut().hide_models_for_test(true);
     r.h.get_by_label("Select").click();
     r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Find")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
     r.h.get_by_label("By words…").click();
     r.h.run_steps(3);
     assert!(
@@ -1041,6 +1046,11 @@ fn select_person_parts_offers_its_model() {
     r.h.state_mut().hide_models_for_test(true);
     r.h.get_by_label("Select").click();
     r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Find")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
     r.h.get_by_label_contains("Person").hover();
     r.h.run_steps(3);
     for part in ["Hair", "Face skin", "Body skin", "Clothes", "Accessories"] {
@@ -1063,6 +1073,11 @@ fn text_selection_and_removal_offer_the_text_model() {
     let mut r = start(&[("a.png", 24, 16)], "");
     r.h.state_mut().hide_models_for_test(true);
     r.h.get_by_label("Select").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Find")
+        .last()
+        .unwrap()
+        .click();
     r.h.run_steps(3);
     r.h.get_by_label("All text").click();
     r.h.run_steps(3);
@@ -2223,7 +2238,7 @@ fn light_shows_a_live_histogram_with_the_clipped_shares() {
 fn show_clipping_toggles_from_the_menu_and_the_search() {
     let mut r = start(&[("a.png", 80, 60)], "");
     assert!(!r.h.state().observe().clipping);
-    menu(&mut r, "View", &["Show clipping"]);
+    menu(&mut r, "View", &["Show", "Show clipping"]);
     r.settle();
     assert!(r.h.state().observe().clipping, "on from the menu");
     r.palette("Show clipping");
@@ -2536,13 +2551,13 @@ fn dialogs_fit_a_narrow_window() {
     use egui::accesskit::Role;
     let paths: &[&[&str]] = &[
         &["File", "Export…"],
-        &["File", "New collage…"],
-        &["File", "New…"],
+        &["File", "New", "New collage…"],
+        &["File", "New", "New…"],
         &["Image", "Size…"],
         &["Image", "Canvas size"],
         &["Select", "Color Range…"],
         &["Select", "Gradient…"],
-        &["View", "Add guide…"],
+        &["View", "Show", "Add guide…"],
     ];
     let mut bad = Vec::new();
     for path in paths {
@@ -4193,6 +4208,8 @@ fn a_collage_puts_the_open_pictures_on_layers() {
     let mut r = start(&[("one.png", 120, 90), ("two.png", 60, 160)], "");
     r.h.get_by_label("File").click();
     r.h.run_steps(3);
+    r.h.get_all_by_label_contains("New").last().unwrap().click();
+    r.h.run_steps(3);
     r.h.get_by_label("New collage…").click();
     r.settle();
     assert!(
@@ -4236,6 +4253,8 @@ fn export_can_animate_the_layers() {
     r.h.run_steps(2);
     // A collage has a layer for each picture and the background.
     r.h.get_by_label("File").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("New").last().unwrap().click();
     r.h.run_steps(3);
     r.h.get_by_label("New collage…").click();
     r.settle();
@@ -5235,8 +5254,8 @@ fn the_layer_menu_items_change_the_layers() {
     assert_eq!(layers(&r).len(), 2, "{:?}", layers(&r));
     menu(&mut r, "Layer", &["Duplicate layer"]);
     assert_eq!(layers(&r).len(), 3);
-    menu(&mut r, "Layer", &["Send backward"]);
-    menu(&mut r, "Layer", &["Bring forward"]);
+    menu(&mut r, "Layer", &["Arrange", "Send backward"]);
+    menu(&mut r, "Layer", &["Arrange", "Bring forward"]);
     menu(&mut r, "Layer", &["Layer mask", "Add from selection"]);
     menu(&mut r, "Layer", &["Layer mask", "Invert"]);
     menu(&mut r, "Layer", &["Layer mask", "Refine edge"]);
@@ -5538,7 +5557,7 @@ fn engrave_is_a_line_engraving() {
 fn theme_edge_and_brush_presets_can_be_chosen() {
     let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
     for theme in ["Light", "Follow system", "Dark"] {
-        menu(&mut r, "View", &["Theme", theme]);
+        menu(&mut r, "View", &["Appearance", "Theme", theme]);
         r.h.run_steps(2);
     }
     // The selection tools' edge (Rectangle is the tool at the start).
@@ -5602,6 +5621,8 @@ fn theme_edge_and_brush_presets_can_be_chosen() {
 fn a_new_image_can_be_made_with_nothing_open() {
     let mut r = start(&[], "");
     r.h.get_by_label("File").click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label_contains("New").last().unwrap().click();
     r.h.run_steps(2);
     r.h.get_by_label_contains("New…").click();
     r.h.run_steps(3);
@@ -6150,6 +6171,11 @@ fn paste_with_options_keeps_the_transparency_choices() {
     let mut r = start(&[("a.png", 120, 80)], "");
     r.h.get_by_label("Edit").click();
     r.h.run_steps(2);
+    r.h.get_all_by_label_contains("Paste special")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(2);
     r.h.get_by_label_contains("Paste with options").click();
     r.h.run_steps(3);
     assert_eq!(r.h.state().observe().operation.as_deref(), Some("Paste"));
@@ -6471,6 +6497,11 @@ fn second_view_explains_itself() {
     // docs/requirements/usability.md UX-99.
     let mut r = start(&[("a.png", 64, 48)], "");
     r.h.get_by_label("View").click();
+    r.h.run_steps(2);
+    r.h.get_all_by_label_contains("Panels")
+        .last()
+        .unwrap()
+        .click();
     r.h.run_steps(2);
     r.h.get_by_label_contains("Second view").click();
     r.h.run_steps(3);
@@ -7359,7 +7390,8 @@ fn depth_blur_is_found_and_applies() {
 #[test]
 fn content_aware_scale_is_found_and_resizes() {
     let mut r = start(&[("a.png", 120, 90)], "");
-    menu(&mut r, "Image", &[]);
+    // (In Image › Smart resize.)
+    menu(&mut r, "Image", &["Smart resize"]);
     assert!(r.h.query_by_label_contains("Content-aware scale").is_some());
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
@@ -7432,7 +7464,8 @@ fn the_graduated_filter_is_found_and_applies() {
     let mut r = start(&[("a.png", 120, 90)], "");
     let top = r.h.state().shown_pixel_for_test(60, 2).unwrap();
     let bottom = r.h.state().shown_pixel_for_test(60, 88).unwrap();
-    menu(&mut r, "Adjust", &[]);
+    // (In Adjust › Local.)
+    menu(&mut r, "Adjust", &["Local"]);
     assert!(r.h.query_by_label_contains("Graduated filter").is_some());
     r.h.key_press(egui::Key::Escape);
     r.h.run_steps(2);
@@ -7621,7 +7654,7 @@ fn relight_is_found_by_name() {
 #[test]
 fn frequency_separation_makes_two_layers_in_one_step() {
     let mut r = start(&[("a.png", 80, 60)], "");
-    menu(&mut r, "Adjust", &[]);
+    menu(&mut r, "Adjust", &["Local"]);
     assert!(
         r.h.query_by_label_contains("Frequency separation")
             .is_some()
@@ -8746,6 +8779,41 @@ fn the_settings_list_the_models_on_this_computer() {
     unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
 }
 
+/// UX-414: no menu is longer than about a dozen entries (File was 21 and
+/// View 22): open each and count what it shows.
+#[test]
+fn every_menu_has_at_most_fourteen_entries() {
+    use egui::accesskit::Role;
+    let mut r = start(&[("a.png", 60, 40)], ONBOARDED);
+    let labels = |r: &Run| -> std::collections::HashSet<String> {
+        [Role::Button, Role::CheckBox, Role::MenuItem]
+            .into_iter()
+            .flat_map(|role| r.h.query_all_by_role(role))
+            .filter_map(|n| {
+                n.accesskit_node()
+                    .label()
+                    .or_else(|| n.accesskit_node().value())
+                    .map(String::from)
+            })
+            .collect()
+    };
+    let before = labels(&r);
+    for top in [
+        "File", "Edit", "Select", "Image", "Adjust", "Filters", "Layer", "Effects", "View", "Help",
+    ] {
+        r.h.get_by_label(top).click();
+        r.h.run_steps(3);
+        let shown: Vec<String> = labels(&r).difference(&before).cloned().collect();
+        assert!(
+            (3..=14).contains(&shown.len()),
+            "{top} shows {} entries: {shown:?}",
+            shown.len()
+        );
+        r.h.key_press(egui::Key::Escape);
+        r.h.run_steps(3);
+    }
+}
+
 /// docs/requirements/usability.md UX-347: the setup step says Automatic is on
 /// only when it is.
 #[test]
@@ -9368,7 +9436,7 @@ fn the_split_divider_starts_in_the_middle_of_the_view() {
 #[test]
 fn split_view_leaves_the_rulers_on_top() {
     let mut r = start(&[("a.png", 120, 80)], "");
-    menu(&mut r, "View", &["Show rulers"]);
+    menu(&mut r, "View", &["Show", "Show rulers"]);
     r.palette("Posterize");
     r.settle();
     r.h.get_by_label_contains("Split").click();
@@ -9945,7 +10013,7 @@ fn save_and_load_selection() {
     r.settle();
     let before = r.h.state().observe();
     assert_eq!(before.selection, Some((4, 4, 112, 72)));
-    menu(&mut r, "Select", &["Save selection…"]);
+    menu(&mut r, "Select", &["Saved selections", "Save selection…"]);
     r.h.get_by_label("OK").click();
     r.settle();
     let o = r.h.state().observe();
@@ -9957,7 +10025,11 @@ fn save_and_load_selection() {
     );
     menu(&mut r, "Select", &["None"]);
     assert!(r.h.state().observe().selection.is_none());
-    menu(&mut r, "Select", &["Load selection", "Selection 1"]);
+    menu(
+        &mut r,
+        "Select",
+        &["Saved selections", "Load selection", "Selection 1"],
+    );
     let o = r.h.state().observe();
     assert_eq!(o.selection, Some((4, 4, 112, 72)), "{:?}", o.selection);
     assert_eq!(
@@ -10052,13 +10124,13 @@ fn curves_panel_has_load_acv() {
 #[test]
 fn a_dragged_rectangle_snaps_to_the_grid() {
     let mut r = start(&[("a.png", 100, 80)], "");
-    menu(&mut r, "View", &["Show grid"]);
-    menu(&mut r, "View", &["Snap to grid and guides"]);
+    menu(&mut r, "View", &["Show", "Show grid"]);
+    menu(&mut r, "View", &["Show", "Snap to grid and guides"]);
     drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (70.0, 60.0)]);
     let o = r.h.state().observe();
     assert_eq!(o.selection, Some((32, 32, 32, 32)), "{:?}", o.selection);
     // Without snapping the same drag is where the hand put it.
-    menu(&mut r, "View", &["Snap to grid and guides"]);
+    menu(&mut r, "View", &["Show", "Snap to grid and guides"]);
     menu(&mut r, "Select", &["None"]);
     drag_over(&mut r, 100.0, &[(20.0, 20.0), (50.0, 40.0), (70.0, 60.0)]);
     let (x, y, w, h) = r.h.state().observe().selection.expect("selected");
@@ -10161,8 +10233,8 @@ fn the_add_guide_dialog_needs_a_position() {
     // SAFETY: as in random_input_never_panics, set before the app starts.
     unsafe { std::env::set_var("PIXTORIUM_NO_DIALOGS", "1") };
     let mut r = start(&[("a.png", 100, 80)], "");
-    menu(&mut r, "View", &["Show rulers"]);
-    menu(&mut r, "View", &["Add guide…"]);
+    menu(&mut r, "View", &["Show", "Show rulers"]);
+    menu(&mut r, "View", &["Show", "Add guide…"]);
     assert!(
         r.h.get_all_by_label_contains("Position").count() >= 1,
         "the dialog opened"
@@ -10188,9 +10260,14 @@ fn the_add_guide_dialog_needs_a_position() {
 #[test]
 fn a_guide_is_pulled_out_of_a_ruler() {
     let mut r = start(&[("a.png", 100, 80)], "");
-    menu(&mut r, "View", &["Show rulers"]);
+    menu(&mut r, "View", &["Show", "Show rulers"]);
     let clear_disabled = |r: &mut Run| {
         r.h.get_by_label("View").click();
+        r.h.run_steps(2);
+        r.h.get_all_by_label_contains("Show")
+            .last()
+            .unwrap()
+            .click();
         r.h.run_steps(2);
         let off =
             r.h.get_all_by_label_contains("Clear guides")
@@ -10389,8 +10466,8 @@ fn a_dragged_crop_corner_snaps_to_the_grid() {
     let crop_to = |snap: bool| -> (usize, usize) {
         let mut r = start(&[("a.png", 100, 80)], "");
         if snap {
-            menu(&mut r, "View", &["Show grid"]);
-            menu(&mut r, "View", &["Snap to grid and guides"]);
+            menu(&mut r, "View", &["Show", "Show grid"]);
+            menu(&mut r, "View", &["Show", "Snap to grid and guides"]);
         }
         r.h.key_press(egui::Key::C);
         r.h.run_steps(2);
@@ -10444,6 +10521,11 @@ fn the_interface_size_menu_steps_by_a_tenth() {
     let mut r = start(&[("a.png", 100, 80)], "");
     r.h.get_by_label("View").click();
     r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Appearance")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
     r.h.get_all_by_label_contains("Interface size")
         .last()
         .unwrap()
@@ -10472,6 +10554,11 @@ fn the_interface_size_menu_steps_by_a_tenth() {
 fn the_interface_size_menu_has_normal() {
     let mut r = start(&[("a.png", 100, 80)], "");
     r.h.get_by_label("View").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Appearance")
+        .last()
+        .unwrap()
+        .click();
     r.h.run_steps(3);
     r.h.get_all_by_label_contains("Interface size")
         .last()
@@ -10758,6 +10845,11 @@ fn select_all_faces_offers_the_face_finder() {
     r.h.state_mut().hide_models_for_test(true);
     r.h.get_by_label("Select").click();
     r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Find")
+        .last()
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
     r.h.get_by_label("All faces").click();
     r.h.run_steps(3);
     assert_eq!(r.h.state().model_offered_for_test(), Some("Face finder"));
@@ -10808,7 +10900,7 @@ fn export_for_platforms_writes_a_copy_for_each_target() {
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("copies");
     let mut r = start(&[("trip.png", 400, 300)], "");
-    menu(&mut r, "File", &["Export for platforms…"]);
+    menu(&mut r, "File", &["Prepare for", "Export for platforms…"]);
     r.settle();
     r.h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Folder")
         .click();
@@ -10902,7 +10994,7 @@ fn a_canon_cr3_opens_from_its_sensor_data() {
 #[test]
 fn new_from_a_layout_makes_a_picture_of_text_layers() {
     let mut r = start(&[("a.png", 80, 60)], "");
-    menu(&mut r, "File", &["New from a layout…"]);
+    menu(&mut r, "File", &["New", "New from a layout…"]);
     r.settle();
     r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Brand font");
     r.h.get_by_label_contains("Flyer").click();
@@ -10926,14 +11018,14 @@ fn new_from_a_layout_makes_a_picture_of_text_layers() {
 #[test]
 fn resize_design_for_a_target_makes_a_new_picture() {
     let mut r = start(&[("poster.png", 120, 80)], "");
-    menu(&mut r, "File", &["New from a layout…"]);
+    menu(&mut r, "File", &["New", "New from a layout…"]);
     r.settle();
     r.h.get_by_label("Create").click();
     r.h.run_steps(3);
     r.settle();
     let banner = r.h.state().observe();
     assert_eq!(banner.tabs.len(), 2, "{banner:?}");
-    menu(&mut r, "File", &["Resize design for…"]);
+    menu(&mut r, "File", &["Prepare for", "Resize design for…"]);
     r.settle();
     r.h.get_by_label_contains("Story or Reel").click();
     r.h.run_steps(2);
@@ -10970,7 +11062,7 @@ fn resize_design_for_a_target_makes_a_new_picture() {
 fn passport_photo_lists_the_standards_and_asks_for_its_model() {
     let mut r = start(&[("a.png", 80, 60)], "");
     r.h.state_mut().hide_models_for_test(true);
-    menu(&mut r, "File", &["Passport photo…"]);
+    menu(&mut r, "File", &["Prepare for", "Passport photo…"]);
     r.settle();
     r.h.get_by_label_contains("Passport photo, 35 × 45 mm (600 × 771)");
     r.h.get_by_label_contains("Passport photo, 2 × 2 in (600 × 600)");
@@ -11000,7 +11092,7 @@ fn passport_photo_lists_the_standards_and_asks_for_its_model() {
 #[test]
 fn layouts_include_a_story_and_brands_are_kept_by_name() {
     let mut r = start(&[("a.png", 80, 60)], "");
-    menu(&mut r, "File", &["New from a layout…"]);
+    menu(&mut r, "File", &["New", "New from a layout…"]);
     r.settle();
     for l in ["Invitation (1080 × 1528)", "YouTube thumbnail (1280 × 720)"] {
         r.h.get_by_label_contains(l);
@@ -11020,7 +11112,7 @@ fn layouts_include_a_story_and_brands_are_kept_by_name() {
     let o = r.h.state().observe();
     assert_eq!((o.tabs[1].1, o.tabs[1].2), (1080, 1920), "{:?}", o.tabs);
     // The window opened again lists the brand (the Delete button is on for its name).
-    menu(&mut r, "File", &["New from a layout…"]);
+    menu(&mut r, "File", &["New", "New from a layout…"]);
     r.settle();
     r.h.get_by_label("Saved brands").click();
     r.h.run_steps(3);
@@ -11075,7 +11167,7 @@ fn batch_convert_stays_reachable_in_a_short_window() {
 fn a_snapshot_is_kept_and_gone_back_to_as_one_step() {
     let mut r = start(&[("a.png", 80, 60)], "");
     let original = r.h.state().pixel(40, 30).unwrap();
-    menu(&mut r, "Edit", &["Take snapshot…"]);
+    menu(&mut r, "Edit", &["Snapshots", "Take snapshot…"]);
     r.settle();
     r.h.get_by_label("OK").click();
     r.settle();
@@ -11087,9 +11179,23 @@ fn a_snapshot_is_kept_and_gone_back_to_as_one_step() {
     assert_ne!(inverted, original);
     r.h.get_by_label("Edit").click();
     r.h.run_steps(3);
-    // (The submenu's own button comes first; a later match is the status line.)
+    // (The menu's own button, not the status line that names it.)
+    r.h.get_all_by_label_contains("Snapshots")
+        .find(|n| {
+            n.accesskit_node()
+                .label()
+                .is_some_and(|l| l.starts_with("Snapshots"))
+        })
+        .unwrap()
+        .click();
+    r.h.run_steps(3);
+    // (The submenu's own button, not the status line that names it.)
     r.h.get_all_by_label_contains("Go back to snapshot")
-        .next()
+        .find(|n| {
+            n.accesskit_node()
+                .label()
+                .is_some_and(|l| l.starts_with("Go back to snapshot"))
+        })
         .unwrap()
         .click();
     r.h.run_steps(3);
@@ -11121,7 +11227,7 @@ fn a_snapshot_is_kept_and_gone_back_to_as_one_step() {
 #[test]
 fn save_all_as_pdf_is_a_file_menu_item() {
     let mut r = start(&[("a.png", 80, 60)], "");
-    menu(&mut r, "File", &["Save all as PDF…"]);
+    menu(&mut r, "File", &["Prepare for", "Save all as PDF…"]);
     r.settle();
     assert_eq!(r.h.state().observe().tabs.len(), 1);
     assert!(
@@ -11136,7 +11242,7 @@ fn save_all_as_pdf_is_a_file_menu_item() {
 fn suggest_alt_text_asks_for_the_picture_reader() {
     let mut r = start(&[("a.png", 80, 60)], "");
     r.h.state_mut().hide_models_for_test(true);
-    menu(&mut r, "File", &["Suggest alt text…"]);
+    menu(&mut r, "File", &["Prepare for", "Suggest alt text…"]);
     r.settle();
     assert_eq!(
         r.h.state().model_offered_for_test(),
@@ -11194,7 +11300,7 @@ fn an_svg_and_a_pdf_open_as_pictures() {
 #[test]
 fn check_for_a_store_measures_and_makes_a_fixed_copy() {
     let mut r = start(&[("a.png", 120, 80)], "");
-    menu(&mut r, "File", &["Check for a store…"]);
+    menu(&mut r, "File", &["Prepare for", "Check for a store…"]);
     r.settle();
     r.h.get_by_label_contains("Fails: Size");
     r.h.get_by_label_contains("Fails: White background");
@@ -11219,11 +11325,23 @@ fn check_for_a_store_measures_and_makes_a_fixed_copy() {
 fn the_monitor_profile_is_chosen_in_the_view_menu() {
     let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
     assert!(pixtorium::formats::icc::monitor().is_none());
-    menu(&mut r, "View", &["Monitor profile", "Display P3"]);
+    menu(
+        &mut r,
+        "View",
+        &["Appearance", "Monitor profile", "Display P3"],
+    );
     assert!(pixtorium::formats::icc::monitor().is_some(), "P3 is set");
-    menu(&mut r, "View", &["Monitor profile", "Adobe RGB"]);
+    menu(
+        &mut r,
+        "View",
+        &["Appearance", "Monitor profile", "Adobe RGB"],
+    );
     assert!(pixtorium::formats::icc::monitor().is_some());
-    menu(&mut r, "View", &["Monitor profile", "sRGB (no conversion)"]);
+    menu(
+        &mut r,
+        "View",
+        &["Appearance", "Monitor profile", "sRGB (no conversion)"],
+    );
     assert!(
         pixtorium::formats::icc::monitor().is_none(),
         "sRGB turns it off"
@@ -11238,7 +11356,7 @@ fn a_snapshot_brings_the_layers_back_and_undo_redo_walk_it() {
     let layers = |r: &Run| r.h.state().observe().layers.len();
     menu(&mut r, "Layer", &["New layer"]);
     assert_eq!(layers(&r), 2);
-    menu(&mut r, "Edit", &["Take snapshot…"]);
+    menu(&mut r, "Edit", &["Snapshots", "Take snapshot…"]);
     r.settle();
     r.h.get_by_label("OK").click();
     r.settle();
@@ -11246,6 +11364,11 @@ fn a_snapshot_brings_the_layers_back_and_undo_redo_walk_it() {
     menu(&mut r, "Layer", &["New layer"]);
     assert_eq!(layers(&r), 4);
     r.h.get_by_label("Edit").click();
+    r.h.run_steps(3);
+    r.h.get_all_by_label_contains("Snapshots")
+        .last()
+        .unwrap()
+        .click();
     r.h.run_steps(3);
     r.h.get_all_by_label_contains("Go back to snapshot")
         .next()
@@ -11276,7 +11399,18 @@ fn escape_closes_the_new_dialogs() {
         ("File", "Resize design for…", "Resize design"),
     ] {
         let mut r = start(&[("a.png", 80, 60)], "");
-        menu(&mut r, top, &[item]);
+        // UX-414: Check for a store, Passport photo, Export for platforms and
+        // Resize design for are in Prepare for; New from a layout in New;
+        // Take snapshot in Snapshots.
+        let group = match item {
+            "Check for a store…"
+            | "Passport photo…"
+            | "Export for platforms…"
+            | "Resize design for…" => "Prepare for",
+            "New from a layout…" => "New",
+            _ => "Snapshots",
+        };
+        menu(&mut r, top, &[group, item]);
         r.settle();
         assert!(
             r.h.query_all_by_label_contains(marker).count() >= 1,
@@ -12957,7 +13091,7 @@ fn a_new_image_comes_from_the_clipboard() {
     let mut alpha = pixtorium::core::Mask::full(30, 20);
     alpha.data[0] = 0;
     r.h.state_mut().set_clipboard_for_test(pic, alpha);
-    menu(&mut r, "File", &["New from clipboard"]);
+    menu(&mut r, "File", &["New", "New from clipboard"]);
     let o = r.h.state().observe();
     assert_eq!(o.tabs.len(), 2, "{o:?}");
     assert_eq!((o.tabs[1].1, o.tabs[1].2), (30, 20));
@@ -13744,6 +13878,17 @@ fn mock_pictures(replies: Vec<serde_json::Value>) -> String {
 fn choose(r: &mut Run, menu: &str, item: &str) {
     r.h.get_by_label(menu).click();
     r.h.run_steps(2);
+    // UX-414: some of these are one submenu down.
+    let group = match (menu, item) {
+        ("Edit", "Generative fill…") => Some("Fill"),
+        ("Image", "Generative expand…") => Some("Smart resize"),
+        ("File", "New from a description…") => Some("New"),
+        _ => None,
+    };
+    if let Some(g) = group {
+        r.h.get_all_by_label_contains(g).last().unwrap().click();
+        r.h.run_steps(2);
+    }
     r.h.get_by_label(item).click();
     r.h.run_steps(3);
 }
@@ -15053,7 +15198,10 @@ fn layer_styles_are_added_changed_and_taken_off_from_the_layers_panel() {
     // Switch the shadow off from its section; it stays on the layer.
     r.h.get_by_label_contains("Drop shadow").click();
     r.h.run_steps(2);
-    r.h.get_by_label("Show").click();
+    r.h.get_all_by_label_contains("Show")
+        .last()
+        .unwrap()
+        .click();
     r.settle();
     assert_eq!(
         r.h.state().styles_for_test(),
@@ -15182,16 +15330,16 @@ fn every_control_has_a_name() {
     let items: &[&[&str]] = &[
         &[],
         &["File", "Export…"],
-        &["File", "New from a layout…"],
-        &["File", "Passport photo…"],
-        &["File", "Check for a store…"],
-        &["File", "Export for platforms…"],
+        &["File", "New", "New from a layout…"],
+        &["File", "Prepare for", "Passport photo…"],
+        &["File", "Prepare for", "Check for a store…"],
+        &["File", "Prepare for", "Export for platforms…"],
         &["File", "Batch convert…"],
-        &["Edit", "Take snapshot…"],
-        &["File", "New collage…"],
+        &["Edit", "Snapshots", "Take snapshot…"],
+        &["File", "New", "New collage…"],
         &["Layer", "New layer"],
         &["Help", "About Pixtorium"],
-        &["View", "Second view"],
+        &["View", "Panels", "Second view"],
     ];
     for path in items {
         let mut r = start(&[("a.png", 80, 60)], "");

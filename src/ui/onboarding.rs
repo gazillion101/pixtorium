@@ -386,7 +386,7 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
             );
             ui.label(
                 RichText::new(tr(
-                    "Florence-2 and SAM 2.1 find what you name in a picture, such as the sky or the person on the left (Select › By words), for any assistant. Without them those commands are unavailable.",
+                    "Florence-2 and SAM 2.1 find what you name in a picture, such as the sky or the person on the left (Select › Find › By words), for any assistant. Without them those commands are unavailable.",
                 ))
                 .weak()
                 .small(),

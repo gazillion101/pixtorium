@@ -279,7 +279,7 @@ impl Entry {
                 format!("{} › {}", group(o), choice(v))
             }
             Entry::Variant(o, v) => format!("{} › {} › {}", group(o), title(o), choice(v)),
-            Entry::SecondView => path(p_("View › Second view")),
+            Entry::SecondView => path(p_("View › Panels › Second view")),
             Entry::Action(english, _) => path(english),
             Entry::Gallery => path(p_("Panel › Looks and effects gallery")),
             Entry::History => path(p_("Panel › History")),
@@ -287,9 +287,9 @@ impl Entry {
             Entry::Tool(t) if show => tr_args("Tools › {tool} tool", &[("tool", &tr(t.name()))]),
             Entry::Tool(t) => format!("Tools › {} tool", t.name()),
             Entry::Layer(l, ..) => path(l),
-            Entry::Interface(1) => path(p_("View › Larger interface")),
-            Entry::Interface(-1) => path(p_("View › Smaller interface")),
-            Entry::Interface(_) => path(p_("View › Normal interface size")),
+            Entry::Interface(1) => path(p_("View › Appearance › Larger interface")),
+            Entry::Interface(-1) => path(p_("View › Appearance › Smaller interface")),
+            Entry::Interface(_) => path(p_("View › Appearance › Normal interface size")),
             // UX-188: found in the browser too, saying it needs the
             // desktop app.
             Entry::RemoveBackground if catalog::web_view() => {
@@ -793,18 +793,22 @@ fn container(o: &Operation) -> String {
 
 fn entries() -> Vec<Entry> {
     let mut v = vec![
-        Entry::Cmd(p_("File › New…").into(), Cmd::New, Some("Ctrl+N")),
+        Entry::Cmd(p_("File › New › New…").into(), Cmd::New, Some("Ctrl+N")),
         Entry::Cmd(
-            p_("File › New from clipboard").into(),
+            p_("File › New › New from clipboard").into(),
             Cmd::NewFromClipboard,
             None,
         ),
         Entry::Cmd(
-            p_("File › New from a description…").into(),
+            p_("File › New › New from a description…").into(),
             Cmd::NewFromDescription,
             None,
         ),
-        Entry::Cmd(p_("File › New collage…").into(), Cmd::NewCollage, None),
+        Entry::Cmd(
+            p_("File › New › New collage…").into(),
+            Cmd::NewCollage,
+            None,
+        ),
         Entry::Cmd(p_("File › Open…").into(), Cmd::Open, Some("Ctrl+O")),
         Entry::Cmd(p_("File › Save").into(), Cmd::Save, Some("Ctrl+S")),
         Entry::Cmd(
@@ -833,49 +837,52 @@ fn entries() -> Vec<Entry> {
         Entry::Cmd("File › Reload".into(), Cmd::Reload, None),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action("File › Batch convert…", Act::Batch),
-        Entry::Action("File › New from a layout…", Act::NewLayout),
+        Entry::Action("File › New › New from a layout…", Act::NewLayout),
         #[cfg(not(target_arch = "wasm32"))]
-        Entry::Action("File › Export for platforms…", Act::Platforms),
-        Entry::Action("File › Check for a store…", Act::Marketplace),
+        Entry::Action("File › Prepare for › Export for platforms…", Act::Platforms),
+        Entry::Action("File › Prepare for › Check for a store…", Act::Marketplace),
         #[cfg(not(target_arch = "wasm32"))]
-        Entry::Action("Select › By words…", Act::SelectWords),
+        Entry::Action("Select › Find › By words…", Act::SelectWords),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Person",
+            "Select › Find › Person › Person",
             Act::SelectPart(crate::ai::parts::Part::Person),
         ),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Hair",
+            "Select › Find › Person › Hair",
             Act::SelectPart(crate::ai::parts::Part::Hair),
         ),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Skin",
+            "Select › Find › Person › Skin",
             Act::SelectPart(crate::ai::parts::Part::Skin),
         ),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Face skin",
+            "Select › Find › Person › Face skin",
             Act::SelectPart(crate::ai::parts::Part::FaceSkin),
         ),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Body skin",
+            "Select › Find › Person › Body skin",
             Act::SelectPart(crate::ai::parts::Part::BodySkin),
         ),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Clothes",
+            "Select › Find › Person › Clothes",
             Act::SelectPart(crate::ai::parts::Part::Clothes),
         ),
         #[cfg(not(target_arch = "wasm32"))]
         Entry::Action(
-            "Select › Person › Accessories",
+            "Select › Find › Person › Accessories",
             Act::SelectPart(crate::ai::parts::Part::Accessories),
         ),
-        Entry::Action("Select › Save selection…", Act::SaveSelection),
-        Entry::Action("Edit › Take snapshot…", Act::TakeSnapshot),
+        Entry::Action(
+            "Select › Saved selections › Save selection…",
+            Act::SaveSelection,
+        ),
+        Entry::Action("Edit › Snapshots › Take snapshot…", Act::TakeSnapshot),
         Entry::Action("View › Add guide…", Act::AddGuide),
         Entry::Action("View › Clear guides", Act::ClearGuides),
         Entry::Action("View › Show rulers", Act::Rulers),
@@ -955,14 +962,20 @@ fn entries() -> Vec<Entry> {
         ));
     }
     // After the rest, so "resize" finds Image › Size first.
-    v.push(Entry::Action("File › Resize design for…", Act::Reflow));
+    v.push(Entry::Action(
+        "File › Prepare for › Resize design for…",
+        Act::Reflow,
+    ));
     #[cfg(not(target_arch = "wasm32"))]
-    v.push(Entry::Action("File › Passport photo…", Act::Passport));
+    v.push(Entry::Action(
+        "File › Prepare for › Passport photo…",
+        Act::Passport,
+    ));
     // After the tools, so "text" finds the Text tool first.
     #[cfg(not(target_arch = "wasm32"))]
-    v.push(Entry::Action("Select › All text", Act::SelectText));
+    v.push(Entry::Action("Select › Find › All text", Act::SelectText));
     #[cfg(not(target_arch = "wasm32"))]
-    v.push(Entry::Action("Select › All faces", Act::SelectFaces));
+    v.push(Entry::Action("Select › Find › All faces", Act::SelectFaces));
     v
 }
 
@@ -1020,13 +1033,13 @@ fn layer_commands() -> Vec<(&'static str, LayerCmd, Option<&'static str>, &'stat
             "harden mask edge sharper glass jewelry",
         ),
         (
-            p_("Layer › Bring forward"),
+            p_("Layer › Arrange › Bring forward"),
             LayerCmd::MoveUp,
             Some("Ctrl+]"),
             "layer up raise order arrange",
         ),
         (
-            p_("Layer › Send backward"),
+            p_("Layer › Arrange › Send backward"),
             LayerCmd::MoveDown,
             Some("Ctrl+["),
             "layer down lower order arrange",
@@ -2970,19 +2983,23 @@ mod tests {
         assert_eq!(first("text").as_deref(), Some("Tools › Text tool"));
         // UX-251.
         for q in ["generative fill", "fill with AI", "inpaint"] {
-            assert_eq!(first(q).as_deref(), Some("Edit › Generative fill…"), "{q}");
+            assert_eq!(
+                first(q).as_deref(),
+                Some("Edit › Fill › Generative fill…"),
+                "{q}"
+            );
         }
         for q in ["outpaint", "uncrop", "generative expand"] {
             assert_eq!(
                 first(q).as_deref(),
-                Some("Image › Generative expand…"),
+                Some("Image › Smart resize › Generative expand…"),
                 "{q}"
             );
         }
         for q in ["text to image", "imagine"] {
             assert_eq!(
                 first(q).as_deref(),
-                Some("File › New from a description…"),
+                Some("File › New › New from a description…"),
                 "{q}"
             );
         }

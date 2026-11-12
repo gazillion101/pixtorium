@@ -18,6 +18,7 @@ that matter. Each release's installers are at https://pixtorium.com/download/.
 - Clearer answers for agents: what a size limit made, an empty list, a flag that is not true or false, and the copies Batch made smaller than their target.
 - The pledge list no longer overlaps its text in Arabic, and the questions page names the right menu for Remove background.
 - For people who build it: scripts/build_sd.sh builds the picture server (Linux in a container, macOS with Metal), the gate runs inside its own memory limit and sizes its test threads by the free memory, and the graphics-device tests run one at a time.
+- The menus are regrouped so none is longer than about a dozen entries (File was 21, View 22): File › New › and Prepare for ›, Edit › Snapshots › and Paste special ›, Select › Find › and Saved selections ›, Image › Smart resize ›, Adjust › Local ›, Layer › Arrange ›, and View › Appearance ›, Show › and Panels ›. Nothing was removed, and Ctrl+K finds every command by name.
 - Everything new is translated in all eight languages.
 
 ## 0.7.5 — 2026-11-11

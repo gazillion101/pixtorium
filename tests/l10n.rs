@@ -328,10 +328,18 @@ const MENUS: &[&[&str]] = &[
     &["Effects", "Explosions and collapses"],
     &["View"],
     &["View", "Zoom"],
-    &["View", "Theme"],
-    &["View", "Interface size"],
-    &["View", "Language"],
-    &["View", "Grid spacing"],
+    &["View", "Appearance"],
+    &["View", "Appearance", "Theme"],
+    &["View", "Appearance", "Interface size"],
+    &["View", "Appearance", "Language"],
+    &["View", "Show"],
+    &["View", "Show", "Grid spacing"],
+    &["View", "Panels"],
+    &["File", "New"],
+    &["File", "Prepare for"],
+    &["Edit", "Snapshots"],
+    &["Select", "Find"],
+    &["Select", "Saved selections"],
     &["Agents"],
     &["Help"],
 ];
@@ -764,16 +772,16 @@ fn dialogs(r: &mut Run) -> Vec<String> {
     // Opened from the menus; Escape closes each.
     let paths: &[&[&str]] = &[
         &["Select", "Modify", "Expand"],
-        &["Select", "Save selection…"],
-        &["File", "New…"],
+        &["Select", "Saved selections", "Save selection…"],
+        &["File", "New", "New…"],
         &["File", "Export…"],
         &["File", "Batch convert…"],
         &["Image", "Size…"],
         &["Image", "Canvas size"],
         &["Select", "Color Range…"],
         &["Select", "Gradient…"],
-        &["File", "New collage…"],
-        &["View", "Add guide…"],
+        &["File", "New", "New collage…"],
+        &["View", "Show", "Add guide…"],
         &["Help", "Keyboard shortcuts…"],
         &["Help", "Release notes…"],
         &["Help", "About Pixtorium…"],
@@ -845,8 +853,8 @@ fn dialogs(r: &mut Run) -> Vec<String> {
         true,
     );
     for path in [
-        &["Image", "Generative expand…"][..],
-        &["File", "New from a description…"][..],
+        &["Image", "Smart resize", "Generative expand…"][..],
+        &["File", "New", "New from a description…"][..],
     ] {
         let base = seen(&g);
         click_leaf(&mut g, path);
@@ -989,6 +997,8 @@ fn view_language_switches_at_once_and_is_kept() {
     assert_eq!(i18n::current(), Lang::En);
     r.h.get_by_label("View").click();
     r.h.run_steps(2);
+    r.h.get_by_label("Appearance ⏵").hover();
+    r.h.run_steps(3);
     r.h.get_by_label(&format!("{} Language ⏵", egui_phosphor::regular::GLOBE))
         .hover();
     r.h.run_steps(3);
@@ -1007,6 +1017,9 @@ fn view_language_switches_at_once_and_is_kept() {
     // And back, through the menus in the pseudo-language.
     r.h.get_by_label(&i18n::pseudo("View")).click();
     r.h.run_steps(2);
+    r.h.get_by_label(&format!("{} ⏵", i18n::pseudo("Appearance")))
+        .hover();
+    r.h.run_steps(3);
     r.h.get_by_label(&format!(
         "{} {} ⏵",
         egui_phosphor::regular::GLOBE,
@@ -1248,6 +1261,8 @@ fn choosing_a_language_that_needs_a_font_adds_the_font() {
     ] {
         r.h.get_by_label(tr("View")).click();
         r.h.run_steps(2);
+        r.h.get_by_label(&format!("{} ⏵", tr("Appearance"))).hover();
+        r.h.run_steps(3);
         r.h.get_by_label(&format!(
             "{} {} ⏵",
             egui_phosphor::regular::GLOBE,

@@ -4320,3 +4320,30 @@ issues closed).
   `passport_photo` and `marketplace_check` with `fix` are held to the same
   memory as an edit (W-35): a picture the computer has no room to work on is
   refused in words rather than the system ending the program.
+
+- **UX-414 The menus are regrouped so none is longer than about twelve
+  entries (2026-11-12).** The File, View, Select and Layer menus had grown to
+  21, 22, 16 and 16 entries. Now: **File** (12): *New ›* (New…, from clipboard,
+  from a description, collage, from a layout), Open…, Open a sample ›, Open
+  recent ›, Close, Reload, Export…, Batch convert…, *Prepare for ›* (Export for
+  platforms, Save all as PDF, Suggest alt text, Check for a store, Passport
+  photo, Resize design for), Save, Save As…, Exit. **Edit** (11): *Paste
+  special ›* (Paste with options, Paste from), *Snapshots ›* (Take, Go back to,
+  Delete), Generative fill inside *Fill ›*. **Select** (12): All, None, Invert,
+  Select subject, Fine edges, Select sky, *Find ›* (Person ›, All faces, All
+  text, By words…), Color Range…, Gradient…, Modify ›, Refine edge, *Saved
+  selections ›* (Save selection…, Load selection ›). **Image** (12): Size…,
+  Canvas size…, Crop to selection, Scan document…, Transform ›, *Smart resize ›*
+  (Content-aware scale, Enlarge (AI), Generative expand), Add border…, Frames…,
+  Duplicate area, Mode ›, Color profile ›, Combine with another image ›.
+  **Adjust** (13): the three local tools (Graduated filter, Local control
+  points, Frequency separation) are in *Local ›*. **Layer** (14): Bring forward
+  and Send backward are in *Arrange ›*; Layers panel is in View › Panels.
+  **View** (10): Zoom in, out, fit, 1:1, Zoom ›, HDR view ›, *Appearance ›*
+  (Theme, Monitor profile, Language, Interface size), *Show ›* (Animate
+  selection, rulers, clipping, guides, grid, snap, grid spacing), *Panels ›*
+  (Toolbox, Operation panel, Second view, Layers panel), Command palette….
+  Nothing is removed and no command changes; the command search (Ctrl+K)
+  finds everything by name and shows the new path. Tests: the end-to-end tests
+  click the new paths; `every_menu_has_at_most_fourteen_entries` keeps the
+  count.
