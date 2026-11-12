@@ -21,6 +21,8 @@ fn free_bytes_of(at: &std::path::Path) -> Option<u64> {
     if unsafe { libc::statvfs(c.as_ptr(), &mut s) } != 0 {
         return None;
     }
+    // (The fields are narrower on some systems: the casts are needed there.)
+    #[allow(clippy::unnecessary_cast)]
     Some((s.f_bavail as u64).saturating_mul(s.f_frsize as u64))
 }
 
