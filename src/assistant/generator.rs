@@ -1,0 +1,456 @@
+//! OM-29 (docs/design/on-device-resources.md, phase C3): the picture
+//! generator on this computer. stable-diffusion.cpp's `sd-server` ships with
+//! the program, FLUX.2 klein 4B (picture model, its decoder and its text
+//! encoder, about 5 GB) is downloaded on request, and the server is started
+//! when a picture is asked for, within the card's budget (the manager, OM-27),
+//! and stopped after a quiet minute. It speaks the editing protocol the
+//! "server on this computer" picture provider already uses (AS-36).
+
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use super::local::{self, ModelFile};
+use crate::resources::{self, Decision, Note, Part, Why};
+
+/// The picture model, its decoder and its text encoder (all Apache-2.0,
+/// OM-28), pinned to one revision each and checked after the download.
+pub const FILES: [ModelFile; 3] = [
+    ModelFile {
+        name: "flux-2-klein-4b-Q4_0.gguf",
+        url: "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+        sha256: "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4",
+    },
+    ModelFile {
+        name: "flux2-vae.safetensors",
+        url: "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/e7b7dc27f91deacad38e78976d1f2b499d76a294/vae/diffusion_pytorch_model.safetensors",
+        sha256: "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04",
+    },
+    ModelFile {
+        name: "qwen3-4b-Q4_K_M.gguf",
+        url: "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+        sha256: "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
+    },
+];
+
+/// The download, in gigabytes.
+pub const DOWNLOAD_GB: f32 = 5.0;
+
+/// The name the person reads.
+pub const NAME: &str = "FLUX.2 klein 4B";
+
+/// How long the server stays loaded after the last picture.
+pub const QUIET: Duration = Duration::from_secs(60);
+
+fn exe_name() -> &'static str {
+    if cfg!(windows) {
+        "sd-server.exe"
+    } else {
+        "sd-server"
+    }
+}
+
+/// The sd-server to run: `PIXTORIUM_SD_SERVER`, in sd/ next to Pixtorium (or
+/// in the macOS bundle's Resources/sd), the data folder, then PATH.
+pub fn find_server() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("PIXTORIUM_SD_SERVER").map(PathBuf::from) {
+        return p.is_file().then_some(p);
+    }
+    let mut candidates = Vec::new();
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        candidates.push(dir.join("sd").join(exe_name()));
+        candidates.push(dir.join("../Resources/sd").join(exe_name()));
+    }
+    if let Some(d) = local::data_dir() {
+        candidates.push(d.join("sd").join(exe_name()));
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        candidates.extend(std::env::split_paths(&path).map(|d| d.join(exe_name())));
+    }
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+/// Do the three model files exist?
+pub fn models_ready() -> bool {
+    local::models_dir().is_some_and(|d| FILES.iter().all(|f| d.join(f.name).is_file()))
+}
+
+/// The files still to download.
+pub fn missing_files() -> Vec<ModelFile> {
+    let Some(d) = local::models_dir() else {
+        return FILES.to_vec();
+    };
+    FILES
+        .iter()
+        .filter(|f| !d.join(f.name).is_file())
+        .copied()
+        .collect()
+}
+
+/// How the server is started: pure, for tests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Launch {
+    /// The card's memory it may take, MiB (None: whatever is free).
+    pub max_vram_mib: Option<u64>,
+    /// No card: everything on the processor.
+    pub processor_only: bool,
+    pub threads: usize,
+}
+
+/// sd-server's arguments (the model files come from `models`).
+pub fn args(port: u16, models: &Path, l: Launch) -> Vec<String> {
+    let f = |name: &str| models.join(name).display().to_string();
+    let mut a: Vec<String> = vec![
+        "--diffusion-model".into(),
+        f(FILES[0].name),
+        "--vae".into(),
+        f(FILES[1].name),
+        "--llm".into(),
+        f(FILES[2].name),
+        // klein is a distilled model: four steps, no guidance.
+        "--cfg-scale".into(),
+        "1.0".into(),
+        "--steps".into(),
+        "4".into(),
+        "--sampling-method".into(),
+        "euler".into(),
+        "-t".into(),
+        l.threads.max(1).to_string(),
+        "--listen-ip".into(),
+        "127.0.0.1".into(),
+        "--listen-port".into(),
+        port.to_string(),
+    ];
+    if l.processor_only {
+        a.extend(["--backend".into(), "cpu".into()]);
+    } else if let Some(m) = l.max_vram_mib {
+        // The planner puts each part where it fits (OM-27's squeeze).
+        a.extend(["--max-vram".into(), format!("{:.2}", m as f64 / 1024.0)]);
+    }
+    a
+}
+
+struct Running {
+    child: Child,
+    port: u16,
+    /// When a picture was last made (or the server started).
+    used: Instant,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Pictures being made now: the server is never stopped under one (a
+/// processor-only picture takes minutes, longer than the quiet minute).
+static BUSY: AtomicUsize = AtomicUsize::new(0);
+
+fn shared() -> &'static Mutex<Option<Running>> {
+    static S: OnceLock<Mutex<Option<Running>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(None))
+}
+
+/// Is the server loaded now?
+pub fn running() -> bool {
+    shared()
+        .try_lock()
+        .map(|mut g| {
+            g.as_mut()
+                .is_some_and(|r| matches!(r.child.try_wait(), Ok(None)))
+        })
+        .unwrap_or(true)
+}
+
+/// Unloads the server (for the assistant, after a quiet minute, or on exit).
+pub fn stop() {
+    if let Ok(mut g) = shared().lock() {
+        *g = None;
+    }
+    if let Ok(mut m) = resources::shared().lock() {
+        m.unloaded(resources::GENERATOR.id);
+    }
+}
+
+/// The address of the server, starting it if needed, within the card's
+/// budget; says what it did in a note (C5).
+pub fn ensure_running() -> Result<String, String> {
+    // A picture starts now: `used()` ends it, whatever the outcome.
+    BUSY.fetch_add(1, Ordering::SeqCst);
+    let r = ensure_running_inner();
+    if r.is_err() {
+        used();
+    }
+    r
+}
+
+fn ensure_running_inner() -> Result<String, String> {
+    {
+        let mut g = shared().lock().map_err(|_| "generator lock")?;
+        if let Some(r) = g.as_mut()
+            && matches!(r.child.try_wait(), Ok(None))
+        {
+            r.used = Instant::now();
+            return Ok(format!("http://127.0.0.1:{}", r.port));
+        }
+    }
+    if !models_ready() {
+        return Err(format!(
+            "{NAME} is not downloaded yet: download it in the Assistant panel or the welcome."
+        ));
+    }
+    let server = find_server().ok_or(
+        "sd-server was not found: it ships with Pixtorium; for a development build, put it in the data folder's sd/ or on PATH",
+    )?;
+    let launch = plan_launch()?;
+    let models = local::models_dir().ok_or("no models folder")?;
+    let port = free_port().ok_or("no free port")?;
+    let log = local::data_dir().map(|d| d.join("sd-server.log"));
+    let stderr = log
+        .as_ref()
+        .and_then(|p| std::fs::File::create(p).ok())
+        .map(Stdio::from)
+        .unwrap_or_else(Stdio::null);
+    let mut cmd = Command::new(&server);
+    cmd.args(args(port, &models, launch))
+        .stdout(Stdio::null())
+        .stderr(stderr);
+    // The libraries of the server's own folder.
+    if let Some(dir) = server.parent() {
+        #[cfg(target_os = "linux")]
+        cmd.env("LD_LIBRARY_PATH", dir);
+        #[cfg(not(target_os = "linux"))]
+        let _ = dir;
+    }
+    let child =
+        local::spawn_tied(cmd).map_err(|e| format!("cannot start {}: {e}", server.display()))?;
+    let mut run = Running {
+        child,
+        port,
+        used: Instant::now(),
+    };
+    // It listens once the models are loaded.
+    let t = Instant::now();
+    loop {
+        if let Ok(Some(status)) = run.child.try_wait() {
+            return Err(format!(
+                "the picture server stopped ({status}); see {}",
+                log.map(|p| p.display().to_string()).unwrap_or_default()
+            ));
+        }
+        if std::net::TcpStream::connect_timeout(
+            &([127, 0, 0, 1], port).into(),
+            Duration::from_millis(500),
+        )
+        .is_ok()
+        {
+            break;
+        }
+        if t.elapsed() > Duration::from_secs(300) {
+            return Err("the picture server did not start within 5 minutes".into());
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    shared().lock().map_err(|_| "generator lock")?.replace(run);
+    watch_quiet();
+    Ok(format!("http://127.0.0.1:{port}"))
+}
+
+/// Marks a picture just made (the quiet minute starts again).
+pub fn used() {
+    let _ = BUSY.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+    if let Ok(mut g) = shared().lock()
+        && let Some(r) = g.as_mut()
+    {
+        r.used = Instant::now();
+    }
+    if let Ok(mut m) = resources::shared().lock() {
+        m.touch(resources::GENERATOR.id);
+        m.set_busy(resources::GENERATOR.id, false);
+    }
+}
+
+/// Stops the server when no picture was made for [`QUIET`].
+fn watch_quiet() {
+    static WATCHER: OnceLock<()> = OnceLock::new();
+    WATCHER.get_or_init(|| {
+        let _ = std::thread::Builder::new()
+            .name("sd-quiet".into())
+            .spawn(|| {
+                loop {
+                    std::thread::sleep(Duration::from_secs(5));
+                    let idle = BUSY.load(Ordering::SeqCst) == 0
+                        && shared()
+                            .lock()
+                            .ok()
+                            .and_then(|g| g.as_ref().map(|r| r.used.elapsed() >= QUIET))
+                            .unwrap_or(false);
+                    if idle {
+                        stop();
+                    }
+                }
+            });
+    });
+}
+
+fn free_port() -> Option<u16> {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .ok()?
+        .local_addr()
+        .ok()
+        .map(|a| a.port())
+}
+
+/// Asks the manager (OM-27) how to start: whole, squeezed, after making room
+/// for it, or on the processor; unloads what it says and notes it.
+fn plan_launch() -> Result<Launch, String> {
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
+    let free = crate::hardware::best_free_mib();
+    let mut m = resources::shared().lock().map_err(|_| "resources lock")?;
+    let d = match free {
+        Some(f) => m.request(resources::GENERATOR, f),
+        None => Decision::Processor(Why::NoCard),
+    };
+    let launch = match d {
+        Decision::Grant { mib } => {
+            m.loaded_as(resources::GENERATOR, mib);
+            m.set_busy(resources::GENERATOR.id, true);
+            Launch {
+                max_vram_mib: Some(mib),
+                processor_only: false,
+                threads,
+            }
+        }
+        Decision::MakeRoom { unload, mib } => {
+            for id in &unload {
+                unload_one(id, &mut m);
+            }
+            m.loaded_as(resources::GENERATOR, mib);
+            m.set_busy(resources::GENERATOR.id, true);
+            Launch {
+                max_vram_mib: Some(mib),
+                processor_only: false,
+                threads,
+            }
+        }
+        Decision::Squeeze { unload, mib } => {
+            for id in &unload {
+                unload_one(id, &mut m);
+            }
+            m.loaded_as(resources::GENERATOR, mib);
+            m.set_busy(resources::GENERATOR.id, true);
+            resources::say(Note::Squeezed(Part::Generator));
+            Launch {
+                max_vram_mib: Some(mib),
+                processor_only: false,
+                threads,
+            }
+        }
+        Decision::Processor(why) => {
+            resources::say(Note::OnProcessor(Part::Generator, why));
+            Launch {
+                max_vram_mib: None,
+                processor_only: true,
+                threads,
+            }
+        }
+    };
+    Ok(launch)
+}
+
+/// Unloads another component the manager chose to make room, and says so.
+fn unload_one(id: &str, m: &mut resources::Manager) {
+    if id == resources::ASSISTANT.id {
+        local::shutdown();
+        resources::say(Note::AssistantUnloaded);
+    }
+    m.unloaded(id);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// OM-29: the files are the three pinned ones, all in the models folder.
+    #[test]
+    fn three_pinned_files() {
+        assert_eq!(FILES.len(), 3);
+        for f in FILES {
+            assert_eq!(f.sha256.len(), 64, "{}", f.name);
+            assert!(
+                f.url.contains("/resolve/"),
+                "pinned to a revision: {}",
+                f.url
+            );
+            assert!(!f.url.contains("/main/"), "{}", f.url);
+        }
+        // Not the non-commercial decoder of the larger model.
+        assert!(FILES.iter().all(|f| f.name != "ae.safetensors"));
+    }
+
+    /// OM-29: the arguments follow the budget: whole, squeezed, processor.
+    #[test]
+    fn the_arguments_follow_the_budget() {
+        let models = Path::new("/m");
+        let l = Launch {
+            max_vram_mib: Some(3300),
+            processor_only: false,
+            threads: 6,
+        };
+        let a = args(51234, models, l);
+        let has = |k: &str, v: &str| a.windows(2).any(|w| w[0] == k && w[1] == v);
+        assert!(has("--steps", "4") && has("--cfg-scale", "1.0"));
+        assert!(has("--listen-port", "51234") && has("--listen-ip", "127.0.0.1"));
+        assert!(has("-t", "6"));
+        assert!(has("--max-vram", "3.22"), "{a:?}");
+        assert!(a.iter().any(|x| x.ends_with("flux-2-klein-4b-Q4_0.gguf")));
+        assert!(!a.contains(&"--backend".to_string()));
+        let cpu = args(
+            1,
+            models,
+            Launch {
+                max_vram_mib: None,
+                processor_only: true,
+                threads: 0,
+            },
+        );
+        assert!(cpu.windows(2).any(|w| w[0] == "--backend" && w[1] == "cpu"));
+        assert!(!cpu.contains(&"--max-vram".to_string()));
+        assert!(
+            cpu.windows(2).any(|w| w[0] == "-t" && w[1] == "1"),
+            "never 0 threads"
+        );
+    }
+
+    /// OM-29: a picture in the making keeps the server up past the quiet
+    /// minute (a processor-only picture takes minutes).
+    #[test]
+    fn a_picture_in_the_making_is_busy() {
+        let before = BUSY.load(Ordering::SeqCst);
+        BUSY.fetch_add(1, Ordering::SeqCst);
+        assert!(BUSY.load(Ordering::SeqCst) > before);
+        used();
+        assert_eq!(BUSY.load(Ordering::SeqCst), before);
+        // `used` with nothing in the making never goes below zero.
+        BUSY.store(0, Ordering::SeqCst);
+        used();
+        assert_eq!(BUSY.load(Ordering::SeqCst), 0);
+    }
+
+    /// OM-29: with the models missing it says what to do, not a path error.
+    #[test]
+    fn without_the_models_it_says_so() {
+        // (This machine's data folder may have them: only the message shape.)
+        if !models_ready() {
+            let e = ensure_running().unwrap_err();
+            assert!(e.contains("not downloaded yet"), "{e}");
+        }
+        assert!(missing_files().len() <= 3);
+    }
+}

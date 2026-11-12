@@ -63,6 +63,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.target }}
+      - name: Picture generator (stable-diffusion.cpp, Metal)
+        run: bash scripts/build_sd.sh macos-${{ matrix.arch }}
       - name: Package
         run: python3 scripts/package.py macos ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4

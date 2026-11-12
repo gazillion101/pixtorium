@@ -32,6 +32,13 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
 LLAMA = 'b11515'  # llama.cpp release to ship
+# OM-29: stable-diffusion.cpp's sd-server, the picture generator on this
+# computer. Windows ships the project's own Vulkan release (pinned by digest);
+# Linux and macOS are built from the same tag by scripts/build_sd.sh into
+# build/sd/<platform>/ (the release has nothing that runs on older systems).
+SD = 'master-1088-32d516c'
+SD_WINDOWS = ('sd-master-32d516c-bin-win-vulkan-x64.zip',
+              '956853799eb2af71a02c8088ac88ad96978cda902277de75feef8dcf918e7dfc')
 ASSETS = {
     'linux-x64': f'llama-{LLAMA}-bin-ubuntu-vulkan-x64.tar.gz',
     'macos-arm64': f'llama-{LLAMA}-bin-macos-arm64.tar.gz',
@@ -103,6 +110,39 @@ def fetch_llama(which, dest):
                 os.remove(p)
 
 
+def fetch_sd(which, dest):
+    """The picture generator's server into `dest`; where there is none for
+    this platform the package goes without (the app says picture making is
+    not available there)."""
+    import hashlib
+    if which == 'windows-x64':
+        name, digest = SD_WINDOWS
+        url = f'https://github.com/leejet/stable-diffusion.cpp/releases/download/{SD}/{name}'
+        cache = os.path.join(DIST, 'cache', name)
+        if not os.path.exists(cache):
+            print('fetching', url)
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            with open(cache, 'wb') as f:
+                f.write(urllib.request.urlopen(url, timeout=600).read())
+        with open(cache, 'rb') as f:
+            data = f.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise SystemExit(f'{name}: the digest is not the pinned one')
+        os.makedirs(dest, exist_ok=True)
+        keep = re.compile(r'^(sd-server\.exe|.*\.dll|.*\.txt)$')
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for n in z.namelist():
+                if keep.match(os.path.basename(n)) and '/' not in n.strip('/'):
+                    z.extract(n, dest)
+        return True
+    built = os.path.join(ROOT, 'build', 'sd', which)
+    if not os.path.isfile(os.path.join(built, 'sd-server')):
+        print(f'no picture generator for {which}: run scripts/build_sd.sh {which}; going without')
+        return False
+    shutil.copytree(built, dest, dirs_exist_ok=True)
+    return True
+
+
 def bins_dir(args, exe=''):
     """Where the built binaries are: --bins DIR, or a release build here."""
     if '--bins' in args:
@@ -141,6 +181,7 @@ def linux_tree(bins):
         os.chmod(os.path.join(opt, b), 0o755)
     docs_into(opt)
     fetch_llama('linux-x64', os.path.join(opt, 'llama'))
+    fetch_sd('linux-x64', os.path.join(opt, 'sd'))
     usr_bin = os.path.join(root, 'usr', 'bin')
     os.makedirs(usr_bin)
     for b in ['pixtorium', 'pixtorium-mcp']:
@@ -207,7 +248,7 @@ AutoReqProv: yes
 # GCC 12's libstdc++) are not the editor's: where they are missing only
 # the built-in model does not start (D-2).
 %global __provides_exclude_from ^/opt/pixtorium/.*$
-%global __requires_exclude_from ^/opt/pixtorium/llama/.*$
+%global __requires_exclude_from ^/opt/pixtorium/(llama|sd)/.*$
 %global __requires_exclude ^lib(llama|ggml|mtmd|common).*$
 %global _binary_payload w9.xzdio
 # llama-server's (the built-in model); OpenSSL 3 only recommended, so the
@@ -262,6 +303,7 @@ def windows(args):
     sign('windows', *[os.path.join(stage, b) for b in ['pixtorium.exe', 'pixtorium-mcp.exe']])
     docs_into(stage)
     fetch_llama(f'windows-{arch}', os.path.join(stage, 'llama'))
+    fetch_sd(f'windows-{arch}', os.path.join(stage, 'sd'))
     out = os.path.join(DIST, f'pixtorium-{version()}-windows-{arch}-setup.exe')
     run('makensis', '-V2', f'-DVERSION={version()}', f'-DARCH={arch}', f'-DSTAGE={stage}',
         f'-DOUT={out}', f'-DICON={os.path.join(ROOT, "assets", "appicon", "pixtorium.ico")}',
@@ -298,6 +340,7 @@ def macos(args):
     run('iconutil', '-c', 'icns', iconset, '-o', os.path.join(app, 'Resources', 'pixtorium.icns'))
     shutil.rmtree(iconset)
     fetch_llama(f'macos-{arch}', os.path.join(app, 'Resources', 'llama'))
+    fetch_sd(f'macos-{arch}', os.path.join(app, 'Resources', 'sd'))
     docs_into(os.path.join(app, 'Resources'))
     import plistlib
     plist = {
@@ -335,6 +378,7 @@ def linux(args):
         shutil.copy2(os.path.join(bins, b), out)
     docs_into(out)
     fetch_llama('linux-x64', os.path.join(out, 'llama'))
+    fetch_sd('linux-x64', os.path.join(out, 'sd'))
     archive = os.path.join(DIST, name + '.tar.gz')
     with tarfile.open(archive, 'w:gz') as t:
         t.add(out, arcname=name)

@@ -579,7 +579,7 @@ pub const CONTEXT: u32 = 16384;
 pub const GPU_MARGIN_MIB: u32 = 1536;
 
 /// llama-server's arguments after the model files.
-fn server_args(port: u16) -> Vec<String> {
+fn server_args(port: u16, extra_margin_mib: u32) -> Vec<String> {
     [
         "--jinja",
         "--host",
@@ -596,7 +596,7 @@ fn server_args(port: u16) -> Vec<String> {
         // The layers are fitted to the memory there is (other programs
         // may hold the GPU), keeping this margin free.
         "--fit-target",
-        &GPU_MARGIN_MIB.to_string(),
+        &(GPU_MARGIN_MIB + extra_margin_mib).to_string(),
         // No thinking: answers come in seconds, and tool use does not
         // need it.
         "--reasoning",
@@ -690,7 +690,7 @@ fn tie_to_this_process(_child: &Child) {}
 /// ends (PR_SET_PDEATHSIG), so it is spawned from a thread that lives as
 /// long as Pixtorium: the server then ends even when Pixtorium is killed or
 /// crashes.
-fn spawn_tied(mut cmd: Command) -> std::io::Result<Child> {
+pub(super) fn spawn_tied(mut cmd: Command) -> std::io::Result<Child> {
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::process::CommandExt;
@@ -740,8 +740,60 @@ fn spawn_tied(mut cmd: Command) -> std::io::Result<Child> {
     }
 }
 
-/// Starts llama-server with the model and waits until it answers.
-pub fn start(server: &Path, models: &Path) -> Result<Server, String> {
+/// Asks the manager for the assistant: unloads the picture model when it is
+/// in the way, and returns how many MiB more than the usual margin llama.cpp
+/// is to keep free (the assistant is squeezed: fewer layers on the card).
+fn make_room_for_assistant() -> u32 {
+    use crate::resources::{self, Decision, Note, Part};
+    let free = crate::hardware::best_free_mib();
+    let Ok(mut m) = resources::shared().lock() else {
+        return 0;
+    };
+    let Some(free) = free else {
+        return 0;
+    };
+    let extra = match m.request(resources::ASSISTANT, free) {
+        Decision::Grant { mib } => {
+            m.loaded_as(resources::ASSISTANT, mib);
+            0
+        }
+        Decision::MakeRoom { unload, mib } => {
+            for id in &unload {
+                if *id == resources::GENERATOR.id {
+                    super::generator::stop();
+                    resources::say(Note::GeneratorUnloaded);
+                }
+                m.unloaded(id);
+            }
+            m.loaded_as(resources::ASSISTANT, mib);
+            0
+        }
+        Decision::Squeeze { unload, mib } => {
+            for id in &unload {
+                if *id == resources::GENERATOR.id {
+                    super::generator::stop();
+                    resources::say(Note::GeneratorUnloaded);
+                }
+                m.unloaded(id);
+            }
+            m.loaded_as(resources::ASSISTANT, mib);
+            resources::say(Note::Squeezed(Part::Assistant));
+            // Leave the rest of what it wanted free: llama.cpp then puts
+            // fewer layers on the card.
+            (resources::ASSISTANT.mib.saturating_sub(mib)) as u32
+        }
+        // llama.cpp fits itself to what is free, down to the processor.
+        Decision::Processor(why) => {
+            resources::say(Note::OnProcessor(Part::Assistant, why));
+            0
+        }
+    };
+    extra
+}
+
+/// Starts llama-server with the model and waits until it answers;
+/// `extra_margin_mib` more graphics memory than usual is left free.
+pub fn start(server: &Path, models: &Path, extra_margin_mib: u32) -> Result<Server, String> {
     stop_leftover();
     let port = free_port().ok_or("no free port")?;
     let log = data_dir().map(|d| d.join("llama-server.log"));
@@ -756,7 +808,7 @@ pub fn start(server: &Path, models: &Path) -> Result<Server, String> {
         .arg(models.join(files[0].name))
         .arg("--mmproj")
         .arg(models.join(files[1].name))
-        .args(server_args(port))
+        .args(server_args(port, extra_margin_mib))
         .stdout(Stdio::null())
         .stderr(stderr);
     let child = spawn_tied(cmd).map_err(|e| format!("cannot start {}: {e}", server.display()))?;
@@ -809,7 +861,14 @@ pub fn ensure_running() -> Result<u16, String> {
     let server = find_server().ok_or(
         "llama-server was not found: it ships with Pixtorium; for a development build, put it in the data folder's llama/ or on PATH",
     )?;
-    let s = start(&server, &models_dir().ok_or("no models folder")?)?;
+    // OM-27: the card's memory has one owner: unload the picture model if it
+    // holds what the assistant needs.
+    let extra_margin = make_room_for_assistant();
+    let s = start(
+        &server,
+        &models_dir().ok_or("no models folder")?,
+        extra_margin,
+    )?;
     let port = s.port;
     *guard = Some(s);
     Ok(port)
@@ -1050,10 +1109,16 @@ mod server_tests {
     /// AS-83: one conversation, a capped context, and room left on the GPU.
     #[test]
     fn the_server_is_started_small() {
-        let a = server_args(8080).join(" ");
+        let a = server_args(8080, 0).join(" ");
         assert!(a.contains("--ctx-size 16384"), "{a}");
         assert!(a.contains("--parallel 1"), "{a}");
         assert!(a.contains("--fit-target 1536"), "{a}");
+        // OM-27: a squeezed assistant leaves more of the card free.
+        assert!(
+            server_args(8080, 2000)
+                .join(" ")
+                .contains("--fit-target 3536")
+        );
         assert!(a.contains("--host 127.0.0.1 --port 8080"), "{a}");
     }
 

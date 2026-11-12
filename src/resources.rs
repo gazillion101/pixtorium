@@ -188,6 +188,92 @@ impl Manager {
     }
 }
 
+/// What happened to a model, to tell the person in words (C5). Kept as data
+/// so the words are made, in the interface's language, where they are shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Note {
+    /// The assistant was unloaded to make room for the pictures.
+    AssistantUnloaded,
+    /// The picture model was unloaded to make room for the assistant.
+    GeneratorUnloaded,
+    /// A model runs in less memory, more slowly.
+    Squeezed(Part),
+    /// A model runs on the processor, and why.
+    OnProcessor(Part, Why),
+}
+
+/// Which model a note is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    Assistant,
+    Generator,
+}
+
+/// The manager of this program (the card is one), made from the best device.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn shared() -> &'static std::sync::Mutex<Manager> {
+    use std::sync::{Mutex, OnceLock};
+    static M: OnceLock<Mutex<Manager>> = OnceLock::new();
+    M.get_or_init(|| {
+        let total = crate::hardware::detect().best().map_or(0, |d| d.total_mib);
+        Mutex::new(Manager::new(total, MARGIN_MIB))
+    })
+}
+
+/// The last thing worth telling the person, for the panels (C5, C6).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn last_note() -> &'static std::sync::Mutex<Option<Note>> {
+    static N: std::sync::OnceLock<std::sync::Mutex<Option<Note>>> = std::sync::OnceLock::new();
+    N.get_or_init(Default::default)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn say(n: Note) {
+    if let Ok(mut g) = last_note().lock() {
+        *g = Some(n);
+    }
+}
+
+/// The note in words, in the interface's language.
+pub fn words(n: Note) -> String {
+    use crate::i18n::tr;
+    use Part::{Assistant as A, Generator as G};
+    // One whole sentence each: a translation cannot fit a noun into another's.
+    match n {
+        Note::AssistantUnloaded => tr(
+            "Making room: the assistant was unloaded while the picture is made, and loads again when you ask it something.",
+        ),
+        Note::GeneratorUnloaded => tr(
+            "Making room: the picture model was unloaded for the assistant, and loads again when you make a picture.",
+        ),
+        Note::Squeezed(A) => tr(
+            "The graphics memory is nearly full, so the assistant uses less of it and runs more slowly.",
+        ),
+        Note::Squeezed(G) => tr(
+            "The graphics memory is nearly full, so the picture model uses less of it and runs more slowly.",
+        ),
+        Note::OnProcessor(A, Why::NoCard) => tr(
+            "There is no graphics card, so the assistant runs on the processor, which is slow.",
+        ),
+        Note::OnProcessor(G, Why::NoCard) => tr(
+            "There is no graphics card, so the picture model runs on the processor, which is slow.",
+        ),
+        Note::OnProcessor(A, Why::CardTooSmall) => tr(
+            "The graphics card is too small for the assistant, so it runs on the processor, which is slow.",
+        ),
+        Note::OnProcessor(G, Why::CardTooSmall) => tr(
+            "The graphics card is too small for the picture model, so it runs on the processor, which is slow.",
+        ),
+        Note::OnProcessor(A, Why::OtherProgramsUseIt) => tr(
+            "Other programs are using the graphics memory, so the assistant runs on the processor, which is slow.",
+        ),
+        Note::OnProcessor(G, Why::OtherProgramsUseIt) => tr(
+            "Other programs are using the graphics memory, so the picture model runs on the processor, which is slow.",
+        ),
+    }
+    .to_string()
+}
+
 /// The assistant (the built-in model's server) as the manager sees it: 5.8 GB
 /// as measured; with layers moved to the processor it runs on 2.8 GB.
 pub const ASSISTANT: Component = Component {
@@ -343,5 +429,22 @@ mod tests {
         );
         m.unloaded("assistant");
         assert!(m.loaded().is_empty());
+    }
+    /// OM-27 (C5): every note has words, and they name what happened.
+    #[test]
+    fn every_note_is_said_in_words() {
+        let a = words(Note::AssistantUnloaded);
+        assert!(a.contains("unloaded") && a.contains("loads again"), "{a}");
+        let g = words(Note::GeneratorUnloaded);
+        assert!(g.contains("picture model"), "{g}");
+        assert!(words(Note::Squeezed(Part::Generator)).contains("the picture model uses less"));
+        for (why, part) in [
+            (Why::NoCard, "no graphics card"),
+            (Why::CardTooSmall, "too small"),
+            (Why::OtherProgramsUseIt, "Other programs"),
+        ] {
+            let w = words(Note::OnProcessor(Part::Assistant, why));
+            assert!(w.contains(part) && w.contains("processor"), "{w}");
+        }
     }
 }

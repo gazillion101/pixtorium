@@ -643,6 +643,32 @@ pub fn post_bytes(
     Ok(v)
 }
 
+/// OM-29: the generator that ships with the app: started when a picture is
+/// asked for (within the card's budget), used like a server on this computer.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct BuiltInPictures;
+
+#[cfg(not(target_arch = "wasm32"))]
+impl super::picture::Generator for BuiltInPictures {
+    fn generate(&self, prompt: &str, area: &str, mask: &str) -> Result<Vec<u8>, String> {
+        let root = super::generator::ensure_running()?;
+        let inner = EditsPictures {
+            root: super::presets::api_root(&root),
+            key: None,
+            model: String::new(),
+            style: super::picture::MaskStyle::White,
+            label: "the built-in picture model".into(),
+        };
+        let r = super::picture::Generator::generate(&inner, prompt, area, mask);
+        super::generator::used();
+        r
+    }
+
+    fn describe(&self) -> String {
+        format!("{} (on this computer)", super::generator::NAME)
+    }
+}
+
 /// The picture model the settings name, when it can work (AS-31, AS-36).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn make_generator(
@@ -660,6 +686,7 @@ pub fn make_generator(
             style: MaskStyle::Alpha,
             label: "OpenAI".into(),
         }),
+        "builtin" => Box::new(BuiltInPictures),
         "local" => Box::new(EditsPictures {
             root: super::presets::api_root(&s.picture_url),
             key: None,

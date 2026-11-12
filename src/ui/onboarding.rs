@@ -77,6 +77,14 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         let (assistant_here, assistant_downloading) = (false, false);
         #[cfg(not(target_arch = "wasm32"))]
+        let (generator_shipped, generator_here, generator_downloading) = (
+            crate::assistant::generator::find_server().is_some(),
+            crate::assistant::generator::models_ready(),
+            self.assist.downloading_generator(),
+        );
+        #[cfg(target_arch = "wasm32")]
+        let (generator_shipped, generator_here, generator_downloading) = (false, false, false);
+        #[cfg(not(target_arch = "wasm32"))]
         let mut parts = *self
             .onboarding
             .parts
@@ -124,6 +132,9 @@ impl App {
                         download: &mut download,
                         assistant_here,
                         assistant_downloading,
+                        generator_shipped,
+                        generator_here,
+                        generator_downloading,
                         #[cfg(not(target_arch = "wasm32"))]
                         parts: &mut parts,
                     },
@@ -166,6 +177,14 @@ impl App {
                 }
                 if parts.assistant && !assistant_here {
                     self.assist.download_model();
+                }
+                if parts.pictures && generator_shipped && !generator_here {
+                    self.assist.download_generator();
+                    // No hosted picture key chosen: the built-in model is it.
+                    let m = &mut self.tools.model;
+                    if m.picture_provider == "gemini" && m.picture_key().is_empty() {
+                        m.switch_pictures("builtin");
+                    }
                 }
             }
         }
@@ -257,6 +276,10 @@ struct Local<'a> {
     /// OM-26: the built-in assistant is on this computer / downloading.
     assistant_here: bool,
     assistant_downloading: bool,
+    /// OM-29: the picture model: shipped with this build / here / downloading.
+    generator_shipped: bool,
+    generator_here: bool,
+    generator_downloading: bool,
     /// The parts ticked.
     #[cfg(not(target_arch = "wasm32"))]
     parts: &'a mut crate::hardware::Offer,
@@ -370,6 +393,37 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
             );
             if local.parts.finding {
                 need_gb += gb;
+            }
+        }
+    }
+    // OM-29: the picture model, where this build carries its server.
+    if local.generator_shipped {
+        if local.generator_here {
+            ui.label(tr("The picture model is on this computer."));
+        } else if local.generator_downloading {
+            ui.label(tr(
+                "Downloading the picture model: it goes on after this window closes, and its progress is in the Assistant tab.",
+            ));
+        } else {
+            ui.checkbox(
+                &mut local.parts.pictures,
+                tr_args(
+                    "Picture model (about {gb} GB)",
+                    &[(
+                        "gb",
+                        &format!("{:.0}", crate::assistant::generator::DOWNLOAD_GB),
+                    )],
+                ),
+            );
+            ui.label(
+                RichText::new(tr(
+                    "Adds, replaces and changes things in a picture on this computer (FLUX.2 klein): your pictures never leave it. Without it, picture making needs an online service with your own key.",
+                ))
+                .weak()
+                .small(),
+            );
+            if local.parts.pictures {
+                need_gb += crate::assistant::generator::DOWNLOAD_GB;
             }
         }
     }

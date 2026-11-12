@@ -47,6 +47,10 @@ struct Run {
 static STARTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Settings past the welcome.
+/// Tests that set `PIXTORIUM_HARDWARE` or `PIXTORIUM_SD_SERVER` (process-wide)
+/// take this, so they do not read each other's.
+static ENV_HARDWARE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 const ONBOARDED: &str = "[ONBOARDING]\nDONE=1\n";
 
 fn start(files: &[(&str, usize, usize)], ini: &str) -> Run {
@@ -8589,6 +8593,7 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
 /// assistant is slow and has it unticked.
 #[test]
 fn the_setup_step_describes_this_computer_and_offers_what_fits() {
+    let _env = ENV_HARDWARE.lock().unwrap_or_else(|e| e.into_inner());
     let setup = |hardware: &str| {
         // SAFETY: only the setup tests read it, and each sets it itself.
         unsafe { std::env::set_var("PIXTORIUM_HARDWARE", hardware) };
@@ -8643,6 +8648,54 @@ fn the_setup_step_describes_this_computer_and_offers_what_fits() {
         r.h.query_by_label_contains("answers slowly").is_some(),
         "said before the download"
     );
+    unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
+}
+
+/// OM-29: where this build carries the picture generator's server, the setup
+/// step offers the picture model with its size and purpose; the choice in the
+/// Assistant tab explains it and offers the download.
+#[test]
+fn the_picture_model_is_offered_where_the_build_carries_its_server() {
+    let _env = ENV_HARDWARE.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let fake = dir.path().join(if cfg!(windows) {
+        "sd-server.exe"
+    } else {
+        "sd-server"
+    });
+    std::fs::write(&fake, b"not a server").unwrap();
+    // SAFETY: read by find_server only; other tests do not depend on it.
+    unsafe { std::env::set_var("PIXTORIUM_SD_SERVER", &fake) };
+    unsafe {
+        std::env::set_var(
+            "PIXTORIUM_HARDWARE",
+            "ram=32768/20000;cores=12;cuda:NVIDIA GeForce RTX 3060:8192:7000",
+        )
+    };
+    let mut r = start(&[], "");
+    menu(&mut r, "Help", &["Welcome and setup…"]);
+    r.h.run_steps(3);
+    r.h.get_by_label("Next").click();
+    r.h.run_steps(8);
+    // The model is offered (or already here on this machine).
+    assert!(
+        r.h.query_by_label_contains("Picture model (about 5 GB)")
+            .is_some()
+            || r.h
+                .query_by_label_contains("The picture model is on this computer")
+                .is_some()
+            || r.h
+                .query_by_label_contains("Downloading the picture model")
+                .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("your pictures never leave it")
+            .is_some()
+            || r.h
+                .query_by_label_contains("The picture model is on this computer")
+                .is_some()
+    );
+    unsafe { std::env::remove_var("PIXTORIUM_SD_SERVER") };
     unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
 }
 

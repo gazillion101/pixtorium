@@ -8,6 +8,8 @@ pub mod discover;
 pub mod eyes;
 pub mod generative;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod generator;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod local;
 pub mod picture;
 pub mod policy;
@@ -113,7 +115,15 @@ impl ModelSettings {
     /// Whether generating can work: a key for a hosted picture model, or
     /// the local server's address.
     pub fn can_generate(&self) -> bool {
-        self.picture_provider == "local" || !self.picture_key().is_empty()
+        match self.picture_provider.as_str() {
+            "local" => true,
+            // OM-29: the built-in generator, once its models are here.
+            #[cfg(not(target_arch = "wasm32"))]
+            "builtin" => generator::models_ready(),
+            #[cfg(target_arch = "wasm32")]
+            "builtin" => false,
+            _ => !self.picture_key().is_empty(),
+        }
     }
 }
 

@@ -308,6 +308,10 @@ pub fn pictures_row(ui: &mut egui::Ui, s: &mut ModelSettings) {
             .selected_text(name)
             .show_ui(ui, |ui| {
                 for (id, n) in picture::PROVIDERS {
+                    // The built-in picture model is the desktop app's.
+                    if id == "builtin" && cfg!(target_arch = "wasm32") {
+                        continue;
+                    }
                     ui.selectable_value(&mut chosen, id.to_string(), tr(n));
                 }
             });

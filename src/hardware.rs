@@ -124,6 +124,8 @@ impl Hardware {
 pub struct Offer {
     pub assistant: bool,
     pub finding: bool,
+    /// The picture model (about 5 GB): ticked where it runs well.
+    pub pictures: bool,
 }
 
 impl Tier {
@@ -131,6 +133,7 @@ impl Tier {
         Offer {
             assistant: self != Tier::D,
             finding: true,
+            pictures: matches!(self, Tier::A | Tier::B),
         }
     }
 }
@@ -232,13 +235,36 @@ pub fn detect() -> Hardware {
     FOUND.get_or_init(read_this_computer).clone()
 }
 
+/// The devices as the model server lists them now.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_devices() -> Vec<Device> {
+    crate::assistant::local::find_server()
+        .and_then(|s| list_devices(&s))
+        .map(|t| parse_devices(&t))
+        .unwrap_or_default()
+}
+
+/// The best device's memory free right now, MiB (the picture generator and
+/// the assistant ask it before they load, OM-27): read again each time, as
+/// other programs come and go; the override's number when there is one.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn best_free_mib() -> Option<u64> {
+    if let Some(h) = std::env::var("PIXTORIUM_HARDWARE")
+        .ok()
+        .and_then(|v| parse_override(&v))
+    {
+        return h.best().map(|d| d.free_mib);
+    }
+    read_devices()
+        .into_iter()
+        .max_by_key(|d| d.total_mib)
+        .map(|d| d.free_mib)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn read_this_computer() -> Hardware {
     let mib = |b: u64| b / (1024 * 1024);
-    let devices = crate::assistant::local::find_server()
-        .and_then(|s| list_devices(&s))
-        .map(|t| parse_devices(&t))
-        .unwrap_or_default();
+    let devices = read_devices();
     Hardware {
         ram_total_mib: crate::assistant::local::memory_bytes().map(mib),
         ram_free_mib: crate::mem::available_bytes().map(mib),
@@ -360,9 +386,19 @@ mod tests {
             Tier::A.default_offer(),
             Offer {
                 assistant: true,
-                finding: true
+                finding: true,
+                pictures: true
             }
         );
+        assert!(
+            Tier::B.default_offer().pictures,
+            "an 8 GB card makes pictures"
+        );
+        assert!(
+            !Tier::C.default_offer().pictures,
+            "5 GB for a slow squeeze: asked"
+        );
+        assert!(!Tier::D.default_offer().pictures);
         assert!(Tier::C.default_offer().assistant);
         assert!(!Tier::D.default_offer().assistant, "slow without a card");
         assert!(Tier::D.default_offer().finding);

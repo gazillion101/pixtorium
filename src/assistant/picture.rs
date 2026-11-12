@@ -18,9 +18,11 @@ pub const OPENAI_KEY_PAGE: &str = "https://platform.openai.com/api-keys";
 pub const LOCAL_URL: &str = "http://127.0.0.1:1234";
 
 /// The picture providers: id and name, in the menu's order.
-pub const PROVIDERS: [(&str, &str); 3] = [
+pub const PROVIDERS: [(&str, &str); 4] = [
     ("gemini", "Google Gemini"),
     ("openai", "OpenAI"),
+    // OM-29: the generator that ships with the desktop app.
+    ("builtin", crate::i18n::n_("Built in (FLUX.2 klein)")),
     ("local", crate::i18n::n_("A server on this computer")),
 ];
 
@@ -28,7 +30,7 @@ pub const PROVIDERS: [(&str, &str); 3] = [
 pub fn default_model(provider: &str) -> &'static str {
     match provider {
         "openai" => OPENAI_MODEL,
-        "local" => "",
+        "local" | "builtin" => "",
         _ => DEFAULT_MODEL,
     }
 }

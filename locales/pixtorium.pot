@@ -31,6 +31,46 @@ msgstr ""
 msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
 msgstr ""
 
+#: src/resources.rs:243
+msgid "Making room: the assistant was unloaded while the picture is made, and loads again when you ask it something."
+msgstr ""
+
+#: src/resources.rs:246
+msgid "Making room: the picture model was unloaded for the assistant, and loads again when you make a picture."
+msgstr ""
+
+#: src/resources.rs:249
+msgid "The graphics memory is nearly full, so the assistant uses less of it and runs more slowly."
+msgstr ""
+
+#: src/resources.rs:252
+msgid "The graphics memory is nearly full, so the picture model uses less of it and runs more slowly."
+msgstr ""
+
+#: src/resources.rs:255
+msgid "There is no graphics card, so the assistant runs on the processor, which is slow."
+msgstr ""
+
+#: src/resources.rs:258
+msgid "There is no graphics card, so the picture model runs on the processor, which is slow."
+msgstr ""
+
+#: src/resources.rs:261
+msgid "The graphics card is too small for the assistant, so it runs on the processor, which is slow."
+msgstr ""
+
+#: src/resources.rs:264
+msgid "The graphics card is too small for the picture model, so it runs on the processor, which is slow."
+msgstr ""
+
+#: src/resources.rs:267
+msgid "Other programs are using the graphics memory, so the assistant runs on the processor, which is slow."
+msgstr ""
+
+#: src/resources.rs:270
+msgid "Other programs are using the graphics memory, so the picture model runs on the processor, which is slow."
+msgstr ""
+
 #: src/storage.rs:265
 msgid "the browser's storage for this site is full"
 msgstr ""
@@ -323,201 +363,205 @@ msgstr ""
 msgid "Download canceled."
 msgstr ""
 
-#: src/assistant/local.rs:891
+#: src/assistant/local.rs:950
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr ""
 
-#: src/assistant/local.rs:898
+#: src/assistant/local.rs:957
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/assistant/local.rs:907
+#: src/assistant/local.rs:966
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr ""
 
-#: src/assistant/mod.rs:159
+#: src/assistant/mod.rs:169
 msgid "Runs on this computer: your words and pictures stay here."
 msgstr ""
 
-#: src/assistant/mod.rs:164
+#: src/assistant/mod.rs:174
 msgid "Uses the server you entered: your words and a small preview of the picture go there."
 msgstr ""
 
-#: src/assistant/mod.rs:173
+#: src/assistant/mod.rs:183
 msgid "Paste an {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr ""
 
-#: src/assistant/mod.rs:179
+#: src/assistant/mod.rs:189
 msgid "Paste a {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr ""
 
-#: src/assistant/mod.rs:186
+#: src/assistant/mod.rs:196
 msgid "Uses {name} with your key: your words and a small preview of the picture go to them."
 msgstr ""
 
-#: src/assistant/mod.rs:191
+#: src/assistant/mod.rs:201
 msgid "Choose where the assistant's model runs."
 msgstr ""
 
-#: src/assistant/mod.rs:199
+#: src/assistant/mod.rs:209
 msgid "Guide me: on"
 msgstr ""
 
-#: src/assistant/mod.rs:201
+#: src/assistant/mod.rs:211
 msgid "Guide me"
 msgstr ""
 
-#: src/assistant/mod.rs:206
+#: src/assistant/mod.rs:216
 msgid "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me."
 msgstr ""
 
-#: src/assistant/mod.rs:210
+#: src/assistant/mod.rs:220
 msgid "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you."
 msgstr ""
 
-#: src/assistant/mod.rs:215
+#: src/assistant/mod.rs:225
 msgid "Guide me is on: ask, and each step opens for you to adjust and apply"
 msgstr ""
 
-#: src/assistant/mod.rs:430
+#: src/assistant/mod.rs:440
 msgid "Applying {title}"
 msgstr ""
 
-#: src/assistant/mod.rs:435
+#: src/assistant/mod.rs:445
 msgid "Applying an operation"
 msgstr ""
 
-#: src/assistant/mod.rs:437
+#: src/assistant/mod.rs:447
 msgid "Clearing the selection"
 msgstr ""
 
-#: src/assistant/mod.rs:438
+#: src/assistant/mod.rs:448
 msgid "Selecting everything"
 msgstr ""
 
-#: src/assistant/mod.rs:439
+#: src/assistant/mod.rs:449
 msgid "Inverting the selection"
 msgstr ""
 
-#: src/assistant/mod.rs:440
+#: src/assistant/mod.rs:450
 msgid "Finding the subject"
 msgstr ""
 
-#: src/assistant/mod.rs:441
+#: src/assistant/mod.rs:451
 msgid "Finding the {part}"
 msgstr ""
 
-#: src/assistant/mod.rs:447 src/assistant/mod.rs:462
+#: src/assistant/mod.rs:457 src/assistant/mod.rs:472
 msgid "Finding {words}"
 msgstr ""
 
-#: src/assistant/mod.rs:454
+#: src/assistant/mod.rs:464
 msgid "Finding the object"
 msgstr ""
 
-#: src/assistant/mod.rs:456
+#: src/assistant/mod.rs:466
 msgid "Selecting similar colors"
 msgstr ""
 
-#: src/assistant/mod.rs:457
+#: src/assistant/mod.rs:467
 msgid "Refining the selection's edge"
 msgstr ""
 
-#: src/assistant/mod.rs:458
+#: src/assistant/mod.rs:468
 msgid "Selecting"
 msgstr ""
 
-#: src/assistant/mod.rs:459
+#: src/assistant/mod.rs:469
 msgid "Selecting a {shape}"
 msgstr ""
 
-#: src/assistant/mod.rs:464 src/assistant/mod.rs:466
+#: src/assistant/mod.rs:474 src/assistant/mod.rs:476
 msgid "Looking at the picture"
 msgstr ""
 
-#: src/assistant/mod.rs:465
+#: src/assistant/mod.rs:475
 msgid "Looking closer"
 msgstr ""
 
-#: src/assistant/mod.rs:467
+#: src/assistant/mod.rs:477
 msgid "Checking the result"
 msgstr ""
 
-#: src/assistant/mod.rs:475
+#: src/assistant/mod.rs:485
 msgid "Generating"
 msgstr ""
 
-#: src/assistant/mod.rs:477
+#: src/assistant/mod.rs:487
 msgid "Generating: {prompt}"
 msgstr ""
 
-#: src/assistant/mod.rs:481
+#: src/assistant/mod.rs:491
 msgid "Applying the look {name}"
 msgstr ""
 
-#: src/assistant/mod.rs:483
+#: src/assistant/mod.rs:493
 msgid "Layers: {action}"
 msgstr ""
 
-#: src/assistant/mod.rs:488
+#: src/assistant/mod.rs:498
 msgid "Looking at the layers"
 msgstr ""
 
-#: src/assistant/mod.rs:489
+#: src/assistant/mod.rs:499
 msgid "Undoing"
 msgstr ""
 
-#: src/assistant/mod.rs:490
+#: src/assistant/mod.rs:500
 msgid "Redoing"
 msgstr ""
 
-#: src/assistant/mod.rs:491
+#: src/assistant/mod.rs:501
 msgid "Measuring the picture"
 msgstr ""
 
-#: src/assistant/mod.rs:492
+#: src/assistant/mod.rs:502
 msgid "Checking a color"
 msgstr ""
 
-#: src/assistant/mod.rs:493
+#: src/assistant/mod.rs:503
 msgid "Looking up the operations"
 msgstr ""
 
-#: src/assistant/mod.rs:494
+#: src/assistant/mod.rs:504
 msgid "Looking at the open pictures"
 msgstr ""
 
-#: src/assistant/mod.rs:495
+#: src/assistant/mod.rs:505
 msgid "Opening {title} for you"
 msgstr ""
 
-#: src/assistant/mod.rs:500
+#: src/assistant/mod.rs:510
 msgid "Opening a panel for you"
 msgstr ""
 
-#: src/assistant/mod.rs:1037
+#: src/assistant/mod.rs:1047
 msgid "That didn't work; trying another way."
 msgstr ""
 
-#: src/assistant/mod.rs:1349 src/assistant/web.rs:617
+#: src/assistant/mod.rs:1359 src/assistant/web.rs:617
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr ""
 
-#: src/assistant/picture.rs:24
+#: src/assistant/picture.rs:25
+msgid "Built in (FLUX.2 klein)"
+msgstr ""
+
+#: src/assistant/picture.rs:26
 msgid "A server on this computer"
 msgstr ""
 
-#: src/assistant/picture.rs:48
+#: src/assistant/picture.rs:50
 msgid "To add or change things in the picture, set up a picture model under Pictures in the Assistant panel: Google Gemini or OpenAI with your key, or a server on this computer."
 msgstr ""
 
-#: src/assistant/picture.rs:280
+#: src/assistant/picture.rs:282
 msgid "The picture server at {origin} isn't answering. Is it running?"
 msgstr ""
 
-#: src/assistant/picture.rs:285
+#: src/assistant/picture.rs:287
 msgid "Cannot reach the picture service at {origin}: check the connection."
 msgstr ""
 
@@ -2600,7 +2644,8 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/ui/ai_ui.rs:409 src/ui/assistant_ui.rs:325 src/ui/mod.rs:7954
+#: src/ui/ai_ui.rs:409 src/ui/assistant_ui.rs:365 src/ui/assistant_ui.rs:402
+#: src/ui/mod.rs:7954
 msgid "Download"
 msgstr ""
 
@@ -2981,128 +3026,148 @@ msgstr ""
 msgid "{done} of {total} GB"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:192
+#: src/ui/assistant_ui.rs:197
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:217
+#: src/ui/assistant_ui.rs:222
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:232
+#: src/ui/assistant_ui.rs:237
 msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:257
+#: src/ui/assistant_ui.rs:262
 msgid "Download {model}"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:320
+#: src/ui/assistant_ui.rs:340
+msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:347 src/ui/onboarding.rs:402
+msgid "The picture model is on this computer."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:350
+msgid "The picture server is not part of this build: picture making on this computer is not available here."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:359
+msgid "Download the picture model: about {gb} GB, once."
+msgstr ""
+
+#: src/ui/assistant_ui.rs:366
+msgid "Download the picture model"
+msgstr ""
+
+#: src/ui/assistant_ui.rs:397
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:326
+#: src/ui/assistant_ui.rs:403
 msgid "Download the finding models"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:560 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:637 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:563 src/ui/assistant_ui.rs:862
+#: src/ui/assistant_ui.rs:640 src/ui/assistant_ui.rs:942
 msgid "Working…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:567
+#: src/ui/assistant_ui.rs:644
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:574 src/ui/assistant_ui.rs:623
+#: src/ui/assistant_ui.rs:651 src/ui/assistant_ui.rs:700
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:575 src/ui/assistant_ui.rs:617 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:652 src/ui/assistant_ui.rs:694 src/ui/batch.rs:670
 #: src/ui/mod.rs:7857 src/ui/shell.rs:1857 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:649 src/ui/assistant_ui.rs:650
+#: src/ui/assistant_ui.rs:726 src/ui/assistant_ui.rs:727
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:656 src/ui/assistant_ui.rs:657
+#: src/ui/assistant_ui.rs:733 src/ui/assistant_ui.rs:734
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:701
+#: src/ui/assistant_ui.rs:778
 msgid "Look again"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:711 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:788 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:719
+#: src/ui/assistant_ui.rs:796
 msgid "{model} (loaded)"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:749
+#: src/ui/assistant_ui.rs:829
 msgid "Looking for Ollama…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:753
+#: src/ui/assistant_ui.rs:833
 msgid "Uses {model} in Ollama, already loaded."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:755
+#: src/ui/assistant_ui.rs:835
 msgid "Uses {model} in Ollama."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:761
+#: src/ui/assistant_ui.rs:841
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:763
+#: src/ui/assistant_ui.rs:843
 msgid "Ollama is not running here: uses the built-in model."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:770
+#: src/ui/assistant_ui.rs:850
 msgid "No Ollama answers at {url}."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:779
+#: src/ui/assistant_ui.rs:859
 msgid "Ollama has no model {model}."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:799 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:879 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:801 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:881 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:849 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:929 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:875
+#: src/ui/assistant_ui.rs:955
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:881
+#: src/ui/assistant_ui.rs:961
 msgid "Models run on the graphics card ({device})."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:886
+#: src/ui/assistant_ui.rs:966
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:888
+#: src/ui/assistant_ui.rs:968
 msgid "Models run on the processor."
 msgstr ""
 
@@ -5405,7 +5470,7 @@ msgstr ""
 msgid "The monitor profile was not used: {why}"
 msgstr ""
 
-#: src/ui/mod.rs:6848 src/ui/onboarding.rs:206
+#: src/ui/mod.rs:6848 src/ui/onboarding.rs:225
 msgid "Language"
 msgstr ""
 
@@ -6429,227 +6494,239 @@ msgstr ""
 msgid "The preview could not be made; Apply may say why."
 msgstr ""
 
-#: src/ui/onboarding.rs:93
+#: src/ui/onboarding.rs:101
 msgid "Welcome to Pixtorium"
 msgstr ""
 
-#: src/ui/onboarding.rs:99
+#: src/ui/onboarding.rs:107
 msgid "Step {n} of {total}"
 msgstr ""
 
-#: src/ui/onboarding.rs:137
+#: src/ui/onboarding.rs:148
 msgid "Skip setup"
 msgstr ""
 
-#: src/ui/onboarding.rs:147
+#: src/ui/onboarding.rs:158
 msgid "Next"
 msgstr ""
 
-#: src/ui/onboarding.rs:150
+#: src/ui/onboarding.rs:161
 msgid "Start editing"
 msgstr ""
 
-#: src/ui/onboarding.rs:153
+#: src/ui/onboarding.rs:164
 msgid "Back"
 msgstr ""
 
-#: src/ui/onboarding.rs:210
+#: src/ui/onboarding.rs:229
 msgid "An image editor you can talk to"
 msgstr ""
 
-#: src/ui/onboarding.rs:212
+#: src/ui/onboarding.rs:231
 msgid "Layers, real photo adjustments and retouching, with every step undoable. A few things worth knowing:"
 msgstr ""
 
-#: src/ui/onboarding.rs:218
+#: src/ui/onboarding.rs:237
 msgid "Find anything"
 msgstr ""
 
-#: src/ui/onboarding.rs:219
+#: src/ui/onboarding.rs:238
 msgid "Ctrl+K searches every command and operation."
 msgstr ""
 
-#: src/ui/onboarding.rs:222
+#: src/ui/onboarding.rs:241
 msgid "One-click looks"
 msgstr ""
 
-#: src/ui/onboarding.rs:223
+#: src/ui/onboarding.rs:242
 msgid "The Gallery tab has styles for your photo: film, moody, pastel and more, each with a strength."
 msgstr ""
 
-#: src/ui/onboarding.rs:228
+#: src/ui/onboarding.rs:247
 msgid "Ask in words"
 msgstr ""
 
-#: src/ui/onboarding.rs:229
+#: src/ui/onboarding.rs:248
 msgid "Type under the picture, for example \"make it warmer\". The assistant uses the same tools you have."
 msgstr ""
 
-#: src/ui/onboarding.rs:234
+#: src/ui/onboarding.rs:253
 msgid "Nothing is final"
 msgstr ""
 
-#: src/ui/onboarding.rs:235
+#: src/ui/onboarding.rs:254
 msgid "Ctrl+Z undoes; the History tab goes back to any step."
 msgstr ""
 
-#: src/ui/onboarding.rs:238
+#: src/ui/onboarding.rs:257
 msgid "Bring pictures in"
 msgstr ""
 
-#: src/ui/onboarding.rs:239
+#: src/ui/onboarding.rs:258
 msgid "Drop a file on the window, or paste with Ctrl+V."
 msgstr ""
 
-#: src/ui/onboarding.rs:271
+#: src/ui/onboarding.rs:295
 msgid "Your computer"
 msgstr ""
 
-#: src/ui/onboarding.rs:277
+#: src/ui/onboarding.rs:301
 msgid "{name}, with {gb} GB of graphics memory; {ram} GB of memory in all."
 msgstr ""
 
-#: src/ui/onboarding.rs:285
+#: src/ui/onboarding.rs:309
 msgid "{name}, with {gb} GB of graphics memory."
 msgstr ""
 
-#: src/ui/onboarding.rs:292
+#: src/ui/onboarding.rs:316
 msgid "No graphics card was found; {ram} GB of memory. Everything runs on the processor."
 msgstr ""
 
-#: src/ui/onboarding.rs:297
+#: src/ui/onboarding.rs:321
 msgid "No graphics card was found. Everything runs on the processor."
 msgstr ""
 
-#: src/ui/onboarding.rs:303
+#: src/ui/onboarding.rs:327
 msgid "This is well suited: the assistant and picture making can both stay ready at once."
 msgstr ""
 
-#: src/ui/onboarding.rs:306
+#: src/ui/onboarding.rs:330
 msgid "This runs the assistant well. Picture making will pause the assistant for a moment while it works."
 msgstr ""
 
-#: src/ui/onboarding.rs:309
+#: src/ui/onboarding.rs:333
 msgid "The graphics memory is limited: the assistant works, but not at the same time as picture making, and more slowly."
 msgstr ""
 
-#: src/ui/onboarding.rs:312
+#: src/ui/onboarding.rs:336
 msgid "With no graphics card the assistant answers slowly, about a minute or more. An online model, or Ollama on a stronger computer, is faster (below)."
 msgstr ""
 
-#: src/ui/onboarding.rs:322
+#: src/ui/onboarding.rs:346
 msgid "The built-in assistant is on this computer."
 msgstr ""
 
-#: src/ui/onboarding.rs:324
+#: src/ui/onboarding.rs:348
 msgid "Downloading the built-in assistant: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr ""
 
-#: src/ui/onboarding.rs:330
+#: src/ui/onboarding.rs:354
 msgid "Built-in assistant (about {gb} GB)"
 msgstr ""
 
-#: src/ui/onboarding.rs:336
+#: src/ui/onboarding.rs:360
 msgid "Understands requests like “make it warmer” and does them, on this computer. Without it the assistant needs an online provider or Ollama; everything else works."
 msgstr ""
 
-#: src/ui/onboarding.rs:348
+#: src/ui/onboarding.rs:372
 msgid "The finding models are on this computer."
 msgstr ""
 
-#: src/ui/onboarding.rs:351
+#: src/ui/onboarding.rs:375
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr ""
 
-#: src/ui/onboarding.rs:358
+#: src/ui/onboarding.rs:382
 msgid "Finding models (about {gb} GB)"
 msgstr ""
 
-#: src/ui/onboarding.rs:364
+#: src/ui/onboarding.rs:388
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, such as the sky or the person on the left (Select › By words), for any assistant. Without them those commands are unavailable."
 msgstr ""
 
-#: src/ui/onboarding.rs:382
+#: src/ui/onboarding.rs:404
+msgid "Downloading the picture model: it goes on after this window closes, and its progress is in the Assistant tab."
+msgstr ""
+
+#: src/ui/onboarding.rs:410
+msgid "Picture model (about {gb} GB)"
+msgstr ""
+
+#: src/ui/onboarding.rs:419
+msgid "Adds, replaces and changes things in a picture on this computer (FLUX.2 klein): your pictures never leave it. Without it, picture making needs an online service with your own key."
+msgstr ""
+
+#: src/ui/onboarding.rs:437
 msgid "Free disk space: {free} GB. These downloads need about {need} GB."
 msgstr ""
 
-#: src/ui/onboarding.rs:395
+#: src/ui/onboarding.rs:450
 msgid "There is not enough free space for what is ticked. Free some space or untick a part."
 msgstr ""
 
-#: src/ui/onboarding.rs:401
+#: src/ui/onboarding.rs:456
 msgid "Download selected (about {gb} GB)"
 msgstr ""
 
-#: src/ui/onboarding.rs:422
+#: src/ui/onboarding.rs:477
 msgid "Kept on this computer, in {place}. Once downloaded, everything works without an internet connection."
 msgstr ""
 
-#: src/ui/onboarding.rs:434
+#: src/ui/onboarding.rs:489
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
 msgstr ""
 
-#: src/ui/onboarding.rs:445
+#: src/ui/onboarding.rs:502
 msgid "Set up the assistant (optional)"
 msgstr ""
 
-#: src/ui/onboarding.rs:447
+#: src/ui/onboarding.rs:504
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr ""
 
-#: src/ui/onboarding.rs:454
+#: src/ui/onboarding.rs:511
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr ""
 
-#: src/ui/onboarding.rs:458
+#: src/ui/onboarding.rs:515
 msgid "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model."
 msgstr ""
 
-#: src/ui/onboarding.rs:468
+#: src/ui/onboarding.rs:526
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr ""
 
-#: src/ui/onboarding.rs:483
+#: src/ui/onboarding.rs:541
 msgid "{icon} Connected: {n} models available."
 msgstr ""
 
-#: src/ui/onboarding.rs:494
+#: src/ui/onboarding.rs:552
 msgid "Checking the connection…"
 msgstr ""
 
-#: src/ui/onboarding.rs:498
+#: src/ui/onboarding.rs:556
 msgid "Paste your key, then click away: it is checked at once."
 msgstr ""
 
-#: src/ui/onboarding.rs:510
+#: src/ui/onboarding.rs:568
 msgid "You're set"
 msgstr ""
 
-#: src/ui/onboarding.rs:512
+#: src/ui/onboarding.rs:570
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr ""
 
-#: src/ui/onboarding.rs:516
+#: src/ui/onboarding.rs:574
 msgid "The assistant will use Ollama or the built-in model."
 msgstr ""
 
-#: src/ui/onboarding.rs:517
+#: src/ui/onboarding.rs:575
 msgid "The assistant will use the built-in model."
 msgstr ""
 
-#: src/ui/onboarding.rs:523
+#: src/ui/onboarding.rs:581
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr ""
 
-#: src/ui/onboarding.rs:525
+#: src/ui/onboarding.rs:583
 msgid "The assistant will use {model}."
 msgstr ""
 
-#: src/ui/onboarding.rs:532
+#: src/ui/onboarding.rs:590
 msgid "Open the sample photo"
 msgstr ""
 
-#: src/ui/onboarding.rs:537
+#: src/ui/onboarding.rs:595
 msgid "Welcome and setup is always in the Help menu."
 msgstr ""
 
@@ -6843,7 +6920,7 @@ msgstr ""
 msgid "Port"
 msgstr ""
 
-#: src/ui/provider_ui.rs:123 src/ui/provider_ui.rs:320
+#: src/ui/provider_ui.rs:123 src/ui/provider_ui.rs:324
 msgid "Server"
 msgstr ""
 
@@ -6851,7 +6928,7 @@ msgstr ""
 msgid "API key"
 msgstr ""
 
-#: src/ui/provider_ui.rs:145 src/ui/provider_ui.rs:359
+#: src/ui/provider_ui.rs:145 src/ui/provider_ui.rs:363
 msgid "Forget key"
 msgstr ""
 
@@ -6859,7 +6936,7 @@ msgstr ""
 msgid "Remove the key from this browser or computer"
 msgstr ""
 
-#: src/ui/provider_ui.rs:154 src/ui/provider_ui.rs:367
+#: src/ui/provider_ui.rs:154 src/ui/provider_ui.rs:371
 msgid "Get an API key"
 msgstr ""
 
@@ -6903,31 +6980,31 @@ msgstr ""
 msgid "Picture model"
 msgstr ""
 
-#: src/ui/provider_ui.rs:326
+#: src/ui/provider_ui.rs:330
 msgid "Picture server address"
 msgstr ""
 
-#: src/ui/provider_ui.rs:329
+#: src/ui/provider_ui.rs:333
 msgid "stable-diffusion.cpp's sd-server with an editing model such as FLUX.2 klein (free, Apache-2.0), on this computer or your network. Nothing leaves your machine."
 msgstr ""
 
-#: src/ui/provider_ui.rs:343
+#: src/ui/provider_ui.rs:347
 msgid "{who} key"
 msgstr ""
 
-#: src/ui/provider_ui.rs:349
+#: src/ui/provider_ui.rs:353
 msgid "using your chat key"
 msgstr ""
 
-#: src/ui/provider_ui.rs:355
+#: src/ui/provider_ui.rs:359
 msgid "Key for pictures"
 msgstr ""
 
-#: src/ui/provider_ui.rs:361
+#: src/ui/provider_ui.rs:365
 msgid "Remove the pictures key from this browser or computer"
 msgstr ""
 
-#: src/ui/provider_ui.rs:369
+#: src/ui/provider_ui.rs:373
 msgid "The key stays on this device and is sent only to {who}. Pictures are billed to your account there, a few cents each."
 msgstr ""
 

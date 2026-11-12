@@ -575,3 +575,36 @@ which before choosing.
   FLUX.2 [dev] and its `ae.safetensors` (a different, larger decoder) are
   *not* used: they carry the non-commercial licence. Listed in
   `assets/licenses/models.json`.
+
+- **OM-29 Pictures on this computer (phase C3 of
+  `docs/design/on-device-resources.md`, #660).** The desktop app carries
+  stable-diffusion.cpp's `sd-server` (in `sd/` beside the program; the
+  Windows package takes the project's own Vulkan release, pinned by digest;
+  Linux and macOS are built from the same tag by `scripts/build_sd.sh`: Vulkan
+  in a container for Linux, Metal for macOS 13 and later) and downloads
+  FLUX.2 klein 4B (picture model, decoder, text encoder: about 5 GB, the three
+  files pinned to a revision and checked by SHA-256, licensed in OM-28) on
+  request: from the welcome (ticked on tiers A and B, offered on C and D) or
+  from the Assistant tab when the picture model is *Built in (FLUX.2
+  klein)*. That choice works when the three files are here. Asking for a
+  picture starts the server (the manager, OM-27, gives its budget:
+  `--max-vram`, or `--backend cpu` with no card or no room, a note saying
+  why), listens on a free local port only, and makes the picture through the
+  same editing protocol as "a server on this computer" (AS-36); the server
+  stops after a quiet minute, or when the assistant needs the card and the
+  generator is idle. A build with no server for the platform offers no
+  download and says picture making is not available there. The web build has
+  none of this. Measured on the development machine: a 512-pixel picture 4.7 s
+  from a cold start on a 4090 within a 3.2 GB budget. Tests: the arguments
+  follow the budget, the three files are pinned, the missing-models message,
+  `examples/try_generate.rs` end to end by hand.
+
+- **OM-27 (addendum, C2 and C5).** The assistant's server asks the manager
+  too: when the picture model holds the card it is stopped for the assistant
+  (and the assistant for the picture model, if idle), a squeezed assistant
+  leaves more of the card free (`--fit-target` grows by what was taken
+  away), and each of these leaves a note in words ("Making room: the
+  assistant was unloaded while the picture is made", "the card is nearly
+  full, so … runs more slowly", "other programs are using the graphics memory,
+  so … runs on the processor") that the Assistant tab shows under the picture
+  model.

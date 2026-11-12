@@ -129,6 +129,9 @@ pub struct Assist {
     /// AS-100: the finding models' download, while it runs.
     eyes_download: Option<Download>,
     eyes_error: Option<String>,
+    /// OM-29: the built-in picture model's download.
+    generator_download: Option<Download>,
+    generator_error: Option<String>,
     /// AS-81: what this computer can run, looked up once.
     hardware_advice: Option<(Option<u64>, usize)>,
     /// What a local Ollama offers (installed, loaded), looked up in the
@@ -171,6 +174,8 @@ impl Assist {
             download_error: None,
             eyes_download: None,
             eyes_error: None,
+            generator_download: None,
+            generator_error: None,
             hardware_advice: None,
             ollama: None,
             ollama_rx: None,
@@ -297,6 +302,78 @@ impl Assist {
     /// OM-26: is the built-in assistant's download running?
     pub fn downloading_model(&self) -> bool {
         self.download.is_some()
+    }
+
+    /// OM-29: starts the built-in picture model's download, unless it runs.
+    pub fn download_generator(&mut self) {
+        if self.generator_download.is_some() {
+            return;
+        }
+        let p = Arc::new(crate::assistant::local::Progress::default());
+        let (tx, rx) = mpsc::channel();
+        let q = p.clone();
+        std::thread::spawn(move || {
+            let files = crate::assistant::generator::missing_files();
+            let _ = tx.send(crate::assistant::local::download_files(&files, &q));
+        });
+        self.generator_download = Some((p, rx));
+        self.generator_error = None;
+    }
+
+    /// OM-29: is the built-in picture model's download running?
+    pub fn downloading_generator(&self) -> bool {
+        self.generator_download.is_some()
+    }
+
+    /// OM-29: under the picture model's choice, when it is the built-in one:
+    /// what it is, where it stands, and the download.
+    fn generator_offer(&mut self, ui: &mut egui::Ui) {
+        use crate::assistant::generator;
+        if let Some(d) = &self.generator_download {
+            if let Some(r) = progress_row(ui, d) {
+                self.generator_error = r.err();
+                self.generator_download = None;
+            }
+            return;
+        }
+        ui.label(
+            RichText::new(tr(
+                "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together.",
+            ))
+            .weak()
+            .small(),
+        );
+        if generator::models_ready() {
+            ui.label(tr("The picture model is on this computer."));
+            if generator::find_server().is_none() {
+                ui.label(
+                    RichText::new(tr(
+                        "The picture server is not part of this build: picture making on this computer is not available here.",
+                    ))
+                    .color(Color32::from_rgb(220, 120, 60)),
+                );
+            }
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new(tr_args(
+                        "Download the picture model: about {gb} GB, once.",
+                        &[("gb", &format!("{:.0}", generator::DOWNLOAD_GB))],
+                    ))
+                    .weak(),
+                );
+                let b = ui.button(format!("{} {}", icon::DOWNLOAD_SIMPLE, tr("Download")));
+                if super::widgets::named(b, tr("Download the picture model")).clicked() {
+                    self.download_generator();
+                }
+            });
+        }
+        if let Some(n) = crate::resources::last_note().lock().ok().and_then(|g| *g) {
+            ui.label(RichText::new(crate::resources::words(n)).weak().small());
+        }
+        if let Some(e) = &self.generator_error {
+            ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
+        }
     }
 
     /// AS-104: is the finding models' download running?
@@ -732,6 +809,9 @@ impl App {
                         });
                 }
                 super::provider_ui::pictures_row(ui, s);
+                if s.picture_provider == "builtin" {
+                    a.generator_offer(ui);
+                }
             });
         }
         if refresh {
