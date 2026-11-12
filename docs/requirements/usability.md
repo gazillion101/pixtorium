@@ -2707,8 +2707,8 @@ issues closed).
   each part colored apart (warm, cool, neutral) in one of his palettes light
   to dark (Marilyn's pink, yellow and turquoise; orange and violet; lime
   and red; blue and gold; the seed picks one), the darkest tone printed in
-  black ink slightly off register (Outline sets how far). The search finds
-  it by "warhol", "pop art" and "silkscreen".
+  black ink slightly off register (Outline sets how far; 0 prints it in
+  register). The search finds it by "warhol", "pop art" and "silkscreen".
 
 - **UX-223 Flat color › Mondrian.** The picture as his rectangles: split
   again and again (7 times to start; Colors sets it) along the line whose
@@ -2718,9 +2718,9 @@ issues closed).
   strongly saturated one the nearest of red, yellow and blue; the rest
   white or light grey), then one red, one yellow and one blue placed where
   the picture leans most that way among mid-sized rectangles, as he always
-  placed them; black bars along every split (Outline sets their width).
-  Scaled back without blurring the bars. The search finds it by "mondrian"
-  and "de stijl".
+  placed them; black bars along every split (Outline sets their width; 0
+  draws no bars). Scaled back without blurring the bars. The search finds
+  it by "mondrian" and "de stijl".
 
 - **UX-222 Flat color › Lichtenstein.** Pop art, as his comic-panel
   paintings: 7 areas to start, printed in his primaries (red, yellow,
@@ -2728,18 +2728,18 @@ issues closed).
   softer one Ben-Day dots of the nearest primary on white (a 45-degree
   grid, the dots covering 30 to 80 % by its tone), a grey one black dots,
   the darkest solid black; thick black outlines (the Outline setting, at
-  least two pixels). The search finds it by "lichtenstein", "pop art" and
-  "ben-day".
+  least two pixels once it is above 0; 0 draws none). The search finds it
+  by "lichtenstein", "pop art" and "ben-day".
 
 - **UX-221 Flat color › Hokusai.** An ukiyo-e woodblock print, as Hokusai
   and Hiroshige: 9 areas to start, in the woodblock pigments muted as
   printed (Prussian blue, indigo, pale blue, ochre, vermilion, sage and
   deep green, brown; olive foliage counts as green), near-whites the warm
   paper; a thin blue-black key-block line around each area (half the
-  Outline setting, at least one pixel); blue areas graded darker toward
-  their top (bokashi, as the printer wiped the block); washi grain of long
-  faint fibers over all. The search finds it by "hokusai", "ukiyo-e" and
-  "woodblock".
+  Outline setting once it is above 0, at least one pixel; 0 draws no
+  line); blue areas graded darker toward their top (bokashi, as the
+  printer wiped the block); washi grain of long faint fibers over all. The
+  search finds it by "hokusai", "ukiyo-e" and "woodblock".
 
 - **UX-219 Effects › Artistic › Flat color.** The picture as areas of flat
   color, in two ways, each its own item: Matisse (his Fauvist paintings
@@ -2752,8 +2752,9 @@ issues closed).
   its colors gathered into a few (k-means), the areas' edges smoothed by a
   majority filter and small specks merged into their neighbors; the work is
   done at a reduced size and scaled back. Settings: Colors (0 to 24, 0 the
-  style's own), Simplify (1 to 10, 4), Outline (0 to 10, 3; Tarkay), Vivid
-  (0 to 100, 60), and a seed. The search finds each by the painter's name.
+  style's own), Simplify (1 to 10, 4), Outline (0 to 10, 3; 0 draws no
+  outline, and each style sets its width from it), Vivid (0 to 100, 60),
+  and a seed. The search finds each by the painter's name.
 
 - **UX-228 Painting › Turner.** Watercolor, as Turner's: soft washes (the
   picture softened, its values gathered toward a few) whose edges wander

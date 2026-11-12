@@ -606,13 +606,15 @@ fn mondrian(
             }
         }
     }
-    let half = (line / 2) as i64;
-    let black = [18.0, 18.0, 20.0];
-    for (ax, ay, bx, by) in lines {
-        for y in ay as i64 - half..=by as i64 + half {
-            for x in ax as i64 - half..=bx as i64 + half {
-                if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
-                    out[y as usize * w + x as usize] = black;
+    if line > 0 {
+        let half = (line / 2) as i64;
+        let black = [18.0, 18.0, 20.0];
+        for (ax, ay, bx, by) in lines {
+            for y in ay as i64 - half..=by as i64 + half {
+                for x in ax as i64 - half..=bx as i64 + half {
+                    if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
+                        out[y as usize * w + x as usize] = black;
+                    }
                 }
             }
         }
@@ -743,8 +745,12 @@ pub fn flat_color(src: &Image, roi: Rect, p: &Params) -> Image {
         let small = crate::ops::transform::resize(&area, w, h);
         let px: Vec<[f32; 3]> = small.px.iter().map(|q| q.map(|v| v as f32)).collect();
         let smooth_px = smooth(&px, w, h, 1 + p.simplify.clamp(1, 10) as usize / 2);
-        let shift =
-            (w.max(h) as f32 / 300.0 * (0.5 + p.outline.min(10) as f32 / 4.0)).round() as i64;
+        let shift = if p.outline == 0 {
+            // Outline 0 prints the ink in register.
+            0
+        } else {
+            (w.max(h) as f32 / 300.0 * (0.5 + p.outline.min(10) as f32 / 4.0)).round() as i64
+        };
         let painted = warhol(
             &smooth_px,
             w,
@@ -785,9 +791,14 @@ pub fn flat_color(src: &Image, roi: Rect, p: &Params) -> Image {
             7
         };
         let min = (w.max(h) / (6 + 3 * (10 - simplify))).max(4);
-        let line = ((w.max(h) as f32 / 90.0) * (0.5 + p.outline.min(10) as f32 / 6.0))
-            .round()
-            .max(2.0) as usize;
+        let line = if p.outline == 0 {
+            // Outline 0 draws nothing.
+            0
+        } else {
+            ((w.max(h) as f32 / 90.0) * (0.5 + p.outline.min(10) as f32 / 6.0))
+                .round()
+                .max(2.0) as usize
+        };
         let painted = mondrian(&px, w, h, min, depth, line, p.vivid.min(100) as f32 / 100.0);
         let mut img = Image::new(w, h, [0, 0, 0]);
         for (q, c) in img.px.iter_mut().zip(&painted) {
@@ -841,14 +852,20 @@ pub fn flat_color(src: &Image, roi: Rect, p: &Params) -> Image {
     merge_specks(&mut lab, w, h, min);
     let colors: Vec<[f32; 3]> = centers.iter().map(|c| stylize(*c, p)).collect();
     let mut flat = Image::new(w, h, [0, 0, 0]);
-    let line = match p.style {
-        Style::Tarkay => p.outline.min(10) as i64,
-        // A thin key-block line.
-        Style::Hokusai => (p.outline.min(10) as i64 / 2).max(1),
-        // Thick black lines, as in the comic panels.
-        Style::Lichtenstein => (p.outline.min(10) as i64).max(2),
-        Style::Mondrian | Style::Warhol => 0,
-        Style::Matisse => 0,
+    let outline = p.outline.min(10) as i64;
+    let line = if outline == 0 {
+        // Outline 0 draws no outline in any style.
+        0
+    } else {
+        match p.style {
+            Style::Tarkay => outline,
+            // A thin key-block line.
+            Style::Hokusai => (outline / 2).max(1),
+            // Thick black lines, as in the comic panels.
+            Style::Lichtenstein => outline.max(2),
+            Style::Mondrian | Style::Warhol => 0,
+            Style::Matisse => 0,
+        }
     };
     let ink = match p.style {
         Style::Hokusai => [30.0, 34.0, 52.0],
@@ -1169,6 +1186,100 @@ mod tests {
         );
         let other = flat_color(&photo, photo.rect(), &Params { seed: 2, ..p });
         assert_ne!(o.get(600, 50), other.get(600, 50), "another palette");
+    }
+
+    /// Outline 0 draws no outline in any style; above 0 each style keeps
+    /// its own line.
+    #[test]
+    fn outline_zero_draws_no_line() {
+        // Two areas with a clear edge and no dark area of their own (so no
+        // style paints its ink color for any other reason).
+        let mut img = Image::new(240, 160, [230, 200, 190]);
+        for y in 0..90 {
+            for x in 0..120 {
+                img.set(x, y, [210, 30, 40]);
+            }
+        }
+        let render = |style: Style, outline: u32| -> Vec<[u8; 3]> {
+            flat_color(
+                &img,
+                img.rect(),
+                &Params {
+                    style,
+                    outline,
+                    ..Default::default()
+                },
+            )
+            .px
+        };
+        for (style, ink) in [
+            // Hokusai's key-block line, Lichtenstein's black and Tarkay's
+            // dark contour.
+            (Style::Hokusai, [30, 34, 52]),
+            (Style::Lichtenstein, [12, 12, 14]),
+            (Style::Tarkay, [40, 26, 36]),
+        ] {
+            assert!(
+                !render(style, 0).contains(&ink),
+                "{style:?} draws no outline at 0"
+            );
+            assert!(
+                render(style, 3).contains(&ink),
+                "{style:?} draws its line above 0"
+            );
+        }
+        // Mondrian's black is also one of his rectangle colors, but no
+        // rectangle here is dark: black pixels are bars only.
+        assert!(
+            !render(Style::Mondrian, 0).contains(&[18, 18, 20]),
+            "Mondrian draws no bars at 0"
+        );
+        assert!(
+            render(Style::Mondrian, 3).contains(&[18, 18, 20]),
+            "Mondrian draws bars above 0"
+        );
+    }
+
+    /// Outline 0 prints Warhol's black ink in register; an outline above 0
+    /// moves it off register, here two pixels right and one down.
+    #[test]
+    fn warhol_outline_zero_prints_in_register() {
+        // A dark strip in a light field.
+        let (w, h) = (600, 120);
+        let mut img = Image::new(w, h, [250, 250, 250]);
+        for y in 0..h {
+            for x in 279..=320 {
+                img.set(x, y, [0, 0, 0]);
+            }
+        }
+        let mask = |outline: u32| -> Vec<bool> {
+            let o = flat_color(
+                &img,
+                img.rect(),
+                &Params {
+                    style: Style::Warhol,
+                    outline,
+                    ..Default::default()
+                },
+            );
+            let m: Vec<bool> = o.px.iter().map(|q| *q == [14, 12, 16]).collect();
+            assert!(m.iter().any(|&b| b), "the darkest tone is inked");
+            m
+        };
+        let m0 = mask(0);
+        // The ink mask at outline 1 is the register one moved by its
+        // setting. An ink already off by one at 0 (a floor above 0) would
+        // not line up.
+        let m1 = mask(1);
+        for y in 1..h {
+            for x in 2..w {
+                assert_eq!(
+                    m1[y * w + x],
+                    m0[(y - 1) * w + x - 2],
+                    "off register at ({x}, {y})"
+                );
+            }
+        }
     }
 
     #[test]

@@ -365,17 +365,17 @@ msgstr "Fonctionne sur cet ordinateur"
 msgid "Download canceled."
 msgstr "Téléchargement annulé."
 
-#: src/assistant/local.rs:974
+#: src/assistant/local.rs:982
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "Cet ordinateur dispose de {gb} Go de mémoire ; {model} a besoin d’environ 6 Go libres pour bien fonctionner, il sera donc lent ici."
 
-#: src/assistant/local.rs:981
+#: src/assistant/local.rs:989
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "Avec {n} cœur de processeur, les réponses prendront des minutes."
 msgstr[1] "Avec {n} cœurs de processeur, les réponses prendront des minutes."
 
-#: src/assistant/local.rs:990
+#: src/assistant/local.rs:998
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "Utilisez Ollama sur un ordinateur plus puissant, ou votre propre clé avec un modèle hébergé, dans les Réglages."
 
@@ -11705,8 +11705,8 @@ msgstr "Contour"
 
 #: src/engine/fx.rs:1260
 msgctxt "parameter help"
-msgid "Width of the outlines (Tarkay)"
-msgstr "Largeur des contours (Tarkay)"
+msgid "Width of the outlines (0: none)"
+msgstr "Largeur des contours (0 : aucun)"
 
 #: src/engine/fx.rs:1261
 msgctxt "parameter"
@@ -17043,6 +17043,10 @@ msgstr "Redresser"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Met d’aplomb une image penchée : la fait pivoter de l’angle (sens antihoraire, en degrés) et, avec recadrage, la coupe au plus grand rectangle de mêmes proportions sans coins vides. Avec auto, l’inclinaison est déduite des longs bords droits de l’image (un horizon, les côtés d’un immeuble) et l’angle n’est pas utilisé ; il le signale s’il n’y en a aucun."
+
+#~ msgctxt "parameter help"
+#~ msgid "Width of the outlines (Tarkay)"
+#~ msgstr "Largeur des contours (Tarkay)"
 
 #~ msgid "Finding things by name is set up on this computer."
 #~ msgstr "La recherche par nom est configurée sur cet ordinateur."

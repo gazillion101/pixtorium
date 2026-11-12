@@ -365,11 +365,11 @@ msgstr "يعمل على هذا الكمبيوتر"
 msgid "Download canceled."
 msgstr "أُلغي التنزيل."
 
-#: src/assistant/local.rs:974
+#: src/assistant/local.rs:982
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "في هذا الحاسوب {gb} GB من الذاكرة؛ يحتاج {model} إلى نحو 6 GB حرة ليعمل جيدا، لذا سيكون بطيئا هنا."
 
-#: src/assistant/local.rs:981
+#: src/assistant/local.rs:989
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
@@ -379,7 +379,7 @@ msgstr[3] "مع {n} أنوية معالج، توقع أن تستغرق الرد�
 msgstr[4] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
 msgstr[5] "مع {n} نواة معالج، توقع أن تستغرق الردود دقائق."
 
-#: src/assistant/local.rs:990
+#: src/assistant/local.rs:998
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "استخدم Ollama على كمبيوتر أقوى، أو مفتاحك الخاص مع نموذج مستضاف، من الإعدادات."
 
@@ -11761,8 +11761,8 @@ msgstr "المخطط"
 
 #: src/engine/fx.rs:1260
 msgctxt "parameter help"
-msgid "Width of the outlines (Tarkay)"
-msgstr "عرض الخطوط المحيطة (تاركاي)"
+msgid "Width of the outlines (0: none)"
+msgstr "عرض الخطوط المحيطة (0: بلا خطوط)"
 
 #: src/engine/fx.rs:1261
 msgctxt "parameter"
@@ -17099,6 +17099,10 @@ msgstr "تقويم"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "يقوم صورة مائلة: يديرها بالزاوية (عكس عقارب الساعة، بالدرجات) ومع الاقتصاص يقصها إلى أكبر مستطيل بالنسب نفسها بلا زوايا فارغة. مع التلقائي يعثر على الميل من الحواف المستقيمة الطويلة للصورة (أفق، جوانب مبنى) ولا تستخدم الزاوية؛ ويخبرك إن لم يجد ما يعتمد عليه."
+
+#~ msgctxt "parameter help"
+#~ msgid "Width of the outlines (Tarkay)"
+#~ msgstr "عرض الخطوط المحيطة (تاركاي)"
 
 #~ msgid "Finding things by name is set up on this computer."
 #~ msgstr "البحث عن الأشياء بالاسم مُعدّ على هذا الحاسوب."

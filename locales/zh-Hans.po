@@ -365,16 +365,16 @@ msgstr "正在此电脑上运行"
 msgid "Download canceled."
 msgstr "下载已取消。"
 
-#: src/assistant/local.rs:974
+#: src/assistant/local.rs:982
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "这台电脑有 {gb} GB 内存；{model} 需要约 6 GB 可用内存才能流畅运行，所以在这里会很慢。"
 
-#: src/assistant/local.rs:981
+#: src/assistant/local.rs:989
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "处理器只有 {n} 个核心，回复可能要几分钟。"
 
-#: src/assistant/local.rs:990
+#: src/assistant/local.rs:998
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "请在“设置”中使用更强电脑上的 Ollama，或使用您自己的密钥和云端模型。"
 
@@ -11691,8 +11691,8 @@ msgstr "轮廓"
 
 #: src/engine/fx.rs:1260
 msgctxt "parameter help"
-msgid "Width of the outlines (Tarkay)"
-msgstr "轮廓的宽度（塔尔凯）"
+msgid "Width of the outlines (0: none)"
+msgstr "轮廓的宽度（0：无）"
 
 #: src/engine/fx.rs:1261
 msgctxt "parameter"
@@ -17029,6 +17029,10 @@ msgstr "拉直"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "把倾斜的图片摆正：按“角度”旋转（逆时针，单位度），并在选“裁剪”时裁成保持相同比例、不含空白角落的最大矩形。选“自动”时，倾斜度从图片中较长的直线边缘（地平线、建筑的边）得出，不使用“角度”；若找不到可依据的边，会如实告知。"
+
+#~ msgctxt "parameter help"
+#~ msgid "Width of the outlines (Tarkay)"
+#~ msgstr "轮廓的宽度（塔尔凯）"
 
 #~ msgid "Finding things by name is set up on this computer."
 #~ msgstr "已在这台电脑上设置好按名称查找。"

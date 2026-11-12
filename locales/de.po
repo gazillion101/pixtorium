@@ -365,17 +365,17 @@ msgstr "Läuft auf diesem Computer"
 msgid "Download canceled."
 msgstr "Download abgebrochen."
 
-#: src/assistant/local.rs:974
+#: src/assistant/local.rs:982
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "Dieser Computer hat {gb} GB Arbeitsspeicher; {model} braucht etwa 6 GB frei, um gut zu laufen, und wird hier daher langsam sein."
 
-#: src/assistant/local.rs:981
+#: src/assistant/local.rs:989
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "Bei {n} Prozessorkern müssen Sie mit Antwortzeiten von Minuten rechnen."
 msgstr[1] "Bei {n} Prozessorkernen müssen Sie mit Antwortzeiten von Minuten rechnen."
 
-#: src/assistant/local.rs:990
+#: src/assistant/local.rs:998
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "Nutzen Sie unter Einstellungen Ollama auf einem stärkeren Computer oder Ihren eigenen Schlüssel mit einem gehosteten Modell."
 
@@ -11705,8 +11705,8 @@ msgstr "Umriss"
 
 #: src/engine/fx.rs:1260
 msgctxt "parameter help"
-msgid "Width of the outlines (Tarkay)"
-msgstr "Breite der Umrisse (Tarkay)"
+msgid "Width of the outlines (0: none)"
+msgstr "Breite der Umrisse (0: keine)"
 
 #: src/engine/fx.rs:1261
 msgctxt "parameter"
@@ -17043,6 +17043,10 @@ msgstr "Geraderichten"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Richtet ein geneigtes Bild aus: dreht es um Winkel (gegen den Uhrzeigersinn, Grad) und schneidet es mit „Freistellen“ auf das größte Rechteck gleicher Proportionen ohne leere Ecken zu. Mit „Auto“ wird die Neigung aus den langen geraden Kanten des Bildes ermittelt (ein Horizont, die Seiten eines Gebäudes) und Winkel nicht verwendet; gibt es keine, wird das gemeldet."
+
+#~ msgctxt "parameter help"
+#~ msgid "Width of the outlines (Tarkay)"
+#~ msgstr "Breite der Umrisse (Tarkay)"
 
 #~ msgid "Finding things by name is set up on this computer."
 #~ msgstr "Das Finden von Dingen nach Namen ist auf diesem Computer eingerichtet."

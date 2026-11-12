@@ -1257,7 +1257,7 @@ pub const OPERATIONS: &[Operation] = &[
             ),
             int("colors", 0, 24, 0, "How many colors (0: the style's own)"),
             int("simplify", 1, 10, 4, "How much the shapes are simplified"),
-            int("outline", 0, 10, 3, "Width of the outlines (Tarkay)"),
+            int("outline", 0, 10, 3, "Width of the outlines (0: none)"),
             int("vivid", 0, 100, 60, "How vivid the colors are"),
             SEED,
         ],

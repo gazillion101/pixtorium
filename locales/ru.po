@@ -365,18 +365,18 @@ msgstr "Работает на этом компьютере"
 msgid "Download canceled."
 msgstr "Загрузка отменена."
 
-#: src/assistant/local.rs:974
+#: src/assistant/local.rs:982
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "На этом компьютере {gb} ГБ памяти; для {model} нужно около 6 ГБ свободной памяти, поэтому здесь модель будет работать медленно."
 
-#: src/assistant/local.rs:981
+#: src/assistant/local.rs:989
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "При {n} ядре процессора ответы могут занимать минуты."
 msgstr[1] "При {n} ядрах процессора ответы могут занимать минуты."
 msgstr[2] "При {n} ядрах процессора ответы могут занимать минуты."
 
-#: src/assistant/local.rs:990
+#: src/assistant/local.rs:998
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "В настройках подключите Ollama на более мощном компьютере или свой ключ к облачной модели."
 
@@ -11719,8 +11719,8 @@ msgstr "Контур"
 
 #: src/engine/fx.rs:1260
 msgctxt "parameter help"
-msgid "Width of the outlines (Tarkay)"
-msgstr "Толщина контуров (Таркей)"
+msgid "Width of the outlines (0: none)"
+msgstr "Толщина контуров (0: без контуров)"
 
 #: src/engine/fx.rs:1261
 msgctxt "parameter"
@@ -17057,6 +17057,10 @@ msgstr "Выровнять"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by."
 msgstr "Выравнивает наклоненное изображение: поворачивает его на «Угол» (против часовой стрелки, градусов) и, при включенном «Кадрировании», обрезает до наибольшего прямоугольника тех же пропорций без пустых углов. При включенном «Авто» наклон определяется по длинным прямым краям изображения (горизонт, стороны здания), а «Угол» не используется; если опереться не на что, об этом сообщается."
+
+#~ msgctxt "parameter help"
+#~ msgid "Width of the outlines (Tarkay)"
+#~ msgstr "Толщина контуров (Таркей)"
 
 #~ msgid "Finding things by name is set up on this computer."
 #~ msgstr "Поиск по названию настроен на этом компьютере."
