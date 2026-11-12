@@ -206,3 +206,35 @@ is fixed and tested (`the_assistant_makes_room_without_waiting_on_its_own_lock`)
 The processor-only path also ran: a picture in 233 s with no card, and found
 a bug that only a slow picture shows (the quiet-minute timer stopped the
 server under a picture in the making; fixed, `a_picture_in_the_making_is_busy`).
+
+## 8. Trying it on a Mac (an unsigned build)
+
+On the MacBook Air (Apple silicon, macOS 13 or later), with the Xcode command
+line tools, Rust and `brew install cmake`:
+
+```
+git pull
+bash scripts/build_sd.sh macos-arm64      # the picture server with Metal: 10 to 20 minutes
+python3 scripts/package.py macos arm64    # a .dmg in dist/, unsigned: right-click > Open the first time
+```
+
+(`package.py` also fetches the assistant's server, llama.cpp's own Metal
+build.) Or from GitHub: Actions > release > Run workflow > macos (10 times the
+minutes of Linux). Then, in the app:
+
+1. **The welcome** (Help › Welcome and setup…): *Your computer* should name the
+   chip and its memory (an 8 GB Air reports about 5.4 GB to use: tier C, 16 GB
+   about 11 GB: tier B) and say what that means; the parts and their sizes
+   should look right.
+2. **Download** the picture model and the assistant (the parts ticked), then
+   in the Assistant tab choose Picture model: *Built in (FLUX.2 klein)* and ask
+   for a picture; note the time at 512 pixels, and whether the assistant and
+   the picture model take turns (Settings, the gear: *Models on this computer*
+   shows what is loaded and the memory in use) with the notes in words.
+3. **Report**: the chip, the memory, the tier shown, the time of the first
+   picture (cold) and the second, whether the assistant answered after a
+   picture, and any message that read wrongly. The `sd-server.log` in
+   `~/Library/Application Support/Pixtorium/` says what the picture server did.
+
+If `build_sd.sh` fails, the first lines of its output say which step; the
+script is the only part of this nobody has run on a Mac yet.
