@@ -118,7 +118,7 @@ def endpoint():
         return (url.rstrip('/') + '/chat/completions', os.environ.get('TASKS_MODEL', 'slm-teacher'),
                 {'Content-Type': 'application/json'})
     key = os.environ['DEEPSEEK_API_KEY']
-    return ('https://api.deepseek.com/chat/completions', 'deepseek-chat',
+    return ('https://api.deepseek.com/chat/completions', os.environ.get('TASKS_MODEL', 'deepseek-flash'),
             {'Content-Type': 'application/json', 'Authorization': f'Bearer {key}'})
 
 

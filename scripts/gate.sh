@@ -208,7 +208,7 @@ elif [ $flag_quick = 1 ] && [ $rust = 1 ]; then
 else
   echo "skip cargo test (no Rust, assets or locales changed)"
 fi
-step python python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py scripts/test_channels.py scripts/test_licenses.py scripts/test_trace_proxy.py scripts/test_slm_make_sft.py scripts/test_slm_make_tasks.py scripts/test_trace_runner.py scripts/test_sign.py >"$log/stats" 2>&1 \
+step python python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py scripts/test_channels.py scripts/test_licenses.py scripts/test_trace_proxy.py scripts/test_slm_make_sft.py scripts/test_slm_make_tasks.py scripts/test_trace_runner.py scripts/test_slm_scripted.py scripts/test_sign.py >"$log/stats" 2>&1 \
   || { echo "STATS TESTS FAILED"; tail -5 "$log/stats"; fail=1; }
 if [ $flag_web = 1 ] && [ $web = 1 ]; then
   step site scripts/build-site.sh >"$log/site" 2>&1 \

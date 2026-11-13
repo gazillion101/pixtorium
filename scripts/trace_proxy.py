@@ -13,6 +13,8 @@ and the editor's run ends, so the cap is a hard stop.
   TRACE_OUT=traces.jsonl                       # one line per chat call
   TRACE_CAP_USD=5                              # hard spend cap
   TRACE_PRICE_IN=0.27 TRACE_PRICE_CACHED=0.07 TRACE_PRICE_OUT=1.10   # USD per million tokens
+  TRACE_EXTRA='{"reasoning_effort": "low"}'   # optional: fields added to every request
+  TRACE_SPENT=spent.txt                        # optional: the spend so far, kept across restarts
   python3 scripts/trace_proxy.py PORT
 
 A runner sets the current case with `POST /_case {"id": ...}` and reads the
@@ -37,6 +39,8 @@ class State:
         self.case = ''
         self.spent = 0.0
         self.calls = 0
+        self.extra = {}  # fields added to every request (the teacher's own settings)
+        self.spent_file = None  # where the spend is kept across restarts
         self.lock = threading.Lock()
 
     def cost(self, usage):
@@ -80,6 +84,7 @@ def make_handler(state):
                 if state.spent >= state.cap:
                     return self.send(503, {'error': {'message': 'the spend cap is reached'}})
             request = json.loads(raw)
+            request.update(state.extra)
             request['stream'] = False
             req = urllib.request.Request(
                 state.upstream + '/chat/completions', json.dumps(request).encode(),
@@ -94,6 +99,9 @@ def make_handler(state):
             with state.lock:
                 state.spent += state.cost(reply.get('usage', {}))
                 state.calls += 1
+                if state.spent_file:
+                    with open(state.spent_file, 'w') as f:
+                        f.write(f'{state.spent:.6f}\n')
                 with open(state.out, 'a') as f:
                     f.write(json.dumps({'case': state.case, 'request': request, 'reply': reply}) + '\n')
             self.send(200, reply)
@@ -114,6 +122,10 @@ def main():
         env('TRACE_OUT', 'traces.jsonl'), float(env('TRACE_CAP_USD', '5')),
         (float(env('TRACE_PRICE_IN', '0.27')), float(env('TRACE_PRICE_CACHED', '0.07')),
          float(env('TRACE_PRICE_OUT', '1.10'))))
+    state.extra = json.loads(env('TRACE_EXTRA') or '{}')
+    state.spent_file = env('TRACE_SPENT') or None
+    if state.spent_file and os.path.exists(state.spent_file):
+        state.spent = float(open(state.spent_file).read() or 0)
     if not state.key:
         sys.exit('TRACE_KEY is not set')
     serve(port, state).serve_forever()

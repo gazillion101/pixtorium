@@ -205,6 +205,7 @@ def run_one(prompt, image=None):
     ini = f'[ASSISTANT]\nPROVIDER={PROVIDER}\nMODEL={MODEL}\n{url}[ONBOARDING]\nDONE=1\n'
     os.environ['ADHOC_INI'] = ini
     adhoc.start([image] if image else [])
+    started = adhoc.load().get('pid')  # this run's window, whatever else runs
     try:
         # The window may not be ready to take a click when it first answers:
         # click until the photo is there.
@@ -247,13 +248,15 @@ def run_one(prompt, image=None):
         r['before'], r['after'] = before, info()
         return r
     finally:
-        adhoc_stop()
+        adhoc_stop(started)
 
 
-def adhoc_stop():
-    s = adhoc.load()
+def adhoc_stop(pid=None):
+    """Closes the window `pid` (by default the one the state file names)."""
+    pid = pid or adhoc.load().get('pid')
     try:
-        os.kill(s['pid'], 15)
+        if pid:
+            os.kill(pid, 15)
     except ProcessLookupError:
         pass
     try:

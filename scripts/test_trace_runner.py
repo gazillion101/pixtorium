@@ -22,5 +22,23 @@ class Retries(unittest.TestCase):
         self.assertEqual(m.retries([{'id': 'x'}], []), [])
 
 
+
+class Windows(unittest.TestCase):
+    def test_a_state_file_of_its_own_keeps_two_runners_apart(self):
+        import importlib
+        from unittest import mock
+        import adhoc
+        with mock.patch.dict(os.environ, {'ADHOC_STATE': '/tmp/runner-a.json'}):
+            self.assertEqual(importlib.reload(adhoc).STATE, '/tmp/runner-a.json')
+        self.assertTrue(importlib.reload(adhoc).STATE.endswith('pixtorium-adhoc.json'))
+
+    def test_a_run_stops_the_window_it_started(self):
+        from unittest import mock
+        with mock.patch.object(m.bench.os, 'kill') as kill, \
+                mock.patch.object(m.bench.adhoc, 'load', return_value={'pid': 222}):
+            m.bench.adhoc_stop(111)
+        kill.assert_called_once_with(111, 15)
+
+
 if __name__ == '__main__':
     unittest.main()

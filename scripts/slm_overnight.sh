@@ -22,13 +22,21 @@
 # (the teacher tries once more the tasks it failed), SEED (an earlier run
 # folder whose requests, runs and traces this one starts from: only new tasks
 # are collected, and the held-out set stays the same).
+#
+# A hosted teacher instead of Ollama: TEACHER_API (its OpenAI-compatible root,
+# e.g. https://api.deepseek.com/v1), TEACHER (its model name), the key in
+# DEEPSEEK_API_KEY (or .env), TEACHER_CAP (USD, kept across stops in
+# $RUN/spent.txt), TEACHER_PRICES ("input cached output" per million tokens),
+# TEACHER_EXTRA (JSON added to each request). It leaves the card free, so the
+# collecting can run beside other card work; with BASES="" the run stops after
+# the training file, and a second run with the bases does the rest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 SLM=${SLM:-$HOME/work/slm}
 RUN=${RUN:-$SLM/run-$(date +%F)}
 TEACHER=${TEACHER:-qwen3.8:27b}  # Apache-2.0: its outputs may train another model
-BASES=${BASES:-"Qwen/Qwen3.5-0.8B"}
+BASES=${BASES-"Qwen/Qwen3.5-0.8B"}
 TRAIN_TASKS=${TRAIN_TASKS:-400}
 HELDOUT_TASKS=${HELDOUT_TASKS:-150}
 EPOCHS=${EPOCHS:-3}
@@ -37,6 +45,13 @@ CATALOG=${CATALOG:-}
 CATALOG_LANGS=${CATALOG_LANGS:-4}
 RETRY=${RETRY:-}
 SEED=${SEED:-}
+TEACHER_API=${TEACHER_API:-}
+TEACHER_CAP=${TEACHER_CAP:-4}
+TEACHER_PRICES=${TEACHER_PRICES:-"0.30 0.006 1.20"}
+TEACHER_EXTRA=${TEACHER_EXTRA:-}
+if [ -n "$TEACHER_API" ] && [ -z "${DEEPSEEK_API_KEY:-}" ] && [ -f .env ]; then
+  DEEPSEEK_API_KEY=$(sed -n 's/^DEEPSEEK_API_KEY=//p' .env | tr -d '"'"'"' ')
+fi
 PY=$SLM/venv/bin/python
 LLAMA_BIN=${LLAMA_BIN:-$HOME/.local/share/pixtorium/llama}
 PROXY_PORT=8094
@@ -77,15 +92,21 @@ check "llama-quantize and llama-server" "[ -x $LLAMA_BIN/llama-quantize ] && [ -
 for b in $BASES; do
   check "base model $b downloaded" "[ -f $SLM/models/$(basename "$b")/config.json ]"
 done
-check "Ollama answers and has the teacher" "ollama list 2>/dev/null | grep -q '^${TEACHER}'"
-loaded=$(ollama ps 2>/dev/null | tail -n +2 | awk '{print $1}' | grep -v '^slm-teacher' || true)
-check "no other Ollama model is loaded (found: ${loaded:-none})" "[ -z '$loaded' ]"
-free_mib=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)
-check "the card has 20 GB free (has $free_mib MiB)" "[ ${free_mib:-0} -ge 20000 ]"
+if [ -n "$TEACHER_API" ]; then
+  check "the hosted teacher's key" "[ -n '${DEEPSEEK_API_KEY:+set}' ]"
+else
+  check "Ollama answers and has the teacher" "ollama list 2>/dev/null | grep -q '^${TEACHER}'"
+fi
+if [ -z "$TEACHER_API" ] || [ -n "$BASES" ]; then
+  loaded=$(ollama ps 2>/dev/null | tail -n +2 | awk '{print $1}' | grep -v '^slm-teacher' || true)
+  check "no other Ollama model is loaded (found: ${loaded:-none})" "[ -z '$loaded' ]"
+  free_mib=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)
+  check "the card has 20 GB free (has $free_mib MiB)" "[ ${free_mib:-0} -ge 20000 ]"
+fi
 avail_gb=$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)
 check "30 GB of memory available (has $avail_gb GB)" "[ ${avail_gb:-0} -ge 30 ]"
 disk_gb=$(df -BG --output=avail "$SLM" | tail -1 | tr -dc 0-9)
-check "60 GB of disk (has $disk_gb GB)" "[ ${disk_gb:-0} -ge 60 ]"
+check "25 GB of disk (has $disk_gb GB)" "[ ${disk_gb:-0} -ge 25 ]"
 if [ $fail != 0 ]; then say "not ready: see above"; [ -n "$DRY" ] && exit 0; exit 1; fi
 if [ -n "$DRY" ]; then
   say "ready. Would run: ${SEED:+from $SEED, }tasks${CATALOG:+ (and every catalog operation)} ($TRAIN_TASKS train, $HELDOUT_TASKS held out), collect with $TEACHER (up to ${COLLECT_HOURS} h), sft, then for each of: $BASES: tune ($EPOCHS epochs), export, eval, speed."
@@ -95,36 +116,51 @@ fi
 # ---- 1: the tasks ----------------------------------------------------------
 if ! done_ tasks; then
   say "tasks"
-  printf 'FROM %s\nPARAMETER num_ctx 16384\n' "$TEACHER" >"$RUN/Modelfile"
-  ollama create slm-teacher -f "$RUN/Modelfile" >/dev/null
-  TASKS_URL=http://127.0.0.1:11434/v1 TASKS_MODEL=slm-teacher \
-    python3 scripts/slm_make_tasks.py "$RUN/tasks.json" --train "$TRAIN_TASKS" --heldout "$HELDOUT_TASKS" \
+  if [ -n "$TEACHER_API" ]; then
+    export DEEPSEEK_API_KEY TASKS_MODEL=$TEACHER
+  else
+    printf 'FROM %s\nPARAMETER num_ctx 16384\n' "$TEACHER" >"$RUN/Modelfile"
+    ollama create slm-teacher -f "$RUN/Modelfile" >/dev/null
+    export TASKS_URL=http://127.0.0.1:11434/v1 TASKS_MODEL=slm-teacher
+  fi
+  python3 scripts/slm_make_tasks.py "$RUN/tasks.json" --train "$TRAIN_TASKS" --heldout "$HELDOUT_TASKS" \
       ${CATALOG:+--catalog "$CATALOG" --catalog-langs "$CATALOG_LANGS"}
   mark tasks
 fi
 
 # ---- 2: the teacher's traces ----------------------------------------------
+STUDENT_OF=slm-teacher  # the model name the editor asks the proxy for
 teacher_up() {
-  say "teacher $TEACHER: a copy with a 16k window (the editor's prompt is 11k tokens)"
-  printf 'FROM %s\nPARAMETER num_ctx 16384\n' "$TEACHER" >"$RUN/Modelfile"
-  ollama create slm-teacher -f "$RUN/Modelfile" >/dev/null
-  say "recording proxy on $PROXY_PORT"
-  TRACE_UPSTREAM=http://127.0.0.1:11434/v1 TRACE_KEY=none TRACE_OUT="$RUN/traces.jsonl" \
-    TRACE_CAP_USD=1 TRACE_PRICE_IN=0 TRACE_PRICE_CACHED=0 TRACE_PRICE_OUT=0 \
-    python3 scripts/trace_proxy.py "$PROXY_PORT" >>"$RUN/proxy.log" 2>&1 &
+  if [ -n "$TEACHER_API" ]; then
+    STUDENT_OF=$TEACHER
+    read -r p_in p_hit p_out <<<"$TEACHER_PRICES"
+    say "teacher $TEACHER at $TEACHER_API (cap $TEACHER_CAP USD); recording proxy on $PROXY_PORT"
+    TRACE_UPSTREAM=$TEACHER_API TRACE_KEY=$DEEPSEEK_API_KEY TRACE_OUT="$RUN/traces.jsonl" \
+      TRACE_CAP_USD=$TEACHER_CAP TRACE_SPENT="$RUN/spent.txt" TRACE_EXTRA=$TEACHER_EXTRA \
+      TRACE_PRICE_IN=$p_in TRACE_PRICE_CACHED=$p_hit TRACE_PRICE_OUT=$p_out \
+      python3 scripts/trace_proxy.py "$PROXY_PORT" >>"$RUN/proxy.log" 2>&1 &
+  else
+    say "teacher $TEACHER: a copy with a 16k window (the editor's prompt is 11k tokens)"
+    printf 'FROM %s\nPARAMETER num_ctx 16384\n' "$TEACHER" >"$RUN/Modelfile"
+    ollama create slm-teacher -f "$RUN/Modelfile" >/dev/null
+    say "recording proxy on $PROXY_PORT"
+    TRACE_UPSTREAM=http://127.0.0.1:11434/v1 TRACE_KEY=none TRACE_OUT="$RUN/traces.jsonl" \
+      TRACE_CAP_USD=1 TRACE_PRICE_IN=0 TRACE_PRICE_CACHED=0 TRACE_PRICE_OUT=0 \
+      python3 scripts/trace_proxy.py "$PROXY_PORT" >>"$RUN/proxy.log" 2>&1 &
+  fi
   PROXY=$!
   sleep 3
 }
 teacher_down() {
   kill "$PROXY" 2>/dev/null || true
-  ollama stop slm-teacher >/dev/null 2>&1 || true
+  [ -n "$TEACHER_API" ] || ollama stop slm-teacher >/dev/null 2>&1 || true
   sleep 5
 }
 if ! done_ collect; then
   teacher_up
   say "collecting (stops starting new tasks after ${COLLECT_HOURS} h; run again to go on)"
   python3 scripts/trace_runner.py collect "$RUN/tasks.json" --proxy "$PROXY_PORT" \
-    --model slm-teacher --split train --out "$RUN/collect" --seconds $((COLLECT_HOURS * 3600)) || true
+    --model "$STUDENT_OF" --split train --out "$RUN/collect" --seconds $((COLLECT_HOURS * 3600)) || true
   teacher_down
   mark collect
 fi
@@ -132,7 +168,7 @@ if [ -n "$RETRY" ] && ! done_ retry; then
   teacher_up
   say "the teacher tries once more the tasks it failed"
   python3 scripts/trace_runner.py collect "$RUN/tasks.json" --proxy "$PROXY_PORT" \
-    --model slm-teacher --split train --out "$RUN/collect" --retry-failed || true
+    --model "$STUDENT_OF" --split train --out "$RUN/collect" --retry-failed || true
   teacher_down
   mark retry
 fi

@@ -569,3 +569,38 @@ languages each in turn; the teacher tries once more every task it failed
 (rejection sampling); the held-out set stays the same. The 4B is run on that
 held-out set for the comparison; Qwen3-1.7B is tuned only on the round-two
 data (owner: wait for the whole command corpus).
+
+## 16. A constructed corpus: requests written backwards from the calls (owner, 2026-11-13)
+
+The owner: the corpus has to be exhaustive, and since the examples are
+constructed, the calls are known before the request is: write, for each
+tool or sequence of tools, the requests a person might type that call for
+it. A teacher deciding what to call is needed only where the answer is a
+judgment.
+
+1. **Requests from calls.** For every catalog operation (its title,
+   description and parameter schema from `list_operations`), a writer model
+   produces requests in the nine languages, with the parameters each one
+   implies ("a touch of vignette": amount -15; "dark corners": -50).
+   Parameters are checked against the schema (names, types, ranges) before
+   they are used. `scripts/slm_scripted.py plan`.
+2. **The calls are played, not chosen.** A scripted model server answers
+   the editor with the planned calls one by one, so the editor's own loop
+   produces the conversation (its tool results, its checks), exactly as the
+   student will see it. Only the closing reply is written by a model, from
+   that transcript, in the request's language. The trace proxy records it as
+   it records a teacher; the run's check (the operation was used and the
+   picture changed) keeps only the plays that worked.
+   `scripts/slm_scripted.py serve`.
+3. **Sequences** come from verified teacher traces (select then apply, find
+   then remove) and are written backwards the same way.
+4. **What else the corpus needs:** requests no tool should answer
+   (questions about the editor, what it can do), requests it cannot do
+   (said plainly), follow-ups (more, less, undo that), and the amounts and
+   tones of the nine languages.
+5. **Several runners at once:** each has its own scratch-window state
+   (`ADHOC_STATE`), proxy and scripted server, and a shard of the tasks.
+
+The six held-out operations stay out of training while the held-out set
+measures what the model does with an operation it never saw; the model that
+ships is then trained on all of them.

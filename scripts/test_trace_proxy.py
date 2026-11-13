@@ -64,6 +64,17 @@ class TraceProxy(unittest.TestCase):
         self.assertEqual(row['request']['messages'][0]['content'], 'hi')
         self.assertNotIn('secret-key', text)
 
+    def test_adds_the_teachers_own_settings_to_every_request(self):
+        self.state.extra = {'reasoning_effort': 'low'}
+        post(self.base + '/v1/chat/completions', {'messages': [], 'model': 'm'})
+        self.assertEqual(Teacher.seen[0][2]['reasoning_effort'], 'low')
+        self.assertEqual(Teacher.seen[0][2]['model'], 'm')
+
+    def test_the_spend_is_kept_in_a_file(self):
+        self.state.spent_file = os.path.join(os.path.dirname(self.out), 'spent.txt')
+        post(self.base + '/v1/chat/completions', {'messages': []})
+        self.assertAlmostEqual(float(open(self.state.spent_file).read()), 0.27)
+
     def test_stops_at_the_cap(self):
         ask = {'messages': []}
         post(self.base + '/v1/chat/completions', ask)  # 1 M tokens in: 0.27 USD

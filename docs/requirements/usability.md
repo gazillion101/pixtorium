@@ -4347,3 +4347,12 @@ issues closed).
   finds everything by name and shows the new path. Tests: the end-to-end tests
   click the new paths; `every_menu_has_at_most_fourteen_entries` keeps the
   count.
+
+- **UX-415 Test windows stay off the owner's screen (owner, 2026-11-13).** Runs
+  that drive scratch windows by the hundreds (the assistant benchmark, the
+  small-model runs) must not cover the owner's screen. `scripts/adhoc.py`
+  starts each window on the X display `ADHOC_DISPLAY` names (a nested
+  display such as Xephyr's, or Xvfb's) when it is set; there the window
+  draws as usual and the GUI driver works. A minimized window does not do:
+  on X11 it stops drawing after its first frame and the driver finds
+  nothing to click (tried and dropped).

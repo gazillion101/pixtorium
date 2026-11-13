@@ -37,7 +37,9 @@ import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STATE = os.path.join(os.environ.get('XDG_RUNTIME_DIR', tempfile.gettempdir()), 'pixtorium-adhoc.json')
+# ADHOC_STATE names another file, so two runners keep their windows apart.
+STATE = os.environ.get('ADHOC_STATE') or os.path.join(
+    os.environ.get('XDG_RUNTIME_DIR', tempfile.gettempdir()), 'pixtorium-adhoc.json')
 
 
 def load():
@@ -62,6 +64,8 @@ def start(args):
     with open(ini, 'w') as f:
         f.write(os.environ.get('ADHOC_INI', ''))
     env = dict(os.environ, PIXTORIUM_SETTINGS=ini)
+    if os.environ.get('ADHOC_DISPLAY'):
+        env['DISPLAY'] = os.environ['ADHOC_DISPLAY']  # UX-415: out of the owner's sight
     exe = os.path.join(ROOT, 'target', profile, 'pixtorium')
     p = subprocess.Popen([exe, '--driver', str(port)] + images, env=env,
                          stdout=subprocess.DEVNULL, stderr=open(os.path.join(scratch, 'stderr.log'), 'w'),

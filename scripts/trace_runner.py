@@ -87,13 +87,20 @@ def main():
     ap.add_argument('--split', default='')
     ap.add_argument('--reps', type=int, default=1)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--plan-url', help='collect: the scripted server (slm_scripted.py serve) told each plan')
+    ap.add_argument('--shard', default='', help='I/N: only every Nth task from the Ith (runners side by side)')
     ap.add_argument('--retry-failed', action='store_true',
                     help='run once more only the tasks every run of which failed')
     ap.add_argument('--seconds', type=float, default=0, help='stop starting new runs after this many seconds')
     a = ap.parse_args()
 
     tasks = [t for t in json.load(open(a.tasks)) if not a.split or t['split'] == a.split]
+    if a.shard:
+        i, n = map(int, a.shard.split('/'))
+        tasks = tasks[i::n]
     os.makedirs(a.out, exist_ok=True)
+    # Its own scratch-window state: another runner may be going at once.
+    bench.adhoc.STATE = os.path.join(os.path.abspath(a.out), 'adhoc.json')
     results = os.path.join(a.out, 'results.jsonl')
     skip = done_keys(results)
     bench.PROVIDER = 'custom'
@@ -118,11 +125,14 @@ def main():
                 print(f'the spend cap is reached ({s["spent"]:.2f} USD)', flush=True)
                 return
             post(f'http://127.0.0.1:{a.proxy}/_case', {'id': f'{task["id"]}#{rep}'})
+            if a.plan_url and 'plan' in task:
+                post(a.plan_url + '/_plan', {'id': task['id'], 'lang': task.get('lang', 'en'),
+                                             'prompt': task['prompt'], 'calls': task['plan']})
         t0 = time.time()
         try:
             r = bench.run_one(task['prompt'], image_for(task))
             ok = bool(check_for(task)(r))
-        except Exception as e:  # a harness problem is a failure, said plainly
+        except (Exception, SystemExit) as e:  # a harness problem is a failure, said plainly
             r, ok = {'calls': [], 'answer': f'harness: {e}'}, False
         row = {'id': task['id'], 'rep': rep, 'split': task['split'], 'lang': task.get('lang', 'en'),
                'passed': ok, 'seconds': round(time.time() - t0, 1),
