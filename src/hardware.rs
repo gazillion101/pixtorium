@@ -261,6 +261,27 @@ pub fn best_free_mib() -> Option<u64> {
         .map(|d| d.free_mib)
 }
 
+/// [`best_free_mib`] for a panel that is drawn every frame: the last answer
+/// when it is under three seconds old (reading it starts the model server's
+/// device listing, which takes a moment).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn best_free_mib_recent() -> Option<u64> {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    static LAST: Mutex<Option<(Instant, Option<u64>)>> = Mutex::new(None);
+    if let Ok(mut g) = LAST.lock() {
+        if let Some((at, v)) = *g
+            && at.elapsed() < Duration::from_secs(3)
+        {
+            return v;
+        }
+        let v = best_free_mib();
+        *g = Some((Instant::now(), v));
+        return v;
+    }
+    best_free_mib()
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn read_this_computer() -> Hardware {
     let mib = |b: u64| b / (1024 * 1024);

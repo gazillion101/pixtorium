@@ -637,3 +637,13 @@ which before choosing.
   needs. An online picture model works anywhere."), the welcome does not offer
   the picture model's download, and Settings does not list it. Test:
   `a_server_this_system_cannot_run_is_said_in_words`.
+
+- **OM-31 Review fixes (2026-11-12).** (a) A picture asked of a picture
+  server that is already up marks it busy, so making room for the assistant
+  never stops it mid-picture. (b) A squeezed assistant holds back nothing
+  beyond llama.cpp's own margin (the shortfall was subtracted twice, which
+  left it 2 x free - 8.8 GB of the card, none at 4.3 GB free). (c) Both
+  servers, the model server and the picture server, are ended by a signal to
+  Pixtorium, and a server that ended is forgotten (one place held one process
+  id). (d) The graphics memory read for the Settings panel is at most three
+  seconds old (it started the device listing every frame).

@@ -189,6 +189,8 @@ struct Running {
 
 impl Drop for Running {
     fn drop(&mut self) {
+        #[cfg(unix)]
+        super::local::untie(self.child.id());
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
@@ -250,7 +252,14 @@ fn ensure_running_inner() -> Result<String, String> {
             && matches!(r.child.try_wait(), Ok(None))
         {
             r.used = Instant::now();
-            return Ok(format!("http://127.0.0.1:{}", r.port));
+            let port = r.port;
+            drop(g);
+            // A picture is being made on a server that is already up: the
+            // manager must not pick it as idle and stop it meanwhile.
+            if let Ok(mut m) = resources::shared().lock() {
+                m.set_busy(resources::GENERATOR.id, true);
+            }
+            return Ok(format!("http://127.0.0.1:{port}"));
         }
     }
     if !models_ready() {
@@ -539,5 +548,39 @@ mod tests {
             assert!(e.contains("not downloaded yet"), "{e}");
         }
         assert!(missing_files().len() <= 3);
+    }
+
+    /// A picture asked of a server that is already up keeps it from being
+    /// chosen as idle (and stopped) while the picture is made.
+    #[cfg(unix)]
+    #[test]
+    fn a_second_picture_marks_the_running_server_busy() {
+        let child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        *shared().lock().unwrap() = Some(Running {
+            child,
+            port: 1,
+            used: Instant::now(),
+        });
+        {
+            let mut m = resources::shared().lock().unwrap();
+            m.loaded_as(resources::GENERATOR, 3300);
+            m.set_busy(resources::GENERATOR.id, false);
+        }
+        let url = ensure_running_inner().unwrap();
+        assert!(url.ends_with(":1"), "{url}");
+        let busy = resources::shared()
+            .lock()
+            .unwrap()
+            .is_busy(resources::GENERATOR.id);
+        // Leave nothing behind for the other tests.
+        *shared().lock().unwrap() = None;
+        resources::shared()
+            .lock()
+            .unwrap()
+            .unloaded(resources::GENERATOR.id);
+        assert!(busy);
     }
 }

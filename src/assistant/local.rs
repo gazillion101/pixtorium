@@ -467,7 +467,7 @@ pub struct Server {
 impl Drop for Server {
     fn drop(&mut self) {
         #[cfg(unix)]
-        CHILD.store(0, Ordering::Relaxed);
+        untie(self.child.id());
         let _ = self.child.kill();
         let _ = self.child.wait();
         if let Some(pidfile) = pid_file() {
@@ -631,19 +631,32 @@ fn server_args(port: u16, extra_margin_mib: u32) -> Vec<String> {
     .collect()
 }
 
-/// The running server's process id, for the signal handler (0: none).
+/// The running servers' process ids (the model server and the picture
+/// server), for the signal handler (0: a free place).
 #[cfg(unix)]
-static CHILD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+static CHILDREN: [std::sync::atomic::AtomicI32; 4] =
+    [const { std::sync::atomic::AtomicI32::new(0) }; 4];
+
+/// Forgets a server that ended (its process id may be given to another
+/// program).
+#[cfg(unix)]
+pub(super) fn untie(pid: u32) {
+    for c in &CHILDREN {
+        let _ = c.compare_exchange(pid as i32, 0, Ordering::Relaxed, Ordering::Relaxed);
+    }
+}
 
 /// SIGTERM, SIGINT or SIGHUP to Pixtorium: the server goes too, then the
 /// signal does what it would have done.
 #[cfg(unix)]
 extern "C" fn on_signal(sig: libc::c_int) {
-    let pid = CHILD.load(Ordering::Relaxed);
     // SAFETY: kill, signal and raise are async-signal-safe.
     unsafe {
-        if pid > 0 {
-            libc::kill(pid, libc::SIGTERM);
+        for c in &CHILDREN {
+            let pid = c.load(Ordering::Relaxed);
+            if pid > 0 {
+                libc::kill(pid, libc::SIGTERM);
+            }
         }
         libc::signal(sig, libc::SIG_DFL);
         libc::raise(sig);
@@ -653,7 +666,14 @@ extern "C" fn on_signal(sig: libc::c_int) {
 /// Makes sure the server ends with Pixtorium however Pixtorium ends.
 #[cfg(unix)]
 fn tie_to_this_process(child: &Child) {
-    CHILD.store(child.id() as i32, Ordering::Relaxed);
+    let pid = child.id() as i32;
+    for c in &CHILDREN {
+        if c.compare_exchange(0, pid, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        {
+            break;
+        }
+    }
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         for sig in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
@@ -811,9 +831,11 @@ fn plan_assistant(
             unload_all(&unload, m);
             m.loaded_as(resources::ASSISTANT, mib);
             resources::say(Note::Squeezed(Part::Assistant));
-            // Leave the rest of what it wanted free: llama.cpp then puts
-            // fewer layers on the card.
-            (resources::ASSISTANT.mib.saturating_sub(mib)) as u32
+            // llama.cpp fits itself to what is free, less its own margin,
+            // which is the room the manager counted: no more is held back
+            // (adding the shortfall again left it 2 x free - 8.8 GB, and
+            // nothing at all on a card with 4.3 GB free).
+            0
         }
         // llama.cpp fits itself to what is free, down to the processor.
         Decision::Processor(why) => {
@@ -1026,6 +1048,10 @@ mod manager_tests {
         let mut s2 = 0;
         plan_assistant(&mut m2, Some(20 * 1024), &mut || s2 += 1);
         assert_eq!(s2, 0);
+        // A squeeze holds nothing more back than llama.cpp's own margin.
+        let mut m3 = Manager::new(6 * 1024, MARGIN_MIB);
+        assert_eq!(plan_assistant(&mut m3, Some(4336), &mut || s2 += 1), 0);
+        assert_eq!(m3.loaded(), ["assistant"]);
         // No reading of the card: nothing decided.
         assert_eq!(plan_assistant(&mut m2, None, &mut || s2 += 1), 0);
     }
@@ -1237,7 +1263,7 @@ mod server_tests {
         .unwrap();
         std::thread::sleep(Duration::from_millis(300));
         assert!(matches!(child.try_wait(), Ok(None)), "still running");
-        CHILD.store(0, Ordering::Relaxed);
+        untie(child.id());
         let _ = child.kill();
         let _ = child.wait();
     }
@@ -1353,5 +1379,32 @@ mod tests {
         );
         assert!(!model_ready());
         unsafe { std::env::remove_var("PIXTORIUM_DATA") };
+    }
+
+    /// Both servers are ended by a signal to Pixtorium: starting the second
+    /// does not forget the first, and a server that ended is forgotten.
+    #[cfg(unix)]
+    #[test]
+    fn both_servers_are_tied_to_the_signal_handler() {
+        let a = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let b = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let (pa, pb) = (a.id() as i32, b.id() as i32);
+        tie_to_this_process(&a);
+        tie_to_this_process(&b);
+        let held = || -> Vec<i32> { CHILDREN.iter().map(|c| c.load(Ordering::Relaxed)).collect() };
+        assert!(held().contains(&pa) && held().contains(&pb));
+        untie(a.id());
+        assert!(!held().contains(&pa) && held().contains(&pb));
+        untie(b.id());
+        for mut c in [a, b] {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
     }
 }

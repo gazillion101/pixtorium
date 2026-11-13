@@ -99,6 +99,11 @@ impl Manager {
     }
 
     /// Marks a component in use (not to be unloaded) or idle.
+    /// Whether `id` is loaded and in use now.
+    pub fn is_busy(&self, id: &str) -> bool {
+        self.loaded.iter().any(|l| l.c.id == id && l.busy)
+    }
+
     pub fn set_busy(&mut self, id: &str, busy: bool) {
         if let Some(l) = self.loaded.iter_mut().find(|l| l.c.id == id) {
             l.busy = busy;

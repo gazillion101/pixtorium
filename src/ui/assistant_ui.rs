@@ -335,7 +335,7 @@ impl Assist {
         ui.label(RichText::new(tr("Models on this computer")).strong());
         // C6: the graphics memory, and what Pixtorium holds in it.
         let hw = hardware::detect();
-        match (hw.best(), hardware::best_free_mib()) {
+        match (hw.best(), hardware::best_free_mib_recent()) {
             (Some(d), Some(free)) => {
                 let used = d.total_mib.saturating_sub(free);
                 ui.label(
