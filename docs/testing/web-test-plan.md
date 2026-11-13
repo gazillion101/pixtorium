@@ -165,7 +165,7 @@ Columns: **ID**, **P** (priority), **Steps**, **Expected** (requirement),
 | WEB-CLIP-05 | P1 | Clipboard permission denied / clipboard holds text only. | "The browser would not let Pixtorium read the clipboard…" / "The clipboard holds no picture." No crash. (UX-38) | **Agent**: L-CLIP without grant (`Browser.resetPermissions`) and with text. |
 | WEB-CLIP-06 | P1 | Real Ctrl+V/⌘V in Firefox and Safari: copy an image from another app (screenshot tool, Photos, a web page's "Copy image"). | Firefox/Safari show their own "Paste" permission bubble; after accepting, the picture pastes; refusing gives the UX-38 message. | **Owner (manual)**: browser permission prompts and cross-app clipboards are native UI, unreachable from CDP and different per browser. |
 | WEB-CLIP-07 | P2 | Copy from Pixtorium, paste into another app (Slack, Docs, Paint). | Pastes as an image with alpha where the target supports it. | **Owner (manual)**: requires another native app as the target. |
-| WEB-CLIP-08 | P2 | Edit › Paste with options… on the web. | Options panel (black/white transparent with tolerance) works. (UX-3) | **Agent**. |
+| WEB-CLIP-08 | P2 | Edit › Paste special › Paste with options… on the web. | Options panel (black/white transparent with tolerance) works. (UX-3) | **Agent**. |
 | WEB-CLIP-09 | P2 | Ctrl+C/V while typing in the prompt bar or a dialog field. | Edits the text, does not copy/paste the picture. (UX-1) | **Agent**. |
 
 ### 2.5 Saving, export and download (SAVE)
@@ -225,8 +225,8 @@ Columns: **ID**, **P** (priority), **Steps**, **Expected** (requirement),
 | WEB-OPS-10 | P2 | View › Fit, zoom levels, second view, Grid spacing; resize window. | A fitted picture stays fitted on resize; zoom stops where it was set. (UX-26) | **Agent**: L-VIEW resize. |
 | WEB-OPS-11 | P3 | Object selection tool and search entry on the web. | Tool not in the toolbox; key letter does nothing harmful. | **Agent**. |
 | WEB-OPS-12 | P3 | Interface size 50–300 %. | UI scales; nothing cut off at 832×545. | **Agent**. |
-| WEB-OPS-13 | P1 | File › New from a layout… (each of seven layouts, with and without a logo that has clear areas), then File › Check for a store… and Make a fixed copy. | Layouts are layers in the brand; a transparent logo keeps its clear areas (UX-407); the check says pass or fails with the numbers, the fixed copy is a 2000 × 2000 picture with a pure white edge. (UX-389, UX-397) | **Agent** (done by hand 2026-11-11). |
-| WEB-OPS-14 | P2 | Edit › Take snapshot…, edit, Go back to snapshot, Undo; take nine. | One undoable step; at most eight kept; memory is asked for first. (UX-401, UX-409) | **Agent**. |
+| WEB-OPS-13 | P1 | File › New › New from a layout… (each of seven layouts, with and without a logo that has clear areas), then File › Prepare for › Check for a store… and Make a fixed copy. | Layouts are layers in the brand; a transparent logo keeps its clear areas (UX-407); the check says pass or fails with the numbers, the fixed copy is a 2000 × 2000 picture with a pure white edge. (UX-389, UX-397) | **Agent** (done by hand 2026-11-11). |
+| WEB-OPS-14 | P2 | Edit › Snapshots › Take snapshot…, edit, Go back to snapshot, Undo; take nine. | One undoable step; at most eight kept; memory is asked for first. (UX-401, UX-409) | **Agent**. |
 | WEB-OPS-15 | P2 | Open the landing page's pledge list and the questions page in each of the nine languages at 360 px, light and dark. | No sideways scroll; in Arabic the check marks are at the right, not over the text. (W-46, W-47) | **Agent**: scripts/test_site.py and a screenshot pass. |
 
 ### 2.9 Keyboard in a browser (KEY)
@@ -260,7 +260,7 @@ Columns: **ID**, **P** (priority), **Steps**, **Expected** (requirement),
 
 | ID | P | Steps | Expected | Automation |
 |---|---|---|---|---|
-| WEB-THEME-01 | P1 | View › Theme Light/Dark/System; with OS dark and light (L-MEDIA). | Follows the choice; System follows `prefers-color-scheme` live. | **Agent**. |
+| WEB-THEME-01 | P1 | View › Appearance › Theme Light/Dark/System; with OS dark and light (L-MEDIA). | Follows the choice; System follows `prefers-color-scheme` live. | **Agent**. |
 | WEB-THEME-02 | P2 | Measure body and secondary text contrast in both themes. | Body ≥7:1, secondary ≥4.5:1; placeholder ~3:1. (UX-49, UX-80, UX-116) | **Agent (partial)**: sample pixels from screenshots at known text widgets; overall legibility is **Owner**. |
 | WEB-THEME-03 | P2 | Look at every main screen in both themes on a real monitor and a phone. | Nothing hard to read, misaligned or clipped; looks finished. | **Owner (manual)**: visual judgment. |
 | WEB-THEME-04 | P3 | Loading/stall/could-not-start pages in dark OS mode. | Readable in both. (W-16) | **Agent**: L-MEDIA + screenshot. |
