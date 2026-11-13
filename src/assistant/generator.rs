@@ -74,6 +74,45 @@ pub fn find_server() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
+/// Why the picture server cannot run on this system, in words, or None when it
+/// can (OM-29): a system library older than the server was built for (glibc
+/// 2.39 on Linux) shows as an error from the loader. Asked once.
+pub fn cannot_run() -> Option<String> {
+    static ANSWER: OnceLock<Option<String>> = OnceLock::new();
+    ANSWER
+        .get_or_init(|| find_server().and_then(|s| why_not(&s)))
+        .clone()
+}
+
+/// [`cannot_run`] for a given server file.
+fn why_not(server: &Path) -> Option<String> {
+    let mut cmd = Command::new(server);
+    cmd.arg("--help").stdin(Stdio::null());
+    #[cfg(target_os = "linux")]
+    if let Some(dir) = server.parent() {
+        cmd.env("LD_LIBRARY_PATH", dir);
+    }
+    let out = cmd.output();
+    match out {
+        Err(e) => Some(format!("it cannot be started ({e})")),
+        Ok(o) => {
+            let said = String::from_utf8_lossy(&o.stderr);
+            if said.contains("GLIBC_") || said.contains("GLIBCXX_") {
+                Some("this system's libraries are older than the picture server needs".into())
+            } else if said.contains("error while loading shared libraries") {
+                Some("a library the picture server needs is missing".into())
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// Is the picture server here and able to run?
+pub fn available() -> bool {
+    find_server().is_some() && cannot_run().is_none()
+}
+
 /// Do the three model files exist?
 pub fn models_ready() -> bool {
     local::models_dir().is_some_and(|d| FILES.iter().all(|f| d.join(f.name).is_file()))
@@ -222,6 +261,11 @@ fn ensure_running_inner() -> Result<String, String> {
     let server = find_server().ok_or(
         "sd-server was not found: it ships with Pixtorium; for a development build, put it in the data folder's sd/ or on PATH",
     )?;
+    if let Some(why) = cannot_run() {
+        return Err(format!(
+            "Picture making on this computer is not available here: {why}. An online picture model (a key in the Assistant tab) works anywhere."
+        ));
+    }
     let launch = plan_launch()?;
     let models = local::models_dir().ok_or("no models folder")?;
     let port = free_port().ok_or("no free port")?;
@@ -455,6 +499,35 @@ mod tests {
         BUSY.store(0, Ordering::SeqCst);
         used();
         assert_eq!(BUSY.load(Ordering::SeqCst), 0);
+    }
+
+    /// OM-29: a server the loader refuses (a system library too old) is said
+    /// in words and not offered; one that starts is fine.
+    #[cfg(unix)]
+    #[test]
+    fn a_server_this_system_cannot_run_is_said_in_words() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let script = |name: &str, body: &str| {
+            let p = dir.path().join(name);
+            std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            p
+        };
+        let old = script(
+            "old",
+            "echo \"./sd-server: /lib/libc.so.6: version \\`GLIBC_2.38' not found\" >&2; exit 1",
+        );
+        let why = why_not(&old).expect("refused");
+        assert!(why.contains("older than the picture server needs"), "{why}");
+        let missing = script(
+            "missing",
+            "echo 'error while loading shared libraries: libx.so' >&2; exit 127",
+        );
+        assert!(why_not(&missing).unwrap().contains("library"));
+        let fine = script("fine", "echo usage; exit 0");
+        assert_eq!(why_not(&fine), None);
+        assert!(why_not(&dir.path().join("nothing-here")).is_some());
     }
 
     /// OM-29: with the models missing it says what to do, not a path error.

@@ -626,3 +626,12 @@ which before choosing.
   processor, as OM-19 allows. Tests: `the_settings_list_the_models_on_this_computer`,
   `removing_a_models_files_frees_their_bytes`,
   `a_model_goes_on_the_card_only_with_room`.
+
+- **OM-29 (addendum): a picture server this system cannot run.** Before it
+  starts or is offered, the server is asked for its help once; a system
+  library older than the one it was built for (glibc 2.39 on Linux), or a
+  missing library, is said in words ("Picture making on this computer is not
+  available here: this system's libraries are older than the picture server
+  needs. An online picture model works anywhere."), the welcome does not offer
+  the picture model's download, and Settings does not list it. Test:
+  `a_server_this_system_cannot_run_is_said_in_words`.

@@ -78,7 +78,7 @@ impl App {
         let (assistant_here, assistant_downloading) = (false, false);
         #[cfg(not(target_arch = "wasm32"))]
         let (generator_shipped, generator_here, generator_downloading) = (
-            crate::assistant::generator::find_server().is_some(),
+            crate::assistant::generator::available(),
             crate::assistant::generator::models_ready(),
             self.assist.downloading_generator(),
         );

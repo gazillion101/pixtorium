@@ -410,7 +410,7 @@ impl Assist {
             ),
         ];
         for (id, title, here, busy, gb) in rows {
-            if id == "pictures" && generator::find_server().is_none() && !here {
+            if id == "pictures" && !generator::available() && !here {
                 continue;
             }
             ui.horizontal_wrapped(|ui| {
@@ -498,10 +498,10 @@ impl Assist {
         );
         if generator::models_ready() {
             ui.label(tr("The picture model is on this computer."));
-            if generator::find_server().is_none() {
+            if !generator::available() {
                 ui.label(
                     RichText::new(tr(
-                        "The picture server is not part of this build: picture making on this computer is not available here.",
+                        "The picture server is not part of this build, or this system cannot run it: picture making on this computer is not available here.",
                     ))
                     .color(Color32::from_rgb(220, 120, 60)),
                 );
