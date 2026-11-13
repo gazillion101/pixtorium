@@ -9,6 +9,10 @@ used and the picture changed". Some whole families are held out, so the
 held-out set also tests operations the training never showed.
 
   DEEPSEEK_API_KEY=... python3 scripts/slm_make_tasks.py tasks.json [--per-language 3]
+  TASKS_URL=http://127.0.0.1:11434/v1 TASKS_MODEL=slm-teacher python3 scripts/slm_make_tasks.py tasks.json
+
+TASKS_URL names any OpenAI-compatible server (a local teacher through
+Ollama: nothing leaves this computer); without it, DeepSeek's API.
 
 The benchmark's own sentences are never used as tasks. Written requests are
 kept in tasks.cache/ and reused, so a second run costs nothing.
@@ -35,7 +39,7 @@ PORTRAIT = 'portrait_1.jpg'
 # sentence reuses that case's check; {"called": [...]} needs the operation
 # used and the picture changed.
 FAMILIES = [(c[0].replace(' ', '-').replace('?', ''), c[0], c[0], None if len(c) < 3 else os.path.basename(c[2]))
-            for c in bench.CASES if c[0] != 'what can you do?']
+            for c in bench.CASES if c[0] != 'what can you do?' and '/' not in c[0]]  # no folder paths
 FAMILIES += [
     ('vignette', 'darken the corners of the picture', {'called': ['vignette']}, None),
     ('invert', 'invert the colors (a negative)', {'called': ['invert']}, None),
@@ -61,13 +65,43 @@ FAMILIES += [
 HELD_OUT_FAMILIES = {'oil', 'glow', 'posterize', 'emboss', 'motion', 'watercolor'}
 
 
-def ask(prompt, key):
-    body = {'model': 'deepseek-chat', 'temperature': 1.0, 'response_format': {'type': 'json_object'},
+def endpoint():
+    """(chat completions URL, model, headers): TASKS_URL's server, else DeepSeek's."""
+    url = os.environ.get('TASKS_URL')
+    if url:
+        return (url.rstrip('/') + '/chat/completions', os.environ.get('TASKS_MODEL', 'slm-teacher'),
+                {'Content-Type': 'application/json'})
+    key = os.environ['DEEPSEEK_API_KEY']
+    return ('https://api.deepseek.com/chat/completions', 'deepseek-chat',
+            {'Content-Type': 'application/json', 'Authorization': f'Bearer {key}'})
+
+
+def answer_json(text):
+    """The JSON object in a reply (a local model may wrap it in a code fence)."""
+    text = text.strip()
+    if text.startswith('```'):
+        text = text.split('\n', 1)[1].rsplit('```', 1)[0]
+    return json.loads(text[text.index('{'):text.rindex('}') + 1])
+
+
+def ask(prompt, key=None):
+    url, model, headers = endpoint()
+    body = {'model': model, 'temperature': 1.0, 'response_format': {'type': 'json_object'},
             'messages': [{'role': 'user', 'content': prompt}]}
-    req = urllib.request.Request('https://api.deepseek.com/chat/completions', json.dumps(body).encode(),
-                                 {'Content-Type': 'application/json', 'Authorization': f'Bearer {key}'})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return json.loads(json.loads(r.read())['choices'][0]['message']['content'])
+    req = urllib.request.Request(url, json.dumps(body).encode(), headers)
+    with urllib.request.urlopen(req, timeout=600) as r:
+        return answer_json(json.loads(r.read())['choices'][0]['message']['content'])
+
+
+def ask_retrying(prompt, key=None, tries=3):
+    """[`ask`], asked again when a reply has no JSON in it (a local model
+    sometimes answers empty or in words)."""
+    for n in range(tries):
+        try:
+            return ask(prompt, key)
+        except ValueError:
+            if n == tries - 1:
+                raise
 
 
 def requests_for(fid, want, per, key, cache):
@@ -75,7 +109,7 @@ def requests_for(fid, want, per, key, cache):
     if os.path.exists(path):
         return json.load(open(path))
     langs = ', '.join(f'"{k}" ({v})' for k, v in LANGS.items())
-    got = ask(
+    got = ask_retrying(
         f'A person is using a photo editor with a chat assistant. They want to: {want}.\n'
         f'Write {per} different short requests they might type, for each language: {langs}. '
         'Vary them (terse, casual, polite, a different wording each) and write the way a native speaker '
@@ -94,7 +128,7 @@ def main():
     ap.add_argument('--train', type=int, default=400, help='at most this many training tasks')
     ap.add_argument('--heldout', type=int, default=150, help='at most this many held-out tasks')
     a = ap.parse_args()
-    key = os.environ['DEEPSEEK_API_KEY']
+    key = None
     cache = os.path.join(os.path.dirname(os.path.abspath(a.out)), 'tasks.cache')
     benchmark = {c[0].lower() for c in bench.CASES}
     train, heldout = [], []

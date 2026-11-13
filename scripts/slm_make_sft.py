@@ -11,7 +11,20 @@ arguments become objects, as the model's chat template expects.
   python3 scripts/slm_make_sft.py traces.jsonl results.jsonl out.jsonl
 """
 import json
+import re
 import sys
+
+# The letters a reply in each of these languages must contain; Latin-script
+# languages are not told apart this way.
+SCRIPT = {'ru': re.compile('[\u0400-\u04ff]'), 'ar': re.compile('[\u0600-\u06ff]'),
+          'zh-Hans': re.compile('[\u4e00-\u9fff]'), 'ja': re.compile('[\u3040-\u30ff\u4e00-\u9fff]')}
+
+
+def in_its_language(lang, text):
+    """Whether a final reply is written in the request's script (a teacher
+    sometimes answers a Russian request in English: not to be learned)."""
+    pat = SCRIPT.get(lang)
+    return pat is None or bool(pat.search(text or ''))
 
 
 def message(m):
@@ -33,6 +46,7 @@ def message(m):
 def build(traces, results):
     """Examples for the cases that passed. `traces` and `results` are lists
     of the rows the proxy and the runner write."""
+    lang = {f'{r["id"]}#{r["rep"]}': r.get('lang', 'en') for r in results}
     passed = {f'{r["id"]}#{r["rep"]}' for r in results if r['passed'] and r['split'] == 'train'}
     last = {}
     for t in traces:
@@ -42,6 +56,8 @@ def build(traces, results):
     for case, t in sorted(last.items()):
         req = t['request']
         reply = t['reply']['choices'][0]['message']
+        if not in_its_language(lang.get(case, 'en'), reply.get('content')):
+            continue
         out.append({'case': case, 'messages': [message(m) for m in req['messages']] + [message(reply)],
                     'tools': [x['function'] if 'function' in x else x for x in req.get('tools', [])]})
     return out
