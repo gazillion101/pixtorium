@@ -444,6 +444,9 @@ fn unload_one(id: &str, m: &mut resources::Manager) {
 mod tests {
     use super::*;
 
+    /// The tests that touch the server state or the busy count take turns.
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     /// OM-29: the files are the three pinned ones, all in the models folder.
     #[test]
     fn three_pinned_files() {
@@ -499,6 +502,7 @@ mod tests {
     /// minute (a processor-only picture takes minutes).
     #[test]
     fn a_picture_in_the_making_is_busy() {
+        let _t = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let before = BUSY.load(Ordering::SeqCst);
         BUSY.fetch_add(1, Ordering::SeqCst);
         assert!(BUSY.load(Ordering::SeqCst) > before);
@@ -542,6 +546,7 @@ mod tests {
     /// OM-29: with the models missing it says what to do, not a path error.
     #[test]
     fn without_the_models_it_says_so() {
+        let _t = TURN.lock().unwrap_or_else(|e| e.into_inner());
         // (This machine's data folder may have them: only the message shape.)
         if !models_ready() {
             let e = ensure_running().unwrap_err();
@@ -555,6 +560,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_second_picture_marks_the_running_server_busy() {
+        let _t = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let child = std::process::Command::new("sleep")
             .arg("30")
             .spawn()
