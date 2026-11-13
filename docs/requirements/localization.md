@@ -267,3 +267,25 @@ their own; the numbered rules above are).
   toolkit joins or reverses them again); others check the fonts have every
   form at its private-use code point (`the_arabic_font_has_every_form_the_shaper_emits`,
   scripts/test_fonts.py).
+- **LC-18 The symbols a model writes are drawn.** An assistant's reply (and
+  any text the interface draws) shows the arrows (→ ⇒ ⟶), check and cross
+  marks (✓ ✗), bullets and shapes (● ▸ □ ◆), math signs and primes (≈ ≤ ′ ″)
+  and the other symbols models put in their answers as themselves, never as
+  boxes, in every language. Two fonts cut from Noto Sans Math and Noto Sans
+  Symbols 2 (SIL Open Font License; arrows, mathematical operators,
+  letterlike and technical symbols; geometric shapes, miscellaneous symbols,
+  dingbats) are always loaded, after all the others. The non-breaking hyphen
+  is drawn as a hyphen, and the variation selectors a model puts after an
+  emoji (U+FE00 to U+FE0F) take no room. A test lays out a line of these
+  characters and finds no box (`the_symbols_a_model_writes_are_drawn`).
+- **LC-19 Text in any of the languages is drawn in every interface
+  language.** A request typed in Japanese, a reply in Chinese, an Arabic
+  layer name: with an English (or any other) interface they are letters,
+  not boxes. The interface language's own font comes first (a Japanese
+  interface draws kanji the Japanese way); the other script fonts follow,
+  then the symbols (LC-18). On the desktop all are in the program; on the
+  web the font of a script the Assistant panel shows is fetched when that
+  text first appears (`want_for`), as the interface's font is when the
+  language is chosen (LC-12). A test draws replies in Chinese, Japanese,
+  Arabic and Russian under six interface languages and finds no box
+  (`a_reply_in_another_script_is_drawn_in_any_interface_language`).

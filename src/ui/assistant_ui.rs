@@ -1046,6 +1046,11 @@ impl App {
         }
         let weak = ui.visuals().weak_text_color();
         for l in &a.lines {
+            // LC-19: a request or a reply in another script than the
+            // interface's has its font (fetched on the web).
+            if let Line::You(t) | Line::Answer(t) | Line::Step(Step::Said(t)) = l {
+                crate::fonts::want_for(t, ui.ctx());
+            }
             match l {
                 Line::You(t) => {
                     ui.add_space(6.0);

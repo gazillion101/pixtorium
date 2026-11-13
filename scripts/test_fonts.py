@@ -54,8 +54,19 @@ class TheFontsHaveWhatTheyAreCutFor(unittest.TestCase):
         self.assertEqual(m.private_cp(0xFEFC), 0xF038C)
         self.assertIsNone(m.private_cp(0x628))
 
+    def test_the_symbols_models_write_are_in_the_symbols_fonts(self):
+        # LC-18: arrows, primes, the non-breaking hyphen, the selectors.
+        math = self.cmap("symbols-math.ttf")
+        for c in "→⇒⟶↔′″≈≤\u2011\ufe0f\ufe0e":
+            self.assertIn(c, math, hex(ord(c)))
+        glyphs = TTFont(m.OUT / "symbols-math.ttf").getBestCmap()
+        self.assertEqual(glyphs[0x2011], glyphs[0x2D])
+        shapes = self.cmap("symbols2.ttf")
+        for c in "✓✗●▸□◆":
+            self.assertIn(c, shapes, hex(ord(c)))
+
     def test_the_licenses_are_shipped(self):
-        for f in ("OFL-NotoSansCJK.txt", "OFL-NotoSansArabic.txt"):
+        for f in ("OFL-NotoSansCJK.txt", "OFL-NotoSansArabic.txt", "OFL-NotoSansSymbols.txt"):
             self.assertIn("SIL OPEN FONT LICENSE", (m.OUT / f).read_text().upper())
 
 
@@ -68,7 +79,7 @@ class TheLicenseTextsTravelWithTheProgram(unittest.TestCase):
 
     NAMES = ["Hack.txt", "UbuntuFontLicence-1.0.txt", "NotoEmoji-OFL.txt",
              "emoji-icon-font-MIT.txt", "Phosphor-Icons-MIT.txt",
-             "OFL-NotoSansArabic.txt", "OFL-NotoSansCJK.txt"]
+             "OFL-NotoSansArabic.txt", "OFL-NotoSansCJK.txt", "OFL-NotoSansSymbols.txt"]
 
     def test_docs_into_puts_them_in_a_licenses_folder(self):
         import tempfile

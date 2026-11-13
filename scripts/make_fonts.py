@@ -17,6 +17,14 @@ fonttools`):
                 of locales/ja.po.
   noto-ar.ttf   Arabic: the Arabic block, Presentation Forms A and B (what
                 src/arabic.rs emits), Arabic-Indic digits, punctuation.
+  symbols-math.ttf, symbols2.ttf
+                The symbols models write in their answers (LC-18), always
+                loaded after the others: arrows, mathematical operators,
+                primes, letterlike and technical symbols (Noto Sans Math);
+                geometric shapes, miscellaneous symbols, dingbats (Noto Sans
+                Symbols 2). symbols-math.ttf also draws the non-breaking
+                hyphen as a hyphen and gives the variation selectors
+                (U+FE00 to U+FE0F) an empty glyph that takes no room.
   names-sc.otf, names-ar.ttf
                 The few glyphs of the names View › Language lists these
                 languages by (简体中文, 日本語, العربية), always loaded, so the
@@ -46,16 +54,21 @@ SOURCES = {
     "noto-ar.ttf": (f"{NOTO}/unhinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf", "ar"),
     "names-sc.otf": (f"{CJK}/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf", None),
     "names-ar.ttf": (f"{NOTO}/unhinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf", None),
+    "symbols-math.ttf": (f"{NOTO}/unhinted/ttf/NotoSansMath/NotoSansMath-Regular.ttf", None),
+    "symbols2.ttf": (f"{NOTO}/unhinted/ttf/NotoSansSymbols2/NotoSansSymbols2-Regular.ttf", None),
 }
 LICENSES = {
     "OFL-NotoSansCJK.txt": f"{CJK}/LICENSE",
     "OFL-NotoSansArabic.txt": AR_LIC,
+    "OFL-NotoSansSymbols.txt": f"{NOTO}/LICENSE",
 }
 # The upstream files, pinned (`--print-hashes` shows the current ones).
 SHA256 = {
     "NotoSansSC-Regular.otf": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
     "NotoSansJP-Regular.otf": "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073",
     "NotoSansArabic-Regular.ttf": "95952171cbc85c19cbb7b22684c595b521e780134d45ea508c34ba872681731d",
+    "NotoSansMath-Regular.ttf": "ff5e5e7638e05bf7bc159d8801a28a40eddf76c155bec4fee53150babd795e1a",
+    "NotoSansSymbols2-Regular.ttf": "882d142b9a1ef3fd7fa4225dbe95c10fab6664206eb4964c8ff705a4f6d02988",
 }
 
 
@@ -151,7 +164,46 @@ def private_forms(font):
     font["cmap"].tables.append(table)
 
 
+def chars(*ranges):
+    return {chr(c) for lo, hi in ranges for c in range(lo, hi + 1)}
+
+
+# LC-18: what each symbols font carries.
+SYMBOLS_MATH = chars((0x2032, 0x2037), (0x2100, 0x214F), (0x2190, 0x21FF), (0x2200, 0x22FF),
+                     (0x2300, 0x23FF), (0x27C0, 0x27EF), (0x27F0, 0x27FF), (0x2900, 0x297F),
+                     (0x2980, 0x29FF), (0x2A00, 0x2AFF))
+SYMBOLS2 = chars((0x2460, 0x24FF), (0x2500, 0x257F), (0x2580, 0x259F), (0x25A0, 0x25FF),
+                 (0x2600, 0x26FF), (0x2700, 0x27BF), (0x2B00, 0x2BFF))
+VARIATION_SELECTORS = range(0xFE00, 0xFE10)
+
+
+def invisible_selectors(font):
+    """Maps the non-breaking hyphen to the hyphen and the variation
+    selectors to an empty glyph of no width (a model writes U+FE0F after
+    an emoji; the toolkit would draw a box for it)."""
+    from fontTools.ttLib.tables._g_l_y_f import Glyph
+
+    order = font.getGlyphOrder()
+    name = "selector.empty"
+    if name not in order:
+        font.setGlyphOrder(order + [name])
+        font["glyf"][name] = Glyph()
+        font["hmtx"][name] = (0, 0)
+        font["maxp"].numGlyphs = len(font.getGlyphOrder())
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            hyphen = table.cmap.get(0x2D) or table.cmap.get(0x2010)
+            if hyphen:
+                table.cmap[0x2011] = hyphen
+            for cp in VARIATION_SELECTORS:
+                table.cmap[cp] = name
+
+
 def wanted(name):
+    if name == "symbols-math.ttf":
+        return set("-") | SYMBOLS_MATH
+    if name == "symbols2.ttf":
+        return SYMBOLS2
     if name == "names-sc.otf":
         return set(NAMES_SC)
     if name == "names-ar.ttf":
@@ -206,6 +258,8 @@ def main():
         s.subset(font)
         if out.endswith("-ar.ttf"):
             private_forms(font)
+        if out == "symbols-math.ttf":
+            invisible_selectors(font)
         subset.save_font(font, str(OUT / out), opts)
         n = len(TTFont(OUT / out).getBestCmap())
         print(f"{out}: {(OUT / out).stat().st_size} bytes, {n} characters")

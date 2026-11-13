@@ -9,9 +9,11 @@ https://pixtorium.com/licenses/ for the web editor):
 - Noto Sans SC and Noto Sans JP (SIL Open Font License 1.1, © 2014-2021
   Adobe, https://github.com/notofonts/noto-cjk, release Sans2.004) and
   Noto Sans Arabic (SIL Open Font License 1.1, © 2015-2021 Google LLC,
-  https://github.com/notofonts/arabic, version 2.009), cut down to
-  the characters the interface needs by scripts/make_fonts.py
-  (assets/fonts/);
+  https://github.com/notofonts/arabic, version 2.009), and Noto Sans Math
+  and Noto Sans Symbols 2 (SIL Open Font License 1.1, © 2018 The Noto
+  Project Authors, https://github.com/notofonts/noto-fonts), cut down to
+  the characters the interface and the assistant's answers need by
+  scripts/make_fonts.py (assets/fonts/);
 - ONNX Runtime (MIT), through the ort crate, for the on-device models;
 - llama.cpp's llama-server (MIT), shipped beside the program in release
   packages, to run the built-in language model;

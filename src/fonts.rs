@@ -3,10 +3,12 @@
 //! The interface font (egui's defaults and the icon font) has Latin and
 //! Cyrillic. Chinese, Japanese and Arabic need a font of their own, cut
 //! down to the characters the interface uses (assets/fonts/, made by
-//! scripts/make_fonts.py), added after the others as a fallback when the
-//! language is chosen, and taken away when another is. On the desktop the
-//! fonts are in the program; on the web a font is fetched from the site
-//! when first needed, so people using other languages never download it.
+//! scripts/make_fonts.py), added after the others as a fallback: the
+//! interface language's first, then the other scripts' (LC-19: a reply in
+//! Japanese is drawn in an English interface), then the symbols (LC-18).
+//! On the desktop the fonts are in the program; on the web a font is
+//! fetched from the site when first needed (its language is chosen, or the
+//! Assistant panel shows text in its script), so others never download it.
 //!
 //! The text people type (layer names, text layers) is drawn with the
 //! system's fonts (`src/text.rs`) and is not touched by any of this.
@@ -98,14 +100,25 @@ static STATE: Mutex<[Fetch; 3]> = Mutex::new([Fetch::Idle, Fetch::Idle, Fetch::I
 /// What the context was last given.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Applied {
-    /// The font added, if any.
+    /// The interface language's font, if it has one and it is there.
     script: Option<Script>,
+    /// LC-19: every script font that is there (a bit per `Script::slot`).
+    ready: u8,
     /// Whether a failure to fetch it has been reported.
     reported: bool,
 }
 
 const NAMES_SC: &[u8] = include_bytes!("../assets/fonts/names-sc.otf");
 const NAMES_AR: &[u8] = include_bytes!("../assets/fonts/names-ar.ttf");
+/// LC-18: the symbols models write (arrows, math, primes; shapes, marks,
+/// dingbats), and an empty glyph for the variation selectors.
+const SYMBOLS: [(&str, &[u8]); 2] = [
+    (
+        "symbols-math",
+        include_bytes!("../assets/fonts/symbols-math.ttf"),
+    ),
+    ("symbols2", include_bytes!("../assets/fonts/symbols2.ttf")),
+];
 
 /// The fonts for a language: the defaults, the icon font, and the
 /// language's own when it has arrived.
@@ -127,15 +140,23 @@ pub fn definitions(lang: Lang) -> egui::FontDefinitions {
                 .push(name.to_string());
         }
     }
-    if let Some(script) = Script::of(lang)
-        && let Some(bytes) = script.bytes()
-    {
+    // After the others: the Latin letters, digits and icons keep their own
+    // fonts, and these supply what they lack. The language's own comes
+    // first (a Japanese interface draws kanji the Japanese way); LC-19: the
+    // other scripts' fonts follow, so a reply or a request in Chinese,
+    // Japanese or Arabic is drawn in any interface language.
+    let own = Script::of(lang);
+    let order = own
+        .into_iter()
+        .chain(Script::ALL.into_iter().filter(|s| Some(*s) != own));
+    for script in order {
+        let Some(bytes) = script.bytes() else {
+            continue;
+        };
         fonts.font_data.insert(
             script.name().to_string(),
             std::sync::Arc::new(egui::FontData::from_static(bytes)),
         );
-        // After the others: the Latin letters, digits and icons keep
-        // their own fonts, and these supply what they lack.
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
             fonts
                 .families
@@ -144,7 +165,65 @@ pub fn definitions(lang: Lang) -> egui::FontDefinitions {
                 .push(script.name().to_string());
         }
     }
+    // LC-18: after all the others, so every font keeps its own glyphs.
+    for (name, bytes) in SYMBOLS {
+        fonts.font_data.insert(
+            name.to_string(),
+            std::sync::Arc::new(egui::FontData::from_static(bytes)),
+        );
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            fonts
+                .families
+                .entry(family)
+                .or_default()
+                .push(name.to_string());
+        }
+    }
     fonts
+}
+
+/// The script fonts that are there now, a bit per `Script::slot`.
+fn ready_mask() -> u8 {
+    Script::ALL
+        .iter()
+        .filter(|s| s.bytes().is_some())
+        .fold(0, |m, s| m | 1 << *s as u8)
+}
+
+/// The scripts `text` has letters of that need a font of their own
+/// (kana: Japanese; other Han characters: Chinese; Arabic letters).
+pub fn scripts_in(text: &str) -> Vec<Script> {
+    let mut out = Vec::new();
+    for c in text.chars() {
+        let s = match c {
+            '\u{3040}'..='\u{30FF}' | '\u{31F0}'..='\u{31FF}' => Script::Jp,
+            '\u{3400}'..='\u{4DBF}'
+            | '\u{4E00}'..='\u{9FFF}'
+            | '\u{3000}'..='\u{303F}'
+            | '\u{FF00}'..='\u{FFEF}' => Script::Sc,
+            '\u{0600}'..='\u{06FF}'
+            | '\u{0750}'..='\u{077F}'
+            | '\u{FB50}'..='\u{FDFF}'
+            | '\u{FE70}'..='\u{FEFF}' => Script::Ar,
+            _ => continue,
+        };
+        if !out.contains(&s) {
+            out.push(s);
+        }
+    }
+    out
+}
+
+/// LC-19: text in another script than the interface's is about to be
+/// shown (a request, a reply): on the web its font is fetched; on the
+/// desktop every script font is in the program already.
+pub fn want_for(text: &str, ctx: &egui::Context) {
+    #[cfg(target_arch = "wasm32")]
+    for s in scripts_in(text) {
+        start_fetch(s, ctx);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (text, ctx);
 }
 
 /// Sets the fonts at start-up, for the language then.
@@ -157,6 +236,7 @@ pub fn install(ctx: &egui::Context) {
             egui::Id::NULL.with("fonts-applied"),
             Applied {
                 script,
+                ready: ready_mask(),
                 reported: false,
             },
         )
@@ -184,12 +264,17 @@ pub fn sync(ctx: &egui::Context) -> Option<&'static str> {
     let failed = want.is_some_and(failed);
     let mut now = have.unwrap_or(Applied {
         script: None,
+        ready: 0,
         reported: false,
     });
-    if have.is_none() || now.script != ready {
+    let mask = ready_mask();
+    if have.is_none() || now.script != ready || now.ready != mask {
         ctx.set_fonts(definitions(lang));
+        if now.script != ready {
+            now.reported = false;
+        }
         now.script = ready;
-        now.reported = false;
+        now.ready = mask;
     }
     let mut message = None;
     if failed && !now.reported {
@@ -281,6 +366,24 @@ mod tests {
         let mut v: Vec<char> = text
             .chars()
             .filter(|c| !c.is_whitespace() && f.glyph_id(*c).0 == 0)
+            .collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    /// The characters of `text` no font of `lang`'s chain draws
+    /// (egui's own `has_glyph` says no for every character of the font
+    /// that also draws its box, the emoji font).
+    fn undrawn(lang: Lang, text: &str) -> Vec<char> {
+        let defs = definitions(lang);
+        let faces: Vec<FontRef> = defs.families[&egui::FontFamily::Proportional]
+            .iter()
+            .map(|n| FontRef::try_from_slice(&defs.font_data[n].font).expect("a font"))
+            .collect::<Vec<_>>();
+        let mut v: Vec<char> = text
+            .chars()
+            .filter(|c| !c.is_whitespace() && faces.iter().all(|f| f.glyph_id(*c).0 == 0))
             .collect();
         v.sort();
         v.dedup();
@@ -389,16 +492,94 @@ mod tests {
     fn the_font_is_a_fallback_after_the_interface_font() {
         let defs = definitions(Lang::Ja);
         let prop = &defs.families[&egui::FontFamily::Proportional];
-        assert_eq!(prop.last().map(String::as_str), Some("noto-jp"));
+        let at = |name: &str| prop.iter().position(|f| f == name);
+        // After the interface font; only the symbols come after it.
+        assert!(at("Ubuntu-Light") < at("noto-jp"));
+        assert!(at("noto-jp") < at("symbols-math"));
+        assert_eq!(prop.last().map(String::as_str), Some("symbols2"));
         // The list's names come before it.
         assert!(
             prop.iter().position(|f| f == "names-sc") < prop.iter().position(|f| f == "noto-jp")
         );
         assert!(defs.font_data.contains_key("noto-jp"));
+        // LC-19: the other scripts' fonts come after the language's own.
+        assert!(at("noto-jp") < at("noto-sc"));
         let en = definitions(Lang::En);
-        assert!(!en.font_data.contains_key("noto-jp"));
-        assert!(!en.font_data.contains_key("noto-sc"));
         assert!(en.font_data.contains_key("Ubuntu-Light"));
+        let en = &en.families[&egui::FontFamily::Proportional];
+        let at = |name: &str| en.iter().position(|f| f == name);
+        assert!(at("Ubuntu-Light") < at("noto-sc"));
+        assert!(at("noto-sc") < at("noto-jp") && at("noto-jp") < at("noto-ar"));
+    }
+
+    /// LC-18: what models put in their answers, in every language's fonts.
+    const MODEL_SYMBOLS: &str = "→ ← ↑ ↓ ↔ ⇒ ⟶ ➜ ✓ ✗ ✘ ✔ ✅ ❌ ⚠️ ❤️ ✨ ★ ☆ ● ○ ■ □ ▸ ▶ ► ◆ • · \
+        ≈ ≠ ≤ ≥ × ÷ ± ° ′ ″ ½ ™ © ‑ – — … « » “ ” ‘ ’ € £ ¥ ① ② ┌─┐";
+
+    #[test]
+    fn the_symbols_a_model_writes_are_drawn() {
+        // The variation selectors are drawn by an empty glyph.
+        for lang in [Lang::En, Lang::Ru, Lang::ZhHans, Lang::Ja, Lang::Ar] {
+            assert_eq!(undrawn(lang, MODEL_SYMBOLS), Vec::<char>::new(), "{lang:?}");
+        }
+        assert_eq!(undrawn(Lang::En, "\u{2192}\u{2011}"), Vec::<char>::new());
+        // These are the symbols fonts' (the interface font has none of them).
+        assert_eq!(missing(SYMBOLS[0].1, "→⇒′″‑\u{FE0F}"), Vec::<char>::new());
+        assert_eq!(missing(SYMBOLS[1].1, "✓✗●▸□◆"), Vec::<char>::new());
+    }
+
+    #[test]
+    fn a_reply_in_another_script_is_drawn_in_any_interface_language() {
+        let replies = [
+            "完成了：图片变暖了一些。还需要更暖吗？",
+            "できました。写真を少し暖かくしました。",
+            "تم: أصبحت الصورة أدفأ قليلا.",
+            "Готово: картинка стала теплее.",
+        ];
+        for lang in [
+            Lang::En,
+            Lang::Fr,
+            Lang::Ru,
+            Lang::Ja,
+            Lang::ZhHans,
+            Lang::Ar,
+        ] {
+            for reply in replies {
+                assert_eq!(
+                    undrawn(lang, reply),
+                    Vec::<char>::new(),
+                    "{lang:?}: {reply}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_scripts_of_a_text_are_found() {
+        assert_eq!(scripts_in("make it warmer"), vec![]);
+        assert_eq!(scripts_in("暖かくして"), vec![Script::Sc, Script::Jp]);
+        assert_eq!(scripts_in("变暖"), vec![Script::Sc]);
+        assert_eq!(scripts_in("اجعلها أدفأ"), vec![Script::Ar]);
+    }
+
+    #[test]
+    fn a_variation_selector_takes_no_room() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(definitions(Lang::En));
+        let _ = ctx.run_ui(Default::default(), |_| {});
+        let width = |s: &str| {
+            ctx.fonts_mut(|f| {
+                f.layout_no_wrap(
+                    s.into(),
+                    egui::FontId::proportional(14.0),
+                    egui::Color32::WHITE,
+                )
+                .size()
+                .x
+            })
+        };
+        assert_eq!(width("⚠\u{FE0F} ok"), width("⚠ ok"));
+        assert_eq!(width("a\u{FE0E}\u{FE0F}b"), width("ab"));
     }
 
     #[test]
@@ -409,6 +590,9 @@ mod tests {
             (Script::Ar, 200_000),
         ] {
             assert!(font(s).len() < limit, "{s:?} is {} bytes", font(s).len());
+        }
+        for (name, bytes) in SYMBOLS {
+            assert!(bytes.len() < 150_000, "{name} is {} bytes", bytes.len());
         }
     }
 }
