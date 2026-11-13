@@ -44,5 +44,20 @@ class MakeSft(unittest.TestCase):
         self.assertTrue(slm_make_sft.in_its_language('ja', '正方形にしました'))
 
 
+
+class Compact(unittest.TestCase):
+    def test_the_compact_prompt_and_tools_replace_the_recorded_ones(self):
+        row = {'case': 'a#0', 'messages': [{'role': 'system', 'content': 'long recipes'},
+                                           {'role': 'user', 'content': 'warmer'},
+                                           {'role': 'assistant', 'content': 'Done.'}],
+               'tools': [{'name': 'apply', 'description': 'long', 'parameters': {}}]}
+        compact = {'system': 'short', 'tools': [{'name': 'apply', 'description': 'Applies.'}]}
+        out = slm_make_sft.compacted(row, compact)
+        self.assertEqual(out['messages'][0], {'role': 'system', 'content': 'short'})
+        self.assertEqual(out['messages'][1:], row['messages'][1:])
+        self.assertEqual(out['tools'], compact['tools'])
+        self.assertEqual(row['messages'][0]['content'], 'long recipes')
+
+
 if __name__ == '__main__':
     unittest.main()

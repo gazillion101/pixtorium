@@ -957,3 +957,26 @@ choice of model turns them off, and none needs them.
   say plainly when the call failed. The benchmark (AS-71) has the two requests
   as cases (`batch resize`, `batch gray`) that check the folder.
 
+
+- **AS-107 A tuned model gets a compact prompt (owner, 2026-11-13: "fine
+  tuning replaces the prompt, and this increases the speed").** A model tuned
+  on the editor's own calls (docs/design/assistant-small-model.md, sections
+  5.3 and 16) learns the recipes of this file, so it is not sent them. With
+  `PROMPT=compact` under `[ASSISTANT]` in the settings, a request carries a
+  short system prompt (who the assistant is, the reply's language and
+  length, do only what was asked, never guess coordinates, say what it cannot
+  do; the finding and generating lines only when they apply) and each tool
+  cut to its first sentence (its first clause when that is long) and the
+  names of its parameters: no types, ranges, choices, defaults or list of
+  operation names, which the model learns (`list_operations` still describes
+  every operation, and the editor checks every call as before, AS-98).
+  Measured with Qwen's chat template: 2,706 tokens against 13,898 for the
+  full prompt and tools, so a first request reads about five times less. Everything else is
+  as with the full prompt: the same tools, the same checks and refusals, the
+  same request and results. `pixtorium --assistant-prompt` prints the compact
+  prompt and tools as JSON, so the training data is made with exactly what
+  the editor sends. Without the setting nothing changes. Tests: the compact
+  prompt and tools are a fraction of the full ones and keep every tool and
+  parameter name (`the_compact_prompt_keeps_every_name`); a run with the
+  setting sends them (`a_compact_run_sends_the_compact_prompt`); the setting
+  is saved and read back (`the_compact_prompt_setting_comes_back`).

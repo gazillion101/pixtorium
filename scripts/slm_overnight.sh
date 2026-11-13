@@ -30,6 +30,11 @@
 # TEACHER_EXTRA (JSON added to each request). It leaves the card free, so the
 # collecting can run beside other card work; with BASES="" the run stops after
 # the training file, and a second run with the bases does the rest.
+#
+# COMPACT=1: the model is trained on, and judged with, the compact prompt a
+# tuned model is sent (AS-107, `pixtorium --assistant-prompt`). EXTRA_SFT:
+# training files to add (space separated), such as a constructed corpus
+# (scripts/slm_scripted_collect.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -49,6 +54,8 @@ TEACHER_API=${TEACHER_API:-}
 TEACHER_CAP=${TEACHER_CAP:-4}
 TEACHER_PRICES=${TEACHER_PRICES:-"0.30 0.006 1.20"}
 TEACHER_EXTRA=${TEACHER_EXTRA:-}
+COMPACT=${COMPACT:-}
+EXTRA_SFT=${EXTRA_SFT:-}
 if [ -n "$TEACHER_API" ] && [ -z "${DEEPSEEK_API_KEY:-}" ] && [ -f .env ]; then
   DEEPSEEK_API_KEY=$(sed -n 's/^DEEPSEEK_API_KEY=//p' .env | tr -d '"'"'"' ')
 fi
@@ -177,6 +184,19 @@ fi
 if ! done_ sft; then
   say "training file"
   python3 scripts/slm_make_sft.py "$RUN/traces.jsonl" "$RUN/collect/results.jsonl" "$RUN/sft.jsonl"
+  for extra in $EXTRA_SFT; do cat "$extra" >>"$RUN/sft.jsonl"; done
+  if [ -n "$COMPACT" ]; then
+    cargo build --release --bin pixtorium -q
+    target/release/pixtorium --assistant-prompt >"$RUN/compact.json"
+    python3 -c "
+import json, sys
+sys.path.insert(0, 'scripts')
+from slm_make_sft import compacted
+c = json.load(open('$RUN/compact.json'))
+rows = [compacted(json.loads(l), c) for l in open('$RUN/sft.jsonl')]
+open('$RUN/sft.jsonl', 'w').write(''.join(json.dumps(r, ensure_ascii=False) + '\\n' for r in rows))
+"
+  fi
   wc -l "$RUN/sft.jsonl"
   mark sft
 fi
@@ -202,9 +222,9 @@ for base in $BASES; do
       --port "$EVAL_PORT" -c 20480 --parallel 1 >"$RUN/server-$name.log" 2>&1 &
     SERVER=$!
     for _ in $(seq 1 120); do curl -sf "http://127.0.0.1:$EVAL_PORT/health" >/dev/null && break; sleep 2; done
-    python3 scripts/trace_runner.py eval "$RUN/tasks.json" --url "http://127.0.0.1:$EVAL_PORT" \
+    BENCH_COMPACT=${COMPACT:+1} python3 scripts/trace_runner.py eval "$RUN/tasks.json" --url "http://127.0.0.1:$EVAL_PORT" \
       --model local --split heldout --reps 3 --out "$RUN/eval-$name" || true
-    BENCH_PROVIDER=custom BENCH_URL="http://127.0.0.1:$EVAL_PORT" BENCH_MODEL=local BENCH_REPS=3 \
+    BENCH_COMPACT=${COMPACT:+1} BENCH_PROVIDER=custom BENCH_URL="http://127.0.0.1:$EVAL_PORT" BENCH_MODEL=local BENCH_REPS=3 \
       python3 scripts/assistant_bench.py >"$RUN/bench-$name.txt" 2>&1 || true
     kill "$SERVER" 2>/dev/null || true
     sleep 3

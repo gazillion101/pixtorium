@@ -181,6 +181,10 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(v) = get("ASSISTANT", "KEY") {
         tools.model.key = v.clone();
     }
+    // AS-107: the compact prompt for a tuned model.
+    if let Some(v) = get("ASSISTANT", "PROMPT") {
+        tools.model.compact = v == "compact";
+    }
     // The picture model (docs/requirements/assistant.md, AS-31).
     if let Some(v) = get("PICTURES", "PROVIDER").filter(|v| !v.is_empty()) {
         tools.model.picture_provider = v.clone();
@@ -645,6 +649,9 @@ pub fn serialize(
         "\n[ASSISTANT]\nPROVIDER={}\nURL={}\nMODEL={}\nKEY={}",
         m.provider, m.url, m.model, m.key
     );
+    if m.compact {
+        s.push_str("PROMPT=compact\n");
+    }
     s.push_str("\n[KEYS]\n");
     for (id, (key, _)) in &m.saved {
         let _ = writeln!(s, "{}={key}", id.to_ascii_uppercase());
@@ -830,6 +837,25 @@ mod tests {
         let bad =
             parse("[MODE]\nPENSIZE=999999999999999999999\nEDGE=x\nno equals sign\n[COLOR\nRED=-5");
         assert!(bad["MODE"].contains_key("PENSIZE"));
+    }
+
+    /// AS-107: the compact prompt setting is kept, and only when it is on.
+    #[test]
+    fn the_compact_prompt_setting_comes_back() {
+        let p = OpParams::default();
+        let plain = parse(&serialize(&Tools::default(), &p, false, &[]));
+        assert!(!plain["ASSISTANT"].contains_key("PROMPT"));
+        let mut t = Tools::default();
+        t.model.compact = true;
+        let text = serialize(&t, &p, false, &[]);
+        assert_eq!(parse(&text)["ASSISTANT"]["PROMPT"], "compact");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pixtorium.ini");
+        std::fs::write(&path, text).unwrap();
+        pin_for_test(path);
+        let mut back = Tools::default();
+        load(&mut back, &mut OpParams::default());
+        assert!(back.model.compact);
     }
 
     #[test]

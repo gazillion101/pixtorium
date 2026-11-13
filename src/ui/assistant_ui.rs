@@ -606,6 +606,7 @@ impl Assist {
         let asked = prompt.clone();
         let mut history = std::mem::take(&mut self.history);
         let mut provider = make_provider(settings);
+        let compact = settings.compact;
         let generator = crate::assistant::provider::make_generator(settings);
         let guided = self.guided;
         let to_editor = self.tx.clone();
@@ -633,6 +634,8 @@ impl Assist {
                     let _ = report_tx.send(Event::Step(s));
                     report_ctx.request_repaint();
                 };
+                // AS-107: on this thread, the run's prompt.
+                crate::assistant::compact::set(compact);
                 if let Some(note) = provider.prepare() {
                     report(Step::Said(note));
                 }

@@ -3149,6 +3149,11 @@ pub fn base64(data: &[u8]) -> String {
     s
 }
 
+/// AS-107: every tool's definition, as `tools/list` gives it.
+pub fn tool_list() -> Vec<Value> {
+    tools()
+}
+
 fn tools() -> Vec<Value> {
     let mut all = all_tools();
     if cfg!(target_arch = "wasm32") {

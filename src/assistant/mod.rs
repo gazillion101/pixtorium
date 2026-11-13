@@ -4,6 +4,7 @@
 //! check after a content edit and the honest record are
 //! docs/requirements/assistant.md and spec/Assistant.agda.
 
+pub mod compact;
 pub mod discover;
 pub mod eyes;
 pub mod generative;
@@ -49,6 +50,9 @@ pub struct ModelSettings {
     pub picture_key: String,
     pub picture_model: String,
     pub picture_saved: std::collections::BTreeMap<String, String>,
+    /// AS-107: requests carry the compact prompt (a model tuned on the
+    /// editor's own calls).
+    pub compact: bool,
 }
 
 impl ModelSettings {
@@ -148,6 +152,7 @@ impl Default for ModelSettings {
             picture_key: String::new(),
             picture_model: picture::DEFAULT_MODEL.into(),
             picture_saved: Default::default(),
+            compact: false,
         }
     }
 }
@@ -1138,8 +1143,19 @@ pub fn run_with(
     let can_generate = generator.is_some() && !guided;
     let sight = Eyes::here();
     let tools = model_tools(&tool_defs(mcp)?, can_generate, sight);
+    // AS-107: a tuned model gets the compact prompt and tools.
+    let compact = compact::on();
+    let tools = if compact {
+        compact::tools(&tools)
+    } else {
+        tools
+    };
     if history.is_empty() {
-        history.push(Turn::System(system_prompt(can_generate, sight)));
+        history.push(Turn::System(if compact {
+            compact::system(can_generate, sight)
+        } else {
+            system_prompt(can_generate, sight)
+        }));
     }
     // AS-101: a model that does not take pictures, found earlier in the
     // conversation, gets them in words from the start.

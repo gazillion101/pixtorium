@@ -11,6 +11,9 @@ Opens the pictures given, each in its own tab.
 Options:
       --agents         let AI agents edit the open pictures (MCP on 127.0.0.1)
       --driver PORT    serve the GUI driver for automated testing (default 8738)
+      --assistant-prompt
+                       print the compact prompt and tools a tuned assistant
+                       model is sent, as JSON, and exit
   -V, --version        print the version and exit
   -h, --help           print this help and exit";
 
@@ -57,6 +60,10 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
             }
             "-h" | "--help" => return Ok(Command::Print(USAGE.into())),
             "-V" | "--version" => return Ok(Command::Print(version())),
+            // AS-107: what a tuned model is sent, for its training data.
+            "--assistant-prompt" => {
+                return Ok(Command::Print(crate::assistant::compact::dump()));
+            }
             _ => {
                 return Err(format!("pixtorium: unknown option `{text}`\n\n{USAGE}"));
             }
@@ -110,6 +117,10 @@ mod tests {
     fn help_and_version_print_and_unknown_options_are_errors() {
         for flag in ["-h", "--help"] {
             assert_eq!(p(&["x.png", flag]), Ok(Command::Print(USAGE.into())));
+        }
+        match p(&["--assistant-prompt"]) {
+            Ok(Command::Print(t)) => assert!(t.contains("\"system\"") && t.contains("\"apply\"")),
+            other => panic!("{other:?}"),
         }
         for flag in ["-V", "--version"] {
             let Ok(Command::Print(v)) = p(&[flag]) else {

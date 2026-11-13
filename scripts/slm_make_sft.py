@@ -8,7 +8,11 @@ example: that request's messages plus the reply. Only cases that passed their
 check in the real editor and only train-split tasks are kept; tool-call
 arguments become objects, as the model's chat template expects.
 
-  python3 scripts/slm_make_sft.py traces.jsonl results.jsonl out.jsonl
+  python3 scripts/slm_make_sft.py traces.jsonl results.jsonl out.jsonl [--compact PROMPT.json]
+
+With --compact (the JSON `pixtorium --assistant-prompt` prints), each
+example's system prompt and tools are the compact ones a tuned model is sent
+(AS-107); the rest of the conversation is as it was recorded.
 """
 import json
 import re
@@ -43,6 +47,15 @@ def message(m):
     return {k: v for k, v in m.items() if k in ('role', 'content', 'tool_calls', 'tool_call_id', 'name')}
 
 
+def compacted(row, compact):
+    """`row` with the compact system prompt and tools in place of the
+    recorded ones."""
+    messages = list(row['messages'])
+    if messages and messages[0]['role'] == 'system':
+        messages[0] = {'role': 'system', 'content': compact['system']}
+    return {**row, 'messages': messages, 'tools': compact['tools']}
+
+
 def build(traces, results):
     """Examples for the cases that passed. `traces` and `results` are lists
     of the rows the proxy and the runner write."""
@@ -64,10 +77,18 @@ def build(traces, results):
 
 
 def main():
-    traces = [json.loads(line) for line in open(sys.argv[1])]
-    results = [json.loads(line) for line in open(sys.argv[2])]
+    args = sys.argv[1:]
+    compact = None
+    if '--compact' in args:
+        i = args.index('--compact')
+        compact = json.load(open(args[i + 1]))
+        del args[i:i + 2]
+    traces = [json.loads(line) for line in open(args[0])]
+    results = [json.loads(line) for line in open(args[1])]
     rows = build(traces, results)
-    with open(sys.argv[3], 'w') as f:
+    if compact:
+        rows = [compacted(r, compact) for r in rows]
+    with open(args[2], 'w') as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + '\n')
     print(f'{len(rows)} examples from {len(traces)} calls')
