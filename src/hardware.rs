@@ -269,6 +269,10 @@ pub fn best_free_mib_recent() -> Option<u64> {
     use std::sync::Mutex;
     use std::time::{Duration, Instant};
     static LAST: Mutex<Option<(Instant, Option<u64>)>> = Mutex::new(None);
+    // The override is a plain read: always current.
+    if std::env::var_os("PIXTORIUM_HARDWARE").is_some() {
+        return best_free_mib();
+    }
     if let Ok(mut g) = LAST.lock() {
         if let Some((at, v)) = *g
             && at.elapsed() < Duration::from_secs(3)
