@@ -536,3 +536,36 @@ picture takes about 3 minutes on this desktop (the estimate in 5.7 was 1 to
 card is lower than 5.7's 5.3 to 8.1 GB because the planner keeps weights in
 memory and tiles the decoder. Not measured: a real 8 GB card (other programs
 hold this one's memory), a Mac with Metal, an integrated graphics card.
+
+## 15. First tuned run: Qwen3.5-0.8B (2026-11-12 to 13)
+
+`scripts/slm_overnight.sh`, teacher Qwen3.5 27B through Ollama (Apache-2.0),
+tasks written by the same teacher: 400 training and 150 held-out requests in
+nine languages, 43 families (6 held out whole: oil, glow, posterize, emboss,
+motion blur, watercolor). The teacher passed 336 of the 400 in the real
+editor; 329 examples were kept after the language filter. LoRA r32, 3 epochs
+(27 minutes on the 4090), Q4_K_M 494 MiB.
+
+| | Result | Bar (section 8) |
+|---|---|---|
+| The 22-case benchmark, 3 runs each | 56 of 66, 37.3 of 44 | go at 38; no-go below 36 |
+| The 32-case benchmark | 66 of 96 (the untuned model: near 0) | |
+| Held-out, 3 runs each | 208 of 450 (46%) | within 5 points of the 4B (measured next) |
+| Held-out, families seen in training | 184 of 285 (65%) | |
+| Held-out, families never seen | 24 of 165 (15%) | |
+| 4 threads, no card | prompt 290 tok/s, writing 40 tok/s | first request 20 s or less |
+
+It learned the operations it was shown and little else: asked for one it
+never saw (posterize, glow), it applies one it knows and says it did what was
+asked. Sixty failed runs were stopped by the repeat guard (AS-38's refusals:
+six calls of one tool in a row, then three refusals), which works as meant;
+the guard is not changed. The first request still carries the full 11k-token
+prompt (about 39 s on 4 threads); the 20 s bar needs the compact prompt of 5.3.
+
+Second round (decided by the owner, 2026-11-13: "keep fine tuning, we're
+close enough"): a training family for every catalog operation a request on
+one open picture can use (outside the six held-out operations), four
+languages each in turn; the teacher tries once more every task it failed
+(rejection sampling); the held-out set stays the same. The 4B is run on that
+held-out set for the comparison; Qwen3-1.7B is tuned only on the round-two
+data (owner: wait for the whole command corpus).

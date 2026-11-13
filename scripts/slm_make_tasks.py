@@ -63,6 +63,52 @@ FAMILIES += [
     ('curves', 'a gentle S-curve for more pop', {'called': ['curves', 'light']}, None),
 ]
 HELD_OUT_FAMILIES = {'oil', 'glow', 'posterize', 'emboss', 'motion', 'watercolor'}
+# The operations the held-out families use: never trained on, from the catalog either.
+HELD_OUT_OPS = {'oil_paint', 'glow', 'posterize', 'emboss', 'motion_blur', 'watercolor'}
+# Operations a request on one open picture cannot use: several pictures, or
+# strokes, spots or points drawn by hand.
+NOT_ALONE = {'calculate', 'exposure_fusion', 'focus_stack', 'panorama', 'stitch', 'combine_channels',
+             'merge_to_hdr', 'match_colors', 'picture_hose', 'path_blur', 'liquify', 'heal',
+             'remove_object', 'warp', 'rubber', 'custom_deform', 'gradient_line'}
+FACE_OPS = {'beauty', 'reshape_face', 'skin_makeup', 'whiten_teeth', 'brighten_eyes', 'red_eye',
+            'cartoon_portrait'}
+
+
+def catalog_families(ops, covered):
+    """One training family per catalog operation the families above do not
+    already check for (so the model learns to find any operation, not a fixed
+    few). `ops` is what the editor's list_operations returns."""
+    out = []
+    for o in ops:
+        name = o['name']
+        if name in covered or name in HELD_OUT_OPS or name in NOT_ALONE:
+            continue
+        first = o['description'].split('. ')[0].rstrip('.')
+        out.append((f'op-{name}', f'{o["title"].lower()}: {first.lower()}', {'called': [name]},
+                    PORTRAIT if name in FACE_OPS else None))
+    return out
+
+
+def catalog_tasks(families, langs_each, get):
+    """Training tasks for `families`, `langs_each` languages each, the
+    languages taken in turn so all of them are used alike. `get(fid, want)`
+    gives the written requests by language."""
+    codes = list(LANGS)
+    tasks, k = [], 0
+    for fid, want, check, image in families:
+        got = get(fid, want)
+        for _ in range(langs_each):
+            lang = codes[k % len(codes)]
+            k += 1
+            text = (got.get(lang) or [''])[0].strip()
+            if not text:
+                continue
+            task = {'id': f'{fid}-{lang}-0', 'family': fid, 'prompt': text, 'lang': lang,
+                    'check': check, 'split': 'train'}
+            if image:
+                task['image'] = image
+            tasks.append(task)
+    return tasks
 
 
 def endpoint():
@@ -127,6 +173,8 @@ def main():
     ap.add_argument('--per-language', type=int, default=3)
     ap.add_argument('--train', type=int, default=400, help='at most this many training tasks')
     ap.add_argument('--heldout', type=int, default=150, help='at most this many held-out tasks')
+    ap.add_argument('--catalog', help="list_operations' answer (JSON): add a training family per operation")
+    ap.add_argument('--catalog-langs', type=int, default=4, help='languages per catalog operation')
     a = ap.parse_args()
     key = None
     cache = os.path.join(os.path.dirname(os.path.abspath(a.out)), 'tasks.cache')
@@ -150,6 +198,14 @@ def main():
     rng.shuffle(train)
     rng.shuffle(heldout)
     tasks = train[:a.train] + heldout[:a.heldout]
+    if a.catalog:
+        text = open(a.catalog).read()
+        ops = json.loads(text[text.index('['):text.rindex(']') + 1])
+        covered = {n for _, _, c, _ in FAMILIES if isinstance(c, dict) for n in c['called']}
+        fams = catalog_families(ops, covered)
+        more = catalog_tasks(fams, a.catalog_langs, lambda f, w: requests_for(f, w, 1, key, cache))
+        print(f'{len(fams)} catalog operations, {len(more)} more training tasks')
+        tasks += more
     json.dump(tasks, open(a.out, 'w'), ensure_ascii=False, indent=1)
     print(f'{len(train[:a.train])} train, {len(heldout[:a.heldout])} held out, '
           f'{len({t["family"] for t in tasks if t["split"] == "heldout"})} held-out families')

@@ -65,6 +65,18 @@ def done_keys(path):
     return {(r['id'], r['rep']) for r in map(json.loads, open(path))}
 
 
+def retries(tasks, rows):
+    """(task, rep) for each task every run of which failed: one more run,
+    numbered after the ones there are (a second try of the teacher: rejection
+    sampling, docs/design/assistant-small-model.md section 8)."""
+    runs, passed = {}, set()
+    for r in rows:
+        runs[r['id']] = max(runs.get(r['id'], -1), r['rep'])
+        if r['passed']:
+            passed.add(r['id'])
+    return [(t, runs[t['id']] + 1) for t in tasks if t['id'] in runs and t['id'] not in passed]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('mode', choices=['collect', 'eval'])
@@ -75,6 +87,8 @@ def main():
     ap.add_argument('--split', default='')
     ap.add_argument('--reps', type=int, default=1)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--retry-failed', action='store_true',
+                    help='run once more only the tasks every run of which failed')
     ap.add_argument('--seconds', type=float, default=0, help='stop starting new runs after this many seconds')
     a = ap.parse_args()
 
@@ -86,34 +100,36 @@ def main():
     bench.MODEL = a.model
     bench.URL = f'http://127.0.0.1:{a.proxy}' if a.mode == 'collect' else a.url
     started = time.time()
-    for rep in range(a.reps):
-        for task in tasks:
-            if (task['id'], rep) in skip:
-                continue
-            if a.seconds and time.time() - started > a.seconds:
-                print('time is up', flush=True)
-                return
-            if a.mode == 'collect':
-                try:
-                    s = spent(a.proxy)
-                except OSError as e:
-                    sys.exit(f'the proxy does not answer: {e}')
-                if s['spent'] >= s['cap']:
-                    print(f'the spend cap is reached ({s["spent"]:.2f} USD)', flush=True)
-                    return
-                post(f'http://127.0.0.1:{a.proxy}/_case', {'id': f'{task["id"]}#{rep}'})
-            t0 = time.time()
+    if a.retry_failed:
+        rows = [json.loads(line) for line in open(results)] if os.path.exists(results) else []
+        todo = retries(tasks, rows)
+    else:
+        todo = [(t, rep) for rep in range(a.reps) for t in tasks if (t['id'], rep) not in skip]
+    for task, rep in todo:
+        if a.seconds and time.time() - started > a.seconds:
+            print('time is up', flush=True)
+            return
+        if a.mode == 'collect':
             try:
-                r = bench.run_one(task['prompt'], image_for(task))
-                ok = bool(check_for(task)(r))
-            except Exception as e:  # a harness problem is a failure, said plainly
-                r, ok = {'calls': [], 'answer': f'harness: {e}'}, False
-            row = {'id': task['id'], 'rep': rep, 'split': task['split'], 'lang': task.get('lang', 'en'),
-                   'passed': ok, 'seconds': round(time.time() - t0, 1),
-                   'calls': [n for n, _ in r['calls']], 'answer': r.get('answer', '')[:120]}
-            with open(results, 'a') as f:
-                f.write(json.dumps(row, ensure_ascii=False) + '\n')
-            print(('pass ' if ok else 'FAIL ') + task['id'], flush=True)
+                s = spent(a.proxy)
+            except OSError as e:
+                sys.exit(f'the proxy does not answer: {e}')
+            if s['spent'] >= s['cap']:
+                print(f'the spend cap is reached ({s["spent"]:.2f} USD)', flush=True)
+                return
+            post(f'http://127.0.0.1:{a.proxy}/_case', {'id': f'{task["id"]}#{rep}'})
+        t0 = time.time()
+        try:
+            r = bench.run_one(task['prompt'], image_for(task))
+            ok = bool(check_for(task)(r))
+        except Exception as e:  # a harness problem is a failure, said plainly
+            r, ok = {'calls': [], 'answer': f'harness: {e}'}, False
+        row = {'id': task['id'], 'rep': rep, 'split': task['split'], 'lang': task.get('lang', 'en'),
+               'passed': ok, 'seconds': round(time.time() - t0, 1),
+               'calls': [n for n, _ in r['calls']], 'answer': r.get('answer', '')[:120]}
+        with open(results, 'a') as f:
+            f.write(json.dumps(row, ensure_ascii=False) + '\n')
+        print(('pass ' if ok else 'FAIL ') + task['id'], flush=True)
     rows = [json.loads(line) for line in open(results)]
     print(f'{sum(r["passed"] for r in rows)}/{len(rows)} passed')
 

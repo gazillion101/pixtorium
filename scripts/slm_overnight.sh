@@ -17,7 +17,11 @@
 #
 # Settings (environment): RUN, TEACHER (an Ollama model with tool calls),
 # BASES (Hugging Face names, space separated), TRAIN_TASKS, HELDOUT_TASKS,
-# EPOCHS, COLLECT_HOURS.
+# EPOCHS, COLLECT_HOURS; CATALOG (list_operations' answer, saved as JSON: a
+# training family for every operation, CATALOG_LANGS languages each), RETRY=1
+# (the teacher tries once more the tasks it failed), SEED (an earlier run
+# folder whose requests, runs and traces this one starts from: only new tasks
+# are collected, and the held-out set stays the same).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -29,6 +33,10 @@ TRAIN_TASKS=${TRAIN_TASKS:-400}
 HELDOUT_TASKS=${HELDOUT_TASKS:-150}
 EPOCHS=${EPOCHS:-3}
 COLLECT_HOURS=${COLLECT_HOURS:-4}
+CATALOG=${CATALOG:-}
+CATALOG_LANGS=${CATALOG_LANGS:-4}
+RETRY=${RETRY:-}
+SEED=${SEED:-}
 PY=$SLM/venv/bin/python
 LLAMA_BIN=${LLAMA_BIN:-$HOME/.local/share/pixtorium/llama}
 PROXY_PORT=8094
@@ -50,6 +58,13 @@ fi
 mkdir -p "$RUN"
 exec > >(tee -a "$RUN/log.txt") 2>&1
 say "run folder: $RUN"
+if [ -n "$SEED" ] && [ ! -e "$RUN/tasks.cache" ] && [ -z "$DRY" ]; then
+  say "starting from $SEED"
+  cp -r "$SEED/tasks.cache" "$RUN/"
+  mkdir -p "$RUN/collect"
+  cp "$SEED/collect/results.jsonl" "$RUN/collect/"
+  cp "$SEED/traces.jsonl" "$RUN/"
+fi
 
 # ---- preconditions ---------------------------------------------------------
 fail=0
@@ -73,7 +88,7 @@ disk_gb=$(df -BG --output=avail "$SLM" | tail -1 | tr -dc 0-9)
 check "60 GB of disk (has $disk_gb GB)" "[ ${disk_gb:-0} -ge 60 ]"
 if [ $fail != 0 ]; then say "not ready: see above"; [ -n "$DRY" ] && exit 0; exit 1; fi
 if [ -n "$DRY" ]; then
-  say "ready. Would run: tasks ($TRAIN_TASKS train, $HELDOUT_TASKS held out), collect with $TEACHER (up to ${COLLECT_HOURS} h), sft, then for each of: $BASES: tune ($EPOCHS epochs), export, eval, speed."
+  say "ready. Would run: ${SEED:+from $SEED, }tasks${CATALOG:+ (and every catalog operation)} ($TRAIN_TASKS train, $HELDOUT_TASKS held out), collect with $TEACHER (up to ${COLLECT_HOURS} h), sft, then for each of: $BASES: tune ($EPOCHS epochs), export, eval, speed."
   exit 0
 fi
 
@@ -83,28 +98,43 @@ if ! done_ tasks; then
   printf 'FROM %s\nPARAMETER num_ctx 16384\n' "$TEACHER" >"$RUN/Modelfile"
   ollama create slm-teacher -f "$RUN/Modelfile" >/dev/null
   TASKS_URL=http://127.0.0.1:11434/v1 TASKS_MODEL=slm-teacher \
-    python3 scripts/slm_make_tasks.py "$RUN/tasks.json" --train "$TRAIN_TASKS" --heldout "$HELDOUT_TASKS"
+    python3 scripts/slm_make_tasks.py "$RUN/tasks.json" --train "$TRAIN_TASKS" --heldout "$HELDOUT_TASKS" \
+      ${CATALOG:+--catalog "$CATALOG" --catalog-langs "$CATALOG_LANGS"}
   mark tasks
 fi
 
 # ---- 2: the teacher's traces ----------------------------------------------
-if ! done_ collect; then
+teacher_up() {
   say "teacher $TEACHER: a copy with a 16k window (the editor's prompt is 11k tokens)"
   printf 'FROM %s\nPARAMETER num_ctx 16384\n' "$TEACHER" >"$RUN/Modelfile"
   ollama create slm-teacher -f "$RUN/Modelfile" >/dev/null
   say "recording proxy on $PROXY_PORT"
   TRACE_UPSTREAM=http://127.0.0.1:11434/v1 TRACE_KEY=none TRACE_OUT="$RUN/traces.jsonl" \
     TRACE_CAP_USD=1 TRACE_PRICE_IN=0 TRACE_PRICE_CACHED=0 TRACE_PRICE_OUT=0 \
-    python3 scripts/trace_proxy.py "$PROXY_PORT" >"$RUN/proxy.log" 2>&1 &
+    python3 scripts/trace_proxy.py "$PROXY_PORT" >>"$RUN/proxy.log" 2>&1 &
   PROXY=$!
   sleep 3
-  say "collecting (stops starting new tasks after ${COLLECT_HOURS} h; run again to go on)"
-  python3 scripts/trace_runner.py collect "$RUN/tasks.json" --proxy "$PROXY_PORT" \
-    --model slm-teacher --split train --out "$RUN/collect" --seconds $((COLLECT_HOURS * 3600)) || true
+}
+teacher_down() {
   kill "$PROXY" 2>/dev/null || true
   ollama stop slm-teacher >/dev/null 2>&1 || true
   sleep 5
+}
+if ! done_ collect; then
+  teacher_up
+  say "collecting (stops starting new tasks after ${COLLECT_HOURS} h; run again to go on)"
+  python3 scripts/trace_runner.py collect "$RUN/tasks.json" --proxy "$PROXY_PORT" \
+    --model slm-teacher --split train --out "$RUN/collect" --seconds $((COLLECT_HOURS * 3600)) || true
+  teacher_down
   mark collect
+fi
+if [ -n "$RETRY" ] && ! done_ retry; then
+  teacher_up
+  say "the teacher tries once more the tasks it failed"
+  python3 scripts/trace_runner.py collect "$RUN/tasks.json" --proxy "$PROXY_PORT" \
+    --model slm-teacher --split train --out "$RUN/collect" --retry-failed || true
+  teacher_down
+  mark retry
 fi
 
 # ---- 3: the training file --------------------------------------------------

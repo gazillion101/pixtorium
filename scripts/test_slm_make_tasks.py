@@ -35,5 +35,39 @@ class Endpoint(unittest.TestCase):
         self.assertEqual(headers['Authorization'], 'Bearer k')
 
 
+OPS = [{'name': 'vignette', 'title': 'Vignette', 'description': 'Darkens the corners. More text.'},
+       {'name': 'posterize', 'title': 'Posterize', 'description': 'Few levels.'},
+       {'name': 'stitch', 'title': 'Stitch', 'description': 'Joins two pictures.'},
+       {'name': 'halftone', 'title': 'Halftone', 'description': 'Printing dots. Of a screen.'},
+       {'name': 'whiten_teeth', 'title': 'Whiten teeth', 'description': 'Whitens teeth.'}]
+
+
+class Catalog(unittest.TestCase):
+    def test_one_family_per_operation_not_held_out_covered_or_needing_more(self):
+        fams = m.catalog_families(OPS, covered={'vignette'})
+        self.assertEqual([f[0] for f in fams], ['op-halftone', 'op-whiten_teeth'])
+        fid, want, check, image = fams[0]
+        self.assertEqual(want, 'halftone: printing dots')
+        self.assertEqual(check, {'called': ['halftone']})
+        self.assertIsNone(image)
+        self.assertEqual(fams[1][3], m.PORTRAIT)
+
+    def test_the_held_out_operations_are_never_trained_on(self):
+        for fid, _, check, _ in m.FAMILIES:
+            if isinstance(check, dict) and fid in m.HELD_OUT_FAMILIES:
+                self.assertTrue(set(check['called']) <= m.HELD_OUT_OPS, fid)
+
+    def test_tasks_take_the_languages_in_turn_and_are_all_training(self):
+        fams = m.catalog_families(OPS, covered=set())
+        got = {lang: [f'{lang} text'] for lang in m.LANGS}
+        tasks = m.catalog_tasks(fams, 3, lambda f, w: got)
+        langs = [t['lang'] for t in tasks]
+        self.assertEqual(len(tasks), 9)
+        self.assertEqual(set(langs), set(m.LANGS))
+        self.assertTrue(all(t['split'] == 'train' for t in tasks))
+        self.assertEqual(tasks[0]['prompt'], 'en text')
+        self.assertEqual(len({t['id'] for t in tasks}), 9)
+
+
 if __name__ == '__main__':
     unittest.main()
