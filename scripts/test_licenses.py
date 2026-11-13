@@ -45,6 +45,16 @@ class LicensesPage(unittest.TestCase):
         self.assertEqual(text.count('<h1'), 1)
         self.assertEqual(len(re.findall(r'<th scope="col"', text)), 5)
 
+    def test_the_notice_names_what_ships_and_what_is_downloaded(self):
+        # The shipped NOTICE credits the programs beside the app and every
+        # model of models.json by its name (the part before the first
+        # parenthesis, without the model's suffix words).
+        with open(os.path.join(ROOT, 'NOTICE'), encoding='utf-8') as f:
+            notice = ' '.join(f.read().split())
+        for part in ('llama-server', 'sd-server', 'stable-diffusion.cpp', 'ggml',
+                     'FLUX.2 klein 4B', 'Qwen3 4B', 'Qwen3-VL 4B'):
+            self.assertIn(part, notice, part)
+
     def test_the_sitemap_lists_it_once(self):
         site, _ = self.build()
         text = sitemap.sitemap(site)

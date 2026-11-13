@@ -574,7 +574,9 @@ which before choosing.
   (Qwen3 4B Q4_K_M, Unsloth's GGUF of Alibaba's model) are all Apache-2.0.
   FLUX.2 [dev] and its `ae.safetensors` (a different, larger decoder) are
   *not* used: they carry the non-commercial licence. Listed in
-  `assets/licenses/models.json`.
+  `assets/licenses/models.json`, and in the NOTICE with the `sd-server` that
+  ships beside the program (stable-diffusion.cpp and ggml, MIT; their license
+  texts are in the package's `sd` folder).
 
 - **OM-29 Pictures on this computer (phase C3 of
   `docs/design/on-device-resources.md`, #660).** The desktop app carries

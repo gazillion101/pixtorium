@@ -15,6 +15,10 @@ https://pixtorium.com/licenses/ for the web editor):
 - ONNX Runtime (MIT), through the ort crate, for the on-device models;
 - llama.cpp's llama-server (MIT), shipped beside the program in release
   packages, to run the built-in language model;
+- stable-diffusion.cpp's sd-server (MIT, © 2023 leejet) with ggml (MIT, ©
+  2023-2026 The ggml authors), shipped beside the program in release
+  packages (the sd folder, with both license texts), to make pictures on
+  this computer;
 - rav1d (BSD-2-Clause, © 2018-2019 VideoLAN and the dav1d authors, ©
   2023-2024 VideoLAN, the dav1d authors and the Internet Security Research
   Group), a Rust port of the dav1d AV1 decoder, for AVIF pictures (a copy
@@ -26,6 +30,10 @@ https://pixtorium.com/licenses/ for the web editor):
 Downloaded by the program when first needed, from their publishers, under
 their own licenses:
 - Qwen3-VL 4B Instruct (Apache-2.0), by Alibaba Qwen, its own GGUF;
+- FLUX.2 klein 4B (Apache-2.0), by Black Forest Labs, GGUF by leejet, with
+  its decoder (the vae of Black Forest Labs' FLUX.2-klein-4B repository), and
+  Qwen3 4B (Apache-2.0), by Alibaba Qwen, GGUF by Unsloth, as its text
+  encoder: the pictures made on this computer;
 - Gemma 4 E4B (Apache-2.0), GGUF by ggml-org, where it was downloaded before;
 - BiRefNet lite (MIT), ONNX by onnx-community;
 - SAM 2.1 tiny (Apache-2.0), by Meta FAIR, ONNX by onnx-community;
