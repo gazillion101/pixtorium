@@ -8696,7 +8696,13 @@ fn the_picture_model_is_offered_where_the_build_carries_its_server() {
     } else {
         "sd-server"
     });
-    std::fs::write(&fake, b"not a server").unwrap();
+    // A server that starts (and says its usage), as far as the check goes.
+    std::fs::write(&fake, "#!/bin/sh\necho usage\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
     // SAFETY: read by find_server only; other tests do not depend on it.
     unsafe { std::env::set_var("PIXTORIUM_SD_SERVER", &fake) };
     unsafe {
