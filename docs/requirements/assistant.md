@@ -958,25 +958,27 @@ choice of model turns them off, and none needs them.
   as cases (`batch resize`, `batch gray`) that check the folder.
 
 
-- **AS-107 A tuned model gets a compact prompt (owner, 2026-11-13: "fine
-  tuning replaces the prompt, and this increases the speed").** A model tuned
-  on the editor's own calls (docs/design/assistant-small-model.md, sections
-  5.3 and 16) learns the recipes of this file, so it is not sent them. With
-  `PROMPT=compact` under `[ASSISTANT]` in the settings, a request carries a
-  short system prompt (who the assistant is, the reply's language and
-  length, do only what was asked, never guess coordinates, say what it cannot
-  do; the finding and generating lines only when they apply) and each tool
-  cut to its first sentence (its first clause when that is long) and the
-  names of its parameters: no types, ranges, choices, defaults or list of
-  operation names, which the model learns (`list_operations` still describes
-  every operation, and the editor checks every call as before, AS-98).
-  Measured with Qwen's chat template: 2,706 tokens against 13,898 for the
-  full prompt and tools, so a first request reads about five times less. Everything else is
-  as with the full prompt: the same tools, the same checks and refusals, the
-  same request and results. `pixtorium --assistant-prompt` prints the compact
-  prompt and tools as JSON, so the training data is made with exactly what
-  the editor sends. Without the setting nothing changes. Tests: the compact
-  prompt and tools are a fraction of the full ones and keep every tool and
-  parameter name (`the_compact_prompt_keeps_every_name`); a run with the
-  setting sends them (`a_compact_run_sends_the_compact_prompt`); the setting
-  is saved and read back (`the_compact_prompt_setting_comes_back`).
+- **AS-107 A short prompt (owner, 2026-11-13: "fine tuning replaces the
+  prompt, and this increases the speed"; "we might reduce prompt size for a
+  frontier model as well without losing").** With `PROMPT=short` under
+  `[ASSISTANT]` in the settings, a request carries the short prompt instead
+  of the full one (about 13,900 tokens with Qwen's chat template): a few
+  lines of policy (who the assistant is, the reply's language and length, do
+  only what was asked, never guess coordinates, say what it cannot do; the
+  finding and generating lines only when they apply); a recipe card of the
+  requests that take several steps or are easy to get wrong (a part of the
+  picture is selected first, then edited; blur the background, cut out,
+  remove, hide, the common adjustments, passport, store check, a folder);
+  an index of every operation, its name and the first words of what it does;
+  and the tools cut to their first sentence (their first clause when that is
+  long) and the names of their parameters (`list_operations` still gives
+  every parameter, and the editor checks every call as before, AS-98). A
+  model tuned on the editor's calls is trained with exactly this text:
+  `pixtorium --assistant-prompt` prints it as JSON. A general model is moved
+  to it only after the benchmark and the held-out tasks show it loses
+  nothing there. Without the setting nothing changes. Tests: the short
+  prompt and tools are well under half the full ones, keep every tool and
+  parameter name and name every operation
+  (`the_short_prompt_keeps_every_name`); a run with the setting sends them
+  (`a_short_run_sends_the_short_prompt`); the setting is saved and read back
+  (`the_short_prompt_setting_comes_back`).

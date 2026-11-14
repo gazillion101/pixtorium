@@ -1,40 +1,51 @@
-//! AS-107: the compact prompt for a model tuned on the editor's own calls.
+//! AS-107: the short prompt, for any model.
 //!
-//! The full prompt (`super::SYSTEM` and the tools' long descriptions) teaches
-//! a general model the editor's recipes; a model tuned on traces of those
-//! recipes has them in its weights, so it gets a few lines of policy and the
-//! tools cut down to their names and parameters. The training data is made
-//! with exactly this text (`pixtorium --assistant-prompt`), so what the model
-//! saw in training is what it is sent.
+//! The full prompt (`super::SYSTEM` and the tools' long descriptions) is
+//! about 13,900 tokens. The short one keeps what a model needs told rather
+//! than learned: a few lines of policy, a recipe card of the requests that
+//! take several steps, an index of the operations (each name and a few words
+//! on what it does), and the tools cut down to their names and parameters'
+//! names. A model tuned on the editor's calls is trained with exactly this
+//! text (`pixtorium --assistant-prompt`); a general model is judged with it
+//! against the full prompt before it is used for one.
 
 use super::ToolDef;
 use super::eyes::Eyes;
 use serde_json::{Map, Value, json};
 
 thread_local! {
-    /// Whether this thread's requests carry the compact prompt (the
-    /// `PROMPT=compact` setting); each run is on a thread of its own.
+    /// Whether this thread's requests carry the short prompt (the
+    /// `PROMPT=short` setting); each run is on a thread of its own.
     static ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Sets whether this thread's requests carry the compact prompt.
+/// Sets whether this thread's requests carry the short prompt.
 pub fn set(on: bool) {
     ON.with(|c| c.set(on));
 }
 
-/// Whether this thread's requests carry the compact prompt.
+/// Whether this thread's requests carry the short prompt.
 pub fn on() -> bool {
     ON.with(|c| c.get())
 }
 
-/// The policy a tuned model still needs to be told.
+/// The policy.
 pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image editor. \
 You edit the user's open images by calling its tools; the user watches the result live.\n\
-- Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less).\n\
+- Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less). Do not look at the picture first for an adjustment.\n\
 - Reply in the language the person wrote in, in one or two short sentences saying what you changed.\n\
 - Never guess coordinates or where a thing is.\n\
-- What you cannot do, say so and name the nearest thing you can do; never apply another effect instead, and never say you did something you did not do.\n\
-- list_operations describes every operation and its parameters.\n";
+- What you cannot do, say so and name the nearest thing you can do; never apply another effect instead, and never say you did something you did not do.\n";
+
+/// The requests that take more than one call, or a call that is easy to
+/// get wrong (the recipes of AS-80 to AS-106, shortened).
+pub const RECIPES: &str = "Recipes:\n\
+- A change to one part of the picture: select it first, then apply the edit. The sky: select {shape: sky, feather: 20}. Hair, a face, skin, clothes: select {shape: person_part, part: hair | face_skin | skin | clothes, feather: 4}. The person: select {shape: subject, feather: 10}; the background: that, then select {shape: invert}.\n\
+- Blur the background: apply lens_blur (focus on the subject). Cut out the subject (remove the background): select {shape: subject}, then layer {action: add_mask}.\n\
+- Remove a thing or a person: select it, then apply remove_object {expand: 18}. Remove text or a watermark: apply remove_text.\n\
+- Hide or cover (faces, a plate, text): select it (select {shape: faces} for faces), then apply redact.\n\
+- Warmer or cooler: white_balance {method: manual, temperature: 30 or -30}. Brighter or darker: light {exposure: 0.5 or -0.5}. A color: color_balance. More colorful: vibrance. Tilted: straighten {auto: true}. Upside down: flip {axis: vertical}.\n\
+- A passport photo: passport_photo. Will a store accept it: marketplace_check. A style: looks {action: apply, name}. Every picture in a folder: one macro {action: batch, from, to, ...} call.\n";
 
 /// AS-99: with the finding models, things are selected by their words.
 pub const WORDS: &str =
@@ -43,7 +54,26 @@ pub const WORDS: &str =
 /// Without a picture model, what to say to a request to add or change content.
 pub const NO_GENERATING: &str = "- Generating pictures is not set up: to a request to add or change content, say that a picture model can be set up under Pictures in the Assistant panel.\n";
 
-/// The compact system prompt.
+/// Words of an operation's description its index line keeps.
+const GLOSS_WORDS: usize = 7;
+
+/// The operations, a line each: the name and the start of its description
+/// (`list_operations` gives the parameters).
+pub fn index() -> String {
+    let mut s = String::from("Operations for apply {operation, parameters}:\n");
+    for o in crate::engine::catalog::all() {
+        let first = o
+            .description
+            .split(['.', ';', ':', '('])
+            .next()
+            .unwrap_or("");
+        let gloss: Vec<&str> = first.split_whitespace().take(GLOSS_WORDS).collect();
+        s.push_str(&format!("{}: {}\n", o.name, gloss.join(" ")));
+    }
+    s
+}
+
+/// The short system prompt.
 pub fn system(can_generate: bool, eyes: Eyes) -> String {
     let mut s = SYSTEM.to_string();
     if eyes.words {
@@ -52,6 +82,8 @@ pub fn system(can_generate: bool, eyes: Eyes) -> String {
     if !can_generate {
         s.push_str(NO_GENERATING);
     }
+    s.push_str(RECIPES);
+    s.push_str(&index());
     s
 }
 
@@ -103,7 +135,7 @@ fn names(v: &Value) -> Value {
     out
 }
 
-/// `pixtorium --assistant-prompt`: the compact system prompt and tools as
+/// `pixtorium --assistant-prompt`: the short system prompt and tools as
 /// JSON, for this computer's finding models and no picture model (as the
 /// training runs have it): `{"system": ..., "tools": [{name, description,
 /// parameters}]}`.
@@ -127,7 +159,7 @@ mod tests {
     }
 
     #[test]
-    fn the_compact_prompt_keeps_every_name() {
+    fn the_short_prompt_keeps_every_name() {
         let full = full_tools();
         let small = tools(&full);
         assert_eq!(full.len(), small.len());
@@ -162,9 +194,20 @@ mod tests {
         // Names only: no operation list, no choices.
         assert_eq!(apply.schema["properties"]["operation"], json!({}));
         assert!(!small.iter().any(|d| d.schema.to_string().contains("enum")));
-        // The system prompt is a fraction of the full one.
+        // The prompt and tools together are well under half the full ones,
+        // and the index names every operation.
         let s = system(false, Eyes::default());
-        assert!(s.len() * 5 < super::super::system_prompt(false, Eyes::default()).len());
+        let full_system = super::super::system_prompt(false, Eyes::default());
+        assert!(
+            (s.len() + size(&small)) * 2 < full_system.len() + size(&full),
+            "{} of {}",
+            s.len() + size(&small),
+            full_system.len() + size(&full)
+        );
+        for o in crate::engine::catalog::all() {
+            assert!(s.contains(&format!("\n{}: ", o.name)), "{}", o.name);
+        }
+        assert!(s.contains("select {shape: sky, feather: 20}"));
         assert!(s.contains("Generating pictures is not set up"));
         assert!(!system(true, Eyes::default()).contains("not set up"));
         let words = Eyes {
@@ -238,25 +281,25 @@ mod tests {
     }
 
     #[test]
-    fn a_compact_run_sends_the_compact_prompt() {
+    fn a_short_run_sends_the_short_prompt() {
         set(true);
-        let compact = sent();
+        let short = sent();
         set(false);
         let full = sent();
-        assert!(compact.system.starts_with(SYSTEM));
-        assert!(compact.system.len() * 5 < full.system.len());
+        assert!(short.system.starts_with(SYSTEM));
+        assert!(short.system.contains("posterize: "));
         let apply = |s: &Seen| s.tools.iter().find(|t| t.name == "apply").cloned().unwrap();
-        assert_eq!(apply(&compact).schema["properties"]["operation"], json!({}));
+        assert_eq!(apply(&short).schema["properties"]["operation"], json!({}));
         assert!(
             apply(&full).schema["properties"]["operation"]
                 .get("enum")
                 .is_some()
         );
-        assert_eq!(compact.tools.len(), full.tools.len());
+        assert_eq!(short.tools.len(), full.tools.len());
     }
 
     #[test]
-    fn the_dump_is_what_a_compact_run_sends() {
+    fn the_dump_is_what_a_short_run_sends() {
         let d: Value = serde_json::from_str(&dump()).unwrap();
         assert!(
             d["system"]

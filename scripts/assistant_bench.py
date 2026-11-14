@@ -202,9 +202,9 @@ def run_one(prompt, image=None):
     what happened."""
     batch_folder()
     url = f'URL={URL}\n' if URL else ''
-    # AS-107: BENCH_COMPACT=1 sends the compact prompt (a tuned model).
-    compact = 'PROMPT=compact\n' if os.environ.get('BENCH_COMPACT') == '1' else ''
-    ini = f'[ASSISTANT]\nPROVIDER={PROVIDER}\nMODEL={MODEL}\n{url}{compact}[ONBOARDING]\nDONE=1\n'
+    # AS-107: BENCH_SHORT=1 sends the short prompt.
+    short = 'PROMPT=short\n' if os.environ.get('BENCH_SHORT') == '1' else ''
+    ini = f'[ASSISTANT]\nPROVIDER={PROVIDER}\nMODEL={MODEL}\n{url}{short}[ONBOARDING]\nDONE=1\n'
     os.environ['ADHOC_INI'] = ini
     adhoc.start([image] if image else [])
     started = adhoc.load().get('pid')  # this run's window, whatever else runs

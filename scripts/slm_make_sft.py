@@ -8,11 +8,10 @@ example: that request's messages plus the reply. Only cases that passed their
 check in the real editor and only train-split tasks are kept; tool-call
 arguments become objects, as the model's chat template expects.
 
-  python3 scripts/slm_make_sft.py traces.jsonl results.jsonl out.jsonl [--compact PROMPT.json]
+  python3 scripts/slm_make_sft.py traces.jsonl results.jsonl out.jsonl [--short PROMPT.json]
 
-With --compact (the JSON `pixtorium --assistant-prompt` prints), each
-example's system prompt and tools are the compact ones a tuned model is sent
-(AS-107); the rest of the conversation is as it was recorded.
+With --short (the JSON `pixtorium --assistant-prompt` prints), each
+example's system prompt and tools are the short ones (AS-107); the rest of the conversation is as it was recorded.
 """
 import json
 import re
@@ -47,13 +46,13 @@ def message(m):
     return {k: v for k, v in m.items() if k in ('role', 'content', 'tool_calls', 'tool_call_id', 'name')}
 
 
-def compacted(row, compact):
-    """`row` with the compact system prompt and tools in place of the
+def shortened(row, short):
+    """`row` with the short system prompt and tools in place of the
     recorded ones."""
     messages = list(row['messages'])
     if messages and messages[0]['role'] == 'system':
-        messages[0] = {'role': 'system', 'content': compact['system']}
-    return {**row, 'messages': messages, 'tools': compact['tools']}
+        messages[0] = {'role': 'system', 'content': short['system']}
+    return {**row, 'messages': messages, 'tools': short['tools']}
 
 
 def build(traces, results):
@@ -78,16 +77,16 @@ def build(traces, results):
 
 def main():
     args = sys.argv[1:]
-    compact = None
-    if '--compact' in args:
-        i = args.index('--compact')
-        compact = json.load(open(args[i + 1]))
+    short = None
+    if '--short' in args:
+        i = args.index('--short')
+        short = json.load(open(args[i + 1]))
         del args[i:i + 2]
     traces = [json.loads(line) for line in open(args[0])]
     results = [json.loads(line) for line in open(args[1])]
     rows = build(traces, results)
-    if compact:
-        rows = [compacted(r, compact) for r in rows]
+    if short:
+        rows = [shortened(r, short) for r in rows]
     with open(args[2], 'w') as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + '\n')

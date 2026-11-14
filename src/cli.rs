@@ -12,8 +12,8 @@ Options:
       --agents         let AI agents edit the open pictures (MCP on 127.0.0.1)
       --driver PORT    serve the GUI driver for automated testing (default 8738)
       --assistant-prompt
-                       print the compact prompt and tools a tuned assistant
-                       model is sent, as JSON, and exit
+                       print the short prompt and tools (PROMPT=short) as
+                       JSON, and exit
   -V, --version        print the version and exit
   -h, --help           print this help and exit";
 
@@ -62,7 +62,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
             "-V" | "--version" => return Ok(Command::Print(version())),
             // AS-107: what a tuned model is sent, for its training data.
             "--assistant-prompt" => {
-                return Ok(Command::Print(crate::assistant::compact::dump()));
+                return Ok(Command::Print(crate::assistant::short::dump()));
             }
             _ => {
                 return Err(format!("pixtorium: unknown option `{text}`\n\n{USAGE}"));

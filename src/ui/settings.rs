@@ -181,9 +181,9 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(v) = get("ASSISTANT", "KEY") {
         tools.model.key = v.clone();
     }
-    // AS-107: the compact prompt for a tuned model.
+    // AS-107: the short prompt.
     if let Some(v) = get("ASSISTANT", "PROMPT") {
-        tools.model.compact = v == "compact";
+        tools.model.short_prompt = v == "short";
     }
     // The picture model (docs/requirements/assistant.md, AS-31).
     if let Some(v) = get("PICTURES", "PROVIDER").filter(|v| !v.is_empty()) {
@@ -649,8 +649,8 @@ pub fn serialize(
         "\n[ASSISTANT]\nPROVIDER={}\nURL={}\nMODEL={}\nKEY={}",
         m.provider, m.url, m.model, m.key
     );
-    if m.compact {
-        s.push_str("PROMPT=compact\n");
+    if m.short_prompt {
+        s.push_str("PROMPT=short\n");
     }
     s.push_str("\n[KEYS]\n");
     for (id, (key, _)) in &m.saved {
@@ -839,23 +839,23 @@ mod tests {
         assert!(bad["MODE"].contains_key("PENSIZE"));
     }
 
-    /// AS-107: the compact prompt setting is kept, and only when it is on.
+    /// AS-107: the short prompt setting is kept, and only when it is on.
     #[test]
-    fn the_compact_prompt_setting_comes_back() {
+    fn the_short_prompt_setting_comes_back() {
         let p = OpParams::default();
         let plain = parse(&serialize(&Tools::default(), &p, false, &[]));
         assert!(!plain["ASSISTANT"].contains_key("PROMPT"));
         let mut t = Tools::default();
-        t.model.compact = true;
+        t.model.short_prompt = true;
         let text = serialize(&t, &p, false, &[]);
-        assert_eq!(parse(&text)["ASSISTANT"]["PROMPT"], "compact");
+        assert_eq!(parse(&text)["ASSISTANT"]["PROMPT"], "short");
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("pixtorium.ini");
         std::fs::write(&path, text).unwrap();
         pin_for_test(path);
         let mut back = Tools::default();
         load(&mut back, &mut OpParams::default());
-        assert!(back.model.compact);
+        assert!(back.model.short_prompt);
     }
 
     #[test]
