@@ -124,6 +124,106 @@ def plan_tasks(ops, per, get):
     return out
 
 
+# ---- areas and edits: requests that need a selection first -------------------
+
+# (id, the select calls, what the area is called, the word the check looks
+# for in the select, picture). Picture-independent: the editor finds them.
+AREAS = [
+    ('sky', [{'shape': 'sky', 'feather': 20}], 'the sky', 'sky', None),
+    ('hair', [{'shape': 'person_part', 'part': 'hair', 'feather': 4}], "the person's hair", 'hair', 'portrait'),
+    ('face', [{'shape': 'person_part', 'part': 'face_skin', 'feather': 4}], "the person's face", 'face', 'portrait'),
+    ('skin', [{'shape': 'person_part', 'part': 'skin', 'feather': 4}], "the person's skin", 'skin', 'portrait'),
+    ('clothes', [{'shape': 'person_part', 'part': 'clothes', 'feather': 4}], "the person's clothes", 'clothes',
+     'portrait'),
+    ('subject', [{'shape': 'subject', 'feather': 10}], 'the person (the main subject)', 'subject', 'portrait'),
+    ('background', [{'shape': 'subject', 'feather': 10}, {'shape': 'invert'}],
+     'the background (everything but the person)', 'subject', 'portrait'),
+]
+
+# (id, what it does, operation, parameters at a normal strength; numbers
+# are scaled by the request's strength).
+EDITS = [
+    ('warmer', 'warmer', 'white_balance', {'method': 'manual', 'temperature': 30}),
+    ('cooler', 'cooler', 'white_balance', {'method': 'manual', 'temperature': -30}),
+    ('redder', 'redder', 'color_balance', {'midtones_cyan_red': 40}),
+    ('bluer', 'bluer', 'color_balance', {'midtones_yellow_blue': 40}),
+    ('greener', 'greener', 'color_balance', {'midtones_magenta_green': 40}),
+    ('darker', 'darker', 'light', {'exposure': -0.5}),
+    ('brighter', 'brighter', 'light', {'exposure': 0.4}),
+    ('contrast', 'more contrasty', 'light', {'contrast': 30}),
+    ('colorful', 'more colorful', 'vibrance', {'vibrance': 40}),
+    ('muted', 'less colorful, muted', 'vibrance', {'saturation': -40}),
+    ('gray', 'black and white', 'black_and_white', {}),
+    ('blur', 'blurred', 'blur', {'method': 'gaussian', 'radius': 8.0}),
+    ('sharp', 'sharper', 'unsharp_mask', {'amount': 100}),
+]
+
+# Pairs never trained on, only judged: does the model put an area and an
+# edit it knows together (owner: "will it make the sky red?").
+HELD_OUT_PAIRS = {('sky', 'redder'), ('hair', 'greener'), ('background', 'gray'), ('clothes', 'cooler'),
+                  ('face', 'warmer')}
+STRENGTH = {1: 0.5, 2: 1.0, 3: 1.7}
+# Pairs another recipe answers: a blurred background is a Lens blur focused on
+# the person (the benchmark's case), not a blur of the inverted selection.
+LEFT_OUT = {('background', 'blur')}
+
+
+def scaled(params, strength):
+    """`params` at a strength (1 a touch, 2 normal, 3 strong)."""
+    k = STRENGTH.get(strength, 1.0)
+    out = {}
+    for name, v in params.items():
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            out[name] = v
+        elif isinstance(v, int):
+            out[name] = max(-100, min(100, round(v * k)))
+        else:
+            out[name] = round(v * k, 2)
+    return out
+
+
+def grid_prompt(area, edit, per):
+    langs = ', '.join(f'"{k}" ({v})' for k, v in tasks.LANGS.items())
+    return (
+        f'A person using a photo editor wants {area[2]} made {edit[1]} (only that part of the picture changes).\n'
+        f'Write {per} different short requests they might type to the editor\'s chat assistant, for each '
+        f'language: {langs}. Each language gets its own wording, not a translation of another\'s; terse, '
+        'casual or polite; name the part of the picture plainly, as people do ("make the sky bluer"), and only now '
+        'and then add that the rest stays as it is. With each request give its strength: 1 (a '
+        'touch), 2 (normal) or 3 (strongly). Answer with a JSON object whose keys are the language codes and '
+        f'whose values are lists of exactly {per} objects {{"request": "...", "strength": 1|2|3}}.')
+
+
+def grid_tasks(per, get):
+    """Tasks for every area and edit; the held-out pairs are judged only."""
+    out = []
+    for area in AREAS:
+        for edit in EDITS:
+            if (area[0], edit[0]) in LEFT_OUT:
+                continue
+            held = (area[0], edit[0]) in HELD_OUT_PAIRS
+            got = get(area, edit)
+            for lang in tasks.LANGS:
+                items = (got.get(lang) or [])[:1 if held else per]
+                for i, item in enumerate(items):
+                    if not isinstance(item, dict) or not str(item.get('request', '')).strip():
+                        continue
+                    strength = item.get('strength') if item.get('strength') in STRENGTH else 2
+                    calls = [{'name': 'select', 'arguments': a} for a in area[1]]
+                    args = {'operation': edit[2]}
+                    if edit[3]:
+                        args['parameters'] = scaled(edit[3], strength)
+                    calls.append({'name': 'apply', 'arguments': args})
+                    task = {'id': f'g-{area[0]}-{edit[0]}-{lang}-{i}', 'family': f'g-{area[0]}-{edit[0]}',
+                            'prompt': item['request'].strip(), 'lang': lang,
+                            'split': 'heldout' if held else 'train',
+                            'check': {'called': [edit[2]], 'selected': area[3]}, 'plan': calls}
+                    if area[4] == 'portrait':
+                        task['image'] = tasks.PORTRAIT
+                    out.append(task)
+    return out
+
+
 # ---- the scripted server ----------------------------------------------------
 
 REPLY = ('You are the assistant inside a photo editor. The person asked (in {lang}): {prompt}\n'
@@ -245,6 +345,9 @@ def main():
     p.add_argument('ops')
     p.add_argument('out')
     p.add_argument('--per', type=int, default=2, help='requests per language and operation')
+    g = sub.add_parser('grid')
+    g.add_argument('out')
+    g.add_argument('--per', type=int, default=2, help='requests per language and pair')
     s = sub.add_parser('serve')
     s.add_argument('port', type=int)
     a = ap.parse_args()
@@ -269,6 +372,27 @@ def main():
         out = plan_tasks(ops, a.per, lambda op: written[op['name']])
         json.dump(out, open(a.out, 'w'), ensure_ascii=False, indent=1)
         print(f'{len(out)} tasks for {len(playable(ops))} operations')
+    elif a.cmd == 'grid':
+        cache = os.path.join(os.path.dirname(os.path.abspath(a.out)), 'grid.cache')
+        os.makedirs(cache, exist_ok=True)
+
+        def get(pair):
+            area, edit = pair
+            path = os.path.join(cache, f'{area[0]}-{edit[0]}.json')
+            if os.path.exists(path):
+                return json.load(open(path))
+            got = tasks.ask_retrying(grid_prompt(area, edit, a.per))
+            json.dump(got, open(path, 'w'), ensure_ascii=False, indent=1)
+            print('wrote', area[0], edit[0], flush=True)
+            return got
+        from concurrent.futures import ThreadPoolExecutor
+        pairs = [(ar, ed) for ar in AREAS for ed in EDITS]
+        with ThreadPoolExecutor(8) as pool:
+            written = dict(zip([(x[0], y[0]) for x, y in pairs], pool.map(get, pairs)))
+        out = grid_tasks(a.per, lambda ar, ed: written[(ar[0], ed[0])])
+        json.dump(out, open(a.out, 'w'), ensure_ascii=False, indent=1)
+        held = sum(t['split'] == 'heldout' for t in out)
+        print(f'{len(out) - held} training and {held} held-out tasks for {len(pairs)} pairs')
     else:
         script = Script(writer(), float(os.environ.get('SCRIPTED_CAP_USD', '1')))
         ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(script)).serve_forever()

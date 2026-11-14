@@ -38,7 +38,11 @@ import assistant_bench as bench  # noqa: E402
 def check_for(task):
     spec = task['check']
     if isinstance(spec, dict):
-        return bench.one_edit(bench.called(*spec['called']))
+        edit = bench.one_edit(bench.called(*spec['called']))
+        if 'selected' in spec:
+            # An area first: the select named it (section 16, areas and edits).
+            return lambda r: edit(r) and bench.selected_by(r, spec['selected'])
+        return edit
     for case in bench.CASES:
         if case[0] == spec:
             return case[1]

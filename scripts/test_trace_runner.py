@@ -23,6 +23,16 @@ class Retries(unittest.TestCase):
 
 
 
+class Checks(unittest.TestCase):
+    def test_an_area_edit_needs_its_select(self):
+        check = m.check_for({'check': {'called': ['light'], 'selected': 'sky'}})
+        edited = {'history': ['Select sky', 'Light'], 'calls': [('select', '{"shape": "sky"}'),
+                                                                 ('apply', '{"operation": "light"}')]}
+        whole = {'history': ['Light'], 'calls': [('apply', '{"operation": "light"}')]}
+        self.assertTrue(check(edited))
+        self.assertFalse(check(whole))
+
+
 class Windows(unittest.TestCase):
     def test_a_state_file_of_its_own_keeps_two_runners_apart(self):
         import importlib

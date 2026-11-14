@@ -80,5 +80,33 @@ class Server(unittest.TestCase):
             script.answer([{'role': 'user', 'content': 'hi'}])
 
 
+
+class Grid(unittest.TestCase):
+    def test_strength_scales_the_numbers(self):
+        self.assertEqual(m.scaled({'temperature': 30, 'method': 'manual'}, 1), {'temperature': 15, 'method': 'manual'})
+        self.assertEqual(m.scaled({'exposure': -0.5}, 3), {'exposure': -0.85})
+        self.assertEqual(m.scaled({'contrast': 80}, 3), {'contrast': 100})
+
+    def test_every_pair_is_planned_and_the_held_out_pairs_only_judged(self):
+        written = {lang: [{'request': f'{lang} a', 'strength': 1}, {'request': f'{lang} b', 'strength': 9}]
+                   for lang in m.tasks.LANGS}
+        out = m.grid_tasks(2, lambda area, edit: written)
+        pairs = len(m.AREAS) * len(m.EDITS)
+        held = [t for t in out if t['split'] == 'heldout']
+        self.assertEqual(len(held), len(m.HELD_OUT_PAIRS) * len(m.tasks.LANGS))
+        self.assertEqual(len(out) - len(held),
+                         (pairs - len(m.HELD_OUT_PAIRS) - len(m.LEFT_OUT)) * 2 * len(m.tasks.LANGS))
+        self.assertFalse([t for t in out if t['family'] == 'g-background-blur'])
+        sky_red = [t for t in held if t['family'] == 'g-sky-redder'][0]
+        self.assertEqual(sky_red['plan'], [
+            {'name': 'select', 'arguments': {'shape': 'sky', 'feather': 20}},
+            {'name': 'apply', 'arguments': {'operation': 'color_balance', 'parameters': {'midtones_cyan_red': 20}}}])
+        self.assertEqual(sky_red['check'], {'called': ['color_balance'], 'selected': 'sky'})
+        back = [t for t in out if t['family'] == 'g-background-darker'][1]
+        self.assertEqual([c['arguments'].get('shape') for c in back['plan'][:2]], ['subject', 'invert'])
+        self.assertEqual(back['plan'][2]['arguments']['parameters'], {'exposure': -0.5})  # strength 9: normal
+        self.assertEqual(back['image'], m.tasks.PORTRAIT)
+
+
 if __name__ == '__main__':
     unittest.main()
