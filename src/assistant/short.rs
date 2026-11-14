@@ -47,9 +47,10 @@ pub const RECIPES: &str = "Recipes:\n\
 - Remove a thing or a person: select it, then apply remove_object {expand: 18}. Remove text or a watermark: apply remove_text.\n\
 - Hide or cover (faces, a plate, text): select it (select {shape: faces} for faces), then apply redact.\n\
 - Warmer or cooler: white_balance {method: manual, temperature: 30 or -30}. Brighter or darker: light {exposure: 0.5 or -0.5}. A color: color_balance. More colorful: vibrance. Tilted: straighten {auto: true}. Upside down: flip {axis: vertical}.\n\
+- Sharpen: unsharp_mask. A border: border. A square or another shape: crop. A pen or pencil drawing: line_drawing. In a painter's style (Van Gogh, Kandinsky): styles_ai. A named look (old film, vintage, cinematic): looks {action: apply, name}.\n\
 - Every request ends with [State of ...]: the picture's History numbered, oldest first, and the selection in force. Read 'undo X' and 'keep Y' from it; undo {to: \"<step>\"} goes back to before a step by its name.\n\
 - 'More', 'less' and 'undo that' are about the newest change; when the request has a line [Since your last reply the person did: ...], that change is the newest of those steps, made by the person themselves.\n\
-- A passport photo: passport_photo. Will a store accept it: marketplace_check. A style: looks {action: apply, name}. Every picture in a folder: one convert_folder {from, to, ...} call.\n\
+- A passport photo: passport_photo. Will a store accept it: marketplace_check. Every picture in a folder: one convert_folder {from, to, ...} call.\n\
 - How to use Pixtorium (where is X, how do I, a shortcut): help {question: the thing's name, lang}, answer from it, never from memory. Photo advice: answer from what you know and offer the edit. A polite request for a change ('could you...', 'is it possible to...', 'can you...', in any language) is a request: do it, do not look it up.\n";
 
 /// AS-99: with the finding models, things are selected by their words.
@@ -57,7 +58,7 @@ pub const WORDS: &str =
     "- To select a thing the person names, call select {shape: words, words: '...'} in English.\n";
 
 /// Words of an operation's description its index line keeps.
-const GLOSS_WORDS: usize = 7;
+const GLOSS_WORDS: usize = 10;
 
 /// The operations, a line each: the name and the start of its description
 /// (`list_operations` gives the parameters).
@@ -174,6 +175,27 @@ mod tests {
 
     fn full_tools() -> Vec<ToolDef> {
         super::super::parse_tools(&json!({"tools": crate::mcp::tool_list()}))
+    }
+
+    #[test]
+    fn the_recipes_name_real_operations() {
+        for name in [
+            "unsharp_mask",
+            "border",
+            "crop",
+            "line_drawing",
+            "styles_ai",
+            "lens_blur",
+            "remove_object",
+            "redact",
+            "white_balance",
+        ] {
+            assert!(RECIPES.contains(name), "{name} not on the card");
+            assert!(
+                crate::engine::catalog::all().any(|o| o.name == name),
+                "{name} is not an operation"
+            );
+        }
     }
 
     #[test]
