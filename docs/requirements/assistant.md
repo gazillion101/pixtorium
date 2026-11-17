@@ -1020,3 +1020,32 @@ choice of model turns them off, and none needs them.
   a server prepares once (`a_server_prepares_its_prefix_once`); the fixed
   part stops before the person's words (`the_fixed_part_holds_no_words_of_the_request`);
   the server is given the folder (`the_server_saves_readings_in_the_prompt_cache`).
+- **AS-110 The assistant knows what the person did by hand since its last
+  reply (owner, 2026-11-17: corrections "can be critical. If human in the
+  loop works the whole thing starts shining"; the proposal "sounds
+  reasonable").** A person who asked for "warmer" often nudges the Light
+  panel or undoes a step themselves, then says "a bit more" or "no, less";
+  the request carried the open pictures and an active selection (AS-58),
+  not the History, so the model took "more" to mean its own last edit and
+  could redo what the person undid.
+  1. *The steps since the last reply are said with the request.* When the
+     assistant answers, the editor keeps the current picture's History as
+     it is then (on the reply, never sent to the model). With the next
+     request on the same picture it adds one line when the History differs
+     from that: the steps added since ("[Since your last reply the person
+     did: Light {exposure: 0.3}; Crop 1200x800]"), and those taken back
+     ("... and undid: White balance"), the newest ten of each at most;
+     nothing when nothing changed, or when the request is about another
+     picture.
+  2. *A correction is about the last change, whoever made it.* The prompt
+     (the full one and the short one, AS-107) says that "more", "less" and
+     "undo that" are about the newest of those steps when the line is
+     there.
+  3. *Tuned models learn it* (the corrections corpus and test of the
+     small-model spike get dialogs with a step made by hand between the
+     turns).
+  A hosted model gets the same line. Tests: the line names the steps made
+  by hand (`hand_steps_are_said_with_the_request`) and the steps undone
+  (`an_undone_step_is_said`); nothing is said when nothing changed or for
+  another picture (`no_line_when_the_history_is_as_left`); a run keeps the
+  History it left on its reply (`a_reply_keeps_the_history_it_left`).

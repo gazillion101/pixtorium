@@ -683,6 +683,8 @@ impl Assist {
                 .push(Turn::Assistant(crate::assistant::provider::Reply {
                     text: "(Stopped by the person before it was finished.)".into(),
                     calls: Vec::new(),
+                    // AS-110: what a stopped run left is not known.
+                    seen: None,
                 }));
         }
         self.lines.push(Line::Problem(STOPPED.into()));

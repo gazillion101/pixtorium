@@ -17,6 +17,16 @@ pub struct ToolCall {
 pub struct Reply {
     pub text: String,
     pub calls: Vec<ToolCall>,
+    /// AS-110: on a run's last reply, the picture's History as the run left
+    /// it (never sent to the model).
+    pub seen: Option<Seen>,
+}
+
+/// AS-110: a picture and its History's steps, oldest first.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Seen {
+    pub image: String,
+    pub steps: Vec<String>,
 }
 
 /// One turn of the conversation, provider-neutral.
@@ -256,7 +266,11 @@ pub fn openai_reply(v: &Value) -> Result<Reply, String> {
                 .collect()
         })
         .unwrap_or_default();
-    Ok(Reply { text, calls })
+    Ok(Reply {
+        text,
+        calls,
+        seen: None,
+    })
 }
 
 /// AS-84: a failed reply in words: an HTML page (a gateway or proxy
@@ -934,6 +948,7 @@ mod tests {
                     name: "apply".into(),
                     arguments: json!({}),
                 }],
+                ..Default::default()
             }),
             Turn::ToolResult {
                 id: "t1".into(),

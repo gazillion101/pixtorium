@@ -933,6 +933,7 @@ fn a_model_that_does_not_see_is_told_the_pictures_in_words() {
                 Reply {
                     text: "Removed.".into(),
                     calls: vec![],
+                    ..Default::default()
                 }
             } else {
                 self.replies.remove(0)
@@ -949,6 +950,7 @@ fn a_model_that_does_not_see_is_told_the_pictures_in_words() {
             name: name.into(),
             arguments,
         }],
+        ..Default::default()
     };
     let bytes = std::fs::read(format!(
         "{}/assets/samples/campfire.jpg",

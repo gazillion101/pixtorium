@@ -29,7 +29,7 @@ use crate::core::Rect;
 pub use eyes::Eyes;
 use picture::Generator;
 use policy::{Event, Policy};
-use provider::{Provider, Reply, ToolDef, Turn, truncate};
+use provider::{Provider, Reply, Seen, ToolDef, Turn, truncate};
 
 /// Which model answers.
 #[derive(Clone, Debug, PartialEq)]
@@ -254,6 +254,7 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 - Lighten or darken part of a picture by hand ('brighten her face', 'burn the corners'): select the area with a soft edge, then dodge_burn {amount: 30, range: midtones} to lighten (negative to darken); range shadows or highlights for those tones.\n\
 - Change one area only (a person, the foreground, the background): select it with a soft edge, feather about 2% of the picture's width (select {..., feather: 30} on a 1500 px wide picture), so no line shows where the edit stops; prefer shape subject (then invert for the background) to a polygon you draw yourself. After the edit, check that the boundary is not visible.\n\
 - What you cannot do, say so in one sentence and name the nearest thing you can do. Never apply another effect instead of the one asked, and never say you did something you did not do.\n\
+- 'More', 'less' and 'undo that' are about the newest change; when the request has a line [Since your last reply the person did: ...], that change is the newest of those steps, made by the person themselves.\n\
 - list_operations describes every operation and its parameters. select with shape none clears the selection. Open an operation for the user with show_panel only when they ask to adjust it themselves.\n\
 - The person wants to learn ('teach me', 'a lesson', 'how do I fix ...' as a lesson): lesson {action: list}, then lesson {action: start, lesson} for the closest one, and teach as its reply says. A 'how do I' about their own picture is Guide me's way, without a lesson.\n\
 - Do only what was asked. When done, answer in one short sentence saying what you changed.";
@@ -1135,6 +1136,106 @@ pub fn run_with(
     guided: bool,
     generator: Option<&dyn Generator>,
 ) -> Result<String, String> {
+    let r = run_turn(
+        provider, history, prompt, mcp, report, cancel, guided, generator,
+    );
+    // AS-110: the History as this run left it, for the next request.
+    if let Some(seen) = seen_now(mcp)
+        && let Some(Turn::Assistant(reply)) = history
+            .iter_mut()
+            .rev()
+            .find(|t| matches!(t, Turn::Assistant(_)))
+    {
+        reply.seen = Some(seen);
+    }
+    r
+}
+
+/// AS-110: the current picture and its History, from `image_info`.
+fn seen_now(mcp: &mut Mcp) -> Option<Seen> {
+    let r = rpc(
+        mcp,
+        4,
+        "tools/call",
+        json!({"name": "image_info", "arguments": {}}),
+    )
+    .ok()?;
+    seen_in(r["content"][0]["text"].as_str()?)
+}
+
+fn seen_in(image_info: &str) -> Option<Seen> {
+    let v: Value = serde_json::from_str(image_info).ok()?;
+    Some(Seen {
+        image: v["image"].as_str()?.to_string(),
+        steps: v["history"]
+            .as_array()?
+            .iter()
+            .filter_map(|s| s.as_str().map(String::from))
+            .collect(),
+    })
+}
+
+/// The newest steps said in the AS-110 line, of each kind.
+const HAND_STEPS: usize = 10;
+
+/// AS-110: said with a request when the History changed since the
+/// assistant's last reply (`left`): the steps added and those taken back.
+pub(crate) fn hand_note(left: &Seen, image_info: &str) -> String {
+    let Some(now) = seen_in(image_info) else {
+        return String::new();
+    };
+    if now.image != left.image {
+        return String::new();
+    }
+    let same = now
+        .steps
+        .iter()
+        .zip(&left.steps)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let newest =
+        |steps: &[String]| -> String { steps[steps.len().saturating_sub(HAND_STEPS)..].join("; ") };
+    let (added, undone) = (&now.steps[same..], &left.steps[same..]);
+    match (added.is_empty(), undone.is_empty()) {
+        (true, true) => String::new(),
+        (false, true) => format!(
+            "\n[Since your last reply the person did: {}]",
+            newest(added)
+        ),
+        (true, false) => format!(
+            "\n[Since your last reply the person undid: {}]",
+            newest(undone)
+        ),
+        (false, false) => format!(
+            "\n[Since your last reply the person undid: {}, and did: {}]",
+            newest(undone),
+            newest(added)
+        ),
+    }
+}
+
+/// The History the assistant's last reply in `history` left (none when
+/// that reply did not keep it, as after a stopped run: its own steps must
+/// not be told as the person's).
+fn left_by_last_reply(history: &[Turn]) -> Option<&Seen> {
+    history.iter().rev().find_map(|t| match t {
+        Turn::Assistant(r) => Some(r.seen.as_ref()),
+        _ => None,
+    })?
+}
+
+/// `run_with` for one request, before the History it leaves is kept.
+#[allow(clippy::too_many_arguments)]
+fn run_turn(
+    provider: &mut dyn Provider,
+    history: &mut Vec<Turn>,
+    prompt: &str,
+    mcp: &mut Mcp,
+    report: &mut dyn FnMut(Step),
+    cancel: &AtomicBool,
+    guided: bool,
+    generator: Option<&dyn Generator>,
+) -> Result<String, String> {
     let prompt = if guided {
         format!("{GUIDED}\n{prompt}")
     } else {
@@ -1179,8 +1280,10 @@ pub fn run_with(
     .ok()
     .and_then(|r| r["content"][0]["text"].as_str().map(String::from))
     .unwrap_or_default();
+    // AS-110: what the person did by hand since the last reply.
+    let hand = left_by_last_reply(history).map_or_else(String::new, |left| hand_note(left, &info));
     history.push(Turn::User(format!(
-        "{prompt}\n\n[Open images: {}]{}",
+        "{prompt}\n\n[Open images: {}]{}{hand}",
         truncate(&state, 2000),
         selection_note(&info)
     )));
@@ -1644,6 +1747,7 @@ mod tests {
                 return Ok(Reply {
                     text: "Done.".into(),
                     calls: vec![],
+                    ..Default::default()
                 });
             }
             Ok(self.replies.remove(0))
@@ -1669,6 +1773,7 @@ mod tests {
                 name: name.into(),
                 arguments: args,
             }],
+            ..Default::default()
         }
     }
 
@@ -2012,6 +2117,7 @@ mod tests {
                 Reply {
                     text: "It is a dark picture.".into(),
                     calls: vec![],
+                    ..Default::default()
                 }
             } else {
                 self.replies.remove(0)
@@ -2248,11 +2354,13 @@ mod tests {
             Reply {
                 text: "I inverted it.".into(),
                 calls: vec![],
+                ..Default::default()
             },
             call("apply", json!({"operation": "invert"})),
             Reply {
                 text: "Now it is inverted.".into(),
                 calls: vec![],
+                ..Default::default()
             },
         ]);
         let mut history = Vec::new();
@@ -2279,10 +2387,12 @@ mod tests {
             Reply {
                 text: "Sorry.".into(),
                 calls: vec![],
+                ..Default::default()
             },
             Reply {
                 text: "I could not.".into(),
                 calls: vec![],
+                ..Default::default()
             },
         ]);
         let mut history = Vec::new();
@@ -2500,6 +2610,7 @@ mod tests {
             Reply {
                 text: "Added a lawn.".into(),
                 calls: vec![],
+                ..Default::default()
             },
         ]);
         let mut steps = Vec::new();
@@ -2598,6 +2709,7 @@ mod tests {
                     arguments: json!({"operation": "invert"}),
                 },
             ],
+            ..Default::default()
         };
         let mut model = scripted(vec![both]);
         let mut steps = Vec::new();
@@ -2933,5 +3045,184 @@ mod tests {
         );
         assert_eq!(a["max_size"], 768);
         assert!(check_args(None).get("x").is_none());
+    }
+
+    /// A session with one picture, and the editor's tools on it.
+    fn one_picture() -> crate::engine::Session {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(60, 40, [120, 110, 100]),
+            None,
+        ));
+        session
+    }
+
+    fn said(session: &mut crate::engine::Session, name: &str, args: Value) {
+        let body = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                          "params": {"name": name, "arguments": args}})
+        .to_string();
+        crate::mcp::handle(session, &body).expect("the editor answers");
+    }
+
+    fn warmer() -> Reply {
+        call(
+            "apply",
+            json!({"operation": "white_balance", "parameters": {"method": "manual", "temperature": 30}}),
+        )
+    }
+
+    fn done(text: &str) -> Reply {
+        Reply {
+            text: text.into(),
+            ..Default::default()
+        }
+    }
+
+    /// Two requests on `session`, `between` done by hand after the first;
+    /// the second request's words as the model got them.
+    fn second_request(session: &mut crate::engine::Session, between: &[(&str, Value)]) -> String {
+        let mut history = Vec::new();
+        let mut model = scripted(vec![warmer(), done("Warmer."), done("Sure.")]);
+        for (n, words) in ["make it warmer", "a bit more"].iter().enumerate() {
+            if n == 1 {
+                for (name, args) in between {
+                    said(session, name, args.clone());
+                }
+            }
+            let mut mcp = |body: &str| crate::mcp::handle(session, body);
+            run(
+                &mut model,
+                &mut history,
+                words,
+                &mut mcp,
+                &mut |_| {},
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        }
+        history
+            .iter()
+            .rev()
+            .find_map(|t| match t {
+                Turn::User(s) if s.starts_with("a bit more") => Some(s.clone()),
+                _ => None,
+            })
+            .expect("the second request")
+    }
+
+    /// AS-110: a run keeps on its last reply the History it left.
+    #[test]
+    fn a_reply_keeps_the_history_it_left() {
+        let mut session = one_picture();
+        let mut history = Vec::new();
+        let mut model = scripted(vec![warmer(), done("Warmer.")]);
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        run(
+            &mut model,
+            &mut history,
+            "make it warmer",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let seen = left_by_last_reply(&history).expect("kept");
+        assert_eq!(seen.steps.len(), 1, "{seen:?}");
+        assert!(seen.steps[0].starts_with("White balance"), "{seen:?}");
+        // Never sent: the model's messages carry only the words and calls.
+        let sent = Value::Array(provider::openai_messages(&history)).to_string();
+        assert!(!sent.contains("\"seen\""), "{sent}");
+    }
+
+    /// AS-110: steps made by hand since the reply are said with the request.
+    #[test]
+    fn hand_steps_are_said_with_the_request() {
+        let mut session = one_picture();
+        let words = second_request(
+            &mut session,
+            &[(
+                "apply",
+                json!({"operation": "light", "parameters": {"exposure": 0.3}}),
+            )],
+        );
+        assert!(
+            words.contains("[Since your last reply the person did: Light"),
+            "{words}"
+        );
+        assert!(!words.contains("White balance"), "{words}");
+    }
+
+    /// AS-110: and the steps taken back.
+    #[test]
+    fn an_undone_step_is_said() {
+        let mut session = one_picture();
+        let words = second_request(&mut session, &[("undo", json!({}))]);
+        assert!(
+            words.contains("[Since your last reply the person undid: White balance"),
+            "{words}"
+        );
+        let both = hand_note(
+            &Seen {
+                image: "a".into(),
+                steps: vec!["Crop".into(), "Blur".into()],
+            },
+            &json!({"image": "a", "history": ["Crop", "Light"]}).to_string(),
+        );
+        assert_eq!(
+            both,
+            "\n[Since your last reply the person undid: Blur, and did: Light]"
+        );
+    }
+
+    /// AS-110: nothing when nothing changed, or for another picture; ten
+    /// steps at most, the newest.
+    #[test]
+    fn no_line_when_the_history_is_as_left() {
+        let mut session = one_picture();
+        assert!(!second_request(&mut session, &[]).contains("Since your last reply"));
+        let left = Seen {
+            image: "a".into(),
+            steps: vec!["Crop".into()],
+        };
+        assert_eq!(
+            hand_note(
+                &left,
+                &json!({"image": "b", "history": ["Crop", "Light"]}).to_string()
+            ),
+            ""
+        );
+        assert_eq!(hand_note(&left, "not json"), "");
+        let many: Vec<String> = (1..=12).map(|i| format!("Step {i}")).collect();
+        let steps: Vec<String> = std::iter::once("Crop".to_string()).chain(many).collect();
+        let now = json!({"image": "a", "history": steps}).to_string();
+        let note = hand_note(&left, &now);
+        assert!(
+            note.contains("Step 3; ") && !note.contains("Step 2;") && note.ends_with("Step 12]"),
+            "{note}"
+        );
+        // A reply that kept nothing (a stopped run) says nothing either.
+        let stopped = vec![
+            Turn::Assistant(Reply {
+                seen: Some(left.clone()),
+                ..Default::default()
+            }),
+            Turn::User("x".into()),
+            Turn::Assistant(done("(Stopped)")),
+        ];
+        assert!(left_by_last_reply(&stopped).is_none());
+    }
+
+    /// AS-110: both prompts say what the line means.
+    #[test]
+    fn the_prompts_say_a_correction_is_about_the_newest_change() {
+        for p in [
+            system_prompt(false, Eyes::default()),
+            short::system(false, Eyes::default()),
+        ] {
+            assert!(
+                p.contains("[Since your last reply the person did: ...]"),
+                "{p}"
+            );
+        }
     }
 }
