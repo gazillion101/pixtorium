@@ -982,3 +982,41 @@ choice of model turns them off, and none needs them.
   (`the_short_prompt_keeps_every_name`); a run with the setting sends them
   (`a_short_run_sends_the_short_prompt`); the setting is saved and read back
   (`the_short_prompt_setting_comes_back`).
+
+- **AS-109 The built-in model reads the prompt once, not once a start
+  (owner, 2026-11-17: "do the prefix cache").** The system prompt and the
+  tools are the same for every request of a conversation and between
+  conversations while the settings stay (they change with the picture
+  model and the finding models, AS-30, AS-100); only the person's words
+  and the editor's notes come after them. On a computer without a graphics
+  card the model reads about 50 words a second, so the short prompt (AS-107,
+  about 5,600 tokens) took 115 seconds before the first answer of every
+  start, and the full one longer. llama.cpp keeps what it read while the
+  server runs; across starts the editor keeps it on disk:
+  1. Before the first request to a server it started, the editor works out
+     the prompt's fixed part (the text the server's own chat template makes
+     of the system prompt and the tools, up to where a person's words
+     begin) and looks in `prompt-cache/` in the data folder for a saved
+     reading of exactly that text, by that model, with that server build and
+     context. If there is one, the server loads it (a fraction of a
+     second) and the request reads only what comes after.
+  2. If there is none, or it does not load, the server reads the fixed part
+     alone and saves it, then the request goes on; the first answer comes
+     as late as before, once. The saved reading holds the editor's prompt
+     only, never the person's words.
+  3. One reading is kept: saving a new one removes the others (each is a
+     few hundred megabytes, more with the full prompt). Removing the
+     built-in model removes them too.
+  4. Anything that goes wrong (no data folder, a server that refuses, a full
+     disk) leaves the request as it was: it is sent, read in full.
+  Measured 2026-11-17, Qwen3.5-4B tuned, short prompt, llama.cpp build
+  11515: four CPU threads, first answer 115 s before, 4.5 s after loading
+  the saved reading (load 0.14 s, file 341 MB); on the graphics card 1.0 s
+  before, 0.4 s after. With the picture part (`--mmproj`) loaded the server
+  saves and loads as well. Tests: a saved reading is loaded, not read again
+  (`a_saved_prefix_is_loaded_not_read`); a new prompt is read alone, saved,
+  and the old reading removed (`a_new_prefix_is_read_saved_and_the_old_removed`);
+  one that will not load is read again (`a_prefix_that_will_not_load_is_read_again`);
+  a server prepares once (`a_server_prepares_its_prefix_once`); the fixed
+  part stops before the person's words (`the_fixed_part_holds_no_words_of_the_request`);
+  the server is given the folder (`the_server_saves_readings_in_the_prompt_cache`).

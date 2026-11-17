@@ -13,6 +13,8 @@ pub mod generator;
 pub mod local;
 pub mod picture;
 pub mod policy;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod prefix;
 pub mod presets;
 pub mod provider;
 pub mod short;

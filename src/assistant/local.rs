@@ -99,10 +99,12 @@ fn files_here(files: &[ModelFile]) -> bool {
 /// the server first; the bytes freed.
 pub fn remove_model() -> u64 {
     shutdown();
+    // AS-109: its readings of the prompt go with it.
+    let readings = super::prefix::dir().map_or(0, |d| super::prefix::remove_all(&d, None));
     let Some(d) = models_dir() else {
-        return 0;
+        return readings;
     };
-    remove_in(&d, FILES.iter().chain(EARLIER_FILES.iter()))
+    readings + remove_in(&d, FILES.iter().chain(EARLIER_FILES.iter()))
 }
 
 /// Deletes `files` from `dir`; the bytes freed.
@@ -462,6 +464,9 @@ fn extract(zip_path: &Path, dir: &Path, wanted: &[&ModelFile]) -> Result<(), Str
 pub struct Server {
     child: Child,
     pub port: u16,
+    /// AS-109: the fixed prompt this server holds a reading of (a hash of
+    /// the system prompt and the tools), once prepared.
+    prepared: Option<u64>,
 }
 
 impl Drop for Server {
@@ -602,9 +607,10 @@ pub const CONTEXT: u32 = 16384;
 /// The GPU memory, in MiB, llama.cpp leaves free when it fits the model.
 pub const GPU_MARGIN_MIB: u32 = 1536;
 
-/// llama-server's arguments after the model files.
-fn server_args(port: u16, extra_margin_mib: u32) -> Vec<String> {
-    [
+/// llama-server's arguments after the model files; `readings`: the folder
+/// it saves and loads readings of the prompt in (AS-109).
+fn server_args(port: u16, extra_margin_mib: u32, readings: Option<&Path>) -> Vec<String> {
+    let mut args: Vec<String> = [
         "--jinja",
         "--host",
         "127.0.0.1",
@@ -628,7 +634,12 @@ fn server_args(port: u16, extra_margin_mib: u32) -> Vec<String> {
     ]
     .iter()
     .map(|a| a.to_string())
-    .collect()
+    .collect();
+    if let Some(d) = readings {
+        args.push("--slot-save-path".into());
+        args.push(d.display().to_string());
+    }
+    args
 }
 
 /// The running servers' process ids (the model server and the picture
@@ -862,14 +873,24 @@ pub fn start(server: &Path, models: &Path, extra_margin_mib: u32) -> Result<Serv
         .arg(models.join(files[0].name))
         .arg("--mmproj")
         .arg(models.join(files[1].name))
-        .args(server_args(port, extra_margin_mib))
+        .args(server_args(
+            port,
+            extra_margin_mib,
+            super::prefix::dir()
+                .filter(|d| std::fs::create_dir_all(d).is_ok())
+                .as_deref(),
+        ))
         .stdout(Stdio::null())
         .stderr(stderr);
     let child = spawn_tied(cmd).map_err(|e| format!("cannot start {}: {e}", server.display()))?;
     if let Some(pidfile) = pid_file() {
         let _ = std::fs::write(pidfile, child.id().to_string());
     }
-    let mut s = Server { child, port };
+    let mut s = Server {
+        child,
+        port,
+        prepared: None,
+    };
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(2)))
         .http_status_as_error(false)
@@ -926,6 +947,57 @@ pub fn ensure_running() -> Result<u16, String> {
     let port = s.port;
     *guard = Some(s);
     Ok(port)
+}
+
+/// AS-109: before a request to the server at `port`, has it hold its
+/// reading of the request's fixed prompt: loaded when saved before, else
+/// read once and saved. Done once a server and prompt; anything that goes
+/// wrong leaves the request to be read in full.
+pub fn prepare_prefix(
+    port: u16,
+    turns: &[super::provider::Turn],
+    tools: &[super::provider::ToolDef],
+) {
+    use std::hash::{Hash, Hasher};
+    let Some(super::provider::Turn::System(system)) = turns.first() else {
+        return;
+    };
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    system.hash(&mut h);
+    for t in tools {
+        (&t.name, &t.description, t.schema.to_string()).hash(&mut h);
+    }
+    let wanted = h.finish();
+    let done = |g: &Option<Server>| {
+        g.as_ref()
+            .is_some_and(|s| s.port == port && s.prepared == Some(wanted))
+    };
+    if shared().lock().map_or(true, |g| done(&g)) {
+        return;
+    }
+    let Some(dir) = super::prefix::dir() else {
+        return;
+    };
+    let root = format!("http://127.0.0.1:{port}");
+    let mut call = |path: &str, body: Option<&serde_json::Value>| {
+        let secs = if path == "/completion" {
+            super::provider::LOCAL_REPLY_SECS
+        } else {
+            20
+        };
+        super::provider::call_json_within(&format!("{root}{path}"), &[], body, secs)
+    };
+    let outcome = super::prefix::prepare(&mut call, &dir, running_model().1[0].name, turns, tools);
+    if let super::prefix::Outcome::Failed(e) = &outcome {
+        eprintln!("the prompt's reading was not kept: {e}");
+    }
+    // Tried once a server and prompt, whatever came of it.
+    if let Ok(mut g) = shared().lock()
+        && let Some(s) = g.as_mut()
+        && s.port == port
+    {
+        s.prepared = Some(wanted);
+    }
 }
 
 /// Stops the built-in model (on exit).
@@ -1217,17 +1289,25 @@ mod server_tests {
     /// AS-83: one conversation, a capped context, and room left on the GPU.
     #[test]
     fn the_server_is_started_small() {
-        let a = server_args(8080, 0).join(" ");
+        let a = server_args(8080, 0, None).join(" ");
         assert!(a.contains("--ctx-size 16384"), "{a}");
         assert!(a.contains("--parallel 1"), "{a}");
         assert!(a.contains("--fit-target 1536"), "{a}");
         // OM-27: a squeezed assistant leaves more of the card free.
         assert!(
-            server_args(8080, 2000)
+            server_args(8080, 2000, None)
                 .join(" ")
                 .contains("--fit-target 3536")
         );
         assert!(a.contains("--host 127.0.0.1 --port 8080"), "{a}");
+        assert!(!a.contains("--slot-save-path"), "{a}");
+    }
+
+    /// AS-109: the server keeps its readings of the prompt in the folder.
+    #[test]
+    fn the_server_saves_readings_in_the_prompt_cache() {
+        let a = server_args(8080, 0, Some(Path::new("/data/prompt-cache"))).join(" ");
+        assert!(a.ends_with("--slot-save-path /data/prompt-cache"), "{a}");
     }
 
     /// AS-83: a record is a leftover only when the Pixtorium that wrote
