@@ -117,13 +117,16 @@ pub fn straighten(src: &Image, degrees: f32, crop: bool, bg: Rgb) -> Image {
 const TILT_RANGE: f32 = 15.0;
 
 /// The turn (counter-clockwise degrees, as `straighten` takes it) that
-/// levels the picture's long straight edges: a horizon, a shoreline, the
-/// sides of a building. Every strong edge votes for how far it is from the
-/// nearest horizontal or vertical; the most voted angle wins. `None` when no
-/// angle clearly wins (no strong straight lines, or a picture that is
-/// already level within a tenth of a degree is `Some(0.0)`).
+/// levels the picture's long straight lines: a horizon, a shoreline, the
+/// sides of a building (#673). For each angle within `TILT_RANGE` of level
+/// (tenths of a degree), the edge pixels running at about that angle (or at
+/// right angles to it) are projected across their lines: a long straight
+/// line piles its pixels into one narrow band, clutter spreads thin. The
+/// angle whose bands are the most concentrated wins. `None` when no line is
+/// long enough to go by (a fifth of the picture's width or height); a
+/// picture level within a tenth of a degree is `Some(0.0)`.
 pub fn detect_tilt(src: &Image) -> Option<f32> {
-    let scale = (400.0 / src.w.max(src.h) as f32).min(1.0);
+    let scale = (600.0 / src.w.max(src.h) as f32).min(1.0);
     let small = if scale < 1.0 {
         crate::ops::transform::resize(
             src,
@@ -134,7 +137,7 @@ pub fn detect_tilt(src: &Image) -> Option<f32> {
         src.clone()
     };
     let (w, h) = (small.w, small.h);
-    if w < 8 || h < 8 {
+    if w < 16 || h < 16 {
         return None;
     }
     let g: Vec<f32> = small
@@ -142,8 +145,18 @@ pub fn detect_tilt(src: &Image) -> Option<f32> {
         .iter()
         .map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32)
         .collect();
-    // Sobel gradients; the edge direction is perpendicular to the gradient.
-    let mut votes: Vec<(f32, f32)> = Vec::new();
+    // Edge pixels: position and the direction of the edge through them
+    // (perpendicular to the Sobel gradient), degrees in picture
+    // coordinates (y down), folded to -45..45 around the nearest axis;
+    // `vertical` says which axis.
+    struct Edge {
+        x: f32,
+        y: f32,
+        fold: f32,
+        vertical: bool,
+    }
+    let mut mags = Vec::with_capacity(w * h);
+    let mut cand = Vec::with_capacity(w * h);
     for y in 1..h - 1 {
         for x in 1..w - 1 {
             let a = |dx: isize, dy: isize| {
@@ -153,59 +166,115 @@ pub fn detect_tilt(src: &Image) -> Option<f32> {
             let gy = (a(-1, 1) + 2.0 * a(0, 1) + a(1, 1)) - (a(-1, -1) + 2.0 * a(0, -1) + a(1, -1));
             let mag = (gx * gx + gy * gy).sqrt();
             if mag > 0.0 {
-                // The edge's own angle in picture coordinates (y down):
-                // positive is clockwise, an edge that falls to the right.
                 let edge = (gy.atan2(gx).to_degrees() + 90.0).rem_euclid(180.0);
-                // Folded to the nearest horizontal or vertical axis.
-                let fold = ((edge + 45.0).rem_euclid(90.0)) - 45.0;
-                votes.push((fold, mag));
+                let vertical = (45.0..135.0).contains(&edge);
+                let fold = if vertical {
+                    edge - 90.0
+                } else if edge >= 135.0 {
+                    edge - 180.0
+                } else {
+                    edge
+                };
+                mags.push(mag);
+                // Pixel centers, so a level line sits in the middle of its band.
+                cand.push((
+                    mag,
+                    Edge {
+                        x: x as f32 + 0.5,
+                        y: y as f32 + 0.5,
+                        fold,
+                        vertical,
+                    },
+                ));
             }
         }
     }
-    if votes.len() < 100 {
+    if cand.len() < 100 {
         return None;
     }
-    // Only the strongest edges count.
-    let mut mags: Vec<f32> = votes.iter().map(|v| v.1).collect();
+    // The strongest fifth of the edges, and only those near an axis.
     mags.sort_by(|a, b| a.total_cmp(b));
-    let floor = mags[mags.len() * 85 / 100];
-    // Histogram of the fold, 0.1 degree bins over the range, smoothed.
-    let bins = (TILT_RANGE * 20.0) as usize + 1;
-    let mut hist = vec![0f32; bins];
-    let mut total = 0f32;
-    for (a, m) in votes.iter().filter(|v| v.1 >= floor) {
-        total += m;
-        if a.abs() <= TILT_RANGE {
-            hist[((a + TILT_RANGE) * 10.0).round() as usize] += m;
-        }
-    }
-    let smooth: Vec<f32> = (0..bins)
-        .map(|i| {
-            (i.saturating_sub(4)..=(i + 4).min(bins - 1))
-                .map(|j| hist[j])
-                .sum::<f32>()
-        })
+    let floor = mags[mags.len() * 80 / 100].max(40.0);
+    let edges: Vec<Edge> = cand
+        .into_iter()
+        .filter(|(m, e)| *m >= floor && e.fold.abs() <= TILT_RANGE + 4.0)
+        .map(|(_, e)| e)
         .collect();
-    let (best, peak) = smooth
+    if edges.len() < 50 {
+        return None;
+    }
+    // For each angle, the bands (one pixel wide) across the lines at that
+    // angle; an edge pixel votes when its own direction is within 4
+    // degrees. Score: the sum of the squared band counts (a long line counts
+    // far more than many short ones), and the longest band.
+    let diag = ((w * w + h * h) as f32).sqrt().ceil() as usize + 2;
+    let steps = (TILT_RANGE * 20.0) as usize + 1;
+    let mut score = vec![0f64; steps];
+    let mut longest = vec![0f32; steps];
+    let mut hband = vec![0f32; 2 * diag];
+    let mut vband = vec![0f32; 2 * diag];
+    for (i, sc) in score.iter_mut().enumerate() {
+        let angle = i as f32 / 10.0 - TILT_RANGE;
+        let (s, c) = angle.to_radians().sin_cos();
+        hband.iter_mut().for_each(|v| *v = 0.0);
+        vband.iter_mut().for_each(|v| *v = 0.0);
+        for e in &edges {
+            if (e.fold - angle).abs() > 4.0 {
+                continue;
+            }
+            if e.vertical {
+                let r = e.x * c + e.y * s;
+                vband[(r.floor() as isize + diag as isize).clamp(0, 2 * diag as isize - 1)
+                    as usize] += 1.0;
+            } else {
+                let r = -e.x * s + e.y * c;
+                hband[(r.floor() as isize + diag as isize).clamp(0, 2 * diag as isize - 1)
+                    as usize] += 1.0;
+            }
+        }
+        // Three neighboring bands make one line (a soft or slightly bent
+        // edge is a few pixels wide).
+        let mut best = 0f32;
+        let mut sum = 0f64;
+        for (band, len) in [(&hband, w as f32), (&vband, h as f32)] {
+            for k in 1..band.len() - 1 {
+                let v = band[k - 1] + band[k] + band[k + 1];
+                sum += (band[k] as f64) * (band[k] as f64);
+                best = best.max(v / len);
+            }
+        }
+        *sc = sum;
+        longest[i] = best;
+    }
+    let (best, top) = score
         .iter()
         .enumerate()
         .max_by(|a, b| a.1.total_cmp(b.1))
         .map(|(i, v)| (i, *v))?;
-    // A real tilt is a clear peak: well above the average level of the
-    // histogram and a good share of all the strong edges' weight.
-    let mean = smooth.iter().sum::<f32>() / bins as f32;
-    if peak < 3.0 * mean || peak < 0.08 * total {
+    // A line to go by: its pixels cover a fifth of the picture's side, and
+    // its angle stands out from the rest (a fifth above the median angle's
+    // score); otherwise any answer would be a guess.
+    let mut sorted = score.clone();
+    sorted.sort_by(|a, b| a.total_cmp(b));
+    let median = sorted[sorted.len() / 2];
+    if longest[best] < 0.2 || top < 1.2 * median {
         return None;
     }
-    // The weighted middle of the peak, so a flat top is not read at its end.
-    let (lo, hi) = (best.saturating_sub(5), (best + 5).min(bins - 1));
-    let (mut sum, mut weight) = (0f32, 0f32);
-    for (i, v) in hist.iter().enumerate().take(hi + 1).skip(lo) {
-        sum += i as f32 * v;
-        weight += v;
-    }
-    let angle = sum / weight.max(f32::MIN_POSITIVE) / 10.0 - TILT_RANGE;
-    // The edges lean by `angle` clockwise: turn the picture back by as
+    // Between the tenths: the top of a parabola through the best score and
+    // its two neighbors.
+    let off = if best > 0 && best + 1 < steps {
+        let (a, b, c) = (score[best - 1], score[best], score[best + 1]);
+        let d = a - 2.0 * b + c;
+        if d < 0.0 {
+            (0.5 * (a - c) / d) as f32
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    };
+    let angle = (best as f32 + off) / 10.0 - TILT_RANGE;
+    // The lines lean by `angle` clockwise: turn the picture back by as
     // much counter-clockwise.
     Some(if angle.abs() < 0.1 { 0.0 } else { angle })
 }
@@ -864,6 +933,38 @@ mod tests {
         }
         assert_eq!(detect_tilt(&noise), None);
         assert_eq!(detect_tilt(&Image::new(4, 4, [9, 9, 9])), None);
+    }
+
+    /// #673: on real photos with long straight lines (a house's walls, a
+    /// cathedral, a skyline), turned by a known angle and cropped (so no
+    /// border gives the angle away), the turn is found within a degree of
+    /// the photo's own reading. The detector of 2026-11-18 found none.
+    #[test]
+    fn the_tilt_of_a_real_photo_is_found() {
+        use crate::engine::samples::SAMPLES;
+        let mut tried = 0;
+        for s in SAMPLES.iter().filter(|s| {
+            ["Bavaria", "Notre-Dame", "Shanghai"]
+                .iter()
+                .any(|w| s.title.contains(w))
+        }) {
+            let photo = crate::formats::load_bytes(s.bytes, None).unwrap();
+            let photo = crate::ops::transform::resize(&photo, 800, 800 * photo.h / photo.w);
+            let own = detect_tilt(&photo).unwrap_or_else(|| panic!("{}: no reading", s.title));
+            assert!(own.abs() < 1.0, "{}: reads {own}", s.title);
+            for turn in [-4.5f32, 3.0] {
+                tried += 1;
+                let tilted = straighten(&photo, turn, true, [0, 0, 0]);
+                let found =
+                    detect_tilt(&tilted).unwrap_or_else(|| panic!("{}: none for {turn}", s.title));
+                assert!(
+                    (found - own + turn).abs() < 1.0,
+                    "{}: turned {turn}, found {found} (own {own})",
+                    s.title
+                );
+            }
+        }
+        assert_eq!(tried, 6);
     }
 
     #[test]

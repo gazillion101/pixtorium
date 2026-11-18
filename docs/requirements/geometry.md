@@ -17,3 +17,21 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   checkerboard shrunk to half is an even gray (128), and to a third stays
   between 113 and 142 (blocks of four or five white pixels out of nine),
   where sampling gave black and white. Enlarging is unchanged.
+- **G-3 Straighten finds the tilt from long straight lines (#673, owner
+  2026-11-18: "do work on them to completion").** With `auto`, Straighten
+  (and the assistant's "level the horizon") turns the picture by the angle
+  its long straight lines lean: a horizon, a shoreline, a building's walls.
+  For every angle within 15 degrees of level, in tenths, the edge pixels
+  running at about that angle (or at right angles to it) are counted across
+  their lines; a long line piles up in one narrow band, clutter spreads
+  thin, and the angle with the most concentrated bands wins, refined
+  between tenths. With no line covering a fifth of the picture's side, or
+  no angle clearly above the rest, it says there is nothing to go by
+  rather than guess. Before, every edge pixel voted for its own angle and
+  the winner had to hold 8 % of the vote: on real photos it held 1.5 to 7 %
+  and none of 22 tilted copies was found. Measured after: the tilt of 24 of
+  30 tilted copies of fifteen photos was found within a degree of the
+  photo's own reading (the misses: a lake, a campfire under trees, river
+  rocks, with no long line). Tested: `the_tilt_of_a_picture_is_found`
+  (drawn scene, level, noise), `the_tilt_of_a_real_photo_is_found` (the
+  house, the cathedral and the skyline samples, turned and cropped).
