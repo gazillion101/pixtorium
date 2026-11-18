@@ -59,6 +59,9 @@ pub struct OpParams {
     /// The brush's Push effect (B-9): drags the pixels along the
     /// stroke (set only on the brush's own effect, with the Clone command).
     pub push: bool,
+    /// Auto levels (#674): the share of the darkest and of the brightest
+    /// pixels left out when finding the black and white points, %.
+    pub clip: f32,
 }
 
 impl Default for OpParams {
@@ -90,6 +93,7 @@ impl Default for OpParams {
             text: "Pixtorium".into(),
             rubber: ((0, 0), (0, 0)),
             push: false,
+            clip: tune::AUTO_LEVELS_CLIP,
         }
     }
 }
@@ -794,7 +798,7 @@ pub fn apply(cmd: Cmd, p: &OpParams, src: &Image, roi: Rect, ctx: &mut Ctx) -> I
             let [r, g, b] = p.gamma_rgb;
             tune::gamma(src, roi, p.gamma, r, g, b)
         }
-        Expand => tune::expand(src, roi, area_kind(ctx.scope, ctx.mask)),
+        Expand => tune::expand_clipped(src, roi, area_kind(ctx.scope, ctx.mask), p.clip),
         Equalization => tune::equalize(src, roi, area_kind(ctx.scope, ctx.mask)),
         FillPlain => fill::fill_plain(src, roi, p.color),
         FillFluctuated => fill::fill_fluctuated(src, roi, p.color, p.fluct, ctx.rng),

@@ -69,7 +69,14 @@ obsolete: a newer tool does not do their job.
 - **C-4 Auto levels**: Adjust › Expand is called "Auto levels" (the
   operation stays, one click); the Levels panel gets an **Auto** button
   that sets the input black and white points to the darkest and brightest
-  values of the picture (what Auto levels does), leaving the rest.
+  values of the picture (what Auto levels does), leaving the rest. Both
+  leave out 0.1 % of the pixels at each end first (#674, 2026-11-18): real
+  scans and photos almost always have a few pixels at pure black and
+  white (fourteen old prints and film scans: darkest 0 to 4, brightest 227
+  to 255), so the extremes alone stretched nothing. The operation's `clip`
+  (0 to 5 %, default 0.1) sets the share; 0 is the stretch from the
+  extremes. Tested: `auto_levels_leaves_out_a_few_extreme_pixels`,
+  `auto_levels_points_are_the_extremes`.
 - **C-5 Menus**: Filters › Smoothing, Sharpening, Heavy sharpening and Spot
   removing become Blur…, Unsharp mask… and Reduce noise…; Adjust › Linear
   gray/color map and Gamma are removed. The command palette, the Gallery,

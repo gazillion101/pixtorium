@@ -309,15 +309,50 @@ fn roi_pixels<'a>(src: &'a Image, roi: Rect, area: AreaKind<'a>) -> impl Iterato
 /// Luma is used for every area kind (selections and the pen too), so the
 /// same pixels stretch the same way whatever the area.
 pub fn expand(src: &Image, roi: Rect, area: AreaKind) -> Image {
-    let mut mx = 0i32;
-    let mut mn = 255i32;
+    expand_clipped(src, roi, area, 0.0)
+}
+
+/// Auto levels' default share of the darkest and of the brightest pixels
+/// left out, % (#674): a scan or a photo almost always has a few pixels at
+/// pure black and white, so the extremes alone stretch nothing.
+pub const AUTO_LEVELS_CLIP: f32 = 0.1;
+
+/// [`expand`] with `clip` % of the area's pixels left out at each end of
+/// the luma histogram before the black and white points are taken (#674);
+/// `clip` 0 is the stretch from the extremes.
+pub fn expand_clipped(src: &Image, roi: Rect, area: AreaKind, clip: f32) -> Image {
+    let mut hist = [0u64; 256];
     for p in roi_pixels(src, roi, area) {
-        let v = legacy_luma(p).min(255) as i32;
-        mx = mx.max(v);
-        mn = mn.min(v);
+        hist[legacy_luma(p).min(255) as usize] += 1;
     }
+    let Some((mn, mx)) = clipped_range(&hist, clip) else {
+        return apply_lut3(src, roi, &[identity_lut(); 3]);
+    };
     let lut = expand_lut(mn, mx);
     apply_lut3(src, roi, &[lut, lut, lut])
+}
+
+/// The lowest and highest values of `hist` once `clip` % of its count is
+/// left out at each end (never past each other); None when it is empty.
+pub fn clipped_range(hist: &[u64; 256], clip: f32) -> Option<(i32, i32)> {
+    let n: u64 = hist.iter().sum();
+    if n == 0 {
+        return None;
+    }
+    let skip = ((n as f64) * (clip.clamp(0.0, 50.0) as f64) / 100.0).floor() as u64;
+    let end = |order: &mut dyn Iterator<Item = usize>| {
+        let mut seen = 0u64;
+        for v in order {
+            seen += hist[v];
+            if seen > skip {
+                return v as i32;
+            }
+        }
+        0
+    };
+    let mn = end(&mut (0..256));
+    let mx = end(&mut (0..256).rev());
+    Some(if mn <= mx { (mn, mx) } else { (mx, mx) })
 }
 
 /// The Expand LUT for a given statistic range.
@@ -481,6 +516,34 @@ mod tests {
         let out = expand(&src, src.rect(), AreaKind::Mask(&m));
         assert_eq!(out.px[0], [0, 255, 0]);
         assert_eq!(out.px[1], [0, 0, 255]);
+    }
+
+    /// #674: a few pixels at pure black and white no longer stop the
+    /// stretch: with 0.1 % of each end left out, a washed-out picture
+    /// (tones 60..190) with one black and one white pixel in 10,000 is
+    /// stretched to the full range; with no clip it is left as it was.
+    #[test]
+    fn auto_levels_leaves_out_a_few_extreme_pixels() {
+        let mut px = Vec::new();
+        for i in 0..10_000u32 {
+            let v = (60 + (i % 131)) as u8;
+            px.push([v, v, v]);
+        }
+        px[0] = [0, 0, 0];
+        px[1] = [255, 255, 255];
+        let src = img(&px, 100);
+        let out = expand_clipped(&src, src.rect(), AreaKind::Whole, 0.0);
+        assert_eq!(out.px, src.px, "the extremes alone stretch nothing");
+        let out = expand_clipped(&src, src.rect(), AreaKind::Whole, AUTO_LEVELS_CLIP);
+        let lo = out.px[2..].iter().map(|p| p[0]).min().unwrap();
+        let hi = out.px[2..].iter().map(|p| p[0]).max().unwrap();
+        assert!(lo <= 2 && hi >= 253, "{lo}..{hi}");
+        // Empty, flat and over-clipped histograms stay sane.
+        assert_eq!(clipped_range(&[0; 256], 0.1), None);
+        let mut flat = [0u64; 256];
+        flat[77] = 5;
+        assert_eq!(clipped_range(&flat, 0.1), Some((77, 77)));
+        assert_eq!(clipped_range(&flat, 50.0), Some((77, 77)));
     }
 
     #[test]

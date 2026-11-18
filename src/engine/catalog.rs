@@ -191,9 +191,15 @@ pub const OPERATIONS: &[Operation] = &[
         name: "auto_levels",
         title: "Auto levels",
         group: "adjust",
-        description: "Stretches the tonal range so the darkest pixel becomes black and the brightest white.",
+        description: "Stretches the tonal range so the darkest tones become black and the brightest white, leaving out a few extreme pixels (clip).",
         reach: Reach::Pixels,
-        params: &[],
+        params: &[float(
+            "clip",
+            0.0,
+            5.0,
+            0.1,
+            "Share of the darkest and of the brightest pixels left out, %",
+        )],
     },
     Operation {
         name: "equalize",
@@ -2031,7 +2037,10 @@ fn run_pixels(
             p.gamma_rgb = [a.boolean("red")?, a.boolean("green")?, a.boolean("blue")?];
             Cmd::Gamma
         }
-        "auto_levels" => Cmd::Expand,
+        "auto_levels" => {
+            p.clip = a.float("clip")? as f32;
+            Cmd::Expand
+        }
         "equalize" => Cmd::Equalization,
         "smooth" | "despeckle" | "minimum" | "maximum" | "clean_background" => {
             let s = a.int("size")? as usize;

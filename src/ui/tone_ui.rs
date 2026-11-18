@@ -330,8 +330,9 @@ pub fn curve_editor(
 }
 
 /// Levels' Auto (commands-audit.md, C-4): the darkest and brightest values
-/// present in `channel` (all three colors for "rgb"), as the input black
-/// and white points; None for an empty histogram.
+/// in `channel` (all three colors for "rgb"), leaving out the share of
+/// pixels Auto levels leaves out at each end (#674), as the input black and
+/// white points; None for an empty histogram.
 pub fn auto_points(hist: &Histogram, channel: &str) -> Option<(i64, i64)> {
     let rows: &[usize] = match channel {
         "red" => &[0],
@@ -340,9 +341,12 @@ pub fn auto_points(hist: &Histogram, channel: &str) -> Option<(i64, i64)> {
         "luminosity" => &[3],
         _ => &[0, 1, 2],
     };
-    let used = |v: usize| rows.iter().any(|&r| hist[r][v] > 0);
-    let lo = (0..256).find(|&v| used(v))? as i64;
-    let hi = (0..256).rev().find(|&v| used(v))? as i64;
+    let mut sum = [0u64; 256];
+    for (v, s) in sum.iter_mut().enumerate() {
+        *s = rows.iter().map(|&r| hist[r][v] as u64).sum();
+    }
+    let (lo, hi) = crate::ops::tune::clipped_range(&sum, crate::ops::tune::AUTO_LEVELS_CLIP)?;
+    let (lo, hi) = (lo as i64, hi as i64);
     // Levels keeps white at least two above black.
     Some((lo.min(253), hi.max(lo.min(253) + 2)))
 }
@@ -484,6 +488,15 @@ mod tests {
         assert_eq!(auto_points(&h, "rgb"), Some((10, 220)));
         assert_eq!(auto_points(&h, "red"), Some((40, 200)));
         assert_eq!(auto_points(&[[0; 256]; 4], "rgb"), None);
+        // #674: one black and one white pixel among 10,000 are left out.
+        let mut wide = [[0u32; 256]; 4];
+        for r in 0..3 {
+            wide[r][0] = 1;
+            wide[r][255] = 1;
+            wide[r][60] = 4999;
+            wide[r][190] = 4999;
+        }
+        assert_eq!(auto_points(&wide, "rgb"), Some((60, 190)));
     }
 
     #[test]
