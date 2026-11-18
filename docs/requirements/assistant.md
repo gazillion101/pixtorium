@@ -1049,3 +1049,17 @@ choice of model turns them off, and none needs them.
   (`an_undone_step_is_said`); nothing is said when nothing changed or for
   another picture (`no_line_when_the_history_is_as_left`); a run keeps the
   History it left on its reply (`a_reply_keeps_the_history_it_left`).
+- **AS-111 A file the assistant writes goes where the person can find it
+  (#672, owner 2026-11-18: "do work on them to completion").** `save_image`,
+  `save_pdf` and a folder batch's `to` took a relative path as given, so it
+  was written against the app's working folder, which the person never
+  sees: in testing a model's `portrait_1_passport.pdf` landed in a source
+  checkout and a batch's `to` missing its leading home folder made a stray
+  folder tree. Now a path to write must be full; `~/` is the home folder. A
+  relative one is refused and nothing is written, and the refusal names
+  the full path to use: the name in the open picture's folder (for a batch,
+  beside the `from` folder), else in the home folder's Pictures, else in
+  the home folder (AS-108: a refusal says what to do instead). The tools'
+  `path` and `to` say "the full path". Paths that are read (`open_image`,
+  presets) are unchanged. On the web nothing changes. Tested:
+  `a_relative_path_to_write_is_refused_with_the_full_path_to_use`.

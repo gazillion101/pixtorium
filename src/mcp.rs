@@ -413,6 +413,13 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                             .ok_or(format!("macro batch: give the `{k}` folder"))
                     };
                     let (from, to) = (folder("from")?, folder("to")?);
+                    // #672: the results go where the person can find them.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let to = written_path(
+                        &to.to_string_lossy(),
+                        from.is_absolute().then(|| from.parent()).flatten(),
+                        "macro batch: the `to` folder",
+                    )?;
                     let mut e = crate::formats::Export::PRESETS[0].1;
                     if let Some(f) = a.get("format").and_then(Value::as_str) {
                         e.format = Format::from_path(std::path::Path::new(&format!("x.{f}")))
@@ -737,11 +744,13 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
             }
             #[cfg(not(target_arch = "wasm32"))]
             {
-                let path = std::path::PathBuf::from(
+                let path = written_path(
                     a.get("path")
                         .and_then(Value::as_str)
                         .ok_or("give the `path` of the .pdf to write")?,
-                );
+                    current_folder(ws).as_deref(),
+                    "path",
+                )?;
                 if path
                     .extension()
                     .and_then(|e| e.to_str())
@@ -2381,6 +2390,14 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
         "save_image" => {
             let (id, mut d) = ws.doc(doc_id)?;
             let path = match a.get("path").and_then(Value::as_str) {
+                #[cfg(not(target_arch = "wasm32"))]
+                Some(p) => {
+                    let near = d
+                        .path()
+                        .and_then(|f| f.parent().map(std::path::Path::to_path_buf));
+                    written_path(p, near.as_deref(), "path")?
+                }
+                #[cfg(target_arch = "wasm32")]
                 Some(p) => PathBuf::from(p),
                 None => d.path().ok_or("give a path to save to")?,
             };
@@ -2939,6 +2956,50 @@ fn text(s: &str) -> Value {
     json!({"type": "text", "text": s})
 }
 
+/// #672: a file or folder a tool writes is named by a full path. A relative
+/// one would land in the app's working folder, which the person never sees,
+/// so it is refused, and the refusal names the full path to use instead:
+/// the name in `near` (the open picture's folder), else in the home folder's
+/// Pictures, else in the home folder. A leading `~/` is the home folder.
+#[cfg(not(target_arch = "wasm32"))]
+fn written_path(p: &str, near: Option<&std::path::Path>, what: &str) -> Result<PathBuf, String> {
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from);
+    if let (Some(rest), Some(h)) = (p.strip_prefix("~/"), home.as_ref()) {
+        return Ok(h.join(rest));
+    }
+    let path = PathBuf::from(p);
+    if path.is_absolute() {
+        return Ok(path);
+    }
+    let base = near.map(std::path::Path::to_path_buf).or_else(|| {
+        home.map(|h| {
+            let pictures = h.join("Pictures");
+            if pictures.is_dir() { pictures } else { h }
+        })
+    });
+    Err(match base {
+        Some(b) => format!(
+            "{what} `{p}` is not a full path, so it would land in the app's working folder; give the full path, for example `{}`",
+            b.join(p.trim_start_matches("./")).display()
+        ),
+        None => format!("{what} `{p}` is not a full path; give the full path"),
+    })
+}
+
+/// The folder of the current picture's file, if it has one.
+#[cfg(not(target_arch = "wasm32"))]
+fn current_folder(ws: &dyn Workspace) -> Option<PathBuf> {
+    let id = ws.current()?;
+    ws.list()
+        .into_iter()
+        .find(|d| d.id == id)?
+        .path?
+        .parent()
+        .map(std::path::Path::to_path_buf)
+}
+
 fn str_arg<'a>(a: &'a Map<String, Value>, k: &str) -> Result<&'a str, String> {
     a.get(k)
         .and_then(Value::as_str)
@@ -3226,7 +3287,7 @@ fn all_tools() -> Vec<Value> {
                    "fix": {"type": "boolean", "description": "Also make the fixed copy as a new image"}}}}),
         json!({"name": "save_pdf", "description": "Saves open images as one PDF file, a page for each in the order given (default: every open image in the order of list_images), each page the picture at `dpi` dots per inch. For scans, receipts and documents. Desktop only.",
                "inputSchema": {"type": "object", "required": ["path"], "properties": {
-                   "path": {"type": "string", "description": "The .pdf file to write"},
+                   "path": {"type": "string", "description": "The full path of the .pdf file to write"},
                    "images": {"type": "array", "items": {"type": "string"}, "description": "Ids of the images, in page order"},
                    "dpi": {"type": "integer", "minimum": 36, "maximum": 1200, "description": "Dots per inch of the pages (default 200)"},
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality of the pages (default 85)"},
@@ -3368,7 +3429,7 @@ fn all_tools() -> Vec<Value> {
                    "image": image,
                    "action": {"type": "string", "enum": ["list", "play", "batch", "save", "delete"]},
                    "from": {"type": "string", "description": "batch: the folder of pictures"},
-                   "to": {"type": "string", "description": "batch: the folder the results go to"},
+                   "to": {"type": "string", "description": "batch: the full path of the folder the results go to"},
                    "format": {"type": "string", "description": "batch: jpg (the default), png, webp, tif or bmp"},
                    "quality": {"type": "integer", "description": "batch: JPEG or WebP quality, 1 to 100"},
                    "long_side": {"type": "integer", "description": "batch: the longest side in pixels (0 keeps the size; never enlarged)"},
@@ -3394,7 +3455,7 @@ fn all_tools() -> Vec<Value> {
         json!({"name": "redo", "description": "Redoes undone step(s).",
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
         json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .avif, .jpg, .tif, .exr, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP, AVIF, TIFF and EXR keep transparency; AVIF of a 32-bit picture holds its light as a gain map; EXR keeps the light above white of a 32-bit picture). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
-               "inputSchema": {"type": "object", "properties": {"image": image, "path": {"type": "string"}, "overwrite": {"type": "boolean"},
+               "inputSchema": {"type": "object", "properties": {"image": image, "path": {"type": "string", "description": "The full path to save to (default: the picture's own file)"}, "overwrite": {"type": "boolean"},
                    "quality": {"type": "integer", "minimum": 1, "maximum": 100, "description": "JPEG quality (export)"},
                    "long_side": {"type": "integer", "minimum": 1, "description": "Scale down so the longest side is at most this (export)"},
                    "sharpen": {"type": "string", "enum": ["none", "low", "standard", "high"], "description": "Output sharpening after the scaling, for a copy to share (export; default none)"},
@@ -4077,6 +4138,68 @@ mod tests {
         tool(&mut s, "save_image", json!({"path": &kept, "quality": 90}));
         let m = crate::formats::metadata::read(&std::fs::read(&kept).unwrap());
         assert!(crate::formats::metadata::has_location(&m));
+    }
+
+    /// #672: a file or folder a tool writes is named by a full path; a
+    /// relative one is refused (it would land in the app's working folder)
+    /// and the refusal names the full path beside the open picture; `~/` is
+    /// the home folder.
+    #[test]
+    fn a_relative_path_to_write_is_refused_with_the_full_path_to_use() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = dir.path().join("beach.png");
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 20, "height": 10}));
+        let r = tool(&mut s, "save_image", json!({"path": &photo}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        tool(&mut s, "open_image", json!({"path": &photo}));
+        for (name, args) in [
+            ("save_image", json!({"path": "beach-warm.jpg"})),
+            ("save_pdf", json!({"path": "beach.pdf"})),
+        ] {
+            let r = tool(&mut s, name, args);
+            assert_eq!(r["isError"], json!(true), "{name}: {}", said(&r));
+            let t = said(&r);
+            assert!(t.contains("not a full path"), "{name}: {t}");
+            let suggested = dir.path().join(if name == "save_pdf" {
+                "beach.pdf"
+            } else {
+                "beach-warm.jpg"
+            });
+            assert!(t.contains(&suggested.display().to_string()), "{name}: {t}");
+            assert!(
+                !std::path::Path::new("beach-warm.jpg").exists()
+                    && !std::path::Path::new("beach.pdf").exists()
+            );
+        }
+        let src = dir.path().join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": &src, "to": "out"}),
+        );
+        let t = said(&r);
+        assert_eq!(r["isError"], json!(true), "{t}");
+        assert!(
+            t.contains(&dir.path().join("out").display().to_string()),
+            "{t}"
+        );
+        // A full path, or one from the home folder, is written as given.
+        let r = tool(
+            &mut s,
+            "save_image",
+            json!({"path": dir.path().join("beach-2.jpg")}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(dir.path().join("beach-2.jpg").exists());
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        if let Some(h) = home {
+            assert_eq!(
+                super::written_path("~/x.png", None, "path"),
+                Ok(h.join("x.png"))
+            );
+        }
     }
 
     /// #644: save_pdf makes a PDF with a page for each image given (or open),
