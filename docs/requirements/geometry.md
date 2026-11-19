@@ -35,6 +35,18 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   rocks, with no long line). Tested: `the_tilt_of_a_picture_is_found`
   (drawn scene, level, noise), `the_tilt_of_a_real_photo_is_found` (the
   house, the cathedral and the skyline samples, turned and cropped).
+  A hazy horizon is not a sharp line: over a far valley the sky fades into
+  the land, and the leaves, a person or a post in front give stronger
+  edges. When the edge count finds nothing, the sky's lower edge is tried:
+  the open sky of Select sky (UX-135) is found, and a straight line is fitted
+  to where it ends in each column, leaving out the columns that disagree (a
+  person's head, a tree against the sky). The line counts when at least half
+  the columns lie on it, spread over at least three fifths of the width, and
+  it leans less than 15 degrees; the edges' answer, when there is one, is
+  always taken first (owner, 2026-11-19, a hazy valley behind a person:
+  "there is a clear horizon there"; the edge count read it within a degree but
+  its longest line covered 16 % of the width; the sky's edge gave the same
+  angle with 65 % of the columns on one line).
   When there is nothing to go by, the panel says so at once, in words for
   people and in the interface's language, with the way out: "Straighten
   found no horizon or long straight edges to level by: turn off Auto and

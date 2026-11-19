@@ -125,7 +125,93 @@ const TILT_RANGE: f32 = 15.0;
 /// angle whose bands are the most concentrated wins. `None` when no line is
 /// long enough to go by (a fifth of the picture's width or height); a
 /// picture level within a tenth of a degree is `Some(0.0)`.
+/// When the edges give nothing, the sky's lower edge is tried
+/// (`sky_tilt`): a hazy horizon fades rather than making a line.
 pub fn detect_tilt(src: &Image) -> Option<f32> {
+    edge_tilt(src).or_else(|| sky_tilt(src))
+}
+
+/// The tilt of the sky's lower edge (G-3): a hazy horizon fades instead of
+/// making a line, but the open sky (Select sky, UX-135) still ends along
+/// it. A straight line is fitted to where the sky ends in each column, the
+/// columns that disagree (a head, a tree against the sky) left out; it
+/// counts when half the columns lie on it, over three fifths of the width,
+/// leaning less than `TILT_RANGE`.
+fn sky_tilt(src: &Image) -> Option<f32> {
+    let m = crate::ops::develop::sky::sky_mask(src).ok()?;
+    let (w, h) = (m.w, m.h);
+    if w < 16 || h < 16 {
+        return None;
+    }
+    // Where the sky ends in each column (only columns where it ends inside
+    // the picture).
+    let ends: Vec<(f32, f32)> = (0..w)
+        .filter_map(|x| {
+            let y = (0..h).find(|&y| m.data[y * w + x] <= 127).unwrap_or(h);
+            (y > 0 && y < h).then_some((x as f32, y as f32))
+        })
+        .collect();
+    if ends.len() < w / 2 {
+        return None;
+    }
+    let tol = (h as f32 * 0.01).max(1.5);
+    // Every pair of about 64 columns spread over the width proposes a line;
+    // the one most columns lie on wins (a fixed search: the same answer
+    // every time).
+    let step = (ends.len() / 64).max(1);
+    let picks: Vec<(f32, f32)> = ends.iter().step_by(step).copied().collect();
+    let on = |a: f32, b: f32| {
+        ends.iter()
+            .filter(|(x, y)| (y - (a * x + b)).abs() < tol)
+            .count()
+    };
+    let mut best = (0usize, 0f32, 0f32);
+    for (i, &(x0, y0)) in picks.iter().enumerate() {
+        for &(x1, y1) in &picks[i + 1..] {
+            if x1 - x0 < w as f32 * 0.2 {
+                continue;
+            }
+            let a = (y1 - y0) / (x1 - x0);
+            let b = y0 - a * x0;
+            let n = on(a, b);
+            if n > best.0 {
+                best = (n, a, b);
+            }
+        }
+    }
+    let (n, a, b) = best;
+    if n < w / 2 {
+        return None;
+    }
+    // Least squares over the columns on the line.
+    let inl: Vec<(f64, f64)> = ends
+        .iter()
+        .filter(|(x, y)| (y - (a * x + b)).abs() < tol)
+        .map(|&(x, y)| (x as f64, y as f64))
+        .collect();
+    let (lo, hi) = inl.iter().fold((f64::MAX, f64::MIN), |(l, r), (x, _)| {
+        (l.min(*x), r.max(*x))
+    });
+    if hi - lo < 0.6 * w as f64 {
+        return None;
+    }
+    let k = inl.len() as f64;
+    let (mx, my) = (
+        inl.iter().map(|p| p.0).sum::<f64>() / k,
+        inl.iter().map(|p| p.1).sum::<f64>() / k,
+    );
+    let sxy: f64 = inl.iter().map(|(x, y)| (x - mx) * (y - my)).sum();
+    let sxx: f64 = inl.iter().map(|(x, _)| (x - mx) * (x - mx)).sum();
+    let angle = (sxy / sxx).atan().to_degrees() as f32;
+    if angle.abs() > TILT_RANGE {
+        return None;
+    }
+    // The line leans by `angle` clockwise (y down), as `edge_tilt` says it.
+    Some(if angle.abs() < 0.1 { 0.0 } else { angle })
+}
+
+/// The tilt from the picture's long straight edges (#673).
+fn edge_tilt(src: &Image) -> Option<f32> {
     let scale = (600.0 / src.w.max(src.h) as f32).min(1.0);
     let small = if scale < 1.0 {
         crate::ops::transform::resize(
@@ -933,6 +1019,53 @@ mod tests {
         }
         assert_eq!(detect_tilt(&noise), None);
         assert_eq!(detect_tilt(&Image::new(4, 4, [9, 9, 9])), None);
+    }
+
+    /// G-3: a hazy horizon (a pale sky fading into a busy, leafy land along
+    /// a tilted line, a head in front of part of it) has no sharp line for
+    /// the edges, but the sky ends along it.
+    #[test]
+    fn a_hazy_horizon_is_found_by_the_sky() {
+        let (w, h) = (600usize, 450usize);
+        let mut s = 11u32;
+        let mut img = Image::new(w, h, [0, 0, 0]);
+        for turn in [-4.0f32, 3.0] {
+            let slope = turn.to_radians().tan();
+            for y in 0..h {
+                for x in 0..w {
+                    s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let n = (s >> 24) as f32;
+                    let line = 170.0 + slope * (x as f32 - w as f32 / 2.0);
+                    // 0 in the sky, 1 in the land, a soft haze between.
+                    let t = ((y as f32 - line) / 25.0 + 0.5).clamp(0.0, 1.0);
+                    let sky = [235.0 - y as f32 * 0.05, 240.0 - y as f32 * 0.04, 250.0];
+                    let land = [40.0 + n * 0.45, 70.0 + n * 0.5, 30.0 + n * 0.3];
+                    let mut p = [0u8; 3];
+                    for c in 0..3 {
+                        p[c] = (sky[c] * (1.0 - t) + land[c] * t) as u8;
+                    }
+                    // A head and shoulders against the sky, right of the middle
+                    // (rounded: no straight sides of their own).
+                    let (dx, dy) = (x as f32 - 420.0, y as f32 - 190.0);
+                    let (bx, by) = (x as f32 - 420.0, y as f32 - 420.0);
+                    if dx * dx / 3600.0 + dy * dy / 6400.0 < 1.0
+                        || bx * bx / 12100.0 + by * by / 40000.0 < 1.0
+                    {
+                        p = [200, 170, 140];
+                    }
+                    img.set(x, y, p);
+                }
+            }
+            let found = sky_tilt(&img).unwrap_or_else(|| panic!("no tilt for {turn}"));
+            assert!((found - turn).abs() < 0.7, "leaning {turn}, found {found}");
+            let any = detect_tilt(&img).unwrap_or_else(|| panic!("detect: none for {turn}"));
+            assert!(
+                (any - turn).abs() < 1.0,
+                "leaning {turn}, detect found {any}"
+            );
+        }
+        // No sky, nothing from it.
+        assert_eq!(sky_tilt(&Image::new(200, 150, [30, 90, 20])), None);
     }
 
     /// #673: on real photos with long straight lines (a house's walls, a
