@@ -19,10 +19,14 @@ pub enum Event {
     Check,
     /// The model answered in words.
     Answer,
+    /// AS-112: the person's spoken words were put into the input box; they
+    /// are read there before anything is sent, so nothing in the loop
+    /// changes.
+    Heard,
 }
 
 /// The wire tags of the events (spec/Oracle.agda), in the spec's order.
-pub const TAGS: [&str; 5] = ["edit:", "adjust:", "fail", "check", "answer"];
+pub const TAGS: [&str; 6] = ["edit:", "adjust:", "fail", "check", "answer", "heard"];
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Policy {
@@ -56,6 +60,7 @@ impl Policy {
                     self.answered = true;
                 }
             }
+            Event::Heard => {}
         }
     }
 
@@ -68,6 +73,7 @@ impl Policy {
             Event::Fail => vec!["fail".into()],
             Event::Check => vec!["check".into()],
             Event::Answer => vec!["answer".into()],
+            Event::Heard => vec!["heard".into()],
         }
     }
 

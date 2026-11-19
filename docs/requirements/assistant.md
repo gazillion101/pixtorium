@@ -1065,9 +1065,18 @@ choice of model turns them off, and none needs them.
   `a_relative_path_to_write_is_refused_with_the_full_path_to_use`.
 - **AS-112 Speaking to the assistant (owner, 2026-11-18: "how about we look
   at running a speech to text in the assistant?", "let's try whisper",
-  "let's stick with the desktop for now").** PROPOSED, for the owner to read
-  before it is built. Desktop only; the web editor does not offer it until
-  its on-device model path exists (#307).
+  "let's stick with the desktop for now"; "let's build it and try
+  locally", then "it seems to work").** Desktop only; the web editor does
+  not offer it until its on-device model path exists (#307). Built so far
+  (2026-11-18): the button, listening until a pause, Whisper small on the
+  processor with the cut window and the rerun, the words into the box, the
+  model's download offered at the first click; the key held to talk and
+  turbo on a graphics card are still to come. In the request loop hearing
+  is an event that changes nothing (spec/Assistant.agda,
+  `heard-changes-nothing`). Tested: `voice::tests` (resampling, the pause,
+  the window, repeats, the language, a FLEURS recording read back),
+  `the_assistant_loop_follows_the_spec`, and in the window
+  `speaking_offers_the_speech_model_first`.
   1. *A microphone button* beside the Assistant panel's input, and a key
      held to talk. Speaking ends at a pause (or when the button or key is
      let go); the words are written into the input box, not sent: the

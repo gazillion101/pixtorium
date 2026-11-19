@@ -31,6 +31,10 @@ rfd = "0.17"
 # Downloaded models are checked against their SHA-256 (src/assistant/local.rs).
 sha2 = "0.10"
 ureq = "3.4.2"
+# AS-112: speech into words on the device (whisper.cpp, MIT; the bindings
+# are Unlicense), and the microphone (cpal, Apache-2.0).
+whisper-rs = { version = "0.16", default-features = false }
+cpal = "0.18"
 
 # The built-in model's server ends with Pixtorium (src/assistant/local.rs).
 [target.'cfg(unix)'.dependencies]

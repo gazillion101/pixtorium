@@ -260,6 +260,7 @@ fn arb_assistant_events() -> impl Strategy<Value = Vec<crate::assistant::policy:
         1 => Just(Event::Fail),
         2 => Just(Event::Check),
         3 => Just(Event::Answer),
+        1 => Just(Event::Heard),
     ];
     proptest::collection::vec(ev, 0..14)
 }

@@ -1,0 +1,8 @@
+speech-en.wav: the first three seconds of a recording from FLEURS
+(Google; https://huggingface.co/datasets/google/fleurs, English (US),
+the development set), converted to 16 kHz 16-bit mono. FLEURS is licensed
+under the Creative Commons Attribution 4.0 International license
+(CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). The sentence
+said: "When you call someone who is thousands of miles away, ..."
+Used by src/assistant/voice.rs's test that a recording comes back as words.
+It is used only by the tests; it is not part of any release.

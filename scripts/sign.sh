@@ -131,7 +131,9 @@ sign_macos() {
         fi
       done
     # shellcheck disable=SC2046
-    tool rcodesign sign $(apple_args) "$app" >/dev/null
+    # AS-112: the microphone's entitlement, on the app (its main program).
+    tool rcodesign sign $(apple_args) \
+      --entitlements-xml-file "$(dirname "$0")/../packaging/macos/pixtorium.entitlements" "$app" >/dev/null
     tool rcodesign verify "$app/Contents/MacOS/pixtorium" >/dev/null
     say "signed $app"
   else

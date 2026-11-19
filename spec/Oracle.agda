@@ -25,7 +25,8 @@
 --
 --   assistant <event> ...          → {"record":[..],"pending":b,"answered":b}
 --
--- assistant events are edit:<label>, adjust:<label>, fail, check, answer
+-- assistant events are edit:<label>, adjust:<label>, fail, check, answer,
+-- heard
 -- (Assistant.agda). Labels and names contain no spaces or quotes. JSON is
 -- built by concatenation on purpose (skill: a JSON library is more code
 -- than trust).
@@ -579,7 +580,7 @@ lEventP cs = pick (fromList (headOf cs)) (restOf cs) lTable
 
 -- Assistant events (Assistant.agda), with completeness.
 data ATag : Set where
-  a-edit a-adjust a-fail a-check a-answer : ATag
+  a-edit a-adjust a-fail a-check a-answer a-heard : ATag
 
 aTagText : ATag → String
 aTagText a-edit   = "edit:"
@@ -587,9 +588,10 @@ aTagText a-adjust = "adjust:"
 aTagText a-fail   = "fail"
 aTagText a-check  = "check"
 aTagText a-answer = "answer"
+aTagText a-heard  = "heard"
 
 allATags : List ATag
-allATags = a-edit ∷ a-adjust ∷ a-fail ∷ a-check ∷ a-answer ∷ []
+allATags = a-edit ∷ a-adjust ∷ a-fail ∷ a-check ∷ a-answer ∷ a-heard ∷ []
 
 allATags-complete : ∀ x → x ∈ allATags
 allATags-complete a-edit   = here refl
@@ -597,6 +599,7 @@ allATags-complete a-adjust = there (here refl)
 allATags-complete a-fail   = there (there (here refl))
 allATags-complete a-check  = there (there (there (here refl)))
 allATags-complete a-answer = there (there (there (there (here refl))))
+allATags-complete a-heard  = there (there (there (there (there (here refl)))))
 
 -- Every assistant event has a tag (adding an Event constructor fails here).
 aTagOf : A.Event → ATag
@@ -605,6 +608,7 @@ aTagOf (A.adjust _) = a-adjust
 aTagOf A.fail       = a-fail
 aTagOf A.check      = a-check
 aTagOf A.answer     = a-answer
+aTagOf A.heard      = a-heard
 
 aEventP : List Char → Maybe A.Event
 aEventP ('e' ∷ 'd' ∷ 'i' ∷ 't' ∷ ':' ∷ l)             = just (A.edit (fromList l))
@@ -612,6 +616,7 @@ aEventP ('a' ∷ 'd' ∷ 'j' ∷ 'u' ∷ 's' ∷ 't' ∷ ':' ∷ l) = just (A.ad
 aEventP ('f' ∷ 'a' ∷ 'i' ∷ 'l' ∷ [])                  = just A.fail
 aEventP ('c' ∷ 'h' ∷ 'e' ∷ 'c' ∷ 'k' ∷ [])            = just A.check
 aEventP ('a' ∷ 'n' ∷ 's' ∷ 'w' ∷ 'e' ∷ 'r' ∷ [])      = just A.answer
+aEventP ('h' ∷ 'e' ∷ 'a' ∷ 'r' ∷ 'd' ∷ [])            = just A.heard
 aEventP _                                              = nothing
 
 all? : ∀ {A : Set} → (List Char → Maybe A) → List (List Char) → Maybe (List A)

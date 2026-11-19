@@ -142,6 +142,25 @@ pub struct Assist {
     /// background: None until known, Some(None) when no Ollama answered.
     ollama: Option<Option<OllamaModels>>,
     ollama_rx: Option<(String, Receiver<Option<OllamaModels>>)>,
+    /// AS-112: speaking into the input box.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub voice: Voice,
+}
+
+/// AS-112: what the microphone button is doing.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+pub enum Voice {
+    #[default]
+    Idle,
+    /// The speech model is offered for download (the person asked to speak
+    /// without it).
+    Offer,
+    Downloading(Download),
+    Listening(crate::assistant::voice::Recording),
+    /// The words are being worked out.
+    Hearing(Receiver<Result<String, String>>),
+    Failed(String),
 }
 
 /// What the chips were worked out for: document, version, history length.
@@ -185,6 +204,8 @@ impl Assist {
             hardware_advice: None,
             ollama: None,
             ollama_rx: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            voice: Voice::Idle,
         }
     }
 
@@ -303,6 +324,146 @@ impl Assist {
         });
         self.eyes_download = Some((p, rx));
         self.eyes_error = None;
+    }
+
+    /// AS-112: the microphone button beside the input: listen, then put
+    /// the words into the box (never send them).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn voice_button(&mut self, ui: &mut egui::Ui, enabled: bool, model_here: bool) {
+        use crate::assistant::voice;
+        // What the last step finished with.
+        let next = match &mut self.voice {
+            Voice::Listening(r) if r.done.load(Ordering::Relaxed) => {
+                let err = r.error.lock().unwrap_or_else(|p| p.into_inner()).take();
+                match err {
+                    Some(e) => Some(Voice::Failed(e)),
+                    None => {
+                        let samples = r.take();
+                        let lang = voice::whisper_language(crate::i18n::current());
+                        let (tx, rx) = mpsc::channel();
+                        std::thread::spawn(move || {
+                            let _ = tx.send(voice::transcribe(&samples, lang));
+                        });
+                        Some(Voice::Hearing(rx))
+                    }
+                }
+            }
+            Voice::Hearing(rx) => match rx.try_recv() {
+                Ok(Ok(words)) => {
+                    if !words.is_empty() {
+                        if !self.input.trim().is_empty() {
+                            self.input.push(' ');
+                        }
+                        self.input.push_str(&words);
+                        ui.memory_mut(|m| m.request_focus(egui::Id::new("prompt")));
+                    }
+                    Some(Voice::Idle)
+                }
+                Ok(Err(e)) => Some(Voice::Failed(e)),
+                Err(_) => None,
+            },
+            _ => None,
+        };
+        if let Some(n) = next {
+            self.voice = n;
+        }
+        let listening = matches!(self.voice, Voice::Listening(_));
+        let hearing = matches!(self.voice, Voice::Hearing(_));
+        if listening || hearing {
+            ui.ctx().request_repaint_after(Duration::from_millis(100));
+        }
+        if hearing {
+            ui.spinner()
+                .on_hover_text(tr("Turning your words into text…"));
+            return;
+        }
+        let mut text = RichText::new(icon::MICROPHONE).size(16.0);
+        if listening {
+            text = text.color(ui.visuals().error_fg_color);
+        }
+        let tip = if listening {
+            tr("Listening: stops when you pause, or click to stop")
+        } else {
+            tr("Speak: your words go into the box, to read before you send them")
+        };
+        let b = ui
+            .add_enabled(enabled || listening, egui::Button::new(text))
+            .on_hover_text(tip);
+        let b = super::widgets::named(b, tr("Speak"));
+        if listening {
+            // A ring that grows with the voice.
+            if let Voice::Listening(r) = &self.voice {
+                let l = r.level.load(Ordering::Relaxed) as f32 / 1000.0;
+                let c = b.rect.center();
+                ui.painter().circle_stroke(
+                    c,
+                    b.rect.height() * (0.45 + 0.35 * l),
+                    egui::Stroke::new(1.5, ui.visuals().error_fg_color),
+                );
+            }
+        }
+        if b.clicked() {
+            self.voice = match std::mem::take(&mut self.voice) {
+                Voice::Listening(r) => {
+                    r.stop.store(true, Ordering::Relaxed);
+                    Voice::Listening(r)
+                }
+                Voice::Downloading(d) => Voice::Downloading(d),
+                _ if !model_here => Voice::Offer,
+                _ => Voice::Listening(voice::Recording::start()),
+            };
+        }
+    }
+
+    /// AS-112: under the input: the speech model's offer and download, or
+    /// what went wrong.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn voice_row(&mut self, ui: &mut egui::Ui) {
+        use crate::assistant::{local, voice};
+        let mut next = None;
+        match &self.voice {
+            Voice::Offer => {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tr_args(
+                        "Speaking needs a speech model ({mb} MB) that runs on this computer; your voice never leaves it.",
+                        &[("mb", &voice::DOWNLOAD_MB.to_string())],
+                    ));
+                    if ui.button(tr("Download")).clicked() {
+                        let p = Arc::new(local::Progress::default());
+                        let (tx, rx) = mpsc::channel();
+                        let q = p.clone();
+                        std::thread::spawn(move || {
+                            let _ = tx.send(local::download_files(&voice::missing_files(), &q));
+                        });
+                        next = Some(Voice::Downloading((p, rx)));
+                    }
+                    if ui.button(tr("Not now")).clicked() {
+                        next = Some(Voice::Idle);
+                    }
+                });
+            }
+            Voice::Downloading(d) => match progress_row(ui, d) {
+                Some(Ok(())) => next = Some(Voice::Listening(voice::Recording::start())),
+                Some(Err(e)) => next = Some(Voice::Failed(e)),
+                None => {}
+            },
+            Voice::Failed(e) => {
+                let e = e.clone();
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(
+                        ui.visuals().error_fg_color,
+                        tr_args("Speaking did not work: {why}", &[("why", &e)]),
+                    );
+                    if ui.small_button(tr("OK")).clicked() {
+                        next = Some(Voice::Idle);
+                    }
+                });
+            }
+            _ => {}
+        }
+        if let Some(n) = next {
+            self.voice = n;
+        }
     }
 
     /// OM-26: is the built-in assistant's download running?
@@ -822,7 +983,11 @@ impl App {
                 (&guide, &guide_en),
                 (&ask, &ask_en),
                 (&stop, &stop_en),
-                200.0,
+                if cfg!(target_arch = "wasm32") {
+                    200.0
+                } else {
+                    236.0
+                },
             );
             let w = (ui.available_width() - reserve).max(120.0);
             let input = &mut self.assist.input;
@@ -839,6 +1004,11 @@ impl App {
             // named by the (named) icon beside it.
             let edit = edit.labelled_by(sparkle.id);
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let here = !self.models_hidden_for_test && crate::assistant::voice::ready();
+                self.assist.voice_button(ui, !busy, here);
+            }
             // UX-87: says when it is on.
             let label = tr(assistant::guide_label(self.assist.guided));
             ui.toggle_value(
@@ -867,6 +1037,8 @@ impl App {
                 self.panel.visible = true;
             }
         });
+        #[cfg(not(target_arch = "wasm32"))]
+        self.assist.voice_row(ui);
     }
 
     /// The Assistant panel: transcript and model settings.

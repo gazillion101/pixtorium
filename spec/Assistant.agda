@@ -1,6 +1,7 @@
 {-# OPTIONS --safe #-}
 -- The assistant's request loop: what it may answer, and what its answer
--- records. Requirements: docs/requirements/assistant.md (AS-6, AS-20).
+-- records. Requirements: docs/requirements/assistant.md (AS-6, AS-20,
+-- AS-112).
 --
 -- Asked by the product owner (2026-10-13): the assistant takes part in
 -- editing (removes and adds things) and checks its work. Two rules are
@@ -30,6 +31,9 @@ data Event : Set where
   check  : Event
   -- The model answered in words, without calling a tool.
   answer : Event
+  -- AS-112: the person's spoken words were put into the input box. They
+  -- are read there before anything is sent: hearing is not a request.
+  heard  : Event
 
 record State : Set where
   constructor state
@@ -55,6 +59,7 @@ step (state p r a) check      = state false r a
 -- makes the check and asks again.
 step (state true  r a) answer = state true r a
 step (state false r a) answer = state false r true
+step s heard                  = s
 
 replay : State → List Event → State
 replay s []       = s
@@ -92,3 +97,8 @@ answer-not-recorded (state false r a) = refl
 -- the state says so and nothing is pending.
 answered-not-pending : ∀ r a → pending (step (state false r a) answer) ≡ false
 answered-not-pending r a = refl
+
+-- AS-112: hearing changes nothing in the loop: no step is recorded, a
+-- pending check stays pending, and nothing is answered.
+heard-changes-nothing : ∀ s → step s heard ≡ s
+heard-changes-nothing s = refl

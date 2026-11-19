@@ -220,7 +220,9 @@ def deb(args):
         f.write(f'Package: pixtorium\nVersion: {version()}\nArchitecture: amd64\n'
                 'Maintainer: Pixtorium <support@example.com>\n'
                 f'Installed-Size: {installed_kb(root)}\n'
-                'Depends: libc6 (>= 2.28), libgcc-s1 | libgcc1, libstdc++6, libvulkan1, libgomp1\n'
+                'Depends: libc6 (>= 2.28), libgcc-s1 | libgcc1, libstdc++6, libvulkan1, libgomp1,\n'
+                # AS-112: the microphone; 24.04 renamed it.
+                ' libasound2 | libasound2t64\n'
                 # llama-server's (the built-in model); 24.04 renamed it.
                 'Recommends: libssl3 | libssl3t64, xdg-desktop-portal\n'
                 'Section: graphics\nPriority: optional\nHomepage: https://pixtorium.com\n'
@@ -350,6 +352,9 @@ def macos(args):
         'CFBundleIconFile': 'pixtorium', 'CFBundlePackageType': 'APPL',
         'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': True,
         'LSApplicationCategoryType': 'public.app-category.photography',
+        # AS-112: macOS asks before the microphone opens, with these words.
+        'NSMicrophoneUsageDescription': 'Pixtorium listens only while you speak to its assistant; '
+                                        'your voice is turned into words on this Mac and never leaves it.',
         'CFBundleDocumentTypes': [{'CFBundleTypeRole': 'Editor', 'LSItemContentTypes': [
             'public.png', 'public.jpeg', 'public.tiff', 'public.heic', 'org.webmproject.webp',
             'com.adobe.photoshop-image', 'com.microsoft.bmp', 'com.compuserve.gif']}],

@@ -18,6 +18,8 @@ pub mod prefix;
 pub mod presets;
 pub mod provider;
 pub mod short;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod voice;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 

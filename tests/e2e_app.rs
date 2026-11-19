@@ -15376,3 +15376,29 @@ fn every_control_has_a_name() {
         assert!(bad.is_empty(), "unnamed controls with {path:?}: {bad:?}");
     }
 }
+
+/// AS-112: the microphone button is beside the prompt; without the speech
+/// model, a click offers its download (and opens no microphone); "Not now"
+/// takes the offer away. The input keeps what was typed.
+#[test]
+fn speaking_offers_the_speech_model_first() {
+    let mut r = start(
+        &[("a.png", 24, 16)],
+        "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+    );
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.run_steps(2);
+    r.h.get_by_label("Speak").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Speaking needs a speech model")
+            .is_some(),
+        "the offer"
+    );
+    r.h.get_by_label("Not now").click();
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Speaking needs a speech model")
+            .is_none()
+    );
+}
