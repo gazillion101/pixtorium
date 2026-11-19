@@ -2139,6 +2139,20 @@ issues closed).
   amount), the lightest areas the paper itself, its tooth showing. Settings:
   Size (0 from the picture's size), Wetness, Edges, Granulation and Paper
   (0 to 100, 50 each), a seed. The search finds it first by "watercolor".
+- **UX-416 Effects › Paper art › Loose watercolor.** The picture washed in
+  quickly with a big brush (owner, 2026-11-18, from a friend's example):
+  Watercolor's washes (UX-244), but large, the detail dissolved so only the
+  big shapes and their edges remain (Looseness); broad straight drags of
+  the brush, up and down or across, each smearing the washes along it in a
+  band a few washes wide (Strokes); the pigment pooled unevenly over wide
+  areas, deeper here and paler there, even where the picture is one color;
+  and pale: much of the paper shows, the lights the paper itself
+  (Lightness). Transparent pigment over white paper as in Watercolor, its
+  dried edges and paper. Settings: Size (0 from the picture's size),
+  Looseness, Strokes and Lightness (0 to 100; 50, 45 and 35, chosen
+  over six varied photos), a seed. Next
+  to Watercolor in the menu; the search finds it by "watercolor" and by
+  "loose". Not in the spec: an effect's look, not a rule of the editor.
 
 - **UX-267 Effects › Artistic › Pastel.** The picture drawn in soft chalk:
   strokes that follow its shapes (their direction from where its edges run,
@@ -3052,9 +3066,10 @@ issues closed).
     teeth, Brighten eyes; beauty.md), Restore
     (Dust & scratches, Dust cleaner, Scratch removal, Remove reel scratches,
     Demoire), and Custom filter.
-  - **Effects**: Paper art (Watercolor, Pastel, Crayons, Hand drawing, Note
-    paper, Page curl, Running paint), Paint & ink (Oil paint, Gouache, Soft
-    paint, Painting, Graphic pen, Strokes, Engrave, Hot wax), Flat & graphic
+  - **Effects**: Paper art (Watercolor, Loose watercolor, Pastel, Crayons,
+    Hand drawing, Note paper, Page curl, Running paint), Paint & ink (Oil
+    paint, Gouache, Soft paint, Painting, Graphic pen, Strokes, Engrave, Hot
+    wax), Flat & graphic
     (Flat color with Posterize in it, Patches, Pixel storm, Cutout, Pixelate,
     Relief, Color relief), Mosaic & tiles (Mosaic 3D, Crystallize,
     Triangulate, Scatter, Buttonize), Warp & liquify, Water & glass

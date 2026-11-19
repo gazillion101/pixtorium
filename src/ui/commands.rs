@@ -484,6 +484,7 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             n_("Paper art"),
             vec![
                 Op("watercolor"),
+                Op("loose_watercolor"),
                 Op("pastel"),
                 Op("crayons"),
                 Op("hand_drawing"),
@@ -762,11 +763,23 @@ mod tests {
     }
 
     /// UX-315: a submenu holds at most 12 entries (more is a list to hunt
-    /// through), and a top-level menu 14.
+    /// through), and a top-level menu 14, counted as shown: effects drawn
+    /// together in one submenu (UX-243, Running paint) are one entry.
     #[test]
     fn no_menu_is_long() {
         fn count(items: &[MenuItem]) -> usize {
-            items.iter().filter(|i| !matches!(i, MenuItem::Sep)).count()
+            let grouped = |i: &MenuItem| match i {
+                MenuItem::Op(n) => crate::ui::catalog_ui::SUBMENUS
+                    .iter()
+                    .find(|(_, m)| m.contains(n))
+                    .map(|(_, m)| m[0] != *n)
+                    .unwrap_or(false),
+                _ => false,
+            };
+            items
+                .iter()
+                .filter(|i| !matches!(i, MenuItem::Sep) && !grouped(i))
+                .count()
         }
         fn check(path: &str, items: &[MenuItem], max: usize) {
             assert!(count(items) <= max, "{path} has {} entries", count(items));

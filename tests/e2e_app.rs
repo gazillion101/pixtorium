@@ -8218,6 +8218,36 @@ fn running_paint_is_one_submenu_and_watercolor_paints() {
 }
 
 #[test]
+fn loose_watercolor_is_next_to_watercolor_and_paints() {
+    // docs/requirements/usability.md UX-416.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Paper art"]);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Loose watercolor…").is_some());
+    r.h.get_by_label("Loose watercolor…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Loose watercolor")
+    );
+    for setting in ["Looseness", "Strokes", "Lightness"] {
+        assert!(
+            r.h.query_all_by_label(setting).next().is_some(),
+            "{setting}"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.palette("loose");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Loose watercolor")
+    );
+}
+
+#[test]
 fn soft_paint_is_after_gouache_and_paints() {
     // docs/requirements/usability.md UX-417.
     let mut r = start(&[("a.png", 160, 120)], "");
