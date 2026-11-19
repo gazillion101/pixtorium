@@ -1063,3 +1063,35 @@ choice of model turns them off, and none needs them.
   `path` and `to` say "the full path". Paths that are read (`open_image`,
   presets) are unchanged. On the web nothing changes. Tested:
   `a_relative_path_to_write_is_refused_with_the_full_path_to_use`.
+- **AS-112 Speaking to the assistant (owner, 2026-11-18: "how about we look
+  at running a speech to text in the assistant?", "let's try whisper",
+  "let's stick with the desktop for now").** PROPOSED, for the owner to read
+  before it is built. Desktop only; the web editor does not offer it until
+  its on-device model path exists (#307).
+  1. *A microphone button* beside the Assistant panel's input, and a key
+     held to talk. Speaking ends at a pause (or when the button or key is
+     let go); the words are written into the input box, not sent: the
+     person reads them, fixes a misheard word and presses Enter. A
+     correction ("a bit less", "undo that") is as quick to say as to type.
+  2. *On the device.* Speech is turned into words by Whisper (whisper.cpp,
+     MIT; the weights MIT) on the computer; the audio never leaves it and
+     is not kept. The model downloads once like the other on-device models,
+     with the same consent and progress. The microphone is opened only
+     while the person speaks; the operating system's permission prompt is
+     asked the first time.
+  3. *Which model.* Without a usable graphics card: Whisper small (190 MB),
+     its window cut to the recording's length and 2 seconds more, and run
+     again with the full window when the words come out repeated. With a
+     card or Apple Silicon: Whisper large-v3 turbo (574 MB), more accurate.
+     Measured 2026-11-18 on four CPU threads (FLEURS, 20 read sentences in
+     each of the nine languages): small with the cut window and the rerun
+     gets 12.1 % of the words wrong overall (English 5.0, Spanish 6.4,
+     Russian 11.3, French 10.3, German 9.7, Italian 10.7, Arabic 25.9,
+     Chinese 19.3, Japanese 10.5), as good as with the full window, and a
+     3-second command takes about 0.4 s; turbo gets 3.3 to 6.6 % wrong
+     (Arabic 12.4) but takes about 17 s for a 10-second sentence on the
+     CPU. Turbo on a card is to be measured.
+  4. *The language* is the app's language, and Whisper's own detection when
+     the words do not fit it (a person who speaks English in a Russian app).
+  5. *Not built by this:* dictating text onto the picture, a spoken reply,
+     and commands without the assistant.

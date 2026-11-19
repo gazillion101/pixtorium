@@ -25,6 +25,7 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
 
 | Model | File's source | Code | Weights | Training data | Note |
 |---|---|---|---|---|---|
+| Whisper small and large-v3 turbo, speech to words (AS-112, PROPOSED) | ggerganov/whisper.cpp on Hugging Face (`ggml-small-q5_1.bin`, `ggml-large-v3-turbo-q5_0.bin`) | MIT (whisper.cpp; openai/whisper) | MIT (OpenAI's release of the weights) | 680,000 hours of audio with transcripts collected from the web by OpenAI; terms not published, no non-commercial set named | Not downloaded by the app yet; measured only (2026-11-18). |
 | BiRefNet (lite) | onnx-community/BiRefNet_lite-ONNX | MIT | card: MIT; upstream states none | not stated (DIS5K and similar, academic sets) | A different model built on BiRefNet, RMBG-2.0, is non-commercial; this is not that. |
 | BiRefNet (matting) (#530) | the authors' release asset `BiRefNet-matting-epoch_100.onnx` (ZhengPeng7/BiRefNet, v1) | MIT | none stated separately (the repository is MIT) | P3M-10k, AM-2k, BG-20k (MIT per their agreements), PPM-100 annotations (CC BY-NC-SA), others unread; no clause on trained models | 972 MB, optional (Fine edges); see ML-10. |
 | SAM 2.1 tiny (replaced MobileSAM, OM-1) | onnx-community/sam2.1-hiera-tiny-ONNX | Apache-2.0 (facebookresearch/sam2) | Apache-2.0 (the checkpoints, per the upstream repository) | SA-1B, whose own licence is for research (as for MobileSAM before it), and SA-V (CC-BY-4.0); both from memory, not re-read | An ONNX export by onnx-community, format only. |
