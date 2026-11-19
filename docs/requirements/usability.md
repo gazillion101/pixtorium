@@ -294,6 +294,20 @@ checked (e2e test unless said).
   paper grain. Settings: size (brush radius in pixels, 0 from the
   picture's size), strokes and flatness (0..100 %), seed. The older
   dab settings are left out with a note, so old macros still run.
+- **UX-417 Soft paint.** Effects › Paint & ink › Soft paint, after
+  Gouache (owner, 2026-11-18, from a friend's examples; Gouache stays as it
+  is: opaque matte gouache is its own look, and macros, looks and the
+  assistant name it): the picture repainted as a soft digital painting.
+  The edge-respecting paint of UX-232 in larger patches; inside a patch
+  the paint blended smoothly (no flat bands, no poster steps), while the
+  picture's edges stay crisp (Smoothness); faint strokes along the shapes,
+  soft, with no relief, no gloss, no chalk and no paper grain (Strokes); a
+  light haze over it, the darkest tones lifted a little and the colors a
+  little quieter, the lights softly glowing (Haze). Settings: Size (brush
+  radius in pixels, 0 from the picture's size), Smoothness, Strokes and
+  Haze (0 to 100; 70, 35 and 40, chosen over six varied photos), a seed. The search finds it by "soft
+  paint", "digital painting" and "painterly". Not in the spec: an effect's
+  look, not a rule of the editor.
 
 - **UX-232 Oil paint respects the edges.** Effects › Artistic › Oil paint
   repaints the picture in oil without running paint over its edges: the
@@ -3039,8 +3053,8 @@ issues closed).
     (Dust & scratches, Dust cleaner, Scratch removal, Remove reel scratches,
     Demoire), and Custom filter.
   - **Effects**: Paper art (Watercolor, Pastel, Crayons, Hand drawing, Note
-    paper, Page curl, Running paint), Paint & ink (Oil paint, Gouache,
-    Painting, Graphic pen, Strokes, Engrave, Hot wax), Flat & graphic
+    paper, Page curl, Running paint), Paint & ink (Oil paint, Gouache, Soft
+    paint, Painting, Graphic pen, Strokes, Engrave, Hot wax), Flat & graphic
     (Flat color with Posterize in it, Patches, Pixel storm, Cutout, Pixelate,
     Relief, Color relief), Mosaic & tiles (Mosaic 3D, Crystallize,
     Triangulate, Scatter, Buttonize), Warp & liquify, Water & glass

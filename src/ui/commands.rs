@@ -503,6 +503,7 @@ pub fn effects_menus() -> Vec<(&'static str, Vec<MenuItem>)> {
             vec![
                 Op("oil_paint"),
                 Op("gouache"),
+                Op("soft_paint"),
                 Op("stroke_paint"),
                 Op("styles_ai"),
                 Op("painting"),

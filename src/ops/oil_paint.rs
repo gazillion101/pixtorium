@@ -698,6 +698,87 @@ pub fn gouache(src: &Image, roi: Rect, p: &GouacheParams) -> Image {
     out
 }
 
+/// Soft paint's settings (UX-417).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SoftParams {
+    /// Brush radius in pixels; 0 takes it from the picture's size.
+    pub size: u32,
+    /// How smoothly the paint is blended inside a patch, 0..=100.
+    pub smoothness: u32,
+    /// How visible the strokes are, 0..=100.
+    pub strokes: u32,
+    /// How much haze: lifted darks, quieter colors, glowing lights, 0..=100.
+    pub haze: u32,
+    pub seed: u32,
+}
+
+impl Default for SoftParams {
+    fn default() -> Self {
+        SoftParams {
+            size: 0,
+            smoothness: 70,
+            strokes: 35,
+            haze: 40,
+            seed: 1,
+        }
+    }
+}
+
+/// Paints `roi` of `src` as a soft digital painting (UX-417): the
+/// edge-respecting paint in larger patches, blended smoothly inside them
+/// while the picture's edges stay crisp, faint strokes along the shapes,
+/// and a light haze. Pixels outside `roi` are unchanged.
+pub fn soft_paint(src: &Image, roi: Rect, p: &SoftParams) -> Image {
+    let mut out = src.clone();
+    let Some((roi, w, h, c, r)) = prepared(src, roi, p.size, 75.0) else {
+        return out;
+    };
+    let (paint, lic) = brushed(&c, w, h, r, p.seed);
+    let smooth = p.smoothness.min(100) as f32 / 100.0;
+    let strokes = p.strokes.min(100) as f32 / 100.0;
+    let haze = p.haze.min(100) as f32 / 100.0;
+    let luma = |q: [f32; 3]| 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2];
+    // Blended inside the patches: the paint mixed with a broad copy of
+    // itself wherever that copy is close to it (inside a patch), not where
+    // it is far (across an edge of the picture).
+    let sigma = (r * (0.6 + 1.2 * smooth)).max(1.0);
+    let broad: Vec<Vec<f32>> = (0..3)
+        .map(|k| {
+            let v: Vec<f32> = paint.iter().map(|q| q[k]).collect();
+            blurred(&v, w, h, sigma)
+        })
+        .collect();
+    let mixed: Vec<[f32; 3]> = paint
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            let b = [broad[0][i], broad[1][i], broad[2][i]];
+            let apart = (luma(*a) - luma(b)).abs()
+                + 0.5 * (0..3).map(|k| (a[k] - b[k]).abs()).sum::<f32>() / 3.0;
+            let m = smooth * (1.0 - apart * 9.0).clamp(0.0, 1.0);
+            std::array::from_fn(|k| a[k] + (b[k] - a[k]) * m)
+        })
+        .collect();
+    // The lights softly glowing through the haze.
+    let lights: Vec<f32> = mixed.iter().map(|q| (luma(*q) - 0.6).max(0.0)).collect();
+    let glow = blurred(&lights, w, h, (r * 2.0).max(2.0));
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let col = mixed[i];
+            let mean = (col[0] + col[1] + col[2]) / 3.0;
+            let tone = 1.0 + strokes * 0.2 * lic[i];
+            let px = col.map(|v| {
+                let v = (mean + (v - mean) * (1.0 - 0.2 * haze)) * tone;
+                let v = v * (1.0 - 0.14 * haze) + 0.1 * haze + 0.5 * haze * glow[i];
+                (v * 255.0).round().clamp(0.0, 255.0) as u8
+            });
+            out.set(roi.x + x, roi.y + y, px);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -854,5 +935,70 @@ mod tests {
             &Params::default(),
         );
         assert_eq!(out, img);
+    }
+
+    /// Soft paint (UX-417): the disc's edge stays crisp, the fine noise is
+    /// blended away inside, the darks are lifted by the haze, and the same
+    /// seed paints the same.
+    #[test]
+    fn soft_paint_blends_inside_and_keeps_edges() {
+        let img = disc();
+        let p = SoftParams {
+            size: 6,
+            ..Default::default()
+        };
+        let out = soft_paint(&img, img.rect(), &p);
+        let at = |x, y| out.get(x, y)[0] as i32;
+        assert!(at(60, 60) > 40, "the dark lifted: {}", at(60, 60));
+        assert!(at(60, 60) < 110, "still dark: {}", at(60, 60));
+        assert!(
+            at(28, 60) - at(22, 60) < -70,
+            "the edge: {} {}",
+            at(22, 60),
+            at(28, 60)
+        );
+        let spread = |o: &Image| {
+            let v: Vec<i32> = (50..70)
+                .flat_map(|y| (50..70).map(move |x| (x, y)))
+                .map(|(x, y)| o.get(x, y)[0] as i32)
+                .collect();
+            v.iter().max().unwrap() - v.iter().min().unwrap()
+        };
+        assert!(
+            spread(&out) <= spread(&img) / 3,
+            "{} vs {}",
+            spread(&out),
+            spread(&img)
+        );
+        assert_eq!(out, soft_paint(&img, img.rect(), &p));
+        let tiny = Image::new(1, 1, [9, 9, 9]);
+        assert_eq!(soft_paint(&tiny, tiny.rect(), &p).w, 1);
+    }
+
+    /// More smoothness, a smoother patch.
+    #[test]
+    fn smoothness_blends_more() {
+        let mut img = Image::new(120, 90, [0, 0, 0]);
+        for y in 0..90 {
+            for x in 0..120 {
+                let v = 90 + ((x * 31 + y * 17) % 23) as u8 * 3 + (x / 15) as u8 * 8;
+                img.set(x, y, [v, v / 2, 200 - v / 2]);
+            }
+        }
+        let rough = |s| {
+            let p = SoftParams {
+                size: 5,
+                smoothness: s,
+                strokes: 0,
+                haze: 0,
+                ..Default::default()
+            };
+            let o = soft_paint(&img, img.rect(), &p);
+            (20..70)
+                .flat_map(|y| (20..100).map(move |x| (x, y)))
+                .map(|(x, y)| (o.get(x + 1, y)[0] as i32 - o.get(x, y)[0] as i32).abs())
+                .sum::<i32>()
+        };
+        assert!(rough(100) < rough(0), "{} vs {}", rough(100), rough(0));
     }
 }

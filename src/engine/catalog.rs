@@ -2185,6 +2185,7 @@ const PIXEL_SIZED: &[(&str, &[&str])] = &[
     ("crayons", &["size"]),
     ("patches", &["size", "step"]),
     ("gouache", &["size"]),
+    ("soft_paint", &["size"]),
     ("stroke_paint", &["largest", "smallest"]),
     ("tilt_shift", &["amount"]),
     ("deblur", &["size"]),

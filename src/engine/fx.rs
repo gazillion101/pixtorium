@@ -1699,6 +1699,38 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-417.
+    op(
+        "soft_paint",
+        "Soft paint",
+        "artistic",
+        "Repaints the picture as a soft digital painting: larger patches of paint that keep to the picture's edges, blended smoothly inside, faint strokes along the shapes, and a light haze.",
+        &[
+            int(
+                "size",
+                0,
+                40,
+                0,
+                "Brush size, pixels (0: from the picture's size)",
+            ),
+            int(
+                "smoothness",
+                0,
+                100,
+                70,
+                "How smoothly the paint is blended inside a patch",
+            ),
+            int("strokes", 0, 100, 35, "How visible the strokes are, %"),
+            int(
+                "haze",
+                0,
+                100,
+                40,
+                "How much haze: lifted darks, quieter colors, glowing lights",
+            ),
+            SEED,
+        ],
+    ),
     op(
         "graphic_pen",
         "Graphic pen",
@@ -3295,6 +3327,18 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 },
             ),
             // UX-233.
+            // UX-417.
+            "soft_paint" => crate::ops::oil_paint::soft_paint(
+                src,
+                roi,
+                &crate::ops::oil_paint::SoftParams {
+                    size: p.int("size")? as u32,
+                    smoothness: p.int("smoothness")? as u32,
+                    strokes: p.int("strokes")? as u32,
+                    haze: p.int("haze")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
             "gouache" => crate::ops::oil_paint::gouache(
                 src,
                 roi,

@@ -542,6 +542,10 @@ impl Entry {
                     "search words",
                     "pond ripples rings circles water reflection stone drop lake wave",
                 ),
+                "soft_paint" => nc_(
+                    "search words",
+                    "soft paint digital painting painterly paint brush smooth blended haze artistic",
+                ),
                 "watercolor" => nc_(
                     "search words",
                     "watercolor watercolour aquarelle wash washes painting paint paper",

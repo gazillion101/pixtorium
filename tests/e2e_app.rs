@@ -8218,6 +8218,36 @@ fn running_paint_is_one_submenu_and_watercolor_paints() {
 }
 
 #[test]
+fn soft_paint_is_after_gouache_and_paints() {
+    // docs/requirements/usability.md UX-417.
+    let mut r = start(&[("a.png", 160, 120)], "");
+    menu(&mut r, "Effects", &["Paint & ink"]);
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Gouache…").is_some());
+    r.h.get_by_label("Soft paint…").click();
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Soft paint")
+    );
+    for setting in ["Smoothness", "Strokes", "Haze"] {
+        assert!(
+            r.h.query_all_by_label(setting).next().is_some(),
+            "{setting}"
+        );
+    }
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.palette("digital painting");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Soft paint")
+    );
+}
+
+#[test]
 fn pastel_and_crayons_are_found_and_paint() {
     // docs/requirements/usability.md UX-267, UX-268.
     let mut r = start(&[("a.png", 160, 120)], "");
