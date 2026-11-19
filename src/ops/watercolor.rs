@@ -218,6 +218,156 @@ pub fn watercolor(src: &Image, roi: Rect, p: &Params) -> Image {
     out
 }
 
+/// Loose watercolor's settings (UX-416).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LooseParams {
+    /// The washes' size in pixels; 0 takes it from the picture's size.
+    pub size: u32,
+    /// How much of the detail dissolves into big shapes, 0..=100.
+    pub looseness: u32,
+    /// How much the straight drags of the brush smear the washes, 0..=100.
+    pub strokes: u32,
+    /// How pale: how much of the paper shows, 0..=100.
+    pub lightness: u32,
+    pub seed: u32,
+}
+
+impl Default for LooseParams {
+    fn default() -> Self {
+        LooseParams {
+            size: 0,
+            looseness: 50,
+            strokes: 45,
+            lightness: 35,
+            seed: 1,
+        }
+    }
+}
+
+/// `c` (w × h) averaged over `len` pixels along x (`across`) or along y.
+fn dragged(c: &[[f32; 3]], w: usize, h: usize, len: usize, across: bool) -> Vec<[f32; 3]> {
+    let (n, lines) = if across { (w, h) } else { (h, w) };
+    let half = (len / 2).max(1) as i64;
+    let idx = |line: usize, i: usize| if across { line * w + i } else { i * w + line };
+    let one = |line: usize| -> Vec<[f32; 3]> {
+        let mut sum = vec![[0.0f32; 3]; n + 1];
+        for i in 0..n {
+            let q = c[idx(line, i)];
+            sum[i + 1] = std::array::from_fn(|k| sum[i][k] + q[k]);
+        }
+        (0..n as i64)
+            .map(|i| {
+                let a = (i - half).max(0) as usize;
+                let b = ((i + half + 1) as usize).min(n);
+                let m = (b - a) as f32;
+                std::array::from_fn(|k| (sum[b][k] - sum[a][k]) / m)
+            })
+            .collect()
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let done: Vec<Vec<[f32; 3]>> = {
+        use rayon::prelude::*;
+        (0..lines).into_par_iter().map(one).collect()
+    };
+    #[cfg(target_arch = "wasm32")]
+    let done: Vec<Vec<[f32; 3]>> = (0..lines).map(one).collect();
+    let mut out = vec![[0.0f32; 3]; w * h];
+    for (line, v) in done.iter().enumerate() {
+        for (i, q) in v.iter().enumerate() {
+            out[idx(line, i)] = *q;
+        }
+    }
+    out
+}
+
+/// Paints `roi` of `src` as a loose watercolor (UX-416): big washes with
+/// the detail dissolved, straight drags of the brush across them, pigment
+/// pooled unevenly, pale over the paper. Pixels outside `roi` are unchanged.
+pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
+    let mut out = src.clone();
+    let Some((roi, w, h, c, r)) = crate::ops::oil_paint::prepared(src, roi, p.size, 150.0) else {
+        return out;
+    };
+    let loose = p.looseness.min(100) as f32 / 100.0;
+    let strokes = p.strokes.min(100) as f32 / 100.0;
+    let light = p.lightness.min(100) as f32 / 100.0;
+    let s = p.seed;
+    // Big washes: the brush larger the looser, the detail dissolved.
+    let big = r * (1.0 + 1.2 * loose);
+    let (washes, _) = crate::ops::oil_paint::brushed(&c, w, h, big, s);
+    let soft: Vec<Vec<f32>> = (0..3)
+        .map(|k| {
+            let v: Vec<f32> = washes.iter().map(|q| q[k]).collect();
+            crate::ops::oil_paint::blurred(&v, w, h, (big * 0.7 * loose).max(0.5))
+        })
+        .collect();
+    let base: Vec<[f32; 3]> = washes
+        .iter()
+        .enumerate()
+        .map(|(i, a)| std::array::from_fn(|k| a[k] + (soft[k][i] - a[k]) * 0.3 * loose))
+        .collect();
+    // The drags of the brush: bands up and down and across, each smearing
+    // the washes along it.
+    let len = (big * 10.0) as usize;
+    let down = dragged(&base, w, h, len, false);
+    let across = dragged(&base, w, h, len, true);
+    let step = ((big / 3.0) as usize).clamp(1, 8);
+    let band = |v: f32| ((v - 0.12) * 14.0).clamp(0.0, 1.0);
+    let bands_down = Field::new(w, h, step, |x, y| {
+        band(fbm(x / (big * 2.5), y / (big * 18.0), 2, s ^ 0xd0))
+    });
+    let bands_across = Field::new(w, h, step, |x, y| {
+        band(fbm(x / (big * 18.0), y / (big * 2.5), 2, s ^ 0xac))
+    });
+    let pools = Field::new(w, h, step, |x, y| {
+        fbm(x / (big * 10.0), y / (big * 10.0), 3, s ^ 0x9001)
+    });
+    let mut area = Image::new(w, h, [0; 3]);
+    for (i, px) in area.px.iter_mut().enumerate() {
+        let (x, y) = ((i % w) as f32, (i / w) as f32);
+        let a = strokes * bands_down.at(x, y);
+        let b = strokes * 0.8 * bands_across.at(x, y);
+        let q = base[i];
+        let q: [f32; 3] = std::array::from_fn(|k| q[k] + (down[i][k] - q[k]) * a);
+        *px = std::array::from_fn(|k| {
+            let v = q[k] + (across[i][k] - q[k]) * b;
+            (v * 255.0).round().clamp(0.0, 255.0) as u8
+        });
+    }
+    // Watercolor's paper, dried edges and wet bleeding over these washes.
+    let wc = watercolor(
+        &area,
+        area.rect(),
+        &Params {
+            size: (big * 0.5).round().max(2.0) as u32,
+            wetness: 25,
+            edges: 40,
+            granulation: 30,
+            paper: 50,
+            seed: s,
+        },
+    );
+    // Pale, and the pigment pooled: less of it overall, more or less of it
+    // over wide areas (paper × transmission ^ amount), and even the darkest
+    // wash lets some paper through.
+    let paper_color = [0.985f32, 0.975, 0.95];
+    for y in 0..h {
+        for x in 0..w {
+            let pool = 1.0 + 0.55 * pools.at(x as f32, y as f32);
+            let amount = ((1.0 - 0.7 * light) * pool).max(0.05);
+            let q = wc.get(x, y);
+            let px: [u8; 3] = std::array::from_fn(|k| {
+                let t = (q[k] as f32 / 255.0 / paper_color[k]).clamp(0.002, 1.0);
+                // The darkest washes stay translucent: never all pigment.
+                let v = paper_color[k] * (1.0 - (1.0 - t.powf(amount)) * (1.0 - 0.4 * light));
+                (v * 255.0).round().clamp(0.0, 255.0) as u8
+            });
+            out.set(roi.x + x, roi.y + y, px);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -307,5 +457,67 @@ mod tests {
         );
         let tiny = Image::new(1, 1, [9, 9, 9]);
         assert_eq!(watercolor(&tiny, tiny.rect(), &p).w, 1);
+    }
+
+    /// Loose watercolor (UX-416): paler than the picture, its fine detail
+    /// dissolved, the same for the same seed, and nothing outside the area.
+    #[test]
+    fn loose_watercolor_is_pale_and_dissolves_detail() {
+        let mut img = Image::new(200, 150, [90, 110, 150]);
+        for y in 0..150 {
+            for x in 0..200 {
+                if (x / 3 + y / 3) % 2 == 0 {
+                    img.set(x, y, [30, 40, 70]);
+                }
+            }
+        }
+        let roi = Rect {
+            x: 0,
+            y: 0,
+            w: 160,
+            h: 150,
+        };
+        let p = LooseParams {
+            looseness: 80,
+            lightness: 70,
+            ..Default::default()
+        };
+        let out = loose_watercolor(&img, roi, &p);
+        let luma = |q: [u8; 3]| q.iter().map(|&v| v as f32).sum::<f32>() / 3.0;
+        let stats = |im: &Image| {
+            let v: Vec<f32> = (20..130)
+                .flat_map(|y| (20..140).map(move |x| (x, y)))
+                .map(|(x, y)| luma(im.get(x, y)))
+                .collect();
+            let m = v.iter().sum::<f32>() / v.len() as f32;
+            let var = v.iter().map(|a| (a - m) * (a - m)).sum::<f32>() / v.len() as f32;
+            (m, var.sqrt())
+        };
+        let ((m0, sd0), (m1, sd1)) = (stats(&img), stats(&out));
+        assert!(m1 > m0 + 40.0, "paler: {m0} -> {m1}");
+        assert!(sd1 < sd0 * 0.4, "the checks dissolved: {sd0} -> {sd1}");
+        assert_eq!(out, loose_watercolor(&img, roi, &p));
+        for y in 0..150 {
+            for x in 160..200 {
+                assert_eq!(out.get(x, y), img.get(x, y));
+            }
+        }
+        let tiny = Image::new(1, 1, [9, 9, 9]);
+        assert_eq!(loose_watercolor(&tiny, tiny.rect(), &p).w, 1);
+    }
+
+    /// Lightness 0 leaves more pigment than Lightness 100.
+    #[test]
+    fn lightness_shows_more_paper() {
+        let img = disc();
+        let at = |light| {
+            let p = LooseParams {
+                lightness: light,
+                ..Default::default()
+            };
+            let q = loose_watercolor(&img, img.rect(), &p).get(80, 60);
+            q.iter().map(|&v| v as u32).sum::<u32>()
+        };
+        assert!(at(100) > at(0) + 60, "{} vs {}", at(100), at(0));
     }
 }

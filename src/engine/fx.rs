@@ -895,6 +895,44 @@ pub const OPERATIONS: &[Operation] = &[
             SEED,
         ],
     ),
+    // UX-416.
+    op(
+        "loose_watercolor",
+        "Loose watercolor",
+        "artistic",
+        "Paints the picture as a loose watercolor, washed in quickly with a big brush: the detail dissolved into big shapes, broad straight drags of the brush, the pigment pooled unevenly, and pale, much of the white paper showing.",
+        &[
+            int(
+                "size",
+                0,
+                40,
+                0,
+                "Size of the washes, pixels (0: from the picture's size)",
+            ),
+            int(
+                "looseness",
+                0,
+                100,
+                50,
+                "How much of the detail dissolves into big shapes",
+            ),
+            int(
+                "strokes",
+                0,
+                100,
+                45,
+                "How much the straight drags of the brush smear the washes",
+            ),
+            int(
+                "lightness",
+                0,
+                100,
+                35,
+                "How pale: how much of the paper shows",
+            ),
+            SEED,
+        ],
+    ),
     // UX-267.
     op(
         "pastel",
@@ -3547,6 +3585,18 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                     edges: p.int("edges")? as u32,
                     granulation: p.int("granulation")? as u32,
                     paper: p.int("paper")? as u32,
+                    seed: p.int("seed")? as u32,
+                },
+            ),
+            // UX-416.
+            "loose_watercolor" => crate::ops::watercolor::loose_watercolor(
+                src,
+                roi,
+                &crate::ops::watercolor::LooseParams {
+                    size: p.int("size")? as u32,
+                    looseness: p.int("looseness")? as u32,
+                    strokes: p.int("strokes")? as u32,
+                    lightness: p.int("lightness")? as u32,
                     seed: p.int("seed")? as u32,
                 },
             ),
