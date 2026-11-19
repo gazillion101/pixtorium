@@ -6976,6 +6976,20 @@ fn straighten_auto_levels_a_tilted_picture_and_says_when_it_cannot() {
     r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
         .click();
     r.h.run_steps(2);
+    r.settle();
+    // G-3: the preview says why at once, in words for people, with the way out.
+    assert!(
+        r.h.query_all_by_label_contains("turn off Auto and set the angle by hand")
+            .count()
+            >= 1,
+        "the reason shows before Apply"
+    );
+    assert!(
+        r.h.query_all_by_label_contains("Apply may say why")
+            .next()
+            .is_none(),
+        "not the generic fallback"
+    );
     r.h.get_by_label("Apply").click();
     r.settle();
     let o = r.h.state().observe();

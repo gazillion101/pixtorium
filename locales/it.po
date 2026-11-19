@@ -799,75 +799,79 @@ msgstr "Passa attraverso"
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "gamma su due canali è stato rimosso; usa Livelli o Curve"
 
-#: src/engine/catalog.rs:1981
+#: src/engine/catalog.rs:1862 src/engine/develop.rs:1039
+msgid "Straighten found no horizon or long straight edges to level by: turn off Auto and set the angle by hand."
+msgstr "Raddrizza non ha trovato un orizzonte o lunghi bordi diritti su cui livellare: disattiva Auto e imposta l'angolo a mano."
+
+#: src/engine/catalog.rs:1983
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "Questa immagine non mostra alcuna griglia di blocchi JPEG, quindi non ci sono blocchi da rimuovere."
 
-#: src/engine/catalog.rs:2369
+#: src/engine/catalog.rs:2371
 msgid "resize: give width, height or both"
 msgstr "resize: indica larghezza, altezza o entrambe"
 
-#: src/engine/catalog.rs:2385
+#: src/engine/catalog.rs:2387
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2405
+#: src/engine/catalog.rs:2407
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: {w}x{h} non lascia alcuna area di disegno"
 
-#: src/engine/catalog.rs:2412
+#: src/engine/catalog.rs:2414
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2463
+#: src/engine/catalog.rs:2465
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2480
+#: src/engine/catalog.rs:2482
 msgid "rotate: the result would be too large"
 msgstr "rotate: il risultato sarebbe troppo grande"
 
-#: src/engine/catalog.rs:2512
+#: src/engine/catalog.rs:2514
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} è fuori dall'immagine di {w}x{h}"
 
-#: src/engine/catalog.rs:2519 src/engine/catalog.rs:2551
+#: src/engine/catalog.rs:2521 src/engine/catalog.rs:2553
 msgid "crop: too large"
 msgstr "crop: troppo grande"
 
-#: src/engine/catalog.rs:2633
+#: src/engine/catalog.rs:2635
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "niente da disegnare: la larghezza è 0 e non c'è riempimento"
 
-#: src/engine/catalog.rs:2697
+#: src/engine/catalog.rs:2699
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "Non si può rendere trasparente l'interno sul livello più in basso: scegli Riempi o Mantieni per Interno, oppure lavora su un livello sopra di esso."
 
-#: src/engine/catalog.rs:2755
+#: src/engine/catalog.rs:2757
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: scegli una cornice o un passepartout (senza nulla, o con un'immagine sotto i 32 pixel, non c'è niente da disegnare)"
 
-#: src/engine/catalog.rs:2762
+#: src/engine/catalog.rs:2764
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} è troppo grande"
 
-#: src/engine/catalog.rs:2923
+#: src/engine/catalog.rs:2925
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr "Scansiona documento richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/catalog.rs:2953
+#: src/engine/catalog.rs:2955
 msgid "No text found in the selection."
 msgstr "Nessun testo trovato nella selezione."
 
-#: src/engine/catalog.rs:2961
+#: src/engine/catalog.rs:2963
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi testo richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/catalog.rs:2981
+#: src/engine/catalog.rs:2983
 msgid "remove object: the selection is empty"
 msgstr "remove object: la selezione è vuota"
 
-#: src/engine/catalog.rs:3018
+#: src/engine/catalog.rs:3020
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi oggetto richiede l'app per computer (esegue un modello su questo computer)."
 
@@ -919,39 +923,39 @@ msgstr "Storia"
 msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
 msgstr "Ingrandisci (IA) richiede l’app per computer (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1153
+#: src/engine/develop.rs:1155
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Rimuovi artefatti JPEG (IA) richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1161
+#: src/engine/develop.rs:1163
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Elimina rumore (IA) richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1187
+#: src/engine/develop.rs:1189
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Colorizza (IA) richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1243
+#: src/engine/develop.rs:1245
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Disegno al tratto (IA) richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1302
+#: src/engine/develop.rs:1304
 msgid "Outline (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Contorno (IA) richiede l'app desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1326
+#: src/engine/develop.rs:1328
 msgid "Cartoon portrait (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Ritratto cartoon (IA) richiede l'app desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1351
+#: src/engine/develop.rs:1353
 msgid "Styles (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Stili (IA) richiede l'app per desktop (esegue un modello su questo computer)."
 
-#: src/engine/develop.rs:1365
+#: src/engine/develop.rs:1367
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
 msgstr "Ritocco bellezza e Rimodella volto richiedono l'app per desktop (eseguono un modello su questo computer)."
 
-#: src/engine/develop.rs:1378
+#: src/engine/develop.rs:1380
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
 msgstr "Sfocatura obiettivo richiede l’app per computer (esegue un modello su questo computer)."
 

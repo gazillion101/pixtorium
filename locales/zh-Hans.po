@@ -798,75 +798,79 @@ msgstr "穿透"
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "双通道的 gamma 已停用；请使用色阶或曲线"
 
-#: src/engine/catalog.rs:1981
+#: src/engine/catalog.rs:1862 src/engine/develop.rs:1039
+msgid "Straighten found no horizon or long straight edges to level by: turn off Auto and set the angle by hand."
+msgstr "拉直没有找到可用于校平的地平线或长直边：请关闭“自动”，手动设置角度。"
+
+#: src/engine/catalog.rs:1983
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "这张图片没有显示 JPEG 方块网格，因此没有可去除的方块。"
 
-#: src/engine/catalog.rs:2369
+#: src/engine/catalog.rs:2371
 msgid "resize: give width, height or both"
 msgstr "调整大小：请给出宽度、高度或两者"
 
-#: src/engine/catalog.rs:2385
+#: src/engine/catalog.rs:2387
 msgid "resize: {w}x{h} is too large"
 msgstr "调整大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2405
+#: src/engine/catalog.rs:2407
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "画布大小：{w}x{h} 会使画布消失"
 
-#: src/engine/catalog.rs:2412
+#: src/engine/catalog.rs:2414
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "画布大小：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2463
+#: src/engine/catalog.rs:2465
 msgid "border: {w}x{h} is too large"
 msgstr "边框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2480
+#: src/engine/catalog.rs:2482
 msgid "rotate: the result would be too large"
 msgstr "旋转：结果会太大"
 
-#: src/engine/catalog.rs:2512
+#: src/engine/catalog.rs:2514
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "裁剪：{rect} 超出了 {w}x{h} 的图片"
 
-#: src/engine/catalog.rs:2519 src/engine/catalog.rs:2551
+#: src/engine/catalog.rs:2521 src/engine/catalog.rs:2553
 msgid "crop: too large"
 msgstr "裁剪：太大"
 
-#: src/engine/catalog.rs:2633
+#: src/engine/catalog.rs:2635
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "没有可绘制的内容：宽度为 0 且没有填充"
 
-#: src/engine/catalog.rs:2697
+#: src/engine/catalog.rs:2699
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "无法让最底层的内部透明：请为“内部”选择“填充”或“保留”，或在其上方的图层中操作。"
 
-#: src/engine/catalog.rs:2755
+#: src/engine/catalog.rs:2757
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "相框：请选择相框或衬纸（什么都不选，或图片小于 32 像素时，没有可绘制的内容）"
 
-#: src/engine/catalog.rs:2762
+#: src/engine/catalog.rs:2764
 msgid "frame: {w}x{h} is too large"
 msgstr "相框：{w}x{h} 太大"
 
-#: src/engine/catalog.rs:2923
+#: src/engine/catalog.rs:2925
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr "扫描文档需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/catalog.rs:2953
+#: src/engine/catalog.rs:2955
 msgid "No text found in the selection."
 msgstr "选区中没有找到文字。"
 
-#: src/engine/catalog.rs:2961
+#: src/engine/catalog.rs:2963
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr "移除文字需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/catalog.rs:2981
+#: src/engine/catalog.rs:2983
 msgid "remove object: the selection is empty"
 msgstr "移除对象：选区为空"
 
-#: src/engine/catalog.rs:3018
+#: src/engine/catalog.rs:3020
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "“移除对象”需要桌面版（它在这台电脑上运行模型）。"
 
@@ -918,39 +922,39 @@ msgstr "快拍"
 msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
 msgstr "放大（AI）需要桌面版应用（它会在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1153
+#: src/engine/develop.rs:1155
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "去除 JPEG 伪影（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1161
+#: src/engine/develop.rs:1163
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "去噪（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1187
+#: src/engine/develop.rs:1189
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "上色（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1243
+#: src/engine/develop.rs:1245
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "线稿（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1302
+#: src/engine/develop.rs:1304
 msgid "Outline (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "轮廓 (AI) 需要桌面应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1326
+#: src/engine/develop.rs:1328
 msgid "Cartoon portrait (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "“卡通肖像（AI）”需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1351
+#: src/engine/develop.rs:1353
 msgid "Styles (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "风格（AI）需要桌面版应用（它在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1365
+#: src/engine/develop.rs:1367
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
 msgstr "“美颜”和“面部重塑”需要桌面版应用（它们在这台电脑上运行模型）。"
 
-#: src/engine/develop.rs:1378
+#: src/engine/develop.rs:1380
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
 msgstr "镜头模糊需要桌面版应用（它会在这台电脑上运行模型）。"
 

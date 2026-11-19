@@ -800,75 +800,79 @@ msgstr "Пропустить"
 msgid "gamma on two channels was retired; use Levels or Curves"
 msgstr "гамма для двух каналов больше не поддерживается; используйте «Уровни» или «Кривые»"
 
-#: src/engine/catalog.rs:1981
+#: src/engine/catalog.rs:1862 src/engine/develop.rs:1039
+msgid "Straighten found no horizon or long straight edges to level by: turn off Auto and set the angle by hand."
+msgstr "Выровнять не нашло горизонта или длинных прямых краёв, по которым выровнять: выключите «Авто» и задайте угол вручную."
+
+#: src/engine/catalog.rs:1983
 msgid "This picture shows no JPEG block grid, so there are no blocks to remove."
 msgstr "На этом изображении нет сетки JPEG-блоков, поэтому удалять нечего."
 
-#: src/engine/catalog.rs:2369
+#: src/engine/catalog.rs:2371
 msgid "resize: give width, height or both"
 msgstr "resize: укажите ширину, высоту или обе"
 
-#: src/engine/catalog.rs:2385
+#: src/engine/catalog.rs:2387
 msgid "resize: {w}x{h} is too large"
 msgstr "resize: {w}x{h} — слишком большой размер"
 
-#: src/engine/catalog.rs:2405
+#: src/engine/catalog.rs:2407
 msgid "canvas_size: {w}x{h} leaves no canvas"
 msgstr "canvas_size: при {w}x{h} холста не остается"
 
-#: src/engine/catalog.rs:2412
+#: src/engine/catalog.rs:2414
 msgid "canvas_size: {w}x{h} is too large"
 msgstr "canvas_size: {w}x{h} — слишком большой размер"
 
-#: src/engine/catalog.rs:2463
+#: src/engine/catalog.rs:2465
 msgid "border: {w}x{h} is too large"
 msgstr "border: {w}x{h} — слишком большой размер"
 
-#: src/engine/catalog.rs:2480
+#: src/engine/catalog.rs:2482
 msgid "rotate: the result would be too large"
 msgstr "rotate: результат получится слишком большим"
 
-#: src/engine/catalog.rs:2512
+#: src/engine/catalog.rs:2514
 msgid "crop: {rect} is outside the {w}x{h} image"
 msgstr "crop: {rect} выходит за пределы изображения {w}x{h}"
 
-#: src/engine/catalog.rs:2519 src/engine/catalog.rs:2551
+#: src/engine/catalog.rs:2521 src/engine/catalog.rs:2553
 msgid "crop: too large"
 msgstr "crop: слишком большой размер"
 
-#: src/engine/catalog.rs:2633
+#: src/engine/catalog.rs:2635
 msgid "nothing to draw: the width is 0 and there is no fill"
 msgstr "рисовать нечего: ширина равна 0 и заливки нет"
 
-#: src/engine/catalog.rs:2697
+#: src/engine/catalog.rs:2699
 msgid "Can't make the interior transparent on the bottom layer: choose Fill or Keep for Interior, or work on a layer above it."
 msgstr "На нижнем слое нельзя сделать внутреннюю область прозрачной: выберите для нее «Заливка» или «Оставить» либо работайте на слое выше."
 
-#: src/engine/catalog.rs:2755
+#: src/engine/catalog.rs:2757
 msgid "frame: choose a frame or a mat (with nothing, or a picture under 32 pixels, there is nothing to draw)"
 msgstr "frame: выберите рамку или паспарту (без них или при размере изображения меньше 32 пикселей рисовать нечего)"
 
-#: src/engine/catalog.rs:2762
+#: src/engine/catalog.rs:2764
 msgid "frame: {w}x{h} is too large"
 msgstr "frame: {w}x{h} — слишком большой размер"
 
-#: src/engine/catalog.rs:2923
+#: src/engine/catalog.rs:2925
 msgid "Scan document needs the desktop app (it runs a model on this computer)."
 msgstr "Функция «Сканировать документ» требует настольного приложения (она запускает модель на этом компьютере)."
 
-#: src/engine/catalog.rs:2953
+#: src/engine/catalog.rs:2955
 msgid "No text found in the selection."
 msgstr "В выделении текст не найден."
 
-#: src/engine/catalog.rs:2961
+#: src/engine/catalog.rs:2963
 msgid "Remove text needs the desktop app (it runs a model on this computer)."
 msgstr "Функция «Удалить текст» требует настольного приложения (она запускает модель на этом компьютере)."
 
-#: src/engine/catalog.rs:2981
+#: src/engine/catalog.rs:2983
 msgid "remove object: the selection is empty"
 msgstr "remove object: выделение пусто"
 
-#: src/engine/catalog.rs:3018
+#: src/engine/catalog.rs:3020
 msgid "Remove object needs the desktop app (it runs a model on this computer)."
 msgstr "Для удаления предмета нужно настольное приложение (оно запускает модель на этом компьютере)."
 
@@ -920,39 +924,39 @@ msgstr "Сторис"
 msgid "Enlarging with AI needs the desktop app (it runs a model on this computer)."
 msgstr "Увеличить (ИИ) требует настольного приложения (оно запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1153
+#: src/engine/develop.rs:1155
 msgid "Remove JPEG artifacts (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Функция «Удалить артефакты JPEG (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1161
+#: src/engine/develop.rs:1163
 msgid "Denoise (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "«Удалить шум (ИИ)» работает только в настольном приложении (модель запускается на этом компьютере)."
 
-#: src/engine/develop.rs:1187
+#: src/engine/develop.rs:1189
 msgid "Colorize (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Функция «Раскрасить (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1243
+#: src/engine/develop.rs:1245
 msgid "Line drawing (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Функция «Линейный рисунок (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1302
+#: src/engine/develop.rs:1304
 msgid "Outline (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Контур (ИИ) требует приложения для компьютера (оно запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1326
+#: src/engine/develop.rs:1328
 msgid "Cartoon portrait (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Для «Мультяшный портрет (ИИ)» нужна настольная программа (она запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1351
+#: src/engine/develop.rs:1353
 msgid "Styles (AI) needs the desktop app (it runs a model on this computer)."
 msgstr "Функция «Стили (ИИ)» требует настольного приложения (она запускает модель на этом компьютере)."
 
-#: src/engine/develop.rs:1365
+#: src/engine/develop.rs:1367
 msgid "Beauty and Reshape face need the desktop app (they run a model on this computer)."
 msgstr "Функции «Красота» и «Изменить лицо» требуют настольного приложения (они запускают модель на этом компьютере)."
 
-#: src/engine/develop.rs:1378
+#: src/engine/develop.rs:1380
 msgid "Lens blur needs the desktop app (it runs a model on this computer)."
 msgstr "Размытие объектива требует настольного приложения (оно запускает модель на этом компьютере)."
 

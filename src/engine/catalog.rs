@@ -1859,7 +1859,9 @@ pub fn resolve_auto(
     let mut p = params.clone();
     if op.name == "straighten" && p.get("auto").and_then(Value::as_bool) == Some(true) {
         let angle = crate::ops::develop::geometry::detect_tilt(flat).ok_or(
-            "straighten: no horizon or long straight edges to level by; set the angle by hand",
+            crate::i18n::n_(
+                    "Straighten found no horizon or long straight edges to level by: turn off Auto and set the angle by hand.",
+                ),
         )?;
         p.insert("angle".into(), json!(angle));
         p.insert("auto".into(), json!(false));

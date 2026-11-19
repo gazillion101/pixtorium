@@ -35,3 +35,10 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   rocks, with no long line). Tested: `the_tilt_of_a_picture_is_found`
   (drawn scene, level, noise), `the_tilt_of_a_real_photo_is_found` (the
   house, the cathedral and the skyline samples, turned and cropped).
+  When there is nothing to go by, the panel says so at once, in words for
+  people and in the interface's language, with the way out: "Straighten
+  found no horizon or long straight edges to level by: turn off Auto and
+  set the angle by hand." (owner, 2026-11-19: the panel said "The preview
+  could not be made; Apply may say why", because the reason was written as
+  a tool's message, "straighten: no horizon …", which UX-190 does not show;
+  "this error is lousy UX").

@@ -1036,7 +1036,9 @@ pub fn run_geometry(op: &Operation, p: &Args, src: &Image) -> Option<Result<Imag
             // run directly on one picture, it is found here.
             let angle = if p.boolean("auto")? {
                 crate::ops::develop::geometry::detect_tilt(src).ok_or(
-                    "straighten: no horizon or long straight edges to level by; set the angle by hand",
+                    crate::i18n::n_(
+                    "Straighten found no horizon or long straight edges to level by: turn off Auto and set the angle by hand.",
+                ),
                 )?
             } else {
                 p.float("angle")? as f32
