@@ -11426,6 +11426,10 @@ fn check_for_a_store_measures_and_makes_a_fixed_copy() {
 #[test]
 fn the_monitor_profile_is_chosen_in_the_view_menu() {
     let mut r = start(&[("a.png", 40, 30)], ONBOARDED);
+    // The monitor profile is the program's own, and every editor sets it
+    // from its settings as it starts: no other test's editor starts until
+    // this one is done (it failed once when one did, in the middle).
+    let _no_other_start = STARTING.lock().unwrap_or_else(|e| e.into_inner());
     assert!(pixtorium::formats::icc::monitor().is_none());
     menu(
         &mut r,
