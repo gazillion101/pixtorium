@@ -458,6 +458,7 @@ pub async fn run(
     // AS-45, as in `assistant::run_with`.
     let mut last_error: Option<String> = None;
     let mut nudged = false;
+    let mut wrote_files = false;
     for _ in 0..MAX_STEPS {
         if cancel.get() {
             return Err("Stopped.".into());
@@ -488,8 +489,13 @@ pub async fn run(
         if reply.calls.is_empty() {
             if !nudged
                 && !policy.pending
-                && let Some(words) =
-                    super::answer_nudge(last_error.take(), &policy.record, &prompt, &reply.text)
+                && let Some(words) = super::answer_nudge(
+                    last_error.take(),
+                    &policy.record,
+                    wrote_files,
+                    &prompt,
+                    &reply.text,
+                )
             {
                 nudged = true;
                 history.push(Turn::User(words));
@@ -581,6 +587,7 @@ pub async fn run(
                 selected = o.selected;
             }
             last_error = o.error.then(|| o.text.clone());
+            wrote_files |= !o.error && super::writes_files(&call.name, &call.arguments);
             history.push(Turn::ToolResult {
                 id: call.id.clone(),
                 name: call.name.clone(),

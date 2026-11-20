@@ -1297,6 +1297,8 @@ fn run_turn(
     // sent back to it once if it answers instead.
     let mut last_error: Option<String> = None;
     let mut nudged = false;
+    // AS-59: a call wrote files, so a claimed change is not empty words.
+    let mut wrote_files = false;
     for _ in 0..MAX_STEPS {
         if cancel.load(Ordering::Relaxed) {
             return Err("Stopped.".into());
@@ -1321,8 +1323,13 @@ fn run_turn(
         if reply.calls.is_empty() {
             if !nudged
                 && !policy.pending
-                && let Some(words) =
-                    answer_nudge(last_error.take(), &policy.record, prompt, &reply.text)
+                && let Some(words) = answer_nudge(
+                    last_error.take(),
+                    &policy.record,
+                    wrote_files,
+                    prompt,
+                    &reply.text,
+                )
             {
                 nudged = true;
                 history.push(Turn::User(words));
@@ -1431,6 +1438,7 @@ fn run_turn(
                 found_by = eyes::words_of_select(&call.name, &call.arguments);
             }
             last_error = o.error.then(|| o.text.clone());
+            wrote_files |= !o.error && writes_files(&call.name, &call.arguments);
             history.push(Turn::ToolResult {
                 id: call.id.clone(),
                 name: call.name.clone(),
@@ -1555,6 +1563,7 @@ pub(crate) fn selection_note(image_info: &str) -> String {
 pub(crate) fn answer_nudge(
     last_error: Option<String>,
     record: &[String],
+    wrote_files: bool,
     prompt: &str,
     said: &str,
 ) -> Option<String> {
@@ -1564,6 +1573,7 @@ pub(crate) fn answer_nudge(
     // AS-59: it says it made a change, but nothing was done.
     // (Guide me makes no change by design.)
     if record.is_empty()
+        && !wrote_files
         && claims_change(said)
         && !is_question(prompt)
         && !prompt.starts_with("[Guide me")
@@ -1584,6 +1594,12 @@ pub(crate) fn answer_nudge(
     (only_selected && !prompt.to_lowercase().contains("select")).then(|| {
         "[Editor: you only made a selection; nothing in the picture has changed. Apply the operation that was asked for now (it works inside the selection), or tell the user plainly what you could not do. If the selection is not the thing, select again first.]".to_string()
     })
+}
+
+/// AS-59, AS-106: whether a call that went through wrote files (a saved
+/// copy, a folder batch): a change made, though not to the open picture.
+pub(crate) fn writes_files(tool: &str, args: &Value) -> bool {
+    tool == "save_image" || (tool == "macro" && args["action"] == "batch")
 }
 
 /// AS-74: whether a line of the answer is a tool or operation with its
@@ -1815,7 +1831,7 @@ mod tests {
             "- layer {action: new}",
         ] {
             assert!(looks_like_a_call(said), "{said}");
-            let n = answer_nudge(None, &[], "make it darker", said);
+            let n = answer_nudge(None, &[], false, "make it darker", said);
             assert!(n.unwrap().contains("text of a call"), "{said}");
         }
         for said in [
@@ -1828,7 +1844,34 @@ mod tests {
         }
         // Once something was done, the words are not second-guessed.
         let done = vec!["Light".to_string()];
-        assert!(answer_nudge(None, &done, "make it darker", "light {exposure: -0.5}").is_none());
+        assert!(
+            answer_nudge(
+                None,
+                &done,
+                false,
+                "make it darker",
+                "light {exposure: -0.5}"
+            )
+            .is_none()
+        );
+    }
+
+    /// AS-59, #671: a folder batch that wrote its copies leaves the open
+    /// picture alone; "I made 3 JPG copies" is then true and is not sent
+    /// back. A look alone still is.
+    #[test]
+    fn a_change_claimed_after_writing_files_is_believed() {
+        let said = "I made 3 JPG copies in holiday-web-0.";
+        let ask = "make JPG copies of the photos in /tmp/holiday in /tmp/web";
+        assert!(answer_nudge(None, &[], false, ask, said).is_some());
+        assert!(answer_nudge(None, &[], true, ask, said).is_none());
+        assert!(writes_files(
+            "macro",
+            &json!({"action": "batch", "folder": "/tmp/a"})
+        ));
+        assert!(writes_files("save_image", &json!({"path": "/tmp/a.jpg"})));
+        assert!(!writes_files("macro", &json!({"action": "list"})));
+        assert!(!writes_files("view_image", &json!({})));
     }
 
     #[test]
@@ -1864,27 +1907,38 @@ mod tests {
     #[test]
     fn selecting_alone_is_sent_back_unless_selecting_was_asked() {
         let sel = vec!["Select object".to_string()];
-        let n = answer_nudge(None, &sel, "make the lake bluer", "Done.").unwrap();
+        let n = answer_nudge(None, &sel, false, "make the lake bluer", "Done.").unwrap();
         assert!(n.contains("only made a selection"), "{n}");
-        assert!(answer_nudge(None, &sel, "Select the sky", "Done.").is_none());
-        assert!(answer_nudge(None, &[], "make it bluer", "Sure.").is_none());
+        assert!(answer_nudge(None, &sel, false, "Select the sky", "Done.").is_none());
+        assert!(answer_nudge(None, &[], false, "make it bluer", "Sure.").is_none());
         let done = vec!["Select object".to_string(), "Light".to_string()];
-        assert!(answer_nudge(None, &done, "make the lake bluer", "Done.").is_none());
+        assert!(answer_nudge(None, &done, false, "make the lake bluer", "Done.").is_none());
         // AS-59: a claimed change with nothing done is sent back.
         let n = answer_nudge(
             None,
             &[],
+            false,
             "make it black and white",
             "I applied the effect.",
         )
         .unwrap();
         assert!(n.contains("no call changed the picture"), "{n}");
-        assert!(answer_nudge(None, &[], "make it bw", "Which area do you mean?").is_none());
-        assert!(answer_nudge(None, &[], "is it sharp?", "I have looked: it is sharp.").is_none());
+        assert!(answer_nudge(None, &[], false, "make it bw", "Which area do you mean?").is_none());
         assert!(
             answer_nudge(
                 None,
                 &[],
+                false,
+                "is it sharp?",
+                "I have looked: it is sharp."
+            )
+            .is_none()
+        );
+        assert!(
+            answer_nudge(
+                None,
+                &[],
+                false,
                 "[Guide me: x] make it bw",
                 "I made the panel ready."
             )
@@ -1892,7 +1946,7 @@ mod tests {
         );
         assert!(claims_change("I made it black and white."));
         assert!(!claims_change("I have opened the Light panel for you."));
-        assert!(answer_nudge(None, &[], "make it bw", "I cannot do that.").is_none());
+        assert!(answer_nudge(None, &[], false, "make it bw", "I cannot do that.").is_none());
         assert!(claims_change("I have turned the image black and white."));
         // AS-59: any first-person past verb, and a promise, is a claim.
         assert!(claims_change(
@@ -1912,13 +1966,13 @@ mod tests {
         assert!(!claims_change("I have to ask: which one?"));
         // AS-56: words are asked for when there are none and nothing was done.
         assert!(
-            answer_nudge(None, &[], "how do I crop?", "  ")
+            answer_nudge(None, &[], false, "how do I crop?", "  ")
                 .unwrap()
                 .contains("no answer in words")
         );
-        assert!(answer_nudge(None, &done, "x", "").is_none());
+        assert!(answer_nudge(None, &done, false, "x", "").is_none());
         assert!(
-            answer_nudge(Some("bad".into()), &done, "x", "Done.")
+            answer_nudge(Some("bad".into()), &done, false, "x", "Done.")
                 .unwrap()
                 .contains("last call failed")
         );

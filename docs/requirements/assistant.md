@@ -477,7 +477,10 @@ never looking at what it had done:
   black and white effect", no question mark) and no step was made, and the
   request was not a question, it is told once that no call changed the
   picture: make it with a tool, or say plainly it could not. (The default
-  model answered that without calling anything.)
+  model answered that without calling anything.) A call that wrote files
+  (`save_image`, `macro batch`) is a change made, though the open picture
+  is the same: its reply is believed (AS-106), and the answer is not sent
+  back (#671: "I made 3 JPG copies" after a batch that wrote them was).
 
 - **AS-60 Apply says which layer it changed.** With more than one layer, the
   apply result reads "…to the whole image, on the active layer "Hello" only",
