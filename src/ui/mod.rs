@@ -1562,6 +1562,8 @@ impl App {
     /// `agents`: allow AI agents from the start (the `--agents` flag), as
     /// if switched on in the Agents menu.
     pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>, agents: bool) -> Self {
+        // LC-20: before the driver's plugin, which reads the tree.
+        cc.egui_ctx.add_plugin(crate::arabic::Readable);
         trackpad::install();
         pen_x11::install();
         web_pen::install();

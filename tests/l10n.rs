@@ -19,6 +19,12 @@ use pixtorium::formats;
 use pixtorium::i18n::{self, Lang, tr};
 use pixtorium::ui::App;
 
+/// A translation as the accessibility tree names it: Arabic as written,
+/// not the codes it is drawn with (LC-20).
+fn named(english: &'static str) -> String {
+    pixtorium::arabic::written_as(i18n::tr(english))
+}
+
 /// One test at a time: they change the program's language.
 static ONE: Mutex<()> = Mutex::new(());
 
@@ -1256,18 +1262,22 @@ fn choosing_a_language_that_needs_a_font_adds_the_font() {
     for (name, lang, script) in [
         ("简体中文", Lang::ZhHans, Script::Sc),
         ("日本語", Lang::Ja, Script::Jp),
-        (Lang::Ar.display_name(), Lang::Ar, Script::Ar),
+        (Lang::Ar.native_name(), Lang::Ar, Script::Ar),
         ("English", Lang::En, Script::Ar),
     ] {
-        r.h.get_by_label(tr("View")).click();
+        r.h.get_by_label(&named("View")).click();
         r.h.run_steps(2);
-        r.h.get_by_label(&format!("{} ⏵", tr("Appearance"))).hover();
+        r.h.get_by_label(&pixtorium::arabic::written_as(&format!(
+            "{} ⏵",
+            tr("Appearance")
+        )))
+        .hover();
         r.h.run_steps(3);
-        r.h.get_by_label(&format!(
+        r.h.get_by_label(&pixtorium::arabic::written_as(&format!(
             "{} {} ⏵",
             egui_phosphor::regular::GLOBE,
             tr("Language")
-        ))
+        )))
         .hover();
         r.h.run_steps(3);
         r.h.get_by_label_contains(name).click();
@@ -1278,9 +1288,29 @@ fn choosing_a_language_that_needs_a_font_adds_the_font() {
         } else {
             assert_eq!(applied(&r.h.ctx), Some(script), "{name}");
             // The window still draws and answers.
-            r.h.get_by_label(tr("View"));
+            r.h.get_by_label(&named("View"));
         }
     }
+}
+
+/// LC-20: in the Arabic interface the accessibility tree names the
+/// controls in Arabic letters, not the private-use codes they are drawn
+/// with: the File menu is found by its Arabic name and opens.
+#[test]
+fn the_arabic_interface_names_its_controls_in_arabic() {
+    let _turn = one_at_a_time();
+    let mut r = start("[ONBOARDING]\nDONE=1\n[VIEW]\nLANGUAGE=ar\n", true);
+    let shaped = seen(&r)
+        .into_iter()
+        .filter(|(_, t, _)| pixtorium::arabic::is_shaped(t))
+        .map(|(_, t, _)| t)
+        .collect::<Vec<_>>();
+    r.h.get_by_label("ملف").click();
+    r.h.run_steps(3);
+    let open = r.h.query_all_by_label_contains("فتح").next().is_some();
+    i18n::set(Lang::En);
+    assert!(shaped.is_empty(), "drawing codes in the tree: {shaped:?}");
+    assert!(open, "the File menu opened by its Arabic name");
 }
 
 /// LC-13: in Arabic, text with no translation yet stays English and is
@@ -1483,7 +1513,7 @@ fn the_real_languages_fit_the_main_screen() {
             found.extend(overlapping(&at("status line"), &bottom));
             found.extend(runs_off(&at("the dock"), &panel_nodes(&r)));
             for word in ["Ask", "Guide me"] {
-                for b in r.h.query_all_by_label_contains(i18n::tr(word)) {
+                for b in r.h.query_all_by_label_contains(&named(word)) {
                     if let Some(rect) = b.accesskit_node().bounding_box()
                         && rect.x1 > w as f64
                     {
@@ -1626,7 +1656,7 @@ fn the_dock_keeps_its_words_apart_in_every_language() {
             let here = dock(&r);
             words += here.len();
             found.extend(overlapping(&format!("{op} in {tag}"), &here));
-            if let Some(c) = r.h.query_by_label(i18n::tr("Cancel")) {
+            if let Some(c) = r.h.query_by_label(&named("Cancel")) {
                 c.click();
                 r.h.run_steps(2);
             }
@@ -1702,7 +1732,7 @@ fn the_search_finds_every_operation_by_its_translated_title() {
             r.h.run_steps(2);
             r.h.event(egui::Event::Text(title.clone()));
             r.h.run_steps(2);
-            if r.h.query_by_label(i18n::tr("Nothing matches.")).is_some() {
+            if r.h.query_by_label(&named("Nothing matches.")).is_some() {
                 found.push(format!("{tag}: {} ({title:?})", op.name));
             }
             r.h.key_press(egui::Key::Escape);
@@ -1733,9 +1763,9 @@ fn the_about_box_needs_no_scroll_bar() {
             w,
             h,
         );
-        r.h.get_by_label_contains(i18n::tr("Help")).click();
+        r.h.get_by_label_contains(&named("Help")).click();
         r.h.run_steps(3);
-        r.h.get_by_label_contains(i18n::tr("About Pixtorium…"))
+        r.h.get_by_label_contains(&named("About Pixtorium…"))
             .click();
         r.h.run_steps(4);
         let top =
@@ -1743,7 +1773,7 @@ fn the_about_box_needs_no_scroll_bar() {
                 .accesskit_node()
                 .bounding_box();
         let ok =
-            r.h.get_by_label(i18n::tr("OK"))
+            r.h.get_by_label(&named("OK"))
                 .accesskit_node()
                 .bounding_box();
         if let (Some(a), Some(b)) = (top, ok) {
@@ -1777,7 +1807,8 @@ fn the_about_boxs_ok_is_always_in_reach() {
             // The menus fold in a narrow window: open it directly.
             r.h.state_mut().open_about_for_test();
             r.h.run_steps(4);
-            let Some(ok) = r.h.query_by_label(i18n::tr("OK")) else {
+            let ok_name = named("OK");
+            let Some(ok) = r.h.query_by_label(&ok_name) else {
                 found.push(format!("{tag} at {w} x {h}: no OK button"));
                 continue;
             };

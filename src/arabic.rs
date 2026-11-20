@@ -340,6 +340,168 @@ pub fn shape(s: &str) -> String {
     if !needs_shaping(s) {
         return s.to_string();
     }
+    // Words shaped already (a translated name put into a translated
+    // template) are read back first, or the line's reordering would turn
+    // them round again.
+    let s = &logical_runs(s);
+    let out = shape_lines(s);
+    remember(&out, s);
+    out
+}
+
+/// Each run of drawn codes (and the spaces between them) in `s`, back in
+/// letters and in reading order; the rest is left as it is.
+fn logical_runs(s: &str) -> String {
+    if !is_shaped(s) {
+        return s.to_string();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let drawn = |c: char| is_shaped(c.encode_utf8(&mut [0; 4]));
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if !drawn(chars[i]) {
+            out.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        // The run: drawn codes, with spaces inside it.
+        let start = i;
+        let mut end = i;
+        while i < chars.len() && (drawn(chars[i]) || chars[i] == ' ') {
+            if drawn(chars[i]) {
+                end = i + 1;
+            }
+            i += 1;
+        }
+        i = end;
+        for c in chars[start..end].iter().rev() {
+            out.extend(letters_of(*c));
+        }
+    }
+    out
+}
+
+/// LC-20: what each shaped text was written as, for the accessibility
+/// tree (the drawn codes are no letters a screen reader knows).
+fn written() -> &'static std::sync::Mutex<std::collections::HashMap<String, String>> {
+    static WRITTEN: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, String>>,
+    > = std::sync::OnceLock::new();
+    WRITTEN.get_or_init(Default::default)
+}
+
+fn remember(shaped: &str, text: &str) {
+    // A template filled with words shaped already ("Other tools: …" with
+    // the tools' names): those words are read back too.
+    let text = written_as(text);
+    let mut m = written().lock().unwrap_or_else(|e| e.into_inner());
+    // Filled templates are new texts every time: keep the table bounded.
+    if m.len() >= 20_000 {
+        m.clear();
+    }
+    if !m.contains_key(shaped) {
+        m.insert(shaped.to_string(), text);
+    }
+}
+
+/// Whether `s` has a code point [`shape`] draws Arabic with.
+pub fn is_shaped(s: &str) -> bool {
+    s.chars()
+        .any(|c| matches!(c as u32, 0xF0000..=0xF02AF | 0xF0300..=0xF038F))
+}
+
+/// LC-20: the text a shaped one was written as: the one [`shape`] was
+/// given, or, for a text put together after shaping (a shaped word inside
+/// other words), its letters decoded and put back in reading order.
+pub fn written_as(shaped: &str) -> String {
+    if !is_shaped(shaped) {
+        return shaped.to_string();
+    }
+    if let Some(t) = written()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(shaped)
+    {
+        return t.clone();
+    }
+    // Arabic letters as they are written beside the codes: a text put
+    // together from a shaped word; only the runs of codes are turned.
+    if shaped
+        .chars()
+        .any(|c| matches!(c, '\u{600}'..='\u{6FF}' | '\u{750}'..='\u{77F}'))
+    {
+        return logical_runs(shaped);
+    }
+    shaped
+        .split('\n')
+        .map(|line| {
+            let (text, tail) = match line.find('\t') {
+                Some(t) => line.split_at(t),
+                None => (line, ""),
+            };
+            let letters: Vec<char> = text.chars().flat_map(letters_of).collect();
+            // The reordering puts a line back as it undoes it.
+            let mut l: String = reorder(&letters).into_iter().collect();
+            l.push_str(tail);
+            l
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The letters a drawn code stands for (a lam-alef is two).
+fn letters_of(c: char) -> Vec<char> {
+    let cp = c as u32;
+    let form = match cp {
+        0xF0000..=0xF02AF => 0xFB50 + cp - 0xF0000,
+        0xF0300..=0xF038F => 0xFE70 + cp - 0xF0300,
+        _ => return vec![c],
+    };
+    if let Some((alef, _)) = LAM_ALEF
+        .iter()
+        .find(|(_, iso)| form == *iso || form == *iso + 1)
+    {
+        return vec![LAM, *alef];
+    }
+    match LETTERS.iter().find(|l| l.forms.contains(&form)) {
+        Some(l) => vec![l.ch],
+        None => vec![char::from_u32(form).unwrap_or(c)],
+    }
+}
+
+/// LC-20: an egui plugin that gives the accessibility tree the Arabic as
+/// written instead of the codes it is drawn with: a screen reader reads the
+/// words, the GUI driver and the tests find a control by its name.
+pub struct Readable;
+
+impl eframe::egui::Plugin for Readable {
+    fn debug_name(&self) -> &'static str {
+        "arabic::Readable"
+    }
+
+    fn output_hook(&mut self, _ctx: &eframe::egui::Context, output: &mut eframe::egui::FullOutput) {
+        let Some(update) = output.platform_output.accesskit_update.as_mut() else {
+            return;
+        };
+        for (_, node) in update.nodes.iter_mut() {
+            if let Some(t) = node.label().filter(|t| is_shaped(t)) {
+                let t = written_as(t);
+                node.set_label(t);
+            }
+            if let Some(t) = node.value().filter(|t| is_shaped(t)) {
+                let t = written_as(t);
+                node.set_value(t);
+            }
+            if let Some(t) = node.description().filter(|t| is_shaped(t)) {
+                let t = written_as(t);
+                node.set_description(t);
+            }
+        }
+    }
+}
+
+fn shape_lines(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for (k, line) in s.split('\n').enumerate() {
         if k > 0 {
@@ -394,6 +556,36 @@ pub fn emitted_chars() -> Vec<char> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// LC-20: a shaped text is read back as it was written; one put
+    /// together after shaping is decoded letter by letter.
+    #[test]
+    fn a_shaped_text_reads_back_as_written() {
+        for t in [
+            "ملف",
+            "مساعدة",
+            "حفظ باسم…",
+            "الطبقة 2 من 3",
+            "افتح Pixtorium 0.7",
+        ] {
+            let s = shape(t);
+            assert!(is_shaped(&s), "{t}");
+            assert_eq!(written_as(&s), t);
+        }
+        // Not through the table: decoded.
+        let shaped = shape("مساعدة");
+        let fresh: String = shaped.chars().collect();
+        written().lock().unwrap().clear();
+        assert_eq!(written_as(&fresh), "مساعدة");
+        assert_eq!(written_as("Help"), "Help");
+        // A template filled with a shaped word, then shaped as a whole.
+        let filled = format!("أدوات أخرى: {}", shape("الفرشاة"));
+        assert_eq!(written_as(&shape(&filled)), "أدوات أخرى: الفرشاة");
+        // ... and drawn as if the word had been given in letters (it came
+        // out turned round: "More tools: {group}" in the toolbox).
+        assert_eq!(shape(&filled), shape("أدوات أخرى: الفرشاة"));
+        assert_eq!(written_as(&filled), "أدوات أخرى: الفرشاة");
+    }
 
     /// What `shape` puts out for these presentation forms.
     fn s(chars: &[u32]) -> String {

@@ -289,3 +289,18 @@ their own; the numbered rules above are).
   language is chosen (LC-12). A test draws replies in Chinese, Japanese,
   Arabic and Russian under six interface languages and finds no box
   (`a_reply_in_another_script_is_drawn_in_any_interface_language`).
+
+- **LC-20 A screen reader reads the Arabic words (#668).** The forms
+  LC-17 draws are private-use codes, no letters: the accessibility tree
+  had them as every control's name, so a screen reader read nothing, and
+  the GUI driver could not click "مساعدة". Each control's name, value and
+  description in the tree is the text as written (the translation, or the
+  filled template, as it was before shaping); a text put together after
+  shaping is decoded letter by letter and put back in reading order. The
+  drawing is unchanged. Tested: the File menu is found by "ملف" and opened
+  in the Arabic interface, and no control in its tree is named in codes.
+  A word shaped already that is put into a translated template ("More
+  tools: {group}" with the group's translated name) is read back into
+  letters before the whole is shaped: the line's reordering turned it round
+  again, and the toolbox's tips drew the group's name backwards.
+
