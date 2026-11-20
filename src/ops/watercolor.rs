@@ -106,6 +106,13 @@ impl Field {
 
 /// Paints `roi` of `src` in watercolor; pixels outside it are unchanged.
 pub fn watercolor(src: &Image, roi: Rect, p: &Params) -> Image {
+    watercolor_washed_at(src, roi, p, false)
+}
+
+/// [`watercolor`]; with `half_washes` its washes are made at half the size
+/// and enlarged (Loose watercolor's are wide already: UX-416), the paper,
+/// edges, blooms and grain at full size.
+fn watercolor_washed_at(src: &Image, roi: Rect, p: &Params, half_washes: bool) -> Image {
     let mut out = src.clone();
     let Some((roi, w, h, c, r)) = crate::ops::oil_paint::prepared(src, roi, p.size, 150.0) else {
         return out;
@@ -116,7 +123,13 @@ pub fn watercolor(src: &Image, roi: Rect, p: &Params) -> Image {
     let paper = p.paper.min(100) as f32 / 100.0;
     let s = p.seed;
     // The washes: flattened, edge-aware.
-    let (washes, _) = crate::ops::oil_paint::brushed(&c, w, h, r, s);
+    let washes = if half_washes {
+        let (hw, hh) = (w.div_ceil(2), h.div_ceil(2));
+        let (small, _) = crate::ops::oil_paint::brushed(&halved(&c, w, h), hw, hh, r / 2.0, s);
+        enlarged_f(&small, hw, hh, w, h)
+    } else {
+        crate::ops::oil_paint::brushed(&c, w, h, r, s).0
+    };
     // A broad copy, to find where a wash is lighter than its surroundings
     // (its middle) or darker (where it dried, at its edge).
     let luma = |q: [f32; 3]| 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2];
@@ -280,21 +293,75 @@ fn dragged(c: &[[f32; 3]], w: usize, h: usize, len: usize, across: bool) -> Vec<
     out
 }
 
-/// Paints `roi` of `src` as a loose watercolor (UX-416): big washes with
-/// the detail dissolved, straight drags of the brush across them, pigment
-/// pooled unevenly, pale over the paper. Pixels outside `roi` are unchanged.
-pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
-    let mut out = src.clone();
-    let Some((roi, w, h, c, r)) = crate::ops::oil_paint::prepared(src, roi, p.size, 150.0) else {
-        return out;
-    };
-    let loose = p.looseness.min(100) as f32 / 100.0;
-    let strokes = p.strokes.min(100) as f32 / 100.0;
-    let light = p.lightness.min(100) as f32 / 100.0;
-    let s = p.seed;
-    // Big washes: the brush larger the looser, the detail dissolved.
-    let big = r * (1.0 + 1.2 * loose);
-    let (washes, _) = crate::ops::oil_paint::brushed(&c, w, h, big, s);
+/// Above this many pixels Loose watercolor's washes and drags are made at
+/// half size (UX-416).
+const HALF_ABOVE: usize = 4_000_000;
+
+/// `c` (w × h) at half the size, each pixel the mean of its 2 × 2.
+fn halved(c: &[[f32; 3]], w: usize, h: usize) -> Vec<[f32; 3]> {
+    let (hw, hh) = (w.div_ceil(2), h.div_ceil(2));
+    let mut out = vec![[0.0f32; 3]; hw * hh];
+    crate::ops::develop::color::par_each(&mut out, |i, o| {
+        let (x, y) = (i % hw * 2, i / hw * 2);
+        let (x1, y1) = ((x + 1).min(w - 1), (y + 1).min(h - 1));
+        let q = [c[y * w + x], c[y * w + x1], c[y1 * w + x], c[y1 * w + x1]];
+        *o = std::array::from_fn(|k| (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4.0);
+    });
+    out
+}
+
+/// `area` (sw × sh) enlarged to w × h, bilinear.
+fn enlarged(area: &Image, sw: usize, sh: usize, w: usize, h: usize) -> Image {
+    let mut out = Image::new(w, h, [0; 3]);
+    let fx = sw as f32 / w as f32;
+    let fy = sh as f32 / h as f32;
+    crate::ops::develop::color::par_each(&mut out.px, |i, o| {
+        let (x, y) = ((i % w) as f32, (i / w) as f32);
+        let q = at_image(
+            area,
+            ((x + 0.5) * fx - 0.5).max(0.0),
+            ((y + 0.5) * fy - 0.5).max(0.0),
+        );
+        *o = q;
+    });
+    out
+}
+
+/// `c` (sw × sh) enlarged to w × h, bilinear.
+fn enlarged_f(c: &[[f32; 3]], sw: usize, sh: usize, w: usize, h: usize) -> Vec<[f32; 3]> {
+    let mut out = vec![[0.0f32; 3]; w * h];
+    let (fx, fy) = (sw as f32 / w as f32, sh as f32 / h as f32);
+    crate::ops::develop::color::par_each(&mut out, |i, o| {
+        let (x, y) = ((i % w) as f32, (i / w) as f32);
+        *o = at(c, sw, sh, (x + 0.5) * fx - 0.5, (y + 0.5) * fy - 0.5);
+    });
+    out
+}
+
+fn at_image(a: &Image, x: f32, y: f32) -> [u8; 3] {
+    let (x0, y0) = (x as usize, y as usize);
+    let (x1, y1) = ((x0 + 1).min(a.w - 1), (y0 + 1).min(a.h - 1));
+    let (tx, ty) = (x - x0 as f32, y - y0 as f32);
+    std::array::from_fn(|k| {
+        let p = |xx: usize, yy: usize| a.get(xx, yy)[k] as f32;
+        let top = p(x0, y0) * (1.0 - tx) + p(x1, y0) * tx;
+        let bottom = p(x0, y1) * (1.0 - tx) + p(x1, y1) * tx;
+        (top * (1.0 - ty) + bottom * ty).round().clamp(0.0, 255.0) as u8
+    })
+}
+
+/// Loose watercolor's big washes and the drags of the brush across them,
+/// as a picture (UX-416).
+fn washes_and_drags(
+    c: &[[f32; 3]],
+    w: usize,
+    h: usize,
+    big: f32,
+    loose: f32,
+    strokes: f32,
+    s: u32,
+) -> Image {
+    let (washes, _) = crate::ops::oil_paint::brushed(c, w, h, big, s);
     let soft: Vec<Vec<f32>> = (0..3)
         .map(|k| {
             let v: Vec<f32> = washes.iter().map(|q| q[k]).collect();
@@ -324,9 +391,6 @@ pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
     let bands_across = Field::new(w, h, step, |x, y| {
         band(fbm(x / (big * 18.0), y / (big * 2.5), 2, s ^ 0xac))
     });
-    let pools = Field::new(w, h, step, |x, y| {
-        fbm(x / (big * 10.0), y / (big * 10.0), 3, s ^ 0x9001)
-    });
     let mut area = Image::new(w, h, [0; 3]);
     for (i, px) in area.px.iter_mut().enumerate() {
         let (x, y) = ((i % w) as f32, (i / w) as f32);
@@ -339,8 +403,52 @@ pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
             (v * 255.0).round().clamp(0.0, 255.0) as u8
         });
     }
+    area
+}
+
+/// Paints `roi` of `src` as a loose watercolor (UX-416): big washes with
+/// the detail dissolved, straight drags of the brush across them, pigment
+/// pooled unevenly, pale over the paper. Pixels outside `roi` are unchanged.
+pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
+    loose_watercolor_at(src, roi, p, None)
+}
+
+/// [`loose_watercolor`]; `half` forces the washes at half size or not
+/// (None: by the picture's size).
+fn loose_watercolor_at(src: &Image, roi: Rect, p: &LooseParams, half: Option<bool>) -> Image {
+    let mut out = src.clone();
+    let Some((roi, w, h, c, r)) = crate::ops::oil_paint::prepared(src, roi, p.size, 150.0) else {
+        return out;
+    };
+    let loose = p.looseness.min(100) as f32 / 100.0;
+    let strokes = p.strokes.min(100) as f32 / 100.0;
+    let light = p.lightness.min(100) as f32 / 100.0;
+    let s = p.seed;
+    // Big washes: the brush larger the looser, the detail dissolved.
+    let big = r * (1.0 + 1.2 * loose);
+    let half = half.unwrap_or(w * h > HALF_ABOVE);
+    let area = if half {
+        // UX-416: the washes and drags are tens of pixels wide; on a large
+        // picture they are made on a copy half the size and enlarged (the
+        // paper, edges and pooling below stay full size).
+        let (hw, hh) = (w.div_ceil(2), h.div_ceil(2));
+        let half = halved(&c, w, h);
+        enlarged(
+            &washes_and_drags(&half, hw, hh, big / 2.0, loose, strokes, s),
+            hw,
+            hh,
+            w,
+            h,
+        )
+    } else {
+        washes_and_drags(&c, w, h, big, loose, strokes, s)
+    };
+    let step = ((big / 3.0) as usize).clamp(1, 8);
+    let pools = Field::new(w, h, step, |x, y| {
+        fbm(x / (big * 10.0), y / (big * 10.0), 3, s ^ 0x9001)
+    });
     // Watercolor's paper, dried edges and wet bleeding over these washes.
-    let wc = watercolor(
+    let wc = watercolor_washed_at(
         &area,
         area.rect(),
         &Params {
@@ -351,6 +459,7 @@ pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
             paper: 50,
             seed: s,
         },
+        half,
     );
     // Pale, and the pigment pooled: less of it overall, more or less of it
     // over wide areas (paper × transmission ^ amount), and even the darkest
@@ -563,5 +672,43 @@ mod tests {
             q.iter().map(|&v| v as u32).sum::<u32>()
         };
         assert!(at(100) > at(0) + 60, "{} vs {}", at(100), at(0));
+    }
+
+    /// UX-416: on a large picture the wide washes are made at half size and
+    /// look as they do at full size (the paper and grain stay full size).
+    #[test]
+    fn loose_washes_at_half_size_look_the_same() {
+        // Big shapes, an edge and some texture.
+        let mut img = Image::new(480, 360, [0, 0, 0]);
+        for y in 0..360 {
+            for x in 0..480 {
+                let sky = y < 150;
+                let n = ((x * 7 + y * 13) % 17) as u8;
+                img.set(
+                    x,
+                    y,
+                    if sky {
+                        [120 + n, 170 + n, 230]
+                    } else if (x / 60 + y / 50) % 2 == 0 {
+                        [200, 180 - n, 140]
+                    } else {
+                        [90 + n, 60, 40]
+                    },
+                );
+            }
+        }
+        let p = LooseParams::default();
+        let full = loose_watercolor_at(&img, img.rect(), &p, Some(false));
+        let half = loose_watercolor_at(&img, img.rect(), &p, Some(true));
+        let mean = full
+            .px
+            .iter()
+            .zip(&half.px)
+            .map(|(a, b)| (0..3).map(|k| a[k].abs_diff(b[k]) as u32).max().unwrap())
+            .sum::<u32>() as f64
+            / full.px.len() as f64;
+        assert!(mean < 5.0, "mean difference {mean}");
+        // Small pictures keep the full-size path.
+        assert_eq!(loose_watercolor(&img, img.rect(), &p), full);
     }
 }

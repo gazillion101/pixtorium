@@ -2172,6 +2172,13 @@ issues closed).
   Strokes 25: straight, hard-sided stripes down the façade and the roof;
   the bands had switched on over a few pixels). Tested:
   `the_drags_have_soft_sides`.
+  On a picture over 4 megapixels the washes and the drags across them, and
+  the washes under the paper, edges and grain, are made on a copy half the
+  size and enlarged (they are tens of pixels wide); the paper, dried
+  edges, blooms, grain and pooling stay full size. 30 megapixels in 6.5 s
+  instead of 15.6 (owner, 2026-11-20: "can it be accelerated?"); forced on
+  three 1.6-megapixel samples, the worst case, the mean difference is 0.4
+  to 3 levels.
 
 - **UX-267 Effects › Artistic › Pastel.** The picture drawn in soft chalk:
   strokes that follow its shapes (their direction from where its edges run,
