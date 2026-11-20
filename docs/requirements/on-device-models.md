@@ -710,3 +710,6 @@ which before choosing.
   once on a thread of its own: the Assistant panel and the welcome, drawn
   every frame, waited for it on their first frame; until it answers, a
   picture server that is there counts as able to run.
+  The picture server is started by one request at a time: two pictures asked
+  together both found no server and started one each; the second now waits
+  for the first start and uses that server.

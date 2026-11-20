@@ -275,6 +275,15 @@ pub fn ensure_running() -> Result<String, String> {
 }
 
 fn ensure_running_inner() -> Result<String, String> {
+    one_start(start_server)
+}
+
+/// OM-33: the server that is up, else one started by `start`, one start at
+/// a time: two pictures asked together both found no server and started
+/// one each.
+fn one_start(start: impl FnOnce() -> Result<String, String>) -> Result<String, String> {
+    static STARTING: Mutex<()> = Mutex::new(());
+    let _one = STARTING.lock().unwrap_or_else(|e| e.into_inner());
     {
         let mut g = shared().lock().map_err(|_| "generator lock")?;
         if let Some(r) = g.as_mut()
@@ -291,6 +300,11 @@ fn ensure_running_inner() -> Result<String, String> {
             return Ok(format!("http://127.0.0.1:{port}"));
         }
     }
+    start()
+}
+
+/// Starts the picture server within the card's budget.
+fn start_server() -> Result<String, String> {
     if !models_ready() {
         return Err(format!(
             "{NAME} is not downloaded yet: download it in the Assistant panel or the welcome."
@@ -739,5 +753,41 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
         }
         assert_eq!(answer, Some(Some("too old".to_string())));
+    }
+
+    /// OM-33: two pictures asked together start one server: the second
+    /// waits for the first start and uses its server.
+    #[cfg(unix)]
+    #[test]
+    fn two_pictures_at_once_start_one_server() {
+        let _t = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        *shared().lock().unwrap() = None;
+        static STARTS: AtomicUsize = AtomicUsize::new(0);
+        fn fake() -> Result<String, String> {
+            STARTS.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(300));
+            let child = std::process::Command::new("sleep")
+                .arg("30")
+                .spawn()
+                .unwrap();
+            *shared().lock().unwrap() = Some(Running {
+                child,
+                port: 7,
+                used: Instant::now(),
+            });
+            Ok("http://127.0.0.1:7".into())
+        }
+        let a = std::thread::spawn(|| one_start(fake));
+        let b = std::thread::spawn(|| one_start(fake));
+        let (a, b) = (a.join().unwrap(), b.join().unwrap());
+        let starts = STARTS.load(Ordering::SeqCst);
+        // Leave nothing behind for the other tests.
+        *shared().lock().unwrap() = None;
+        resources::shared()
+            .lock()
+            .unwrap()
+            .unloaded(resources::GENERATOR.id);
+        assert_eq!(starts, 1);
+        assert_eq!(a.unwrap(), b.unwrap());
     }
 }
