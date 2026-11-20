@@ -705,3 +705,8 @@ which before choosing.
   minute's stop looks and stops in one step under both locks: a picture
   asked between the look and the stop got a server that was being ended,
   and its new entry with the manager could be taken off for the old one.
+  On Windows both servers, and the picture server's check that it can run
+  (`--help`), start without a console window of their own. That check runs
+  once on a thread of its own: the Assistant panel and the welcome, drawn
+  every frame, waited for it on their first frame; until it answers, a
+  picture server that is there counts as able to run.

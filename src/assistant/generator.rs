@@ -78,16 +78,44 @@ pub fn find_server() -> Option<PathBuf> {
 /// can (OM-29): a system library older than the server was built for (glibc
 /// 2.39 on Linux) shows as an error from the loader. Asked once.
 pub fn cannot_run() -> Option<String> {
-    static ANSWER: OnceLock<Option<String>> = OnceLock::new();
-    ANSWER
-        .get_or_init(|| find_server().and_then(|s| why_not(&s)))
-        .clone()
+    ANSWER.get_or_init(probe).clone()
+}
+
+static ANSWER: OnceLock<Option<String>> = OnceLock::new();
+
+fn probe() -> Option<String> {
+    find_server().and_then(|s| why_not(&s))
+}
+
+/// OM-33: [`cannot_run`]'s answer if it is known; else it is asked on a
+/// thread of its own (it starts the server once) and None comes back at
+/// once: the panels that ask are drawn every frame.
+fn cannot_run_known(
+    answer: &'static OnceLock<Option<String>>,
+    probe: fn() -> Option<String>,
+) -> Option<Option<String>> {
+    if let Some(a) = answer.get() {
+        return Some(a.clone());
+    }
+    static ASKED: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+    let key = answer as *const _ as usize;
+    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+    if !asked.contains(&key) {
+        asked.push(key);
+        let _ = std::thread::Builder::new()
+            .name("sd-probe".into())
+            .spawn(move || {
+                answer.get_or_init(probe);
+            });
+    }
+    None
 }
 
 /// [`cannot_run`] for a given server file.
 fn why_not(server: &Path) -> Option<String> {
     let mut cmd = Command::new(server);
     cmd.arg("--help").stdin(Stdio::null());
+    local::no_console(&mut cmd);
     #[cfg(target_os = "linux")]
     if let Some(dir) = server.parent() {
         cmd.env("LD_LIBRARY_PATH", dir);
@@ -110,7 +138,8 @@ fn why_not(server: &Path) -> Option<String> {
 
 /// Is the picture server here and able to run?
 pub fn available() -> bool {
-    find_server().is_some() && cannot_run().is_none()
+    // Until the answer is in, a server that is here counts as able to run.
+    find_server().is_some() && cannot_run_known(&ANSWER, probe).is_none_or(|why| why.is_none())
 }
 
 /// Do the three model files exist?
@@ -681,5 +710,34 @@ mod tests {
                 .loaded()
                 .contains(&"generator")
         );
+    }
+
+    /// OM-33: whether the picture server can run is asked on a thread of
+    /// its own: the panel that asks every frame gets no answer yet, at once,
+    /// and the answer once it is in.
+    #[test]
+    fn the_server_check_never_waits_on_the_drawing() {
+        static SLOW: OnceLock<Option<String>> = OnceLock::new();
+        fn slow() -> Option<String> {
+            std::thread::sleep(Duration::from_millis(400));
+            Some("too old".into())
+        }
+        let t = Instant::now();
+        assert_eq!(cannot_run_known(&SLOW, slow), None);
+        assert_eq!(cannot_run_known(&SLOW, slow), None);
+        assert!(
+            t.elapsed() < Duration::from_millis(200),
+            "{:?}",
+            t.elapsed()
+        );
+        let mut answer = None;
+        for _ in 0..100 {
+            answer = cannot_run_known(&SLOW, slow);
+            if answer.is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(answer, Some(Some("too old".to_string())));
     }
 }

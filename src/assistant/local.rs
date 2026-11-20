@@ -546,7 +546,7 @@ fn process_alive(pid: u32) -> bool {
     }
     #[cfg(windows)]
     {
-        Command::new("tasklist")
+        hidden("tasklist")
             .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).contains(&format!("\"{pid}\"")))
@@ -589,13 +589,13 @@ fn stop_if_llama(pid: &str) {
     }
     #[cfg(windows)]
     {
-        let list = Command::new("tasklist")
+        let list = hidden("tasklist")
             .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
             .unwrap_or_default();
         if list.contains("llama-server") {
-            let _ = Command::new("taskkill").args(["/PID", pid, "/F"]).status();
+            let _ = hidden("taskkill").args(["/PID", pid, "/F"]).status();
         }
     }
 }
@@ -789,10 +789,32 @@ pub(super) fn spawn_tied(mut cmd: Command) -> std::io::Result<Child> {
     }
     #[cfg(not(target_os = "linux"))]
     {
+        no_console(&mut cmd);
         let child = cmd.spawn()?;
         tie_to_this_process(&child);
         Ok(child)
     }
+}
+
+/// A command whose program runs without a console window on Windows.
+#[cfg(windows)]
+fn hidden(program: &str) -> Command {
+    let mut c = Command::new(program);
+    no_console(&mut c);
+    c
+}
+
+/// OM-33: on Windows a server (a console program) is started without a
+/// console window of its own, which would flash up over the editor.
+pub(super) fn no_console(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW
+        cmd.creation_flags(0x0800_0000);
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
 }
 
 /// Asks the manager for the assistant: unloads the picture model when it is
@@ -1035,7 +1057,7 @@ pub fn memory_bytes() -> Option<u64> {
     }
     #[cfg(target_os = "windows")]
     {
-        let out = std::process::Command::new("powershell")
+        let out = hidden("powershell")
             .args([
                 "-NoProfile",
                 "-Command",
