@@ -1,61 +1,47 @@
 #!/usr/bin/env python3
-"""Refuses a training file whose calls use a held-out operation.
+"""Refuses a training file that holds a held-out request.
 
-The held-out tasks measure operations the small model was never taught
-(slm_make_tasks.HELD_OUT_OPS); a training row that calls one makes that
-measure meaningless. Exits 1 and names the operations and a few requests.
+The held-out tasks measure requests the small model has not seen; a
+training row whose request is one of them (the same words) makes that
+measure recall. Operations are not checked: every operation is trained
+(the held-out families test new wording for them). Exits 1 and names a
+few of the requests found.
 
-  python3 scripts/slm_check_sft.py sft.jsonl
+  python3 scripts/slm_check_sft.py sft.jsonl tasks.json
 """
-import collections
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from slm_make_tasks import HELD_OUT_OPS  # noqa: E402
 
-
-def held_out_calls(row):
-    """The held-out operations a training row's calls use."""
-    found = []
+def asked(row):
+    """A training row's first request, without the editor's notes after it."""
     for m in row.get('messages', []):
-        for t in m.get('tool_calls') or []:
-            f = t.get('function', t)
-            a = f.get('arguments')
-            if isinstance(a, str):
-                try:
-                    a = json.loads(a)
-                except ValueError:
-                    a = {}
-            if f.get('name') in HELD_OUT_OPS:
-                found.append(f['name'])
-            if isinstance(a, dict) and a.get('operation') in HELD_OUT_OPS:
-                found.append(a['operation'])
-    return found
+        if m.get('role') == 'user':
+            return norm(str(m.get('content', '')).split('\n\n[')[0])
+    return ''
 
 
-def main(path):
-    ops, examples, rows = collections.Counter(), [], 0
-    for line in open(path, encoding='utf-8'):
+def norm(text):
+    return ' '.join(text.split()).casefold()
+
+
+def main(sft, tasks):
+    held = {norm(t['prompt']): t['id'] for t in json.load(open(tasks, encoding='utf-8'))
+            if t.get('split') == 'heldout'}
+    found, rows = [], 0
+    for line in open(sft, encoding='utf-8'):
         if not line.strip():
             continue
         rows += 1
-        row = json.loads(line)
-        got = held_out_calls(row)
-        if got:
-            ops.update(got)
-            if len(examples) < 3:
-                asked = next((m['content'] for m in row['messages'] if m['role'] == 'user'), '')
-                examples.append(str(asked).split('\n\n[')[0][:80])
-    if ops:
-        print(f'{path}: {sum(ops.values())} calls of held-out operations in {rows} rows: {dict(ops)}')
-        for e in examples:
-            print(f'  e.g. {e!r}')
+        a = asked(json.loads(line))
+        if a in held:
+            found.append(held[a])
+    if found:
+        print(f'{sft}: {len(found)} of {rows} rows ask a held-out request: {sorted(set(found))[:5]}')
         return 1
-    print(f'{path}: {rows} rows, no held-out operation called')
+    print(f'{sft}: {rows} rows, no held-out request among them')
     return 0
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(sys.argv[1], sys.argv[2]))

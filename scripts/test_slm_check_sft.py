@@ -8,31 +8,28 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slm_check_sft as m  # noqa: E402
 
 
-def row(op, as_string=True):
-    args = {'operation': op, 'parameters': {}}
+def row(request):
     return {'messages': [
-        {'role': 'user', 'content': 'make it look embossed\n\n[Open images: []]'},
+        {'role': 'user', 'content': request + '\n\n[Open images: []]'},
         {'role': 'assistant', 'content': '', 'tool_calls': [
             {'type': 'function', 'function': {'name': 'apply',
-                                              'arguments': json.dumps(args) if as_string else args}}]},
+                                              'arguments': '{"operation": "emboss"}'}}]},
     ]}
 
 
 class CheckSft(unittest.TestCase):
-    def test_a_held_out_operation_is_found_in_either_argument_form(self):
-        self.assertEqual(m.held_out_calls(row('emboss')), ['emboss'])
-        self.assertEqual(m.held_out_calls(row('glow', as_string=False)), ['glow'])
-        self.assertEqual(m.held_out_calls(row('light')), [])
-
-    def test_a_file_with_one_is_refused_and_a_clean_one_passes(self):
+    def test_a_held_out_request_in_training_is_refused_and_an_operation_is_not(self):
         with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, 'sft.jsonl')
-            with open(p, 'w') as f:
-                f.write(json.dumps(row('light')) + '\n')
-            self.assertEqual(m.main(p), 0)
-            with open(p, 'a') as f:
-                f.write(json.dumps(row('posterize')) + '\n')
-            self.assertEqual(m.main(p), 1)
+            tasks, sft = os.path.join(d, 'tasks.json'), os.path.join(d, 'sft.jsonl')
+            json.dump([{'id': 'emboss-en-0', 'prompt': 'Make it  look embossed', 'split': 'heldout'},
+                       {'id': 'light-en-0', 'prompt': 'Brighten it', 'split': 'train'}], open(tasks, 'w'))
+            with open(sft, 'w') as f:
+                f.write(json.dumps(row('Give it a stamped look')) + '\n')
+                f.write(json.dumps(row('Brighten it')) + '\n')
+            self.assertEqual(m.main(sft, tasks), 0)
+            with open(sft, 'a') as f:
+                f.write(json.dumps(row('make it look embossed')) + '\n')
+            self.assertEqual(m.main(sft, tasks), 1)
 
 
 if __name__ == '__main__':
