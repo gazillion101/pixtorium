@@ -6,8 +6,10 @@
 //! PIXTORIUM_REQUIRE_GPU=1 makes that a failure. A separate file: the device
 //! is process-wide.
 //!
-//! On Linux with CUDA: the prebuilt ONNX Runtime wants the CUDA 13 runtime
-//! and cuDNN 9 (a driver of 580 or later), and the card needs some 2 GB free.
+//! On Linux with CUDA (OM-32): ONNX Runtime 1.26 and the CUDA 12 libraries
+//! come from the graphics card pack (`scripts/gpu_pack.sh`, beside the models
+//! as `gpu-cuda12/`); a driver for CUDA 12 (525 or later), and some 2 GB
+//! free on the card.
 
 #![cfg(not(target_arch = "wasm32"))]
 

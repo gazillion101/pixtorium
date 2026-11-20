@@ -1301,6 +1301,15 @@ fn device_row(ui: &mut egui::Ui, wanted: &mut bool) {
         Status::CardFailed => {
             tr("Models run on the processor (no graphics card could be used).").into()
         }
+        // OM-32: what the person can do about it.
+        Status::OldDriver(v) => tr_args(
+            "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it.",
+            &[("found", &v)],
+        ),
+        Status::NoPack => tr("The graphics card needs the graphics card pack (about 3 GB).").into(),
+        Status::PackNextStart => {
+            tr("The graphics card pack is here; it is used from the next start.").into()
+        }
         Status::Processor => tr("Models run on the processor.").into(),
     };
     ui.label(RichText::new(said).weak());

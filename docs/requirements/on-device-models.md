@@ -416,6 +416,51 @@ which before choosing.
     assistant's is not measured either (docs/design/assistant-small-model.md,
     5.7).
 
+- **OM-32 CUDA 12 and the graphics card pack (Linux; owner, 2026-11-19:
+  "then we need to switch to 12, if this takes care of compatibility").**
+  The prebuilt ONNX Runtime of OM-19 wants CUDA 13, which needs an NVIDIA
+  driver of 580 or later (August 2025); a driver of 525 or later runs CUDA
+  12, which is most cards in use. ONNX Runtime 1.26 is the last release
+  Microsoft builds for CUDA 12, so the CUDA build (`gpu-cuda`) uses it:
+  - **The runtime.** A `gpu-cuda` build loads ONNX Runtime at start
+    instead of linking it (`ort`'s load-dynamic): Microsoft's 1.26 Linux
+    build with CUDA (`Microsoft.ML.OnnxRuntime.Gpu.Linux` 1.26.0, NuGet),
+    `libonnxruntime.so` and `libonnxruntime_providers_shared.so` shipped
+    next to the program (26 MB). That alone runs every model on the
+    processor. Every build asks for ONNX Runtime's API 26 (it asked for 27
+    without needing it), so the default builds are unchanged.
+  - **The graphics card pack.** What the card needs and almost nobody has
+    installed, in one folder beside the models (`gpu-cuda12/`): that
+    release's CUDA module (`libonnxruntime_providers_cuda.so`, with its own
+    copies of the two files above, so all three sit together as ONNX
+    Runtime requires) and NVIDIA's CUDA 12 libraries, `libcudart.so.12`,
+    `libcublas.so.12`, `libcublasLt.so.12`, `libnvrtc.so.12`,
+    `libcurand.so.10`, `libcufft.so.11` and cuDNN 9, as NVIDIA publishes
+    them for redistribution (the `nvidia-*-cu12` packages); about 3 GB.
+    Each file is checked against a recorded SHA-256. When the pack is
+    there, ONNX Runtime is loaded from it (for the processor too), so
+    turning the card on or off needs no restart; a pack downloaded while
+    the program runs is used from the next start, and the panel says so.
+  - **Before the card is tried,** the driver's CUDA version is read (from
+    the driver itself, `libcuda.so.1`): below 12.0 the models stay on the
+    processor and the panel says "The NVIDIA driver is too old for the
+    graphics card (CUDA {found}; 12 or later is needed). Update the driver
+    to use it."; without the pack it says "The graphics card needs the
+    graphics card pack (about 3 GB)." and offers it. Then the pack's
+    NVIDIA libraries are loaded first, so the CUDA module finds them.
+  - **Offered in the panel** as the models are (UX-259); until the
+    download is built, the pack is assembled by `scripts/gpu_pack.sh`
+    (from the same official packages, with the same checks) for the tests
+    and for trying it.
+  - **Measured on 2026-11-19** (driver 570, CUDA 12.8, a 24 GB card): the
+    1.26 CUDA build runs; Lens blur on the card matched the processor
+    within 0.2 levels; Remove object's model took 39 ms on the card
+    against 2 s on the processor. OM-19's per-model check
+    (`tests/ai_device.rs` with `PIXTORIUM_REQUIRE_GPU=1`) runs with the pack
+    before the card is claimed in a release.
+  - **Not covered:** Windows (DirectML is its card path, OM-19) and macOS
+    (CoreML).
+
 - **OM-21 Effects › Paper art › Outline (AI)** (#549, `outline_ai`): draws
   the edges of the picture as ink lines on paper, found by TEED (Soria et
   al., "Tiny and Efficient Edge Detector", MIT; 58 thousand weights, trained

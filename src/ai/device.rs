@@ -29,7 +29,10 @@ impl Provider {
 }
 
 /// The providers this build contains, in the order they are tried.
+#[allow(clippy::vec_init_then_push)]
 pub fn compiled() -> Vec<Provider> {
+    // One push per provider the build has (a vec! would need every mix of
+    // features spelled out).
     #[allow(unused_mut)]
     let mut all = Vec::new();
     #[cfg(feature = "gpu-coreml")]
@@ -107,15 +110,86 @@ pub enum Status {
     Card(Provider),
     /// The card was asked for and nothing could use it.
     CardFailed,
+    /// OM-32: the NVIDIA driver is older than CUDA 12 (its CUDA version).
+    OldDriver(String),
+    /// OM-32: the graphics card pack is not here.
+    NoPack,
+    /// OM-32: the pack came after ONNX Runtime was loaded: from the next start.
+    PackNextStart,
     Processor,
 }
+
+/// OM-32: why the card could not be used, when the person can act on it.
+static PROBLEM: Mutex<Option<Status>> = Mutex::new(None);
 
 pub fn status() -> Status {
     match active() {
         Some(p) => Status::Card(p),
-        None if wanted() && offered() => Status::CardFailed,
+        None if wanted() && offered() => problem().unwrap_or(Status::CardFailed),
         None => Status::Processor,
     }
+}
+
+fn problem() -> Option<Status> {
+    match &*PROBLEM.lock().unwrap_or_else(|e| e.into_inner()) {
+        Some(Status::OldDriver(v)) => Some(Status::OldDriver(v.clone())),
+        Some(Status::NoPack) => Some(Status::NoPack),
+        Some(Status::PackNextStart) => Some(Status::PackNextStart),
+        _ => None,
+    }
+}
+
+#[cfg_attr(not(feature = "gpu-cuda"), allow(dead_code))]
+fn set_problem(s: Option<Status>) {
+    *PROBLEM.lock().unwrap_or_else(|e| e.into_inner()) = s;
+}
+
+/// OM-32: the graphics card pack's folder, beside the models.
+pub fn pack_dir() -> Option<std::path::PathBuf> {
+    let d = crate::assistant::local::models_dir()?.join("gpu-cuda12");
+    d.join("libonnxruntime_providers_cuda.so")
+        .is_file()
+        .then_some(d)
+}
+
+/// OM-32: the CUDA version the NVIDIA driver supports (12, 8), read from
+/// the driver itself; `None` without an NVIDIA driver.
+#[cfg(feature = "gpu-cuda")]
+pub fn driver_cuda() -> Option<(i32, i32)> {
+    // SAFETY: cuDriverGetVersion only writes the int it is given.
+    unsafe {
+        let lib = libloading::Library::new("libcuda.so.1").ok()?;
+        let f: libloading::Symbol<unsafe extern "C" fn(*mut i32) -> i32> =
+            lib.get(b"cuDriverGetVersion\0").ok()?;
+        let mut v = 0;
+        (f(&mut v) == 0 && v > 0).then_some((v / 1000, (v % 1000) / 10))
+    }
+}
+
+/// OM-32: ONNX Runtime, loaded once per run: from the graphics card pack
+/// when it is there (its CUDA module must sit beside it), else the copy next
+/// to the program, else where `ORT_DYLIB_PATH` says. Whether it came from
+/// the pack.
+#[cfg(feature = "gpu-cuda")]
+pub fn init_runtime() -> Result<bool, String> {
+    static DONE: std::sync::OnceLock<Result<bool, String>> = std::sync::OnceLock::new();
+    DONE.get_or_init(|| {
+        let pack = pack_dir().map(|d| d.join("libonnxruntime.so"));
+        let beside = std::env::current_exe()
+            .ok()
+            .and_then(|e| e.parent().map(|d| d.join("libonnxruntime.so")))
+            .filter(|p| p.is_file());
+        let from_pack = pack.is_some();
+        let path = pack
+            .or(beside)
+            .or_else(|| std::env::var_os("ORT_DYLIB_PATH").map(Into::into))
+            .ok_or("ONNX Runtime is not next to the program")?;
+        ort::init_from(&path)
+            .map_err(|e| format!("cannot load {}: {e}", path.display()))?
+            .commit();
+        Ok(from_pack)
+    })
+    .clone()
 }
 
 /// The providers to try now: none unless the card is asked for.
@@ -134,6 +208,24 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
     let dispatch = match p {
         #[cfg(feature = "gpu-cuda")]
         Provider::Cuda => {
+            // OM-32: a driver for CUDA 12, the pack, and ONNX Runtime from it.
+            let (major, minor) = driver_cuda().ok_or("no NVIDIA driver")?;
+            if major < 12 {
+                set_problem(Some(Status::OldDriver(format!("{major}.{minor}"))));
+                return Err(format!(
+                    "the driver supports CUDA {major}.{minor}, 12 is needed"
+                ));
+            }
+            let Some(pack) = pack_dir() else {
+                set_problem(Some(Status::NoPack));
+                return Err("the graphics card pack is not here".into());
+            };
+            if !init_runtime()? {
+                set_problem(Some(Status::PackNextStart));
+                return Err("the graphics card pack came after ONNX Runtime was loaded".into());
+            }
+            ort::ep::cuda::preload_dylibs(Some(&pack), Some(&pack)).map_err(|e| e.to_string())?;
+            set_problem(None);
             let ep = ort::ep::CUDA::default();
             if !ep.is_available().unwrap_or(false) {
                 return Err("CUDA is not available".into());
@@ -186,6 +278,8 @@ fn on_processor(path: &std::path::Path) -> Result<Session, String> {
 /// Loads the model at `path` on the first provider that starts, else on the
 /// processor; records which one it was.
 pub fn load(path: &std::path::Path) -> Result<Session, String> {
+    #[cfg(feature = "gpu-cuda")]
+    init_runtime()?;
     // OM-27: a card that the assistant or the picture model fills, or other
     // programs, keeps the model on the processor.
     let room = !wanted() || crate::resources::model_fits_on_card(crate::hardware::best_free_mib());
@@ -210,6 +304,26 @@ pub fn load(path: &std::path::Path) -> Result<Session, String> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
+    /// The tests that change the process-wide choice take turns.
+    static GLOBALS: Mutex<()> = Mutex::new(());
+
+    /// OM-32: the reason the person can act on is what the panel says.
+    #[test]
+    fn the_panel_says_what_stops_the_card() {
+        let _one = GLOBALS.lock().unwrap_or_else(|e| e.into_inner());
+        pretend_offered(true);
+        WANTED.store(true, Ordering::Relaxed);
+        set_problem(Some(Status::OldDriver("11.4".into())));
+        assert_eq!(status(), Status::OldDriver("11.4".into()));
+        set_problem(Some(Status::NoPack));
+        assert_eq!(status(), Status::NoPack);
+        set_problem(None);
+        assert_eq!(status(), Status::CardFailed);
+        WANTED.store(false, Ordering::Relaxed);
+        pretend_offered(false);
+    }
     use super::*;
 
     /// OM-19: nothing is tried unless the card is asked for.
@@ -223,6 +337,7 @@ mod tests {
 
     #[test]
     fn the_default_build_offers_no_choice() {
+        let _one = GLOBALS.lock().unwrap_or_else(|e| e.into_inner());
         if compiled().is_empty() {
             assert!(!offered());
             assert_eq!(status(), Status::Processor);
