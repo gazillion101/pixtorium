@@ -1110,7 +1110,10 @@ issues closed).
   number box inside a slider is egui's own part of it, with no name: in
   the accessibility tree it is named after its slider, "Exposure value"
   (it was read as a bare "spin button 30": one to nine in each panel; a
-  name of its own, so the slider is still found by its name alone).
+  name of its own, so the slider is still found by its name alone). A
+  slider named through the label beside it (Heal's, Red eye's Size;
+  Selective color's inks) passes that name on too, and Resize's Width and
+  Height boxes are named by their labels.
 
 - **UX-132 More controls named for assistive tools.** The selection's Edge,
   the blend mode and amount in a panel, and a layer's blend mode and opacity

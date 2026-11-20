@@ -765,11 +765,14 @@ fn resize_ui(ui: &mut egui::Ui, p: &mut Map<String, Value>) {
         .num_columns(2)
         .spacing([12.0, 8.0])
         .show(ui, |ui| {
-            ui.label(tr("Width"));
-            ui.add(egui::DragValue::new(&mut nw).range(1..=30000).suffix(" px"));
+            // UX-131: each box is named by its label.
+            let l = ui.label(tr("Width"));
+            ui.add(egui::DragValue::new(&mut nw).range(1..=30000).suffix(" px"))
+                .labelled_by(l.id);
             ui.end_row();
-            ui.label(tr("Height"));
-            ui.add(egui::DragValue::new(&mut nh).range(1..=30000).suffix(" px"));
+            let l = ui.label(tr("Height"));
+            ui.add(egui::DragValue::new(&mut nh).range(1..=30000).suffix(" px"))
+                .labelled_by(l.id);
             ui.end_row();
             ui.label("");
             ui.checkbox(&mut keep, tr("Keep proportions"));

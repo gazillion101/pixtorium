@@ -1313,6 +1313,25 @@ fn letters_the_font_lacks_are_named() {
 fn a_sliders_number_box_has_the_sliders_name() {
     use egui::accesskit::Role;
     let mut r = start(&[("a.png", 120, 80)], "");
+    // Heal's Size slider is named by the label it points to.
+    r.h.state_mut().open_operation_for_test("heal");
+    r.h.run_steps(4);
+    assert!(
+        r.h.query_by_label("Size value").is_some(),
+        "a slider named through its label"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
+    // Resize's boxes are named by their labels.
+    r.h.state_mut().open_operation_for_test("resize");
+    r.h.run_steps(4);
+    assert!(r.h.query_by_label("Width").is_some(), "Resize's width box");
+    assert!(
+        r.h.query_by_label("Height").is_some(),
+        "Resize's height box"
+    );
+    r.h.key_press(egui::Key::Escape);
+    r.h.run_steps(3);
     r.h.state_mut().open_operation_for_test("hue_saturation");
     r.h.run_steps(4);
     let sliders: Vec<String> =
@@ -2490,28 +2509,28 @@ fn export_says_transparency_kept_only_where_there_is_some() {
 #[test]
 fn export_fits_the_file_to_the_size_asked() {
     let mut r = start(&[("a.png", 400, 300)], "");
+    // What it says about the quality, not the Quality slider's own number
+    // box ("Quality value", UX-131).
+    let said = |r: &Run| {
+        r.h.query_all_by_label_contains("Quality ")
+            .any(|n| n.accesskit_node().role() != egui::accesskit::Role::SpinButton)
+    };
     menu(&mut r, "File", &["Export…"]);
     r.settle();
     r.h.get_by_label("JPEG").click();
     r.h.run_steps(3);
-    assert!(
-        r.h.query_by_label_contains("Quality ").is_none(),
-        "nothing said yet"
-    );
+    assert!(!said(&r), "nothing said yet");
     r.h.get_by_label("Fit").click();
     r.h.run_steps(3);
     r.settle();
     for _ in 0..50 {
-        if r.h.query_by_label_contains("Quality ").is_some() {
+        if said(&r) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
         r.h.run_steps(2);
     }
-    assert!(
-        r.h.query_by_label_contains("Quality ").is_some(),
-        "it says the quality it chose"
-    );
+    assert!(said(&r), "it says the quality it chose");
 }
 
 /// docs/requirements/usability.md UX-341: a Format row that wraps leaves the

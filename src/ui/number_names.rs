@@ -41,7 +41,15 @@ pub fn name_number_boxes(nodes: &mut [(NodeId, egui::accesskit::Node)]) {
             };
             let c = &nodes[i].1;
             match c.role() {
-                Role::Slider => slider = c.label().map(str::to_string),
+                // Named by its own label, or by the label it points to.
+                Role::Slider => {
+                    slider = c.label().map(str::to_string).or_else(|| {
+                        c.labelled_by().iter().find_map(|id| {
+                            let l = &nodes[*at.get(id)?].1;
+                            l.label().or(l.value()).map(str::to_string)
+                        })
+                    })
+                }
                 Role::SpinButton if c.label().is_none_or(|l| l.trim().is_empty()) => {
                     if let Some(name) = slider.take() {
                         // After the Arabic is read back (LC-20): this name is too.
