@@ -135,15 +135,15 @@ fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
 
 /// `c` blurred by `sigma`.
 fn blur_color(c: &[[f32; 3]], w: usize, h: usize, sigma: f32) -> Vec<[f32; 3]> {
-    let planes: Vec<Vec<f32>> = (0..3)
-        .map(|k| {
-            let p: Vec<f32> = c.iter().map(|q| q[k]).collect();
-            wide_blurred(&p, w, h, sigma)
-        })
-        .collect();
-    (0..w * h)
-        .map(|i| [planes[0][i], planes[1][i], planes[2][i]])
-        .collect()
+    let planes = crate::ops::oil_paint::three(|k| {
+        let p: Vec<f32> = c.iter().map(|q| q[k]).collect();
+        wide_blurred(&p, w, h, sigma)
+    });
+    let mut out = vec![[0.0f32; 3]; w * h];
+    crate::ops::develop::color::par_each(&mut out, |i, o| {
+        *o = [planes[0][i], planes[1][i], planes[2][i]]
+    });
+    out
 }
 
 /// What one stroke needs to follow the picture.
@@ -329,16 +329,15 @@ fn lay(
         return;
     }
     let bw = x1 - x0;
-    // For each pixel: its distance to the stroke's path, how far along the
-    // path the nearest point is, and on which side it lies.
-    let mut best = vec![(f32::MAX, 0.0f32, 1.0f32); bw * (y1 - y0)];
-    let segments: Vec<[(f32, f32); 2]> = if pts.len() == 1 {
+    // The path's segments, each with how far along the path it starts.
+    let pairs: Vec<[(f32, f32); 2]> = if pts.len() == 1 {
         vec![[pts[0], pts[0]]]
     } else {
         pts.windows(2).map(|s| [s[0], s[1]]).collect()
     };
+    let mut segments = Vec::with_capacity(pairs.len());
     let mut along = 0.0f32;
-    for [a, b] in segments {
+    for [a, b] in pairs {
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let len2 = dx * dx + dy * dy;
         let len = len2.sqrt();
@@ -346,7 +345,20 @@ fn lay(
         let sy0 = (a.1.min(b.1) - reach).floor().max(y0 as f32) as usize;
         let sx1 = ((a.0.max(b.0) + reach).ceil() as usize).min(x1);
         let sy1 = ((a.1.max(b.1) + reach).ceil() as usize).min(y1);
-        for py in sy0..sy1 {
+        segments.push((a, dx, dy, len2, len, along, sx0, sy0, sx1, sy1));
+        along += len;
+    }
+    let total = along.max(1.0);
+    let nb = sh.bristles.len();
+    // Each row on its own: for each pixel, its distance to the stroke's
+    // path, how far along the path the nearest point is, and on which side
+    // it lies; then the paint.
+    let row = |py: usize, crow: &mut [[f32; 3]], hrow: &mut [f32]| {
+        let mut best = vec![(f32::MAX, 0.0f32, 1.0f32); bw];
+        for &(a, dx, dy, len2, len, start, sx0, sy0, sx1, sy1) in &segments {
+            if py < sy0 || py >= sy1 {
+                continue;
+            }
             for px in sx0..sx1 {
                 let (qx, qy) = (px as f32 + 0.5 - a.0, py as f32 + 0.5 - a.1);
                 let t = if len2 > 1e-9 {
@@ -355,20 +367,15 @@ fn lay(
                     0.0
                 };
                 let d = ((qx - t * dx).powi(2) + (qy - t * dy).powi(2)).sqrt();
-                let cell = &mut best[(py - y0) * bw + (px - x0)];
+                let cell = &mut best[px - x0];
                 if d < cell.0 {
                     let side = if qx * dy - qy * dx >= 0.0 { 1.0 } else { -1.0 };
-                    *cell = (d, along + t * len, side);
+                    *cell = (d, start + t * len, side);
                 }
             }
         }
-        along += len;
-    }
-    let total = along.max(1.0);
-    let nb = sh.bristles.len();
-    for py in y0..y1 {
         for px in x0..x1 {
-            let (d, s, side) = best[(py - y0) * bw + (px - x0)];
+            let (d, s, side) = best[px - x0];
             if d > reach {
                 continue;
             }
@@ -405,15 +412,27 @@ fn lay(
                 continue;
             }
             let cover = lateral * lengthwise;
-            let i = py * w + px;
+            let px_canvas = &mut crow[px];
             for k in 0..3 {
                 let c = (color[k] * sh.tone * (1.0 + b.tint) + sh.tilt[k]).clamp(0.0, 1.0);
-                canvas[i][k] += (c - canvas[i][k]) * cover;
+                px_canvas[k] += (c - px_canvas[k]) * cover;
             }
             let t = thickness(u.abs(), s, total, r) * sh.paint * b.paint;
             // The paint's edge is a slope as wide as a fifth of the stroke.
             let slope = ((hw - l.abs() + 0.5) / (0.2 * hw + 1.0)).clamp(0.0, 1.0) * lengthwise;
-            height[i] += (t - height[i]) * slope;
+            hrow[px] += (t - hrow[px]) * slope;
+        }
+    };
+    let mut lines: Vec<(&mut [[f32; 3]], &mut [f32])> = canvas[y0 * w..y1 * w]
+        .chunks_mut(w)
+        .zip(height[y0 * w..y1 * w].chunks_mut(w))
+        .collect();
+    // A broad stroke's rows are shared out; a small one is not worth it.
+    if bw * (y1 - y0) >= 16_384 {
+        crate::ops::develop::color::par_each_heavy(&mut lines, |j, (c, hgt)| row(y0 + j, c, hgt));
+    } else {
+        for (j, (c, hgt)) in lines.iter_mut().enumerate() {
+            row(y0 + j, c, hgt);
         }
     }
 }

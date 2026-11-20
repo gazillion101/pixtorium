@@ -127,18 +127,18 @@ pub(crate) fn wide_blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32
         return blurred(v, w, h, sigma);
     }
     let (sw, sh) = (w.div_ceil(k), h.div_ceil(k));
-    let mut small = vec![0.0f32; sw * sh];
-    let mut n = vec![0.0f32; sw * sh];
-    for y in 0..h {
-        for x in 0..w {
-            let i = (y / k) * sw + x / k;
-            small[i] += v[y * w + x];
-            n[i] += 1.0;
+    // Each small row sums its k rows of the picture, in the same order.
+    let small = rows(sh, |sy| {
+        let mut sum = vec![0.0f32; sw];
+        let mut n = vec![0.0f32; sw];
+        for y in sy * k..((sy + 1) * k).min(h) {
+            for x in 0..w {
+                sum[x / k] += v[y * w + x];
+                n[x / k] += 1.0;
+            }
         }
-    }
-    for (s, n) in small.iter_mut().zip(&n) {
-        *s /= n.max(1.0);
-    }
+        sum.iter().zip(&n).map(|(s, n)| s / n.max(1.0)).collect()
+    });
     let small = blurred(&small, sw, sh, sigma / k as f32);
     let at = |x: usize, y: usize| small[y.min(sh - 1) * sw + x.min(sw - 1)];
     rows(h, |y| {
@@ -165,30 +165,45 @@ pub(crate) fn directions(
     h: usize,
     sigma: f32,
 ) -> (Vec<[f32; 2]>, Vec<f32>) {
-    let (e, f, g) = (
-        wide_blurred(&parts.0, w, h, sigma),
-        wide_blurred(&parts.1, w, h, sigma),
-        wide_blurred(&parts.2, w, h, sigma),
-    );
-    let mut t = vec![[1.0, 0.0]; w * h];
-    let mut a = vec![0.0; w * h];
-    for i in 0..w * h {
+    let [e, f, g] = three(|k| {
+        let part = match k {
+            0 => &parts.0,
+            1 => &parts.1,
+            _ => &parts.2,
+        };
+        wide_blurred(part, w, h, sigma)
+    });
+    let mut both = vec![([1.0f32, 0.0f32], 0.0f32); w * h];
+    crate::ops::develop::color::par_each(&mut both, |i, slot| {
+        let (t, a) = slot;
         let d = ((e[i] - g[i]) * (e[i] - g[i]) + 4.0 * f[i] * f[i]).sqrt();
         let (l1, l2) = ((e[i] + g[i] + d) / 2.0, (e[i] + g[i] - d) / 2.0);
         let (vx, vy) = (l1 - e[i], -f[i]);
         let len = (vx * vx + vy * vy).sqrt();
-        t[i] = if len > 1e-9 {
+        *t = if len > 1e-9 {
             [vx / len, vy / len]
         } else {
             [0.0, 1.0]
         };
-        a[i] = if l1 + l2 > 1e-9 {
+        *a = if l1 + l2 > 1e-9 {
             (l1 - l2) / (l1 + l2)
         } else {
             0.0
         };
+    });
+    both.into_iter().unzip()
+}
+
+/// `f(0)`, `f(1)` and `f(2)` (a picture's three planes), at the same time
+/// where there are threads.
+pub(crate) fn three<T: Send>(f: impl Fn(usize) -> T + Sync + Send) -> [T; 3] {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let (a, (b, c)) = rayon::join(|| f(0), || rayon::join(|| f(1), || f(2)));
+        [a, b, c]
     }
-    (t, a)
+    #[cfg(target_arch = "wasm32")]
+    [f(0), f(1), f(2)]
 }
 
 /// The anisotropic Kuwahara filter of `c` with radius `r`.
@@ -742,38 +757,37 @@ pub fn soft_paint(src: &Image, roi: Rect, p: &SoftParams) -> Image {
     // itself wherever that copy is close to it (inside a patch), not where
     // it is far (across an edge of the picture).
     let sigma = (r * (0.6 + 1.2 * smooth)).max(1.0);
-    let broad: Vec<Vec<f32>> = (0..3)
-        .map(|k| {
-            let v: Vec<f32> = paint.iter().map(|q| q[k]).collect();
-            blurred(&v, w, h, sigma)
-        })
-        .collect();
-    let mixed: Vec<[f32; 3]> = paint
-        .iter()
-        .enumerate()
-        .map(|(i, a)| {
-            let b = [broad[0][i], broad[1][i], broad[2][i]];
-            let apart = (luma(*a) - luma(b)).abs()
-                + 0.5 * (0..3).map(|k| (a[k] - b[k]).abs()).sum::<f32>() / 3.0;
-            let m = smooth * (1.0 - apart * 9.0).clamp(0.0, 1.0);
-            std::array::from_fn(|k| a[k] + (b[k] - a[k]) * m)
-        })
-        .collect();
+    let broad = three(|k| {
+        let v: Vec<f32> = paint.iter().map(|q| q[k]).collect();
+        blurred(&v, w, h, sigma)
+    });
+    let mut mixed = vec![[0.0f32; 3]; w * h];
+    crate::ops::develop::color::par_each(&mut mixed, |i, slot| {
+        let a = &paint[i];
+        let b = [broad[0][i], broad[1][i], broad[2][i]];
+        let apart = (luma(*a) - luma(b)).abs()
+            + 0.5 * (0..3).map(|k| (a[k] - b[k]).abs()).sum::<f32>() / 3.0;
+        let m = smooth * (1.0 - apart * 9.0).clamp(0.0, 1.0);
+        *slot = std::array::from_fn(|k| a[k] + (b[k] - a[k]) * m);
+    });
     // The lights softly glowing through the haze.
-    let lights: Vec<f32> = mixed.iter().map(|q| (luma(*q) - 0.6).max(0.0)).collect();
+    let mut lights = vec![0.0f32; w * h];
+    crate::ops::develop::color::par_each(&mut lights, |i, l| *l = (luma(mixed[i]) - 0.6).max(0.0));
     let glow = blurred(&lights, w, h, (r * 2.0).max(2.0));
+    let mut done = vec![[0u8; 3]; w * h];
+    crate::ops::develop::color::par_each(&mut done, |i, slot| {
+        let col = mixed[i];
+        let mean = (col[0] + col[1] + col[2]) / 3.0;
+        let tone = 1.0 + strokes * 0.2 * lic[i];
+        *slot = col.map(|v| {
+            let v = (mean + (v - mean) * (1.0 - 0.2 * haze)) * tone;
+            let v = v * (1.0 - 0.14 * haze) + 0.1 * haze + 0.5 * haze * glow[i];
+            (v * 255.0).round().clamp(0.0, 255.0) as u8
+        });
+    });
     for y in 0..h {
         for x in 0..w {
-            let i = y * w + x;
-            let col = mixed[i];
-            let mean = (col[0] + col[1] + col[2]) / 3.0;
-            let tone = 1.0 + strokes * 0.2 * lic[i];
-            let px = col.map(|v| {
-                let v = (mean + (v - mean) * (1.0 - 0.2 * haze)) * tone;
-                let v = v * (1.0 - 0.14 * haze) + 0.1 * haze + 0.5 * haze * glow[i];
-                (v * 255.0).round().clamp(0.0, 255.0) as u8
-            });
-            out.set(roi.x + x, roi.y + y, px);
+            out.set(roi.x + x, roi.y + y, done[y * w + x]);
         }
     }
     out

@@ -3614,7 +3614,11 @@ issues closed).
   as it is, being quicker and smoother. Tests: the radii, determinism by seed,
   only the area painted, a flat picture staying flat, strokes keeping to an
   edge and following stripes, small brushes keeping a thin line that a broad
-  one loses; the panel in the window.
+  one loses; the panel in the window. A broad stroke's rows are painted on
+  several threads, and the blurs each brush size needs (shared with Oil
+  paint, Gouache, Soft paint and the other painted looks) work on the three
+  colors at once: the picture comes out the same, bit for bit (the golden
+  tests), and 24 megapixels take about 44 s instead of 53.
 
 - **UX-351 A pen's pressure under X11 (owner, 2026-11-04: a Huion tablet on
   Linux gave no pressure).** winit passes no tablet pressure on, so on
