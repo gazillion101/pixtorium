@@ -226,7 +226,10 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
             }
             ort::ep::cuda::preload_dylibs(Some(&pack), Some(&pack)).map_err(|e| e.to_string())?;
             set_problem(None);
-            let ep = ort::ep::CUDA::default();
+            // OM-32: cuDNN picks its convolution method by heuristic; its
+            // default first tries every method on the card.
+            let ep = ort::ep::CUDA::default()
+                .with_conv_algorithm_search(ort::ep::cuda::ConvAlgorithmSearch::Heuristic);
             if !ep.is_available().unwrap_or(false) {
                 return Err("CUDA is not available".into());
             }

@@ -14326,6 +14326,60 @@ fn start_tilted(ini: &str) -> Run {
     start_in(dir, vec![path])
 }
 
+/// G-7: Fill in on this computer fills the corners on Apply; the preview,
+/// which shows them empty, is not taken as the result.
+#[test]
+fn fill_in_without_a_model_fills_the_corners_on_apply() {
+    let mut r = start_tilted(ONBOARDED);
+    let (w0, h0) = {
+        let o = r.h.state().observe();
+        (o.tabs[0].1, o.tabs[0].2)
+    };
+    r.palette("Straighten");
+    r.settle();
+    r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
+        .click();
+    r.h.run_steps(2);
+    corners(&mut r, "Fill in");
+    r.settle();
+    // The preview: the canvas grown, a corner the background color.
+    r.h.get_by_label("Apply").click();
+    for _ in 0..600 {
+        r.h.run_steps(2);
+        let o = r.h.state().observe();
+        if !o.busy && !o.history.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    r.settle();
+    let o = r.h.state().observe();
+    assert!(
+        o.tabs[0].1 > w0 && o.tabs[0].2 > h0,
+        "the canvas grew: {o:?}"
+    );
+    if !pixtorium::ai::ready(&pixtorium::ai::LAMA) && !pixtorium::ai::ready(&pixtorium::ai::INPAINT)
+    {
+        return;
+    }
+    assert_ne!(
+        r.h.state().pixel(0, 0),
+        Some([255, 255, 255]),
+        "the corner is filled, not the empty preview's"
+    );
+    // The picture's transparency is turned, never filled: the corners are
+    // opaque (the worker had filled the transparency too).
+    for y in 0..40 {
+        for x in 0..40 {
+            assert_eq!(
+                r.h.state().doc_alpha_for_test(x, y),
+                Some(255),
+                "({x}, {y}) is see-through"
+            );
+        }
+    }
+}
+
 /// AS-91: New from a description waits for words, then makes a new
 /// 1024 x 1024 image holding the generated picture as its layer.
 #[test]

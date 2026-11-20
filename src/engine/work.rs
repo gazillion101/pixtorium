@@ -297,28 +297,15 @@ fn run_inner(input: Input) -> Result<Output, String> {
             match shape {
                 Shape::Op { op, params } => {
                     let op = catalog::find(&op).ok_or(format!("unknown operation `{op}`"))?;
-                    // UX-208: Frames adds a layer of its own.
-                    if op.name == "frame" {
-                        st.add_frame(op, &params)?;
+                    // The layers' own geometry (Frames, Frequency separation,
+                    // Auto found once, Straighten's filled corners on the
+                    // picture only): one place for the app, the worker and
+                    // the editor's tools (G-7: a copy here filled the
+                    // transparency too, and a corner came out see-through).
+                    st.transform(op, &params, sel.as_ref())?;
+                    if op.name == "frame" || op.name == "frequency_separation" {
                         return Ok(Output::Stack(st));
                     }
-                    // UX-369: Frequency separation adds a layer of its own.
-                    if op.name == "frequency_separation" {
-                        st.add_frequency_separation(op, &params)?;
-                        return Ok(Output::Stack(st));
-                    }
-                    st.map_geometry_with(catalog::keeps_samples(op, &params), &|img, bg| {
-                        let mut p = params.clone();
-                        if let Some([r, g, b]) = bg
-                            && op.params.iter().any(|q| q.name == "background")
-                        {
-                            p.insert(
-                                "background".into(),
-                                format!("#{r:02x}{g:02x}{b:02x}").into(),
-                            );
-                        }
-                        catalog::run(op, &p, img, sel.as_ref(), &images)
-                    })?;
                 }
                 Shape::Resize { w, h } => {
                     st.map_geometry(&|img, _| Ok(crate::ops::transform::resize(img, w, h)))?

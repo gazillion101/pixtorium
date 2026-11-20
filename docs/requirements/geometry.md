@@ -122,4 +122,12 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   the preview shows the corners empty; they are filled once, on Apply (on
   this computer that is about half a minute for a phone photo; the texture
   step searches only the area the model saw, not the whole picture each
-  time, which halved it), and the note under the setting says so.
+  time, which halved it), and the note under the setting says so. Apply runs
+  in the background worker, which kept its own copy of the shape change: it
+  filled the picture's transparency as well, so a corner came out partly
+  see-through and the fill took twice as long (owner, 2026-11-19, a
+  checkerboard in the top-left corner); it now uses the layers' own (Frames,
+  Frequency separation and Auto included), and Apply with Fill in never
+  takes the preview, whose corners are empty. On the card, cuDNN chooses its
+  convolution method by heuristic (its default first tried every method:
+  26 s for the first fill, 12 s with it).

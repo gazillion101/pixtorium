@@ -6121,6 +6121,8 @@ impl App {
         // Only Straighten: the other shape changes add layers, masks or
         // transparent areas the flattened preview does not hold.
         let same_shape_preview = op.name == "straighten"
+            // G-7: corners filled in on Apply are empty in the preview.
+            && !fills_corners(op, &params)
             && self.preview.proxy_of.is_none()
             && self.preview.img.is_some()
             && self.preview.key == self.catalog_preview_key(op, &params, self.next_mix)
