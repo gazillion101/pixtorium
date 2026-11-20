@@ -1073,8 +1073,11 @@ choice of model turns them off, and none needs them.
   not offer it until its on-device model path exists (#307). Built so far
   (2026-11-18): the button, listening until a pause, Whisper small on the
   processor with the cut window and the rerun, the words into the box, the
-  model's download offered at the first click; the key held to talk and
-  turbo on a graphics card are still to come. In the request loop hearing
+  model's download offered at the first click, and F8 held to talk
+  (2026-11-20, owner: yes to F8: pressed, listening starts, or the model
+  is offered; let go, it stops as a pause does; with the Assistant panel
+  shown; F2 and Space were taken, and F5 is the dictation key of Apple
+  keyboards); turbo on a graphics card is still to come. In the request loop hearing
   is an event that changes nothing (spec/Assistant.agda,
   `heard-changes-nothing`). Tested: `voice::tests` (resampling, the pause,
   the window, repeats, the language, a FLEURS recording read back),

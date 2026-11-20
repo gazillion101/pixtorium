@@ -145,6 +145,10 @@ pub struct Assist {
     /// AS-112: speaking into the input box.
     #[cfg(not(target_arch = "wasm32"))]
     pub voice: Voice,
+    /// AS-112: the listening was started by holding F8, so letting go of
+    /// it stops it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub voice_by_key: bool,
 }
 
 /// AS-112: what the microphone button is doing.
@@ -206,6 +210,8 @@ impl Assist {
             ollama_rx: None,
             #[cfg(not(target_arch = "wasm32"))]
             voice: Voice::Idle,
+            #[cfg(not(target_arch = "wasm32"))]
+            voice_by_key: false,
         }
     }
 
@@ -367,6 +373,30 @@ impl Assist {
         if let Some(n) = next {
             self.voice = n;
         }
+        // AS-112: F8 held to talk: pressed, listening starts (or the
+        // model is offered); let go, it stops, as a pause does.
+        let (f8_down, f8_up) = ui.input(|i| {
+            (
+                i.key_pressed(egui::Key::F8) && !i.modifiers.any(),
+                i.key_released(egui::Key::F8),
+            )
+        });
+        if f8_down && (enabled || model_here) {
+            match &self.voice {
+                Voice::Idle | Voice::Failed(_) if !model_here => self.voice = Voice::Offer,
+                Voice::Idle | Voice::Failed(_) if enabled => {
+                    self.voice = Voice::Listening(voice::Recording::start());
+                    self.voice_by_key = true;
+                }
+                _ => {}
+            }
+        }
+        if f8_up && self.voice_by_key {
+            self.voice_by_key = false;
+            if let Voice::Listening(r) = &self.voice {
+                r.stop.store(true, Ordering::Relaxed);
+            }
+        }
         let listening = matches!(self.voice, Voice::Listening(_));
         let hearing = matches!(self.voice, Voice::Hearing(_));
         if listening || hearing {
@@ -382,9 +412,9 @@ impl Assist {
             text = text.color(ui.visuals().error_fg_color);
         }
         let tip = if listening {
-            tr("Listening: stops when you pause, or click to stop")
+            tr("Listening: stops when you pause or let go of F8, or click to stop")
         } else {
-            tr("Speak: your words go into the box, to read before you send them")
+            tr("Speak (or hold F8): your words go into the box, to read before you send them")
         };
         let b = ui
             .add_enabled(enabled || listening, egui::Button::new(text))

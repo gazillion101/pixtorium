@@ -15838,3 +15838,30 @@ fn speaking_offers_the_speech_model_first() {
             .is_none()
     );
 }
+
+/// AS-112: F8 held to talk; with no speech model it offers the model, as
+/// the button does, and the button's tip names the key.
+#[test]
+fn holding_f8_offers_the_speech_model_first() {
+    let mut r = start(
+        &[("a.png", 24, 16)],
+        "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+    );
+    r.h.state_mut().hide_models_for_test(true);
+    r.h.run_steps(2);
+    assert!(
+        r.h.query_by_label_contains("Speaking needs a speech model")
+            .is_none()
+    );
+    r.h.key_down(egui::Key::F8);
+    r.h.run_steps(2);
+    r.h.key_up(egui::Key::F8);
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("Speaking needs a speech model")
+            .is_some(),
+        "F8 offers the model"
+    );
+    r.h.get_by_label("Not now").click();
+    r.h.run_steps(3);
+}
