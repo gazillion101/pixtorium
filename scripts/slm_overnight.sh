@@ -200,6 +200,9 @@ open('$RUN/sft.jsonl', 'w').write(''.join(json.dumps(r, ensure_ascii=False) + '\
   wc -l "$RUN/sft.jsonl"
   mark sft
 fi
+# The held-out tasks measure operations never taught: no training row may
+# call one (a set once carried 430 such rows into every later model).
+python3 scripts/slm_check_sft.py "$RUN/sft.jsonl" || { say "the training file calls held-out operations"; exit 1; }
 
 # ---- 4 and 5: each base: tune, export, judge, time --------------------------
 for base in $BASES; do
