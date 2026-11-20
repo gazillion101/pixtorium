@@ -306,6 +306,22 @@ set of about 150 cases (section 8) measures generalization. The generator
 excludes any request whose wording is within a small edit distance of a
 benchmark case.
 
+A check accepts every operation that does what was asked, not one name
+(2026-11-20): the held-out family "emboss" passed only with Emboss, and
+the tuned models chose Relief (a gray relief, as if pressed into clay),
+which looks the same, so it now takes Emboss, Relief or Color relief, and
+Relief and Color relief are held out of training with it (a held-out
+family is answered only by operations never trained on).
+A request is written for the writer so that its translations keep the
+meaning: "make the clothes cooler" came back in five languages as
+"more stylish" ("plus stylée", "更酷", "カッコよく", "покруче",
+"أكثر أناقة"), so the edit is now asked for as "cooler in color (bluer, a
+colder tone)". Scores before this change are rescored the same way when
+compared (on 2026-11-19's held-out set: c4 87.7 → 91.4 %, c2 80.7 → 84.8 %,
+b4 64.4 → 68.6 %, the ambiguous clothes requests set aside; those models
+had been trained on Relief, so their emboss credit is not all
+generalization).
+
 ## 7. Training and shipping
 
 ### 7.1 Training

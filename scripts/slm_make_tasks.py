@@ -44,7 +44,8 @@ FAMILIES += [
     ('vignette', 'darken the corners of the picture', {'called': ['vignette']}, None),
     ('invert', 'invert the colors (a negative)', {'called': ['invert']}, None),
     ('pixelate', 'make it pixelated / a mosaic of squares', {'called': ['mosaic', 'mosaic_tiles']}, None),
-    ('emboss', 'make it look embossed, like stamped metal', {'called': ['emboss']}, None),
+    # Relief and Color relief look the same as Emboss: any of them does it.
+    ('emboss', 'make it look embossed, like stamped metal', {'called': ['emboss', 'relief', 'color_relief']}, None),
     ('grain', 'add film grain', {'called': ['grain']}, None),
     ('posterize', 'reduce it to a few flat color levels (poster look)', {'called': ['posterize']}, None),
     ('oil', 'make it look like an oil painting', {'called': ['oil_paint']}, None),
@@ -64,7 +65,7 @@ FAMILIES += [
 ]
 HELD_OUT_FAMILIES = {'oil', 'glow', 'posterize', 'emboss', 'motion', 'watercolor'}
 # The operations the held-out families use: never trained on, from the catalog either.
-HELD_OUT_OPS = {'oil_paint', 'glow', 'posterize', 'emboss', 'motion_blur', 'watercolor'}
+HELD_OUT_OPS = {'oil_paint', 'glow', 'posterize', 'emboss', 'relief', 'color_relief', 'motion_blur', 'watercolor'}
 # Operations a request on one open picture cannot use: several pictures, or
 # strokes, spots or points drawn by hand.
 NOT_ALONE = {'calculate', 'exposure_fusion', 'focus_stack', 'panorama', 'stitch', 'combine_channels',

@@ -144,7 +144,8 @@ AREAS = [
 # are scaled by the request's strength).
 EDITS = [
     ('warmer', 'warmer', 'white_balance', {'method': 'manual', 'temperature': 30}),
-    ('cooler', 'cooler', 'white_balance', {'method': 'manual', 'temperature': -30}),
+    # In color: translated, a bare "cooler" became "more stylish".
+    ('cooler', 'cooler in color (bluer, a colder tone)', 'white_balance', {'method': 'manual', 'temperature': -30}),
     ('redder', 'redder', 'color_balance', {'midtones_cyan_red': 40}),
     ('bluer', 'bluer', 'color_balance', {'midtones_yellow_blue': 40}),
     ('greener', 'greener', 'color_balance', {'midtones_magenta_green': 40}),

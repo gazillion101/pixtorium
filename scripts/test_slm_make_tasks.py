@@ -52,6 +52,11 @@ class Catalog(unittest.TestCase):
         self.assertIsNone(image)
         self.assertEqual(fams[1][3], m.PORTRAIT)
 
+    def test_emboss_takes_the_operations_that_look_the_same(self):
+        # 2026-11-20: the tuned models chose Relief, which looks the same.
+        check = next(c for f, _, c, _ in m.FAMILIES if f == 'emboss')
+        self.assertEqual(set(check['called']), {'emboss', 'relief', 'color_relief'})
+
     def test_the_held_out_operations_are_never_trained_on(self):
         for fid, _, check, _ in m.FAMILIES:
             if isinstance(check, dict) and fid in m.HELD_OUT_FAMILIES:

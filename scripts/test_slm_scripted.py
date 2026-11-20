@@ -110,3 +110,10 @@ class Grid(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Wording(unittest.TestCase):
+    def test_cooler_is_asked_for_as_a_color(self):
+        # 2026-11-20: a bare "cooler" came back translated as "more stylish".
+        what = next(e[1] for e in m.EDITS if e[0] == 'cooler')
+        self.assertIn('in color', what)
