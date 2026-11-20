@@ -8,7 +8,7 @@
 #   scripts/slm_overnight.sh            # run, or go on where a stopped run left off
 #   DRY=1 scripts/slm_overnight.sh      # say what it would do and check the preconditions
 #
-# Everything is under $RUN (default ~/work/slm/run-DATE): a stage that has its
+# Everything is under $RUN (default ~/work/pixtorium/slm/run-DATE): a stage that has its
 # `stage-NAME.done` file is skipped, so running the same command again after a
 # stop continues. The card is needed whole (the teacher takes about 15 GB and
 # training about 20 GB, one after the other), so it refuses to start while any
@@ -38,7 +38,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-SLM=${SLM:-$HOME/work/slm}
+SLM=${SLM:-$HOME/work/pixtorium/slm}
 RUN=${RUN:-$SLM/run-$(date +%F)}
 TEACHER=${TEACHER:-qwen3.8:27b}  # Apache-2.0: its outputs may train another model
 BASES=${BASES-"Qwen/Qwen3.5-0.8B"}
