@@ -87,7 +87,10 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   computer, which is slow. For generative fill, set up a picture model under
   Pictures in the Assistant panel." (owner, the same day: with a picture
   model chosen but no key, the slow fill on this computer ran without a
-  word). (A first
+  word). The web editor has no fill of its own: there, without a picture
+  model, it says "In the web editor the corners are filled by a picture
+  model: set one up under Pictures in the Assistant panel, or use the
+  desktop app." (A first
   version kept the picture's size and turned it within its own frame; the
   owner, the same day: "it still cut off some part of the image": the
   picture's own corners turned out of the frame.)
@@ -110,7 +113,11 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   which makes the layer 32-bit. So does a model effect that previews only a square of a
   large picture (OM-15, Denoise and JPEG cleanup): taken as it was, only the
   square was cleaned (found in regression testing the same day; tested by
-  `denoise_applies_to_the_whole_picture_not_the_previewed_square`). Tested: `an_effect_applies_its_preview_at_once`,
+  `denoise_applies_to_the_whole_picture_not_the_previewed_square`). And only
+  up to 12.5 megapixels (a phone photo of 12 is under it): taking a preview
+  happens on the page's own thread, and on a 24-megapixel picture it paused
+  the page for a third of a second (the web smoke test's W-24 check, 333 ms
+  against 167 before); a larger picture runs in the background as before. Tested: `an_effect_applies_its_preview_at_once`,
   `straighten_applies_its_preview_and_says_where_corners_are_filled`.
 
 - **G-7 Straighten's settings depend on each other (owner, 2026-11-19: "the

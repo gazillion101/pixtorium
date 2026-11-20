@@ -2185,13 +2185,10 @@ impl App {
                 if op.name == "straighten"
                     && params.get("corners").and_then(|v| v.as_str()) == Some("fill_in")
                 {
-                    let note = if self.tools.model.can_generate() {
-                        tr("The corners are filled by the picture model when you Apply.")
-                    } else {
-                        tr(
-                            "The corners are filled on this computer when you Apply, which can take a minute. For generative fill, set up a picture model under Pictures in the Assistant panel.",
-                        )
-                    };
+                    let note = tr(fill_in_note(
+                        self.tools.model.can_generate(),
+                        cfg!(target_arch = "wasm32"),
+                    ));
                     ui.label(RichText::new(note).weak());
                 }
                 let brush = self.brushable(op, &params);
@@ -3136,5 +3133,33 @@ impl App {
                 self.message = Some(tr("Open a picture first.").into())
             }
         }
+    }
+}
+
+/// G-7: what the note under Straighten's Fill in says: who fills the
+/// corners on Apply; the web editor has no fill of its own.
+pub fn fill_in_note(picture_model: bool, web: bool) -> &'static str {
+    match (picture_model, web) {
+        (true, _) => n_("The corners are filled by the picture model when you Apply."),
+        (false, false) => n_(
+            "The corners are filled on this computer when you Apply, which can take a minute. For generative fill, set up a picture model under Pictures in the Assistant panel.",
+        ),
+        (false, true) => n_(
+            "In the web editor the corners are filled by a picture model: set one up under Pictures in the Assistant panel, or use the desktop app.",
+        ),
+    }
+}
+
+#[cfg(test)]
+mod fill_in_note_tests {
+    use super::*;
+
+    /// G-7: the web editor does not promise a fill it cannot make.
+    #[test]
+    fn the_note_says_who_fills_the_corners() {
+        assert!(fill_in_note(true, true).contains("picture model when you Apply"));
+        assert!(fill_in_note(false, false).contains("on this computer"));
+        let web = fill_in_note(false, true);
+        assert!(web.contains("web editor") && !web.contains("on this computer"));
     }
 }

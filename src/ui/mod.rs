@@ -1195,6 +1195,9 @@ pub(crate) fn previews(op: &Operation) -> bool {
 /// what the view shows, at full size; it takes seconds to make, not the
 /// minute of the whole picture.
 const MODEL_PREVIEW_SIDE: usize = 768;
+/// G-6: the largest picture (pixels) whose preview Apply takes on the page's
+/// own thread; a phone photo of 12 megapixels is under it.
+const PREVIEW_COMMIT_MAX: usize = 12_500_000;
 
 /// OM-15: where `op`'s preview is made, when not on the whole picture: the
 /// square around `center`, its position rounded so that a small pan keeps
@@ -6011,6 +6014,16 @@ impl App {
         });
     }
 
+    /// G-6, W-24: whether taking the preview on Apply is quick enough to do
+    /// on the page's own thread. A larger picture runs in the background
+    /// as before, so the page keeps drawing (a 24-megapixel picture paused
+    /// it for a third of a second).
+    fn preview_commits_quickly(&self) -> bool {
+        self.docs
+            .get(self.active)
+            .is_some_and(|d| d.img.w * d.img.h <= PREVIEW_COMMIT_MAX)
+    }
+
     /// The part of the picture a model effect previews now (OM-15), or
     /// `None` for the whole picture.
     fn preview_region_now(&self, op: &Operation) -> Option<Rect> {
@@ -6119,12 +6132,14 @@ impl App {
             // OM-15: a model effect that previews a square of a large
             // picture runs on all of it (G-6: taken as it was, only the
             // square was made).
-            && self.preview_region_now(op).is_none();
+            && self.preview_region_now(op).is_none()
+            && self.preview_commits_quickly();
         // G-6: a picture of one plain layer looks as its preview:
         // Straighten is applied from it, not run again.
         // Only Straighten: the other shape changes add layers, masks or
         // transparent areas the flattened preview does not hold.
         let same_shape_preview = op.name == "straighten"
+            && self.preview_commits_quickly()
             // G-7: corners filled in on Apply are empty in the preview.
             && !fills_corners(op, &params)
             && self.preview.proxy_of.is_none()
