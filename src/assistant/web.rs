@@ -459,6 +459,8 @@ pub async fn run(
     let mut last_error: Option<String> = None;
     let mut nudged = false;
     let mut wrote_files = false;
+    // AS-114: where this run's edits went ("the selection (Select hair, …)").
+    let mut targets: Vec<String> = Vec::new();
     for _ in 0..MAX_STEPS {
         if cancel.get() {
             return Err("Stopped.".into());
@@ -496,10 +498,19 @@ pub async fn run(
                     &prompt,
                     &reply.text,
                 )
+                .or_else(|| super::scope_nudge(&policy.record, &targets, &reply.text))
             {
                 nudged = true;
                 history.push(Turn::User(words));
                 continue;
+            }
+            // AS-117: a selection made only to edit inside is cleared.
+            if !policy.pending && super::own_selection_left(&policy.record) {
+                next_id += 2;
+                let o = call_tool(send, next_id, "select", json!({"shape": "none"})).await;
+                if !o.error {
+                    policy.step(Event::Adjust(vec!["Deselect".into()]));
+                }
             }
             policy.step(Event::Answer);
             if policy.answered {
@@ -588,6 +599,9 @@ pub async fn run(
             }
             last_error = o.error.then(|| o.text.clone());
             wrote_files |= !o.error && super::writes_files(&call.name, &call.arguments);
+            if call.name == "apply" && !o.error {
+                targets.extend(super::applied_to(&o.text));
+            }
             history.push(Turn::ToolResult {
                 id: call.id.clone(),
                 name: call.name.clone(),

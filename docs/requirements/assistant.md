@@ -1120,3 +1120,42 @@ choice of model turns them off, and none needs them.
   feather, unless `feather` is given too), and the result says so: "(Read
   shape "clothes" as person_part, part clothes.)" Any other unknown shape
   is refused as before.
+- **AS-114 An edit says where it went, and the answer is held to it
+  (2026-11-20).** `apply`'s result names the selection it went to and how
+  much of the picture that is, "Applied Light to the selection (Select
+  clothes, 18.0% of the image) of …", or "the whole image". An answer, in
+  any of the nine languages, that speaks of a part of the picture (hair,
+  clothes, skin, face, sky, background, the person) that no step of the
+  request touched, after something was done, is sent back once, as AS-59
+  does: "your answer speaks of "clothes", but no call of this request
+  selected it: the last edit went to the whole image. Say plainly what was
+  done, or select that part and make the change there." A question back is
+  not. (The small tuned model brightened the whole picture and answered "I
+  brightened the clothes"; in another dialog it undid the sharpening and
+  said it had kept it.) The word lists are kept to words that name the part
+  alone (the German "Haut" is left out: it is also a common French word).
+
+- **AS-115 Undo to a step by its name (2026-11-20; owner: "undo-to and
+  redo", no new History rule).** `undo` takes `to`, a step's name as the
+  History lists it ("White balance", any case, part of the name will do):
+  the newest step of that name and every step after it are undone, the
+  editor counting them. "Take the warmth back but keep the sharpening" is
+  then `undo {to: "White balance"}` and the sharpening again, with no
+  count for the model to get wrong (the small tuned model undid the
+  sharpening instead). A name the History does not have is refused,
+  listing its steps.
+
+- **AS-116 An edit can be for the whole picture (2026-11-20).** `apply`
+  takes `target`: `whole` clears a selection left from before (a Deselect
+  step of its own, said in the result) and edits the whole picture;
+  `selection`, the default, edits inside the selection if there is one, as
+  before. (The small tuned model left the person selected and its Lens blur
+  for "blur the background" went inside the person.)
+
+- **AS-117 The assistant clears a selection it made to edit inside
+  (2026-11-20; owner: "clear it").** When the steps of a request end with a
+  selection the assistant made and then an edit inside it, the selection
+  is cleared at the end (a Deselect step, in the History and the answer's
+  record; one Undo brings it back). A request whose last step is the
+  selection ("select the sky") keeps it, and a selection the person made is
+  never touched: only the assistant's own steps count.

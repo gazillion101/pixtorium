@@ -1895,6 +1895,21 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             }
             let (id, mut d) = ws.doc(doc_id)?;
             let before = d.size();
+            // AS-116: `target: whole` clears a selection left from before
+            // first (a step of its own), so it cannot hold the edit in.
+            let cleared = match a.get("target").and_then(Value::as_str) {
+                None | Some("selection") => "",
+                Some("whole") if d.selection().is_some() => {
+                    d.set_selection("Deselect", None);
+                    " The selection was cleared first (target whole)."
+                }
+                Some("whole") => "",
+                Some(t) => {
+                    return Err(format!(
+                        "`target` is \"whole\" or \"selection\", not \"{t}\""
+                    ));
+                }
+            };
             // AS-63: an agent's crop larger than the picture is almost always
             // a mistake ("a 1080 square" of a 477 x 567 picture), and the
             // panel is where the canvas is grown on purpose.
@@ -1923,10 +1938,19 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 opacity: opt_int(a, "opacity", 0, 100)?.map_or(100, |o| o as u8),
             };
             let label = d.apply(op, params, &images, mix)?;
-            let scope = if d.selection().is_some() {
-                "the selection"
-            } else {
-                "the whole image"
+            // AS-114: which selection, and how much of the picture: the
+            // reply is checked against it.
+            let scope = match d.selection() {
+                Some(m) => {
+                    let made = d
+                        .history()
+                        .into_iter()
+                        .rev()
+                        .find(|s| s.to_lowercase().contains("select"))
+                        .map_or(String::new(), |s| format!("{s}, "));
+                    format!("the selection ({made}{})", coverage_words(&m))
+                }
+                None => "the whole image".to_string(),
             };
             // AS-60: with layers, an operation changes the active one only.
             let layers = d.layers();
@@ -1940,7 +1964,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             let renamed = renamed.map_or(String::new(), |n| format!(" ({n}.)"));
             let (nw, nh) = d.size();
             Ok(vec![text(&format!(
-                "Applied {label} to {scope} of \"{id}\" (now {nw} x {nh}).{renamed} Use view_image to check it, undo to revert."
+                "Applied {label} to {scope} of \"{id}\" (now {nw} x {nh}).{renamed}{cleared} Use view_image to check it, undo to revert."
             ))])
         }
         "select" => {
@@ -2380,8 +2404,31 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             ))])
         }
         "undo" | "redo" => {
-            let steps = opt_int(a, "steps", 1, i64::MAX)?.unwrap_or(1).min(100);
+            let mut steps = opt_int(a, "steps", 1, i64::MAX)?.unwrap_or(1).min(100);
             let (id, mut d) = ws.doc(doc_id)?;
+            // AS-115: back to before a step named as the History names it;
+            // the editor counts, so "take the warmth back" never undoes
+            // the wrong step.
+            if name == "undo"
+                && let Some(to) = a.get("to").and_then(Value::as_str)
+            {
+                let history = d.history();
+                let want = to.trim().to_lowercase();
+                let Some(at) = history
+                    .iter()
+                    .rposition(|s| s.to_lowercase().contains(&want))
+                else {
+                    return Err(format!(
+                        "no step called \"{to}\" in the History of \"{id}\"; its steps, oldest first: {}",
+                        if history.is_empty() {
+                            "none".to_string()
+                        } else {
+                            history.join("; ")
+                        }
+                    ));
+                };
+                steps = (history.len() - at) as i64;
+            }
             let mut done = Vec::new();
             for _ in 0..steps {
                 match if name == "undo" { d.undo() } else { d.redo() } {
@@ -3428,7 +3475,8 @@ fn all_tools() -> Vec<Value> {
                    "operation": {"type": "string", "enum": op_names},
                    "parameters": {"type": "object", "description": "Operation parameters; omitted ones take their defaults"},
                    "blend": {"type": "string", "description": "How the result goes onto the picture, as the Operation panel's Blend: a blend mode's name (default Normal)"},
-                   "opacity": {"type": "integer", "minimum": 0, "maximum": 100, "description": "The result's opacity over the picture, % (default 100)"}},
+                   "opacity": {"type": "integer", "minimum": 0, "maximum": 100, "description": "The result's opacity over the picture, % (default 100)"},
+                   "target": {"type": "string", "enum": ["whole", "selection"], "description": "whole: the whole picture (a selection left from before is cleared first); selection (default): inside the selection, if there is one"}},
                    "required": ["operation"]}}),
         json!({"name": "split_channels", "description": "Splits the image into three new grayscale images, one per channel (rgb, hsv or cmy). Apply operations to them and rebuild with apply combine_channels.",
                "inputSchema": {"type": "object", "properties": {"image": image, "model": {"type": "string", "enum": ["rgb", "hsv", "cmy"]}}}}),
@@ -3517,8 +3565,9 @@ fn all_tools() -> Vec<Value> {
                    "parameters": {"type": "object", "description": "batch: the operation's parameters"},
                    "steps": {"type": "array", "items": {"type": "object"}, "description": "save: [{tool, arguments}, ...]; batch: several things to do to every picture, the same steps (not kept)"}},
                    "required": ["action"]}}),
-        json!({"name": "undo", "description": "Undoes the last step(s), including selection changes.",
-               "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
+        json!({"name": "undo", "description": "Undoes the last step(s), including selection changes; `to` undoes back to before the newest step of that name, so the editor counts the steps.",
+               "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1},
+                   "to": {"type": "string", "description": "A step's name as the History lists it (\"White balance\"): undo it and every step after it"}}}}),
         json!({"name": "redo", "description": "Redoes undone step(s).",
                "inputSchema": {"type": "object", "properties": {"image": image, "steps": {"type": "integer", "minimum": 1}}}}),
         json!({"name": "save_image", "description": "Saves the image; the format follows the extension: .ora (OpenRaster) keeps the layers; .png, .webp, .avif, .jpg, .tif, .exr, .bmp, .gif, .tga, .pcx save the visible result (PNG, WebP, AVIF, TIFF and EXR keep transparency; AVIF of a 32-bit picture holds its light as a gain map; EXR keeps the light above white of a 32-bit picture). quality and long_side export a copy for the web or email. Won't replace another existing file unless overwrite is true.",
@@ -7463,5 +7512,87 @@ mod tests {
         assert!(read(json!({"shape": "banana"})).is_none());
         assert!(read(json!({"shape": "hair, banana"})).is_none());
         assert!(read(json!({"shape": "person_part, part: tail"})).is_none());
+    }
+
+    /// AS-115: undo to a step by its name: it and every step after it go;
+    /// a name the History does not have is refused with its steps.
+    #[test]
+    fn undo_goes_back_to_a_step_by_its_name() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 16, "height": 16, "color": "#808080"}),
+        );
+        for (op, p) in [
+            ("light", json!({"exposure": 0.4})),
+            (
+                "white_balance",
+                json!({"method": "manual", "temperature": 30}),
+            ),
+            ("invert", json!({})),
+        ] {
+            let r = tool(&mut s, "apply", json!({"operation": op, "parameters": p}));
+            assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        }
+        let r = tool(&mut s, "undo", json!({"to": "white balance"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let t = said(&r);
+        assert!(t.contains("White balance") && t.contains("Invert"), "{t}");
+        let info = said(&tool(&mut s, "image_info", json!({})));
+        assert!(
+            info.contains("Light") && !info.contains("White balance"),
+            "{info}"
+        );
+        let r = tool(&mut s, "undo", json!({"to": "Vignette"}));
+        assert_eq!(r["isError"], json!(true));
+        assert!(said(&r).contains("Light"), "{}", said(&r));
+    }
+
+    /// AS-116: `target: whole` clears a selection left from before, so the
+    /// edit reaches the whole picture; without it the edit stays inside.
+    #[test]
+    fn an_edit_for_the_whole_picture_clears_a_selection_left_from_before() {
+        let mut s = Server::new();
+        tool(
+            &mut s,
+            "new_image",
+            json!({"width": 20, "height": 20, "color": "#808080"}),
+        );
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 0, "y": 0, "width": 5, "height": 5}),
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "invert", "target": "whole"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let t = said(&r);
+        assert!(
+            t.contains("the whole image") && t.contains("cleared first"),
+            "{t}"
+        );
+        let info = said(&tool(&mut s, "image_info", json!({})));
+        assert!(info.contains("Deselect"), "{info}");
+        tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 0, "y": 0, "width": 5, "height": 5}),
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "invert"}));
+        assert!(
+            said(&r).contains("the selection (Select rectangle"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "invert", "target": "half"}),
+        );
+        assert_eq!(r["isError"], json!(true));
     }
 }

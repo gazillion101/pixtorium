@@ -1299,6 +1299,8 @@ fn run_turn(
     let mut nudged = false;
     // AS-59: a call wrote files, so a claimed change is not empty words.
     let mut wrote_files = false;
+    // AS-114: where this run's edits went ("the selection (Select hair, …)").
+    let mut targets: Vec<String> = Vec::new();
     for _ in 0..MAX_STEPS {
         if cancel.load(Ordering::Relaxed) {
             return Err("Stopped.".into());
@@ -1330,10 +1332,26 @@ fn run_turn(
                     prompt,
                     &reply.text,
                 )
+                .or_else(|| scope_nudge(&policy.record, &targets, &reply.text))
             {
                 nudged = true;
                 history.push(Turn::User(words));
                 continue;
+            }
+            // AS-117: a selection the assistant made only to edit inside it
+            // is cleared when it is done.
+            if !policy.pending && own_selection_left(&policy.record) {
+                next_id += 2;
+                let ok = rpc(
+                    mcp,
+                    next_id,
+                    "tools/call",
+                    json!({"name": "select", "arguments": {"shape": "none"}}),
+                )
+                .is_ok_and(|r| !outcome(&r).error);
+                if ok {
+                    policy.step(Event::Adjust(vec!["Deselect".into()]));
+                }
             }
             policy.step(Event::Answer);
             if policy.answered {
@@ -1439,6 +1457,9 @@ fn run_turn(
             }
             last_error = o.error.then(|| o.text.clone());
             wrote_files |= !o.error && writes_files(&call.name, &call.arguments);
+            if call.name == "apply" && !o.error {
+                targets.extend(applied_to(&o.text));
+            }
             history.push(Turn::ToolResult {
                 id: call.id.clone(),
                 name: call.name.clone(),
@@ -1594,6 +1615,132 @@ pub(crate) fn answer_nudge(
     (only_selected && !prompt.to_lowercase().contains("select")).then(|| {
         "[Editor: you only made a selection; nothing in the picture has changed. Apply the operation that was asked for now (it works inside the selection), or tell the user plainly what you could not do. If the selection is not the thing, select again first.]".to_string()
     })
+}
+
+/// AS-117: whether this request's own steps end with a selection it made
+/// and then edited inside (so it is left over, to be cleared); a request
+/// whose last step is the selection ("select the sky") keeps it.
+pub(crate) fn own_selection_left(record: &[String]) -> bool {
+    let selecting = |l: &str| l.to_lowercase().contains("select");
+    let Some(last) = record.iter().rposition(|l| selecting(l)) else {
+        return false;
+    };
+    let made = &record[last];
+    made != "Deselect" && made != "Select all" && last + 1 < record.len()
+}
+
+/// AS-114: where an apply's result says it went: "the selection (Select
+/// hair, 12.0% of the image)" or "the whole image".
+pub(crate) fn applied_to(result: &str) -> Option<String> {
+    let rest = result.strip_prefix("Applied ")?;
+    let at = rest.find(" to ")?;
+    let scope = &rest[at + 4..];
+    let end = scope.find(" of \"").unwrap_or(scope.len());
+    Some(scope[..end].to_string())
+}
+
+/// AS-114: the parts of a picture an answer may claim to have changed, by
+/// the word the editor's own step names use, with the words people use in
+/// the nine languages.
+const PARTS: [(&str, &[&str]); 7] = [
+    (
+        "hair",
+        &[
+            "hair",
+            "cabello",
+            "pelo",
+            "волос",
+            "cheveux",
+            "haare",
+            "capelli",
+            "شعر",
+            "头发",
+            "髪",
+        ],
+    ),
+    (
+        "clothes",
+        &[
+            "clothes",
+            "outfit",
+            "ropa",
+            "одежд",
+            "vêtements",
+            "tenue",
+            "kleidung",
+            "vestiti",
+            "ملابس",
+            "衣服",
+            "洋服",
+        ],
+    ),
+    (
+        "skin",
+        &[
+            "skin", "piel", "кожа", "кожу", "peau", "pelle", "بشرة", "皮肤", "肌",
+        ],
+    ),
+    (
+        "face",
+        &[
+            "face", "cara", "rostro", "лицо", "лица", "visage", "gesicht", "viso", "وجه", "脸",
+            "顔",
+        ],
+    ),
+    (
+        "sky",
+        &[
+            "sky", "cielo", "небо", "неба", "небе", "ciel", "himmel", "سماء", "天空",
+        ],
+    ),
+    (
+        "invert",
+        &[
+            "background",
+            "fondo",
+            "фон ",
+            "фона",
+            "arrière-plan",
+            "hintergrund",
+            "sfondo",
+            "خلفية",
+            "背景",
+        ],
+    ),
+    (
+        "subject",
+        &[
+            "the person",
+            "persona",
+            "человек",
+            "personne",
+            "die person",
+            "la persona",
+            "الشخص",
+            "人物",
+        ],
+    ),
+];
+
+/// AS-114: what to say, once, to an answer that claims a change to a part
+/// of the picture no step of this run touched ("I brightened the clothes"
+/// after a whole-picture edit).
+pub(crate) fn scope_nudge(record: &[String], targets: &[String], said: &str) -> Option<String> {
+    // Any language: something was done, and the answer is no question.
+    if record.is_empty() || said.contains('?') || said.contains('？') {
+        return None;
+    }
+    let text = said.to_lowercase();
+    let done = format!("{} {}", record.join(" "), targets.join(" ")).to_lowercase();
+    let word = PARTS.iter().find_map(|(key, words)| {
+        let word = words.iter().find(|w| text.contains(*w))?;
+        (!done.contains(key)).then_some(*word)
+    })?;
+    let went = targets.last().map_or("the picture", String::as_str);
+    Some(format!(
+        "[Editor: your answer speaks of \"{}\", but no call of this request selected it: the last edit went to {went}. Say plainly what was done, or select that part and make the change there.]",
+        word.trim()
+    ))
 }
 
 /// AS-59, AS-106: whether a call that went through wrote files (a saved
@@ -2683,12 +2830,10 @@ mod tests {
             Some(&Green),
         )
         .unwrap();
+        // AS-117: the rectangle was made to generate in: cleared at the end.
         assert_eq!(
             answer,
-            format!(
-                "Added a lawn.\nDone: Select rectangle, Generate: a lawn.\n{}",
-                policy::selection_stays()
-            )
+            "Added a lawn.\nDone: Select rectangle, Generate: a lawn, Deselect."
         );
         assert!(model.tools.iter().any(|t| t == "generate"));
         assert!(matches!(&history[0], Turn::System(s) if !s.contains(picture::NO_KEY)));
@@ -2723,7 +2868,10 @@ mod tests {
             "in the area but outside the selection"
         );
         let (_, d) = session.get(Some(&id)).unwrap();
-        assert_eq!(d.history, ["Select rectangle", "Generate: a lawn"]);
+        assert_eq!(
+            d.history,
+            ["Select rectangle", "Generate: a lawn", "Deselect"]
+        );
         let l = d.stack.layers.last().unwrap();
         assert!(l.mask.is_some() && l.name == "Generated: a lawn");
     }
@@ -3280,5 +3428,62 @@ mod tests {
                 "{p}"
             );
         }
+    }
+
+    /// AS-114: an answer that claims a change to a part no step of the run
+    /// touched is sent back once; one that names the part it did change,
+    /// or the whole picture, is not.
+    #[test]
+    fn a_claim_about_a_part_that_was_not_edited_is_sent_back() {
+        let whole = vec!["the whole image".to_string()];
+        let light = vec!["Light".to_string()];
+        let n = scope_nudge(&light, &whole, "I brightened her clothes.").unwrap();
+        assert!(
+            n.contains("clothes") && n.contains("the whole image"),
+            "{n}"
+        );
+        assert!(scope_nudge(&light, &whole, "Я осветлил одежду.").is_some());
+        assert!(scope_nudge(&light, &whole, "I brightened the photo.").is_none());
+        let sel = vec!["the selection (Select clothes, 18.0% of the image)".to_string()];
+        let steps = vec!["Select clothes".to_string(), "Light".to_string()];
+        assert!(scope_nudge(&steps, &sel, "I brightened her clothes.").is_none());
+        // The background: the person selected and the selection inverted.
+        let bg = vec![
+            "Select subject".to_string(),
+            "Invert selection".to_string(),
+            "Blur".to_string(),
+        ];
+        assert!(scope_nudge(&bg, &[], "I blurred the background.").is_none());
+        // A question back, or nothing done: not this check's.
+        assert!(scope_nudge(&light, &whole, "Should I brighten the clothes?").is_none());
+        assert!(scope_nudge(&[], &whole, "I brightened her clothes.").is_none());
+        assert_eq!(
+            applied_to(
+                "Applied Light to the selection (Select hair, 12.0% of the image) of \"a\" (now 4 x 4)."
+            ),
+            Some("the selection (Select hair, 12.0% of the image)".to_string())
+        );
+        assert_eq!(applied_to("Opened"), None);
+    }
+
+    /// AS-117: a selection made to edit inside is left over at the end;
+    /// one that is the request's last step, or cleared already, is not.
+    #[test]
+    fn a_selection_made_to_edit_inside_is_cleared_at_the_end() {
+        let r = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(own_selection_left(&r(&["Select clothes", "White balance"])));
+        assert!(own_selection_left(&r(&[
+            "Select subject",
+            "Invert selection",
+            "Blur"
+        ])));
+        assert!(!own_selection_left(&r(&["Select sky"])));
+        assert!(!own_selection_left(&r(&["Light"])));
+        assert!(!own_selection_left(&r(&[
+            "Select hair",
+            "Light",
+            "Deselect"
+        ])));
+        assert!(!own_selection_left(&r(&["Select all", "Light"])));
     }
 }
