@@ -2953,6 +2953,12 @@ impl Stack {
         }
         self.map_geometry_with(catalog::keeps_samples(op, params), &|img, bg| {
             let mut p = params.clone();
+            // G-4: only a picture's colors are filled in; its transparency
+            // and masks (given a background) are turned only.
+            // With the fill on, they turn on the same grown canvas.
+            if bg.is_some() && p.get("corners").and_then(Value::as_str) == Some("fill_in") {
+                p.insert("corners".into(), Value::String("color".into()));
+            }
             if let Some([r, g, b]) = bg
                 && op.params.iter().any(|q| q.name == "background")
             {

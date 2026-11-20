@@ -2180,6 +2180,20 @@ impl App {
                 }
                 // C-6: with the Brush tool, a pixel operation that needs no
                 // other image becomes the brush's effect.
+                // G-4: where the corners will be filled, and how to get the
+                // picture model's fill.
+                if op.name == "straighten"
+                    && params.get("corners").and_then(|v| v.as_str()) == Some("fill_in")
+                {
+                    let note = if self.tools.model.can_generate() {
+                        tr("The corners are filled by the picture model when you Apply.")
+                    } else {
+                        tr(
+                            "The corners are filled on this computer when you Apply, which can take a minute. For generative fill, set up a picture model under Pictures in the Assistant panel.",
+                        )
+                    };
+                    ui.label(RichText::new(note).weak());
+                }
                 let brush = self.brushable(op, &params);
                 self.panel_for_brush = brush;
                 if brush {
@@ -2229,7 +2243,11 @@ impl App {
                         let said = self.message.take();
                         #[cfg(not(target_arch = "wasm32"))]
                         let offered_before = self.model_download.is_some();
-                        self.accept_catalog(op, params.clone());
+                        if self.corners_by_model(op, &params) {
+                            self.straighten_for_model(op, params.clone());
+                        } else {
+                            self.accept_catalog(op, params.clone());
+                        }
                         // UX-259: its model is being offered for download:
                         // nothing was applied yet; the panel stays, and
                         // Apply is pressed again once the model is here.

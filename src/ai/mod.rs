@@ -1245,6 +1245,19 @@ pub fn inpaint_best(img: &Image, hole: &Mask) -> Result<Image, String> {
 /// scaled down, the fill gets the texture of the picture around it at full
 /// resolution (docs/requirements/inpainting.md). Only the hole changes.
 pub fn inpaint_lama(img: &Image, hole: &Mask) -> Result<Image, String> {
+    inpaint_lama_around(img, hole, None)
+}
+
+/// `inpaint_lama` with the area the model sees placed around `focus`
+/// (x0, y0, x1, y1) instead of around the whole hole: a long hole is filled
+/// a piece at a time, each seen up close, the rest of the hole still marked
+/// as hole so nothing unfilled passes for picture (G-4). Every hole pixel
+/// in that area is filled; the caller keeps what it needs.
+pub fn inpaint_lama_around(
+    img: &Image,
+    hole: &Mask,
+    focus: Option<(usize, usize, usize, usize)>,
+) -> Result<Image, String> {
     const S: usize = 512;
     let (w, h) = (img.w, img.h);
     let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
@@ -1257,6 +1270,9 @@ pub fn inpaint_lama(img: &Image, hole: &Mask) -> Result<Image, String> {
     }
     if x1 <= x0 {
         return Ok(img.clone());
+    }
+    if let Some(f) = focus {
+        (x0, y0, x1, y1) = f;
     }
     // The crop: the hole and context around it, square where it fits.
     let big = (x1 - x0).max(y1 - y0);
@@ -1292,13 +1308,13 @@ pub fn inpaint_lama(img: &Image, hole: &Mask) -> Result<Image, String> {
     for c in 0..3 {
         input.extend(pad(&crop(&|i| img.px[i][c] as f32 / 255.0)));
     }
-    let m = crop(&|i| hole.data[i] as f32 / 255.0);
-    let mut mask = vec![0f32; S * S];
-    for y in 0..sh {
-        for x in 0..sw {
-            mask[y * S + x] = if m[y * sw + x] > 0.02 { 1.0 } else { 0.0 };
-        }
-    }
+    // The mask is padded as the picture is: padding that repeats a hole
+    // at the crop's edge is hole too, not known picture.
+    let m = pad(&crop(&|i| hole.data[i] as f32 / 255.0));
+    let mask: Vec<f32> = m
+        .iter()
+        .map(|&v| if v > 0.02 { 1.0 } else { 0.0 })
+        .collect();
     let out = with_session(&LAMA, "lama.onnx", |s| {
         let out = s
             .run(ort::inputs![
@@ -1337,9 +1353,34 @@ pub fn inpaint_lama(img: &Image, hole: &Mask) -> Result<Image, String> {
             }
         }
     }
-    // I-2: a fill made at lower resolution gets the texture around it.
+    // I-2: a fill made at lower resolution gets the texture around it,
+    // found in the area the model saw (the rest of the picture is not
+    // searched: a long hole filled a piece at a time searched it all each
+    // time, G-7).
     if k < 0.75 {
-        res = crate::ops::develop::detail::add_detail(img, &res, hole, 0.5 / k, 1);
+        let sub = |m: &Image| {
+            let mut o = Image::new(cw, ch, [0; 3]);
+            for y in 0..ch {
+                let from = (cy + y) * w + cx;
+                o.px[y * cw..(y + 1) * cw].copy_from_slice(&m.px[from..from + cw]);
+            }
+            o
+        };
+        let mut sub_hole = Mask {
+            w: cw,
+            h: ch,
+            data: vec![0; cw * ch],
+        };
+        for y in 0..ch {
+            let from = (cy + y) * w + cx;
+            sub_hole.data[y * cw..(y + 1) * cw].copy_from_slice(&hole.data[from..from + cw]);
+        }
+        let done =
+            crate::ops::develop::detail::add_detail(&sub(img), &sub(&res), &sub_hole, 0.5 / k, 1);
+        for y in 0..ch {
+            let to = (cy + y) * w + cx;
+            res.px[to..to + cw].copy_from_slice(&done.px[y * cw..(y + 1) * cw]);
+        }
     }
     Ok(res)
 }

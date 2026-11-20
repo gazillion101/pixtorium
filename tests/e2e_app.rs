@@ -6973,10 +6973,25 @@ fn straighten_auto_levels_a_tilted_picture_and_says_when_it_cannot() {
     // The flat picture (the second tab) has nothing to level by.
     r.palette("Straighten");
     r.settle();
+    // G-4: the third way with the corners is offered, off to start.
+    assert!(
+        r.h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Corners")
+            .next()
+            .is_some(),
+        "Straighten offers Corners"
+    );
+    assert!(
+        r.h.query_all_by_label("Angle").next().is_some(),
+        "the angle"
+    );
     r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
         .click();
     r.h.run_steps(2);
     r.settle();
+    assert!(
+        r.h.query_all_by_label("Angle").next().is_none(),
+        "no angle with Auto"
+    );
     // G-3: the preview says why at once, in words for people, with the way out.
     assert!(
         r.h.query_all_by_label_contains("turn off Auto and set the angle by hand")
@@ -14136,6 +14151,179 @@ fn generative_expand_grows_the_canvas_and_fills_the_border() {
     }
     let o = r.h.state().observe();
     assert_eq!((o.tabs[0].1, o.tabs[0].2, o.selection), (40, 30, None));
+}
+
+/// G-4: with a picture model set up, Straighten's Fill corners turns the
+/// picture on a grown canvas and has the model fill the empty corners, as
+/// Generative fill; a model that fails takes Straighten back too.
+#[test]
+fn straighten_fills_its_corners_with_the_picture_model() {
+    for fails in [true, false] {
+        let replies = if fails {
+            vec![serde_json::json!({"error": {"message": "out of memory"}})]
+        } else {
+            vec![]
+        };
+        let ini = mock_pictures(replies);
+        let mut r = start_tilted(&ini);
+        let (w0, h0) = {
+            let o = r.h.state().observe();
+            (o.tabs[0].1, o.tabs[0].2)
+        };
+        r.palette("Straighten");
+        r.settle();
+        r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
+            .click();
+        r.h.run_steps(2);
+        corners(&mut r, "Fill in");
+        r.settle();
+        r.h.get_by_label("Apply").click();
+        for _ in 0..200 {
+            r.h.run_steps(2);
+            let o = r.h.state().observe();
+            if !o.busy
+                && (o.history.len() >= 2 || r.h.query_by_label_contains("out of memory").is_some())
+            {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        r.settle();
+        let o = r.h.state().observe();
+        if fails {
+            assert_eq!((o.tabs[0].1, o.tabs[0].2), (w0, h0), "taken back: {o:?}");
+            assert!(o.history.is_empty(), "{o:?}");
+            assert!(r.h.query_by_label_contains("out of memory").is_some());
+            continue;
+        }
+        assert!(
+            o.tabs[0].1 > w0 && o.tabs[0].2 > h0,
+            "the canvas grew: {o:?}"
+        );
+        assert_eq!(o.history, ["Straighten", "Generate: fill"], "{o:?}");
+        assert_eq!(
+            r.h.state().pixel(0, 0),
+            Some([0, 200, 0]),
+            "a corner from the model"
+        );
+        let (cx, cy) = (o.tabs[0].1 / 2, o.tabs[0].2 / 2);
+        assert_ne!(
+            r.h.state().pixel(cx, cy),
+            Some([0, 200, 0]),
+            "the picture stays"
+        );
+        for _ in 0..2 {
+            r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+            r.h.run_steps(2);
+        }
+        let o = r.h.state().observe();
+        assert_eq!((o.tabs[0].1, o.tabs[0].2), (w0, h0), "{o:?}");
+    }
+}
+
+/// G-6: on a one-layer picture, Apply of Straighten takes its preview at
+/// once (no second run in the background); G-4: the panel says where the
+/// corners will be filled.
+#[test]
+fn straighten_applies_its_preview_and_says_where_corners_are_filled() {
+    for with_model in [false, true] {
+        let ini = if with_model {
+            mock_pictures(vec![])
+        } else {
+            ONBOARDED.to_string()
+        };
+        let mut r = start_tilted(&ini);
+        r.palette("Straighten");
+        r.settle();
+        corners(&mut r, "Fill in");
+        let (here, model) = (
+            r.h.query_by_label_contains("filled on this computer")
+                .is_some(),
+            r.h.query_by_label_contains("filled by the picture model")
+                .is_some(),
+        );
+        assert_eq!((here, model), (!with_model, with_model), "the note");
+        // G-7: the color only for Color; the angle not with Auto.
+        assert!(
+            r.h.query_all_by_label("Background").next().is_none(),
+            "no color unless Color"
+        );
+        corners(&mut r, "Color");
+        assert!(
+            r.h.query_all_by_label("Background").next().is_some(),
+            "the color for Color"
+        );
+        corners(&mut r, "Crop");
+        if with_model {
+            continue;
+        }
+        // Auto, previewed, then applied in the same frame.
+        let w0 = r.h.state().observe().tabs[0].1;
+        r.h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Auto")
+            .click();
+        r.h.run_steps(2);
+        r.settle();
+        r.h.get_by_label("Apply").click();
+        r.h.run_steps(1);
+        let o = r.h.state().observe();
+        assert!(
+            o.history.len() == 1 && o.history[0].starts_with("Straighten"),
+            "applied from the preview at once: {o:?}"
+        );
+        assert!(!o.busy, "{o:?}");
+        assert!(o.tabs[0].1 < w0, "turned and cropped: {o:?}");
+    }
+}
+
+/// G-6: an effect's Apply takes the preview it shows, in the same frame
+/// (the key Apply compared had lost a part, so every Apply ran again).
+#[test]
+fn an_effect_applies_its_preview_at_once() {
+    let mut r = start(&[("a.png", 300, 200)], ONBOARDED);
+    r.palette("Gaussian blur");
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    r.h.run_steps(1);
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history.len(),
+        1,
+        "applied from the preview at once: {o:?}"
+    );
+    assert!(!o.busy, "{o:?}");
+}
+
+/// G-7: Straighten's Corners set to `option` ("Crop", "Fill in", "Color").
+fn corners(r: &mut Run, option: &str) {
+    r.h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Corners")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label(option).click();
+    r.h.run_steps(2);
+}
+
+/// A picture of a horizon and a building turned 6 degrees (cropped, so no
+/// border gives it away), opened with the settings `ini`.
+fn start_tilted(ini: &str) -> Run {
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ini).unwrap();
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let mut img = image::RgbImage::from_pixel(240, 180, image::Rgb([235, 235, 235]));
+    for (x0, y0, x1, y1, c) in [(60, 30, 160, 110, 32u8), (0, 120, 240, 180, 80)] {
+        for y in y0..y1 {
+            for x in x0..x1 {
+                img.put_pixel(x, y, image::Rgb([c, c, c]));
+            }
+        }
+    }
+    let level = pixtorium::core::Image::from_rgb_image(&img);
+    let turned = pixtorium::ops::develop::geometry::straighten(&level, 6.0, true, [235; 3]);
+    let path = dir.path().join("tilt.png");
+    turned.to_rgb_image().save(&path).unwrap();
+    start_in(dir, vec![path])
 }
 
 /// AS-91: New from a description waits for words, then makes a new

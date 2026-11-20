@@ -173,6 +173,18 @@ impl Form {
     }
 }
 
+/// G-4: Straighten applied with Fill corners while a picture model is set
+/// up: once its step is done, the empty corners are selected and filled by
+/// Generative fill; Cancel or a failure takes back Straighten too.
+pub(super) struct CornersAfter {
+    pub doc: u64,
+    /// The steps before Straighten.
+    pub before: usize,
+    /// The picture's size before, and the turn.
+    pub size: (usize, usize),
+    pub angle: f32,
+}
+
 impl App {
     /// Opens a generative command's window, or says in the status bar why
     /// it cannot run (AS-88, AS-89).
@@ -191,6 +203,54 @@ impl App {
         }
         self.message = None;
         self.generative = Some(Form::new(kind, size.unwrap_or((1024, 1024))));
+    }
+
+    /// G-4: after Straighten's step, its empty corners selected and filled
+    /// by the picture model, with Generative fill's window (its spinner and
+    /// Cancel). If Straighten did not change the picture, nothing more.
+    pub(super) fn fill_corners_after(&mut self, ctx: &egui::Context) {
+        if self.job.is_some() {
+            return;
+        }
+        let Some(c) = self.corners_after.take() else {
+            return;
+        };
+        let want = crate::ops::develop::geometry::turned_size(c.size.0, c.size.1, c.angle);
+        let Some(d) = self.docs.iter_mut().find(|d| d.id == c.doc) else {
+            return;
+        };
+        if (d.img.w, d.img.h) != want {
+            return;
+        }
+        let mut m = crate::core::Mask {
+            w: want.0,
+            h: want.1,
+            data: vec![0; want.0 * want.1],
+        };
+        for k in crate::ops::develop::geometry::empty_corners(c.size.0, c.size.1, c.angle) {
+            for (a, b) in m.data.iter_mut().zip(&k.data) {
+                *a = (*a).max(*b);
+            }
+        }
+        d.change_selection(
+            crate::i18n::n_("Select the empty corners"),
+            Selection::from_soft(m),
+        );
+        d.merge_last_step_into_previous();
+        let f = Form::new(Kind::Fill, want);
+        match self.start_generation(&f, ctx) {
+            Ok(mut run) => {
+                run.undo = Undo::To(c.before);
+                let mut f = f;
+                f.running = Some(run);
+                self.generative = Some(f);
+            }
+            Err(e) => {
+                let mut f = f;
+                f.error = Some(e);
+                self.generative = Some(f);
+            }
+        }
     }
 
     /// The window, and the picture placed when it comes (AS-88).

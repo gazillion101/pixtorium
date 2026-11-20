@@ -79,6 +79,88 @@ pub fn rotated_crop(
     out
 }
 
+/// The size of the canvas that holds the whole picture turned by
+/// `degrees` (Straighten without Crop).
+pub fn turned_size(w: usize, h: usize, degrees: f32) -> (usize, usize) {
+    let (s, c) = degrees.to_radians().sin_cos();
+    let (w, h) = (w as f32, h as f32);
+    (
+        (w * c.abs() + h * s.abs()).round().max(1.0) as usize,
+        (w * s.abs() + h * c.abs()).round().max(1.0) as usize,
+    )
+}
+
+/// Where a pixel of the `ow` × `oh` canvas of a turn by `degrees` comes
+/// from in the `w` × `h` picture.
+fn turned_source(
+    w: usize,
+    h: usize,
+    ow: usize,
+    oh: usize,
+    degrees: f32,
+) -> impl Fn(usize, usize) -> (f32, f32) {
+    let (s, c) = degrees.to_radians().sin_cos();
+    let (hw, hh) = (w as f32 / 2.0, h as f32 / 2.0);
+    let (ohw, ohh) = (ow as f32 / 2.0, oh as f32 / 2.0);
+    move |x, y| {
+        let (u, v) = (x as f32 + 0.5 - ohw, y as f32 + 0.5 - ohh);
+        (hw + u * c - v * s, hh + u * s + v * c)
+    }
+}
+
+/// The corners a turn of a `w` × `h` picture by `degrees` leaves empty on
+/// its grown canvas (`turned_size`): each empty triangle along a side whole,
+/// one mask each, reaching a few pixels into the picture (the turned edge
+/// is soft there). No turn leaves none.
+pub fn empty_corners(w: usize, h: usize, degrees: f32) -> Vec<crate::core::Mask> {
+    // How far into the picture the fill reaches.
+    const MARGIN: isize = 3;
+    let (ow, oh) = turned_size(w, h, degrees);
+    let from = turned_source(w, h, ow, oh, degrees);
+    let empty: Vec<bool> = (0..ow * oh)
+        .map(|i| {
+            let (sx, sy) = from(i % ow, i / ow);
+            !(sx >= 0.0 && sx <= w as f32 && sy >= 0.0 && sy <= h as f32)
+        })
+        .collect();
+    // The empty triangles apart: each connected region of empty pixels.
+    let mut seen = vec![false; ow * oh];
+    let mut out = Vec::new();
+    for start in 0..ow * oh {
+        if !empty[start] || seen[start] {
+            continue;
+        }
+        let mut m = crate::core::Mask {
+            w: ow,
+            h: oh,
+            data: vec![0; ow * oh],
+        };
+        let mut stack = vec![start];
+        seen[start] = true;
+        while let Some(i) = stack.pop() {
+            let (x, y) = ((i % ow) as isize, (i / ow) as isize);
+            for yy in (y - MARGIN).max(0)..(y + MARGIN + 1).min(oh as isize) {
+                for xx in (x - MARGIN).max(0)..(x + MARGIN + 1).min(ow as isize) {
+                    m.data[yy as usize * ow + xx as usize] = 255;
+                }
+            }
+            for (dx, dy) in [(-1isize, 0isize), (1, 0), (0, -1), (0, 1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if nx < 0 || ny < 0 || nx >= ow as isize || ny >= oh as isize {
+                    continue;
+                }
+                let n = ny as usize * ow + nx as usize;
+                if empty[n] && !seen[n] {
+                    seen[n] = true;
+                    stack.push(n);
+                }
+            }
+        }
+        out.push(m);
+    }
+    out
+}
+
 /// The scale of the largest rectangle with the picture's proportions that
 /// fits inside the picture turned by `degrees` (1 = no loss).
 pub fn inscribed_scale(w: f32, h: f32, degrees: f32) -> f32 {
@@ -106,9 +188,7 @@ pub fn straighten(src: &Image, degrees: f32, crop: bool, bg: Rgb) -> Image {
         );
         rotated_crop(src, cx, cy, nw, nh, degrees, bg)
     } else {
-        let (s, c) = degrees.to_radians().sin_cos();
-        let nw = (w * c.abs() + h * s.abs()).round().max(1.0) as usize;
-        let nh = (w * s.abs() + h * c.abs()).round().max(1.0) as usize;
+        let (nw, nh) = turned_size(src.w, src.h, degrees);
         rotated_crop(src, cx, cy, nw, nh, degrees, bg)
     }
 }
@@ -1066,6 +1146,63 @@ mod tests {
         }
         // No sky, nothing from it.
         assert_eq!(sky_tilt(&Image::new(200, 150, [30, 90, 20])), None);
+    }
+
+    /// G-4: a turn on the grown canvas leaves four empty triangles, each
+    /// whole (a triangle along a side is not cut in two), and only them; no
+    /// turn leaves nothing to fill.
+    #[test]
+    fn the_empty_corners_of_a_turn_are_found() {
+        let (w, h) = (300, 200);
+        assert!(empty_corners(w, h, 0.0).is_empty());
+        let corners = empty_corners(w, h, 5.0);
+        assert_eq!(corners.len(), 4);
+        let turned = straighten(&Image::new(w, h, [255; 3]), 5.0, false, [0, 0, 0]);
+        let (ow, oh) = (turned.w, turned.h);
+        assert!(ow > w && oh > h, "the canvas grows");
+        for m in &corners {
+            assert_eq!((m.w, m.h), (ow, oh));
+            assert_eq!(m.data[(oh / 2) * ow + ow / 2], 0, "not the middle");
+        }
+        // Each triangle is one region, however far it runs: from each
+        // canvas corner, the dark run up or down its column is all in the
+        // mask that holds that corner (one of them passes the middle).
+        let dark = |x: usize, y: usize| turned.px[y * ow + x][0] < 128;
+        let mut past_middle = false;
+        for (x, y0, down) in [
+            (0, 0, true),
+            (ow - 1, 0, true),
+            (0, oh - 1, false),
+            (ow - 1, oh - 1, false),
+        ] {
+            let m = corners
+                .iter()
+                .find(|m| m.data[y0 * ow + x] == 255)
+                .expect("a corner is in a mask");
+            let mut y = y0;
+            while dark(x, y) {
+                assert_eq!(
+                    m.data[y * ow + x],
+                    255,
+                    "({x}, {y}) is in its corner's mask"
+                );
+                past_middle |= if down { y > oh / 2 } else { y < oh / 2 };
+                if (down && y + 1 == oh) || (!down && y == 0) {
+                    break;
+                }
+                y = if down { y + 1 } else { y - 1 };
+            }
+        }
+        assert!(past_middle, "a triangle runs past the middle of a side");
+        // Every pixel the turn left dark is in some mask.
+        for i in 0..ow * oh {
+            if turned.px[i][0] < 128 {
+                assert!(
+                    corners.iter().any(|m| m.data[i] == 255),
+                    "pixel {i} left out"
+                );
+            }
+        }
     }
 
     /// #673: on real photos with long straight lines (a house's walls, a

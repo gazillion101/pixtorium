@@ -54,3 +54,72 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   could not be made; Apply may say why", because the reason was written as
   a tool's message, "straighten: no horizon …", which UX-190 does not show;
   "this error is lousy UX").
+
+- **G-4 Straighten can fill the corners in (owner, 2026-11-19: "this tool
+  can be combined with a generative fill", "instead of cutting the
+  picture").** A third way with the corners a turn leaves empty, beside
+  cutting them away (Crop) and painting them a color: "Fill in" (Corners, G-7). With it, nothing is cut away: the
+  canvas grows to hold the whole turned picture, as without Crop, every
+  layer, its transparency and its mask turned on it, and the empty corners
+  of the picture (the opaque bottom layer) are painted in from what is
+  around them by the fill Remove object
+  uses, a model on this computer (LaMa, or MI-GAN when only that is here),
+  each empty triangle on its own and whole (cut in two at the middle, the
+  halves of a side's triangle were filled apart and showed a seam). Crop is not used
+  while it is on. The corners of upper layers stay transparent and masks
+  are turned only. As Remove object, it needs that model: without it the
+  window offers the download (UX-259); in the web editor it says it needs
+  the desktop app. One History step, named as Straighten's.
+  **With a picture model set up** (Pictures in the Assistant panel, AS-31),
+  the corners are filled by it instead, as Generative fill does (owner,
+  2026-11-19: "i want generative fill, it is supposed to work"; the
+  on-device fill left the edge beside a palm trunk a pale blur, a fill at
+  the picture's edge having context on one side only): Apply turns the
+  picture on the grown canvas (an Auto angle found then), selects the empty
+  corners ("Select the empty corners", part of Straighten's step), and runs
+  Generative fill on them with no words ("fill in naturally"), in its
+  window with "Generating with <model>…" and Cancel; Cancel or a failure of
+  the model takes back Straighten too. The result is Generative fill's
+  layer and step (AS-89). The preview shows the corners empty, since the
+  model is too slow (and may cost) to run on every change. Under the
+  setting the panel says which it will be: "The corners are filled by the
+  picture model when you Apply." or "The corners are filled on this
+  computer, which is slow. For generative fill, set up a picture model under
+  Pictures in the Assistant panel." (owner, the same day: with a picture
+  model chosen but no key, the slow fill on this computer ran without a
+  word). (A first
+  version kept the picture's size and turned it within its own frame; the
+  owner, the same day: "it still cut off some part of the image": the
+  picture's own corners turned out of the frame.)
+
+- **G-6 Apply of a shape change takes its preview on a one-layer picture
+  (owner, 2026-11-19: "Apply forces recalculation").** A change of the
+  picture's shape (Straighten, Rotate, …) previews the flattened picture
+  and, on Apply, runs again on every layer and mask. On a picture of one
+  plain layer (no mask, no transparency, 8 bits) the preview is what Apply
+  would make, so Apply of Straighten takes it, as the effects already do:
+  one History step, at once (the other shape changes, Canvas size, Frames,
+  Frequency separation, Content-aware scale, make layers, masks or
+  transparent areas a flattened preview does not hold, and still run); Straighten's corners filled on this computer are not
+  filled a second time. Found on the way: the effects' own Apply from their
+  preview had stopped working when the preview's key gained the part of the
+  picture a model effect previews (OM-15), since Apply compared a key
+  without it; every effect has run again on Apply since. Both now build the
+  key in one place. The preview is 8 bits, so a layer of 16 bits (L-111) or
+  holding light (L-122) still runs again on Apply, as does Merge to HDR,
+  which makes the layer 32-bit. Tested: `an_effect_applies_its_preview_at_once`,
+  `straighten_applies_its_preview_and_says_where_corners_are_filled`.
+
+- **G-7 Straighten's settings depend on each other (owner, 2026-11-19: "the
+  ux sucks. Too many checkboxes and they should be dependant").** Crop,
+  Fill corners and Background were three settings for one question, what
+  happens to the corners a turn leaves empty, and Angle stayed with Auto on
+  although it is not used then. Now: **Corners** is one choice, Crop (to
+  start), Fill in, Color; **Background** is shown only for Color; **Angle**
+  is hidden while Auto is on. A macro or an agent with the old switches runs
+  as before: `crop: true` is Crop, `crop: false` is Color, `fill_corners:
+  true` is Fill in (the new name wins when both are given). With Fill in
+  the preview shows the corners empty; they are filled once, on Apply (on
+  this computer that is about half a minute for a phone photo; the texture
+  step searches only the area the model saw, not the whole picture each
+  time, which halved it), and the note under the setting says so.

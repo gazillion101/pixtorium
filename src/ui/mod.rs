@@ -984,6 +984,8 @@ pub struct App {
     gradient: crate::engine::workspace::Gradient,
     /// AS-88: a generative command's window, while it is open.
     generative: Option<generative_ui::Form>,
+    /// G-4: Straighten's corners to fill with the picture model next.
+    corners_after: Option<generative_ui::CornersAfter>,
     splash_until: f64,
     recent: Vec<PathBuf>,
     files: platform::Files,
@@ -1216,6 +1218,11 @@ fn preview_region(op: &Operation, center: (f32, f32), w: usize, h: usize) -> Opt
         w: side_w,
         h: side_h,
     })
+}
+
+/// G-7: Straighten with its corners filled in (on Apply only).
+fn fills_corners(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> bool {
+    op.name == "straighten" && params.get("corners").and_then(|v| v.as_str()) == Some("fill_in")
 }
 
 fn catalog_key(op: &Operation, params: &serde_json::Map<String, serde_json::Value>) -> String {
@@ -1632,6 +1639,7 @@ impl App {
             color_range_fuzz: 40,
             gradient: Default::default(),
             generative: None,
+            corners_after: None,
             // Short on the desktop, none on the web (its first click only
             // closes it; docs/requirements/usability.md, UX-28).
             splash_until: if cfg!(target_arch = "wasm32") {
@@ -4910,13 +4918,8 @@ impl App {
             _ => return,
         };
         let mix = self.panel.mix;
-        let region = match (&self.dialog, self.docs.get(self.active)) {
-            (Some(Dialog::Catalog(op, _)), Some(d)) => {
-                let c = d
-                    .view_center
-                    .map_or((d.img.w as f32 / 2.0, d.img.h as f32 / 2.0), |p| (p.x, p.y));
-                preview_region(op, c, d.img.w, d.img.h)
-            }
+        let region = match &self.dialog {
+            Some(Dialog::Catalog(op, _)) => self.preview_region_now(op),
             _ => None,
         };
         let key = format!("{key} | {mix:?} | {region:?}");
@@ -4939,6 +4942,7 @@ impl App {
         // get it.
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(Dialog::Catalog(op, p)) = &self.dialog
+            && !fills_corners(op, p)
             && let Some(spec) = ai_ui::model_for(op.name, p)
             && !self.model_ready(spec)
         {
@@ -5155,7 +5159,13 @@ impl App {
                 Some(Dialog::Catalog(op, params)) if op.reach == Reach::Geometry => {
                     // The whole picture changes shape: shown as all its
                     // layers would look (UX-54).
-                    let (op, params) = (*op, params.clone());
+                    let (op, mut params) = (*op, params.clone());
+                    // G-7: corners filled in on Apply (by the picture model
+                    // or on this computer) are shown empty here: either is
+                    // too slow, and the model may cost, to run on every change.
+                    if fills_corners(op, &params) {
+                        params.insert("corners".into(), serde_json::json!("color"));
+                    }
                     let src = if d.stack.layers.len() > 1 {
                         d.stack.flattened()
                     } else {
@@ -6001,6 +6011,86 @@ impl App {
         });
     }
 
+    /// The part of the picture a model effect previews now (OM-15), or
+    /// `None` for the whole picture.
+    fn preview_region_now(&self, op: &Operation) -> Option<Rect> {
+        let d = self.docs.get(self.active)?;
+        let c = d
+            .view_center
+            .map_or((d.img.w as f32 / 2.0, d.img.h as f32 / 2.0), |p| (p.x, p.y));
+        preview_region(op, c, d.img.w, d.img.h)
+    }
+
+    /// The key a catalog operation's preview is kept under: Apply takes the
+    /// preview only when it is the same (G-6: it had lost the region part,
+    /// so every Apply ran the effect again).
+    fn catalog_preview_key(
+        &self,
+        op: &Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+        mix: Mix,
+    ) -> String {
+        format!(
+            "{} | {:?} | {:?}",
+            catalog_key(op, params),
+            mix,
+            self.preview_region_now(op)
+        )
+    }
+
+    /// G-4: Straighten's corners are filled by the picture model (set up)
+    /// rather than on this computer.
+    fn corners_by_model(
+        &self,
+        op: &Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+    ) -> bool {
+        fills_corners(op, params) && self.tools.model.can_generate()
+    }
+
+    /// G-4: Apply of Straighten with Fill corners and a picture model: the
+    /// turn (the angle found now when it is Auto) with the canvas grown, and
+    /// the corners filled by Generative fill when its step is done.
+    fn straighten_for_model(
+        &mut self,
+        op: &'static Operation,
+        mut params: serde_json::Map<String, serde_json::Value>,
+    ) {
+        let Some(d) = self.docs.get(self.active) else {
+            return;
+        };
+        let (doc, size, before) = (d.id, (d.img.w, d.img.h), d.undo_steps());
+        let angle = if params.get("auto").and_then(|v| v.as_bool()) == Some(true) {
+            match crate::ops::develop::geometry::detect_tilt(&d.stack.flattened()) {
+                Some(a) => a,
+                None => {
+                    self.message = Some(shown(crate::i18n::n_(
+                        "Straighten found no horizon or long straight edges to level by: turn off Auto and set the angle by hand.",
+                    )));
+                    return;
+                }
+            }
+        } else {
+            params.get("angle").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32
+        };
+        for (k, v) in [
+            ("auto", serde_json::json!(false)),
+            ("angle", serde_json::json!(angle)),
+            ("corners", serde_json::json!("color")),
+        ] {
+            params.insert(k.into(), v);
+        }
+        self.accept_catalog(op, params);
+        if self.message.is_none() && angle != 0.0 {
+            self.corners_after = Some(generative_ui::CornersAfter {
+                doc,
+                before,
+                size,
+                angle,
+            });
+        }
+    }
+
     fn accept_catalog(
         &mut self,
         op: &'static Operation,
@@ -6012,16 +6102,51 @@ impl App {
         let ready = op.reach == Reach::Pixels
             && self.preview.proxy_of.is_none()
             && self.preview.img.is_some()
-            && self.preview.key == format!("{} | {:?}", catalog_key(op, &params), self.next_mix)
+            && self.preview.key == self.catalog_preview_key(op, &params, self.next_mix)
             && self
                 .docs
                 .get(self.active)
-                // L-111: the preview is 8 bits; a 16-bit layer runs again.
+                // L-111: the preview is 8 bits; a 16-bit layer runs again,
+                // and so does one holding light (L-122) or about to (Merge
+                // to HDR makes the layer 32-bit).
                 .is_some_and(|d| {
                     d.id == self.preview.doc
                         && d.version == self.preview.version
                         && d.stack.active_layer().deep.is_none()
+                        && d.stack.active_layer().light().is_none()
+                        && op.name != "merge_to_hdr"
                 });
+        // G-6: a picture of one plain layer looks as its preview:
+        // Straighten is applied from it, not run again.
+        // Only Straighten: the other shape changes add layers, masks or
+        // transparent areas the flattened preview does not hold.
+        let same_shape_preview = op.name == "straighten"
+            && self.preview.proxy_of.is_none()
+            && self.preview.img.is_some()
+            && self.preview.key == self.catalog_preview_key(op, &params, self.next_mix)
+            && self.docs.get(self.active).is_some_and(|d| {
+                d.id == self.preview.doc
+                    && d.version == self.preview.version
+                    && d.stack.layers.len() == 1
+                    && d.stack.is_simple()
+                    && d.stack.active_layer().deep.is_none()
+                    && d.stack.active_layer().light.is_none()
+            });
+        if same_shape_preview {
+            self.record_catalog(op.name, &params, self.next_mix);
+            self.next_mix = Mix::default();
+            let img = self.preview.img.take().unwrap();
+            let label = history_title(op, &params);
+            if let Some(d) = self.doc() {
+                let resized = (img.w, img.h) != (d.img.w, d.img.h);
+                d.set_stack_recorded(&label, Stack::new(img));
+                if resized {
+                    d.selection = None;
+                }
+            }
+            self.preview = Preview::default();
+            return;
+        }
         if ready {
             self.record_catalog(op.name, &params, self.next_mix);
             self.next_mix = Mix::default();
@@ -7664,7 +7789,7 @@ impl App {
             if let Some(op) = catalog::find("straighten") {
                 let mut p = serde_json::Map::new();
                 p.insert("angle".into(), serde_json::json!(turn));
-                p.insert("crop".into(), serde_json::json!(true));
+                p.insert("corners".into(), serde_json::json!("crop"));
                 self.run_catalog(op, p);
             }
             self.ruler = None;
@@ -9956,6 +10081,7 @@ impl eframe::App for App {
             self.tools.heal_size = tools::suggested_heal(d.img.w, d.img.h);
         }
         self.poll_job(&ctx);
+        self.fill_corners_after(&ctx);
         self.poll_export(&ctx);
         self.poll_macro(&ctx);
         // W-26: the page's elements follow the last frame's widgets.

@@ -24,3 +24,10 @@ than about 256 pixels is filled at lower resolution and looks soft.
   pixels on the CPU.
 - **I-5** Unchanged: only the hole changes; the fast model (MI-GAN) and the
   fallback rules stay as they are.
+- **I-6** A hole at the edge of the area the model sees stays a hole in
+  the padding. The area is made square for the model by repeating its last
+  row and column; the hole's mask is padded the same way, so a hole that
+  reaches the bottom or right edge is never shown to the model as known
+  picture beside itself (2026-11-19: Straighten's filled corners came out
+  as the color or the streaks that were in the hole, red, then gray, along
+  the bottom edge of a wide photo).

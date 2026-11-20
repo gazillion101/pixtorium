@@ -62,6 +62,10 @@ pub struct Param {
 /// choices ("box: window, pixels", "gaussian, box: …") is used only while
 /// that choice has one of them; any other parameter always is.
 pub fn used(op: &Operation, p: &Map<String, Value>, par: &Param) -> bool {
+    // G-7: Straighten's angle is found, not used, with Auto on.
+    if op.name == "straighten" && par.name == "angle" {
+        return p.get("auto").and_then(Value::as_bool) != Some(true);
+    }
     let Some((head, _)) = par.help.split_once(": ") else {
         return true;
     };
@@ -1318,6 +1322,21 @@ pub fn resolve(name: &str, params: &Map<String, Value>) -> Result<Resolved, Stri
         }
         // UX-231: an option's old name.
         let mut params = params.clone();
+        // G-7: Straighten's corners were two switches, `crop` and
+        // `fill_corners`; a macro or an agent with them runs as it did.
+        if op.name == "straighten" && !params.contains_key("corners") {
+            let fill = params.remove("fill_corners").and_then(|v| v.as_bool()) == Some(true);
+            let crop = params.remove("crop").map(|v| v.as_bool() != Some(false));
+            let corners = match (fill, crop) {
+                (true, _) => Some("fill_in"),
+                (false, Some(true)) => Some("crop"),
+                (false, Some(false)) => Some("color"),
+                (false, None) => None,
+            };
+            if let Some(c) = corners {
+                params.insert("corners".into(), json!(c));
+            }
+        }
         for (o, k, was, now) in OLD_OPTIONS {
             if op.name == *o && params.get(*k).and_then(Value::as_str) == Some(*was) {
                 params.insert(k.to_string(), json!(now));
@@ -3026,6 +3045,35 @@ fn remove_object(
 
 #[cfg(test)]
 mod tests {
+
+    /// G-7: Straighten's two old switches still run as they did.
+    #[test]
+    fn straightens_old_switches_become_corners() {
+        let r = |p: serde_json::Value| {
+            let (_, out, _) = resolve("straighten", p.as_object().unwrap()).unwrap();
+            out.get("corners")
+                .and_then(|v| v.as_str())
+                .map(String::from)
+        };
+        assert_eq!(
+            r(json!({"angle": 3.0, "crop": true})).as_deref(),
+            Some("crop")
+        );
+        assert_eq!(
+            r(json!({"angle": 3.0, "crop": false})).as_deref(),
+            Some("color")
+        );
+        assert_eq!(
+            r(json!({"angle": 3.0, "fill_corners": true})).as_deref(),
+            Some("fill_in")
+        );
+        assert_eq!(r(json!({"angle": 3.0})), None, "the default");
+        assert_eq!(
+            r(json!({"corners": "fill_in", "crop": true})).as_deref(),
+            Some("fill_in"),
+            "the new name wins"
+        );
+    }
 
     /// UX-187: Buttonize gets the selection's shape: a bevel along a
     /// selected square, nothing outside it; with no selection the

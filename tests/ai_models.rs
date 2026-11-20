@@ -164,6 +164,65 @@ fn mean_rg(img: &Image, m: &Mask) -> (u32, u32) {
     (r / n.max(1), g / n.max(1))
 }
 
+/// I-6: a hole along the bottom edge of a wide picture (the area the
+/// model sees is padded below it) is filled from the lawn, not from the
+/// red that was in it.
+#[test]
+fn lama_fills_a_hole_at_the_bottom_edge() {
+    if !have(&ai::LAMA) {
+        return;
+    }
+    let (mut img, _) = lawn(1280, 480, -100.0, -100.0, 1.0);
+    let mut hole = pixtorium::core::Mask {
+        w: 1280,
+        h: 480,
+        data: vec![0; 1280 * 480],
+    };
+    for y in 455..480 {
+        for x in 0..640 {
+            hole.data[y * 1280 + x] = 255;
+            img.set(x, y, [255, 0, 0]);
+        }
+    }
+    let out = ai::inpaint_lama(&img, &hole).unwrap();
+    let (red, green) = mean_rg(&out, &hole);
+    assert!(green > red + 30, "mean red {red} green {green}");
+}
+
+/// G-4: Straighten with Fill corners keeps the whole picture (the canvas
+/// grows) and paints the corners a turn leaves empty from the lawn around
+/// them, not the background color.
+#[test]
+fn straighten_fills_the_corners_in() {
+    if !have(&ai::LAMA) {
+        return;
+    }
+    let (img, _) = lawn(640, 480, -100.0, -100.0, 1.0);
+    let op = pixtorium::engine::catalog::find("straighten").unwrap();
+    let p = serde_json::json!({"angle": 6.0, "corners": "fill_in", "background": "#ff0000"});
+    let out = pixtorium::engine::catalog::run(
+        op,
+        p.as_object().unwrap(),
+        &img,
+        None,
+        &pixtorium::engine::catalog::Images::new(),
+    )
+    .unwrap();
+    let (ow, oh) = pixtorium::ops::develop::geometry::turned_size(640, 480, 6.0);
+    assert_eq!(
+        (out.w, out.h),
+        (ow, oh),
+        "the canvas grows: nothing is cut away"
+    );
+    for (x, y) in [(1, 1), (ow - 2, 1), (1, oh - 2), (ow - 2, oh - 2)] {
+        let [r, g, _] = out.get(x, y);
+        assert!(
+            g > r,
+            "corner ({x}, {y}) is lawn, not the red background: {r} {g}"
+        );
+    }
+}
+
 #[test]
 fn lama_removes_balls_small_and_large_anywhere() {
     if !have(&ai::LAMA) {

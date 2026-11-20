@@ -106,6 +106,10 @@ pub fn model_for(
             Some(&ai::INPAINT)
         }
         "remove_object" => Some(&ai::LAMA),
+        // G-4: Straighten fills the corners with Remove object's model.
+        "straighten" if params.get("corners").and_then(|v| v.as_str()) == Some("fill_in") => {
+            Some(&ai::LAMA)
+        }
         // OM-5: the text model first; the filling model is asked for next.
         "remove_text" => Some(&ai::TEXT),
         // OM-7: 2 times has its own model; 3 and 4 times use the compact one.

@@ -979,7 +979,7 @@ pub const GEOMETRY: &[Operation] = &[
         name: "straighten",
         title: "Straighten",
         group: "image",
-        description: "Levels a tilted picture: turns it by angle (counter-clockwise, degrees) and, with crop, cuts it to the largest rectangle of the same proportions without empty corners. With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by.",
+        description: "Levels a tilted picture: turns it by angle (counter-clockwise, degrees). With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by. The corners a turn leaves empty are cut away to the largest rectangle of the same proportions, painted in from the picture around them by a model on this computer, or painted the background color; the last two cut nothing away",
         reach: Reach::Geometry,
         params: &[
             float("angle", -45.0, 45.0, 0.0, "Turn, degrees counter-clockwise"),
@@ -988,12 +988,13 @@ pub const GEOMETRY: &[Operation] = &[
                 false,
                 "Find the tilt from the horizon and straight edges",
             ),
-            boolean("crop", true, "Cut away the empty corners"),
-            color(
-                "background",
-                [255, 255, 255],
-                "Color of the corners when not cropping",
+            choice(
+                "corners",
+                &["crop", "fill_in", "color"],
+                "crop",
+                "What happens to the corners a turn leaves empty: cut away, painted in from the picture around them, or a color",
             ),
+            color("background", [255, 255, 255], "color: Color of the corners"),
         ],
     },
 ];
@@ -1043,15 +1044,104 @@ pub fn run_geometry(op: &Operation, p: &Args, src: &Image) -> Option<Result<Imag
             } else {
                 p.float("angle")? as f32
             };
+            let corners = p.choice("corners")?;
+            if corners == "fill_in" {
+                return filled_corners(src, angle, p.color("background")?);
+            }
             Ok(crate::ops::develop::geometry::straighten(
                 src,
                 angle,
-                p.boolean("crop")?,
+                corners == "crop",
                 p.color("background")?,
             ))
         })()),
         _ => None,
     }
+}
+
+/// G-4: the whole picture turned on its grown canvas (nothing cut away),
+/// each corner left empty painted in by the fill Remove object uses.
+fn filled_corners(src: &Image, angle: f32, bg: [u8; 3]) -> Result<Image, String> {
+    let mut out = crate::ops::develop::geometry::straighten(src, angle, false, bg);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let holes = crate::ops::develop::geometry::empty_corners(src.w, src.h, angle);
+        if !crate::ai::ready(&crate::ai::LAMA) && crate::ai::ready(&crate::ai::INPAINT) {
+            // The small model alone: each corner whole.
+            for hole in &holes {
+                out = crate::ai::inpaint(&out, hole)?;
+            }
+            return Ok(out);
+        }
+        // Everything not filled yet, in every corner: the model is always
+        // told it is hole, so no placeholder color passes for picture.
+        let mut left = crate::core::Mask {
+            w: out.w,
+            h: out.h,
+            data: vec![0; out.px.len()],
+        };
+        for m in &holes {
+            for (l, &v) in left.data.iter_mut().zip(&m.data) {
+                *l = (*l).max(v);
+            }
+        }
+        // A long thin triangle a piece at a time, each seen up close (the
+        // model sees a square around what it fills, as much again around it:
+        // a whole side at once would be shrunk to a third and come out soft).
+        for hole in &holes {
+            for (a, b) in spans(hole, PIECE) {
+                let next = crate::ai::inpaint_lama_around(&out, &left, Some(a))?;
+                for i in b {
+                    out.px[i] = next.px[i];
+                    left.data[i] = 0;
+                }
+            }
+        }
+        Ok(out)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = &mut out;
+        Err(crate::i18n::en_args(
+            "Filling the corners needs the desktop app (it runs a model on this computer).",
+            &[],
+        ))
+    }
+}
+
+/// G-4: how long a piece of a corner the fill sees at a time, pixels.
+#[cfg(not(target_arch = "wasm32"))]
+const PIECE: usize = 384;
+
+/// A piece of a hole: its bounds (x0, y0, x1, y1) and its pixels.
+#[cfg(not(target_arch = "wasm32"))]
+type Span = ((usize, usize, usize, usize), Vec<usize>);
+
+/// G-4: `m` cut into pieces at most `len` long along its longer side.
+#[cfg(not(target_arch = "wasm32"))]
+fn spans(m: &crate::core::Mask, len: usize) -> Vec<Span> {
+    let Some(b) = crate::engine::catalog::mask_bounds(m) else {
+        return Vec::new();
+    };
+    let tall = b.h >= b.w;
+    let (start, extent) = if tall { (b.y, b.h) } else { (b.x, b.w) };
+    let n = extent.div_ceil(len.max(1)).max(1);
+    (0..n)
+        .filter_map(|k| {
+            let (a, z) = (start + extent * k / n, start + extent * (k + 1) / n);
+            let (mut x0, mut y0, mut x1, mut y1) = (m.w, m.h, 0, 0);
+            let mut px = Vec::new();
+            for (i, &v) in m.data.iter().enumerate() {
+                let (x, y) = (i % m.w, i / m.w);
+                let at = if tall { y } else { x };
+                if v > 0 && at >= a && at < z {
+                    px.push(i);
+                    (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+                }
+            }
+            (!px.is_empty()).then_some(((x0, y0, x1, y1), px))
+        })
+        .collect()
 }
 
 /// AE-8: the selection's area (and 32 pixels around it, for context)
