@@ -717,3 +717,15 @@ which before choosing.
   removed) or found to have ended (it crashed) is taken off the manager's
   list too, so a picture asked next is not told the card is fuller than it
   is.
+
+- **OM-34 The picture server stays inside its grant (#669, 2026-11-20).** The
+  grant the manager gives the built-in picture server is what it may take
+  on the card in all; the server's own budget (`--max-vram`) is the grant
+  less what it takes beyond its budget, 192 MiB (measured on the 24 GB
+  card: 143 MiB over a 1,495 MiB budget, 174 over 3,072, 146 over 3,297,
+  pictures of 512 and 1024 px). Without it the server took about 150 MiB of
+  the margin kept for the editor's own drawing, which on a card left with
+  about 5 GB by another program ran out ("Out of GPU memory") and restarted
+  in software drawing. What another program takes after the grant is not
+  in the manager's hands; the restart in software drawing, with the
+  session kept, stays the fallback.

@@ -176,6 +176,11 @@ pub struct Launch {
     pub threads: usize,
 }
 
+/// OM-34: what sd-server takes on the card beyond its `--max-vram` budget
+/// (the device's context and buffers): measured 143 to 174 MiB at budgets
+/// of 1.5 to 3.2 GiB, with some room over that.
+pub const SERVER_OVERHEAD_MIB: u64 = 192;
+
 /// sd-server's arguments (the model files come from `models`).
 pub fn args(port: u16, models: &Path, l: Launch) -> Vec<String> {
     let f = |name: &str| models.join(name).display().to_string();
@@ -203,8 +208,14 @@ pub fn args(port: u16, models: &Path, l: Launch) -> Vec<String> {
     if l.processor_only {
         a.extend(["--backend".into(), "cpu".into()]);
     } else if let Some(m) = l.max_vram_mib {
-        // The planner puts each part where it fits (OM-27's squeeze).
-        a.extend(["--max-vram".into(), format!("{:.2}", m as f64 / 1024.0)]);
+        // The planner puts each part where it fits (OM-27's squeeze). OM-34:
+        // the server's budget leaves out what it takes beyond it, so it
+        // stays inside its grant.
+        let budget = m.saturating_sub(SERVER_OVERHEAD_MIB).max(256);
+        a.extend([
+            "--max-vram".into(),
+            format!("{:.2}", budget as f64 / 1024.0),
+        ]);
     }
     a
 }
@@ -555,7 +566,8 @@ mod tests {
         assert!(has("--steps", "4") && has("--cfg-scale", "1.0"));
         assert!(has("--listen-port", "51234") && has("--listen-ip", "127.0.0.1"));
         assert!(has("-t", "6"));
-        assert!(has("--max-vram", "3.22"), "{a:?}");
+        // OM-34: 3300 MiB granted, 3108 MiB the server's own budget.
+        assert!(has("--max-vram", "3.04"), "{a:?}");
         assert!(a.iter().any(|x| x.ends_with("flux-2-klein-4b-Q4_0.gguf")));
         assert!(!a.contains(&"--backend".to_string()));
         let cpu = args(
